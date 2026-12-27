@@ -6,6 +6,7 @@ import { isAuthUserBannedUntil } from "@/lib/authAccountBan";
 import { log } from "@/lib/log";
 import { normalizeHandle } from "@/lib/profiles";
 import { isProfileTombstoned, profileStore, type ProfileRecord } from "@/lib/profileStore";
+import { readInChunks } from "@/lib/storeBackend";
 import { getSupabaseAdmin, isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 
 // Public reads hide the operational handle checked by isKnownTestHandle.
@@ -38,8 +39,6 @@ type WithdrawnQuery = {
 
 const WITHDRAWN_HOLD_MS = 60_000;
 const AUTH_BAN_HOLD_MAX = 5_000;
-/** Ids per PostgREST `.in(...)`: the list travels in the request line. */
-const IN_CHUNK_SIZE = 100;
 /**
  * PostgREST caps one response at max-rows (hosted default 1000), so the
  * withdrawn list is read in pages no larger than that. Unpaged, every handle
@@ -132,15 +131,8 @@ async function rowsOf<T>(answer: Answer): Promise<T[]> {
   return (data ?? []) as T[];
 }
 
-async function rowsIn<T>(
-  values: readonly string[],
-  read: (chunk: string[]) => Answer,
-): Promise<T[]> {
-  const chunks: string[][] = [];
-  for (let at = 0; at < values.length; at += IN_CHUNK_SIZE) {
-    chunks.push(values.slice(at, at + IN_CHUNK_SIZE));
-  }
-  return (await Promise.all(chunks.map((chunk) => rowsOf<T>(read(chunk))))).flat();
+function rowsIn<T>(values: readonly string[], read: (chunk: string[]) => Answer): Promise<T[]> {
+  return readInChunks(values, (chunk) => rowsOf<T>(read(chunk)));
 }
 
 /** One held (or in-flight) auth read per user id; a failed read is dropped. */

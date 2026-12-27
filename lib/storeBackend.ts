@@ -66,6 +66,46 @@ export function admin(): SupabaseClient {
   return requireSupabaseAdmin();
 }
 
+/**
+ * Ids one PostgREST `.in(...)` may carry. The list travels in the request line
+ * and comes back in a response header. Past about 16 KB the gateway or Node's
+ * fetch refuses it, which is near 400 uuids.
+ */
+const IN_LIST_CHUNK = 100;
+const IN_LIST_READS_AT_ONCE = 4;
+
+/**
+ * Read the rows for a long id list in chunks, a few at a time, in chunk order.
+ * The first failed chunk fails the whole read and no later chunk starts, so a
+ * caller never takes part of an answer for all of it.
+ */
+export async function readInChunks<T>(
+  values: readonly string[],
+  read: (chunk: string[]) => PromiseLike<T[]>,
+): Promise<T[]> {
+  const chunks: string[][] = [];
+  for (let at = 0; at < values.length; at += IN_LIST_CHUNK) {
+    chunks.push(values.slice(at, at + IN_LIST_CHUNK));
+  }
+  const answers: T[][] = new Array(chunks.length);
+  let next = 0;
+  let failed = false;
+  const worker = async () => {
+    while (!failed && next < chunks.length) {
+      const at = next;
+      next += 1;
+      try {
+        answers[at] = await read(chunks[at]!);
+      } catch (err) {
+        failed = true;
+        throw err;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(IN_LIST_READS_AT_ONCE, chunks.length) }, worker));
+  return answers.flat();
+}
+
 type VenueIdFilterable = {
   eq(column: string, value: string): unknown;
   in(column: string, values: readonly string[]): unknown;

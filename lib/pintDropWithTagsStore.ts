@@ -50,7 +50,7 @@ import { isProfileTombstoned, profileStore } from "@/lib/profileStore";
 import { socialMemoryBlocked } from "@/lib/socialBlockMemory";
 import { socialRelationshipBetweenProfiles } from "@/lib/socialRelationships.server";
 import { isSupabaseConfigured, requireDynamicSupabaseAdmin } from "@/lib/supabase";
-import { selectStore } from "@/lib/storeBackend";
+import { readInChunks, selectStore } from "@/lib/storeBackend";
 
 const PINT_DROP_WITH_TAGS_TABLE = "pint_drop_with_tags" as const;
 
@@ -205,8 +205,6 @@ export type PintDropWithTagsStore = {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const MAX_SUMMARY_DROPS = 60;
-/** A diary is read whole by its owner, so its cap is higher than one pub's drops. */
-const MAX_DIARY_SUMMARY_ENTRIES = 500;
 const BLOCK_READ_BATCH = 8;
 
 function isWithTagId(value: unknown): value is string {
@@ -216,7 +214,7 @@ function isWithTagId(value: unknown): value is string {
 function ownedDiaryEntryIds(ownerUserId: string, entries: readonly ReadDiaryEntry[]): string[] {
   if (!ownerUserId) return [];
   const own = entries.filter((entry) => entry.ownerUserId === ownerUserId && isWithTagId(entry.id));
-  return [...new Set(own.map((entry) => entry.id))].slice(0, MAX_DIARY_SUMMARY_ENTRIES);
+  return [...new Set(own.map((entry) => entry.id))];
 }
 
 function encodeCursor(row: WithTagRow): string {
@@ -731,17 +729,19 @@ const supabaseWithTagRows: WithTagRows = {
     return (Array.isArray(data) ? data : []).map(rowFrom);
   },
   async listForDiaryEntries(entryIds, states) {
-    if (entryIds.length === 0) return [];
-    const { data, error } = await requireDynamicSupabaseAdmin()
-      .from(PINT_DROP_WITH_TAGS_TABLE)
-      .select(COLUMNS)
-      .in("diary_entry_id", [...entryIds])
-      .in("state", [...states])
-      .order("created_at", { ascending: false });
-    // Before 0207 no diary entry can hold a tag, so a behind database has none.
-    if (isMissingDiaryColumn(error)) return [];
-    if (error) unavailable(error);
-    return (Array.isArray(data) ? data : []).map(rowFrom);
+    // One entry's rows share a chunk, so each entry's rows stay newest first.
+    return readInChunks(entryIds, async (chunk) => {
+      const { data, error } = await requireDynamicSupabaseAdmin()
+        .from(PINT_DROP_WITH_TAGS_TABLE)
+        .select(COLUMNS)
+        .in("diary_entry_id", chunk)
+        .in("state", [...states])
+        .order("created_at", { ascending: false });
+      // Before 0207 no diary entry can hold a tag, so a behind database has none.
+      if (isMissingDiaryColumn(error)) return [];
+      if (error) unavailable(error);
+      return (Array.isArray(data) ? data : []).map(rowFrom);
+    });
   },
 };
 

@@ -14,6 +14,7 @@ import {
   isMissingTableSchema,
   isUniqueViolation,
   missingTables,
+  readInChunks,
   selectStore,
 } from "@/lib/storeBackend";
 
@@ -123,6 +124,40 @@ describe("storeBackend", () => {
     ["a missing function (PGRST202)", "Could not find the function public.confirm_price(p_id) in the schema cache"],
   ])("does not read %s as a missing table", (_label, message) => {
     expect(missingTables("price_confirms")(new Error(message))).toBe(false);
+  });
+});
+
+describe("readInChunks", () => {
+  const ids = (count: number) => Array.from({ length: count }, (_, at) => `id-${at}`);
+
+  it("reads 100 ids a request, four requests at a time, and keeps the order", async () => {
+    const sizes: number[] = [];
+    let inFlight = 0;
+    let most = 0;
+    const rows = await readInChunks(ids(950), async (chunk) => {
+      sizes.push(chunk.length);
+      inFlight += 1;
+      most = Math.max(most, inFlight);
+      await Promise.resolve();
+      inFlight -= 1;
+      return chunk;
+    });
+
+    expect(rows).toEqual(ids(950));
+    expect(sizes).toEqual([100, 100, 100, 100, 100, 100, 100, 100, 100, 50]);
+    expect(most).toBe(4);
+  });
+
+  it("fails the whole read when one chunk fails, and stops asking", async () => {
+    const started: string[] = [];
+    const read = readInChunks(ids(950), async (chunk) => {
+      started.push(chunk[0]!);
+      if (chunk[0] === "id-100") throw new Error("gateway refused");
+      return chunk;
+    });
+
+    await expect(read).rejects.toThrow("gateway refused");
+    expect(started.length).toBeLessThan(10);
   });
 });
 
