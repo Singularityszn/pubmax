@@ -29,6 +29,7 @@ type Body = Record<string, unknown>;
 
 const INVALID_LINE = () => publicApiError("Give the line a name, a supplier, a pack and a par.", "INVALID_STOCK_LINE", 400);
 const DUPLICATE = () => publicApiError("That is already on your list.", "DUPLICATE_STOCK_LINE", 409);
+const FULL = () => publicApiError(`A list holds ${STOCK_LINES_MAX} lines. Remove one first.`, "STOCK_LIST_FULL", 400);
 const NO_LINE = () => publicApiError("Choose a line.", "INVALID_REQUEST", 400);
 
 function failed(error: unknown, line: string): Response {
@@ -49,7 +50,7 @@ export async function GET(request: Request): Promise<Response> {
   }
 }
 
-async function change(request: Request, act: (venueId: string, body: Body) => Promise<Response>): Promise<Response> {
+async function change(request: Request, act: (venueId: string, body: Body, accountId: string) => Promise<Response>): Promise<Response> {
   const caller = await businessCaller(request, "business-stock-change", CHANGES_A_MINUTE);
   if (!caller.ok) return caller.response;
   let body: Body;
@@ -61,21 +62,21 @@ async function change(request: Request, act: (venueId: string, body: Body) => Pr
   const pub = await operatedPub(caller.accountId, body.venueId);
   if (!pub.ok) return pub.response;
   try {
-    return await act(pub.venueId, body);
+    return await act(pub.venueId, body, caller.accountId);
   } catch (error) {
     return failed(error, "That did not save. Try again.");
   }
 }
 
 export async function POST(request: Request): Promise<Response> {
-  return change(request, async (venueId, body) => {
-    if (body.fromInvoices === true) return jsonNoStore({ added: await addStockFromInvoices(venueId) }, { status: 201 });
+  return change(request, async (venueId, body, accountId) => {
+    if (body.fromInvoices === true) return jsonNoStore({ added: await addStockFromInvoices(venueId, accountId) }, { status: 201 });
     const line = cleanStockLine(body.line);
     if (!line) return INVALID_LINE();
-    if ((await pubStockStore().read(venueId)).length >= STOCK_LINES_MAX) {
-      return publicApiError(`A list holds ${STOCK_LINES_MAX} lines. Remove one first.`, "STOCK_LIST_FULL", 400);
-    }
-    return (await pubStockStore().add(venueId, [line])) === 1 ? jsonNoStore({ added: 1 }, { status: 201 }) : DUPLICATE();
+    // The store holds the limit. These reads only say which of the two reasons stopped the line.
+    if ((await pubStockStore().read(venueId)).length >= STOCK_LINES_MAX) return FULL();
+    if ((await pubStockStore().add(venueId, accountId, [line])) === 1) return jsonNoStore({ added: 1 }, { status: 201 });
+    return (await pubStockStore().read(venueId)).length >= STOCK_LINES_MAX ? FULL() : DUPLICATE();
   });
 }
 

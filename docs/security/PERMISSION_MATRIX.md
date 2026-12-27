@@ -56,7 +56,7 @@ Migration 0327 gives browser roles no grant on its four tables. The operator nev
 | Remove a line | Own pub, by route | Denied | Allowed |
 | Read or write the cost tables directly | Denied | Denied | Allowed |
 
-Migration 0332 gives browser roles no grant on its three tables, and migration 0334 gives none on the table of ingredients. The rows name no person. A cost never reaches the map, a public page, an export, analytics or another pub's screen. `businessCostsRoutes.test.ts` checks the route answers. `pubCostsMigrationEffective.test.ts` checks the grants and the rollback.
+Migration 0332 gives browser roles no grant on its three tables, and migration 0334 gives none on the table of ingredients. Each row records the operator account that wrote it and names no other person. A pub reads a row only while that account is one of its verified operators, so a later operator of the same pub reads none of an earlier operator's costs or ingredients, and a revoke deletes nothing. A cost never reaches the map, a public page, an export, analytics or another pub's screen. `businessCostsRoutes.test.ts` checks the route answers. `pubCostsMigrationEffective.test.ts` checks the grants and the rollback. The permission matrix checks the change of operator through the route.
 
 ## Pub stock
 
@@ -67,7 +67,7 @@ Migration 0332 gives browser roles no grant on its three tables, and migration 0
 | Save a count | Own pub, by route | Denied | Allowed |
 | Read or write the stock table directly | Denied | Denied | Allowed |
 
-Migration 0333 gives browser roles no grant on its table, and the rows name no person and hold no supplier contact. The app drafts an order and the pub sends it: no route contacts a supplier. `businessStockRoutes.test.ts` checks the route answers. `pubStockMigrationEffective.test.ts` checks the grants and the rollback.
+Migration 0333 gives browser roles no grant on its table. Each row records the operator account that wrote it, names no other person and holds no supplier contact. A pub reads a row only while that account is one of its verified operators, so a later operator of the same pub reads none of an earlier operator's stock. The server role cannot insert a row directly: `add_pub_stock_lines` adds lines under one lock for each pub, so two requests at once cannot pass the limit of 150 lines. The app drafts an order and the pub sends it: no route contacts a supplier. `businessStockRoutes.test.ts` checks the route answers. `pubStockMigrationEffective.test.ts` checks the grants and the rollback. The permission matrix checks the change of operator and the limit through the route.
 
 ## Mutual add links
 

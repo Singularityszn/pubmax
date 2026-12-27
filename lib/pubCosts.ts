@@ -8,11 +8,13 @@
 // page, an export, analytics or another pub's screen.
 
 import type { PriceCurrency } from "@/lib/formatGbp";
-import { packFromWords, servingCostPence, servingFromField } from "@/lib/packMaths";
+import { ingredientCostPence, packFromWords, servingCostPence, servingFromField, type SpiritMeasureMl } from "@/lib/packMaths";
 import { cleanText } from "@/lib/textClean";
 
 /** VAT inside a selling price. An invoice cost has none. */
 export const VAT_PERCENT: Record<PriceCurrency, number> = { GBP: 20, EUR: 23 };
+/** The spirit single a pub pours until it says otherwise: 25 ml in the UK, 35.5 ml in Ireland. */
+export const SPIRIT_MEASURE_ML: Record<PriceCurrency, SpiritMeasureMl> = { GBP: 25, EUR: 35.5 };
 
 export const COST_LINES_MAX = 40;
 const SUPPLIER_MAX = 80;
@@ -182,6 +184,7 @@ export type BusinessCosts = {
   /** False until the table of ingredients exists. The screen then offers no ingredients. */
   specsReady: boolean;
   draughtLossPercent: number;
+  spiritMeasureMl: SpiritMeasureMl;
   products: CostProduct[];
   drinks: CostedDrink[];
 };
@@ -192,6 +195,7 @@ export function costedDrinks(
   links: readonly DrinkCostLink[],
   products: readonly CostProduct[],
   draughtLossPercent: number,
+  spiritMeasureMl: SpiritMeasureMl,
   currency: PriceCurrency,
   specs: readonly DrinkSpec[] = [],
 ): CostedDrink[] {
@@ -204,13 +208,13 @@ export function costedDrinks(
       for (const part of spec.parts) {
         const from = products.find((row) => row.key === part.productKey);
         const pack = from ? packFromWords(from.pack) : null;
-        const one = from && pack ? servingCostPence(from.packCostPence, pack, { kind: "volume", ml: part.ml }, draughtLossPercent) : null;
+        const one = from && pack ? ingredientCostPence(from.packCostPence, pack, part.ml, draughtLossPercent) : null;
         cost = cost === null || one === null ? null : cost + one;
       }
       const margin = cost === null ? null : marginOf(Math.round(price * 100), cost, VAT_PERCENT[currency]);
       return { ...none, parts: spec.parts, margin, gap: margin ? null : "part_gone" };
     }
-    const serving = servingFromField(field);
+    const serving = servingFromField(field, spiritMeasureMl);
     if (!serving) return { ...none, gap: "no_size" };
     const product = products.find((row) => row.key === links.find((link) => link.field === field)?.productKey);
     const pack = product ? packFromWords(product.pack) : null;
