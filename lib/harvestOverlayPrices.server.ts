@@ -12,29 +12,32 @@ import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { applyDrinkPriceUpdatesToMenu } from "@/lib/drinkPriceUpdates";
 import { newestMenuBeerPrices } from "@/lib/newestBeerPrice";
 
+/** The rows we list for a pub: a map pin's own, and those of the venue and reviewed menu it is joined to. */
+export async function listedPubRows(venueId: string) {
+  const isIreland = isIrelandBaseId(venueId);
+  const [source, lookup] = await Promise.all([
+    isIreland ? iePriceBundleReader() : ukPriceBundleReader(),
+    isUkBaseId(venueId) ? lookupUkBasePub(venueId) : null,
+  ]);
+  const direct = source.rowsFor(venueId);
+  const pub = lookup?.status === "ready" ? lookup.pub : null;
+  const rows = pub
+    ? ukBasePriceRows({ ...pub, sourceName: pub.unnamed ? "" : pub.sourceName ?? pub.name }, source.rowsFor)
+    : direct;
+  return { status: lookup?.status === "unavailable" ? "unavailable" as const : source.status, direct, rows, pub };
+}
+
 export async function readHarvestOverlayPrices(venueId: string, approved?: readonly SentPrice[]) {
   const isBase = isUkBaseId(venueId);
-  const isIreland = isIrelandBaseId(venueId);
-  const [bundle, irish, lookup] = await Promise.all([
-    isIreland ? null : ukPriceBundleReader(),
-    isIreland ? iePriceBundleReader() : null,
-    isBase ? lookupUkBasePub(venueId) : null,
-  ]);
-  const source = isIreland ? irish! : bundle!;
-  const direct = source.rowsFor(venueId);
-  const listed = lookup?.status === "ready"
-    ? ukBasePriceRows({ ...lookup.pub, sourceName: lookup.pub.unnamed ? "" : lookup.pub.sourceName ?? lookup.pub.name }, source.rowsFor)
-    : direct;
-  const rows = lookup?.status === "ready"
-    ? withPubSentRows(lookup.pub, listed, approved ?? await heldPubPrices(venueId))
-    : listed;
+  const { status, direct, rows: listed, pub } = await listedPubRows(venueId);
+  const rows = pub ? withPubSentRows(pub, listed, approved ?? await heldPubPrices(venueId)) : listed;
   const listedPrice = isBase
     ? currentBaseListedPint(rows)
     : runtimeBundlePricesForCategory(direct, BUNDLE_DEFAULT_CATEGORY).listed;
   const updates = isBase ? venueDisplayMenuUpdates(rows) : [];
   const drinkMenu = newestMenuBeerPrices(applyDrinkPriceUpdatesToMenu(venueId, [], updates, updates.map((update) => update.venueKey)));
   return {
-    listedPriceStatus: lookup?.status === "unavailable" ? "unavailable" as const : source.status,
+    listedPriceStatus: status,
     ...(listedPrice ? { listedPrice } : {}),
     ...(drinkMenu.length ? { drinkMenu } : {}),
   };
