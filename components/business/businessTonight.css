@@ -1,22 +1,27 @@
-/* Tonight: the guest code, then who has asked for a table. */
+/* Tonight: the guest code and who is coming, then where there is room and who has asked for a table. */
 
 .businessTonight,
-.businessRequests {
+.businessTonight > div,
+.businessRequests,
+.businessComing,
+.businessAreas {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: var(--space-8);
   min-width: 0;
 }
 
-.businessTonight {
+.businessTonight,
+.businessTonight > div {
+  gap: var(--space-8);
+}
+
+.businessTonight > div {
   max-width: 40rem;
 }
 
-.businessRequests section {
-  display: grid;
-  align-content: start;
+:is(.businessRequests, .businessComing, .businessAreas) {
   gap: var(--space-4);
-  min-width: 0;
 }
 
 /* The code box is the one thing used with a guest waiting, so it comes first. */
@@ -54,23 +59,27 @@
   font-weight: 650;
 }
 
-.businessRequests ul {
+.businessMain :is(.businessRequests, .businessComing, .businessAreas) ul {
   padding: 0;
   list-style: none;
 }
 
-.businessRequests li {
+.businessMain :is(.businessRequests, .businessComing) ul {
+  container-type: inline-size;
+}
+
+:is(.businessRequests, .businessComing) li {
   display: grid;
   grid-template-columns: 6.5rem minmax(0, 1fr);
   gap: var(--space-2) var(--space-4);
   padding-block: var(--space-4);
 }
 
-.businessRequests li:first-child {
+:is(.businessRequests, .businessComing, .businessAreas) li:first-child {
   padding-top: 0;
 }
 
-.businessRequests li + li {
+:is(.businessRequests, .businessComing, .businessAreas) li + li {
   border-top: 1px solid var(--color-border-soft);
 }
 
@@ -101,13 +110,93 @@
   font-weight: 650;
 }
 
-.businessRequests li p {
+:is(.businessRequests, .businessComing, .businessAreas) li p {
   overflow-wrap: anywhere;
+}
+
+/* An area: its name, three states to tap, then when it was last set. */
+
+.businessAreas li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-4);
+}
+
+.businessAreas li [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: 1 / 2 / span 2;
+  gap: var(--space-2);
+}
+
+.businessMain .businessWho span {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.businessAreaSince {
+  font-size: var(--text-sm);
+}
+
+.businessAreas li > .businessLink {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.businessAreas > .businessLink {
+  justify-self: start;
+}
+
+.businessAreas form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.businessAreas form label:first-child {
+  flex: 1 1 12rem;
+}
+
+.businessAreas form label + label {
+  flex: 0 1 12rem;
+}
+
+/* Large text on a phone: the time takes a line of its own, above who is coming. */
+@container (max-width: 12rem) {
+  :is(.businessRequests, .businessComing) li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .businessAnswer {
+    grid-column: 1;
+  }
+
+  .businessWhen {
+    grid-row: auto;
+  }
 }
 
 @media (max-width: 640px) {
   .businessCode {
     display: grid;
     align-items: stretch;
+  }
+
+  .businessAreas li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .businessAreas li [role="group"] {
+    grid-area: auto;
+  }
+}
+
+@media (min-width: 901px) {
+  .businessTonight {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-12);
   }
 }
