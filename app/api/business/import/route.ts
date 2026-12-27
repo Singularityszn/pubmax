@@ -1,0 +1,55 @@
+// A pub brings its own sheet in: cells pasted from a spreadsheet, or the text of a CSV file. For its verified operator only.
+//   POST { venueId, kind, text, mapping?, supplier?, date? }                 -> 200 BusinessImport   what the sheet reads as. Nothing is written.
+//   POST { venueId, kind, text, mapping?, supplier?, date?, confirm: true }  -> 201 BusinessImport   with `saved`: added, already there, refused
+// `kind` is "stock" or "costs". `mapping` names the column of a field, counted from 0, or null.
+// `supplier` and `date` stand for every row of a sheet that has no such column.
+// The sheet is read again on confirm, so only lines lib/pubImport.ts read are written. No part of the sheet is kept.
+
+import { publicApiError } from "@/lib/apiError";
+import { jsonNoStore } from "@/lib/apiResponses";
+import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
+import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
+import { COST_LIST_FULL_LINE } from "@/lib/businessCosts.server";
+import { importSheet } from "@/lib/businessImport.server";
+import { log } from "@/lib/log";
+import { costsNotReady } from "@/lib/pubCostsStore";
+import { IMPORT_KINDS, IMPORT_ROWS_MAX, IMPORT_TEXT_MAX, type ImportKind } from "@/lib/pubImport";
+import { stockNotReady } from "@/lib/pubStockStore";
+import { assertServerEnv } from "@/lib/serverEnv";
+
+assertServerEnv();
+
+/** Room for the longest text when every character takes three bytes, and the rest of the body. */
+const BODY_MAX_BYTES = 3 * IMPORT_TEXT_MAX + 8 * 1024;
+const TOO_LONG = () => publicApiError(`Bring in up to ${IMPORT_ROWS_MAX} rows at a time.`, "IMPORT_TOO_LONG", 413);
+const REFUSALS = {
+  too_many_rows: TOO_LONG,
+  nothing_to_save: () => publicApiError("No row on that sheet can be saved yet.", "NOTHING_TO_IMPORT", 400),
+  cost_list_full: () => publicApiError(COST_LIST_FULL_LINE, "COST_LIST_FULL", 400),
+};
+
+export async function POST(request: Request): Promise<Response> {
+  const caller = await businessCaller(request, "business-import", 20);
+  if (!caller.ok) return caller.response;
+  let body: Record<string, unknown>;
+  try {
+    body = (await boundedJson(request, BODY_MAX_BYTES) ?? {}) as Record<string, unknown>;
+  } catch (error) {
+    return error instanceof RequestBodyTooLargeError ? TOO_LONG() : publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
+  }
+  const pub = await operatedPub(caller.accountId, body.venueId);
+  if (!pub.ok) return pub.response;
+  const { kind, text, mapping, supplier, date, confirm } = body;
+  if (!IMPORT_KINDS.includes(kind as ImportKind)) return publicApiError("Choose what to bring in.", "INVALID_REQUEST", 400);
+  if (typeof text !== "string" || !text.trim()) return publicApiError("Paste your list or choose a file.", "INVALID_REQUEST", 400);
+  if (text.length > IMPORT_TEXT_MAX) return TOO_LONG();
+  try {
+    const outcome = await importSheet(pub.venueId, caller.accountId, kind as ImportKind, text, { mapping, supplier, date }, confirm === true);
+    return typeof outcome === "string" ? REFUSALS[outcome]() : jsonNoStore(outcome, { status: outcome.saved ? 201 : 200 });
+  } catch (error) {
+    if (stockNotReady(error)) return publicApiError("Stock is not ready yet.", "STOCK_NOT_READY", 503);
+    if (costsNotReady(error)) return publicApiError("Costs are not ready yet.", "COSTS_NOT_READY", 503);
+    log("error", "business.import_failed", { error: error instanceof Error ? error.message : String(error) });
+    return publicApiError("That did not save. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  }
+}

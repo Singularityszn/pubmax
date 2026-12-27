@@ -38,6 +38,7 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `DELETE app/api/business/stock`
 - `PATCH app/api/business/stock`
 - `POST app/api/business/stock`
+- `POST app/api/business/import`
 - `DELETE app/api/business/rewards`
 - `POST app/api/business/rewards`
 - `DELETE app/api/check-ins`
@@ -1007,6 +1008,30 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Auth stance:** the account comes from the session. `operatedPub` refuses
   everyone but the pub's verified operator with one 403. A line id from
   another pub changes nothing.
+
+### `app/api/business/import` - a pub brings its own sheet in
+
+- **Route / methods:** `POST app/api/business/import` reads cells pasted from
+  a spreadsheet, or the text of a CSV file, as a stock list or as supplier
+  costs. Without `confirm` it answers what the sheet reads as and writes
+  nothing. With `confirm: true` it reads the sheet again and writes the rows
+  that read. `GET app/api/business/export` gives the same operator each list
+  back as a CSV file.
+- **What it writes:** the same private stock rows (0333) and cost lines
+  (0332) as the two routes above, through `pubStockStore` and `addCostLines`,
+  so the limits, the one line for each product and the account that wrote a
+  row hold as they do there. Only the fields in `lib/pubImport.ts` leave the
+  sheet. A column with no field, such as customer names, is dropped before
+  any store is called, and the sheet's text is not kept or logged. It writes
+  no drink price, no sale and no customer.
+- **Validation:** `lib/pubImport.ts` returns a row that does not read with
+  its reason and never guesses one. A line then passes `cleanStockLine` or
+  `cleanCostLine`. A sheet holds at most 200,000 characters and 500 rows.
+- **Rate limit (boundary):** `isLimited` per account: 20 a minute, for the
+  previews an operator makes while correcting a column.
+- **Auth stance:** the account comes from the session. `operatedPub` refuses
+  everyone but the pub's verified operator with one 403, on the import and on
+  the export.
 
 ### `app/api/table-requests` - a crew asks a pub for a table
 

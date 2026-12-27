@@ -13,13 +13,13 @@ import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson } from "@/lib/boundedRequest.server";
 import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
-import { readBusinessCosts } from "@/lib/businessCosts.server";
+import { addCostLines, COST_LIST_FULL_LINE, readBusinessCosts } from "@/lib/businessCosts.server";
 import { readBusinessPrices } from "@/lib/businessPrices.server";
 import { log } from "@/lib/log";
 import { londonDayKey } from "@/lib/londonHour";
 import { isSpiritMeasureMl, MAX_DRAUGHT_LOSS_PERCENT } from "@/lib/packMaths";
-import { cleanCostLine, cleanSpecParts, COST_LINES_MAX, costProducts, PACK_HINT, productKey, type CostLineInput } from "@/lib/pubCosts";
-import { COST_LINES_HELD_MAX, costsNotReady, DRINK_LINKS_MAX, DRINK_SPECS_MAX, pubCostsStore, specsNotReady } from "@/lib/pubCostsStore";
+import { cleanCostLine, cleanSpecParts, COST_LINES_MAX, costProducts, PACK_HINT } from "@/lib/pubCosts";
+import { costsNotReady, DRINK_LINKS_MAX, DRINK_SPECS_MAX, pubCostsStore, specsNotReady } from "@/lib/pubCostsStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { cleanText } from "@/lib/textClean";
 
@@ -30,11 +30,6 @@ const BODY_MAX_BYTES = 32 * 1024;
 const FIELD_MAX = 60;
 
 type Body = Record<string, unknown>;
-
-function sameLine(a: CostLineInput, b: CostLineInput): boolean {
-  return a.invoiceDate === b.invoiceDate && a.costPence === b.costPence && a.quantity === b.quantity
-    && productKey(a.product, a.pack) === productKey(b.product, b.pack);
-}
 
 function failed(error: unknown, line: string): Response {
   if (costsNotReady(error) || specsNotReady(error)) return publicApiError("Costs are not ready yet.", "COSTS_NOT_READY", 503);
@@ -81,11 +76,8 @@ export async function POST(request: Request): Promise<Response> {
     const clean = lines.map((line) => cleanCostLine(line, today));
     const bad = clean.indexOf(null);
     if (bad !== -1) return publicApiError(`Check line ${bad + 1}. ${PACK_HINT}`, "INVALID_COST_LINE", 400);
-    // The same invoice sent twice is one invoice.
-    const held = (await pubCostsStore().read(venueId)).lines;
-    const fresh = clean.flatMap((line) => (line && !held.some((row) => sameLine(row, line)) ? [line] : []));
-    if (fresh.length > 0 && !(await pubCostsStore().addLines(venueId, accountId, fresh))) {
-      return publicApiError(`We keep ${COST_LINES_HELD_MAX} cost lines for a pub. Remove some first.`, "COST_LIST_FULL", 400);
+    if ((await addCostLines(venueId, accountId, clean.flatMap((line) => (line ? [line] : [])))) === null) {
+      return publicApiError(COST_LIST_FULL_LINE, "COST_LIST_FULL", 400);
     }
     return jsonNoStore({ saved: clean.length }, { status: 201 });
   });

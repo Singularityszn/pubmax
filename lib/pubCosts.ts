@@ -5,7 +5,8 @@
 // the operator corrects each one, and only `cleanCostLine` output is stored.
 //
 // A COST IS THE PUB'S PRIVATE FIGURE. Nothing here is read by the map, a public
-// page, an export, analytics or another pub's screen.
+// page, a public export, analytics or another pub's screen. The pub's operator
+// alone can download the pub's own lines (lib/businessExport.server.ts).
 
 import type { PriceCurrency } from "@/lib/formatGbp";
 import { ingredientCostPence, packFromWords, servingCostPence, servingFromField, type SpiritMeasureMl } from "@/lib/packMaths";
@@ -48,7 +49,7 @@ function wholeNumber(value: unknown, max: number): number | null {
 }
 
 /** A real calendar day, written YYYY-MM-DD, no later than `today`. */
-function invoiceDay(value: unknown, today: string): string | null {
+export function invoiceDay(value: unknown, today: string): string | null {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value > today) return null;
   const day = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value) ? value : null;
