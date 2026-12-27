@@ -44,7 +44,7 @@ function checkedSummary(read: BusinessImport): { words: string[]; bringIn: strin
       fits === fresh ? "" : fits === 0 ? `Your list is full: it holds ${STOCK_LINES_MAX} lines.` : `Your list has room for the first ${fits}.`,
       held > 0 ? `${held} already on your list.` : "",
       held === 0 ? "" : counts === 0 ? (held === 1 ? "It stays as it is." : "They stay as they are.")
-        : `${counts} of them ${counts === 1 ? "takes" : "take"} the count on your sheet.`,
+        : held === 1 ? "It takes the count on your sheet." : `${counts} of them ${counts === 1 ? "takes" : "take"} the count on your sheet.`,
       leftOut,
     ],
     bringIn: fits > 0 ? `Bring in ${count(fits, "line")}` : counts > 0 ? `Bring in ${count(counts, "count")}` : null,
