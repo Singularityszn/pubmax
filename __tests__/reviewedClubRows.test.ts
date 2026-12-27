@@ -88,6 +88,14 @@ it("keeps Holborn sharing, mixer and single drink totals distinct on the club me
   ]));
 });
 
+it("checks Out Out against the map source before using the operator street number", () => {
+  const id = "way/1206221413";
+  const found = reviewedClubRows(sources, [], new Set()).find((row) => row.osmId === id);
+  expect(found).toMatchObject({ name: "Out Out Ibiza", address: "11 The Parade, Plymouth, PL1 2JL" });
+  const changed = sources.map((v) => v.osmId === id ? { ...v, address: "12 The Parade, Plymouth, PL1 2JL" } : v);
+  expect(() => reviewedClubRows(changed, [], new Set())).toThrow(/Out Out Ibiza/);
+});
+
 it("selects only the reviewed nightclub objects and stops if the evidence changes", () => {
   expect(reviewedClubRows(venues, [], new Set()).map((row) => row.osmId)).toEqual([
     musicHall.osmId, oculist.osmId, roxy.osmId,
@@ -95,6 +103,7 @@ it("selects only the reviewed nightclub objects and stops if the evidence change
     "node/5562950662", "way/168803972", "node/6535979845", "node/13860435210", "node/6584073300", "node/9712566017",
     "way/566220179", "node/5832926287",
     "node/5318342497", "node/9209792498", "node/11068119080",
+    "node/6871293504", "way/1206221413",
   ]);
   for (const change of [
     { kind: "bar" }, { amenity: "social_club" }, { name: "Different club" }, { postcode: "BN1 1AN" },

@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 
+import { untimedBranchOffers, untimedDealVenueIds } from "@/lib/branchSpecialOffers";
 import { readHarvestOverlayPrices } from "@/lib/harvestOverlayPrices.server";
 import { dayDealsForVisit, offerSlots, slotsForVisit } from "@/lib/operatorOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
@@ -78,4 +79,50 @@ it("keeps Bromley packages and mixers as dated menu totals", async () => {
   expect(drinkMenu?.filter((v) => v.servingSize === "Bottle")).toHaveLength(6);
   expect(drinkMenu?.filter((v) => v.servingSize === "Bottle with 6 Red Bulls")).toHaveLength(5);
   expect(drinkMenu?.filter((v) => v.servingSize === "Package total")).toHaveLength(3);
+});
+
+const newport = "venue-uk-n6871293504";
+const plymouth = "venue-uk-w1206221413";
+
+it("separates the Legacy celebration packages from ordinary VIP booth totals", async () => {
+  const club = offer(newport);
+  for (const date of ["2027-01-08", "2027-01-09"]) {
+    const birthday = dayDealsForVisit(club, date, reviewed);
+    expect(birthday.map((deal) => deal.title)).toEqual([
+      "Birthday Show with AU for £80", "Birthday Show with Cîroc for £100", "Birthday Show with a bottle choice for £120",
+    ]);
+    for (const deal of birthday) {
+      expect(deal.terms).toContain("8 to 12");
+      expect(deal.terms).toContain("mixers");
+      expect(deal.terms).toContain("tickets");
+    }
+    expect(offerSlots(club, date, reviewed)).toEqual([]);
+  }
+  expect(dayDealsForVisit(club, "2027-01-07", reviewed)).toEqual([]);
+  expect(dayDealsForVisit(club, "2027-01-10", reviewed)).toEqual([]);
+  expect(dayDealsForVisit(club, "2027-01-29", Date.parse("2027-01-29T12:00:00Z"))).toEqual([]);
+  const booth = untimedBranchOffers(newport);
+  expect(booth?.source).toBe("https://legacynewport.co.uk/");
+  expect(booth?.deals.map((deal) => deal.title)).toEqual([
+    "VIP booth with one 70cl bottle for £100", "VIP booth with two bottles for £180",
+  ]);
+  expect(untimedDealVenueIds.filter((id) => id === newport)).toEqual([newport]);
+  expect(untimedBranchOffers("venue-uk-n12707309097")).toBeUndefined();
+  expect((await readHarvestOverlayPrices(newport, [])).drinkMenu).toBeUndefined();
+});
+
+it("keeps the two Plymouth Thursday prices on the club, without inferring DJ or pint hours", async () => {
+  const club = offer(plymouth);
+  expect(club.source).toBe("https://outoutibiza.com/");
+  expect(club.address).toContain("11 The Parade");
+  const thursday = dayDealsForVisit(club, "2027-01-07", reviewed);
+  expect(thursday.map((deal) => deal.title)).toEqual(["Pints for £3.50", "Mainline spirits for £3.50"]);
+  expect(dayDealsForVisit(club, "2027-01-08", reviewed)).toEqual([]);
+  expect(dayDealsForVisit(club, "2026-12-31", Date.parse("2026-12-29T12:00:00Z"))).toEqual([]);
+  expect(offerSlots(club, "2027-01-07", reviewed)).toEqual([]);
+  expect(untimedBranchOffers(plymouth)).toBeUndefined();
+  for (const id of ["venue-uk-w1206221415", "venue-uk-n12370702181"]) {
+    expect(publishedOffers.some((item) => item.venueId === id && item.source === club.source)).toBe(false);
+  }
+  expect((await readHarvestOverlayPrices(plymouth, [])).drinkMenu).toBeUndefined();
 });

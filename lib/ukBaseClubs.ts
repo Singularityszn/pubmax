@@ -69,8 +69,26 @@ export const tropicana = {
   sourceWebsite: null, website: "https://tropicanaaberdeen.co.uk/", checkedAt: "2026-12-27T08:55:35.105Z",
 } as const;
 
+export const legacyLounge = {
+  id: "venue-uk-n6871293504", osmId: "node/6871293504", name: "Legacy Lounge",
+  address: "44, Cambrian Road, Newport, NP20 1GA", shortAddress: "44 Cambrian Road, NP20\u00a01GA",
+  city: "Newport", postcode: "NP20 1GA", lat: 51.5890164, lng: -2.9975617,
+  sourceWebsite: null, website: "https://legacynewport.co.uk/", checkedAt: "2026-12-27T09:46:39.631Z",
+} as const;
+
+// The operator and Plymouth's premises register give number 11. Keep the
+// original map values as identity checks, separate from the neighbouring pub.
+export const outOutIbiza = {
+  id: "venue-uk-w1206221413", osmId: "way/1206221413", name: "Out Out Ibiza",
+  sourceName: "Out out Ibiza", sourceAddress: "10, Parade, Plymouth, PL1 2JL",
+  address: "11 The Parade, Plymouth, PL1 2JL", shortAddress: "11 The Parade, PL1\u00a02JL",
+  city: "Plymouth", postcode: "PL1 2JL", lat: 50.3683511, lng: -4.1360018,
+  sourceWebsite: null, website: "https://outoutibiza.com/", checkedAt: "2026-12-27T09:48:00.787Z",
+} as const;
+
 export const reviewedClubs = [
   musicHall, oculist, roxy, ...regionalClubMenus, holborn, acapulco, cruz, axm, tropicana, akademia,
+  legacyLounge, outOutIbiza,
 ] as const;
 export const clubMenus = reviewedClubs.filter((club) => "menu" in club);
 const menuUrls = new Set<unknown>(clubMenus.map((club) => club.menu));

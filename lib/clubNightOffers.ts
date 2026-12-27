@@ -1,6 +1,6 @@
 import { akademia } from "@/lib/akademiaClubMenu";
 import type { PubOffer } from "@/lib/operatorOffers";
-import { axm, tropicana } from "@/lib/ukBaseClubs";
+import { axm, legacyLounge, outOutIbiza, tropicana } from "@/lib/ukBaseClubs";
 
 export const clubNightOffers: PubOffer[] = [
   {
@@ -36,4 +36,38 @@ export const clubNightOffers: PubOffer[] = [
     // The menu gives 6 to 9pm on open days. The venue lists Thursday to Sunday at /info.
     windows: [{ days: [4, 5, 6, 0], start: "18:00", end: "21:00" }],
   },
+  {
+    venueId: legacyLounge.id, name: legacyLounge.name, address: legacyLounge.address,
+    area: legacyLounge.city, town: legacyLounge.city, lat: 51.58902, lng: -2.99756,
+    checkedAt: legacyLounge.checkedAt, source: legacyLounge.website,
+    title: "Birthday Show with AU for £80",
+    terms: "Book with your tickets. The total includes a booth for 8 to 12, one bottle and mixers. Limited availability.",
+    windows: [],
+    dayDeals: [
+      { days: [5, 6] },
+      { days: [5, 6], title: "Birthday Show with Cîroc for £100" },
+      { days: [5, 6], title: "Birthday Show with a bottle choice for £120" },
+    ],
+  },
+  {
+    venueId: outOutIbiza.id, name: outOutIbiza.name, address: outOutIbiza.address,
+    area: outOutIbiza.city, town: outOutIbiza.city, lat: 50.36835, lng: -4.136,
+    checkedAt: outOutIbiza.checkedAt, source: outOutIbiza.website,
+    title: "Pints for £3.50",
+    terms: "Thursday Sunset Sessions. Check the drinks and offer times with the club.",
+    // The published hours describe the DJ sets. No drink window is specified.
+    windows: [],
+    dayDeals: [{ days: [4] }, { days: [4], title: "Mainline spirits for £3.50" }],
+  },
 ];
+
+export const legacyBooths = {
+  checkedAt: legacyLounge.checkedAt,
+  source: legacyLounge.website,
+  venueName: legacyLounge.name,
+  notice: "These are VIP booth totals. The Birthday Show packages have separate prices.",
+  deals: [
+    { title: "VIP booth with one 70cl bottle for £100", terms: "Book on Fatsoma. Check tickets and availability for your night." },
+    { title: "VIP booth with two bottles for £180", terms: "Book on Fatsoma. Check tickets and availability for your night." },
+  ],
+};
