@@ -56,7 +56,7 @@ Migration 0327 gives browser roles no grant on its four tables. The operator nev
 | Read tonight's Plans with a stop at a pub | Own pub: a head count, a start time and the stop number | Denied | Sign-in required | Allowed |
 | Read or write `venue_areas` directly | Denied | Denied | Denied | Select and delete |
 
-Migration 0330 gives browser roles no grant on `venue_areas` or its two functions. An account with a claim nobody has approved is any other account. The Plan read carries no name, handle, Plan id, link or other stop. `helpers/venueAreaPermissionCases.ts` extends the effective matrix at the route and database doors. `venueAreasMigrationEffective.test.ts` checks the transition, the races, the limit and the rollback.
+Migration 0336 gives browser roles no grant on `venue_areas` or its two functions. An account with a claim nobody has approved is any other account. The Plan read carries no name, handle, Plan id, link or other stop. `helpers/venueAreaPermissionCases.ts` extends the effective matrix at the route and database doors. `venueAreasMigrationEffective.test.ts` checks the transition, the races, the limit and the rollback.
 
 ## Mutual add links
 

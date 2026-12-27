@@ -1,10 +1,10 @@
 // Venue areas store - dual backend (process-memory + Supabase
-// public.venue_areas, migration 0330).
+// public.venue_areas, migration 0336).
 //
 // Browser roles hold no grant on the table. Every change goes through a guarded
 // function, so two staff who tap at once cannot both win.
 //
-// The app can deploy before 0330 is applied. Until then the read answers
+// The app can deploy before 0336 is applied. Until then the read answers
 // `unready`, and the pub's page says so.
 
 import "server-only";
@@ -80,7 +80,7 @@ const memoryVenueAreasStore: VenueAreasStore = {
 };
 
 // ── Supabase ─────────────────────────────────────────────────────────────────
-const { guard } = createFailSoftGuard({ tag: "venue-areas", tables: TABLE, migrationHint: "apply migration 0330" });
+const { guard } = createFailSoftGuard({ tag: "venue-areas", tables: TABLE, migrationHint: "apply migration 0336" });
 
 function fromRow(row: Record<string, unknown>): VenueArea | null {
   const { id, name, seats, state, revision, state_at: stateAt } = row;

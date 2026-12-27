@@ -39,7 +39,7 @@ export function isVenueAreaSeats(value: unknown): value is number | null {
 }
 
 /**
- * The same rule as `set_venue_area_state` (0330). A tap lands only on the state
+ * The same rule as `set_venue_area_state` (0336). A tap lands only on the state
  * and revision the tapper saw. Anything else returns the area unchanged.
  */
 export function transitionVenueArea(

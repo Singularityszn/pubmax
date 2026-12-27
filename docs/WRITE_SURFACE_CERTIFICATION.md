@@ -961,7 +961,7 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   for a part of one pub. Nothing names a guest. Nothing here ranks, colours or
   orders a venue.
 - **Validation:** `lib/venueAreas.ts` owns the states, the limits and the
-  transition. `add_venue_area` (0330) keeps twelve areas and one of each name
+  transition. `add_venue_area` (0336) keeps twelve areas and one of each name
   under one lock. `set_venue_area_state` changes a state only from the state
   and revision the caller saw, so the second of two taps answers 409.
 - **Rate limit (boundary):** `isLimited` per account: 60 changes a minute.
