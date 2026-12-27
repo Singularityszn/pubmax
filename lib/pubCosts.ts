@@ -92,9 +92,10 @@ export function parseInvoiceReadAnswer(answer: unknown, today: string): InvoiceP
   return proposals;
 }
 
-/** A typed cost such as "142.50" in whole pence, or null. */
+/** A typed cost such as "142.50", "142,50" or "1,420.50" in whole pence, or null. A comma before one or two last digits is the decimal mark. */
 export function readTypedCostPence(typed: string): number | null {
-  const text = typed.replace(/[£€,\s]/g, "");
+  const typedText = typed.replace(/[£€\s]/g, "");
+  const text = /^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(typedText) ? typedText.replace(/,/g, "") : typedText.replace(/^(\d+),(\d{1,2})$/, "$1.$2");
   return /^\d{1,5}(\.\d{1,2})?$/.test(text) ? wholeNumber(Math.round(Number(text) * 100), COST_PENCE_MAX) : null;
 }
 

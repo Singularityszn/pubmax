@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { packFromWords, servingCostPence, servingFromField, servingsFromPack } from "@/lib/packMaths";
-import { cleanCostLine, costedDrinks, costProducts, marginOf, parseInvoiceReadAnswer, productKey, type CostLine } from "@/lib/pubCosts";
+import { cleanCostLine, costedDrinks, costProducts, marginOf, parseInvoiceReadAnswer, productKey, readTypedCostPence, type CostLine } from "@/lib/pubCosts";
 
 const pack = (words: string) => packFromWords(words)!;
 const serving = (field: string) => servingFromField(field)!;
@@ -132,5 +132,10 @@ describe("an invoice read", () => {
       { supplier: "" }, { product: " " }, { pack: "keg" }, { quantity: 0 }, { quantity: 1.5 }, { costPence: 0 }, { costPence: "32000" },
       { costPence: 5_000_001 }, { invoiceDate: "2026-12-28" }, { invoiceDate: "2026-02-30" }, { invoiceDate: "17/12/2026" },
     ]) expect(cleanCostLine({ ...good, ...bad }, today)).toBeNull();
+  });
+
+  it("reads a typed cost at its own size, with a decimal comma or a thousands comma", () => {
+    expect(["142.50", "142,50", "£142,5", "1,420.50", "1,420", " 1 420.50 ", "142"].map(readTypedCostPence)).toEqual([14250, 14250, 14250, 142050, 142000, 142050, 14200]);
+    for (const bad of ["", "abc", "1,42,0", "14,2500", "1.420,50", "12.345", "-5", "0"]) expect(readTypedCostPence(bad)).toBeNull();
   });
 });
