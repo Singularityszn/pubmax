@@ -81,9 +81,11 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
     return label === "Late" && row.venueId === "venue-uk-n531918990" &&
       row.sourceUrl === "https://www.stackpoleinn.co.uk/pdf/5e269ef2578c2863aae6f5e6b445ac64.pdf";
   }
-  // The leading hash is part of the printed wine name at Rumour.
+  // The operators print these punctuation marks as part of the wine names.
   const winePunctuation = row.category === "wine" && (
-    /^'[A-Z]' [A-Z][a-z]/.test(label) || (row.lane === "site-harvest" && label === "#Lou by Peyrassol Rosé")
+    /^'[A-Z]' [A-Z][a-z]/.test(label) || (row.lane === "site-harvest" && label === "#Lou by Peyrassol Rosé") ||
+    (row.lane === "site-harvest" && row.venueId === "venue-uk-w544749130" && row.servingSize === "750ml bottle" &&
+      (label === "#BIO Organic Prosecco" || label === "“When Life Gives You Oranges” Vin Orange"))
   );
   // A reviewed wine table can give a complete name in lowercase, including iVersi.
   const listedWine = row.category === "wine" && row.lane === "listing-site" && row.publisher === "PubWatch UK" && !hasFoodWords(label) &&
@@ -95,7 +97,11 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
   );
   if ((!winePunctuation && /^[^\p{L}\p{N}]/u.test(label)) || (!listedWine && !printedName && /^\p{Ll}/u.test(label)) ||
       isNonDrinkMenuItem(label)) return false;
-  if (row.category === "alcohol-free" && !isEligibleNoLowLabel(label, row.servingSize)) return false;
+  if (row.category === "alcohol-free" && !isEligibleNoLowLabel(label, row.servingSize)) {
+    // The Highwood specifies Gordon's Pink 0% on this menu. The name alone is ambiguous.
+    return label === "Gin-gle Bell Fizz" && row.lane === "site-harvest" && row.venueId === "venue-uk-w62235164" &&
+      row.sourceUrl === "https://www.inapub.co.uk/uploads/dbfiles/d1852c01de9e4f95a8bb6aa9a052bc5e.pdf";
+  }
   return true;
 }
 
@@ -115,6 +121,9 @@ function isEligibleNoLowLabel(label: string, servingSize: string | undefined): b
 
 function plainCoffeeLabel(label: string): boolean {
   const name = label.trim();
+  if (/^(?:(?:hot|iced) dirty chai latte|peppermint mocha)$/i.test(name)) return true;
+  if (/^café (?:solo \/ doble|cortado|bombón|con leche)$/i.test(name)) return true;
+  if (/^cappuccino - (?:caramel|hazelnut|vanilla|gingerbread|pumpkin spiced)$/i.test(name)) return true;
   if (/^(?:americano with pouring cream|flat black|black tonic|ristretto|iced (?:black|white)|mocca)$/i.test(name)) return true;
   // Keep the operator's spelling. A coffee section can also contain liqueurs.
   if (/^(?:(?:black|white) coffee \((?:regular|decaf)\)|caramel iced coffee|cafeti[èe]re coffee)$/i.test(name)) return true;
