@@ -57,6 +57,11 @@ it("keeps the Quayside weekday prices out of its weekend two-for-one list", () =
   const sunday = dayDealsForVisit(pub, "2027-01-10", now);
   expect(monday).toHaveLength(3);
   expect(sunday).toHaveLength(2);
+  const lines = sunday.map((q) => q.terms.split("\n").filter((line) => line.startsWith("£")));
+  expect(lines.map((menu) => menu.length).sort()).toEqual([4, 5]);
+  for (const menu of lines) {
+    expect(menu.every((line) => line.split("£").length === 2)).toBe(true);
+  }
   expect(sunday.every((q) => q.terms.includes("sharing"))).toBe(true);
   expect(sunday.some((q) => q.terms.includes("£7.25") && q.terms.includes("£8.25"))).toBe(true);
   expect(sunday.some((q) => q.terms.includes("£13.45") && q.terms.includes("£14.45"))).toBe(true);

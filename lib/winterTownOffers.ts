@@ -77,16 +77,26 @@ export const winterTownOffers: PubOffer[] = [
       { days: [1, 2, 3, 4] },
       {
         days: everyDay, source: quaysideMenu, checkedAt: "2026-12-27T01:14:56.000Z",
-        title: "Two-for-one cocktails",
-        terms: "£13.45 Piña Colada. £13.75 Mojito, Spritz, Strawberry Sprinkle, HBD, Pornstar Martini, Sex on the Beach, Cherry Bakewell, Movie Night, Beach Babes or Long Island Iced Tea. " +
-          "£13.95 Espresso Martini, Woo Woo, Sarti Spritz, Peach Paloma, Sea You Later or Hugo Spritz. " +
-          "£14.25 Pink Pony Club, Hot Honey Margarita, Zombie, Pineapple Smash, Melon Drama, Hurricane, Great Godfather, Purple Disco Machine, Aperol Spritz, Lychee Limoncello, Harvey Wallbanger, Swiftie or Miami Peach. " +
-          "£14.45 Watermelon Cooler. " + menuPrices,
+        title: "Two-for-one cocktails from £13.45",
+        terms: [
+          menuPrices,
+          "£13.45 Piña Colada.",
+          "£13.75 Mojito, Spritz, Strawberry Sprinkle, HBD, Pornstar Martini, Sex on the Beach, Cherry Bakewell, Movie Night, Beach Babes or Long Island Iced Tea.",
+          "£13.95 Espresso Martini, Woo Woo, Sarti Spritz, Peach Paloma, Sea You Later or Hugo Spritz.",
+          "£14.25 Pink Pony Club, Hot Honey Margarita, Zombie, Pineapple Smash, Melon Drama, Hurricane, Great Godfather, Purple Disco Machine, Aperol Spritz, Lychee Limoncello, Harvey Wallbanger, Swiftie or Miami Peach.",
+          "£14.45 Watermelon Cooler.",
+        ].join("\n"),
       },
       {
         days: everyDay, source: quaysideMenu, checkedAt: "2026-12-27T01:14:56.000Z",
-        title: "Two-for-one alcohol-free cocktails",
-        terms: "£7.25 Designated Dolphin or Pink Spritz. £7.45 Elderflower Fizz. £7.95 Crodino Spritz or Zombie Zero. £8.25 Fruity Pornstar Martini. " + menuPrices,
+        title: "Two-for-one alcohol-free cocktails from £7.25",
+        terms: [
+          menuPrices,
+          "£7.25 Designated Dolphin or Pink Spritz.",
+          "£7.45 Elderflower Fizz.",
+          "£7.95 Crodino Spritz or Zombie Zero.",
+          "£8.25 Fruity Pornstar Martini.",
+        ].join("\n"),
       },
     ],
   },
