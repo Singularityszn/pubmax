@@ -144,25 +144,31 @@ export async function readPalTaste(ownerId: string, now = Date.now()): Promise<P
 }
 
 /**
- * The same read as pub ids and drink names, for ranking pub picks. It shares
- * the opt-out, the budget and the two-minute cache with `readPalTaste`.
+ * The same read as pub ids and drink names, for ranking one ask's pub picks.
+ * Read only when the ask picks pubs: `ownerId` is not called for any other
+ * ask, so those still read nothing about the asker. It shares the opt-out and
+ * the two-minute cache with `readPalTaste`. Never rejects, and the whole
+ * lookup (who is asking, the opt-out, the logs) answers inside one budget, so
+ * a slow read ranks the ask without the lean instead of holding it.
  */
-export async function readPalTasteFit(ownerId: string, now = Date.now()): Promise<PalTasteFit | null> {
-  return (await readAllowedTaste(ownerId, now)).fit;
+export function palTasteFitForAsk(query: string, ownerId: () => Promise<string | null>, now = Date.now()): Promise<PalTasteFit | null> {
+  if (!routeAskDeterministically(query).some((call) => call.name === "search_venues")) return Promise.resolve(null);
+  const read = (async () => {
+    const owner = await ownerId();
+    return owner ? (await readAllowedTaste(owner, now)).fit : null;
+  })().catch(() => null);
+  return withinBudget(read, null);
 }
 
-/**
- * The taste fit for one ask, read only when the ask picks pubs. `ownerId` is
- * not called for any other ask, so those still read nothing about the asker.
- */
-export async function palTasteFitForAsk(query: string, ownerId: () => Promise<string | null>): Promise<PalTasteFit | null> {
-  if (!routeAskDeterministically(query).some((call) => call.name === "search_venues")) return null;
+async function withinBudget<T>(read: Promise<T>, late: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const budget = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(late), PAL_TASTE_READ_BUDGET_MS);
+  });
   try {
-    const owner = await ownerId();
-    return owner ? await readPalTasteFit(owner) : null;
-  } catch {
-    // A pick without the lean still answers the ask.
-    return null;
+    return await Promise.race([read, budget]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -190,15 +196,7 @@ async function readTasteWithinBudget(ownerId: string, now: number): Promise<Tast
       return NO_READ;
     },
   );
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const budget = new Promise<TasteRead>((resolve) => {
-    timer = setTimeout(() => resolve(NO_READ), PAL_TASTE_READ_BUDGET_MS);
-  });
-  try {
-    return await Promise.race([read, budget]);
-  } finally {
-    clearTimeout(timer);
-  }
+  return withinBudget(read, NO_READ);
 }
 
 export type PalVisited =

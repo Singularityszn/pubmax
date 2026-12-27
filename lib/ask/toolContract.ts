@@ -61,8 +61,12 @@ export type AskToolContext = {
    * requests redirected to cheapest_pint_near. A model cannot supply this set.
    */
   excludeVenueIds?: ReadonlySet<string>;
-  /** The signed-in asker's own taste read, for search_venues ranking. A model cannot supply it. */
-  tasteFit?: PalTasteFit;
+  /**
+   * The signed-in asker's own taste read, for search_venues ranking. A model
+   * cannot supply it. A read already running that never rejects: the search
+   * awaits it only when it ranks, so it costs the ask no wait of its own.
+   */
+  tasteFit?: Promise<PalTasteFit | null>;
   /** Set only when the ask is about where the reader is (lib/ask/readerPlace.ts). */
   nearReader?: LatLngPoint;
 };

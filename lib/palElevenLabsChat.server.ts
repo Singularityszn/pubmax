@@ -364,10 +364,8 @@ export async function preparePalChatProviderTurn(
 }
 
 async function palRecordAsk(query: string, cityId: ReturnType<typeof resolveAskCityId>, ownerId: string, near?: LatLngPoint | null) {
-  const [scope, tasteFit] = await Promise.all([
-    asksForSomewhereNew(query) ? palOnlyNewScope(ownerId) : null,
-    palTasteFitForAsk(query, async () => ownerId),
-  ]);
+  const tasteFit = palTasteFitForAsk(query, async () => ownerId);
+  const scope = asksForSomewhereNew(query) ? await palOnlyNewScope(ownerId) : null;
   const answer = await runAsk({ query, cityId, near, skipModel: true, excludeVenueIds: scope?.exclude, tasteFit });
   return scope?.hint ? { ...answer, answer: `${scope.hint} ${answer.answer}` } : answer;
 }

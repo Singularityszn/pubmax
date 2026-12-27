@@ -188,7 +188,7 @@ export type RunAskInput = {
   /** Server-owned discovery exclusions. See AskToolContext. */
   excludeVenueIds?: ReadonlySet<string>;
   /** Server-owned taste read for pub picks. See AskToolContext. */
-  tasteFit?: PalTasteFit | null;
+  tasteFit?: Promise<PalTasteFit | null>;
   /** Where the reader is, coarsened. Read only when the ask is about that. */
   near?: LatLngPoint | null;
 };
@@ -226,6 +226,14 @@ async function routerVenues(cityId: AskToolContext["cityId"]): Promise<Array<{ i
   }
 }
 
+/** What the server alone knows about the asker. No model or browser supplies it. */
+function askerContext(input: RunAskInput): Pick<AskToolContext, "excludeVenueIds" | "tasteFit"> {
+  return {
+    ...(input.excludeVenueIds ? { excludeVenueIds: input.excludeVenueIds } : {}),
+    ...(input.tasteFit ? { tasteFit: input.tasteFit } : {}),
+  };
+}
+
 /**
  * Run one Ask turn. Always returns a grounded body; never throws for soft
  * tool failures (those become degraded status + honest copy).
@@ -244,8 +252,7 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
     skipModel: true,
     ...(input.fetchImpl ? { fetchImpl: input.fetchImpl } : {}),
     ...(input.now !== undefined ? { now: input.now } : {}),
-    ...(input.excludeVenueIds ? { excludeVenueIds: input.excludeVenueIds } : {}),
-    ...(input.tasteFit ? { tasteFit: input.tasteFit } : {}),
+    ...askerContext(input),
     ...(readerAsk && input.near ? { nearReader: input.near } : {}),
   };
 

@@ -258,7 +258,8 @@ async function keylessTurn(
     const routed = routedAskRequest(query, turns);
     let caller: Promise<string | null> | undefined;
     const owner = () => (caller ??= callerUserId(request));
-    const [novelty, tasteFit] = await Promise.all([palNoveltyForAsk(routed, owner), palTasteFitForAsk(routed, owner)]);
+    const tasteFit = palTasteFitForAsk(routed, owner);
+    const novelty = await palNoveltyForAsk(routed, owner);
     const answer = await runAsk({
       query,
       cityId: record.cityId,

@@ -23,7 +23,7 @@ import {
   type PubPalToolTurn,
 } from "@/lib/pubPalToolTurnStore";
 import { palCrawlClarification } from "@/lib/palRecordReply";
-import { palOnlyNewScope, readPalTasteFit, type PalOnlyNewScope } from "@/lib/palTaste.server";
+import { palOnlyNewScope, palTasteFitForAsk, type PalOnlyNewScope } from "@/lib/palTaste.server";
 import type { PalTasteFit } from "@/lib/palTasteFit";
 
 /**
@@ -47,14 +47,9 @@ async function onlyNewScope(
 }
 
 /** The bound owner's taste fit for a pub search. Any failure ranks without it. */
-async function searchTasteFit(toolName: string, conversationId: string | null): Promise<PalTasteFit | null> {
-  if (toolName !== "search_venues" || !conversationId) return null;
-  try {
-    const ownerId = (await readPubPalToolTurnBinding(conversationId))?.ownerId;
-    return ownerId ? await readPalTasteFit(ownerId) : null;
-  } catch {
-    return null;
-  }
+function searchTasteFit(toolName: string, query: string, conversationId: string | null): Promise<PalTasteFit | null> | undefined {
+  if (toolName !== "search_venues" || !conversationId) return undefined;
+  return palTasteFitForAsk(query, async () => (await readPubPalToolTurnBinding(conversationId))?.ownerId ?? null);
 }
 
 function isEmptyArg(value: unknown): boolean {
@@ -199,7 +194,7 @@ export async function invokePubPalAskTool(input: {
   // answer unread: nothing from it is appended, spoken or returned. A price ask
   // the tools cannot answer starts no tool at all.
   const scope = onlyNewScope(input.toolName, input.args, input.conversationId);
-  const tasteFit = searchTasteFit(input.toolName, input.conversationId);
+  const tasteFit = searchTasteFit(input.toolName, query, input.conversationId);
   const startTool = async () => (!isIndependentAskTool(input.toolName)
     ? answerLateFoodQuestion({ cityId, query, skipModel: true }, threadTurns) : null)
     ?? runAskTool(input.toolName, args, {
@@ -207,7 +202,7 @@ export async function invokePubPalAskTool(input: {
       query,
       skipModel: true,
       excludeVenueIds: (await scope)?.exclude,
-      tasteFit: (await tasteFit) ?? undefined,
+      tasteFit,
     });
   const clarification = clarificationForTool(input.toolName, query, threadTurns, args);
   const toolRun = priceRefusal || clarification ? null : startTool();

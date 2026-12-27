@@ -286,14 +286,11 @@ function scoreOne(
   }
 
   if (taste) {
-    const asksArea = normalise(intent.area ?? "") !== "";
-    const place = !asksArea && taste.patches.length > 0 ? locationText(venue) : "";
     const fit = tasteFitScore({
       id: venue.id,
       drinkText: venue.drinkText,
       cheapestPint: venue.cheapestPint,
       pintPrice,
-      inPatch: place !== "" && taste.patches.some((patch) => place.includes(normalise(patch))),
       budgetAsked: intent.maxPintPrice !== undefined,
     }, taste);
     score += fit.score;

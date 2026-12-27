@@ -16,7 +16,6 @@ type TasteDrink = { name: string; said: "favourite" | "usual" | "logged" };
 export type PalTasteFit = {
   drinks: readonly TasteDrink[];
   usualPintGbp: number | null;
-  patches: readonly string[];
   style: PalTaste["style"];
   loved: ReadonlySet<string>;
   notKeen: ReadonlySet<string>;
@@ -31,7 +30,6 @@ export type TasteFitVenue = {
   drinkText?: string;
   cheapestPint?: string;
   pintPrice: number | null;
-  inPatch: boolean;
   budgetAsked: boolean;
 };
 
@@ -39,8 +37,14 @@ const LOVED_RATING = 4;
 const NOT_KEEN_RATING = 2;
 const MIN_REGULAR_VISITS = 2;
 const MAX_DRINKS = 6;
-/** Below a mood match (12) and far below an area match (30): taste leans a pick, it does not choose the ask. */
-const MAX_BOOST = 10;
+/**
+ * Taste leans a pick, it does not choose the ask. A pub the area names leads
+ * one near it by 10 or more, and a pint within budget is worth 10, so the
+ * whole lean stays under both.
+ */
+const MAX_BOOST = 8;
+/** A kind of drink is on nearly every list, so it says nothing about a pub. */
+const GENERIC_DRINKS = new Set(["pint", "half", "beer", "lager", "ale", "bitter", "stout", "cider", "wine", "drink", "ipa"]);
 const NOT_KEEN_PENALTY = 15;
 
 function words(text: string): string {
@@ -51,7 +55,7 @@ function drinksOf(taste: PalTaste): TasteDrink[] {
   const seen = new Map<string, TasteDrink>();
   const add = (name: string | undefined, said: TasteDrink["said"]) => {
     const key = words(name ?? "");
-    if (key.length >= 3 && !seen.has(key)) seen.set(key, { name: (name ?? "").trim(), said });
+    if (key.length >= 3 && !GENERIC_DRINKS.has(key) && !seen.has(key)) seen.set(key, { name: (name ?? "").trim(), said });
   };
   add(taste.declaredDrink, "favourite");
   for (const usual of taste.usuals) add(usual.drink, "usual");
@@ -99,7 +103,6 @@ export function buildPalTasteFit(
   const fit: PalTasteFit = {
     drinks: drinksOf(taste),
     usualPintGbp: taste.usualPintGbp,
-    patches: taste.patches,
     style: taste.style,
     loved: rated((rating) => rating >= LOVED_RATING),
     notKeen: rated((rating) => rating <= NOT_KEEN_RATING),
@@ -107,8 +110,7 @@ export function buildPalTasteFit(
     wishlist,
     visited,
   };
-  const empty = fit.drinks.length === 0 && fit.usualPintGbp === null && fit.patches.length === 0
-    && visited.size === 0 && wishlist.size === 0;
+  const empty = fit.drinks.length === 0 && fit.usualPintGbp === null && visited.size === 0 && wishlist.size === 0;
   return empty ? null : fit;
 }
 
@@ -136,7 +138,6 @@ export function tasteFitScore(venue: TasteFitVenue, fit: PalTasteFit): { score: 
   if (fit.wishlist.has(venue.id)) signals.push({ score: 4, reason: "On your saved list" });
   if (fit.style === "regular" && fit.regulars.has(venue.id)) signals.push({ score: 3, reason: "One of your regulars" });
   if (fit.loved.has(venue.id)) signals.push({ score: 3, reason: "You rated it highly" });
-  if (venue.inPatch) signals.push({ score: 3, reason: "In your usual patch" });
   if (!venue.budgetAsked && venue.pintPrice !== null && fit.usualPintGbp !== null && venue.pintPrice <= fit.usualPintGbp) {
     signals.push({ score: 2, reason: "No more than you usually pay" });
   }
