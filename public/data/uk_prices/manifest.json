@@ -1,17 +1,17 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-27T01:23:46.000Z",
-  "sourceDateEpoch": 1798334626,
+  "generatedAt": "2026-12-27T01:54:04.000Z",
+  "sourceDateEpoch": 1798336444,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 704396,
-    "venues": 40151,
+    "rows": 704870,
+    "venues": 40152,
     "byStanding": {
-      "listed": 665875,
+      "listed": 666349,
       "estimate": 38521
     },
     "byLane": {
-      "listing-site": 345921,
+      "listing-site": 346395,
       "site-harvest": 318788,
       "estimate": 38521,
       "drink-price-update": 1166
@@ -26,11 +26,11 @@
     "listing-site: 221848 Pintchecker row(s) considered",
     "listing-site: 776 Guinness Index row(s) considered",
     "listing-site: 823 Out In Chester row(s) considered",
-    "listing-site: 247 The Guinness Map row(s) considered",
+    "listing-site: 253 The Guinness Map row(s) considered",
     "listing-site: 1 GetPint row(s) considered",
     "listing-site: 5 PubScene row(s) considered",
     "listing-site: 9 PintIndex row(s) considered",
-    "listing-site: 6536 London Pint Finder row(s) considered",
+    "listing-site: 6998 London Pint Finder row(s) considered",
     "listing-site: 130 Pint Tracker row(s) considered",
     "listing-site: 91 PinPint row(s) considered",
     "listing-site: 483 UniPints row(s) considered",
@@ -44,7 +44,7 @@
     "listing-site: 172 PubWatch UK row(s) considered",
     "listing-site: 1899 PubWatch UK row(s) considered",
     "listing-site: 5345 PubWatch UK row(s) considered",
-    "listing-site: 545 The Pub Exchange row(s) considered",
+    "listing-site: 551 The Pub Exchange row(s) considered",
     "listing-site: 1066 Cheapest Pint row(s) considered",
     "listing-site: 38 Pint Prices row(s) considered",
     "estimate: 38531 UK pub(s) offered to the engine, 0 with no basis",
