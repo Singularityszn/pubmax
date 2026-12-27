@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { dayDealsForVisit, offerDate, offerSlotKey, offerSlots } from "@/lib/operatorOffers";
+import { dayDealsForVisit, offerDate, offerSlotKey, offerSlots, slotsForVisit } from "@/lib/operatorOffers";
 import { untimedBranchOffers, untimedDealVenueIds } from "@/lib/branchSpecialOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
 
@@ -7,6 +7,33 @@ const now = Date.parse("2026-12-19T13:00:00Z");
 function pub(id: string) {
   return publishedOffers.find((offer) => offer.venueId === "venue-uk-" + id)!;
 }
+
+it("shows Kelu aperitivo only during its public bar hours", () => {
+  const venue = pub("n14313523880");
+  expect(venue).toMatchObject({
+    name: "Kelu", town: "Sheffield", source: "https://www.kelu.co.uk/",
+    title: "Aperitivo cocktails for £7",
+  });
+  const checked = Date.parse("2027-01-04T12:00:00Z");
+  for (const date of ["2026-12-31", "2027-01-01", "2027-01-06", "2027-01-10"]) {
+    expect(offerSlots(venue, date, Date.parse("2026-12-28T10:00:00Z"))).toEqual([]);
+  }
+  for (const [day, from, last, to] of [
+    ["07", "17:00", "20:59", "21:00"],
+    ["08", "17:00", "18:59", "19:00"],
+    ["09", "14:00", "16:59", "17:00"],
+  ] as const) {
+    const date = "2027-01-" + day;
+    const slots = slotsForVisit(venue, date, from, checked);
+    expect(slots).toHaveLength(1);
+    expect(slots[0]?.terms).toContain("Sardinian snacks");
+    expect(slots[0]?.pintDeal).toBeUndefined();
+    expect(slotsForVisit(venue, date, last, checked)).toEqual(slots);
+    expect(slotsForVisit(venue, date, to, checked)).toEqual([]);
+  }
+  expect(offerSlots(venue, "2027-01-28", checked)).toEqual([]);
+  expect(offerSlots(venue, "2027-01-28", Date.parse("2027-01-28T17:00:00Z"))).toEqual([]);
+});
 
 it("moves the Little Beech schedule and its separate deal to the confirmed building only", () => {
   expect(pub("n338352853")).toBeUndefined();
