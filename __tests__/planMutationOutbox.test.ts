@@ -123,7 +123,9 @@ describe("planMutationOutbox", () => {
       await vi.advanceTimersByTimeAsync(60_000);
       expect(send).toHaveBeenCalledTimes(2);
       expect(listPlanMutationOutbox()).toEqual([]);
-      expect(send.mock.calls[1]?.[1]?.body).toBe(send.mock.calls[0]?.[1]?.body);
+      const [first, retry] = send.mock.calls.map((call) => JSON.parse(String(call[1]?.body)));
+      expect(retry).toEqual({ ...first, tapAgeMs: 10_000 });
+      expect(first.tapAgeMs).toBe(0);
       expect(new Headers(send.mock.calls[1]?.[1]?.headers).get("idempotency-key")).toBe("key-1");
     } finally {
       unsubscribe();

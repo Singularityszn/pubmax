@@ -464,8 +464,11 @@ type PlanActionRequest = {
   expectedRouteRevision?: number; // positive integer, required together with venueId
   venueId?: string;             // stored stop ID at stopPosition in that revision
   idempotencyKey?: string;      // fallback if no Idempotency-Key header
+  tapAgeMs?: number;            // whole milliseconds the tap waited on the device before this send
 };
 ```
+
+The action is dated at the tap when `tapAgeMs` is credible: not negative, and not before the Plan. Its time stays after every action the server already holds. A missing or invalid value dates the action at the server's time. A retry never changes the stored time.
 
 New Night mode requests include both binding fields, including requests queued offline.
 The stores check the route revision and venue before inserting a bound action.
