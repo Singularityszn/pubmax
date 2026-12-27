@@ -4,6 +4,7 @@ import { parseUkBaseRestoreResponse } from "@/components/map/pubmap/useUkBaseStr
 import { isRecordedPintPrice } from "@/lib/beerPintServing";
 import { bundleHuntPints } from "@/lib/cheapestHunt";
 import { readCheapestPintPub } from "@/lib/harvest/cheapestPint";
+import { iePriceRow } from "@/lib/iePriceRow";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { applySlimListingPrices } from "@/lib/slimListedPints";
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
@@ -61,6 +62,19 @@ it("never promotes an inferred measure, conflicting label, conditional offer or 
     expect(isRecordedPintPrice(row), JSON.stringify(change)).toBe(false);
     expect(hunt(row), JSON.stringify(change)).toEqual([]);
   }
+});
+
+it("compares Irish pints without treating a bottle or an unstated measure as a pint", () => {
+  const beer = {
+    venueId: "venue-ie-w237752111", category: "beer", drinkLabel: "Heineken",
+    host: "bridgest.ie", sourceUrl: "https://bridgest.ie/drinks.html", observedAt: "2026-12-25",
+  };
+  const smaller = [undefined, "unknown", "bottle"].map((servingSize) =>
+    iePriceRow({ ...beer, servingSize, priceEur: 5.3 })!,
+  );
+  expect(currentBaseListedPint(smaller)).toBeNull();
+  const pint = iePriceRow({ ...beer, servingSize: "pint", priceEur: 5.9 })!;
+  expect(currentBaseListedPint([...smaller, pint])?.priceGbp).toBe(5.9);
 });
 
 it("rejects unmarked cheap amounts in a shard and displays a marked full pint", () => {

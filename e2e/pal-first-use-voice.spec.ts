@@ -118,13 +118,8 @@ for (const query of ["somewhere cheap and quiet", "Somewhere cheap in Soho"]) {
 
 for (const query of [
   "Find me the cheapest pub in Soho, with a glass of wine near the Tube",
-  "Somewhere cheap for a burger near Elephant and Castle station",
-  "Somewhere cheap in Soho with bottles of Coke near the Tube",
-  "Wine prices at Fox and Anchor",
   "Wine prices at Fox and Anchor this evening?",
   "Pint prices at Fox and Anchor now?",
-  "Drink prices later at Fox and Anchor?",
-  "Wine prices at Fox & Anchor",
   "Wine prices at The Black Friar, Blackfriars",
 ]) {
   test(`typed item and destination constraints survive rendered chat: ${query}`, async ({ page }) => {

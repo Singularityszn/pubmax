@@ -28,7 +28,7 @@ let root: Root;
 let pendingFrame: FrameRequestCallback | undefined;
 let plan: ReturnType<typeof useMapPlanCoordinator>;
 
-function SearchCamera({ focused, matchCount }: { focused: boolean; matchCount: number }) {
+function SearchCamera({ focused, matchCount, local = false }: { focused: boolean; matchCount: number; local?: boolean }) {
   const coordinator = useMapPlanCoordinator({
     mode: "build", builtIds: route.map((venue) => venue.id), routeMapped: false,
     planningOpen: false, nightArea: null,
@@ -75,7 +75,7 @@ function SearchCamera({ focused, matchCount }: { focused: boolean; matchCount: n
     if (venue) cinematic({ center: [venue.longitude, venue.latitude] }, "venue", "user", selection.token);
   }, [cinematic, selection]);
   useTypedSearchCamera({
-    disabled: false, query: "Soho", searchFieldFocused: focused, searchOverlayOpen: false,
+    disabled: local, query: "Soho", searchFieldFocused: focused, searchOverlayOpen: false,
     venuesRef: queryVenuesRef, ownedQueryRef: useRef(null), selectVenue,
     setSearchRecoveryToken: setSearchToken, setNearbyMapResult,
   });
@@ -127,6 +127,17 @@ it.each([1, 2])("keeps a newer route ahead of a delayed search with %s matches",
   expect(fitBounds).toHaveBeenCalledOnce();
   expect((fitBounds.mock.calls[0]![0] as LngLatBounds).toArray())
     .toEqual([[-0.2, 51.5], [-0.1, 51.6]]);
+});
+
+it("does not replay a local search on crossing into the city map", () => {
+  const render = (local: boolean) => act(() => root.render(createElement(SearchCamera, { focused: false, matchCount: 2, local })));
+  render(false);
+  render(true);
+  render(false);
+  act(() => vi.runOnlyPendingTimers());
+  flushCamera();
+  expect(fitBounds).not.toHaveBeenCalled();
+  expect(host.querySelector("output")?.getAttribute("data-search-token")).toBe("0");
 });
 
 it.each([1, 2])("lets a later search replace an older route with %s matches", (matchCount) => {

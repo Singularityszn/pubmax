@@ -24,6 +24,7 @@ const state = {
   authorized: true, staffActive: true, limited: false,
   imageState: "valid" as "valid" | "missing" | "corrupt", paths: [] as string[],
   filtered: [] as string[], filterFails: false, storyOwned: false,
+  ownership: "active", accountReadFails: false,
 };
 
 // GoTrue's refresh-token rules (supabase.com/docs/guides/auth/sessions): a
@@ -97,7 +98,12 @@ const fixtureFetch: typeof fetch = async (input, init) => {
     return json([{ ok: true, product_account_id: ACCOUNT_ID, provisioned: false }]);
   }
   if (url.pathname === "/rest/v1/private_social_accounts") {
-    return json([{ id: ACCOUNT_ID, clerk_user_id: "fixture-account", profile_id: PROFILE_ID, ownership_state: "active" }]);
+    if (state.accountReadFails) return json({ message: "unavailable" }, 503);
+    const owner = url.searchParams.get("supabase_user_id");
+    return json(owner && owner !== `eq.${USER_ID}` ? [] : [{
+      id: ACCOUNT_ID, clerk_user_id: "fixture-account", supabase_user_id: USER_ID, profile_id: PROFILE_ID,
+      ownership_state: state.ownership, profile: { id: PROFILE_ID, handle: "alice", user_id: USER_ID },
+    }]);
   }
   if (url.pathname === "/rest/v1/profiles") {
     return json([{ id: PROFILE_ID, handle: "alice", user_id: USER_ID, visibility: "public" }]);
@@ -150,6 +156,8 @@ beforeEach(() => {
   state.filtered = [];
   state.filterFails = false;
   state.storyOwned = false;
+  state.ownership = "active";
+  state.accountReadFails = false;
   __resetMemoryProfileWithdrawals();
   vi.stubEnv("SUPABASE_URL", "https://social-media.test");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "fixture-key");
@@ -388,6 +396,16 @@ it("refuses a credential minted for another account, an expired one, and a forge
   // No refusal ever asked GoTrue, and no refused photo reached Storage.
   expect(refreshes()).toBe(0);
   expect(downloads()).toEqual([]);
+});
+
+it.each([
+  ["a suspended account", { ownership: "suspended" }, 403, "SOCIAL_ACCOUNT_SUSPENDED"],
+  ["a failed account read", { accountReadFails: true }, 503, "SOCIAL_ACCESS_UNAVAILABLE"],
+])("refuses %s on the first read, without provisioning", async (_case, account, status, code) => {
+  Object.assign(state, account);
+  const request = new Request("https://app.test/api/social/posts", { headers: { authorization: "Bearer fixture-user-token" } });
+  expect(await requireVerifiedSocialActor(request)).toMatchObject({ ok: false, status, code });
+  expect(state.paths.filter((path) => path.startsWith("/rest/"))).toEqual(["/rest/v1/private_social_accounts"]);
 });
 
 it("never lets an ambient cookie write to Social", async () => {

@@ -29,6 +29,23 @@ describe("validateVenueSubmission", () => {
     expect(result.ok && result.value.note).toHaveLength(500);
   });
 
+  it("keeps the submitted currency for review, including an Irish address without an Eircode", () => {
+    const price = { drinkCategory: "beer", priceEur: "€6,20", measure: "pint" };
+    for (const [postcode, saved] of [["d02n725", "D02 N725"], ["D6W X123", "D6W X123"], ["", ""]]) {
+      const result = validateVenueSubmission(OWNER, base({ address: "Temple Bar, Dublin", postcode, prices: [price] }));
+      expect(result.ok && result.value.postcode).toBe(saved);
+      expect(result.ok && result.value.prices).toEqual([{ drinkCategory: "beer", drinkName: "", priceEur: 6.2, measure: "pint" }]);
+    }
+    const sterling = { drinkCategory: "beer", priceGbp: 6.2 };
+    expect(validateVenueSubmission(OWNER, base({ postcode: "bt71jq", prices: [sterling] })))
+      .toMatchObject({ ok: true, value: { postcode: "BT7 1JQ" } });
+    expect(validateVenueSubmission(OWNER, base({ postcode: "D02 N725", prices: [sterling] }))).toMatchObject({ ok: false, field: "prices" });
+    expect(validateVenueSubmission(OWNER, base({ postcode: "BT7 1JQ", prices: [price] }))).toMatchObject({ ok: false, field: "prices" });
+    for (const prices of [[sterling, price], [{ ...price, priceGbp: 6.2 }], [{ ...price, priceEur: "£6.20" }]]) {
+      expect(validateVenueSubmission(OWNER, base({ prices }))).toMatchObject({ ok: false, field: "prices" });
+    }
+  });
+
   it("holds a map position to Great Britain, both halves or neither", () => {
     expect(validateVenueSubmission(OWNER, base({ latitude: 51.5, longitude: -0.12 }))).toMatchObject({
       ok: true,

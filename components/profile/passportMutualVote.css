@@ -21,7 +21,19 @@
   accent-color: var(--color-text);
 }
 
-.passportVoteChoice:has(:disabled) {
+.passportVoteChoice:has(:disabled, [aria-disabled="true"]) {
   color: var(--color-text-muted);
   cursor: default;
+}
+
+.passportVoteRetry {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.passportVoteRetry .passportVoteChoice {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
 }

@@ -87,7 +87,6 @@ import {
   roundPriceSourceStatus,
 } from "@/lib/roundsStore";
 import { MAX_PROVISIONAL_BASE_VENUE_IDS } from "@/lib/ukBasePubs";
-import { groupsOf } from "@/lib/groupsOf";
 import { loadVenueAliasResolver, type VenueAliasResolver } from "@/lib/venueAliases";
 import { admin, createFailSoftGuard, selectStore } from "@/lib/storeBackend";
 
@@ -231,16 +230,6 @@ export type CommunityPriceStore = {
     canonical: CanonicalVenueId,
     now?: number,
   ): Promise<CommunityPriceCategoryIndexResult>;
-  /**
-   * Which requested venues have a fresh beer report that has not earned price
-   * authority. Returns ids only, so viewport visibility cannot leak a figure
-   * into the map's price merge. Each entry is one venue's stored ids, current
-   * id first, and a marked venue is answered by its current id.
-   */
-  latestProvisionalVenueIds(
-    storedIdGroups: ReadonlyArray<readonly string[]>,
-    now?: number,
-  ): Promise<ProvisionalVenueIdReadResult>;
   /**
    * How many (venue, drink category) pairs currently have a figure the map is
    * allowed to paint - corroborated by a second independent submitter. The
@@ -680,27 +669,6 @@ function categoryIndexFromRows(
   return { prices, truncated, degraded };
 }
 
-function provisionalVenueIdsFromRows(
-  allRows: StoredPrice[],
-  venueIds: readonly string[],
-  now: number,
-): string[] {
-  const grouped = new Map<string, StoredPrice[]>();
-  for (const row of allRows) {
-    const held = grouped.get(row.venueId);
-    if (held) held.push(row);
-    else grouped.set(row.venueId, [row]);
-  }
-  const provisional: string[] = [];
-  for (const venueId of venueIds) {
-    const beer = freshestPerCategory(grouped.get(venueId) ?? [], now).find(
-      (row) => row.drinkCategory === "beer",
-    );
-    if (beer && marksMapProvisionally(beer)) provisional.push(venueId);
-  }
-  return provisional;
-}
-
 /**
  * Strip the actor before a stored row leaves the store. The submitter token is
  * an internal de-duplication key. Both backends expose only the account marker.
@@ -1105,19 +1073,6 @@ export const memoryCommunityPriceStore: CommunityPriceStore = {
       false,
       false,
     );
-  },
-
-  async latestProvisionalVenueIds(storedIdGroups, now = Date.now()) {
-    const groups = storedKeyGroups(storedIdGroups);
-    if (groups.length === 0) return { venueIds: [], degraded: false };
-    return {
-      venueIds: provisionalVenueIdsFromRows(
-        groups.flatMap((keys) => rowsUnder(venues, keys)),
-        groups.map(([current]) => current),
-        now,
-      ),
-      degraded: false,
-    };
   },
 
   async countCorroboratedCategories(canonical) {
@@ -1583,50 +1538,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     });
   },
 
-  async latestProvisionalVenueIds(storedIdGroups, now = Date.now()) {
-    const groups = storedKeyGroups(storedIdGroups);
-    if (groups.length === 0) return { venueIds: [], degraded: false };
-    const currentOf = new Map(
-      groups.flatMap((keys) => keys.map((key) => [key, keys[0]] as const)),
-    );
-    return guard<ProvisionalVenueIdReadResult>({
-      context: "provisional-venue-index",
-      message: "provisional venue read failed - returning no marks",
-      onError: () => ({ venueIds: [], degraded: true }),
-      run: async () => {
-        const scanned: unknown[] = [];
-        let cursor: string | null = null;
-        while (true) {
-          let query = admin()
-            .from("community_prices")
-            .select("id, venue_id, drink_category, price_pennies, submitted_at, actor, hidden_at, report_count")
-            .in("venue_id", [...currentOf.keys()])
-            .eq("drink_category", "beer")
-            .order("id", { ascending: true })
-            .limit(CORROBORATION_SCAN_PAGE);
-          if (cursor !== null) query = query.gt("id", cursor);
-          const { data, error } = await query;
-          if (error) throw new Error(error.message);
-          const page = Array.isArray(data) ? data : [];
-          scanned.push(...page);
-          if (page.length < CORROBORATION_SCAN_PAGE) break;
-          cursor = page[page.length - 1]!.id;
-        }
-        return {
-          venueIds: provisionalVenueIdsFromRows(
-            rowsToCountableRows(scanned).map((row) => ({
-              ...row,
-              venueId: currentOf.get(row.venueId) ?? row.venueId,
-            })),
-            groups.map(([current]) => current),
-            now,
-          ),
-          degraded: false,
-        };
-      },
-    });
-  },
-
   async countCorroboratedCategories(canonical) {
     return guard<CorroboratedCategoryCount>({
       context: "corroborated-count",
@@ -2014,21 +1925,24 @@ export async function readCommunityVenueSignalsWithStatus(
   return communityPriceStore().latestSignalsForVenue(aliases.storedIds(venueId), now);
 }
 
+/**
+ * Which requested venues have a beer report that has not earned price
+ * authority. Returns ids only, so viewport visibility cannot leak a figure into
+ * the map's price merge. A marked venue is answered by its current id.
+ */
 export async function readProvisionalCommunityPriceVenueIds(
   venueIds: readonly string[],
   now: number = Date.now(),
 ): Promise<ProvisionalVenueIdReadResult> {
   const aliases = await loadVenueAliasResolver();
   if (aliases.status !== "ready") return { venueIds: [], degraded: true };
-  const groups = groupsOf([...new Set(venueIds)], MAX_PROVISIONAL_BASE_VENUE_IDS);
-  const reads = await Promise.all(groups.map((group) =>
-    communityPriceStore().latestProvisionalVenueIds(
-      group.map((venueId) => aliases.storedIds(venueId)),
-      now,
-    )));
+  const index = await readCommunityPriceCategoryIndex(["beer"], now);
+  const marked = new Set(
+    index.prices.filter((price) => marksMapProvisionally(price)).map((price) => price.venueId),
+  );
   return {
-    venueIds: [...new Set(reads.flatMap((read) => read.venueIds))],
-    degraded: reads.some((read) => read.degraded),
+    venueIds: [...new Set(venueIds.map(aliases.canonical))].filter((venueId) => marked.has(venueId)),
+    degraded: index.degraded || index.truncated,
   };
 }
 

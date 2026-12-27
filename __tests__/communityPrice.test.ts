@@ -64,6 +64,9 @@ describe("validateCommunityPrice", () => {
 
   it("writes Irish venue validation messages in euros", () => {
     const irish = { venueId: "venue-ie-r3", drinkCategory: "beer" };
+    expect(validateCommunityPrice({ ...irish, priceGbp: "€5,35" })).toMatchObject({ ok: true, value: { priceGbp: 5.35 } });
+    expect(validateCommunityPrice({ ...irish, priceGbp: "£5.35" }).ok).toBe(false);
+    expect(validateCommunityPrice({ ...base, priceGbp: "€5.35" }).ok).toBe(false);
     const low = validateCommunityPrice({ ...irish, priceGbp: 0.45 });
     expect(low.ok).toBe(false);
     if (!low.ok) {

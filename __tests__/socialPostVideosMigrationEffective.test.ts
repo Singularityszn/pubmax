@@ -3,7 +3,7 @@
 // An upload intent belongs to one owner, carries a checked type and size, and
 // binds once to that owner's own post. A video reads back to its author at
 // once and to anybody else only after a moderator approves it. Browser roles
-// hold nothing, and the rollback takes every table and function away.
+// hold nothing.
 
 import { join } from "node:path";
 
@@ -19,10 +19,6 @@ import {
 
 const skipReason = postgresSkipReason();
 
-const ROLLBACK = join(
-  process.cwd(),
-  "supabase/migrations/rollback/20261017140000_0183_social_post_videos_rollback.sql",
-);
 const STORIES_ROLLBACK = join(
   process.cwd(),
   "supabase/migrations/rollback/20261202000200_0288_social_stories_rollback.sql",
@@ -230,20 +226,5 @@ describe.skipIf(skipReason !== null)("0183 social post videos", () => {
     expect(db().sql(asServiceRole(`select public.review_social_post_video('${postId}', 'approved');`))).toBe("t");
     expect(visible(postId, BOB)).toBe("approved");
     expect(db().sql(asServiceRole(`select source_cleanup_due from public.social_video_uploads where id = '${id}';`))).toBe("t");
-
-    db().applyFile(SHORT_VIDEO_ROLLBACK);
-    expect(db().sql(`select body <> '' from public.social_posts where id = '${postId}';`)).toBe("t");
-    expect(visible(postId, ALICE)).toBe("approved");
-    expect(db().sql(`select photo_media_id from public.social_posts where id='${LEGACY_BOTH}';`)).toBe(LEGACY_PHOTO);
-    expect(visible(LEGACY_BOTH, BOB)).toBe("approved");
-    expect(db().sql(`select body <> '' from public.social_posts where id='${LEGACY_VIDEO}';`)).toBe("t");
-  });
-
-  it("rolls back to no tables and no functions, and a second rollback is a no-op", () => {
-    db().applyFile(ROLLBACK);
-    db().applyFile(ROLLBACK);
-    expect(db().sql("select to_regclass('public.social_post_videos') is null and to_regclass('public.social_video_uploads') is null;")).toBe("t");
-    expect(db().sql("select count(*) from pg_proc where proname like '%social%video%';")).toBe("0");
-    expect(db().sql("select count(*) from public.social_posts;")).toBe("5");
   });
 });

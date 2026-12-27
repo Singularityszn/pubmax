@@ -20,7 +20,7 @@ function walkLine({ stops, walkMinutes }: VibesWalk): string {
 
 function Photo({ url, name, poster = false }: { url: string | null; name: string; poster?: boolean }) {
   return <VenueImage sources={[{ url, provenance: "chain" }]} alt={poster ? name : ""} credit="icon" fill frame="cover" fit="cover"
-    sizes={poster ? "(max-width: 767px) 100vw, 540px" : "56px"} maxWidth={poster ? undefined : 384} unavailableFallback={<span />} />;
+    sizes={poster ? "(max-width: 767px) 100vw, 540px" : "56px"} maxWidth={poster ? 1080 : 384} unavailableFallback={<span />} />;
 }
 
 function Walk({ walk, primary }: { walk: VibesWalk; primary: boolean }) {

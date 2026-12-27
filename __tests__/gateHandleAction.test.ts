@@ -9,6 +9,7 @@ const identity = vi.hoisted(() => ({ aliases: new Map<string, string>() }));
 vi.mock("@/lib/identityHandleStore", () => ({
   identityHandleStore: () => ({
     aliasProfileId: async (handle: string) => identity.aliases.get(handle) ?? null,
+    heldByDeletedAccount: async () => false,
   }),
   memoryIdentityHandleStore: {
     aliasProfileId: async (handle: string) => identity.aliases.get(handle) ?? null,

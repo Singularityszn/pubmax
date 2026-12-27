@@ -59,6 +59,7 @@ import { coarsenViewerPoint } from "@/lib/geo";
 import { haversineKm } from "@/lib/haversine";
 import { londonWallClockDate } from "@/lib/londonWallTime";
 import { isLastRideLimited } from "@/lib/lastRideRateLimit";
+import { cachedStableValue } from "@/lib/stableValueCache.server";
 import { nearestStaticStation } from "@/lib/staticStations";
 import { chooseByStreetWalk, streetWalkMetres } from "@/lib/stationWalkAccess";
 import { tflGet } from "@/lib/tflClient.server";
@@ -67,7 +68,6 @@ import { HOLIDAY_TIMETABLE_NOTE, tflTimetableApplies } from "@/lib/tflTimetableD
 import { peekPricedVenues } from "@/lib/venuePriceIndex";
 import {
   awaitCachedValueForRequest,
-  cachedLastTrainValue,
   LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
   runSharedProducer,
 } from "@/lib/lastTrainStableCache.server";
@@ -129,7 +129,7 @@ async function nearestStation(
   if (signal?.aborted) return null;
   const egressPoint = coarsenViewerPoint({ lat, lng });
   const key = `${egressPoint.lat.toFixed(3)}:${egressPoint.lng.toFixed(3)}`;
-  const producer = cachedLastTrainValue(
+  const producer = cachedStableValue(
     "stations",
     key,
     STATION_CACHE_TTL_MS,
@@ -185,7 +185,7 @@ async function collectSchedules(
 ): Promise<Schedule[]> {
   if (signal?.aborted) return [];
   const key = `${lineId}:${stationId}`;
-  const producer = cachedLastTrainValue(
+  const producer = cachedStableValue(
     "timetables",
     key,
     TIMETABLE_CACHE_TTL_MS,
@@ -427,7 +427,7 @@ async function lineDisruptions(
 ): Promise<LineDisruptions> {
   if (lineIds.length === 0 || signal?.aborted) return STATUS_UNAVAILABLE;
   const ids = lineIds.join(",");
-  const producer = cachedLastTrainValue(
+  const producer = cachedStableValue(
     "statuses",
     ids,
     STATUS_CACHE_TTL_MS,

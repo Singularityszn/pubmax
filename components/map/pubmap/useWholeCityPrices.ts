@@ -15,6 +15,7 @@ const PRICE_QUESTION_START = /^(?:cheap|under|below)/;
 export type WholeCityPrices = {
   /** The map's own first pubs have landed, so these never stand in for them. */
   ready: boolean;
+  regional: boolean;
   /** Every pub the map holds. A held pub keeps its own row. */
   held: readonly Venue[];
   add: (rows: SlimVenue[]) => void;
@@ -25,8 +26,8 @@ export type WholeCityPrices = {
  * Guinness is the cheapest one nearby. A beer or price question adds every
  * priced London pub. True while an answer should wait for them.
  */
-export function useWholeCityPrices(cityId: CityId, view: MapSearchView, { ready, held, add }: WholeCityPrices): boolean {
-  const inLondon = ready && cityId === DEFAULT_CITY_ID;
+export function useWholeCityPrices(cityId: CityId, view: MapSearchView, { ready, regional, held, add }: WholeCityPrices): boolean {
+  const inLondon = ready && cityId === DEFAULT_CITY_ID && (!regional || view.priceCity === cityId);
   const asks = inLondon && !view.style && (view.beer !== null || view.anyPint || (view.priceLimit !== null && !view.nameText));
   const wants = asks || (inLondon && !view.style && PRICE_QUESTION_START.test(view.text));
   const [rows, setRows] = useState<SlimVenue[] | null>(null);

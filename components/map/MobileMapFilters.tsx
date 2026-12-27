@@ -3,19 +3,14 @@
 import type { ComponentProps } from "react";
 import MobilePriceChoices from "@/components/map/MobilePriceChoices";
 import VenueFeatureFilters from "@/components/map/VenueFeatureFilters";
-import { setMapPriceBandChoice } from "@/lib/mapPriceBandFilter";
 
 type Props = ComponentProps<typeof MobilePriceChoices> & {
   venueFeatures: ComponentProps<typeof VenueFeatureFilters>;
 };
 
-export default function MobileMapFilters({ venueFeatures, children, onClearFilters, ...props }: Props) {
-  function clearAll() {
-    setMapPriceBandChoice("all");
-    onClearFilters?.();
-  }
+export default function MobileMapFilters({ venueFeatures, children, ...props }: Props) {
   return (
-    <MobilePriceChoices {...props} onClearFilters={onClearFilters && clearAll}>
+    <MobilePriceChoices {...props}>
       <VenueFeatureFilters {...venueFeatures} />
       {children}
     </MobilePriceChoices>

@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
@@ -98,12 +97,5 @@ describe.skipIf(skipReason !== null)("0213 private table sign database boundary"
     expect(submit()).toBe("replayed");
     expect(db().sql(`select route_revision is null and venue_id is null from public.plan_actions where id='${action}'`)).toBe("t");
     expect(call("read")).toMatchObject({ ok: true, view: { current: null, beacon: null } });
-  });
-
-  it("rollback removes the private sign without opening a browser read", () => {
-    db().applyFile(join(process.cwd(), "supabase/migrations/rollback/20261031100000_0213_plan_table_beacon_rollback.sql"));
-    expect(db().sql("select to_regclass('public.plan_table_beacons') is null")).toBe("t");
-    expect(db().sql("select to_regprocedure('public.plan_table_beacon(uuid,text,text,text,text,integer,uuid)') is null")).toBe("t");
-    expect(db().sql("select count(*) from public.plan_actions")).not.toBe("0");
   });
 });

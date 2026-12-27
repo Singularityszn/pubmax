@@ -19,9 +19,6 @@ vi.mock("@/lib/authServer", () => ({
 import { GET as getFacts } from "@/app/api/operator-facts/route";
 import { POST } from "@/app/api/operator-proposals/route";
 import {
-  OPERATOR_FACT_KIND_LABEL,
-  operatorFactAddedLine,
-  operatorFactOnDay,
   operatorServiceDay,
   tonightOperatorFacts,
   venueSheetOperatorFacts,
@@ -122,14 +119,6 @@ describe("operator fact reading rules", () => {
     expect(
       tonightOperatorFacts(rows, Date.parse("2026-11-02T05:00:00.000Z")).map((f) => f.id),
     ).toEqual(["event-tomorrow"]);
-  });
-
-  it("says its kind and its dates in plain words", () => {
-    expect(Object.values(OPERATOR_FACT_KIND_LABEL)).toEqual(["Event", "Offer", "Correction", "Response"]);
-    expect(operatorFactOnDay("2026-11-07")).toBe("Sat 7 Nov");
-    expect(operatorFactAddedLine({ publishedAt: "2026-11-01T10:00:00.000Z" })).toBe(
-      "Added by the pub, 1 Nov 2026",
-    );
   });
 });
 

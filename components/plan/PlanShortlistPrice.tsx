@@ -7,7 +7,7 @@ import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
 
 import { cleanDrinkMeasure, drinkMeasureName } from "@/lib/drinkMeasure";
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 import { pintDropDoorHref } from "@/lib/landingHero";
 import type { PintDrop } from "@/lib/pintDropShared";
 import type { PintDropServing } from "@/lib/pintDropServing";
@@ -72,7 +72,7 @@ export default function PlanShortlistPrice({ option }: { option: ShortlistOption
       ) : null}
       {report ? (
         <div>
-          <p><PriceBadge>{formatGbp(report.priceGbp)}</PriceBadge> {report.drink} · {drinkMeasureName(report.measure, report.measureLabel)}</p>
+          <p><PriceBadge>{formatMoney(report.priceGbp, currencyForVenueId(venueId))}</PriceBadge> {report.drink} · {drinkMeasureName(report.measure, report.measureLabel)}</p>
 
         </div>
       ) : null}

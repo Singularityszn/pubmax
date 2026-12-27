@@ -24,6 +24,7 @@ test("an invited person's failed reply stays on the night with a retryable messa
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/api/invite/sample-borough-invite/rsvp", (route) => route.fulfill({ status: 503, json: { error: "RSVPs are unavailable.", code: "UNAVAILABLE", retryable: true } }));
   await page.goto("/tonight");
+  await expect(page.getByRole("heading", { name: "Picked for you" })).toBeVisible();
   const card = page.locator(".vibesNightCard").filter({ hasText: "Borough Market Sunday" });
   await expect(card).toBeVisible();
   await expect(card.getByRole("button", { name: "Can't go" })).toBeVisible();

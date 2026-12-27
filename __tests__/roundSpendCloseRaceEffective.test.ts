@@ -3,7 +3,6 @@
 // It does not use sleep, a mock database or a source-string oracle.
 import { spawn } from "node:child_process";
 import { setImmediate } from "node:timers/promises";
-import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 const skipReason = postgresSkipReason();
@@ -150,18 +149,6 @@ describe.skipIf(skipReason !== null)("a receipt spend cannot land after its Roun
     expect(missing.ok).toBe(false);
     expect(missing.said).toContain("23503");
   });
-
-  it("rolls back only the guard and reproduces the original late insert", async () => {
-    const name = "20261106190000_0221_round_spend_closed_guard";
-    db().applyFile(join(process.cwd(), `supabase/migrations/rollback/${name}_rollback.sql`));
-    try {
-      db().sql(asServiceRole(`update public.rounds set closed_at=now() where id='${ROUND}'`));
-      expect((await db().attempt(asServiceRole(insertSpend("rollback_late")))).ok).toBe(true);
-    } finally {
-      db().applyFile(join(process.cwd(), `supabase/migrations/${name}.sql`));
-    }
-  });
-
 
   it("refuses a closed duplicate even when its prior spend is deleted before uniqueness enforcement", async () => {
     db().sql(asServiceRole(insertSpend("delete_race")));

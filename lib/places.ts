@@ -99,8 +99,8 @@ export const PLACES_AREAS_KICKER = "Inside the city";
  * a city for. Areas are the panel's business, and a row carrying two marks makes
  * the list unreadable at 320px.
  */
-export const PLACES_PRICES_LISTED_PILL = "Prices listed";
-export const PLACES_PRICES_COMING_PILL = "Prices coming";
+const PLACES_PRICES_LISTED_PILL = "Prices listed";
+const PLACES_PRICES_COMING_PILL = "Prices coming";
 export const PLACES_AREAS_COMING_PILL = "Areas coming";
 
 export type PlacesCityRow = {

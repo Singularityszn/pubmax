@@ -16,7 +16,7 @@ import { useViewerSession } from "@/components/auth/useViewerSession";
 import { readProviderAccountRevision, readProviderAccountSignal, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 import { signedInActionFetch } from "@/lib/authedFetch";
 import { cleanDrinkMeasure } from "@/lib/drinkMeasure";
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 import PriceBadge from "@/components/PriceBadge";
 import {
   MATES_PRICES_LIMIT,
@@ -112,7 +112,7 @@ export default function MatesPricesLine({ venueId }: Props) {
       <ul className="matesPricesList">
         {facts.map(({ price }) => (
           <li className="matesPricesFact" key={price.handle}>
-            <PriceBadge>{formatGbp(price.priceGbp)}</PriceBadge> for{" "}
+            <PriceBadge>{formatMoney(price.priceGbp, currencyForVenueId(venueId))}</PriceBadge> for{" "}
             {matesPriceDrink(price)}
           </li>
         ))}

@@ -6,8 +6,7 @@
 // this one in. Every lane is newest first and nothing is ranked by engagement
 // (`docs/social/SOCIAL_BETA_CONTRACT.md`), so the order line is a fact, not a
 // promise. Change a lane rule there and the reason here changes in the same
-// commit; `__tests__/socialPostReason.test.ts` reads the memory feed back to
-// hold the two together.
+// commit.
 
 import type { SocialPostDTO, SocialPostVisibility } from "@/lib/socialPosts";
 

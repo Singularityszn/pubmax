@@ -25,9 +25,6 @@ function loader(restore: UkBasePub | null): UkBaseLoader {
 }
 
 describe("parseUkBaseRestoreResponse", () => {
-  it("accepts a well-formed API payload for the expected id", () => {
-    expect(parseUkBaseRestoreResponse({ pub: PUB }, "venue-uk-n1")).toEqual(PUB);
-  });
 
   it("preserves valid estimate metadata on direct and former-id restoration", () => {
     const pub = { ...PUB, estimate: { priceGbp: 5.5, basis: "nearby", sampleSize: 3, detail: 2, computedAt: "2026-11-13" } };

@@ -6,7 +6,7 @@ import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 import { categoryLabel } from "@/lib/drinks";
-import { formatPence } from "@/lib/formatGbp";
+import { comparisonMoney } from "@/lib/pubComparisonPresentation";
 import { shortlistOptionView, type ShortlistOption } from "@/lib/planShortlist";
 import { PUB_COMPARISON_MAX_QUANTITY, comparisonDrinkKey, comparisonEvidenceEligible, type PubComparisonDrink, type PubComparisonResponse } from "@/lib/pubComparison";
 import { fetchPubComparison, usePubComparisonCatalogue } from "@/lib/usePubComparisonCatalogue";
@@ -74,7 +74,7 @@ export default function ShortlistDrinkComparison({ options, children }: Props) {
     const { category, serving, drinkLabel } = selection.drink;
     const badge = price === undefined ? null : beerPintServing(category, serving, drinkLabel)
       ? <PintPriceBadge priceGbp={price / 100} venueId={venueId} place={options.find((option) => option.venueId === venueId)} />
-      : <PriceBadge>{formatPence(price)}</PriceBadge>;
+      : <PriceBadge>{comparisonMoney(price, venueId)}</PriceBadge>;
     return <div className="shortlistComparison__price">
       {badge ?? (result ? "Unknown" : "Checking…")}
       <span>{selection.drink.drinkLabel} · {selection.drink.serving}</span>
@@ -97,7 +97,8 @@ export default function ShortlistDrinkComparison({ options, children }: Props) {
       {selection && result?.error ? <div role="alert"><p>{result.error}</p>
         <Button type="button" variant="secondary" onClick={() => setChoice({ ...selection })}>Retry prices</Button>
       </div> : null}
-      {selection && !result?.error ? <RoundDifference key={selection.drink.key} prices={prices}
+      {selection && !result?.error && options[0] ? <RoundDifference key={selection.drink.key} prices={prices}
+        venueId={options[0].venueId}
         labels={options.map(labelFor)} loading={!rows} /> : null}
       {selection && rows && !children ? <table className="shortlistComparison__prices">
         <caption className="sr-only">{selection.drink.drinkLabel}, {selection.drink.serving}</caption>
@@ -108,7 +109,7 @@ export default function ShortlistDrinkComparison({ options, children }: Props) {
             <th scope="row">{venue.name}
               {duplicateName ? <small>{venue.address || venue.borough}</small> : null}
             </th>
-            <td>{evidence ? <><strong>{formatPence(evidence.pricePence)}</strong>
+            <td>{evidence ? <><strong>{comparisonMoney(evidence.pricePence, venue.id)}</strong>
               {evidence.pricePence === lowest ? <small>{tied ? "Joint lowest" : "Lowest"}{!complete ? " listed" : null}</small> : null}
             </> : "Unknown"}</td>
           </tr>;
@@ -119,11 +120,14 @@ export default function ShortlistDrinkComparison({ options, children }: Props) {
   </>;
 }
 
-function RoundDifference({ prices, labels, loading }: {
+function RoundDifference({ prices, labels, loading, venueId }: {
+  venueId: string;
   prices: (number | undefined)[]; labels: string[]; loading: boolean;
 }) {
   const [quantity, setQuantity] = useState(1);
   const [a, b] = prices;
+  // The comparison reader only accepts pubs in the same currency.
+  const roundCost = (price: number) => comparisonMoney(price * quantity, venueId);
   const message = loading ? "Loading prices…" : prices.includes(undefined) ? "Some prices are unknown for this serving." : null;
   if (prices.length !== 2) return message ? <p role="status">{message}</p> : null;
   return <div className="shortlistComparison__round">
@@ -134,9 +138,9 @@ function RoundDifference({ prices, labels, loading }: {
     </label>
     <p role="status">{a === undefined || b === undefined ? message : <>
       {a === b ? "Same price at both pubs." : <>
-        <strong>{labels[a < b ? 0 : 1]}</strong> costs {formatPence(Math.abs(a - b) * quantity)} less.
+        <strong>{labels[a < b ? 0 : 1]}</strong> costs {roundCost(Math.abs(a - b))} less.
       </>}
-      <span>{formatPence(a * quantity)} vs {formatPence(b * quantity)}</span>
+      <span>{roundCost(a)} vs {roundCost(b)}</span>
     </>}</p>
   </div>;
 }

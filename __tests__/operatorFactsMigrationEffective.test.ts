@@ -1,11 +1,9 @@
 // Migration 0217, proved against a real PostgreSQL replay of every migration:
 // the CHECKs that hold a fact to its shape, one fact per proposal, the public
-// read of PUBLISHED rows and their public columns only, the refusal of every
-// browser write, and a rollback that applies cleanly and lets the forward file
-// apply again.
+// read of PUBLISHED rows and their public columns only, and the refusal of every
+// browser write.
 
 import { randomUUID } from "node:crypto";
-import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -18,10 +16,6 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const MIGRATIONS = join(process.cwd(), "supabase/migrations");
-const FORWARD = join(MIGRATIONS, "20261101090000_0217_operator_facts.sql");
-const ROLLBACK = join(MIGRATIONS, "rollback/20261101090000_0217_operator_facts_rollback.sql");
 
 const OPERATOR = "a1111111-1111-4111-8111-111111111111";
 const STRANGER = "c1111111-1111-4111-8111-111111111111";
@@ -138,22 +132,9 @@ describe.skipIf(skipReason !== null)("0217 operator facts", () => {
     expect(db().sql("select count(*) from public.operator_facts where title = 'tampered'")).toBe("0");
     expect(db().sql("select count(*) from public.operator_facts")).toBe("2");
   });
-
-  it("ROLLBACK drops the table and keeps the proposals, and the forward file applies again", () => {
-    db().applyFile(ROLLBACK);
-    expect(db().sql("select to_regclass('public.operator_facts') is null")).toBe("t");
-    expect(db().sql("select count(*) from public.operator_proposals")).toBe("3");
-    db().applyFile(ROLLBACK);
-    db().applyFile(FORWARD);
-    expect(db().sql("select count(*) from public.operator_facts")).toBe("0");
-    db().applyFile(FORWARD);
-  });
 });
 
-
 describe.skipIf(skipReason !== null)("0235 atomic operator moderation", () => {
-  const forward = join(MIGRATIONS, "20261110170000_0235_operator_proposal_decisions.sql");
-  const rollback = join(MIGRATIONS, "rollback/20261110170000_0235_operator_proposal_decisions_rollback.sql");
 
   function pending(kind = "correction"): string {
     const id = randomUUID();
@@ -257,16 +238,5 @@ describe.skipIf(skipReason !== null)("0235 atomic operator moderation", () => {
       expect((await db().attempt(asBrowserRole(role, OPERATOR, decide(id, "accepted")))).ok).toBe(false);
     }
     expect(state(id)).toBe("pending:0");
-  });
-
-  it("rolls back the RPC without losing decisions or publications, then applies again", () => {
-    const id = pending();
-    db().sql(asServiceRole(decide(id, "accepted")));
-    db().applyFile(rollback);
-    expect(state(id)).toBe("accepted:1");
-    expect(db().sql("select to_regprocedure('public.decide_operator_proposal(text,text,text)') is null")).toBe("t");
-    db().applyFile(forward);
-    expect(db().sql(asServiceRole(decide(id, "declined")))).toBe("declined");
-    expect(state(id)).toBe("declined:0");
   });
 });

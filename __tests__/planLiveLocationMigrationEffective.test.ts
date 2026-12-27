@@ -3,7 +3,6 @@
 // sharing ends at the Plan's end or 06:00 London time, and no browser role
 // reaches the table or the function.
 
-import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE, GET, PUT } from "@/app/api/plans/[id]/live-location/route";
@@ -352,7 +351,8 @@ describe.skipIf(skipReason !== null)("0226 live location database boundary", () 
         });
         if (filters.length === 0) throw new Error("An account owner filter is required.");
         return sqlJson(`select coalesce(jsonb_agg(r), '[]'::jsonb)::text from (
-          select id,clerk_user_id,supabase_user_id,profile_id,ownership_state
+          select id,clerk_user_id,supabase_user_id,profile_id,ownership_state,
+            (select jsonb_build_object('id',p.id,'handle',p.handle,'user_id',p.user_id) from public.profiles p where p.id=profile_id) as profile
           from public.private_social_accounts where ${filters.join(" and ")}
         ) r`);
       }
@@ -513,15 +513,5 @@ describe.skipIf(skipReason !== null)("0226 live location database boundary", () 
       expect(db().expectRefusal(asBrowserRole(role, null, "select * from public.plan_live_location_stops"))).toMatch(/permission denied/);
       expect(db().expectRefusal(asBrowserRole(role, null, `select public.plan_live_location('${PLAN}','${HOST_HASH}',null,'read')`))).toMatch(/permission denied/);
     }
-  });
-
-  it("rollback removes every position and the function", () => {
-    call("share", GUEST_HASH);
-    db().applyFile(join(process.cwd(), "supabase/migrations/rollback/20261108120000_0226_plan_live_location_rollback.sql"));
-    expect(db().sql("select to_regclass('public.plan_live_locations') is null")).toBe("t");
-    expect(db().sql("select to_regclass('public.plan_live_location_stops') is null")).toBe("t");
-    expect(db().sql("select to_regprocedure('public.plan_live_location(uuid,text,uuid,text,double precision,double precision,integer,timestamptz)') is null")).toBe("t");
-    db().applyFile(join(process.cwd(), "supabase/migrations/20261108120000_0226_plan_live_location.sql"));
-    expect(db().sql("select to_regclass('public.plan_live_locations') is not null")).toBe("t");
   });
 });

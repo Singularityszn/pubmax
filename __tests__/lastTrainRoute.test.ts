@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/last-train/route";
-import { __resetLastTrainStableCache } from "@/lib/lastTrainStableCache.server";
+import { __resetStableValueCache } from "@/lib/stableValueCache.server";
 import { defined } from "@/__tests__/helpers/defined";
 
 const realFetch = global.fetch;
@@ -75,7 +75,7 @@ function mockLastTrainResponses(
 
 beforeEach(() => {
   vi.restoreAllMocks();
-  __resetLastTrainStableCache();
+  __resetStableValueCache();
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 });
@@ -197,7 +197,7 @@ describe("GET /api/last-train when trains are not running", () => {
       if (!scope) expect(body.decision).toMatchObject({ decision: "train_risk", leaveByIso: null, disruptionSummary: "Victoria: Planned Closure" });
     }
     // The clock goes back here, so the kept line status is not older than a minute.
-    __resetLastTrainStableCache();
+    __resetStableValueCache();
     vi.setSystemTime(new Date("2026-12-24T18:00:00.000Z"));
     mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Thursday");
     const eve = await read(scope);

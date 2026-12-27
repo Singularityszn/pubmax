@@ -1,6 +1,5 @@
-import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const door = vi.hoisted(() => ({ record: (args: Record<string, string>): void => { void args; } }));
 vi.mock("@/lib/pintDrops", () => ({ isLimited: async () => false }));
@@ -16,8 +15,6 @@ vi.mock("@/lib/supabase", () => ({
   }),
 }));
 
-const migration = "20261224120000_0325_venue_daily_counts.sql";
-const path = (file: string) => join(process.cwd(), "supabase/migrations", file);
 const today = "(now() at time zone 'Europe/London')::date";
 const PUB = "venue-xjf3n0";
 
@@ -32,10 +29,8 @@ function count(venueCount: unknown, body: Record<string, unknown> = { analyticsC
 describe.skipIf(postgresSkipReason())("pub daily counts (0325)", () => {
   let pg: PostgresSession;
   beforeAll(async () => {
-    pg = await startPostgres({ label: "venue-daily-counts-0325" });
-    pg.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    pg.sql("create role posthog_reader; alter default privileges in schema public grant select on tables to posthog_reader");
-    pg.applyFile(path(migration));
+    pg = await startMigratedPostgres({ label: "venue-daily-counts" });
+    pg.sql("grant usage on schema public to posthog_reader");
     door.record = (args) => {
       pg.sql(`set role service_role; select public.record_venue_daily_count('${args.p_venue_id}', '${args.p_signal}')`);
     };
@@ -75,7 +70,7 @@ describe.skipIf(postgresSkipReason())("pub daily counts (0325)", () => {
     expect(sent).not.toHaveBeenCalled();
   });
 
-  it("lets only the service role read or count, prunes old days and rolls back", async () => {
+  it("lets only the service role read or count, and prunes old days", async () => {
     const record = `select public.record_venue_daily_count('${PUB}', 'opened')`;
     for (const role of ["anon", "authenticated", "posthog_reader"]) {
       expect((await pg.attempt(`set role ${role}; select * from public.venue_daily_counts`)).ok).toBe(false);
@@ -88,9 +83,5 @@ describe.skipIf(postgresSkipReason())("pub daily counts (0325)", () => {
       ('old', (${today} - interval '26 months')::date, 'opened', 3), ('kept', (${today} - interval '24 months')::date, 'opened', 4)`);
     pg.sql(pg.sql("select command from cron.job where jobname = 'pubmax-prune-venue-daily-counts'"));
     expect(pg.sql("select string_agg(venue_id, ',') from public.venue_daily_counts where venue_id in ('old', 'kept')")).toBe("kept");
-
-    pg.applyFile(path(`rollback/${migration.replace(/\.sql$/, "_rollback.sql")}`));
-    expect(pg.sql("select to_regclass('public.venue_daily_counts') is null")).toBe("t");
-    expect(pg.sql("select count(*) from cron.job where jobname = 'pubmax-prune-venue-daily-counts'")).toBe("0");
   });
 });

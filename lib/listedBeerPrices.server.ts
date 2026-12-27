@@ -66,14 +66,19 @@ async function shippedPints(): Promise<PubPints[] | null> {
 }
 
 /** Every London pub's price for one beer. Null for a beer we do not know. */
-export async function listedBeerPrices(beerId: string): Promise<ListedBeerPrice[] | null> {
+export async function listedBeerPints(beerId: string): Promise<ReadonlyArray<readonly [string, BeerPint]> | null> {
   const brand = findDrinkBrandLandingBrand(beerId);
   if (!brand) return null;
   const pubs = await shippedPints() ?? await menuPints(await loadPintPriceLandingVenuesOrThrow());
   return pubs.flatMap(([venueId, pints]) => {
     const pint = beerPintFor(pints, brand);
-    return pint ? [[venueId, pint.priceGbp] as const] : [];
+    return pint ? [[venueId, pint] as const] : [];
   });
+}
+
+export async function listedBeerPrices(beerId: string): Promise<ListedBeerPrice[] | null> {
+  const pints = await listedBeerPints(beerId);
+  return pints?.map(([id, pint]) => [id, pint.priceGbp] as const) ?? null;
 }
 
 let priced: { source: readonly Venue[]; venues: Promise<BeerPricedVenue[]> } | null = null;

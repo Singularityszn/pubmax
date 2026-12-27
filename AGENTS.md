@@ -61,6 +61,10 @@ of these applied:
 
 ## Dev
 
+- When you resume an interrupted task, check the latest request, your local changes, current `origin/main`
+  and any linked PR before installing packages or starting a build. Confirm which requirements the code
+  already meets. A merged PR can cover only part of the task. Continue the remaining work, including any
+  requested verification. If everything is complete, report the evidence and leave local work intact.
 - `npm run dev` runs with no secrets: in-memory stores and grounded structured-only heritage answers.
   `.env.local` adds Supabase and model keys. See `.env.example`.
 - To drive the app in a browser and take evidence, follow `e2e/AGENTS.md`.
@@ -74,6 +78,9 @@ of these applied:
 - Before you push, run `npm run verify:no-mistakes:changed`: the lint, typecheck and tests that your change reaches.
 - Do not run `npm run verify` or the full suite locally unless asked. CI owns it, and a merge needs CI green on
   the latest commit.
+- Run a command that takes over a minute in the background and do other work. The harness tells you when it ends.
+  Do not poll its log with `sleep`: a crashed command never prints the line you wait for. Do not `sleep` for CI
+  either. Use the pull request watch when the harness has one.
 - A red check is fixed at its source. Rerunning a red job does not fix a flaky test. Fix a flaky test without
   test-runner retries or skips. If the fix is outside your task, file it with the evidence and tell Firstmate.
 

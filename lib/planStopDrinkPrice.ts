@@ -2,13 +2,14 @@
 // drink: a pint plan by the index's listed pint, any other drink by the
 // drinker-logged price saved on the stop. Anything else is "No price yet".
 
-import { planCommunityCategory, type PlanDrink } from "@/lib/planDrinkServing";
+import { planCommunityCategory, selectedPlanBeer, type PlanDrink } from "@/lib/planDrinkServing";
 import { categoryLabel } from "@/lib/drinks";
 import type { PlanState } from "@/lib/plan";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import type { SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 
 export type PlanStopListedPint = {
+  beerId?: string;
   pence: number;
   sourceUrl: string | null;
   sourceLabel: string | null;
@@ -22,6 +23,7 @@ export function savedPlanDrink(state: PlanState): PlanDrink {
   return {
     drinkCategory: state.context?.drinkCategory ?? state.plan.drinkCategory ?? null,
     zeroProof: state.context?.zeroProof ?? false,
+    ...(state.context?.beerId ? { beerId: state.context.beerId } : {}),
     ...(state.context?.drinkServing ? { drinkServing: state.context.drinkServing } : {}),
   };
 }
@@ -33,17 +35,19 @@ export function planDrinkName(drink: PlanDrink | null | undefined): string {
   }
   if (drink?.zeroProof) return "Alcohol-free";
   if (drink?.drinkCategory && drink.drinkCategory !== "beer") return categoryLabel(drink.drinkCategory);
-  return "Pints";
+  return selectedPlanBeer(drink)?.label ?? "Pints";
 }
 
 export function planStopDrinkPence(
   stop: {
     selectedDrinkPriceEvidence?: SelectedDrinkPriceEvidence | null;
-    listedPint?: Pick<PlanStopListedPint, "pence"> | null;
+    listedPint?: Pick<PlanStopListedPint, "pence" | "beerId"> | null;
     estimatedPintPricePence?: number | null;
   },
   drink: PlanDrink | null | undefined,
 ): number | null {
+  const beer = selectedPlanBeer(drink);
+  if (beer) return stop.listedPint?.beerId === beer.id ? stop.listedPint.pence : null;
   if (!drink || planUsesPintPrices(drink)) return stop.listedPint?.pence ?? stop.estimatedPintPricePence ?? null;
   const evidence = stop.selectedDrinkPriceEvidence;
   return evidence && evidence.category === planCommunityCategory(drink) ? evidence.pence : null;

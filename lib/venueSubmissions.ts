@@ -24,6 +24,9 @@
 
 import type { Route } from "next";
 
+import { readTypedPrice } from "@/lib/businessPrices";
+import { currencySymbol } from "@/lib/formatGbp";
+import { pubPostalCode } from "@/lib/pubPostalCode.mjs";
 import { COMMUNITY_PRICE_MAX_GBP, COMMUNITY_PRICE_MIN_GBP, roundToPennies } from "@/lib/communityPrice";
 import { DRINK_CATEGORIES, isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import { cleanDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
@@ -87,19 +90,15 @@ export function venueSubmissionFileKey(
   return `${venueSubmissionObjectPrefix(ownerUserId)}/${submissionId}/${fileId}.${extension[kind]}`;
 }
 
-/** Great Britain's bounding box, the same one the 0189 position CHECK uses. */
-const GB_BOUNDS = { minLat: 49.8, maxLat: 60.95, minLng: -8.7, maxLng: 1.8 } as const;
-
-/** A full UK postcode, outward and inward parts. */
-const UK_POSTCODE = /^([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})$/;
+/** The optional pin must fit the existing 0189 position check. Street addresses need no pin. */
+const POSITION_BOUNDS = { minLat: 49.8, maxLat: 60.95, minLng: -8.7, maxLng: 1.8 } as const;
 
 export type VenueSubmissionPrice = {
   drinkCategory: DrinkCategory;
   /** What the menu or the bar called it, such as "Camden Hells". May be empty. */
   drinkName: string;
-  priceGbp: number;
   measure: DrinkMeasure;
-};
+} & ({ priceGbp: number; priceEur?: never } | { priceEur: number; priceGbp?: never });
 
 /** Validated fields the store persists (id, status and timestamps come from the store). */
 export type VenueSubmissionFields = {
@@ -225,13 +224,6 @@ export function isVenueSubmissionStatus(value: unknown): value is VenueSubmissio
   return typeof value === "string" && (VENUE_SUBMISSION_STATUSES as readonly string[]).includes(value);
 }
 
-/** "sw1a1aa" and "SW1A  1AA" both read as "SW1A 1AA"; anything else is null. */
-function normaliseUkPostcode(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const match = UK_POSTCODE.exec(value.trim().toUpperCase());
-  return match ? `${match[1]} ${match[2]}` : null;
-}
-
 /**
  * A link a person typed, as an https URL we are willing to store, or null.
  *
@@ -278,8 +270,8 @@ function readPosition(
   const lat = readNumber(latitude);
   const lng = readNumber(longitude);
   if (lat === null || lng === null) return { ok: false };
-  if (lat < GB_BOUNDS.minLat || lat > GB_BOUNDS.maxLat) return { ok: false };
-  if (lng < GB_BOUNDS.minLng || lng > GB_BOUNDS.maxLng) return { ok: false };
+  if (lat < POSITION_BOUNDS.minLat || lat > POSITION_BOUNDS.maxLat) return { ok: false };
+  if (lng < POSITION_BOUNDS.minLng || lng > POSITION_BOUNDS.maxLng) return { ok: false };
   return { ok: true, latitude: lat, longitude: lng };
 }
 
@@ -288,17 +280,22 @@ type PriceValidation =
   | { ok: false; error: string };
 
 /** One price line. Bounds are the community price envelope, so the two never disagree. */
-function validateVenueSubmissionPrice(input: unknown): PriceValidation {
+export function validateVenueSubmissionPrice(input: unknown): PriceValidation {
   if (!input || typeof input !== "object") return { ok: false, error: "Each price needs a drink and a figure." };
   const raw = input as Record<string, unknown>;
   const category = typeof raw.drinkCategory === "string" ? raw.drinkCategory.trim().toLowerCase() : "";
   if (!isDrinkCategory(category)) return { ok: false, error: "Pick what each price is for." };
-  const parsed = readNumber(raw.priceGbp);
+  const euro = "priceEur" in raw;
+  if (euro === ("priceGbp" in raw)) return { ok: false, error: "Choose one currency for each price." };
+  const currency = euro ? "EUR" : "GBP";
+  const amount = euro ? raw.priceEur : raw.priceGbp;
+  const parsed = typeof amount === "string" ? readTypedPrice(amount, currency) : readNumber(amount);
   if (parsed === null) return { ok: false, error: "Type each price as a figure, like 5.20." };
   if (parsed < COMMUNITY_PRICE_MIN_GBP || parsed > COMMUNITY_PRICE_MAX_GBP) {
+    const symbol = currencySymbol(currency);
     return {
       ok: false,
-      error: `A drink price sits between £${COMMUNITY_PRICE_MIN_GBP} and £${COMMUNITY_PRICE_MAX_GBP}.`,
+      error: `A drink price sits between ${symbol}${COMMUNITY_PRICE_MIN_GBP} and ${symbol}${COMMUNITY_PRICE_MAX_GBP}.`,
     };
   }
   return {
@@ -306,7 +303,7 @@ function validateVenueSubmissionPrice(input: unknown): PriceValidation {
     value: {
       drinkCategory: category,
       drinkName: cleanText(raw.drinkName, VENUE_SUBMISSION_DRINK_NAME_MAX),
-      priceGbp: roundToPennies(parsed),
+      ...(euro ? { priceEur: roundToPennies(parsed) } : { priceGbp: roundToPennies(parsed) }),
       measure: cleanDrinkMeasure(raw.measure),
     },
   };
@@ -331,15 +328,14 @@ export function validateVenueSubmission(
   const address = cleanText(raw.address, VENUE_SUBMISSION_ADDRESS_MAX);
   if (!address) return { ok: false, error: "Add the street address.", field: "address" };
 
-  let postcode = "";
-  if (typeof raw.postcode === "string" && raw.postcode.trim()) {
-    const normalised = normaliseUkPostcode(raw.postcode);
-    if (!normalised) return { ok: false, error: "That postcode doesn't look right. Try SE1 9AA.", field: "postcode" };
-    postcode = normalised;
+  const code = pubPostalCode(raw.postcode);
+  if (typeof raw.postcode === "string" && raw.postcode.trim() && !code) {
+    return { ok: false, error: "Enter a full postcode or Eircode, or leave it blank.", field: "postcode" };
   }
+  const postcode = code?.code ?? "";
 
   const position = readPosition(raw.latitude, raw.longitude);
-  if (!position.ok) return { ok: false, error: "The map pin needs to be in Great Britain.", field: "position" };
+  if (!position.ok) return { ok: false, error: "We can’t save that pin. Send the address without a pin.", field: "position" };
 
   const website = cleanSubmittedUrl(raw.website ?? "");
   if (website === null) return { ok: false, error: "The website needs to be a full https link.", field: "website" };
@@ -353,9 +349,15 @@ export function validateVenueSubmission(
     return { ok: false, error: `Add up to ${VENUE_SUBMISSION_MAX_PRICES} prices.`, field: "prices" };
   }
   const prices: VenueSubmissionPrice[] = [];
+  let country = code?.country;
   for (const line of rawPrices) {
     const price = validateVenueSubmissionPrice(line);
     if (!price.ok) return { ok: false, error: price.error, field: "prices" };
+    const local = price.value.priceEur !== undefined ? "ie" : "uk";
+    if (country && country !== local) {
+      return { ok: false, error: country === "ie" ? "Use euros for every price at this pub." : "Use pounds for every price at this pub.", field: "prices" };
+    }
+    country = local;
     prices.push(price.value);
   }
 

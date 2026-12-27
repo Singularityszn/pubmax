@@ -32,10 +32,14 @@ export type VenuePintDisplay = {
 /**
  * `heldLogs` is for a page that many people view: it takes the logged prices from a copy up to a minute old, and
  * rejects when they cannot be read. Without it they are read now, and the listed prices still answer when that fails.
+ * `onFailedRead` takes the place of the rejection: it reports logs or a price list that cannot be read, and the prices
+ * that were read still answer.
  */
+export type PintDisplayOptions = { heldLogs?: boolean; onFailedRead?: () => void };
+
 export async function readVenuePintDisplays(
   venues: readonly SlimVenue[],
-  { heldLogs = false }: { heldLogs?: boolean } = {},
+  { heldLogs = false, onFailedRead }: PintDisplayOptions = {},
 ): Promise<Map<string, VenuePintDisplay>> {
   const displays = new Map<string, VenuePintDisplay>();
   if (venues.length === 0) return displays;
@@ -47,7 +51,10 @@ export async function readVenuePintDisplays(
     (heldLogs ? heldPricedDropsByVenue : publicPricedDropsByVenue)(ids).catch(() => null),
     readCommunityPriceCategoryIndex([BUNDLE_DEFAULT_CATEGORY], now).catch(() => null),
   ]);
-  if (heldLogs && (!drops || !community || community.degraded)) throw new Error("Logged pint prices unavailable");
+  const logsFailed = !drops || !community || community.degraded;
+  if (onFailedRead) {
+    if (logsFailed || bundle.status === "unavailable") onFailedRead();
+  } else if (heldLogs && logsFailed) throw new Error("Logged pint prices unavailable");
   const beerByVenue = new Map(community?.prices.map((price) => [price.venueId, price]));
   const pins = venues.map((slim) => {
     const pin = slimVenueToPin(slim);
@@ -70,7 +77,7 @@ export async function readVenuePintDisplays(
     const lane = venuePriceLane(venue, logged.priceGbp, null, venueBundlePrices(venue, index));
     if (!lane) continue;
     const estimated = lane.lane === "estimate";
-    if (estimated && (!drops || !community || community.degraded)) continue;
+    if (estimated && logsFailed) continue;
     const priceGbp = estimated
       ? priceStandingFor({ estimate: lane.estimate }).priceGbp
       : venuePriceLaneObservedGbp(lane);
@@ -130,7 +137,7 @@ export async function readBasePubLog(pub: UkBasePub): Promise<readonly number[]>
 /** The price of one curated pub by its id. Null when the map shows none. */
 export async function readVenuePintDisplay(
   venueId: string,
-  options?: { heldLogs?: boolean },
+  options?: PintDisplayOptions,
 ): Promise<VenuePintDisplay | null> {
   const pin = await lookupCanonicalVenue(venueId);
   if (pin.status === "unavailable") throw new Error("Venue index unavailable");

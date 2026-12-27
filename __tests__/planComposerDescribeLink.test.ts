@@ -262,6 +262,39 @@ afterEach(async () => {
 });
 
 describe("PlanComposer describe prefill", () => {
+  it("can clear Guinness and then ask for Camden Hells in Soho", async () => {
+    const query = "Guinness crawl in Soho";
+    const inferredContext = { ...inferNightContext(query).context, drinkCategory: "beer", beerId: "guinness" };
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo) => {
+      const url = typeof input === "string" ? input : input.url;
+      return Response.json(url.includes("/api/plans/generate") ? { ...DEFAULT_GENERATE_BODY, inferredContext } : []);
+    }));
+    await mountComposer();
+    await act(async () => {
+      typeInto("#plan-describe-first-query", query);
+      clickButton("Plan it");
+      await Promise.resolve();
+    });
+    await settleComposerEffects();
+    await openTuneDetails();
+    const drinks = document.querySelector<HTMLSelectElement>("#plan-context-zero-proof")!;
+    expect(drinks.selectedOptions[0]?.textContent).toBe("Guinness");
+    await act(async () => {
+      drinks.value = "any";
+      drinks.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(drinks.value).toBe("any");
+    await act(async () => typeInto("#plan-concierge-query", "Camden Hells in Soho, under £6 a pint"));
+    await act(async () => { clickButton("Plan it again"); await Promise.resolve(); });
+    const calls = vi.mocked(fetch).mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
+    const asked = JSON.parse(String((calls.at(-1)?.[1] as RequestInit).body)) as {
+      query: string; context: { beerId?: string | null; nightArea?: string };
+    };
+    expect(asked.query).toContain("Camden Hells");
+    expect(asked.context.beerId).toBeUndefined();
+    expect(asked.context.nightArea).toBe("piccadilly-soho");
+  });
+
   it.each([
     ["cheap wine in Soho for 2", "wine"],
     ["Lemonade without alcohol in Soho", "soft-drink"],
@@ -289,7 +322,7 @@ describe("PlanComposer describe prefill", () => {
     expect(drinks?.value).toBe(category);
     expect(document.querySelector('label[for="plan-time"]')?.textContent).toBe("First stop");
     expect(Array.from(drinks?.options ?? []).map((option) => option.value)).toEqual(
-      expect.arrayContaining(["beer", "wine", "cocktail", "whisky", "gin", "vodka", "rum", "shot"]),
+      expect.arrayContaining(["beer", "wine", "cocktail", "whisky", "gin", "vodka", "rum", "shot", "coffee", "soft-drink"]),
     );
 
     await act(async () => {
@@ -569,31 +602,6 @@ describe("PlanComposer never drops a URL ask", () => {
     await act(async () => { clickButton("Release this pub"); });
 
     expect(await conciergeFieldValue()).toBe(typed);
-  });
-});
-
-describe("Pal handoff auto-generates once on /plan?query=", () => {
-  it("POSTs generate on mount for a Pub Pal query handoff", async () => {
-    setSearch(`?query=${encodeURIComponent(URL_ASK)}`);
-    await mountComposer();
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    const fetchMock = vi.mocked(fetch);
-    const generateCall = fetchMock.mock.calls.find(([input]) => {
-      const url = typeof input === "string" ? input : (input as Request).url;
-      return url.includes("/api/plans/generate");
-    });
-    expect(generateCall).toBeTruthy();
-    expect(document.querySelector("#plan-route-status")?.textContent).toContain("Route ready");
-    expect(document.body.textContent).not.toContain("Route refreshed");
-
-    await openTuneDetails();
-    await act(async () => { clickButton("Plan it again"); });
-    await settleComposerEffects();
-    expect(document.querySelector("#plan-route-status")?.textContent).toContain("Route refreshed");
   });
 });
 

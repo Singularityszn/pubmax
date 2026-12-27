@@ -2,7 +2,7 @@
 //
 // A provider supplies its env var, the URL it builds and the normaliser that
 // reads the answer. Everything else - reading the key at call time (never at
-// import, never logged), the 8s timeout, the per (city x window) memo, draining
+// import, never logged), the 3s timeout, the per (city x window) memo, draining
 // a non-2xx body before throwing - is policy and lives here.
 
 import {
@@ -14,8 +14,12 @@ import type { EventsProvider, EventsProviderContext } from "@/lib/events/provide
 import { log } from "@/lib/log";
 import { londonServiceDayBounds, type WhatsOnRow } from "@/lib/whatsOn";
 
-const REQUEST_TIMEOUT_MS = 8_000;
+// A reader waits on this lane while the stored listings are ready, and the
+// browser gives up on /api/out at 8 s, so a hung upstream must fail well before.
+const REQUEST_TIMEOUT_MS = 3_000;
 const CACHE_TTL_MS = 5 * 60 * 1000;
+// The three /out day windows, on both sides of the 04:00 London rollover.
+const MAX_CACHED_WINDOWS = 6;
 
 type LiveProviderWindow = { startIso: string; endIso: string };
 
@@ -35,7 +39,7 @@ export type LiveProviderDescriptor = {
   ): { rows: WhatsOnRow[]; dropped?: EventDropCounts };
 };
 
-type CacheEntry = { at: number; key: string; rows: WhatsOnRow[] };
+type CacheEntry = { at: number; rows: WhatsOnRow[] };
 
 export type LiveEventsProvider = EventsProvider & {
   /** Drop the memo. Tests and a key change both need this. */
@@ -66,7 +70,7 @@ function providerWindow(ctx: EventsProviderContext): LiveProviderWindow {
 export function createLiveEventsProvider(
   descriptor: LiveProviderDescriptor,
 ): LiveEventsProvider {
-  let cache: CacheEntry | null = null;
+  const cache = new Map<string, CacheEntry>();
 
   async function fetchTonight(ctx: EventsProviderContext): Promise<WhatsOnRow[]> {
     const key = readKey(descriptor.envVar);
@@ -75,13 +79,9 @@ export function createLiveEventsProvider(
     const city = ctx.city ?? "london";
     const window = providerWindow(ctx);
     const cacheKey = `${city}|${window.startIso}|${window.endIso}`;
-    if (
-      ctx.cache !== "bypass" &&
-      cache &&
-      cache.key === cacheKey &&
-      ctx.now - cache.at < CACHE_TTL_MS
-    ) {
-      return cache.rows;
+    const held = cache.get(cacheKey);
+    if (ctx.cache !== "bypass" && held && ctx.now - held.at < CACHE_TTL_MS) {
+      return held.rows;
     }
 
     const fetchImpl = ctx.fetchImpl ?? fetch;
@@ -112,7 +112,10 @@ export function createLiveEventsProvider(
         ...byReason,
       });
     }
-    cache = { at: ctx.now, key: cacheKey, rows };
+    cache.delete(cacheKey);
+    cache.set(cacheKey, { at: ctx.now, rows });
+    const [oldest] = cache.keys();
+    if (oldest && cache.size > MAX_CACHED_WINDOWS) cache.delete(oldest);
     return rows;
   }
 
@@ -120,8 +123,6 @@ export function createLiveEventsProvider(
     name: descriptor.name,
     isConfigured: () => readKey(descriptor.envVar) !== undefined,
     fetchTonight,
-    reset: () => {
-      cache = null;
-    },
+    reset: () => cache.clear(),
   };
 }

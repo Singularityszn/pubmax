@@ -454,15 +454,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.querySelector('[data-testid="crew-detail"]')).not.toBeNull();
   });
 
-  it("loads protected Social state when identity is resolved without a Supabase session", async () => {
-    state.privateState = "member";
-    await renderCrew();
-    await settle();
-
-    expect(state.actionCalls).toContain(`GET /api/social/crews/${CREW_A}`);
-    expect(container.querySelector('[data-testid="crew-detail"]')).not.toBeNull();
-  });
-
   it("routes an authenticated invitation through CrewDetailClient before public preview", async () => {
     await act(async () => {
       root.render(

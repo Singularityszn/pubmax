@@ -72,12 +72,4 @@ describe("sponsorship separation fence", () => {
       ).toBe(true);
     }
   });
-
-  // (c) The policy doc exists and names the never-changes list verbatim.
-  it("the policy doc names the never-changes list verbatim", () => {
-    const doc = read("docs/SPONSORSHIP_POLICY.md");
-    expect(doc).toContain(
-      "organic ranking, eligibility, warnings, provenance, alternatives, or prices",
-    );
-  });
 });

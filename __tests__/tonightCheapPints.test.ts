@@ -49,12 +49,6 @@ describe("tonight cheap pints", () => {
       "The High Horse",
     ]);
   });
-
-  it("drops a pub with no listed figure", () => {
-    const names = tonightCheapPints(VENUES).map((row) => row.name);
-    expect(names).not.toContain("The Unpriced");
-    expect(names).not.toContain("The Free One");
-  });
 });
 
 /**

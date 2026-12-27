@@ -30,7 +30,7 @@ export async function installVibesFixtures(page: Page): Promise<void> {
   await page.route("**/api/vibes/nights?**", (route) => route.fulfill({ json: { nights: new URL(route.request().url()).searchParams.get("period") === "past" ? [] : VIBES_NIGHTS } }));
   await page.route("**/api/social/crews?**", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
   await page.route("**/api/notifications?**", (route) => route.fulfill({ json: { notifications: [], unread: 0, crewInvitations: [] } }));
-  await page.route("**/api/social/mates-board", (route) => route.fulfill({ json: { status: "ready", capped: false, rows: ["mia", "dev", "sam", "jo"].map((handle) => ({ handle, self: false, total: 1, level: 1 })) } }));
+  await page.route("**/api/social/mates-board?view=names", (route) => route.fulfill({ json: { rows: ["karan", "dev", "jo", "mia", "sam"].map((handle) => ({ handle, self: handle === "karan" })) } }));
   await page.route("**/api/open-crawls", (route) => route.fulfill({ json: { status: "ready", crawls: [
     { crewId: "00000000-0000-4000-8000-000000000203", title: "Clapham Common loop", startTime: "2026-12-10T19:00:00Z", hostHandle: "jo", memberCount: 2, capacity: 8, meetingVenueId: "venue-1otcj9u", meetingVenueName: "The Hand in Hand", description: "A few pubs in Clapham" },
     { crewId: "00000000-0000-4000-8000-000000000201", title: "Soho after work", startTime: "2026-12-10T18:30:00Z", hostHandle: "mia", memberCount: 3, capacity: 8, meetingVenueId: "venue-1lqxwbp", meetingVenueName: "The Montagu Pyke", description: "A few pubs after work" },

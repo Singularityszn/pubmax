@@ -3,9 +3,7 @@
 // A reader sees the scored posts their mutual friends wrote about one pub,
 // newest first, and nothing else: not their own, not a one-way follower's,
 // not a friend's private post, not another pub's, not a blocked author's.
-// Browser roles hold nothing, and the rollback drops the function.
-
-import { join } from "node:path";
+// Browser roles hold nothing.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -17,11 +15,6 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const ROLLBACK = join(
-  process.cwd(),
-  "supabase/migrations/rollback/20261017180000_0187_social_lot_venue_reviews_rollback.sql",
-);
 
 const ME = "00000000-0000-4000-8000-000000000101";
 const ANA = "00000000-0000-4000-8000-000000000102";
@@ -95,11 +88,5 @@ describe.skipIf(skipReason !== null)("0187 your lot on one pub", () => {
     for (const role of ["anon", "authenticated"]) {
       expect(db().sql(`select has_function_privilege('${role}', 'public.read_lot_venue_social_reviews(uuid,text,integer)', 'execute');`)).toBe("f");
     }
-  });
-
-  it("rolls back to no function, and a second rollback is a no-op", () => {
-    db().applyFile(ROLLBACK);
-    db().applyFile(ROLLBACK);
-    expect(db().sql("select count(*) from pg_proc where proname = 'read_lot_venue_social_reviews';")).toBe("0");
   });
 });

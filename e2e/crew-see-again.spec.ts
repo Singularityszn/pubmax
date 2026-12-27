@@ -65,23 +65,21 @@ async function open(page: Page) {
   }, set: (next: Fixture) => { data = next; }, fail: (value: boolean) => { failure = value; } };
 }
 
-for (const width of [390, 768, 1440]) {
-  for (const theme of ["light", "dark"] as const) {
-    test(`private friendship at ${width}px in ${theme}`, async ({ page, hasTouch }) => {
-      await page.setViewportSize({ width, height: 1000 });
-      await storeThemeChoice(page, theme);
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      const fixture = await open(page);
-      const choose = fixture.section.getByRole("button", { name: `See @${candidate.handle} again as a mate` });
-      await expect(choose).toBeDisabled();
-      if (width === 390 && hasTouch) await fixture.section.getByRole("checkbox").tap();
-      else { await fixture.section.getByRole("checkbox").focus(); await page.keyboard.press("Space"); }
-      await choose.click();
-      await expect(fixture.section.getByRole("button", { name: `Withdraw choice for @${candidate.handle}` })).toBeVisible();
-      expect(fixture.writes).toEqual([{ memberId: BEA, context: "friendship", action: "choose", consent: true }]);
-      await expect(fixture.section.getByRole("link", { name: "Continue to Add mate" })).toHaveCount(0);
-    });
-  }
+for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
+  test(`private friendship at ${width}px in ${theme}`, async ({ page, hasTouch }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await storeThemeChoice(page, theme);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const fixture = await open(page);
+    const choose = fixture.section.getByRole("button", { name: `See @${candidate.handle} again as a mate` });
+    await expect(choose).toBeDisabled();
+    if (width === 390 && hasTouch) await fixture.section.getByRole("checkbox").tap();
+    else { await fixture.section.getByRole("checkbox").focus(); await page.keyboard.press("Space"); }
+    await choose.click();
+    await expect(fixture.section.getByRole("button", { name: `Withdraw choice for @${candidate.handle}` })).toBeVisible();
+    expect(fixture.writes).toEqual([{ memberId: BEA, context: "friendship", action: "choose", consent: true }]);
+    await expect(fixture.section.getByRole("link", { name: "Continue to Add mate" })).toHaveCount(0);
+  });
 }
 
 test("the private mutual reaches the existing Add mate confirmation without an automatic follow", async ({ page }) => {

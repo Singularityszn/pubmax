@@ -1,11 +1,19 @@
 import "server-only";
 
+import { hash } from "node:crypto";
 import { promises as fs } from "fs";
 import path from "path";
 
 import { canonicalOsmId } from "@/lib/harvestFold";
 import { cityVenueIdForPub } from "@/lib/cityVenueId.mjs";
-import { outerLondonOwnerForPub } from "@/lib/outerLondonOwnership.mjs";
+import {
+  londonOsmCandidates,
+  londonOsmIdentity,
+  londonOsmOwner,
+  type LondonOsmCandidate,
+  type OuterLondonCuratedVenue,
+} from "@/lib/outerLondonOwnership.mjs";
+import { LONDON_VENUE_OSM_FILE } from "@/lib/londonVenueOsmFile.mjs";
 import { UK_OSM_PUBS_FILE } from "@/lib/ukOsmPubsFile.mjs";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import {
@@ -18,67 +26,85 @@ import {
 const cityOsmCache = new Map<string, Map<string, IndexedVenue>>();
 const cityOsmLoads = new Map<string, Promise<Map<string, IndexedVenue> | null>>();
 
+async function readLondonCandidates(
+  venues: OuterLondonCuratedVenue[],
+  sourcePath: string,
+): Promise<LondonOsmCandidate[]> {
+  const file = path.join(/* turbopackIgnore: true */ process.cwd(), LONDON_VENUE_OSM_FILE);
+  const expected = process.env.PUBMAX_UK_OSM_DIGEST;
+  try {
+    const pack = JSON.parse(await fs.readFile(/* turbopackIgnore: true */ file, "utf8"));
+    // Unbundled readers have no build stamp. A changed source invalidates
+    // their local copy even if the slim venue list has not changed.
+    const current = expected
+      ? expected === pack.source
+      : await localSourceMatches(sourcePath, file, pack.bytes);
+    if (
+      current &&
+      Array.isArray(pack.rows) &&
+      pack.digest === hash("sha256", londonOsmIdentity(venues, pack.source, pack.rows))
+    ) {
+      return pack.rows;
+    }
+  } catch {
+    // A missing or partial build can still use the source snapshot.
+  }
+  const raw = await fs.readFile(/* turbopackIgnore: true */ sourcePath);
+  if (expected && hash("sha256", raw) !== expected) throw new Error("UK OSM source does not match this build");
+  const pubs = JSON.parse(raw.toString("utf8"))?.pubs;
+  if (!Array.isArray(pubs)) throw new Error("Missing UK OSM pubs");
+  return londonOsmCandidates(venues, pubs);
+}
+
+async function localSourceMatches(sourcePath: string, file: string, bytes: number) {
+  const source = await fs.stat(/* turbopackIgnore: true */ sourcePath);
+  const pack = await fs.stat(/* turbopackIgnore: true */ file);
+  return source.size === bytes && Math.max(source.mtimeMs, source.ctimeMs) <= pack.mtimeMs;
+}
+
 async function attachCityOsmIds(
   cityId: string,
   index: Map<string, IndexedVenue>,
 ): Promise<boolean> {
   try {
-    // Both packs are DECLARED in lib/venueIndexTracing.mjs (pack
-    // `venue-osm-index`), so the deployed function ships them whatever the
-    // bundler can see. The marker is what stops the bundler ALSO widening the
-    // trace to the whole repository: a path assembled from process.cwd() is
-    // dynamic filesystem access, and Turbopack answers that by tracing every
-    // source file and the public folder into the route. Measured 5 September
-    // 2026 on a prebuilt preview upload: three functions (`/recap/[storyId]`,
-    // `/invite/[token]` and its OG image) traced 10,061 files each, including
-    // `docs/**`, and the upload then died with ENOENT on a document
-    // `.vercelignore` keeps out of it.
-    const sourcePath =
-      cityId === "london"
-        ? path.join(/* turbopackIgnore: true */ process.cwd(), UK_OSM_PUBS_FILE)
-        : path.join(
-            /* turbopackIgnore: true */ process.cwd(),
-            "data",
-            "cities",
-            cityId,
-            "osm_pubs.json",
-          );
-    const raw = await fs.readFile(/* turbopackIgnore: true */ sourcePath, "utf8");
-    const pubs = JSON.parse(raw)?.pubs;
-    if (!Array.isArray(pubs)) return false;
     const aliases = await loadVenueAliasResolver({ joined: false });
-    const londonVenues =
-      cityId === "london"
-        ? [...index.values()].map(({ venue }) => ({
-            id: venue.id,
-            name: venue.name,
-            lat: venue.lat,
-            lng: venue.lng,
-          }))
-        : [];
-    const londonAliases = Object.fromEntries(
-      londonVenues.flatMap(({ id }) => aliases.storedIds(id).map((storedId) => [storedId, id])),
-    );
-    for (const pub of pubs) {
-      const venueId =
-        cityId === "london"
-          ? pub?.curatedRef?.source === "curated-london-slim" &&
-            typeof pub.curatedRef.id === "string"
-            ? pub.curatedRef.id
-            : pub?.curatedRef?.source === "outer-london-osm-seed"
-              ? outerLondonOwnerForPub(pub, londonVenues, londonAliases)
-              : ""
-          : cityVenueIdForPub(cityId, pub);
-      if (typeof pub?.osmId !== "string") continue;
-      const osmId = canonicalOsmId(pub.osmId);
-      if (!venueId || !osmId) continue;
+    function attach(venueId: string | null, rawId: unknown) {
+      if (!venueId || typeof rawId !== "string") return;
+      const osmId = canonicalOsmId(rawId);
       const entry = index.get(aliases.canonical(venueId));
-      if (entry) {
-        const osmIds = entry.venue.osmIds ?? [];
-        if (!osmIds.includes(osmId)) osmIds.push(osmId);
-        entry.venue.osmIds = osmIds;
-        if (!entry.venue.osmId) entry.venue.osmId = osmId;
+      if (!osmId || !entry) return;
+      const osmIds = entry.venue.osmIds ?? [];
+      if (!osmIds.includes(osmId)) osmIds.push(osmId);
+      entry.venue.osmIds = osmIds;
+      entry.venue.osmId ??= osmId;
+    }
+
+    // venue-osm-index declares these paths. Dynamic filesystem discovery
+    // would otherwise trace the entire repository into each function.
+    if (cityId === "london") {
+      if (aliases.status !== "ready") return false;
+      const venues = [...index.values()].map(({ venue }) => venue);
+      const londonAliases: Record<string, string> = Object.create(null);
+      for (const { id } of venues) {
+        for (const storedId of aliases.storedIds(id)) londonAliases[storedId] = id;
       }
+      const source = path.join(/* turbopackIgnore: true */ process.cwd(), UK_OSM_PUBS_FILE);
+      const hasVenue = (id: string) => index.has(id);
+      for (const row of await readLondonCandidates(venues, source)) {
+        attach(londonOsmOwner(row, londonAliases, hasVenue), row[0]);
+      }
+    } else {
+      const file = path.join(
+        /* turbopackIgnore: true */ process.cwd(),
+        "data",
+        "cities",
+        cityId,
+        "osm_pubs.json",
+      );
+      const raw = await fs.readFile(/* turbopackIgnore: true */ file, "utf8");
+      const pubs = JSON.parse(raw)?.pubs;
+      if (!Array.isArray(pubs)) return false;
+      for (const pub of pubs) attach(cityVenueIdForPub(cityId, pub), pub?.osmId);
     }
     return true;
   } catch {

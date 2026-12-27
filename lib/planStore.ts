@@ -936,7 +936,7 @@ export type LegacyPlanMemberIdentityResult = PlanMemberIdentityResult | { ok: fa
 export type PlanCompletionLookupResult = { ok: true; completion: PlanCompletionDTO | null } | { ok: false; error: "error" };
 export type PlanStateLookupResult = { ok: true; plan: PlanState | null } | { ok: false; error: "error" };
 
-async function supabaseLegacyPlanExists(id: string): Promise<{ ok: true; exists: boolean } | { ok: false; error: "error" }> {
+export async function supabaseLegacyPlanExists(id: string): Promise<{ ok: true; exists: boolean } | { ok: false; error: "error" }> {
   try {
     const { data, error } = await requireSupabaseAdmin().from(PLANS).select("id")
       .eq("id", id)

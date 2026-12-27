@@ -70,7 +70,7 @@ export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyM
     : activeLane === "alcohol-free" ? "af"
       : activeLane === "wine" || activeLane === "cocktail" || activeLane === "coffee" ? activeLane : null;
   const activeBudgetPence = budgetLane === "beer"
-    ? experienceLensActive ? null : pintBudgetPence(options.query ?? "", maxPrice)
+    ? experienceLensActive ? null : pintBudgetPence(options.query ?? "", maxPrice, namedBeer ? "selected" : "base")
     : hasBudgetLane ? maxPence : null;
   const filterMaxPence = hasBudgetLane ? maxPence : namedBeer ? activeBudgetPence : null;
   const filterVenues = useCallback(<T extends { id: string }>(venues: T[]) => {

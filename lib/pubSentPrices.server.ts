@@ -27,8 +27,8 @@ type SentDrink = SentPrice & { name: string; category: DrinkCategory; servingSiz
 /** The approved prices in a pub's corrections, newest first, one for each drink. */
 export function approvedPrices(corrections: readonly OperatorProposal[]): SentPrice[] {
   const newest = new Map<string, SentPrice>();
-  for (const { payload, status, reviewedAt, createdAt } of corrections) {
-    const priceGbp = status === "accepted" ? correctionPrice(payload) : null;
+  for (const { venueId, payload, status, reviewedAt, createdAt } of corrections) {
+    const priceGbp = status === "accepted" ? correctionPrice(payload, venueId) : null;
     const key = payload.field?.toLowerCase() ?? "";
     if (priceGbp === null || newest.has(key)) continue;
     newest.set(key, { field: payload.field!, priceGbp, approvedAt: reviewedAt ?? createdAt });

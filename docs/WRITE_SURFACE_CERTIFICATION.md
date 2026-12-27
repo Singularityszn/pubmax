@@ -1261,9 +1261,10 @@ commit.
   "none"), the cross-venue no-alcohol lens index (`?lens=no-alcohol`), and
   `?scope=provisional-base`, which answers which of up to
   `MAX_BASE_VENUE_IDS_PER_REQUEST` on-screen `venue-uk-*` pins carry a fresh
-  uncorroborated pint report. The server reads and budgets those ids in groups
-  of `MAX_PROVISIONAL_BASE_VENUE_IDS`, one store call and one rate-limit unit
-  per group. Every id on that branch is validated as a stable
+  uncorroborated pint report. The answer comes from the beer index that
+  `?drinkCategory=beer` serves, held for 60 seconds, so neither branch reads the
+  store or the rate limiter per request. A moderator hide can take 60 seconds to
+  clear a mark on another instance. Every id on that branch is validated as a stable
   salted base id server-side and the answer carries ids only, never a figure,
   so viewport visibility cannot reach the price merge. None of the three is a
   mutating verb and none is counted.
