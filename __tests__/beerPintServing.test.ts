@@ -36,7 +36,7 @@ it.each([
   "Robinsons Old Tom", "Twisted Barrel Festive Juice", "Bluntrock Heathen Juice",
   "Bluntrock Pagan Juice", "Vault City Year 4 - TDH Hard Lemonade",
   "Ossett Lab Rat: Fizzy Cherry Cola Bottle", "Crafty Devil Puns Brings Cans",
-  "Vocation Hop, Skip & Juice",
+  "Vocation Hop, Skip & Juice", "Pilot Scotch Export Scottish Ale",
   "Brew York Juice Forsyth", "Titanic Plum Porter Grande Reserve Port Infused",
 ])("uses an explicit draught pint of %s in the pack and on shared cards", (drinkLabel) => {
   const row = { category: "beer", standing: "listed", drinkLabel, servingSize: "Pint", priceGbp: 5.5 };
@@ -56,5 +56,6 @@ it("still rejects gin, soft drinks and packages with similar names", () => {
     "Old Tom", "Robinsons Old Tom Gin", "Orange Juice", "Port Infused Gin", "Twisted Barrel Festive Juice 0.0%",
     "Vocation Hop, Skip & Juice 0.0%", "Vocation Hop, Skip & Juice with gin",
     "Cherry Cola Bottle", "Crafty Devil 2 Cans", "Bluntrock Pagan Juice with gin",
+    "Pilot Scotch Export Scottish Ale with whisky", "Pilot Scotch Export Scottish Ale 0.0%",
   ]) expect(listedBeerPintRow({ category: "beer", drinkLabel, servingSize: "Pint" })).toBe(false);
 });
