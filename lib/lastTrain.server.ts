@@ -64,6 +64,7 @@ import { nearestStaticStation } from "@/lib/staticStations";
 import { chooseByStreetWalk, streetWalkMetres } from "@/lib/stationWalkAccess";
 import { tflGet } from "@/lib/tflClient.server";
 import { closureReachesLastTrains, lineStatusesFromBody } from "@/lib/tflDisruption";
+import { isTflLineDisruption } from "@/lib/tflLineStatus";
 import { HOLIDAY_TIMETABLE_NOTE, tflTimetableApplies } from "@/lib/tflTimetableDays";
 import { peekPricedVenues } from "@/lib/venuePriceIndex";
 import {
@@ -466,7 +467,7 @@ export function summarizeLineStatuses(body: unknown, now: Date): LineDisruptions
       const description = text(detail?.statusSeverityDescription);
       if (!description) continue;
       hasStatus = true;
-      if (description === "Good Service") continue;
+      if (!isTflLineDisruption(description, now)) continue;
       if (CLOSED_LINE.has(description)) closedNowLineIds.add(id);
       // A closure that ends before the evening says nothing about tonight's last train.
       if (description === "Planned Closure" && !closureReachesLastTrains(detail.validityPeriods, now)) continue;
