@@ -14,7 +14,7 @@ import type { BoroughBounds } from "@/lib/queryBoroughBounds";
 import { mapPanelWarmup, opensOnPhoneMap, shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
 import { readOfferVenueIds } from "@/lib/offerVenueIds";
 import { hasNationalMapTarget } from "@/lib/ukNationalBrowse";
-import { LONDON_MAP_TITLE, resolveMapDisplayName } from "@/lib/mapDisplayName";
+import { resolveMapDisplayName } from "@/lib/mapDisplayName";
 import type { CityId } from "@/lib/cities";
 import { DEFAULT_CITY_ID, getCity } from "@/lib/cities";
 import { ONBOARDING_DISMISSED_KEY } from "@/lib/onboardingDismissal";
@@ -173,26 +173,6 @@ export default function PubMaxingShell({
     ukNationalBrowse: ukNationalBrowse || nationalTarget,
     cityDisplayName: getCity(cityId).displayName,
   });
-
-  useEffect(() => {
-    if (!nationalTarget || nationalWalk || placeArrival || ukNationalBrowse) return;
-    // Next can install the cached title after mount or restore it on a map URL update.
-    let original = "";
-    let title = "";
-    const syncTitle = () => {
-      if (!document.title.startsWith(LONDON_MAP_TITLE)) return;
-      original = document.title;
-      title = original.replace(LONDON_MAP_TITLE, `${mapDisplayName} pub map`);
-      document.title = title;
-    };
-    syncTitle();
-    const observer = new MutationObserver(syncTitle);
-    observer.observe(document.head, { childList: true, characterData: true, subtree: true });
-    return () => {
-      observer.disconnect();
-      if (title && document.title === title) document.title = original;
-    };
-  }, [mapDisplayName, nationalTarget, nationalWalk, placeArrival, ukNationalBrowse]);
 
   return (
     <MapSkeletonCityContext.Provider value={mapDisplayName}>

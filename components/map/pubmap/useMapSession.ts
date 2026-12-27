@@ -21,7 +21,7 @@ import { markPubmaxTiming } from "@/lib/performanceMarks";
 import { readMapResumeSync } from "@/lib/mapResume";
 import { readOpeningMapLocation, resolveMapOpeningView, type MapOpeningLocation } from "@/lib/mapOpeningLocation";
 import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
-import { resolveMapDisplayName } from "@/lib/mapDisplayName";
+import { LONDON_MAP_TITLE, resolveMapDisplayName } from "@/lib/mapDisplayName";
 import { useMapHistoryCamera } from "./useMapHistoryCamera";
 import { useMapOpeningArrival } from "@/components/map/useMapOpeningArrival";
 import { useMapOpeningCamera } from "@/components/map/useMapOpeningCamera";
@@ -120,6 +120,26 @@ export function useMapSession(
     ukNationalBrowse: arrival.limitedCoverage,
     cityDisplayName: city.displayName,
   });
+  useEffect(() => {
+    if (!arrival.limitedCoverage || arrival.placeName) return;
+    // Next can install the cached title after mount or restore it on a map URL update.
+    let original = "";
+    let title = "";
+    const syncTitle = () => {
+      if (!document.title.startsWith(LONDON_MAP_TITLE)) return;
+      original = document.title;
+      title = original.replace(LONDON_MAP_TITLE, `${mapDisplayName} pub map`);
+      document.title = title;
+    };
+    syncTitle();
+    const observer = new MutationObserver(syncTitle);
+    observer.observe(document.head, { childList: true, characterData: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      if (title && document.title === title) document.title = original;
+    };
+  }, [arrival.limitedCoverage, arrival.placeName, mapDisplayName]);
+
   const searchParams = useSearchParams();
   const router = useRouter();
   useEffect(() => {
