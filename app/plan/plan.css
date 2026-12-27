@@ -349,6 +349,9 @@
   cursor: default;
 }
 .planRoute__event svg { color: var(--color-text-muted); flex-shrink: 0; }
+/* The pub's own deal for the plan's night, in its words. One quiet line, labelled as the pub's. */
+.planRoute__pubDeal { margin: 0; color: var(--ink); font-size: var(--text-sm); line-height: 1.4; overflow-wrap: anywhere; }
+.planRoute__pubDeal span { color: var(--ink-soft); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.01em; }
 .planRoute__body .outSourceCredit {
   display: inline-flex;
   align-items: center;

@@ -21,7 +21,7 @@ import { markPubmaxTiming } from "@/lib/performanceMarks";
 import { readMapResumeSync } from "@/lib/mapResume";
 import { readOpeningMapLocation, resolveMapOpeningView, type MapOpeningLocation } from "@/lib/mapOpeningLocation";
 import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
-import { LONDON_MAP_TITLE, resolveMapDisplayName } from "@/lib/mapDisplayName";
+import { MAP_TITLE, resolveMapDisplayName } from "@/lib/mapDisplayName";
 import { useMapHistoryCamera } from "./useMapHistoryCamera";
 import { useMapOpeningArrival } from "@/components/map/useMapOpeningArrival";
 import { useMapOpeningCamera } from "@/components/map/useMapOpeningCamera";
@@ -126,9 +126,9 @@ export function useMapSession(
     let original = "";
     let title = "";
     const syncTitle = () => {
-      if (!document.title.startsWith(LONDON_MAP_TITLE)) return;
+      if (!document.title.startsWith(MAP_TITLE)) return;
       original = document.title;
-      title = original.replace(LONDON_MAP_TITLE, `${mapDisplayName} pub map`);
+      title = original.replace(MAP_TITLE, `${mapDisplayName} pub map`);
       document.title = title;
     };
     syncTitle();

@@ -54,7 +54,7 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
 ];
 
 const STEPS = [
-  "Find your pub.",
+  "Find your pub or bar.",
   "Show us you run it. A work email, a phone number or paperwork will do.",
   "We check, then your page opens.",
 ] as const;
