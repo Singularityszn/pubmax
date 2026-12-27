@@ -315,10 +315,14 @@ describe("inviting particular mates", () => {
     writePlanInviteToken(PLAN, TOKEN);
     await act(async () => root.render(createElement(MemberPlanProvider, { planId: PLAN }, createElement(PlanInviteNextStep, { planId: PLAN, title: "Night", text: "Night", initialVibeSlug: null }))));
   }
-  const press = async (name: string) => {
+  const press = async (name: string, messages = 0) => {
     const button = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === name);
     expect(button, name).toBeDefined();
-    await act(async () => button!.click());
+    const expected = sends.length + messages;
+    await act(async () => {
+      button!.click();
+      if (messages) await vi.waitFor(() => expect(sends).toHaveLength(expected));
+    });
   };
 
   beforeEach(() => {
@@ -353,24 +357,24 @@ describe("inviting particular mates", () => {
     await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
     for (const box of [...container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")].slice(0, 2)) await act(async () => box.click());
     expect(sends).toEqual([]);
-    await press("Invite @maya and @tom");
+    await press("Invite @maya and @tom", 2);
     await vi.waitFor(() => expect(container.querySelector("dialog [role=alert]")).not.toBeNull());
     expect(sends.map((sent) => sent.other)).toEqual(["maya", "tom"]);
     expect(sends[0]!.body).toBe(`One quick pint, Friday 9 January at 7:30pm. Meet at The Crown. Can you make it? https://pubmaxxing.com/invite/${TOKEN}`);
     expect(container.textContent).toContain("Couldn\u2019t invite @tom.");
 
     failTom = false;
-    await press("Invite @tom");
+    await press("Invite @tom", 1);
     await vi.waitFor(() => expect(container.textContent).toContain("Invited @tom."));
     expect(sends.map((sent) => sent.other)).toEqual(["maya", "tom", "tom"]);
     expect(sends[2]!.clientMessageId).toBe(sends[1]!.clientMessageId);
   });
 
-  async function inviteTom(name = "Invite @tom") {
+  async function inviteTom(messages = 1) {
     await press("Invite mates");
     await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
     await act(async () => container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")[1]!.click());
-    await press(name);
+    await press("Invite @tom", messages);
     await vi.waitFor(() => expect(container.querySelector("dialog button[aria-busy=true]")).toBeNull());
   }
 
@@ -391,8 +395,7 @@ describe("inviting particular mates", () => {
     await choose("group-b");
     expect(sends).toEqual([]);
     await act(async () => container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")[1]!.click());
-    await press("Invite @zed");
-    await vi.waitFor(() => expect(sends).toHaveLength(1));
+    await press("Invite @zed", 1);
     expect(sends[0]).toMatchObject({ sourceGroup: "group-b", other: "zed" });
   });
 
@@ -440,7 +443,7 @@ describe("inviting particular mates", () => {
   it("sends a new message when the mate's earlier invite was unsent", async () => {
     answer = () => Response.json({ message: { id: `m${sends.length}`, unsent: sends.length === 1 } }, { status: 201 });
     await renderMember();
-    await inviteTom();
+    await inviteTom(2);
     expect(sends).toHaveLength(2);
     expect(sends[1]!.clientMessageId).not.toBe(sends[0]!.clientMessageId);
     expect(container.textContent).toContain("Invited @tom.");
