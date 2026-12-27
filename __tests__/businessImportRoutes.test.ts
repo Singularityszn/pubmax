@@ -208,7 +208,7 @@ describe("a pub's sheet, in and out", () => {
     const move = { lineKey: stockLineKey("Guinness", "11 gal keg"), lineId: guinness.id };
     const order = "0b0f6a52-7a56-4d0c-9a2f-3d6b8f0c1a11";
     await pubStockStore().move(PUB, "alice", [
-      { ...move, kind: "delivery", tenths: 20, key: "order:guinness-0001", orderId: order, note: "Tuesday drop" },
+      { ...move, kind: "delivery", tenths: 20, key: `order:${order}`, orderId: order, note: "Tuesday drop" },
       { ...move, kind: "waste", tenths: -3, key: "waste-guinness-0001" },
     ]);
     await pubStockStore().count(PUB, "alice", guinness.id, 30);
