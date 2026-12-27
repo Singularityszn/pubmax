@@ -211,6 +211,16 @@ describe("a pub's stock list", () => {
     expect(await appendStockMoves(PUB, "alice", sale)).toBe(1);
     expect(await pubStockStore().read(PUB)).toMatchObject([{ onHandTenths: 27 }]);
     expect(await pubStockStore().moves(id, 50)).toHaveLength(3);
+    // A hand move never takes the key of an order's delivery or a tab's sale, so it cannot stop one from being booked.
+    for (const taken of ["order:b3400000-0000-4000-8000-000000000001", "tab:0009:1", "tab:0009:2"]) {
+      const refused = await send(POST, "POST", { ...delivery, move: { ...delivery.move, key: taken } });
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({ code: "INVALID_STOCK_MOVE" });
+    }
+    // An `order:` key is the delivery of that order alone, under both backends.
+    await expect(appendStockMoves(PUB, "alice", [{ lineKey: "guinness|11 gal keg", kind: "delivery", tenths: 10, key: "order:b3400000-0000-4000-8000-000000000001" }])).rejects.toThrow(RangeError);
+    await expect(pubStockStore().move(PUB, "alice", [{ lineKey: "guinness|11 gal keg", kind: "delivery", tenths: 10, key: "order:b3400000-0000-4000-8000-000000000001" }])).rejects.toThrow();
+    expect(await pubStockStore().moves(id, 50)).toHaveLength(3);
     // A second delivery is a new attempt with its own key.
     expect((await send(POST, "POST", { ...delivery, move: { ...delivery.move, key: "delivery-friday-1" } })).status).toBe(201);
     expect(await pubStockStore().read(PUB)).toMatchObject([{ onHandTenths: 47 }]);
@@ -282,6 +292,52 @@ describe("a pub's stock list", () => {
     state.caller = "carol";
     expect(await (await read(PUB)).json()).toEqual({ ready: true, lines: [], fromInvoices: 0 });
     expect((await GET(new Request(`${URL}?venueId=${PUB}&line=${id}`))).status).toBe(400);
+  });
+
+  it("shows the pub's staff the whole record of a line one of them keeps, with no account on any entry", async () => {
+    await verify("dana", PUB);
+    // The bar manager keeps the line. The landlord counts it and books waste with a note.
+    state.caller = "dana";
+    await send(POST, "POST", { venueId: PUB, line: LINE });
+    const id = (await pubStockStore().read(PUB))[0]!.id;
+    state.caller = "alice";
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 30 })).status).toBe(200);
+    expect((await send(POST, "POST", { venueId: PUB, id, move: { kind: "waste", tenths: 5, note: "Fobbing", key: key() } })).status).toBe(201);
+
+    // The landlord leaves and a new member of staff joins. The bar manager stays, so the line and its whole record stay readable.
+    await revoke("alice", PUB);
+    await verify("carol", PUB);
+    state.caller = "carol";
+    expect(await pubStockStore().read(PUB)).toMatchObject([{ id, countTenths: 30, onHandTenths: 25 }]);
+    const record = await (await GET(new Request(`${URL}?venueId=${PUB}&line=${id}`))).text();
+    const entry = { id: expect.any(String), orderId: null, at: expect.any(String) };
+    expect(JSON.parse(record)).toEqual({ ready: true, moves: [{ ...entry, kind: "waste", tenths: -5, note: "Fobbing" }, { ...entry, kind: "count", tenths: 30, note: null }] });
+    // An entry says what happened, never who recorded it.
+    expect(record).not.toMatch(/alice|dana|written/i);
+
+    // The bar manager leaves too. No keeper of the line runs the pub now, and the new operator reads none of it.
+    await revoke("dana", PUB);
+    expect(await (await read(PUB)).json()).toEqual({ ready: true, lines: [], fromInvoices: 0 });
+    expect((await GET(new Request(`${URL}?venueId=${PUB}&line=${id}`))).status).toBe(400);
+  });
+
+  it("books a sale named by product on the line the pub uses, when two of its lines hold the product", async () => {
+    // Alice keeps Guinness and counts 1.0. She stops running the pub, and Dana starts the list again and counts 3.0.
+    state.caller = "alice";
+    await send(POST, "POST", { venueId: PUB, line: LINE });
+    const old = (await pubStockStore().read(PUB))[0]!.id;
+    await send(PATCH, "PATCH", { venueId: PUB, id: old, countTenths: 10 });
+    await revoke("alice", PUB);
+    await verify("dana", PUB);
+    state.caller = "dana";
+    await send(POST, "POST", { venueId: PUB, line: LINE });
+    const used = (await pubStockStore().read(PUB))[0]!.id;
+    await send(PATCH, "PATCH", { venueId: PUB, id: used, countTenths: 30 });
+    // Alice runs the pub again, so both lines are readable. The sale goes to the line counted last, not to the older one.
+    await verify("alice", PUB);
+    expect(await appendStockMoves(PUB, "dana", [{ lineKey: "guinness|11 gal keg", kind: "sale", tenths: -3, key: "tab:0010:1" }])).toBe(1);
+    const held = Object.fromEntries((await pubStockStore().read(PUB)).map((line) => [line.id, line.onHandTenths]));
+    expect(held).toEqual({ [old]: 10, [used]: 27 });
   });
 
   it("holds a list at its limit", async () => {

@@ -36,12 +36,15 @@ describe("what a line holds now", () => {
   it("keeps a move only when its amount fits its kind", () => {
     const move = (patch: Partial<StockMove>): StockMove => ({ lineKey: "guinness|11 gal keg", kind: "delivery", tenths: 20, key: "tab:0007:1", ...patch });
     const order = "b3400000-0000-4000-8000-000000000001";
-    expect(cleanStockMove(move({ orderId: order, note: " Two kegs  short " }))).toEqual(move({ orderId: order, note: "Two kegs short" }));
+    const delivered = { orderId: order, key: `order:${order}` };
+    expect(cleanStockMove(move({ ...delivered, note: " Two kegs  short " }))).toEqual(move({ ...delivered, note: "Two kegs short" }));
     expect(cleanStockMove(move({ kind: "sale", tenths: -0.11364 }))).toEqual(move({ kind: "sale", tenths: -0.114 }));
     expect(cleanStockMove(move({ kind: "correction", tenths: -3 }))).toEqual(move({ kind: "correction", tenths: -3 }));
     for (const bad of [move({ tenths: 0 }), move({ tenths: -1 }), move({ kind: "waste", tenths: 5 }), move({ kind: "sale", tenths: 1 }),
       move({ kind: "correction", tenths: 0 }), move({ tenths: 9991 }), move({ tenths: Number.NaN }), move({ lineKey: "" }),
-      move({ kind: "waste", tenths: -5, orderId: order }), move({ orderId: "order-1" }), move({ kind: "count" as StockMove["kind"], tenths: 5 }),
+      move({ kind: "waste", tenths: -5, ...delivered }), move({ orderId: "order-1" }), move({ kind: "count" as StockMove["kind"], tenths: 5 }),
+      // An `order:` key is the delivery of that order and of no other move.
+      move({ orderId: order }), move({ key: `order:${order}` }), move({ orderId: order, key: "order:b3400000-0000-4000-8000-000000000002" }),
       // A key names one attempt: no key, a short one or one with a space is not a key.
       move({ key: undefined as unknown as string }), move({ key: "short" }), move({ key: "two words here" }), move({ key: "k".repeat(121) })]) {
       expect(cleanStockMove(bad)).toBeNull();
@@ -55,6 +58,8 @@ describe("what a line holds now", () => {
     expect(handStockMove(LINE, { kind: "waste", tenths: 5, note: "Fobbing", key }))
       .toEqual({ lineKey: "guinness|11 gal keg", lineId: LINE.id, kind: "waste", tenths: -5, note: "Fobbing", key });
     expect(handStockMove(LINE, { kind: "delivery", tenths: 20 })).toBeNull();
+    // A key of an order's delivery or a tab's sale is never typed by hand: it would stop that delivery or sale from being booked.
+    for (const taken of ["order:b3400000-0000-4000-8000-000000000001", "order:anything", "tab:0007:1"]) expect(handStockMove(LINE, { kind: "delivery", tenths: 20, key: taken })).toBeNull();
     for (const bad of [{ kind: "sale", tenths: 5 }, { kind: "count", tenths: 5 }, { kind: "correction", tenths: 5 }, { kind: "waste", tenths: -5 },
       { kind: "delivery", tenths: 0 }, { kind: "delivery", tenths: 2.5 }, { kind: "delivery", tenths: "20" }, { kind: "delivery", tenths: 20, note: 7 }, null]) {
       expect(handStockMove(LINE, bad)).toBeNull();
@@ -64,7 +69,10 @@ describe("what a line holds now", () => {
 
 describe("what to order", () => {
   it("orders whole packs back to par, and nothing for a line at par, over par or not counted", () => {
-    const order = (parTenths: number, onHand: number | null) => packsToOrder({ parTenths, onHandTenths: onHand });
+    const order = (parTenths: number, onHand: number | null) => packsToOrder({ parTenths, countTenths: null, onHandTenths: onHand });
+    // A server from before the record of moves sends no `onHandTenths`. The line then holds its last count.
+    expect(packsToOrder({ parTenths: 30, countTenths: 4 })).toBe(3);
+    expect(packsToOrder({ parTenths: 30, countTenths: null })).toBeNull();
     expect(order(20, 0)).toBe(2);
     expect(order(20, 4)).toBe(2);
     expect(order(20, 10)).toBe(1);
