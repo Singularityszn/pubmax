@@ -27,7 +27,7 @@ import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/
 import { AUTH_ACCOUNT_BANNED_MESSAGE } from "@/lib/authAccountBan";
 import { refusesRefreshToken } from "@/lib/authRefreshRefusal";
 import { authReadSetCookie } from "@/lib/authReadCredential.server";
-import { verifyCallerAuth } from "@/lib/authServer";
+import { forgetCallerAuth, verifyCallerAuth } from "@/lib/authServer";
 import {
   authResumeCookieFromHeader,
   authResumeSetCookie,
@@ -134,6 +134,7 @@ export async function DELETE(request: Request): Promise<Response> {
       retryable: true,
     });
   }
+  forgetCallerAuth(cookiePayload(request)?.userId ?? null);
   const headers = setCookieHeaders(null);
   headers.append("Set-Cookie", SIGN_OUT_MARK_CLEAR);
   return jsonNoStore({ ok: true }, { headers });

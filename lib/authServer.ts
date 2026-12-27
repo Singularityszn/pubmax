@@ -25,6 +25,11 @@ import "server-only";
 // saving anyway: `lib/messageAuth.ts` asks `callerUserId`, which needs account
 // metadata and has always asked GoTrue.
 //
+// The answer is always the auth server's. A GET or HEAD may take one that this
+// instance got for the same token up to two seconds earlier
+// (`lib/callerAuthBurst.server.ts`), so a revocation that this instance did not
+// handle reaches a read within that time. Every other method asks again.
+//
 // ONE caller widens it, and it is the one door that MUST answer after the
 // account is gone: `DELETE /api/account` passes `{ allowDeletedAccount: true }`
 // so a second delete reaches its documented 410 rather than a 401 about an
@@ -36,7 +41,10 @@ import "server-only";
 // argument is written at the call site.
 
 import { isAuthUserBannedUntil, isGoTrueUserBannedError } from "@/lib/authAccountBan";
+import { verifyTokenInBurst } from "@/lib/callerAuthBurst.server";
 import { getSupabaseAdmin } from "@/lib/supabase";
+
+export { forgetCallerAuth } from "@/lib/callerAuthBurst.server";
 
 /**
  * Extract a bearer token from an Authorization header, or null when absent.
@@ -118,7 +126,19 @@ export type VerifyCallerAuthOptions = Readonly<{
    * call site. Every other caller wants the plain account lane.
    */
   allowDeletedAccount?: boolean;
+  /**
+   * Ask Supabase Auth now, on a read too.
+   *
+   * A GET or HEAD may otherwise take an answer that this instance got for the
+   * same token up to `CALLER_AUTH_BURST_MS` ago. Every other method always
+   * asks. Pass it on a read that must refuse an account at once after a
+   * sign-out, a ban or a deletion that another instance handled: an export of
+   * private data, and the business routes.
+   */
+  fresh?: boolean;
 }>;
+
+type CallerAuthOptions = Pick<VerifyCallerAuthOptions, "fresh">;
 
 /** The audience and role GoTrue signs into a signed-in user's access token. */
 const APP_TOKEN_AUDIENCE = "authenticated";
@@ -178,14 +198,24 @@ async function verifyAppTokenClaims(
   return { status: "verified", identity: { id, email, createdAt: null } };
 }
 
-const verificationByRequest = new WeakMap<Request, Promise<CallerAuthVerification>>();
+type RequestVerification = { answer: Promise<CallerAuthVerification>; asked: boolean };
+
+const verificationByRequest = new WeakMap<Request, RequestVerification>();
+
+function isRead(request: Request): boolean {
+  return request.method === "GET" || request.method === "HEAD";
+}
 
 /**
  * One default verification per Request. `resolveMessageHandle`,
  * `gateHandleAction`, `resolveContributionIdentity` and any other caller on
  * that same object share the in-flight promise, so a signed-in route asks
- * `auth.getUser` once. The settled answer, including a failure, stays with
- * that Request. The next Request verifies again. `allowDeletedAccount` is
+ * `auth.getUser` once. A failure stays with that Request only.
+ *
+ * A GET or HEAD may also take the answer of another Request with the same
+ * token: `lib/callerAuthBurst.server.ts` owns for how long, and what a
+ * sign-out on another instance means. Every other method asks Supabase Auth
+ * itself, and so does a read that passes `fresh`. `allowDeletedAccount` is
  * never shared: it can name an account the default lane refuses, and its one
  * caller asks for it once.
  */
@@ -194,11 +224,15 @@ export function verifyCallerAuth(
   options: VerifyCallerAuthOptions = {},
 ): Promise<CallerAuthVerification> {
   if (options.allowDeletedAccount) return verifyBearer(request, true);
+  const mustAsk = options.fresh === true || !isRead(request);
   const cached = verificationByRequest.get(request);
-  if (cached) return cached;
-  const pending = verifyBearer(request, false);
-  verificationByRequest.set(request, pending);
-  return pending;
+  if (cached && (cached.asked || !mustAsk)) return cached.answer;
+  const token = bearerToken(request);
+  const answer: Promise<CallerAuthVerification> = token
+    ? verifyTokenInBurst(token, !mustAsk, () => verifyToken(token, false))
+    : Promise.resolve({ status: "absent" });
+  verificationByRequest.set(request, { answer, asked: mustAsk });
+  return answer;
 }
 
 async function verifyBearer(
@@ -207,7 +241,13 @@ async function verifyBearer(
 ): Promise<CallerAuthVerification> {
   const token = bearerToken(request);
   if (!token) return { status: "absent" };
+  return verifyToken(token, allowDeletedAccount);
+}
 
+async function verifyToken(
+  token: string,
+  allowDeletedAccount: boolean,
+): Promise<CallerAuthVerification> {
   const admin = getSupabaseAdmin();
   if (!admin) return { status: "unavailable" };
 
@@ -251,8 +291,11 @@ async function verifyBearer(
  * anonymous demo path for an UNLINKED handle, but can never satisfy the owner
  * check for a LINKED one — so an invalid token can't impersonate an owner.
  */
-export async function callerUserId(request: Request): Promise<string | null> {
-  const identity = await callerAuthIdentity(request);
+export async function callerUserId(
+  request: Request,
+  options: CallerAuthOptions = {},
+): Promise<string | null> {
+  const identity = await callerAuthIdentity(request, options);
   return identity?.id ?? null;
 }
 
@@ -267,8 +310,9 @@ export async function callerUserId(request: Request): Promise<string | null> {
  */
 export async function callerAuthIdentity(
   request: Request,
+  options: CallerAuthOptions = {},
 ): Promise<CallerAuthIdentity | null> {
-  const verification = await verifyCallerAuth(request);
+  const verification = await verifyCallerAuth(request, options);
   return verification.status === "verified"
     ? verification.identity
     : null;

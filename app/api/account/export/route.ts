@@ -35,7 +35,7 @@ assertServerEnv();
 const EXPORT_LIMIT = 5;
 
 export async function GET(request: Request): Promise<Response> {
-  const caller = await callerUserId(request);
+  const caller = await callerUserId(request, { fresh: true });
   if (!caller) {
     return publicApiError("Sign in to download your data.", "UNAUTHENTICATED", 401);
   }

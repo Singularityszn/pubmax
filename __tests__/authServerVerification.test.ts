@@ -12,15 +12,18 @@ vi.mock("@/lib/supabase", () => ({
   getSupabaseAdmin: () => authState.admin,
 }));
 
-import { verifyCallerAuth } from "@/lib/authServer";
+import { forgetCallerAuth, verifyCallerAuth } from "@/lib/authServer";
+import { CALLER_AUTH_BURST_MS, CALLER_AUTH_BURST_TOKENS } from "@/lib/callerAuthBurst.server";
 
-function request(token?: string): Request {
+function request(token?: string, method = "GET"): Request {
   return new Request("http://localhost/api/contribution", {
+    method,
     headers: token ? { authorization: `Bearer ${token}` } : {},
   });
 }
 
 beforeEach(() => {
+  forgetCallerAuth(null);
   authState.admin = {
     auth: {
       getUser: vi.fn(),
@@ -30,6 +33,216 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
+
+// A signed-in page sends its reads together, and each asked Supabase Auth about
+// the same token. One answer now serves a burst of reads on one instance. These
+// tests hold what that must never cost: another person's identity, a remembered
+// refusal, a token served past its expiry, or a sign-out that does not land.
+describe("verifyCallerAuth — one answer for a burst of reads", () => {
+  /** A token shaped like GoTrue's, with its own expiry. The server never checks this signature itself. */
+  function jwt(accountId: string, expiresInMs = 3_600_000): string {
+    const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+    const exp = Math.floor((Date.now() + expiresInMs) / 1000);
+    return `${part({ alg: "ES256", typ: "JWT" })}.${part({ sub: accountId, exp })}.signature-of-${accountId}`;
+  }
+
+  function accountOf(token: string): string {
+    return token.slice(token.lastIndexOf("signature-of-") + "signature-of-".length);
+  }
+
+  const live = (id: string) => ({
+    data: { user: { id, email: `${id}@example.com`, created_at: "2026-01-01T00:00:00Z" } },
+    error: null,
+  });
+  const refused = { data: { user: null }, error: { status: 403, code: "session_not_found" } };
+  const verified = (id: string) => ({
+    status: "verified",
+    identity: { id, email: `${id}@example.com`, createdAt: "2026-01-01T00:00:00Z" },
+  });
+
+  /** GoTrue answers each token when the test says so, so two tokens can cross in flight. */
+  function gotrueOnDemand() {
+    const waiting = new Map<string, Array<(answer: unknown) => void>>();
+    const getUser = vi.fn((token: string) => new Promise((resolve) => {
+      waiting.set(token, [...(waiting.get(token) ?? []), resolve]);
+    }));
+    authState.admin = { auth: { getUser } };
+    return {
+      getUser,
+      answer(token: string, answer: unknown) {
+        for (const resolve of waiting.get(token) ?? []) resolve(answer);
+        waiting.delete(token);
+      },
+    };
+  }
+
+  function gotrueAnswers() {
+    const getUser = vi.fn(async (token: string) => live(accountOf(token)));
+    authState.admin = { auth: { getUser } };
+    return getUser;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2026-12-27T12:00:00Z") });
+  });
+
+  it("asks once for reads that arrive together and for the reads that follow, then asks again", async () => {
+    const gotrue = gotrueOnDemand();
+    const token = jwt("user-1");
+
+    const together = [request(token), request(token), request(token, "HEAD")].map((read) => verifyCallerAuth(read));
+    gotrue.answer(token, live("user-1"));
+    await expect(Promise.all(together)).resolves.toEqual([verified("user-1"), verified("user-1"), verified("user-1")]);
+
+    vi.advanceTimersByTime(CALLER_AUTH_BURST_MS - 1);
+    await expect(verifyCallerAuth(request(token))).resolves.toEqual(verified("user-1"));
+    expect(gotrue.getUser).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(1);
+    const later = verifyCallerAuth(request(token));
+    gotrue.answer(token, live("user-1"));
+    await expect(later).resolves.toEqual(verified("user-1"));
+    expect(gotrue.getUser).toHaveBeenCalledTimes(2);
+  });
+
+  it("never gives one token the identity of another, in flight or from memory", async () => {
+    const gotrue = gotrueOnDemand();
+    const alice = jwt("alice");
+    const bob = jwt("bob");
+
+    const crossed = [alice, bob, alice, bob].map((token) => verifyCallerAuth(request(token)));
+    gotrue.answer(bob, refused);
+    gotrue.answer(alice, live("alice"));
+    await expect(Promise.all(crossed)).resolves.toEqual([
+      verified("alice"),
+      { status: "invalid" },
+      verified("alice"),
+      { status: "invalid" },
+    ]);
+    expect(gotrue.getUser).toHaveBeenCalledTimes(2);
+
+    // Alice is served from memory. Bob's refusal was not kept, so Bob is asked again.
+    const next = [verifyCallerAuth(request(alice)), verifyCallerAuth(request(bob))];
+    expect(gotrue.getUser).toHaveBeenCalledTimes(3);
+    expect(gotrue.getUser).toHaveBeenLastCalledWith(bob);
+    gotrue.answer(bob, live("bob"));
+    await expect(Promise.all(next)).resolves.toEqual([verified("alice"), verified("bob")]);
+
+    await expect(Promise.all([bob, alice].map((token) => verifyCallerAuth(request(token)))))
+      .resolves.toEqual([verified("bob"), verified("alice")]);
+    expect(gotrue.getUser).toHaveBeenCalledTimes(3);
+  });
+
+  it("gives a failure to every read that shared the question, and remembers none of it", async () => {
+    const token = jwt("user-1");
+    const getUser = vi.fn().mockRejectedValueOnce(new Error("auth network unavailable"));
+    authState.admin = { auth: { getUser } };
+
+    await expect(Promise.all([request(token), request(token)].map((read) => verifyCallerAuth(read))))
+      .resolves.toEqual([{ status: "unavailable" }, { status: "unavailable" }]);
+    expect(getUser).toHaveBeenCalledTimes(1);
+
+    getUser.mockResolvedValueOnce(live("user-1"));
+    await expect(verifyCallerAuth(request(token))).resolves.toEqual(verified("user-1"));
+    expect(getUser).toHaveBeenCalledTimes(2);
+
+    // A refusal that a write receives also ends what the reads were served from.
+    getUser.mockResolvedValueOnce(refused);
+    await expect(verifyCallerAuth(request(token, "POST"))).resolves.toEqual({ status: "invalid" });
+    getUser.mockResolvedValueOnce(refused);
+    await expect(verifyCallerAuth(request(token))).resolves.toEqual({ status: "invalid" });
+    expect(getUser).toHaveBeenCalledTimes(4);
+  });
+
+  it("asks again once the token's own expiry has passed, and never holds a token without one", async () => {
+    const getUser = gotrueAnswers();
+    const shortLived = jwt("user-1", 1_000);
+
+    await verifyCallerAuth(request(shortLived));
+    vi.advanceTimersByTime(999);
+    await verifyCallerAuth(request(shortLived));
+    expect(getUser).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(1);
+    expect(CALLER_AUTH_BURST_MS).toBeGreaterThan(1_000);
+    await verifyCallerAuth(request(shortLived));
+    expect(getUser).toHaveBeenCalledTimes(2);
+
+    await Promise.all([request("opaque-token"), request("opaque-token")].map((read) => verifyCallerAuth(read)));
+    await verifyCallerAuth(request("opaque-token"));
+    expect(getUser).toHaveBeenCalledTimes(5);
+  });
+
+  it("asks for every write, and for a read that asks for a fresh answer", async () => {
+    const gotrue = gotrueOnDemand();
+    const token = jwt("user-1");
+    const held = verifyCallerAuth(request(token));
+    gotrue.answer(token, live("user-1"));
+    await held;
+
+    const read = request(token);
+    await expect(verifyCallerAuth(read)).resolves.toEqual(verified("user-1"));
+    expect(gotrue.getUser).toHaveBeenCalledTimes(1);
+
+    // Each of these asks for itself, and none waits on a question another one sent.
+    const asking = [
+      verifyCallerAuth(request(token, "POST")),
+      verifyCallerAuth(request(token, "DELETE")),
+      verifyCallerAuth(request(token), { fresh: true }),
+      verifyCallerAuth(read, { fresh: true }),
+    ];
+    expect(gotrue.getUser).toHaveBeenCalledTimes(5);
+    gotrue.answer(token, refused);
+    await expect(Promise.all(asking)).resolves.toEqual(Array(4).fill({ status: "invalid" }));
+
+    // The same Request keeps the answer it asked for.
+    await expect(verifyCallerAuth(read)).resolves.toEqual({ status: "invalid" });
+    expect(gotrue.getUser).toHaveBeenCalledTimes(5);
+  });
+
+  it("stops serving an account at once when this instance handles its sign-out or deletion", async () => {
+    const gotrue = gotrueOnDemand();
+    const [phone, laptop, other] = [jwt("user-1"), `${jwt("user-1")}-laptop`, jwt("user-2")];
+    const first = [phone, laptop, other].map((token) => verifyCallerAuth(request(token)));
+    for (const token of [phone, laptop, other]) gotrue.answer(token, live(token === other ? "user-2" : "user-1"));
+    await Promise.all(first);
+    const inFlight = verifyCallerAuth(request(phone, "POST"));
+    expect(gotrue.getUser).toHaveBeenCalledTimes(4);
+
+    forgetCallerAuth("user-1");
+
+    // The question sent before the sign-out answers its own caller and is not kept.
+    gotrue.answer(phone, live("user-1"));
+    await expect(inFlight).resolves.toEqual(verified("user-1"));
+    await expect(verifyCallerAuth(request(other))).resolves.toEqual(verified("user-2"));
+    expect(gotrue.getUser).toHaveBeenCalledTimes(4);
+
+    const after = [phone, laptop].map((token) => verifyCallerAuth(request(token)));
+    expect(gotrue.getUser).toHaveBeenCalledTimes(6);
+    for (const token of [phone, laptop]) gotrue.answer(token, refused);
+    await expect(Promise.all(after)).resolves.toEqual([{ status: "invalid" }, { status: "invalid" }]);
+
+    // A sign-out that names nobody empties the memory.
+    forgetCallerAuth(null);
+    void verifyCallerAuth(request(other));
+    expect(gotrue.getUser).toHaveBeenCalledTimes(7);
+  });
+
+  it("holds a bounded number of tokens, and the oldest answer leaves first", async () => {
+    const getUser = gotrueAnswers();
+    const tokens = Array.from({ length: CALLER_AUTH_BURST_TOKENS + 1 }, (_, index) => jwt(`user-${index}`));
+    for (const token of tokens) await verifyCallerAuth(request(token));
+    expect(getUser).toHaveBeenCalledTimes(tokens.length);
+
+    await expect(verifyCallerAuth(request(tokens.at(-1)!))).resolves.toEqual(verified(`user-${tokens.length - 1}`));
+    await expect(verifyCallerAuth(request(tokens[1]!))).resolves.toEqual(verified("user-1"));
+    expect(getUser).toHaveBeenCalledTimes(tokens.length);
+
+    await verifyCallerAuth(request(tokens[0]!));
+    expect(getUser).toHaveBeenCalledTimes(tokens.length + 1);
+  });
 });
 
 describe("verifyCallerAuth — the deleted-account lane", () => {

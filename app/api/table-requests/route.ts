@@ -201,7 +201,7 @@ async function operatedPub(accountId: string, rawVenue: string): ReturnType<type
 }
 
 export async function GET(request: Request): Promise<Response> {
-  const identity = await callerAuthIdentity(request);
+  const identity = await callerAuthIdentity(request, { fresh: true });
   if (!identity) {
     return publicApiError("Sign in to see your pub's table requests.", "UNAUTHENTICATED", 401);
   }

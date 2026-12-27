@@ -29,7 +29,7 @@ import { deleteOwnAccount } from "@/lib/accountDeletion.server";
 import { appleTokenFromBody } from "@/lib/appleSignInToken";
 import { authUnavailableError, publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
-import { verifyCallerAuth } from "@/lib/authServer";
+import { forgetCallerAuth, verifyCallerAuth } from "@/lib/authServer";
 import { resolveMessageHandle } from "@/lib/messageAuth";
 import { isLimited } from "@/lib/pintDrops";
 import { gateHandleAction } from "@/lib/profileOwnership";
@@ -115,6 +115,7 @@ export async function DELETE(request: Request): Promise<Response> {
   // revoke it. It is never a target: the account is still the bearer's.
   const appleToken = appleTokenFromBody(await request.json().catch(() => null));
   const outcome = await deleteOwnAccount(caller, undefined, { appleToken });
+  forgetCallerAuth(caller);
   if (!accountIsDeleted(outcome)) {
     return publicApiError(
       "Your account could not be deleted.",

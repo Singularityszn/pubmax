@@ -11,7 +11,7 @@ export async function GET(request: Request): Promise<Response> {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
   }
 
-  const ownerId = await callerUserId(request);
+  const ownerId = await callerUserId(request, { fresh: true });
   if (!ownerId) return publicApiError("Sign in to export Pal memory.", "AUTH_REQUIRED", 401);
   const palResult = await getPubPalResult(ownerId);
   if (!palResult.ok) return publicApiError("Pal memory export is temporarily unavailable.", "PAL_MEMORY_STORE_UNAVAILABLE", 503, { retryable: true });

@@ -17,7 +17,7 @@ export async function businessCaller(
   limit: number,
   options: { read?: boolean; failClosed?: boolean } = {},
 ): Promise<{ ok: true; accountId: string } | Refused> {
-  const identity = await callerAuthIdentity(request);
+  const identity = await callerAuthIdentity(request, { fresh: true });
   if (!identity) return { ok: false, response: publicApiError("Sign in to open your pub.", "UNAUTHENTICATED", 401) };
   const key = `${action}:${identity.id}`;
   if (await isLimited(key, key, limit, 60_000, options)) {

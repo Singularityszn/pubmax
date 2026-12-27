@@ -33,8 +33,11 @@ vi.mock("@/lib/serverEnv", () => ({
   assertProductionSecrets: () => {},
 }));
 
-const verifyCallerAuth = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/authServer", () => ({ verifyCallerAuth }));
+const { verifyCallerAuth, forgetCallerAuth } = vi.hoisted(() => ({
+  verifyCallerAuth: vi.fn(),
+  forgetCallerAuth: vi.fn(),
+}));
+vi.mock("@/lib/authServer", () => ({ verifyCallerAuth, forgetCallerAuth }));
 
 const SUPABASE_URL = "https://mock-project.supabase.co";
 
@@ -72,6 +75,7 @@ beforeEach(async () => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
   vi.stubEnv("PLAN_IDEMPOTENCY_SECRET", "test-signing-secret-test-signing-secret");
   verifyCallerAuth.mockReset();
+  forgetCallerAuth.mockReset();
   const { __resetPintDrops } = await import("@/lib/pintDrops");
   __resetPintDrops();
 });
@@ -454,15 +458,19 @@ describe("GET hint and DELETE clear", () => {
     expect(await res.json()).toEqual({ hint: null });
   });
 
-  it("clears the cookie on DELETE", async () => {
+  it("clears the cookie on DELETE, and forgets the held sign-in check of its account", async () => {
+    const cookie = `${AUTH_RESUME_COOKIE}=${encodeURIComponent(
+      encodeAuthResumeCookie({ refreshToken: "rt_token_one", email: null, userId: "user-1" }),
+    )}`;
     const { DELETE } = await import("@/app/api/auth/session/route");
     const res = await DELETE(
       new Request("http://localhost/api/auth/session", {
         method: "DELETE",
-        headers: { "sec-fetch-site": "same-origin" },
+        headers: { "sec-fetch-site": "same-origin", cookie },
       }),
     );
     expect(res.status).toBe(200);
+    expect(forgetCallerAuth).toHaveBeenCalledWith("user-1");
     const setCookie = res.headers.get("set-cookie") ?? "";
     expect(setCookie).toContain(`${AUTH_RESUME_COOKIE}=;`);
     expect(setCookie).toContain(`${AUTH_READ_COOKIE}=;`);

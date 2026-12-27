@@ -176,7 +176,7 @@ export async function GET(request: Request): Promise<Response> {
   if (!venueId) {
     return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
   }
-  const identity = await callerAuthIdentity(request);
+  const identity = await callerAuthIdentity(request, { fresh: true });
   if (!identity) {
     return publicApiError("Sign in to view your claim.", "UNAUTHENTICATED", 401);
   }

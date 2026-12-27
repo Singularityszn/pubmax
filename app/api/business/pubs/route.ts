@@ -11,7 +11,7 @@ import { assertServerEnv } from "@/lib/serverEnv";
 assertServerEnv();
 
 export async function GET(request: Request): Promise<Response> {
-  const identity = await callerAuthIdentity(request);
+  const identity = await callerAuthIdentity(request, { fresh: true });
   if (!identity) return publicApiError("Sign in to see your pubs.", "UNAUTHENTICATED", 401);
   const key = `business-pubs:${identity.id}`;
   if (await isLimited(key, key, 30, 60_000, { read: true })) {
