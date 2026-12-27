@@ -117,6 +117,16 @@ Report separate weekly counts of server-verified `crew_committed` and
 `plan_completed` events. Report `plan_completed` with `crewNight = true` as crew
 completions. These are grouped event totals, not unique crews or repeat rates.
 
+### Check whether group nights reach PostHog
+
+Run [group-night-delivery.sql](group-night-delivery.sql) in PostHog with test accounts excluded and a date range covering complete days. The query counts events in regular production traffic. A day with no recorded events has no row. A zero means no matching event arrived under these filters. It cannot distinguish missing instrumentation from inactivity.
+
+1. Check the release and page views first. A day before `plan_step` shipped cannot answer a question about manual steps.
+2. Compare deliberate steps with automatic requests. Use [Plan arrivals](plan-arrivals.sql) for same-day visitor estimates. A pub loaded from a link is not evidence of a deliberate edit.
+3. Read saves, share actions, copies and replies separately. These are independent totals across people, devices and nights. Do not divide adjacent columns to claim conversion.
+4. Compare verified joins and endings against a known, consented pilot night. A group ending needs `crewNight=true`. Do not combine a missing flag with an explicit solo ending.
+5. If a confirmed outcome is absent, run `npx --no-install vitest run __tests__/eventsRoute.test.ts __tests__/crewNightCommitted.test.ts __tests__/planCrewNightBeacon.test.tsx`. Compare the local provider payload with the production event names and filters. A passing local check cannot confirm production delivery.
+
 ### 2.2 The one gap, closed
 
 `plan_completed` used not to say whether the night it ended had a crew: a solo night
