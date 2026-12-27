@@ -5,6 +5,7 @@ import { localBeerCell } from "@/lib/localBeerCell";
 import { formatMoneyPence, poundFigureFor } from "@/lib/formatGbp";
 import { searchBudgetPence, type localPriceSearch, type SearchPriceLimit } from "@/lib/mapSearchView";
 import { basePintPrices, onlyEuroPubs, type SelectedBasePub, type UkBasePubListModel, type UkBasePubListRow } from "@/lib/mapVenueList";
+import { discardBody } from "@/lib/responseBody";
 import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 
 type Prices = ReadonlyMap<string, number>;
@@ -13,7 +14,10 @@ type Answer = { key: string; attempt: number; prices: Prices | null };
 async function readCell(beer: string, cell: string, signal: AbortSignal): Promise<[string, number][]> {
   const params = new URLSearchParams({ beer, pintCell: cell });
   const response = await fetch(`/api/map-search?${params}`, { signal });
-  if (!response.ok) throw new Error("Local beer prices unavailable");
+  if (!response.ok) {
+    discardBody(response);
+    throw new Error("Local beer prices unavailable");
+  }
   const { pints } = await response.json();
   if (!Array.isArray(pints) || !pints.every((entry) => Array.isArray(entry) && typeof entry[0] === "string" &&
     Number.isSafeInteger(entry[1]) && entry[1] > 0)) throw new Error("Invalid pint prices");
