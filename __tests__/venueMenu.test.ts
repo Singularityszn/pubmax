@@ -143,6 +143,7 @@ describe("venueMenuForInspector", () => {
       prices: [
         { ...fabricatedPrice("map", "BUD LIGHT", 3.45), ...read, has_individual_pub_page_row: false, data_quality_notes: "not_found_on_individual_pub_page_extract" },
         { ...fabricatedPrice("page", "BUD LIGHT", 2.49), ...read, has_individual_pub_page_row: true },
+        { ...fabricatedPrice("borough", "CARLING", 3.99), ...read, has_raw_embedded_map_row: true, has_individual_pub_page_row: false },
       ],
     };
 

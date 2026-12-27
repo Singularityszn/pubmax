@@ -3,14 +3,13 @@ import "server-only";
 // The prices a pub sent and a moderator approved, as rows for its menu and its page.
 // lib/savePubPint.server.ts puts the pint on the map.
 
-import { beerPintServing, listedBeerPintRow } from "@/lib/beerPintServing";
+import { beerPintServing, listedBeerPintRow, newestVenuePints } from "@/lib/beerPintServing";
 import { BUSINESS_SERVINGS, correctionPrice, drinkField } from "@/lib/businessPrices";
 import { COMMUNITY_PRICE_MAX_GBP, COMMUNITY_PRICE_MIN_GBP } from "@/lib/communityPrice";
 import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
 import { drinkSelectionKey, reviewedDrinkItemId, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import type { DrinkCategory } from "@/lib/drinks";
-import { newestVenuePints } from "@/lib/newestBeerPrice";
 import type { OperatorProposal } from "@/lib/operatorProposals";
 import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
 import { pintDisplayName } from "@/lib/pubPintRows";

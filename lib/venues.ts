@@ -9,7 +9,7 @@ import {
 } from "@/lib/communityPrice";
 import { PRICE_ASK_WINDOW_MS } from "@/lib/priceAskWindow";
 import { observationOrderOf } from "@/lib/priceObservationDate";
-import { newestVenuePints } from "@/lib/newestBeerPrice";
+import { newestVenuePints } from "@/lib/beerPintServing";
 import { getVenueCuration, type Provenance, type VenueCuration } from "@/lib/curation";
 import { cleanVenueName, reviewedVenueAddress } from "@/lib/curatedVenueName.mjs";
 import { verifiedVenuePoint } from "@/lib/verifiedVenuePoint.mjs";

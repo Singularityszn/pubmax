@@ -80,6 +80,16 @@ describe("priceForBeer", () => {
     expect(priceForBeer(venue, "guinness")).toBe(5.9);
   });
 
+  it("does not undercut a pub's own pint with the borough map price", () => {
+    const map = makeRow({ pint_name: "Carling", price_gbp: 3.99, has_raw_embedded_map_row: true });
+    const pub = makeRow({ pint_name: "Carling", price_gbp: 4.72, has_individual_pub_page_row: true });
+    expect(priceForBeer(makeVenue([map, pub]), "carling")).toBe(4.72);
+    expect(priceForBeer(makeVenue([map]), "carling")).toBeNull();
+    const older = { ...pub, price_gbp: 4.10, scraped_at_values: "2026-10-01" };
+    const latest = { ...pub, scraped_at_values: "2026-11-09" };
+    expect(priceForBeer(makeVenue([older, latest]), "carling")).toBe(4.72);
+  });
+
   it("reads the selected pint's flat evidence before detail hydration", () => {
     const pin = slimVenueToPin({
       id: "venue-new-moon", name: "The New Moon", lat: 51.5, lng: -0.1,

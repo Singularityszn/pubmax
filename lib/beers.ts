@@ -4,6 +4,8 @@
 // answer "which pubs pour my favourite pint, and how cheaply?".
 //
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
+import { newestPintRowPrices } from "@/lib/newestBeerPrice";
+import { isLivePintPriceRow } from "@/lib/priceRowEligibility.mjs";
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import type { PricedVenue } from "@/lib/priceUpdates";
 import type { Venue, VenuePrice } from "@/lib/venues";
@@ -163,11 +165,11 @@ export function beerNamed(text: string): Beer | null {
 // serves no matching pint (the "dim it" signal for the map). Null prices are
 // ignored; a venue that only has price-less rows for the beer returns null.
 function priceRowForBeer(venue: Venue, beerId: string): VenuePrice | null {
+  if (venue.kind === "restaurant") return null;
   let best: VenuePrice | null = null;
-  for (const price of venue.prices) {
-    if (price.price_gbp === null || !Number.isFinite(price.price_gbp) || price.price_gbp <= 0 || price.price_superseded) continue;
-    if (!isComparablePintServing({ measure: price.measure, cheapestPint: price.pint_name })) continue;
-    if (beerForPrice(price.pint_name)?.id !== beerId) continue;
+  const matches = venue.prices.filter((row) => isLivePintPriceRow(row) && beerForPrice(row.pint_name)?.id === beerId);
+  for (const price of newestPintRowPrices(matches)) {
+    if (price.price_gbp === null || !Number.isFinite(price.price_gbp)) continue;
     if (best?.price_gbp == null || price.price_gbp < best.price_gbp) best = price;
   }
   return best;
