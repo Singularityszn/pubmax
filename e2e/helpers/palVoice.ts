@@ -60,7 +60,8 @@ export async function openPalForVoiceTest(
     }));
   });
   if (mapOnly) {
-    await page.goto("/map");
+    // Any page of the app can hold the account. This one draws no map.
+    await page.goto("/robots.txt");
     await page.evaluate((savedPal) => {
       localStorage.setItem("__e2e_signed_in_account", "A");
       localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify(savedPal));
