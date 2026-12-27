@@ -336,6 +336,24 @@ a reservation. The query also reports visitor-days with a price list tap
 overlap. Neither tap changes the definition of `useful_days`. Check that
 each emitter is live before interpreting zeros.
 
+The action report also includes the public crawl directory (`/crawls`) and
+referrals that land on `/plan`. Exclude both rows when comparing with tile 8.
+A linked pub can load and join a draft automatically. Neither event counts
+towards `plan_action_days`. That column counts a Plan tap on a pub, guide, map
+pin or creator list, a handoff from the map to Plan, a one-tap request,
+**Add both pubs**, or a manual start, generate or save request. Multiple
+actions on the same visitor-day count once.
+
+Individual additions count only when the planner sends `stop_added` with
+`surface=plan`. A build that sends this event only from the map cannot
+measure individual Plan additions.
+
+Read save submissions, validation blocks, failures, creations on `/plan` and
+successful saves separately. A visitor can retry or resume a save. The same
+visitor-day can appear in several columns. These are independent counts after
+landing. Check which emitters shipped before interpreting zeros. A missing
+event cannot prove that a visitor abandoned a Plan.
+
 Both reports include local drink guides, city pages, named crawls and public
 price tools. Earlier builds dropped some of these page views. Compare the
 same entry templates across releases before attributing a rise to search.
@@ -382,7 +400,7 @@ Select complete UTC days and exclude test accounts. Each anonymous visitor-day w
 both a `$pageview` and `plan_pub_added` counts once. The app can add a linked pub without a tap.
 
 - **Recorded Plan action** counts a pub or map handoff in the 30 minutes before the
-  first add, or a manual start, route request, stop edit, one-tap request or
+  first add, or a manual start, route request, stop edit, **Add both pubs**, one-tap request or
   save action in the 30 minutes after it. Count creations only on `/plan`. A generated route alone can come
   from an automatic handoff. Step events and Plan stop additions count only after their respective emitters ship.
 - **Search link only, possible automation** isolates a single Plan page view from
