@@ -10,7 +10,7 @@ import Screen from "@/components/ui/screen";
 import CrawlReceiptGate from "@/components/wild/CrawlReceiptGate";
 import PintLineGate from "@/components/wild/PintLineGate";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
-import { formatGbp } from "@/lib/formatGbp";
+import { formatGbp, formatPence } from "@/lib/formatGbp";
 
 import {
   buildNamedRoute,
@@ -25,7 +25,7 @@ import {
 } from "@/lib/namedRoutes";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import { wildCrawlFromNamedRoute } from "@/lib/wildPintLineRoute";
-import { missingStopsText } from "@/lib/wildPintLineCrawl";
+import { crawlRound, missingStopsText } from "@/lib/wildPintLineCrawl";
 
 import "@/components/listing/listing.css";
 
@@ -43,7 +43,7 @@ export const dynamic = "force-static";
 // The dataset changes only on a deploy, so an hour is the same quiet ceiling
 // the other SEO route shapes take.
 export const revalidate = 3600;
-// Only the four named routes render at all.
+// Only registered routes render.
 export const dynamicParams = false;
 
 export function generateStaticParams(): Array<{ slug: string }> {
@@ -107,6 +107,7 @@ export default async function NamedRoutePage({ params }: PageProps) {
   const stopCount = crawl.venueIds.length;
   // The same stops, prices and walks feed the diagram and the receipt.
   const wildCrawl = wildCrawlFromNamedRoute(route, venues, displayDrinkName);
+  const cost = crawlRound(wildCrawl.stops, 1, stopCount);
 
   return (
     <main id="main" className="routePage listingShell" data-pub-guide="">
@@ -115,7 +116,12 @@ export default async function NamedRoutePage({ params }: PageProps) {
       <Screen
         kicker="Pub crawl route"
         title={crawl.name}
-        lede={plainDashes(crawl.blurb)}
+        lede={<>
+          {plainDashes(crawl.blurb)}{" "}
+          {cost.pricedStops === stopCount && stopCount > 0
+            ? `One listed pint at each stop comes to ${formatPence(cost.eachPence)} per person.`
+            : null}
+        </>}
         primary={
           <Link<string> prefetch={false} href={route.mapHref} aria-label={`Plan the ${crawl.name} crawl on the map`}>
             Plan this crawl

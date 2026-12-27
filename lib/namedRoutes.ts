@@ -1,4 +1,4 @@
-// Named route pages (SEO audit #2126, findings 15, 16 and 26). Four curated
+// Named route pages (SEO audit #2126, findings 15, 16 and 26). Selected curated
 // crawls get a page of their own under /routes/{slug}: the ordered stops, each
 // stop's cheapest listed pint with its publisher and read day, and the walk
 // between stops. /crawls/{slug} stays the namespace for user Crawl Stories.
@@ -24,6 +24,9 @@ export const NAMED_ROUTES = [
   { slug: "camden-market", crawlId: "camden-market-crawl" },
   { slug: "borough-market", crawlId: "borough-market-crawl" },
   { slug: "fleet-street", crawlId: "fleet-street-writers" },
+  { slug: "bloomsbury-literary", crawlId: "bloomsbury-literary" },
+  { slug: "wapping-riverside", crawlId: "riverside-heritage" },
+  { slug: "westminster-whitehall", crawlId: "westminster-civic" },
 ] as const;
 
 export type NamedRouteSlug = (typeof NAMED_ROUTES)[number]["slug"];
