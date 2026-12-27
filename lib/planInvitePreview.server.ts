@@ -45,7 +45,9 @@ export const loadInviteStops = cache(async (stops: PlanStopDTO[], context?: Plan
 export async function buildPlanInviteLinkPreview(state: PlanState) {
   const stops = await loadInviteStops(state.stops, state.context);
   const meeting = planMeetingStop(state, stops);
-  const meet = meeting?.shut ? planStopsAhead(state, stops).find((stop) => !stop.shut) : meeting;
+  const available = planStopsAhead(state, stops).filter((stop) => !stop.shut);
+  const meet = meeting?.shut ? available[0] : meeting;
+  const route = available.length ? `${available.length} ${available.length === 1 ? "stop" : "stops"}` : null;
   const metadataTitle = meet?.venueName || "You’re invited";
   const start = formatPlanStartLabel(state.plan.startTime);
   const details = inviteCostPerHead(state, stops);
@@ -54,6 +56,6 @@ export async function buildPlanInviteLinkPreview(state: PlanState) {
     start,
     details,
     firstStopImageUrl: meet?.imageUrl ?? null,
-    description: [start, details].filter(Boolean).join(" · "),
+    description: [start, route, details].filter(Boolean).join(" · "),
   };
 }

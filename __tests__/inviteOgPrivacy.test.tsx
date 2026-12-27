@@ -164,7 +164,7 @@ describe("invite link metadata privacy", () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ token: "valid-token" }) });
     const preview = {
       title: "Hidden Arms",
-      description: "Sat 18 Jul, 20:00 · £11.50 a head",
+      description: "Sat 18 Jul, 20:00 · 2 stops · £11.50 a head",
     };
     expect(metadata).toEqual({
       ...preview,
