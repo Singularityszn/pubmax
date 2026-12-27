@@ -17,7 +17,7 @@ export async function readPubDayFacts(day: string, kind: PubDayKind): Promise<{ 
   const aliases = await loadVenueAliasResolver();
   if (aliases.status !== "ready") return { status: "degraded", facts: [] };
   const current = dated.map((fact) => ({ ...fact, venueId: aliases.canonical(fact.venueId) }));
-  const pubs = await offerPlaces([...new Set(current.map((fact) => fact.venueId))]);
+  const pubs = await offerPlaces([...new Set(current.map((fact) => fact.venueId))], "operators");
   const facts: PubDayFact[] = [];
   for (const { id, venueId, title, body, when } of current) {
     const pub = pubs.get(venueId);
