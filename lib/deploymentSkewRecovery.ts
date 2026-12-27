@@ -58,6 +58,24 @@ export function watchForFirstAct(target: FirstActTarget): { acted: () => boolean
   return { acted: () => acted, stop };
 }
 
+// React copies a controlled field's value to its `defaultValue`, so the
+// comparison in `hasUnsavedUserInput` cannot see text typed into one. The
+// fields the person has typed in are remembered here.
+const typedFields = new WeakSet<object>();
+
+/** Remember each field the person types in. Returns the function that stops. */
+export function watchForTypedText(target: FirstActTarget): () => void {
+  const mark = (event: Event) => {
+    if (event.target) typedFields.add(event.target);
+  };
+  target.addEventListener("input", mark, true);
+  return () => target.removeEventListener("input", mark, true);
+}
+
+function holdsTypedText(control: DirtyControl): boolean {
+  return typedFields.has(control) && Boolean(control.value);
+}
+
 export type DeploymentSkewRecoveryResult =
   | "same"
   | "reloaded"
@@ -115,10 +133,12 @@ export function hasUnsavedUserInput(documentTarget: DirtyDocument): boolean {
         return control.checked !== control.defaultChecked;
       }
       if (type === "file") return Boolean(control.files?.length);
-      return control.value !== control.defaultValue;
+      // A slider or a colour always holds a value, so only its change counts.
+      if (type === "range" || type === "color") return control.value !== control.defaultValue;
+      return control.value !== control.defaultValue || holdsTypedText(control);
     }
     if (tagName === "textarea") {
-      return control.value !== control.defaultValue;
+      return control.value !== control.defaultValue || holdsTypedText(control);
     }
     if (tagName === "select") {
       const options = control.options ? Array.from(control.options) : [];

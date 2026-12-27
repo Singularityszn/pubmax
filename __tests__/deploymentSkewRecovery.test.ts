@@ -4,6 +4,7 @@ import {
   hasUnsavedUserInput,
   recoverDeploymentSkew,
   watchForFirstAct,
+  watchForTypedText,
 } from "@/lib/deploymentSkewRecovery";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 
@@ -169,5 +170,33 @@ describe("deployment skew recovery", () => {
     };
 
     expect(hasUnsavedUserInput(documentTarget)).toBe(true);
+  });
+
+  // React copies a controlled field's value to its default, so the field the
+  // person typed in looks unchanged. A reload over it would lose the text.
+  it("treats a field the person typed in as dirty though its default now matches, until it is empty", () => {
+    const windowTarget = makeWindow();
+    const search = { tagName: "INPUT", type: "search", value: "", defaultValue: "" };
+    const prefilled = { tagName: "TEXTAREA", value: "Friday crawl", defaultValue: "Friday crawl" };
+    const slider = { tagName: "INPUT", type: "range", value: "550", defaultValue: "550" };
+    const documentTarget = {
+      querySelectorAll: () => [search, prefilled, slider] as unknown as NodeListOf<Element>,
+    };
+    const typeInto = (control: { value: string; defaultValue: string }, text: string) => {
+      control.value = control.defaultValue = text;
+      const event = new Event("input");
+      Object.defineProperty(event, "target", { value: control });
+      windowTarget.dispatchEvent(event);
+    };
+    const stop = watchForTypedText(windowTarget);
+
+    expect(hasUnsavedUserInput(documentTarget)).toBe(false);
+    typeInto(slider, "600");
+    expect(hasUnsavedUserInput(documentTarget)).toBe(false);
+    typeInto(search, "ale");
+    expect(hasUnsavedUserInput(documentTarget)).toBe(true);
+    typeInto(search, "");
+    expect(hasUnsavedUserInput(documentTarget)).toBe(false);
+    stop();
   });
 });
