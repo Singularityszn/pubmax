@@ -1,16 +1,33 @@
 import "server-only";
 
 import { isUkBaseId } from "@/lib/ukBasePubs";
-import { lookupUkBasePub } from "@/lib/ukBaseIndex";
+import { lookupUkBasePub, lookupUkBasePubs, type UkBasePubLookupResult } from "@/lib/ukBaseIndex";
 import { lookupCanonicalVenue, lookupRetiredIndexedVenue, type VenueRef } from "@/lib/venueIndex";
 
 /** A named pub of the national layer, which the city index does not hold. Its record names no borough. */
-async function liveBasePub(id: string): Promise<VenueRef | null> {
-  if (!isUkBaseId(id)) return null;
-  const read = await lookupUkBasePub(id);
-  if (read.status !== "ready" || read.pub.unnamed) return null;
+function namedBasePub(read: UkBasePubLookupResult | undefined): VenueRef | null {
+  if (read?.status !== "ready" || read.pub.unnamed) return null;
   const { pub } = read;
   return { id: pub.id, name: pub.name, borough: "", lat: pub.lat, lng: pub.lng, kind: pub.kind };
+}
+
+async function liveBasePub(id: string): Promise<VenueRef | null> {
+  return isUkBaseId(id) ? namedBasePub(await lookupUkBasePub(id)) : null;
+}
+
+/**
+ * The named national pubs among `ids`, for a reader that prints many names:
+ * one read of the pack manifest for the whole list. Each id must already be
+ * the one its venue carries now, and the city index must not hold it.
+ */
+export async function liveBasePubsForDisplay(ids: readonly string[]): Promise<Map<string, VenueRef>> {
+  const reads = await lookupUkBasePubs(ids.filter(isUkBaseId));
+  const named = new Map<string, VenueRef>();
+  reads.forEach((read, id) => {
+    const venue = namedBasePub(read);
+    if (venue) named.set(id, venue);
+  });
+  return named;
 }
 
 /**

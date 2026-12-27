@@ -10,6 +10,7 @@ vi.mock("@/lib/passwordRecoveryClient", () => ({ createPasswordRecoveryFinisher:
 
 import PasswordRecoveryPage from "@/components/auth/PasswordRecoveryPage";
 import { addressHash, AUTH_ATTEMPT_TTL_MS, LINK_SIGN_IN_KEY, linkSignedIn, tabAskedFor } from "@/lib/guestPlanProof";
+import { noteResetAsked } from "@/lib/passwordResetProof";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -21,7 +22,7 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
 });
-afterEach(() => { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
+afterEach(() => { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 it("has no native password form before the recovery proof is captured", () => {
   host.innerHTML = renderToString(createElement(PasswordRecoveryPage, { reset: true }));
@@ -225,18 +226,20 @@ it("offers sign-in if storage becomes unreadable after a saved-password retry", 
   expect(finish).toHaveBeenCalledTimes(1);
 });
 
-it.each([["the account this tab asked for", "Guest@example.test", "installed", true], ["another account", "other@example.test", "installed", false], ["a sign-in that failed", "guest@example.test", "retry", false]] as const)(
-  "proves the reset to the tab that asked for it only for %s", async (_, asked, outcome, proved) => {
+it.each([["the account this tab asked for", "Guest@example.test", "installed", true], ["another account", "other@example.test", "installed", false], ["a sign-in that failed", "guest@example.test", "retry", false], ["a request made after its page opened", "guest@example.test", "installed", false]] as const)(
+  "proves the reset to the tab that asked for it only for %s", async (which, asked, outcome, proved) => {
+    const late = which === "a request made after its page opened";
+    vi.useFakeTimers({ toFake: ["Date"] });
     window.localStorage.clear();
     window.sessionStorage.clear();
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
-    act(() => root.render(createElement(PasswordRecoveryPage)));
-    act(() => fillPassword("#recovery-email", asked));
-    await act(async () => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
-    await vi.waitFor(() => expect(host.querySelector("h1")?.textContent).toBe("Check your inbox"));
+    if (!late) {
+      act(() => root.render(createElement(PasswordRecoveryPage)));
+      act(() => fillPassword("#recovery-email", asked));
+      await act(async () => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+      await vi.waitFor(() => expect(host.querySelector("h1")?.textContent).toBe("Check your inbox"));
+    }
     const address = (await addressHash(asked))!;
-    const link = { id: address, address, expiresAt: Date.now() + AUTH_ATTEMPT_TTL_MS };
-    expect(tabAskedFor(window.sessionStorage, link)).toBe(true);
 
     const { createPasswordRecoveryFinisher } = await import("@/lib/passwordRecoveryClient");
     const { installRecoveredSession } = await import("@/lib/authClient");
@@ -248,6 +251,12 @@ it.each([["the account this tab asked for", "Guest@example.test", "installed", t
     act(() => root.unmount());
     root = createRoot(host);
     act(() => root.render(createElement(PasswordRecoveryPage, { reset: true })));
+    if (late) {
+      vi.setSystemTime(Date.now() + 1);
+      await noteResetAsked(window.localStorage, window.sessionStorage, asked);
+    }
+    const link = { id: address, address, expiresAt: Date.now() + AUTH_ATTEMPT_TTL_MS };
+    expect(tabAskedFor(window.sessionStorage, link)).toBe(true);
     act(() => { fillPassword("#recovery-password", "London123!"); fillPassword("#recovery-confirm", "London123!"); });
     await act(async () => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
     await vi.waitFor(() => expect(duringInstall).not.toBeNull());

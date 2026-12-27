@@ -104,8 +104,9 @@ function linkNote(local: ReadableStorage | null, userId: string, now = Date.now(
 
 const askedAt = (asked: WaitingLink): number => asked.expiresAt - AUTH_ATTEMPT_TTL_MS;
 
+/** A reset has no attempt of its own, and its id is its address. So only the time that its page opened says which request it answers. */
 function linkAnswers(link: NonNullable<ReturnType<typeof linkNote>>, asked: WaitingLink): boolean {
-  return link.id === asked.id || (link.linkedAt !== null && link.linkedAt >= askedAt(asked) && sameLink(link, asked));
+  return (link.id === asked.id && link.id !== link.address) || (link.linkedAt !== null && link.linkedAt >= askedAt(asked) && sameLink(link, asked));
 }
 
 /** Nobody is signed in here, so from now on what this tab holds is a guest's. */
@@ -229,6 +230,14 @@ export function noteLinkSignIn(
   }
 }
 
+/** After its hour the note proves nothing, so a page load removes it. */
+export function forgetExpiredLinkSignIn(local: RemovableStorage | null, now = Date.now()): void {
+  try {
+    if (!local || local.getItem(LINK_SIGN_IN_KEY) === null) return;
+    if (!(now - Number(read<LinkNote>(local, LINK_SIGN_IN_KEY).at) < AUTH_ATTEMPT_TTL_MS)) local.removeItem(LINK_SIGN_IN_KEY);
+  } catch { /* The next page load tries again. */ }
+}
+
 /** A new request for `attemptId` starts without proof. */
 export function forgetLinkSignIn(local: (WritableStorage & RemovableStorage) | null, attemptId: string): void {
   takeBackLinkSignIn(local, attemptId, null);
@@ -262,16 +271,15 @@ export function guestPlanIsSomebodyElses(
 }
 
 /**
- * The guest of this tab is `userId`: they signed in here, or came through the sign-in link that this tab asked for.
- * The device's owner who comes back from another tab proves nothing about who typed here since. A password reset
- * is timed when the password is saved, not when its page opened, so it does not count here.
+ * The guest of this tab is `userId`: they signed in here, or came through the link that this tab asked for.
+ * The device's owner who comes back from another tab proves nothing about who typed here since.
  */
 export function guestProvedToBe(local: ReadableStorage | null, session: ReadableStorage | null, userId: string, now = Date.now()): boolean {
   const { guestOf, attempt, signedIn } = readTab(session);
   if (guestOf === undefined || guestPlanIsSomebodyElses(local, session, userId, now)) return false;
   if (madeBy(signedIn, userId, now)) return true;
   const link = linkNote(local, userId, now);
-  return Boolean(link && link.id !== link.address && attempt && attempt.expiresAt > now && linkAnswers(link, attempt));
+  return Boolean(link && attempt && attempt.expiresAt > now && linkAnswers(link, attempt));
 }
 
 /** This tab asked for a link that can still be opened, so the proof for `userId` may be on its way. */

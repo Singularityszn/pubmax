@@ -248,7 +248,15 @@ const PAID_ROUTES: PaidRouteCase[] = [
       });
       request.headers.set("accept", "application/json, text/event-stream");
       request.headers.set("host", "localhost");
-      return (await import("@/app/api/mcp/route")).POST(request);
+      const { POST } = await import("@/app/api/mcp/route");
+      // The route ends a request after 25 s of real time. This probe is about paid calls, so its
+      // deadline never fires: a busy machine cannot turn the plan into a 503.
+      const deadline = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => new AbortController().signal);
+      try {
+        return await POST(request);
+      } finally {
+        deadline.mockRestore();
+      }
     },
     answer: { status: 200, body: { result: { structuredContent: { venueIds: expect.any(Array) } } } },
   },
