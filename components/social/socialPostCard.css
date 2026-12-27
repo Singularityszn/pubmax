@@ -364,6 +364,8 @@
   cursor: pointer;
 }
 
+.socialPostBody + .socialPostReply { margin-top: var(--space-2); }
+
 .socialPostReply span {
   display: -webkit-box;
   -webkit-line-clamp: 2;

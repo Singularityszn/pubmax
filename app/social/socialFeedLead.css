@@ -351,7 +351,7 @@
 }
 
 .socialFeedLead .socialStories__ring {
-  width: 60px;
+  width: max(60px, 5em);
   gap: 4px;
 }
 

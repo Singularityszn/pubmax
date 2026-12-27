@@ -34,6 +34,7 @@ const summaryListeners = new Set<SummaryListener>();
 export default function SocialPostActions({
   postId,
   reactionRef,
+  caption,
   previewComment = false,
   commentsLocked = false,
   shareable = false,
@@ -41,6 +42,7 @@ export default function SocialPostActions({
 }: {
   postId: string;
   reactionRef?: Ref<SocialPostReactionActions>;
+  caption?: ReactNode;
   previewComment?: boolean;
   commentsLocked?: boolean;
   shareable?: boolean;
@@ -231,6 +233,7 @@ export default function SocialPostActions({
           <Flag size={20} aria-hidden="true" />
         </button>
       </div>
+      {caption}
       {previewComment && preview ? (
         <button type="button" className="socialPostReply" onClick={event => openComments(event.currentTarget)} aria-haspopup="dialog">
           <span><strong>@{preview.handle}</strong> {preview.body}</span>

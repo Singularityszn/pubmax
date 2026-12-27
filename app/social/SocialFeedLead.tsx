@@ -191,7 +191,7 @@ export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, o
           type="search"
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.currentTarget.value)}
-          placeholder="Search a pub or a mate"
+          placeholder="Search"
           aria-label="Search a pub or a mate"
         />
       </form>
