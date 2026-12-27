@@ -65,6 +65,7 @@ it.each([
   "Americano (black)", "Americano (milk)", "White Chocolate Mocha",
   "DIRTY MACHA (COFFEE)", "DOUBLE MACHIATO", "ICED SPANISH LATTE", "MACHIATO",
   "Lavender Latte",
+  "Doppio", "DOUBLE ESPRESSO MACHIATO",
   "Classic Iced Latte", "Matcha Iced Latte", "Pistachio Iced Latte", "Tiramisu Iced Latte",
   "Toffee Iced Latte", "Ube Vanilla Iced Latte", "Pot of Filter Coffee", "Iced Coffee / Latte", "Mocha (milk or dark)",
 ])("keeps the printed drink %s separate from liqueur coffees", (label) => {
@@ -239,5 +240,19 @@ it("requires a reviewed item price before displaying a line that resembles a hea
   expect(venueDisplayMenuUpdates([
     { ...beer, servingSize: "Pint" }, { ...beer, menuOnly: undefined }, { ...beer, venueId: "another-branch" },
     { ...mocktails, priceGbp: 9 }, { ...mocktails, sourceUrl: beer.sourceUrl }, { ...mocktails, drinkLabel: "Mocktails" },
+  ])).toEqual([]);
+});
+
+it("keeps a quoted wine name on its printed branch page", () => {
+  const wine: UkPriceBundleRow = {
+    ...coffee("“EL BOMBERO” Carinena, Spain, 15%", "Not stated"),
+    venueId: "venue-uk-w393881994", category: "wine", publisher: "theharearms.co.uk",
+    menuOnly: true, sourceUrl: "https://theharearms.co.uk/red-wines/", priceGbp: 16.5,
+  };
+  expect(venueDisplayMenuUpdates([wine])).toMatchObject([{ drinkName: wine.drinkLabel }]);
+  expect(venueDisplayMenuUpdates([
+    { ...wine, sourceUrl: "https://theharearms.co.uk/white-wines/" },
+    { ...wine, venueId: "another-pub" },
+    { ...wine, drinkLabel: "“EL BOMBERO” with a meal" },
   ])).toEqual([]);
 });

@@ -151,9 +151,9 @@ it("keeps the printed sizes of small pours and house measures without assuming m
   const menu = { ...first, priceColumn: undefined };
   const drinks = [
     ...["S", "D"].map((servingSize) => ({ ...menu, category: "gin", drinkLabel: "Bombay Sapphire", servingSize })),
-    ...["S", "L", "Small"].map((servingSize) => ({ ...menu, servingSize })),
+    ...["S", "L", "Small", "Medium", "Large", "200ml bottle", "750ml bottle"].map((servingSize) => ({ ...menu, servingSize })),
     ...["Single", "Double"].map((servingSize) => ({ ...menu, category: "coffee", drinkLabel: "Espresso", servingSize })),
-    ...["Can or bottle", "200ml"].map((servingSize) => ({ ...menu, category: "soft-drink", drinkLabel: "Apple Juice", servingSize })),
+    ...["Can or bottle", "200ml", "Small", "275ml"].map((servingSize) => ({ ...menu, category: "soft-drink", drinkLabel: "Apple Juice", servingSize })),
     { ...menu, category: "alcohol-free", drinkLabel: "No alcohol mojito", servingSize: "Each" },
   ];
   const rows = parseUkPriceBundleRows(drinks);
@@ -162,6 +162,7 @@ it("keeps the printed sizes of small pours and house measures without assuming m
   expect(ownReadingDays(rows, new Map()).size).toBe(0);
   expect(parseUkPriceBundleRows([
     { ...menu, category: "beer", servingSize: "S" }, { ...menu, servingSize: "D" },
+    { ...menu, category: "beer", servingSize: "Medium" }, { ...menu, servingSize: "Small + snack" },
     { ...menu, category: "gin", servingSize: "L" }, { ...menu, category: "shot", servingSize: "Pint" },
   ])).toEqual([]);
 });

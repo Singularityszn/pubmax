@@ -205,6 +205,15 @@ function printedOperatorName(row: UkPriceBundleRow, label: string): boolean {
   if (row.category === "whisky") return label === "anCnoc Peated Sherry" || label === "anCnoc 12yo";
   if (row.category === "soft-drink") return label === "‘Wenlock’ bottled water" && row.servingSize === "750ml bottle";
   if (row.category !== "wine" || hasFoodWords(label)) return false;
+  if (row.venueId === "venue-uk-w393881994") {
+    if (row.sourceUrl === "https://theharearms.co.uk/red-wines/") {
+      return label === "“EL BOMBERO” Carinena, Spain, 15%" ||
+        label === "“AMARONE” della Valpolicella, 2003 Le Vigne di Turano, Saltari, Italy 15%";
+    }
+    if (row.sourceUrl === "https://theharearms.co.uk/white-wines/") {
+      return label === "“OUTBACK CHASE” CHARDONNAY, S.E.Australia, 12.5%";
+    }
+  }
   if (/^d['’]\p{Lu}\p{Ll}/u.test(label) || label === "#Lou by Peyrassol Rosé") return true;
   if (label === "pocket watch shiraz- AU" || label === "champagne Nicholas Courtin brut") return true;
   if (row.venueId === "venue-uk-w544749130" && row.servingSize === "750ml bottle") {
@@ -228,6 +237,7 @@ function isEligibleNoLowLabel(label: string, servingSize: string | undefined): b
 
 // Keep the operator's spelling. A coffee section can also contain liqueurs.
 const plainCoffeeNames = [
+  /^(?:doppio|double espresso machiato)$/i,
   /^(?:flat-white|café-mocha|ice latte|mocha with cream|casa espresso french press)$/i,
   /^(?:single|double) espresso or macchiato$/i,
   /^illy (?:cappuccino|(?:double )?espresso|flat white|latte)$/i,

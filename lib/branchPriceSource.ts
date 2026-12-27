@@ -15,13 +15,16 @@ const menuSizes = new Map<string, readonly string[]>([
   ["cocktail", ["Half serve", "Sharing serve", "Carafe, serves 4"]],
   ["shot", ["Shot", "6 shots"]],
   ["coffee", ["Single", "Double"]],
-  ["wine", ["S", "L", "Small", "Glass", "Bottle", "Small glass", "Medium glass", "Large glass"]],
+  ["wine", [
+    "S", "L", "Small", "Medium", "Large", "Glass", "Bottle", "Small glass", "Medium glass", "Large glass",
+    "200ml bottle", "750ml bottle",
+  ]],
   ["alcohol-free", ["Each", "S", "D"]],
   ["gin", ["S", "D"]],
   ["whisky", ["S", "D"]],
   ["rum", ["S", "D"]],
   ["vodka", ["S", "D", "1.5L", "3L"]],
-  ["soft-drink", ["Can", "Mixer", "Half pint", "Pint", "Can or bottle", "Glass", "Large", "Bottle"]],
+  ["soft-drink", ["Can", "Mixer", "Half pint", "Pint", "Can or bottle", "Glass", "Small", "Large", "Bottle"]],
 ]);
 
 /** A menu can retain an unspecified pour, a package or a fractional serving
@@ -35,7 +38,7 @@ export function isOperatorMenuOnlyServing(category: unknown, servingSize: unknow
   if (menuSizes.get(category)?.includes(servingSize)) return true;
   if (servingSize === "Prepackaged" || servingSize === "Can") return isTapBoardCategory(category);
   if (servingSize === "568ml") return false;
-  if (category === "soft-drink") return /^(?:(?:25|200|250|300|330|500)ml|1\.5L|1\.75L|2L)$/.test(servingSize);
+  if (category === "soft-drink") return /^(?:(?:25|200|250|275|300|330|500)ml|1\.5L|1\.75L|2L)$/.test(servingSize);
   return isTapBoardCategory(category) && !isPintServingField(servingSize) &&
     /^(?:[12]\/3(?: pint)?|Bottle(?: or can)?|Pint can|(?:Half|½) pint|[1-9]\d{1,3}ml(?: (?:can|bottle|bottle or can))?)$/i.test(servingSize);
 }
