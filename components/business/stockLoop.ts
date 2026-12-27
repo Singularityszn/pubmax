@@ -12,7 +12,7 @@ import {
 /** What the server said, or null when no answer came in time. */
 export type Answer = { status: number; body: unknown } | null;
 export type SaveRequest = { path: "/api/business/stock" | "/api/business/orders"; method: "POST" | "PATCH"; body: Record<string, unknown> };
-export type Trouble = {
+type Trouble = {
   message: string;
   /** True when no answer came, so the save may have landed. The same request again is safe: it carries the same key. */
   again: boolean;
@@ -140,7 +140,6 @@ export function stockSaves({ send, gate, onChange, read }: {
     },
   };
 }
-export type StockSaves = ReturnType<typeof stockSaves>;
 
 /** True while the item must not start another save. */
 export const isHeld = (saving: Saving): boolean => saving.out || Boolean(saving.trouble?.again);
