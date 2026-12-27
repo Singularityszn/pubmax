@@ -115,6 +115,11 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       expect((await change(actors.BEARER_BOB, "POST", { id: hers[0]!.id, move: { kind: "waste", tenths: 5, key: "zed-waste-0002" } })).status).toBe(201);
       runs(BOB, "revoked");
       expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([{ countTenths: 30, onHandTenths: 25 }]);
+      // She keeps the line, so she reads its whole record with his entries. No entry says who recorded it.
+      const record = await (await moves(actors.BEARER_ALICE, hers[0]!.id)).text();
+      expect((JSON.parse(record) as { moves: { kind: string; tenths: number }[] }).moves.slice(0, 2).map((move) => `${move.kind}:${move.tenths}`)).toEqual(["waste:-5", "count:30"]);
+      expect(record).not.toContain(BOB);
+      expect(record).not.toContain(ALICE);
 
       runs(ALICE, "revoked");
       runs(BOB, "verified");

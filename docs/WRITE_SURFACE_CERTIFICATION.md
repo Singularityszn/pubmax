@@ -999,10 +999,14 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   the operator account that wrote it, names no other person and holds no
   supplier's contact. A pub reads a line only while that account is one of its
   verified operators (`lib/pubRows.server.ts`), and reads a move while it
-  reads the move's line. The lines an account wrote leave with that account
-  (ON DELETE CASCADE), with the moves on them. A move on another person's
-  line stays when its writer leaves the pub, and loses only the writer's name
-  when that account is deleted (ON DELETE SET NULL), so no figure changes.
+  reads the move's line. So the pub's current staff read the whole record of
+  each line that one of them keeps, whoever wrote an entry, with its note. A
+  new operator reads none of it only when no keeper of the line still runs
+  the pub. No read gives a screen the account that wrote a move. The lines an
+  account keeps leave with that account (ON DELETE CASCADE), with the moves
+  on them. A move on another person's line stays when its writer leaves the
+  pub, and loses only the writer's account when that account is deleted
+  (ON DELETE SET NULL), so no figure changes.
   The app drafts an order in the browser and the pub sends it. No route
   contacts a supplier or takes money.
 - **Repeats and stale screens:** a delivery or waste carries `key`, which
@@ -1010,14 +1014,17 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   sent twice answers 201 twice and is booked once. A count may carry `seen`,
   the line's newest move as the screen read it. When the line has a later
   move the count is not saved and the answer is 409 `STOCK_CHANGED` with the
-  line as it is now.
+  line as it is now. Each function that adds a move locks the line's row
+  first. A count is saved only by `count_pub_stock_line`: a trigger raises on
+  a direct update of a count, and a server that cannot find the function
+  answers 503 `STOCK_NOT_READY`.
 - **Validation:** `lib/pubStock.ts` owns the limits. `cleanStockLine` refuses
   a line with a missing part. A par and a count are whole tenths of a pack. A
   second line for the same product and pack answers 409. A pub holds at most
   150 lines: `add_pub_stock_lines` (0333) counts and inserts under one lock
   for each pub, so two requests at once cannot pass the limit. `handStockMove`
   takes a delivery or waste in whole tenths with a key, and refuses every
-  other kind.
+  other kind and a key that starts `order:` or `tab:`.
   The table CHECK holds the sign of each kind.
 - **Rate limit (boundary):** `isLimited` per account: 120 changes a minute,
   because a count saves once for each pause in the tapping.

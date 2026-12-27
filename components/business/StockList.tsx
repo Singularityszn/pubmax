@@ -30,10 +30,16 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
     return Boolean(response?.ok);
   }
 
+  /** A line with a record of counts, deliveries or waste loses it for good, so the pub says yes once first. */
+  async function remove(line: StockLine): Promise<boolean> {
+    if (line.lastMove > 0 && !window.confirm(`Remove ${line.name}? Its counts, deliveries and waste go too. Cancel to keep it.`)) return false;
+    return send("DELETE", { id: line.id });
+  }
+
   const form = (line: StockLine | null) => (
     <StockLineForm line={line} busy={busy} error={error} onCancel={() => { setError(null); setOpen(null); }}
       onSave={(typed) => send(line ? "PATCH" : "POST", line ? { id: line.id, line: typed } : { line: typed })}
-      onRemove={line ? () => send("DELETE", { id: line.id }) : null} />
+      onRemove={line ? () => remove(line) : null} />
   );
   return (
     <section className="businessStockList" aria-labelledby="business-stock-list">
