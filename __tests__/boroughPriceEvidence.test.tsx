@@ -61,7 +61,10 @@ describe("borough price evidence", () => {
     expect(links.map(a => a.getAttribute("href")).sort()).toEqual(dataset.venues.map(v => `/pubs/${v.id}`).sort());
     expect(links.at(0)?.textContent).toContain("The Albert");
     expect(links.at(0)?.textContent).toContain("SW1V 1AA");
-    expect(document.querySelector('script[type="application/ld+json"]')?.textContent).toContain("1 Albert Street, London SW1V 1AA");
+    const schemas = document.querySelectorAll('script[type="application/ld+json"]');
+    expect(Array.from(schemas, (script) => script.textContent)).toContainEqual(
+      expect.stringContaining("1 Albert Street, London SW1V 1AA"),
+    );
     expect(directory?.textContent).not.toContain("£");
   });
 
