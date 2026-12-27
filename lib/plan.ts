@@ -248,18 +248,21 @@ export function cleanCreatePlan(input: CreatePlanInput): CleanPlanInput | null {
   };
 }
 
+/** The device queue has no expiry. A night that waits longer than this for signal is not credible. */
+const PLAN_TAP_MAX_WAIT_MS = 48 * 60 * 60 * 1000;
+
 /**
  * The time to record for an action that waited on the device: when the person tapped. The device sends how long
  * the tap waited, so a wrong device clock does not move it. The time is never before the Plan, and it stays after
- * every action the server already holds, so the server's order does not change. Null means the wait is missing or
- * not credible, and the caller records its own time.
+ * every action in the state the caller read, so the order of those actions does not change. Null means the wait is
+ * missing or not credible, and the caller records its own time.
  */
 export function planActionTapTime(
   now: number,
   tapAgeMs: unknown,
   state: { plan: { createdAt: string }; actions?: ReadonlyArray<{ createdAt: string }> },
 ): string | null {
-  if (typeof tapAgeMs !== "number" || !Number.isSafeInteger(tapAgeMs) || tapAgeMs < 0) return null;
+  if (typeof tapAgeMs !== "number" || !Number.isSafeInteger(tapAgeMs) || tapAgeMs < 0 || tapAgeMs > PLAN_TAP_MAX_WAIT_MS) return null;
   const tap = now - tapAgeMs;
   if (!(tap > Date.parse(state.plan.createdAt))) return null;
   const at = Math.max(tap, ...(state.actions ?? []).map((action) => Date.parse(action.createdAt) + 1));

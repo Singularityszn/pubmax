@@ -468,7 +468,7 @@ type PlanActionRequest = {
 };
 ```
 
-The action is dated at the tap when `tapAgeMs` is credible: not negative, and not before the Plan. Its time stays after every action the server already holds. A missing or invalid value dates the action at the server's time. A retry never changes the stored time.
+The action is dated at the tap when `tapAgeMs` is credible: not negative, at most 48 hours, and not before the Plan. Its time stays after every action that the store read before the write. The store reads those actions before the database function locks the Plan, so an action that commits in that window can be stored with a later time than a held tap accepted after it. A missing or invalid value dates the action at the server's time. A retry never changes the stored time.
 
 New Night mode requests include both binding fields, including requests queued offline.
 The stores check the route revision and venue before inserting a bound action.
