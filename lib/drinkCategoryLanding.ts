@@ -1,3 +1,4 @@
+import { slugifyBorough } from "@/lib/boroughs";
 import { listedPourDrinkLabel, type ListedPourObservation } from "@/lib/landingNonBeerEligibility";
 import type { MapListedIndex } from "@/lib/nonBeerListedRead";
 import {
@@ -27,6 +28,8 @@ export type DrinkCategoryPage = (typeof DRINK_CATEGORY_PAGES)[number];
 
 export type DrinkCategoryLanding = {
   page: DrinkCategoryPage;
+  /** The borough the page covers. Absent on the London page. */
+  place?: { slug: string; name: string };
   totalPricedVenues: number;
   tiedLowest: number;
   medianPence: number | null;
@@ -34,18 +37,17 @@ export type DrinkCategoryLanding = {
 };
 
 /** What a page needs to know about a pub. Null leaves the pub off the page. */
-export type DrinkCategoryPub = Pick<PricedLandingCandidate, "venueName" | "borough" | "branchAddress" | "latitude" | "longitude">;
+type DrinkCategoryPub = Pick<PricedLandingCandidate, "venueName" | "borough" | "branchAddress" | "latitude" | "longitude">;
 
 export function findDrinkCategoryPage(slug: string): DrinkCategoryPage | null {
   return DRINK_CATEGORY_PAGES.find((page) => page.slug === slug) ?? null;
 }
 
-export function buildDrinkCategoryLanding(
-  page: DrinkCategoryPage,
-  offers: Readonly<Record<string, ListedPourObservation>>,
-  pubOf: (venueId: string, offer: ListedPourObservation) => DrinkCategoryPub | null,
-): DrinkCategoryLanding | null {
-  const candidates = Object.entries(offers).flatMap(([venueId, offer]): PricedLandingCandidate[] => {
+type Offers = Readonly<Record<string, ListedPourObservation>>;
+type PubOf = (venueId: string, offer: ListedPourObservation) => DrinkCategoryPub | null;
+
+function candidatesFrom(offers: Offers, pubOf: PubOf): PricedLandingCandidate[] {
+  return Object.entries(offers).flatMap(([venueId, offer]): PricedLandingCandidate[] => {
     // A row with no serving cannot say what its price buys, so it ranks nowhere.
     const priced = Number.isSafeInteger(offer.pricePence) && offer.pricePence > 0 && /\d/.test(offer.servingSize ?? "");
     const pub = priced ? pubOf(venueId, offer) : null;
@@ -59,14 +61,48 @@ export function buildDrinkCategoryLanding(
       observedAt: offer.observedAt,
     }];
   });
-  const published = publishablePricedRows("drink-category", candidates);
+}
+
+function landingFrom(
+  page: DrinkCategoryPage,
+  family: "drink-category" | "drink-category-place",
+  candidates: PricedLandingCandidate[],
+  place?: DrinkCategoryLanding["place"],
+): DrinkCategoryLanding | null {
+  const published = publishablePricedRows(family, candidates);
   if (!published) return null;
   const middle = median(published.ranked.map((row) => Math.round(row.priceGbp * 100)));
   return {
     page,
+    ...(place ? { place } : {}),
     totalPricedVenues: published.totalPricedVenues,
     tiedLowest: published.ranked.filter((row) => row.priceGbp === published.rows[0].priceGbp).length,
     medianPence: middle === null ? null : Math.round(middle),
     rows: published.rows,
   };
+}
+
+export function buildDrinkCategoryLanding(page: DrinkCategoryPage, offers: Offers, pubOf: PubOf): DrinkCategoryLanding | null {
+  return landingFrom(page, "drink-category", candidatesFrom(offers, pubOf));
+}
+
+/** One page for each borough over its floor, by slug. None unless the London page publishes. */
+export function buildDrinkCategoryBoroughLandings(page: DrinkCategoryPage, offers: Offers, pubOf: PubOf): DrinkCategoryLanding[] {
+  const candidates = candidatesFrom(offers, pubOf);
+  if (!landingFrom(page, "drink-category", candidates)) return [];
+  const boroughs = new Map<string, PricedLandingCandidate[]>();
+  for (const candidate of candidates) {
+    if (!candidate.borough) continue;
+    boroughs.set(candidate.borough, [...(boroughs.get(candidate.borough) ?? []), candidate]);
+  }
+  return [...boroughs.entries()]
+    .map(([name, rows]) => landingFrom(page, "drink-category-place", rows, { slug: slugifyBorough(name), name }))
+    .filter((landing) => landing !== null)
+    .sort((left, right) => left.place!.slug.localeCompare(right.place!.slug));
+}
+
+export function drinkCategoryRoute(landing: Pick<DrinkCategoryLanding, "page" | "place">): string {
+  return landing.place
+    ? `/borough/${encodeURIComponent(landing.place.slug)}/drink/${landing.page.slug}`
+    : `/drink/${landing.page.slug}`;
 }

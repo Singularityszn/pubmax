@@ -66,6 +66,9 @@ export const PRICED_LANDING_PUBLICATION_FLOORS = {
   "drink-brand": 20,
   // One kind of drink across London (wine, cocktails), on the brand floor.
   "drink-category": 20,
+  // That drink in one borough. Five pubs, above the beer place floor, because
+  // glass sizes differ and three rows would compare little.
+  "drink-category-place": 5,
   "drink-brand-area": 10,
   // The area root, any pint (captain, 30 Oct 2026, SEO audit #2126 finding 17).
   area: 15,

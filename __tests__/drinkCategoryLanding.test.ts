@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { drinkCategoryAnswer, drinkCategoryFaq } from "@/components/drinks/DrinkCategoryLandingContent";
-import { loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
+import { loadDrinkCategoryBoroughLandings, loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
 
-import { DRINK_CATEGORY_PAGES, buildDrinkCategoryLanding, findDrinkCategoryPage } from "@/lib/drinkCategoryLanding";
+import { DRINK_CATEGORY_PAGES, buildDrinkCategoryBoroughLandings, buildDrinkCategoryLanding, drinkCategoryRoute, findDrinkCategoryPage } from "@/lib/drinkCategoryLanding";
 import { DRINK_BRAND_LANDING_CATALOG } from "@/lib/drinkBrandLanding";
 import { PRICED_LANDING_PUBLICATION_FLOORS } from "@/lib/pricedLanding";
 
@@ -49,6 +49,26 @@ describe("buildDrinkCategoryLanding", () => {
       "How many London pubs list a price for a glass of wine?",
       "How much is a glass of wine in a London pub?",
     ]);
+  });
+
+  it("gives a borough its own page only over the borough floor, and only beside a London page", () => {
+    const floor = PRICED_LANDING_PUBLICATION_FLOORS["drink-category-place"];
+    const inBorough = (id: string) => ({ venueName: `Pub ${id}`, borough: Number(id.slice(-2)) < floor ? "Camden" : Number(id.slice(-2)) < 2 * floor - 1 ? "Brent" : "Westminster" });
+    const boroughs = buildDrinkCategoryBoroughLandings(wine, offers(30), inBorough);
+    expect(boroughs.map((landing) => [drinkCategoryRoute(landing), landing.totalPricedVenues])).toEqual([
+      ["/borough/camden/drink/wine", floor],
+      ["/borough/westminster/drink/wine", 30 - (2 * floor - 1)],
+    ]);
+    expect(drinkCategoryAnswer(boroughs[0]!).text).toMatch(/^The cheapest listed glass of wine in Camden is £5\.00 at Pub venue-00 \(/);
+    expect(buildDrinkCategoryBoroughLandings(wine, offers(19), inBorough)).toEqual([]);
+  });
+
+  it("publishes borough pages from the shipped index, each a part of the London page", async () => {
+    const now = Date.parse("2026-12-27T12:00:00Z");
+    const [[london], boroughs] = await Promise.all([loadDrinkCategoryLandings(now), loadDrinkCategoryBoroughLandings(now)]);
+    expect(boroughs.length).toBeGreaterThan(0);
+    expect(boroughs.reduce((sum, landing) => sum + landing.totalPricedVenues, 0)).toBeLessThanOrEqual(london!.totalPricedVenues);
+    expect(boroughs.every((landing) => landing.rows.every((row) => row.borough === landing.place!.name))).toBe(true);
   });
 
   it("keeps a drink page's address clear of every beer page", () => {

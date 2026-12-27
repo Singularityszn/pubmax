@@ -4,11 +4,14 @@ import { canonicalBorough } from "@/lib/boroughs";
 import { pintObservationTime } from "@/lib/comparablePint.mjs";
 import {
   DRINK_CATEGORY_PAGES,
+  buildDrinkCategoryBoroughLandings,
   buildDrinkCategoryLanding,
   findDrinkCategoryPage,
   type DrinkCategoryLanding,
+  type DrinkCategoryPage,
 } from "@/lib/drinkCategoryLanding";
 import { isPublicHttpUrl } from "@/lib/harvest/sourcePolicy";
+import type { ListedPourObservation } from "@/lib/landingNonBeerEligibility";
 import type { MapListedIndex } from "@/lib/nonBeerListedRead";
 import { pricedLandingAddress } from "@/lib/pricedLanding";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
@@ -20,18 +23,19 @@ import index from "@/public/data/london-nonbeer-listed.json";
 
 const { prices }: { prices: MapListedIndex } = index;
 
+type Build<T> = (page: DrinkCategoryPage, offers: Readonly<Record<string, ListedPourObservation>>, pubOf: Parameters<typeof buildDrinkCategoryLanding>[2]) => T;
+
 /**
- * Every London drink page that clears its floor. A pub joins a page on the
- * terms its own page and the drink examples use: public, open, one stored
- * record, and a price that has not gone stale.
+ * A pub joins a page on the terms its own page and the drink examples use:
+ * public, open, one stored record, and a price that has not gone stale.
  */
-export async function loadDrinkCategoryLandings(now = Date.now()): Promise<readonly DrinkCategoryLanding[]> {
+async function build<T>(now: number, each: Build<T>): Promise<T[]> {
   const [pubs, aliases] = await Promise.all([loadPintPriceLandingVenues(), loadVenueAliasResolver({ joined: false })]);
   if (index.version !== 2 || aliases.status !== "ready") return [];
   const venues = new Map(pubs.map((pub) => [pub.id, pub]));
-  return DRINK_CATEGORY_PAGES.flatMap((page) => {
+  return DRINK_CATEGORY_PAGES.map((page) => {
     const offers = prices[page.lane] ?? {};
-    const landing = buildDrinkCategoryLanding(page, offers, (venueId, offer) => {
+    return each(page, offers, (venueId, offer) => {
       const pub = venues.get(venueId);
       if (!pub || !isPublicRankablePub(pub) || isVerifiedClosedVenue(venueId) || !isPublicHttpUrl(offer.sourceUrl)) return null;
       const borough = canonicalBorough(pub);
@@ -48,11 +52,21 @@ export async function loadDrinkCategoryLandings(now = Date.now()): Promise<reado
         longitude: pub.longitude,
       };
     });
-    return landing ? [landing] : [];
   });
 }
 
-export async function loadDrinkCategoryLanding(slug: string): Promise<DrinkCategoryLanding | null> {
+/** Every London drink page that clears its floor. */
+export async function loadDrinkCategoryLandings(now = Date.now()): Promise<readonly DrinkCategoryLanding[]> {
+  return (await build(now, buildDrinkCategoryLanding)).filter((landing) => landing !== null);
+}
+
+/** Every borough page for those drinks. */
+export async function loadDrinkCategoryBoroughLandings(now = Date.now()): Promise<readonly DrinkCategoryLanding[]> {
+  return (await build(now, buildDrinkCategoryBoroughLandings)).flat();
+}
+
+export async function loadDrinkCategoryLanding(slug: string, boroughSlug?: string): Promise<DrinkCategoryLanding | null> {
   if (!findDrinkCategoryPage(slug)) return null;
-  return (await loadDrinkCategoryLandings()).find((landing) => landing.page.slug === slug) ?? null;
+  const landings = boroughSlug === undefined ? await loadDrinkCategoryLandings() : await loadDrinkCategoryBoroughLandings();
+  return landings.find((landing) => landing.page.slug === slug && landing.place?.slug === boroughSlug) ?? null;
 }
