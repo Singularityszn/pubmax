@@ -374,7 +374,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
   if (!labels.length && pint?.pintName) labels.push(pintDisplayName(pint.pintName));
   const names = labels.filter(plainDrinkName).slice(0, 2);
 
-  const summary = [`${location}.`];
+  const summary = [venue.menuUrl ? `View the menu for ${location}.` : `${location}.`];
   if (listed) summary.push(`Listed pint ${formatPrice(listed.priceGbp)} on ${day}.`);
   const examples = menuExamples(rows);
   if (examples.length) summary.push(`See prices for ${englishList.format([...names, ...examples])}.`);
@@ -383,7 +383,6 @@ async function pubSearchDetails(venue: Venue, location: string) {
   if (zero) summary.push(`Alcohol-free options include ${displayDrinkName(zero.name)}.`);
 
   const actions = [];
-  if (venue.menuUrl) actions.push("read the menu");
   if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) actions.push("check opening hours");
   if (venue.bookingLink) actions.push("book a table");
   if (isPubVenueKind(venue.kind)) actions.push("get walking directions");
