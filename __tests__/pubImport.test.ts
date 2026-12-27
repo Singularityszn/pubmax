@@ -113,6 +113,16 @@ describe("supplier costs from a sheet", () => {
       { row: 2, supplier: "Fennel & Hart", product: "Guinness", pack: "11 gal keg", quantity: 2, costPence: 28500, invoiceDate: "2026-12-03" },
       { row: 3, supplier: "Fennel & Hart", product: "Gordon's gin", pack: "70cl", quantity: 6, costPence: 9300, invoiceDate: "2026-12-03" },
     ]);
+
+    // Beside a VAT column a bare "Total" may hold the VAT. It is never guessed: the net column or the unit price is read, or the caller names the column.
+    const head = "Date,Supplier,Product,Pack,Qty";
+    const row = "01/12/2026,Fennel & Hart,Guinness,11 gal keg,2";
+    const costs = (headings: string, cells: string) => readCostSheet(`${head},${headings}\n${row},${cells}`, TODAY).lines.map((line) => line.costPence);
+    expect(costs("Unit Price,Net,VAT,Total", "142.50,285.00,57.00,342.00")).toEqual([28500]);
+    expect(costs("Unit Price,VAT,Total", "142.50,57.00,342.00")).toEqual([28500]);
+    expect(costs("VAT,Total ex VAT", "57.00,285.00")).toEqual([28500]);
+    expect(costs("Total", "285.00")).toEqual([28500]);
+    expect(readCostSheet(`${head},VAT,Total\n${row},57.00,342.00`, TODAY)).toMatchObject({ missing: ["packCost"], lines: [] });
   });
 
   it("reads a pub's own price list: a cost is for one pack, times the quantity when the sheet has one", () => {

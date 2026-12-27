@@ -35,7 +35,7 @@ const FIELDS = {
     pack: PACK,
     quantity: ["qty", "quantity", "cases", "packs", "units", "qty ordered", "ordered", "qty delivered", "delivered"],
     packCost: ["cost", "unit cost", "unit price", "cost price", "case cost", "case price", "pack cost", "pack price", "price each", "each", "net price", "net cost", "price"],
-    total: ["total", "line total", "net", "net total", "net amount", "amount", "net value", "line value", "value", "goods", "extended price"],
+    total: ["net", "net total", "net amount", "net value", "line net", "goods", "total", "line total", "amount", "line value", "value", "extended price"],
     date: ["date", "invoice date", "delivery date", "order date", "delivered on", "invoiced", "tax point"],
   },
 } as const;
@@ -71,6 +71,10 @@ function headingKey(cell: string): string {
     .replace(/\b(excl|exc|excluding)\b/, "ex").replace(/ (ex vat|gbp|eur)$/, "");
 }
 
+/** Beside a VAT column, a total that does not say net or ex VAT may hold the VAT, so it is never guessed as a cost. */
+const VAT_COLUMN = /^(vat|tax)\b/;
+const saysNet = (cell: string) => /\b(net|nett|goods|ex|exc|excl|excluding)\b/i.test(cell.replace(/[^a-z0-9]+/gi, " "));
+
 /** "2.50" is 2.5 and "12.00" is 12. No other amount changes. */
 const withoutEndZeros = (typed: string) => typed.replace(/^(\d+)\.0+$/, "$1").replace(/^(\d+\.\d*[1-9])0+$/, "$1");
 
@@ -99,6 +103,7 @@ function openSheet(kind: ImportKind, text: string, asked: unknown): Sheet {
   const chosen = (asked && typeof asked === "object" ? asked : {}) as Record<string, unknown>;
   const mapping: ImportMapping = {};
   const taken = new Set<number>();
+  const besideVat = keys.some((key) => VAT_COLUMN.test(key));
   for (const [field] of fields) {
     const column = chosen[field];
     if (column === null) mapping[field] = null;
@@ -109,7 +114,8 @@ function openSheet(kind: ImportKind, text: string, asked: unknown): Sheet {
   }
   for (const [field, names] of fields) {
     if (field in mapping) continue;
-    const found = headed ? names.map((name) => keys.findIndex((key, at) => key === name && !taken.has(at))).find((at) => at !== -1) : undefined;
+    const open = (at: number) => !taken.has(at) && !(field === "total" && besideVat && !saysNet(first[at]!));
+    const found = headed ? names.map((name) => keys.findIndex((key, at) => key === name && open(at))).find((at) => at !== -1) : undefined;
     mapping[field] = found ?? null;
     if (found !== undefined) taken.add(found);
   }
@@ -169,7 +175,8 @@ export function readStockSheet(text: string, answers: ImportAnswers = {}): Sheet
 /**
  * Supplier costs. A line total is used as it is. A cost for one pack is
  * multiplied by the quantity, and is one pack when the sheet has no quantity.
- * A cost is without VAT: a heading that says VAT is inside is never read as one.
+ * A cost is without VAT: a heading that says VAT is inside is never read as
+ * one, and neither is a bare "Total" on a sheet with a VAT column.
  */
 export function readCostSheet(text: string, today: string, answers: ImportAnswers = {}): SheetRead<CostLineInput> {
   const sheet = openSheet("costs", text, answers.mapping);

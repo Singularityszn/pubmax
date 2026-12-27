@@ -24,8 +24,8 @@ export type PubStockStore = {
   /** Adds the lines the pub does not hold yet, up to STOCK_LINES_MAX in all, and answers how many it added. */
   add(venueId: string, accountId: string, lines: readonly StockLineInput[]): Promise<number>;
   edit(venueId: string, id: string, line: StockLineInput): Promise<StockChange>;
-  /** False when this pub holds no such line. */
-  count(venueId: string, id: string, countTenths: number): Promise<boolean>;
+  /** False when this pub holds no such line. With `onlyIfNever`, also false when the line has a count, which then stays. */
+  count(venueId: string, id: string, countTenths: number, onlyIfNever?: boolean): Promise<boolean>;
   remove(venueId: string, id: string): Promise<boolean>;
 };
 
@@ -76,10 +76,11 @@ const memoryStore: PubStockStore = {
     Object.assign(row, line, stockLineKey(row.name, row.pack) === key ? {} : { countTenths: null, countedAt: null });
     return "saved";
   },
-  async count(venueId, id, countTenths) {
+  async count(venueId, id, countTenths, onlyIfNever = false) {
     const row = await heldLine(venueId, id);
-    if (row) Object.assign(row, { countTenths, countedAt: new Date().toISOString() });
-    return Boolean(row);
+    if (!row || (onlyIfNever && row.countTenths !== null)) return false;
+    Object.assign(row, { countTenths, countedAt: new Date().toISOString() });
+    return true;
   },
   async remove(venueId, id) {
     const row = await heldLine(venueId, id);
@@ -134,11 +135,10 @@ const durableStore: PubStockStore = {
     if (rows(renamed).length > 0) return "saved";
     return rows(await visible(admin().from("pub_stock_lines").update(changed).eq("id", id), pub).select("id")).length > 0 ? "saved" : "missing";
   },
-  async count(venueId, id, countTenths) {
-    return rows(await visible(
-      admin().from("pub_stock_lines").update({ count_tenths: countTenths, counted_at: new Date().toISOString() }).eq("id", id),
-      await pubRows(venueId),
-    ).select("id")).length > 0;
+  async count(venueId, id, countTenths, onlyIfNever = false) {
+    const write = admin().from("pub_stock_lines").update({ count_tenths: countTenths, counted_at: new Date().toISOString() }).eq("id", id);
+    // The database checks the count in the same statement, so a count made a moment ago is never replaced.
+    return rows(await visible(onlyIfNever ? write.is("count_tenths", null) : write, await pubRows(venueId)).select("id")).length > 0;
   },
   async remove(venueId, id) {
     return rows(await visible(admin().from("pub_stock_lines").delete().eq("id", id), await pubRows(venueId)).select("id")).length > 0;
