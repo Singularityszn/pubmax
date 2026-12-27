@@ -229,15 +229,14 @@ export default function TermsPage() {
       <section className="legalSection" aria-labelledby="use">
         <h2 id="use" className="legalH2">Using it fairly</h2>
         <p className="legalBody">
-          Want to use our pub listings, prices or maps? Email{" "}
-          <a href={CONTACT_MAILTO} className="legalLink">{CONTACT_EMAIL}</a>{" "}
+          Email <a href={CONTACT_MAILTO} className="legalLink">{CONTACT_EMAIL}</a>{" "}
           and tell us what you need and how you plan to use it. Wait for written
-          permission before scraping the site, copying our listings in bulk,
-          training an AI model or using our data to build another service.
+          permission before scraping the site, copying our data in bulk or using
+          it to train an AI model.
         </p>
         <p className="legalBody">
-          You can still share links. Search engines can index public pages as
-          our <a href="/robots.txt" className="legalLink">crawler rules</a> allow.
+          You can share links and cite public pages. Search and answer engines
+          can read them as our <a href="/robots.txt" className="legalLink">crawler rules</a> allow.
           Third-party data keeps its <Link href="/credits" className="legalLink">original licence</Link>.
         </p>
         <p className="legalBody">Don&rsquo;t:</p>

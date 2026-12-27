@@ -1,6 +1,6 @@
 # PUBMAXX
 
-Search and answer engines may link to and cite public pages as robots.txt allows. Scraping, AI training and bulk reuse require prior written permission. Email karan@pubmaxxing.com and wait for approval. See [terms of use](https://pubmaxxing.com/terms#use).
+Search and answer engines may link to and cite public pages as robots.txt allows. Scraping, AI training and bulk reuse require prior written permission. Use the email address in our [terms of use](https://pubmaxxing.com/terms#use).
 
 > PUBMAXX helps people find cheap drinks and compare pint prices in pubs across the UK. You can check pub prices on a map and plan a pub crawl with friends.
 
