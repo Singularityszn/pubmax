@@ -34,17 +34,13 @@ const NO_COFFEE_PILOT_CAFES: readonly CoffeePilotCafe[] = [];
 // How many pubs the shell lists where the map would be. Same number the
 // canvas's own fallback uses, for one reason: it is the same card.
 const MAP_SHELL_FALLBACK_VENUE_COUNT = 6;
+// Declared out here: the build inlines the loader into LiveMapFrame, where a
+// function written in place keeps that first render, and its map, for the session.
+function MapCanvasSkeleton() {
+  return <div className="mapCanvasWrap mapCanvasSkeleton" aria-hidden="true" data-map-canvas="loading" />;
+}
 function loadPubMapCanvas() {
-  return dynamic(loadMapCanvas, {
-    ssr: false,
-    loading: () => (
-      <div
-        className="mapCanvasWrap mapCanvasSkeleton"
-        aria-hidden="true"
-        data-map-canvas="loading"
-      />
-    ),
-  });
+  return dynamic(loadMapCanvas, { ssr: false, loading: MapCanvasSkeleton });
 }
 // A readiness retry needs a fresh component and boundary. A module failure
 // instead needs a document reload to clear the bundler's rejected import.
