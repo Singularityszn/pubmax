@@ -1,7 +1,7 @@
 {
   "source": "Guinndex UK, guinndex.co.uk",
   "sourceId": "guinndex-uk",
-  "readAt": "2026-12-27T04:22:14.692Z",
+  "readAt": "2026-12-27T04:51:15.551Z",
   "rows": [
     {
       "venueId": "venue-1057vj5",
@@ -1282,6 +1282,17 @@
       "dateBasis": "read"
     },
     {
+      "venueId": "venue-uk-n14310676971",
+      "venueName": "Phoenix Bar",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/phoenix-bar-jesmond-newcastle-upon-tyne",
+      "priceGbp": 6,
+      "observedAt": "2026-04-12T17:58:37.800Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
       "venueId": "venue-uk-n14427294438",
       "venueName": "Malones Irish Bar",
       "london": false,
@@ -1381,6 +1392,17 @@
       "sourceUrl": "https://guinndex.co.uk/pub/queen-vic-stroud-stroud",
       "priceGbp": 6,
       "observedAt": "2026-04-11T16:56:29.147Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-n1612172830",
+      "venueName": "George Hotel",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-village-bar-reading",
+      "priceGbp": 6.25,
+      "observedAt": "2026-04-12T16:31:48.883Z",
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call"
@@ -3891,6 +3913,18 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-n721567630",
+      "venueName": "The Bull",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/bull-inn-reading",
+      "priceGbp": 6.45,
+      "observedAt": "2026-12-27T04:50:51.465Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "marstons_api",
+      "dateBasis": "read"
     },
     {
       "venueId": "venue-uk-n7315802504",
@@ -6680,6 +6714,17 @@
       "priceSource": "ai_call"
     },
     {
+      "venueId": "venue-uk-w338089382",
+      "venueName": "Old Ash Tree",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-ash-tree-bar-and-grill-wolverhampton-wolverhampton",
+      "priceGbp": 5,
+      "observedAt": "2026-04-12T18:33:21.841Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
       "venueId": "venue-uk-w338579592",
       "venueName": "The Last Inn",
       "london": false,
@@ -8487,6 +8532,18 @@
       "sourceUrl": "https://guinndex.co.uk/pub/ten-lock-flight-runcorn",
       "priceGbp": 6.3,
       "observedAt": "2026-12-27T04:16:14.784Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "marstons_api",
+      "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-uk-w80187162",
+      "venueName": "The Woodman",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/woodman-hampshire",
+      "priceGbp": 6.45,
+      "observedAt": "2026-12-27T04:51:15.551Z",
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "marstons_api",
