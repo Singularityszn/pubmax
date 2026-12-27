@@ -211,21 +211,33 @@ async function collectSchedules(
   return awaitCachedValueForRequest(producer, signal, []);
 }
 
-// One timetable read. A "Daily" schedule stays only when TfL built the answer
-// for this service day: a copy from the day before holds a last train that
-// may not run tonight.
+// One timetable read, at the address every TfL client shares. A "Daily"
+// schedule stays only when TfL built the answer for this service day: a copy
+// from the day before holds a last train that may not run tonight. Only then
+// does a second read ask at the day's own address, which TfL builds new.
 async function timetableForDay(
   path: string,
   day: DailyTimetableDay,
   signal: AbortSignal,
 ): Promise<TimetableResponse | null> {
-  const outcome = await tflFetch<TimetableResponse>(dailyTimetablePath(path, day, Date.now()), {
+  const read = (address: string) => tflFetch<TimetableResponse>(address, {
     retries: 0,
     timeoutMs: LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
     signal,
   });
+  const dailySchedulesAreUsable = (outcome: { data: TimetableResponse; ageSeconds?: number }) =>
+    dailyTimetableIsFor(day, outcome.ageSeconds, Date.now())
+    || !outcome.data.timetable?.routes?.some((route) => route.schedules?.some((schedule) => isDailyScheduleName(schedule.name)));
+
+  let outcome = await read(path);
   if (!outcome.ok) return null;
-  if (dailyTimetableIsFor(day, outcome.ageSeconds, Date.now())) return outcome.data;
+  if (dailySchedulesAreUsable(outcome)) return outcome.data;
+  const dayPath = dailyTimetablePath(path, day, Date.now());
+  if (dayPath !== path) {
+    const forDay = await read(dayPath);
+    if (forDay.ok) outcome = forDay;
+    if (dailySchedulesAreUsable(outcome)) return outcome.data;
+  }
   const routes = outcome.data.timetable?.routes?.map((route) => ({
     schedules: route.schedules?.filter((schedule) => !isDailyScheduleName(schedule.name)),
   }));

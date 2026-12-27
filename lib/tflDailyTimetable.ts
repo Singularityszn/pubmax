@@ -34,9 +34,11 @@ export function dailyTimetableIsFor(day: DailyTimetableDay, ageSeconds: number |
 }
 
 /**
- * The address for a timetable read. From the first moment a "Daily" answer can
- * be the service day's, each service day has its own address, so TfL's cache
- * cannot answer with a copy from the day before.
+ * The service day's own address for a timetable read. TfL's cache has no copy
+ * of it from the day before, so TfL builds the answer new. It costs a slow
+ * read, so a caller asks here only after the shared address gave a "Daily"
+ * timetable for another day. Before a "Daily" answer can be the service day's,
+ * this is the shared address.
  */
 export function dailyTimetablePath(path: string, day: DailyTimetableDay, nowMs: number): string {
   if (nowMs < day.builtFrom) return path;

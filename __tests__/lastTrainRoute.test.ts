@@ -220,25 +220,35 @@ describe("GET /api/last-train when trains are not running", () => {
 
   it("reads a Daily timetable only when TfL built it for this service day", async () => {
     vi.useFakeTimers();
-    const urls: string[] = [];
+    let urls: string[] = [];
     // TfL's cache says how old its answer is. A "Daily" answer holds the day it was built.
-    const trainsAt = async (instant: string, age: string | null) => {
+    const trainsAt = async (instant: string, age: string | null, ageAtDayAddress = age, name = "Daily") => {
       __resetStableValueCache();
+      urls = [];
       vi.setSystemTime(new Date(instant));
-      mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys: [{ hour: "23", minute: "52" }] }], "Daily");
+      mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys: [{ hour: "23", minute: "52" }] }], name);
       const upstream = global.fetch;
       global.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const res = await upstream(input, init);
-        if (!String(input).includes("/Timetable/")) return res;
-        urls.push(String(input));
-        return new Response(await res.text(), { headers: age === null ? {} : { age } });
+        const url = String(input);
+        if (!url.includes("/Timetable/")) return res;
+        urls.push(url);
+        const sent = url.includes("day=2026-12-27") ? ageAtDayAddress : age;
+        return new Response(await res.text(), { headers: sent === null ? {} : { age: sent } });
       }) as unknown as typeof fetch;
       return (await read()).trains;
     };
-    // Sunday 27 December 2026, 20:00. Built at 19:00 today.
+    // Sunday 27 December 2026, 20:00. Built at 19:00 today: one read, at the shared address.
     expect(await trainsAt("2026-12-27T20:00:00.000Z", "3600")).toMatchObject([{ clock: "23:52" }]);
-    expect(urls.at(-1)).toContain("day=2026-12-27");
-    // Built on Saturday evening: Saturday's last train must not show on Sunday.
+    expect(urls).toHaveLength(1);
+    expect(urls[0]).not.toContain("day=");
+    // A named-day timetable never needs the day's own address, whatever its age.
+    expect(await trainsAt("2026-12-27T20:00:00.000Z", "86000", "86000", "Sunday")).toMatchObject([{ clock: "23:52" }]);
+    expect(urls).toHaveLength(1);
+    // Built on Saturday evening: the app asks at the day's own address.
+    expect(await trainsAt("2026-12-27T20:00:00.000Z", "86000", "5")).toMatchObject([{ clock: "23:52" }]);
+    expect(urls).toHaveLength(2);
+    // Saturday's last train must not show on Sunday.
     expect(await trainsAt("2026-12-27T20:00:00.000Z", "86000")).toEqual([]);
     expect(await trainsAt("2026-12-27T20:00:00.000Z", null)).toEqual([]);
     // 01:00 on Monday is still Sunday's service. An answer built after midnight can be Monday's.
