@@ -82,7 +82,7 @@ export default function BusinessSections({ pub, pubs, scanned, onChoose }: {
         </TabsList>
         {/* A section keeps what was typed in it, and a guest code keeps its attempt, while another is open. */}
         <TabsContent value="tonight" keepMounted>
-          <Tonight pub={pub} inbox={inbox} scanned={scanned} takesCodes={Boolean(scanned || offers.data?.rewards.length)} />
+          <Tonight pub={pub} inbox={inbox} scanned={scanned} takesCodes={Boolean(scanned || offers.data?.rewards.length)} onPrices={() => open("prices")} />
         </TabsContent>
         <TabsContent value="prices" keepMounted><Prices venueId={pub.venueId} /></TabsContent>
         <TabsContent value="stock" keepMounted><Stock venueId={pub.venueId} pubName={pub.name} /></TabsContent>

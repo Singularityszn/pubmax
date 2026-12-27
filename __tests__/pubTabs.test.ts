@@ -1,8 +1,10 @@
 // The maths of a pub's tabs: what one change does to a tab, what a tab comes
-// to and what the pub sold tonight. Money is whole pence.
+// to and what the pub sold tonight. Money is whole pence. Then what one phone
+// sends: a round is never sent twice by itself.
 
 import { describe, expect, it } from "vitest";
 
+import { tabChanges, type ShownTab, type TabAnswer, type TabAttempt, type TabTrouble } from "@/components/business/tabChanges";
 import { changeTab, cleanTabChange, cleanTabKey, cleanTabLabel, drinksSold, nightTotals, tabTotalPence, tradingNightStart, TAB_LINES_MAX, type TabChange, type TabLine } from "@/lib/pubTabs";
 
 const GUINNESS: TabLine = { field: "Guinness, pint", name: "Guinness", quantity: 2, unitPence: 620 };
@@ -117,5 +119,58 @@ describe("what a tab comes to and what the pub sold", () => {
   it("reads the key of an attempt only when it is a uuid", () => {
     expect(cleanTabKey("A3410000-0000-4000-8000-00000000000F")).toBe("a3410000-0000-4000-8000-00000000000f");
     for (const value of ["", "table-4", " a3410000-0000-4000-8000-00000000000f", 7, null, undefined, {}]) expect(cleanTabKey(value)).toBeNull();
+  });
+});
+
+describe("what one phone sends", () => {
+  const tab = (revision: number, quantity = 0): ShownTab => ({
+    id: "tab-1", label: "Table 4", status: "open", revision, totalPence: quantity * 620, openedAt: "", closedAt: null,
+    lines: quantity ? [{ ...GUINNESS, quantity }] : [],
+  });
+  const round = () => ({ type: "add" as const, lines: [{ ...GUINNESS, quantity: 1 }] });
+  function phone(answers: TabAnswer[]) {
+    const sent: TabAttempt[] = [];
+    const troubles: (TabTrouble | null)[] = [];
+    const changes = tabChanges({
+      send: async (attempt) => { sent.push(attempt); return answers.shift() ?? null; },
+      onTab: () => {},
+      onTrouble: (trouble) => troubles.push(trouble),
+    });
+    changes.see([tab(1)]);
+    return { changes, sent, troubles };
+  }
+
+  it("sends a lost round again with the same key, and only when the person asks", async () => {
+    const { changes, sent, troubles } = phone([null, { status: 200, body: { tab: tab(2, 1) } }]);
+    // Two more taps wait behind the round whose answer is lost. They were made on a tab the phone no longer trusts.
+    const taps = [changes.change("tab-1", round), changes.change("tab-1", round), changes.change("tab-1", round)];
+    expect(await Promise.all(taps)).toEqual([null, null, null]);
+    expect(sent).toHaveLength(1);
+    const lost = troubles.at(-1);
+    if (lost?.kind !== "failed" || !lost.again) throw new Error("a lost answer offers the same attempt again");
+    lost.again();
+    await changes.change("tab-1", () => null);
+    expect(sent.map((attempt) => attempt.key)).toEqual([sent[0]!.key, sent[0]!.key]);
+    expect(troubles.at(-1)).toBeNull();
+    // The next tap works from the saved tab, with a key of its own.
+    await changes.change("tab-1", round);
+    expect(sent[2]).toMatchObject({ revision: 2 });
+    expect(sent[2]!.key).not.toBe(sent[0]!.key);
+  });
+
+  it("never sends a round again after another phone changed the tab, or after the server refused it", async () => {
+    const theirs = tab(5, 3);
+    const { changes, sent, troubles } = phone([
+      { status: 409, body: { error: { code: "TAB_CHANGED" }, details: { tab: theirs } } },
+      { status: 400, body: { error: { code: "INVALID_TAB_CHANGE", message: "That change does not fit this tab." } } },
+    ]);
+    expect(await Promise.all([changes.change("tab-1", round), changes.change("tab-1", round)])).toEqual([null, null]);
+    expect(sent).toHaveLength(1);
+    expect(troubles.at(-1)).toEqual({ kind: "changed", tab: theirs });
+    // The person adds the round again: a new key, on the tab as the other phone left it.
+    await changes.change("tab-1", round);
+    expect(sent[1]).toMatchObject({ revision: 5 });
+    expect(sent[1]!.key).not.toBe(sent[0]!.key);
+    expect(troubles.at(-1)).toEqual({ kind: "failed", message: "That change does not fit this tab.", again: null });
   });
 });

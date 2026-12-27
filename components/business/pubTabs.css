@@ -1,0 +1,155 @@
+/* Tabs: what each table and the bar has ordered, and what the pub sold tonight. Launch tokens only. One column on a phone. */
+
+.businessTabs,
+.businessTab,
+.businessTabOpen,
+.businessTabDrinks,
+.businessTabsNight {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.businessTabs :is(h2, h3):focus {
+  outline: none;
+}
+
+.businessMain .businessTabs h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
+/* The section, then the list: the page's own list reset must not win. */
+.businessMain .businessTabs :is(ul, ol) {
+  margin-top: calc(-1 * var(--space-2));
+  padding: 0;
+  list-style: none;
+}
+
+.businessTabs li {
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.businessTabs :is(small, .businessTabsNight li) {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.businessTabs :is(strong, output) {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.businessTabStart,
+.businessTab > .businessLink {
+  justify-self: start;
+}
+
+.businessTab > .businessLink {
+  gap: var(--space-1);
+}
+
+/* A whole row is the target: a tab in the list, and a drink to add. The words wrap and the figure never does. */
+.businessTabRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--space-4);
+  width: 100%;
+  min-height: 58px;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.businessTabRow > span,
+.businessTabLines li > span {
+  overflow-wrap: anywhere;
+}
+
+.businessTabRow > span::first-letter,
+.businessTabLines li > span::first-letter {
+  text-transform: uppercase;
+}
+
+.businessTabRow > small {
+  grid-column: 1 / -1;
+}
+
+.businessTab > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.businessTab > header > strong {
+  font-size: var(--text-lg);
+}
+
+/* The drink and its price, then fewer, the count and more: two targets for a wet thumb. */
+.businessTabLines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--space-3);
+  padding-block: var(--space-2);
+}
+
+.businessTabLines li > div {
+  display: grid;
+  grid-template-columns: 52px minmax(3ch, auto) 52px;
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.businessTabLines output {
+  font-size: var(--text-lg);
+  font-weight: 650;
+  text-align: center;
+}
+
+.businessTabLines li > div > button {
+  width: 52px;
+  min-width: 52px;
+  padding: 0;
+}
+
+.businessTabAsk > p {
+  flex-basis: 100%;
+  color: var(--color-text);
+  font-weight: 650;
+}
+
+.businessTabAsk > p:focus {
+  outline: none;
+}
+
+.businessTabsNight {
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.businessTabsNight li {
+  display: grid;
+  grid-template-columns: 4ch minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.businessTabsNight li > span:first-of-type {
+  overflow-wrap: anywhere;
+}
