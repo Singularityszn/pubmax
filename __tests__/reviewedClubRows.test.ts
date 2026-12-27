@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
-import { musicHall, oculist, reviewedClubs, roxy } from "@/lib/ukBaseClubs";
+import { isClubMenuPrice, musicHall, oculist, reviewedClubs, roxy } from "@/lib/ukBaseClubs";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { readHarvestOverlayPrices } from "@/lib/harvestOverlayPrices.server";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
@@ -96,6 +96,50 @@ it("checks Out Out against the map source before using the operator street numbe
   expect(() => reviewedClubRows(changed, [], new Set())).toThrow(/Out Out Ibiza/);
 });
 
+it("keeps each nightclub menu on its own page and out of the pub prices", async () => {
+  for (const [id, drink, amount, size] of [
+    ["venue-uk-w279397331", "CRISTAL", 350, "Bottle"],
+    ["venue-uk-n2396355960", "Lychee Martini", 14, "Not stated"],
+    ["venue-uk-n6408554943", "Whispering Angel", 60, "Bottle"],
+    ["venue-uk-w1209423102", "Sonny's Sidecar", 15, "Not stated"],
+  ] as const) {
+    const venue = reviewedClubs.find((club) => club.id === id);
+    if (!venue || !("menu" in venue)) throw new Error(id);
+    const { listedPrice, drinkMenu } = await readHarvestOverlayPrices(id, []);
+    expect(listedPrice).toBeUndefined();
+    expect(drinkMenu?.every((item) => item.provenance.menuOnly && item.provenance.sourceUrl === venue.menu)).toBe(true);
+    expect(drinkMenu?.find((item) => item.name === drink && item.servingSize === size)?.priceGbp).toBe(amount);
+    expect(searchUkNationalPubs(venue.postcode, 20, undefined, true, "map").hits.some((v) => v.id === id)).toBe(true);
+  }
+});
+
+it("rejects another branch, a changed address and incorrect servings on the four online menus", () => {
+  for (const [id, label, category, size] of [
+    ["venue-uk-w279397331", "CÎROC MAGNUM", "vodka", "Magnum with two mixer carafes"],
+    ["venue-uk-n2396355960", "Virgin Colada", "alcohol-free", "Not stated"],
+    ["venue-uk-n6408554943", "Jäger Bomb x 3", "shot", "3 shots"],
+    ["venue-uk-w1209423102", "The Macallan Double Cask 12 Year Old", "whisky", "25ml"],
+  ] as const) {
+    const club = reviewedClubs.find((item) => item.id === id);
+    if (!club || !("menu" in club)) throw new Error(id);
+    const snapshot = sources.find((item) => item.osmId === club.osmId);
+    if (!snapshot) throw new Error(club.osmId);
+    const row = {
+      venueId: id, osmId: club.osmId, name: club.name, postcode: club.postcode,
+      lat: Number(club.lat.toFixed(5)), lng: Number(club.lng.toFixed(5)),
+      publisher: club.publisher, sourceUrl: club.menu, lane: "site-harvest", menuOnly: true,
+      observedAt: club.checkedAt, drinkLabel: label, servingSize: size, category,
+    };
+    expect(clubMenuMatch(row, snapshot)).toBe(true);
+    expect(clubMenuMatch(row, { ...snapshot, address: "Another building" })).toBe(false);
+    expect(isClubMenuPrice(row)).toBe(true);
+    for (const changed of [
+      { venueId: "venue-uk-n632694398" }, { menuOnly: false }, { sourceUrl: musicHall.menu },
+      { servingSize: "Pint" }, { priceColumn: 1 }, { observedAt: "2025-12-27" },
+    ]) expect(isClubMenuPrice({ ...row, ...changed })).toBe(false);
+  }
+});
+
 it("selects only the reviewed nightclub objects and stops if the evidence changes", () => {
   expect(reviewedClubRows(venues, [], new Set()).map((row) => row.osmId)).toEqual([
     musicHall.osmId, oculist.osmId, roxy.osmId,
@@ -104,6 +148,7 @@ it("selects only the reviewed nightclub objects and stops if the evidence change
     "way/566220179", "node/5832926287",
     "node/5318342497", "node/9209792498", "node/11068119080",
     "node/6871293504", "way/1206221413",
+    "way/279397331", "node/2396355960", "node/6408554943", "way/1209423102",
   ]);
   for (const change of [
     { kind: "bar" }, { amenity: "social_club" }, { name: "Different club" }, { postcode: "BN1 1AN" },

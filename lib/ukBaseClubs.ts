@@ -1,5 +1,6 @@
 import { akademia, akademiaServing } from "@/lib/akademiaClubMenu";
 import { holborn, holbornServing } from "@/lib/holbornClubMenu";
+import { independentClubMenus, independentClubServing } from "@/lib/independentClubMenus";
 import { regionalClubMenus, regionalClubServing } from "@/lib/regionalClubMenus";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 
@@ -88,7 +89,7 @@ export const outOutIbiza = {
 
 export const reviewedClubs = [
   musicHall, oculist, roxy, ...regionalClubMenus, holborn, acapulco, cruz, axm, tropicana, akademia,
-  legacyLounge, outOutIbiza,
+  legacyLounge, outOutIbiza, ...independentClubMenus,
 ] as const;
 export const clubMenus = reviewedClubs.filter((club) => "menu" in club);
 const menuUrls = new Set<unknown>(clubMenus.map((club) => club.menu));
@@ -127,7 +128,7 @@ export function isClubMenuPrice(row: Record<string, unknown>): boolean {
   if (club === akademia) return akademiaServing(row);
   if ("edition" in club) return regionalClubServing(club, row);
   if (club === roxy) return roxyServing(row.category, size);
-  if (club !== musicHall) return false;
+  if (club !== musicHall) return independentClubServing(row);
   switch (row.category) {
     case "beer":
     case "other":
