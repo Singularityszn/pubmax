@@ -19,6 +19,8 @@ import { resetJourneyCache } from "@/lib/citymcp/client";
 import * as priceUpdates from "@/lib/priceUpdates.server";
 import { parseFoodPriceUpdates } from "@/lib/foodPriceUpdates";
 import { publishedMenuCards, publishedMenuAnswer } from "@/lib/ask/publishedMenu.server";
+import { menuSearch } from "@/lib/ask/menuDiscovery";
+import { answerMenuSearch } from "@/lib/ask/menuDiscovery.server";
 import type { AskCard } from "@/lib/ask/types";
 
 function request(query: string) {
@@ -344,4 +346,18 @@ it("stores configured intercepted evidence in the owner's existing thread", asyn
   const replay = await readOwnedPubPalToolTurn("conv_menureplay01", "menu-owner");
   expect(replay).toMatchObject({ query, cards: [{ price: 5, menuEvidence: { caloriesKcal: 163 } }] });
   expect(await readOwnedPubPalToolTurn("conv_menureplay01", "another-owner")).toBeNull();
+});
+
+it("does not price a partial order when the place comes first", async () => {
+  const query = "In Camden, two Guinness and two lemonades and two ciders under £20";
+  const result = await answerMenuSearch({ cityId: "london", query }, menuSearch(query)!);
+  expect(result).toMatchObject({ status: "ready", toolsUsed: ["venue_drinks"], cards: [] });
+});
+
+it("prices rounds of a named beer without substituting another pint", async () => {
+  const query = "Four people, two rounds of Peroni each in Camden under £100";
+  const result = await answerMenuSearch({ cityId: "london", query }, menuSearch(query)!);
+  expect(result.status).toBe("ready");
+  expect(result.cards.length).toBeGreaterThan(0);
+  for (const card of result.cards) expect(card.note).toMatch(/2 × Peroni\b/i);
 });

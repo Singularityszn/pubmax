@@ -90,7 +90,10 @@ function quote(venue: PubComparisonVenueInput, request: Order, limit: number | n
 
 export async function orderAnswer(ctx: AskToolContext, request: Order) {
   const { amount, each } = spendLimit(ctx.query);
-  if (request.unclear || request.lines.length > 10 || request.lines.some((l) => l.quantity < 1 || l.quantity > 12) || each) {
+  if (request.unclear) {
+    return menuAnswer("venue_drinks", "I couldn’t match every drink in that order. Try the names and serving sizes from the menu.");
+  }
+  if (request.lines.length > 10 || request.lines.some((l) => l.quantity < 1 || l.quantity > 12) || each) {
     return menuAnswer("venue_drinks", "List each drink and quantity, with one budget for the whole order.");
   }
   const named = ctx.query.match(
@@ -135,13 +138,10 @@ export async function eveningAnswer(ctx: AskToolContext, search: Evening, meals:
   const { people, rounds, meal } = search;
   const { amount, each } = spendLimit(ctx.query);
   const place = menuLocation(ctx);
-  if (
-    !people ||
-    people > 100 ||
-    !rounds ||
-    rounds > 12 ||
-    /\b(?:non.drink|don.t drink|alcohol.free|guinness|wine|soft drinks?|lemonade|spirits?)\b/i.test(ctx.query)
-  ) {
+  if (search.unclear || (meal && search.beer)) {
+    return menuAnswer("whats_on", "I couldn’t confirm every drink in those rounds. Try one named beer, or ask for a meal with a pint.");
+  }
+  if (!people || people > 100 || !rounds || rounds > 12) {
     return menuAnswer(
       "whats_on",
       "Give me a group size and number of pint rounds. For a mixed order, name each drink and quantity.",
@@ -165,7 +165,8 @@ export async function eveningAnswer(ctx: AskToolContext, search: Evening, meals:
     const deal = candidates.filter((r) => r.card.venueId === v.id).sort((a, b) => a.total - b.total)[0];
     if (meal && !deal) continue;
     const pint = v.evidence
-      .filter((r) => r.eligible && r.category === "beer" && comparisonCatalogueServing(r)?.toLowerCase() === "pint")
+      .filter((r) => r.eligible && r.category === "beer" && comparisonCatalogueServing(r)?.toLowerCase() === "pint" &&
+        (!search.beer || beerForPrice(r.drinkLabel)?.id === search.beer.id))
       .sort((a, b) => a.pricePence - b.pricePence)[0];
     if (extra && !pint) continue;
     const unit = (deal?.total ?? 0) + extra * (pint?.pricePence ?? 0);

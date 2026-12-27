@@ -34,6 +34,13 @@ const items = new RegExp(
   "gi",
 );
 
+// Leave any unrecognised part of the order unpriced, even before or after a place.
+function hasUnpricedWords(rest: string) {
+  return /\p{L}/u.test(rest
+    .replace(/\b(?:near|around|in|at)(?:\s+(?!(?:and|plus|with|or|without|for|under|below|up|on)\b)[\p{L}’'-]+){1,5}/giu, " ")
+    .replace(/\b(?:can|could|i|we|me|us|our|have|get|want|find|where|how|much|does|would|will|costs?|prices?|is|are|the|a|an|my|please|give|show|buy|order|of|rounds?|for|and|plus|with|under|below|within|less|than|no|more|up|to|pounds?|quid|total|budget|cheapest|cheap|pubs?|bars?|serves?|serving|drinks?|do|you|what|today|tonight|tomorrow|now|each|per|head|person)\b/gi, " "));
+}
+
 export function orderRequest(text: string) {
   if (/\b(?:cheapest pub|cheapest bar|somewhere cheap|pubs? with|what.*on tap)\b/i.test(text)) return null;
   const query = text
@@ -51,14 +58,8 @@ export function orderRequest(text: string) {
     return null;
   if (/\b(?:food|menu|burger|meal|deal|calories|cocktail|mocktail|wine list|recipe|roast)\b/i.test(query)) return null;
   if (lines.length === 1 && !/\b(?:near|around|under|below|cheap\w*|within|up to|in|less than)\b/i.test(query)) return null;
-  const rest = query.replace(items, "item").replace(/\b(?:near|around|in|at)\b.*$/i, "");
-  const unclear =
-    /\b(?:or|instead|except|without|plus (?!item)|a pint of (?!item))\b|(?:and|,|\+)\s*(?:\d+|a|an|one|two|three|four|five|six)\s+(?!item)\w+/i.test(
-      rest,
-    ) ||
-    /\b(?:and|plus|with|or|&)\s+(?!item|under|below|near|in |for |up to)[a-z]|\b(?:wine|vodka|whisky|rum|gin|cider|lager|shots?|raspberry|sugar.free|double|mixed with)\b/i.test(
-      rest.trim(),
-    );
+  const rest = query.replace(items, "#");
+  const unclear = hasUnpricedWords(rest) || /\b(?:without|except|instead|or)\b/i.test(query);
   return { kind: "order", lines, unclear } as const;
 }
 
@@ -82,8 +83,17 @@ export function eveningRequest(text: string) {
   )
     return null;
   const people = partySize(text);
+  const drinks = [...text.matchAll(items)];
+  const beer = BEERS.find(b => b.label.toLowerCase() === drinks[0]?.[3]?.toLowerCase());
+  const rest = text.replace(items, "#")
+    .replace(new RegExp(String.raw`\b${quantity}\b`, "gi"), " ")
+    .replace(/\b(?:people|guests?|friends?|mates?|adults?|party|group|there|pints?|beers?|food|burgers?|pizzas?|roasts?|meals?|lunch|dinner|night|out|whole|on|monday|tuesday|wednesday|thursday|friday|saturday|sunday|am|pm)\b/gi, " ");
+  const unclear = drinks.length > 1 || (drinks.length === 1 && (!beer || Boolean(drinks[0]?.[1]) ||
+    Boolean(drinks[0]?.[2] && drinks[0]?.[2]?.toLowerCase() !== "pint"))) || hasUnpricedWords(rest);
   return {
     kind: "evening",
+    beer,
+    unclear,
     rounds: count(rounds[1]!),
     people,
     meal: text.match(/\b(burger|pizza|roast|food|meal|dinner|lunch)s?\b/i)?.[1]?.toLowerCase(),
