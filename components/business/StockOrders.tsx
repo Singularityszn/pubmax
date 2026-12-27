@@ -37,7 +37,7 @@ export default function StockOrders({ venueId, lines, pubName, loop }: { venueId
 
   const drafts = entries.filter((entry) => entry.kind === "draft").map((entry) => entry.id).join("\n");
   useEffect(() => saves.only("draft:", new Set(drafts.split("\n"))), [saves, drafts]);
-  // A draft that is saved becomes its order, in the same place. Focus goes with it.
+  // A draft that is saved becomes its order, in the same place. Focus goes with it, and a step back returns to its opener.
   useLayoutEffect(() => {
     const next = focusNext.current && document.getElementById(focusNext.current);
     if (!next) return;
@@ -103,7 +103,7 @@ export default function StockOrders({ venueId, lines, pubName, loop }: { venueId
             {order ? <p className="businessOrderState">{orderStateWords(order)}</p> : null}
             {order && open && receiving === order.id ? (
               <ArrivalForm order={order} to={to} lines={lines} busy={saving.out} held={held}
-                onConfirm={(received) => void arrived(order, received)} onBack={() => setReceiving(null)} />
+                onConfirm={(received) => void arrived(order, received)} onBack={() => { focusNext.current = `${articleId(order.id)}-arrived`; setReceiving(null); }} />
             ) : (
               <ul>
                 {order ? order.lines.map((line) => (
@@ -134,14 +134,15 @@ export default function StockOrders({ venueId, lines, pubName, loop }: { venueId
             ) : null}
             {order && open && receiving !== order.id ? (
               <div className="businessActions">
-                <Button shape="pill" type="button" variant="secondary" size="large" disabled={held} onClick={() => { setAsking(null); setReceiving(order.id); }}>It arrived</Button>
+                <Button shape="pill" type="button" variant="secondary" size="large" id={`${articleId(order.id)}-arrived`} disabled={held}
+                  onClick={() => { setAsking(null); setReceiving(order.id); }}>It arrived</Button>
                 {asking === order.id ? (
                   <div className="businessLinkRow" role="group" aria-label="Cancel this order?">
                     <span>Cancel this order?</span>
-                    <button type="button" className="businessLink" autoFocus onClick={() => setAsking(null)}>Keep it</button>
+                    <button type="button" className="businessLink" autoFocus onClick={() => { focusNext.current = `${articleId(order.id)}-cancel`; setAsking(null); }}>Keep it</button>
                     <button type="button" className="businessLink" disabled={held} onClick={() => { setAsking(null); void move(order, "cancelled"); }}>Cancel it</button>
                   </div>
-                ) : <button type="button" className="businessLink" disabled={held} onClick={() => setAsking(order.id)}>Cancel order</button>}
+                ) : <button type="button" className="businessLink" id={`${articleId(order.id)}-cancel`} disabled={held} onClick={() => setAsking(order.id)}>Cancel order</button>}
               </div>
             ) : null}
             <SaveTrouble saving={saving} onAgain={() => void saves.again(entry.id)} onLeave={() => saves.leave(entry.id)} />

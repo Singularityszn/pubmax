@@ -70,6 +70,7 @@
 
 .businessLineMoves > .businessLink {
   justify-self: start;
+  min-width: var(--control-height);
 }
 
 .businessMain .businessOrderState {
