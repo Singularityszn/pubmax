@@ -372,7 +372,9 @@ Select complete UTC days and exclude test accounts. Each anonymous visitor-day w
 `plan_pub_added` counts once. The app can add a linked pub without a tap.
 
 - **Recorded Plan action** counts a pub or map handoff in the 30 minutes before the
-  first add, or a recorded planner action in the 30 minutes after it.
+  first add, or a manual start, route request, stop edit, one-tap request or
+  save action in the 30 minutes after it. A generated route alone can come
+  from an automatic handoff. Step events only count once their emitters ship.
 - **Search link only, possible automation** isolates a single Plan page view from
   the listed Google or Bing domains and a linked pub load. Only automatic adds
   and web vitals can accompany it. A person can also leave this way.
