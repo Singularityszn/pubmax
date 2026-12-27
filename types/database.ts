@@ -4972,6 +4972,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      pub_drink_specs: {
+        Row: {
+          venue_id: string;
+          field: string;
+          parts: Json;
+          updated_at: string;
+        };
+        Insert: {
+          venue_id: string;
+          field: string;
+          parts: Json;
+          updated_at?: string;
+        };
+        Update: {
+          venue_id?: string;
+          field?: string;
+          parts?: Json;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       pub_heritage: {
         Row: {
           id: number;

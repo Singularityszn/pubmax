@@ -15,12 +15,13 @@ export async function readBusinessCosts(venueId: string): Promise<BusinessCosts>
       throw error;
     }),
   ]);
-  if (!costs) return { ready: false, draughtLossPercent: DEFAULT_DRAUGHT_LOSS_PERCENT, products: [], drinks: [] };
+  if (!costs) return { ready: false, specsReady: false, draughtLossPercent: DEFAULT_DRAUGHT_LOSS_PERCENT, products: [], drinks: [] };
   const products = costProducts(costs.lines);
   return {
     ready: true,
+    specsReady: costs.specs !== null,
     draughtLossPercent: costs.draughtLossPercent,
     products,
-    drinks: costedDrinks(prices.drinks, costs.links, products, costs.draughtLossPercent, currencyForVenueId(venueId)),
+    drinks: costedDrinks(prices.drinks, costs.links, products, costs.draughtLossPercent, currencyForVenueId(venueId), costs.specs ?? []),
   };
 }

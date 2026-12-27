@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 
+import DrinkIngredients from "@/components/business/DrinkIngredients";
 import InvoiceCosts from "@/components/business/InvoiceCosts";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import { Button } from "@/components/ui/button";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { currencyForVenueId, formatMoney, formatMoneyPence, type PriceCurrency } from "@/lib/formatGbp";
 import { MAX_DRAUGHT_LOSS_PERCENT } from "@/lib/packMaths";
-import { VAT_PERCENT, type BusinessCosts, type CostedDrink, type CostGap, type CostProduct } from "@/lib/pubCosts";
+import { VAT_PERCENT, type BusinessCosts, type CostedDrink, type CostGap, type CostProduct, type SpecPart } from "@/lib/pubCosts";
 import type { NearbyDrinkPrice } from "@/lib/pubComparison";
 import { discardBody } from "@/lib/responseBody";
 
@@ -21,6 +22,7 @@ const GAP: Record<CostGap, string> = {
   no_cost: "No cost yet",
   no_size: "We cannot cost this serving yet",
   wrong_pack: "That pack cannot give this serving",
+  part_gone: "An ingredient has no cost now",
 };
 
 const shortDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -71,7 +73,8 @@ export default function PubMargins({ venueId }: { venueId: string }) {
               <ul>
                 {(all ? data.drinks : data.drinks.slice(0, SHORT_LIST)).map((drink) => (
                   <MarginRow key={drink.field} drink={drink} currency={currency} products={data.products} nearby={nearby.get(drink.field)} failed={failedAt === drink.field}
-                    onLink={(productKey) => change(drink.field, "PATCH", { field: drink.field, productKey })} />
+                    onLink={(productKey) => change(drink.field, "PATCH", { field: drink.field, productKey })}
+                    onMix={data.specsReady ? (parts) => change(drink.field, "PATCH", { field: drink.field, parts }) : null} />
                 ))}
               </ul>
             )}
@@ -102,12 +105,15 @@ export default function PubMargins({ venueId }: { venueId: string }) {
   );
 }
 
-function MarginRow({ drink, currency, products, nearby, failed, onLink }: {
+function MarginRow({ drink, currency, products, nearby, failed, onLink, onMix }: {
   drink: CostedDrink; currency: PriceCurrency; products: CostProduct[]; nearby: NearbyDrinkPrice | undefined; failed: boolean;
   onLink: (productKey: string | null) => Promise<void>;
+  /** Null until the pub can keep ingredients. */
+  onMix: ((parts: SpecPart[] | null) => Promise<void>) | null;
 }) {
-  const { field, price, margin, gap, product } = drink;
+  const { field, price, margin, gap, product, parts } = drink;
   const [choosing, setChoosing] = useState(false);
+  const [mixing, setMixing] = useState(false);
   const money = (pence: number) => formatMoneyPence(Math.round(pence), currency);
   return (
     <li>
@@ -119,7 +125,16 @@ function MarginRow({ drink, currency, products, nearby, failed, onLink }: {
       </p>
       {nearby ? <p>{nearby.pubs} pubs nearby list it. Middle price {formatMoneyPence(nearby.middlePence, currency)}.</p> : null}
       {product?.rise ? <p className="businessCostRise">Up {product.rise.percent}% since {dayName(product.rise.since)}</p> : null}
-      {product && !choosing ? (
+      {parts && !mixing ? (
+        <p>{parts.map((part) => `${part.ml} ml ${products.find((row) => row.key === part.productKey)?.product ?? "of an ingredient with no cost"}`).join(" · ")}</p>
+      ) : null}
+      {mixing && onMix ? (
+        <DrinkIngredients field={field} parts={parts} products={products} onCancel={() => setMixing(false)}
+          onSave={(next) => { setMixing(false); void onMix(next); }} />
+      ) : onMix && products.length > 0 && (parts || gap === "no_size") ? (
+        <button type="button" className="businessLink" aria-label={parts ? `Change the ingredients of ${field}` : `Add the ingredients of ${field}`}
+          onClick={() => setMixing(true)}>{parts ? "Change" : "Add ingredients"}</button>
+      ) : parts ? null : product && !choosing ? (
         <button type="button" className="businessLink" aria-label={`Change the cost for ${field}`} onClick={() => setChoosing(true)}>Change</button>
       ) : gap !== "no_size" && products.length > 0 ? (
         <select aria-label={`Cost for ${field}`} value={product?.key ?? ""} autoFocus={choosing}

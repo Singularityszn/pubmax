@@ -46,7 +46,7 @@
   border-bottom: 1px solid var(--color-border-soft);
 }
 
-.businessCosts li > :is(p, select) {
+.businessCosts li > :is(p, select, form) {
   grid-column: 1 / -1;
 }
 
@@ -159,4 +159,29 @@ div.businessCostNote > p:first-child {
   .businessInvoiceLine > label:nth-of-type(-n + 2) {
     grid-column: auto;
   }
+}
+
+/* One ingredient for each row: what it is, its measure, and a way to take it off. */
+.businessIngredients,
+.businessIngredients > div:not(.businessActions) {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.businessIngredients {
+  margin-top: var(--space-2);
+}
+
+.businessIngredients > div:not(.businessActions) {
+  grid-template-columns: minmax(0, 1fr) 5.5rem;
+  align-items: end;
+}
+
+.businessIngredients :is(select, button) {
+  min-width: 0;
+  justify-self: start;
+}
+
+.businessIngredients select {
+  width: 100%;
 }

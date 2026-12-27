@@ -3,8 +3,10 @@
 //   POST   { venueId, lines }                      -> 201 { saved }   lines the operator confirmed
 //   PATCH  { venueId, field, productKey | null }   -> 200 {}          the cost a drink uses
 //   PATCH  { venueId, draughtLossPercent }         -> 200 {}
+//   PATCH  { venueId, field, parts | null }        -> 200 {}          what goes into a mixed drink
 //   DELETE { venueId, id }                         -> 200 { removed }
 // Before migration 0332 is applied a read answers `ready: false` and a write answers 503 COSTS_NOT_READY.
+// Before migration 0334 is applied a read answers `specsReady: false` and a write of ingredients answers 503 COSTS_NOT_READY.
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
@@ -14,8 +16,8 @@ import { readBusinessCosts } from "@/lib/businessCosts.server";
 import { log } from "@/lib/log";
 import { londonDayKey } from "@/lib/londonHour";
 import { MAX_DRAUGHT_LOSS_PERCENT } from "@/lib/packMaths";
-import { cleanCostLine, COST_LINES_MAX, costProducts, PACK_HINT, productKey, type CostLineInput } from "@/lib/pubCosts";
-import { costsNotReady, pubCostsStore } from "@/lib/pubCostsStore";
+import { cleanCostLine, cleanSpecParts, COST_LINES_MAX, costProducts, PACK_HINT, productKey, type CostLineInput } from "@/lib/pubCosts";
+import { costsNotReady, pubCostsStore, specsNotReady } from "@/lib/pubCostsStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { cleanText } from "@/lib/textClean";
 
@@ -33,7 +35,7 @@ function sameLine(a: CostLineInput, b: CostLineInput): boolean {
 }
 
 function failed(error: unknown, line: string): Response {
-  if (costsNotReady(error)) return publicApiError("Costs are not ready yet.", "COSTS_NOT_READY", 503);
+  if (costsNotReady(error) || specsNotReady(error)) return publicApiError("Costs are not ready yet.", "COSTS_NOT_READY", 503);
   log("error", "business.costs_failed", { error: error instanceof Error ? error.message : String(error) });
   return publicApiError(line, "STORE_UNAVAILABLE", 503, { retryable: true });
 }
@@ -86,13 +88,23 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function PATCH(request: Request): Promise<Response> {
-  return change(request, async (venueId, { field, productKey, draughtLossPercent }) => {
+  return change(request, async (venueId, { field, productKey, draughtLossPercent, parts }) => {
     if (typeof draughtLossPercent === "number" && Number.isInteger(draughtLossPercent)
       && draughtLossPercent >= 0 && draughtLossPercent <= MAX_DRAUGHT_LOSS_PERCENT) {
       await pubCostsStore().setDraughtLoss(venueId, draughtLossPercent);
       return jsonNoStore({});
     }
     const drink = cleanText(field, FIELD_MAX);
+    if (drink && drink === field && parts !== undefined) {
+      const mixed = parts === null ? null : cleanSpecParts(parts);
+      if (parts !== null && !mixed) return publicApiError("Give each ingredient a measure in ml.", "INVALID_INGREDIENTS", 400);
+      const known = mixed ? costProducts((await pubCostsStore().read(venueId)).lines) : [];
+      if (mixed?.some((part) => !known.some((row) => row.key === part.productKey))) {
+        return publicApiError("Choose each ingredient from your invoices.", "UNKNOWN_COST", 400);
+      }
+      await pubCostsStore().setSpec(venueId, drink, mixed);
+      return jsonNoStore({});
+    }
     if (!drink || drink !== field || (productKey !== null && typeof productKey !== "string")) {
       return publicApiError("Choose a drink and its cost.", "INVALID_REQUEST", 400);
     }

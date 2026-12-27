@@ -1,6 +1,7 @@
-// Migration 0332 on real PostgreSQL: only the service role reads or writes a
-// pub's costs, a line with no cost or quantity is refused, and the rollback
-// leaves a database the store reads as "not ready".
+// Migrations 0332 and 0334 on real PostgreSQL: only the service role reads or
+// writes a pub's costs and the ingredients of its mixed drinks, a line with no
+// cost or quantity is refused, and each rollback leaves a database the store
+// reads as "not ready".
 
 import { resolve } from "node:path";
 
@@ -52,6 +53,31 @@ describe.skipIf(postgresSkipReason())("a pub's costs (0332)", () => {
       }
     }
     expect(pg.sql("select count(*) from public.pub_cost_lines")).toBe("1");
+  });
+
+  it("keeps the ingredients of a mixed drink for the service role alone, and rolls them back on their own (0334)", async () => {
+    const spec = (parts: string) => asServiceRole(`insert into public.pub_drink_specs (venue_id, field, parts)
+      values ('${PUB}', 'Negroni, single drink', '${parts}'::jsonb) on conflict (venue_id, field) do update set parts = excluded.parts`);
+    pg.sql(spec('[{"productKey":"gin|70 cl bottle","ml":25}]'));
+    pg.sql(spec('[{"productKey":"gin|70 cl bottle","ml":25},{"productKey":"campari|70 cl bottle","ml":25}]'));
+    expect(pg.sql(asServiceRole("select jsonb_array_length(parts) from public.pub_drink_specs"))).toBe("2");
+    for (const refused of [spec("[]"), spec('{"productKey":"gin"}'), spec(JSON.stringify(Array.from({ length: 13 }, () => ({ productKey: "gin|70 cl", ml: 25 }))))]) {
+      expect((await pg.attempt(refused)).ok).toBe(false);
+    }
+    for (const [role, sub] of [["anon", null], ["authenticated", USER]] as const) {
+      for (const statement of ["select * from public.pub_drink_specs", "delete from public.pub_drink_specs", "update public.pub_drink_specs set field = 'x'"]) {
+        expect((await pg.attempt(asBrowserRole(role, sub, statement))).ok).toBe(false);
+      }
+    }
+    expect(pg.sql("select count(*) from public.pub_drink_specs")).toBe("1");
+
+    const { costsNotReady, specsNotReady } = await import("@/lib/pubCostsStore");
+    pg.applyFile(resolve(MIGRATIONS, "rollback/20261227140000_0334_pub_drink_specs_rollback.sql"));
+    const gone = new Error(pg.expectRefusal(asServiceRole("select * from public.pub_drink_specs")));
+    expect([specsNotReady(gone), costsNotReady(gone)]).toEqual([true, false]);
+    expect(pg.sql(asServiceRole("select count(*) from public.pub_cost_lines"))).toBe("1");
+    pg.applyFile(resolve(MIGRATIONS, "20261227140000_0334_pub_drink_specs.sql"));
+    expect(pg.sql(asServiceRole("select count(*) from public.pub_drink_specs"))).toBe("0");
   });
 
   it("rolls back to a database the store reads as not ready, and applies again", async () => {
