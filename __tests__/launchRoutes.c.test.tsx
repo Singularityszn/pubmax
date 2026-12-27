@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { describe, expect, it, vi } from "vitest";
+import type { PintIndexFigures } from "@/lib/pintIndexFigures.server";
 
 // docs/design/LAUNCH_SCREENS.md: every launch route carries ONE primary
 // action, painted by the Screen primitive (components/ui/screen.tsx) and
@@ -66,7 +67,7 @@ vi.mock("@/lib/embedBadge.server", () => ({ readBadge: async () => null }));
 vi.mock("@/lib/searchPubPages.server", () => ({ searchPubPages: async () => new Map() }));
 vi.mock("@/lib/pintIndexFigures.server", async () => {
   const { DRINK_CATEGORIES } = await import("@/lib/drinks");
-  const counts = Object.fromEntries(DRINK_CATEGORIES.map((category) => [category, 1]));
+  const counts = Object.fromEntries(DRINK_CATEGORIES.map((category) => [category, 1])) as PintIndexFigures["pricedPubs"]["coverage"]["counts"];
   return {
     loadPintIndexFigures: async () => ({
       pricedPubs: { coverage: { total: 2, pricedPubs: 1, counts }, status: "ready" },
@@ -77,7 +78,7 @@ vi.mock("@/lib/pintIndexFigures.server", async () => {
         displayName: "Manchester",
         pubs: [{ id: "venue-manchester-1", name: "The Briton's Protection", priceGbp: 4.2, pintName: "Bitter", publisher: null, observedOn: "2026-12-20" }],
       }],
-    }),
+    } satisfies PintIndexFigures),
   };
 });
 
