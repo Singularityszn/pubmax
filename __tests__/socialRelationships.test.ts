@@ -32,6 +32,11 @@ import {
   socialRelationshipsWithProfiles,
   type SocialRelationshipServerDependencies,
 } from "@/lib/socialRelationships.server";
+import {
+  createPintDropWithTagsStore,
+  defaultWithTagDependencies,
+  memoryWithTagRows,
+} from "@/lib/pintDropWithTagsStore";
 
 const ALICE_PROFILE_ID = "11111111-1111-4111-8111-111111111111";
 const BOB_PROFILE_ID = "22222222-2222-4222-8222-222222222222";
@@ -71,6 +76,35 @@ beforeEach(() => {
 });
 
 describe("stable Social relationships", () => {
+  it("keeps diary blocks specific to the tagger and hides tags with an incomplete block read in both views", async () => {
+    const entries = [ALICE_PROFILE_ID, CAROL_PROFILE_ID].map((id) => ({ id, ownerUserId: "owner" }));
+    const rows = entries.map(({ id }) => ({
+      id, diaryEntryId: id, dropId: null, taggerProfileId: id, taggerHandle: "owner",
+      targetProfileId: BOB_PROFILE_ID, targetHandle: "bob", state: "approved" as const,
+      createdAt: "2026-01-01T00:00:00Z", decidedAt: null,
+    }));
+    const store = createPintDropWithTagsStore({
+      ...defaultWithTagDependencies({ ...memoryWithTagRows, listForDiaryEntries: async () => rows }),
+      currentHandles: async () => new Map([[BOB_PROFILE_ID, "bob"]]),
+      hiddenHandles: async () => new Set(),
+    });
+    let incomplete = false;
+    supabase.blockRead.mockImplementation(async (input) => {
+      const filter = new URL(String(input)).searchParams.get("or") ?? "";
+      if (filter.includes(ALICE_PROFILE_ID)) {
+        return Response.json([{ blocker_profile_id: BOB_PROFILE_ID, blocked_profile_id: ALICE_PROFILE_ID }],
+          { headers: { "Content-Range": "0-0/1" } });
+      }
+      return Response.json([], { headers: { "Content-Range": incomplete ? "*/1" : "*/0" } });
+    });
+    for (const read of [store.diarySummaries, store.diaryTagList]) {
+      incomplete = false;
+      expect([...(await read("owner", entries)).keys()]).toEqual([CAROL_PROFILE_ID]);
+      incomplete = true;
+      expect((await read("owner", entries)).size).toBe(0);
+    }
+  });
+
   it("recovers a lost read but still honours reverse blocks and rejects unchecked pairs", async () => {
     supabase.blockRead
       .mockRejectedValueOnce(new TypeError("fetch failed"))
