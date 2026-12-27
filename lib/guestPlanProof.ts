@@ -261,6 +261,19 @@ export function guestPlanIsSomebodyElses(
   return !link || !linkAnswers(link, attempt);
 }
 
+/**
+ * The guest of this tab is `userId`: they signed in here, or came through the sign-in link that this tab asked for.
+ * The device's owner who comes back from another tab proves nothing about who typed here since. A password reset
+ * is timed when the password is saved, not when its page opened, so it does not count here.
+ */
+export function guestProvedToBe(local: ReadableStorage | null, session: ReadableStorage | null, userId: string, now = Date.now()): boolean {
+  const { guestOf, attempt, signedIn } = readTab(session);
+  if (guestOf === undefined || guestPlanIsSomebodyElses(local, session, userId, now)) return false;
+  if (madeBy(signedIn, userId, now)) return true;
+  const link = linkNote(local, userId, now);
+  return Boolean(link && link.id !== link.address && attempt && attempt.expiresAt > now && linkAnswers(link, attempt));
+}
+
 /** This tab asked for a link that can still be opened, so the proof for `userId` may be on its way. */
 export function guestPlanAwaitsProof(local: ReadableStorage | null, session: ReadableStorage | null, userId: string, now = Date.now()): boolean {
   const { attempt } = readTab(session);
