@@ -9,13 +9,14 @@ jobs:
   # more than the gain. Each job runs the two steps one after the other and
   # side by side, and the two jobs take them in opposite order.
   probe:
-    name: Probe, ${{ matrix.first }} first
+    name: Probe ${{ matrix.round }}, ${{ matrix.first }} first
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         first: [sequential, side-by-side]
+        round: [1, 2]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -112,8 +113,10 @@ jobs:
             (cd ../typecheck && npx next typegen) > "$RUNNER_TEMP/par-typegen.log" 2>&1 || failed=1
             t1=$(now)
             (cd ../typecheck && NODE_OPTIONS=--max-old-space-size=8192 /usr/bin/time -v node node_modules/typescript/bin/tsc --noEmit; echo "tsc exit $? after $(took "$t1" "$(now)") s") > "$RUNNER_TEMP/par-tsc.log" 2>&1 &
+            local tsc_pid=$!
             (NODE_OPTIONS=--max-old-space-size=6144 /usr/bin/time -v npm run build; echo "build exit $? after $(took "$t1" "$(now)") s") > "$RUNNER_TEMP/par-build.log" 2>&1 &
-            wait
+            # Name both: a bare `wait` also waits for the memory sampler, which never ends.
+            wait "$tsc_pid" "$!"
             t2=$(now)
             echo idle > "$RUNNER_TEMP/phase"
             grep -q '^tsc exit 0 ' "$RUNNER_TEMP/par-tsc.log" || failed=1
