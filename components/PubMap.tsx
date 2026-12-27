@@ -1137,7 +1137,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // Base-led chrome: uncovered place, national browse, or pan past cityMaxBounds.
   const { mapContextName, outsideCuratedBounds, baseLedChrome } = mapPlaceContext({
     placeArrivalName: arrival.placeName,
-    nationalBrowse: ukNationalBrowse,
+    nationalBrowse: ukNationalBrowse || (mapLoadingActive && arrival.limitedCoverage),
     center: mapViewport.center,
     city,
     // mapBounds is null until the canvas publishes its first moveend, which is
@@ -4045,7 +4045,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   function renderDesktopSplitList() {
     return (
       <DesktopMapSplitShell
-        visible={desktopSplitListVisible}
+        visible={desktopSplitListVisible} waitingForMap={arrival.limitedCoverage && mapLoadingActive}
         cityName={mapContextName} visibleVenues={mapVenueListVenues} filteredVenues={kindVisibleMapVenues}
         ukBaseModel={ukBasePubListModel} restaurantModel={londonRestaurantListModel} cafes={coffeeRowsInView ?? undefined} filteredCafes={coffeePilotLensOn ? coffeePilot.listRows : undefined} ukBaseStatus={mapListBaseStatus} onSelectPriceArea={priceAreasApply ? flyToPriceArea : undefined}
         venueSignals={venueSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={listLensStatus} drinkList={namedBeer !== null || usesDrinkPriceList(activeMapDrinkLane, experienceLens, activeBudgetPence)} maxDrinkPence={activeBudgetPence}
