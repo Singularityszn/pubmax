@@ -176,7 +176,7 @@ export const localMenuOffers: PubOffer[] = [
       {
         days: [3], start: "17:00", end: "04:00", dealId: "wednesday-quicktails",
         title: "Wednesday Quicktails for £5",
-        terms: "Wednesday from 5pm until 4am on Thursday. Ask which price applies during happy hour.",
+        terms: "Ask which price applies during happy hour. Check holiday hours with the bar.",
       },
       {
         days: [0, 1, 2, 3, 4], start: "17:00", end: "21:00", dealId: "shooters",
