@@ -80,7 +80,7 @@ it("shows offers with no specific hours only on their stated days", () => {
     ["w387413570", "04", "05", "cask"],
     ["n11665706917", "08", "09", "Happy hour"],
     ["w69669127", "07", "08", "175ml"],
-  ]) {
+  ] as const) {
     const pub = at(id);
     expect(dayDealsForVisit(pub, "2027-01-" + included, now)[0]?.terms).toContain(term);
     expect(dayDealsForVisit(pub, "2027-01-" + excluded, now)).toEqual([]);
