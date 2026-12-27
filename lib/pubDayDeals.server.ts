@@ -5,15 +5,13 @@ import { isDatedOffer, type PubDayDeal } from "@/lib/operatorFacts";
 import { operatorFactsStore } from "@/lib/operatorFactsStore";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 
-/** At most this many pubs' deals leave for one day. */
-const DAY_DEALS_LIMIT = 100;
-
 /**
- * Every published deal that a pub dated for this London day, newest first, with the pub's name and place.
+ * The published deals that pubs dated for this London day, newest first and capped by the store, with
+ * the pub's name and place.
  * A deal whose pub has closed or cannot be named is left out. A list that cannot answer says `degraded`.
  */
 export async function readPubDayDeals(day: string): Promise<{ status: "ready" | "degraded"; deals: PubDayDeal[] }> {
-  const read = await operatorFactsStore().listPublishedForDay(day);
+  const read = await operatorFactsStore().listPublishedForDay(day, ["offer"]);
   const dated = read.facts.filter(isDatedOffer);
   if (!dated.length) return { status: read.status, deals: [] };
   const aliases = await loadVenueAliasResolver();
@@ -25,5 +23,5 @@ export async function readPubDayDeals(day: string): Promise<{ status: "ready" | 
     const pub = pubs.get(venueId);
     if (pub && title) deals.push({ id, venueId, name: pub.name, lat: pub.lat, lng: pub.lng, title, terms: body });
   }
-  return { status: read.status, deals: deals.slice(0, DAY_DEALS_LIMIT) };
+  return { status: read.status, deals };
 }

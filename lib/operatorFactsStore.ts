@@ -50,8 +50,11 @@ export type OperatorFactsStore = {
   withdraw(proposalId: string, now?: number): boolean | Promise<boolean>;
   /** Published facts stored under any of a venue's ids, newest first. Fail-soft (degraded, []). */
   listPublishedForVenue(venueId: string): Promise<OperatorFactsRead>;
-  /** Published events and offers dated for one London day, newest first. Fail-soft (degraded, []). */
-  listPublishedForDay(serviceDay: string): Promise<OperatorFactsRead>;
+  /**
+   * Published events and offers dated for one London day, newest first. `kinds` narrows them before
+   * the row limit, so one kind cannot crowd out the other. Fail-soft (degraded, []).
+   */
+  listPublishedForDay(serviceDay: string, kinds?: readonly OperatorFactKind[]): Promise<OperatorFactsRead>;
 };
 
 function byNewest(left: OperatorFact, right: OperatorFact): number {
@@ -89,13 +92,13 @@ export const memoryOperatorFactsStore = {
     return { status: "ready", facts };
   },
 
-  async listPublishedForDay(serviceDay: string) {
+  async listPublishedForDay(serviceDay: string, kinds = NIGHT_KINDS) {
     const facts = [...byProposalId.values()]
       .filter(
         (fact) =>
           isPublishedOperatorFact(fact) &&
           fact.onDate === serviceDay &&
-          NIGHT_KINDS.includes(fact.kind),
+          kinds.includes(fact.kind),
       )
       .sort(byNewest)
       .slice(0, MAX_FACT_ROWS)
@@ -225,7 +228,7 @@ export const supabaseOperatorFactsStore: OperatorFactsStore = {
     });
   },
 
-  async listPublishedForDay(serviceDay) {
+  async listPublishedForDay(serviceDay, kinds = NIGHT_KINDS) {
     return guard<OperatorFactsRead>({
       context: "list-day",
       onError: async () => ({ status: "degraded" as const, facts: [] }),
@@ -235,13 +238,13 @@ export const supabaseOperatorFactsStore: OperatorFactsStore = {
           .from(TABLE)
           .select("*")
           .eq("on_date", serviceDay)
-          .in("kind", [...NIGHT_KINDS])
+          .in("kind", [...kinds])
           .is("withdrawn_at", null)
           .order("published_at", { ascending: false })
           .limit(MAX_FACT_ROWS);
         if (error) throw new Error(error.message);
         const facts = publishedRows(data).filter(
-          (fact) => fact.onDate === serviceDay && NIGHT_KINDS.includes(fact.kind),
+          (fact) => fact.onDate === serviceDay && kinds.includes(fact.kind),
         );
         return { status: "ready" as const, facts };
       },
