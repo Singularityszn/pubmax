@@ -476,7 +476,7 @@ vocabularies. The column here is the question the event exists to answer.
 | `plan_draft_saved` | An anchored one-stop draft was kept. |
 | `plan_accepted` | A grounded, route-ready three-stop plan was verified server-side. |
 | `plan_saved` | The composer finished saving the Plan and route details. A retry can finish a save without creating a new Plan. `resumed` indicates a return from sign-in. |
-| `plan_created` | The server confirmed a new Plan in the composer, Fair Pint, a hosted crawl, a repeat night or a successful crew setup. Count the stops. Replayed requests and shortlist votes do not count. |
+| `plan_created` | The server confirmed a new Plan in the composer, Fair Pint, a hosted crawl, Meet here tonight, a repeat night or a successful crew setup. Count the stops. Replayed requests and shortlist votes do not count. |
 | `plan_completed` | The night ended, how it ended, and whether it had a crew. The crew answer is the server's, minted on the completion receipt: see METRICS.md 2.2. |
 | `late_food_viewed` | The food ending's shortlist was shown. See 5.10. |
 | `late_food_added` | A food ending was taken. See 5.10. |
