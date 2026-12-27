@@ -107,6 +107,11 @@ function reviewedAlcoholFreeLabel(row: UkPriceBundleRow, label: string): boolean
   if (row.venueId === roxy.id && row.sourceUrl === roxy.menu && row.menuOnly && row.servingSize === "Mocktail") {
     return ["PINEAPPLE+CARAMEL DAIQUIRI", "ROMCOM", "PINK LADY", "ANYTIME SOUR", "STRAWBERRY BUBBLE"].includes(label);
   }
+  // The recipe lists non-alcoholic spiced rum and ginger liqueur on this page.
+  if (label === "Mango non rum punch" && row.menuOnly && row.servingSize === "Not stated") {
+    return row.venueId === "venue-uk-n3896538607" &&
+      row.sourceUrl === "https://soakcocktailco.co.uk/wp-content/uploads/2025/11/S.O.A.K-cocktail-menu-25-26.pdf";
+  }
   // These menus use the same names for alcohol-free drinks as other bars use for cocktails.
   if (row.menuOnly && row.servingSize === "Not stated") {
     if (row.venueId === "venue-uk-n1436096930" && row.sourceUrl === "https://hinterland.bar/food-drink") {

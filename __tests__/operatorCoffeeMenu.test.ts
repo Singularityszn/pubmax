@@ -42,6 +42,19 @@ it("recognises the five no-alcohol names only at the menus that identify them", 
   }
 });
 
+it("keeps the non-alcoholic spiced rum punch tied to the S.O.A.K. menu", () => {
+  const drink = {
+    ...coffee("Mango non rum punch", "Not stated"), category: "alcohol-free", priceGbp: 9, menuOnly: true as const,
+    venueId: "venue-uk-n3896538607", publisher: "soakcocktailco.co.uk",
+    sourceUrl: "https://soakcocktailco.co.uk/wp-content/uploads/2025/11/S.O.A.K-cocktail-menu-25-26.pdf",
+  };
+  expect(venueDisplayMenuUpdates([drink])).toMatchObject([{ drinkName: "Mango non rum punch", menuOnly: true }]);
+  expect(venueDisplayMenuUpdates([
+    { ...drink, drinkLabel: "Mango rum punch" }, { ...drink, venueId: "another" },
+    { ...drink, sourceUrl: "https://soakcocktailco.co.uk/" }, { ...drink, menuOnly: undefined },
+  ])).toEqual([]);
+});
+
 it("keeps BIANCO only on Bar Termini's coffee menu", () => {
   const brew = {
     ...coffee("BIANCO", "Not stated"), venueId: "venue-uk-n4917918321", priceGbp: 4,
