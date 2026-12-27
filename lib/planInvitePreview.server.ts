@@ -4,8 +4,8 @@ import { cache } from "react";
 
 import { PLAN_STOP_MAX, type PlanState, type PlanStopDTO } from "@/lib/plan";
 import { formatPlanStartLabel } from "@/lib/planPresentation";
-import { planMeetingStop, planStopsAhead } from "@/lib/planStopsAhead";
-import { inviteCostPerHead, type InviteStop } from "@/lib/planInviteDetails";
+import { planMeetingStop } from "@/lib/planStopsAhead";
+import { inviteCostPerHead, inviteRouteStops, type InviteStop } from "@/lib/planInviteDetails";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { readNationalPlanPubs } from "@/lib/nationalPlanPubs.server";
@@ -45,9 +45,9 @@ export const loadInviteStops = cache(async (stops: PlanStopDTO[], context?: Plan
 export async function buildPlanInviteLinkPreview(state: PlanState) {
   const stops = await loadInviteStops(state.stops, state.context);
   const meeting = planMeetingStop(state, stops);
-  const available = planStopsAhead(state, stops).filter((stop) => !stop.shut);
-  const meet = meeting?.shut ? available[0] : meeting;
-  const route = available.length ? `${available.length} ${available.length === 1 ? "stop" : "stops"}` : null;
+  const route = inviteRouteStops(state, stops);
+  const meet = meeting?.shut ? route.find((stop) => !stop.shut) : meeting;
+  const count = route.length ? `${route.length} ${route.length === 1 ? "stop" : "stops"}` : null;
   const metadataTitle = meet?.venueName || "You’re invited";
   const start = formatPlanStartLabel(state.plan.startTime);
   const details = inviteCostPerHead(state, stops);
@@ -56,6 +56,6 @@ export async function buildPlanInviteLinkPreview(state: PlanState) {
     start,
     details,
     firstStopImageUrl: meet?.imageUrl ?? null,
-    description: [start, route, details].filter(Boolean).join(" · "),
+    description: [start, count, details].filter(Boolean).join(" · "),
   };
 }
