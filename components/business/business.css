@@ -475,6 +475,18 @@ html[data-theme="dark"] [data-look="light"] {
   border: 0;
 }
 
+/* The three choices take one row, or one column when a row cannot hold them. Never two and one. */
+.businessNights form {
+  container-type: inline-size;
+}
+
+@container (max-width: 22.5rem) {
+  .businessNights .businessChoices {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Out of the grid, not hidden: a screen reader must hold the region before its words arrive. */
 .businessNights > [role="status"]:empty {
   position: absolute;
