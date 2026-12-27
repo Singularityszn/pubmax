@@ -36,10 +36,19 @@ export async function addStockFromInvoices(venueId: string, accountId: string): 
 }
 
 /**
- * Adds moves to the pub's record of stock changes, one for each listed line
- * its stock list holds, and answers how many it added. A move for a product
- * that is not on the list is left out. THROWS on a move that is not valid, and
- * before migration 0340 with an error that `stockNotReady` knows.
+ * Books moves on the pub's record of stock changes, one for each listed line
+ * its stock list holds. A move names its product by `lineKey` (the key a
+ * recipe uses). A move for a product that is not on the list is left out. The answer is how many of the moves the pub holds, booked now or on an
+ * earlier try, so a repeat answers what the first try answered.
+ *
+ * EVERY MOVE CARRIES A `key` THAT NAMES THE ATTEMPT: 8 to 120 letters, digits
+ * and `:._-`. A line books one move for a key. Make the key once, from the
+ * thing that caused the move, and send it on every retry. A sale from a tab
+ * uses the tab and its line, as `tab:<tab id>:<tab line id>`. A delivery from
+ * a supplier order uses `order:<order id>`.
+ *
+ * THROWS on a move that is not valid, and before migration 0340 with an error
+ * that `stockNotReady` knows.
  */
 export async function appendStockMoves(venueId: string, accountId: string, moves: readonly StockMove[]): Promise<number> {
   const clean = moves.map((move) => cleanStockMove(move));
@@ -47,26 +56,36 @@ export async function appendStockMoves(venueId: string, accountId: string, moves
   return clean.length > 0 ? pubStockStore().move(venueId, accountId, clean as StockMove[]) : 0;
 }
 
-async function lineKeyOf(venueId: string, lineId: string): Promise<string | null> {
-  const line = (await pubStockStore().read(venueId)).find((row) => row.id === lineId);
-  return line ? stockLineKey(line.name, line.pack) : null;
+async function lineOf(venueId: string, lineId: string): Promise<StockLine | undefined> {
+  return (await pubStockStore().read(venueId)).find((row) => row.id === lineId);
 }
 
-/** A delivery or waste the pub records by hand for one line. */
+/** A delivery or waste the pub records by hand for one line. The same key sent again answers "saved" and books nothing more. */
 export async function recordStockMove(venueId: string, accountId: string, lineId: string, raw: unknown): Promise<"saved" | "missing" | "invalid"> {
-  const key = await lineKeyOf(venueId, lineId);
-  if (!key) return "missing";
-  const move = handStockMove(key, raw);
+  const line = await lineOf(venueId, lineId);
+  if (!line) return "missing";
+  const move = handStockMove({ id: line.id, lineKey: stockLineKey(line.name, line.pack) }, raw);
   if (!move) return "invalid";
   return (await appendStockMoves(venueId, accountId, [move])) === 1 ? "saved" : "missing";
 }
 
+/**
+ * Saves a count. `seen` is the newest move the screen read for the line: when
+ * the line has moved since, nothing is saved and the line as it is now comes back.
+ */
+export async function countStockLine(
+  venueId: string, accountId: string, lineId: string, countTenths: number, seen?: number,
+): Promise<{ lastMove: number } | "missing" | { stale: StockLine | null }> {
+  const outcome = await pubStockStore().count(venueId, accountId, lineId, countTenths, { seen });
+  if (outcome === "counted") throw new Error("A count from the screen is never a first count only.");
+  return outcome === "stale" ? { stale: (await lineOf(venueId, lineId)) ?? null } : outcome;
+}
+
 /** One line's newest moves, or null when the pub holds no such line. Before migration 0340 they read as not ready. */
 export async function readStockMoves(venueId: string, lineId: string): Promise<{ ready: boolean; moves: StockMoveRecord[] } | null> {
-  const key = await lineKeyOf(venueId, lineId);
-  if (!key) return null;
+  if (!(await lineOf(venueId, lineId))) return null;
   try {
-    return { ready: true, moves: await pubStockStore().moves(venueId, key, STOCK_MOVES_SHOWN) };
+    return { ready: true, moves: await pubStockStore().moves(lineId, STOCK_MOVES_SHOWN) };
   } catch (error) {
     if (stockNotReady(error)) return { ready: false, moves: [] };
     throw error;

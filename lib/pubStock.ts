@@ -26,6 +26,8 @@ export type StockLine = StockLineInput & {
   countedAt: string | null;
   /** What the line holds now, in whole tenths. Null before its first count. */
   onHandTenths: number | null;
+  /** The line's newest move, which a count from the screen names. Zero when nothing has moved. */
+  lastMove: number;
 };
 
 export type StockMoveKind = "count" | "delivery" | "waste" | "sale" | "correction";
@@ -33,8 +35,21 @@ export type StockMoveKind = "count" | "delivery" | "waste" | "sale" | "correctio
  * A change to what a line holds, other than a count. `tenths` is the change:
  * a delivery adds, waste and a sale take away, a correction does either. A
  * sale may be a part of a tenth, to three places.
+ *
+ * `key` NAMES THE ATTEMPT: 8 to 120 letters, digits and `:._-`. A line books
+ * one move for a key, so the same key goes on every retry and a move sent
+ * twice is booked once. A changed move is a new attempt and needs a new key.
  */
-export type StockMove = { lineKey: string; kind: Exclude<StockMoveKind, "count">; tenths: number; orderId?: string; note?: string };
+export type StockMove = {
+  lineKey: string;
+  /** The exact line, when the caller holds its id. Without it the move goes to the pub's line of `lineKey`. */
+  lineId?: string;
+  kind: Exclude<StockMoveKind, "count">;
+  tenths: number;
+  key: string;
+  orderId?: string;
+  note?: string;
+};
 /** A move as the pub reads it back. For a count, `tenths` is the amount counted. */
 export type StockMoveRecord = { id: string; kind: StockMoveKind; tenths: number; orderId: string | null; note: string | null; at: string };
 export type BusinessStock = {
@@ -47,6 +62,11 @@ export type BusinessStock = {
 
 /** The same product in the same pack is one line. */
 export const stockLineKey = productKey;
+
+/** The newest move a screen read for a line, or null when it is not one. */
+export function cleanSeenMove(value: unknown): number | null {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
 
 /** A whole number of tenths from `min` up, or null. */
 export function cleanStockTenths(value: unknown, min: 0 | 1): number | null {
@@ -66,6 +86,7 @@ export function cleanStockLine(raw: unknown): StockLineInput | null {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MOVE_KEY = /^[A-Za-z0-9:._-]{8,120}$/;
 const SIGN_OF: Record<StockMove["kind"], (tenths: number) => boolean> = {
   delivery: (tenths) => tenths > 0,
   waste: (tenths) => tenths < 0,
@@ -80,15 +101,20 @@ export function cleanStockMove(raw: StockMove): StockMove | null {
   if (typeof raw.lineKey !== "string" || raw.lineKey.length < 3 || raw.lineKey.length > LINE_KEY_MAX) return null;
   if (!Number.isFinite(tenths) || Math.abs(tenths) > STOCK_TENTHS_MAX || !SIGN_OF[raw.kind]?.(tenths)) return null;
   if (raw.orderId !== undefined && (raw.kind !== "delivery" || !UUID.test(raw.orderId))) return null;
-  return { lineKey: raw.lineKey, kind: raw.kind, tenths, ...(raw.orderId ? { orderId: raw.orderId } : {}), ...(note ? { note } : {}) };
+  if (typeof raw.key !== "string" || !MOVE_KEY.test(raw.key) || (raw.lineId !== undefined && !UUID.test(raw.lineId))) return null;
+  return {
+    lineKey: raw.lineKey, kind: raw.kind, tenths, key: raw.key,
+    ...(raw.lineId ? { lineId: raw.lineId } : {}), ...(raw.orderId ? { orderId: raw.orderId } : {}), ...(note ? { note } : {}),
+  };
 }
 
-/** A delivery or waste the pub records by hand: `tenths` is the whole tenths that arrived or were lost. */
-export function handStockMove(lineKey: string, raw: unknown): StockMove | null {
-  const { kind, tenths, note } = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+/** A delivery or waste the pub records by hand: `tenths` is the whole tenths that arrived or were lost, and `key` names the attempt. */
+export function handStockMove(line: { id: string; lineKey: string }, raw: unknown): StockMove | null {
+  const { kind, tenths, note, key } = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const amount = cleanStockTenths(tenths, 1);
   if ((kind !== "delivery" && kind !== "waste") || amount === null || (note !== undefined && typeof note !== "string")) return null;
-  return cleanStockMove({ lineKey, kind, tenths: kind === "waste" ? -amount : amount, ...(note ? { note } : {}) });
+  if (typeof key !== "string") return null;
+  return cleanStockMove({ lineKey: line.lineKey, lineId: line.id, kind, tenths: kind === "waste" ? -amount : amount, key, ...(note ? { note } : {}) });
 }
 
 /** The sum of a line's moves after its last count. `moves` are oldest first. */

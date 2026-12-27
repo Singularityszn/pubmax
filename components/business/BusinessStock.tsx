@@ -1,7 +1,7 @@
 "use client";
 
 import { Minus, Plus } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import StockList from "@/components/business/StockList";
 import { changeStock } from "@/components/business/stockChange";
@@ -20,6 +20,12 @@ const SAVE_AFTER_MS = 500;
 /** The pub's stock: count it, see what to order, keep the list. Only the pub's operator ever sees this. */
 export default function BusinessStock({ venueId, pubName }: { venueId: string; pubName: string }) {
   const { data, failed, refresh, change } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
+  useEffect(() => {
+    // Another phone may have counted or taken a delivery while this page was out of sight.
+    const onShow = () => { if (!document.hidden) refresh(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [refresh]);
   if (failed && !data) {
     return (
       <div className="businessRetry" role="status">
@@ -37,7 +43,8 @@ export default function BusinessStock({ venueId, pubName }: { venueId: string; p
     <div className="businessStock">
       {data.lines.length > 0 ? (
         <>
-          <StockCount venueId={venueId} lines={data.lines} onCount={counted} />
+          <StockCount venueId={venueId} lines={data.lines} onCount={counted}
+            onLine={(now) => change((held) => ({ ...held, lines: held.lines.map((line) => (line.id === now.id ? now : line)) }))} />
           <StockOrders lines={data.lines} pubName={pubName} />
         </>
       ) : null}
@@ -46,27 +53,45 @@ export default function BusinessStock({ venueId, pubName }: { venueId: string; p
   );
 }
 
-function StockCount({ venueId, lines, onCount }: { venueId: string; lines: StockLine[]; onCount: (id: string, countTenths: number) => void }) {
+function StockCount({ venueId, lines, onCount, onLine }: {
+  venueId: string; lines: StockLine[]; onCount: (id: string, countTenths: number) => void; onLine: (line: StockLine) => void;
+}) {
   const waiting = useRef(new Map<string, number>());
   // One save runs for each line. A count made while it runs goes next, so an older save never lands on a newer one.
   const unsaved = useRef(new Map<string, number>());
   const sending = useRef(new Set<string>());
+  // The newest move this screen knows for each line. A count names it, so the server refuses a count made on an old figure.
+  const seen = useRef(new Map<string, number>());
   const [failedId, setFailedId] = useState<string | null>(null);
 
   async function save(id: string) {
     if (sending.current.has(id)) return;
     sending.current.add(id);
     for (let sent = unsaved.current.get(id); sent !== undefined; sent = unsaved.current.get(id)) {
-      const response = await changeStock(venueId, "PATCH", { id, countTenths: sent });
-      if (response) discardBody(response);
+      const response = await changeStock(venueId, "PATCH", { id, countTenths: sent, seen: seen.current.get(id) });
+      const answer = response?.ok || response?.status === 409
+        ? await response.json().catch(() => null) as { lastMove?: number; details?: { line?: StockLine | null } } | null : null;
+      if (response && !response.ok && response.status !== 409) discardBody(response);
       setFailedId((held) => (response?.ok ? (held === id ? null : held) : id));
+      if (response?.ok) {
+        if (typeof answer?.lastMove === "number") seen.current.set(id, answer.lastMove);
+        onCount(id, sent);
+      }
+      // The line moved on another phone. Show what it holds now, and drop the taps made on the old figure.
+      const now = response?.status === 409 ? answer?.details?.line : null;
+      if (now) {
+        seen.current.set(id, now.lastMove);
+        unsaved.current.delete(id);
+        onLine(now);
+      }
       if (unsaved.current.get(id) === sent) unsaved.current.delete(id);
     }
     sending.current.delete(id);
   }
   function step(line: StockLine, byTenths: number) {
     // A tap counts from what the line holds now, so a delivery since the last count is not lost.
-    const next = Math.min(STOCK_TENTHS_MAX, Math.max(0, (line.onHandTenths ?? 0) + byTenths));
+    const next = Math.min(STOCK_TENTHS_MAX, Math.max(0, (line.onHandTenths ?? line.countTenths ?? 0) + byTenths));
+    seen.current.set(line.id, Math.max(seen.current.get(line.id) ?? 0, line.lastMove ?? 0));
     onCount(line.id, next);
     unsaved.current.set(line.id, next);
     window.clearTimeout(waiting.current.get(line.id));
@@ -78,7 +103,7 @@ function StockCount({ venueId, lines, onCount }: { venueId: string; lines: Stock
       <h2 id="business-stock-count">Count</h2>
       <ul>
         {lines.map((line) => {
-          const count = line.onHandTenths ?? 0;
+          const count = line.onHandTenths ?? line.countTenths ?? 0;
           return (
             <li key={line.id}>
               <span>{line.name}</span>

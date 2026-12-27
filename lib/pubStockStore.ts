@@ -5,6 +5,8 @@
 //
 // A read answers only lines written by the pub's verified operators right now
 // (lib/pubRows.server.ts), so a later operator never reads an earlier one's list.
+// A MOVE BELONGS TO ITS LINE: the pub reads it while it reads the line, whoever
+// wrote it, so what a line holds never changes when a person leaves the pub.
 //
 // Every method THROWS on a hard failure, so a fault never reads as a pub with
 // no stock list. `stockNotReady` says when the throw means a table or function
@@ -23,6 +25,14 @@ import { everyRow, pubRows, visible } from "@/lib/pubRows.server";
 import { admin, createDualBackendStore, isMissingDatabaseFunction, missingTables } from "@/lib/storeBackend";
 
 type StockChange = "saved" | "missing" | "duplicate";
+type StockCountOptions = {
+  /** The newest move the caller read for the line. When the line has a later one the count is "stale". */
+  seen?: number;
+  /** Save only a first count. A line that already has a count is "counted" and nothing changes. */
+  ifNeverCounted?: boolean;
+};
+/** The line's newest move after the count, or why nothing was saved: no such line, a later move than `seen`, or a count it already had. */
+type StockCounted = { lastMove: number } | "missing" | "stale" | "counted";
 
 export type PubStockStore = {
   /** Lines come in supplier order, then by name. */
@@ -30,13 +40,17 @@ export type PubStockStore = {
   /** Adds the lines the pub does not hold yet, up to STOCK_LINES_MAX in all, and answers how many it added. */
   add(venueId: string, accountId: string, lines: readonly StockLineInput[]): Promise<number>;
   edit(venueId: string, id: string, line: StockLineInput): Promise<StockChange>;
-  /** Saves the count and adds its `count` move together. False when this pub holds no such line. */
-  count(venueId: string, accountId: string, id: string, countTenths: number): Promise<boolean>;
+  /** Saves the count and adds its `count` move together. */
+  count(venueId: string, accountId: string, id: string, countTenths: number, options?: StockCountOptions): Promise<StockCounted>;
+  /** Removes the line and its moves. */
   remove(venueId: string, id: string): Promise<boolean>;
-  /** Adds one move for each listed line this pub holds, and answers how many it added. Moves are never changed or removed. */
+  /**
+   * Books one move for each listed line this pub holds, once for each key, and answers how many of them the pub
+   * holds, booked now or on an earlier try. A move leaves only with its line.
+   */
   move(venueId: string, accountId: string, moves: readonly StockMove[]): Promise<number>;
-  /** A line's moves, newest first. */
-  moves(venueId: string, lineKey: string, limit: number): Promise<StockMoveRecord[]>;
+  /** A line's moves, newest first. The caller has checked that the pub reads the line. */
+  moves(lineId: string, limit: number): Promise<StockMoveRecord[]>;
 };
 
 const missingTable = missingTables("pub_stock_lines", "pub_stock_moves");
@@ -46,11 +60,12 @@ export const stockNotReady = (error: unknown): boolean => missingTable(error) ||
 const inOrder = (a: StockLine, b: StockLine) => a.supplier.localeCompare(b.supplier) || a.name.localeCompare(b.name);
 
 // ── Memory ───────────────────────────────────────────────────────────────────
-type Held = Omit<StockLine, "onHandTenths"> & { venueId: string; writtenBy: string };
+type Held = Omit<StockLine, "onHandTenths" | "lastMove"> & { venueId: string; writtenBy: string };
 /** Oldest first. */
-type HeldMove = StockMoveRecord & { venueId: string; writtenBy: string; lineKey: string };
+type HeldMove = StockMoveRecord & { seq: number; lineId: string; key: string | null };
 let held: Held[] = [];
 let heldMoves: HeldMove[] = [];
+let lastSeq = 0;
 
 async function seenLines(venueId: string): Promise<Held[]> {
   const { ids, writers } = await pubRows(venueId);
@@ -59,24 +74,22 @@ async function seenLines(venueId: string): Promise<Held[]> {
 async function heldLine(venueId: string, id: string) {
   return (await seenLines(venueId)).find((row) => row.id === id);
 }
-async function seenMoves(venueId: string): Promise<HeldMove[]> {
-  const { ids, writers } = await pubRows(venueId);
-  return heldMoves.filter((row) => ids.includes(row.venueId) && writers.includes(row.writtenBy));
-}
-function hold(venueId: string, writtenBy: string, move: StockMove | { lineKey: string; kind: "count"; tenths: number }): void {
+const movesOf = (lineId: string) => heldMoves.filter((move) => move.lineId === lineId);
+function hold(lineId: string, move: Pick<StockMove, "kind" | "tenths" | "orderId" | "note" | "key"> | { kind: "count"; tenths: number }): number {
+  lastSeq += 1;
   heldMoves.push({
-    id: randomUUID(), venueId, writtenBy, lineKey: move.lineKey, kind: move.kind, tenths: move.tenths,
+    id: randomUUID(), seq: lastSeq, lineId, kind: move.kind, tenths: move.tenths, key: "key" in move ? move.key : null,
     orderId: ("orderId" in move ? move.orderId : null) ?? null, note: ("note" in move ? move.note : null) ?? null, at: new Date().toISOString(),
   });
+  return lastSeq;
 }
 
 const memoryStore: PubStockStore = {
   async read(venueId) {
-    const moves = await seenMoves(venueId);
     return (await seenLines(venueId))
       .map(({ id, name, supplier, pack, parTenths, tied, countTenths, countedAt }) => ({
         id, name, supplier, pack, parTenths, tied, countTenths, countedAt,
-        onHandTenths: onHandTenths(countTenths, movedSinceCount(moves.filter((move) => move.lineKey === stockLineKey(name, pack)))),
+        onHandTenths: onHandTenths(countTenths, movedSinceCount(movesOf(id))), lastMove: movesOf(id).at(-1)?.seq ?? 0,
       }))
       .sort(inOrder);
   },
@@ -103,33 +116,39 @@ const memoryStore: PubStockStore = {
     Object.assign(row, line, stockLineKey(row.name, row.pack) === key ? {} : { countTenths: null, countedAt: null });
     return "saved";
   },
-  async count(venueId, accountId, id, countTenths) {
-    const row = await heldLine(venueId, id);
-    if (!row) return false;
+  async count(venueId, accountId, id, countTenths, { seen, ifNeverCounted } = {}) {
+    const row = (await pubRows(venueId)).writers.includes(accountId) ? await heldLine(venueId, id) : undefined;
+    if (!row) return "missing";
+    if (ifNeverCounted && row.countTenths !== null) return "counted";
+    if (seen !== undefined && movesOf(id).some((move) => move.seq > seen)) return "stale";
     Object.assign(row, { countTenths, countedAt: new Date().toISOString() });
-    hold(venueId, accountId, { lineKey: stockLineKey(row.name, row.pack), kind: "count", tenths: countTenths });
-    return true;
+    return { lastMove: hold(id, { kind: "count", tenths: countTenths }) };
   },
   async remove(venueId, id) {
     const row = await heldLine(venueId, id);
     held = held.filter((other) => other !== row);
+    if (row) heldMoves = heldMoves.filter((move) => move.lineId !== id);
     return Boolean(row);
   },
   async move(venueId, accountId, moves) {
     const { writers } = await pubRows(venueId);
     if (!writers.includes(accountId)) return 0;
-    const keys = new Set((await seenLines(venueId)).map((row) => stockLineKey(row.name, row.pack)));
-    const kept = moves.filter((move) => keys.has(move.lineKey));
-    // One order delivers a line once, as the unique index says in the database.
-    if (kept.some((move) => move.orderId && heldMoves.some((other) => other.orderId === move.orderId && other.lineKey === move.lineKey))) {
-      throw new Error("That order already delivered this line.");
+    const seen = await seenLines(venueId);
+    const kept = moves.flatMap((move) => {
+      const line = seen.find((row) => (move.lineId ? row.id === move.lineId : stockLineKey(row.name, row.pack) === move.lineKey));
+      return line ? [{ move, lineId: line.id }] : [];
+    });
+    for (const { move, lineId } of kept) {
+      // The same key on the same line is the same attempt sent again.
+      if (movesOf(lineId).some((other) => other.key === move.key)) continue;
+      // One order delivers a line once, as the unique index says in the database.
+      if (move.orderId && movesOf(lineId).some((other) => other.orderId === move.orderId)) throw new Error("That order already delivered this line.");
+      hold(lineId, move);
     }
-    for (const move of kept) hold(venueId, accountId, move);
     return kept.length;
   },
-  async moves(venueId, lineKey, limit) {
-    return (await seenMoves(venueId)).filter((move) => move.lineKey === lineKey).reverse().slice(0, limit)
-      .map(({ id, kind, tenths, orderId, note, at }) => ({ id, kind, tenths, orderId, note, at }));
+  async moves(lineId, limit) {
+    return movesOf(lineId).reverse().slice(0, limit).map(({ id, kind, tenths, orderId, note, at }) => ({ id, kind, tenths, orderId, note, at }));
   },
 };
 
@@ -152,13 +171,14 @@ const durableStore: PubStockStore = {
     // Before 0340 nothing has moved, so a line holds what it last counted.
     const moved = await admin().rpc("pub_stock_moved", { p_venue_ids: pub.ids, p_writers: pub.writers });
     if (moved.error && !isMissingDatabaseFunction(moved.error)) throw new Error(moved.error.message);
-    const held = new Map(((moved.data ?? []) as { line_id: string; count_tenths: number | null; counted_at: string | null; moved: number }[])
-      .map((row) => [row.line_id, row]));
+    type Now = { line_id: string; count_tenths: number | null; counted_at: string | null; moved: number; last_move: number };
+    const held = new Map(((moved.data ?? []) as Now[]).map((row) => [row.line_id, row]));
     return found.map((row) => {
-      const now = held.get(row.id) ?? { count_tenths: row.count_tenths, counted_at: row.counted_at, moved: 0 };
+      const now = held.get(row.id) ?? { count_tenths: row.count_tenths, counted_at: row.counted_at, moved: 0, last_move: 0 };
       return {
         id: row.id, name: row.name, supplier: row.supplier, pack: row.pack, parTenths: row.par_tenths, tied: row.tied,
         countTenths: now.count_tenths, countedAt: now.counted_at, onHandTenths: onHandTenths(now.count_tenths, Number(now.moved)),
+        lastMove: Number(now.last_move),
       };
     }).sort(inOrder);
   },
@@ -188,17 +208,19 @@ const durableStore: PubStockStore = {
     if (rows(renamed).length > 0) return "saved";
     return rows(await visible(admin().from("pub_stock_lines").update(changed).eq("id", id), pub).select("id")).length > 0 ? "saved" : "missing";
   },
-  async count(venueId, accountId, id, countTenths) {
+  async count(venueId, accountId, id, countTenths, { seen, ifNeverCounted } = {}) {
     const pub = await pubRows(venueId);
     const { data, error } = await admin().rpc("count_pub_stock_line", {
       p_venue_id: venueId, p_venue_ids: pub.ids, p_writers: pub.writers, p_written_by: accountId, p_line_id: id, p_tenths: countTenths,
+      ...(seen === undefined ? {} : { p_seen: seen }), ...(ifNeverCounted ? { p_only_uncounted: true } : {}),
     });
-    if (!error) return data === true;
+    // The new move's place comes back: nothing when the pub reads no such line, 0 when the line moved after `seen`, -1 when it had a count.
+    if (!error) return typeof data !== "number" ? "missing" : data === 0 ? "stale" : data < 0 ? "counted" : { lastMove: data };
     if (!isMissingDatabaseFunction(error)) throw new Error(error.message);
     // Before 0340 there is no record of moves to add to, and the count still saves.
-    return rows(await visible(
-      admin().from("pub_stock_lines").update({ count_tenths: countTenths, counted_at: new Date().toISOString() }).eq("id", id), pub,
-    ).select("id")).length > 0;
+    const line = visible(admin().from("pub_stock_lines").update({ count_tenths: countTenths, counted_at: new Date().toISOString() }).eq("id", id), pub);
+    if (rows(await (ifNeverCounted ? line.is("count_tenths", null) : line).select("id")).length > 0) return { lastMove: 0 };
+    return ifNeverCounted && rows(await visible(admin().from("pub_stock_lines").select("id").eq("id", id), pub).limit(1)).length > 0 ? "counted" : "missing";
   },
   async remove(venueId, id) {
     return rows(await visible(admin().from("pub_stock_lines").delete().eq("id", id), await pubRows(venueId)).select("id")).length > 0;
@@ -207,15 +229,17 @@ const durableStore: PubStockStore = {
     const { ids, writers } = await pubRows(venueId);
     const { data, error } = await admin().rpc("append_pub_stock_moves", {
       p_venue_id: venueId, p_venue_ids: ids, p_writers: writers, p_written_by: accountId,
-      p_moves: moves.map((move) => ({ line_key: move.lineKey, kind: move.kind, tenths: move.tenths, order_id: move.orderId ?? null, note: move.note ?? null })),
+      p_moves: moves.map((move) => ({
+        line_id: move.lineId ?? null, line_key: move.lineKey, kind: move.kind, tenths: move.tenths,
+        order_id: move.orderId ?? null, note: move.note ?? null, key: move.key,
+      })),
     });
     if (error) throw Object.assign(new Error(error.message), { code: error.code });
     return typeof data === "number" ? data : 0;
   },
-  async moves(venueId, lineKey, limit) {
-    return rows(await visible(
-      admin().from("pub_stock_moves").select("id,kind,tenths,order_id,note,created_at").eq("line_key", lineKey), await pubRows(venueId),
-    ).order("seq", { ascending: false }).limit(limit))
+  async moves(lineId, limit) {
+    return rows(await admin().from("pub_stock_moves").select("id,kind,tenths,order_id,note,created_at").eq("line_id", lineId)
+      .order("seq", { ascending: false }).limit(limit))
       .map((row) => ({ id: row.id, kind: row.kind as StockMoveKind, tenths: Number(row.tenths), orderId: row.order_id, note: row.note, at: row.created_at }));
   },
 };
@@ -225,4 +249,5 @@ export const pubStockStore = createDualBackendStore(memoryStore, durableStore);
 export function __resetPubStock(): void {
   held = [];
   heldMoves = [];
+  lastSeq = 0;
 }

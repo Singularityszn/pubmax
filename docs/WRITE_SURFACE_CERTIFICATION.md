@@ -968,7 +968,7 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   spirit measure. `DELETE` removes one line.
 - **What they write:** the read writes nothing and keeps no photo. The other
   three write one pub's private cost rows (0332) and the ingredients of its
-  mixed drinks (0335). Each row records the operator account that wrote it
+  mixed drinks (0343). Each row records the operator account that wrote it
   and names no other person. A pub reads a row only while that account is one
   of its verified operators (`lib/pubRows.server.ts`). The rows an account
   wrote leave with that account (ON DELETE CASCADE). No cost reaches the
@@ -997,19 +997,29 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   its stock changes (0340). A move is only ever added: the server role holds
   no insert, update or delete grant on `pub_stock_moves`, a count and its
   move save in one function, and a move is added only for a line the pub
-  reads. A move names a product and no drinker. Each row records
+  reads. A move names a line and no drinker. Each line records
   the operator account that wrote it, names no other person and holds no
-  supplier's contact. A pub reads a row only while that account is one of its
-  verified operators (`lib/pubRows.server.ts`). The lines an account wrote
-  leave with that account (ON DELETE CASCADE). The app drafts an order in
-  the browser and the pub sends it. No route contacts a supplier or takes
-  money.
+  supplier's contact. A pub reads a line only while that account is one of its
+  verified operators (`lib/pubRows.server.ts`), and reads a move while it
+  reads the move's line. The lines an account wrote leave with that account
+  (ON DELETE CASCADE), with the moves on them. A move on another person's
+  line stays when its writer leaves the pub, and loses only the writer's name
+  when that account is deleted (ON DELETE SET NULL), so no figure changes.
+  The app drafts an order in the browser and the pub sends it. No route
+  contacts a supplier or takes money.
+- **Repeats and stale screens:** a delivery or waste carries `key`, which
+  names the attempt. A line books one move for a key, so the same request
+  sent twice answers 201 twice and is booked once. A count may carry `seen`,
+  the line's newest move as the screen read it. When the line has a later
+  move the count is not saved and the answer is 409 `STOCK_CHANGED` with the
+  line as it is now.
 - **Validation:** `lib/pubStock.ts` owns the limits. `cleanStockLine` refuses
   a line with a missing part. A par and a count are whole tenths of a pack. A
   second line for the same product and pack answers 409. A pub holds at most
   150 lines: `add_pub_stock_lines` (0333) counts and inserts under one lock
   for each pub, so two requests at once cannot pass the limit. `handStockMove`
-  takes a delivery or waste in whole tenths and refuses every other kind.
+  takes a delivery or waste in whole tenths with a key, and refuses every
+  other kind.
   The table CHECK holds the sign of each kind.
 - **Rate limit (boundary):** `isLimited` per account: 120 changes a minute,
   because a count saves once for each pause in the tapping.

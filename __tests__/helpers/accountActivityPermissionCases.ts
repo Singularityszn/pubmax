@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 type Attempt = (role: "anon" | "authenticated", sub: string | null, statement: string) => { ok: boolean };
 
 export function accountActivityPermissionCases(attempt: Attempt, alice: string, bob: string) {
-  describe("account activity days (0319) pub daily counts (0325), pub visits (0327), pub costs (0332, 0335) and pub stock and orders (0333, 0340, 0342)", () => {
+  describe("account activity days (0319) pub daily counts (0325), pub visits (0327), pub costs (0332, 0343) and pub stock and orders (0333, 0340, 0342)", () => {
     it("denies browser roles the private rows and service functions", () => {
       for (const [role, sub] of [["anon", null], ["authenticated", alice], ["authenticated", bob]] as const) {
         expect(attempt(role, sub, "select * from public.account_active_days").ok).toBe(false);
@@ -20,7 +20,9 @@ export function accountActivityPermissionCases(attempt: Attempt, alice: string, 
         expect(attempt(role, sub, `select public.count_pub_stock_line('venue-1', array['venue-1'], array['${alice}']::uuid[], '${alice}', gen_random_uuid(), 1)`).ok).toBe(false);
         expect(attempt(role, sub, `select public.append_pub_stock_moves('venue-1', array['venue-1'], array['${alice}']::uuid[], '${alice}', '[]'::jsonb)`).ok).toBe(false);
         expect(attempt(role, sub, `select * from public.pub_stock_moved(array['venue-1'], array['${alice}']::uuid[])`).ok).toBe(false);
-        expect(attempt(role, sub, `select public.add_pub_supplier_order('venue-1', array['venue-1'], array['${alice}']::uuid[], '${alice}', 'Zed', '[{}]'::jsonb, 20)`).ok).toBe(false);
+        expect(attempt(role, sub, `select public.add_pub_supplier_order('venue-1', array['venue-1'], array['${alice}']::uuid[], '${alice}', 'Zed', '[{}]'::jsonb, 'zed-order-0001', 20)`).ok).toBe(false);
+        expect(attempt(role, sub, "select public.pub_order_packs('2'::jsonb, 1)").ok).toBe(false);
+        expect(attempt(role, sub, "select public.pub_supplier_order_lines_ok('[]'::jsonb)").ok).toBe(false);
         expect(attempt(role, sub, `select public.move_pub_supplier_order('venue-1', array['venue-1'], array['${alice}']::uuid[], '${alice}', gen_random_uuid(), 'sent', 1, null)`).ok).toBe(false);
         for (const view of ["account_activity_days", "plans_daily", "pint_drops_daily", "community_prices", "drinks", "pub_heritage"]) {
           expect(attempt(role, sub, `select * from analytics_export.${view}`).ok).toBe(false);

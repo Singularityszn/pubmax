@@ -7,7 +7,7 @@
 //   PATCH  { venueId, field, parts | null }        -> 200 {}          what goes into a mixed drink
 //   DELETE { venueId, id }                         -> 200 { removed }
 // Before migration 0332 is applied a read answers `ready: false` and a write answers 503 COSTS_NOT_READY.
-// Before migration 0335 is applied a read answers `specsReady: false` and a write of ingredients answers 503 COSTS_NOT_READY.
+// Before migration 0343 is applied a read answers `specsReady: false` and a write of ingredients answers 503 COSTS_NOT_READY.
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
