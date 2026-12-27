@@ -17,6 +17,9 @@ import { writeMenuPageCache } from "@/scripts/lib/harvestMenuCache.mjs";
 const REQUESTED_URL =
   "https://www.nicholsonspubs.co.uk/restaurants/london/cached-nicholson/drinks";
 const FINAL_URL = `${REQUESTED_URL}?canonical=1`;
+// Another pub's page on the same host, as a redirect could land on it.
+const OTHER_PUB_URL =
+  "https://www.nicholsonspubs.co.uk/restaurants/london/faraway-arms/drinks";
 const VENUE_KEY = "cached nicholson|1 test street|51.50000|-0.10000";
 const temporaryRoots: string[] = [];
 
@@ -28,8 +31,11 @@ function write(root: string, path: string, source: string) {
 
 // The pub that states the Nicholson's page as its own website. At 51.5 it is the
 // fixture venue; further north it is another pub's menu. `null` is a page that
-// no pub states.
-function makeFixture({ ownerLat = 51.5 }: { ownerLat?: number | null } = {}) {
+// no pub states. A second venue and its pub stand at 51.6.
+function makeFixture({
+  ownerLat = 51.5,
+  landedUrl = FINAL_URL,
+}: { ownerLat?: number | null; landedUrl?: string } = {}) {
   const root = mkdtempSync(join(tmpdir(), "pubmax-mbplc-cache-"));
   temporaryRoots.push(root);
   mkdirSync(join(root, "scripts", "lib"), { recursive: true });
@@ -72,8 +78,15 @@ function makeFixture({ ownerLat = 51.5 }: { ownerLat?: number | null } = {}) {
     root,
     "data/osm/uk/uk_osm_pubs.json",
     `${JSON.stringify({
-      pubs:
-        ownerLat === null
+      pubs: [
+        {
+          osmId: "node/2",
+          name: "Faraway Arms",
+          lat: 51.6,
+          lng: -0.1,
+          website: OTHER_PUB_URL.replace(/\/drinks$/, ""),
+        },
+        ...(ownerLat === null
           ? []
           : [
               {
@@ -83,7 +96,8 @@ function makeFixture({ ownerLat = 51.5 }: { ownerLat?: number | null } = {}) {
                 lng: -0.1,
                 website: REQUESTED_URL.replace(/\/drinks$/, ""),
               },
-            ],
+            ]),
+      ],
     })}\n`,
   );
   write(
@@ -142,6 +156,12 @@ export const createMenuPageHarvester = () => ({
         latitude: 51.5,
         longitude: -0.1,
       },
+      {
+        pub_name: "Faraway Arms",
+        address: "9 Far Road",
+        latitude: 51.6,
+        longitude: -0.1,
+      },
     ])}\n`,
   );
   write(
@@ -186,7 +206,7 @@ export const createMenuPageHarvester = () => ({
     markdownPath,
     page: {
       markdown: "## Cached Nicholson\n\n### Draught Beer\n\n#### House Lager\n\n£6.20\n",
-      finalUrl: FINAL_URL,
+      finalUrl: landedUrl,
     },
   });
   return root;
@@ -255,10 +275,32 @@ describe("legacy Nicholson cache permission", () => {
   });
 
   it.each([
-    { ownerLat: 51.6, why: "belongs to a pub of the same name elsewhere", log: "WRONG_PUB" },
-    { ownerLat: null, why: "is stated by no pub, so only the name matches", log: "NO_OWNER" },
-  ])("refuses a menu that $why, and its published rows go", ({ ownerLat, log }) => {
-    const root = makeFixture({ ownerLat });
+    {
+      ownerLat: 51.6,
+      why: "belongs to a pub of the same name elsewhere",
+      log: "WRONG_PUB",
+      count: "wrongPub=1",
+    },
+    {
+      ownerLat: null,
+      why: "is stated by no pub, so only the name matches",
+      log: "NO_OWNER",
+      count: "noOwner=1",
+    },
+    {
+      ownerLat: 51.7,
+      why: "belongs to a pub with no venue beside it",
+      log: "NO_VENUE",
+      count: "noVenue=1",
+    },
+    {
+      landedUrl: OTHER_PUB_URL,
+      why: "now redirects to another pub's page",
+      log: "WRONG_PUB",
+      count: "wrongPub=1",
+    },
+  ])("refuses a menu that $why, and its published rows go", ({ ownerLat, landedUrl, log, count }) => {
+    const root = makeFixture({ ownerLat, landedUrl });
     const script = join(root, "scripts/firecrawl_mbplc_prices.mjs");
     const run = spawnSync(process.execPath, [script, "--limit", "1"], {
       cwd: root,
@@ -274,7 +316,7 @@ describe("legacy Nicholson cache permission", () => {
       expect.objectContaining({ venueKey: "other-pub|london", drinkName: "Other Lager" }),
     ]);
     expect(run.stderr).toContain(log);
-    expect(run.stdout).toContain("wrongPub=1");
+    expect(run.stdout).toContain(count);
   });
 
   it("purges existing publisher rows when the resolved cache landing is refused", () => {

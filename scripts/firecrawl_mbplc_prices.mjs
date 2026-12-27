@@ -34,7 +34,7 @@ import {
   writeMenuPageCache,
 } from "./lib/harvestMenuCache.mjs";
 import { mapMbplcSectionToCategory } from "./lib/menuSectionCategory.mjs";
-import { menuOwnerVerdict, readMenuPageOwners } from "./lib/menuPageOwners.mjs";
+import { menuOwnerVerdict, menuPageKey, readMenuPageOwners } from "./lib/menuPageOwners.mjs";
 import { isHarvestableChainMenuUrl } from "../lib/harvest/sourcePolicy.ts";
 import { createRobotsChecker } from "../lib/harvest/robots.ts";
 
@@ -354,20 +354,37 @@ async function main() {
   let matched = 0;
   let unmatched = 0;
   let wrongPub = 0;
+  let noOwner = 0;
+  let noVenue = 0;
   let refused = 0;
   const reportWrongPub = (pageUrl, venueKey, owner) => {
-    wrongPub += 1;
     const venue = `${venueKey.slice(0, 45)}…`;
-    console.warn(
-      owner.verdict === "other-pub"
-        ? `WRONG_PUB ${pageUrl} belongs to ${owner.owner.name}, ${owner.metres} m from ${venue}`
-        : `NO_OWNER ${pageUrl}: no pub states this page as its website, so ${venue} is a match by name alone`,
-    );
+    if (owner.verdict === "other-pub") {
+      wrongPub += 1;
+      console.warn(
+        `WRONG_PUB ${pageUrl} belongs to ${owner.owner.name}, ${owner.metres} m from ${venue}`,
+      );
+    } else {
+      noOwner += 1;
+      console.warn(
+        `NO_OWNER ${pageUrl}: no pub states this page as its website, so ${venue} is a match by name alone`,
+      );
+    }
   };
+  const venueKeys = [...indexes.rowsByKey.keys()];
   for (const url of urls) {
     const slug = slugFromMbplcDrinksUrl(url) ?? "unknown";
     const cachePath = join(MENU_CACHE, `${slug}.md`);
     const targetVenueKey = resolveNicholsonsVenueKey(url, "", indexes);
+    // A page whose owner has no venue beside it can price none, so it is not fetched.
+    if (
+      owners.has(menuPageKey(url)) &&
+      !venueKeys.some((key) => menuOwnerVerdict(url, key, owners).verdict === "same-pub")
+    ) {
+      noVenue += 1;
+      console.warn(`NO_VENUE ${url}: no venue stands beside the pub that owns this page`);
+      continue;
+    }
     // Asked twice: of the page requested, before any fetch, and of the page a
     // live or cached fetch landed on, because a redirect can carry the request
     // to another pub's menu on the same host.
@@ -404,6 +421,8 @@ async function main() {
     const landedOwner = menuOwnerVerdict(finalUrl, venueKey, owners);
     if (landedOwner.verdict !== "same-pub") {
       reportWrongPub(finalUrl, venueKey, landedOwner);
+      // The requested page now leads elsewhere, so no row can cite it for this pub.
+      if (!sameMenuUrl(finalUrl, url)) refusedRequestedUrls.add(url);
       continue;
     }
     matched += 1;
@@ -439,7 +458,7 @@ async function main() {
   writeMenuPrices(OUT_DIR, previous, merged);
 
   console.log(
-    `\nDone: transport=${transport} scraped=${scraped} matched=${matched} unmatched=${unmatched} wrongPub=${wrongPub} refused=${refused} newRows=${updates.length} totalRows=${merged.length}`,
+    `\nDone: transport=${transport} scraped=${scraped} matched=${matched} unmatched=${unmatched} wrongPub=${wrongPub} noOwner=${noOwner} noVenue=${noVenue} refused=${refused} newRows=${updates.length} totalRows=${merged.length}`,
   );
 }
 
