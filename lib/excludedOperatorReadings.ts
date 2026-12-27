@@ -1,3 +1,4 @@
+import { contradictsLowNo } from "@/lib/nonAlcoholicDrinks";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 /**
@@ -36,6 +37,7 @@ const GREENE_KING_REREAD_MENUS = new Set([
 
 /** The raw ledger retains these dated readings. Other visits remain eligible. */
 export function isExcludedOperatorReading(row: UkPriceBundleRow): boolean {
+  if (row.category === "alcohol-free" && contradictsLowNo(row.drinkLabel ?? "")) return true;
   if (GREENE_KING_REREAD_MENUS.has(row.sourceUrl ?? "") &&
       row.observedAt?.startsWith(GREENE_KING_SUPERSEDED_READ_DAY)) return true;
 

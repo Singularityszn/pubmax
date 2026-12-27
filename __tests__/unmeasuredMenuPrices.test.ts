@@ -93,3 +93,155 @@ it("keeps a pub's unmeasured prices together after comparable servings in the me
   const map = renderToStaticMarkup(createElement(DrinkMenu, { venueId, venueKind: "pub", venueName: "The Bull", drinks }));
   expect(map.match(/£\d+\.\d\d/g)).toEqual(["£8.00", "£4.00", "£19.00", "£6.00", "£20.00"]);
 });
+
+it("keeps a stated package or an unmeasured price on the menu without inferring a draught pint", () => {
+  const operator = { ...first, priceColumn: undefined };
+  const beer = { ...operator, category: "beer", drinkLabel: "House Special IPA" };
+  const servings = ["Not stated", "2/3", "Pint can", "568ml bottle or can", "Bottle", "440ml", "Bottle or can", "Half pint", "½ pint", "1/3 pint", "2/3 pint"];
+  const rows = parseUkPriceBundleRows([
+    ...servings.map((servingSize) => ({ ...beer, servingSize })),
+    { ...operator, category: "other", drinkLabel: "Aspall Cyder", servingSize: "Bottle" },
+    { ...operator, category: "alcohol-free", drinkLabel: "Guinness 0.0%", servingSize: "440ml Can" },
+    { ...operator, servingSize: "Glass" },
+    { ...operator, servingSize: "Bottle" },
+    { ...operator, servingSize: "Not stated" },
+  ]);
+  expect(venueDisplayMenuUpdates(rows).map((r) => r.servingSize)).toEqual([...servings, "Bottle", "440ml Can", "Glass", "Bottle", "Not stated"]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(rows.some((row) => isRecordedPintPrice(row) || isBeerPintBundleRow(row))).toBe(false);
+  expect(runtimeBundlePricesForCategory(rows, "beer").listed).toBeNull();
+  expect(runtimeBundlePricesForCategory(rows, "wine").listed).toBeNull();
+  expect(ownReadingDays(rows, new Map()).size).toBe(0);
+});
+
+it("keeps printed soft drink sizes on the menu without inventing a comparable serving", () => {
+  const juice = { ...first, category: "soft-drink", drinkLabel: "Apple Juice", priceColumn: undefined };
+  const sizes = ["Glass", "Large", "330ml", "Can"];
+  const rows = parseUkPriceBundleRows(sizes.map((servingSize) => ({ ...juice, servingSize })));
+  expect(venueDisplayMenuUpdates(rows).map((item) => item.servingSize)).toEqual(sizes);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(runtimeBundlePricesForCategory(rows, "soft-drink").listed).toBeNull();
+  expect(parseUkPriceBundleRows([{ ...juice, servingSize: "Free refill" }])).toEqual([]);
+});
+
+it("rejects unsupported menu restrictions on a measured pint or undocumented single price", () => {
+  const beer = { ...first, category: "beer", drinkLabel: "House Special IPA", priceColumn: undefined };
+  const unmeasured = { ...beer, servingSize: "Not stated" };
+  expect(parseUkPriceBundleRows([
+    ...["Pint", "568ml", "1pt", "unknown", "", "Draught"].map((servingSize) => ({ ...beer, servingSize })),
+    { ...unmeasured, priceColumn: 1 }, { ...unmeasured, publisher: "" }, { ...unmeasured, sourceUrl: null },
+    { ...unmeasured, lane: "drink-price-update" }, { ...unmeasured, observedAt: "unknown" },
+    { ...unmeasured, lane: "listing-site" },
+  ])).toEqual([]);
+});
+
+it("keeps printed wine columns that omit their units outside the glass comparison", () => {
+  const row = { ...first, priceColumn: undefined, servingSize: "125 (unit not stated)" };
+  const larger = { ...row, servingSize: "175 (unit not stated)", priceGbp: 11 };
+  const sparkling = { ...row, category: "alcohol-free", drinkLabel: "Bolle Blanc de Blancs 0%" };
+  const rows = parseUkPriceBundleRows([row, larger, sparkling]);
+  expect(venueDisplayMenuUpdates(rows).map((item) => item.servingSize))
+    .toEqual([row.servingSize, larger.servingSize, sparkling.servingSize]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(ownReadingDays(rows, new Map()).size).toBe(0);
+  expect(runtimeBundlePricesForCategory(rows, "wine").listed).toBeNull();
+  expect(parseUkPriceBundleRows([{ ...row, category: "beer" }, { ...row, servingSize: "125ml" }])).toEqual([]);
+});
+
+it("keeps a schooner, pint and stein on the same draught menu and compares only its pint", () => {
+  const beer = { ...first, category: "beer", drinkLabel: "Wainwrights", priceColumn: undefined };
+  const rows = parseUkPriceBundleRows([
+    { ...beer, servingSize: "Schooner", priceGbp: 3.7 },
+    { ...beer, servingSize: "Pint", priceGbp: 5, menuOnly: undefined },
+    { ...beer, servingSize: "Stein", priceGbp: 9.5 },
+  ]);
+  expect(venueDisplayMenuUpdates(rows).map((item) => [item.servingSize, item.priceGbp]))
+    .toEqual([["Schooner", 3.7], ["Pint", 5], ["Stein", 9.5]]);
+  expect(rows.filter(isRecordedPintPrice).map((item) => item.priceGbp)).toEqual([5]);
+  expect(namedBundleMenuUpdates(rows).map((item) => item.servingSize)).toEqual(["Pint"]);
+  expect(parseUkPriceBundleRows([{ ...beer, category: "wine", servingSize: "Stein" }])).toEqual([]);
+});
+
+it("keeps prepackaged drinks and 25ml cordials on menus without treating them as standard pours", () => {
+  const item = { ...first, priceColumn: undefined };
+  const beer = { ...item, category: "beer", drinkLabel: "Pacifico Clara", servingSize: "Prepackaged", priceGbp: 5 };
+  const cider = { ...beer, category: "other", drinkLabel: "Rekorderlig Pear", priceGbp: 6.2 };
+  const cordial = { ...item, category: "soft-drink", drinkLabel: "Lime Cordial", servingSize: "25ml", priceGbp: 1 };
+  const rows = parseUkPriceBundleRows([beer, cider, cordial]);
+  expect(venueDisplayMenuUpdates(rows).map((drink) => drink.servingSize)).toEqual(["Prepackaged", "Prepackaged", "25ml"]);
+  expect(rows.filter(isRecordedPintPrice)).toEqual([]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...beer, category: "wine" }, { ...cordial, category: "wine" }])).toEqual([]);
+});
+
+it("keeps cans, measured cider and soft drink packs out of standard pours", () => {
+  const can = { ...first, category: "beer", drinkLabel: "Camden Hells Lager", priceGbp: 6, priceColumn: undefined, servingSize: "Can" };
+  const cider = { ...can, category: "other", drinkLabel: "Magners", servingSize: "568ml", priceGbp: 4.25 };
+  const sizes = ["250ml", "300ml", "330ml", "500ml", "1.5L", "1.75L", "2L"];
+  const soft = sizes.map((servingSize) => ({ ...can, category: "soft-drink", drinkLabel: "Cola", servingSize }));
+  const rows = parseUkPriceBundleRows([can, cider, ...soft]);
+  expect(venueDisplayMenuUpdates(rows).map((drink) => drink.servingSize)).toEqual(["Can", "568ml", ...sizes]);
+  expect(rows.filter(isRecordedPintPrice)).toEqual([]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(runtimeBundlePricesForCategory(rows, "soft-drink").listed).toBeNull();
+  expect(parseUkPriceBundleRows([
+    { ...can, servingSize: "568ml" }, { ...can, category: "wine" },
+    { ...cider, servingSize: "Pint" }, { ...soft[0], servingSize: "2L for £5" },
+  ])).toEqual([]);
+});
+
+it("shows named coffee drinks without counting the liqueur or dessert versions as coffee", () => {
+  const names = ["Regular Coffee", "Iced cappucino", "Ferrero Rocher latte", "Pistachio latte", "Iced pistachio latte", "Turmeric Latte"];
+  const rows = parseUkPriceBundleRows([...names, "Irish Coffee", "Pistachio latte cake", "Cointreau Coffee"].map((drinkLabel) => ({
+    ...first, category: "coffee", drinkLabel, priceGbp: 4, servingSize: "Not stated", priceColumn: undefined,
+  })));
+  expect(rows).toHaveLength(names.length + 3);
+  expect(venueDisplayMenuUpdates(rows).map((drink) => drink.drinkName)).toEqual(names);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+});
+
+it("keeps named glass sizes and bottled soft drinks on the menu without estimating volumes", () => {
+  const offer = { ...first, priceColumn: undefined };
+  const sizes = ["Small glass", "Medium glass", "Large glass", "Bottle"];
+  const wines = sizes.map((servingSize) => ({ ...offer, servingSize }));
+  const tonic = { ...offer, servingSize: "Bottle", category: "soft-drink", drinkLabel: "Fever Tree Tonic", priceGbp: 1.35 };
+  const rows = parseUkPriceBundleRows([...wines, tonic]);
+  expect(venueDisplayMenuUpdates(rows).map((row) => row.servingSize)).toEqual([...sizes, "Bottle"]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(runtimeBundlePricesForCategory(rows, "wine").listed).toBeNull();
+  expect(parseUkPriceBundleRows([{ ...tonic, servingSize: "Large glass" }, { ...offer, servingSize: "Standard glass" }])).toEqual([]);
+});
+
+it("keeps a soft drink mixer, half and pint apart on one menu", () => {
+  const base = { ...first, priceColumn: undefined, category: "soft-drink", drinkLabel: "Pepsi Max" };
+  const sizes = ["Mixer", "Half pint", "Pint"];
+  const prices = parseUkPriceBundleRows(sizes.map((servingSize, i) => ({ ...base, servingSize, priceGbp: [1.7, 2.8, 3.9][i] })));
+  expect(venueDisplayMenuUpdates(prices).map((row) => row.servingSize)).toEqual(sizes);
+  expect(namedBundleMenuUpdates(prices)).toEqual([]);
+  expect(prices.filter(isRecordedPintPrice)).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...base, category: "beer", servingSize: "Mixer" }])).toEqual([]);
+});
+
+it("keeps listed cider schooners and large spirit bottles off the pint comparison", () => {
+  const item = { ...first, priceColumn: undefined };
+  const rows = parseUkPriceBundleRows([
+    { ...item, category: "other", drinkLabel: "Kopparberg Crisp Apple", servingSize: "Schooner", priceGbp: 4.7 },
+    { ...item, category: "vodka", drinkLabel: "Grey Goose Magnum", servingSize: "1.5L", priceGbp: 320 },
+    { ...item, category: "vodka", drinkLabel: "Grey Goose Jeroboam", servingSize: "3L", priceGbp: 600 },
+  ]);
+  expect(venueDisplayMenuUpdates(rows).map((row) => row.priceGbp)).toEqual([4.7, 320, 600]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...item, servingSize: "3L" }])).toEqual([]);
+});
+
+it("shows the mini keg and cider stein without counting either as a pint", () => {
+  const item = { ...first, priceColumn: undefined };
+  const rows = parseUkPriceBundleRows([
+    { ...item, category: "beer", drinkLabel: "Früh Kölsch", servingSize: "5 litre mini keg", priceGbp: 49.95 },
+    { ...item, category: "other", drinkLabel: "Bierkeller Haus Cider", servingSize: "Stein", priceGbp: 11.90 },
+  ]);
+  expect(venueDisplayMenuUpdates(rows).map((row) => row.servingSize)).toEqual(["5 litre mini keg", "Stein"]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(rows.filter(isRecordedPintPrice)).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...item, servingSize: "5 litre mini keg" }])).toEqual([]);
+});

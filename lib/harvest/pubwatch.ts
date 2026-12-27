@@ -217,6 +217,8 @@ function isPublishable(observation: PubWatchObservation): boolean {
 // Reviewed menu supplements preserve the printed descriptor, even when the
 // listing truncated it. Never infer a volume from a descriptive glass size.
 const MENU_MEASURES = new Map<string, string>([
+  ["small glass", "small"], ["small glass (ml not", "small"],
+  ["small (SML, size not", "small"], ["large (volume not st", "large"],
   ["12.5cl", "125ml"], ["unlabelled small gla", "small"],
   ["small (ml not stated", "small"], ["small (S, glass size", "small"],
   ["S (small, volume not", "S"], ["regular (volume not", "regular"],

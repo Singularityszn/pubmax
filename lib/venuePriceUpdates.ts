@@ -1,8 +1,8 @@
 import { operatorColumnsForDisplay } from "@/lib/menuPriceColumns";
 import { columnPriceLabel } from "@/lib/menuServingLabel";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
-import { alcoholTypeForDrink, isDrinkCategory } from "@/lib/drinks";
-import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
+import { isDrinkCategory } from "@/lib/drinks";
+import { contradictsLowNo, isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { hasFoodWords, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
 import { isValidDrinkPriceUpdate, reviewedDrinkItemId } from "@/lib/drinkPriceUpdates";
 // The observed price-update rows about ONE venue, as they ride on venue detail.
@@ -76,27 +76,108 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
   // Ignore a final (V) only for this check. Keep the printed label on the menu.
   if (row.category === "coffee" && !plainCoffeeLabel(label) && !plainCoffeeLabel(label.replace(/\s+\(V\)$/i, ""))) {
     if (row.lane !== "site-harvest") return false;
+    if (label === "BIANCO") return row.venueId === "venue-uk-n4917918321" &&
+      row.sourceUrl === "http://bar-termini-soho.com/menu";
     if (label === "Cafeteria") return row.venueId === "venue-uk-n956476073" &&
       row.sourceUrl === "https://menus.the-roseandcrown.co.uk/menu/dessert-menu/";
     return label === "Late" && row.venueId === "venue-uk-n531918990" &&
       row.sourceUrl === "https://www.stackpoleinn.co.uk/pdf/5e269ef2578c2863aae6f5e6b445ac64.pdf";
   }
-  // The leading hash is part of the printed wine name at Rumour.
-  const winePunctuation = row.category === "wine" && (
-    /^'[A-Z]' [A-Z][a-z]/.test(label) || (row.lane === "site-harvest" && label === "#Lou by Peyrassol Rosé")
-  );
   // A reviewed wine table can give a complete name in lowercase, including iVersi.
   const listedWine = row.category === "wine" && row.lane === "listing-site" && row.publisher === "PubWatch UK" && !hasFoodWords(label) &&
     /^https:\/\/pubwatchuk\.co\.uk\/[a-z-]+\/venue\/[a-z0-9-]+--[nwr]\d+$/.test(row.sourceUrl ?? "");
-  // Keep the operator's casing on d’Iatra wines and the anCnoc whisky.
-  const printedName = row.lane === "site-harvest" && (
-    (row.category === "wine" && /^d['’]\p{Lu}\p{Ll}/u.test(label) && !hasFoodWords(label)) ||
-    (row.category === "whisky" && label === "anCnoc Peated Sherry")
-  );
-  if ((!winePunctuation && /^[^\p{L}\p{N}]/u.test(label)) || (!listedWine && !printedName && /^\p{Ll}/u.test(label)) ||
-      isNonDrinkMenuItem(label)) return false;
-  if (row.category === "alcohol-free" && !isEligibleNoLowLabel(label, row.servingSize)) return false;
+  const abbreviatedWine = row.category === "wine" && /^'[A-Z]' [A-Z][a-z]/.test(label);
+  if (isNonDrinkMenuItem(label)) return false;
+  if (/^[^\p{L}\p{N}]/u.test(label) && !abbreviatedWine && !printedOperatorName(row, label)) return false;
+  if (/^\p{Ll}/u.test(label) && !listedWine && !printedOperatorName(row, label)) return false;
+  if (row.category === "alcohol-free" && !isEligibleNoLowLabel(label, row.servingSize)) {
+    const recipe = alcoholFreeMenus.get(label);
+    return row.lane === "site-harvest" && recipe?.venueId === row.venueId && recipe.sourceUrl === row.sourceUrl;
+  }
   return true;
+}
+
+// These menus give alcohol-free ingredients for otherwise ambiguous names.
+const alcoholFreeMenus = new Map([
+  ["Summit", {
+    venueId: "venue-uk-n12591246001",
+    sourceUrl: "https://static1.squarespace.com/static/60d44fac90b59c70d342d361/t/6b1fc4effaf0f646c9e54045/1797244143746/PDF+Menu+for+Sales.pdf",
+  }],
+  ["Nojito", {
+    venueId: "venue-uk-n5621670821",
+    sourceUrl: "https://orielsexeter.co.uk/wp-content/uploads/2026/05/NEW-COCKTAIL-MENUS-May.pdf",
+  }],
+  ["Greenhouse", {
+    venueId: "venue-uk-n6432683138",
+    sourceUrl: "https://www.clementineandco.co.uk/full-menu.html",
+  }],
+  ["Paloma Tequila Free", {
+    venueId: "venue-uk-n334369944",
+    sourceUrl: "https://starinshoreditch.co.uk/wp-content/uploads/2026/07/SIS-Cocktail-Menu-Spring-2026.pdf",
+  }],
+  ["Cinderella", {
+    venueId: "venue-uk-n5349615442",
+    sourceUrl: "https://thecrownwoodstock.com/menus/drinks.pdf",
+  }],
+  ["No-RumTing", {
+    venueId: "venue-uk-w360900233",
+    sourceUrl: "https://britishoakalehouse.co.uk/wp-content/uploads/2026/08/BO-Drinks-Menu-26.pdf",
+  }],
+  ["Caleno Light & Zesty Gin", {
+    venueId: "venue-uk-w140155909",
+    sourceUrl: "https://thespiritvaults.co.uk/wp-content/uploads/2026/10/The-Spirit-Vaults-Drinks-Selection-Wine-Menu-2026.pdf",
+  }],
+  ["Gin-gle Bell Fizz", {
+    venueId: "venue-uk-w62235164",
+    sourceUrl: "https://www.inapub.co.uk/uploads/dbfiles/d1852c01de9e4f95a8bb6aa9a052bc5e.pdf",
+  }],
+  ["Apple-jito", {
+    venueId: "venue-uk-w116932213",
+    sourceUrl: "https://www.idealcollection.co.uk/app/uploads/2019/01/WH-Drinks-List-2.pdf",
+  }],
+  ["COSMOTINI", {
+    venueId: "venue-uk-n6231357280",
+    sourceUrl: "https://granthamarms.co.uk/wp-content/uploads/2025/10/Cocktail-Menu.pdf",
+  }],
+  ["Cos-NO-Politan", {
+    venueId: "venue-bhm-hga1mv",
+    sourceUrl: "https://thebuttonfactorybirmingham.co.uk/wp-content/uploads/Button-Factory-Drinks-Booklet-Birmingham-Core-26.pdf",
+  }],
+  ["FREEDAMM", {
+    venueId: "venue-uk-w251749849",
+    sourceUrl: "https://www.realalefinder.com/beerboard/?the-victoria-inn-derby",
+  }],
+  ["Lyres London Gin Zero", {
+    venueId: "venue-mcr-18ruxxm",
+    sourceUrl: "https://www.veromoderno.co.uk/_files/ugd/163d91_3b85d579f1d74045b5f21dc0c27f8d9d.pdf",
+  }],
+  ["NOJITO", {
+    venueId: "venue-uk-w283441574",
+    sourceUrl: "https://steamin-billy.co.uk/wp-content/uploads/2026/10/Wine-List-2026.pdf",
+  }],
+  ["No-Groni", {
+    venueId: "venue-uk-w1305841113",
+    sourceUrl: "https://s40091.pcdn.co/uk/stevenage/wp-content/uploads/sites/32/2024/08/Stevenage-Drinks-Menu-compressed.pdf",
+  }],
+]);
+
+// Keep printed casing and punctuation on complete drink names. A lowercase
+// description or a heading from an unreviewed page is still not a menu item.
+function printedOperatorName(row: UkPriceBundleRow, label: string): boolean {
+  if (row.lane !== "site-harvest") return false;
+  if (row.category === "coffee") return plainCoffeeLabel(label);
+  if (row.category === "other") return /^(?:breakfast decaf|earl grey|english breakfast|green|peppermint) tea$/.test(label);
+  if (row.category === "whisky") return label === "anCnoc Peated Sherry" || label === "anCnoc 12yo";
+  if (row.category === "soft-drink") return label === "‘Wenlock’ bottled water" && row.servingSize === "750ml bottle";
+  if (row.category !== "wine" || hasFoodWords(label)) return false;
+  if (/^d['’]\p{Lu}\p{Ll}/u.test(label) || label === "#Lou by Peyrassol Rosé") return true;
+  if (label === "pocket watch shiraz- AU" || label === "champagne Nicholas Courtin brut") return true;
+  if (row.venueId === "venue-uk-w544749130" && row.servingSize === "750ml bottle") {
+    return label === "#BIO Organic Prosecco" || label === "“When Life Gives You Oranges” Vin Orange";
+  }
+  if (row.venueId !== "venue-uk-w313124575" && row.venueId !== "venue-uk-w734392870") return false;
+  if (label === "'Pique & Mixe' Piquepoul/Terret, Languedoc-Roussillon, France, 2025") return true;
+  return row.servingSize === "50ml of each wine" && /^(?:reds|whites|rosé & orange) tasting flight\b/.test(label);
 }
 
 function isEligibleNoLowLabel(label: string, servingSize: string | undefined): boolean {
@@ -107,14 +188,22 @@ function isEligibleNoLowLabel(label: string, servingSize: string | undefined): b
   const namedNoLow = /^(?:no-jito|marg-no-rita|nozeco|clean co clean t tequila|strykk not gin|botivo|tanqueray zero gin)$/i.test(label);
   if (!namedNoLow && !isNonAlcoholicDrink(label) &&
       (!/\s/.test(label) || /\b(?:sherry|liqueur|tequila|vodka|gin|rum|whisk[ey]+)\b/i.test(label))) return false;
-  for (const match of label.matchAll(/(?:^|[^\d.])(\d+(?:[.,]\d+)?)\s*%/g)) {
-    if (alcoholTypeForDrink({ name: label, abv: Number(match[1]!.replace(",", ".")) }) !== "low-no") return false;
-  }
-  return true;
+  return !contradictsLowNo(label);
 }
 
 function plainCoffeeLabel(label: string): boolean {
   const name = label.trim();
+  if (/^illy (?:cappuccino|(?:double )?espresso|flat white|latte)$/i.test(name)) return true;
+  if (/^(?:bicerin|caffe shakerato|dirty chai|greek frappé|chocco-latte|choccoccino)$/i.test(name)) return true;
+  if (/^(?:caramel nutcracker|toffee nut crunch) latte$/i.test(name)) return true;
+  if (/^(?:regular coffee|iced cappucino|(?:ferrero rocher|(?:iced )?pistachio|turmeric) latte)$/i.test(name)) return true;
+  if (/^(?:cold brew(?: tonic)?|(?:long|short) black|dbl espresso|spanish latte|piccolo)$/i.test(name)) return true;
+  if (/^(?:canton blend filter|milky|fresh ground|fresh brewed|expresso) coffee$/i.test(name)) return true;
+  if (/^(?:(?:large|regular|gingerbread|flavoured|lavender) latte|regular cappuccino|americano with (?:hot|cold) milk)$/i.test(name)) return true;
+  if (/^(?:(?:hot|iced) dirty chai latte|peppermint mocha|café-latte)$/i.test(name)) return true;
+  if (/^café (?:solo \/ doble|cortado|bombón|con leche|macchiato)$/i.test(name)) return true;
+  if (/^cappuccino - (?:caramel|hazelnut|vanilla|gingerbread|pumpkin spiced)$/i.test(name)) return true;
+  if (/^(?:expresso|flat whites|flat white coffee|plain latte|white coffee decaff)$/i.test(name)) return true;
   if (/^(?:americano with pouring cream|flat black|black tonic|ristretto|iced (?:black|white)|mocca)$/i.test(name)) return true;
   // Keep the operator's spelling. A coffee section can also contain liqueurs.
   if (/^(?:(?:black|white) coffee \((?:regular|decaf)\)|caramel iced coffee|cafeti[èe]re coffee)$/i.test(name)) return true;
@@ -123,19 +212,23 @@ function plainCoffeeLabel(label: string): boolean {
   if (/^(?:ice coffee|dry or long macchiato|salted caramel iced latte|espresso (?:single|double|macchiato)|coffee latte)$/i.test(name)) return true;
   if (/^(?:(?:three peaks blend )?cafeti[èe]re|cup of coffee|capuccino|cappucino|decaff(?:e)?inated coffee|turkish coffee)$/i.test(name)) return true;
   if (/^(?:black\/americano coffee|americano (?:w\/|with )milk)$/i.test(name)) return true;
-  if (/^(?:americano|floater) coffee$/i.test(name)) return true;
-  if (/^pumpkin spice latte$/i.test(name)) return true;
+  if (/^(?:dirty chai latte|(?:americano|(?:cream )?floater) coffee)$/i.test(name)) return true;
+  if (/^(?:(?:pumpkin spiced?|ginger & cinnamon|sticky toffee) latte|gingerbread cappuccino)$/i.test(name)) return true;
+  if (/^(?:classic|matcha|pistachio|tiramisu|toffee|ube vanilla) iced latte$/i.test(name)) return true;
+  if (/^(?:pot of filter coffee|iced coffee \/ latte|mocha \(milk or dark\))$/i.test(name)) return true;
+  if (/^(?:americano \((?:black|milk)\)|white chocolate mocha|iced spanish latte)$/i.test(name)) return true;
+  if (/^(?:(?:double )?machiato|dirty macha \(coffee\))$/i.test(name)) return true;
   if (/^(?:iced )?caramel macchiato$/i.test(name)) return true;
   if (/^(?:decaf )?iced (?:black|white|milky|oat drink) coffee$/i.test(name)) return true;
   if (/^iced (?:biscoff latte|vanilla latte - oat drink)$/i.test(name)) return true;
   if (/^(?:(?:decaf|large) )?(?:white|black|oat drink|decaff) americano$/i.test(name)) return true;
   if (/^(?:americano white|decaf cappucino|lavazza decaf coffee|large (?:cafe latte|cappuccino|mocha|espresso))$/i.test(name)) return true;
-  if (/^(?:latte macchiato|double espresso macchiato|café americano|caff[eéè] latte)$/i.test(name)) return true;
+  if (/^(?:latte macchiato|double espresso macchiato|café americano|caff[eéè] (?:latte|mocha))$/i.test(name)) return true;
   if (/^(?:hazelnut|toffee nut) latte$/i.test(name)) return true;
   if (/^(?:iced )?(?:caramel|vanilla) latte$/i.test(name)) return true;
   if (/^(?:mochaccino|(?:black|white) coffee|instant coffee|taylor['’]s coffee|cafeti[èe]re for (?:one|two))$/i.test(name)) return true;
   if (/^(?:coffee \(cafeti[èe]re\)|selections of coffees)$/i.test(name)) return true;
   if (/^(?:fresh filter coffee|caf[ée] (?:latte|mocha(?: \(no cream\))?))$/i.test(name)) return true;
-  if (/^(?:(?:black|white) americano|americano (?:black|white)|iced black coffee)$/i.test(name)) return true;
+  if (/^(?:(?:black|white|black \/white) americano|americano (?:black|white)|iced black coffee)$/i.test(name)) return true;
   return /^(?:(?:single|double|iced|filter|decaf|oat)\s+){0,2}(?:espresso|americano|cappuccino|latte|flat white|mocha|matcha(?: latte)?|macchiato|cortado|coffee)$/i.test(name);
 }

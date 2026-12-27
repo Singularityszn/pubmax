@@ -46,11 +46,12 @@ describe("published Wetherspoon branch menus", () => {
     const board = rows.filter(r => r.standing === "listed" && r.category === "beer" && !r.menuOnly);
     expect(board.every(r => r.publisher === "realalefinder.com")).toBe(true);
     expect(runtimeBundlePricesForCategory(rows, "beer").listed).toMatchObject({
-      drinkLabel: "Sharp's Doom Bar", priceGbp: 3.15,
+      drinkLabel: "Greene King Ruddles Best", priceGbp: 1.99, servingSize: "Pint",
     });
     expect(runtimeBundlePricesForCategory(stout, "beer").listed).toBeNull();
     const { drinkMenu } = await readHarvestOverlayPrices(id);
     expect(drinkMenu).toContainEqual(expect.objectContaining({ name: "Guinness", servingSize: "Pint", priceGbp: 3.99 }));
-    expect(drinkMenu?.filter(r => r.name === "Sharp's Doom Bar" && r.servingSize === "Pint")).toHaveLength(1);
+    expect(drinkMenu?.filter(r => r.name === "Sharp's Doom Bar" && r.servingSize === "Pint"))
+      .toEqual([expect.objectContaining({ priceGbp: 3.15 })]);
   });
 });

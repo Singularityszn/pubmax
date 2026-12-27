@@ -1,5 +1,38 @@
+import { isPintServingField } from "@/lib/comparablePint.mjs";
 import { isCiderLabel } from "@/lib/beerPintServing";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
+
+/** A rotating tap board lists individual drinks in these menu categories. */
+export function isTapBoardCategory(category: unknown): boolean {
+  return category === "beer" || category === "other" || category === "alcohol-free";
+}
+
+/** A menu can retain an unspecified pour, a package or a fractional serving
+ * without supplying a price for a draught pint or a standard wine measure. */
+export function isOperatorMenuOnlyServing(category: unknown, servingSize: unknown): boolean {
+  if (servingSize === "Not stated") return true;
+  if (servingSize === "125 (unit not stated)" || servingSize === "175 (unit not stated)") {
+    return category === "wine" || category === "alcohol-free";
+  }
+  if (servingSize === "Schooner" || servingSize === "Stein") return category === "beer" || category === "other";
+  if (servingSize === "5 litre mini keg") return category === "beer";
+  if (category === "vodka") return servingSize === "1.5L" || servingSize === "3L";
+  if (servingSize === "Prepackaged") return isTapBoardCategory(category);
+  if (category === "wine") {
+    return servingSize === "Glass" || servingSize === "Bottle" ||
+      servingSize === "Small glass" || servingSize === "Medium glass" || servingSize === "Large glass";
+  }
+  if (servingSize === "Can") return category === "soft-drink" || isTapBoardCategory(category);
+  // A cider pack may have the same volume as a pint. It stays off the beer map.
+  if (servingSize === "568ml") return category === "other";
+  if (category === "soft-drink") {
+    if (servingSize === "Mixer" || servingSize === "Half pint" || servingSize === "Pint") return true;
+    return servingSize === "Glass" || servingSize === "Large" || servingSize === "Bottle" ||
+      (typeof servingSize === "string" && /^(?:(?:25|250|300|330|500)ml|1\.5L|1\.75L|2L)$/.test(servingSize));
+  }
+  return isTapBoardCategory(category) && typeof servingSize === "string" && !isPintServingField(servingSize) &&
+    /^(?:[12]\/3(?: pint)?|Bottle(?: or can)?|Pint can|(?:Half|½) pint|[1-9]\d{1,3}ml(?: (?:can|bottle|bottle or can))?)$/i.test(servingSize);
+}
 
 /** Spooners publishes the outlet's complete menu. A later single-brand price
  * updates that beer without retiring the other drinks in the same reading. */

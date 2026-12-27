@@ -1,7 +1,7 @@
 {
   "sourceId": "pinpint-uk",
   "source": "PinPint",
-  "readAt": "2026-12-20T00:22:30.637Z",
+  "readAt": "2026-12-26T02:33:09.606Z",
   "rows": [
     {
       "venueId": "venue-uk-n10890424304",
@@ -1530,6 +1530,58 @@
       "publishedAsOf": "18 December 2026",
       "readAt": "2026-12-20T00:22:30.637Z",
       "receiptSha256": "6550ae742aad359b501025f857ddbf24ea95575bc2bc9e62c1b27a148fb60a58",
+      "reportCount": 1
+    },
+    {
+      "venueId": "venue-uk-n7078864836",
+      "venueName": "The Crwys",
+      "sourceUrl": "https://pinpint.io/pint-prices/pub/the-crwys-cardiff-osmn7078864836/",
+      "osmId": "node/7078864836",
+      "category": "other",
+      "priceGbp": 5.53,
+      "currency": "GBP",
+      "basis": "named",
+      "drinkLabel": "Inch's",
+      "servingSize": "Not stated",
+      "observedAt": "2026-12-11",
+      "publishedAsOf": "25 December 2026",
+      "readAt": "2026-12-26T02:33:09.606Z",
+      "checkedAge": "reported 13 days ago",
+      "receiptSha256": "c578b3d27a11e641d06bd9a191150946c77ab1d7232ea3cb9d07f84cea319fb5"
+    },
+    {
+      "venueId": "venue-uk-n7078864836",
+      "venueName": "The Crwys",
+      "sourceUrl": "https://pinpint.io/pint-prices/pub/the-crwys-cardiff-osmn7078864836/",
+      "osmId": "node/7078864836",
+      "category": "beer",
+      "priceGbp": 6.65,
+      "currency": "GBP",
+      "basis": "named",
+      "drinkLabel": "Moretti",
+      "servingSize": "Not stated",
+      "observedAt": "2026-12-17",
+      "publishedAsOf": "25 December 2026",
+      "readAt": "2026-12-26T02:33:09.606Z",
+      "checkedAge": "reported 7 days ago",
+      "receiptSha256": "c578b3d27a11e641d06bd9a191150946c77ab1d7232ea3cb9d07f84cea319fb5"
+    },
+    {
+      "venueId": "venue-uk-w870393528",
+      "venueName": "Ye Old Ship Inn",
+      "sourceUrl": "https://pinpint.io/pint-prices/pub/ye-old-ship-inn-warrenpoint-osmw870393528/",
+      "osmId": "way/870393528",
+      "category": "beer",
+      "priceGbp": 4.8,
+      "currency": "GBP",
+      "basis": "pint",
+      "drinkLabel": "Beer",
+      "servingSize": "Pint",
+      "observedAt": "2026-12-04",
+      "publishedAsOf": "25 December 2026",
+      "readAt": "2026-12-26T02:33:03.235Z",
+      "checkedAge": "2 weeks ago",
+      "receiptSha256": "d286e477ffda4d7199d68a8f175e2c2a9479f081f9f84643f04b45bce07a8d70",
       "reportCount": 1
     }
   ]

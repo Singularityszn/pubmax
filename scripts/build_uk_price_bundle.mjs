@@ -14,7 +14,10 @@ import {
   bundleDrinkFieldsFromPrintedName,
   listingBundleDrinkFields,
 } from "@/lib/bundleDrinkFields";
-import { addReviewedTwinOwners, baseRefForPrice, redrawnBasePub, REDRAWN_PUB_METERS, ukBaseVenueId } from "./lib/ukBasePriceOwners.mjs";
+import {
+  addBarMenuIdentities, addReviewedTwinOwners, baseRefForPrice, ownBarDrinksMenu,
+  redrawnBasePub, REDRAWN_PUB_METERS, ukBaseVenueId,
+} from "./lib/ukBasePriceOwners.mjs";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { PINT_PAGES } from "@/lib/harvest/pintPageListings";
@@ -28,13 +31,14 @@ import {
 } from "@/lib/harvest/sourcePolicy";
 import { pageNamesAnotherBranch } from "@/lib/harvest/ukPriceCrawl";
 import { ESTIMATE_DRINK_CATEGORIES, estimateForPub } from "@/lib/priceEstimate";
-import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
+import { removeRepeatedMenuReadings } from "@/lib/harvest/menuReadingPairs";
+import { normalizeSiteHarvestLedgerRow, REGION_HARVEST_FILES } from "@/lib/siteHarvestLedgerCore";
 import { estimateBaselines } from "@/lib/priceEstimateBaselines";
 import { loadUkEstimateModel } from "./lib/loadUkEstimateModel.mjs";
 import { newestVenuePints } from "@/lib/newestBeerPrice";
 import { buildSlimPriceEvidence } from "./lib/slimPriceEvidence.mjs";
 import { buildClock } from "./lib/buildClock.mjs";
-import { beerBoardServings, datedListing, ownReadingDays, ownReadingKey, pinnedReadingKeys, pricesAPin } from "./lib/ownReadings.mjs";
+import { beerBoardServings, datedListing, ownReadingDays, ownReadingKey, pinnedReadingKeys, pricesAPin, recordDatedPin } from "./lib/ownReadings.mjs";
 import { listingUrlReader, listingPredatesOperator } from "./lib/listingEligibility.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import {
@@ -48,7 +52,7 @@ import {
 import { packUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { stableVenueIdFromKey } from "@/lib/venues";
 import { boroughLookup } from "./lib/boroughFromPoint.mjs";
-import { isLondonPintFinderPrice, isMenuOnlyDirectoryDrink } from "@/lib/branchPriceSource";
+import { isLondonPintFinderPrice, isMenuOnlyDirectoryDrink, isNamedDirectoryPint } from "@/lib/branchPriceSource";
 import { resolvePubWatchListing, pubWatchMenuFields } from "./lib/pubWatchListing.mjs";
 const ROOT = process.cwd();
 const OSM_DRINK_VENUES = path.join(ROOT, "data/osm/uk/uk_osm_venues_drink.json");
@@ -76,7 +80,7 @@ const PUBLISHED_HARVEST_ROWS = path.join(
  * own menu page or its operator's menu, and matched to a venue by point and
  * name. They join lane one beside the crawl ledger and are never copied into it.
  */
-const REGION_HARVEST_FILES = ["london_scrape.jsonl", "towns_scrape.jsonl"].map((file) => path.join(ROOT, "data/uk_prices", file));
+const REGION_HARVEST_PATHS = REGION_HARVEST_FILES.map((file) => path.join(ROOT, "data/uk_prices", file));
 const OUT_DIR = path.join(ROOT, "public/data/uk_prices");
 const DRY_RUN = process.argv.includes("--dry-run");
 const isDirectRun =
@@ -143,10 +147,11 @@ export function siteHarvestOwners(harvestRows, pubs, owners, served = new Set(pu
 }
 
 // The builder and publication replay must match a building to the same pub.
-export function siteHarvestContext(harvestRows, pubs, owners, snapshotPubs) {
+export function siteHarvestContext(harvestRows, pubs, owners, snapshotPubs, drinkVenues = []) {
   const pubIdentities = osmPubIdentities(snapshotPubs);
   const servedRefs = new Set(pubs.map((pub) => pub.ref));
   addReviewedTwinOwners(owners, servedRefs, snapshotPubs, pubIdentities);
+  addBarMenuIdentities(drinkVenues, servedRefs, pubIdentities);
   return { owners: siteHarvestOwners(harvestRows, pubs, owners, servedRefs), servedRefs, pubIdentities };
 }
 
@@ -159,9 +164,15 @@ function siteHarvestRows() {
   return { rows: jsonLines(file), from: path.relative(ROOT, file) };
 }
 
+/** A standalone replay fixture may have no reviewed repeats. Both builders use its own receipts. */
+export function reconcilePrintedMenuReadings(held) {
+  const file = path.join(ROOT, "data/uk_prices/reviewed_menu_readings.json");
+  if (existsSync(file)) removeRepeatedMenuReadings(held, read(file));
+}
+
 /** Every region scrape pack's rows, in file order. */
 export function regionHarvestRows() {
-  return REGION_HARVEST_FILES.filter((file) => existsSync(file)).flatMap((file) => jsonLines(file));
+  return REGION_HARVEST_PATHS.filter((file) => existsSync(file)).flatMap((file) => jsonLines(file));
 }
 
 /**
@@ -214,14 +225,15 @@ function rowHolder(report, now) {
 }
 
 /** Lane 1: the pub's own site, read by scripts/harvest/uk-prices, and the region scrape packs. */
-function addOwnSiteLane(push, report) {
+function addOwnSiteLane(held, push, report) {
   const harvest = siteHarvestRows();
   const regionRows = regionHarvestRows();
   const laneOneRows = [...harvest.rows, ...regionRows];
   const pubs = basePubs();
   const owners = curatedOwners(pubs);
   const snapshotPubs = osmSnapshotPubs();
-  const context = siteHarvestContext(laneOneRows, pubs, owners, snapshotPubs);
+  const drinkVenues = read(OSM_DRINK_VENUES).venues ?? [];
+  const context = siteHarvestContext(laneOneRows, pubs, owners, snapshotPubs, drinkVenues);
   addSiteHarvestRows(laneOneRows, {
     ...context,
     push,
@@ -229,13 +241,14 @@ function addOwnSiteLane(push, report) {
     boundaries: existsSync(BOUNDARIES) ? read(BOUNDARIES) : null,
     venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
   });
-  return { harvest, regionRows, owners, snapshotPubs, servedRefs: context.servedRefs };
+  reconcilePrintedMenuReadings(held);
+  return { harvest, regionRows, owners, snapshotPubs, drinkVenues, servedRefs: context.servedRefs };
 }
 
 /** Lane 1 on its own, for the ledger audit. No later lane replaces one of its rows: the lane is in the key. */
 export function ownSiteLaneRows(report, computedAt) {
   const { held, push } = rowHolder(report, Date.parse(computedAt));
-  addOwnSiteLane(push, report);
+  addOwnSiteLane(held, push, report);
   return [...held.values()];
 }
 
@@ -245,7 +258,7 @@ async function collectRows(report, computedAt) {
   const notes = [];
   const { held, push } = rowHolder(report, now);
 
-  const { harvest, regionRows, owners, snapshotPubs, servedRefs } = addOwnSiteLane(push, report);
+  const { harvest, regionRows, owners, snapshotPubs, drinkVenues, servedRefs } = addOwnSiteLane(held, push, report);
   notes.push(
     harvest.from
       ? `site-harvest: ${harvest.rows.length} row(s) read from ${harvest.from}`
@@ -262,7 +275,6 @@ async function collectRows(report, computedAt) {
 
   // --- lane 3: third parties' price listings, each under its own exception --
   const listingPacks = readListingPacks();
-  const drinkVenues = read(OSM_DRINK_VENUES).venues ?? [];
   listingPacks.push({ listing: PINT_PRICE_ARCHIVE, rows: archiveListings(snapshotPubs, drinkVenues) });
   const { leftDays, readings } = venueDetails();
   const curated = curatedBaseline(undefined, readings, now);
@@ -356,6 +368,7 @@ export function osmPubIdentities(snapshotPubs) {
  */
 function rowNamesAnotherBranch(row, pubIdentities) {
   const snapshot = pubIdentities.get(row.osmId) ?? {};
+  if (ownBarDrinksMenu(row, snapshot.bar)) return false;
   // A merged building can use the surviving pub’s exact URL, never a
   // sibling URL or a branch name inferred from the town.
   const identity = snapshot.twinWebsite === row.sourceUrl && row.venueId === ukBaseVenueId(row.osmId)
@@ -528,6 +541,7 @@ export function addListingSiteRows(
   if (listing) packs = [{ listing, rows: packs }];
   const subtypeCache = new Map();
   const priced = new Set(pinnedKeys);
+  const exchangeOnly = new Set();
   const readDated = [];
   for (const { listing, rows } of packs) {
     const source = listing === PINT_PRICE_ARCHIVE ? PINT_PRICE_ARCHIVE : harvestSource(listing.sourceId);
@@ -593,14 +607,14 @@ export function addListingSiteRows(
         continue;
       }
       push(dated);
-      if (pricesAPin(dated)) priced.add(ownReadingKey(venueId, category));
+      recordDatedPin(dated, listing.sourceId, priced, exchangeOnly);
     }
   }
-  fillUnpricedGaps(readDated, priced, push, report);
+  fillUnpricedGaps(readDated, priced, exchangeOnly, push, report);
 }
 
 /** Fill each unpinned pub and category from named-source read-dated rows, then from reviewed Guinndex gap reads. */
-function fillUnpricedGaps(readDated, priced, push, report) {
+function fillUnpricedGaps(readDated, priced, exchangeOnly, push, report) {
   const gapReads = [];
   const readPins = new Set();
   const fill = (bundleRow, isPinned) => {
@@ -624,7 +638,10 @@ function fillUnpricedGaps(readDated, priced, push, report) {
       push({ ...bundleRow, menuOnly: true });
     } else if (sourceId === GUINNDEX_SOURCE_ID && isReviewedGapRead(row)) gapReads.push(bundleRow);
     else if (UNSOURCED_READ_DATED.has(row.priceSource ?? null)) report.droppedReadDatedUnsourced = (report.droppedReadDatedUnsourced ?? 0) + 1;
-    else fill(bundleRow, (key) => priced.has(key));
+    else if (sourceId === GUINNDEX_SOURCE_ID && isNamedDirectoryPint(bundleRow) &&
+        exchangeOnly.has(ownReadingKey(bundleRow.venueId, bundleRow.category))) {
+      push({ ...bundleRow, menuOnly: true });
+    } else fill(bundleRow, (key) => priced.has(key));
   }
   for (const bundleRow of gapReads) fill(bundleRow, (key) => priced.has(key) || readPins.has(key));
 }
