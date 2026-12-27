@@ -15,6 +15,7 @@
 // parent owns the Social gate when it already has that answer; with the launch
 // flag off, access resolves to `preview` and protected crew data stays absent.
 
+import { trackPlanCreation, type PlanCreationResponse } from "@/lib/planAnalytics";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -243,7 +244,7 @@ export default function CrewsPanel({
         body: JSON.stringify(body),
       }, { requiresIdentity: true });
       const planBody = (await planResponse.json().catch(() => null)) as
-        | { plan?: { plan?: { id?: string } }; memberToken?: string; error?: unknown }
+        | PlanCreationResponse
         | null;
       const planId = planBody?.plan?.plan?.id;
       const memberToken = planBody?.memberToken;
@@ -276,6 +277,7 @@ export default function CrewsPanel({
         throw new Error(errorMessageFrom(crewBody, "Could not start the crew."));
       }
 
+      trackPlanCreation(planBody?.created, planBody?.plan?.stops);
       setStart("idle");
       setName("");
       setVisibility(CREW_DEFAULT_VISIBILITY);
