@@ -9,6 +9,8 @@ const BYTE_ORDER_MARK = "\uFEFF";
 /** A spreadsheet runs a cell that starts with one of these as a formula. */
 const RUNS_AS_FORMULA = /^[=+\-@\t\r]/;
 
+export const SHEET_SEPARATORS = ["\t", ",", ";"] as const;
+
 /** The separator of the first line with cells on it: a tab when it has one, else the more frequent of comma and semicolon. */
 function separatorOf(text: string): string {
   let commas = 0;
@@ -27,24 +29,19 @@ function separatorOf(text: string): string {
   return semicolons > commas ? ";" : ",";
 }
 
-/**
- * Every row of pasted cells or of a CSV file, each cell trimmed. A blank line
- * is a row with no cells, so a row keeps the number the pub sees in its sheet.
- */
-export function readSheetText(text: string): string[][] {
-  const source = text.replace(BYTE_ORDER_MARK, "").replace(/\r\n?/g, "\n");
-  const separator = separatorOf(source);
+/** One pass over the text. `plainQuoteAt` is a quote to read as a plain character. Answers where a quote opened and never closed, or -1. */
+function readCells(source: string, separator: string, plainQuoteAt: number): { rows: string[][]; unclosedAt: number } {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
-  let quoted = false;
-  /** A quote opens a quoted cell only as its first character. Anywhere else it is a quote. */
-  let fresh = true;
+  let openedAt = -1;
+  /** True while the cell holds nothing but spaces. A quote opens a quoted cell only then. Anywhere else it is a quote. */
+  let blank = true;
   const endCell = () => {
     // The mark `sheetCsv` puts in front of a cell so it does not run as a formula.
     row.push(cell.trim().replace(/^'(?=[=+\-@])/, ""));
     cell = "";
-    fresh = true;
+    blank = true;
   };
   const endRow = () => {
     endCell();
@@ -53,19 +50,37 @@ export function readSheetText(text: string): string[][] {
   };
   for (let at = 0; at < source.length; at += 1) {
     const char = source[at]!;
-    if (quoted) {
+    if (openedAt !== -1) {
       if (char !== '"') cell += char;
       else if (source[at + 1] === '"') { cell += '"'; at += 1; }
-      else quoted = false;
-    } else if (char === '"' && fresh && !cell.trim()) {
-      quoted = true;
-      fresh = false;
+      else openedAt = -1;
+    } else if (char === '"' && blank && at !== plainQuoteAt) {
+      openedAt = at;
+      blank = false;
       cell = "";
     } else if (char === separator) endCell();
     else if (char === "\n") endRow();
-    else cell += char;
+    else {
+      cell += char;
+      blank &&= char === " ";
+    }
   }
   endRow();
+  return { rows, unclosedAt: openedAt };
+}
+
+/**
+ * Every row of pasted cells or of a CSV file, each cell trimmed. A blank line
+ * is a row with no cells, so a row keeps the number the pub sees in its sheet.
+ * A quote that never closes is a plain character, so it cannot swallow the rows after it.
+ */
+export function readSheetText(text: string, separator?: string): string[][] {
+  const source = text.replace(BYTE_ORDER_MARK, "").replace(/\r\n?/g, "\n");
+  const by = separator ?? separatorOf(source);
+  let read = readCells(source, by, -1);
+  // Every quote after one that never closed is doubled, so the second pass closes each quote it opens.
+  if (read.unclosedAt !== -1) read = readCells(source, by, read.unclosedAt);
+  const { rows } = read;
   while (rows.length > 0 && rows[rows.length - 1]!.length === 0) rows.pop();
   return rows;
 }
