@@ -24,15 +24,14 @@ import { conditionForCode } from "@/lib/weatherCondition.mjs";
 // cron re-runs well inside this window). Mirrors the legacy script's 12h.
 const OBSERVATION_TTL_HOURS = 12;
 
-// One hung area must not hold the whole batch past the cron's time limit, so
-// each area's read gives up on its own and `Promise.allSettled` moves on.
 export const WEATHER_FETCH_TIMEOUT_MS = 8_000;
 
-function openMeteoUrl(lat: number, lng: number): string {
+function openMeteoUrl(): string {
+  const points = LONDON_NIGHT_AREA_SLUGS.map((slug) => LONDON_NIGHT_AREA_COORDS[slug]);
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.search = new URLSearchParams({
-    latitude: String(lat),
-    longitude: String(lng),
+    latitude: points.map(([lat]) => lat).join(","),
+    longitude: points.map(([, lng]) => lng).join(","),
     current: "apparent_temperature,weather_code,wind_speed_10m",
     hourly: "precipitation_probability",
     forecast_hours: "1",
@@ -41,16 +40,13 @@ function openMeteoUrl(lat: number, lng: number): string {
   return url.toString();
 }
 
-async function observationFor(
+function observationFor(
   nightArea: LondonNightAreaSlug,
-): Promise<NightAreaWeatherObservation | null> {
-  const url = openMeteoUrl(...LONDON_NIGHT_AREA_COORDS[nightArea]);
-  const response = await fetch(url, {
-    headers: { accept: "application/json", "user-agent": "PUBMAXX-weather-cron/1" },
-    signal: AbortSignal.timeout(WEATHER_FETCH_TIMEOUT_MS),
-  });
-  if (!response.ok) throw new Error(`${nightArea}: Open-Meteo returned ${response.status}`);
-  const body = (await response.json()) as {
+  payload: unknown,
+  url: string,
+): NightAreaWeatherObservation | null {
+  if (!payload || typeof payload !== "object") return null;
+  const body = payload as {
     current?: { time?: unknown; apparent_temperature?: unknown; weather_code?: unknown; wind_speed_10m?: unknown };
     hourly?: { precipitation_probability?: unknown[] };
   };
@@ -85,29 +81,24 @@ export type FetchObservationsResult = {
   skipped: LondonNightAreaSlug[];
 };
 
-/**
- * Fetch a fresh observation for every night area. Per-area failures are isolated
- * (one area's provider hiccup never sinks the batch): a throw or a
- * contract-failing payload is counted in `skipped`, and the caller decides
- * whether the surviving set is worth persisting. Never persists fake data.
- */
 export async function fetchNightAreaObservations(): Promise<FetchObservationsResult> {
-  const settled = await Promise.allSettled(
-    LONDON_NIGHT_AREA_SLUGS.map((slug) => observationFor(slug)),
-  );
+  const url = openMeteoUrl();
+  const response = await fetch(url, {
+    headers: { accept: "application/json", "user-agent": "PUBMAXX-weather-cron/1" },
+    signal: AbortSignal.timeout(WEATHER_FETCH_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`Open-Meteo returned ${response.status}`);
+  const rows: unknown = await response.json();
+  // Multi-location responses follow request order. A missing slot could shift every later area.
+  if (!Array.isArray(rows) || rows.length !== LONDON_NIGHT_AREA_SLUGS.length) {
+    throw new Error("Incomplete Open-Meteo location list");
+  }
   const observations: NightAreaWeatherObservation[] = [];
   const skipped: LondonNightAreaSlug[] = [];
   LONDON_NIGHT_AREA_SLUGS.forEach((slug, index) => {
-    const outcome = settled[index];
-    if (!outcome) return;
-    if (outcome.status === "fulfilled" && outcome.value) {
-      observations.push(outcome.value);
-    } else {
-      if (outcome.status === "rejected") {
-        console.warn(`[weather-provider] ${slug}: ${outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason)}`);
-      }
-      skipped.push(slug);
-    }
+    const observation = observationFor(slug, rows[index], url);
+    if (observation) observations.push(observation);
+    else skipped.push(slug);
   });
   return { observations, skipped };
 }

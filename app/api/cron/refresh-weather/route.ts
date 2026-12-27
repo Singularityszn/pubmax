@@ -23,7 +23,6 @@ import { weatherSnapshotStore } from "@/lib/weatherSnapshotStore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-// 20 keyless provider calls in parallel; generous ceiling for a cold start.
 export const maxDuration = 60;
 
 export async function GET(request: Request): Promise<Response> {
