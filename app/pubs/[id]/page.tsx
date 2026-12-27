@@ -21,6 +21,7 @@ import PendingLink from "@/components/nav/PendingLink";
 import SiteNav from "@/components/nav/SiteNav";
 import WarmMapWhenIdle from "@/components/nav/WarmMapWhenIdle";
 import OperatorRailPanel from "@/components/operators/OperatorRailPanel";
+import PlanDoorLink from "@/components/plan/PlanDoorLink";
 import JsonLd from "@/components/seo/JsonLd";
 import PubMapClickScript from "@/components/pubs/PubMapClickScript";
 import PubPageActions from "@/components/pubs/PubPageActions";
@@ -130,9 +131,9 @@ function PubPlanLink({ venue }: { venue: Venue }) {
     acceptedVenueId: venue.id, cityId: cityIdFromVenueId(venue.id) ?? "london",
   }) as Route;
   return (
-    <PendingLink className="pubPage__action" data-pub-action="plan" href={href}>
+    <PlanDoorLink className="pubPage__action" data-pub-action="plan" href={href}>
       Plan a night
-    </PendingLink>
+    </PlanDoorLink>
   );
 }
 
