@@ -52,6 +52,11 @@
   font-size: var(--text-sm);
 }
 
+/* A long name with no space still wraps inside the page. */
+.businessStock :is(h3, li > span, li > p) {
+  overflow-wrap: anywhere;
+}
+
 .businessMain .businessStock [role="alert"] {
   flex-basis: 100%;
   color: var(--color-negative);
