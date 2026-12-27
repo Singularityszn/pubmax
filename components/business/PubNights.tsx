@@ -2,10 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import PubSentNights from "@/components/business/PubSentNights";
+import { useBusinessRead } from "@/components/business/useBusinessRead";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
+import type { SentNight } from "@/lib/businessNights";
 import { londonDayKey } from "@/lib/londonHour";
 import { discardBody } from "@/lib/responseBody";
 import { londonServiceDayBounds } from "@/lib/whatsOn";
@@ -30,6 +33,8 @@ export default function PubNights({ venueId }: { venueId: string }) {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const sentList = useBusinessRead<{ nights: SentNight[] }>(`/api/business/nights?venueId=${encodeURIComponent(venueId)}`, 60_000);
 
   const form = useRef<HTMLFormElement>(null);
   const add = useRef<HTMLButtonElement>(null);
@@ -65,6 +70,7 @@ export default function PubNights({ venueId }: { venueId: string }) {
         setToday(null);
         setSent(true);
         setFixture("");
+        sentList.refresh();
       } else setError(errorMessageFrom(await response.json().catch(() => ({})), FAILED));
     } catch {
       setError(FAILED);
@@ -77,6 +83,7 @@ export default function PubNights({ venueId }: { venueId: string }) {
       <h2 id="business-nights">What’s on</h2>
       <p>Got a quiz, a deal or the football? People see it when they open your pub on the map. Add a date and it shows on Tonight that day too.</p>
       <p role="status">{sent && !open ? "Sent. We check it before it shows." : null}</p>
+      <PubSentNights venueId={venueId} read={sentList} />
       {open ? (
         <form ref={form} onSubmit={(event) => void send(event)}>
           <fieldset className="businessChoices">
