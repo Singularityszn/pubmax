@@ -15,7 +15,7 @@ import {
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const AREA_NEWS_DATASET_PATH = join(ROOT, "data", "area_news.json");
 export const AREA_NEWS_DATASET_COMMENT =
-  "Sourced, dated London pub news from Keenable search_web_pages and fetch_page_content. Every entry carries a real https sourceUrl and observedAt. confidence:'social' marks self-reported price sightings, news-layer texture only, never a Pint Index input. venueMatch is written by scripts/build_area_news_matches.mjs. latestObservedAt is the newest entry observedAt, which the freshness registry dates this lane by. Refresh: npm run refresh:area-news. See lib/areaNews.ts and data/freshness_registry.json.";
+  "Sourced, dated London pub news from reviewed publisher reports and earlier Keenable searches. Every entry carries a real https sourceUrl and observedAt. confidence:'social' marks self-reported price sightings, news-layer texture only, never a Pint Index input. venueMatch is written by scripts/build_area_news_matches.mjs. latestObservedAt is the newest entry observedAt, which the freshness registry dates this lane by. Refresh: npm run refresh:area-news. See lib/areaNews.ts and data/freshness_registry.json.";
 
 export function areaNewsRefreshQueries(now = Date.now()) {
   const formatMonthYear = (time) => new Intl.DateTimeFormat("en-GB", {
