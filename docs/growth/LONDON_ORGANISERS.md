@@ -27,8 +27,9 @@ The captain sends this privately to an organiser who welcomes a suggestion. Use 
 1. Open the guide and pick a pub that works for everyone, including anyone skipping alcohol.
 2. Open the pub and choose the Plan action. Check the time and the walk before you save.
 3. Share the invite in your group chat. Ask one friend to open it on their own phone.
-4. Check the crew list together. A link tap or an RSVP alone does not confirm a join.
-5. At the end, save the night if you want a recap.
+4. Ask a friend who plans to come to choose **Going**, fill in any requested details and tap **Send reply**.
+5. Check the crew list together. Opening the link or choosing **Maybe** does not confirm a join.
+6. At the end, save the night if you want a recap.
 
 Suggested group message:
 
