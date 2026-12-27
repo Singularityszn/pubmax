@@ -14,6 +14,7 @@ import { trackEvent } from "@/lib/analytics";
 import { AuthActionSessionError, authedActionFetch } from "@/lib/authedFetch";
 import { captureInviteAccount, type InviteAccountGuard } from "@/lib/inviteAccountGuard";
 import { displayHandle } from "@/lib/handleDisplay";
+import { nextNightAtPubHref } from "@/lib/nextNightAtPub";
 import { haptic } from "@/lib/nativeHaptics";
 import { planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
 import {
@@ -320,6 +321,7 @@ export default function PlanInviteRsvp({
   hostHandle,
   initialRsvp,
   anchorVenueId,
+  nextPub,
   onSaved,
   actions,
   pubs,
@@ -331,6 +333,7 @@ export default function PlanInviteRsvp({
   hostHandle: string;
   initialRsvp: PlanInviteRsvpSummary | null;
   anchorVenueId?: string | null;
+  nextPub?: { venueId: string; venueName: string };
   onSaved?: (state: PlanState) => void;
   /** What a person who is coming does next. */
   actions?: ReactNode;
@@ -399,6 +402,7 @@ export default function PlanInviteRsvp({
   const { replayTapped, replayMissing, missingReplayNotice, setMissingReplayNotice } = useInviteReplay(token, accountReady);
   const answered = reply !== null && !changing && !missingReplayNotice ? reply : null;
   const coming = answered !== null && answered.status !== "declined";
+  const nextNight = coming && !isHost && nextPub ? nextNightAtPubHref(nextPub.venueId, nextPub.venueName) : null;
 
   // The reply form leaves the page once it is sent, so focus goes to the answer.
   useEffect(() => {
@@ -662,8 +666,17 @@ export default function PlanInviteRsvp({
       {memberToken && role === "guest" && !rsvpPlanRecovery ? (
         <Link className="inviteRsvp__textButton" prefetch={false} href={`/plan/${planId}`}>Open the plan</Link>
       ) : null}
-      {isGuest && coming ? (
-        <button type="button" className="inviteRsvp__textButton" onClick={openAccountDoor}>Create an account to vote on the plan</button>
+      {coming && (isGuest || nextNight) ? (
+        <div className="invite__actions">
+          {isGuest ? (
+            <button type="button" className="inviteRsvp__textButton" onClick={openAccountDoor}>Create an account to vote on the plan</button>
+          ) : null}
+          {nextNight && nextPub ? (
+            <Link<string> className="inviteRsvp__textButton" prefetch={false} href={nextNight}>
+              Plan another night at {nextPub.venueName}
+            </Link>
+          ) : null}
+        </div>
       ) : null}
       {offerAccount && isGuest && coming ? (
         <KeepNightSheet title={title} reply={replyHeading(answered)} onAccount={openAccountDoor} onClose={keepAsGuest} />
