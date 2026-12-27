@@ -39,8 +39,8 @@ import { normalizeHandle } from "@/lib/handleNormalize";
 import { filterPubliclyReadableDropIds } from "@/lib/pintDropLookup";
 import { findPintDropsByIds } from "@/lib/pintDrops";
 import type { PintDropStatus, Visibility } from "@/lib/pintDropShared";
-import { readInboxSubjects } from "@/lib/pintDropWithTagInbox.server";
 import { claimedProfile, currentHandles } from "@/lib/pintDropWithTagProfiles.server";
+import { readInboxBlocks, readInboxSubjects } from "@/lib/pintDropWithTagInbox.server";
 import { PINT_DROPS_TABLE } from "@/lib/pintDropTable";
 import {
   MAX_DIARY_TAG_ENTRIES,
@@ -50,7 +50,7 @@ import {
 } from "@/lib/pintDropWithTags";
 import { identityHandleStore } from "@/lib/identityHandleStore";
 import { socialMemoryBlocked } from "@/lib/socialBlockMemory";
-import { readSocialBlocksBetween, socialRelationshipBetweenProfiles } from "@/lib/socialRelationships.server";
+import { socialRelationshipBetweenProfiles } from "@/lib/socialRelationships.server";
 import { isSupabaseConfigured, requireDynamicSupabaseAdmin } from "@/lib/supabase";
 import { readInChunks, selectStore } from "@/lib/storeBackend";
 
@@ -427,7 +427,7 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
       const [taggers, isBlocked] = await Promise.all([
         deps.currentHandles(taggerIds),
         durable
-          ? readSocialBlocksBetween([actor.profileId], taggerIds)
+          ? readInboxBlocks(actor.profileId, taggerIds)
           : blockedAmong(taggerIds.map((id) => [id, actor.profileId])),
       ]);
       const visible = page.flatMap((row) => {
