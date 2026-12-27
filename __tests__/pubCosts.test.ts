@@ -3,11 +3,11 @@
 
 import { describe, expect, it } from "vitest";
 
-import { packFromWords, servingCostPence, servingFromField, servingsFromPack } from "@/lib/packMaths";
+import { packFromWords, servingCostPence, servingFromField, servingsFromPack, type SpiritMeasureMl } from "@/lib/packMaths";
 import { cleanCostLine, costedDrinks, costProducts, marginOf, parseInvoiceReadAnswer, productKey, readTypedCostPence, type CostLine } from "@/lib/pubCosts";
 
 const pack = (words: string) => packFromWords(words)!;
-const serving = (field: string) => servingFromField(field)!;
+const serving = (field: string, single: SpiritMeasureMl = 25) => servingFromField(field, single)!;
 const line = (over: Partial<CostLine>): CostLine => ({
   id: "1", supplier: "Fennel & Hart", product: "Guinness", pack: "11 gal keg", quantity: 1, costPence: 16000, invoiceDate: "2026-12-17", ...over,
 });
@@ -28,10 +28,23 @@ describe("pack maths", () => {
 
   it("reads only a pack that names a size", () => {
     expect(pack("11 gal keg")).toEqual({ units: 1, unitMl: 49_984, draught: true });
-    expect(pack("20 L bag in box")).toMatchObject({ unitMl: 20_000, draught: true });
+    expect(pack("20 L")).toMatchObject({ unitMl: 20_000, draught: true });
     expect(pack("1.5 L")).toEqual({ units: 1, unitMl: 1500, draught: false });
     expect(pack("12 × 75cl")).toEqual({ units: 12, unitMl: 750, draught: false });
     for (const words of ["", "keg", "case", "x 24", "0 ml", "5 ml", "900 L"]) expect(packFromWords(words)).toBeNull();
+    // A bag in box may hold a syrup mixed with water, so its size is not a count of drinks.
+    for (const words of ["20 L bag in box", "10 l BIB", "7 L bag in box syrup"]) expect(packFromWords(words)).toBeNull();
+  });
+
+  it("pours a single at the pub's own measure", () => {
+    const jameson = pack("70 cl bottle");
+    expect(servingsFromPack(jameson, serving("Jameson, single", 35.5), 0)).toBe(19);
+    expect(servingsFromPack(jameson, serving("Jameson, single", 35), 0)).toBe(20);
+    expect(servingCostPence(2200, jameson, serving("Jameson, single", 35.5), 5)).toBeCloseTo(111.57, 2);
+    expect(servingCostPence(2200, jameson, serving("Jameson, double", 35.5), 5)).toBeCloseTo(223.14, 2);
+    expect(servingCostPence(2200, jameson, serving("Jameson, single", 25), 5)).toBeCloseTo(78.57, 2);
+    // A measure the list writes out is that measure, whatever the pub's single is.
+    expect(servingCostPence(2200, jameson, serving("Jameson, 25ml", 35.5), 5)).toBeCloseTo(78.57, 2);
   });
 
   it("takes the draught loss off a keg and nothing off a bottle", () => {
@@ -48,7 +61,12 @@ describe("pack maths", () => {
     expect(servingCostPence(2880, bottles, serving("Peroni, half"), 5)).toBeNull();
     expect(servingCostPence(2880, bottles, serving("Peroni, 500ml"), 5)).toBeNull();
     expect(servingCostPence(16000, pack("11 gal keg"), serving("Guinness, bottle"), 5)).toBeNull();
-    for (const field of ["Negroni, cocktail", "House red, glass", "Guinness", "Lager, not stated"]) expect(servingFromField(field)).toBeNull();
+    // A keg or cask gives pints and halves. "330ml" on a price list is a bottle or a can.
+    for (const field of ["Guinness, 330ml", "Guinness, can", "Gin, single", "House red, 175ml"]) {
+      expect(servingCostPence(16000, pack("11 gal keg"), serving(field), 5)).toBeNull();
+      expect(servingCostPence(9000, pack("Firkin"), serving(field), 5)).toBeNull();
+    }
+    for (const field of ["Negroni, cocktail", "House red, glass", "Guinness", "Lager, not stated"]) expect(servingFromField(field, 25)).toBeNull();
   });
 });
 
@@ -77,7 +95,7 @@ describe("profit on a drink", () => {
         { field: "Peroni, bottle", productKey: key("Peroni", "24 x 330 ml") }, { field: "Peroni, pint", productKey: key("Peroni", "24 x 330 ml") },
         { field: "Negroni, cocktail", productKey: key("Peroni", "24 x 330 ml") }, { field: "House red, 175ml", productKey: "gone|75 cl" },
       ],
-      products, 5, "GBP",
+      products, 5, 25, "GBP",
     );
     expect(rows.map((row) => [row.field, row.margin ? Math.round(row.margin.gpPercent) : row.gap])).toEqual([
       ["Guinness, pint", 63], ["Guinness, half pint", 66], ["Peroni, bottle", 74],
