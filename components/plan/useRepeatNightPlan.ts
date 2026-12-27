@@ -50,10 +50,10 @@ function builtUp(current: PlanState, pub: RepeatPub): boolean {
 }
 
 /** Why this night stays, or null when nobody else has it yet. It throws when the night or its replies cannot be read. */
-async function whyKept(planId: string, pub: RepeatPub): Promise<string | null> {
+async function whyKept(planId: string, pub: RepeatPub, startTime: string): Promise<string | null> {
   const current = await readPlan(planId);
   if (!current || !Array.isArray(current.crew) || typeof current.inviteToken !== "string") throw new Error("Plan unread");
-  if (builtUp(current, pub)) return CHANGED;
+  if (builtUp(current, pub) || Date.parse(current.plan.startTime) !== Date.parse(startTime)) return CHANGED;
   if (current.crew.length > 1) return REPLIED;
   const read = await fetch(`/api/invite/${encodeURIComponent(current.inviteToken)}/rsvp`, { cache: "no-store" });
   const replies = await read.json().catch(() => null) as { summary?: unknown } | null;
@@ -146,7 +146,14 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
     try {
       const current = await readPlan(planId);
       if (signal.aborted || !current) return { ok: false, message: offlineOrMessage(NOT_SAVED) };
-      if (builtUp(current, held.current.pub) || Date.parse(current.plan.startTime) !== Date.parse(held.current.startTime)) {
+      if (builtUp(current, held.current.pub)) return { ok: false, message: CHANGED };
+      const savedTime = Date.parse(current.plan.startTime);
+      if (savedTime !== Date.parse(held.current.startTime)) {
+        // The first write may have succeeded even if its reply never arrived.
+        if (!next.pub && next.startTime && savedTime === Date.parse(next.startTime)) {
+          save(next);
+          return { ok: true };
+        }
         return { ok: false, message: CHANGED };
       }
       const renamed = current.plan.title !== repeatNightTitle(held.current.pub.name);
@@ -181,7 +188,7 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
     if (shared) return { ok: false, message: REPLIED, kept: true };
     const work = (async (): Promise<Result<object>> => {
       try {
-        const kept = await whyKept(planId, pub);
+        const kept = await whyKept(planId, pub, held.current.startTime);
         if (kept) return { ok: false, message: kept, kept: true };
         const response = await fetchPlanSeat(`/api/plans/${planId}`, {
           method: "PATCH",
