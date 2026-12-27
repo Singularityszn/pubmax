@@ -226,7 +226,7 @@ describe("signInWithEmailPassword", () => {
 
   it("revokes every session except the fresh password grant", async () => {
     const { signOutOtherPasswordSessions } = await import("@/lib/handlePasswordSignIn");
-    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(signOutOtherPasswordSessions("fresh-access")).resolves.toBe(true);
@@ -237,7 +237,7 @@ describe("signInWithEmailPassword", () => {
 
   it("sends password and proof together through the fresh owner session", async () => {
     const { updatePasswordWithProof } = await import("@/lib/handlePasswordSignIn");
-    const fetchMock = vi.fn(async () => Response.json({ id: "owner" }));
+    const fetchMock = vi.fn<typeof fetch>(async () => Response.json({ id: "owner" }));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(updatePasswordWithProof(

@@ -12,11 +12,11 @@ import {
 const skipReason = postgresSkipReason();
 const MIGRATION = join(
   process.cwd(),
-  "supabase/migrations/20261225120000_0329_account_password_change_proof.sql",
+  "supabase/migrations/20261227003000_0330_account_password_change_proof.sql",
 );
 const ROLLBACK = join(
   process.cwd(),
-  "supabase/migrations/rollback/20261225120000_0329_account_password_change_proof_rollback.sql",
+  "supabase/migrations/rollback/20261227003000_0330_account_password_change_proof_rollback.sql",
 );
 
 const OWNER = "a0000000-0000-4000-8000-000000000001";
