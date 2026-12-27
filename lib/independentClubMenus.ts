@@ -8,7 +8,7 @@ const levelLiverpool = {
   menu: "https://www.levelnightclub.co.uk/bottle-menu/", checkedAt: "2026-12-27T10:44:51.224Z",
 } as const;
 
-const kioki = {
+export const kioki = {
   id: "venue-uk-n2396355960", osmId: "node/2396355960", name: "Kioki",
   city: "Swindon", address: "28, High Street, Swindon, SN1 3EP", shortAddress: "28 High Street, SN1\u00a03EP",
   postcode: "SN1 3EP", lat: 51.5514541, lng: -1.7738603, sourceWebsite: null,
@@ -26,7 +26,7 @@ const graceBrighton = {
 
 // The operator and the Food Standards Agency (business 928439) agree on
 // BH1 1PE. Keep the old map spelling only for the source identity check.
-const sonnys = {
+export const sonnys = {
   id: "venue-uk-w1209423102", osmId: "way/1209423102", name: "Sonny's Speakeasy",
   city: "Bournemouth", address: "224-226 Old Christchurch Road, Bournemouth, BH1 1PE",
   shortAddress: "224-226 Old Christchurch Road, BH1\u00a01PE", postcode: "BH1 1PE",

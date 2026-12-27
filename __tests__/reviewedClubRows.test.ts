@@ -149,6 +149,7 @@ it("selects only the reviewed nightclub objects and stops if the evidence change
     "node/5318342497", "node/9209792498", "node/11068119080",
     "node/6871293504", "way/1206221413",
     "way/279397331", "node/2396355960", "node/6408554943", "way/1209423102",
+    "way/1247828048", "way/1041627288", "node/159280620", "way/145609322", "node/59740821",
   ]);
   for (const change of [
     { kind: "bar" }, { amenity: "social_club" }, { name: "Different club" }, { postcode: "BN1 1AN" },

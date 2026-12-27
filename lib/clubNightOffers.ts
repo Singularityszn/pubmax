@@ -1,8 +1,74 @@
 import { akademia } from "@/lib/akademiaClubMenu";
+import { kioki, sonnys } from "@/lib/independentClubMenus";
 import type { PubOffer } from "@/lib/operatorOffers";
-import { axm, legacyLounge, outOutIbiza, tropicana } from "@/lib/ukBaseClubs";
+import { axm, casinoRooms, chemistry, closet, electrik, legacyLounge, orangeRooms, outOutIbiza, tropicana } from "@/lib/ukBaseClubs";
 
 export const clubNightOffers: PubOffer[] = [
+  {
+    venueId: sonnys.id, name: sonnys.name, address: sonnys.address, lat: 50.72217, lng: -1.86965,
+    area: sonnys.city, town: sonnys.city, source: sonnys.menu, checkedAt: sonnys.checkedAt,
+    title: "Two cocktails for £20",
+    terms: "Excludes Japanese Orchard. Also two draught pints for £12, four selected beer bottles for £12, " +
+      "four house shots for £12, two house spirits with mixers for £10 or two bottles of Prosecco for £50.",
+    windows: [{ days: [1, 2, 3, 4, 5, 6], start: "18:00", end: "20:00" }],
+  },
+  {
+    venueId: kioki.id, name: kioki.name, address: kioki.address, lat: 51.55145, lng: -1.77386,
+    area: kioki.city, town: kioki.city, source: kioki.menu, checkedAt: kioki.checkedAt,
+    title: "Two for one on cocktails and mocktails",
+    terms: "During public opening hours. Terms apply and the club may withdraw the offer.",
+    windows: [
+      { days: [5, 6], start: "19:00", end: "06:00" },
+      { days: [0], start: "21:00", end: "03:00" },
+    ],
+  },
+  {
+    venueId: electrik.id, name: electrik.name, address: electrik.address, lat: 53.40379, lng: -2.98119,
+    area: electrik.city, town: electrik.city, checkedAt: "2026-12-27T10:40:32.181Z",
+    source: "https://www.electrikliverpool.co.uk/drinks/",
+    title: "Student nights · drinks from £2",
+    terms: "Sambuca or tequila £2. WKD or Carlsberg £3. Double vodka or gin with a mixer £4, or £3 before midnight with Hey Liverpool. " +
+      "Check registration and entry for Indie Disco, Medication or Space.",
+    windows: [],
+    dayDeals: [{ days: [4, 5, 6] }],
+  },
+  {
+    venueId: closet.id, name: closet.name, address: closet.address, lat: 50.60785, lng: -2.45409,
+    area: closet.city, town: closet.city, checkedAt: "2026-12-27T10:49:46.456Z",
+    source: "https://closetweymouth.co.uk/events/",
+    title: "Thirsty Thursday · Sourz shots for £1",
+    terms: "A bottle of VK or Budweiser or a vodka mixer costs £2. Jäger Bombs are three for £5. Cocktails are £4. Check event times.",
+    // The club gives door times but does not give the drink offer a start or end time.
+    windows: [],
+    dayDeals: [
+      { days: [4] },
+      { days: [5], title: "Two for one on cocktails", terms: "Frantic Fridays. Check event entry and which cocktails qualify." },
+    ],
+  },
+  {
+    venueId: casinoRooms.id, name: casinoRooms.name, address: casinoRooms.address, lat: 51.38776, lng: 0.50657,
+    area: casinoRooms.city, town: casinoRooms.city, source: casinoRooms.website, checkedAt: casinoRooms.checkedAt,
+    title: "Double up on spirits for £2 extra",
+    terms: "Friday and Saturday club nights. Pay the single price plus £2 extra. Check ticket requirements.",
+    windows: [{ days: [5, 6], start: "23:00", end: "04:00" }],
+  },
+  {
+    venueId: chemistry.id, name: chemistry.name, address: chemistry.address, lat: 51.27442, lng: 1.07688,
+    area: chemistry.city, town: chemistry.city, source: chemistry.website, checkedAt: chemistry.checkedAt,
+    title: "Wednesday drinks for £2.30",
+    terms: "Check the event, entry charge and which drinks and measures qualify.",
+    windows: [],
+    dayDeals: [{ days: [3] }, { days: [6], title: "Saturday drinks from £2.90" }],
+  },
+  {
+    venueId: orangeRooms.id, name: orangeRooms.name, address: orangeRooms.address, lat: 50.91232, lng: -1.40483,
+    area: orangeRooms.city, town: orangeRooms.city, checkedAt: "2026-12-27T12:11:04.889Z",
+    source: "https://www.orangerooms.co.uk/bottomless-brunch-southampton",
+    title: "Saturday brunch · mocktails £17 or cocktails £27",
+    terms: "Two hours per person. Cocktails with food cost £39.95. Book ahead and check the date, fees and last orders. " +
+      "Choose cocktails or mocktails when booking. One drink at a time. Late arrivals may have less time.",
+    windows: [{ days: [6], start: "18:00", end: "20:00" }],
+  },
   {
     venueId: axm.id, name: axm.name, address: axm.address, lat: 55.85952, lng: -4.24847,
     area: axm.city, town: axm.city, source: axm.website, checkedAt: axm.checkedAt,

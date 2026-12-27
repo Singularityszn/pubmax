@@ -87,9 +87,47 @@ export const outOutIbiza = {
   sourceWebsite: null, website: "https://outoutibiza.com/", checkedAt: "2026-12-27T09:48:00.787Z",
 } as const;
 
+export const electrik = {
+  id: "venue-uk-w1247828048", osmId: "way/1247828048",
+  name: "Electrik Warehouse", sourceName: "ELECTRIK WAREHOUSE", city: "Liverpool",
+  address: "16, Wood Street, Liverpool, L1 4AQ", shortAddress: "16 Wood Street, L1\u00a04AQ",
+  postcode: "L1 4AQ", lat: 53.4037858, lng: -2.9811948,
+  sourceWebsite: null, website: "https://www.electrikliverpool.co.uk/", checkedAt: "2026-12-27T10:40:29.669Z",
+} as const;
+
+export const closet = {
+  id: "venue-uk-w1041627288", osmId: "way/1041627288", name: "The Closet", city: "Weymouth",
+  address: "38a, Maiden Street, Weymouth, DT4 8BA", shortAddress: "38a Maiden Street, DT4\u00a08BA",
+  postcode: "DT4 8BA", lat: 50.6078532, lng: -2.4540851,
+  sourceWebsite: null, website: "https://closetweymouth.co.uk/", checkedAt: "2026-12-27T10:49:45.281Z",
+} as const;
+
+export const casinoRooms = {
+  id: "venue-uk-n159280620", osmId: "node/159280620", name: "Casino Rooms", city: "Rochester",
+  sourceName: "Aaron P Stone's Casino Rooms", operator: "Aaron P Stones Group",
+  address: "Blue Boar Lane, ME1 1PD", shortAddress: "Blue Boar Lane, ME1\u00a01PD",
+  postcode: "ME1 1PD", lat: 51.3877615, lng: 0.5065673,
+  sourceWebsite: null, website: "https://www.casinoroomsnightclub.net/", checkedAt: "2026-12-27T10:40:02.500Z",
+} as const;
+
+export const chemistry = {
+  id: "venue-uk-w145609322", osmId: "way/145609322", name: "Club Chemistry", city: "Canterbury",
+  address: "15, Station Road East, Canterbury, CT1 2RB", shortAddress: "15 Station Road East, CT1\u00a02RB",
+  postcode: "CT1 2RB", lat: 51.2744158, lng: 1.076881,
+  sourceWebsite: null, website: "https://www.clubchemistry.co.uk/events/", checkedAt: "2026-12-27T10:41:07.275Z",
+} as const;
+
+export const orangeRooms = {
+  id: "venue-uk-n59740821", osmId: "node/59740821", name: "Orange Rooms", city: "Southampton",
+  address: "Vernon Walk, Southampton, SO15 2EJ", shortAddress: "Vernon Walk, SO15\u00a02EJ",
+  postcode: "SO15 2EJ", lat: 50.912324, lng: -1.4048315,
+  sourceWebsite: null, website: "https://www.orangerooms.co.uk/", checkedAt: "2026-12-27T10:45:08.968Z",
+} as const;
+
 export const reviewedClubs = [
   musicHall, oculist, roxy, ...regionalClubMenus, holborn, acapulco, cruz, axm, tropicana, akademia,
   legacyLounge, outOutIbiza, ...independentClubMenus,
+  electrik, closet, casinoRooms, chemistry, orangeRooms,
 ] as const;
 export const clubMenus = reviewedClubs.filter((club) => "menu" in club);
 const menuUrls = new Set<unknown>(clubMenus.map((club) => club.menu));
