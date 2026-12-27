@@ -179,17 +179,23 @@ $$;
 revoke all on function public.cancel_repeat_plan(uuid,uuid,text,text,timestamptz,text[],text) from public,anon,authenticated;
 grant execute on function public.cancel_repeat_plan(uuid,uuid,text,text,timestamptz,text[],text) to service_role;
 
--- A guest may already have resolved the link when the host cancels.
+-- A guest may have resolved the link before the host cancelled or opened a time vote.
 create function pubmax_private.guard_cancelled_invite_reply() returns trigger
-language plpgsql security invoker set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
 begin
   if (select status from public.plans where id=new.plan_id for update)='abandoned' then
     raise exception 'plan_cancelled' using errcode='PM338';
   end if;
+  if new.status in ('going','maybe') and exists (
+    select 1 from pubmax_private.plan_time_polls where plan_id=new.plan_id
+      and starts is not null and expires_at > clock_timestamp()
+  ) then
+    raise exception 'time_vote_open' using errcode='PMVOT';
+  end if;
   return new;
 end;
 $$;
-revoke all on function pubmax_private.guard_cancelled_invite_reply() from public,anon,authenticated;
+revoke all on function pubmax_private.guard_cancelled_invite_reply() from public,anon,authenticated,service_role;
 create trigger refuse_cancelled_plan_reply before insert or update of status on public.plan_invite_rsvps
   for each row execute function pubmax_private.guard_cancelled_invite_reply();
 commit;

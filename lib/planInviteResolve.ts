@@ -12,7 +12,7 @@ export type ResolvedInvitePlan =
  * Resolve a public invite token to a classic (non-Crew-bound) plan id, or a
  * ready-to-return Response. Store outages stay 503; unknown / Crew-bound stay 404.
  */
-export async function resolveClassicInvitePlan(token: string): Promise<ResolvedInvitePlan> {
+export async function resolveClassicInvitePlan(token: string, expectedStart?: unknown): Promise<ResolvedInvitePlan> {
   const lookup = await resolvePlanIdByInviteToken(token);
   if (!lookup.ok) {
     return { response: publicApiError("This invite is unavailable.", "UNAVAILABLE", 503, { retryable: true }) };
@@ -26,6 +26,10 @@ export async function resolveClassicInvitePlan(token: string): Promise<ResolvedI
   }
   if (!state.plan) {
     return { response: publicApiError("This invite link isn't valid.", "NOT_FOUND", 404) };
+  }
+  if (expectedStart !== undefined && (typeof expectedStart !== "string" ||
+    Date.parse(expectedStart) !== Date.parse(state.plan.plan.startTime))) {
+    return { response: publicApiError("Check the new meeting time before you reply.", "PLAN_TIME_CHANGED", 409) };
   }
   return { planId: lookup.planId };
 }

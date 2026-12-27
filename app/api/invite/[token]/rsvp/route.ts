@@ -19,6 +19,7 @@ import {
   PlanHostCannotRsvpError,
   PlanInviteMembershipMismatchError,
   RsvpCapExceededError,
+  PlanTimeVoteOpenError,
   UnknownPlanError,
   rsvpStore,
 } from "@/lib/planInviteRsvpStore";
@@ -45,6 +46,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
 }
 
 function rsvpFailure(err: unknown): Response {
+  if (err instanceof PlanTimeVoteOpenError) {
+    return publicApiError("The group is voting on a time. Check the invitation.", "PLAN_TIME_VOTE_OPEN", 409);
+  }
   if (err instanceof UnknownPlanError) {
     return publicApiError("This invite link isn't valid.", "NOT_FOUND", 404);
   }
@@ -100,7 +104,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   if ("response" in replier) return replier.response;
 
   const { token } = await params;
-  const resolved = await resolveClassicInvitePlan(token);
+  const resolved = await resolveClassicInvitePlan(token, status === "declined" ? undefined : body.startTime);
   if ("response" in resolved) return resolved.response;
 
   const guest = "guestName" in replier ? guestReplier(request, resolved.planId) : null;

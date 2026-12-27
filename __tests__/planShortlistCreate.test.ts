@@ -391,6 +391,14 @@ it("lets guests change a time vote without joining, then the host fixes one time
   const starts = ["2027-03-27T23:45", "2027-03-28T02:15"];
   expect((await write(host, { starts: [starts[0], "2027-03-28T01:15"] })).status).toBe(400);
   expect((await write(host, { starts })).status).toBe(200);
+  const { POST: reply } = await import("@/app/api/invite/[token]/rsvp/route");
+  const rsvp = (status: string, startTime?: string) => reply(new Request("http://localhost/api/invite/" + token.inviteToken + "/rsvp", {
+    method: "POST", body: JSON.stringify({ status, name: "Sam", startTime }),
+  }), { params: Promise.resolve({ token: token.inviteToken! }) });
+  const stale = await rsvp("going");
+  expect(stale.status).toBe(409);
+  expect(await stale.json()).toMatchObject({ code: "PLAN_TIME_VOTE_OPEN" });
+  expect((await rsvp("maybe")).status).toBe(409);
   expect((await write(guest, { confirm: 1 })).status).toBe(403);
   expect((await write({ ...guest, "x-plan-invite": "0".repeat(32) }, { vote: 1 })).status).toBe(404);
   const options = (await see()).poll.options;
@@ -411,4 +419,6 @@ it("lets guests change a time vote without joining, then the host fixes one time
   expect(saved?.plan.startTime).toBe("2027-03-28T01:15:00.000Z");
   expect(saved?.crew).toHaveLength(1);
   expect(saved?.stops).toEqual(created.plan.stops);
+  expect((await rsvp("going", created.plan.plan.startTime)).status).toBe(409);
+  expect((await rsvp("going", "2027-03-28T02:15:00+01:00")).status).toBe(200);
 });

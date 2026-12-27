@@ -17,6 +17,7 @@
 // browser-safe constants and DTO shapes.
 
 import { admin, isForeignKeyViolation, selectStore } from "@/lib/storeBackend";
+import { currentMemoryTimeVote } from "@/lib/planMemory.server";
 import { cleanCrewName } from "@/lib/crew";
 import { planHostUserIdResult } from "@/lib/planCrewIdentity";
 import { isPublicRsvpStatus, RSVP_PLAN_CEILING, type PlanInviteGuest, type PlanInviteRsvpSummary, type RsvpStatus } from "@/lib/planInvite";
@@ -42,6 +43,8 @@ export class UnknownPlanError extends Error {
     this.name = "UnknownPlanError";
   }
 }
+
+export class PlanTimeVoteOpenError extends Error {}
 
 /** F10: a plan already holds RSVP_PLAN_CEILING guests; a new guest is refused. */
 export class RsvpCapExceededError extends Error {
@@ -175,6 +178,7 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
       ...(userId ? { p_user_id: userId } : {}),
     });
     if (error) {
+      if (error.code === "PMVOT") throw new PlanTimeVoteOpenError();
       if (isForeignKeyViolation(error) || error.code === "PM338") throw new UnknownPlanError(planId);
       throw new Error(error.message);
     }
@@ -248,16 +252,22 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
 // production build can bundle this module into separate server chunks per
 // route/page, each getting its own top-level state unless it is anchored here.
 type InviteRsvpMemoryState = {
+  joining: Map<string, number>;
   rsvps: Map<string, Map<string, MemoryRsvpRow>>;
 };
 const inviteRsvpMemoryGlobal = globalThis as typeof globalThis & {
   __pubmaxPlanInviteRsvpMemory?: InviteRsvpMemoryState;
 };
-const inviteRsvpMemory = inviteRsvpMemoryGlobal.__pubmaxPlanInviteRsvpMemory ??= {
+const inviteRsvpMemory: InviteRsvpMemoryState = inviteRsvpMemoryGlobal.__pubmaxPlanInviteRsvpMemory ??= {
   rsvps: new Map(),
+  joining: new Map(),
 };
 inviteRsvpMemory.rsvps ??= new Map();
 const memoryRsvps = inviteRsvpMemory.rsvps;
+const joining = inviteRsvpMemory.joining ??= new Map();
+export function hasMemoryAttendance(id: string) {
+  return joining.has(id) || Array.from(memoryRsvps.get(id)?.values() ?? []).some(row => isPublicRsvpStatus(row.status));
+}
 export const hasMemoryInviteReplies = (id: string) => !!memoryRsvps.get(id)?.size;
 
 type MemoryRsvpRow = { id: string; displayName: string; status: RsvpStatus; createdAt: string; memberId?: string };
@@ -304,12 +314,27 @@ function memoryRsvpMembership(
   };
 }
 
+function checkTimeVote(planId: string, status: RsvpStatus) {
+  const poll = currentMemoryTimeVote(planId);
+  if (poll && poll.kind !== "confirmed" && isPublicRsvpStatus(status)) throw new PlanTimeVoteOpenError();
+}
+
+function beginInviteJoin(planId: string) {
+  joining.set(planId, (joining.get(planId) ?? 0) + 1);
+  return () => {
+    const remaining = joining.get(planId)! - 1;
+    if (remaining) joining.set(planId, remaining);
+    else joining.delete(planId);
+  };
+}
+
 const memoryRsvpStore: PlanInviteRsvpStore = {
   async upsert(planId, submitterHash, displayName, status, existingMembership, userId) {
     if (existingMembership?.identity.role === "host") throw new PlanHostCannotRsvpError(planId);
     if (memoryPlanCancelled(planId)) throw new UnknownPlanError(planId);
+    checkTimeVote(planId, status);
     if (userId && memoryPlanHostUserId(planId) === userId) throw new PlanHostCannotRsvpError(planId);
-    const byPlan = memoryRsvps.get(planId) ?? new Map();
+    const byPlan = memoryRsvps.get(planId) ?? new Map<string, MemoryRsvpRow>();
     memoryRsvps.set(planId, byPlan);
     const existing = byPlan.get(submitterHash);
     const accountMemberId = userId
@@ -320,9 +345,16 @@ const memoryRsvpStore: PlanInviteRsvpStore = {
     }
     if (!existing && byPlan.size >= RSVP_PLAN_CEILING) throw new RsvpCapExceededError(planId);
     const membershipKey = `invite-rsvp:${submitterHash}`;
-    const joinedMembership = status === "going" && !existingMembership
-      ? await joinMemoryPlanInviteRsvpMember(planId, displayName, membershipKey, userId)
-      : null;
+    let joinedMembership = null;
+    if (status === "going" && !existingMembership) {
+      // The host cannot start a vote between seating the guest and saving the reply.
+      const finish = beginInviteJoin(planId);
+      try {
+        joinedMembership = await joinMemoryPlanInviteRsvpMember(planId, displayName, membershipKey, userId);
+      } finally {
+        finish();
+      }
+    }
     if (joinedMembership && !joinedMembership.ok) throwMemoryRsvpJoinError(planId, joinedMembership.error);
     const departingMemberId = accountMemberId ?? existing?.memberId ?? existingMembership?.identity.memberId;
     if (status !== "going" && departingMemberId) {

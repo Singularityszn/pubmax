@@ -77,6 +77,8 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
 
       <PlanInviteRsvp
         voting={!data && !problem ? "loading" : !!options}
+        startTime={plan.startTime}
+        onTimeConflict={run}
         token={token}
         planId={plan.id}
         title={plan.title}

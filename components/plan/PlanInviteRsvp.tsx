@@ -77,6 +77,7 @@ export async function resolveInviteRsvpSubmitCapability(
 type InviteRsvpPostInput = {
   planId: string;
   inviteToken: string;
+  startTime?: string;
   status: RsvpStatus;
   capability: InviteRsvpSubmitCapability | null;
 };
@@ -100,6 +101,7 @@ function inviteRsvpRequestInit(
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         status: input.status,
+        startTime: input.startTime,
         ...(capability ? { inviteToken: input.inviteToken, memberToken: capability.token } : {}),
       }),
     },
@@ -107,11 +109,11 @@ function inviteRsvpRequestInit(
 }
 
 /** A first-name reply carries no bearer and no Plan seat. */
-function postGuestInviteRsvp(inviteToken: string, status: RsvpStatus, name: string): Promise<Response> {
+function postGuestInviteRsvp(inviteToken: string, status: RsvpStatus, name: string, startTime?: string): Promise<Response> {
   return fetch(`/api/invite/${encodeURIComponent(inviteToken)}/rsvp`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ status, name }),
+    body: JSON.stringify({ status, name, startTime }),
   });
 }
 
@@ -316,6 +318,8 @@ async function fetchReplies(token: string, signal: AbortSignal): Promise<PlanInv
 
 export default function PlanInviteRsvp({
   voting,
+  startTime,
+  onTimeConflict,
   token,
   planId,
   title,
@@ -333,6 +337,8 @@ export default function PlanInviteRsvp({
   title: string;
   hostHandle: string;
   voting?: boolean | "loading";
+  startTime?: string;
+  onTimeConflict?: () => void;
   initialRsvp: PlanInviteRsvpSummary | null;
   anchorVenueId?: string | null;
   nextPub?: { venueId: string; venueName: string };
@@ -468,10 +474,11 @@ export default function PlanInviteRsvp({
       setRsvpPlanRecovery(false);
 
       try {
-        const submitted = isGuest ? { response: await postGuestInviteRsvp(token, chosen, guestName), capability: null } : await submitInviteRsvpAtMembershipBoundary({
+        const submitted = isGuest ? { response: await postGuestInviteRsvp(token, chosen, guestName, startTime), capability: null } : await submitInviteRsvpAtMembershipBoundary({
           planId,
           inviteToken: token,
           status: chosen,
+          startTime,
           currentToken: memberToken,
           currentRole: role,
         }, (id) => restorePlanCapability(id, "invite-reply"), accountRequest, readAccount);
@@ -485,6 +492,11 @@ export default function PlanInviteRsvp({
           const recoverOnPlan = submitted.capability?.role === "guest" && failure?.code === "PLAN_INVITE_RSVP_FORBIDDEN";
           setRsvpPlanRecovery(recoverOnPlan);
           discardBody(res);
+          if (failure?.code === "PLAN_TIME_VOTE_OPEN" || failure?.code === "PLAN_TIME_CHANGED") {
+            setRsvpError("Your reply wasn’t saved. Check the meeting time above.");
+            onTimeConflict?.();
+            return;
+          }
           const hostReply = submitted.capability?.role === "host" || failure?.code === "PLAN_HOST_CANNOT_RSVP";
           setRsvpError(recoverOnPlan ? "Change your crew status on the plan." : replyErrorLine(res.status, failure?.code, hostReply, isGuest));
           return;
@@ -539,7 +551,7 @@ export default function PlanInviteRsvp({
         setSubmittingRsvp(false);
       }
     },
-    [guestName, handle, isGuest, kept, memberToken, planId, readAccount, role, rsvp, setMissingReplayNotice, submittingRsvp, token],
+    [guestName, handle, isGuest, kept, memberToken, onTimeConflict, planId, readAccount, role, rsvp, setMissingReplayNotice, startTime, submittingRsvp, token],
   );
 
   // Back from sign-in or the handle claim: finish the reply this device tapped,

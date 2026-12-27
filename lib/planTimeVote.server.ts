@@ -11,7 +11,8 @@ import { isClassicPlanInviteToken } from "@/lib/planCrewInviteUrl";
 import { RSVP_PLAN_CEILING } from "@/lib/planInvite";
 import { resolveClassicInvitePlan } from "@/lib/planInviteResolve";
 import { inviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
-import { rsvpStore } from "@/lib/planInviteRsvpStore";
+import { hasMemoryAttendance } from "@/lib/planInviteRsvpStore";
+import { currentMemoryTimeVote, memoryTimePolls as polls, type TimeVote } from "@/lib/planMemory.server";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { PLAN_SHORTLIST_MAX, PLAN_SHORTLIST_TTL_MS } from "@/lib/planShortlist";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
@@ -20,19 +21,7 @@ import { selectStore } from "@/lib/storeBackend";
 import { requireSupabaseAdmin } from "@/lib/supabase";
 import { isPlanTerminal } from "@/lib/planTerminal";
 
-type TimeVote = {
-  invite: string;
-  expires: number;
-  startTime: number;
-  revision: number;
-} & (
-  | { kind: "open"; starts: string[]; votes: Map<string, number> }
-  | { kind: "saving" | "confirmed" }
-);
-
-// The keyless development store. A configured server always uses the database.
-const polls = new Map<string, TimeVote>();
-export const hasMemoryTimePoll = (id: string) => polls.has(id);
+export const hasMemoryTimePoll = (id: string) => !!currentMemoryTimeVote(id);
 const closed = () => publicApiError("This vote has closed. Check the Plan time.", "CONFLICT", 409);
 const unavailable = () => publicApiError("Couldn’t check the vote.", "UNAVAILABLE", 503, { retryable: true });
 const forbidden = () => publicApiError("Only the host can choose the time.", "FORBIDDEN", 403);
@@ -77,9 +66,10 @@ async function timeAccess(request: Request, id: string) {
 
 async function startVote(id: string, starts: string[], now: number, revision: number, startTime: number, invite: string) {
   if (polls.has(id) || startTime <= now) return closed();
-  const [shortlist, replies] = await Promise.all([readPlanShortlist(id), rsvpStore().summarize(id).catch(() => null)]);
-  if (shortlist.status !== "missing" || !replies || polls.size >= 1000) return unavailable();
-  if (replies.guests.length) return publicApiError("Guests have already replied. Edit the Plan time instead.", "CONFLICT", 409);
+  const shortlist = await readPlanShortlist(id);
+  for (const [key, vote] of polls) if (vote.expires <= now && vote.kind !== "saving") polls.delete(key);
+  if (shortlist.status !== "missing" || polls.size >= 1000) return unavailable();
+  if (hasMemoryAttendance(id)) return publicApiError("Guests have already replied. Edit the Plan time instead.", "CONFLICT", 409);
   if (polls.has(id)) return closed();
   const vote: TimeVote = {
     kind: "open", starts, votes: new Map(), startTime, revision, invite,
@@ -104,13 +94,6 @@ async function confirmTime(plan: PlanDTO, hostToken: string, current: TimeVote, 
   } finally {
     if (polls.get(id)?.kind === "saving") polls.set(id, current);
   }
-}
-
-function currentVote(id: string, revision: number, startTime: number, now: number, invite: string) {
-  for (const [key, vote] of polls) if (vote.expires <= now && vote.kind !== "saving") polls.delete(key);
-  const cached = polls.get(id);
-  if (cached && cached.kind !== "saving" && (cached.revision !== revision || cached.startTime !== startTime || cached.invite !== invite)) polls.delete(id);
-  return polls.get(id);
 }
 
 type Access = Exclude<Awaited<ReturnType<typeof timeAccess>>, Response>;
@@ -144,7 +127,7 @@ async function memoryVote(id: string, { writing, hostToken, voter, invite }: Acc
   const link = await planInviteToken(id);
   if (!link.ok || !link.inviteToken) return unavailable();
   if (invite && invite !== link.inviteToken) return publicApiError("This invite is unavailable.", "NOT_FOUND", 404);
-  const current = currentVote(id, revision, startTime, now, link.inviteToken);
+  const current = currentMemoryTimeVote(id);
   if (current?.kind === "saving") return writing ? closed() : unavailable();
   const active = !isPlanTerminal(plan.status) && !lookup.plan.ending && stops.length > 0;
   const view = (vote?: TimeVote) => jsonNoStore({

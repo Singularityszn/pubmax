@@ -70,6 +70,16 @@ it.skipIf(!!skip)("keeps votes private, forgets withdrawn accounts and atomicall
   const result = (sql: string) => JSON.parse(db.sql(sql));
   const count = () => db.sql("select count(*) from pubmax_private.plan_time_ballots");
   expect(result(call("start")).status).toBe("ok");
+  const reply = (status: string) => `public.save_plan_invite_rsvp_reply('${id}',repeat('c',64),'Sam','${status}',
+    gen_random_uuid(),null,'Sam',repeat('d',64),repeat('e',64),repeat('f',64),clock_timestamp(),200)`;
+  for (const status of ["going", "maybe"]) {
+    db.sql(asServiceRole(`do $$ begin
+      perform ${reply(status)};
+      raise exception 'accepted a reply while voting';
+    exception when sqlstate 'PMVOT' then null;
+    end $$;`));
+  }
+  expect(db.sql(`select count(*) from public.plan_crew_members where plan_id='${id}'`)).toBe("1");
   expect(result(call("vote", voter, 1, "f".repeat(32))).status).toBe("missing");
   expect(result(call("confirm", voter, 1)).status).toBe("forbidden");
   await db.concurrent([call("vote", voter, 0), call("vote", other, 1)]);
@@ -85,7 +95,9 @@ it.skipIf(!!skip)("keeps votes private, forgets withdrawn accounts and atomicall
   expect(result(call("read", other)).confirmed).toBe(true);
   expect(count()).toBe("0");
   expect(db.sql(`select count(*) from public.plan_invite_rsvps where plan_id='${id}'`)).toBe("0");
-  db.sql(`update public.plans set start_time=now()+interval '3 days' where id='${id}'`);
+  expect(result(asServiceRole(`select ${reply("maybe")}`)).outcome).toBe("saved");
+  db.sql(`delete from public.plan_invite_rsvps where plan_id='${id}';
+    update public.plans set start_time=now()+interval '3 days' where id='${id}'`);
   expect(result(call("start")).status).toBe("ok");
   db.sql(call("vote", other, 1));
   db.sql(`update pubmax_private.plan_time_polls set expires_at=now()-interval '1 second'`);
