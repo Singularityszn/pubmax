@@ -62,6 +62,10 @@ describe("readMapSearchView", () => {
     expect(readMapSearchView("Guinness under 1000 euros").text).not.toContain("€");
     const somerset = [at("38, Leigh Road, Street", 51.125, -2.74), at("High Street, Street, BA16 0EQ", 51.126, -2.741)];
     expect(localPriceSearch(readMapSearchView("Guinness Street"), undefined, somerset)?.rows).toEqual(somerset);
+    const glossop = [at("1, Shepley Street, Old Glossop, SK13 7RZ", 53.45, -1.94), at("High Street West, Glossop", 53.443, -1.95)];
+    expect(localPriceSearch(readMapSearchView("Guinness Old Glossop"), "Glossop", glossop)?.rows).toEqual([glossop[0]]);
+    const hull = [at("Princes Avenue, Hull", 53.75, -0.36)];
+    expect(localPriceSearch(readMapSearchView("Guinness Kingston upon Hull"), "Kingston upon Hull", hull)?.beer?.id).toBe("guinness");
   });
 
   it("matches a named pint to the current town and preserves a euro limit", () => {

@@ -279,7 +279,10 @@ export function localPriceSearch<T extends LocalRow>(
   const words = order.text.split(" ");
   const join = words.findIndex((word) => PLACE_JOINS.has(word));
   const arrival = place ? normalizeSearchText(place) : null;
-  const town = arrival && order.text.endsWith(" " + arrival) ? arrival : (join > 0 ? null : typedTown(words, rows)) ?? arrival;
+  const typed = join > 0 ? null : typedTown(words, rows);
+  // "Guinness Old Glossop" at Glossop is Old Glossop. "Guinness Kingston upon Hull" at Kingston upon Hull is not Hull.
+  const wider = arrival && typed && order.text.endsWith(" " + arrival) && arrival.split(" ").length > typed.split(" ").length;
+  const town = wider ? arrival : typed ?? arrival;
   const split = join > 0 ? join : town && order.text.endsWith(" " + town) ? words.length - town.split(" ").length : 0;
   const beer = order.beer ?? (split > 0 ? readQuestion(words.slice(0, split)).beer : null);
   const local = localPintSearchRows(order, place, rows, beer ?? undefined);
