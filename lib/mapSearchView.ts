@@ -200,7 +200,7 @@ function partsOf(pub: LocalRow["pub"]) {
 
 const addressIncludesTown = (pub: LocalRow["pub"], town: string) => partsOf(pub).includes(town);
 
-const HOUSE_NUMBER = /^[\d\s/-]+[a-z]?$/;
+const HOUSE_NUMBER = /^\d+[a-z]?(?:\s*[-–/;]\s*\d+[a-z]?)*$/;
 const POSTCODE = /^(?:[a-z]{1,2}\d[a-z\d]?\s*\d[a-z]{2}|[a-z]\d{2}\s*[a-z\d]{4})$/;
 const STREET = /(?:^| )(?:street|road|lane|avenue|way|row|square|terrace|drive|close|quay|st|rd)$/;
 
@@ -240,8 +240,13 @@ function typedTown(words: readonly string[], rows: readonly LocalRow[]): string 
   if (join >= 0) return join === words.length - 1 ? null : words.slice(join + 1).join(" ");
   for (let length = Math.min(3, words.length - 1); length > 0; length -= 1) {
     const town = words.slice(-length).join(" ");
-    if (HOUSE_NUMBER.test(town) || STREET.test(town)) continue;
-    if (rows.some(({ pub }) => addressIncludesTown(pub, town))) return town;
+    if (HOUSE_NUMBER.test(town)) continue;
+    // "Dublin Road" is a street. Street in Somerset is a town: an address gives it after its street.
+    const afterStreet = STREET.test(town);
+    if (rows.some(({ pub }) => {
+      const at = partsOf(pub).indexOf(town);
+      return afterStreet ? partsOf(pub).slice(0, Math.max(at, 0)).some((part) => part && !HOUSE_NUMBER.test(part)) : at >= 0;
+    })) return town;
   }
   return null;
 }
@@ -273,7 +278,8 @@ export function localPriceSearch<T extends LocalRow>(
   if (order.priceCity) return null;
   const words = order.text.split(" ");
   const join = words.findIndex((word) => PLACE_JOINS.has(word));
-  const town = (join > 0 ? null : typedTown(words, rows)) ?? (place ? normalizeSearchText(place) : null);
+  const arrival = place ? normalizeSearchText(place) : null;
+  const town = arrival && order.text.endsWith(" " + arrival) ? arrival : (join > 0 ? null : typedTown(words, rows)) ?? arrival;
   const split = join > 0 ? join : town && order.text.endsWith(" " + town) ? words.length - town.split(" ").length : 0;
   const beer = order.beer ?? (split > 0 ? readQuestion(words.slice(0, split)).beer : null);
   const local = localPintSearchRows(order, place, rows, beer ?? undefined);

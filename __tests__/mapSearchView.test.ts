@@ -60,6 +60,8 @@ describe("readMapSearchView", () => {
     expect(localPriceSearch(readMapSearchView("Guinness 2"), undefined, rows)).toBeNull();
     expect(localPriceSearch(readMapSearchView("Guinness Dublin Road"), undefined, rows)).toBeNull();
     expect(readMapSearchView("Guinness under 1000 euros").text).not.toContain("€");
+    const somerset = [at("38, Leigh Road, Street", 51.125, -2.74), at("High Street, Street, BA16 0EQ", 51.126, -2.741)];
+    expect(localPriceSearch(readMapSearchView("Guinness Street"), undefined, somerset)?.rows).toEqual(somerset);
   });
 
   it("matches a named pint to the current town and preserves a euro limit", () => {
