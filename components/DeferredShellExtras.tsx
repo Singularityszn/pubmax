@@ -84,7 +84,7 @@ const PlanMutationOutboxHost = nextDynamic(
 export default function DeferredShellExtras() {
   const [ready, setReady] = useState(false);
   const [onlineReady, setOnlineReady] = useState(false);
-  const { user } = useAuth();
+  const { user, identityResolved } = useAuth();
   const pathname = usePathname();
   const tourRequested = useSyncExternalStore(subscribeFirstRunTourRequest, firstRunTourRequested, () => false);
   const endingRequested = useSyncExternalStore(subscribeNightModeEndingRequest, nightModeEndingRequested, () => false);
@@ -115,10 +115,13 @@ export default function DeferredShellExtras() {
 
   const signedIn = Boolean(user);
   useEffect(() => {
-    if (!signedIn) return;
-    void finishFirstRunJoin();
-    void import("@/lib/guestPlanClaim").then((claim) => claim.claimGuestPlans(), () => undefined);
+    if (signedIn) void finishFirstRunJoin();
   }, [signedIn]);
+  // The claim needs the account's identity, which a slow connection can deliver seconds after the session.
+  const claimReady = signedIn && identityResolved;
+  useEffect(() => {
+    if (claimReady) void import("@/lib/guestPlanClaim").then((claim) => claim.claimGuestPlans(), () => undefined);
+  }, [claimReady]);
 
   const outbox = (
     <>
