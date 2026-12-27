@@ -174,7 +174,7 @@ export default function HostedNights(props: Props) {
   const query = new URLSearchParams({ gather: props.id });
   if (props.club) query.set("club", props.club);
   if (props.embedded) query.set("registration", "1");
-  return <main className="outingWrap">
+  return <main id="main" className="outingWrap outingStack">
     <Link href="/tonight">Back to Vibes</Link>
     {viewer.signedOut ? <>
       <h1>{props.id === "new" ? "Host an event" : "Your events"}</h1>
@@ -205,10 +205,12 @@ function OutingScreen({ id, club, embedded, account }: Props) {
       : embedded ? { kind: "registration", id, key: fragment.get("registration"), action }
       : { kind: "event", id, invitation, action };
     try {
-      const fetchNight = account ? authedActionFetch : fetch;
-      const response = await fetchNight("/api/vibes/nights", {
+      const init = {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: controller.signal,
-      });
+      };
+      const response = account
+        ? await authedActionFetch("/api/vibes/nights", init, { requiresIdentity: true })
+        : await fetch("/api/vibes/nights", init);
       const answer = await response.json();
       if (controller.signal.aborted) return;
       if (!response.ok) {
