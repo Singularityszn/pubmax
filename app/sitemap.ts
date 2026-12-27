@@ -16,7 +16,7 @@ import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
 import { drinkCategoryRoute } from "@/lib/drinkCategoryLanding";
 import { loadDrinkCategoryBoroughLandings, loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
-import { NAMED_ROUTES, namedRoutePath } from "@/lib/namedRoutes";
+import { buildNamedRoute, NAMED_ROUTES, namedRoutePath, type NamedRouteSlug } from "@/lib/namedRoutes";
 import { areaCanonicalRoute, areaLandingRoute, listAreaLandings } from "@/lib/areaLanding";
 import { readSpoonsValue } from "@/lib/spoonsValue.server";
 import { pricePulseLastModified, publishedEditions } from "@/lib/pricePulse";
@@ -58,10 +58,8 @@ import {
 //   - legacy venue addresses redirect and are not advertised.
 //   - anything auth/token/UGC-scoped: /p/, /rounds/, /plan/,
 //     /messages, /profile, /activity, /auth, /admin, /api/ (see app/robots.ts).
-//   - curated crawls: they have no token-free canonical page URL. They only
-//     exist as /map deep-links (curatedCrawlMapHref to /map?mode=build&pubs=…),
-//     and user Crawl Stories (/crawls/[slug]) are draft-gated UGC. So no
-//     per-crawl sitemap URL exists to include (the /crawls index is listed).
+//   - draft-gated Crawl Stories (/crawls/[slug]) and map deep links. Named
+//     routes have public canonical pages under /routes/[slug].
 //
 // lastModified: price pages carry the newest price read they print, so a
 // crawler sees the day the prices last moved, not the build. Historic pages
@@ -371,11 +369,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  // Named route pages: four curated crawls with a page of their own.
-  for (const route of NAMED_ROUTES) {
+  function routeModified(slug: NamedRouteSlug) {
+    if (!londonIndex?.size) return undefined;
+    const route = buildNamedRoute(slug, venues, londonIndex);
+    return newestReadDate(route?.stops.map((stop) => stop.pint?.readDay) ?? []);
+  }
+
+  for (const { slug } of NAMED_ROUTES) {
     entries.push({
-      url: `${SITE_URL}${namedRoutePath(route.slug)}`,
-      lastModified: pricesModified,
+      url: `${SITE_URL}${namedRoutePath(slug)}`,
+      lastModified: routeModified(slug),
       changeFrequency: "weekly",
       priority: 0.6,
     });
