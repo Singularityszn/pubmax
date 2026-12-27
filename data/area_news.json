@@ -1,38 +1,18 @@
 {
   "$comment": "Sourced, dated London pub news from reviewed publisher reports and earlier Keenable searches. Every entry carries a real https sourceUrl and observedAt. confidence:'social' marks self-reported price sightings, news-layer texture only, never a Pint Index input. venueMatch is written by scripts/build_area_news_matches.mjs. latestObservedAt is the newest entry observedAt, which the freshness registry dates this lane by. Refresh: npm run refresh:area-news. See lib/areaNews.ts and data/freshness_registry.json.",
   "version": 1,
-  "generatedAt": "2026-12-26T23:54:49.272Z",
+  "generatedAt": "2026-12-27T00:13:12.792Z",
   "latestObservedAt": "2026-12-10",
   "entries": [
     {
-      "id": "islington-be-at-one-brand-sale-20261208",
+      "id": "area-news-68eb724a16890ce8",
       "area": "islington",
       "kind": "buzz",
       "title": "Be At One changes hands",
       "detail": "EPIC Hospitality Group bought the Be At One brand from Stonegate on 8 December 2026. The Islington bar is at 12 Upper Street.",
       "sourceUrl": "https://catererlicensee.com/stonegate-sells-be-at-one-to-epic-hospitality-group/",
-      "sourceName": "CLH News",
+      "sourceName": "catererlicensee.com",
       "observedAt": "2026-12-10"
-    },
-    {
-      "id": "area-news-2715f6f086ae2e16",
-      "area": "notting-hill",
-      "kind": "refurb",
-      "title": "The Prince Albert reopens after full renovation",
-      "detail": "The Prince Albert on Pembridge Road in Notting Hill reopened on 12 November 2026 after a complete renovation by Castle Pubs, featuring a new upstairs dining room, upgraded garden, and expanded kitchen.",
-      "sourceUrl": "https://theintelligent.co.uk/food/2026/prince-albert-notting-hill-reopens-after-full-renovation",
-      "sourceName": "theintelligent.co.uk",
-      "observedAt": "2026-11-12"
-    },
-    {
-      "id": "area-news-98c8de6c8e15e96e",
-      "area": "city-of-london",
-      "kind": "refurb",
-      "title": "East India Arms Reopened",
-      "detail": "The East India Arms on Fenchurch Street has reopened following work to refresh the historic City of London pub, reported on 4 November 2026.",
-      "sourceUrl": "https://pubsocial.co.uk/east-india-arms-london-refurbishment-reopening-2026/",
-      "sourceName": "pubsocial.co.uk",
-      "observedAt": "2026-11-06"
     },
     {
       "id": "horsemen-fitzgeralds-opening",
