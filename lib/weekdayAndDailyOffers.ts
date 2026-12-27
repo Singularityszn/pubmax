@@ -37,6 +37,15 @@ export const weekdayAndDailyOffers: PubOffer[] = [
     checkedAt: "2026-12-27T12:23:01.621Z",
     source: "https://www.milltavernflint.com/drink/",
     ...cocktailsAndWine,
+    windows: [
+      {
+        days: [1, 2, 3, 4, 5, 6], start: "12:00", end: "17:00",
+        title: "Lunch and a drink from £8.99",
+        terms: "Choose a selected lunch with draught lager, cider or ale, a house wine or a soft drink. The steak and mushroom sandwich costs £2 extra.",
+        source: "https://www.milltavernflint.com/food/",
+        checkedAt: "2026-12-27T12:23:02.796Z",
+      },
+    ],
   },
   {
     venueId: "venue-uk-n700447199", name: "White Lion",

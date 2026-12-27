@@ -53,7 +53,16 @@ it.each(["n4719455375", "n3012187525", "n700447199", "n30730151", "w265073309", 
     ]);
     expect(dayDealsForVisit(pub, "2027-01-08", now)[1]?.terms).toContain("two 250ml glasses");
     expect(dayDealsForVisit(pub, "2027-01-09", now)).toHaveLength(1);
-    expect(offerSlots(pub, "2027-01-08", now)).toEqual([]);
+    const windows = offerSlots(pub, "2027-01-08", now);
+    if (id === "n3012187525") {
+      expect(windows).toMatchObject([{
+        title: "Lunch and a drink from £8.99",
+        source: "https://www.milltavernflint.com/food/",
+      }]);
+      expect(slotsForVisit(pub, "2027-01-08", "17:00", now)).toEqual([]);
+    } else {
+      expect(windows).toEqual([]);
+    }
     expect(dayDealsForVisit(pub, "2027-01-27", now)).toEqual([]);
   },
 );
