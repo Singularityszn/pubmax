@@ -131,6 +131,7 @@ import {
 import { planBudgetLedgerStops } from "@/lib/planBudgetCrawl";
 export { selectedDrinkPriceDescription } from "@/lib/planSelectedDrinkPriceEvidence";
 import type { CityId } from "@/lib/cities";
+import { IE_BASE_ID_PREFIX } from "@/lib/cityVenueIds";
 import {
   isPlanStopCount,
   cleanPlanStopCountSource,
@@ -3808,9 +3809,10 @@ function PlanComposerForm({
   const pickStart = (value: string) => { startOwnCrawl(); setError(""); updatePlanStartTime(value); };
   // The create sheet shows the refused time in place of the hint, so the field names the line on screen.
   const timeNoteId = lockHint !== PLAN_START_TIME_HINT ? undefined : building && error === PLAN_START_TIME_ERROR ? "plan-composer-error" : "plan-lock-hint";
+  const timeZoneCity = stops.find((stop) => stop.venueId)?.venueId.startsWith(IE_BASE_ID_PREFIX) ? "Dublin" : "London";
   const timeField = (
     <div className="planComposer__field">
-      <label htmlFor="plan-time">{building ? "Date and time (London)" : nightContext && !planUsesPintPrices(nightContext) ? "First stop" : "First pint"}</label>
+      <label htmlFor="plan-time">{building ? `Date and time (${timeZoneCity})` : nightContext && !planUsesPintPrices(nightContext) ? "First stop" : "First pint"}</label>
       <input id="plan-time" type="datetime-local" required disabled={submitting} aria-invalid={lockHint === PLAN_START_TIME_HINT ? true : undefined} aria-describedby={timeNoteId} value={startTime} onChange={(event) => pickStart(event.target.value)} />
       {/* Late in the evening the default is tomorrow at 19:00, so the night
           the reader is standing in needs a door of its own. It carries the

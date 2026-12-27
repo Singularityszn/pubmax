@@ -148,6 +148,7 @@ export function slimVenuesToPins(slim: SlimVenue[]): Venue[] {
 
 /** Re-compact resident pins for the optional last-view resume snapshot. */
 function pinToSlimVenue(pin: Venue): SlimVenue {
+  const estimate = (pin as Venue & { bundlePrices?: Pick<SlimVenue, "estimate"> | null }).bundlePrices?.estimate;
   return {
     id: pin.id,
     name: pin.name,
@@ -158,6 +159,8 @@ function pinToSlimVenue(pin: Venue): SlimVenue {
     ...(pin.fairPint ? { fairPint: pin.fairPint } : {}),
     ...(pin.bundlePint ? { bundlePint: true as const } : {}),
     ...(typeof pin.hasRecordedPrice === "boolean" ? { hasRecordedPrice: pin.hasRecordedPrice } : {}),
+    // Without its own estimate, a saved pub reads its zone's figure until today's row arrives.
+    ...(estimate ? { estimate } : {}),
     ...(pin.cheapestPint ? { cheapestPint: pin.cheapestPint } : {}),
     ...(pin.measure !== undefined ? { measure: pin.measure } : {}),
     borough: pin.primaryBorough,

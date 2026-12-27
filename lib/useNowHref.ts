@@ -1,6 +1,7 @@
 "use client";
 
 import type { Route } from "next";
+import { parseUkPlaceMapArrival, ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { readMapChosenArea, subscribeMapChosenArea } from "@/lib/mapChosenArea";
@@ -16,7 +17,10 @@ function snapshot(pathname: string): string {
   const routeCity = pathname === "/map" || pathname === "/map/"
     ? DEFAULT_CITY_ID
     : pathname.startsWith("/map/") ? parseCityId(pathname.split("/")[2]) : null;
-  const slug = new URLSearchParams(window.location.search).get("to");
+  const params = new URLSearchParams(window.location.search);
+  const place = pathname === "/map" || pathname === "/map/" || pathname === "/tonight" ? parseUkPlaceMapArrival(params) : null;
+  if (place) return ukPlaceMapUrl(place).slice("/map".length);
+  const slug = params.get("to");
   if (slug) {
     if (!routeCity || nightAreaCityIdForSlug(slug) === routeCity) return `?${new URLSearchParams({ to: slug })}`;
     return citySearch(routeCity);
@@ -54,5 +58,14 @@ function subscribe(listener: () => void) {
 export function useNowHref(): Route {
   const pathname = usePathname();
   const search = useSyncExternalStore(subscribe, () => snapshot(window.location.pathname), () => "");
-  return (pathname?.startsWith("/map") ? `/tonight${search}` : "/tonight") as Route;
+  return (pathname?.startsWith("/map") || (pathname === "/tonight" && search.startsWith("?place=")) ? `/tonight${search}` : "/tonight") as Route;
+}
+
+/** The place belongs to this Vibes link. Do not save it as a preferred city. */
+export function useVibesMapReturn(): Route | null {
+  const pathname = usePathname();
+  const search = useSyncExternalStore(subscribe, () => window.location.search, () => "");
+  if (pathname !== "/tonight") return null;
+  const place = parseUkPlaceMapArrival(search);
+  return place ? ukPlaceMapUrl(place) : null;
 }

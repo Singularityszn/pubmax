@@ -216,7 +216,7 @@ import {
 import type { UkBaseKindFilter } from "@/lib/ukBaseKindFilter";
 import {
   useUkBaseStreaming,
-  type UkBaseRestoreFailure,
+  type ResidentBasePubs, type UkBaseRestoreFailure,
 } from "@/components/map/pubmap/useUkBaseStreaming";
 import type { UkBaseRestore } from "@/lib/pubMap";
 import type { PriceStandingDecision } from "@/lib/priceTier";
@@ -344,7 +344,7 @@ type PubMapCanvasProps = {
    * visible-on-canvas subset for the list and provisional marks. Map search
    * matches names against this set — never the country-wide pack.
    */
-  onUkBaseResidentPubsChange?: (pubs: UkBasePub[]) => void;
+  onUkBaseResidentPubsChange?: (resident: ResidentBasePubs) => void;
   /** Exact DOM-list membership, derived by projecting coordinates into the
    * rendered canvas. Geographic bounds overstate a pitched or rotated view.
    */

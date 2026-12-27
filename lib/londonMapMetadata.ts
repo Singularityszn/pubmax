@@ -8,6 +8,8 @@
 
 import type { Metadata } from "next";
 
+import { LONDON_MAP_TITLE } from "@/lib/mapDisplayName";
+
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import {
   cityMapOgAlt,
@@ -28,7 +30,7 @@ export function londonMapMetadata(
   // this document - the prerendered shell and the per-request twin alike -
   // carries the brand description, so the two routes never disagree.
   const specific = cityMapShareSelectsDescription("london", options);
-  const title = specific ? cityMapOgTitle("london", options) : "London pub map with pint prices";
+  const title = specific ? cityMapOgTitle("london", options) : LONDON_MAP_TITLE;
   const description = specific
     ? cityMapOgDescription("london", options)
     : LONDON_MAP_DESCRIPTION;
@@ -36,7 +38,7 @@ export function londonMapMetadata(
   const image = cityMapOgImageUrl("london", options);
   const alt = specific
     ? cityMapOgAlt("london", options)
-    : "PUBMAXX London pub map with pint prices";
+    : `PUBMAXX ${LONDON_MAP_TITLE}`;
 
   return {
     title,

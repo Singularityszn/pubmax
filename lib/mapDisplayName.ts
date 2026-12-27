@@ -1,3 +1,5 @@
+export const LONDON_MAP_TITLE = "London pub map with pint prices";
+
 /**
  * What one map is called, decided once. A place arrival names itself, an
  * explicit UK browse is the country, and everything else is the city. The held

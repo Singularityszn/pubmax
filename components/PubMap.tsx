@@ -207,7 +207,7 @@ import {
 type MapBounds
 } from "@/lib/slimShards";
 import { useSuggestedRoute } from "@/components/map/pubmap/useSuggestedRoute";
-import { getCity, type CityId } from "@/lib/cities";
+import { getCity, pointInCityBounds, type CityId } from "@/lib/cities";
 import type { ThingsToDoOpportunity } from "@/lib/citymcp/client";
 import { formatSelectionHint, isPairedPint } from "@/lib/mapSelectionHistory";
 import {
@@ -344,7 +344,7 @@ firstIdOf,
 crawlJourneysWanted,
 londonVenueSelection, isRecordlessMapSelection,
 ukBaseRestoreFailureNotice, reviewedLondonOwnerFor, ukBaseSelectionSuccessor,
-mapSelectionFrame,
+mapSelectionFrame, mapPlaceContext,
 mapShellClassName,
 mapSurfaceIdFor,
 mapSurfaceTitleFor, priceLegendInput, nightAreaSlugOf,
@@ -1133,7 +1133,10 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const favoriteBeer = favoriteBeerForMapPrice(pinFavoritePint, {
     drinkLens: activeLensPrices !== null, spoonsValue: Boolean(spoonsValueLane),
   });
-  const { mapContextName, outsideCuratedBounds, baseLedChrome } = model.filters.placeContext;
+  // While a place arrival still loads, the chrome is national (the camera has not settled on the place).
+  const { mapContextName, outsideCuratedBounds, baseLedChrome } = mapLoadingActive && arrival.limitedCoverage
+    ? mapPlaceContext({ placeArrivalName: arrival.placeName, nationalBrowse: true, center: mapViewport.center, city, viewportSettled: mapBounds !== null })
+    : model.filters.placeContext;
   const searchView = useMapSearchView({ cityId, query: filters.query, matches: filteredVenues, queryVenues, lensPrices: activeLensPrices, namedBeer, favoriteBeer, signals: venueSignals, zoneIndex, wholeCity: { ready: loaded && loadedCityId === cityId, regional: baseLedChrome, held: venues, add: mergeSlimVenues } });
   const londonRestaurantRead = useLondonRestaurants({
     selectedVenueId,
@@ -1305,15 +1308,14 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // Tonight's plan is the route on the map, not a crawl the reader is building,
   // and the Pal waits at its next stop.
   const { routeIsActivePlan, activePlanHref, palNextStop } = useActivePlanPalNextStop(activePlanStops, activePlanRoute, routeMappedActive, venueById);
-  // A suggested route exists behind the clean map, but its TfL legs are only
-  // useful once the planner is open or the viewer explicitly maps it.
+  const routeInCity = route.every(({ latitude, longitude }) => pointInCityBounds(latitude, longitude, city));
   const {
     byToIndex: journeyByToIndex,
     loading: journeyLoading,
     totalMinutes: journeyTotalMinutes,
   } = useCrawlJourneys(
     route,
-    !routeIncomplete && crawlJourneysWanted(isLondon, planningOpen, routeMappedActive),
+    !routeIncomplete && routeInCity && crawlJourneysWanted(isLondon, planningOpen, routeMappedActive),
   );
   const distanceFromUserKm = useMemo(() => {
     const firstStop = route[0];
@@ -3355,7 +3357,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         heldDrinkSelection: experienceLensHeldDrink,
         drinkPrices: namedBeer?.prices ?? routeDrinkPrices,
         drinkPriceStatus: namedBeer?.status ?? routeDrinkPriceStatus, onRetryBeerPrices: namedBeer?.retry,
-        filteredVenues: filteredPubVenues,
+        loggedPints: model.pins.loggedPints, filteredVenues: filteredPubVenues, nationalRows: baseLedChrome ? ukBasePubListModel.rows : undefined,
         builtIds,
         venueSignals,
         curatedCrawls: cityCuratedCrawls,
@@ -3365,16 +3367,16 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         onHideRoute: hideRoute,
         onClearWalk: clearBuilt,
         titleInSheet: Boolean(curatedWalk), zoneIndex, selectedWalkStopToken,
-        onCheckLastTrain: checkLastTrainAtRouteEnd,
+        onCheckLastTrain: routeInCity ? checkLastTrainAtRouteEnd : undefined,
         onSelectVenue: selectRouteStop,
         onToggleStop: toggleBuiltStop,
         onReverseRoute: reverseRoute,
         journeyByToIndex,
         journeyLoading,
         journeyTotalMinutes,
-        cityDisplayName: city.displayName,
+        cityDisplayName: routeInCity ? city.displayName : null,
         cityId,
-        poisPath: city.poisPath,
+        poisPath: routeInCity ? city.poisPath : null,
         onRoundStarted: setActiveRoundStartedCode,
       }}
       column={planColumnOpen ? {
@@ -4037,7 +4039,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   function renderDesktopSplitList() {
     return (
       <DesktopMapSplitShell
-        visible={desktopSplitListVisible}
+        visible={desktopSplitListVisible} waitingForMap={arrival.limitedCoverage && mapLoadingActive}
         cityName={mapContextName} visibleVenues={mapVenueListVenues} filteredVenues={kindVisibleMapVenues}
         ukBaseModel={ukBasePubListModel} restaurantModel={londonRestaurantListModel} cafes={coffeeRowsInView ?? undefined} filteredCafes={coffeePilotLensOn ? coffeePilot.listRows : undefined} ukBaseStatus={mapListBaseStatus} onSelectPriceArea={priceAreasApply ? flyToPriceArea : undefined}
         venueSignals={venueSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={listLensStatus} drinkList={namedBeer !== null || usesDrinkPriceList(activeMapDrinkLane, experienceLens, activeBudgetPence)} maxDrinkPence={activeBudgetPence}
