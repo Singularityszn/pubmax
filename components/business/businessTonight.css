@@ -64,6 +64,10 @@
   list-style: none;
 }
 
+.businessMain :is(.businessRequests, .businessComing) ul {
+  container-type: inline-size;
+}
+
 :is(.businessRequests, .businessComing) li {
   display: grid;
   grid-template-columns: 6.5rem minmax(0, 1fr);
@@ -168,6 +172,21 @@
 
 .businessAreas form label + label {
   flex: 0 1 12rem;
+}
+
+/* Large text on a phone: the time takes a line of its own, above who is coming. */
+@container (max-width: 12rem) {
+  :is(.businessRequests, .businessComing) li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .businessAnswer {
+    grid-column: 1;
+  }
+
+  .businessWhen {
+    grid-row: auto;
+  }
 }
 
 @media (max-width: 640px) {
