@@ -964,7 +964,8 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   three write one pub's private cost rows (0332). Each row records the
   operator account that wrote it and names no other person. A pub reads a row
   only while that account is one of its verified operators
-  (`lib/pubRows.server.ts`). No cost reaches the map, a public page, an
+  (`lib/pubRows.server.ts`). The rows an account wrote leave with that
+  account (ON DELETE CASCADE). No cost reaches the map, a public page, an
   export, analytics or another pub.
 - **Validation:** `lib/pubCosts.ts` owns the limits. `cleanCostLine` refuses a
   line with a missing part or a pack `lib/packMaths.ts` cannot read, and one
