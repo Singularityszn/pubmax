@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import GuidePubClicks from "@/components/guides/GuidePubClicks";
+import JsonLd from "@/components/seo/JsonLd";
 import SiteNav from "@/components/nav/SiteNav";
 import { displayDrinkName, plainDashes } from "@/components/listing/displayCase";
 import { RowList, RowListItem } from "@/components/ui/row-list";
@@ -24,6 +25,7 @@ import {
   type NamedRouteStop,
 } from "@/lib/namedRoutes";
 import { getCity } from "@/lib/cities";
+import { pricedLandingJsonLd } from "@/lib/pricedLanding";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import { wildCrawlFromNamedRoute } from "@/lib/wildPintLineRoute";
@@ -113,6 +115,21 @@ export default async function NamedRoutePage({ params }: PageProps) {
 
   return (
     <main id="main" className="routePage listingShell" data-pub-guide="">
+      {stops.length > 0 && !route.missingVenueIds.length && <JsonLd data={pricedLandingJsonLd({
+        breadcrumb: [
+          { name: "PUBMAXX", path: "/" },
+          { name: "Crawl routes", path: "/crawls" },
+          { name: crawl.name, path: namedRoutePath(slug) },
+        ],
+        listName: `${crawl.name} stops`,
+        rows: stops.map((stop) => ({
+          rank: stop.position,
+          venueId: stop.venueId,
+          venueName: stop.name,
+          branchAddress: stop.address,
+          observedAt: stop.pint?.readDay,
+        })),
+      })} />}
       <GuidePubClicks />
       <SiteNav active="crawls" />
       <Screen
