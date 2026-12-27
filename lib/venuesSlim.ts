@@ -25,7 +25,9 @@ import { offlineCache } from "@/lib/offlineCache";
 import type { VenueFilterHints, VenueKind } from "@/lib/venues";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import type { ShardManifest } from "@/lib/slimShardManifest";
-import { normalizeRows } from "@/lib/normalizeSlimVenues";
+import { isValidSlimVenue, normalizeRows } from "@/lib/normalizeSlimVenues";
+import { classifySpatialShards } from "@/lib/slimSpatialGrid.mjs";
+import { compactFairPintPayload } from "@/lib/slimListingPrices.mjs";
 import type { FairPintEvidence } from "@/lib/fairPint";
 import {
   INITIAL_SLIM_LOAD_LIFECYCLE,
@@ -234,7 +236,42 @@ export function normalizedRowsFromPayload(
 // Bound both headers and body, even when the transport ignores cancellation.
 const GRID_PACK_DEADLINE_MS = 2_500;
 
-async function readGridPayload(path: string): Promise<unknown> {
+// Match shardContentHash in the builder, including the codec and its field order.
+// A reconstructed cell must earn the same cache key as a downloaded cell.
+async function cellMatches(rows: SlimVenue[], digest: string, expected: string): Promise<boolean> {
+  const content = { ...compactFairPintPayload(rows), d: digest };
+  const bytes = new TextEncoder().encode(JSON.stringify(content));
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(hash, 0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("") === expected;
+}
+
+async function checkedGridCells(data: unknown, manifest: ShardManifest) {
+  const { grid, priceDatasetDigest, shards } = manifest;
+  if (!grid || !priceDatasetDigest || !data || typeof data !== "object" || !("d" in data) ||
+      data.d !== priceDatasetDigest) return null;
+  // Only the whole-index reader infers hasRecordedPrice from the bundle summary.
+  const rows = rowsFromSlimPayload({ ...data, bundlePricesChecked: false });
+  if (!rows?.every(isValidSlimVenue) || new Set(rows.map((row) => row.id)).size !== rows.length) return null;
+
+  const groups = classifySpatialShards(rows, grid);
+  const cells = new Map<string, SlimVenue[]>();
+  for (const shard of shards) {
+    const group = groups.get(shard.id);
+    if (!group || group.venues.length !== shard.count || cells.has(shard.url)) return null;
+    groups.delete(shard.id);
+    cells.set(shard.url, group.venues);
+  }
+  if (groups.size) return null;
+  const checks = await Promise.all(shards.map(({ url, hash, core }) =>
+    hash ? cellMatches(cells.get(url)!, priceDatasetDigest, hash) : core,
+  ));
+  return checks.every(Boolean) ? cells : null;
+}
+
+/** A wide view can consume the index only under its own manifest's identity. */
+export async function loadSlimGridPack(path: string, manifest: ShardManifest) {
+  const expected = manifest.revision;
+  if (!expected || !globalThis.crypto?.subtle) return null;
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<null>((resolve) => {
@@ -243,53 +280,28 @@ async function readGridPayload(path: string): Promise<unknown> {
       controller.abort();
     }, GRID_PACK_DEADLINE_MS);
   });
+  const read = (cache: RequestCache) => Promise.race([
+    readSlimPayload(path, { bypassEarlyWarm: true, signal: controller.signal }, undefined, cache),
+    deadline,
+  ]);
+  const matches = (data: unknown) =>
+    data !== null && typeof data === "object" && "revision" in data && data.revision === expected;
   try {
-    return await Promise.race([
-      readSlimPayload(path, { bypassEarlyWarm: true, signal: controller.signal }),
-      deadline,
-    ]);
+    let data = await read("default");
+    if (!data) return null;
+    if (!matches(data)) {
+      const first = data;
+      data = await read("no-store").catch(() => null);
+      if (!matches(data)) {
+        const skew = revisionSkewedRows(data ?? first, expected);
+        if (skew) reportMapDataRevisionSkew({ asset: "index", outcome: "refused", expected, served: skew.served });
+        return null;
+      }
+    }
+    return await Promise.race([checkedGridCells(data, manifest), deadline]);
   } finally {
     clearTimeout(timer);
   }
-}
-
-/** Read the same cells from the uncompressed rows used to build them. */
-export async function loadSlimGridPack(
-  path: string,
-  manifest: ShardManifest,
-): Promise<Map<string, SlimVenue[]> | null> {
-  const { grid, revision, priceDatasetDigest, shards } = manifest;
-  if (!grid || !revision || !priceDatasetDigest) return null;
-  const data = await readGridPayload(path);
-  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
-  // Only whole-index readers infer hasRecordedPrice from the bundle summary.
-  // A cell carries just the flags explicitly present on each row.
-  const payload = normalizedRowsFromPayload({ ...data, bundlePricesChecked: false }, revision, priceDatasetDigest);
-  if (!payload?.complete) return null;
-
-  const buckets = new Map<string, SlimVenue[]>();
-  const ids = new Set<string>();
-  for (const row of payload.rows) {
-    if (ids.has(row.id)) return null;
-    ids.add(row.id);
-    const lat = Math.floor((row.lat - grid.originLat) / grid.latStep);
-    const lon = Math.floor((row.lng - grid.originLon) / grid.lonStep);
-    const key = `${lat},${lon}`;
-    const bucket = buckets.get(key);
-    if (bucket) bucket.push(row);
-    else buckets.set(key, [row]);
-  }
-  const cells = new Map<string, SlimVenue[]>();
-  for (const shard of shards) {
-    const lat = Math.round((shard.bbox[1] - grid.originLat) / grid.latStep);
-    const lon = Math.round((shard.bbox[0] - grid.originLon) / grid.lonStep);
-    const key = `${lat},${lon}`;
-    const rows = buckets.get(key);
-    if (!rows || rows.length !== shard.count || cells.has(shard.url)) return null;
-    buckets.delete(key);
-    cells.set(shard.url, omitClosedCuratedVenues(rows));
-  }
-  return buckets.size === 0 ? cells : null;
 }
 
 /**

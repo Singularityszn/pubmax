@@ -141,6 +141,15 @@ it("builds full-revision cells within the fixed budgets and reads every venue lo
     const cells = createSlimShardLoader("london");
     expect(loaded).toEqual(await cells.inBounds(bounds));
     expect(requests).toHaveLength(2 + manifest.shards.length);
+    // A matching snapshot alone cannot supply a cell with another content hash.
+    vi.stubGlobal("fetch", (input: string) => serve(input));
+    payloads.set("/data/venues_slim.json", canonical);
+    const changed = manifest.shards.find((shard: { hash?: string }) => shard.hash);
+    changed.hash = changed.hash === "aaaaaaaaaaaaaaaa" ? "bbbbbbbbbbbbbbbb" : "aaaaaaaaaaaaaaaa";
+    const mismatch = createSlimShardLoader("london");
+    await mismatch.inBounds(bounds);
+    expect(mismatch.coverageComplete(bounds)).toBe(false);
+    expect(mismatch.rowsDelivered(bounds)).toBe(false);
     expect(loader.coverageComplete(bounds)).toBe(true);
     const closed = expectedClosedIds();
     const visibleExpected = expected.filter((row) => !closed.has(row.id));

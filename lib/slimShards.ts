@@ -25,6 +25,9 @@ import { getCity, type CityId, DEFAULT_CITY_ID } from "@/lib/cities";
 import { offlineCache } from "@/lib/offlineCache";
 import { loadSlimGridPack, loadSlimVenuesFromPathResult, mirrorSlimRows, type SlimVenue } from "@/lib/venuesSlim";
 import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
+import { normalizeRows } from "@/lib/normalizeSlimVenues";
+import { omitClosedCuratedVenues } from "@/lib/verifiedClosedPubs";
+import { transitionSlimGridRead, type SlimGridRead } from "@/lib/slimGridRead";
 import {
   EXPECTED_MAP_DATA_REVISION,
   guessedCoreShardUrl,
@@ -678,11 +681,11 @@ export function createSlimShardLoader(
     return loadWholeIndexResult().then((result) => result.rows);
   }
 
-  let gridRead: Promise<void> | undefined;
-  let gridCells: Map<string, SlimVenue[]> | null = null;
+  let grid: SlimGridRead = { phase: "idle" };
 
   function primeGrid(m: ShardManifest, needed: ShardEntry[], foreground: boolean) {
-    if (gridCells || gridRead || !foreground) return gridRead;
+    if (grid.phase === "loading") return grid.pending;
+    if (grid.phase === "ready" || !foreground) return;
     if (m.version !== SPATIAL_SHARD_MANIFEST_VERSION || !m.grid || !m.revision || !m.priceDatasetDigest ||
         m.shards.some((shard) => !shard.core && shard.partition !== "grid")) return;
     const shared = spatialReads.get(fetch);
@@ -694,11 +697,11 @@ export function createSlimShardLoader(
     if (missing.length < WIDE_VIEW_CELLS) return;
     const path = shardRequestPath(slimVenuesPath, m.revision);
     // A missing or mismatched pack leaves the normal cell and offline reads intact.
-    gridRead = withShardSlot(true, path, {}, () => loadSlimGridPack(path, m))
-      .then((cells) => { gridCells = cells; })
-      .catch(() => undefined)
-      .finally(() => { gridRead = undefined; });
-    return gridRead;
+    const pending = withShardSlot(true, path, {}, () => loadSlimGridPack(path, m))
+      .catch(() => null)
+      .then((cells) => { grid = transitionSlimGridRead(grid, { type: "finish", cells }); });
+    grid = transitionSlimGridRead(grid, { type: "start", pending });
+    return pending;
   }
 
   // Fetch one shard body once; a failure (no offline mirror) is NOT memoized as
@@ -744,8 +747,9 @@ export function createSlimShardLoader(
       if (!read) {
         const slot: ShardSlot = {};
         const fresh = (): Promise<SlimShardLoadResult> => {
-          const rows = gridCells?.get(url);
-          if (rows && expectedPriceDatasetDigest) {
+          const cell = grid.phase === "ready" ? grid.cells.get(url) : undefined;
+          if (cell && expectedPriceDatasetDigest) {
+            const rows = omitClosedCuratedVenues(normalizeRows(cell));
             if (rows.length) mirrorSlimRows(requestPath, rows, settledManifest?.revision, expectedPriceDatasetDigest);
             return Promise.resolve({ rows, status: "ready", priceDatasetDigest: expectedPriceDatasetDigest });
           }
