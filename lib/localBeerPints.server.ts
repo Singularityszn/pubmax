@@ -28,8 +28,7 @@ export async function localBeerPints(beerId: string, cell: string) {
     if (!source) continue;
     const rows = ukBasePriceRows({ ...pub, sourceName: pub.sourceName ?? pub.name }, source.rowsFor);
     if (!rows.length) continue;
-    const menu = basePubMenu(pub.id, rows).filter((drink) => drink.servingSize && drink.servingSize.toLowerCase() !== "unknown");
-    const pint = beerPintFor(beerMenuPints(menu), brand);
+    const pint = beerPintFor(beerMenuPints(basePubMenu(pub.id, rows)), brand);
     // The shared menu reader retains each pub's currency in its legacy priceGbp field.
     if (pint?.publisher && pint.observedAt) prices.push([pub.id, Math.round(pint.priceGbp * 100)]);
   }

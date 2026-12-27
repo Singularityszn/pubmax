@@ -43,6 +43,11 @@ function priceLimitPattern(symbol: "£?" | "€") {
 const PRICE_LIMIT = priceLimitPattern("£?");
 const EURO_LIMIT = priceLimitPattern("€");
 
+/** "7 euros" is the amount "€7". A bare number stays in pounds. */
+function withEuroSign(text: string): string {
+  return text.replace(/(\d{1,3}(?:\.\d{1,2})?)\s*(?:euros?|eur)(?=\s|$)/gi, "€$1");
+}
+
 function limitKind(word?: string): "under" | "up to" {
   return word === "under" || word === "below" || word === "less than" ? "under" : "up to";
 }
@@ -154,7 +159,7 @@ function readAreaQuestion(words: readonly string[], hasLimit: boolean): (Questio
 }
 
 export function readMapSearchView(query: string): MapSearchView {
-  const normalised = normalizeSearchText(trimTypedSearch(query));
+  const normalised = normalizeSearchText(withEuroSign(trimTypedSearch(query)));
   const price = PRICE_LIMIT.exec(normalised);
   const gbp = Number(price?.[2] ?? price?.[3]);
   const text = price && gbp > 0 ? normalizeSearchText(normalised.replace(price[0], " ")) : normalised;
@@ -182,43 +187,78 @@ export function isLocalPintSearch(view: MapSearchView, place: string | undefined
   return words.length ? readQuestion(words).anyPint : view.priceLimit !== null;
 }
 
-function addressIncludesTown(address: string, town: string) {
-  return address.split(",").some((part) => normalizeSearchText(part) === town);
+type LocalRow = { pub: { address: string; lat: number; lng: number } };
+
+// A search reads every pub in view on each change, so each address is split once.
+const addressParts = new WeakMap<LocalRow["pub"], readonly string[]>();
+
+function addressIncludesTown(pub: LocalRow["pub"], town: string) {
+  let parts = addressParts.get(pub);
+  if (!parts) addressParts.set(pub, parts = pub.address.split(",").map(normalizeSearchText));
+  return parts.includes(town);
+}
+
+// About a kilometre. A neighbour is looked for in a pub's own square and the eight around it.
+const TOWN_GRID = 100;
+const townSquare = ({ lat, lng }: LocalRow["pub"], dLat = 0, dLng = 0) => `${Math.floor(lat * TOWN_GRID) + dLat}_${Math.floor(lng * TOWN_GRID) + dLng}`;
+
+/**
+ * The pubs in a town. A whole address part names it. A mapped address that stops at the street
+ * is in the town when most of its three nearest pubs name it, so the next town along stays out.
+ */
+function rowsInTown<T extends LocalRow>(rows: readonly T[], town: string): T[] {
+  const named = new Set(rows.filter(({ pub }) => addressIncludesTown(pub, town)));
+  if (!named.size || named.size === rows.length) return [...named];
+  const squares = Map.groupBy(rows, ({ pub }) => townSquare(pub));
+  return rows.filter((row) => {
+    if (named.has(row)) return true;
+    const near = [-1, 0, 1].flatMap((dLat) => [-1, 0, 1].flatMap((dLng) => squares.get(townSquare(row.pub, dLat, dLng)) ?? []))
+      .filter((other) => other !== row)
+      .map((other) => ({ other, km: haversineKm([row.pub.lng, row.pub.lat], [other.pub.lng, other.pub.lat]) }))
+      .sort((a, b) => a.km - b.km).slice(0, 3);
+    return near.filter(({ other }) => named.has(other)).length >= 2;
+  });
+}
+
+/** The town a search ends with: the words after "in", or its last words when a pub in view has that town. */
+function typedTown(words: readonly string[], rows: readonly LocalRow[]): string | null {
+  const join = words.findIndex((word) => PLACE_JOINS.has(word));
+  if (join >= 0) return join === words.length - 1 ? null : words.slice(join + 1).join(" ");
+  for (let length = Math.min(3, words.length - 1); length > 0; length -= 1) {
+    const town = words.slice(-length).join(" ");
+    if (rows.some(({ pub }) => addressIncludesTown(pub, town))) return town;
+  }
+  return null;
 }
 
 /** After a pan the arrival name may be absent. A whole address part can confirm the town. */
-export function localPintSearchRows<T extends { pub: { address: string } }>(
+export function localPintSearchRows<T extends LocalRow>(
   view: MapSearchView, place: string | undefined, rows: readonly T[], beer?: Beer,
 ): readonly T[] | null {
   if (isLocalPintSearch(view, undefined, beer)) return rows;
   const arrival = place && normalizeSearchText(place);
-  if (arrival && isLocalPintSearch(view, arrival, beer)) {
-    return rows.filter(({ pub }) => addressIncludesTown(pub.address, arrival));
-  }
-  const words = view.text.split(" ");
-  const join = words.findIndex((word) => PLACE_JOINS.has(word));
-  if (join < 0 || join === words.length - 1) return null;
-  const town = words.slice(join + 1).join(" ");
-  if (!isLocalPintSearch(view, town, beer)) return null;
-  const local = rows.filter(({ pub }) => addressIncludesTown(pub.address, town));
+  if (arrival && isLocalPintSearch(view, arrival, beer)) return rowsInTown(rows, arrival);
+  const town = typedTown(view.text.split(" "), rows);
+  if (!town || !isLocalPintSearch(view, town, beer)) return null;
+  const local = rowsInTown(rows, town);
   return local.length ? local : null;
 }
 
 export type EuroLimit = { kind: "under" | "up to"; cents: number; without: string };
 
-export function localPriceSearch<T extends { pub: { address: string } }>(
+export function localPriceSearch<T extends LocalRow>(
   view: MapSearchView, place: string | undefined, rows: readonly T[], query = view.text,
 ) {
   const euro = EURO_LIMIT.exec(view.text);
   const cents = Math.round(Number(euro?.[2] ?? euro?.[3]) * 100);
   if (euro && (view.priceLimit || cents <= 0)) return null;
-  const without = euro ? trimTypedSearch(query).replace(/\s+/g, " ").replace(EURO_LIMIT, " ").trim().replace(/\s+/g, " ") : view.text;
+  const without = euro ? withEuroSign(trimTypedSearch(query)).replace(/\s+/g, " ").replace(EURO_LIMIT, " ").trim().replace(/\s+/g, " ") : view.text;
   const euroLimit: EuroLimit | null = euro ? { kind: limitKind(euro[1]), cents, without } : null;
   const order = euro ? readMapSearchView(without || "pint") : view;
   if (order.priceCity) return null;
   const words = order.text.split(" ");
   const join = words.findIndex((word) => PLACE_JOINS.has(word));
-  const town = place && normalizeSearchText(place);
+  const town = (place && normalizeSearchText(place)) || (join > 0 ? null : typedTown(words, rows));
   const split = join > 0 ? join : town && order.text.endsWith(" " + town) ? words.length - town.split(" ").length : 0;
   const beer = order.beer ?? (split > 0 ? readQuestion(words.slice(0, split)).beer : null);
   const local = localPintSearchRows(order, place, rows, beer ?? undefined);

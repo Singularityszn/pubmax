@@ -527,7 +527,7 @@ export default function UnverifiedPubSheet({
       {inviteOpen ? <NationalPubInvite pub={{ ...pub, address: detailVenue.address }} /> : null}
       {currentShareFeedback ? <p role={currentShareFeedback.tone === "error" ? "alert" : "status"}>{currentShareFeedback.text}</p> : null}
 
-      {searchedPint ? null : lead.kind === "logged" ? (
+      {searchedPint?.priceLabel ? null : lead.kind === "logged" ? (
         <>
           <p className="unverifiedPubLead">
             We know this {placeNoun} from OpenStreetMap. Here are the prices we hold.
