@@ -602,7 +602,9 @@ async function main() {
       const body = JSON.stringify({
         version: UK_BASE_SHARD_VERSION,
         cell: key,
-        ...(cellEstimates.some(Boolean) ? { estimateBases, estimates: cellEstimates } : {}),
+        // An empty tuple keeps each estimate aligned without sending four
+        // bytes for every missing price. Existing readers ignore empty tuples.
+        ...(cellEstimates.some(Boolean) ? { estimateBases, estimates: cellEstimates.map((entry) => entry ?? []) } : {}),
         ...(Object.keys(listedPints).length ? packUkBaseListedPints(listedPints) : {}),
         pubs: cell.rows,
       });

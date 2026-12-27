@@ -26,6 +26,8 @@ import { access, mkdir, readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { buildClock } from "./lib/buildClock.mjs";
+import { coveringStamp } from "./lib/coveringStamp.mjs";
 import {
   COMMIT_SIZE_LIMIT_BYTES,
   INTER_CHUNK_DELAY_MS,
@@ -325,11 +327,15 @@ async function main() {
   // empty cells in the manifest, or a later --from-raw run would look complete.
   const missing = grid.filter((chunk) => !chunkStats.some((stats) => stats.id === chunk.id));
 
+  // Replaying raw cells must not make the evidence look newly fetched.
+  // A live refresh always measures its 48-hour window against the real clock.
+  const generatedAt = (options.fromRaw ? buildClock() : new Date()).toISOString();
+  const fetchedAt = options.fromRaw ? coveringStamp(chunkStats.map((chunk) => chunk.timestamp)) : generatedAt;
   await writePretty(MANIFEST_PATH, {
     source: "OpenStreetMap Overpass",
     license: "ODbL",
     attribution: "© OpenStreetMap contributors",
-    generatedAt: new Date().toISOString(),
+    generatedAt,
     bbox: UK_BBOX,
     latStep: DEFAULT_LAT_STEP,
     lonStep: DEFAULT_LON_STEP,
@@ -362,7 +368,7 @@ async function main() {
     source: "OpenStreetMap Overpass",
     license: "ODbL",
     attribution: "© OpenStreetMap contributors",
-    fetchedAt: new Date().toISOString(),
+    fetchedAt,
     bbox: UK_BBOX,
     taxonomy: UK_TAXONOMY,
     areaFilter: "OSM relation 62149 (United Kingdom)",
@@ -376,7 +382,7 @@ async function main() {
     source: "OpenStreetMap Overpass",
     license: "ODbL",
     attribution: "© OpenStreetMap contributors",
-    fetchedAt: new Date().toISOString(),
+    fetchedAt,
     bbox: UK_BBOX,
     taxonomy: UK_TAXONOMY,
     areaFilter: "OSM relation 62149 (United Kingdom)",
@@ -385,7 +391,7 @@ async function main() {
   });
 
   await writePretty(DEDUPE_REPORT_PATH, {
-    generatedAt: new Date().toISOString(),
+    generatedAt,
     ...report,
   });
 

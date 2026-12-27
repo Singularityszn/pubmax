@@ -26,7 +26,8 @@ curated-reviewed-keys.json            # reviewed price keys for uniquely matched
 A shard row is a tuple, not an object:
 `[osmRef, name, address, lat, lng, curatedVenueId]`, plus trailing flags
 `"bar"` where OSM states a bar and `"ie"` for a Republic of Ireland row. The shard's optional `estimates` array aligns with `pubs`.
-Each entry is null or a tuple with a price in pence, basis index, sample size
+An empty tuple means no estimate. Cached shards can use `null` for the same purpose.
+Each nonempty tuple gives a price in pence, basis index, sample size
 and area or radius. The basis index reads the shard's `estimateBases` array. A different basis date follows when needed.
 Pub and bar tuples keep their original lengths.
 The optional `listedPints` object maps an OSM reference to a tuple of price in

@@ -16,6 +16,8 @@ export type SiteHarvestLaneReport = {
 
 export declare function osmPubIdentities(
   snapshotPubs: ReadonlyArray<Record<string, unknown>>,
+  reviewedOwners?: ReadonlyMap<string, string>,
+  cityRows?: ReadonlyArray<Record<string, unknown>>,
 ): Map<string, BranchIdentity>;
 
 export declare function siteHarvestContext(

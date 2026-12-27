@@ -1,33 +1,33 @@
 {
-  "generatedAt": "2026-10-06T00:13:28.684Z",
-  "ukPubs": 38122,
-  "matchedTotal": 3665,
-  "uniqueToUk": 34457,
+  "generatedAt": "2026-12-25T22:40:17.000Z",
+  "ukPubs": 38073,
+  "matchedTotal": 3977,
+  "uniqueToUk": 34096,
   "byMatchType": {
-    "osm-id": 2978,
-    "name-distance": 687
+    "osm-id": 2946,
+    "name-distance": 1031
   },
   "matchRadiusM": 150,
   "sources": [
     {
       "source": "city:bath",
       "entries": 68,
-      "matched": 66
+      "matched": 65
     },
     {
       "source": "city:birmingham",
       "entries": 295,
-      "matched": 297
+      "matched": 296
     },
     {
       "source": "city:bristol",
       "entries": 269,
-      "matched": 267
+      "matched": 265
     },
     {
       "source": "city:cambridge",
-      "entries": 81,
-      "matched": 78
+      "entries": 80,
+      "matched": 79
     },
     {
       "source": "city:durham",
@@ -42,12 +42,12 @@
     {
       "source": "city:leeds",
       "entries": 289,
-      "matched": 289
+      "matched": 286
     },
     {
       "source": "city:liverpool",
       "entries": 406,
-      "matched": 403
+      "matched": 397
     },
     {
       "source": "city:llandudno",
@@ -57,7 +57,7 @@
     {
       "source": "city:manchester",
       "entries": 544,
-      "matched": 540
+      "matched": 536
     },
     {
       "source": "city:oxford",
@@ -66,13 +66,13 @@
     },
     {
       "source": "curated-london-slim",
-      "entries": 1986,
-      "matched": 681
+      "entries": 2216,
+      "matched": 1020
     },
     {
       "source": "outer-london-osm-seed",
       "entries": 725,
-      "matched": 566
+      "matched": 555
     }
   ],
   "samples": [
@@ -83,6 +83,22 @@
       "id": "venue-7l4pei",
       "matchType": "name-distance",
       "distanceM": 3
+    },
+    {
+      "osmId": "node/130220511",
+      "name": "Wattenden Arms",
+      "source": "curated-london-slim",
+      "id": "venue-cih7hq",
+      "matchType": "name-distance",
+      "distanceM": 0
+    },
+    {
+      "osmId": "way/610164112",
+      "name": "The Pembroke",
+      "source": "curated-london-slim",
+      "id": "venue-ujkvd1",
+      "matchType": "name-distance",
+      "distanceM": 0
     },
     {
       "osmId": "way/270582394",
@@ -138,6 +154,38 @@
       "matchType": "osm-id"
     },
     {
+      "osmId": "way/351140834",
+      "name": "Jolly Farmers",
+      "source": "curated-london-slim",
+      "id": "venue-a57hgz",
+      "matchType": "name-distance",
+      "distanceM": 0
+    },
+    {
+      "osmId": "node/3569220793",
+      "name": "The Pear Tree",
+      "source": "curated-london-slim",
+      "id": "venue-18czy6k",
+      "matchType": "name-distance",
+      "distanceM": 0
+    },
+    {
+      "osmId": "node/87355103",
+      "name": "The Sir Julian Huxley",
+      "source": "curated-london-slim",
+      "id": "venue-o6cthk",
+      "matchType": "name-distance",
+      "distanceM": 17
+    },
+    {
+      "osmId": "node/13740121985",
+      "name": "The Golden Ark Micropub",
+      "source": "curated-london-slim",
+      "id": "venue-5z22my",
+      "matchType": "name-distance",
+      "distanceM": 0
+    },
+    {
       "osmId": "way/154792747",
       "name": "The California",
       "source": "outer-london-osm-seed",
@@ -179,48 +227,6 @@
       "name": "The Harrow",
       "source": "outer-london-osm-seed",
       "id": "node/36989169",
-      "matchType": "osm-id"
-    },
-    {
-      "osmId": "way/365268265",
-      "name": "Ye Olde Red Lion",
-      "source": "outer-london-osm-seed",
-      "id": "way/365268265",
-      "matchType": "osm-id"
-    },
-    {
-      "osmId": "node/277834910",
-      "name": "The Old Bank",
-      "source": "outer-london-osm-seed",
-      "id": "node/277834910",
-      "matchType": "osm-id"
-    },
-    {
-      "osmId": "node/1132744385",
-      "name": "The Whispering Moon",
-      "source": "outer-london-osm-seed",
-      "id": "node/1132744385",
-      "matchType": "osm-id"
-    },
-    {
-      "osmId": "node/266880851",
-      "name": "The Prince of Wales",
-      "source": "outer-london-osm-seed",
-      "id": "node/266880851",
-      "matchType": "osm-id"
-    },
-    {
-      "osmId": "node/277834913",
-      "name": "O'Neills",
-      "source": "outer-london-osm-seed",
-      "id": "node/277834913",
-      "matchType": "osm-id"
-    },
-    {
-      "osmId": "way/653145311",
-      "name": "The Star",
-      "source": "outer-london-osm-seed",
-      "id": "way/653145311",
       "matchType": "osm-id"
     }
   ]
