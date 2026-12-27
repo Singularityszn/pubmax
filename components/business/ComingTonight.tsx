@@ -20,7 +20,7 @@ function people(count: number): string {
   return count === 1 ? "1 person" : `${count} people`;
 }
 
-/** Tonight's groups: tables the pub said yes to, and Plans with a stop here. A Plan gives a head count and a time, never a name. */
+/** Tonight's groups: tables the pub said yes to, and Plans with a stop here. A Plan gives a head count and a rough time, never a name. */
 export default function ComingTonight({ venueId, inbox }: { venueId: string; inbox: TableInbox }) {
   const { data, failed, refresh } = useBusinessRead<TonightRead>(`/api/business/tonight?venueId=${encodeURIComponent(venueId)}`, REFRESH_MS);
   // Before the first read there is no request to place, so the clock at zero is never used.
@@ -34,13 +34,13 @@ export default function ComingTonight({ venueId, inbox }: { venueId: string; inb
       how: "A table you said yes to",
     }));
   const plans = (data?.plans ?? []).map((plan, index): Row => {
-    const time = londonClockLabel(new Date(plan.startsAt));
+    const time = londonClockLabel(new Date(plan.startsAbout));
     return {
       key: `plan-${index}`,
       time,
-      when: `${plan.stop === 1 ? "" : "After "}${formatSummonTime(time)}`,
+      when: `${plan.first ? "About" : "After"} ${formatSummonTime(time)}`,
       who: people(plan.people),
-      how: plan.stop === 1 ? "A plan that starts with you" : `A plan. You are stop ${plan.stop}.`,
+      how: plan.first ? "A plan that starts with you" : "A plan that reaches you later",
     };
   });
   const rows = [...tables, ...plans].sort((left, right) => order(left.time).localeCompare(order(right.time)));
