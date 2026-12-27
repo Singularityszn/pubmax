@@ -75,7 +75,7 @@ export default function PubNights({ venueId }: { venueId: string }) {
   return (
     <section className="businessNights" aria-labelledby="business-nights">
       <h2 id="business-nights">What’s on</h2>
-      <p>Got a quiz, a deal or the football? People see it when they open your pub on the map. A deal also shows on Tonight on its day.</p>
+      <p>Got a quiz, a deal or the football? People see it when they open your pub on the map. Add a date and it shows on Tonight that day too.</p>
       <p role="status">{sent && !open ? "Sent. We check it before it shows." : null}</p>
       {open ? (
         <form ref={form} onSubmit={(event) => void send(event)}>
