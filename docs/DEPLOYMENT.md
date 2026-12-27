@@ -399,7 +399,8 @@ Use this step only after the approved production release passes its smoke checks
 1. Check that the root key file on pubmaxxing.com matches the file under `public/`.
 2. Preview the changed pages with `npm run indexnow -- https://pubmaxxing.com/pint-index https://pubmaxxing.com/crawls`.
 3. With permission to submit, append `--send` to the same command.
-4. For a site-wide change, use `npm run indexnow -- --sitemap` to preview the production sitemap. Append `--send` only when all those pages changed.
+4. To preview pages dated on or after a UTC day, use `npm run indexnow -- --sitemap --since 2026-12-23`. Replace the date with the first day of the published changes. This uses sitemap `lastmod` and excludes undated pages. Supply undated or copy-only changes by URL.
+5. For a site-wide change, use `npm run indexnow -- --sitemap` to preview the production sitemap. Append `--send` only when all those pages changed.
 
 The script reads only the fixed sitemap URL and posts to the [IndexNow endpoint](https://www.indexnow.org/documentation). It does not follow redirects. HTTP 200 means receipt. HTTP 202 means that key verification is pending. On failure, check the key and the reported batch before resubmitting the remaining URLs.
 
