@@ -1,7 +1,7 @@
 WITH traffic AS (
     SELECT toDate(timestamp) AS visit_day, distinct_id, timestamp AS seen_at,
            event AS action, properties.$pathname AS surface, properties.resumed AS resumed, properties.kind AS draft_kind,
-           properties.step AS plan_step, properties.surface AS action_surface,
+           properties.step AS plan_step, properties.surface AS action_surface, properties.to AS destination,
            CASE
                WHEN lower(coalesce(properties.utm_medium, '')) NOT IN ('', 'organic', 'organic_search', 'organic-search', 'referral') THEN ''
                WHEN properties.$referrer IN ('https://www.google.co.uk', 'https://google.co.uk', 'https://www.google.com', 'https://google.com', 'https://www.bing.com', 'https://bing.com', 'https://duckduckgo.com', 'https://search.yahoo.com', 'https://search.brave.com', 'https://www.ecosia.org', 'https://ecosia.org') THEN 'Search'
@@ -33,7 +33,8 @@ WITH traffic AS (
     countIf(action='plan_pub_added' AND seen_at>landed_at) AS adds,
     countIf(action='plan_pub_load_failed' AND seen_at>landed_at) AS failures,
     countIf(seen_at>landed_at AND (
-        action IN ('pub_plan_clicked', 'plan_one_tap')
+        action IN ('pub_plan_clicked', 'map_pin_plan_selected', 'creator_list_plan_started', 'plan_one_tap', 'plan_night_added')
+        OR (action='planning_handoff_opened' AND destination='plan')
         OR (action='stop_added' AND action_surface='plan')
         OR (action='plan_step' AND plan_step IN ('manual', 'generate', 'save'))
     )) AS plan_actions,
