@@ -5,8 +5,8 @@ import { useReducer, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
-import { IMPORT_ROWS_MAX, IMPORT_TEXT_MAX, type BusinessImport, type ImportMapping, type StockImportLine } from "@/lib/pubImport";
-import { IMPORT_OPEN, transitionImport } from "@/lib/pubImportFlow";
+import { IMPORT_ROWS_MAX, IMPORT_TEXT_MAX, type BusinessImport, type StockImportLine } from "@/lib/pubImport";
+import { IMPORT_OPEN, transitionImport, type ImportAnswersSent, type ImportRequest } from "@/lib/pubImportFlow";
 import { formatTenths } from "@/lib/pubStock";
 
 const NOT_READ = "We could not read that. Try again.";
@@ -14,7 +14,6 @@ const FIELDS = [["name", "Name"], ["supplier", "Supplier"], ["pack", "Pack"], ["
 /** Enough lines to see that each column landed in the right place. */
 const SHOWN = 3;
 
-type Answers = { mapping?: ImportMapping; supplier?: string };
 const count = (many: number, one: string) => `${many} ${one}${many === 1 ? "" : "s"}`;
 
 /**
@@ -26,16 +25,13 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
   const asks = useRef(0);
   const [flow, send] = useReducer(transitionImport, IMPORT_OPEN);
   const [text, setText] = useState("");
-  /** What the answer on screen was read from. Confirm sends the same again, so what is saved is what was shown. */
-  const [sent, setSent] = useState<{ text: string; answers: Answers }>({ text: "", answers: {} });
   /** Once open, the columns stay open while the operator corrects them. */
   const [columnsOpen, setColumnsOpen] = useState(false);
   const busy = flow.phase === "asking";
 
-  async function ask(sheet: string, answers: Answers, confirm = false) {
+  async function ask(sheet: string, answers: ImportAnswersSent, confirm = false) {
     const id = (asks.current += 1);
-    setSent({ text: sheet, answers });
-    send({ type: "asked", ask: id });
+    send({ type: "asked", ask: id, request: { text: sheet, answers, confirm } });
     try {
       const response = await authedActionFetch("/api/business/import", {
         method: "POST", headers: { "content-type": "application/json" },
@@ -58,7 +54,8 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
     void ask(sheet, {});
   }
 
-  const read = flow.phase === "open" ? null : flow.read;
+  const shown = flow.phase === "open" || flow.phase === "saved" ? null : flow.shown;
+  const read = flow.phase === "saved" ? flow.read : shown?.read;
   if (!read) {
     return (
       <form className="businessSheet" onSubmit={(event) => { event.preventDefault(); void ask(text, {}); }}>
@@ -82,12 +79,17 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
 
   const lines = read.lines as (StockImportLine & { row: number })[];
   const saved = flow.phase === "saved" ? read.saved : null;
+  /** The request the answer on screen came from. A change builds on it, and a save sends it again. */
+  const from: Pick<ImportRequest, "text" | "answers"> = shown?.from ?? { text: "", answers: {} };
+  /** While a change is on its way the fields show it. If it fails they go back to what the answer was read with. */
+  const chosen = flow.phase === "asking" ? flow.request.answers : from.answers;
+  const saving = flow.phase === "asking" && flow.request.confirm;
   const summary = saved
     ? [`${saved.added} added.`, saved.alreadyThere > 0 ? `${saved.alreadyThere} already on your list.` : "", saved.refused > 0 ? `${count(saved.refused, "row")} left out.` : ""]
     : read.missing.length > 0 ? ["Choose the column for each part of a line."]
       : [lines.length > 0 ? `${count(lines.length, "line")} ready.` : "No row on that sheet reads yet.", read.problems.length > 0 ? `${count(read.problems.length, "row")} left out.` : ""];
   const remap = (field: string, column: string) =>
-    void ask(sent.text, { ...sent.answers, mapping: { ...(sent.answers.mapping ?? read.mapping), [field]: column === "" ? null : Number(column) } });
+    void ask(from.text, { ...from.answers, mapping: { ...(from.answers.mapping ?? read.mapping), [field]: column === "" ? null : Number(column) } });
   return (
     <div className="businessSheet">
       <p role="status">{summary.filter(Boolean).join(" ")}</p>
@@ -122,7 +124,7 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
             {FIELDS.map(([field, label]) => (
               <label key={field} className="businessField">
                 {label}
-                <select value={(sent.answers.mapping ?? read.mapping)[field] ?? ""} onChange={(event) => remap(field, event.target.value)}>
+                <select value={(chosen.mapping ?? read.mapping)[field] ?? ""} disabled={busy} onChange={(event) => remap(field, event.target.value)}>
                   <option value="">Not on my sheet</option>
                   {read.columns.map((heading, at) => (
                     <option key={at} value={at}>{read.headed && heading ? heading : `Column ${at + 1}${heading ? `: ${heading}` : ""}`}</option>
@@ -133,9 +135,9 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
             {read.mapping.supplier === null ? (
               <label className="businessField">
                 One supplier for every row
-                <input defaultValue={sent.answers.supplier ?? ""} maxLength={80}
+                <input defaultValue={from.answers.supplier ?? ""} maxLength={80} readOnly={busy}
                   onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
-                  onBlur={(event) => { if (event.target.value !== (sent.answers.supplier ?? "")) void ask(sent.text, { ...sent.answers, supplier: event.target.value }); }} />
+                  onBlur={(event) => { if (!busy && event.target.value !== (from.answers.supplier ?? "")) void ask(from.text, { ...from.answers, supplier: event.target.value }); }} />
               </label>
             ) : null}
           </div>
@@ -143,11 +145,11 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
       )}
       <div className="businessActions">
         {!saved && lines.length > 0 ? (
-          <Button shape="pill" type="button" variant="secondary" size="large" disabled={busy} onClick={() => void ask(sent.text, sent.answers, true)}>
+          <Button shape="pill" type="button" variant="secondary" size="large" disabled={busy} onClick={() => void ask(from.text, from.answers, true)}>
             Bring in {count(lines.length, "line")}
           </Button>
         ) : null}
-        <button type="button" className="businessLink" onClick={() => onClose(saved !== null)}>{saved ? "Done" : "Cancel"}</button>
+        <button type="button" className="businessLink" disabled={saving} onClick={() => onClose(saved !== null)}>{saved ? "Done" : "Cancel"}</button>
       </div>
       {flow.phase === "checked" && flow.error ? <p role="alert">{flow.error}</p> : null}
     </div>
