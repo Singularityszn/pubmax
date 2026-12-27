@@ -1,3 +1,4 @@
+import { menuSearch } from "@/lib/ask/menuDiscovery";
 import { SEAT_TERMS } from "@/lib/concierge/quietTerms";
 import { roundAmount } from "@/lib/concierge/roundBudget";
 import "server-only";
@@ -231,6 +232,7 @@ export async function preparePalElevenLabsChatTurn(
 export function palChatRecordQuery(query: string, turns: readonly PubPalFenceTurn[] = []): string | null {
   const priorAsks = turns.filter((turn) => turn.role === "user").map((turn) => turn.content);
   const routedQuery = refineRoutedAskQuery(query, priorAsks.at(-1), priorAsks);
+  if (menuSearch(query)) return query;
   if (unsupportedPriceComparison(routedQuery) || recordedDrinkComparison(routedQuery)
     || needsReaderPlace(routedQuery)) return routedQuery;
   const intent = resolveAskPriceIntent(routedQuery);

@@ -1,0 +1,38 @@
+import { namesZeroBeer } from "@/lib/nonAlcoholicDrinks";
+import type { OfferFilter } from "@/lib/offerFacts";
+
+const MEAL = /\b(burger|pizza|roast|lunch|dinner|meal|steak|curry|breakfast|sandwich|wings|fish and chips)s?\b/i;
+const DRINK = /\b(soft drink|drink|pint|beer|wine|lager|cider|prosecco|cocktail)s?\b/i;
+
+export function menuSearch(query: string) {
+  if (/\b(?:crawl|route|calories|allerg(?:y|ies)|opening hours|directions)\b/i.test(query)) return null;
+  const format = query.match(/\b(draught|draft|on tap|bottles?|bottled|canned|cans|can of)\b|\bin (?:a )?(can)\b/i);
+  if (format && namesZeroBeer(query) && !/\b(?:wine|cider|spirits?|prosecco)\b/i.test(query)) {
+    const word = (format[1] ?? format[2]!).toLowerCase();
+    return { kind: "alcoholFree", format: word.startsWith("can") ? "can" : word.startsWith("bott") ? "bottle" : "draught" } as const;
+  }
+  const meal = query.match(MEAL)?.[1]?.toLowerCase();
+  const drink = query.match(DRINK)?.[1]?.toLowerCase();
+  const filters: OfferFilter[] = [];
+  if (meal && drink) filters.push("meal");
+  if (/\b(?:walk-ins?|walk ins|walk in (?:pubs?|bars?|without)|can (?:i|we) (?:just )?walk in|without (?:a )?booking|no booking)\b/i.test(query)) filters.push("walkIn");
+  if (/\bdeposits?\b/i.test(query)) filters.push(/\b(?:(?:no|without (?:a )?)\s*deposits?|deposit-free)\b/i.test(query) ? "noDeposit" : "deposit");
+  if (/\bmin(?:imum)? (?:bar )?spend\b/i.test(query)) {
+    filters.push(/\b(?:no|zero|without (?:a )?)\s*min(?:imum)? (?:bar )?spend\b/i.test(query) ? "noMinimum" : "minimum");
+  }
+  return filters.length ? { kind: "offer", filters, meal, drink } as const : null;
+}
+
+export type MenuSearch = NonNullable<ReturnType<typeof menuSearch>>;
+
+/** A pint or a volume alone says nothing about the container or tap. */
+export function alcoholFreeFormat(name: string, serving?: string | null) {
+  const words = `${name} ${serving ?? ""}`;
+  const bottle = /\bbottles?\b|\bbottled\b/i.test(words);
+  const can = /\b(?:cans?|canned|tins?)\b/i.test(words);
+  if (bottle && can) return null;
+  if (bottle) return "bottle";
+  if (can) return "can";
+  if (/\b(?:draught|draft|on tap)\b/i.test(serving ?? "") || /\b(?:micro[ -]?draught|on (?:tap|draught|draft)|draught (?:lager|beer|stout))\b/i.test(name)) return "draught";
+  return null;
+}

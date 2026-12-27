@@ -60,7 +60,7 @@ const WEEKDAYS: Record<string, number> = {
   saturday: 6,
 };
 
-function detectArea(text: string): string | undefined {
+export function detectOfferArea(text: string): string | undefined {
   const match = text.match(
     /\b(?:near|around|in|at)\s+([\p{L}][\p{L}' .-]*?)(?=\s+(?:tonight|today|tomorrow|this|for|on|at|under|with|right now|now|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|\s*,|[.!?;]|$)/iu,
   );
@@ -97,7 +97,7 @@ export function detectWhatsOnIntent(text: string): WhatsOnQuery | null {
     }
   }
 
-  const area = detectArea(text);
+  const area = detectOfferArea(text);
   if (area) query.area = area;
 
   return query;

@@ -5,7 +5,7 @@ import { publishedOffers } from "@/lib/publishedOffers";
 import type { WhatsOnQuery } from "@/lib/concierge/whatsOn";
 import type { AskToolContext, AskToolResult } from "./toolContract";
 
-function clockTime(query: string, now: number) {
+export function clockTime(query: string, now: number) {
   if (/\bnow\b/i.test(query)) {
     const minutes = Math.floor(londonMsSinceMidnight(new Date(now)) / 60000);
     return [Math.floor(minutes / 60), minutes % 60].map((n) => String(n).padStart(2, "0")).join(":");

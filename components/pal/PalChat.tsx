@@ -73,6 +73,7 @@ import { venueAcceptUrl, venueMapUrl, venueTableRequestUrl } from "@/lib/venueMa
 import { tableRequestPartySizeInText } from "@/lib/tableRequestIntent";
 import { TABLE_REQUEST_ACTION_LABEL } from "@/lib/tableRequests";
 import { palRecall } from "@/lib/palRecall";
+import { menuSearch } from "@/lib/ask/menuDiscovery";
 import { palLocalityLine, resolvePalLocality, type PalLocality } from "@/lib/palLocality";
 import { PLAN_FIELD_LABEL } from "@/lib/planCopy";
 import { isPalDraft, isPalDraftStopCard, palDraftMessage } from "@/lib/palDraft";
@@ -281,7 +282,7 @@ export function AnswerCard({
           ) : null}
         </div>
       </div>
-      {card.venueId ? (
+      {card.venueId && !card.mapOnly ? (
         <Link<string>
           prefetch={false}
           className="palChatCardAccept pressable"
@@ -318,7 +319,7 @@ export default function PalChat() {
 
 function PalChatBody({ owner }: { owner: string }) {
   const router = useRouter();
-  const { user, session, getCurrentUserId } = useAuth();
+  const { user, session, getCurrentUserId, identityResolved, identityUnavailable } = useAuth();
   const viewerSession = useViewerSession();
   const auth = captureAccountAuth(user?.id ?? null, session);
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -420,7 +421,7 @@ function PalChatBody({ owner }: { owner: string }) {
       } finally {
         clearTimeout(restoreTimeout);
       }
-      if (owner === "anonymous") return;
+      if (owner === "anonymous" || (!identityResolved && !identityUnavailable)) return;
       let answer = palOpeningMessage("", { memories: null, taste: null });
       let conversationId = "";
       try {
@@ -440,7 +441,7 @@ function PalChatBody({ owner }: { owner: string }) {
       setEntries([{ kind: "answer", id: nextId(), answer: { status: "empty", message: answer, cards: [] }, locality: null, proposals: [], recall: null }]);
     })();
     return () => { active = false; clearTimeout(restoreTimeout); };
-  }, [owner, entries.length, createSession, nextId]);
+  }, [owner, identityResolved, identityUnavailable, entries.length, createSession, nextId]);
 
   useEffect(() => {
     let alive = true;
@@ -634,8 +635,7 @@ function PalChatBody({ owner }: { owner: string }) {
         ]);
         return;
       }
-      // Ground WHERE this answer applies from the query and remembered area.
-      const locality = resolvePalLocality(result.routedQuery ?? text, readRememberedArea(), result.toolsUsed ?? [], result.cards.length);
+      const locality = menuSearch(text) ? null : resolvePalLocality(result.routedQuery ?? text, readRememberedArea(), result.toolsUsed ?? [], result.cards.length);
       const proposals =
         result.status === "answered" || result.status === "empty"
           ? result.proposals ?? []
