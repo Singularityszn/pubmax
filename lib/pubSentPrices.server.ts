@@ -9,7 +9,8 @@ import { COMMUNITY_PRICE_MAX_GBP, COMMUNITY_PRICE_MIN_GBP } from "@/lib/communit
 import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
 import { drinkSelectionKey, reviewedDrinkItemId, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
-import type { DrinkCategory } from "@/lib/drinks";
+import { isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
+import { columnPriceLabel } from "@/lib/menuServingLabel";
 import { newestVenuePints } from "@/lib/newestBeerPrice";
 import type { OperatorProposal } from "@/lib/operatorProposals";
 import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
@@ -22,7 +23,8 @@ import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
 import type { Venue } from "@/lib/venues";
 
 export type SentPrice = { field: string; priceGbp: number; approvedAt: string };
-type SentDrink = SentPrice & { name: string; category: DrinkCategory; servingSize?: string };
+type Drink = { name: string; category: DrinkCategory; servingSize?: string };
+type SentDrink = SentPrice & Drink;
 
 /** The approved prices in a pub's corrections, newest first, one for each drink. */
 export function approvedPrices(corrections: readonly OperatorProposal[]): SentPrice[] {
@@ -67,7 +69,7 @@ export function dropHeldPubPrices(): void {
 }
 
 /** A drink the pub added itself has only the words it typed: "Guinness, pint". */
-function typedDrink(field: string): Pick<SentDrink, "name" | "category" | "servingSize"> {
+function typedDrink(field: string): Drink {
   const serving = BUSINESS_SERVINGS.find((size) => field.toLowerCase().endsWith(`, ${size.toLowerCase()}`));
   const name = serving ? field.slice(0, -(serving.length + 2)) : field;
   const pour = serving === "Pint" || serving === "Half";
@@ -75,12 +77,32 @@ function typedDrink(field: string): Pick<SentDrink, "name" | "category" | "servi
   return { name, category, ...(serving ? { servingSize: serving.toLowerCase() } : {}) };
 }
 
-function sentDrinks(sent: readonly SentPrice[], venue: Venue | null, updates: DrinkPriceUpdate[]): SentDrink[] {
+/** The serving Business shows for a listed row. One of two amounts on a menu line has its position for a serving. */
+const rowServing = (row: UkPriceBundleRow) => row.priceColumn === undefined ? row.servingSize : columnPriceLabel(row.priceColumn);
+const rowField = (row: UkPriceBundleRow) => drinkField(pintDisplayName(row.drinkLabel ?? ""), rowServing(row)).toLowerCase();
+
+/** The listed row for each field Business shows. A correction keeps that row's drink, category and serving. */
+function listedRows(rows: readonly UkPriceBundleRow[]): Map<string, UkPriceBundleRow & { category: DrinkCategory; drinkLabel: string }> {
+  const listed = new Map<string, UkPriceBundleRow & { category: DrinkCategory; drinkLabel: string }>();
+  for (const row of rows) {
+    const { category, drinkLabel } = row;
+    if (drinkLabel && isDrinkCategory(category) && !listed.has(rowField(row))) listed.set(rowField(row), { ...row, category, drinkLabel });
+  }
+  return listed;
+}
+
+function sentDrinks(
+  sent: readonly SentPrice[], venue: Venue | null, updates: DrinkPriceUpdate[], rows: readonly UkPriceBundleRow[] = [],
+): SentDrink[] {
   if (sent.length === 0) return [];
-  const menu = new Map<string, Pick<SentDrink, "name" | "category" | "servingSize">>();
+  const menu = new Map<string, Drink>();
   for (const { name, category, servingSize } of venue ? venueMenuForInspector(venue, updates) : []) {
     const field = drinkField(pintDisplayName(name), servingSize).toLowerCase();
     if (!menu.has(field)) menu.set(field, { name, category, servingSize });
+  }
+  for (const [field, row] of listedRows(rows)) {
+    const servingSize = rowServing(row);
+    if (!menu.has(field)) menu.set(field, { name: row.drinkLabel, category: row.category, ...(servingSize ? { servingSize } : {}) });
   }
   return sent.map((price) => ({ ...price, ...(menu.get(price.field.toLowerCase()) ?? typedDrink(price.field)) }));
 }
@@ -103,7 +125,7 @@ function listedPint(venue: Venue | null, rows: readonly UkPriceBundleRow[], repr
 export function pubPint(
   sent: readonly SentPrice[], venue: Venue | null, rows: readonly UkPriceBundleRow[], updates: DrinkPriceUpdate[] = [],
 ): (Pint & { at: number }) | null {
-  const pints = sentDrinks(sent, venue, updates)
+  const pints = sentDrinks(sent, venue, updates, rows)
     .filter((drink) => drink.priceGbp >= COMMUNITY_PRICE_MIN_GBP && drink.priceGbp <= COMMUNITY_PRICE_MAX_GBP
       && listedBeerPintRow({ category: drink.category, servingSize: drink.servingSize, drinkLabel: drink.name }))
     .map(({ name, priceGbp, approvedAt }) => ({ name, priceGbp, at: Date.parse(approvedAt) }))
@@ -140,13 +162,16 @@ export function withPubSentRows(
   venue: { id: string; name: string }, rows: readonly UkPriceBundleRow[], sent: readonly SentPrice[],
 ): UkPriceBundleRow[] {
   const own = new Map(sent.map((price) => [price.field.toLowerCase(), price]));
-  const kept = rows.filter((row) => !own.has(drinkField(pintDisplayName(row.drinkLabel ?? ""), row.servingSize).toLowerCase()));
-  return [...[...own.values()].map(({ field, priceGbp, approvedAt }): UkPriceBundleRow => {
-    const { name, category, servingSize } = typedDrink(field);
+  const kept = rows.filter((row) => !own.has(rowField(row)));
+  const listed = listedRows(rows);
+  return [...[...own.entries()].map(([key, { field, priceGbp, approvedAt }]): UkPriceBundleRow => {
+    const row = listed.get(key);
+    const { name, category, servingSize } = row ? { name: row.drinkLabel, category: row.category, servingSize: row.servingSize } : typedDrink(field);
     return {
       venueId: venue.id, name: venue.name, category, priceGbp, lane: "site-harvest", standing: "listed",
       sourceUrl: pubPageUrl(venue.id), publisher: venue.name, observedAt: approvedAt, basis: null, sampleSize: null,
       drinkLabel: name, ...(servingSize ? { servingSize } : {}),
+      ...(row?.priceColumn !== undefined ? { priceColumn: row.priceColumn, menuOnly: row.menuOnly } : {}),
     };
   }), ...kept];
 }
