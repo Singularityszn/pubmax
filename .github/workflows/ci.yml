@@ -211,7 +211,7 @@ jobs:
           path: node_modules/.cache/eslint
           key: eslint-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eslint.config.mjs', 'lib/**/*.mjs', '.env.example') }}-${{ github.sha }}
 
-      # docs/CI_RUNBOOK.md, "A failed merge queue run stops at once".
+      # docs/CI_RUNBOOK.md, "A failed merge queue job cancels its run".
       - &stop-failed-queue-run
         name: Stop the merge queue run after a failure
         if: ${{ failure() && github.event_name == 'merge_group' }}
@@ -219,9 +219,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          echo "### \`$GITHUB_JOB\` failed and stopped this merge queue run" >> "$GITHUB_STEP_SUMMARY"
-          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" ||
-            echo "::warning::Could not stop the run. Every job will finish."
+          echo "::error title=Failed and cancelled the merge queue run::The job $GITHUB_JOB failed. Read its red step. GitHub shows this job as cancelled."
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel" --silent ||
+            echo "::warning::GitHub refused the cancel. Every job will finish."
 
   # Review the diff and run related tests on one runner. The merge queue
   # runs the bridge compiler and builds the commit that will land.
@@ -1040,9 +1040,6 @@ jobs:
     env:
       GIT_HTTP_LOW_SPEED_LIMIT: "1000"
       GIT_HTTP_LOW_SPEED_TIME: "180"
-    permissions:
-      contents: read
-      actions: write
     steps:
       - name: Checkout
         if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
@@ -1267,8 +1264,6 @@ jobs:
             --exclude public/data \
             --exclude uk_base/public/data \
             app lib components scripts proxy.ts next.config.mjs
-
-      - *stop-failed-queue-run
 
       - name: Fail when a needed job failed or was cancelled
         if: ${{ always() }}

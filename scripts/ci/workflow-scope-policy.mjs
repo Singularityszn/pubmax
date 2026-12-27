@@ -97,9 +97,9 @@ export function scopePolicy(workflows, check) {
       const steps = [
         ...named(ci["lint-and-types"], ["Validate every bundled dataset"]),
         ...named(ci["production-build"], ["Fetch the full history for the review scope", "Check changed-file scope"]),
-        ...ci.security.steps.filter((entry) => entry.name !== STOP_QUEUE_RUN),
+        ...ci.security.steps,
       ];
-      assert.equal(steps.length, 2 + ci.security.steps.length);
+      assert.equal(steps.length, 3 + ci.security.steps.length);
       for (const job of [ci["lint-and-types"], ci["production-build"], ci.security]) assert.equal(scopeCondition(job.if, scope), true);
       for (const entry of steps) assert.equal(scopeCondition(entry.if, scope), true, entry.name);
     }
