@@ -2,6 +2,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { AccountAudience } from "./OrganiserAudience";
 import { Button } from "@/components/ui/button";
+import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { formatMoneyPence } from "@/lib/formatGbp";
 import { OUTING_ALBUM_LIMIT, OUTING_PHOTO_MAX_BYTES } from "@/lib/outingPhotoLimits";
 import { groupPrompt } from "@/lib/hostedGroupPreview";
@@ -76,13 +77,18 @@ function Album({ act, event, account }: { act: Send; event: OutingView; account:
       }}>{albumEnabled ? "Close album and delete photos" : "Let guests add photos"}</Button>}
       {member && albumEnabled && account && <p>We delete photos when the album closes, the event is cancelled or 30 days after it ends.</p>}
       {member && albumEnabled && photos.length >= OUTING_ALBUM_LIMIT && <p>This album holds eight photos. Remove one to make room.</p>}
-      {member && albumEnabled && photos.length < OUTING_ALBUM_LIMIT && <form className="outingStack" key={event.id + photos.length} onSubmit={(e) => {
+      {member && albumEnabled && photos.length < OUTING_ALBUM_LIMIT && <form className="outingStack" key={event.id + event.date.visibility + photos.length} onSubmit={(e) => {
         e.preventDefault();
-        const form = new FormData(e.currentTarget);
+        const target = e.currentTarget;
+        const form = new FormData(target);
         const file = form.get("image");
         if (!(file instanceof File) || !file.size || file.size > OUTING_PHOTO_MAX_BYTES) { setError("Choose a photo under 2 MB."); return; }
         const reader = new FileReader();
-        reader.onload = () => act({ type: "photo", image: reader.result, share: form.has("share") });
+        const identity = readProviderAccountSignal();
+        const audience = form.has("share") ? event.date.visibility : "group";
+        reader.onload = () => {
+          if (target.isConnected && !identity.aborted) act({ type: "photo", image: reader.result, audience });
+        };
         reader.onerror = () => setError("Could not open that photo.");
         setError("");
         reader.readAsDataURL(file);

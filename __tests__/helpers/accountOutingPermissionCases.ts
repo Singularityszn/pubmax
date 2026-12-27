@@ -122,7 +122,7 @@ export function accountOutingPermissionCases({ actors, request, truth, attemptAs
         expect(await (await run(owner, { type: "read" })).json()).toMatchObject({ activities: { albumEnabled: true } });
         const bytes = await sharp({ create: { width: 800, height: 400, channels: 3, background: "red" } })
           .withMetadata().png({ compressionLevel: 0 }).toBuffer();
-        const upload = { type: "photo", image: "data:image/png;base64," + bytes.toString("base64"), share: true };
+        const upload = { type: "photo", image: "data:image/png;base64," + bytes.toString("base64"), audience: "private" };
         const read = async (who: string, key = invitation) => {
           const res = await run(who, { type: "read" }, key);
           expect(res.status).toBe(200);
@@ -163,7 +163,7 @@ export function accountOutingPermissionCases({ actors, request, truth, attemptAs
         expect(await read(owner)).toHaveLength(1);
         expect((await act(guest, { type: "removePhoto", id: photo!.id })).ok).toBe(true);
         expect(objects.size).toBe(0);
-        expect((await act(guest, { ...upload, share: false })).ok).toBe(true);
+        expect((await act(guest, { ...upload, audience: "group" })).ok).toBe(true);
         const [privatePhoto] = await read(owner);
         expect((await act(owner, { ...publish, id: privatePhoto!.id })).ok).toBe(false);
         failRemoval = true;

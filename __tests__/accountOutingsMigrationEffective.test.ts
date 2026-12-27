@@ -82,7 +82,7 @@ describe.skipIf(postgresSkipReason())("Account outings (0337)", () => {
     confirmed.run(actor, id, "", { type: "follow" });
     confirmed.run(pending.info.owner, id, "", { type: "activity", input: { type: "album", enabled: true } });
     const addPhoto = (by: string) => confirmed.run(by, id, "", {
-      type: "activity", input: { type: "photo", jpeg: "data:image/jpeg;base64,abcd", share: true },
+      type: "activity", input: { type: "photo", jpeg: "data:image/jpeg;base64,abcd", audience: "public" },
     })!.activities!.photos.at(-1)!.id;
     const guestPhoto = addPhoto(actor);
     const ownerPhoto = addPhoto(pending.info.owner);

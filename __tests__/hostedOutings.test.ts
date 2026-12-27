@@ -124,7 +124,7 @@ describe("host, guest and door on the same Vibes date", () => {
   it("limits each album to eight and clears invitation consent before widening a date's audience", () => {
     const { run, store, created } = setup();
     const act = (input: object) => run("owner", { type: "activity", input });
-    const add = { type: "photo", jpeg: "data:image/jpeg;base64,abcd", share: true };
+    const add = { type: "photo", jpeg: "data:image/jpeg;base64,abcd", audience: "private" };
     expect(act(add)).toBeNull();
     act({ type: "album", enabled: true });
     for (let i = 0; i < 8; i++) expect(act(add)?.activities?.photos).toHaveLength(i + 1);
@@ -142,6 +142,9 @@ describe("host, guest and door on the same Vibes date", () => {
     expect(restored.run("owner", created.id, "", { type: "edit", revision: 0, edit })?.date.visibility).toBe("public");
     expect(restored.run("visitor", created.id, "", { type: "read" })?.activities?.photos).toEqual([]);
     expect(restored.run("owner", created.id, "", { type: "activity", input: publish })).toBeNull();
+    const remove = { type: "activity", input: { type: "removePhoto", id } };
+    expect(restored.run("owner", created.id, "", remove)).not.toBeNull();
+    expect(restored.run("owner", created.id, "", { type: "activity", input: add })).toBeNull();
   });
 
   it("removes old door permissions, reminders, photos and choices when an approved party grows", () => {
@@ -151,7 +154,7 @@ describe("host, guest and door on the same Vibes date", () => {
     run("owner", { type: "approve", id: "guest" });
     run("owner", { type: "staff", id: "guest", enabled: true });
     run("guest", { type: "follow" });
-    const add = { type: "activity", input: { type: "photo", jpeg: "data:image/jpeg;base64,abcd", share: true } };
+    const add = { type: "activity", input: { type: "photo", jpeg: "data:image/jpeg;base64,abcd", audience: "private" } };
     const enable = { type: "activity", input: { type: "album", enabled: true } };
     expect(run("guest", add)).toBeNull();
     expect(run("guest", enable)).toBeNull();

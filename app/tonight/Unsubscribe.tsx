@@ -1,23 +1,40 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import "./hostedNights.css";
 
 export default function Unsubscribe() {
   const [state, setState] = useState<"ready" | "busy" | "done" | "error">("ready");
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const reset = () => {
+      pending.current?.abort();
+      setState("ready");
+    };
+    window.addEventListener("hashchange", reset);
+    return () => {
+      window.removeEventListener("hashchange", reset);
+      pending.current?.abort();
+    };
+  }, []);
   async function stop() {
+    const controller = new AbortController();
+    pending.current = controller;
+    const link = location.href;
+    const current = () => !controller.signal.aborted && location.href === link;
     setState("busy");
     try {
       const response = await fetch("/api/vibes/nights?unsubscribe=1", {
-        method: "POST", headers: { "content-type": "application/json" },
+        signal: controller.signal, method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ token: location.hash.slice(1) }),
       });
+      if (!current()) return;
       if (!response.ok) throw new Error();
       history.replaceState(history.state, "", location.pathname + location.search);
       setState("done");
-    } catch { setState("error"); }
+    } catch { if (current()) setState("error"); }
   }
   return <main id="main" className="outingWrap outingStack">
     <h1>Stop newsletters</h1>

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { changeContribution, contributionTotal, suggestedShares, type PotEntry } from "@/lib/eventContributions";
 import { feedbackSummary, formTables, reviewOffer } from "@/lib/hostedGroupPreview";
-import { OUTING_ALBUM_LIMIT, OUTING_JPEG_URL_LIMIT } from "@/lib/outingPhotoLimits";
+import { OUTING_ALBUM_LIMIT, OUTING_JPEG_URL_LIMIT, OUTING_PHOTO_AUDIENCES } from "@/lib/outingPhotoLimits";
 import { albumRights, audiencePreview } from "@/lib/organiserAudience";
 
 const key = z.string().min(1).max(80);
@@ -18,7 +18,7 @@ const request = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("reportPayment"), amountPence: z.number().int().positive().max(1_000_000) }),
   z.strictObject({ type: z.literal("withdrawContribution"), id: z.uuid() }),
   z.strictObject({ type: z.literal("confirmPayment"), id: z.uuid(), amountPence: z.number().int().positive().max(1_000_000) }),
-  z.strictObject({ type: z.literal("photo"), jpeg: z.string().max(OUTING_JPEG_URL_LIMIT).startsWith("data:image/jpeg;base64,"), share: z.boolean() }),
+  z.strictObject({ type: z.literal("photo"), jpeg: z.string().max(OUTING_JPEG_URL_LIMIT).startsWith("data:image/jpeg;base64,"), audience: z.enum(OUTING_PHOTO_AUDIENCES) }),
   z.strictObject({ type: z.literal("album"), enabled: z.boolean() }),
   z.strictObject({ type: z.enum(["removePhoto", "publish", "unshare"]), id: key }),
   z.strictObject({ type: z.enum(["preview", "import"]), rows: z.array(z.strictObject({
@@ -71,10 +71,11 @@ export function createOutingActivities(eventId: string, targetPence: number) {
       })).tables[0]?.members ?? [];
   }
 
-  function change(actor: string, owner: string, active: boolean, members: Guest[], now: number, end: number, input: unknown) {
+  function change(actor: string, owner: string, active: boolean, members: Guest[], now: number, end: number, visibility: "private" | "public", input: unknown) {
     const parsed = request.safeParse(input);
     if (!parsed.success || !active) return null;
     const a = parsed.data;
+    if (a.type === "photo" && a.audience !== "group" && a.audience !== visibility) return null;
     switch (a.type) {
       case "optIn":
         if (now >= end) return null;
@@ -154,7 +155,7 @@ export function createOutingActivities(eventId: string, targetPence: number) {
         break;
       case "photo":
         if (!albumEnabled || album.size >= OUTING_ALBUM_LIMIT) return null;
-        album.set(randomUUID(), { by: actor, jpeg: a.jpeg, share: a.share, published: false });
+        album.set(randomUUID(), { by: actor, jpeg: a.jpeg, share: a.audience !== "group", published: false });
         break;
       case "unshare": {
         const photo = album.get(a.id);

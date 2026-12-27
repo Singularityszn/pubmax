@@ -278,7 +278,7 @@ function update(entry: Entry, actor: string, command: z.infer<typeof action>, no
       return "updated";
     case "activity": {
       const confirmed = night.host(owner)!.parties.filter((p) => p.status === "confirmed");
-      return activities.change(actor, owner, member?.status === "confirmed", confirmed, now, endOf(date), command.input);
+      return activities.change(actor, owner, member?.status === "confirmed", confirmed, now, endOf(date), date.visibility, command.input);
     }
     default: return rosterAction(entry, actor, command);
   }

@@ -1,13 +1,13 @@
 import "server-only";
 
 import { z } from "zod";
-import { OUTING_JPEG_URL_LIMIT } from "@/lib/outingPhotoLimits";
+import { OUTING_JPEG_URL_LIMIT, OUTING_PHOTO_AUDIENCES } from "@/lib/outingPhotoLimits";
 import { isMissingTableSchema } from "@/lib/storeBackend";
 import { requireSupabaseAdmin, STORAGE_BUCKET } from "@/lib/supabase";
 import type { PreparedImage } from "@/lib/uploadedImage.server";
 import type { OutingRecord, OutingView } from "@/lib/hostedOutings.server";
 
-const upload = z.strictObject({ type: z.literal("photo"), image: z.string(), share: z.boolean() });
+const upload = z.strictObject({ type: z.literal("photo"), image: z.string(), audience: z.enum(OUTING_PHOTO_AUDIENCES) });
 const files = "outing_album_files";
 const key = (id: string) => "outing-albums/" + z.uuid().parse(id) + ".jpg";
 const unavailable = () => new Error("Album storage unavailable");
@@ -31,7 +31,7 @@ export async function cleanOutingPhoto(input: unknown, maxBytes?: number) {
   });
   const jpeg = "data:image/jpeg;base64," + image.bytes.toString("base64");
   if (jpeg.length > OUTING_JPEG_URL_LIMIT) return null;
-  return { image, input: { type: "photo", jpeg, share: parsed.data.share } };
+  return { image, input: { type: "photo", jpeg, audience: parsed.data.audience } };
 }
 
 export async function saveOutingPhoto(user: string, id: string, image: PreparedImage) {
