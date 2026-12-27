@@ -150,6 +150,27 @@
   text-decoration: underline;
 }
 
+.clubSheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.clubSheet .unverifiedPubSource {
+  margin: 0;
+}
+
+.clubSheet .unverifiedPubActions > * {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding-inline: var(--space-2);
+}
+
+.clubSheet .clubMenuSource {
+  font-weight: 650;
+  text-underline-offset: 2px;
+}
+
 .unverifiedPubLore {
   margin: 12px 0 0;
 }

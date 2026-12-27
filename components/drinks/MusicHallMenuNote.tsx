@@ -6,8 +6,8 @@ const menuDate = new Date(musicHall.checkedAt).toLocaleDateString("en-GB", {
 
 export function MusicHallMenuNote() {
   return <>
-    <a href={musicHall.menu} target="_blank" rel="noopener noreferrer">Venue menu</a>
+    <a className="clubMenuSource" href={musicHall.menu} target="_blank" rel="noopener noreferrer">Venue menu</a>
     {" · Checked "}<time dateTime={musicHall.checkedAt}>{menuDate}</time>
-    {". The 5% contribution to performers is optional."}
+    {". The venue suggests an optional 5% for live music."}
   </>;
 }

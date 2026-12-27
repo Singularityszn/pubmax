@@ -24,7 +24,7 @@ import VenueHygiene from "@/components/map/VenueHygiene";
 import VenueListedBuilding from "@/components/map/VenueListedBuilding";
 import VenueWikidataHistory from "@/components/map/VenueWikidataHistory";
 import VenueSheetPriceEntry from "@/components/map/inspector/VenueSheetPriceEntry";
-import { musicHall } from "@/lib/ukBaseClubs";
+import { musicHall, reviewedBaseClub } from "@/lib/ukBaseClubs";
 import { MusicHallMenuNote } from "@/components/drinks/MusicHallMenuNote";
 import { PubHappyHour } from "@/components/offers/MapOfferIndex";
 import VenueDealPrices from "@/components/map/VenueDealPrices";
@@ -412,11 +412,11 @@ function ClubSheet({ pub, experienceLens = "all", drinkLensCategory = null, onEx
   });
   const { currentShareFeedback, shareVenue } = useVenueShare(venue, null, formatSelectionHint(pub.lat, pub.lng));
   return (
-    <div className="unverifiedPub">
+    <div className="unverifiedPub clubSheet">
       <div className="unverifiedPubHead">
         <span className="unverifiedPubTag">Club · Brighton</span>
         <UnverifiedPubName pub={pub} />
-        <p className="unverifiedPubAddress"><MapPin size={14} aria-hidden="true" />{pub.address}</p>
+        <p className="unverifiedPubAddress"><MapPin size={14} aria-hidden="true" />{reviewedBaseClub(pub.id)?.shortAddress ?? pub.address}</p>
       </div>
       <div className="unverifiedPubActions" aria-label="Club actions">
         <Button variant="secondary" asChild>

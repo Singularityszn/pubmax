@@ -18,7 +18,7 @@ const student = {
   title: "Student drinks from £3",
   terms: "Students only. Tuaca shots £3. House gin, vodka, tequila or rum with a mixer £4. Amstel, Red Stripe or Orchard Thieves £5. BuzzBalls £7 each or two for £12.",
   checkedAt: "2026-12-27T03:36:16.320Z",
-  source: "https://www.oculist.pub/student-drinks-deals-brighton",
+  source: oculist.students,
   dealId: "students",
 };
 const rush = "House spirit and mixer £4. Laine beers, Amstel, Red Stripe or cider £5. No size given.";
@@ -26,7 +26,7 @@ const rush = "House spirit and mixer £4. Laine beers, Amstel, Red Stripe or cid
 export const oculistDeals: PubOffer = {
   venueId: oculist.id, name: oculist.name, address: oculist.address, lat: oculist.lat, lng: oculist.lng,
   area: "Brighton", town: "Brighton",
-  source: "https://www.oculist.pub/drinks-deals-brighton",
+  source: oculist.weekly,
   checkedAt: "2026-12-27T03:36:14.750Z",
   title: "Rush Hour from £4",
   terms: rush,
@@ -41,7 +41,7 @@ export const oculistDeals: PubOffer = {
     { days: [5, 6], start: "21:00", end: "03:00", dealId: "buzzballs",
       title: "Two BuzzBalls for £12", terms: "One costs £7." },
   ],
-  dayDeals: [{ days: [3], title: "Two cocktails for £16", terms: "Wednesday night. Check the start time before you go." }],
+  dayDeals: [{ days: [3], title: "Two cocktails for £16", terms: "All night on Wednesdays." }],
   // The seasonal hours at /christmas show an early close on 2 January.
   // They do not confirm that the weekly offers run that night.
   exceptions: { "2027-01-02": [] },

@@ -5,6 +5,7 @@ import type { UkBasePub } from "@/lib/ukBasePubs";
 export const musicHall = {
   id: "venue-uk-n6979189202", osmId: "node/6979189202",
   name: "Brighton Music Hall", address: "127-131, King's Road Arches, Brighton, BN1 2FN",
+  shortAddress: "127-131 King’s Road Arches, BN1\u00a02FN",
   postcode: "BN1 2FN", website: "https://www.brightonmusichall.co.uk/",
   lat: 50.8207325, lng: -0.1466374,
   checkedAt: "2026-12-27T03:36:42.245Z",
@@ -14,8 +15,11 @@ export const musicHall = {
 export const oculist = {
   id: "venue-uk-n1528989426", osmId: "node/1528989426",
   name: "Oculist", address: "2, Boyces Street, Brighton, BN1 1AN",
+  shortAddress: "2 Boyce’s Street, BN1\u00a01AN",
   postcode: "BN1 1AN", website: "https://www.oculist.pub/",
   lat: 50.8222527, lng: -0.1439719,
+  weekly: "https://www.oculist.pub/drinks-deals-brighton",
+  students: "https://www.oculist.pub/student-drinks-deals-brighton",
 } as const;
 
 export const reviewedClubs = [musicHall, oculist] as const;

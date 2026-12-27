@@ -47,10 +47,14 @@ export async function renderClub(pub: UkBasePub) {
           title={pub.name}
           titleId="club-title"
           answer={<div className="pubPage__answer">
-            <p>{pub.address}</p>
+            <p>{club.shortAddress}</p>
             <ul className="pubPage__facts" aria-label="At a glance">
               {prices?.rows.length ? <li><a href="#pub-drinks-title">Drink prices</a></li> : null}
-              <li><a href={club.website} target="_blank" rel="noopener noreferrer">Venue website</a></li>
+              {"weekly" in club && <>
+                <li><a href={club.weekly} target="_blank" rel="noopener noreferrer">Weekly deals</a></li>
+                <li><a href={club.students} target="_blank" rel="noopener noreferrer">Student deals</a></li>
+              </>}
+              <li><a href={club.website} target="_blank" rel="noopener noreferrer">Website</a></li>
             </ul>
           </div>}
           primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
