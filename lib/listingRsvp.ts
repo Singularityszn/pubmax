@@ -46,6 +46,17 @@ export type ListingRsvpState =
   | { phase: "ready"; summary: ListingRsvpSummary }
   | { phase: "saving"; summary?: ListingRsvpSummary; pendingStatus: ListingRsvpStatus }
   | { phase: "failed"; message: string; summary?: ListingRsvpSummary };
+
+export function listingReplyLine(state: ListingRsvpState): string | null {
+  if (state.phase === "saving") return "Saving your event reply…";
+  if (state.phase !== "ready") return null;
+  const { status } = state.summary;
+  const going = listingGoingLine(state.summary);
+  if (!status || status === "going") return going;
+  const reply = status === "maybe" ? "You chose Maybe." : "You chose Can’t go.";
+  return going ? `${reply} ${going}` : reply;
+}
+
 export type ListingRsvpEvent =
   | { type: "save"; status: ListingRsvpStatus }
   | { type: "received"; summary: ListingRsvpSummary }
