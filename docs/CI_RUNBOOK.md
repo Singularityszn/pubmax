@@ -602,6 +602,8 @@ It also includes `x-vercel-id` and `x-vercel-error` when their values pass the c
 The Vercel ID supports correlation when no application request ID is available.
 These headers alone do not establish the cause of the HTTP error.
 
+### Unit test shards
+
 A shard cannot finish before its slowest test file. Vitest gives each file to
 one worker and does not divide the tests in a file. So a test file that grows
 past about 90 seconds on CI is split by topic. The parts share their setup
@@ -622,6 +624,19 @@ Refresh the times about once a month, or after a large change to
 the suite: run `npm run coverage -- --without-postgres --reporter=json
 --outputFile=<scratch>/unit.json`, then `npm run ci:shard-durations --
 <scratch>/unit.json`. Only the relative sizes matter, so a local run is enough.
+
+The unit suite runs on worker threads, not on one process per file
+(`pool: "threads"` on the `unit` project in `vitest.config.mts`). About 40% of
+the suite's time is the start-up of each of its 1,930 files, and a thread starts
+faster than a process. Four hosted runners each ran both pools on one shard
+(probe runs 52156553853 and 52159066146). Threads cut a shard by 5% to 9%,
+about 22 seconds. The test count and the coverage figures did not change. The
+peak memory of a shard rose from about 2 GB to about 4 GB of the runner's 16 GB.
+The PostgreSQL suites stay on one process per file in their own `postgres`
+project. Each owns a cluster and its child processes, and they are not proved
+on threads. Three other settings were measured and rejected: `--no-isolate`
+failed 120 files, the `vmThreads` pool failed 91, and keeping Vitest's
+transform cache between runs saved about 4% of a shard before its restore cost.
 
 Locally, `npm run verify` runs `npm run coverage -- --without-postgres` and
 then `npm run test:rls`, so each PostgreSQL suite runs once. The suites

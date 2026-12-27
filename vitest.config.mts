@@ -7,6 +7,7 @@ import { fileURLToPath } from "url";
 
 import { MAPLIBRE_VERSION } from "./lib/maplibreVendor.mjs";
 import { balancedShard, type ShardDurations } from "./scripts/ci/vitestShardBalance.mjs";
+import { POSTGRES_BACKED_SUITES } from "./scripts/rls/postgresSuites.mjs";
 
 // BALANCED SHARDS. `--shard=N/3` in CI cut the file list by a hash of each
 // path into equal counts, and one shard held twice the time of another. This
@@ -68,14 +69,23 @@ export default defineConfig({
     // Rebuilding the published dataset and hashing its full history compete
     // for CPU and disk. Run each on its assigned shard after the parallel files,
     // keeping one coverage report and the same per-test time limit.
+    // WORKER THREADS. A thread starts faster than a process, and start-up is
+    // about 40% of this suite (docs/CI_RUNBOOK.md, "Unit test shards").
+    // The PostgreSQL suites keep one process per file: each owns a cluster and
+    // its child processes, and they are not proved on threads.
     projects: [
       {
         extends: true,
         test: {
           name: "unit",
-          include: ["__tests__/**/*.test.{ts,tsx}", ...PUBLICATION_SUITES.map(({ file }) => `!${file}`)],
+          pool: "threads",
+          include: [
+            "__tests__/**/*.test.{ts,tsx}",
+            ...[...PUBLICATION_SUITES.map(({ file }) => file), ...POSTGRES_BACKED_SUITES].map((file) => `!${file}`),
+          ],
         },
       },
+      { extends: true, test: { name: "postgres", pool: "forks", include: [...POSTGRES_BACKED_SUITES] } },
       ...PUBLICATION_SUITES.map(({ name, file }, index) => ({
         extends: true as const,
         test: { name, include: [file], sequence: { groupOrder: index + 1 } },
