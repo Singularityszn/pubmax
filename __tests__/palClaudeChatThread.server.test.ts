@@ -10,7 +10,7 @@ vi.mock("@/lib/pubPalLlmFence", async (original) => ({
   pubPalGetHomeRegisterAnswer: vi.fn(() => "Getting Home has the trains."),
 }));
 
-vi.mock("@/lib/palTaste.server", () => ({ readPalTaste: vi.fn(async () => null) }));
+vi.mock("@/lib/palTaste.server", () => ({ readPalTaste: vi.fn(async () => null), palTasteFitForAsk: async () => null }));
 
 import { offlineFetch } from "@/evals/pal/offlineFetch";
 import * as palConversationId from "@/lib/pubPalConversationId";
