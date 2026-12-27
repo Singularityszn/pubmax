@@ -12,6 +12,7 @@ import { authedActionFetch } from "@/lib/authedFetch";
 import { signInPageHref } from "@/lib/arrivalWelcome";
 import { safeSessionStorage, safeStorageGet, safeStorageRemove } from "@/lib/safeStorage";
 import type { OutingHome, OutingView } from "@/lib/hostedOutings.server";
+import { venueMapUrl } from "@/lib/venueMapUrl";
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
 import { CopyLink, HostTools, GuestTools } from "./OutingRoster";
 import OutingActivities from "./OutingActivities";
@@ -29,8 +30,13 @@ const notices: Record<string, string> = {
 type Fields = NonNullable<OutingView["edit"]>;
 type Send = (action: Record<string, unknown>) => void;
 
-function Editor({ current, save, account }: { current?: OutingView; save: (fields: Fields) => void; account: boolean }) {
+type Partners = { id: string; name: string }[];
+
+function Editor({ current, save, account, partners = [] }: {
+  current?: OutingView; save: (fields: Fields) => void; account: boolean; partners?: Partners;
+}) {
   const edit = current?.edit;
+  const [venue, setVenue] = useState(edit?.tableVenue ?? "");
   const start = current ? londonDateTimeInputFromIso(current.date.start) : "";
   const finish = current?.date.finish ? londonDateTimeInputFromIso(current.date.finish) : "";
   return <form className="outingStack" onSubmit={(e) => {
@@ -42,7 +48,7 @@ function Editor({ current, save, account }: { current?: OutingView; save: (field
       meetingPoint: field("meeting"), start: field("start"), finish: field("finish"), after: field("after"), fallback: field("fallback"),
       visibility: field("public") ? "public" : "private", hideGuests: !field("names"),
       capacity: edit?.capacity ?? Number(field("capacity")), weeks: edit?.weeks ?? Number(field("weeks")),
-      table: edit?.table ?? data.has("table"),
+      table: edit?.table ?? (account ? !!venue : data.has("table")), ...(venue && { tableVenue: venue }),
       targetPence: edit?.targetPence ?? Math.round(Number(field("target")) * 100), question: edit?.question ?? field("question"),
     });
   }}>
@@ -52,11 +58,21 @@ function Editor({ current, save, account }: { current?: OutingView; save: (field
       <label>What’s on<select name="format">{["Walk", "Coffee", "Dinner", "Activity", "Crawl"].map((s) =>
         <option key={s} value={s.toLowerCase()}>{s}</option>)}</select></label>
     </>}
-    <label>Meeting point for confirmed guests<input name="meeting" required maxLength={80} defaultValue={edit?.meetingPoint} /></label>
+    {account && !!partners.length && (!edit || edit.table) && <>
+      <label>Ask a pub for a table<select value={venue} required={!!edit} onChange={e => setVenue(e.target.value)}>
+        {!edit && <option value="">No table request</option>}
+        {edit && !partners.some(p => p.id === venue) && <option value={venue}>Pub unavailable</option>}
+        {partners.map(pub => <option key={pub.id} value={pub.id}>{pub.name}</option>)}
+      </select></label>
+      {venue && <p className="outingHint">{edit
+        ? "Changing the pub, meeting point or times releases your table. Ask the pub again after saving."
+        : "Choose at least six places. Send the request after creating your event. Guests can join once the pub accepts."}</p>}
+    </>}
+    <label>{venue ? "Where to meet inside the pub" : "Meeting point for confirmed guests"}<input name="meeting" required maxLength={80} defaultValue={edit?.meetingPoint} /></label>
     <label>Start in London<input name="start" type="datetime-local" required defaultValue={start ?? ""} /></label>
     <label>Finish, if known<input name="finish" type="datetime-local" defaultValue={finish ?? ""} /></label>
     {!edit && <div className="outingPair">
-      <label>Places, including you<input name="capacity" type="number" min={4} max={20} defaultValue={8} required /></label>
+      <label>Places, including you<input name="capacity" type="number" min={venue ? 6 : 4} max={20} defaultValue={8} required /></label>
       <label>Weekly dates<input name="weeks" type="number" min={1} max={12} defaultValue={1} required /></label>
     </div>}
     <details><summary>More details</summary><div className="outingStack">
@@ -126,7 +142,7 @@ function Night({ event, send, embedded, account }: { event: OutingView; send: Se
   const [revision, setRevision] = useState(date.revision);
   if (editing && revision === date.revision && !date.cancelled && event.edit) return <>
     <h1>Change this date</h1>
-    <Editor current={event} account={account} save={(edit) => send({ type: "edit", edit, revision })} />
+    <Editor current={event} account={account} partners={event.table?.partners} save={(edit) => send({ type: "edit", edit, revision })} />
     <Button variant="ghost" onClick={() => setEditing(false)}>Back to event</Button>
   </>;
   return <>
@@ -139,8 +155,13 @@ function Night({ event, send, embedded, account }: { event: OutingView; send: Se
     {date.cancelled ? <h2>This event was cancelled.</h2> : <>
       {event.reminded && <p role="status">A reminder from your host. Check the time and meeting point before you set off.</p>}
       {event.reveal?.status === "scheduled" && <p>The meeting point appears {when.format(event.reveal.revealAt)} London time.</p>}
-      {event.awaitingTable && <p role="status">No table confirmed. Check with the host before travelling.</p>}
-      {details && <section className="outingPlace"><h2>{details.meetingPoint}</h2>
+      {event.awaitingTable && !event.owner && <p role="status">No table confirmed. Check with the host before travelling.</p>}
+      {details && <section className="outingPlace">
+        {event.reveal?.status === "revealed" && event.reveal.pub && <>
+          <h2>{event.reveal.pub}</h2>
+          <p>{event.reveal.area} · <Link<string> href={venueMapUrl(event.reveal.venueId)}>Show on map</Link></p>
+        </>}
+        <h2>{details.meetingPoint}</h2>
         {details.after && <p>Afterwards · {details.after}</p>}{details.fallback && <p>If it rains · {details.fallback}</p>}
         {event.displayed.names && <p>Coming along · {event.displayed.names.join(", ")}</p>}
       </section>}
@@ -160,7 +181,7 @@ function Night({ event, send, embedded, account }: { event: OutingView; send: Se
   </>;
 }
 
-type Props = { id: string; club?: string; embedded: boolean; account: boolean };
+type Props = { id: string; club?: string; embedded: boolean; account: boolean; partners?: Partners };
 const pendingLink = "pubmax:outing-sign-in";
 const privateFragment = /^#(?:invitation|registration)=[a-f0-9-]{36}$/;
 function holdInvitation() {
@@ -204,7 +225,7 @@ export default function HostedNights(props: Props) {
   </main>;
 }
 
-function OutingScreen({ id, club, embedded, account, visitor = false }: Props & { visitor?: boolean }) {
+function OutingScreen({ id, club, embedded, account, partners, visitor = false }: Props & { visitor?: boolean }) {
   const router = useRouter();
   const [data, setData] = useState<OutingHome | OutingView | null>(null);
   const [error, setError] = useState("");
@@ -245,7 +266,10 @@ function OutingScreen({ id, club, embedded, account, visitor = false }: Props & 
       else if (id === "new") location.replace("/tonight?gather=" + encodeURIComponent(answer.id));
       else setData(answer);
     } catch {
-      if (!controller.signal.aborted) setError("Could not reach the event. Try again.");
+      if (!controller.signal.aborted) {
+        if (action.type === "table" || action.type === "read") setData(null);
+        setError("Could not reach the event. Refresh to check the latest details.");
+      }
     } finally {
       if (request.current === controller) { request.current = null; setBusy(false); }
     }
@@ -269,6 +293,14 @@ function OutingScreen({ id, club, embedded, account, visitor = false }: Props & 
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [id, load, account, visitor]);
+  const revealAt = data && "reveal" in data && data.reveal?.status === "scheduled" ? data.reveal.revealAt : null;
+  useEffect(() => {
+    if (!revealAt || busy) return;
+    const delay = revealAt - Date.now();
+    if (delay <= 0 || delay > 2147483647) return;
+    const timer = window.setTimeout(() => { if (!document.hidden) void load(); }, delay);
+    return () => window.clearTimeout(timer);
+  }, [revealAt, busy, load]);
   const notice = data && "result" in data ? notices[data.result] : "";
   return <main id="main" className="vibesPage">
     {!embedded && <SiteNav active="tonight" />}
@@ -283,7 +315,7 @@ function OutingScreen({ id, club, embedded, account, visitor = false }: Props & 
       {error && <p role="alert">{error}</p>}
       {!error && notice && <p role="status">{notice}</p>}
       <fieldset disabled={busy} aria-busy={busy} className="outingStack">
-        {id === "new" ? <><h1>Host an event</h1><Editor account={account} save={(fields) => void load(fields)} /></>
+        {id === "new" ? <><h1>Host an event</h1><Editor account={account} partners={partners} save={(fields) => void load(fields)} /></>
           : data && "mine" in data ? <Dates home={data} club={club} visitor={visitor} send={(action) => void load(action)} />
           : data ? <Night event={data} send={(action) => void load(action)} embedded={embedded} account={account} />
           : busy && <p role="status">Checking dates…</p>}

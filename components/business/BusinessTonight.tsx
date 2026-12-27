@@ -1,6 +1,8 @@
 "use client";
 
 import ComingTonight from "@/components/business/ComingTonight";
+import HostedTables from "@/components/business/HostedTables";
+import type { OperatorOuting } from "@/lib/outingTables.server";
 import GuestCode from "@/components/business/GuestCode";
 import TableRequests, { DidTheyCome, useTableAnswers } from "@/components/business/TableRequests";
 import TonightAreas from "@/components/business/TonightAreas";
@@ -24,10 +26,18 @@ export default function BusinessTonight({ pub, inbox, scanned, takesCodes }: {
   takesCodes: boolean;
 }) {
   const answers = useTableAnswers(pub, inbox);
-  const areas = useBusinessRead<VenueAreasRead>(`/api/business/areas?venueId=${encodeURIComponent(pub.venueId)}`, AREAS_REFRESH_MS);
+  const areas = useBusinessRead<VenueAreasRead & { hosted?: OperatorOuting[] }>(`/api/business/areas?venueId=${encodeURIComponent(pub.venueId)}`, AREAS_REFRESH_MS);
   const named = areas.data?.areas ?? [];
   // A hold ends by the clock alone. Each read of the requests works it out again.
-  const holds = areaHolds(inbox.requests, inbox.at, Date.parse(londonServiceDay(inbox.at).end));
+  const end = Date.parse(londonServiceDay(inbox.at).end);
+  const hosted = areas.data?.hosted ?? [];
+  const holds = areaHolds(inbox.requests, inbox.at, end);
+  for (const row of hosted) {
+    if (row.area && row.from < end && row.until > inbox.at) {
+      holds.push({ requestId: row.id, areaId: row.area, from: row.from, until: row.until, name: "Hosted group", partySize: row.size });
+    }
+  }
+  holds.sort((a, b) => a.from - b.from);
   return (
     <div className="businessTonight">
       <div>
@@ -37,7 +47,9 @@ export default function BusinessTonight({ pub, inbox, scanned, takesCodes }: {
       </div>
       <div>
         <TonightAreas venueId={pub.venueId} read={areas} holds={holds} now={inbox.at} />
-        <TableRequests pub={pub} inbox={inbox} answers={answers} areas={named} />
+        {areas.data?.hosted && <HostedTables venueId={pub.venueId} rows={hosted} refresh={areas.refresh} />}
+        {(!areas.data?.hosted || inbox.failed || inbox.data?.status !== "ready" || inbox.requests.some(row => !row.due))
+          && <TableRequests pub={pub} inbox={inbox} answers={answers} areas={named} />}
       </div>
     </div>
   );

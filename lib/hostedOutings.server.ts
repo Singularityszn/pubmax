@@ -5,6 +5,7 @@ import { z } from "zod";
 import { calendarExport, editHostDate, hostDate, weeklyDates } from "@/lib/hostCalendar";
 import { createHostedNight } from "@/lib/hostedNight.server";
 import { createHostedSession } from "@/lib/hostedSession.server";
+import type { PrepareTable } from "@/lib/outingTables.server";
 import { trialFloor } from "@/lib/outingTableTrial.server";
 import { deliveryPreview, guestPreview } from "@/lib/organiserAudience";
 import { createOutingActivities } from "@/lib/outingActivities.server";
@@ -17,6 +18,7 @@ const details = z.strictObject({
   start: label, finish: short, format: z.enum(["walk", "coffee", "dinner", "activity", "crawl"]),
   visibility: z.enum(["public", "private"]), hideGuests: z.boolean(), capacity: counter.min(4).max(20),
   weeks: counter.min(1).max(12), targetPence: counter.max(1000000), question: short, table: z.boolean().default(false),
+  tableVenue: z.string().min(1).max(120).optional(),
 }).refine((fields) => !fields.table || fields.capacity >= 6);
 const action = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("read") }),
@@ -49,7 +51,7 @@ type Registration = { key: string; service: NonNullable<ReturnType<ReturnType<ty
 const endOf = (date: DateEntry) => date.finish ? Date.parse(date.finish) : Date.parse(date.start) + 4 * 3600_000;
 const isActive = (status?: string) => status === "confirmed" || status === "pending" || status === "waiting" || status === "offered";
 
-function newEntry(date: DateEntry, owner: string, fields: Fields, clock: () => number, prepare: ReturnType<typeof trialFloor>) {
+function newEntry(date: DateEntry, owner: string, fields: Fields, clock: () => number, prepare: PrepareTable) {
   const crew: Parameters<typeof createHostedNight>[0] = {
     crewId: date.id, startsAt: date.start, visibility: date.visibility === "private" ? "private" : "open",
     phase: "planning", owner: { memberId: owner, handle: date.host }, occupiedPlaces: 1,
@@ -91,20 +93,29 @@ function attendance(entry: Entry, returning: Set<string>) {
   });
 }
 
-function summary(entry: Entry, actor: string, now: number, result: string, returning = new Set<string>()) {
-  const { night, date, people, fields, owner, activities } = entry;
-  const { manage, scan } = night.permissions(actor);
+function meeting(entry: Entry, actor: string) {
+  const { night, owner } = entry;
   const member = night.guest(actor);
   const active = member?.status === "confirmed";
   const reveal = entry.session && active && actor !== owner ? entry.session.reveal(actor) : null;
   const authorised = actor === owner || (active && (!entry.session || reveal?.status === "revealed"));
+  const table = entry.table?.view();
+  const awaitingTable = !!table && !table.secured;
+  const me = awaitingTable && active ? { ...member, status: "unavailable" as const } : member;
+  return { active, reveal, authorised, me, awaitingTable, table: actor === owner ? table ?? null : null };
+}
+
+function summary(entry: Entry, actor: string, now: number, result: string, returning = new Set<string>()) {
+  const { night, date, people, fields, owner, activities } = entry;
+  const { manage, scan } = night.permissions(actor);
+  const { active, reveal, authorised, me, awaitingTable, table } = meeting(entry, actor);
   const list = night.host(owner)!;
   const members = list.parties.filter((p) => p.status === "confirmed");
   const displayed = guestPreview({
     counts: { going: list.totals.confirmed, maybe: 0 },
     guests: members.flatMap((p) => (people.get(p.id)?.names ?? []).map((displayName) => ({ id: p.id, displayName, status: "going" as const }))),
   }, { names: !fields.hideGuests, count: !fields.hideGuests, activity: false },
-  { role: "member", state: active ? "active" : "left" }, "event");
+  { role: "member", state: authorised && active ? "active" : "left" }, "event");
   const roster = manage ? {
     returning: returning.size,
     sources: owner === actor ? attendance(entry, returning) : null,
@@ -118,10 +129,8 @@ function summary(entry: Entry, actor: string, now: number, result: string, retur
     })),
   } : null;
   return {
-    id: date.id, club: date.host, date: card(entry), me: member, roster, owner: owner === actor, scan, result,
-    registrationRevision: 0,
-    table: actor === owner ? entry.table?.view() ?? null : null, reveal,
-    awaitingTable: !!entry.table && !entry.table.view().secured,
+    id: date.id, club: date.host, date: card(entry), me, roster, owner: owner === actor, scan, result,
+    registrationRevision: 0, table, reveal, awaitingTable,
     integration: actor === owner && entry.integration && now < Date.parse(date.start)
       ? { key: entry.integration.key, delivery: entry.integration.service.delivery() } : null,
     invitation: owner === actor ? entry.invitation : "", edit: owner === actor ? fields : null,
@@ -130,7 +139,7 @@ function summary(entry: Entry, actor: string, now: number, result: string, retur
     names: people.get(actor)?.names ?? [], answer: people.get(actor)?.answer, maxParty: night.form().partyLimit,
     reminder: entry.reminders.has(actor), reminded: entry.delivered.get(actor) === date.revision && !date.cancelled,
     activities: date.cancelled ? null : activities.view(actor, owner, active,
-      members.map(({ id }) => ({ id, name: people.get(id)?.names[0] })), now, endOf(date)),
+      members.map(({ id }) => ({ id, name: authorised ? people.get(id)?.names[0] : undefined })), now, endOf(date)),
   };
 }
 
@@ -143,6 +152,7 @@ function editDate(entry: Entry, actor: string, command: Extract<z.infer<typeof a
   if (!next || Date.parse(next.start) <= now) return null;
   if ((next.start !== date.start || next.finish !== date.finish) && !night.move(owner, next.start, endOf(next))) return null;
   if (visibility === "private" && date.visibility === "public") entry.invitation = randomUUID();
+  if (visibility === "public" && date.visibility === "private") entry.activities.withdrawSharing();
   if (visibility !== date.visibility || next.start !== date.start) {
     disconnect(entry);
     night.publish(actor, visibility === "public");
@@ -150,7 +160,8 @@ function editDate(entry: Entry, actor: string, command: Extract<z.infer<typeof a
   entry.table?.edit(next.start, meetingPoint);
   entry.date = next;
   entry.scheduled = null;
-  entry.fields = { ...fields, title, start, finish, visibility, meetingPoint, fallback, after, hideGuests };
+  entry.fields = { ...fields, title, start, finish, visibility, meetingPoint, fallback, after, hideGuests,
+    ...(fields.table && { tableVenue: command.edit.tableVenue }) };
   return "updated";
 }
 
@@ -315,7 +326,7 @@ function record(entry: Entry) {
 }
 export type OutingRecord = ReturnType<typeof record> & { blocks?: [string, string][] };
 
-function restore(record: OutingRecord, clock: () => number, prepare: ReturnType<typeof trialFloor>) {
+function restore(record: OutingRecord, clock: () => number, prepare: PrepareTable) {
   const { info, guests } = record;
   const entry = newEntry(info.date, info.owner, info.fields, clock, prepare);
   entry.invitation = info.invitation;
@@ -337,8 +348,8 @@ function restore(record: OutingRecord, clock: () => number, prepare: ReturnType<
   return entry;
 }
 
-export function createOutings(clock: () => number, saved: OutingRecord[] = [], previousLeads: readonly string[] = []) {
-  const prepare = trialFloor(clock);
+export function createOutings(clock: () => number, saved: OutingRecord[] = [], previousLeads: readonly string[] = [],
+  prepare: PrepareTable = trialFloor(clock)) {
   const entries = new Map<string, Entry>();
   const attempts = new Map<string, string>();
   const clubs = new Map<string, string>();

@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { randomUUID } from "node:crypto";
+import { londonDateTimeInputFromIso } from "@/lib/planIntake";
+import type { OutingView } from "@/lib/hostedOutings.server";
 import { londonClockInstant } from "@/lib/londonWallTime";
 import { screeningStartsAt } from "@/lib/sport/matchDay";
 
@@ -169,6 +172,84 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
       }
       expect((await hold(actors.BEARER_ALICE, { from: AREA, to: null })).status).toBe(200);
       expect(kept()).toBe("");
+    });
+
+    it("requires an independent operator and rechecks the table on guest and host reloads", async () => {
+      const { POST } = await import("@/app/api/vibes/nights/route");
+      const { GET } = await import("@/app/api/business/areas/route");
+      const { PATCH } = await import("@/app/api/business/holds/route");
+      const { BEARER_ALICE: operator, BEARER_CAROL: host, BEARER_BOB: guest } = actors;
+      const post = (bearer: string, body: Record<string, unknown>) => POST(request("/api/vibes/nights", { bearer, body }));
+      const now = Date.now();
+      const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+      vi.stubEnv("PUBMAX_HOSTED_OUTINGS", "1");
+      vi.stubEnv("PUBMAX_HOSTED_TABLE_VENUES", "");
+      const areaId = randomUUID();
+      const creation = { kind: "create", nonce: randomUUID(), fields: {
+        title: "Dinner", organiser: "Host", visibility: "private", capacity: 8, weeks: 1, format: "dinner", hideGuests: false,
+        start: londonDateTimeInputFromIso(new Date(now + 7200000).toISOString()), finish: "", after: "", fallback: "By the door",
+        meetingPoint: "Private instructions", question: "", targetPence: 0, table: true, tableVenue: PUB,
+      } };
+      try {
+        expect((await post(host, creation)).ok).toBe(false);
+        vi.stubEnv("PUBMAX_HOSTED_TABLE_VENUES", PUB);
+        truth(`insert into public.venue_areas(id,venue_id,name,seats) values ('${areaId}','${PUB}','Dining room',6)`);
+        expect((await post(operator, creation)).ok).toBe(false);
+        const created = await (await post(host, creation)).json() as OutingView;
+        expect(created.table?.status).toBe("unrequested");
+        const { id, invitation } = created;
+        const act = (who: string, action: object) => post(who, { kind: "event", id, invitation, action });
+        const read = async (who: string) => (await act(who, { type: "read" })).json() as Promise<OutingView>;
+        const ask = { type: "table", command: { type: "request", revision: 0 } };
+        expect((await act(guest, ask)).ok).toBe(false);
+        expect((await act(host, ask)).ok).toBe(true);
+        expect((await act(host, ask)).ok).toBe(true);
+        expect((await act(host, { type: "table", command: { type: "accepted", revision: 1 } })).ok).toBe(false);
+        const inbox = async () => (await (await GET(request(`/api/business/areas?venueId=${PUB}`, { bearer: operator }))).json()).hosted;
+        const rows = await inbox();
+        expect(rows).toHaveLength(1);
+        expect(JSON.stringify(rows)).not.toContain(id);
+        const decide = (bearer: string, command: object) => PATCH(request("/api/business/holds", {
+          bearer, method: "PATCH", body: { venueId: PUB, hosted: { id: rows[0].id, ...command } },
+        }));
+        const hold = { type: "hold", partySize: 6, areaId, revision: 1 };
+        expect((await decide(guest, hold)).status).toBe(403);
+        expect((await decide(operator, hold)).status).toBe(200);
+        expect((await decide(operator, hold)).status).toBe(409);
+        expect((await read(host)).table).toMatchObject({ status: "held", secured: false });
+        const party = { type: "register", names: ["Pat", "May", "Jo", "Sam", "Lee"], standby: false };
+        expect((await (await act(guest, party)).json()).result).toBe("unavailable");
+        expect((await decide(operator, { type: "accepted", revision: 2 })).status).toBe(200);
+        expect((await (await act(guest, party)).json()).result).toBe("pending");
+        const pending = (await read(host)).roster!.parties.find(p => !p.owner)!;
+        expect((await act(host, { type: "approve", id: pending.id })).ok).toBe(true);
+        expect((await read(host)).roster!.totals.remaining).toBe(0);
+        const early = await read(guest);
+        expect(early.reveal?.status).toBe("scheduled");
+        expect(early.displayed).toEqual({});
+        expect(JSON.stringify(early)).not.toMatch(/Private instructions|Dining room|venue-1f5ygjb|By the door/);
+        clock.mockReturnValue(now + 5400000);
+        expect(await read(guest)).toMatchObject({ reveal: { status: "revealed", venueId: PUB }, details: { meetingPoint: "Private instructions" } });
+        truth(`update public.venue_areas set state='full' where id='${areaId}'`);
+        expect(await read(guest)).toMatchObject({ awaitingTable: true, me: { codes: [] }, details: null });
+        truth(`update public.venue_areas set state='free' where id='${areaId}'`);
+        vi.stubEnv("PUBMAX_HOSTED_TABLE_VENUES", "");
+        expect(await read(guest)).toMatchObject({ awaitingTable: true, me: { codes: [] }, details: null });
+        vi.stubEnv("PUBMAX_HOSTED_TABLE_VENUES", PUB);
+        expect((await decide(operator, { type: "cancelled", revision: 3 })).status).toBe(200);
+        expect(await read(guest)).toMatchObject({ awaitingTable: true, me: { status: "unavailable", codes: [] }, details: null });
+        expect(await inbox()).toEqual([]);
+        const again = { type: "table", command: { type: "request", revision: 4 } };
+        expect((await act(host, again)).ok).toBe(true);
+        expect((await act(host, { type: "table", command: { type: "withdraw", revision: 5 } })).ok).toBe(true);
+        expect(await inbox()).toEqual([]);
+        await act(host, { type: "cancel" });
+        await act(host, { type: "forget" });
+      } finally {
+        clock.mockRestore();
+        vi.unstubAllEnvs();
+        truth(`delete from public.venue_areas where id='${areaId}'`);
+      }
     });
 
     it("says the areas are not ready while the table is absent, as on a deploy before 0336 is applied", async () => {

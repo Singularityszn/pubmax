@@ -6,6 +6,7 @@ import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson } from "@/lib/boundedRequest.server";
 import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
+import { decideOutingTable } from "@/lib/outingTables.server";
 import { log } from "@/lib/log";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { tableRequestsStore } from "@/lib/tableRequestsStore";
@@ -26,6 +27,15 @@ export async function PATCH(request: Request): Promise<Response> {
   }
   const pub = await operatedPub(caller.accountId, body.venueId);
   if (!pub.ok) return pub.response;
+  if ("hosted" in body) {
+    try {
+      return await decideOutingTable(caller.accountId, pub.venueId, body.hosted)
+        ? jsonNoStore({ saved: true })
+        : publicApiError("Check the latest request and the seats available.", "TABLE_REQUEST_CHANGED", 409);
+    } catch {
+      return publicApiError("That did not save. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    }
+  }
   const { id, from, to } = body;
   if (typeof id !== "string" || !ID.test(id) || !area(from) || !area(to) || from === to) {
     return publicApiError("Choose a table request and an area.", "INVALID_REQUEST", 400);

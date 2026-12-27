@@ -48,24 +48,32 @@ export function albumRights(viewer: Viewer, enabled: boolean, photo: Photo) {
 type Subscriber = { address: string; name: string; permission: "subscribed" | "withdrawn" | "unknown"; source: string };
 
 function cell(value: string) {
-  const text = value.trim().replace(/[\r\n]+/g, " ").replaceAll('"', '""');
-  return '"' + (/^[=+@-]/.test(text) ? "'" : "") + text + '"';
+  const text = value.replace(/[\p{Cc}\p{Cf}]/gu, " ").trim().replaceAll('"', '""');
+  return '"' + (/^[=+@＝＋＠－-]/.test(text) ? "'" : "") + text + '"';
+}
+
+export function audienceChanges(rows: readonly Subscriber[]) {
+  const changes = new Map<string, Subscriber>();
+  for (const row of rows) {
+    const address = parseEmail(row.address);
+    if (!address || changes.get(address)?.permission === "withdrawn") continue;
+    if (row.permission === "withdrawn" || (row.permission === "subscribed" && row.source.trim())) {
+      changes.set(address, { ...row, address });
+    }
+  }
+  return [...changes.values()];
+}
+
+export function subscriberCsv(rows: readonly Pick<Subscriber, "address" | "name">[]) {
+  const lines = rows.map(({ address, name }) => [cell(address), cell(name)].join(","));
+  return ["email,name", ...lines].join("\r\n") + "\r\n";
 }
 
 /** An opt-out takes precedence regardless of row order. Attendance alone supplies no mailing permission. */
 export function audiencePreview(viewer: Viewer, rows: readonly Subscriber[]) {
   if (viewer.state !== "active" || viewer.role !== "owner") return null;
-  const withdrawn = new Set<string>();
-  const eligible = new Map<string, string>();
-  for (const row of rows) {
-    const address = parseEmail(row.address);
-    if (!address) continue;
-    if (row.permission === "withdrawn") withdrawn.add(address);
-    if (row.permission === "subscribed" && row.source.trim()) eligible.set(address, row.name);
-  }
-  for (const address of withdrawn) eligible.delete(address);
-  const lines = [...eligible].map(([address, name]) => [cell(address), cell(name)].join(","));
-  return { count: eligible.size, csv: ["email,name", ...lines].join("\r\n") + "\r\n" };
+  const eligible = audienceChanges(rows).filter(row => row.permission === "subscribed");
+  return { count: eligible.length, csv: subscriberCsv(eligible) };
 }
 
 type Attendance = {

@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
+import sharp from "sharp";
+import * as deployment from "@/lib/deploymentEnv";
+import * as email from "@/lib/emailProvider";
 import { randomUUID } from "node:crypto";
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
 import type { OutingView } from "@/lib/hostedOutings.server";
 
 type Boundaries = {
-  actors: { ALICE: string; BOB: string; BEARER_ALICE: string; BEARER_BOB: string; BEARER_CAROL: string; BEARER_DAVE: string };
+  actors: { ALICE: string; BOB: string; CAROL: string; BEARER_ALICE: string; BEARER_BOB: string; BEARER_CAROL: string; BEARER_DAVE: string };
   truth(statement: string): string;
   attemptAsRole(role: "anon" | "authenticated", sub: string | null, statement: string): { ok: boolean };
   request(path: string, options?: { bearer?: string; body?: Record<string, unknown> }): Request;
@@ -74,6 +77,237 @@ export function accountOutingPermissionCases({ actors, request, truth, attemptAs
       } finally { vi.unstubAllEnvs(); }
     });
 
+    it("keeps album photos private until the contributor and host both agree", async () => {
+      vi.stubEnv("PUBMAX_HOSTED_OUTINGS", "1");
+      const { POST } = await import("@/app/api/vibes/nights/route");
+      const { BEARER_ALICE: owner, BEARER_BOB: guest, BEARER_CAROL: visitor } = actors;
+      const objects = new Map<string, Blob>();
+      const database = globalThis.fetch;
+      let failRemoval = false;
+      let onDownload: (() => Promise<void>) | undefined;
+      globalThis.fetch = async (input, init) => {
+        const { pathname } = new URL(input instanceof Request ? input.url : String(input));
+        if (!pathname.startsWith("/storage/v1/object/")) return database(input, init);
+        const key = pathname.split("/pint-drops/")[1]!;
+        if (init?.method === "POST" && init.body instanceof FormData) {
+          objects.set(key, init.body.get("") as Blob);
+          return Response.json({ Key: key });
+        }
+        if (init?.method === "DELETE") {
+          if (failRemoval) return new Response(null, { status: 400 });
+          for (const path of JSON.parse(String(init.body)).prefixes) objects.delete(path);
+          return Response.json([]);
+        }
+        const duringRead = onDownload;
+        onDownload = undefined;
+        await duringRead?.();
+        const bytes = objects.get(key);
+        return bytes ? new Response(bytes) : new Response(null, { status: 404 });
+      };
+      const post = (bearer: string, body: Record<string, unknown>) => POST(request("/api/vibes/nights", { bearer, body }));
+      try {
+        const created = await post(owner, { kind: "create", nonce: randomUUID(), fields: {
+          title: "Private album", organiser: "Friends", visibility: "private", format: "walk", capacity: 4, weeks: 1,
+          hideGuests: true, start: londonDateTimeInputFromIso(new Date(Date.now() + 3600000).toISOString()),
+          finish: "", fallback: "", after: "", meetingPoint: "Private", question: "", targetPence: 0,
+        } });
+        const { id, invitation } = await created.json() as OutingView;
+        const run = (who: string, action: Record<string, unknown>, key = invitation) =>
+          post(who, { kind: "event", id, invitation: key, action });
+        const act = (who: string, input: Record<string, unknown>) => run(who, { type: "activity", input });
+        const enable = { type: "album", enabled: true };
+        expect((await run(owner, { type: "read", data: "x".repeat(16384) })).status).toBe(413);
+        expect((await act(guest, enable)).status).toBe(404);
+        expect((await act(owner, enable)).status).toBe(200);
+        expect(await (await run(owner, { type: "read" })).json()).toMatchObject({ activities: { albumEnabled: true } });
+        const bytes = await sharp({ create: { width: 800, height: 400, channels: 3, background: "red" } })
+          .withMetadata().png({ compressionLevel: 0 }).toBuffer();
+        const upload = { type: "photo", image: "data:image/png;base64," + bytes.toString("base64"), share: true };
+        const read = async (who: string, key = invitation) => {
+          const res = await run(who, { type: "read" }, key);
+          expect(res.status).toBe(200);
+          expect(res.headers.get("cache-control")).toContain("no-store");
+          return (await res.json() as OutingView).activities!.photos;
+        };
+        await run(guest, { type: "register", names: ["Guest"], standby: false });
+        expect((await act(guest, upload)).status).toBe(404);
+        const roster = (await (await run(owner, { type: "read" })).json() as OutingView).roster!;
+        await run(owner, { type: "approve", id: roster.parties.find(p => !p.owner)!.id });
+        expect((await act(guest, { ...upload, image: "data:image/png;base64,YWJj" })).status).toBe(400);
+        expect((await act(guest, { type: "photo", jpeg: "data:image/jpeg;base64,YWJj", share: true })).ok).toBe(false);
+        expect(objects.size).toBe(0);
+        expect((await act(guest, upload)).status).toBe(200);
+        const [photo] = await read(guest, "");
+        expect(photo).toMatchObject({ remove: true, unshare: true, publish: false });
+        expect(objects.size).toBe(1);
+        const jpeg = Buffer.from(photo!.jpeg.split(",")[1]!, "base64");
+        const metadata = await sharp(jpeg).metadata();
+        expect(metadata).toMatchObject({ format: "jpeg", width: 640, height: 320 });
+        expect(metadata.exif).toBeUndefined();
+        expect(truth("select count(*) from pubmax_private.outing_guests where payload::text like '%base64%'")).toBe("0");
+        expect(await read(visitor)).toEqual([]);
+        const publish = { type: "publish", id: photo!.id };
+        expect((await act(guest, publish)).ok).toBe(false);
+        expect((await act(visitor, { type: "removePhoto", id: photo!.id })).ok).toBe(false);
+        expect((await act(owner, publish)).ok).toBe(true);
+        expect((await run(visitor, { type: "read" }, randomUUID())).status).toBe(404);
+        expect(await read(visitor)).toEqual([{ ...photo, published: true, remove: false, unshare: false }]);
+        onDownload = async () => {
+          expect((await act(guest, { type: "unshare", id: photo!.id })).ok).toBe(true);
+        };
+        const interrupted = await run(visitor, { type: "read" });
+        expect(interrupted.status).toBe(409);
+        expect(await interrupted.text()).not.toContain("base64");
+        expect(await read(visitor)).toEqual([]);
+        expect((await act(owner, publish)).ok).toBe(false);
+        expect(await read(owner)).toHaveLength(1);
+        expect((await act(guest, { type: "removePhoto", id: photo!.id })).ok).toBe(true);
+        expect(objects.size).toBe(0);
+        expect((await act(guest, { ...upload, share: false })).ok).toBe(true);
+        const [privatePhoto] = await read(owner);
+        expect((await act(owner, { ...publish, id: privatePhoto!.id })).ok).toBe(false);
+        failRemoval = true;
+        expect((await run(guest, { type: "withdraw" })).ok).toBe(true);
+        expect(await read(owner)).toEqual([]);
+        expect(objects.size).toBe(1);
+        failRemoval = false;
+        const { purgeExpiredOutings } = await import("@/lib/accountOutings.server");
+        await purgeExpiredOutings();
+        expect(objects.size).toBe(0);
+        expect((await act(owner, upload)).ok).toBe(true);
+        expect((await act(owner, { type: "album", enabled: false })).ok).toBe(true);
+        expect(objects.size).toBe(0);
+        await run(owner, { type: "cancel" });
+        await run(owner, { type: "forget" });
+      } finally {
+        globalThis.fetch = database;
+        vi.unstubAllEnvs();
+      }
+    });
+    it("only lets the current owner confirm and export a separate subscriber list", async () => {
+      vi.stubEnv("PUBMAX_HOSTED_OUTINGS", "1");
+      const { POST } = await import("@/app/api/vibes/nights/route");
+      const { BEARER_ALICE: alice, BEARER_BOB: bob } = actors;
+      const post = (bearer: string | undefined, body: Record<string, unknown>) =>
+        POST(request("/api/vibes/nights", { bearer, body }));
+      try {
+        const { id } = await (await post(alice, { kind: "create", nonce: randomUUID(), fields: {
+          title: "Club walk", organiser: "London", visibility: "public", format: "walk", capacity: 4, weeks: 1,
+          hideGuests: true, start: londonDateTimeInputFromIso(new Date(Date.now() + 3600000).toISOString()),
+          finish: "", fallback: "", after: "", meetingPoint: "Gate", question: "", targetPence: 0,
+        } })).json() as OutingView;
+        const audience = (user: string | undefined, action: Record<string, unknown>) =>
+          post(user, { kind: "audience", id, action });
+        const read = { type: "export" };
+        const row = { address: "sample@example.org", name: "=1+2", permission: "subscribed", source: "Club form" };
+        const other = { ...row, address: "prior@example.org" };
+        const rows = [row, row, { ...other, permission: "withdrawn" }, other];
+        expect((await audience(undefined, read)).status).toBe(401);
+        const response = await audience(alice, { type: "preview", rows });
+        expect(response.status).toBe(200);
+        const preview = await response.json();
+        expect(preview.count).toBe(1);
+        expect((await (await audience(alice, read)).json()).count).toBe(0);
+        const commit = { type: "import", rows, token: preview.token };
+        expect((await audience(bob, commit)).status).toBe(404);
+        expect((await audience(alice, { ...commit, rows: [row] })).status).toBe(409);
+        const results = await Promise.all([audience(alice, commit), audience(alice, commit)]);
+        expect(results.map(r => r.status).sort()).toEqual([200, 409]);
+        const again = await (await audience(alice, { type: "preview", rows: [other] })).json();
+        expect(again.count).toBe(1);
+        expect((await audience(alice, { type: "import", rows: [other], token: again.token })).ok).toBe(true);
+        const download = await audience(alice, read);
+        expect(download.headers.get("cache-control")).toContain("no-store");
+        expect((await download.json()).csv).toBe("email,name\r\n\"sample@example.org\",\"'=1+2\"\r\n");
+        const act = (user: string, action: Record<string, unknown>) =>
+          post(user, { kind: "event", id, invitation: "", action });
+        await act(bob, { type: "register", names: ["Guest"], standby: false });
+        const host = await (await act(alice, { type: "read" })).json() as OutingView;
+        expect(JSON.stringify(host)).not.toContain("sample@example.org");
+        const member = host.roster!.parties.find(p => !p.owner)!.id;
+        await act(alice, { type: "approve", id: member });
+        for (const enabled of [true, false]) {
+          expect((await act(alice, { type: "cohost", id: member, enabled })).ok).toBe(true);
+          const denied = await audience(bob, read);
+          expect(denied.status).toBe(404);
+          expect(await denied.text()).not.toContain("sample@example.org");
+        }
+        await act(alice, { type: "cancel" });
+        expect((await audience(alice, read)).status).toBe(404);
+        await act(alice, { type: "forget" });
+        for (const role of ["anon", "authenticated"] as const) {
+          const sub = role === "anon" ? null : actors.ALICE;
+          expect(attemptAsRole(role, sub, "select * from pubmax_private.organiser_subscribers").ok).toBe(false);
+          expect(attemptAsRole(role, sub, "select public.organiser_audience('export', null, '{}')").ok).toBe(false);
+        }
+      } finally { vi.unstubAllEnvs(); }
+    });
+    it("binds a newsletter to a preview and rechecks opt-outs before each provider call", async () => {
+      vi.stubEnv("PUBMAX_HOSTED_OUTINGS", "1");
+      vi.stubEnv("RESEND_API_KEY", "");
+      vi.stubEnv("PUBMAX_NEWSLETTER_OWNERS", "");
+      const { POST } = await import("@/app/api/vibes/nights/route");
+      const messages: email.EmailMessage[] = [];
+      const production = vi.spyOn(deployment, "isDeployedProduction");
+      const fake = vi.spyOn(email, "selectEmailProvider").mockReturnValue(email.noopEmailProvider);
+      const { BEARER_CAROL: carol, CAROL } = actors;
+      const route = "/api/vibes/nights";
+      const post = (body: Record<string, unknown>) => POST(request(route, { bearer: carol, body }));
+      const unsubscribe = (token: string) => POST(request(route + "?unsubscribe=1", { body: { token } }));
+      try {
+        const { id } = await (await post({ kind: "create", nonce: randomUUID(), fields: {
+          title: "Book club", organiser: "Book club", visibility: "public", format: "walk", capacity: 4, weeks: 1,
+          hideGuests: true, start: londonDateTimeInputFromIso(new Date(Date.now() + 3600000).toISOString()),
+          finish: "", fallback: "", after: "", meetingPoint: "Gate", question: "", targetPence: 0,
+        } })).json() as OutingView;
+        const audience = (action: Record<string, unknown>) => post({ kind: "audience", id, action });
+        const rows = ["a", "b", "c", "d", "e", "f", "g"].map(name => ({ address: name + "@example.org", name, source: "Form", permission: "subscribed" }));
+        const preview = await (await audience({ type: "preview", rows })).json();
+        expect((await audience({ type: "import", rows, token: preview.token })).ok).toBe(true);
+        const draft = "<script>April</script>";
+        const review = async () => (await audience({ type: "previewSend", draft })).json();
+        const disabled = await review();
+        expect(disabled.enabled).toBe(false);
+        expect((await audience({ type: "send", draft, token: disabled.token })).ok).toBe(false);
+        vi.stubEnv("PUBMAX_NEWSLETTER_OWNERS", CAROL);
+        production.mockReturnValue(true);
+        const second = truth("select opt_out from pubmax_private.organiser_subscribers where address='b@example.org'");
+        fake.mockReturnValue({ async send(batch) {
+          expect(batch).toHaveLength(1);
+          messages.push(...batch);
+          if (messages.length === 1) expect((await unsubscribe(second)).ok).toBe(true);
+          return [{ to: batch[0]!.to, status: messages.length === 1 ? "sent" : "invalid" }];
+        } });
+        const outdated = await review();
+        const removed = truth("select opt_out from pubmax_private.organiser_subscribers where address='g@example.org'");
+        expect((await unsubscribe(removed)).ok).toBe(true);
+        expect((await audience({ type: "send", draft, token: outdated.token })).status).toBe(409);
+        expect(messages).toHaveLength(0);
+        const checked = await review();
+        expect(checked).toMatchObject({ enabled: true, count: 6 });
+        const send = { type: "send", draft, token: checked.token };
+        expect((await audience({ ...send, draft: "Changed" })).status).toBe(409);
+        const response = await (await audience(send)).json();
+        expect(response).toMatchObject({ sent: 1, failed: 3, skipped: 1, next: expect.any(String) });
+        expect(JSON.stringify(response)).not.toMatch(/example.org|recipient|opt_out/);
+        expect((await audience(send)).status).toBe(409);
+        const last = { ...send, token: response.next };
+        expect(await (await audience(last)).json()).toMatchObject({ sent: 0, failed: 1, next: null });
+        expect((await audience(last)).status).toBe(409);
+        expect((await review()).limited).toBe(true);
+        expect(messages.map(m => m.to)).toEqual(["a", "c", "d", "e", "f"].map(name => name + "@example.org"));
+        expect(messages[0]!.html).toContain("&lt;script&gt;");
+        expect(messages[0]!.idempotencyKey).not.toContain("example.org");
+        const optOut = messages[0]!.text.split("#").at(-1)!;
+        vi.stubEnv("PUBMAX_HOSTED_OUTINGS", "0");
+        expect((await unsubscribe(optOut)).ok).toBe(true);
+        expect((await unsubscribe(optOut)).ok).toBe(true);
+        vi.stubEnv("PUBMAX_HOSTED_OUTINGS", "1");
+        expect((await (await audience({ type: "preview", rows })).json()).count).toBe(0);
+        expect(truth("select count(*) from pubmax_private.organiser_subscribers where owner_id='" + CAROL + "' and address is not null")).toBe("0");
+        for (const type of ["cancel", "forget"]) await post({ kind: "event", id, invitation: "", action: { type } });
+      } finally { fake.mockRestore(); production.mockRestore(); vi.unstubAllEnvs(); }
+    });
     it("checks live blocks before offering a group and shares only consenting organisers' public dates", async () => {
       vi.stubEnv("PUBMAX_HOSTED_OUTINGS", "1");
       const { POST } = await import("@/app/api/vibes/nights/route");
@@ -139,6 +373,7 @@ export function accountOutingPermissionCases({ actors, request, truth, attemptAs
       const post = (bearer: string, body: Record<string, unknown>) => POST(request("/api/vibes/nights", { bearer, body }));
       const now = Date.now();
       const clock = vi.spyOn(Date, "now");
+      const dates: string[] = [];
       try {
         for (const week of [0, 1]) {
           clock.mockReturnValue(now + week * 7 * 86400000);
@@ -147,9 +382,13 @@ export function accountOutingPermissionCases({ actors, request, truth, attemptAs
             hideGuests: true, start: londonDateTimeInputFromIso(new Date(Date.now() + 2400000).toISOString()),
             finish: "", fallback: "", after: "", meetingPoint: "Private", question: "", targetPence: 0,
           } });
-          const { id, date } = await creation.json() as OutingView;
+          const { id, date, activities } = await creation.json() as OutingView;
+          dates.push(id);
+          expect(activities?.albumEnabled).toBe(false);
           const run = async (user: string, action: Record<string, unknown>) =>
             (await post(user, { kind: "event", id, invitation: "", action })).json() as Promise<OutingView>;
+          if (week === 0) expect((await run(host, { type: "activity", input: { type: "album", enabled: true } }))
+            .activities?.albumEnabled).toBe(true);
           const join = { type: "register", names: ["Pat"], standby: false, source: "link" };
           await run(guest, join);
           await run(guest, { ...join, source: "page" });
@@ -172,6 +411,11 @@ export function accountOutingPermissionCases({ actors, request, truth, attemptAs
         }
       } finally {
         clock.mockRestore();
+        for (const id of dates) {
+          for (const type of ["cancel", "forget"]) {
+            await post(host, { kind: "event", id, invitation: "", action: { type } });
+          }
+        }
         vi.unstubAllEnvs();
       }
     });

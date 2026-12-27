@@ -121,6 +121,29 @@ describe("host, guest and door on the same Vibes date", () => {
     expect(read().reveal?.status).toBe("unavailable");
   });
 
+  it("limits each album to eight and clears invitation consent before widening a date's audience", () => {
+    const { run, store, created } = setup();
+    const act = (input: object) => run("owner", { type: "activity", input });
+    const add = { type: "photo", jpeg: "data:image/jpeg;base64,abcd", share: true };
+    expect(act(add)).toBeNull();
+    act({ type: "album", enabled: true });
+    for (let i = 0; i < 8; i++) expect(act(add)?.activities?.photos).toHaveLength(i + 1);
+    expect(act(add)).toBeNull();
+    const id = run("owner", { type: "read" })!.activities!.photos[0]!.id;
+    const publish = { type: "publish", id };
+    expect(act(publish)).not.toBeNull();
+    const records = store.snapshot();
+    expect(JSON.stringify(records)).not.toContain("base64");
+    const restored = createOutings(() => early, records);
+    const second = records[1]!.info;
+    expect(restored.run("owner", second.date.id, "", { type: "activity", input: { type: "removePhoto", id } })).toBeNull();
+    expect(restored.run("visitor", created.id, created.invitation, { type: "read" })?.activities?.photos).toHaveLength(1);
+    const edit = { ...details, visibility: "public" };
+    expect(restored.run("owner", created.id, "", { type: "edit", revision: 0, edit })?.date.visibility).toBe("public");
+    expect(restored.run("visitor", created.id, "", { type: "read" })?.activities?.photos).toEqual([]);
+    expect(restored.run("owner", created.id, "", { type: "activity", input: publish })).toBeNull();
+  });
+
   it("removes old door permissions, reminders, photos and choices when an approved party grows", () => {
     const { run } = setup();
     const register = { type: "register", names: ["Lee"], standby: false };

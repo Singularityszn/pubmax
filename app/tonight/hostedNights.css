@@ -39,6 +39,7 @@
 }
 .outingWrap input[type=checkbox] { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
 .outingWrap pre { overflow-x: auto; }
+.outingNewsletter { white-space: pre-wrap; }
 .outingWrap details { border-top: 1px solid var(--line); padding-top: var(--space-2); }
 .outingWrap summary { padding: var(--space-3) 0; cursor: pointer; font-weight: 600; }
 .outingWrap ul { list-style: none; padding: 0; }

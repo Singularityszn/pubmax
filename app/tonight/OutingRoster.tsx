@@ -33,6 +33,31 @@ export function CopyLink({ path, label, websiteTitle }: { path: string; label: s
   </>;
 }
 
+function PubTable({ event, send }: Props) {
+  const { table, edit } = event;
+  if (!table || !edit) return null;
+  const act = (type: string) => send({ type: "table", command: { type, revision: table.revision } });
+  const status = {
+    unrequested: "No request yet", sent: "Waiting for the pub", held: "Places held. The pub still needs to confirm.",
+    accepted: table.secured ? "Table confirmed" : "Table unavailable", pending: "Waiting for the pub",
+    declined: "The pub declined", expired: "Request expired", cancelled: "Table cancelled",
+  }[table.status];
+  const open = ["sent", "held", "accepted"].includes(table.status);
+  return <section className="outingStack">
+    <h2>{table.pub ?? "Table requests unavailable"}</h2>
+    <p>{status}{table.secured && ` · ${table.areaName} · ${table.size} places`}</p>
+    {table.pub && <p className="outingHint">Guests see the pub and meeting point one hour before the start.</p>}
+    {!open && table.canRequest && table.status !== "expired" && !event.ended && <>
+      <p>The pub sees your times and group size. Without a finish time, the request covers four hours.</p>
+      <Button type="button" onClick={() => act("request")}>Ask for {edit.capacity} places</Button>
+    </>}
+    {open && <Button variant="secondary" onClick={() => {
+      if (window.confirm("Cancel this request and release any places the pub is holding?")) act("withdraw");
+    }}>Cancel table request</Button>}
+    {!open && table.bookingLink && <a href={table.bookingLink} target="_blank" rel="noopener noreferrer">Book on the pub’s website</a>}
+  </section>;
+}
+
 function TrialTable({ event, send }: Props) {
   const { table, edit } = event;
   if (!table || !edit) return null;
@@ -79,14 +104,15 @@ export function HostTools({ event, send, account }: Props & { account: boolean }
     {owner && <div className="outingButtons" key={invitation}>
       <CopyLink path={link + (date.visibility === "private" ? "#invitation=" + invitation : "#via=invite")} label="Copy invitation" />
     </div>}
-    {event.table && <TrialTable event={event} send={send} />}
+    {event.table && (account ? <PubTable event={event} send={send} /> : <TrialTable event={event} send={send} />)}
     <h2>Guest list</h2>
-    <p>{confirmed} confirmed · {remaining} free · {offered} offered · {arrived} checked in</p>
+    {event.awaitingTable ? <p>Guest places are on hold until the pub confirms.</p>
+      : <p>{confirmed} confirmed · {remaining} free · {offered} offered · {arrived} checked in</p>}
     {!!parties.length && <ul>{parties.map((person) => {
       const act = (type: string, enabled?: boolean) => send({ type, id: person.id, enabled });
       return <li key={person.id}>
         <strong>{person.names?.join(", ")}</strong>
-        <p>{labels[person.status]}{person.problem ? " · " + person.problem.replace("_", " ") : ""}
+        <p>{event.awaitingTable && person.status === "confirmed" ? "Waiting for a table" : labels[person.status]}{person.problem ? " · " + person.problem.replace("_", " ") : ""}
           {person.cohost ? " · Co-host" : ""}{person.staff ? " · Door staff" : ""}</p>
         {person.answer !== undefined && <p>{event.question} {person.answer ? "Yes" : "No"}</p>}
         <div className="outingButtons">

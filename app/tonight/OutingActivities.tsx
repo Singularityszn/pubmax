@@ -1,7 +1,9 @@
 import Image from "next/image";
 import { useState } from "react";
+import { AccountAudience } from "./OrganiserAudience";
 import { Button } from "@/components/ui/button";
 import { formatMoneyPence } from "@/lib/formatGbp";
+import { OUTING_ALBUM_LIMIT, OUTING_PHOTO_MAX_BYTES } from "@/lib/outingPhotoLimits";
 import { groupPrompt } from "@/lib/hostedGroupPreview";
 import type { OutingView } from "@/lib/hostedOutings.server";
 
@@ -62,7 +64,7 @@ function Audience({ host, act }: { host: Host; act: Send }) {
   </div></details>;
 }
 
-function Album({ act, event }: { act: Send; event: OutingView }) {
+function Album({ act, event, account }: { act: Send; event: OutingView; account: boolean }) {
   const [error, setError] = useState("");
   const { photos, member, albumEnabled } = event.activities!;
   if (!event.owner && (!albumEnabled || (!member && !photos.length))) return null;
@@ -72,26 +74,34 @@ function Album({ act, event }: { act: Send; event: OutingView }) {
         if (albumEnabled && photos.length && !window.confirm("Close this album and delete all its photos?")) return;
         act({ type: "album", enabled: !albumEnabled });
       }}>{albumEnabled ? "Close album and delete photos" : "Let guests add photos"}</Button>}
-      {member && albumEnabled && <form className="outingStack" onSubmit={(e) => {
+      {member && albumEnabled && account && <p>We delete photos when the album closes, the event is cancelled or 30 days after it ends.</p>}
+      {member && albumEnabled && photos.length >= OUTING_ALBUM_LIMIT && <p>This album holds eight photos. Remove one to make room.</p>}
+      {member && albumEnabled && photos.length < OUTING_ALBUM_LIMIT && <form className="outingStack" key={event.id + photos.length} onSubmit={(e) => {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
         const file = form.get("image");
-        if (!(file instanceof File) || !file.size || file.size > 2100000) { setError("Choose a photo under 2 MB."); return; }
+        if (!(file instanceof File) || !file.size || file.size > OUTING_PHOTO_MAX_BYTES) { setError("Choose a photo under 2 MB."); return; }
         const reader = new FileReader();
         reader.onload = () => act({ type: "photo", image: reader.result, share: form.has("share") });
         reader.onerror = () => setError("Could not open that photo.");
         setError("");
         reader.readAsDataURL(file);
       }}>
-        <p>Confirmed guests can see this photo. You can remove it at any time.</p>
+        <p>The host and confirmed guests can see your photo. You can remove it at any time.</p>
         <label>Photo for the group<input type="file" required name="image" accept="image/jpeg,image/png,image/webp" /></label>
-        <label><input type="checkbox" name="share" /> Let the host share it on the invitation</label>
+        <label><input type="checkbox" name="share" /> {account
+          ? event.date.visibility === "private"
+            ? "Let the host show this photo to anyone signed in with the invitation"
+            : "Let the host show this photo to anyone signed in on the public event page"
+          : "Let the host share it on the invitation"}</label>
         {error && <p role="alert">{error}</p>}
         <Button type="submit">Add photo</Button>
       </form>}
       {photos.map((p) => <div key={p.id} className="outingStack">
-        <Image src={p.jpeg} width={480} height={360} unoptimized alt={"Photo from " + event.date.title} />
-        {p.publish && <Button variant="secondary" onClick={() => act({ type: "publish", id: p.id })}>Show on invitation</Button>}
+        {p.jpeg ? <Image src={p.jpeg} width={480} height={360} unoptimized alt={"Photo from " + event.date.title} />
+          : <p>Photo unavailable. Refresh to try again.</p>}
+        {p.published && (p.remove || p.unshare) && <p>Shown on the invitation</p>}
+        {p.jpeg && p.publish && <Button variant="secondary" onClick={() => act({ type: "publish", id: p.id })}>Show on invitation</Button>}
         {p.unshare && <Button variant="secondary" onClick={() => act({ type: "unshare", id: p.id })}>Keep in group only</Button>}
         {p.remove && <Button variant="ghost" onClick={() => act({ type: "removePhoto", id: p.id })}>Remove photo</Button>}
       </div>)}
@@ -189,7 +199,7 @@ export default function OutingActivities({ event, send, account }: { event: Outi
   return <>
     <Group event={event} act={act} />
     {member && !event.ended && <Conversation />}
-    {!account && <Album event={event} act={act} />}
+    <Album event={event} act={act} account={account} />
     <GroupPot event={event} act={act} />
     {member && event.ended && <section className="outingStack">
       <h2>What could be better?</h2>
@@ -200,6 +210,6 @@ export default function OutingActivities({ event, send, account }: { event: Outi
       {member.feedback && <Button variant="ghost" onClick={() => act({ type: "withdrawFeedback" })}>Withdraw feedback</Button>}
       {host && <p>{host.feedback ? Object.entries(host.feedback).map(([theme, n]) => theme + " · " + n).join(", ") : "Too few replies to share a group summary."}</p>}
     </section>}
-    {host && !account && <Audience host={host} act={act} />}
+    {host && (account ? <AccountAudience key={event.id} id={event.id} /> : <Audience host={host} act={act} />)}
   </>;
 }

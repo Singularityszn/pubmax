@@ -27,10 +27,16 @@ export const runtime = "nodejs";
 
 export default async function TonightPage(props: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const search = await props?.searchParams;
+  if (search?.unsubscribe === "1") {
+    const { default: Unsubscribe } = await import("./Unsubscribe");
+    return <Unsubscribe />;
+  }
   const hostEnabled = canRunHostedOutings();
   if (hostEnabled && typeof search?.gather === "string") {
     const { default: HostedNights } = await import("./HostedNights");
-    return <HostedNights key={JSON.stringify([search.gather, search.club, search.registration])}
+    const partners = search.gather === "new"
+      ? await (await import("@/lib/outingTables.server")).tablePartners().catch(() => []) : [];
+    return <HostedNights partners={partners} key={JSON.stringify([search.gather, search.club, search.registration])}
       id={search.gather} club={typeof search.club === "string" ? search.club : undefined}
       embedded={search.registration === "1"} account={isSupabaseConfigured()} />;
   }

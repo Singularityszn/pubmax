@@ -5,8 +5,12 @@ import type { FeaturedOpenTableSelection } from "@/lib/featuredOpenTableSelectio
 import { createHostedNight } from "@/lib/hostedNight.server";
 import type { createHostedVenue } from "@/lib/hostedVenue.server";
 
+type Floor = ReturnType<typeof createHostedVenue>;
+type Reservation = Pick<NonNullable<ReturnType<Floor["read"]>>, "id" | "venueId" | "partySize" | "revision" | "secured" | "from">;
+
 type Assignment = {
-  requestId: string; venueId: string; venue: ReturnType<typeof createHostedVenue>; meetingName: string; revealAt: number;
+  requestId: string; venueId: string; venue: { read(id: string): Reservation | null; apply?: Floor["apply"] };
+  meetingName: string; revealAt: number; pub?: string; area?: string;
 };
 type NightInputs = Parameters<typeof createHostedNight>;
 
@@ -30,7 +34,7 @@ export function createHostedSession(crew: NightInputs[0], options: NightInputs[1
       const current = assigned();
       const table = current?.venue.read(current.requestId);
       if (current && table && table.venueId === current.venueId && table.from === start) {
-        current.venue.apply(table.id, table.revision, { type: "cancelled" });
+        current.venue.apply?.(table.id, table.revision, { type: "cancelled" });
       }
     },
   });
@@ -41,7 +45,8 @@ export function createHostedSession(crew: NightInputs[0], options: NightInputs[1
     if (!guest?.codes.length || !booking) return { status: "unavailable", help: "contact-host" } as const;
     const { revealAt, meetingName, venueId } = booking.current;
     if (clock() < revealAt) return { status: "scheduled", revealAt } as const;
-    return { status: "revealed", meetingName, venueId, hostHandle: crew.owner.handle, help: guest.help } as const;
+    return { status: "revealed", meetingName, venueId, hostHandle: crew.owner.handle, help: guest.help,
+      ...(booking.current.pub && { pub: booking.current.pub, area: booking.current.area }) } as const;
   }
 
   function eligible(selection: FeaturedOpenTableSelection) {

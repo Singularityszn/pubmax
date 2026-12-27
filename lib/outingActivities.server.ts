@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { changeContribution, contributionTotal, suggestedShares, type PotEntry } from "@/lib/eventContributions";
 import { feedbackSummary, formTables, reviewOffer } from "@/lib/hostedGroupPreview";
+import { OUTING_ALBUM_LIMIT, OUTING_JPEG_URL_LIMIT } from "@/lib/outingPhotoLimits";
 import { albumRights, audiencePreview } from "@/lib/organiserAudience";
 
 const key = z.string().min(1).max(80);
@@ -17,7 +18,7 @@ const request = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("reportPayment"), amountPence: z.number().int().positive().max(1_000_000) }),
   z.strictObject({ type: z.literal("withdrawContribution"), id: z.uuid() }),
   z.strictObject({ type: z.literal("confirmPayment"), id: z.uuid(), amountPence: z.number().int().positive().max(1_000_000) }),
-  z.strictObject({ type: z.literal("photo"), jpeg: z.string().max(180000).startsWith("data:image/jpeg;base64,"), share: z.boolean() }),
+  z.strictObject({ type: z.literal("photo"), jpeg: z.string().max(OUTING_JPEG_URL_LIMIT).startsWith("data:image/jpeg;base64,"), share: z.boolean() }),
   z.strictObject({ type: z.literal("album"), enabled: z.boolean() }),
   z.strictObject({ type: z.enum(["removePhoto", "publish", "unshare"]), id: key }),
   z.strictObject({ type: z.enum(["preview", "import"]), rows: z.array(z.strictObject({
@@ -152,14 +153,13 @@ export function createOutingActivities(eventId: string, targetPence: number) {
         if (!albumEnabled) album.clear();
         break;
       case "photo":
-        if (!albumEnabled || album.size >= 8) return null;
+        if (!albumEnabled || album.size >= OUTING_ALBUM_LIMIT) return null;
         album.set(randomUUID(), { by: actor, jpeg: a.jpeg, share: a.share, published: false });
         break;
       case "unshare": {
         const photo = album.get(a.id);
         if (!photo || photo.by !== actor) return null;
-        photo.share = false;
-        photo.published = false;
+        withdrawSharing(photo);
         break;
       }
       case "publish": {
@@ -171,7 +171,7 @@ export function createOutingActivities(eventId: string, targetPence: number) {
         break;
       }
       case "removePhoto":
-        if (actor !== owner && album.get(a.id)?.by !== actor) return null;
+        if (!album.has(a.id) || (actor !== owner && album.get(a.id)?.by !== actor)) return null;
         album.delete(a.id);
         break;
       case "preview":
@@ -194,10 +194,14 @@ export function createOutingActivities(eventId: string, targetPence: number) {
     return "updated";
   }
 
+  function withdrawSharing(photo: { share: boolean; published: boolean }) {
+    photo.share = false;
+    photo.published = false;
+  }
   function view(actor: string, owner: string, active: boolean, members: Guest[], now: number, end: number) {
     const host = actor === owner;
     const photos = [...album].flatMap(([id, photo]) => active || photo.published
-      ? [{ id, jpeg: photo.jpeg, remove: active && (host || photo.by === actor),
+      ? [{ id, jpeg: photo.jpeg, published: photo.published, remove: active && (host || photo.by === actor),
         unshare: active && photo.by === actor && photo.share, publish: host && photo.share && !photo.published }] : []);
     const current = reviews.get(actor);
     const expired = [...reviews.values()].some((r) => r.kind === "offered" && r.until <= now);
@@ -224,19 +228,27 @@ export function createOutingActivities(eventId: string, targetPence: number) {
     };
   }
   function saved(id: string) {
-    return { choice: apps.get(id), review: reviews.get(id), feedback: feedback.get(id) };
+    const photos = [...album].flatMap(([photoId, photo]) => photo.by === id
+      ? [{ id: photoId, share: photo.share, published: photo.published }] : []);
+    return { choice: apps.get(id), review: reviews.get(id), feedback: feedback.get(id), photos: photos.length ? photos : undefined };
   }
   function settings() {
-    return { facilities, size: group.length, confirmedPence: confirmedPence || undefined };
+    return { facilities, size: group.length, confirmedPence: confirmedPence || undefined, albumEnabled: albumEnabled || undefined };
   }
   function restore(stored: ReturnType<typeof settings>,
     members: { id: string; activity?: ReturnType<typeof saved>; contribution?: PotEntry }[],
     exclusions: readonly [string, string][] = []) {
     facilities = stored.facilities;
     confirmedPence = stored.confirmedPence ?? 0;
+    albumEnabled = stored.albumEnabled ?? false;
     blocks = exclusions;
     for (const { id, activity, contribution } of members) {
       if (contribution) payments.set(id, contribution);
+      if (albumEnabled) {
+        for (const photo of activity?.photos ?? []) {
+          album.set(photo.id, { by: id, jpeg: "", share: photo.share, published: photo.share && photo.published });
+        }
+      }
       if (activity?.choice) apps.set(id, activity.choice);
       if (activity?.feedback) feedback.set(id, activity.feedback);
       if (activity?.choice && activity.review) reviews.set(id, activity.review);
@@ -245,5 +257,6 @@ export function createOutingActivities(eventId: string, targetPence: number) {
     if (reviews.size !== stored.size || blocks.some(([a, b]) => reviews.has(a) && reviews.has(b))) invalidate();
     else group = [...reviews.keys()];
   }
-  return { change, view, leave, saved, restore, settings, contribution: (id: string) => payments.get(id) };
+  return { change, view, leave, saved, restore, settings, contribution: (id: string) => payments.get(id),
+    withdrawSharing: () => album.forEach(withdrawSharing) };
 }

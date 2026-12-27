@@ -28,6 +28,23 @@ Only the service role can call `outing_store`. The route verifies the caller. Ea
 | Invite or remove another publisher | Own calendar | Denied | Denied | Denied |
 | Share dates on another calendar | By invitation | By invitation | Denied | Denied |
 | Schedule or cancel an in-app notice | Yes | Co-host only | Denied | Denied |
+| Open or close an album | Yes | Denied | Denied | Denied |
+| Add and read private photos | Open album | Open album on own date | Denied | Denied |
+| Show a photo on an invitation | Only with the contributor's consent | Denied | Denied | Denied |
+| Read a published photo | Yes | Yes | Public date or current invitation | Denied |
+| Withdraw permission to share | Own photos | Own photos | Denied | Denied |
+| Remove a photo | Any on own date | Own photos | Denied | Denied |
+| Preview, import or export subscribers | Current owner only | Denied | Denied | Denied |
+| Confirm a newsletter | Approved owner only | Denied | Denied | Denied |
+| Stop newsletters | Recipient link only | Recipient link only | Recipient link only | Recipient link only |
+
+The server returns the permitted JPEGs in a non-cacheable event response. It never returns a Storage URL.
+Closing the album, cancelling the date or losing a confirmed place removes the affected photos.
+Making a private date public clears sharing permission. Each date holds up to eight photos.
+Only the service role can access `outing_album_files`. Cleanup retries detached files and abandoned uploads through the Storage API.
+
+Only the service role can call `organiser_audience`. An opt-out removes the address, name and source. A hash blocks future imports for this organiser.
+An event registration, a calendar subscription and a co-host role give no mailing permission.
 
 An invitation to publish grants no roster access. Only the invited account can share its public dates.
 Removing that permission removes the dates from the club feed. Deleting the source registration or expiring the date removes the permission.

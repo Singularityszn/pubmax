@@ -27,19 +27,21 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function POST(request: Request) {
-  if (!canRunHostedOutings()) {
+  const unsubscribe = new URL(request.url).searchParams.get("unsubscribe") === "1";
+  if (!(unsubscribe ? isSupabaseConfigured() : canRunHostedOutings())) {
     return publicApiError("This invitation is unavailable. Ask the host for a new link.", "NOT_FOUND", 404);
   }
   if (isCrossSiteRequest(request) || !request.headers.get("content-type")?.startsWith("application/json")) {
     return publicApiError("Request origin is not allowed.", "FORBIDDEN", 403);
   }
   try {
-    const key = "hosted-night:" + hashIp(clientIp(request));
+    const key = (unsubscribe ? "newsletter-stop:" : "hosted-night:") + hashIp(clientIp(request));
     if (await isLimited(key, key, 120, 60_000, { failClosed: isSupabaseConfigured() })) {
       return publicApiError("Too many requests.", "RATE_LIMITED", 429);
     }
   } catch {
     return publicApiError("Could not load this night. Try again.", "SERVICE_UNAVAILABLE", 503, { retryable: true });
   }
+  if (unsubscribe) return (await import("@/lib/organiserAudience.server")).unsubscribeRequest(request);
   return (await import("@/lib/hostedOutingsHttp.server")).hostedRequest(request);
 }
