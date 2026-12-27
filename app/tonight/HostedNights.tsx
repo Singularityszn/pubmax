@@ -10,7 +10,7 @@ import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { signInPageHref } from "@/lib/arrivalWelcome";
-import { safeSessionStorage, safeStorageGet, safeStorageRemove } from "@/lib/safeStorage";
+import { holdInvitation, resumeInvitation } from "@/lib/outingInvitationReturn";
 import type { OutingHome, OutingView } from "@/lib/hostedOutings.server";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
@@ -182,50 +182,27 @@ function Night({ event, send, embedded, account }: { event: OutingView; send: Se
 }
 
 type Props = { id: string; club?: string; embedded: boolean; account: boolean; partners?: Partners };
-const pendingLink = "pubmax:outing-sign-in";
-const privateFragment = /^#(?:invitation|registration)=[a-f0-9-]{36}$/;
-function holdInvitation() {
-  const storage = safeSessionStorage();
-  safeStorageRemove(storage, pendingLink);
-  if (!privateFragment.test(location.hash)) return;
-  try {
-    storage?.setItem(pendingLink, JSON.stringify({ path: location.search, fragment: location.hash, expires: Date.now() + 600_000 }));
-  } catch { /* A blocked tab can reopen the original link after signing in. */ }
-}
-
-function resumeInvitation() {
-  const storage = safeSessionStorage();
-  const raw = safeStorageGet(storage, pendingLink);
-  if (!raw) return;
-  safeStorageRemove(storage, pendingLink);
-  try {
-    const saved = JSON.parse(raw);
-    if (!location.hash && saved?.path === location.search && saved.expires > Date.now() && privateFragment.test(saved.fragment)) {
-      history.replaceState(history.state, "", location.pathname + location.search + saved.fragment);
-    }
-  } catch { /* Ignore malformed or expired returns. */ }
-}
-
 export default function HostedNights(props: Props) {
   const { user } = useAuth();
   const viewer = useViewerSession();
   if (!props.account) return <OutingScreen {...props} />;
-  if (viewer.signedIn && user) return <OutingScreen key={user.id} {...props} />;
+  if (viewer.signedIn && user) return <OutingScreen key={user.id} user={user.id} {...props} />;
   if (viewer.signedOut && props.id === "all" && props.club) return <OutingScreen {...props} visitor />;
   const query = new URLSearchParams({ gather: props.id });
   if (props.club) query.set("club", props.club);
   if (props.embedded) query.set("registration", "1");
+  const path = "/tonight?" + query;
   return <main id="main" className="outingWrap outingStack">
     <Link href="/tonight">Back to Vibes</Link>
     {viewer.signedOut ? <>
       <h1>{props.id === "new" ? "Host an event" : "Your events"}</h1>
       <p>Sign in to manage your guest list or find your place on another device.</p>
-      <Button asChild><Link<string> href={signInPageHref("/tonight?" + query)} prefetch={false} onClick={holdInvitation}>Sign in to continue</Link></Button>
+      <Button asChild><Link<string> href={signInPageHref(path)} prefetch={false} onClick={() => holdInvitation(path)}>Sign in to continue</Link></Button>
     </> : <p role="status">Checking your account…</p>}
   </main>;
 }
 
-function OutingScreen({ id, club, embedded, account, partners, visitor = false }: Props & { visitor?: boolean }) {
+function OutingScreen({ id, club, embedded, account, partners, user, visitor = false }: Props & { user?: string; visitor?: boolean }) {
   const router = useRouter();
   const [data, setData] = useState<OutingHome | OutingView | null>(null);
   const [error, setError] = useState("");
@@ -276,23 +253,28 @@ function OutingScreen({ id, club, embedded, account, partners, visitor = false }
   }, [id, club, embedded, account, visitor, router]);
   useEffect(() => {
     if (id === "new") return () => { request.current?.abort(); request.current = null; };
-    if (account && !visitor) resumeInvitation();
-    const refresh = () => { if (!document.hidden) void load(); };
+    const controller = new AbortController();
+    let ready = !user;
+    const refresh = () => { if (ready && !document.hidden) void load(); };
     const clear = () => { request.current?.abort(); request.current = null; setData(null); };
     const change = () => { clear(); refresh(); };
-    refresh();
+    if (user) void resumeInvitation(user, controller.signal).then(() => {
+      if (!controller.signal.aborted) { ready = true; refresh(); }
+    });
+    else refresh();
     window.addEventListener("hashchange", change);
     window.addEventListener("pageshow", refresh);
     window.addEventListener("pagehide", clear);
     document.addEventListener("visibilitychange", refresh);
     return () => {
+      controller.abort();
       request.current?.abort(); request.current = null;
       window.removeEventListener("hashchange", change);
       window.removeEventListener("pageshow", refresh);
       window.removeEventListener("pagehide", clear);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [id, load, account, visitor]);
+  }, [id, load, user]);
   const revealAt = data && "reveal" in data && data.reveal?.status === "scheduled" ? data.reveal.revealAt : null;
   useEffect(() => {
     if (!revealAt || busy) return;
