@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
+import { forgetCallerAuth } from "@/lib/authServer";
 import {
   signOutOtherPasswordSessions,
   updatePasswordWithProof,
@@ -87,9 +88,9 @@ export async function changeAccountPassword(
     if (!updated.ok) return { status: "refused", error: updated.error, marker };
 
     passwordSaved = true;
-    if (!(await signOutOtherPasswordSessions(session.access_token))) {
-      return { status: "unavailable", passwordSaved: true };
-    }
+    const othersSignedOut = await signOutOtherPasswordSessions(session.access_token);
+    forgetCallerAuth(userId);
+    if (!othersSignedOut) return { status: "unavailable", passwordSaved: true };
     return { status: "saved", session };
   } catch {
     return { status: "unavailable", passwordSaved };
