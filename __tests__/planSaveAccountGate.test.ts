@@ -46,7 +46,7 @@ const kept = (response: Response) => response.headers.getSetCookie().map((cookie
 /** A Plan saved with no account, and the cookies of the browser that saved it. */
 async function guestSave(cookie = "", key?: string, startTime?: string) {
   const response = await save(cookie ? { cookie } : {}, "", key, startTime);
-  const body = await response.clone().json() as { plan?: { plan: { id: string }; crew: Array<{ name: string }> }; memberToken?: string; code?: string };
+  const body = await response.clone().json() as { plan?: { plan: { id: string }; crew: Array<{ name: string }> }; memberToken?: string; created?: boolean; code?: string };
   return { response, body, id: body.plan?.plan.id ?? "", cookie: kept(response) };
 }
 
@@ -193,16 +193,25 @@ it("caps Plans with no account for one browser and for one address, and charges 
   const nextMinute = () => vi.setSystemTime(Date.now() + 61_000);
   const browser = await guestSave();
   const deviceCookie = browser.cookie.split("; ").find((cookie) => cookie.startsWith("pubmax_guest="))!;
+  const lastKey = `plan-save-${crypto.randomUUID()}`;
+  let last = browser;
   for (let saves = 1; saves < GUEST_PLAN_DEVICE_LIMIT; saves += 1) {
     nextMinute();
-    expect((await guestSave(deviceCookie)).response.status).toBe(201);
+    last = await guestSave(deviceCookie, saves === GUEST_PLAN_DEVICE_LIMIT - 1 ? lastKey : undefined);
+    expect(last.response.status).toBe(201);
   }
   nextMinute();
-  const key = `plan-save-${crypto.randomUUID()}`;
-  const refused = await guestSave(deviceCookie, key);
+  const refused = await guestSave(deviceCookie);
   expect(refused.response.status).toBe(429);
   expect(refused.body.code).toBe("PLAN_GUEST_RATE_LIMITED");
   expect(refused.response.headers.get("set-cookie")).toBeNull();
+
+  // A save whose answer was lost is sent again with its key. A full limit still answers it, and that frees no place.
+  nextMinute();
+  const replayed = await guestSave(deviceCookie, lastKey);
+  expect([replayed.response.status, replayed.id, replayed.body.created]).toEqual([201, last.id, false]);
+  nextMinute();
+  expect((await guestSave(deviceCookie)).body.code).toBe("PLAN_GUEST_RATE_LIMITED");
 
   // A refused save uses no place. Other browsers on the address fill the hour.
   for (let saves = GUEST_PLAN_DEVICE_LIMIT; saves < GUEST_PLAN_ADDRESS_LIMIT; saves += 1) {

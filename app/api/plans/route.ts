@@ -197,7 +197,7 @@ async function createPlan(request: Request, host: PlanSaveHost): Promise<Respons
   if (!idempotencyKey) return publicApiError(PLAN_IDEMPOTENCY_ERROR.error, PLAN_IDEMPOTENCY_ERROR.code, 400);
   const signingUnavailable = planSigningPreflightResponse();
   if (signingUnavailable) return signingUnavailable;
-  if (!("shortlist" in body)) return createClassicPlan(request, host, body, idempotencyKey);
+  if (!("shortlist" in body)) return await host.refusal(idempotencyKey) ?? createClassicPlan(request, host, body, idempotencyKey);
   if (!host.userId) return publicApiError("Sign in to start a vote.", "UNAUTHENTICATED", 401);
   return createShortlist(request, host, body.shortlist, body.startTime, body.title, idempotencyKey);
 }
