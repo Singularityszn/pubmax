@@ -4,6 +4,7 @@ import {
 } from "@/lib/drinkPriceUpdates";
 import { legacyPricesToDrinks, type Drink } from "@/lib/drinks";
 import { newestMenuBeerPrices, newestPintRowPrices } from "@/lib/newestBeerPrice";
+import { isLivePriceRow } from "@/lib/priceRowEligibility.mjs";
 import {
   venueCoordsGroupingKey,
   venueGroupingKey,
@@ -46,7 +47,7 @@ export function venueMenuForInspector(
 ): Drink[] {
   // The dataset rows pick their one row per beer by the map pin's rule first:
   // a menu drink no longer knows which row the pub's own page showed.
-  const base = legacyPricesToDrinks(newestPintRowPrices(venue.prices));
+  const base = legacyPricesToDrinks(newestPintRowPrices(venue.prices.filter(isLivePriceRow)));
   return newestMenuBeerPrices(applyDrinkUpdatesForKeys(base, venueMenuLookupKeys(venue), updates));
 }
 
