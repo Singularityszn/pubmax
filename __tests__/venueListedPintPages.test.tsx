@@ -73,6 +73,16 @@ describe("the pint price on a pub page is the price on the map", () => {
     };
   }
 
+  it("shows the two club pages without a pub claim or a pint card", async () => {
+    for (const id of ["venue-uk-n6979189202", "venue-uk-n1528989426"]) {
+      const details = await pubPage(id, "Googlebot/2.1");
+      expect(details).toMatchObject({ heading: null, prices: [], searches: false, schema: undefined });
+      expect(details.description).toContain("Brighton");
+      const metadata = await pubMetadata({ params: Promise.resolve({ id }) });
+      expect(metadata.openGraph?.images).toBeUndefined();
+    }
+  });
+
   function oneDrinkerLogs(venueId: string, id = "a", confirmation?: PintDrop["confirmation"]) {
     addPintDrop({
       id, venueId, handle: `drinker-${id}`, drink: "Lager", priceGbp: 5.55, passedDownNote: "", era: "",

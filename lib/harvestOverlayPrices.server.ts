@@ -4,6 +4,7 @@ import { heldPubPrices, withPubSentRows, type SentPrice } from "@/lib/pubSentPri
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { iePriceBundleReader } from "@/lib/iePriceBundle.server";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
+import { reviewedBaseClub } from "@/lib/ukBaseClubs";
 import { isIrelandBaseId, isUkBaseId } from "@/lib/ukBasePubs";
 import { currentBaseListedPint, ukBasePriceRows } from "@/lib/ukBasePublishedPrices";
 import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
@@ -22,13 +23,18 @@ export async function readHarvestOverlayPrices(venueId: string, approved?: reado
   ]);
   const source = isIreland ? irish! : bundle!;
   const direct = source.rowsFor(venueId);
-  const listed = lookup?.status === "ready"
+  // A club menu cannot inherit alternate pub keys or approved pint reports.
+  const club = reviewedBaseClub(venueId);
+  if (club && (lookup?.status !== "ready" || lookup.pub.kind !== "club" || lookup.pub.id !== venueId)) {
+    return { listedPriceStatus: "unavailable" as const };
+  }
+  const listed = !club && lookup?.status === "ready"
     ? ukBasePriceRows({ ...lookup.pub, sourceName: lookup.pub.unnamed ? "" : lookup.pub.sourceName ?? lookup.pub.name }, source.rowsFor)
     : direct;
-  const rows = lookup?.status === "ready"
+  const rows = !club && lookup?.status === "ready"
     ? withPubSentRows(lookup.pub, listed, approved ?? await heldPubPrices(venueId))
     : listed;
-  const listedPrice = isBase
+  const listedPrice = club ? null : isBase
     ? currentBaseListedPint(rows)
     : runtimeBundlePricesForCategory(direct, BUNDLE_DEFAULT_CATEGORY).listed;
   const updates = isBase ? venueDisplayMenuUpdates(rows) : [];

@@ -109,9 +109,9 @@ export function effectiveBeerServing(category: unknown, serving: string | null, 
 
 /** A published beer row that counts as a pint. A cider never does. */
 export function listedBeerPintRow(row: {
-  category: string; servingSize?: string | null; drinkLabel?: string | null; priceColumn?: number;
+  category: string; servingSize?: string | null; drinkLabel?: string | null; priceColumn?: number; menuOnly?: boolean;
 }): boolean {
-  return row.priceColumn === undefined && !isCiderLabel(row.drinkLabel) && beerPintServing(row.category, row.servingSize, row.drinkLabel);
+  return !row.menuOnly && row.priceColumn === undefined && !isCiderLabel(row.drinkLabel) && beerPintServing(row.category, row.servingSize, row.drinkLabel);
 }
 
 /**
@@ -124,6 +124,7 @@ export function isRecordedPintPrice(row: {
   servingSize?: string | null;
   drinkLabel?: string | null;
   priceColumn?: number;
+  menuOnly?: boolean;
   standing?: string;
   lane?: string;
   priceGbp?: number;
@@ -131,7 +132,7 @@ export function isRecordedPintPrice(row: {
   publisher?: string | null;
   source?: { label: string; url: string };
 }): boolean {
-  if (row.standing === "estimate" || row.category !== "beer") return false;
+  if (row.menuOnly || row.standing === "estimate" || row.category !== "beer") return false;
   if ((row.standing === "listed" || row.lane === "publisher") && !meetsPublishedPintBand(row)) return false;
   return (!row.drinkLabel?.trim() && row.servingSize == null) || listedBeerPintRow(row);
 }

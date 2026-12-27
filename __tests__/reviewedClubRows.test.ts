@@ -1,0 +1,72 @@
+import { readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+
+import { musicHall, oculist, reviewedClubs } from "@/lib/ukBaseClubs";
+import { lookupUkBasePub } from "@/lib/ukBaseIndex";
+import { readHarvestOverlayPrices } from "@/lib/harvestOverlayPrices.server";
+import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
+import { readPintCard } from "@/lib/pintShare.server";
+import { resolveWritableVenueId } from "@/lib/venueWriteTarget.server";
+import { reviewedClubRows } from "../scripts/lib/reviewedClubRows";
+
+const venues = JSON.parse(readFileSync("data/osm/uk/uk_osm_venues_drink.json", "utf8")).venues as Record<string, unknown>[];
+const sources = venues.filter((row) => reviewedClubs.some((club) => club.osmId === row.osmId));
+
+it("selects only the two reviewed nightclub objects and stops if the evidence changes", () => {
+  expect(reviewedClubRows(venues, [], new Set()).map((row) => row.osmId)).toEqual([musicHall.osmId, oculist.osmId]);
+  for (const change of [
+    { kind: "bar" }, { amenity: "social_club" }, { name: "Different club" }, { postcode: "BN1 1AN" },
+    { operator: "Different operator" }, { address: "2 Boyces Street" }, { website: "https://example.org/" },
+    { lat: 50.8222527 },
+  ]) {
+    const altered = sources.map((row) => row.osmId === musicHall.osmId ? { ...row, ...change } : row);
+    expect(() => reviewedClubRows(altered, [], new Set())).toThrow(/Brighton Music Hall/);
+  }
+  expect(() => reviewedClubRows(sources.slice(1), [], new Set())).toThrow();
+  expect(() => reviewedClubRows([...sources, ...sources], [], new Set())).toThrow();
+});
+
+it("rejects another pin, owner, alias or retired id for the same venue", () => {
+  const duplicate = { id: "venue-new", name: oculist.name, lat: oculist.lat, lng: oculist.lng };
+  expect(() => reviewedClubRows(sources, [duplicate], new Set())).toThrow(/Oculist/);
+  for (const key of [oculist.id, oculist.osmId]) {
+    expect(() => reviewedClubRows(sources, [], new Set([key]))).toThrow(/Oculist/);
+  }
+});
+
+it("makes clubs discoverable by name on the national map only", () => {
+  for (const { id, name } of reviewedClubs) {
+    expect(searchUkNationalPubs(name).hits.map((pub) => pub.id)).not.toContain(id);
+    const result = searchUkNationalPubs(name, 8, undefined, true, "map");
+    expect(result.hits[0]).toMatchObject({ id, name });
+    expect(searchUkNationalPubs(name, 8, new Set([id.slice(9)]), true, "map").hits.map((pub) => pub.id)).not.toContain(id);
+  }
+});
+
+it("serves all 40 drinks without a pint pin, and no ordinary menu for Oculist", async () => {
+  const hall = await readHarvestOverlayPrices(musicHall.id, []);
+  expect(hall.listedPrice).toBeUndefined();
+  expect(hall.drinkMenu).toHaveLength(40);
+  expect(hall.drinkMenu?.every((row) => row.provenance.menuOnly)).toBe(true);
+  expect(hall.drinkMenu?.filter((row) => row.servingSize === "Pint")).toHaveLength(5);
+  expect(hall.drinkMenu?.filter((row) => row.servingSize === "4 pint pitcher")).toHaveLength(5);
+  const other = await readHarvestOverlayPrices(oculist.id, []);
+  expect(other.listedPrice).toBeUndefined();
+  expect(other.drinkMenu).toBeUndefined();
+});
+
+it("keeps the club off pint share cards even with a direct link", async () => {
+  expect(await readPintCard(musicHall.id)).toEqual({ venue: null, priceGbp: null, failed: false });
+});
+
+it("keeps each club on its own live map object, separate from its nearest pub", async () => {
+  for (const { id, name, address } of reviewedClubs) {
+    expect(await lookupUkBasePub(id)).toMatchObject({ status: "ready", pub: { id, name, kind: "club", address, curatedVenueId: "" } });
+    expect((await resolveWritableVenueId(id, { pubsOnly: true })).ok).toBe(false);
+  }
+  for (const [id, name] of [["venue-uk-n4886571920", "The East Wing"], ["venue-uk-n416683903", "The Bright Helm"]] as const) {
+    const result = await lookupUkBasePub(id);
+    expect(result).toMatchObject({ status: "ready", pub: { id, name } });
+    if (result.status === "ready") expect(result.pub.kind).not.toBe("club");
+  }
+});

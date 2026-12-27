@@ -1,3 +1,4 @@
+import { reviewedBaseClub, restoreClub } from "@/lib/ukBaseClubs";
 import { currentUkPubAddress } from "@/lib/ukPubAddress";
 import { fairPintDrawPending, waitForFairPintDraw } from "@/lib/mapFirstVisitArrivalGate";
 // The UK BASE layer: every `amenity=pub` in the UK, streamed to the map one
@@ -75,12 +76,10 @@ export const MAX_PROVISIONAL_BASE_VENUE_IDS = 64;
 export const MAX_BASE_VENUE_IDS_PER_REQUEST = 256;
 
 /**
- * What OSM states this place is. `amenity=pub` and `amenity=bar` are two
- * different statements and the product may not blur them: a bar called a pub
- * is a lie a reader can check. Both kinds use neutral pins. Their kind does
- * not establish a recorded price or an estimate.
+ * A bar stays a bar. Only reviewed nightclubs can use the club kind.
+ * Clubs have menu prices but no comparable pint or estimate.
  */
-type UkBaseVenueKind = "pub" | "bar";
+type UkBaseVenueKind = "pub" | "bar" | "club";
 
 /**
  * What a pub OSM maps with no `name` tag is called on the map. It is a label,
@@ -150,8 +149,8 @@ export function isIrelandBaseId(id: string): boolean {
  * One shard row is a tuple, not an object: the bodies are machine-generated and
  * the map fetches them while the user pans, so repeating six keys across the
  * country-wide pack is paid for in the one place that matters.
- * `[osmRef, name, address, lat, lng, curatedVenueId]`, and `"bar"` as a
- * seventh element where OSM states a bar.
+ * `[osmRef, name, address, lat, lng, curatedVenueId]`, followed by "bar"
+ * or "club" on those pins. The optional "ie" flag is for pubs and bars.
  */
 type ShardRow = [string, string, string, number, number, string, ...string[]];
 
@@ -171,9 +170,15 @@ export function parseUkBaseEstimate(value: unknown): UkBasePub["estimate"] {
 function isShardRow(value: unknown): value is ShardRow {
   if (!Array.isArray(value) || value.length < 6 || value.length > 8) return false;
   const flags = value.slice(6);
+  if (typeof value[0] !== "string") return false;
+  const club = reviewedBaseClub(ukBaseIdFor(value[0]));
+  if (club || flags.includes("club")) {
+    return !!club && flags.length === 1 && flags[0] === "club" &&
+      value[1] === club.name && value[2] === club.address && value[5] === "" &&
+      value[3] === Number(club.lat.toFixed(5)) && value[4] === Number(club.lng.toFixed(5));
+  }
   if (!flags.every((flag) => flag === "bar" || flag === "ie") || new Set(flags).size !== flags.length) return false;
   return (
-    typeof value[0] === "string" &&
     value[0].length > 0 &&
     // "" is an unnamed pub (see parseUkBaseShard); a bar always has its name.
     typeof value[1] === "string" &&
@@ -206,11 +211,12 @@ export function parseUkBaseShard(
   const pubs: UkBasePub[] = [];
   for (const [index, row] of rows.entries()) {
     if (!isShardRow(row)) continue;
-    const listedPint = listedPints && typeof listedPints === "object"
+    const club = row[6] === "club";
+    const listedPint = !club && listedPints && typeof listedPints === "object"
       ? readUkBaseListedPint((listedPints as Record<string, unknown>)[row[0]], record.listedDays) : null;
     const unnamed = row[1].length === 0;
     const name = unnamed ? UNNAMED_PUB_LABEL : displayVenueName(currentUkPubName(row[0], row[1]));
-    const encoded = Array.isArray(estimates) && estimates.length === rows.length ? estimates[index] : undefined;
+    const encoded = !club && Array.isArray(estimates) && estimates.length === rows.length ? estimates[index] : undefined;
     const estimate = Array.isArray(encoded) && (encoded.length === 4 || encoded.length === 5) &&
       Number.isInteger(encoded[0]) && Number.isInteger(encoded[1]) && Array.isArray(bases) &&
       typeof computedAt === "string" && Number.isFinite(Date.parse(computedAt))
@@ -226,7 +232,7 @@ export function parseUkBaseShard(
       lat: row[3],
       lng: row[4],
       curatedVenueId: row[5],
-      kind: flags.includes("bar") ? "bar" : "pub",
+      kind: club ? "club" : flags.includes("bar") ? "bar" : "pub",
       ...(country === "ie" ? { currency: "EUR" as const } : {}),
       ...(estimate ? { estimate } : {}),
       ...(listedPint ? { listedPint } : {}),
@@ -655,7 +661,7 @@ function ukBaseEstimateLabel(
   spoonsValue: SpoonsValuePinLane | null,
   presence: ReadonlyMap<string, PublicPricePresence> | null,
 ): string | null {
-  return pub.estimate && !basePubPint(pub) && !spoonsValue && presence?.get(pub.id) === "absent"
+  return pub.kind !== "club" && pub.estimate && !basePubPint(pub) && !spoonsValue && presence?.get(pub.id) === "absent"
     ? priceStandingFigure(priceStandingFor({ estimate: pub.estimate })) : null;
 }
 
@@ -693,8 +699,9 @@ export function ukBasePubsToGeoJSON(
   return {
     type: "FeatureCollection",
     features: pubs.map((pub) => {
-      const spoons = spoonsValue ? spoonsValuePinFor(spoonsValue, pub.id) : null;
-      const estimate = pub.estimate;
+      const club = pub.kind === "club";
+      const spoons = !club && spoonsValue ? spoonsValuePinFor(spoonsValue, pub.id) : null;
+      const estimate = club ? undefined : pub.estimate;
       const listed = spoonsValue ? null : basePubPint(pub);
       const estimateLabel = ukBaseEstimateLabel(pub, spoonsValue, presence);
       return {
@@ -705,11 +712,9 @@ export function ukBasePubsToGeoJSON(
           address: pub.address,
           curatedVenueId: pub.curatedVenueId,
           // A logged pint that is the price needs no mark for a report that waits.
-          provisional: !pub.loggedPint && Boolean(provisionalVenueIds?.has(pub.id)),
-          // Additive, like the Spoons pair below: a pub feature carries no
-          // `kind` at all, so the pin layers and every existing reader are
-          // untouched by bars joining the source.
-          ...(pub.kind === "bar" ? { kind: "bar" } : {}),
+          provisional: !club && !pub.loggedPint && Boolean(provisionalVenueIds?.has(pub.id)),
+          // Pub features predate the kind field.
+          ...(pub.kind !== "pub" ? { kind: pub.kind } : {}),
           // Additive for the same reason: only a pub with no name carries it,
           // and the layers read it to hold that pin back to street zoom.
           ...(pub.unnamed ? { unnamed: true } : {}),
@@ -742,6 +747,7 @@ export function ukBasePubsForDrawableVenues(
   const drawable = pubs.filter((pub) => {
     if (pub.curatedVenueId && drawableVenueIds.has(pub.curatedVenueId)) return false;
     if (!showListedPints || maxPence === null) return true;
+    if (pub.kind === "club") return false;
     const pint = basePubPint(pub);
     if (!pint) return true;
     // A pound limit has no honest answer for a euro price: the pub sits it out.
@@ -764,6 +770,7 @@ export function ukBasePubFromFeature(feature: {
   const lngLat = lngLatOf(geometry.coordinates);
   if (!lngLat || !lngLat.every(Number.isFinite)) return null;
   const [lng, lat] = lngLat;
+  if (kind === "club" || reviewedBaseClub(id)) return restoreClub(props);
   const estimate = parseUkBaseEstimate({ priceGbp: props.estimatePrice, basis: props.estimateBasis, sampleSize: props.estimateSample, detail: props.estimateDetail, computedAt: props.estimateComputedAt });
   return {
     id,

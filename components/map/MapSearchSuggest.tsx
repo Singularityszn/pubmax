@@ -41,6 +41,7 @@ import {
   UK_BASE_SEARCH_GROUP_LABEL,
   UK_PLACE_SEARCH_GROUP_LABEL,
 } from "@/lib/mapSearchSuggest";
+import { reviewedBaseClub } from "@/lib/ukBaseClubs";
 import { useNationalPubFallback, type NationalSuggestion } from "./useNationalPubFallback";
 import { useMapSearchStations } from "./useMapSearchStations";
 import type { LeaveMap } from "@/components/map/pubmap/useReplaceRouteQuestion";
@@ -321,7 +322,8 @@ export default function MapSearchSuggest({
   const { rows, onPointerDown } = usePressedMapResults(query, heading ? NO_PLACES : {
     indexedCities: newIndexedCities, suggestions: newSuggestions, currentCityVenueItems: newCurrentCityVenueItems,
     crossCityIndexedVenues: newCrossCityIndexedVenues, mergedUkBasePubs: newMergedUkBasePubs,
-    pubGroupLabel: national.rows.length ? "Pub results" : UK_BASE_SEARCH_GROUP_LABEL,
+    pubGroupLabel: newMergedUkBasePubs.some((row) => reviewedBaseClub(row.id))
+      ? "Places on the map" : national.rows.length ? "Pub results" : UK_BASE_SEARCH_GROUP_LABEL,
     indexedVenueCount: indexedVenues.length,
   });
   const { indexedCities, suggestions, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs, pubGroupLabel } = rows;
@@ -737,7 +739,7 @@ export default function MapSearchSuggest({
                         <span className="mapSearchSuggestRowMain">
                           <span className="mapSearchSuggestRowName">{pub.name}</span>
                           {pub.address ? (
-                            <span className="mapSearchSuggestDescription">{pub.address}</span>
+                            <span className="mapSearchSuggestDescription">{reviewedBaseClub(pub.id) ? "Club · " : ""}{pub.address}</span>
                           ) : null}
                         </span>
                         <MapSearchVenueMeta

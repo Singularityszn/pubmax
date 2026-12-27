@@ -4,6 +4,8 @@
 // estimate as an estimate, which is exactly the exception that list exists for.
 import { LISTING_PACKS, readListingPacks } from "./lib/listingPacks.mjs";
 import { addReviewedListingIdentities, addReviewedRedrawOwners } from "./lib/reviewedUkRedraws.mjs";
+import { musicHall, reviewedBaseClub } from "@/lib/ukBaseClubs";
+import { sameClubSource } from "./lib/reviewedClubRows.ts";
 import { UK_BASE_VENUE_ALIASES_FILE } from "../lib/venueAliasesFile.mjs";
 import { publishedOsmName } from "./lib/reviewedOsmNames.mjs";
 import { reviewedVenueId } from "@/lib/reviewedSeparatePubs.mjs";
@@ -152,6 +154,11 @@ export function siteHarvestContext(harvestRows, pubs, owners, snapshotPubs, drin
   const servedRefs = new Set(pubs.map((pub) => pub.ref));
   addReviewedTwinOwners(owners, servedRefs, snapshotPubs, pubIdentities);
   addBarMenuIdentities(drinkVenues, servedRefs, pubIdentities);
+  const club = drinkVenues.filter((venue) => venue.osmId === musicHall.osmId);
+  if (club.length === 1 && sameClubSource(club[0], musicHall) &&
+      servedRefs.has(baseRefForPrice(musicHall.id)) && !pubIdentities.has(musicHall.osmId)) {
+    pubIdentities.set(musicHall.osmId, club[0]);
+  }
   const aliases = path.join(ROOT, UK_BASE_VENUE_ALIASES_FILE);
   addReviewedRedrawOwners(pubs, owners, pubIdentities, existsSync(aliases) ? read(aliases).aliases ?? {} : {});
   return { owners: siteHarvestOwners(harvestRows, pubs, owners, servedRefs), servedRefs, pubIdentities };
@@ -372,6 +379,11 @@ export function osmPubIdentities(snapshotPubs, reviewedOwners, cityRows = []) {
  */
 function rowNamesAnotherBranch(row, pubIdentities) {
   const snapshot = pubIdentities.get(row.osmId) ?? {};
+  if (reviewedBaseClub(row.venueId) || row.sourceUrl === musicHall.menu || row.osmId === musicHall.osmId) {
+    return !sameClubSource(snapshot, musicHall) || row.venueId !== musicHall.id || row.name !== musicHall.name ||
+      row.sourceUrl !== musicHall.menu || row.postcode !== musicHall.postcode || row.menuOnly !== true ||
+      row.lat !== Number(musicHall.lat.toFixed(5)) || row.lng !== Number(musicHall.lng.toFixed(5));
+  }
   const matchedBar = barMenuMatch(row, snapshot.bar);
   if (matchedBar !== null) return !matchedBar;
   // A merged building can use the surviving pub’s exact URL, never a

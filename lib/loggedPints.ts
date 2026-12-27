@@ -55,6 +55,7 @@ function leadingLoggedPint(pints: readonly BaseLoggedPint[], listed: boolean): B
 export function basePubsWithLoggedPints(pubs: UkBasePub[], logged: ReadonlyMap<string, readonly BaseLoggedPint[]>): UkBasePub[] {
   if (!pubs.some((pub) => logged.has(pub.id))) return pubs;
   return pubs.map((pub) => {
+    if (pub.kind === "club") return pub;
     const pint = leadingLoggedPint(logged.get(pub.id) ?? [], Boolean(pub.listedPint));
     return pint ? { ...pub, loggedPint: [Math.round(pint.price * 100), pint.observedAt?.slice(0, 10) ?? ""] } : pub;
   });
@@ -62,5 +63,5 @@ export function basePubsWithLoggedPints(pubs: UkBasePub[], logged: ReadonlyMap<s
 
 /** The recorded pint that a pin and a list row print: the logged one leads the listed one. */
 export function basePubPint(pub: UkBasePub): readonly [pence: number, day: string, ...rest: unknown[]] | undefined {
-  return pub.loggedPint ?? pub.listedPint;
+  return pub.kind === "club" ? undefined : pub.loggedPint ?? pub.listedPint;
 }

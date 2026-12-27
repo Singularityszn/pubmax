@@ -1,3 +1,4 @@
+import { musicHall } from "@/lib/ukBaseClubs";
 import { operatorColumnsForDisplay } from "@/lib/menuPriceColumns";
 import { columnPriceLabel } from "@/lib/menuServingLabel";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
@@ -76,6 +77,9 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
   // Ignore a final (V) only for this check. Keep the printed label on the menu.
   if (row.category === "coffee" && !plainCoffeeLabel(label) && !plainCoffeeLabel(label.replace(/\s+\(V\)$/i, ""))) {
     if (row.lane !== "site-harvest") return false;
+    if (label === "Americano / Flat White" || label === "Cappuccino / Latte") {
+      return row.venueId === musicHall.id && row.sourceUrl === musicHall.menu;
+    }
     if (label === "BIANCO") return row.venueId === "venue-uk-n4917918321" &&
       row.sourceUrl === "http://bar-termini-soho.com/menu";
     if (label === "Cafeteria") return row.venueId === "venue-uk-n956476073" &&
@@ -115,6 +119,7 @@ function reviewedAlcoholFreeLabel(row: UkPriceBundleRow, label: string): boolean
 
 // Different venues use the same mocktail names. Match all three fields.
 const alcoholFreeMenus = [
+  ["Virgin Rum Punch", { venueId: musicHall.id, sourceUrl: musicHall.menu }],
   ["Nojito", {
     venueId: "venue-uk-n8718393385",
     sourceUrl: "https://www.crabandbeacon.com/dining/cocktail-menu",

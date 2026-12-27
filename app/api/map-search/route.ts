@@ -68,7 +68,7 @@ export async function GET(request: Request): Promise<Response> {
     const intent = classifyMapSearchIntent(q);
     const wantPubs = intentLooksLikeVenueSearch(intent);
     const national = wantPubs
-      ? searchUkNationalPubs(q, 8, undefined, true)
+      ? searchUkNationalPubs(q, 8, undefined, true, "map")
       : { status: "ready" as const, hits: [] };
 
     void recordMapSearchEvent({

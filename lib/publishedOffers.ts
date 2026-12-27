@@ -10,6 +10,7 @@ import { winterBranchOffers } from "@/lib/winterBranchOffers";
 import { winterDrinkDeals } from "@/lib/winterDrinkDeals";
 import { winterPubOffers } from "@/lib/winterPubOffers";
 import { winterBarOffers } from "@/lib/winterBarOffers";
+import { oculistDeals } from "@/lib/brightonClubOffers";
 import { winterDrinksOffers } from "@/lib/winterDrinksOffers";
 import { winterTimedOffers } from "@/lib/winterTimedOffers";
 import { winterDayOffers } from "@/lib/winterDayOffers";
@@ -377,6 +378,7 @@ const publishedSchedules: PubOffer[] = [
   ...winterPubOffers,
   ...winterBarOffers,
   ...winterDrinksOffers,
+  oculistDeals,
   ...winterTimedOffers,
   ...winterDayOffers,
   ...winterNorthWestOffers,

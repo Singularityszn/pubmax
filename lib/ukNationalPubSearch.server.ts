@@ -10,6 +10,7 @@ import { haversineKm } from "@/lib/haversine";
 
 import { UK_PUB_SEARCH_INDEX_FILE } from "@/lib/ukPubSearchIndexFile.mjs";
 import { currentUkPubAddress } from "@/lib/ukPubAddress";
+import { reviewedClubs } from "@/lib/ukBaseClubs";
 import { currentUkPubName, ukBaseIdFor } from "@/lib/ukBasePubs";
 import { displayVenueName } from "@/lib/venueDisplay";
 import { normaliseMapSearchText } from "@/lib/mapSearchNameMatch";
@@ -176,11 +177,18 @@ export function ukNationalPubsNear(origin: [number, number], radiusKm: number): 
   });
 }
 
+// The map can find a club outside the current viewport. The pub catalogue,
+// price comparisons and nearby pub lookups keep the original index.
+const mapClubs: IndexRow[] = reviewedClubs.map(({ id, name, address, lat, lng }) => ({
+  id, name, address, lat, lng, osmRef: id.slice("venue-uk-".length), search: normaliseUkPlaceQuery(name),
+}));
+
 export function searchUkNationalPubs(
   rawQuery: string,
   limit = 8,
   closedOsmRefs: ReadonlySet<string> = verifiedClosedOsmRefs(),
   includeAddress = false,
+  scope: "pubs" | "map" = "pubs",
 ): { status: "ready" | "degraded"; hits: UkNationalPubHit[] } {
   const query = normaliseUkPlaceQuery(rawQuery);
   if (query.length < 2 || limit <= 0) {
@@ -194,20 +202,22 @@ export function searchUkNationalPubs(
   const addressCode = postal && new RegExp("\\b" + postal.code.replace(" ", "\\s*") + "\\b", "i");
   const branch = includeAddress && !postal ? branchQuery(query) : null;
   const scored: { tier: number; row: IndexRow }[] = [];
-  for (const row of index) {
-    if (closedOsmRefs.has(row.osmRef)) continue;
-    if (postal && addressCode) {
-      if (row.id.startsWith("venue-" + postal.country + "-") && addressCode.test(row.address)) {
-        scored.push({ tier: 0, row });
+  for (const group of scope === "map" ? [index, mapClubs] : [index]) {
+    for (const row of group) {
+      if (closedOsmRefs.has(row.osmRef)) continue;
+      if (postal && addressCode) {
+        if (row.id.startsWith("venue-" + postal.country + "-") && addressCode.test(row.address)) {
+          scored.push({ tier: 0, row });
+        }
+        continue;
       }
-      continue;
+      let tier = matchTier(row.search, query, wordPrefix, branch, row.address);
+      if (tier === null && row.formerSearch) {
+        tier = matchTier(row.formerSearch, query, wordPrefix, branch, row.address);
+      }
+      if (tier === null) continue;
+      scored.push({ tier, row });
     }
-    let tier = matchTier(row.search, query, wordPrefix, branch, row.address);
-    if (tier === null && row.formerSearch) {
-      tier = matchTier(row.formerSearch, query, wordPrefix, branch, row.address);
-    }
-    if (tier === null) continue;
-    scored.push({ tier, row });
   }
 
   scored.sort((left, right) => {
