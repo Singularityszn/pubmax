@@ -50,6 +50,8 @@ vi.mock("@/lib/palTaste.server", async (original) => ({
 import { resetJourneyCache } from "@/lib/citymcp/client";
 import { offlineFetch } from "@/evals/pal/offlineFetch";
 import { POST } from "@/app/api/pub-pal/chat/route";
+import { __resetDiary, diaryStore } from "@/lib/diaryStore";
+import { __resetPalTasteCache } from "@/lib/palTaste.server";
 import { PAL_ERROR_FALLBACK } from "@/lib/palChat";
 import { runPalClaudeChatTurn } from "@/lib/palClaudeChat.server";
 import { runPalElevenLabsChatTurn } from "@/lib/palElevenLabsChat.server";
@@ -223,6 +225,41 @@ describe("POST /api/pub-pal/chat", () => {
       expect(body.cards).toHaveLength(1);
       expect(body.cards[0]).toMatchObject({ title: "Balans No.60", venueId: "", price: null });
       expect(body.sources).toContainEqual(expect.objectContaining({ url: "https://balans.co.uk/locations/soho-no-60/" }));
+    }
+  });
+
+  it("leans a signed-in person's picks on their own diary, and not at all for anyone else", async () => {
+    vi.stubEnv("ELEVENLABS_API_KEY", "");
+    vi.stubEnv("TYPESAFE_API_KEY", "");
+    vi.stubGlobal("fetch", offlineFetch);
+    const picks = async (): Promise<Array<{ venueId: string; title: string; note: string }>> => {
+      const response = await POST(new Request("http://localhost/api/pub-pal/chat", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: "Find four pubs in Soho", cityId: "london" }),
+      }));
+      expect(response.status).toBe(200);
+      return (await response.json()).cards;
+    };
+    const signedOut = await picks();
+    const [first, , , last] = signedOut;
+    try {
+      // They rated the first pick low and the last one highly.
+      for (const [venue, rating] of [[first!, 1], [last!, 5]] as const) {
+        const created = await diaryStore().create({
+          ownerUserId: "22222222-2222-4222-8222-222222222222", venueId: venue.venueId, venueName: venue.title,
+          visitedOn: "2026-12-01", rating, review: "", visibility: "private",
+        });
+        expect(created.status).toBe("created");
+      }
+      authState.userId = "22222222-2222-4222-8222-222222222222";
+      const mine = await picks();
+      expect(mine.map((card) => card.venueId)).not.toContain(first!.venueId);
+      expect(mine.find((card) => card.venueId === last!.venueId)).toMatchObject({ note: "You rated it highly" });
+
+      authState.userId = "33333333-3333-4333-8333-333333333333";
+      expect(await picks()).toEqual(signedOut);
+    } finally {
+      __resetDiary();
+      __resetPalTasteCache();
     }
   });
 
