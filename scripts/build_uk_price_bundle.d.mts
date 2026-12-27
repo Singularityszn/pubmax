@@ -26,6 +26,8 @@ export declare function siteHarvestContext(
   drinkVenues?: ReadonlyArray<Record<string, unknown>>,
 ): { owners: Map<string, string>; servedRefs: Set<string>; pubIdentities: Map<string, BranchIdentity> };
 
+export declare function reconcilePrintedMenuReadings(held: Map<string, UkPriceBundleRow>): void;
+
 export declare function addSiteHarvestRows(
   harvestRows: ReadonlyArray<Record<string, unknown>>,
   options: {

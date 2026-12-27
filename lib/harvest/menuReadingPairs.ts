@@ -1,6 +1,3 @@
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
-
 import { bundleDrinkFieldsFromPrintedName } from "@/lib/bundleDrinkFields";
 import { isCategoryQuarantined, isValidUkPriceBundleRow, ukPriceBundleCollectKey, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
@@ -24,11 +21,6 @@ export type MenuReadingPair = {
   }[];
 };
 
-function reviewedPairs(): MenuReadingPair[] {
-  const file = path.join(process.cwd(), "data/uk_prices/reviewed_menu_readings.json");
-  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [];
-}
-
 function matchingKey(
   held: ReadonlyMap<string, UkPriceBundleRow>,
   { venueId, sourceUrl }: MenuReadingPair,
@@ -49,7 +41,7 @@ function matchingKey(
  * Both source readings stay in the ledgers. A missing replacement leaves the old row alone. */
 export function removeRepeatedMenuReadings(
   held: Map<string, UkPriceBundleRow>,
-  reviews: readonly MenuReadingPair[] = reviewedPairs(),
+  reviews: readonly MenuReadingPair[],
 ): void {
   for (const review of reviews) {
     if (!(Date.parse(review.earlier) < Date.parse(review.later))) continue;

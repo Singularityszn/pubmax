@@ -13,13 +13,12 @@ import path from "node:path";
 import process from "node:process";
 
 import { expandUkPriceBundleRows } from "../../../lib/ukPriceBundleStorage.ts";
-import { removeRepeatedMenuReadings } from "../../../lib/harvest/menuReadingPairs.ts";
 import { createRobotsChecker } from "../../../lib/harvest/robots.ts";
 import { harvestRedirectLanding, isHarvestableOperatorUrl } from "../../../lib/harvest/sourcePolicy.ts";
 import { loadCuratedUkBaseOwners, parseSiteHarvestLedgerText, siteHarvestLedgerCollectKey } from "../../../lib/siteHarvestLedgerCore.ts";
 import { categoryFor, findUkPriceCandidates, hasFoodWords, readVenueDrinkPrices } from "../../../lib/harvest/ukPriceCrawl.ts";
 import { COFFEE_PILOT_NAMED_DRINKS } from "../../../lib/coffeePricePilot.ts";
-import { addSiteHarvestRows, basePubs, curatedOwners, regionHarvestBundleRowTest, regionHarvestRows, siteHarvestContext } from "../../build_uk_price_bundle.mjs";
+import { addSiteHarvestRows, basePubs, curatedOwners, reconcilePrintedMenuReadings, regionHarvestBundleRowTest, regionHarvestRows, siteHarvestContext } from "../../build_uk_price_bundle.mjs";
 import { bundleRowSupersedes, isCategoryQuarantined, isValidUkPriceBundleRow, ukPriceBundleCollectKey, ukPriceBundleStorageRow } from "../../../lib/ukPriceBundle.ts";
 import { readPdfText } from "../../../lib/harvest/pdfText.ts";
 
@@ -480,7 +479,7 @@ function reconcileRecordedBundle(report, head) {
       if (bundleRowSupersedes(row, selected.get(key))) selected.set(key, row);
     },
   });
-  removeRepeatedMenuReadings(selected);
+  reconcilePrintedMenuReadings(selected);
   const ledgerIdentities = new Set([...selected.values()].map(identity));
   for (const row of bundle.filter((row) => row.lane === "site-harvest")) {
     if (!ledgerIdentities.delete(identity(row))) {

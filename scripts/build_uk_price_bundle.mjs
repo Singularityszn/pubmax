@@ -164,6 +164,12 @@ function siteHarvestRows() {
   return { rows: jsonLines(file), from: path.relative(ROOT, file) };
 }
 
+/** A standalone replay fixture may have no reviewed repeats. Both builders use its own receipts. */
+export function reconcilePrintedMenuReadings(held) {
+  const file = path.join(ROOT, "data/uk_prices/reviewed_menu_readings.json");
+  if (existsSync(file)) removeRepeatedMenuReadings(held, read(file));
+}
+
 /** Every region scrape pack's rows, in file order. */
 export function regionHarvestRows() {
   return REGION_HARVEST_PATHS.filter((file) => existsSync(file)).flatMap((file) => jsonLines(file));
@@ -235,7 +241,7 @@ export async function collectRows(report, computedAt) {
     boundaries: existsSync(BOUNDARIES) ? read(BOUNDARIES) : null,
     venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
   });
-  removeRepeatedMenuReadings(held);
+  reconcilePrintedMenuReadings(held);
   notes.push(
     harvest.from
       ? `site-harvest: ${harvest.rows.length} row(s) read from ${harvest.from}`
