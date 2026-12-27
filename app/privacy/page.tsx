@@ -878,6 +878,7 @@ export default function PrivacyPage() {
               If you run a pub and send a photo of a supplier invoice, an AI model reads it.
               We discard the photo after the read. We keep only the cost lines you check and save.
               Only the people who run that pub see them.
+              The cost lines, stock lines and ingredients you saved are deleted with your account.
             </dd>
           </div>
           <div className="legalRow">

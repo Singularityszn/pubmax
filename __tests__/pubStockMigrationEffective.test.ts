@@ -1,7 +1,8 @@
 // Migration 0333 on real PostgreSQL: only the service role reads or writes a
 // pub's stock list, a line is added only through the function that holds the
 // limit, one product is one line among the accounts that run the pub, a count
-// needs its time, and the rollback leaves a database the store reads as "not ready".
+// needs its time, a line leaves with the account that wrote it, and the
+// rollback leaves a database the store reads as "not ready".
 
 import { resolve } from "node:path";
 
@@ -22,13 +23,14 @@ const insert = (name: string) => `insert into public.pub_stock_lines
   (venue_id, written_by, name, supplier, pack, line_key, par_tenths, tied) values ('${PUB}', '${USER}', '${name}', 'Fennel & Hart', '11 gal keg', lower('${name}') || '|11 gal keg', 20, false)`;
 /** How many of these lines the pub's list took, for the accounts that run it now. */
 const add = (names: string[], by = USER, writers = [USER, STAFF], max = 150, parTenths = 20) => asServiceRole(
-  `select count(*) from public.add_pub_stock_lines('${PUB}', array['${PUB}'], array['${writers.join("','")}'], '${by}', '${JSON.stringify(names.map((name) => ({
+  `select count(*) from public.add_pub_stock_lines('${PUB}', array['${PUB}'], array['${writers.join("','")}']::uuid[], '${by}', '${JSON.stringify(names.map((name) => ({
     name, supplier: "Fennel & Hart", pack: "11 gal keg", line_key: `${name.toLowerCase()}|11 gal keg`, par_tenths: parTenths, tied: false,
   })))}'::jsonb, ${max})`);
 
 beforeAll(async () => {
   if (postgresSkipReason()) return;
   pg = await startMigratedPostgres({ label: "pub-stock-0333", database: "pubmax_pub_stock_0333" });
+  pg.sql(`insert into auth.users (id) values ('${USER}'), ('${STAFF}'), ('${LATER}')`);
 }, 300_000);
 afterAll(async () => { await pg?.stop(); });
 
@@ -63,11 +65,17 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     for (const [role, sub] of [["anon", null], ["authenticated", USER]] as const) {
       for (const statement of ["select * from public.pub_stock_lines", "delete from public.pub_stock_lines",
         "update public.pub_stock_lines set count_tenths = 0, counted_at = now()", insert("Mild"),
-        `select * from public.add_pub_stock_lines('${PUB}', array['${PUB}'], array['${USER}'], '${USER}', '[]'::jsonb, 150)`]) {
+        `select * from public.add_pub_stock_lines('${PUB}', array['${PUB}'], array['${USER}']::uuid[], '${USER}', '[]'::jsonb, 150)`]) {
         expect((await pg.attempt(asBrowserRole(role, sub, statement))).ok).toBe(false);
       }
     }
     expect(pg.sql("select count(*) from public.pub_stock_lines")).toBe("1");
+  });
+
+  it("leaves with the account: deleting the auth user erases the lines it wrote and nobody else's", () => {
+    expect(pg.sql(add(["Stout"], STAFF))).toBe("1");
+    pg.sql(`delete from auth.users where id = '${USER}'`);
+    expect(pg.sql("select string_agg(name || ':' || written_by, ',') from public.pub_stock_lines")).toBe(`Stout:${STAFF}`);
   });
 
   it("rolls back to a database the store reads as not ready, and applies again", async () => {
