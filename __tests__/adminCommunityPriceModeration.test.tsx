@@ -30,7 +30,7 @@ vi.mock("@/app/admin/VenuePhotoModeration", () => ({
 }));
 
 import AdminClient from "@/app/admin/AdminClient";
-import { PINT_DATASET as venueDataset } from "./helpers/bundledData";
+import searchIndex from "@/public/data/map-search-index.json";
 
 type CommunityPriceRow = {
   id: string;
@@ -130,8 +130,8 @@ function responseFor(input: string, init?: RequestInit): Response | Promise<Resp
     return jsonResponse({ prices: communityPrices });
   }
 
-  if (path === "/data/pint_prices_app_dataset.json") {
-    return jsonResponse([venueDataset[0]]);
+  if (path.startsWith("/data/map-search-index.json")) {
+    return jsonResponse(searchIndex);
   }
 
   if (path.startsWith("/api/pint-drops")) {

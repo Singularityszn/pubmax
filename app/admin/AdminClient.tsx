@@ -30,7 +30,8 @@ import {
 } from "@/lib/adminNotice";
 import { discardBody } from "@/lib/responseBody";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
-import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
+import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
+import type { MapSearchIndex } from "@/lib/mapSearchIndex";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import {
   COMMUNITY_VENUE_SIGNAL_LABELS,
@@ -273,16 +274,15 @@ async function establishSession(): Promise<AdminSessionSubmitOutcome> {
   return { status: "refused", message: ADMIN_SESSION_UNCONFIRMED_MESSAGE };
 }
 
-// venueId → name, resolved from the same app dataset the map groups. Fetched
-// once (in the load handler) rather than adding a DB dependency just for names.
 async function fetchVenueNames(): Promise<Map<string, string>> {
-  const res = await fetch("/data/pint_prices_app_dataset.json");
-  if (!res.ok) {
-    discardBody(res);
+  // Moderation can fall back to IDs. Never fetch every city if the index is down.
+  const response = await fetch(`/data/map-search-index.json?v=${encodeURIComponent(MAP_DATA_REVISION)}`);
+  if (!response.ok) {
+    discardBody(response);
     return new Map();
   }
-  const rows = (await res.json()) as VenuePrice[];
-  return new Map(groupVenuePrices(rows).map((venue) => [venue.id, venue.name]));
+  const { venues } = await response.json() as MapSearchIndex;
+  return new Map(venues.map(({ id, name }) => [id, name]));
 }
 
 function coverRows(body: Record<string, unknown>): ModeratorProfileCover[] | null {
