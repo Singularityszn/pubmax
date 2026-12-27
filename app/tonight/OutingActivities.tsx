@@ -64,11 +64,15 @@ function Audience({ host, act }: { host: Host; act: Send }) {
 
 function Album({ act, event }: { act: Send; event: OutingView }) {
   const [error, setError] = useState("");
-  const { photos, member } = event.activities!;
-  if (!member && !photos.length) return null;
+  const { photos, member, albumEnabled } = event.activities!;
+  if (!event.owner && (!albumEnabled || (!member && !photos.length))) return null;
   return <details><summary>Photos ({photos.length})</summary>
     <div className="outingStack">
-      {member && <form className="outingStack" onSubmit={(e) => {
+      {event.owner && <Button variant="secondary" onClick={() => {
+        if (albumEnabled && photos.length && !window.confirm("Close this album and delete all its photos?")) return;
+        act({ type: "album", enabled: !albumEnabled });
+      }}>{albumEnabled ? "Close album and delete photos" : "Let guests add photos"}</Button>}
+      {member && albumEnabled && <form className="outingStack" onSubmit={(e) => {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
         const file = form.get("image");
@@ -79,6 +83,7 @@ function Album({ act, event }: { act: Send; event: OutingView }) {
         setError("");
         reader.readAsDataURL(file);
       }}>
+        <p>Confirmed guests can see this photo. You can remove it at any time.</p>
         <label>Photo for the group<input type="file" required name="image" accept="image/jpeg,image/png,image/webp" /></label>
         <label><input type="checkbox" name="share" /> Let the host share it on the invitation</label>
         {error && <p role="alert">{error}</p>}
@@ -87,6 +92,7 @@ function Album({ act, event }: { act: Send; event: OutingView }) {
       {photos.map((p) => <div key={p.id} className="outingStack">
         <Image src={p.jpeg} width={480} height={360} unoptimized alt={"Photo from " + event.date.title} />
         {p.publish && <Button variant="secondary" onClick={() => act({ type: "publish", id: p.id })}>Show on invitation</Button>}
+        {p.unshare && <Button variant="secondary" onClick={() => act({ type: "unshare", id: p.id })}>Keep in group only</Button>}
         {p.remove && <Button variant="ghost" onClick={() => act({ type: "removePhoto", id: p.id })}>Remove photo</Button>}
       </div>)}
     </div>
@@ -125,17 +131,18 @@ function Group({ event, act }: { event: OutingView; act: Send }) {
       <Button type="submit">Include me in a group</Button>
     </form> : <>
       <p>{member.together.length ? "You’re meeting " + member.together.join(", ") + "."
-        : member.review?.kind === "accepted" ? "Waiting for the others." : "You’re on the list for this date."}</p>
+        : member.review?.kind === "accepted" ? "Waiting for the others."
+        : member.review ? "You have a group invitation." : "No group yet. You can still go to the event."}</p>
       {member.review?.kind === "offered" && <>
         <p>Invitation expires at {new Date(member.review.until).toLocaleTimeString("en-GB", { timeZone: "Europe/London" })}.</p>
-        <Button onClick={() => act({ type: "accept" })}>Accept group invitation</Button>
-        <Button variant="secondary" onClick={() => act({ type: "decline" })}>Decline group invitation</Button>
+        <Button onClick={() => act({ type: "accept", id: member.review?.offerId })}>Accept group invitation</Button>
+        <Button variant="secondary" onClick={() => act({ type: "decline", id: member.review?.offerId })}>Decline group invitation</Button>
       </>}
       <Button variant="ghost" onClick={() => act({ type: "optOut" })}>Leave matching and clear answers</Button>
     </>}
     {host && (host.candidates.length ? <>
       <p>Suggested group · {host.candidates.map(names).join(", ")}</p>
-      <Button onClick={() => act({ type: "offer" })}>Offer group invitations</Button>
+      <Button onClick={() => act({ type: "offer", candidates: host.candidates })}>Offer group invitations</Button>
     </> : <p>{host.offered ? "Invitations offered" : "No suitable group yet."}</p>)}
   </div></details>;
 }

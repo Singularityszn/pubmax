@@ -59,7 +59,7 @@ function TrialTable({ event, send }: Props) {
   </div></details>;
 }
 
-export function HostTools({ event, send }: Props) {
+export function HostTools({ event, send, account }: Props & { account: boolean }) {
   const { roster, date, invitation, owner } = event;
   if (!roster) return null;
   const { confirmed, remaining, offered, arrived } = roster.totals;
@@ -90,6 +90,11 @@ export function HostTools({ event, send }: Props) {
             {owner && <>
               <Button size="sm" variant="secondary" onClick={() => act("cohost", !person.cohost)}>{person.cohost ? "Remove co-host" : "Make co-host"}</Button>
               <Button size="sm" variant="secondary" onClick={() => act("staff", !person.staff)}>{person.staff ? "Remove door access" : "Give door access"}</Button>
+              {account && <Button size="sm" variant="ghost" onClick={() => {
+                if (window.confirm("Invite this person to share their public dates on your calendar? They can accept on your calendar page.")) {
+                  send({ type: "publisher", member: person.id, club: event.club });
+                }
+              }}>Invite to calendar</Button>}
             </>}
             {!person.cohost && <>
               <Button size="sm" variant="secondary" onClick={() => act("absent")}>Mark absent</Button>
@@ -118,7 +123,7 @@ export function HostTools({ event, send }: Props) {
           </>}
         </>}
       </div>}
-      <Button variant="secondary" onClick={() => send({ type: "remind" })}>Post an in-app reminder</Button>
+      <ReminderControls event={event} send={send} />
       <p>{parties.filter((p) => p.reminded).length} guests have a current reminder.</p>
       {owner && date.visibility === "private" && <Button variant="ghost" onClick={() => {
         if (window.confirm("Replace the link? Everyone using the old one will need a new invitation.")) send({ type: "rotate" });
@@ -128,6 +133,28 @@ export function HostTools({ event, send }: Props) {
       }}>Cancel this date</Button>}
     </div></details>
   </section>;
+}
+
+function ReminderControls({ event, send }: Props) {
+  const { date, roster } = event;
+  if (!roster || roster.minutesUntilStart <= 0) return null;
+  const revision = date.revision;
+  return <>
+    <h3>In-app reminders</h3>
+    <p>{roster.eligible === 1 ? "One confirmed party needs a reminder." : roster.eligible
+      ? `${roster.eligible} confirmed parties need a reminder.` : "No one currently needs a reminder."}</p>
+    <Button variant="ghost" onClick={() => send({ type: "read" })}>Refresh reminder list</Button>
+    {roster.scheduled ? <>
+      <p>Scheduled for {new Date(roster.scheduled).toLocaleString("en-GB", { timeZone: "Europe/London" })} London time. Editing the event cancels this reminder.</p>
+      <Button variant="secondary" onClick={() => send({ type: "unschedule", revision })}>Cancel reminder</Button>
+    </> : <div className="outingButtons">
+      {[60, 1440].filter(minutes => roster.minutesUntilStart > minutes).map(minutes =>
+        <Button key={minutes} variant="secondary" onClick={() => send({ type: "schedule", minutes, revision })}>
+          {minutes === 60 ? "One hour before" : "One day before"}
+        </Button>)}
+      <Button variant="secondary" disabled={!roster.eligible} onClick={() => send({ type: "remind" })}>Post an in-app reminder</Button>
+    </div>}
+  </>;
 }
 
 function Register({ event, send, embedded }: Props & { embedded: boolean }) {

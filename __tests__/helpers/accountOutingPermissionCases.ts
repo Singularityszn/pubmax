@@ -12,6 +12,64 @@ type Boundaries = {
 
 export function accountOutingPermissionCases({ actors, request, truth, attemptAsRole }: Boundaries) {
   describe("account outings", () => {
+    it("checks live blocks before offering a group and shares only consenting organisers' public dates", async () => {
+      vi.stubEnv("PUBMAX_HOSTED_OUTINGS", "1");
+      const { POST } = await import("@/app/api/vibes/nights/route");
+      const { BEARER_ALICE: alice, BEARER_BOB: bob, BEARER_CAROL: carol } = actors;
+      const post = (bearer: string | undefined, body: Record<string, unknown>) =>
+        POST(request("/api/vibes/nights", { bearer, body }));
+      const create = async (user: string, title: string, visibility = "public") =>
+        (await post(user, { kind: "create", nonce: randomUUID(), fields: {
+          title, organiser: title, visibility, format: "walk", capacity: 5, weeks: 1, hideGuests: true,
+          start: londonDateTimeInputFromIso(new Date(Date.now() + 3600000).toISOString()),
+          finish: "", fallback: "", after: "", meetingPoint: "Hidden gate", question: "", targetPence: 0,
+        } })).json() as Promise<OutingView>;
+      try {
+        const { id, club } = await create(alice, "Club");
+        const act = (who: string, action: Record<string, unknown>) =>
+          post(who, { kind: "event", id, invitation: "", action });
+        const host = async () => (await act(alice, { type: "read" })).json() as Promise<OutingView>;
+        for (const user of [carol, bob]) {
+          await act(user, { type: "register", names: [user === carol ? "C" : "B"], standby: false });
+          const party = (await host()).roster!.parties.find(p => p.status === "pending")!;
+          await act(alice, { type: "approve", id: party.id });
+        }
+        for (const user of [alice, carol]) await act(user, { type: "activity", input: { type: "optIn",
+          interests: [], excluded: [], accessibilityRequired: false, weatherShelterRequired: false, zeroProof: false } });
+        expect((await host()).activities?.host?.candidates).toEqual([]);
+        const candidates = (await host()).roster!.parties.filter(p => p.owner || p.names?.includes("C")).map(p => p.id);
+        expect(candidates).toHaveLength(2);
+        expect((await act(alice, { type: "activity", input: { type: "offer", candidates } })).ok).toBe(false);
+        const guest = (await host()).roster!.parties.find(p => p.names?.includes("B"))!;
+        const grant = { kind: "publisher", club, id, member: guest.id };
+        expect((await post(carol, grant)).ok).toBe(false);
+        expect((await post(alice, grant)).ok).toBe(true);
+        const second = await create(bob, "Guest walk");
+        const hidden = await create(bob, "Hidden walk", "private");
+        const page = async () => (await post(undefined, { kind: "home", club })).json();
+        expect((await page()).publicDates).toHaveLength(1);
+        const { publishers } = await (await post(alice, { kind: "home", club })).json();
+        expect((await post(bob, { kind: "publish", club, enabled: true })).ok).toBe(true);
+        const result = await page();
+        expect(result.publicDates).toHaveLength(2);
+        expect(JSON.stringify(result)).not.toMatch(/Hidden|member|publishers|subscriptionId/);
+        expect((await post(alice, { kind: "revokePublisher", club, publisher: publishers[0].id })).ok).toBe(true);
+        expect((await post(bob, { kind: "publish", club, enabled: true })).ok).toBe(false);
+        expect((await page()).publicDates).toHaveLength(1);
+        expect((await post(alice, grant)).ok).toBe(true);
+        expect((await post(bob, { kind: "publish", club, enabled: true })).ok).toBe(true);
+        expect((await act(bob, { type: "withdraw" })).ok).toBe(true);
+        expect((await page()).publicDates).toHaveLength(1);
+        expect((await post(bob, { kind: "publish", club, enabled: true })).ok).toBe(false);
+        for (const eventId of [id, second.id, hidden.id]) {
+          for (const type of ["cancel", "forget"]) {
+            expect((await post(eventId === id ? alice : bob, {
+              kind: "event", id: eventId, invitation: "", action: { type },
+            })).ok).toBe(true);
+          }
+        }
+      } finally { vi.unstubAllEnvs(); }
+    });
     it("keeps a private party on one account, serialises the last seats and revokes door access", async () => {
       vi.stubEnv("PUBMAX_HOSTED_OUTINGS", "1");
       const { POST } = await import("@/app/api/vibes/nights/route");

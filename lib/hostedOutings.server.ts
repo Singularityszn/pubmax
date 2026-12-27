@@ -23,6 +23,8 @@ const action = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("rotate") }),
   z.strictObject({ type: z.literal("cancel") }),
   z.strictObject({ type: z.literal("remind") }),
+  z.strictObject({ type: z.literal("schedule"), minutes: z.union([z.literal(60), z.literal(1440)]), revision: counter }),
+  z.strictObject({ type: z.literal("unschedule"), revision: counter }),
   z.strictObject({ type: z.literal("follow") }),
   z.strictObject({ type: z.literal("unfollow") }),
   z.strictObject({ type: z.literal("withdraw") }),
@@ -66,6 +68,7 @@ function newEntry(date: DateEntry, owner: string, fields: Fields, clock: () => n
   return {
     date, owner, fields, night, people, invitation: String(randomUUID()), activities: createOutingActivities(date.id, fields.targetPence),
     reminders: new Set<string>(), delivered: new Map<string, number>(), staff: new Set<string>(),
+    scheduled: null as number | null,
     integration: null as Registration | null, table, session,
   };
 }
@@ -91,6 +94,9 @@ function summary(entry: Entry, actor: string, now: number, result: string, retur
   { role: "member", state: active ? "active" : "left" }, "event");
   const roster = manage ? {
     returning,
+    scheduled: entry.scheduled,
+    minutesUntilStart: (Date.parse(date.start) - now) / 60000,
+    eligible: members.filter(p => entry.reminders.has(p.id) && entry.delivered.get(p.id) !== date.revision).length,
     totals: list.totals,
     parties: list.parties.map((person) => ({
       ...person, ...people.get(person.id), owner: person.id === owner, cohost: person.id !== owner && night.permissions(person.id).manage,
@@ -129,6 +135,7 @@ function editDate(entry: Entry, actor: string, command: Extract<z.infer<typeof a
   }
   entry.table?.edit(next.start, meetingPoint);
   entry.date = next;
+  entry.scheduled = null;
   entry.fields = { ...fields, title, start, finish, visibility, meetingPoint, fallback, after, hideGuests };
   return "updated";
 }
@@ -177,11 +184,40 @@ function registerParty(entry: Entry, actor: string, command: Extract<z.infer<typ
   return result;
 }
 
+function postReminder(entry: Entry, now: number) {
+  const { date, reminders, night } = entry;
+  if (entry.scheduled && entry.scheduled > now) return;
+  const recipients = deliveryPreview(
+    { eventId: date.id, revision: date.revision, channel: "inApp", when: entry.scheduled ?? now },
+    { id: date.id, revision: date.revision, start: Date.parse(date.start), cancelled: date.cancelled },
+    [...reminders].map(id => ({ id, channels: ["inApp"], reply: "going",
+      state: night.guest(id)?.status === "confirmed" ? "active" : "left" })), now,
+  );
+  for (const id of recipients) entry.delivered.set(id, date.revision);
+  entry.scheduled = null;
+}
+
+function reminderAction(entry: Entry, command: Extract<z.infer<typeof action>, { type: "schedule" | "unschedule" | "remind" }>, now: number) {
+  const { date } = entry;
+  if (command.type === "remind") {
+    if (now >= Date.parse(date.start)) return null;
+    entry.scheduled = null;
+    postReminder(entry, now);
+    return "reminded";
+  }
+  if (date.revision !== command.revision) return null;
+  const due = command.type === "schedule" ? Date.parse(date.start) - command.minutes * 60000 : null;
+  if (due !== null && due <= now) return null;
+  entry.scheduled = due;
+  return "updated";
+}
+
 function update(entry: Entry, actor: string, command: z.infer<typeof action>, now: number): string | null {
   const { date, night, owner, activities } = entry;
   const host = actor === owner;
   const { manage, scan } = night.permissions(actor);
   const member = night.guest(actor);
+  if (entry.scheduled && entry.scheduled <= now) postReminder(entry, now);
   if (command.type === "read") return "read";
   if (date.cancelled) return null;
   switch (command.type) {
@@ -194,6 +230,7 @@ function update(entry: Entry, actor: string, command: z.infer<typeof action>, no
       const cancelled = editHostDate(date, { cancelled: true });
       if (!cancelled) return null;
       entry.date = cancelled;
+      entry.scheduled = null;
       disconnect(entry);
       night.act(actor, { type: "cancel" });
       return "cancelled";
@@ -204,14 +241,10 @@ function update(entry: Entry, actor: string, command: z.infer<typeof action>, no
       return "rotated";
     case "register": return registerParty(entry, actor, command);
     case "scan": return scan ? night.scan(actor, command.start, command.code).status : null;
+    case "schedule":
+    case "unschedule":
     case "remind":
-      if (!manage) return null;
-      for (const person of deliveryPreview(
-        { eventId: date.id, revision: date.revision, channel: "push", when: now },
-        { id: date.id, revision: date.revision, start: Date.parse(date.start), cancelled: false },
-        [...entry.reminders].map((id) => ({ id, channels: ["push"], reply: "going", state: night.guest(id)?.status === "confirmed" ? "active" : "left" })), now,
-      )) entry.delivered.set(person, date.revision);
-      return "reminded";
+      return manage ? reminderAction(entry, command, now) : null;
     case "follow":
     case "unfollow":
       if (command.type === "follow" && member?.status !== "confirmed") return null;
@@ -250,7 +283,7 @@ function record(entry: Entry) {
   const state = night.saved();
   const info = {
     date, owner, fields, invitation, sequence: state.sequence, occupied: state.occupiedElsewhere, settings: activities.settings(),
-    registration: entry.integration?.key, card: card(entry), end: endOf(date),
+    registration: entry.integration?.key, card: card(entry), end: endOf(date), scheduled: entry.scheduled,
   };
   const guests = state.parties.map((party) => {
     const { id } = party;
@@ -260,12 +293,12 @@ function record(entry: Entry) {
       id, party, listed: isActive(party.status), person: active ? entry.people.get(id) : undefined,
       staff: confirmed && state.staff.includes(id), cohost: confirmed && state.roles.get(id) === "cohost",
       reminder: confirmed && entry.reminders.has(id), delivered: confirmed ? entry.delivered.get(id) : undefined,
-      activity: confirmed ? activities.saved(id) : undefined, subscription: active ? entry.integration?.service.saved(id) : undefined,
+      activity: confirmed ? activities.saved(id) : undefined, subscription: entry.integration?.service.saved(id),
     };
   });
   return { info, guests };
 }
-export type OutingRecord = ReturnType<typeof record>;
+export type OutingRecord = ReturnType<typeof record> & { blocks?: [string, string][] };
 
 function restore(record: OutingRecord, clock: () => number, prepare: ReturnType<typeof trialFloor>) {
   const { info, guests } = record;
@@ -273,7 +306,8 @@ function restore(record: OutingRecord, clock: () => number, prepare: ReturnType<
   entry.invitation = info.invitation;
   entry.night.restore(guests.map(g => g.party), guests.filter(g => g.staff).map(g => g.id),
     guests.filter(g => g.cohost).map(g => g.id), info.sequence, info.date.cancelled, info.occupied);
-  entry.activities.restore(info.settings.facilities, info.settings.size, guests);
+  entry.activities.restore(info.settings.facilities, info.settings.size, guests, record.blocks);
+  entry.scheduled = info.scheduled ?? null;
   if (info.registration && !info.date.cancelled && Date.parse(info.date.start) > clock()) {
     registrationLink(entry, true);
     if (entry.integration) entry.integration.key = info.registration;
@@ -349,6 +383,12 @@ export function createOutings(clock: () => number, saved: OutingRecord[] = []) {
       if (entry.table && !entry.table.view().secured) return null;
       const confirmed = entry.night.guest(actor)?.status === "confirmed";
       if (command.answer !== undefined && !entry.fields.question) return null;
+      const prior = service.current(actor);
+      if (prior && prior.revision !== (command.revision ?? 0)) {
+        const person = entry.people.get(actor);
+        if (!person || person.answer !== command.answer || person.names.length !== command.names.length
+          || person.names.some((name, index) => name !== command.names[index])) return null;
+      }
       const reply = service.register(actor, command.revision ?? 0, { size: command.names.length, standby: command.standby });
       if (!reply) return null;
       if (confirmed && reply.status === "pending") leave(entry, actor);
@@ -386,4 +426,8 @@ export function createOutings(clock: () => number, saved: OutingRecord[] = []) {
   return { create, run, home, calendar, subscribe, registration, snapshot: () => [...entries.values()].map(record) };
 }
 export type OutingView = ReturnType<typeof summary>;
-export type OutingHome = ReturnType<ReturnType<typeof createOutings>["home"]>;
+export type OutingHome = ReturnType<ReturnType<typeof createOutings>["home"]> & {
+  publishers?: { id: string; name: string | null; enabled: boolean }[] | null;
+  publishing?: boolean | null;
+  past?: ReturnType<typeof card>[];
+};

@@ -21,7 +21,7 @@ export function guestPreview(
   };
 }
 
-type Channel = "push" | "email" | "sms" | "whatsapp";
+type Channel = "inApp" | "push" | "email" | "sms" | "whatsapp";
 type Reminder = { eventId: string; revision: number; channel: Channel; when: number };
 type EventState = { id: string; revision: number; cancelled: boolean; start: number };
 type Recipient = { id: string; state: SocialCrewMembershipState; reply: RsvpStatus; channels: readonly Channel[] };

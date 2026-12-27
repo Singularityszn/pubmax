@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, Plus, RefreshCw } from "lucide-react";
 import SiteNav from "@/components/nav/SiteNav";
@@ -75,7 +76,7 @@ function Editor({ current, save, account }: { current?: OutingView; save: (field
   </form>;
 }
 
-function Dates({ home, club, send }: { home: OutingHome; club?: string; send: Send }) {
+function Dates({ home, club, send, visitor }: { home: OutingHome; club?: string; send: Send; visitor: boolean }) {
   const feed = "/api/vibes/nights?calendar=" + encodeURIComponent(club ?? "");
   const dates = (entries: OutingHome["mine"]) => entries.map((entry) => <li key={entry.id}>
     <Link href={`/tonight?gather=${entry.id}`} prefetch={false}>
@@ -84,15 +85,34 @@ function Dates({ home, club, send }: { home: OutingHome; club?: string; send: Se
   </li>);
   const shared = home.publicDates.filter((d) => !home.mine.some(({ id }) => d.id === id));
   return <>
-    <h1>{club ? shared[0]?.organiser ?? "Club calendar" : "Events"}</h1>
+    <h1>{club ? [...home.publicDates, ...home.past ?? []].find(d => d.club === club)?.organiser ?? "Club calendar" : "Events"}</h1>
     {!club && <Button asChild size="large"><Link href="/tonight?gather=new"><Plus size={18} />Host an event</Link></Button>}
     {!!home.mine.length && <section><h2>Your dates</h2><ul>{dates(home.mine)}</ul></section>}
     <section><h2>Coming up</h2>{shared.length ? <ul>{dates(shared)}</ul> : <p>No public dates coming up.</p>}</section>
+    {!!home.past?.length && <section><h2>Recent events</h2><ul>{dates(home.past)}</ul></section>}
     {club && home.canFollow && <section className="outingStack">
       <a href={feed} download="events.ics">Download public calendar</a>
-      <Button variant="secondary" onClick={() => send({ type: "subscription", enabled: !home.subscription })}>
+      <CopyLink path={allNights + "&club=" + club} label="Copy calendar link" />
+      {visitor ? <Link<string> href={signInPageHref(allNights + "&club=" + club)}>Sign in to follow</Link>
+        : <Button variant="secondary" onClick={() => send({ type: "subscription", enabled: !home.subscription })}>
         {home.subscription ? "Stop following" : "Follow this calendar"}
-      </Button>
+      </Button>}
+      {home.publishing != null && <>
+        <h2>Share your public dates</h2>
+        <p>The organiser invited you to list your public events here. Private dates and guest lists stay separate.</p>
+        <Button onClick={() => send({ type: "publish", enabled: !home.publishing })}>
+          {home.publishing ? "Stop sharing my events" : "Share my public events"}
+        </Button>
+      </>}
+      {!!home.publishers?.length && <section>
+        <h2>Other organisers</h2>
+        <ul>{home.publishers.map(person => <li key={person.id}>
+          <p>{person.name || "Organiser"} · {person.enabled ? "Sharing public dates" : "Invited"}</p>
+          <Button variant="ghost" onClick={() => send({ type: "revokePublisher", publisher: person.id })}>
+            Remove organiser
+          </Button>
+        </li>)}</ul>
+      </section>}
       {home.subscription && <>
         <p>Subscribe in your calendar app to see changed and cancelled dates. Stopping revokes this link.</p>
         <CopyLink path={feed + "&subscription=" + home.subscription} label="Copy subscription link" />
@@ -128,7 +148,7 @@ function Night({ event, send, embedded, account }: { event: OutingView; send: Se
       {event.owner && !embedded && <Button variant="secondary" onClick={() => {
         setRevision(date.revision); setEditing(true);
       }}>Edit this date</Button>}
-      {!embedded && event.roster && <HostTools event={event} send={send} />}
+      {!embedded && event.roster && <HostTools event={event} send={send} account={account} />}
       <GuestTools event={event} send={send} embedded={embedded} />
       {!embedded && <OutingActivities event={event} send={send} account={account} />}
     </>}
@@ -171,6 +191,7 @@ export default function HostedNights(props: Props) {
   const viewer = useViewerSession();
   if (!props.account) return <OutingScreen {...props} />;
   if (viewer.signedIn && user) return <OutingScreen key={user.id} {...props} />;
+  if (viewer.signedOut && props.id === "all" && props.club) return <OutingScreen {...props} visitor />;
   const query = new URLSearchParams({ gather: props.id });
   if (props.club) query.set("club", props.club);
   if (props.embedded) query.set("registration", "1");
@@ -184,7 +205,8 @@ export default function HostedNights(props: Props) {
   </main>;
 }
 
-function OutingScreen({ id, club, embedded, account }: Props) {
+function OutingScreen({ id, club, embedded, account, visitor = false }: Props & { visitor?: boolean }) {
+  const router = useRouter();
   const [data, setData] = useState<OutingHome | OutingView | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -200,7 +222,10 @@ function OutingScreen({ id, club, embedded, account }: Props) {
     const invitation = fragment.get("invitation") ?? "";
     if (!nonce.current) nonce.current = crypto.randomUUID();
     const body = id === "new" ? { kind: "create", fields: action, nonce: nonce.current }
-      : id === "all" && action.type === "subscription" ? { kind: "subscription", club, enabled: action.enabled }
+      : action.type === "publisher" ? { kind: action.type, id, member: action.member, club: action.club }
+      : id === "all" && action.type === "revokePublisher" ? { kind: action.type, club, publisher: action.publisher }
+      : id === "all" && (action.type === "subscription" || action.type === "publish")
+        ? { kind: action.type, club, enabled: action.enabled }
       : id === "all" ? { kind: "home", club }
       : embedded ? { kind: "registration", id, key: fragment.get("registration"), action }
       : { kind: "event", id, invitation, action };
@@ -208,7 +233,7 @@ function OutingScreen({ id, club, embedded, account }: Props) {
       const init = {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: controller.signal,
       };
-      const response = account
+      const response = account && !visitor
         ? await authedActionFetch("/api/vibes/nights", init, { requiresIdentity: true })
         : await fetch("/api/vibes/nights", init);
       const answer = await response.json();
@@ -217,6 +242,7 @@ function OutingScreen({ id, club, embedded, account }: Props) {
         setError(answer.error ?? "Could not load the event.");
         if (action.type === "read" || [401, 403, 404, 409].includes(response.status)) setData(null);
       } else if (answer.removed) location.replace(allNights);
+      else if (answer.calendar) router.push(`/tonight?gather=all&club=${encodeURIComponent(answer.calendar)}`);
       else if (id === "new") location.replace("/tonight?gather=" + encodeURIComponent(answer.id));
       else setData(answer);
     } catch {
@@ -224,10 +250,10 @@ function OutingScreen({ id, club, embedded, account }: Props) {
     } finally {
       if (request.current === controller) { request.current = null; setBusy(false); }
     }
-  }, [id, club, embedded, account]);
+  }, [id, club, embedded, account, visitor, router]);
   useEffect(() => {
     if (id === "new") return () => { request.current?.abort(); request.current = null; };
-    if (account) resumeInvitation();
+    if (account && !visitor) resumeInvitation();
     const refresh = () => { if (!document.hidden) void load(); };
     const clear = () => { request.current?.abort(); request.current = null; setData(null); };
     const change = () => { clear(); refresh(); };
@@ -243,7 +269,7 @@ function OutingScreen({ id, club, embedded, account }: Props) {
       window.removeEventListener("pagehide", clear);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [id, load, account]);
+  }, [id, load, account, visitor]);
   const notice = data && "result" in data ? notices[data.result] : "";
   return <main id="main" className="vibesPage">
     {!embedded && <SiteNav active="tonight" />}
@@ -252,14 +278,14 @@ function OutingScreen({ id, club, embedded, account }: Props) {
         <Link<string> prefetch={false} href={id === "all" && !club ? "/tonight" : allNights}><ChevronLeft size={18} />{id === "all" && !club ? "Vibes" : "Events"}</Link>
         {id !== "new" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void load()}><RefreshCw size={16} />Refresh</Button>}
       </div>
-      <p className="outingHint">{account
+      {!visitor && <p className="outingHint">{account
         ? "We delete registrations 30 days after the event ends or is cancelled. You can delete yours sooner."
-        : "Local trial · Use sample details only. Nothing will be sent."}</p>
+        : "Local trial · Use sample details only. Nothing will be sent."}</p>}
       {error && <p role="alert">{error}</p>}
       {!error && notice && <p role="status">{notice}</p>}
       <fieldset disabled={busy} aria-busy={busy} className="outingStack">
         {id === "new" ? <><h1>Host an event</h1><Editor account={account} save={(fields) => void load(fields)} /></>
-          : data && "mine" in data ? <Dates home={data} club={club} send={(action) => void load(action)} />
+          : data && "mine" in data ? <Dates home={data} club={club} visitor={visitor} send={(action) => void load(action)} />
           : data ? <Night event={data} send={(action) => void load(action)} embedded={embedded} account={account} />
           : busy && <p role="status">Checking dates…</p>}
       </fieldset>

@@ -11,7 +11,8 @@ import type { Json } from "@/types/database";
 
 type Loaded = OutingRecord & { actor: string | null; version: number; returning: number };
 type Command = Extract<HostedInput, { kind: "event" | "registration" }>;
-type Operation = "create" | "commit" | "load" | "forget" | "subscription" | "home" | "calendar" | "purge";
+type Operation = "create" | "commit" | "load" | "forget" | "subscription" | "home" | "calendar" | "purge"
+  | "publisher" | "publish" | "revokePublisher";
 
 async function call<T>(op: Operation, user: string | null, input: unknown) {
   const { data, error } = await requireSupabaseAdmin().rpc("outing_store", {
@@ -75,18 +76,28 @@ async function change(user: string, input: Command) {
   const next = date.snapshot()[0]!;
   if (!validPeriod(next)) return null;
   if (!isDeepStrictEqual(original, JSON.parse(JSON.stringify(next)))) {
-    const accepted = await call<boolean>("commit", user, { id, actor, version, ...next });
+    const accepted = await call<boolean>("commit", user, { id, actor, version, blocks: saved.blocks, ...next });
     if (!accepted) return { stale: true };
   }
   if (view.roster && isOwner) view.roster.returning = saved.returning;
   return view;
 }
 
-export async function accountOuting(user: string, input: HostedInput) {
+export async function accountOuting(user: string | null, input: HostedInput) {
+  if (input.kind === "home") {
+    if (!user && !input.club) return null;
+    if (input.club !== undefined && !z.uuid().safeParse(input.club).success) return null;
+    return call<OutingHome>("home", user, input);
+  }
+  if (!user) return null;
   switch (input.kind) {
-    case "home":
+    case "publisher":
+      return await call<boolean>("publisher", user, input) ? { calendar: input.club } : null;
+    case "publish":
+    case "revokePublisher":
+      if (!await call<boolean>(input.kind, user, input)) return null;
+      return call<OutingHome>("home", user, { club: input.club });
     case "subscription":
-      if (input.club !== undefined && !z.uuid().safeParse(input.club).success) return null;
       return call<OutingHome>(input.kind, user, input);
     case "create": {
       const events = createOutings(Date.now);

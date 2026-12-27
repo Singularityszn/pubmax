@@ -21,6 +21,62 @@ function setup() {
 }
 
 describe("host, guest and door on the same Vibes date", () => {
+  it("rejects a stale group preview and binds each response to one guest and offer", () => {
+    const { run, store, created, at } = setup();
+    const opt = { type: "optIn", interests: [], excluded: [], accessibilityRequired: false,
+      weatherShelterRequired: false, zeroProof: false };
+    const act = (actor: string, input: object) => run(actor, { type: "activity", input });
+    run("guest", { type: "register", names: ["Lee"], standby: false });
+    run("owner", { type: "approve", id: "guest" });
+    act("owner", opt);
+    act("guest", opt);
+    const candidates = run("owner", { type: "read" })!.activities!.host!.candidates;
+    expect(candidates).toHaveLength(2);
+    expect(act("owner", { type: "offer", candidates: ["someone", "guest"] })).toBeNull();
+    const offer = { type: "offer", candidates };
+    expect(act("owner", offer)?.activities?.host?.offered).toBe(2);
+    const id = run("guest", { type: "read" })?.activities?.member?.review?.offerId;
+    expect(id).toBeTruthy();
+    expect(act("owner", { type: "accept", id })).toBeNull();
+    act("owner", { type: "optOut" });
+    act("owner", opt);
+    expect(act("owner", offer)?.activities?.host?.offered).toBe(2);
+    expect(act("guest", { type: "accept", id })).toBeNull();
+    const fresh = run("guest", { type: "read" })?.activities?.member?.review?.offerId;
+    const again = createOutings(() => early, store.snapshot());
+    expect(again.run("guest", created.id, created.invitation,
+      { type: "activity", input: { type: "accept", id: fresh } })?.result).toBe("accepted");
+    at(early + 1800001);
+    expect(run("guest", { type: "read" })?.activities?.member?.review).toBeNull();
+  });
+
+  it("only posts the scheduled reminder to confirmed, still subscribed parties on this revision", () => {
+    const { run, at, created, store } = setup();
+    for (const id of ["one", "two", "three"]) {
+      run(id, { type: "register", names: [id], standby: false });
+      run("owner", { type: "approve", id });
+      run(id, { type: "follow" });
+    }
+    const schedule = { type: "schedule", minutes: 60, revision: 0 };
+    expect(run("one", schedule)).toBeNull();
+    expect(run("owner", schedule)?.roster?.eligible).toBe(3);
+    run("two", { type: "unfollow" });
+    run("three", { type: "withdraw" });
+    expect(run("one", { type: "read" })!.reminded).toBe(false);
+    const due = Date.parse(created.date.start) - 3600000;
+    const restored = createOutings(() => due, JSON.parse(JSON.stringify(store.snapshot())));
+    const read = (id: string) => restored.run(id, created.id, created.invitation, { type: "read" })!;
+    expect(read("one").reminded).toBe(true);
+    expect(read("two").reminded).toBe(false);
+    expect(read("three").reminded).toBe(false);
+    expect(read("owner").roster?.parties.filter(p => p.reminded)).toHaveLength(1);
+    run("owner", { type: "edit", edit: { ...details, start: "2027-03-22T12:00" }, revision: 0 });
+    expect(run("owner", schedule)).toBeNull();
+    expect(run("owner", { ...schedule, revision: 1 })?.roster?.scheduled).toBeTruthy();
+    run("owner", { type: "unschedule", revision: 1 });
+    at(Date.parse("2027-03-22T11:30Z"));
+    expect(run("one", { type: "read" })!.reminded).toBe(false);
+  });
   it("restores the guest, scoped staff role, entry code and private choices after a restart", () => {
     const { run, store, created } = setup();
     run("guest", { type: "register", names: ["Sam"], answer: true, standby: false });
@@ -72,7 +128,18 @@ describe("host, guest and door on the same Vibes date", () => {
     run("owner", { type: "approve", id: "guest" });
     run("owner", { type: "staff", id: "guest", enabled: true });
     run("guest", { type: "follow" });
-    run("guest", { type: "activity", input: { type: "photo", jpeg: "data:image/jpeg;base64,abcd", share: false } });
+    const add = { type: "activity", input: { type: "photo", jpeg: "data:image/jpeg;base64,abcd", share: true } };
+    const enable = { type: "activity", input: { type: "album", enabled: true } };
+    expect(run("guest", add)).toBeNull();
+    expect(run("guest", enable)).toBeNull();
+    run("owner", enable);
+    const photo = run("guest", add)!.activities!.photos[0]!;
+    expect(run("outsider", { type: "read" })!.activities?.photos).toHaveLength(0);
+    run("owner", { type: "activity", input: { type: "publish", id: photo.id } });
+    expect(run("outsider", { type: "read" })!.activities?.photos).toHaveLength(1);
+    run("guest", { type: "activity", input: { type: "unshare", id: photo.id } });
+    expect(run("outsider", { type: "read" })!.activities?.photos).toHaveLength(0);
+    expect(run("owner", { type: "read" })!.activities?.photos).toHaveLength(1);
     const changed = run("guest", { ...register, names: ["Lee", "Sam"] })!;
     expect(changed.me?.status).toBe("pending");
     expect(changed.scan).toBe(false);
@@ -109,6 +176,8 @@ describe("host, guest and door on the same Vibes date", () => {
     const register = () => store.registration("guest", created.id, key, submit);
     expect(register()?.me?.status).toBe("pending");
     expect(register()?.me?.status).toBe("pending");
+    expect(store.registration("guest", created.id, key, { ...submit, names: ["Changed"] })).toBeNull();
+    expect(run("guest", { type: "read" })?.names).toEqual(["Lee"]);
     const pending = run("owner", { type: "read" })!.integration!.delivery!;
     expect(run("owner", { type: "acknowledge", reference: pending.reference, revision: pending.revision })?.integration?.delivery).toBeNull();
     expect(run("owner", { type: "approve", id: "guest" })?.integration?.delivery?.status).toBe("confirmed");
@@ -118,9 +187,12 @@ describe("host, guest and door on the same Vibes date", () => {
     expect(accepted.details).toBeNull();
     expect(accepted.roster).toBeNull();
     expect(run("guest", { type: "read" })?.details?.meetingPoint).toBe("Main gate");
+    run("guest", { type: "withdraw" });
+    const saved = createOutings(() => early, store.snapshot());
+    expect(saved.run("owner", created.id, "", { type: "read" })?.integration?.delivery?.status).toBe("cancelled");
     run("owner", { type: "registration", enabled: false });
     expect(register()).toBeNull();
-    expect(run("owner", { type: "read" })?.roster?.totals.confirmed).toBe(2);
+    expect(run("owner", { type: "read" })?.roster?.totals.confirmed).toBe(1);
   });
   it("rotates a private invitation without granting attendance or leaking the calendar", () => {
     const { store, created, run } = setup();

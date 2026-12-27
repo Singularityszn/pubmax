@@ -17,6 +17,9 @@ const sessions = new Map<string, { actor: string; expires: number }>();
 const requestSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("home"), club: z.string().max(80).optional() }),
   z.strictObject({ kind: z.literal("subscription"), club: z.uuid(), enabled: z.boolean() }),
+  z.strictObject({ kind: z.literal("publisher"), club: z.uuid(), id: z.string().max(80), member: z.uuid() }),
+  z.strictObject({ kind: z.literal("publish"), club: z.uuid(), enabled: z.boolean() }),
+  z.strictObject({ kind: z.literal("revokePublisher"), club: z.uuid(), publisher: z.uuid() }),
   z.strictObject({ kind: z.literal("registration"), id: z.string().max(80), key: z.uuid(), action: z.unknown() }),
   z.strictObject({ kind: z.literal("create"), nonce: z.uuid(), fields: z.unknown() }),
   z.strictObject({ kind: z.literal("event"), id: z.string().max(80), invitation: z.string().max(80), action: z.record(z.string(), z.unknown()) }),
@@ -51,7 +54,9 @@ async function cleanPhoto(input: unknown) {
 
 async function signedInRequest(request: Request, input: HostedInput) {
   const user = await callerUserId(request);
-  if (!user) return publicApiError("Sign in to open this event.", "UNAUTHENTICATED", 401);
+  if (!user && !(input.kind === "home" && input.club)) {
+    return publicApiError("Sign in to open this event.", "UNAUTHENTICATED", 401);
+  }
   const answer = await accountOuting(user, input);
   if (!answer) return input.kind === "create" ? invalid() : unavailable();
   if ("stale" in answer) {
@@ -112,6 +117,9 @@ export async function hostedRequest(request: Request) {
 
 function respond(actor: string, input: z.infer<typeof requestSchema>) {
   switch (input.kind) {
+    case "publisher":
+    case "publish":
+    case "revokePublisher": return null;
     case "home": return outings.home(actor, input.club);
     case "subscription": return outings.subscribe(actor, input.club, input.enabled);
     case "create": return outings.create(actor, input.fields, input.nonce);

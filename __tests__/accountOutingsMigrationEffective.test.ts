@@ -23,6 +23,8 @@ describe.skipIf(postgresSkipReason())("Account outings (0337)", () => {
     expect(pg.sql(table)).toBe("t");
     for (const role of ["anon", "authenticated"]) {
       pg.expectRefusal(`set role ${role}; select * from pubmax_private.outing_guests`);
+      pg.expectRefusal(`set role ${role}; select * from pubmax_private.outing_publishers`);
+      pg.expectRefusal(`set role ${role}; select pubmax_private.outing_blocks('date')`);
       pg.expectRefusal(`set role ${role}; select public.outing_store('home', '${owner}', '{}')`);
     }
   });
@@ -46,6 +48,21 @@ describe.skipIf(postgresSkipReason())("Account outings (0337)", () => {
     next.run(actor, id, "", { type: "register", names: ["Guest"], standby: true });
     const write = rpc("commit", { actor, id, version: loaded.version, ...next.snapshot()[0] }, guest);
     expect((await pg.concurrentResults([write, write])).sort()).toEqual(["false", "true"]);
+    const pending = read();
+    const confirmed = createOutings(Date.now, [pending]);
+    confirmed.run(pending.info.owner, id, "", { type: "approve", id: actor });
+    confirmed.run(actor, id, "", { type: "follow" });
+    const due = confirmed.snapshot()[0]!;
+    due.info.scheduled = Date.now() - 1000;
+    expect(pg.sql(rpc("commit", { actor, id, version: pending.version, ...due }))).toBe("true");
+    const scheduled = read();
+    const sweep = rpc("purge", {});
+    pg.expectRefusal(`begin; ${sweep}; select 1/0; commit`);
+    expect(read()).toEqual(scheduled);
+    expect(await pg.concurrentResults([sweep, sweep])).toEqual(["true", "true"]);
+    expect(read().version).toBe(scheduled.version + 1);
+    expect(read().info.scheduled).toBeNull();
+    expect(read().guests.find(row => row.id === actor)?.delivered).toBe(0);
     const before = read();
     pg.sql(`delete from auth.users where id='${guest}'`);
     expect(read().guests).toHaveLength(1);

@@ -24,6 +24,16 @@ Only the service role can call `outing_store`. The route verifies the caller. Ea
 | Grant or revoke roles | Yes | Denied | Denied | Denied |
 | Check people in | Yes | Co-host or door staff | Denied | Denied |
 | Read calendar feed | Public dates | Public dates | Public dates | Public dates |
+| Read club page and public history | Public dates | Public dates | Public dates | Public dates |
+| Invite or remove another publisher | Own calendar | Denied | Denied | Denied |
+| Share dates on another calendar | By invitation | By invitation | Denied | Denied |
+| Schedule or cancel an in-app notice | Yes | Co-host only | Denied | Denied |
+
+An invitation to publish grants no roster access. Only the invited account can share its public dates.
+Removing that permission removes the dates from the club feed. Deleting the source registration or expiring the date removes the permission.
+The server checks Social blocks in both directions before forming or restoring a group. No reply contains the block list.
+An in-app reminder applies once per date revision. Only confirmed parties who still opt in receive it.
+The existing cleanup worker writes the reminder and clears the schedule in one transaction. A failed write leaves it due.
 
 The account owns its answers, preferences and attendance. A guest can erase their record even after check-in.
 An erased guest's occupied seats count anonymously until the date expires. Deleting a host removes their dates and follows.

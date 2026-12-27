@@ -36,6 +36,20 @@ create table pubmax_private.outing_follows (
   primary key(club_id, user_id)
 );
 create index outing_follows_by_account on pubmax_private.outing_follows(user_id);
+create table pubmax_private.outing_publishers (
+  id uuid primary key default gen_random_uuid(),
+  club_id uuid not null references pubmax_private.outing_clubs(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  invited_at text not null,
+  enabled boolean not null default false,
+  foreign key (invited_at,user_id) references pubmax_private.outing_guests(outing_id,user_id) on delete cascade,
+  unique (club_id,user_id)
+);
+create index outing_publisher_dates on pubmax_private.outing_publishers(invited_at,user_id);
+alter table pubmax_private.outing_publishers enable row level security;
+revoke all on pubmax_private.outing_publishers from public, anon, authenticated;
+create index outing_notices_due on pubmax_private.outing_dates (((info->>'scheduled')::bigint))
+  where info->>'scheduled' is not null;
 alter table pubmax_private.outing_dates enable row level security;
 alter table pubmax_private.outing_guests enable row level security;
 alter table pubmax_private.outing_clubs enable row level security;
@@ -61,12 +75,26 @@ revoke all on function pubmax_private.forget_outing_guest() from public, anon, a
 create trigger forget_outing_guest after delete on pubmax_private.outing_guests
   for each row execute function pubmax_private.forget_outing_guest();
 
+-- Derive exclusions from live accounts. Never copy the social graph into a registration.
+create function pubmax_private.outing_blocks(p_date text) returns jsonb
+language sql stable set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_array(a.member_id,b.member_id) order by a.member_id,b.member_id),'[]')
+  from pubmax_private.outing_guests a
+  join public.profiles pa on pa.user_id=a.user_id
+  join public.social_blocks block on block.blocker_profile_id=pa.id
+  join public.profiles pb on pb.id=block.blocked_profile_id
+  join pubmax_private.outing_guests b on b.user_id=pb.user_id and b.outing_id=a.outing_id
+  where a.outing_id=p_date
+$$;
+revoke all on function pubmax_private.outing_blocks(text) from public, anon, authenticated;
+
 -- The server resolves the bearer token. The browser never supplies the account or a saved roster.
 create function public.outing_store(p_op text, p_user uuid default null, p_data jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v_id text := p_data->>'id';
   v_club uuid := (p_data->>'club')::uuid;
+  v_sources uuid[];
   v_member uuid;
   v_info jsonb;
   v_item record;
@@ -75,20 +103,61 @@ declare
   v_result jsonb;
 begin
   if p_op = 'purge' then
+    -- Lock the occurrence first, just as a user change does. A failure rolls back the receipt too.
+    for v_item in select id,info,starts_at from pubmax_private.outing_dates
+      where info->>'scheduled' is not null and (info->>'scheduled')::bigint <= extract(epoch from now())*1000
+      order by (info->>'scheduled')::bigint limit 500 for update skip locked loop
+      if v_item.starts_at > now() and v_item.info #>> '{date,cancelled}'='false' then
+        update pubmax_private.outing_guests set payload=jsonb_set(payload,'{delivered}',v_item.info #> '{date,revision}')
+          where outing_id=v_item.id and payload->>'reminder'='true' and payload #>> '{party,status}'='confirmed'
+          and payload->'delivered' is distinct from v_item.info #> '{date,revision}';
+      end if;
+      update pubmax_private.outing_dates set revision=revision+1,info=jsonb_set(info,'{scheduled}','null') where id=v_item.id;
+    end loop;
     delete from pubmax_private.outing_dates where id in (
       select id from pubmax_private.outing_dates where expires_at <= now() order by expires_at limit 500 for update skip locked);
     delete from pubmax_private.outing_clubs c where not exists (
       select from pubmax_private.outing_dates d where d.club_id = c.id);
     return 'true';
   end if;
+  if v_club is not null and p_op in ('home','subscription','calendar') then
+    select array_prepend(v_club,array(select c.id from pubmax_private.outing_publishers p
+      join pubmax_private.outing_clubs c on c.owner_id=p.user_id
+      join pubmax_private.outing_dates d on d.id=p.invited_at
+      where p.club_id=v_club and p.enabled and d.expires_at>now())) into v_sources;
+  end if;
   if p_op = 'calendar' then
     if not exists (select from pubmax_private.outing_clubs where id = v_club)
       or (p_data->>'subscription' is not null and not exists (select from pubmax_private.outing_follows
       where club_id = v_club and subscription::text = p_data->>'subscription')) then return null; end if;
     return (select coalesce(jsonb_agg(info->'card' order by starts_at), '[]') from pubmax_private.outing_dates
-      where club_id = v_club and expires_at > now() and info #>> '{date,visibility}' = 'public');
+      where club_id = any(v_sources) and expires_at > now() and info #>> '{date,visibility}' = 'public');
   end if;
-  if p_user is null then return null; end if;
+  if p_user is null and (p_op <> 'home' or v_club is null) then return null; end if;
+  if p_op = 'publisher' then
+    perform 1 from pubmax_private.outing_dates where id=v_id and club_id=v_club for update;
+    if not found then return 'false'; end if;
+    insert into pubmax_private.outing_publishers(club_id,user_id,invited_at)
+      select c.id,g.user_id,d.id from pubmax_private.outing_clubs c
+      join pubmax_private.outing_dates d on d.club_id=c.id
+      join pubmax_private.outing_guests g on g.outing_id=d.id
+      where c.id=v_club and c.owner_id=p_user and d.id=v_id and d.expires_at>now()
+        and d.info #>> '{date,cancelled}'='false' and g.user_id<>p_user
+        and g.member_id=(p_data->>'member')::uuid and g.payload #>> '{party,status}'='confirmed'
+      on conflict (club_id,user_id) do update set invited_at=excluded.invited_at;
+    return to_jsonb(found);
+  end if;
+  if p_op = 'publish' then
+    update pubmax_private.outing_publishers p set enabled=(p_data->>'enabled')::boolean
+      where club_id=v_club and user_id=p_user and exists (
+        select from pubmax_private.outing_dates d where d.id=p.invited_at and d.expires_at>now());
+    return to_jsonb(found);
+  end if;
+  if p_op = 'revokePublisher' then
+    delete from pubmax_private.outing_publishers p using pubmax_private.outing_clubs c
+      where c.id=v_club and p.club_id=c.id and c.owner_id=p_user and p.id=(p_data->>'publisher')::uuid;
+    return to_jsonb(found);
+  end if;
   if p_op = 'subscription' then
     if (p_data->>'enabled')::boolean then
       insert into pubmax_private.outing_follows(club_id,user_id) select id, p_user from pubmax_private.outing_clubs
@@ -105,11 +174,23 @@ begin
         where v_club is null and g.user_id=p_user and g.payload->>'listed'='true' and d.expires_at>now()),
       'publicDates', (select coalesce(jsonb_agg(card order by starts_at), '[]')
         from (select info->'card' as card, starts_at from pubmax_private.outing_dates
-          where (v_club is null or club_id=v_club) and starts_at>now() and expires_at>now()
+          where (v_club is null or club_id=any(v_sources)) and starts_at>now() and expires_at>now()
           and info #>> '{date,visibility}'='public' and info #>> '{date,cancelled}'='false'
           order by starts_at limit 100) upcoming),
       'subscription', (select subscription from pubmax_private.outing_follows where user_id=p_user and club_id=v_club),
-      'canFollow', exists(select from pubmax_private.outing_clubs where id=v_club));
+      'past', (select coalesce(jsonb_agg(card order by starts_at desc),'[]') from (
+        select info->'card' card,starts_at from pubmax_private.outing_dates
+        where club_id=any(v_sources) and (info->>'end')::bigint <= extract(epoch from now())*1000 and expires_at>now()
+          and info #>> '{date,visibility}'='public' and info #>> '{date,cancelled}'='false'
+        order by starts_at desc limit 20) recent),
+      'canFollow', exists(select from pubmax_private.outing_clubs where id=v_club))
+      || case when p_user is null then '{}'::jsonb else jsonb_build_object(
+      'publishing', (select p.enabled from pubmax_private.outing_publishers p
+        join pubmax_private.outing_dates d on d.id=p.invited_at where p.club_id=v_club and p.user_id=p_user and d.expires_at>now()),
+      'publishers', (select jsonb_agg(jsonb_build_object('id',p.id,'name',g.payload #>> '{person,names,0}','enabled',p.enabled))
+        from pubmax_private.outing_publishers p join pubmax_private.outing_clubs c on c.id=p.club_id
+        join pubmax_private.outing_guests g on g.outing_id=p.invited_at and g.user_id=p.user_id
+        where c.owner_id=p_user and p.club_id=v_club)) end;
   end if;
   if p_op = 'create' then
     insert into pubmax_private.outing_clubs(owner_id) values (p_user) on conflict do nothing;
@@ -131,6 +212,7 @@ begin
   end if;
   if p_op = 'load' then
     select jsonb_build_object('info',d.info,'version',d.revision,
+      'blocks',pubmax_private.outing_blocks(d.id),
       'actor',(select member_id from pubmax_private.outing_guests where outing_id=d.id and user_id=p_user),
       'guests',(select jsonb_agg(payload order by position) from pubmax_private.outing_guests where outing_id=d.id),
       'returning',case when c.owner_id=p_user and d.info #>> '{date,cancelled}'='false' then
@@ -163,7 +245,8 @@ begin
       when v_info #>> '{date,cancelled}'='true' then least(expires_at,now()+interval '30 days')
       else v_end+interval '30 days' end
     where id=v_id and revision=(p_data->>'version')::bigint and expires_at>now()
-      and info->>'owner'=v_info->>'owner';
+      and info->>'owner'=v_info->>'owner'
+      and pubmax_private.outing_blocks(v_id)=coalesce(p_data->'blocks','[]'::jsonb);
   if not found then return 'false'; end if;
   for v_item in select value as item, ordinality as n from jsonb_array_elements(p_data->'guests') with ordinality loop
     v_member := (v_item.item->>'id')::uuid;
@@ -174,6 +257,9 @@ begin
       insert into pubmax_private.outing_guests values (v_id,p_user,v_member,v_item.n,v_item.item);
     end if;
   end loop;
+  delete from pubmax_private.outing_publishers p using pubmax_private.outing_guests g
+    where p.invited_at=v_id and g.outing_id=v_id and g.user_id=p.user_id
+      and (p_data #>> '{info,date,cancelled}'='true' or g.payload #>> '{party,status}' is distinct from 'confirmed');
   return 'true';
 end $$;
 revoke all on function public.outing_store(text,uuid,jsonb) from public, anon, authenticated;
