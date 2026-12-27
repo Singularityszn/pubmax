@@ -1,4 +1,4 @@
--- Rollback for 0331 (the Social feed reads one page).
+-- Rollback for 0334 (the Social feed reads one page).
 --
 -- Puts 0303's `read_social_post_feed` back byte for byte.
 --

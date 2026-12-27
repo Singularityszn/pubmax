@@ -5,11 +5,19 @@ import { asServiceRole, postgresSkipReason, startMigratedPostgres, type Postgres
 
 const skipReason = postgresSkipReason();
 const migrations = join(process.cwd(), "supabase/migrations");
-const name = "20261227040000_0331_social_feed_one_page";
+const name = "20261227140000_0334_social_feed_one_page";
 const forward = join(migrations, `${name}.sql`);
 const rollback = join(migrations, "rollback", `${name}_rollback.sql`);
-const id = (n: number) => `a3310000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const [viewer, mutual, followed, stranger, blocked, blocker, muted, busy, filler] = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(id);
+const id = (n: number) => `a3340000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const viewer = id(1);
+const mutual = id(2);
+const followed = id(3);
+const stranger = id(4);
+const blocked = id(5);
+const blocker = id(6);
+const muted = id(7);
+const busy = id(8);
+const filler = id(9);
 
 type Post = { label: string; author: string; visibility?: string; area?: string; status?: string; moderation?: string; hiddenName?: boolean; minute: number };
 const posts: Post[] = [
@@ -66,10 +74,10 @@ function pageBuffers(reader: string, laneName: string): number {
 
 describe.skipIf(skipReason !== null)("the Social feed reads one page on PostgreSQL", () => {
   beforeAll(async () => {
-    db = await startMigratedPostgres({ label: "social-feed-0331" });
+    db = await startMigratedPostgres({ label: "social-feed-0334" });
     db.sql(`set session_replication_role = replica;
       insert into public.profiles(id, handle)
-        select ('a3310000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, 'feed_' || n from generate_series(1, 9) n;
+        select ('a3340000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, 'feed_' || n from generate_series(1, 9) n;
       insert into public.follows(follower_id, followee_id) values
         ('${viewer}','${mutual}'), ('${mutual}','${viewer}'), ('${viewer}','${followed}'), ('${viewer}','${blocked}'),
         ('${viewer}','${blocker}'), ('${viewer}','${muted}'), ('${viewer}','${busy}');

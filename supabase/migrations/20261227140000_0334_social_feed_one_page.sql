@@ -1,7 +1,7 @@
--- The Social feed reads one page (0331). Apply AFTER 0303.
+-- The Social feed reads one page (0334). Apply AFTER 0303.
 -- Captain applies; agents ship SQL only.
 --
--- Reverse: supabase/migrations/rollback/20261227040000_0331_social_feed_one_page_rollback.sql
+-- Reverse: supabase/migrations/rollback/20261227140000_0334_social_feed_one_page_rollback.sql
 --
 -- WHAT WAS WRONG. `read_social_post_feed` from 0303 tested every post through
 -- `social_post_readable` and built the JSON projection for each one before it
