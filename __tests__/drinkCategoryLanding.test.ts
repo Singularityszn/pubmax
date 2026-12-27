@@ -1,4 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import { drinkCategoryAnswer, drinkCategoryFaq } from "@/components/drinks/DrinkCategoryLandingContent";
+import { loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
 
 import { DRINK_CATEGORY_PAGES, buildDrinkCategoryLanding, findDrinkCategoryPage } from "@/lib/drinkCategoryLanding";
 import { DRINK_BRAND_LANDING_CATALOG } from "@/lib/drinkBrandLanding";
@@ -27,11 +32,23 @@ describe("buildDrinkCategoryLanding", () => {
     )!;
     expect(landing.rows.slice(0, 3).map((row) => [row.venueId, row.priceGbp, row.pintName])).toEqual([
       ["venue-small", 3.25, "House white, 125ml"],
-      ["venue-unknown", 4, "House white"],
       ["venue-00", 5, "House white, 175ml"],
+      ["venue-01", 5.1, "House white, 175ml"],
     ]);
-    expect(landing).toMatchObject({ totalPricedVenues: 27, tiedLowest: 1 });
+    expect(landing).toMatchObject({ totalPricedVenues: 26, tiedLowest: 1 });
     expect(landing.rows).toHaveLength(20);
+  });
+
+  it("publishes the wine page from the shipped index, and every claim names a glass size", async () => {
+    const [landing] = await loadDrinkCategoryLandings(Date.parse("2026-12-27T12:00:00Z"));
+    expect(landing?.page.slug).toBe("wine");
+    expect(landing!.rows.every((row) => /\b(?:125|175|250)\s*ml\b/i.test(row.pintName))).toBe(true);
+    expect(drinkCategoryAnswer(landing!).text).toMatch(/^The cheapest listed glass of wine in London is £\d+\.\d\d at .+ml.*\.$/);
+    expect(drinkCategoryFaq(landing!).map((entry) => entry.question)).toEqual([
+      "Where is the cheapest glass of wine in London?",
+      "How many London pubs list a price for a glass of wine?",
+      "How much is a glass of wine in a London pub?",
+    ]);
   });
 
   it("keeps a drink page's address clear of every beer page", () => {

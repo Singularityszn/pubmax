@@ -39,11 +39,11 @@ export async function loadDrinkCategoryLandings(now = Date.now()): Promise<reado
           aliases.storedIds(venueId).some((id) => id !== venueId && offers[id])) return null;
       const priceObservedAt = pintObservationTime(offer.observedAt, now);
       if (priceObservedAt === null || priceConfidence({ priceObservedAt }, now).state === "stale") return null;
-      const branchAddress = pricedLandingAddress(pub);
+      const address = pricedLandingAddress(pub);
       return {
         venueName: pub.name,
         borough,
-        ...(branchAddress ? { branchAddress } : {}),
+        ...(address && address.toLowerCase() !== borough.toLowerCase() ? { branchAddress: address } : {}),
         latitude: pub.latitude,
         longitude: pub.longitude,
       };

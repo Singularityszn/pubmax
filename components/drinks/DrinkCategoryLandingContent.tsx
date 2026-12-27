@@ -1,14 +1,13 @@
 import type { Route } from "next";
 import Link from "next/link";
 
-import PriceBadge from "@/components/PriceBadge";
+import PricedLandingRows from "@/components/drinks/PricedLandingRows";
 import CheapestAnswerText from "@/components/seo/CheapestAnswerText";
 import Screen from "@/components/ui/screen";
 import { cheapestAnswer } from "@/lib/answerFirst";
 import type { DrinkCategoryLanding } from "@/lib/drinkCategoryLanding";
 import { formatPence } from "@/lib/formatGbp";
 import { pricedLandingCountLabel } from "@/lib/pricedLanding";
-import { formatPrice } from "@/lib/venues";
 
 /** "The cheapest listed glass of wine in London is £3.25 at The Crown, Camden (House white, 125ml, checked 15 December 2026)." */
 export function drinkCategoryAnswer(landing: DrinkCategoryLanding) {
@@ -23,7 +22,7 @@ export function drinkCategoryAnswer(landing: DrinkCategoryLanding) {
 }
 
 export function drinkCategoryTitle(landing: DrinkCategoryLanding): string {
-  return `Cheapest ${landing.page.plural} in London`;
+  return `Cheapest ${landing.page.serving} in London`;
 }
 
 /** The questions the page answers in its copy, for its FAQPage block. */
@@ -39,7 +38,7 @@ export function drinkCategoryFaq(landing: DrinkCategoryLanding): { question: str
       ? []
       : [{
           question: `How much is a ${serving} in a London pub?`,
-          answer: `The middle price is ${formatPence(landing.medianPence)}, from the cheapest listed ${serving} at each of ${landing.totalPricedVenues} pubs. Servings differ, so each price names its own.`,
+          answer: `The middle price is ${formatPence(landing.medianPence)}, from the cheapest listed ${serving} at each of ${landing.totalPricedVenues} pubs. Glass sizes differ, so each price names its own.`,
         }]),
   ];
 }
@@ -69,8 +68,8 @@ export default function DrinkCategoryLandingContent({
         primary={<Link<string> prefetch={false} href="/map">Open the map</Link>}
       >
         <p className="drinkBrandDirectory__summary">
-          {landing.totalPricedVenues} pubs with a listed {landing.page.serving}. Each pub counts once, at the cheapest serving its menu names.
-          {landing.medianPence !== null && <> The median is <strong>{formatPence(landing.medianPence)}</strong>.</>}
+          {landing.totalPricedVenues} pubs with a listed {landing.page.serving}. Each pub counts once, at the cheapest glass its menu names, so sizes differ.
+          {landing.medianPence !== null && <> The middle price is <strong>{formatPence(landing.medianPence)}</strong>.</>}
         </p>
 
         <section className="drinkBrandDirectory__prices" aria-labelledby="drink-brand-price-heading">
@@ -80,31 +79,7 @@ export default function DrinkCategoryLandingContent({
               {pricedLandingCountLabel(landing.totalPricedVenues, landing.rows.length)}
             </span>
           </div>
-          <ol className="drinkBrandDirectory__list" role="list">
-            {landing.rows.map((row) => (
-              <li className="drinkBrandDirectory__row" key={row.venueId}>
-                <span className="drinkBrandDirectory__rank" aria-hidden="true">{row.rank}</span>
-                <div className="drinkBrandDirectory__details">
-                  <Link
-                    className="drinkBrandDirectory__venue"
-                    prefetch={false}
-                    href={`/pubs/${encodeURIComponent(row.venueId)}#ledger`}
-                    aria-label={row.branchAddress ? `${row.venueName}, ${row.branchAddress}` : undefined}
-                  >
-                    {row.venueName}
-                  </Link>
-                  <span className="drinkBrandDirectory__borough">
-                    {row.branchAddress ? <><span>{row.branchAddress}</span><br /></> : null}
-                    {row.borough}
-                  </span>
-                  <span className="drinkBrandDirectory__pint">{row.pintName}</span>
-                </div>
-                <PriceBadge variant="current" className="drinkBrandDirectory__price">
-                  {formatPrice(row.priceGbp)}
-                </PriceBadge>
-              </li>
-            ))}
-          </ol>
+          <PricedLandingRows rows={landing.rows} pintBand={false} />
         </section>
 
         <nav className="drinkBrandDirectory__areas" aria-label="Other drinks in London">

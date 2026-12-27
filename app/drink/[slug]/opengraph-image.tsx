@@ -28,7 +28,7 @@ export default async function Image({
   const category = await loadDrinkCategoryLanding(slug);
   const landing = category ? null : await loadDrinkBrandLanding(slug);
   const card = category
-    ? { kicker: "Drink prices", subject: category.page.plural, rows: category.rows, total: category.totalPricedVenues, slug: category.page.slug }
+    ? { kicker: "Drink prices", subject: category.page.serving, rows: category.rows, total: category.totalPricedVenues, slug: category.page.slug }
     : landing
       ? { kicker: "Pint prices", subject: `${landing.brandLabel} pints`, rows: landing.rows, total: landing.totalPricedVenues, slug: landing.slug }
       : notFound();

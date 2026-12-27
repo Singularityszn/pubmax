@@ -12,14 +12,16 @@ import { median } from "@/lib/zones";
  * named serving a pub lists, the same price the map's drink lens shows, and
  * every row prints its serving because a 125ml glass and a 175ml glass share
  * one list.
+ *
+ * A lane joins this list only when every row it can hold is one comparable
+ * drink with a stated serving. Wine is: its eligibility admits a 125, 175 or
+ * 250ml glass and nothing else. The cocktail lane still holds liqueurs and
+ * sharers, and the alcohol-free lane mixes a spirit measure with a pint, so
+ * neither has a page yet.
  */
 export const DRINK_CATEGORY_PAGES = [
-  { slug: "wine", lane: "wine", label: "Wine", serving: "glass of wine", plural: "glasses of wine" },
-  { slug: "cocktails", lane: "cocktail", label: "Cocktails", serving: "cocktail", plural: "cocktails" },
-  { slug: "alcohol-free", lane: "af", label: "Alcohol-free", serving: "alcohol-free drink", plural: "alcohol-free drinks" },
-  { slug: "coffee", lane: "coffee", label: "Coffee", serving: "flat white", plural: "flat whites" },
-  { slug: "tea", lane: "tea", label: "Tea", serving: "tea for one", plural: "teas" },
-] as const satisfies ReadonlyArray<{ slug: string; lane: keyof MapListedIndex; label: string; serving: string; plural: string }>;
+  { slug: "wine", lane: "wine", label: "Wine", serving: "glass of wine" },
+] as const satisfies ReadonlyArray<{ slug: string; lane: keyof MapListedIndex; label: string; serving: string }>;
 
 export type DrinkCategoryPage = (typeof DRINK_CATEGORY_PAGES)[number];
 
@@ -44,13 +46,14 @@ export function buildDrinkCategoryLanding(
   pubOf: (venueId: string, offer: ListedPourObservation) => DrinkCategoryPub | null,
 ): DrinkCategoryLanding | null {
   const candidates = Object.entries(offers).flatMap(([venueId, offer]): PricedLandingCandidate[] => {
-    const pub = Number.isSafeInteger(offer.pricePence) && offer.pricePence > 0 ? pubOf(venueId, offer) : null;
+    // A row with no serving cannot say what its price buys, so it ranks nowhere.
+    const priced = Number.isSafeInteger(offer.pricePence) && offer.pricePence > 0 && /\d/.test(offer.servingSize ?? "");
+    const pub = priced ? pubOf(venueId, offer) : null;
     if (!pub) return [];
     return [{
       ...pub,
       venueId,
-      // "Not stated" is the absence of a serving, not one to print.
-      pintName: listedPourDrinkLabel(/^not stated$/i.test(offer.servingSize ?? "") ? { ...offer, servingSize: null } : offer),
+      pintName: listedPourDrinkLabel(offer),
       priceGbp: offer.pricePence / 100,
       publisher: null,
       observedAt: offer.observedAt,
