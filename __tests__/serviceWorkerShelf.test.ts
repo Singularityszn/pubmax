@@ -180,6 +180,29 @@ describe("a return visit to the map", () => {
     ]);
   });
 
+  it("reuses only unchanged immutable chunks when a deployment changes", async () => {
+    const path = "/_next/static/chunks/15m4o9gv6qsb6.css";
+    const old = basic("held");
+    Object.defineProperty(old, "url", { value: `https://pubmaxxing.com${path}?dpl=old` });
+    old.headers.set("cache-control", "public, max-age=31536000, immutable");
+    old.headers.set("content-type", "text/css");
+    const { listeners, records, doFetch } = rolloutWorkerHarness({
+      entries: { "pubmax-sw-swr-previous": [[`${path}?dpl=old`, old]] },
+      respond: (url) => basic(url === "/map" ? `<link rel="stylesheet" href="${path}?dpl=new"/>` : "fresh"),
+    });
+
+    await Promise.all(dispatchLifecycle(listeners.get("install")!));
+    const key = `https://pubmaxxing.com${path}?dpl=new`;
+    expect(await records.get(ASSETS)?.get(key)?.response.text()).toBe("held");
+    doFetch.mockClear();
+    for (const url of [key + "&mode=other", key.replace("15m4", "25m4")]) {
+      const event = dispatchFetch(listeners.get("fetch")!, new Request(url));
+      await event.response;
+      await Promise.all(event.lifetime);
+    }
+    expect(doFetch).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps the new build's own files after a deploy, however many old ones are held", async () => {
     const own = Array.from({ length: 27 }, (_, n) => `/_next/static/chunks/new-${n}.js?dpl=two`);
     const old = Array.from({ length: 190 }, (_, n) => `/_next/static/chunks/old-${n}.js?dpl=one`);

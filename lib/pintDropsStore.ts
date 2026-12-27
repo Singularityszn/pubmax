@@ -195,12 +195,13 @@ type PintDropCreateOptions = {
   readonly communityPrice?: { actor: string; submittedAt: number };
 };
 
-type OwnDropContribution = Pick<PintDrop, "id" | "venueId" | "createdAt" | "priceGbp" | "priceEvidence" | "confirmation" | "drink" | "measure"> & { isPublic: boolean };
+type OwnDropContribution = Pick<PintDrop, "id" | "venueId" | "createdAt" | "priceGbp" | "priceEvidence" | "confirmation" | "drink" | "measure" | "passedDownNote" | "era" | "visibility"> & { isPublic: boolean };
 
 function ownDropContribution(drop: PintDrop): OwnDropContribution {
-  const { id, venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure } = drop;
-  const isPublic = visibilityOf(drop) === "public" && !contributorHasRetired(drop.authorRetiredAt);
-  return { id, venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure, isPublic };
+  const { id, venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure, passedDownNote, era } = drop;
+  const visibility = visibilityOf(drop);
+  const isPublic = visibility === "public" && !contributorHasRetired(drop.authorRetiredAt);
+  return { id, venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure, passedDownNote, era, visibility, isPublic };
 }
 
 /** The one seam the API route talks to. Both implementations below. */

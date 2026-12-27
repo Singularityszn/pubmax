@@ -185,5 +185,25 @@
     };
   }
 
-  scope.shelf = { create };
+  // Next changes ?dpl on every release. These production filenames already name the bytes.
+  function deploymentAsset(url) {
+    if (url.origin !== scope.location.origin || !/^\?dpl=[\w-]+$/.test(url.search)) return false;
+    return /^\/_next\/static\/chunks\/[a-z0-9_-]{13}\.(js|css)$/.test(url.pathname) ||
+      /^\/_next\/static\/media\/[\w-]+\.[a-z0-9_-]{13}\.woff2$/.test(url.pathname);
+  }
+
+  async function sharedAsset(url, match) {
+    if (!deploymentAsset(url)) return;
+    const held = await match();
+    if (!held?.url || held.redirected || held.status !== 200 || held.type !== "basic") return;
+    const source = new URL(held.url);
+    if (!deploymentAsset(source) || source.pathname !== url.pathname) return;
+    if (!/(?:^|,)\s*immutable\s*(?:,|$)/i.test(held.headers.get("cache-control") || "")) return;
+    const type = held.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+    if (url.pathname.endsWith(".css")) return type === "text/css" ? held : undefined;
+    if (url.pathname.endsWith(".woff2")) return type === "font/woff2" ? held : undefined;
+    if (type === "text/javascript" || type === "application/javascript") return held;
+  }
+
+  scope.shelf = { create, sharedAsset };
 })(self);

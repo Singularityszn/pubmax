@@ -36,6 +36,7 @@ export type MapLensPrice = {
   venueId: string;
   category: DrinkCategory | null;
   categoryLabel: string;
+  beerId?: string;
   priceGbp: number;
   submittedAt?: number;
   observedAt?: string;

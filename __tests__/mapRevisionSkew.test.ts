@@ -142,6 +142,23 @@ describe("a map whose packs disagree with the baked revision", () => {
     ]);
   });
 
+  it("recovers a stale cell cache entry without accepting rows from the wrong pack", async () => {
+    const { createSlimShardLoader, drain } = await productionLoader();
+    const bodies = londonPacks({ manifest: BAKED, core: BAKED, cell: BAKED });
+    const manifest = bodies["/data/venues_slim.manifest.json"] as { shards: { hash?: string }[] };
+    const hash = "b9f953e3f0fa1234";
+    defined(manifest.shards[1]).hash = hash;
+    const path = "/data/venues_slim.cell.e.json";
+    bodies[path] = { hash, rows: [row("current", 51.48, 0.05)] };
+    bodies[`${path}?h=${hash}`] = { hash: "705c3aa5de211234", rows: [row("old", 51.48, 0.05)] };
+    serve({ bodies });
+    const loader = createSlimShardLoader("london");
+    await loader.initialResult(OPENING);
+    expect((await loader.inBounds(OUTER)).map((venue) => venue.id)).toEqual(["current"]);
+    expect(requests.filter((url) => url.startsWith(path))).toHaveLength(2);
+    expect(drain()).toEqual([]);
+  });
+
   it("still refuses a shard that disagrees with its own manifest, and says so", async () => {
     const { createSlimShardLoader, drain } = await productionLoader();
     serve({ bodies: londonPacks({ manifest: BAKED, core: "previous", cell: BAKED }) });

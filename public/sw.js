@@ -118,13 +118,13 @@ const MAX_MAP_DOCUMENT_ENTRIES = 20;
 const shelf = self.shelf?.create({
   caches, fetch: (url) => fetch(url), shellCache: SHELL_CACHE, assetCache: SWR_CACHE,
   assetCacheNames: () => cacheFamilyNames(SWR_CACHE), store: cachePutBestEffort,
-  matchAsset: (url) => matchCacheFamily(SWR_CACHE, url),
+  matchAsset,
   matchShelf: (url) => matchCacheFamily(SHELL_CACHE, url, { ignoreSearch: true }),
   isTwin: isMapDocumentTwinUrl, isMapAsset: isVersionedMapAsset, ageMs: shelvedShellAgeMs,
 });
 const crawlPack = self.crawlPack?.create({
   caches, fetch: (request) => fetch(request), pageCache: CRAWL_PUB_CACHE, fileCache: CRAWL_FILE_CACHE,
-  matchAsset: (url) => matchCacheFamily(SWR_CACHE, url), store: cachePutBestEffort, ageMs: shelvedShellAgeMs,
+  matchAsset, store: cachePutBestEffort, ageMs: shelvedShellAgeMs,
 });
 
 self.addEventListener("install", (event) => {
@@ -837,11 +837,18 @@ async function networkFirstWithCache(event, request) {
   }
 }
 
+async function matchAsset(request) {
+  const exact = await matchCacheFamily(SWR_CACHE, request);
+  if (exact || !self.shelf?.sharedAsset) return exact;
+  const url = new URL(typeof request === "string" ? request : request.url, self.location.origin);
+  return self.shelf.sharedAsset(url, () => matchCacheFamily(SWR_CACHE, request, { ignoreSearch: true })).catch(() => undefined);
+}
+
 async function cacheFirstAsset(event, request) {
   const cache = await caches.open(SWR_CACHE);
   const own = await cache.match(request);
   if (own) return own;
-  const earlier = await matchCacheFamily(SWR_CACHE, request);
+  const earlier = await matchAsset(request);
   if (earlier) {
     // This build uses it too, so it moves out of the next trim's reach.
     event.waitUntil(cachePutBestEffort(cache, request, earlier.clone()));

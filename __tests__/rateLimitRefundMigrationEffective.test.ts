@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/types/database";
@@ -74,6 +75,38 @@ beforeEach(() => {
 });
 
 describe.skipIf(skipReason !== null)("atomic rate-limit refunds", () => {
+  it("serialises a burst for a new key and never charges refusals", async () => {
+    database.sql("delete from public.rate_limits");
+    const check = asServiceRole(`select public.check_rate_limit('${KEY}', 3, 60000)`);
+    const results = await Promise.all(Array.from({ length: 8 }, () => database.sqlAsync(check)));
+    expect(results.sort()).toEqual(["f", "f", "f", "t", "t", "t", "t", "t"]);
+    expect(count()).toBe(3);
+  });
+
+  it("removes one update per existing budget check and restores it on rollback", () => {
+    const migrations = join(process.cwd(), "supabase/migrations");
+    const name = "20261226235200_0329_rate_limit_single_write";
+    const forward = join(migrations, name + ".sql");
+    const rollback = join(migrations, "rollback", name + "_rollback.sql");
+    const check = () => database.sql(`begin;
+      set local role service_role;
+      select public.check_rate_limit('${KEY}', 3, 86400000);
+      reset role;
+      select cardinality(hits) from public.rate_limits where key = '${KEY}';
+      select n_tup_upd from pg_stat_xact_user_tables where relid = 'public.rate_limits'::regclass;
+      rollback;`).split("\n");
+    try {
+      database.applyFile(rollback);
+      expect(check()).toEqual(["f", "3", "2"]);
+      database.applyFile(forward);
+      expect(check()).toEqual(["f", "3", "1"]);
+      database.applyFile(rollback);
+      expect(check()).toEqual(["f", "3", "2"]);
+    } finally {
+      database.applyFile(forward);
+    }
+  });
+
   it("refunds 2,000 timestamps with a bounded URL through the real client and PostgreSQL", async () => {
     database.sql(`update public.rate_limits set hits = array(select now() from generate_series(1, 2000)) where key = '${KEY}'`);
     expect(await refundRateLimitHit(KEY)).toBe(true);
