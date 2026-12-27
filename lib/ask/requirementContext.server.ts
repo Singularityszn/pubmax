@@ -9,13 +9,10 @@ import {
   type RequirementContext,
   type VenueRequirement,
 } from "@/lib/concierge/requirements";
-import { detectWhatsOnIntent, filterRowsByWeekday } from "@/lib/concierge/whatsOn";
-import { londonDayKey } from "@/lib/londonHour";
+import { detectWhatsOnIntent, rowsForWhatsOnQuery } from "@/lib/concierge/whatsOn";
 import type { PlanBeer } from "@/lib/planBeer.server";
-import { filterOutListings } from "@/lib/outListings";
 import { loadWebsiteAmenitiesByVenue } from "@/lib/pubWebsiteAmenityEvidence.server";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
-import type { WhatsOnRow } from "@/lib/whatsOn";
 import { loadWhatsOn, type FetchLive } from "@/lib/whatsOnStore";
 
 const NO_LIVE_LISTINGS: FetchLive = async () => ({ rows: [], sourceObservedAt: null });
@@ -28,19 +25,7 @@ async function quizListings(query: string, now: number) {
     { now, fetchLive: NO_LIVE_LISTINGS },
   );
   if (readStatus === "degraded") return null;
-  let matching: WhatsOnRow[] = rows;
-  if (time?.window === "weekday" && time.weekday !== undefined) {
-    matching = filterRowsByWeekday(rows, time.weekday);
-  } else if (!time?.window && /\btoday\b/i.test(request)) {
-    const today = londonDayKey(now);
-    matching = rows.filter((row) => {
-      const start = row.startsAt ? Date.parse(row.startsAt) : Number.NaN;
-      return Number.isFinite(start) ? londonDayKey(start) === today : row.startsDate === today;
-    });
-  } else if (!time?.window && /\bthis weekend\b/i.test(request)) {
-    matching = filterOutListings(rows, "weekend", now);
-  }
-  return venueQuizListings(matching, now);
+  return venueQuizListings(time ? rowsForWhatsOnQuery(rows, { ...time, area: undefined }, now) : rows, now);
 }
 
 function listedPlanDrinks(named: PlanBeer): Map<string, PricedDrink[]> {

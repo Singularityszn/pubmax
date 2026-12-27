@@ -49,8 +49,8 @@ import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import {
   buildWhatsOnAnswer,
   detectWhatsOnIntent,
-  filterRowsByArea,
-  filterRowsByWeekday,
+  rowsForWhatsOnQuery,
+  whatsOnListingDayLabel,
 } from "@/lib/concierge/whatsOn";
 import {
   CityMcpError,
@@ -337,17 +337,13 @@ async function toolWhatsOn(
     // A bundled read that could not run answers nothing. Refusing honestly is
     // the whole contract here; "no matches" would be an invented empty market.
     if (readStatus === "degraded") return unavailable();
-    let matched = detected.area ? filterRowsByArea(rows, detected.area) : rows;
-    if (detected.window === "weekday" && detected.weekday !== undefined) {
-      matched = filterRowsByWeekday(matched, detected.weekday);
-    }
-    const answer = buildWhatsOnAnswer(detected, matched);
+    const answer = buildWhatsOnAnswer(detected, rowsForWhatsOnQuery(rows, detected, ctx.now ?? Date.now()));
     const cards: AskCard[] = answer.listings.map((item, index) => ({
       key: item.id || `wo-${index}`,
       venueId: item.venueId ?? "",
       title: item.title,
       place: item.venue ?? "",
-      note: item.detail ?? "",
+      note: [whatsOnListingDayLabel(item), item.detail].filter(Boolean).join(" · "),
       price: typeof item.priceGbp === "number" ? item.priceGbp : null,
       provenance: {
         label: item.source?.label || "What's On",
@@ -1085,7 +1081,7 @@ export function askToolDefinitions(): Array<{
       function: {
         name: "whats_on",
         description:
-          "Look up sourced What's On listings (quiz, sport, deals) for tonight or a weekday.",
+          "Look up sourced What's On listings (quiz, sport, deals) for tonight, today, tomorrow, a weekday or the weekend.",
         parameters: {
           type: "object",
           properties: { query: { type: "string" } },

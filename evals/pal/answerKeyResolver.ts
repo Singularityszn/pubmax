@@ -5,11 +5,10 @@ import type { VenuePrice } from "@/lib/venues";
 import { areaCircleForAsk } from "@/lib/concierge/areaCircle";
 import { parseConciergeIntent } from "@/lib/concierge/intent";
 import { rankConciergeVenues, type ConciergeVenue } from "@/lib/concierge/rank";
-import { buildWhatsOnAnswer, detectWhatsOnIntent } from "@/lib/concierge/whatsOn";
+import { buildWhatsOnAnswer, detectWhatsOnIntent, rowsForWhatsOnQuery } from "@/lib/concierge/whatsOn";
 import { HERITAGE_AMBIGUOUS_PUB_HINT } from "@/lib/ask/heritageQuestion";
 import { refineRoutedAskQuery } from "@/lib/ask/router";
 import { matchVenueByNameKeyless } from "@/lib/ask/venueResolution";
-import { filterRowsByArea, filterRowsByWeekday } from "@/lib/concierge/whatsOn";
 import { loadWhatsOn } from "@/lib/whatsOnStore";
 import { nightAreaForMapQuery } from "@/lib/nightAreas";
 import {
@@ -173,11 +172,7 @@ async function firstWhatsOnCard(
     { now, fetchImpl: offlineFetch },
   );
   if (readStatus === "degraded") return null;
-  let matched = detected.area ? filterRowsByArea(rows, detected.area) : rows;
-  if (detected.window === "weekday" && detected.weekday !== undefined) {
-    matched = filterRowsByWeekday(matched, detected.weekday);
-  }
-  const answer = buildWhatsOnAnswer(detected, matched);
+  const answer = buildWhatsOnAnswer(detected, rowsForWhatsOnQuery(rows, detected, now));
   const item = answer.listings[0];
   if (!item) return null;
   let venueId = item.venueId;
