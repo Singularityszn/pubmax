@@ -3361,8 +3361,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         route,
         drinkSelection: routeDrink, explicitBeer: explicitBeerForStops(searchParams, builtIds),
         heldDrinkSelection: experienceLensHeldDrink,
-        drinkPrices: routeDrinkPrices,
-        drinkPriceStatus: routeDrinkPriceStatus,
+        drinkPrices: namedBeer?.prices ?? routeDrinkPrices,
+        drinkPriceStatus: namedBeer?.status ?? routeDrinkPriceStatus, onRetryBeerPrices: namedBeer?.retry,
         filteredVenues: filteredPubVenues,
         builtIds,
         venueSignals,
@@ -3386,7 +3386,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         onRoundStarted: setActiveRoundStartedCode,
       }}
       column={planColumnOpen ? {
-        drinkCategory: activeMapDrinkLane, onRestoreStops: restoreBuiltStops,
+        onRestoreStops: restoreBuiltStops,
         onAddPub: mapSurfaceTrail.home, onShowRoutes: () => setMode("suggest"),
       } : undefined}
     >

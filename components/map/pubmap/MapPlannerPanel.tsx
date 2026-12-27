@@ -10,7 +10,7 @@ import { MobileWalkEntries } from "@/components/plan/MobilePlanEntry";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import type { NightAreaSlug } from "@/lib/nightAreas";
-import { phonePlannerOrder, plannerDefaultDrinkSelection } from "@/lib/pubMap";
+import { plannerDefaultDrinkSelection } from "@/lib/pubMap";
 import { applyDrinkLane } from "@/lib/drinkLanes";
 import { planDrinkCategoryForAltStyle } from "@/lib/mapPlanDrinkPresentation";
 import type { Filters, Venue } from "@/lib/venues";
@@ -92,12 +92,9 @@ export default function MapPlannerPanel({
       />
     </Fragment>
   ) : null;
-  const builtCrawlLeads = phonePlannerOrder({
-    mobileViewport, mode: panel.mode, builtCount: panel.builtIds.length,
-  }) === "build-first";
-  const [plannerHead, plannerFoot] = builtCrawlLeads
-    ? [null, phoneDescribeForm]
-    : [phoneDescribeForm, null];
+  const builtCrawlLeads = !column && panel.mode === "build" && panel.builtIds.length > 0;
+  const rail = !mobileViewport && !column ? <ControlRail {...controls} /> : null;
+  const planner = rail ?? phoneDescribeForm;
   const onAltStyleChange = (style: ComponentProps<typeof RoutePanel>["altStyle"]) => {
     panel.onAltStyleChange(style);
     const category = planDrinkCategoryForAltStyle(style);
@@ -106,16 +103,13 @@ export default function MapPlannerPanel({
 
   return (
     <>
-      {plannerHead}
-      {!mobileViewport && !column ? (
-        <>
-          <button type="button" className="plannerMapButton" onClick={onExit}>
-            <MapPinned size={16} aria-hidden="true" />
-            View {mapDisplayName} map
-          </button>
-          <ControlRail {...controls} />
-        </>
+      {rail ? (
+        <button type="button" className="plannerMapButton" onClick={onExit}>
+          <MapPinned size={16} aria-hidden="true" />
+          View {mapDisplayName} map
+        </button>
       ) : null}
+      {builtCrawlLeads ? null : planner}
       {areaPending && panel.mode === "suggest" && panel.route.length === 0 ? (
         <p className="description muted" role="status">Finding pubs for your route…</p>
       ) : <RoutePanel
@@ -134,7 +128,7 @@ export default function MapPlannerPanel({
       >
         {children}
       </RoutePanel>}
-      {plannerFoot}
+      {builtCrawlLeads ? planner : null}
     </>
   );
 }

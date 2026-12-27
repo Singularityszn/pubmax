@@ -31,7 +31,7 @@ export function useNamedBeerLens(brandId: string | null): NamedBeerLens | null {
       for (const [venueId, priceGbp] of listed.prices) {
         prices.set(venueId, {
           venueId, priceGbp, category: "beer", categoryLabel: beer.label, drinkLabel: beer.label,
-          servingSize: "pint", source: "listed-menu",
+          servingSize: "pint", source: "listed-menu", beerId: beer.id,
         });
       }
     }
