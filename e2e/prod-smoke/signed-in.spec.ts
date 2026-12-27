@@ -43,9 +43,7 @@ test.describe("signed-in journeys", () => {
       async () => {
         if (created.plan) await abandonPlan(page, created.plan);
       },
-      async () => {
-        if (created.saved) await setSave(page, false);
-      },
+      removeCreatedSave,
     ];
     for (const undo of undos) {
       try {
@@ -163,6 +161,8 @@ test.describe("signed-in journeys", () => {
   });
 
   test("signs out", async () => {
+    // The picker needs an authenticated read. Keep afterAll as the fallback for an interrupted journey.
+    await removeCreatedSave();
     // The Plan is abandoned while the session still holds its capability.
     if (created.plan) {
       await abandonPlan(page, created.plan);
@@ -179,6 +179,13 @@ test.describe("signed-in journeys", () => {
     await evidence(page, "signed-out");
     assertNoPageErrors();
   });
+
+  async function removeCreatedSave() {
+    if (!created.saved) return;
+    await setSave(page, false);
+    expect(await hasSave(page), "the smoke save is removed").toBe(false);
+    created.saved = false;
+  }
 
   /** The owner's saved row for the smoke venue, read from their own profile. */
   function savedRow(target: Page) {
