@@ -99,7 +99,7 @@ export default function MorningReentryCard() {
           <BookOpen size={16} aria-hidden="true" />
           Open your recap
         </Link>
-        <Link
+        <Link<string>
           className="morningCard__link morningCard__link--secondary"
           href={sameCrew ? "/plan" : PLAN_MANUAL_ENTRY_HREF}
           prefetch={false}
