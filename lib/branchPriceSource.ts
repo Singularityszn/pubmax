@@ -1,3 +1,4 @@
+import { isMenuOnlyWineServing } from "@/lib/bundleDrinkFields";
 import { isPintServingField } from "@/lib/comparablePint.mjs";
 import { isCiderLabel } from "@/lib/beerPintServing";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
@@ -81,6 +82,28 @@ export function isUnmeasuredPinPint(row: DirectoryDrink): boolean {
 export function isLondonPintFinderPrice(row: DirectoryDrink): boolean {
   return row.publisher === "London Pint Finder" && typeof row.sourceUrl === "string" &&
     /^https:\/\/londonpintfinder\.com\/pub\/[a-z0-9-]+-(?:node|way|relation)[1-9]\d*\/$/.test(row.sourceUrl);
+}
+
+/** These directory listings can be read as menu entries without pricing a comparable serving. */
+export function hasValidDirectoryRestriction(row: Record<string, unknown>): boolean {
+  const hasSize = typeof row.servingSize === "string" && row.servingSize.trim().length > 0;
+  if (isNamedDirectoryPint(row) || isUnmeasuredPinPint(row)) return true;
+  if (isLondonPintFinderPrice(row)) return hasSize;
+  if (row.publisher === "Spooners" || row.publisher === "Pintchecker") {
+    const unmeasured = row.publisher === "Pintchecker" && row.servingSize === "Not stated";
+    return (isTapBoardCategory(row.category) || unmeasured) && hasSize &&
+      typeof row.sourceUrl === "string" && isBranchBeerMenu(row.sourceUrl, row.publisher);
+  }
+  if (row.publisher === "Guinness Index") {
+    return row.category === "beer" && row.drinkLabel === "Guinness" && row.servingSize === "Pint" &&
+      row.sourceUrl === "https://spoons.jackburgess.co.uk/";
+  }
+  if (row.publisher === "Pint Prices") {
+    const unmeasured = (row.category === "soft-drink" || row.category === "other") && row.servingSize === "Not stated";
+    return (row.category === "beer" || unmeasured) && typeof row.sourceUrl === "string" &&
+      /^https:\/\/www\.pint-prices\.com\/pub\/[^/?#]+\/[^/?#]+\/?$/.test(row.sourceUrl);
+  }
+  return row.publisher === "PubWatch UK" && row.category === "wine" && isMenuOnlyWineServing(row.servingSize);
 }
 
 /** A glass without a volume and a flight or paddle cannot price an individual serving. */

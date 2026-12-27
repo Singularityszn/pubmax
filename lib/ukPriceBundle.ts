@@ -26,12 +26,11 @@
 
 import { isClubMenuPrice, isClubMenuSource, reviewedBaseClub } from "@/lib/ukBaseClubs";
 import { hasChargeMenuMeasure, menuWithCharges } from "@/lib/menuCharges";
-import { isBranchBeerMenu, isOperatorMenuOnlyServing, isTapBoardCategory, isLondonPintFinderPrice, isNamedDirectoryPint, isUnmeasuredPinPint, isWetherspoonPricePage } from "@/lib/branchPriceSource";
+import { isBranchBeerMenu, isOperatorMenuOnlyServing, hasValidDirectoryRestriction, isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
   bundleRowDedupeDrinkKey,
-  isMenuOnlyWineServing,
   isValidBundleDrinkSubtypeForRow,
 } from "@/lib/bundleDrinkFields";
 import {
@@ -546,23 +545,7 @@ function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
     return isOperatorMenuOnlyServing(row.category, row.servingSize);
   }
   if (row.lane !== "listing-site") return false;
-  if (isNamedDirectoryPint(row) || isUnmeasuredPinPint(row)) return true;
-  if (isLondonPintFinderPrice(row)) return isNonEmptyString(row.servingSize);
-  if (row.publisher === "Spooners" || row.publisher === "Pintchecker") {
-    const unmeasured = row.publisher === "Pintchecker" && row.servingSize === "Not stated";
-    return (isTapBoardCategory(row.category) || unmeasured) && isNonEmptyString(row.servingSize) &&
-      typeof row.sourceUrl === "string" && isBranchBeerMenu(row.sourceUrl, row.publisher);
-  }
-  if (row.publisher === "Guinness Index") {
-    return row.category === "beer" && row.drinkLabel === "Guinness" && row.servingSize === "Pint" &&
-      row.sourceUrl === "https://spoons.jackburgess.co.uk/";
-  }
-  if (row.publisher === "Pint Prices") {
-    const unmeasured = (row.category === "soft-drink" || row.category === "other") && row.servingSize === "Not stated";
-    return (row.category === "beer" || unmeasured) && typeof row.sourceUrl === "string" &&
-      /^https:\/\/www\.pint-prices\.com\/pub\/[^/?#]+\/[^/?#]+\/?$/.test(row.sourceUrl);
-  }
-  return row.publisher === "PubWatch UK" && row.category === "wine" && isMenuOnlyWineServing(row.servingSize);
+  return hasValidDirectoryRestriction(row);
 }
 
 function hasValidPriceColumn(row: Record<string, unknown>): boolean {
