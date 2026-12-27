@@ -1,7 +1,7 @@
 import "server-only";
 import { beerForPrice } from "@/lib/beers";
 import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
-import { venueRequirementsInText } from "@/lib/concierge/requirements";
+import { requirementCoverageGaps, requirementProofs, requirementScarcityLine, venueRequirementsInText } from "@/lib/concierge/requirements";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { groupSpaces } from "@/lib/groupSpaces";
 import { mapSearchPostcode } from "@/lib/mapSearchIndex";
@@ -12,6 +12,7 @@ import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { getVenueDetail } from "@/lib/venueDetailIndex";
 import { isNonPublicVenue, isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
+import { requirementContext } from "./requirementContext.server";
 import { partySize, spendLimit, splitCost } from "./nightOrder";
 import { menuAnswer, menuBudget, menuLocation } from "./menuMatching";
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
@@ -24,14 +25,22 @@ import type { AskCard } from "./types";
 export async function ratedBeer(ctx: AskToolContext) {
   const place = menuLocation(ctx);
   const limit = menuBudget(ctx.query);
-  const named = await planBeerPrices(venueRequirementsInText(ctx.query), ctx.cityId, ctx.now);
+  const requirements = venueRequirementsInText(ctx.query);
+  const named = await planBeerPrices(requirements, ctx.cityId, ctx.now);
   if (!named) return menuAnswer("venue_drinks", "Name one beer to compare its pint ratings.");
   const { beer, prices } = named;
+  const context = await requirementContext(requirements, ctx, ctx.query, named);
   const candidates = (await loadConciergeVenues(ctx.cityId)).filter(venue => {
     const price = prices.get(venue.id)?.pence;
     return price != null && (limit === null || price <= limit) && !venue.promoted && !isNonPublicVenue(venue)
-      && !ctx.excludeVenueIds?.has(venue.id) && place.matches(venue, venue.area, "London");
+      && !ctx.excludeVenueIds?.has(venue.id) && place.matches(venue, venue.area, "London")
+      && requirementProofs(venue, requirements, context) !== null;
   }).sort((a, b) => prices.get(a.id)!.pence! - prices.get(b.id)!.pence!);
+  if (!candidates.length && requirements.some(item => item.kind !== "drink")) {
+    return menuAnswer("venue_drinks", requirementScarcityLine({
+      requirements, found: 0, within: place.label, coverageGaps: requirementCoverageGaps(requirements, context),
+    }));
+  }
   // Bound the menu reads and the number of refs in the ratings query.
   const shortlist = candidates.slice(0, 20);
   const rows = await Promise.all(shortlist.map(async venue => {
@@ -52,6 +61,9 @@ export async function ratedBeer(ctx: AskToolContext) {
         caloriesKcal: null, caloriesProvenance: null, dietary: [], dietaryProvenance: null } } satisfies AskCard;
   }));
   const matches = rows.filter(card => card !== null);
+  if (!matches.length && requirements.some(item => item.kind !== "drink")) {
+    return menuAnswer("venue_drinks", `I found no confirmed menu price for a pint of ${beer.label} ${place.label} at a pub that meets all your requirements.`);
+  }
   if (!matches.length) return menuAnswer("venue_drinks", `I couldn’t match a pint of ${beer.label} to a published menu ${place.label}.`);
   const votes = await ratingsStore().summaryFor("drink", matches.map(card => card.menuEvidence.itemId));
   const rated = matches.flatMap(card => {

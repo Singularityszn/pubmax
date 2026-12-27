@@ -97,7 +97,14 @@ async function offerSearch(ctx: AskToolContext, request: Extract<MenuSearch, { k
   const { query } = ctx;
   const place = location(ctx);
   const now = ctx.now ?? Date.now();
+  if (/\b(?:vegan|veggie|vegetarian|plant[ -]based|halal|kosher|dietary|coeliac|celiac|(?:gluten|dairy|nut|lactose|egg|soy|wheat)[ -]free|free from)\b/i.test(query)) {
+    return answer("whats_on", "I couldn’t confirm that dietary requirement from the published offer terms. Check with the pub.");
+  }
   const { dates, time } = offerWindow(query, now);
+  if (/\b(?:late|midnight|noon|midday|after|before|until|till)\b/i.test(query) ||
+      (!time && /\b\d{1,2}(?::\d{2}\s*(?:am|pm)?|\s*(?:am|pm))\b/i.test(query))) {
+    return answer("whats_on", "I couldn’t confirm a deal for that time. Try a specific time, such as at 7pm.");
+  }
   const limit = night ? null : budget(query);
   const matches: { card: AskCard; total: number }[] = [];
   for (const pub of publishedOffers) {

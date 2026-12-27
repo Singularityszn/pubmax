@@ -361,3 +361,13 @@ it("prices rounds of a named beer without substituting another pint", async () =
   expect(result.cards.length).toBeGreaterThan(0);
   for (const card of result.cards) expect(card.note).toMatch(/2 × Peroni\b/i);
 });
+
+it.each([
+  ["pizza and pint after midnight in London", /time/i],
+  ["vegan burger and a pint in London", /dietary/i],
+  ["best Guinness in Camden, no Wetherspoons", /Wetherspoon/i],
+] as const)("withholds listings that cannot confirm the full request for %s", async (query, explanation) => {
+  const result = await answerMenuSearch({ cityId: "london", query }, menuSearch(query)!);
+  expect(result.cards).toEqual([]);
+  expect(result.answer).toMatch(explanation);
+});
