@@ -18,7 +18,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { cliLoginConfig, cliReadOnlyPgEnv, pgDumpArgs, pgEnvFromUrl } from "./lib/offPlatformBackup.mjs";
+import { cliLoginConfig, cliReadOnlyPgEnv, pgDumpArgs, verifyBackupDump, pgEnvFromUrl } from "./lib/offPlatformBackup.mjs";
 import { BACKUP_ROOT, backupTimestamp, keptBackups, writeParts } from "./lib/recoveryRepoBackup.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -92,11 +92,7 @@ async function runBackup() {
       if (!env.GITHUB_ACTIONS) process.stderr.write(dump.stderr);
       throw new Error(`pg_dump exited ${dump.status}. Its client must be at least the server's major version.`);
     }
-    const listing = spawnSync("pg_restore", ["--list", plain], { encoding: "utf8", env: childEnv() });
-    if (listing.status !== 0 || !listing.stdout.includes("TABLE DATA")) {
-      throw new Error("The dump did not verify: pg_restore --list found no table data.");
-    }
-    const tables = listing.stdout.split("\n").filter((line) => line.includes(" TABLE DATA ")).length;
+    const tables = verifyBackupDump(plain, childEnv());
 
     // 2. Encrypt, then delete the plaintext before anything leaves this machine.
     const sealed = path.join(work, baseName);

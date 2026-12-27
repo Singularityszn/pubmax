@@ -6,6 +6,7 @@
 // public, so a dump may never be a workflow artifact or a committed file. The
 // copy lives on the captain's Mac, outside every git checkout, written 0600.
 
+import { spawnSync } from "node:child_process";
 import {
   chmodSync,
   existsSync,
@@ -417,4 +418,16 @@ export function safeObjectPath(root, objectPath) {
     throw new Error("A bucket object path escaped the backup directory.");
   }
   return target;
+}
+
+// Listing reads the table of contents even when the data at the end is missing.
+export function verifyBackupDump(file, env) {
+  const listing = spawnSync("pg_restore", ["--list", file], { encoding: "utf8", env });
+  const tables = listing.status === 0
+    ? listing.stdout.split("\n").filter(line => !line.startsWith(";") && /\bTABLE DATA /.test(line)).length
+    : 0;
+  if (!tables) throw new Error("The dump did not verify: pg_restore --list found no table data.");
+  const read = spawnSync("pg_restore", ["--file=-", file], { env, stdio: "ignore" });
+  if (read.status !== 0) throw new Error("The dump did not verify: pg_restore could not read the full archive.");
+  return tables;
 }
