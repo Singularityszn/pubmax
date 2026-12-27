@@ -989,7 +989,8 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **What they write:** one pub's private stock rows (0333). Each row records
   the operator account that wrote it, names no other person and holds no
   supplier's contact. A pub reads a row only while that account is one of its
-  verified operators (`lib/pubRows.server.ts`). The app drafts an order in
+  verified operators (`lib/pubRows.server.ts`). The lines an account wrote
+  leave with that account (ON DELETE CASCADE). The app drafts an order in
   the browser and the pub sends it. No route contacts a supplier or takes
   money.
 - **Validation:** `lib/pubStock.ts` owns the limits. `cleanStockLine` refuses
