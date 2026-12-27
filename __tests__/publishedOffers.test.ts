@@ -8,6 +8,29 @@ function pub(id: string) {
   return publishedOffers.find((offer) => offer.venueId === "venue-uk-" + id)!;
 }
 
+it("keeps the Portcullis weekend prices separate from the untimed children's menu", () => {
+  const venue = pub("n4103921025");
+  expect(venue).toMatchObject({
+    name: "The Portcullis", town: "Arbroath", source: "https://portcullis-arbroath.co.uk/menu/breakfast/",
+    address: "6 Conon Terrace, Arbroath, DD11 5AP",
+  });
+  const morning = Date.parse("2027-01-04T09:00:00Z");
+  for (const day of ["09", "10"]) {
+    const date = "2027-01-" + day;
+    expect(slotsForVisit(venue, date, "09:59", morning)).toEqual([]);
+    const first = slotsForVisit(venue, date, "10:00", morning);
+    expect(first).toHaveLength(1);
+    expect(first[0]?.title).toContain("from £2");
+    for (const amount of ["£2.10", "£2.50", "£3", "£3.20"]) expect(first[0]?.terms).toContain(amount);
+    expect(slotsForVisit(venue, date, "11:59", morning)).toEqual(first);
+    expect(slotsForVisit(venue, date, "12:00", morning)).toEqual([]);
+    expect(first[0]?.pintDeal).toBeUndefined();
+  }
+  expect(offerSlots(venue, "2027-01-08", morning)).toEqual([]);
+  expect(offerSlots(venue, "2027-01-30", morning)).toEqual([]);
+  expect(untimedBranchOffers(venue.venueId)?.deals[0]?.title).toContain("£5.95");
+});
+
 it("shows Kelu aperitivo only during its public bar hours", () => {
   const venue = pub("n14313523880");
   expect(venue).toMatchObject({
