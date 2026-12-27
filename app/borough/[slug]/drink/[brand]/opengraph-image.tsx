@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 import { notFound } from "next/navigation";
 
 import { loadDrinkBrandPlaceLanding } from "@/lib/drinkBrandPlaceLanding.server";
@@ -26,7 +26,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     ? round.venues.map((pub) => ({ name: pub.name, total: formatPence(pub.totalPence) }))
     : [{ name: first.venueName, total: priceStamp(first.priceGbp) }];
 
-  return new ImageResponse(
+  return sharePicture(
     <CardShell>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <Wordmark />

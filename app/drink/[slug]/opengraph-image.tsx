@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 import { notFound } from "next/navigation";
 
 import { loadDrinkBrandLanding } from "@/lib/drinkBrandLanding.server";
@@ -36,7 +36,7 @@ export default async function Image({
   const pricedVenueCount = landing.totalPricedVenues;
   const route = `/drink/${encodeURIComponent(landing.slug)}`;
 
-  return new ImageResponse(
+  return sharePicture(
     <CardShell>
       <div
         style={{
