@@ -13,7 +13,7 @@ import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccount
 import { readDeviceHandle } from "@/lib/identityClaimClient";
 import { isComparisonVotePath, planAccountGate, planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
 import { keepGuestPlanForSignIn } from "@/lib/planSignIn";
-import { parseComparisonVenueIds } from "@/lib/pubComparison";
+import { parseComparisonVenueIds } from "@/lib/pubComparisonVenueIds";
 import { comparisonVoteOptions } from "./comparisonVoteOptions";
 import PlanSignInShown from "./PlanSignInShown";
 import { trackEvent } from "@/lib/analytics";

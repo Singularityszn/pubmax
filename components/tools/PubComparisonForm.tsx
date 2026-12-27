@@ -13,9 +13,10 @@ import { categoryLabel } from "@/lib/drinks";
 import { currencyForVenueId, currencySymbol } from "@/lib/formatGbp";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import {
-  acceptsSecondChoice, comparisonDrinkKey, PUB_COMPARISON_MAX_LINES, PUB_COMPARISON_MAX_QUANTITY, PUB_COMPARISON_MAX_VENUES,
+  acceptsSecondChoice, comparisonDrinkKey, PUB_COMPARISON_MAX_LINES, PUB_COMPARISON_MAX_QUANTITY,
   type NearbyPubComparisonResult, type PubComparisonCatalogue, type PubComparisonOrderLine, type PubComparisonRequest, type PubComparisonResponse, type PubComparisonSeed, type PubComparisonSeedResult,
 } from "@/lib/pubComparison";
+import { PUB_COMPARISON_MAX_VENUES } from "@/lib/pubComparisonVenueIds";
 import { fetchPubComparison, usePubComparisonCatalogue } from "@/lib/usePubComparisonCatalogue";
 import PubComparisonResults from "./PubComparisonResults";
 import PubComparisonShare, { ComparisonPollSession, ComparisonVoteLink, useComparisonSending } from "./PubComparisonShare";

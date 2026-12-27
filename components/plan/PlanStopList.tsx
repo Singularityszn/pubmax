@@ -13,7 +13,7 @@ import { stopZoneEstimate } from "@/components/plan/usePlanPriceAbsence";
 import { categoryLabel } from "@/lib/drinks";
 import { crawlWalkSummary, planWalkLeg, planWalkText } from "@/components/plan/planWalkLeg";
 import { selectedDrinkReportDate } from "@/lib/planSelectedDrinkPriceEvidence";
-import { UNRESOLVED_ACCEPTED_STOP_LABEL } from "@/lib/planComposerHandoff";
+import { UNRESOLVED_ACCEPTED_STOP_LABEL } from "@/lib/planCopy";
 import { priceStandingLabel } from "@/lib/priceTier";
 import { LONG_WALK_MINUTES } from "@/lib/routeLegs";
 import {

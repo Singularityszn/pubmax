@@ -8,7 +8,7 @@ import Screen from "@/components/ui/screen";
 import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedActionJson } from "@/lib/authedFetch";
-import { parseComparisonVenueIds } from "@/lib/pubComparison";
+import { parseComparisonVenueIds } from "@/lib/pubComparisonVenueIds";
 import type { ShortlistOption } from "@/lib/planShortlist";
 import { comparisonVoteOptions } from "./comparisonVoteOptions";
 import ShortlistDrinkComparison from "./ShortlistDrinkComparison";

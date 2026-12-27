@@ -13,7 +13,7 @@ import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { tryGetNightArea } from "@/lib/nightAreas";
 import { planAreaContains } from "@/lib/planAreaHours";
 import { PLAN_SHORTLIST_MOODS, type ShortlistOption } from "@/lib/planShortlist";
-import { parseComparisonVenueIds } from "@/lib/pubComparison";
+import { parseComparisonVenueIds } from "@/lib/pubComparisonVenueIds";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { venueListedPint } from "@/lib/venueListedPint";

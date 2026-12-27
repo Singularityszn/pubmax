@@ -56,16 +56,6 @@ export const UK_BASE_SHARD_VERSION = 1;
 const UK_BASE_URL_PREFIX =
   /^\/data\/uk_base\/(?:packs\/[a-f0-9]{16}\/)?$/;
 
-/**
- * Base ids are salted so they can never collide with a curated `venue-…` id
- * (the convention data/cities/README.md sets for city packs) and so any
- * consumer - the map, the sheet, a submitted price - can tell at a glance that
- * a row is an unverified OSM pub rather than a curated venue.
- */
-// The prefix itself is owned by lib/cityVenueIds.ts, the module that answers
-// what a venue id says about where it is, and re-exported here so this layer's
-// own callers keep their import (review finding F-21).
-export { UK_BASE_ID_PREFIX };
 /** Maximum stable base ids one store read may cover. */
 export const MAX_PROVISIONAL_BASE_VENUE_IDS = 64;
 /**
