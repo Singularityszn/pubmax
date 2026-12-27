@@ -13,8 +13,8 @@ import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres
 
 const USER = "a3300000-0000-4000-8000-000000000001";
 const PUB = "venue-crown";
-const FILE = "20261227120000_0330_venue_areas";
-const HOLDS = "20261227130000_0331_table_request_holds";
+const FILE = "20261227110000_0330_venue_areas";
+const HOLDS = "20261227113000_0331_table_request_holds";
 
 let pg: PostgresSession;
 const sql = (statement: string) => pg.sql(statement);

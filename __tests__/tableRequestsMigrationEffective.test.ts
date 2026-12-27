@@ -287,7 +287,7 @@ describe.skipIf(skipReason !== null)("0219 table requests", () => {
     db().sql(asServiceRole(`delete from public.venue_areas where id = '${snug}'`));
     expect(kept(id)).toBe("");
 
-    const file = "20261227130000_0331_table_request_holds";
+    const file = "20261227113000_0331_table_request_holds";
     db().applyFile(join(process.cwd(), `supabase/migrations/rollback/${file}_rollback.sql`));
     expect(db().sql(`select count(*) from information_schema.columns where table_name = 'table_requests' and column_name = 'area_id'`)).toBe("0");
     expect(db().sql("select count(*) from pg_proc where proname = 'hold_table_request'")).toBe("0");
