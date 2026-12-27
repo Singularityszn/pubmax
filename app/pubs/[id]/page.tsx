@@ -24,6 +24,7 @@ import PendingLink from "@/components/nav/PendingLink";
 import SiteNav from "@/components/nav/SiteNav";
 import WarmMapWhenIdle from "@/components/nav/WarmMapWhenIdle";
 import OperatorRailPanel from "@/components/operators/OperatorRailPanel";
+import PubWhatsOn from "@/components/operators/PubWhatsOn";
 import JsonLd from "@/components/seo/JsonLd";
 import PubMapClickScript from "@/components/pubs/PubMapClickScript";
 import PubPageActions from "@/components/pubs/PubPageActions";
@@ -256,8 +257,10 @@ function pubPriceLink(prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>, 
 
 function PubDeals({ venueId }: { venueId: string }) {
   const pub = publishedOffers.find((offer) => offer.venueId === venueId);
-  if (!pub) return null;
-  return <Suspense fallback={null}><PubOffers key={venueId} pub={pub} branch={untimedBranchOffers(venueId)} /></Suspense>;
+  return <>
+    <PubWhatsOn venueId={venueId} />
+    {pub ? <Suspense fallback={null}><PubOffers key={venueId} pub={pub} branch={untimedBranchOffers(venueId)} /></Suspense> : null}
+  </>;
 }
 
 /** The national pub as the structured data of a curated page names it. */

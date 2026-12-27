@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/buttonVariants";
 import InviteMapLink from "@/components/plan/InviteMapLink";
 import PlanInviteCalendar from "@/components/plan/PlanInviteCalendar";
 import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
+import PlanStopDeal, { usePlanStopDeals } from "@/components/plan/PlanStopDeal";
 import InviteMeetingChange from "@/components/plan/InviteMeetingChange";
 import VibesPoster from "@/components/plan/VibesPoster";
 import { trackEvent } from "@/lib/analytics";
@@ -48,6 +49,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
   // The numbers are the plan card's: the first stop is 1 (lib/planStopNumbers).
   const numbered = numberPlanStops(stops);
   const usesPintPrices = planUsesPintPrices(drink);
+  const deals = usePlanStopDeals(numbered.map((stop) => stop.venueId).join(","), plan.startTime);
   const meet = numbered.find((stop) => stop.position === plan.meetingPosition) ?? null;
   const open = numbered.filter((stop) => !stop.closure);
   const calendarStops = numbered.filter((stop) => !stop.shut && (!meet || meet.shut || stop.position >= meet.position));
@@ -104,6 +106,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
                     <span>{stop.venueName}</span>
                     {stop.closure ? <small>{stop.closure}</small> : null}
                     {stop.drinkReport ? <small>{stop.drinkReport}</small> : null}
+                    {stop.closure ? null : <PlanStopDeal small deal={deals.get(stop.venueId)} />}
                   </div>
                   {usesPintPrices && stop.listedPint ? (
                     <PintPriceBadge className="invite__stopPrice" priceGbp={stop.listedPint.pence / 100} venueId={stop.venueId} place={stop.coordinates && { lat: stop.coordinates[1], lng: stop.coordinates[0] }} />

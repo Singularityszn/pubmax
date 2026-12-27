@@ -16,6 +16,7 @@ import type { PlanGetInReportDTO, PlanGetInStopDTO } from "@/lib/planGetIn";
 import KeepPlanCopy from "@/components/plan/KeepPlanCopy";
 import type { PlanState } from "@/lib/plan";
 import PlanReceipt from "@/components/plan/PlanReceipt";
+import PlanStopDeal, { usePlanStopDeals } from "@/components/plan/PlanStopDeal";
 import PlanRouteMiniMap from "@/components/plan/PlanRouteMiniMap";
 import { MysteryStopTitle, useSealedStops } from "@/components/plan/PlanNightPresentation";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
@@ -139,6 +140,7 @@ export default function PlanRoute({
     return () => controller.abort();
   }, [venueKey, startTime]);
 
+  const deals = usePlanStopDeals(venueKey, startTime);
   const isSealed = useSealedStops(visitedPositions);
   const signals = new Map((report?.stops ?? []).map((stop) => [stop.venueId, stop]));
   const groupSize = report?.groupSize ?? 0;
@@ -206,6 +208,7 @@ export default function PlanRoute({
                         {!usesPints && pence !== null && stop.selectedDrinkPriceEvidence ? ` · ${selectedDrinkReportDate(stop.selectedDrinkPriceEvidence)}` : null}
                       </small>
                       <StopEventBadge event={events.get(stop.venueId)} />
+                      {isSealed(stop) ? null : <PlanStopDeal deal={deals.get(stop.venueId)} />}
                       {isVerifiedClosedVenue(stop.venueId) || isSealed(stop) ? null : <Link<string> href={walkRouteHref
                         ? `${walkRouteHref}&sel=${encodeURIComponent(stop.venueId)}` as Route
                         : venueMapUrl(stop.venueId)}>Open on the map</Link>}
