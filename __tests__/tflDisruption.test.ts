@@ -11,7 +11,7 @@ import {
 import { defined } from "@/__tests__/helpers/defined";
 
 // Hermetic: every test drives fixtures and fixed Dates. No network, no clock —
-// fetchLineStatuses (the only impure export) is deliberately left untested here,
+// the fetch lives in lib/tflLineStatusRead.server.ts and is left untested here,
 // exactly as lib/tfl.ts keeps its fetch out of the unit surface.
 
 // A London evening instant: 2026-07-24 (a Friday) at 20:00 BST == 19:00Z.
