@@ -218,6 +218,34 @@ describe("GET /api/last-train when trains are not running", () => {
     expect((await read()).trains).toMatchObject([{ clock: "00:10" }]);
   });
 
+  it("reads a Daily timetable only when TfL built it for this service day", async () => {
+    vi.useFakeTimers();
+    const urls: string[] = [];
+    // TfL's cache says how old its answer is. A "Daily" answer holds the day it was built.
+    const trainsAt = async (instant: string, age: string | null) => {
+      __resetStableValueCache();
+      vi.setSystemTime(new Date(instant));
+      mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys: [{ hour: "23", minute: "52" }] }], "Daily");
+      const upstream = global.fetch;
+      global.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const res = await upstream(input, init);
+        if (!String(input).includes("/Timetable/")) return res;
+        urls.push(String(input));
+        return new Response(await res.text(), { headers: age === null ? {} : { age } });
+      }) as unknown as typeof fetch;
+      return (await read()).trains;
+    };
+    // Sunday 27 December 2026, 20:00. Built at 19:00 today.
+    expect(await trainsAt("2026-12-27T20:00:00.000Z", "3600")).toMatchObject([{ clock: "23:52" }]);
+    expect(urls.at(-1)).toContain("day=2026-12-27");
+    // Built on Saturday evening: Saturday's last train must not show on Sunday.
+    expect(await trainsAt("2026-12-27T20:00:00.000Z", "86000")).toEqual([]);
+    expect(await trainsAt("2026-12-27T20:00:00.000Z", null)).toEqual([]);
+    // 01:00 on Monday is still Sunday's service. An answer built after midnight can be Monday's.
+    expect(await trainsAt("2026-12-28T01:00:00.000Z", "7200")).toMatchObject([{ clock: "23:52" }]);
+    expect(await trainsAt("2026-12-28T01:00:00.000Z", "600")).toEqual([]);
+  });
+
   it("does not list a predicted train on a closed line", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-12T18:00:00.000Z"));

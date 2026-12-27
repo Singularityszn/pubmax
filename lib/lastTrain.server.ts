@@ -41,6 +41,7 @@ import { publicApiError } from "@/lib/apiError";
 import {
   computeLastPintDecision,
   formatLastJourney,
+  isDailyScheduleName,
   lineColour,
   matchesDayType,
   minutesUntilDeparture,
@@ -62,7 +63,13 @@ import { isLastRideLimited } from "@/lib/lastRideRateLimit";
 import { cachedStableValue } from "@/lib/stableValueCache.server";
 import { nearestStaticStation } from "@/lib/staticStations";
 import { chooseByStreetWalk, streetWalkMetres } from "@/lib/stationWalkAccess";
-import { tflGet } from "@/lib/tflClient.server";
+import { tflFetch, tflGet } from "@/lib/tflClient.server";
+import {
+  dailyTimetableDay,
+  dailyTimetableIsFor,
+  dailyTimetablePath,
+  type DailyTimetableDay,
+} from "@/lib/tflDailyTimetable";
 import { closureReachesLastTrains, lineStatusesFromBody } from "@/lib/tflDisruption";
 import { HOLIDAY_TIMETABLE_NOTE, tflTimetableApplies } from "@/lib/tflTimetableDays";
 import { peekPricedVenues } from "@/lib/venuePriceIndex";
@@ -184,32 +191,45 @@ async function collectSchedules(
   signal?: AbortSignal,
 ): Promise<Schedule[]> {
   if (signal?.aborted) return [];
-  const key = `${lineId}:${stationId}`;
+  const day = dailyTimetableDay(new Date());
+  const key = `${lineId}:${stationId}:${day.key}`;
   const producer = cachedStableValue(
     "timetables",
     key,
     TIMETABLE_CACHE_TTL_MS,
     () => runSharedProducer(async (signal) => {
-      const direct = await tflGet<TimetableResponse>(
+      const direct = await timetableForDay(
         `/Line/${encodeURIComponent(lineId)}/Timetable/${encodeURIComponent(stationId)}`,
-        {
-          retries: 0,
-          timeoutMs: LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
-          signal,
-        },
+        day,
+        signal,
       );
       if (!direct) return [];
-      return mergeTimetableSchedules(direct, (uri) =>
-        tflGet<TimetableResponse>(uri, {
-          retries: 0,
-          timeoutMs: LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
-          signal,
-        }),
-      );
+      return mergeTimetableSchedules(direct, (uri) => timetableForDay(uri, day, signal));
     }),
     (schedules) => schedules.length > 0,
   );
   return awaitCachedValueForRequest(producer, signal, []);
+}
+
+// One timetable read. A "Daily" schedule stays only when TfL built the answer
+// for this service day: a copy from the day before holds a last train that
+// may not run tonight.
+async function timetableForDay(
+  path: string,
+  day: DailyTimetableDay,
+  signal: AbortSignal,
+): Promise<TimetableResponse | null> {
+  const outcome = await tflFetch<TimetableResponse>(dailyTimetablePath(path, day, Date.now()), {
+    retries: 0,
+    timeoutMs: LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
+    signal,
+  });
+  if (!outcome.ok) return null;
+  if (dailyTimetableIsFor(day, outcome.ageSeconds, Date.now())) return outcome.data;
+  const routes = outcome.data.timetable?.routes?.map((route) => ({
+    schedules: route.schedules?.filter((schedule) => !isDailyScheduleName(schedule.name)),
+  }));
+  return routes ? { ...outcome.data, timetable: { routes } } : outcome.data;
 }
 
 export async function mergeTimetableSchedules(
