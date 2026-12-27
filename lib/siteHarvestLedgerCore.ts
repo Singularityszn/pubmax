@@ -64,6 +64,12 @@ function withoutHeadingMarks(row: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
  */
 const EN_DASH = String.fromCodePoint(0x2013);
 const MENU_TEXT_AROUND_ONE_DRINK: ReadonlyArray<{ sourceUrl: string; printed: string; drink: string }> = [
+  // The board supplies the brewery separately even when the product name includes it.
+  { sourceUrl: "https://www.realalefinder.com/beerboard/?the-lion-tavern-liverpool", printed: "Lancaster Lancaster Blonde", drink: "Lancaster Blonde" },
+  { sourceUrl: "https://www.realalefinder.com/beerboard/?the-lion-tavern-liverpool", printed: "Otter Otter Bitter", drink: "Otter Bitter" },
+  { sourceUrl: "https://www.realalefinder.com/beerboard/?the-butchers-dog-driffield", printed: "Brennan's Brennan's Irish Stout", drink: "Brennan's Irish Stout" },
+  { sourceUrl: "https://www.realalefinder.com/beerboard/?martlet-inn-langford-budville", printed: "Otter Otter Bitter", drink: "Otter Bitter" },
+  { sourceUrl: "https://www.realalefinder.com/beerboard/?new-inn-cliffe", printed: "Ossett Ossett Blonde", drink: "Ossett Blonde" },
   { sourceUrl: "https://www.thecurtainsup.co.uk/food-drink/", printed: "Share Menu Share Menu DRAUGHT BEERS AND CIDERS Young's original", drink: "Young's original" },
   { sourceUrl: "https://www.roofeast.com/food-and-drink/roof-east-bars", printed: "st Bars All food & drink Roof East Bars Menu Draught Beer and Cider Madri Pint:", drink: "Madri" },
   { sourceUrl: "https://www.bunchofgrapesborough.co.uk/foodanddrink", printed: "Draughts Guinness", drink: "Guinness" },
@@ -75,6 +81,7 @@ const MENU_TEXT_AROUND_ONE_DRINK: ReadonlyArray<{ sourceUrl: string; printed: st
 
 /** Reviewed lines filed under beer that name another drink. The price stays. */
 const NOT_BEER: ReadonlyArray<{ sourceUrl: string; printed: string; category: string }> = [
+  { sourceUrl: "https://hermitagebar.com/drink", printed: "Crabbies Ginger Beer", category: "other" },
   { sourceUrl: "https://www.bedfordarms.co.uk/food-drinks/", printed: "Tanqueray Flor di Sevilla 0.0%", category: "alcohol-free" },
   // Cornish Orchards Gold, the list's only cider. A brewery has also used the name for an ale.
   { sourceUrl: "https://www.whiteharthoteluk.co.uk/-/media/sites/pubs-and-hotels/w/the-white-hart-hampton-wick-_-h007/files/global-menu-files/white-hart-hw-drinks-list-2024.pdf", printed: "CORNISH GOLD", category: "other" },
