@@ -248,14 +248,15 @@ export function safePlanActionReturnTo(raw: string | null | undefined): string |
 }
 
 /** Only the tab that left the composer to save can offer its guest draft. */
-export function canReturnToGuestDraft(session: DraftStorage | null, from: string | null): boolean {
+export function canReturnToGuestDraft(local: DraftStorage | null, session: DraftStorage | null, from: string | null): boolean {
   const next = safePlanActionReturnTo(from);
   if (!next || !session) return false;
   const url = new URL(next, "https://pubmax.invalid");
   const marker = readMarker(session);
+  const route = marker?.plan?.[PLAN_ROUTE_DRAFT_V2_KEY];
   return url.pathname === "/plan" && marker?.owner === null && marker.action?.path === "/plan"
     && marker.action.id === url.searchParams.get(PLAN_ACTION_RETURN_PARAM)
-    && (tabHasRoute(session) || Boolean(marker.plan?.[PLAN_ROUTE_DRAFT_V2_KEY]));
+    && (tabHasRoute(session) || Boolean(route && route === safeStorageGet(local, PLAN_ROUTE_DRAFT_V2_KEY)));
 }
 
 function recent(at: number): boolean {

@@ -86,7 +86,7 @@ export function ProviderSlot({ resolved, buttons }: {
 export function LoginPageFooter({ from, legalLead }: { from: string | null; legalLead?: string }): React.JSX.Element {
   const href = guestBrowseHref(from);
   const backToDraft = useSyncExternalStore(subscribe,
-    () => href.split(/[?#]/)[0] === "/plan" && canReturnToGuestDraft(safeSessionStorage(), from),
+    () => href.split(/[?#]/)[0] === "/plan" && canReturnToGuestDraft(safeLocalStorage(), safeSessionStorage(), from),
     () => false);
   return (
     <footer className="loginPageFoot">
