@@ -1,4 +1,5 @@
-export const LONDON_MAP_TITLE = "London pub map with pint prices";
+/** The `/map` document title. The map opens on London and covers the UK. */
+export const MAP_TITLE = "UK pub map with drink prices";
 
 /**
  * What one map is called, decided once. A place arrival names itself, an

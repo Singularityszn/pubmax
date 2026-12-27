@@ -187,7 +187,8 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
       new Request(`${PLANS_URL}/${host.plan.plan.id}/invites`, {
         method: "POST",
         headers: {
-          authorization: `Bearer ${host.memberToken}`,
+          "x-plan-seat": host.memberToken,
+          ...signedInAs("test-host"),
           cookie: await readCredentialCookie("test-host"),
           "idempotency-key": "rsvp-mod-guest-invite",
         },

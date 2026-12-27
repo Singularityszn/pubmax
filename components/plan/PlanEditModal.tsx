@@ -66,9 +66,9 @@ function sendPlanEditPatch(
 ): Promise<Response> {
   return fetchPlanSeat(`/api/plans/${planId}`, {
     method: "PATCH",
-    headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}` },
+    headers: { "content-type": "application/json" },
     body: JSON.stringify(planEditPatchBody(input)),
-  });
+  }, { seat: memberToken });
 }
 
 function isPlanState(value: unknown): value is PlanState {
