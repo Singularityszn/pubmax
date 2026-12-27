@@ -49,7 +49,7 @@ import VibesNightsWait, { useNightsWait } from "./VibesNightsWait";
 import { VibesCrawlRow, VibesListingRow } from "./VibesPickRow";
 import "./vibes.css";
 
-export type InitialVibesListings = { whatsOn: LoadWhatsOnResult | null; out: TonightOutAnswer; renderedAt: number };
+export type InitialVibesListings = { hostEnabled?: boolean; whatsOn: LoadWhatsOnResult | null; out: TonightOutAnswer; renderedAt: number };
 const LABELS = { deal: "Offers", crawls: "Pub crawls", quiz: "Pub quiz", music: "Live music", sport: "Sport", christmas: "Christmas", event: "Events" };
 type Category = keyof typeof LABELS;
 const PICKS_SHOWN = 12;
@@ -384,6 +384,9 @@ export default function TonightClient({ city, to, initialListings, zoneIndex = n
     <h1 className="sr-only">Vibes</h1>
     <div className="vibesLayout">
       <YourNights nights={nights} full={full} past={past} now={now} mates={mates} destination={destination} walks={walksFor(destination, walks)} />
+      {initialListings?.hostEnabled && <div className="vibesHostedLink"><Button asChild variant="secondary">
+        <Link prefetch={false} href="/tonight?gather=all">Host or join an event</Link>
+      </Button></div>}
       <PickedForYou retainedFields={<>
         {city && <input type="hidden" name="city" value={city} />}
         {to && <input type="hidden" name="to" value={to} />}

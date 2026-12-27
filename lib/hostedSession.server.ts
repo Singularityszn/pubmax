@@ -11,7 +11,8 @@ type Assignment = {
 type NightInputs = Parameters<typeof createHostedNight>;
 
 export function createHostedSession(crew: NightInputs[0], options: NightInputs[1], assigned: () => Assignment | null) {
-  const start = Date.parse(crew.startsAt);
+  let start = Date.parse(crew.startsAt);
+  let visible = crew.visibility === "open";
   const { clock } = options;
 
   function reservation() {
@@ -46,7 +47,7 @@ export function createHostedSession(crew: NightInputs[0], options: NightInputs[1
   function eligible(selection: FeaturedOpenTableSelection) {
     const booking = reservation();
     const host = night.host(crew.owner.memberId);
-    return crew.visibility === "open" && booking && host && !host.cancelled && host.totals.remaining > 0
+    return visible && booking && host && !host.cancelled && host.totals.remaining > 0
       && selection.crewId === crew.crewId && selection.hostHandle === crew.owner.handle
       && selection.meetingVenueId === booking.table.venueId && Date.parse(selection.startsAt) === start
       && clock() >= booking.current.revealAt && clock() < start;
@@ -62,5 +63,14 @@ export function createHostedSession(crew: NightInputs[0], options: NightInputs[1
     return { ...result, table: { ...result.table, placesLine: null } };
   }
 
-  return { night, reveal, featured };
+  function move(actor: string, startsAt: string, endsAt: number) {
+    if (!night.move(actor, startsAt, endsAt)) return false;
+    start = Date.parse(startsAt);
+    return true;
+  }
+  function publish(actor: string, value: boolean) {
+    if (actor === crew.owner.memberId) visible = value;
+    night.publish(actor, value);
+  }
+  return { night: { ...night, move, publish }, reveal, featured };
 }

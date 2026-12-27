@@ -70,5 +70,9 @@ export function localRegistrations(
     }
     return false;
   }
-  return { register, delivery, receipt, revoke };
+  function current(actor: string) {
+    const saved = subscriptions.get(actor);
+    return active() && saved ? sync(actor, saved) : null;
+  }
+  return { register, delivery, receipt, revoke, current };
 }

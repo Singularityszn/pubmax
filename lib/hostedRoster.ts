@@ -34,6 +34,7 @@ export type NightAction =
 
 export type Roster = {
   roles: ReadonlyMap<string, SocialCrewRole>;
+  crewIds: ReadonlySet<string>;
   staff: readonly string[];
   parties: Party[];
   occupiedElsewhere: number;
@@ -111,9 +112,11 @@ export function transitionRoster(
   function manage(action: Extract<NightAction, { type: "staff" | "cohost" }> | { type: "cancel" }) {
     switch (action.type) {
       case "cohost": {
-        if (role !== "owner" || !state.roles.has(id) || state.roles.get(id) === "owner") return refuse("denied");
+        if (role !== "owner" || party?.status !== "confirmed" || state.roles.get(id) === "owner") return refuse("denied");
         const roles = new Map(state.roles);
-        roles.set(id, action.enabled ? "cohost" : "member");
+        if (action.enabled) roles.set(id, "cohost");
+        else if (state.crewIds.has(id)) roles.set(id, "member");
+        else roles.delete(id);
         return { state: { ...state, roles }, result: "updated" };
       }
       case "staff": {

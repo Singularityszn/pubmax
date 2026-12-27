@@ -9,6 +9,7 @@ import { WHATS_ON_LIVE_RENDER_DEADLINE_MS } from "@/lib/whatsOnStore";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import TonightClient from "./TonightClient";
 import { initialTonightOutAnswer } from "./initialOutAnswer";
+import { canRunHostedOutings } from "@/lib/hostedAvailability.server";
 
 export const metadata: Metadata = {
   title: "Vibes in London",
@@ -23,6 +24,13 @@ export const runtime = "nodejs";
 
 export default async function TonightPage(props: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const search = await props?.searchParams;
+  const hostEnabled = canRunHostedOutings();
+  if (hostEnabled && typeof search?.gather === "string") {
+    const { default: HostedNights } = await import("./HostedNights");
+    return <HostedNights key={JSON.stringify([search.gather, search.club, search.registration])}
+      id={search.gather} club={typeof search.club === "string" ? search.club : undefined}
+      embedded={search.registration === "1"} />;
+  }
   const now = new Date().getTime();
   // The browser asks /api/out after load, so a listing that only the live call
   // holds still arrives.
@@ -36,5 +44,5 @@ export default async function TonightPage(props: { searchParams?: Promise<Record
   return <TonightClient
     city={typeof search?.city === "string" ? parseCityId(search.city) : null}
     to={search && isNightAreaSlug(search.to) ? search.to : null}
-    initialListings={{ whatsOn, out: initialTonightOutAnswer(out, now), renderedAt: now }} zoneIndex={zoneIndex} walks={walks} full={search?.nights === "all"} past={search?.period === "past"} />;
+    initialListings={{ hostEnabled, whatsOn, out: initialTonightOutAnswer(out, now), renderedAt: now }} zoneIndex={zoneIndex} walks={walks} full={search?.nights === "all"} past={search?.period === "past"} />;
 }

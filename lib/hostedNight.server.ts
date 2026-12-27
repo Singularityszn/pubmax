@@ -15,12 +15,13 @@ type Options = Pick<Roster, "questions" | "partyLimit" | "offerMs"> & {
 
 // One local occurrence. Actors are resolved by the caller, never read from the action.
 export function createHostedNight(crew: Crew, options: Options, venue?: { seats(): number; cancel(): void }) {
+  crew = { ...crew };
   const settings = parseCrawlAdmissionSettings(crew.admission);
   const { partyLimit, offerMs, clock, door } = options;
   const questions = options.questions.map(({ id, required }) => ({ id, required }));
-  const opensAt = Date.parse(door.opensAt);
-  const closesAt = Date.parse(door.closesAt);
-  const start = Date.parse(crew.startsAt);
+  let opensAt = Date.parse(door.opensAt);
+  let closesAt = Date.parse(door.closesAt);
+  let start = Date.parse(crew.startsAt);
   const roles = new Map(crew.members.map((m) => [m.memberId, m.role]));
   const owner = crew.owner.memberId;
   const occupied = crew.occupiedPlaces;
@@ -36,7 +37,7 @@ export function createHostedNight(crew: Crew, options: Options, venue?: { seats(
 
   const eventCapacity = settings.capacity;
   let state: Roster = {
-    roles, staff: [], capacity: eventCapacity, occupiedElsewhere: occupied - roles.size,
+    roles, crewIds: new Set(roles.keys()), staff: [], capacity: eventCapacity, occupiedElsewhere: occupied - roles.size,
     parties: crew.members.map(({ memberId }) => ({
       id: memberId, status: "confirmed", size: 1, seats: [{ code: randomUUID(), arrived: null }],
     })),
@@ -73,7 +74,10 @@ export function createHostedNight(crew: Crew, options: Options, venue?: { seats(
     const parties = state.parties.map((p) => ({
       id: p.id, size: p.size, status: state.cancelled ? "cancelled" : p.status,
       problem: p.status === "confirmed" ? p.problem : undefined,
+      arrived: p.status === "confirmed" ? p.seats.filter((seat) => seat.arrived !== null).length : 0,
+      leadArrived: p.status === "confirmed" && p.seats[0]?.arrived != null,
       expiresAt: p.status === "offered" ? p.offer.expiresAt : undefined,
+      standby: p.status === "pending" && p.standby,
     }));
     return { parties, totals: totals(state), cancelled: state.cancelled };
   }
@@ -123,5 +127,31 @@ export function createHostedNight(crew: Crew, options: Options, venue?: { seats(
     if (!authorised()) return null;
     return localRegistrations(authorised, (id) => state.parties.find((p) => p.id === id), act);
   }
-  return { act, guest, host, scan, form, connect };
+  function move(actor: string, startsAt: string, endsAt: number) {
+    const now = refresh();
+    const next = Date.parse(startsAt);
+    if (actor !== owner || state.cancelled || start <= now || !(next > now && next < endsAt) || totals(state).arrived) return false;
+    start = next;
+    crew.startsAt = startsAt;
+    opensAt = next - 3_600_000;
+    closesAt = endsAt;
+    state = {
+      ...state, closesAt,
+      parties: state.parties.map((party) => {
+        if (party.status === "offered") return { id: party.id, size: party.size, status: "waiting" };
+        if (party.status !== "confirmed") return party;
+        return { ...party, seats: party.seats.map(() => ({ code: randomUUID(), arrived: null })) };
+      }),
+    };
+    return true;
+  }
+  function permissions(actor: string) {
+    const role = state.roles.get(actor);
+    const manage = !!role && canManageCrew(role);
+    return { manage, scan: state.staff.includes(actor) || manage };
+  }
+  function publish(actor: string, visible: boolean) {
+    if (actor === owner) crew.visibility = visible ? "open" : "private";
+  }
+  return { act, guest, host, scan, form, connect, move, permissions, publish };
 }
