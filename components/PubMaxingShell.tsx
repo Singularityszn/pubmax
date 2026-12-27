@@ -179,8 +179,17 @@ export default function PubMaxingShell({
     const original = document.title;
     if (!original.startsWith(LONDON_MAP_TITLE)) return;
     const title = original.replace(LONDON_MAP_TITLE, `${mapDisplayName} pub map`);
-    document.title = title;
-    return () => { if (document.title === title) document.title = original; };
+    // Next can restore the cached title after hydration or a map URL update.
+    const syncTitle = () => {
+      if (document.title === original) document.title = title;
+    };
+    syncTitle();
+    const observer = new MutationObserver(syncTitle);
+    observer.observe(document.head, { childList: true, characterData: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      if (document.title === title) document.title = original;
+    };
   }, [mapDisplayName, nationalTarget, nationalWalk, placeArrival, ukNationalBrowse]);
 
   return (
