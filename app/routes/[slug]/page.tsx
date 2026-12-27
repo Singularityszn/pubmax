@@ -10,7 +10,7 @@ import { RowList, RowListItem } from "@/components/ui/row-list";
 import Screen from "@/components/ui/screen";
 import CrawlReceiptGate from "@/components/wild/CrawlReceiptGate";
 import PintLineGate from "@/components/wild/PintLineGate";
-import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
+import { appPageTitle, BRAND_NAME, metadataSiteName } from "@/lib/brandNaming";
 import { formatGbp, formatPence } from "@/lib/formatGbp";
 
 import {
@@ -117,7 +117,7 @@ export default async function NamedRoutePage({ params }: PageProps) {
     <main id="main" className="routePage listingShell" data-pub-guide="">
       {stops.length > 0 && !route.missingVenueIds.length && <JsonLd data={pricedLandingJsonLd({
         breadcrumb: [
-          { name: "PUBMAXX", path: "/" },
+          { name: BRAND_NAME, path: "/" },
           { name: "Crawl routes", path: "/crawls" },
           { name: crawl.name, path: namedRoutePath(slug) },
         ],
