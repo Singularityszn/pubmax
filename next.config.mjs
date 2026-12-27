@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants.js";
 
-import { crawlerAccessRule } from "./lib/crawlerAccess.mjs";
+import { crawlerAccessRules } from "./lib/crawlerAccess.mjs";
 import { analyticsBuildEnv } from "./lib/analyticsAttribution.mjs";
 import { LEGACY_VENUE_ROUTES, LEGACY_VENUE_SECTION_PARAM } from "./lib/legacyVenueRoutes.mjs";
 import { resolveBuildStamp } from "./lib/buildInfo.mjs";
@@ -368,7 +368,7 @@ const nextConfig = {
     return {
       beforeFiles: [
         // Include static map packs without sending normal asset traffic through the proxy.
-        crawlerAccessRule,
+        ...crawlerAccessRules,
         ...Object.entries(LEGACY_VENUE_ROUTES).map(([route, section]) => ({
           source: `/${route}/:id`,
           destination: `/pubs/:id?${LEGACY_VENUE_SECTION_PARAM}=${section}`,
@@ -625,11 +625,9 @@ const nextConfig = {
       cacheRule("/offline.html", WORKER_CACHE_CONTROL),
       cacheRule("/offline-area.js", WORKER_CACHE_CONTROL),
       // Headers match the original asset path, even when it rewrites to a 403.
-      {
-        source: crawlerAccessRule.source,
-        has: crawlerAccessRule.has,
-        headers: [{ key: "Cache-Control", value: "no-store" }],
-      },
+      ...crawlerAccessRules.map(({ source, has }) => ({
+        source, has, headers: [{ key: "Cache-Control", value: "no-store" }],
+      })),
     ];
   },
 };

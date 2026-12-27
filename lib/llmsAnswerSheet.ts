@@ -192,7 +192,7 @@ export function answerSheetText(input: AnswerSheetInput): string {
   return [
     "# PUBMAXX: London drink prices and UK pints",
     "",
-    `Automated collection, AI training and bulk reuse require prior written permission. Email ${CONTACT_EMAIL} and wait for approval. See ${url("/terms#use")}.`,
+    `Search and answer engines may link to and cite public pages as robots.txt allows. Scraping, AI training and bulk reuse require prior written permission. Email ${CONTACT_EMAIL} and wait for approval. See ${url("/terms#use")}.`,
     "",
     `> Compare London pub prices and find the cheapest listed pints by borough, station, area, beer and UK city or town on ${PRODUCTION_SITE_ORIGIN}.`,
     `> Generated ${generated}.${newest ? ` The latest check for an individual pub price below was on ${newest}.` : ""}`,

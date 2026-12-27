@@ -106,11 +106,19 @@ it("blocks recognised collectors before public files without blocking search or 
     );
   }
   for (const path of ["/", "/pubs/example", "/api/price-submit", "/data/cities/bath/venues_slim.json", "/llms-full.txt"]) {
-    for (const agent of ["meta-webindexer/1.1", "Mozilla/5.0 (compatible; Amazonbot/0.1)", "gPtBoT/1.4"]) {
+    for (const agent of ["meta-externalagent/1.1", "Mozilla/5.0 (compatible; Amazonbot/0.1)", "gPtBoT/1.4"]) {
       expect(restricted(path, agent)).toBe(true);
     }
     for (const agent of ["Googlebot/2.1", "bingbot/2.0", "Mozilla/5.0", "facebookexternalhit/1.1"]) {
       expect(restricted(path, agent)).toBe(false);
+    }
+  }
+  for (const agent of ["OAI-SearchBot/1.0", "Claude-SearchBot", "PerplexityBot", "meta-webindexer/1.1", "ChatGPT-User", "Applebot"]) {
+    for (const path of ["/", "/pubs/example", "/sitemap.xml", "/llms-full.txt", "/api/pint-card"]) {
+      expect(restricted(path, agent), agent + path).toBe(false);
+    }
+    for (const path of ["/api/price-submit", "/api/pint-card/other", "/data/uk_base/manifest.json"]) {
+      expect(restricted(path, agent), agent + path).toBe(true);
     }
   }
   for (const path of ["/terms", "/robots.txt"]) expect(restricted(path, "GPTBot")).toBe(false);

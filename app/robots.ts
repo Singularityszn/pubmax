@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { RESTRICTED_CRAWLERS } from "@/lib/crawlerAccess.mjs";
+import { PUBLIC_CARDS, RESTRICTED_CRAWLERS } from "@/lib/crawlerAccess.mjs";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 
 // Ordinary search engines can index the public pages. Exclude these paths:
@@ -52,16 +52,7 @@ const DISALLOW = [
 // no preview image in search results and on X. Each Allow is longer than
 // "/api/", so under RFC 9309's longest-match rule it wins for its path only.
 // /api/plan-card stays out: it draws /plan/, which is itself disallowed.
-const ALLOW = [
-  "/",
-  "/api/home-card",
-  "/api/crawl-card",
-  "/api/chaos-card",
-  "/api/city-map-card",
-  "/api/list-card",
-  "/api/pint-card",
-  "/api/year-card",
-];
+const ALLOW = ["/", ...PUBLIC_CARDS];
 
 function isProductionDeployment(): boolean {
   return process.env.VERCEL_ENV === "production";
