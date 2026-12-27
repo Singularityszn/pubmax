@@ -180,8 +180,8 @@ function prefixedKeys(storage: SweepableStorage | null, prefixes: readonly strin
 }
 
 /** A notice in a tab that nobody owned is from a clearing since the last sign-out. The arrival's sweep must keep it. */
-function unownedTabNotice(session: SweepableStorage | null, tabOwner: string | null): string | null {
-  return tabOwner === null ? readTabNote(session, GUEST_PRICE_CLEARED_KEY) : null;
+function unownedTabNotice(session: SweepableStorage | null, tabOwner: string | null, openPriceGoes: boolean): string | null {
+  return (tabOwner === null ? readTabNote(session, GUEST_PRICE_CLEARED_KEY) : null) ?? (openPriceGoes ? "1" : null);
 }
 
 function restorePriceNotice(session: WritableStorage | null, value: string | null): void {
@@ -403,6 +403,18 @@ let guestProvedAt = -1;
 /** The price form that was open through this account change holds the account's own typing, so it is not reset. */
 export const guestKeepsOpenForm = (accountRevision: number): boolean => guestProvedAt === accountRevision;
 
+/**
+ * An account arrives in a guest's tab. Notes the arrival when the open price form stays, and returns whether a typed
+ * price goes: for an account that proved nothing, and when the tab could not store it, so no copy can come back.
+ * A later event for the same account finds no guest, because the bind removes the tab's record.
+ */
+function openPriceGoesAt(userId: string, local: SweepableStorage | null, session: SweepableStorage | null, tabOwner: string | null): boolean {
+  if (tabOwner !== null || !isGuestTab(session)) return false;
+  const stays = guestProvedToBe(local, session, userId) && !holdsUnstoredWork(session, "price");
+  if (stays) guestProvedAt = readProviderAccountRevision();
+  return !stays && holdsTypedWork("price");
+}
+
 export function guestPriceWasCleared(): boolean {
   return readTabNote(safeSessionStorage(), GUEST_PRICE_CLEARED_KEY) !== null;
 }
@@ -433,12 +445,9 @@ export function bindDeviceAccountOwner(
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   const linkPlan = previousOwner === null || previousOwner === userId ? heldPlan : null;
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
-  const proved = tabOwner === null && guestProvedToBe(local, session, userId);
-  if (proved) guestProvedAt = readProviderAccountRevision();
-  // The open form is reset for an account that proved nothing, and one that the tab could not store has no copy to come back from.
-  const openPriceGoes = tabOwner === null && holdsTypedWork("price") && (!proved || holdsUnstoredWork(session, "price"));
+  const openPriceGoes = openPriceGoesAt(userId, local, session, tabOwner);
   const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
-  const priceNotice = unownedTabNotice(session, tabOwner) ?? (openPriceGoes ? "1" : null);
+  const priceNotice = unownedTabNotice(session, tabOwner, openPriceGoes);
   const importedList = claimPubImportReview(session, userId);
   if (previousOwner === userId) {
     const guestSignedInHere = tabOwner === null && tabMadeSignIn(session, userId);

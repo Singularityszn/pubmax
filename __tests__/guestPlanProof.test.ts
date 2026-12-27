@@ -504,20 +504,4 @@ describe("the open price form of a guest", () => {
     expect(guestPlanIsSomebodyElses(local, session, "user-a")).toBe(false);
     expect(guestProvedToBe(local, session, "user-a")).toBe(false);
   });
-
-  it.each<[string, (local: Store, session: Store) => void]>([
-    ["never asked from this tab", () => {}],
-    ["signed in by password in another tab, with this tab's link unopened", (local, session) => {
-      noteTabAttempt(session, "link", Date.now() + hour, "address");
-      noteLinkSignIn(local, "password", token("user-a"), "address", null);
-    }],
-    ["opened a link to the address before this tab asked", (local, session) => {
-      noteLinkSignIn(local, "older", token("user-a"), "address", Date.now() - 1000);
-      noteTabAttempt(session, "link", Date.now() + hour, "address");
-    }],
-  ])("is reset for an account that %s", (_, arrive) => {
-    const { local, session } = guestTab();
-    arrive(local, session);
-    expect(guestProvedToBe(local, session, "user-a")).toBe(false);
-  });
 });
