@@ -13,7 +13,7 @@ import type { PubGuestRewards } from "@/lib/pubRewards";
 const WAIT = <p className="businessSectionWait" role="status">Loading…</p>;
 
 const Tonight = lazyPanel(() => import("@/components/business/BusinessTonight"), "Tonight did not load.", WAIT);
-const Prices = lazyPanel(() => import("@/components/business/PubPrices"), "Your prices did not load.", WAIT);
+const Prices = lazyPanel(() => import("@/components/business/BusinessPrices"), "Your prices did not load.", WAIT);
 const YourPage = lazyPanel(() => import("@/components/business/BusinessYourPage"), "Your page did not load.", WAIT);
 
 /** A section shows once it has something in it. */

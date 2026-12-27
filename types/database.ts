@@ -4900,6 +4900,78 @@ export type Database = {
           },
         ];
       };
+      pub_cost_lines: {
+        Row: {
+          id: string;
+          venue_id: string;
+          supplier: string;
+          product: string;
+          pack: string;
+          product_key: string;
+          quantity: number;
+          cost_pence: number;
+          invoice_date: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          venue_id: string;
+          supplier: string;
+          product: string;
+          pack: string;
+          product_key: string;
+          quantity: number;
+          cost_pence: number;
+          invoice_date: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          venue_id?: string;
+          supplier?: string;
+          product?: string;
+          pack?: string;
+          product_key?: string;
+          quantity?: number;
+          cost_pence?: number;
+          invoice_date?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      pub_cost_settings: {
+        Row: {
+          venue_id: string;
+          draught_loss_percent: number;
+        };
+        Insert: {
+          venue_id: string;
+          draught_loss_percent: number;
+        };
+        Update: {
+          venue_id?: string;
+          draught_loss_percent?: number;
+        };
+        Relationships: [];
+      };
+      pub_drink_costs: {
+        Row: {
+          venue_id: string;
+          field: string;
+          product_key: string;
+        };
+        Insert: {
+          venue_id: string;
+          field: string;
+          product_key: string;
+        };
+        Update: {
+          venue_id?: string;
+          field?: string;
+          product_key?: string;
+        };
+        Relationships: [];
+      };
       pub_heritage: {
         Row: {
           id: number;

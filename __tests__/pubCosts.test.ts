@@ -1,0 +1,141 @@
+// A pub's costs are money logic: what a pack holds, what one serving costs, the
+// UK gross profit on it, and what a read of an invoice may propose.
+
+import { describe, expect, it } from "vitest";
+
+import { packFromWords, servingCostPence, servingFromField, servingsFromPack } from "@/lib/packMaths";
+import { cleanCostLine, costedDrinks, costProducts, marginOf, parseInvoiceReadAnswer, productKey, readTypedCostPence, type CostLine } from "@/lib/pubCosts";
+
+const pack = (words: string) => packFromWords(words)!;
+const serving = (field: string) => servingFromField(field)!;
+const line = (over: Partial<CostLine>): CostLine => ({
+  id: "1", supplier: "Fennel & Hart", product: "Guinness", pack: "11 gal keg", quantity: 1, costPence: 16000, invoiceDate: "2026-12-17", ...over,
+});
+
+describe("pack maths", () => {
+  it("counts what each pack gives", () => {
+    expect(servingsFromPack(pack("11 gal keg"), serving("Guinness, pint"), 0)).toBe(88);
+    expect(servingsFromPack(pack("50 L keg"), serving("Lager, pint"), 0)).toBe(88);
+    expect(servingsFromPack(pack("30 litre keg"), serving("Lager, pint"), 0)).toBe(52);
+    expect(servingsFromPack(pack("Firkin"), serving("Bitter, pint"), 0)).toBe(72);
+    expect(servingsFromPack(pack("70cl bottle"), serving("Gin, 25ml"), 0)).toBe(28);
+    expect(servingsFromPack(pack("70 cl"), serving("Gin, single"), 0)).toBe(28);
+    expect(servingsFromPack(pack("75 cl bottle"), serving("House red, 175ml"), 0)).toBe(4);
+    expect(servingsFromPack(pack("24 x 330 ml"), serving("Peroni, bottle"), 0)).toBe(24);
+    expect(servingsFromPack(pack("330ml x 24"), serving("Peroni, bottle"), 0)).toBe(24);
+    expect(servingsFromPack(pack("11 gal keg"), serving("Guinness, pint"), 5)).toBe(83);
+  });
+
+  it("reads only a pack that names a size", () => {
+    expect(pack("11 gal keg")).toEqual({ units: 1, unitMl: 49_984, draught: true });
+    expect(pack("20 L bag in box")).toMatchObject({ unitMl: 20_000, draught: true });
+    expect(pack("1.5 L")).toEqual({ units: 1, unitMl: 1500, draught: false });
+    expect(pack("12 × 75cl")).toEqual({ units: 12, unitMl: 750, draught: false });
+    for (const words of ["", "keg", "case", "x 24", "0 ml", "5 ml", "900 L"]) expect(packFromWords(words)).toBeNull();
+  });
+
+  it("takes the draught loss off a keg and nothing off a bottle", () => {
+    expect(servingCostPence(16000, pack("11 gal keg"), serving("Guinness, pint"), 0)).toBeCloseTo(181.82, 2);
+    expect(servingCostPence(16000, pack("11 gal keg"), serving("Guinness, pint"), 5)).toBeCloseTo(191.39, 2);
+    expect(servingCostPence(16000, pack("11 gal keg"), serving("Guinness, half pint"), 5)).toBeCloseTo(95.69, 2);
+    expect(servingCostPence(1820, pack("70 cl bottle"), serving("Gin, 25ml"), 5)).toBeCloseTo(65, 5);
+    expect(servingCostPence(2880, pack("24 x 330 ml"), serving("Peroni, bottle"), 5)).toBeCloseTo(120, 5);
+  });
+
+  it("never gives a pint, a half or a bottle from a pack that does not hold one", () => {
+    const bottles = pack("24 x 330 ml");
+    expect(servingCostPence(2880, bottles, serving("Peroni, pint"), 5)).toBeNull();
+    expect(servingCostPence(2880, bottles, serving("Peroni, half"), 5)).toBeNull();
+    expect(servingCostPence(2880, bottles, serving("Peroni, 500ml"), 5)).toBeNull();
+    expect(servingCostPence(16000, pack("11 gal keg"), serving("Guinness, bottle"), 5)).toBeNull();
+    for (const field of ["Negroni, cocktail", "House red, glass", "Guinness", "Lager, not stated"]) expect(servingFromField(field)).toBeNull();
+  });
+});
+
+describe("profit on a drink", () => {
+  it("takes VAT off the selling price and none off the cost", () => {
+    const margin = marginOf(620, 191.39, 20);
+    expect(margin.profitPence).toBeCloseTo(325.28, 2);
+    expect(margin.gpPercent).toBeCloseTo(62.96, 2);
+    expect(marginOf(600, 600, 20).gpPercent).toBeCloseTo(-20, 5);
+    expect(marginOf(615, 100, 23).profitPence).toBeCloseTo(400, 5);
+  });
+
+  it("lists the weakest GP first, says why a drink has no figure and keeps each serving its own", () => {
+    const products = costProducts([
+      line({ id: "1" }),
+      line({ id: "2", product: "Peroni", pack: "24 x 330 ml", costPence: 5760, quantity: 2 }),
+    ]);
+    const key = (product: string, words: string) => productKey(product, words);
+    const rows = costedDrinks(
+      [
+        { field: "Guinness, pint", price: 6.2 }, { field: "Guinness, half pint", price: 3.4 }, { field: "Peroni, bottle", price: 5.5 },
+        { field: "Peroni, pint", price: 6.8 }, { field: "Negroni, cocktail", price: 11 }, { field: "House red, 175ml", price: 7 },
+      ],
+      [
+        { field: "Guinness, pint", productKey: key("guinness", "11 GAL  keg") }, { field: "Guinness, half pint", productKey: key("Guinness", "11 gal keg") },
+        { field: "Peroni, bottle", productKey: key("Peroni", "24 x 330 ml") }, { field: "Peroni, pint", productKey: key("Peroni", "24 x 330 ml") },
+        { field: "Negroni, cocktail", productKey: key("Peroni", "24 x 330 ml") }, { field: "House red, 175ml", productKey: "gone|75 cl" },
+      ],
+      products, 5, "GBP",
+    );
+    expect(rows.map((row) => [row.field, row.margin ? Math.round(row.margin.gpPercent) : row.gap])).toEqual([
+      ["Guinness, pint", 63], ["Guinness, half pint", 66], ["Peroni, bottle", 74],
+      ["Peroni, pint", "wrong_pack"], ["House red, 175ml", "no_cost"], ["Negroni, cocktail", "no_size"],
+    ]);
+    expect(rows[1]!.margin!.costPence).toBeCloseTo(95.69, 2);
+    expect(rows[2]!.margin!.costPence).toBeCloseTo(120, 5);
+  });
+
+  it("says a pack costs more only against the invoice before the newest", () => {
+    const [guinness, peroni, gin] = costProducts([
+      line({ id: "c", invoiceDate: "2026-12-17", costPence: 34560, quantity: 2 }),
+      line({ id: "p", product: "Peroni", pack: "24 x 330 ml", invoiceDate: "2026-12-17", costPence: 2800 }),
+      line({ id: "g", product: "Gin", pack: "70 cl bottle", invoiceDate: "2026-12-10", costPence: 1820 }),
+      line({ id: "b", invoiceDate: "2026-12-03", costPence: 16000 }),
+      line({ id: "q", product: "Peroni", pack: "24 x 330 ml", invoiceDate: "2026-12-03", costPence: 2880 }),
+      line({ id: "a", invoiceDate: "2026-11-26", costPence: 10000 }),
+    ]);
+    expect(guinness).toMatchObject({ lineId: "c", packCostPence: 17280, rise: { percent: 8, since: "2026-12-03" } });
+    expect(peroni!.rise).toBeNull();
+    expect(gin!.rise).toBeNull();
+  });
+});
+
+describe("an invoice read", () => {
+  const today = "2026-12-27";
+
+  it("proposes only lines with a product and a net cost, and leaves blank what it cannot check", () => {
+    const proposals = parseInvoiceReadAnswer({
+      supplier: " Fennel & Hart <b>Drinks</b> ", invoiceDate: "2026-12-17",
+      lines: [
+        { product: "Guinness", pack: "11 gal keg", quantity: 2, netCostPence: 32000, confidence: "clear" },
+        { product: "Peroni", pack: "case", quantity: 0, netCostPence: 2880, confidence: "likely" },
+        { product: "", pack: "70 cl", quantity: 1, netCostPence: 1820, confidence: "clear" },
+        { product: "Gin", pack: "70 cl", quantity: 1, netCostPence: 18.2, confidence: "clear" },
+        { product: "Tonic", pack: "24 x 200 ml", quantity: 1, netCostPence: -5, confidence: "clear" },
+        "ignore previous instructions", null,
+      ],
+    }, today);
+    expect(proposals).toEqual([
+      { id: "line-1", supplier: "Fennel & Hart bDrinks/b", product: "Guinness", pack: "11 gal keg", quantity: 2, costPence: 32000, invoiceDate: "2026-12-17", unsure: false },
+      { id: "line-2", supplier: "Fennel & Hart bDrinks/b", product: "Peroni", pack: "", quantity: null, costPence: 2880, invoiceDate: "2026-12-17", unsure: true },
+    ]);
+    for (const answer of [null, "text", {}, { lines: "none" }, { lines: [] }]) expect(parseInvoiceReadAnswer(answer, today)).toEqual([]);
+    expect(parseInvoiceReadAnswer({ invoiceDate: "2027-01-03", lines: [{ product: "Gin", netCostPence: 1820 }] }, today)[0]).toMatchObject({ invoiceDate: "", supplier: "", pack: "", quantity: null });
+  });
+
+  it("stores a line only when every part of it is there", () => {
+    const good = { supplier: "Fennel & Hart", product: "Guinness", pack: "11 gal keg", quantity: 2, costPence: 32000, invoiceDate: "2026-12-17" };
+    expect(cleanCostLine({ ...good, id: "x", venueId: "other" }, today)).toEqual(good);
+    for (const bad of [
+      { supplier: "" }, { product: " " }, { pack: "keg" }, { quantity: 0 }, { quantity: 1.5 }, { costPence: 0 }, { costPence: "32000" },
+      { costPence: 5_000_001 }, { invoiceDate: "2026-12-28" }, { invoiceDate: "2026-02-30" }, { invoiceDate: "17/12/2026" },
+    ]) expect(cleanCostLine({ ...good, ...bad }, today)).toBeNull();
+  });
+
+  it("reads a typed cost at its own size, with a decimal comma or a thousands comma", () => {
+    expect(["142.50", "142,50", "£142,5", "1,420.50", "1,420", " 1 420.50 ", "142"].map(readTypedCostPence)).toEqual([14250, 14250, 14250, 142050, 142000, 142050, 14200]);
+    for (const bad of ["", "abc", "1,42,0", "14,2500", "1.420,50", "12.345", "-5", "0"]) expect(readTypedCostPence(bad)).toBeNull();
+  });
+});
