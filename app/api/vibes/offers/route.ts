@@ -7,57 +7,31 @@ import { dealPriceStore } from "@/lib/dealPriceStore";
 import { haversineKm } from "@/lib/haversine";
 import { localSlots, type LocalOffer } from "@/lib/localOffers";
 import { tryGetNightArea } from "@/lib/nightAreas";
+import { offerPlaces, type OfferPlace } from "@/lib/offerPlaces.server";
 import { offerDays } from "@/lib/operatorOffers";
 import { isLimited } from "@/lib/pintDrops";
 import { publishedOffers } from "@/lib/publishedOffers";
 import { TONIGHT_NEAR_KM } from "@/lib/tonightDestination";
-import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
-import { isUkBaseId } from "@/lib/ukBasePubs";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
-import { lookupCanonicalVenue } from "@/lib/venueIndex";
-import { isPubVenueKind } from "@/lib/venueKindFilters";
-import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
-
-type Place = Pick<LocalOffer, "name" | "lat" | "lng">;
 
 function areaFilter(params: URLSearchParams) {
   if (params.size !== 2) return null;
   const city = parseCityId(params.get("city"));
-  if (city) return (pub: Place) => cityForPoint(pub.lat, pub.lng) === city;
+  if (city) return (pub: OfferPlace) => cityForPoint(pub.lat, pub.lng) === city;
   const area = tryGetNightArea(params.get("to"));
   const anchors = area ? [area.centre] : publishedOffers.filter((pub) => pub.area === params.get("area"));
   if (!anchors.length) return null;
-  return (pub: Place) => anchors.some((centre) =>
+  return (pub: OfferPlace) => anchors.some((centre) =>
     haversineKm([centre.lng, centre.lat], [pub.lng, pub.lat]) <= TONIGHT_NEAR_KM);
 }
 
-async function places(ids: string[]) {
-  const found = new Map<string, Place>();
-  const base = ids.filter(isUkBaseId);
-  if (base.length) {
-    for (const [id, result] of await lookupUkBasePubs(base)) {
-      if (result.status === "unavailable") throw new Error("Pub list unavailable.");
-      if (result.status === "ready" && !result.pub.unnamed) found.set(id, result.pub);
-    }
-  }
-  for (const id of ids) {
-    if (isUkBaseId(id) || isVerifiedClosedVenue(id)) continue;
-    const result = await lookupCanonicalVenue(id);
-    if (result.status === "unavailable") throw new Error("Venue list unavailable.");
-    if (result.status === "found" && !result.venue.retired && isPubVenueKind(result.venue.kind)) {
-      found.set(id, result.venue);
-    }
-  }
-  return found;
-}
-
-async function reports(day: string, now: number, nearby: (pub: Place) => boolean) {
+async function reports(day: string, now: number, nearby: (pub: OfferPlace) => boolean) {
   const rows = await dealPriceStore().recentForDay(day, now);
   if (!rows.length) return [];
   const aliases = await loadVenueAliasResolver();
   if (aliases.status !== "ready") throw new Error("Venue aliases unavailable.");
   const current = rows.map((row) => ({ ...row, venueId: aliases.canonical(row.venueId) }));
-  const pubs = await places([...new Set(current.map((row) => row.venueId))]);
+  const pubs = await offerPlaces([...new Set(current.map((row) => row.venueId))]);
   const offers = new Map<string, LocalOffer>();
   for (const row of current.sort((a, b) => Date.parse(b.reportedAt) - Date.parse(a.reportedAt))) {
     const pub = pubs.get(row.venueId);

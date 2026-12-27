@@ -72,6 +72,9 @@ export function isDatedOffer(fact: Pick<PublicOperatorFact, "kind" | "onDate">):
   return fact.kind === "offer" && fact.onDate !== null;
 }
 
+/** A dated deal as a list of many pubs shows it: the deal, and the pub's name and place. */
+export type PubDayDeal = { id: string; venueId: string; name: string; lat: number; lng: number; title: string; terms: string | null };
+
 /** At most this many facts on one venue sheet, newest first. */
 const OPERATOR_FACTS_SHEET_LIMIT = 5;
 
