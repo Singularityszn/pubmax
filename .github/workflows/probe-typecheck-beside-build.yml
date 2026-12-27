@@ -1,0 +1,98 @@
+name: Probe typecheck beside build
+on:
+  push:
+    branches: [ci/typecheck-beside-build]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: Probe ${{ matrix.round }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        round: [1, 2]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      # A proved push can start no background step at all: this wait must pass.
+      - name: Skipped background step
+        if: github.event_name == 'pull_request'
+        background: true
+        run: exit 1
+      - name: Wait for nothing
+        if: github.event_name != 'pull_request'
+        wait-all: true
+      - name: Restore job-local caches
+        uses: ./.github/actions/pubmax-job-local-caches
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Name the build cache for today
+        id: cache-day
+        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+      - name: Restore the Next.js build cache
+        id: build-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache
+          key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ steps.cache-day.outputs.day }}
+          restore-keys: |
+            next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm run deps:install-scripts
+      - name: Copy the checkout for the type check
+        run: |
+          git worktree add --detach ../typecheck HEAD
+          ln -s "$GITHUB_WORKSPACE/node_modules" ../typecheck/node_modules
+      - name: Generate the route types
+        working-directory: ../typecheck
+        run: npx next typegen
+      - name: Start the memory sampler
+        run: |
+          free -m
+          touch "$RUNNER_TEMP/stamp"
+          cat > "$RUNNER_TEMP/sample.sh" <<'SH'
+          while true; do
+            awk -v t="$(date +%T)" '/^MemTotal/{a=$2}/^MemAvailable/{b=$2}/^SwapTotal/{s=$2}/^SwapFree/{f=$2}END{printf "%d MB used, %d MB swap, %s |", (a-b)/1024, (s-f)/1024, t}' /proc/meminfo
+            ps -eo rss=,args= --sort=-rss | head -3 | awk '{printf " %dMB %.60s;", $1/1024, $2" "$3" "$4}'
+            echo
+            sleep 2
+          done
+          SH
+          nohup bash "$RUNNER_TEMP/sample.sh" > "$RUNNER_TEMP/memory.log" 2>&1 &
+      - name: Typecheck (TypeScript 6)
+        background: true
+        working-directory: ../typecheck
+        env:
+          NODE_OPTIONS: "--max-old-space-size=8192"
+        run: /usr/bin/time -v node node_modules/typescript/bin/tsc --noEmit
+      - name: Build
+        background: true
+        env:
+          NODE_OPTIONS: "--max-old-space-size=6144"
+        run: /usr/bin/time -v npm run build
+      - name: Wait for the type check and the build
+        if: github.event_name != 'pull_request'
+        wait-all: true
+      - name: Report
+        if: always()
+        run: |
+          echo "PEAK $(sort -rn "$RUNNER_TEMP/memory.log" | head -1)"
+          echo "node_modules files the build wrote:"
+          find node_modules/ -newer "$RUNNER_TEMP/stamp" -type f | head -20
+          echo "tracked files the build rewrote:"
+          git ls-files -z | xargs -0 sh -c 'find "$@" -newer "$0" -type f' "$RUNNER_TEMP/stamp" | head -60
+          echo "tracked files the build changed:"
+          git status --short | head -20
+          echo "type check copy changes:"
+          git -C ../typecheck status --short | head
+          (sudo dmesg | grep -i "out of memory\|oom" || echo "no OOM kill")
+          cat "$RUNNER_TEMP/memory.log"
