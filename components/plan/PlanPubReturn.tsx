@@ -48,6 +48,8 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
   const path = useSyncExternalStore(subscribeNever, readPath, serverPath);
   const router = useRouter();
   const [lookup, dispatch] = useReducer(transitionPubLookup, idleLookup);
+  // The record outlives the address clean-up below, so the city's pub list can still correct its name.
+  const [arrived, keepArrived] = useReducer((_: PlanPub | null, pub: PlanPub | null) => pub, null);
   useEffect(() => {
     const url = new URL(window.location.href);
     const hasReturn = url.searchParams.has("add");
@@ -57,6 +59,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
       return;
     }
     dispatch({ phase: "loading", key: path });
+    keepArrived(null);
     const controller = new AbortController();
     const account = readProviderAnsweredAccountSignal();
     async function resume() {
@@ -82,6 +85,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
             router.replace("/plan", { scroll: false });
             // The address change alone does not render this gate again.
             dispatch({ phase: "ready", key: path, pub: venue });
+            keepArrived(venue);
             return;
           }
         } else {
@@ -97,6 +101,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
         if (via === "pub" || via === "repeat") url.searchParams.delete("via");
         router.replace<string>(`${url.pathname}${url.search}${url.hash}` as Route, { scroll: false });
         dispatch({ phase: "ready", key: path, pub: venue });
+        keepArrived(venue);
         trackEvent("plan_pub_loaded");
       } catch {
         if (controller.signal.aborted) return;
@@ -115,7 +120,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
     </div>
   );
   const hasReturn = new URL(path, "https://pubmax.invalid").searchParams.has("add");
-  const arrived = lookup.phase === "ready" && lookup.key === path ? lookup.pub : null;
+  const opened = lookup.phase === "ready" && lookup.key === path;
   // The prerendered document has no address, so it carries the form.
-  return !hasReturn || arrived ? <PlanArrivedPub value={arrived}>{children}</PlanArrivedPub> : <PlanOpening />;
+  return !hasReturn || opened ? <PlanArrivedPub value={arrived}>{children}</PlanArrivedPub> : <PlanOpening />;
 }
