@@ -9,6 +9,7 @@ import { isProoflessReleasedRoute, recoverPlanDrafts, resolveRequestedPlanIntent
 import { deferOnboardingSwitch, hasOnboardingAlternative, readOnboardingAlternative, recoverOnboardingSwitch, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
 import {
   FormEvent,
+  use,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -48,7 +49,7 @@ import PlanNotReady from "@/components/plan/PlanNotReady";
 import PlanOwnerHoldChoice from "@/components/plan/PlanOwnerHoldChoice";
 import PlanManualStops from "@/components/plan/PlanManualStops";
 import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
-import { PlanPaintedHold } from "@/components/plan/PlanPubReturn";
+import { PlanArrivedPub, PlanPaintedHold } from "@/components/plan/PlanPubReturn";
 import { Button } from "@/components/ui/button";
 import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
 import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet";
@@ -148,7 +149,7 @@ import {
 import { DEFAULT_PLAN_COMPOSER_TITLE, planHasRoute, type PlanState } from "@/lib/plan";
 import { USUAL_LOT_PLAN_TITLE } from "@/lib/planTitles";
 import { canonicalPlanDraftForWrite, planDraftCityId, parsePlanDraft, parsePlanDraftEnvelope, PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope, type PlanDraftWriteResult, type StoredPlanDraft } from "@/lib/planDraft";
-import { consumePlanManualArrivalIntent, initialPlanManualArrivalStops, resolvePlanManualArrival } from "@/lib/planManualArrival";
+import { consumePlanManualArrivalIntent, initialPlanManualArrivalStops, namePlanStopsFromPubList, resolvePlanManualArrival } from "@/lib/planManualArrival";
 import { parsePlanRouteDraftV2, reconcilePlanRouteDrafts, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, type ParsedPlanRouteDraft } from "@/lib/planRouteDraft";
 import { PLANNING_INTENT_SOURCES, parsePlanningIntent, readPlanningIntent, settlePlanningIntent, type PlanningIntentSource } from "@/lib/planningIntent";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
@@ -168,7 +169,6 @@ import {
   resolveComposerHydration,
   seedProvisionalStop1,
   UNRESOLVED_ACCEPTED_STOP_LABEL,
-  UNRESOLVED_ACCEPTED_VENUE_NAME,
   type ComposerHydration,
 } from "@/lib/planComposerHandoff";
 import {
@@ -2059,7 +2059,9 @@ function PlanComposerForm({
   const recoveredRequestStart = recoveredDraft?.startTime ?? initialStartTime;
   const [urlPrefill] = useState(() => canPersist && allowUrlPrefill ? describeAskFromLocation() : NO_URL_PREFILL);
   const uneditedRoute = isUneditedRoute(recoveredRouteDraft, recoveredDraft);
+  const arrivedPub = use(PlanArrivedPub);
   const [manualArrival] = useState(() => resolvePlanManualArrival({
+    arrivedPub,
     requested: urlPrefill.manualCrawl,
     planningIntent: planIntentForCity(readPlanningIntent({ cleanupInvalid: false }), typeof window === "undefined" ? null : explicitPlanCity(window.location.search)),
     recoveredDraft,
@@ -2071,7 +2073,7 @@ function PlanComposerForm({
     if (owner && raw && arrival && JSON.stringify(parsePlanningIntent(raw)) === JSON.stringify(arrival)) owner.pendingMapIntent = raw;
   }, [manualArrival]);
   const manualMapArrival = manualArrival.active;
-  const [initialStops] = useState<DraftStop[]>(() => initialPlanManualArrivalStops({ routeStops: recoveredRouteDraft?.stops ?? null, recoveredDraft, arrival: manualArrival }));
+  const [initialStops] = useState<DraftStop[]>(() => initialPlanManualArrivalStops({ routeStops: recoveredRouteDraft?.stops ?? null, recoveredDraft, arrival: manualArrival, arrivedPub }));
   const [stops, setStops] = useState(initialStops);
   const hidesRoute = recoveredRouteDraft?.stops.some((stop) => initialStops.every(({ venueId }) => venueId !== stop.venueId));
   useLayoutEffect(() => {
@@ -2491,24 +2493,16 @@ function PlanComposerForm({
         setVenueIndexStatus("read");
         const allowedVenueId = liveHeldVenueId.current;
         setStops((current) => {
-          let changed = false;
-          const next = current.map((stop) => {
-            if (stop.venueName !== UNRESOLVED_ACCEPTED_VENUE_NAME) return stop;
-            if (!manualMapArrival && stop.venueId !== allowedVenueId) return stop;
-            const match = nextVenues.find((venue) => venue.id === stop.venueId);
-            if (!match) return stop;
-            changed = true;
-            return { ...stop, venueName: match.name };
-          });
-          if (changed && manualMapArrival) pendingDraftSave.current = true;
-          return changed ? next : current;
+          const next = namePlanStopsFromPubList({ stops: current, venues: nextVenues, arrivedPub, manualMapArrival, heldVenueId: allowedVenueId });
+          if (next !== current && manualMapArrival) pendingDraftSave.current = true;
+          return next;
         });
       })
       .catch(() => {
         if (active) setVenueIndexStatus("failed");
       });
     return () => { active = false; };
-  }, [venueIndexVisible, acceptedCityId, hydratedHandoff, manualMapArrival, nationalStops, hasCityStops, venueIndexRead]);
+  }, [venueIndexVisible, acceptedCityId, hydratedHandoff, manualMapArrival, nationalStops, hasCityStops, venueIndexRead, arrivedPub]);
 
   useEffect(() => {
     if (recoveredDraft) trackEvent("draft_recovered", { kind: "plan", surface: "plan" });
