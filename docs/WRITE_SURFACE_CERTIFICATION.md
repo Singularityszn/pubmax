@@ -35,6 +35,7 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/business/costs`
 - `POST app/api/business/costs/read`
 - `POST app/api/business/code`
+- `DELETE app/api/business/nights`
 - `DELETE app/api/business/rewards`
 - `POST app/api/business/rewards`
 - `DELETE app/api/check-ins`
@@ -934,6 +935,22 @@ Definite eligibility refusals are omitted without identifying which side blocked
 Successful sends return `201` with `sent` and `failed` handles.
 If every attempted delivery fails, the route returns `503 UNAVAILABLE`.
 Regression coverage lives in `__tests__/summonRoute.test.ts`.
+
+### `app/api/business/nights` - a pub ends its own quiz, match or deal
+
+- **Route / method:** `DELETE app/api/business/nights` takes `{ venueId, id, reason }`.
+  `GET` reads what the pub sent and where each stands.
+- **What it writes:** the same decline a moderator makes
+  (`decide_operator_proposal`), so a published fact is withdrawn in the same
+  transaction and leaves every reader at once. The note keeps the pub's reason
+  as `pub:` and a key from the closed list in `lib/businessNights.ts`. It never
+  accepts, publishes or edits anything.
+- **Validation:** only an event or an offer that is waiting or showing, stored
+  under one of this pub's ids. A reason must fit the kind. Another pub's row, a
+  price correction, a closed row and an unknown id get the same 404.
+- **Rate limit (boundary):** `isLimited` per account, 20 a minute.
+- **Auth stance:** the account comes from the session. The operator check is
+  `isVerifiedOperator` through `operatedPub`.
 
 ### `app/api/pub-rewards`, `app/api/business/code` and `app/api/business/rewards` - visits a pub confirms
 
