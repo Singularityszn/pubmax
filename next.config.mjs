@@ -624,6 +624,12 @@ const nextConfig = {
       cacheRule("/:worker(sw\\.js|sw-plan-cache\\.js|sw-shelf\\.js|sw-crawl-pack\\.js)", WORKER_CACHE_CONTROL),
       cacheRule("/offline.html", WORKER_CACHE_CONTROL),
       cacheRule("/offline-area.js", WORKER_CACHE_CONTROL),
+      // Headers match the original asset path, even when it rewrites to a 403.
+      {
+        source: crawlerAccessRule.source,
+        has: crawlerAccessRule.has,
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
     ];
   },
 };

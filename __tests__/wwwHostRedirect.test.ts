@@ -115,3 +115,14 @@ it("blocks recognised collectors before public files without blocking search or 
   }
   for (const path of ["/terms", "/robots.txt"]) expect(restricted(path, "GPTBot")).toBe(false);
 });
+
+it("does not let a collector's refusal inherit the public data cache lifetime", async () => {
+  const rules = await nextConfig.headers!();
+  const cache = (agent: string) => rules
+    .filter((rule) => getPathMatch(rule.source)("/data/cities/bath/venues_slim.json") &&
+      matchHas({ headers: { "user-agent": agent } }, {}, rule.has, rule.missing))
+    .flatMap((rule) => rule.headers)
+    .filter(({ key }) => key.toLowerCase() === "cache-control").at(-1)?.value;
+  expect(cache("meta-externalagent/1.1")).toBe("no-store");
+  expect(cache("Mozilla/5.0")).toContain("public");
+});
