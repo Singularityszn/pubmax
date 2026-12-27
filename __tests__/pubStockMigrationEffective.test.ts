@@ -124,9 +124,12 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     const agrees = () => {
       const held = JSON.parse(pg.sql(asServiceRole(`select coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'tenths', tenths) order by seq), '[]'::jsonb)
         from public.pub_stock_moves where line_key = 'stout|11 gal keg'`))) as { kind: "count" | "sale"; tenths: number }[];
-      const moved = Number(pg.sql(asServiceRole(`select coalesce((select moved from public.pub_stock_moved(array['${PUB}'], array['${STAFF}']::uuid[])), 0)`)));
-      expect(moved).toBeCloseTo(movedSinceCount(held), 3);
-      return onHandTenths(Number(pg.sql(asServiceRole("select count_tenths from public.pub_stock_lines where name = 'Stout'"))), moved);
+      // One statement gives the count and the moves after it, so the store never joins a count to another count's moves.
+      const now = JSON.parse(pg.sql(asServiceRole(`select to_jsonb(h) from public.pub_stock_moved(array['${PUB}'], array['${STAFF}']::uuid[]) h where line_id = '${line}'`))) as
+        { count_tenths: number; moved: number };
+      expect(now.moved).toBeCloseTo(movedSinceCount(held), 3);
+      expect(String(now.count_tenths)).toBe(pg.sql(asServiceRole("select count_tenths from public.pub_stock_lines where name = 'Stout'")));
+      return onHandTenths(now.count_tenths, now.moved);
     };
     expect(agrees()).toBe(31);
     // A count starts again, and the next moves count from it.
