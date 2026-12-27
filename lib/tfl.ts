@@ -177,8 +177,10 @@ export type LastTrainResult = {
   nearestPubs?: NearestPub[];
   /** True when station context came from bundled static data, not live TfL. */
   staticFallback?: boolean;
+  /** The walk to the station, sent when the answer carries no decision. */
+  walkMinutes?: number;
   /**
-   * How `decision.walkMinutesEstimate` was measured: along the streets
+   * How the walk minutes were measured: along the streets
    * (lib/stationWalkAccess, Zone 1 and 1 km around it) or the straight line everywhere else.
    */
   walkBasis?: WalkBasis;

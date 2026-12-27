@@ -1,6 +1,7 @@
 import "server-only";
 
 import { dropWithdrawnAuthors } from "@/lib/accountPublicAccess.server";
+import { followedProfileIdBatches } from "@/lib/followStore";
 import {
   lotVenueAverage,
   newestPerFriend,
@@ -158,45 +159,53 @@ const supabaseSocialPostReviewStore: StoredSocialPostReviews = {
     }));
   },
   // Only a mutual friend may see the exact pub of a post (social_post_exact_venue_allowed).
-  // The joins ask for that before any limit, in one read for any number of friends. A post
-  // with a hidden name stays out, because a score names its author.
+  // The joins ask for that before any limit. A post with a hidden name stays out, because a
+  // score names its author. A read needs a filter on the post's own columns: the pubs asked
+  // for, or else the profiles the reader follows. With neither, Postgres visits every post.
+  // The pages sort on the review's copy of the post id. A sort on the post's own id lets
+  // Postgres drop that filter's index and walk every post in id order, once it has run the
+  // statement a few times on one connection.
   async lotScores(actor, venueIds) {
     const found: LotScore[] = [];
-    let after = "";
-    for (;;) {
-      let page = requireSupabaseAdmin().from("social_posts")
-        .select(`id, venue_id, author_profile_id, author_handle, created_at, social_post_reviews!inner(rating),
-          author:profiles!social_posts_author_profile_id_fkey!inner(
-            id,
-            followee:follows!follows_followee_id_fkey!inner(id),
-            follower:follows!follows_follower_id_fkey!inner(id),
-            blocked:social_blocks!social_blocks_blocked_profile_id_fkey(created_at),
-            blocks:social_blocks!social_blocks_blocker_profile_id_fkey(created_at)
-          )`)
-        .eq("status", "visible").eq("moderation_state", "approved").in("visibility", ["public", "friends"])
-        .eq("author_name_hidden", false).neq("author_profile_id", actor.profileId).not("venue_id", "is", null)
-        .eq("author.followee.follower_id", actor.profileId).eq("author.follower.followee_id", actor.profileId)
-        .eq("author.blocked.blocker_profile_id", actor.profileId)
-        .eq("author.blocks.blocked_profile_id", actor.profileId);
-      if (venueIds) page = page.in("venue_id", [...venueIds]);
-      if (after) page = page.gt("id", after);
-      const { data, error } = await page.order("id").limit(SCORE_PAGE);
-      if (error || !data) throw error ?? new Error("Social scores unavailable");
-      for (const row of data) {
-        if (row.author.blocked.length > 0 || row.author.blocks.length > 0) continue;
-        found.push({
-          postId: row.id,
-          venueId: String(row.venue_id),
-          authorProfileId: row.author_profile_id,
-          authorHandle: row.author_handle,
-          rating: Number(row.social_post_reviews.rating),
-          createdAt: row.created_at,
-        });
+    for (const authors of venueIds ? [null] : await followedProfileIdBatches(actor.profileId)) {
+      let after = "";
+      for (;;) {
+        let page = requireSupabaseAdmin().from("social_posts")
+          .select(`id, venue_id, author_profile_id, author_handle, created_at, social_post_reviews!inner(post_id, rating),
+            author:profiles!social_posts_author_profile_id_fkey!inner(
+              id,
+              followee:follows!follows_followee_id_fkey!inner(id),
+              follower:follows!follows_follower_id_fkey!inner(id),
+              blocked:social_blocks!social_blocks_blocked_profile_id_fkey(created_at),
+              blocks:social_blocks!social_blocks_blocker_profile_id_fkey(created_at)
+            )`)
+          .eq("status", "visible").eq("moderation_state", "approved").in("visibility", ["public", "friends"])
+          .eq("author_name_hidden", false).neq("author_profile_id", actor.profileId).not("venue_id", "is", null)
+          .eq("author.followee.follower_id", actor.profileId).eq("author.follower.followee_id", actor.profileId)
+          .eq("author.blocked.blocker_profile_id", actor.profileId)
+          .eq("author.blocks.blocked_profile_id", actor.profileId);
+        if (venueIds) page = page.in("venue_id", [...venueIds]);
+        if (authors) page = page.in("author_profile_id", authors);
+        if (after) page = page.gt("id", after);
+        const { data, error } = await page.order("social_post_reviews(post_id)").limit(SCORE_PAGE);
+        if (error || !data) throw error ?? new Error("Social scores unavailable");
+        for (const row of data) {
+          if (row.author.blocked.length > 0 || row.author.blocks.length > 0) continue;
+          found.push({
+            postId: row.id,
+            venueId: String(row.venue_id),
+            authorProfileId: row.author_profile_id,
+            authorHandle: row.author_handle,
+            rating: Number(row.social_post_reviews.rating),
+            createdAt: row.created_at,
+          });
+        }
+        const last = data.at(-1);
+        if (!last || data.length < SCORE_PAGE) break;
+        after = last.id;
       }
-      const last = data.at(-1);
-      if (!last || data.length < SCORE_PAGE) return found;
-      after = last.id;
     }
+    return found;
   },
   async lotPosts(postIds) {
     if (postIds.length === 0) return new Map();

@@ -71,6 +71,7 @@ import {
   type DailyTimetableDay,
 } from "@/lib/tflDailyTimetable";
 import { closureReachesLastTrains, lineStatusesFromBody } from "@/lib/tflDisruption";
+import { isTflLineDisruption } from "@/lib/tflLineStatus";
 import { HOLIDAY_TIMETABLE_NOTE, tflTimetableApplies } from "@/lib/tflTimetableDays";
 import { peekPricedVenues } from "@/lib/venuePriceIndex";
 import {
@@ -93,6 +94,17 @@ const LINE_CAP = 4;
 // the first few so lib/stationWalkAccess can pick the shortest street walk
 // among them; the answer is still one station.
 const STATION_CANDIDATES = 5;
+// TfL publishes no timetable for these modes. Asking for one gets an empty
+// answer, which is not a failed check.
+const MODES_WITHOUT_TIMETABLE = new Set(["overground", "elizabeth-line", "national-rail"]);
+
+function linesWithoutTimetable(station: StopPoint): ReadonlySet<string> {
+  return new Set(
+    (station.lineModeGroups ?? [])
+      .filter((group) => MODES_WITHOUT_TIMETABLE.has(group.modeName ?? ""))
+      .flatMap((group) => group.lineIdentifier ?? []),
+  );
+}
 // --- Minimal shapes for just the fields we read off the TfL responses. ---
 
 type StopPointLine = { id?: string; name?: string };
@@ -101,6 +113,7 @@ type StopPoint = {
   commonName?: string;
   distance?: number;
   lines?: StopPointLine[];
+  lineModeGroups?: { modeName?: string; lineIdentifier?: string[] }[];
   lat?: number;
   lon?: number;
 };
@@ -401,9 +414,10 @@ async function departuresForLine(
   dayType: DayType,
   nowMinutes: number,
   signal?: AbortSignal,
+  hasTimetable = true,
 ): Promise<NextDepartures> {
   const live = await nextDeparturesForLine(lineId, stationId, signal);
-  if (live.length > 0) {
+  if (live.length > 0 || !hasTimetable) {
     return {
       lineId,
       lineName,
@@ -498,7 +512,7 @@ export function summarizeLineStatuses(body: unknown, now: Date): LineDisruptions
       const description = text(detail?.statusSeverityDescription);
       if (!description) continue;
       hasStatus = true;
-      if (description === "Good Service") continue;
+      if (!isTflLineDisruption(description, now)) continue;
       if (CLOSED_LINE.has(description)) closedNowLineIds.add(id);
       // A closure that ends before the evening says nothing about tonight's last train.
       if (description === "Planned Closure" && !closureReachesLastTrains(detail.validityPeriods, now)) continue;
@@ -703,10 +717,12 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     if (lines.length >= LINE_CAP) break;
   }
   const lineIds = lines.map((l) => l.id as string);
+  const untimed = linesWithoutTimetable(nearest);
+  const timedLines = lines.filter((line) => !untimed.has(line.id as string));
 
   const [lastTrainResults, departureResults, status] = await Promise.all([
     Promise.all(
-        lines.map((line) =>
+        timedLines.map((line) =>
         lastTrainForLine(
           line.id as string,
           line.name ?? (line.id as string),
@@ -717,7 +733,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
       ),
     ),
     Promise.all(
-      lines.map((line) =>
+      (stableOnly ? timedLines : lines).map((line) =>
         stableOnly
           ? scheduledDeparturesForLine(
               line.id as string,
@@ -734,6 +750,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
               dayType,
               serviceNowMinutes,
               routeController.signal,
+              !untimed.has(line.id as string),
             ),
       ),
     ),
@@ -823,7 +840,10 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     },
     trains,
     departures,
-    decision,
+    // TfL answered and publishes no last train for these lines. No check failed, so no decision claims one.
+    ...(decision.decision === "live_data_unavailable" && lines.length > 0 && timedLines.length === 0 && disruption !== STATUS_UNAVAILABLE
+      ? { walkMinutes: walkMinutesEstimate }
+      : { decision }),
     nearestPubs,
     generatedAt: new Date().toISOString(),
     walkBasis,
