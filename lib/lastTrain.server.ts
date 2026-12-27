@@ -63,7 +63,15 @@ import { cachedStableValue } from "@/lib/stableValueCache.server";
 import { nearestStaticStation } from "@/lib/staticStations";
 import { chooseByStreetWalk, streetWalkMetres } from "@/lib/stationWalkAccess";
 import { tflGet } from "@/lib/tflClient.server";
-import { lineStatusesFromBody } from "@/lib/tflDisruption";
+import { dailyTimetableDay } from "@/lib/tflDailyTimetable";
+import { closureReachesLastTrains, lineStatusesFromBody } from "@/lib/tflDisruption";
+import { isTflLineDisruption } from "@/lib/tflLineStatus";
+import {
+  mergeTimetableSchedules,
+  timetableForDay,
+  type KnownJourney,
+  type Schedule,
+} from "@/lib/tflTimetableRead.server";
 import { HOLIDAY_TIMETABLE_NOTE, tflTimetableApplies } from "@/lib/tflTimetableDays";
 import { peekPricedVenues } from "@/lib/venuePriceIndex";
 import {
@@ -86,6 +94,17 @@ const LINE_CAP = 4;
 // the first few so lib/stationWalkAccess can pick the shortest street walk
 // among them; the answer is still one station.
 const STATION_CANDIDATES = 5;
+// TfL publishes no timetable for these modes. Asking for one gets an empty
+// answer, which is not a failed check.
+const MODES_WITHOUT_TIMETABLE = new Set(["overground", "elizabeth-line", "national-rail"]);
+
+function linesWithoutTimetable(station: StopPoint): ReadonlySet<string> {
+  return new Set(
+    (station.lineModeGroups ?? [])
+      .filter((group) => MODES_WITHOUT_TIMETABLE.has(group.modeName ?? ""))
+      .flatMap((group) => group.lineIdentifier ?? []),
+  );
+}
 // --- Minimal shapes for just the fields we read off the TfL responses. ---
 
 type StopPointLine = { id?: string; name?: string };
@@ -94,20 +113,12 @@ type StopPoint = {
   commonName?: string;
   distance?: number;
   lines?: StopPointLine[];
+  lineModeGroups?: { modeName?: string; lineIdentifier?: string[] }[];
   lat?: number;
   lon?: number;
 };
 type StopPointResponse = { stopPoints?: StopPoint[] };
 
-// TfL sends hour/minute as strings ("24", "34"); coerce defensively.
-type KnownJourney = { hour?: number | string; minute?: number | string };
-type Schedule = { name?: string; lastJourney?: KnownJourney };
-type Route = { schedules?: Schedule[] };
-type DisambiguationOption = { uri?: string };
-type TimetableResponse = {
-  timetable?: { routes?: Route[] };
-  disambiguation?: { disambiguationOptions?: DisambiguationOption[] };
-};
 
 const STATION_CACHE_TTL_MS = 30 * 60_000;
 const TIMETABLE_CACHE_TTL_MS = 6 * 60 * 60_000;
@@ -184,52 +195,21 @@ async function collectSchedules(
   signal?: AbortSignal,
 ): Promise<Schedule[]> {
   if (signal?.aborted) return [];
-  const key = `${lineId}:${stationId}`;
+  const day = dailyTimetableDay(new Date());
+  const key = `${lineId}:${stationId}:${day.key}`;
   const producer = cachedStableValue(
     "timetables",
     key,
     TIMETABLE_CACHE_TTL_MS,
     () => runSharedProducer(async (signal) => {
-      const direct = await tflGet<TimetableResponse>(
-        `/Line/${encodeURIComponent(lineId)}/Timetable/${encodeURIComponent(stationId)}`,
-        {
-          retries: 0,
-          timeoutMs: LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
-          signal,
-        },
-      );
+      const path = `/Line/${encodeURIComponent(lineId)}/Timetable/${encodeURIComponent(stationId)}`;
+      const direct = await timetableForDay(path, day, signal);
       if (!direct) return [];
-      return mergeTimetableSchedules(direct, (uri) =>
-        tflGet<TimetableResponse>(uri, {
-          retries: 0,
-          timeoutMs: LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
-          signal,
-        }),
-      );
+      return mergeTimetableSchedules(direct, (uri) => timetableForDay(uri, day, signal));
     }),
     (schedules) => schedules.length > 0,
   );
   return awaitCachedValueForRequest(producer, signal, []);
-}
-
-export async function mergeTimetableSchedules(
-  direct: TimetableResponse,
-  resolveOption: (uri: string) => Promise<TimetableResponse | null>,
-): Promise<Schedule[]> {
-  const routes = direct.timetable?.routes ?? [];
-  if (routes.length > 0) return routes.flatMap((route) => route.schedules ?? []);
-
-  const options = (direct.disambiguation?.disambiguationOptions ?? []).filter(
-    (option): option is DisambiguationOption & { uri: string } => Boolean(option.uri),
-  );
-  const resolvedOptions = await Promise.all(options.map((option) => resolveOption(option.uri)));
-  const schedules: Schedule[] = [];
-  for (const resolved of resolvedOptions) {
-    for (const route of resolved?.timetable?.routes ?? []) {
-      schedules.push(...(route.schedules ?? []));
-    }
-  }
-  return schedules;
 }
 
 export function latestJourneyForDay(
@@ -369,9 +349,10 @@ async function departuresForLine(
   dayType: DayType,
   nowMinutes: number,
   signal?: AbortSignal,
+  hasTimetable = true,
 ): Promise<NextDepartures> {
   const live = await nextDeparturesForLine(lineId, stationId, signal);
-  if (live.length > 0) {
+  if (live.length > 0 || !hasTimetable) {
     return {
       lineId,
       lineName,
@@ -407,8 +388,15 @@ type LineDisruptions = {
   affectedLineIds: ReadonlySet<string>;
   /** Lines whose normal timetable cannot be used. */
   closedLineIds: ReadonlySet<string>;
+  /** Lines that TfL reports closed at this moment. */
+  closedNowLineIds: ReadonlySet<string>;
 };
-const STATUS_UNAVAILABLE: LineDisruptions = { summary: null, affectedLineIds: new Set(), closedLineIds: new Set() };
+const STATUS_UNAVAILABLE: LineDisruptions = {
+  summary: null,
+  affectedLineIds: new Set(),
+  closedLineIds: new Set(),
+  closedNowLineIds: new Set(),
+};
 // "Service Closed" is not here: TfL also says it every night after the last train.
 // A suspended line can reopen before its last train, but its clock is no longer safe to rely on.
 const CLOSED_LINE = new Set(["Closed", "Planned Closure", "Suspended"]);
@@ -416,13 +404,14 @@ const CLOSED_LINE = new Set(["Closed", "Planned Closure", "Suspended"]);
 /** A holiday invalidates the normal timetable but does not imply that every line is closed. */
 function holidayDisruptions(status: LineDisruptions, lineIds: string[]): LineDisruptions {
   const all = new Set(lineIds);
-  return { summary: status.summary ?? HOLIDAY_TIMETABLE_NOTE, affectedLineIds: all, closedLineIds: all };
+  return { ...status, summary: status.summary ?? HOLIDAY_TIMETABLE_NOTE, affectedLineIds: all, closedLineIds: all };
 }
 
 // A null summary can mean good service or no usable status. The cache must
 // distinguish them so the next request can retry a failed check.
 async function lineDisruptions(
   lineIds: string[],
+  now: Date,
   signal?: AbortSignal,
 ): Promise<LineDisruptions> {
   if (lineIds.length === 0 || signal?.aborted) return STATUS_UNAVAILABLE;
@@ -436,16 +425,17 @@ async function lineDisruptions(
         retries: 0,
         timeoutMs: LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
         signal: producerSignal,
-      }).then(summarizeLineStatuses),
+      }).then((body) => summarizeLineStatuses(body, now)),
     ),
     (status) => status !== STATUS_UNAVAILABLE,
   );
   return awaitCachedValueForRequest(producer, signal, STATUS_UNAVAILABLE);
 }
 
-export function summarizeLineStatuses(body: unknown): LineDisruptions {
+export function summarizeLineStatuses(body: unknown, now: Date): LineDisruptions {
   const affectedLineIds = new Set<string>();
   const closedLineIds = new Set<string>();
+  const closedNowLineIds = new Set<string>();
   const notes: string[] = [];
   const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
   let hasStatus = false;
@@ -457,7 +447,10 @@ export function summarizeLineStatuses(body: unknown): LineDisruptions {
       const description = text(detail?.statusSeverityDescription);
       if (!description) continue;
       hasStatus = true;
-      if (description === "Good Service") continue;
+      if (!isTflLineDisruption(description, now)) continue;
+      if (CLOSED_LINE.has(description)) closedNowLineIds.add(id);
+      // A closure that ends before the evening says nothing about tonight's last train.
+      if (description === "Planned Closure" && !closureReachesLastTrains(detail.validityPeriods, now)) continue;
       firstDisruption ??= description;
       if (CLOSED_LINE.has(description)) closedLineIds.add(id);
     }
@@ -466,7 +459,7 @@ export function summarizeLineStatuses(body: unknown): LineDisruptions {
     notes.push(`${text(line.name) || id}: ${firstDisruption}`);
   }
   if (!hasStatus) return STATUS_UNAVAILABLE;
-  return { summary: notes.length > 0 ? notes.join(" · ") : null, affectedLineIds, closedLineIds };
+  return { summary: notes.length > 0 ? notes.join(" · ") : null, affectedLineIds, closedLineIds, closedNowLineIds };
 }
 
 // The 3 nearest pubs to the station (user story 22) reuse the shared
@@ -659,10 +652,12 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     if (lines.length >= LINE_CAP) break;
   }
   const lineIds = lines.map((l) => l.id as string);
+  const untimed = linesWithoutTimetable(nearest);
+  const timedLines = lines.filter((line) => !untimed.has(line.id as string));
 
   const [lastTrainResults, departureResults, status] = await Promise.all([
     Promise.all(
-        lines.map((line) =>
+        timedLines.map((line) =>
         lastTrainForLine(
           line.id as string,
           line.name ?? (line.id as string),
@@ -673,7 +668,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
       ),
     ),
     Promise.all(
-      lines.map((line) =>
+      (stableOnly ? timedLines : lines).map((line) =>
         stableOnly
           ? scheduledDeparturesForLine(
               line.id as string,
@@ -690,10 +685,11 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
               dayType,
               serviceNowMinutes,
               routeController.signal,
+              !untimed.has(line.id as string),
             ),
       ),
     ),
-    lineDisruptions(lineIds, routeController.signal),
+    lineDisruptions(lineIds, nowInstant, routeController.signal),
   ]);
 
   // Venue enrichment is optional and cache-only. A cold dataset read must not
@@ -717,7 +713,8 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
 
   const departures: NextDepartures[] = departureResults.filter(
     // TfL still predicts empty trains leaving the sidings on a line it has closed.
-    (d) => d.times.length > 0 && (d.live ? !status.closedLineIds.has(d.lineId) : onTimetable(d.lineId)),
+    // A line that is closed now lists no departure. Its last train stays in `trains`.
+    (d) => d.times.length > 0 && !status.closedNowLineIds.has(d.lineId) && (d.live || onTimetable(d.lineId)),
   );
 
   if (stableOnly) {
@@ -778,7 +775,10 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     },
     trains,
     departures,
-    decision,
+    // TfL answered and publishes no last train for these lines. No check failed, so no decision claims one.
+    ...(decision.decision === "live_data_unavailable" && lines.length > 0 && timedLines.length === 0 && disruption !== STATUS_UNAVAILABLE
+      ? { walkMinutes: walkMinutesEstimate }
+      : { decision }),
     nearestPubs,
     generatedAt: new Date().toISOString(),
     walkBasis,

@@ -40,9 +40,9 @@ const PLACES_CITY_PARAM = "city";
 
 /** Kicker above the heading, per the shell's kicker-then-heading rhythm. */
 export const PLACES_KICKER = "Places";
-export const PLACES_TITLE = "London first.";
+export const PLACES_TITLE = "Cheapest drinks in the UK, by city.";
 export const PLACES_LEDE =
-  "London is our starting point for planning a night. Price coverage varies by place.";
+  "Pick a city or town to compare listed prices. Price coverage varies by place.";
 
 /**
  * The city request, the list screen's quiet way onward.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import {
+  localPriceSearch,
   isLocalPintSearch,
   localPintSearchRows,
   mapSearchAnswer,
@@ -32,8 +33,8 @@ describe("readMapSearchView", () => {
   });
 
   it("matches a town in the visible addresses after a pan without borrowing nearby prices", () => {
-    const here = { pub: { address: "Division Street, Sheffield, S1 4GF" } };
-    const away = { pub: { address: "Sheffield Road, Rotherham, S60" } };
+    const here = { pub: { address: "Division Street, Sheffield, S1 4GF", lat: 53.379, lng: -1.477 } };
+    const away = { pub: { address: "Sheffield Road, Rotherham, S60", lat: 53.428, lng: -1.36 } };
     const ask = (query: string) => localPintSearchRows(readMapSearchView(query), undefined, [here, away]);
     expect(ask("cheapest pint in Sheffield under £5")).toEqual([here]);
     expect(ask("pints near Sheffield")).toEqual([here]);
@@ -41,6 +42,52 @@ describe("readMapSearchView", () => {
     expect(ask("cheapest pint in Cardiff under £5")).toBeNull();
     expect(ask("Guinness in Sheffield under £5")).toBeNull();
     expect(ask("The Pint Shop in Sheffield under £5")).toBeNull();
+  });
+
+  it("keeps a street-only address in the town its nearest pubs name", () => {
+    const at = (address: string, lat: number, lng: number) => ({ pub: { address, lat, lng } });
+    const dublin = [at("Meath Street, Dublin", 53.342, -6.277), at("Thomas Street, Dublin", 53.343, -6.279), at("Francis Street, Dublin", 53.341, -6.274)];
+    const street = at("2, Shelbourne Road", 53.3425, -6.276);
+    const bray = [at("Main Street, Bray", 53.203, -6.11), at("Quinsborough Road, Bray", 53.204, -6.105), at("Dublin Road, Bray", 53.209, -6.111)];
+    const brayStreet = at("Strand Road", 53.2035, -6.108);
+    const rows = [...dublin, street, ...bray, brayStreet];
+    expect(localPriceSearch(readMapSearchView("Guinness in Dublin"), undefined, rows)?.rows).toEqual([...dublin, street]);
+    expect(localPriceSearch(readMapSearchView("Guinness Dublin"), "Dublin", rows)?.rows).toEqual([...dublin, street]);
+    expect(localPriceSearch(readMapSearchView("Guinness in Bray"), "Dublin", rows)?.rows).toEqual([...bray, brayStreet]);
+    expect(localPriceSearch(readMapSearchView("Guinness Bray"), "Dublin", rows)?.rows).toEqual([...bray, brayStreet]);
+    const nextTown = at("1, High Road, Rathmines, D06 X2Y3", 53.3424, -6.2765);
+    expect(localPriceSearch(readMapSearchView("Guinness Dublin"), undefined, [...rows, nextTown])?.rows).toEqual([...dublin, street]);
+    expect(localPriceSearch(readMapSearchView("Guinness 2"), undefined, rows)).toBeNull();
+    expect(localPriceSearch(readMapSearchView("Guinness Dublin Road"), undefined, rows)).toBeNull();
+    expect(readMapSearchView("Guinness under 1000 euros").text).not.toContain("€");
+    const somerset = [at("38, Leigh Road, Street", 51.125, -2.74), at("High Street, Street, BA16 0EQ", 51.126, -2.741)];
+    expect(localPriceSearch(readMapSearchView("Guinness Street"), undefined, somerset)?.rows).toEqual(somerset);
+    const glossop = [at("1, Shepley Street, Old Glossop, SK13 7RZ", 53.45, -1.94), at("High Street West, Glossop", 53.443, -1.95)];
+    expect(localPriceSearch(readMapSearchView("Guinness Old Glossop"), "Glossop", glossop)?.rows).toEqual([glossop[0]]);
+    const hull = [at("Princes Avenue, Hull", 53.75, -0.36)];
+    expect(localPriceSearch(readMapSearchView("Guinness Kingston upon Hull"), "Kingston upon Hull", hull)?.beer?.id).toBe("guinness");
+  });
+
+  it("matches a named pint to the current town and preserves a euro limit", () => {
+    const here = { pub: { address: "Meath Street, Dublin, D08 A2C7", lat: 53.342, lng: -6.277 } };
+    const away = { pub: { address: "Dublin Road, Bray", lat: 53.209, lng: -6.111 } };
+    const answer = (q: string) => localPriceSearch(readMapSearchView(q), undefined, [here, away]);
+    expect(answer("Guinness in Dublin under €7")).toMatchObject({
+      rows: [here], beer: { id: "guinness" }, euroLimit: { kind: "under", cents: 700 },
+    });
+    const named = "Guinness Dublin under €7";
+    expect(localPriceSearch(readMapSearchView(named), "Dublin", [here, away], named)).toMatchObject({
+      rows: [here], beer: { id: "guinness" }, euroLimit: { without: "Guinness Dublin" },
+    });
+    expect(answer("Guinness Dublin under €7")).toMatchObject({ rows: [here], beer: { id: "guinness" }, euroLimit: { kind: "under", cents: 700 } });
+    expect(answer("Guinness in Dublin under 7 euros")).toMatchObject({ rows: [here], beer: { id: "guinness" }, euroLimit: { kind: "under", cents: 700 } });
+    expect(readMapSearchView("Guinness under 7").priceLimit).toEqual({ kind: "under", gbp: 7 });
+    expect(answer("Guinness near me")?.rows).toEqual([here, away]);
+    expect(answer("cheapest pint up to €6.50")).toMatchObject({ beer: null, euroLimit: { kind: "up to", cents: 650 } });
+    expect(answer("Guinness in Bristol under £7")).toBeNull();
+    expect(answer("The Guinness Bar in Dublin")).toBeNull();
+    expect(answer("Guinness in Soho under £7")).toBeNull();
+    expect(pintBudgetForControls({ ...initialFilters, query: "pint under €7" })).toBeNull();
   });
 
   it("keeps a named beer limit off ordinary regional pint pins", () => {

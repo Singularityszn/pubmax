@@ -40,6 +40,7 @@ export type SocialPostActor = {
 
 export type SocialPostRelationships = {
   followingProfileIds: Set<string>;
+  followerProfileIds?: Set<string>;
   mutualProfileIds: Set<string>;
   blockedProfileIds?: Set<string>;
   /**
@@ -319,17 +320,19 @@ function projectedPost(
 async function defaultRelationships(actor: SocialPostActor): Promise<SocialPostRelationships> {
   const graph = followStore();
   const profiles = profileStore();
-  const [followingHandles, mutualHandles] = await Promise.all([
+  const [followingHandles, followerHandles] = await Promise.all([
     graph.listFollowing(actor.handle),
-    graph.listMutuals(actor.handle),
+    graph.listFollowers(actor.handle),
   ]);
-  const [following, mutual] = await Promise.all([
+  const [following, followers] = await Promise.all([
     Promise.all(followingHandles.map((handle) => profiles.getByHandle(handle))),
-    Promise.all(mutualHandles.map((handle) => profiles.getByHandle(handle))),
+    Promise.all(followerHandles.map((handle) => profiles.getByHandle(handle))),
   ]);
+  const followingProfileIds = new Set(following.flatMap(profile => profile ? [profile.id] : []));
+  const followerProfileIds = new Set(followers.flatMap(profile => profile ? [profile.id] : []));
   return {
-    followingProfileIds: new Set(following.flatMap((profile) => profile ? [profile.id] : [])),
-    mutualProfileIds: new Set(mutual.flatMap((profile) => profile ? [profile.id] : [])),
+    followingProfileIds, followerProfileIds,
+    mutualProfileIds: new Set([...followingProfileIds].filter(id => followerProfileIds.has(id))),
     blockedProfileIds: socialMemoryBlockedProfiles(actor.profileId),
     mutedProfileIds: socialMemoryMutedProfiles(actor.profileId),
   };
@@ -367,7 +370,9 @@ function feedAllows(
   if (!matchesSocialPostFeedSelection(post, lane, area, tag)) return false;
   if (relationships.mutedProfileIds?.has(post.authorProfileId)) return false;
   if (lane !== "following") return true;
-  if (!relationships.followingProfileIds.has(post.authorProfileId)) return false;
+  if (!relationships.followingProfileIds.has(post.authorProfileId)) {
+    return post.visibility === "public" && Boolean(relationships.followerProfileIds?.has(post.authorProfileId));
+  }
   return post.visibility === "public" ||
     (post.visibility === "friends" && relationships.mutualProfileIds.has(post.authorProfileId));
 }

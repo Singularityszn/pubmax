@@ -2,6 +2,7 @@
 
 import { lazy, Suspense, type ComponentProps } from "react";
 
+import { loadPlanComposer } from "@/components/plan/loadPlanComposer";
 import { PlanOpening, PlanPaintedHold } from "@/components/plan/PlanPubReturn";
 import { useClientReady } from "@/lib/useClientReady";
 
@@ -23,7 +24,7 @@ function composerWanted(): Promise<void> {
 // and it leaves the styles out too, so app/plan/page.tsx imports them.
 const Composer = lazy(async () => {
   if (typeof window !== "undefined") await composerWanted();
-  return import("./PlanComposer");
+  return loadPlanComposer();
 });
 
 /** The document paints this just before the form it carries, so a clean visit sees no opening line there. */

@@ -1,3 +1,4 @@
+import { dogPolicy } from "@/lib/dogPolicy";
 import type { FairPintEvidence } from "@/lib/fairPint";
 import { priceDateWord } from "@/lib/priceDateWord";
 import { mapSearchNameTier } from "@/lib/mapSearchNameMatch";
@@ -9,7 +10,7 @@ import {
 } from "@/lib/communityPrice";
 import { PRICE_ASK_WINDOW_MS } from "@/lib/priceAskWindow";
 import { observationOrderOf } from "@/lib/priceObservationDate";
-import { newestVenuePints } from "@/lib/newestBeerPrice";
+import { newestVenuePints } from "@/lib/beerPintServing";
 import { getVenueCuration, type Provenance, type VenueCuration } from "@/lib/curation";
 import { cleanVenueName, reviewedVenueAddress } from "@/lib/curatedVenueName.mjs";
 import { verifiedVenuePoint } from "@/lib/verifiedVenuePoint.mjs";
@@ -1130,13 +1131,7 @@ function matchesRecordedExtras(venue: Venue, filters: Filters): boolean {
     if (venue.osmFacts?.liveSport !== "yes"
       && !positiveFeatureObservation(source, "liveSports")) return false;
   }
-  if (filters.requireDogFriendly) {
-    const policy = venue.siteFacts?.dogs?.policy;
-    const source = venue.filterHints?.dogsWelcome;
-    if (policy === "not-allowed" || source?.[0] === false) return false;
-    if (policy !== "welcome" && venue.osmFacts?.dog !== "yes" && venue.osmFacts?.dog !== "leashed"
-      && !positiveFeatureObservation(source, "dogsWelcome")) return false;
-  }
+  if (filters.requireDogFriendly && !dogPolicy(venue).matches) return false;
   for (const [required, key] of [[filters.requireDarts, "darts"], [filters.requirePool, "pool"]] as const) {
     if (required && (venueAmenityStatus(venue)[key] === "known-false"
       || (!venue.amenities[key] && venue.filterHints?.amenities[key] !== true))) return false;

@@ -77,14 +77,16 @@ async function listOwnSupabasePlans(accountId: string, offset: number): Promise<
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .range(0, last),
-    admin.from("plans")
-      .select(`id,title,start_time,created_at,${CREW_SEAT}`, { count: "exact" })
-      .is("social_owner_account_id", null)
-      .in("status", OPEN_PLAN_STATUSES)
-      .eq("plan_crew_members.user_id", accountId)
-      .is("plan_crew_members.membership_revoked_at", null)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
+    // Starts from the account's own seats. A read that starts from plans and
+    // filters on the seat's account makes Postgres visit every open plan.
+    admin.from("plan_crew_members")
+      .select("plans!plan_crew_members_plan_id_fkey!inner(id,title,start_time,created_at)", { count: "exact" })
+      .eq("user_id", accountId)
+      .is("membership_revoked_at", null)
+      .is("plans.social_owner_account_id", null)
+      .in("plans.status", OPEN_PLAN_STATUSES)
+      .order("plans(created_at)", { ascending: false })
+      .order("plans(id)", { ascending: false })
       .range(0, last),
     admin.from("plans")
       .select(`id,${CREW_SEAT}`, { count: "exact", head: true })
@@ -98,7 +100,7 @@ async function listOwnSupabasePlans(accountId: string, offset: number): Promise<
     || !hosted.data || !joined.data) {
     return null;
   }
-  const page = pageOfAccountPlans(planListRows(hosted.data), planListRows(joined.data), offset, hosted.count + joined.count - both.count);
+  const page = pageOfAccountPlans(planListRows(hosted.data), planListRows(joined.data.map(({ plans }) => plans)), offset, hosted.count + joined.count - both.count);
   const routes = await readRoutes(page.plans.map(({ id }) => id));
   return routes && { ...page, routes };
 }

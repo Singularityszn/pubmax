@@ -845,6 +845,16 @@ export default function PrivacyPage() {
             </dd>
           </div>
           <div className="legalRow">
+            <dt>Pubs on your Plan</dt>
+            <dd>
+              If a Plan of two or more people has a stop at a pub tonight, the
+              people who run that pub see how many people are in the Plan and
+              roughly when the night starts, to the quarter hour. They also see
+              whether their pub is the first stop. They do not see your name,
+              your handle, the Plan or its other stops.
+            </dd>
+          </div>
+          <div className="legalRow">
             <dt>Imported pub lists</dt>
             <dd>
               We match the pub names in a caption, note or message you paste.
@@ -870,6 +880,15 @@ export default function PrivacyPage() {
               Photos you send for a bill check are read by an AI model.
               We keep only the result and the item lines and prices the check needs.
               We do not keep names, card numbers or the date read from the bill.
+            </dd>
+          </div>
+          <div className="legalRow">
+            <dt>Invoice photos</dt>
+            <dd>
+              If you run a pub and send a photo of a supplier invoice, an AI model reads it.
+              We discard the photo after the read. We keep only the cost lines you check and save.
+              Only the people who run that pub see them.
+              The lines you saved are deleted with your account.
             </dd>
           </div>
           <div className="legalRow">

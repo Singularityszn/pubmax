@@ -31,6 +31,15 @@ import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 // Next caches this metadata route by default. The deployment environment
 // selects the production or non-production policy.
 
+// Search indexers also stay off action addresses. Each one is noindex or
+// canonical to another page, and every pub page links four of them, so they
+// take crawls that real pages wait for. Only these named groups carry the
+// rule: a link-preview crawler (X, LinkedIn) reads the wildcard group and must
+// still fetch a shared /map?sel= link to draw its card.
+const SEARCH_INDEXERS = ["Googlebot", "Bingbot"] as const;
+const ACTION_ADDRESSES = ["/map?", "/map/*?", "/login?", "/plan?", "/moment?"];
+
+// Private / member-tokened / ephemeral-UGC surfaces kept out of every crawler.
 const DISALLOW = [
   "/api/",
   "/data/",
@@ -74,6 +83,11 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       { userAgent: "*", allow: ALLOW, disallow: DISALLOW },
       { userAgent: RESTRICTED_CRAWLERS, allow: "/terms$", disallow: "/" },
+      ...SEARCH_INDEXERS.map((userAgent) => ({
+        userAgent,
+        allow: ALLOW,
+        disallow: [...DISALLOW, ...ACTION_ADDRESSES],
+      })),
     ],
     sitemap: `${PRODUCTION_SITE_ORIGIN}/sitemap.xml`,
     host: PRODUCTION_SITE_ORIGIN,

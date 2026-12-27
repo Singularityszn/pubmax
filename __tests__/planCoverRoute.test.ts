@@ -76,9 +76,9 @@ async function night() {
     async upload(token: string | undefined, file: File | string) {
       const form = new FormData();
       form.set("photo", file);
-      return POST(new Request(url(id), { method: "POST", headers: auth(token), body: form }), context(id));
+      return POST(new Request(url(id), { method: "POST", headers: read(token), body: form }), context(id));
     },
-    remove: (token?: string) => DELETE(new Request(url(id), { method: "DELETE", headers: auth(token) }), context(id)),
+    remove: (token?: string) => DELETE(new Request(url(id), { method: "DELETE", headers: read(token) }), context(id)),
   };
 }
 

@@ -3,7 +3,7 @@
  * Greene King drink price harvester using local refresh providers.
  *
  * Governance: first-party Greene King menus only (see data/price_sources.json).
- * Writes public/data/drink_price_updates/latest.json — sourced rows with licence.
+ * Merges permitted rows into public/data/drink_price_updates/latest.json by default.
  *
  * Usage:
  *   node scripts/firecrawl_greene_king_prices.mjs [--limit N]
@@ -17,9 +17,9 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
-  writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { readMenuPrices, writeMenuPrices } from "./lib/menuPriceFile.mjs";
 import { fileURLToPath } from "node:url";
 import {
   GK_SLUG_HINTS,
@@ -243,8 +243,7 @@ async function scrapeMenu(url, outPath, harvester) {
   if (cached) return cached;
   mkdirSync(dirname(outPath), { recursive: true });
   const page = await harvester.fetchMenuPage(url);
-  writeMenuPageCache({ requestedUrl: url, markdownPath: outPath, page });
-  return page;
+  return writeMenuPageCache({ requestedUrl: url, markdownPath: outPath, page });
 }
 
 // --- main -------------------------------------------------------------------
@@ -252,30 +251,18 @@ async function scrapeMenu(url, outPath, harvester) {
 function parseArgs(argv) {
   let limit = 14;
   let urlsFile = DEFAULT_URLS;
-  let merge = false;
   let onlyUrlsFile = false;
   for (let i = 2; i < argv.length; i += 1) {
-    if (argv[i] === "--limit" && argv[i + 1]) {
-      limit = parseInt(argv[++i], 10);
-    } else if (argv[i] === "--urls-file" && argv[i + 1]) {
+    if (argv[i] === "--limit") {
+      limit = Number(argv[++i]);
+      if (!Number.isSafeInteger(limit) || limit < 1) throw new Error("--limit needs a positive integer.");
+    } else if (argv[i] === "--urls-file") {
       urlsFile = argv[++i];
+      if (!urlsFile || urlsFile.startsWith("--")) throw new Error("--urls-file needs a path.");
       onlyUrlsFile = true;
-    } else if (argv[i] === "--merge") {
-      merge = true;
     }
   }
-  return { limit, urlsFile, merge, onlyUrlsFile };
-}
-
-function loadExistingUpdates() {
-  const latest = join(OUT_DIR, "latest.json");
-  if (!existsSync(latest)) return [];
-  try {
-    const raw = JSON.parse(readFileSync(latest, "utf8"));
-    return Array.isArray(raw) ? raw : (raw.updates ?? []);
-  } catch {
-    return [];
-  }
+  return { limit, urlsFile, onlyUrlsFile };
 }
 
 async function retainPermittedExistingUpdates(existing, harvester, owners) {
@@ -309,9 +296,9 @@ async function retainPermittedExistingUpdates(existing, harvester, owners) {
 }
 
 async function main() {
-  const { limit, urlsFile, merge, onlyUrlsFile } = parseArgs(process.argv);
+  const { limit, urlsFile, onlyUrlsFile } = parseArgs(process.argv);
   const transport = parseMenuTransportArg();
-  const observedAt = new Date().toISOString();
+  const previous = readMenuPrices(OUT_DIR);
   assertTransportCredentials(transport);
   if (!onlyUrlsFile) assertProviderCredentials(["pub-discovery"]);
   const harvester = createMenuPageHarvester({ transport, sourceId: SOURCE_ID });
@@ -322,12 +309,13 @@ async function main() {
     .filter(Boolean);
 
   let bulkUrls = [];
-  if (existsSync(urlsFile)) {
+  if (onlyUrlsFile || existsSync(urlsFile)) {
     bulkUrls = readFileSync(urlsFile, "utf8")
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter((l) => l.startsWith("http"));
   }
+  if (onlyUrlsFile && !bulkUrls.length) throw new Error("The menu list contains no URLs.");
   const knownUrls = [...new Set([...enrichmentUrls, ...bulkUrls])];
   let discoveredUrls = [];
   if (!onlyUrlsFile) {
@@ -358,9 +346,7 @@ async function main() {
   const indexes = buildVenueIndexes(dataset);
   const menuUrlToId = menuUrlToVenueId(enrichment);
   const owners = readMenuPageOwners(ROOT);
-  const existing = merge
-    ? await retainPermittedExistingUpdates(loadExistingUpdates(), harvester, owners)
-    : [];
+  const existing = await retainPermittedExistingUpdates(previous.updates, harvester, owners);
 
   const updates = [];
   const refusedVenueKeys = new Set();
@@ -385,6 +371,7 @@ async function main() {
         ? menuOwnerVerdict(pageUrl, venueKey, owners)
         : { verdict: "owner-unknown" };
       if (owner.verdict !== "other-pub") return false;
+      refusedVenueKeys.add(venueKey);
       wrongPub += 1;
       console.warn(
         `WRONG_PUB ${pageUrl} belongs to ${owner.owner.name}, ${owner.metres} m from ${venueKey.slice(0, 40)}…`,
@@ -435,14 +422,12 @@ async function main() {
         category: d.category,
         priceGbp: d.priceGbp,
         source: { ...SOURCE, url: finalUrl },
-        observedAt,
+        observedAt: page.observedAt,
       });
     }
     console.log(`  ${slug}: ${drinks.length} drinks → ${venueKey.slice(0, 40)}…`);
   }
 
-  mkdirSync(OUT_DIR, { recursive: true });
-  const stamp = observedAt.slice(0, 10).replace(/-/g, "");
   const retainedExisting = existing.filter(
     (row) =>
       !(
@@ -451,11 +436,8 @@ async function main() {
           [...refusedRequestedUrls].some((url) => sameMenuUrl(row?.source?.url, url)))
       ),
   );
-  const merged = merge ? mergeDrinkUpdates(retainedExisting, updates) : updates;
-  const payload = { version: 1, generatedAt: observedAt, updates: merged };
-  const dated = join(OUT_DIR, `prices_${stamp}.json`);
-  writeFileSync(dated, `${JSON.stringify(payload, null, 2)}\n`);
-  writeFileSync(join(OUT_DIR, "latest.json"), `${JSON.stringify(payload, null, 2)}\n`);
+  const merged = mergeDrinkUpdates(retainedExisting, updates);
+  writeMenuPrices(OUT_DIR, previous, merged);
 
   console.log(
     `\nDone: transport=${transport} scraped=${scraped} matched=${matched} unmatched=${unmatched} wrongPub=${wrongPub} refused=${refused} fetchFailed=${fetchFailed} budgetStopped=${budgetStopped} newRows=${updates.length} totalRows=${merged.length}`,
@@ -463,7 +445,6 @@ async function main() {
   if (transport === "tavily") {
     console.log(`Tavily extracts spent: ${harvester.extractsSpent}/${harvester.extractBudget}`);
   }
-  console.log(`Wrote ${dated} and latest.json`);
 }
 
 main().catch((err) => {

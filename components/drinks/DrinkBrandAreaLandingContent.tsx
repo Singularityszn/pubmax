@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import Link from "next/link";
 
 import Screen from "@/components/ui/screen";
@@ -30,7 +31,9 @@ import {
 export default function DrinkBrandAreaLandingContent({
   landing,
   mapSelectableVenueIds,
+  nightHref,
 }: {
+  nightHref?: Route | null;
   landing: DrinkBrandAreaLanding;
   mapSelectableVenueIds: MapSelectableVenueIds;
 }) {
@@ -53,6 +56,7 @@ export default function DrinkBrandAreaLandingContent({
       title={`Cheapest ${landing.brandLabel} pints in ${landing.areaName}`}
       answer={<AreaPintAnswer landing={landing} />}
       primary={<Link<string> href={arrival.href}>{arrival.label}</Link>}
+      secondary={nightHref ? <Link<string> prefetch={false} href={nightHref} data-guide-plan>Plan a night</Link> : undefined}
     >
         <LandingPhoto
           resolved={landingPhotoFor({ areaSlug: landing.areaSlug })}
