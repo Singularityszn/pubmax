@@ -1,3 +1,5 @@
+import { BEERS } from "@/lib/beers";
+import { venueRequirementsInText } from "@/lib/concierge/requirements";
 import { namesZeroBeer } from "@/lib/nonAlcoholicDrinks";
 import type { OfferFilter } from "@/lib/offerFacts";
 
@@ -6,6 +8,16 @@ const DRINK = /\b(soft drink|drink|pint|beer|wine|lager|cider|prosecco|cocktail)
 
 export function menuSearch(query: string) {
   if (/\b(?:crawl|route|calories|allerg(?:y|ies)|opening hours|directions)\b/i.test(query)) return null;
+  if (/\b(?:private (?:dining |function )?rooms?|function rooms?|room hire|hire (?:a |the )?room|private hire)\b/i.test(query)) return { kind: "room" } as const;
+  if (/\btables?\b/i.test(query) && /\b(?:available|availability|free|tonight|tomorrow|today|book|reserve|for \d+|for (?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve))\b/i.test(query)
+    && !/\b(?:pool|snooker|ping pong|table tennis|deposit|minimum spend)\b/i.test(query)) return { kind: "table" } as const;
+  if (/\b(?:best|top|good|quality|ratings?|rated|rate|nicest|great)\b/i.test(query)
+    && venueRequirementsInText(query).some(item => {
+      if (item.kind !== "drink" || item.match.by !== "brand") return false;
+      const { brand } = item.match;
+      return BEERS.some(beer => beer.id === brand.id);
+    })
+    && !namesZeroBeer(query) && !/\b(?:round|deal|burger|pizza|roast|meal|cheapest|price|prices|offers?|bottle|can of|half|seats?|quiet)\b/i.test(query)) return { kind: "quality" } as const;
   const format = query.match(/\b(draught|draft|on tap|bottles?|bottled|canned|cans|can of)\b|\bin (?:a )?(can)\b/i);
   if (format && namesZeroBeer(query) && !/\b(?:wine|cider|spirits?|prosecco)\b/i.test(query)) {
     const word = (format[1] ?? format[2]!).toLowerCase();

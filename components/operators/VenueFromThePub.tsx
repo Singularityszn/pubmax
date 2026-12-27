@@ -29,6 +29,7 @@ import {
   operatorFactOnDay,
   type PublicOperatorFact,
 } from "@/lib/operatorFacts";
+import { OPENING_PREFIX, publishedOpening } from "@/lib/pubOpenings";
 import { discardBody } from "@/lib/responseBody";
 import { useStaggeredRead } from "@/lib/useStaggeredRead";
 
@@ -115,6 +116,20 @@ export default function VenueFromThePub({
       });
     return () => controller.abort();
   }, [ready, venueId]);
+
+  useEffect(() => {
+    if (!read || read.venueId !== venueId) return;
+    const now = Date.now();
+    const deadlines = read.facts.filter(fact => fact.body?.startsWith(OPENING_PREFIX))
+      .map(fact => publishedOpening(fact, now)?.expiresAt ?? now);
+    if (!deadlines.length) return;
+    const timer = setTimeout(() => {
+      const at = Date.now();
+      setRead(current => current !== read ? current : { venueId,
+        facts: read.facts.filter(fact => !fact.body?.startsWith(OPENING_PREFIX) || publishedOpening(fact, at)) });
+    }, Math.min(...deadlines) - now);
+    return () => clearTimeout(timer);
+  }, [read, venueId]);
 
   const facts = read && read.venueId === venueId ? read.facts : [];
   // The panel needs sign-in, so a deployment without it offers no door.

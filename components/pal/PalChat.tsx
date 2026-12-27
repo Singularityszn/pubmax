@@ -73,6 +73,7 @@ import { venueAcceptUrl, venueMapUrl, venueTableRequestUrl } from "@/lib/venueMa
 import { tableRequestPartySizeInText } from "@/lib/tableRequestIntent";
 import { TABLE_REQUEST_ACTION_LABEL } from "@/lib/tableRequests";
 import { palRecall } from "@/lib/palRecall";
+import { PalDrinkRating, PalOpenings } from "./PalMenuActions";
 import { menuSearch } from "@/lib/ask/menuDiscovery";
 import { palLocalityLine, resolvePalLocality, type PalLocality } from "@/lib/palLocality";
 import { PLAN_FIELD_LABEL } from "@/lib/planCopy";
@@ -210,10 +211,7 @@ function ProvChip({ card }: { card: PalCard }) {
   return <span className="palChatProv">{label}</span>;
 }
 
-// Explicit Pub Pal acceptance (§4.8: Pal owns its own "Use this pub", distinct
-// from browsing). Writes a source-"pal" PlanningIntent then hands off to the Map
-// acceptance URL. Storage failure is swallowed by writePlanningIntent; the href
-// still carries accept=1&src=pal so the handoff never depends on client storage.
+// The URL also carries acceptance if session storage fails.
 function acceptPalVenue(card: PalCard, locality: PalLocality | null): void {
   writePlanningIntent({
     source: "pal",
@@ -272,6 +270,7 @@ export function AnswerCard({
         {card.workSpot ? <PalWorkSpotDetails workSpot={card.workSpot} /> : null}
         <div className="palChatCardMeta">
           <ProvChip card={card} />
+          {card.menuEvidence?.category === "beer" && card.menuEvidence.serving === "pint" && <PalDrinkRating card={card} />}
           {[card.menuEvidence?.caloriesProvenance, card.menuEvidence?.dietaryProvenance].map((field, index) => field ? (
             <a key={index} className="palChatProv palChatProv--link" href={field.sourceUrl} target="_blank" rel="noreferrer noopener">
               {index === 0 ? "Calorie source" : "Dietary source"}: {field.source}
@@ -982,6 +981,7 @@ function PalChatBody({ owner }: { owner: string }) {
                 >
                   {drafts.length ? palDraftMessage(answer.message) : answer.message}
                 </p>
+                {question && <PalOpenings query={question.text} answer={answer} />}
                 {recall ? (
                   <p className="palChatRecall" role="note">
                     {recall.line}

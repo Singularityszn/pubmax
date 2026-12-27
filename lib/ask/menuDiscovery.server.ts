@@ -3,13 +3,11 @@ import "server-only";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { venueRequirementsInText } from "@/lib/concierge/requirements";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
-import { detectOfferArea, detectWhatsOnIntent } from "@/lib/concierge/whatsOn";
+import { detectWhatsOnIntent } from "@/lib/concierge/whatsOn";
 import { haystackMatchesBrand } from "@/lib/drinkBrands";
-import { haversineKm } from "@/lib/haversine";
 import { namesZeroBeer } from "@/lib/nonAlcoholicDrinks";
 import { matchesOfferFilter, offerFacts } from "@/lib/offerFacts";
 import { dayDealsForVisit, offerDayName, offerDays, offerTimeLabel, slotsForVisit } from "@/lib/operatorOffers";
-import { palPlaceInQuery } from "@/lib/palPlaces";
 import { publishedOffers } from "@/lib/publishedOffers";
 import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
 import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
@@ -17,35 +15,11 @@ import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { isNonPublicVenue } from "@/lib/venueKindFilters";
 import { linkedPlanPubId } from "@/lib/venuePlanDoor";
 import { alcoholFreeFormat, type MenuSearch } from "./menuDiscovery";
-import { clockTime } from "./timedOffers.server";
+import { clockTime } from "./clockTime";
 import type { AskToolContext } from "./toolContract";
-import type { AskCard, AskResponseBody } from "./types";
-
-type Point = { lat: number; lng: number };
-
-function location(ctx: AskToolContext) {
-  const text = ctx.query.replace(/\bwalk[ -]?ins?\b/gi, "").replace(/\bin (?:a )?(?:cans?|bottles?)\b/gi, "");
-  const area = detectOfferArea(text);
-  const namedPlace = palPlaceInQuery(text);
-  const centre = ctx.nearReader ?? namedPlace;
-  const matches = (point: Point, ...names: string[]) => {
-    if (centre) return haversineKm([centre.lng, centre.lat], [point.lng, point.lat]) <= 1.5;
-    const target = area ?? "London";
-    return names.some((name) => name.toLowerCase() === target.toLowerCase());
-  };
-  return { matches, label: ctx.nearReader ? "near you" : namedPlace ? `near ${namedPlace.name}` : `in ${area ?? "London"}` };
-}
-
-function budget(query: string) {
-  const match = query.match(/\b(under|below|less than|up to|max(?:imum)?)\s*(?:£\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:quid|pounds?))\b/i);
-  if (!match) return null;
-  return Math.round(Number(match[2] ?? match[3]) * 100) - (/under|below|less/i.test(match[1]!) ? 1 : 0);
-}
-
-function answer(tool: "venue_drinks" | "whats_on", message: string, cards: AskCard[] = [], degraded = false): AskResponseBody {
-  return { answer: message, cards, proposals: [], sources: cards.flatMap(c => c.provenance ? [c.provenance] : []),
-    status: degraded ? "degraded" : "ready", toolsUsed: [tool] };
-}
+import type { AskCard } from "./types";
+import { menuAnswer as answer, menuBudget as budget, menuLocation as location } from "./menuMatching";
+import { ratedBeer, roomHire } from "./pubChoices.server";
 
 async function alcoholFree(ctx: AskToolContext, search: Extract<MenuSearch, { kind: "alcoholFree" }>) {
   const { query, cityId } = ctx;
@@ -148,9 +122,12 @@ async function offerSearch(ctx: AskToolContext, search: Extract<MenuSearch, { ki
 }
 
 export async function answerMenuSearch(ctx: AskToolContext, search: MenuSearch) {
-  const tool = search.kind === "offer" ? "whats_on" : "venue_drinks";
+  const tool = search.kind === "alcoholFree" || search.kind === "quality" ? "venue_drinks" : "whats_on";
   if (ctx.cityId !== "london") return answer(tool, "I can’t check these listings in this city.");
   try {
+    if (search.kind === "quality") return await ratedBeer(ctx);
+    if (search.kind === "room") return await roomHire(ctx);
+    if (search.kind === "table") return answer("whats_on", "Check the pub’s latest table reports below. Only the pub can confirm your booking.");
     return search.kind === "offer" ? await offerSearch(ctx, search) : await alcoholFree(ctx, search);
   } catch {
     return answer(tool, "I couldn’t check the published listings just now.", [], true);

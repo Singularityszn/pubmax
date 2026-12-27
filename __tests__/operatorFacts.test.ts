@@ -218,3 +218,19 @@ describe("accepting, declining and reading operator facts", () => {
     expect(await memoryOperatorProposalStore.listAcceptedForVenue("v1")).toEqual([]);
   });
 });
+
+it("only shows the pub's exact opening until the earlier of its time and the freshness limit", async () => {
+  const { openingPayload, publishedOpening } = await import("@/lib/pubOpenings");
+  const now = Date.parse("2026-07-11T16:00:00Z");
+  const input = { space: "room", seats: "12", time: "17:15", onDate: "2026-07-11", fee: "60" };
+  const payload = openingPayload(input, now)!;
+  const fact = { ...payload, kind: "offer", publishedAt: new Date(now).toISOString() };
+  expect(publishedOpening(fact, now)).toMatchObject({ space: "room", seats: 12, time: "17:15", fee: 6000 });
+  expect(publishedOpening(fact, now + 15 * 60_000)).toBeNull();
+  expect(publishedOpening({ ...fact, body: "No rooms left" }, now)).toBeNull();
+  expect(openingPayload({ ...input, fee: "" }, now)).toBeNull();
+  expect(openingPayload({ ...input, seats: "0" }, now)).toBeNull();
+  const later = openingPayload({ ...input, space: "table", time: "19:30", fee: "" }, now)!;
+  expect(publishedOpening({ ...fact, ...later }, now + 30 * 60_000)).toBeNull();
+  expect(publishedOpening({ ...fact, ...later, publishedAt: new Date(now + 31 * 60_000).toISOString() }, now + 31 * 60_000)).toBeNull();
+});
