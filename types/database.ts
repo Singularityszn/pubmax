@@ -5373,6 +5373,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      pub_stock_lines: {
+        Row: {
+          id: string;
+          venue_id: string;
+          name: string;
+          supplier: string;
+          pack: string;
+          line_key: string;
+          par_tenths: number;
+          tied: boolean;
+          count_tenths: number | null;
+          counted_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          venue_id: string;
+          name: string;
+          supplier: string;
+          pack: string;
+          line_key: string;
+          par_tenths: number;
+          tied?: boolean;
+          count_tenths?: number | null;
+          counted_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          venue_id?: string;
+          name?: string;
+          supplier?: string;
+          pack?: string;
+          line_key?: string;
+          par_tenths?: number;
+          tied?: boolean;
+          count_tenths?: number | null;
+          counted_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       pub_visit_codes: {
         Row: {
           user_id: string;

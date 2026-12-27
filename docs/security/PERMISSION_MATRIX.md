@@ -71,6 +71,17 @@ Migration 0330 gives browser roles no grant on `venue_areas` or its two function
 
 Migration 0332 gives browser roles no grant on its three tables, and the rows name no person. A cost never reaches the map, a public page, an export, analytics or another pub's screen. `businessCostsRoutes.test.ts` checks the route answers. `pubCostsMigrationEffective.test.ts` checks the grants and the rollback.
 
+## Pub stock
+
+| Operation | That pub's verified operator | Any other account or anonymous | Service role |
+| --- | --- | --- | --- |
+| Read the pub's stock list and counts | Own pub, by route | Denied | Allowed |
+| Add, change or remove a line | Own pub, by route | Denied | Allowed |
+| Save a count | Own pub, by route | Denied | Allowed |
+| Read or write the stock table directly | Denied | Denied | Allowed |
+
+Migration 0333 gives browser roles no grant on its table, and the rows name no person and hold no supplier contact. The app drafts an order and the pub sends it: no route contacts a supplier. `businessStockRoutes.test.ts` checks the route answers. `pubStockMigrationEffective.test.ts` checks the grants and the rollback.
+
 ## Mutual add links
 
 The owner creates and revokes invite capabilities through the existing follow route. Bulk revocation needs no token. A recipient can accept a live capability unless either account blocks the other. Private owners can consent through a capability. An own link opens management. Self-follow remains prohibited.
