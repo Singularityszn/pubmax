@@ -208,15 +208,16 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
   return { status: "base", pub };
 });
 
-function PubPriceSections({ venueId, record }: {
+function PubPriceSections({ venueId, venueName, record }: {
+  venueName: string;
   venueId: string;
   record: Awaited<ReturnType<typeof resolvePublishedPrice>>;
 }) {
   const { prices, shownPints, more, branchMenu } = record;
-  if (branchMenu) return <DrinkPricesSection prices={prices} branchMenu={branchMenu} hasPriceRecord pintAnchor />;
+  if (branchMenu) return <DrinkPricesSection venueName={venueName} prices={prices} branchMenu={branchMenu} hasPriceRecord pintAnchor />;
   return (
     <>
-      <DrinkPricesSection prices={prices} hasPriceRecord pintAnchor={shownPints.length === 0} />
+      <DrinkPricesSection venueName={venueName} prices={prices} hasPriceRecord pintAnchor={shownPints.length === 0} />
       {shownPints.length > 0 ? (
         <section className="pubPage__section" aria-labelledby="pub-pints-title">
           <h2 id="pub-pints-title">Pints and prices</h2>
@@ -696,7 +697,7 @@ async function renderPub(venue: Venue) {
         </div>
 
         <div className="pubPage__rest">
-          <PubPriceSections venueId={venue.id} record={record} />
+          <PubPriceSections venueId={venue.id} venueName={venue.name} record={record} />
           <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
           {priceRecord}
 

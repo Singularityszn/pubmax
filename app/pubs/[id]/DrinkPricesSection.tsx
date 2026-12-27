@@ -5,6 +5,7 @@ import PriceBadge from "@/components/PriceBadge";
 import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
 import { normalizeBeer } from "@/lib/beers";
 import { isBranchBeerMenu } from "@/lib/branchPriceSource";
+import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { londonDayKey } from "@/lib/londonHour";
 import type { PubPintRow } from "@/lib/pubPintRows";
 import { effectiveBeerServing, isBeerPintBundleRow, isRecordedPintPrice } from "@/lib/beerPintServing";
@@ -24,6 +25,7 @@ type Line = {
   price: string;
   category: DrinkCategory;
   pintPrice: number | null;
+  observedAt?: string;
   id?: string;
 };
 type Rows = Line[];
@@ -42,7 +44,10 @@ function menuRows(prices: readonly UkPriceBundleRow[], currency: PriceCurrency =
     if (seen.has(key)) return [];
     seen.add(key);
     const pint = !row.menuOnly && isBeerPintBundleRow(row);
-    return [{ name, serving, price, category, pintPrice: pint ? row.priceGbp : null }];
+    const measured = row.drinkLabel && serving && row.servingSize?.trim() &&
+      !/^(unknown|not stated)$/i.test(row.servingSize.trim()) && row.priceColumn === undefined;
+    const observedAt = measured ? row.observedAt : undefined;
+    return [{ name, serving, price, category, observedAt, pintPrice: pint ? row.priceGbp : null }];
   });
 }
 
@@ -154,7 +159,8 @@ function withAnchors(rows: Rows): Rows {
   });
 }
 
-export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord = false, pintAnchor = false, currency = "GBP" }: {
+export function DrinkPricesSection({ prices, venueName, branchMenu, mapLink, hasPriceRecord = false, pintAnchor = false, currency = "GBP" }: {
+  venueName?: string;
   branchMenu?: Rows;
   mapLink?: { venueName: string; href: Route };
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>> | { status: "ready" | "empty" | "unavailable"; rows: UkPriceBundleRow[] };
@@ -166,9 +172,17 @@ export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord
 }) {
   const rows = withAnchors(branchMenu ?? menuRows(prices.rows, currency));
   if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
+  const name = venueName ?? mapLink?.venueName;
+  const example = rows.find((row) => row.observedAt && row.pintPrice !== null) ?? rows.find((row) => row.observedAt);
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
-      <h2 id="pub-drinks-title">Drink prices</h2>
+      <h2 id="pub-drinks-title">{name && rows.length ? `Drinks menu at ${name}` : "Drink prices"}</h2>
+      {name && prices.status === "ready" && example?.observedAt && (
+        <p className="pubPage__note">
+          {example.name} ({example.serving}) was listed at {example.price} on{" "}
+          <time dateTime={example.observedAt}>{formatObservedDate(new Date(example.observedAt))}</time>.
+        </p>
+      )}
       {rows.length > 0 && mapLink && (
         <Link<string> className="pubPage__action pubPage__drinkMap" data-pub-action="map" href={mapLink.href} prefetch={false}>
           See {mapLink.venueName} on the map
