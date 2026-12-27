@@ -20,6 +20,7 @@ const PUBLIC_DOCUMENTS: DocumentCase[] = [
   { pathname: "/borough/haringey", load: () => import("@/app/borough/[slug]/page"), maxAge: 3600 },
   { pathname: "/landmark/big-ben", load: () => import("@/app/landmark/[id]/page"), maxAge: 3600 },
   { pathname: "/drink/guinness", load: () => import("@/app/drink/[slug]/page"), maxAge: 3600 },
+  { pathname: "/drink/wine", load: () => import("@/app/drink/[slug]/page"), maxAge: 3600 },
   { pathname: "/area/piccadilly-soho", load: () => import("@/app/area/[slug]/page"), maxAge: 3600 },
   { pathname: "/area/clapham/drink/guinness", load: () => import("@/app/area/[slug]/drink/[brand]/page"), maxAge: 3600 },
   { pathname: "/stations/hornchurch", load: () => import("@/app/stations/[slug]/page"), maxAge: 3600 },

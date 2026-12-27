@@ -91,7 +91,7 @@ function seatHeaders(init: RequestInit, seat: string | undefined): Headers {
   return headers;
 }
 
-async function sendPlanRead(input: string, init: RequestInit, viewer: AbortSignal, seat: string | undefined): Promise<Response> {
+async function sendPlanRequest(input: string, init: RequestInit, viewer: AbortSignal, seat: string | undefined, beforeSend?: () => void): Promise<Response> {
   const signal = init.signal ? compositeActionSignal([viewer, init.signal]) : viewer;
   const headers = seatHeaders(init, seat);
   if (readProviderAuthState("supabase") === "authenticated") {
@@ -107,6 +107,7 @@ async function sendPlanRead(input: string, init: RequestInit, viewer: AbortSigna
     }
   }
   if (signal.aborted) throw new PlanSessionUnavailableError();
+  beforeSend?.();
   const response = await fetch(input, { ...init, cache: "no-store", headers, signal, mode: "same-origin" });
   if (viewer.aborted) {
     discardBody(response);
@@ -131,7 +132,7 @@ async function fetchPlanSession(
     const deadline = planSessionDeadline(() => controller.abort());
     try {
       return await Promise.race([
-        sendPlanRead(input, { ...init, signal: controller.signal }, viewer, seat),
+        sendPlanRequest(input, { ...init, signal: controller.signal }, viewer, seat),
         deadline.timeout,
       ]);
     } finally {
@@ -420,7 +421,7 @@ type PlanSeatSendOptions = {
   skipAccountWait?: boolean;
   /**
    * The Plan capability this request speaks for. Name it here, not in the
-   * Authorization header: a signed-in read sends the account there and the seat
+   * Authorization header: a signed-in request sends the account there and the seat
    * beside it. Omit it to use the HTTP-only member cookie.
    */
   seat?: string;
@@ -434,10 +435,8 @@ export async function fetchPlanSeat(input: string, init?: RequestInit, options: 
   if (!options.skipAccountWait) await settlePlanAccountCookieCapped(signal, read);
   const send = () => {
     if (viewer.aborted && !options.skipAccountWait) throw new PlanSessionUnavailableError();
-    options.beforeSend?.();
     options.onStep?.();
-    if (read) return sendPlanRead(input, init ?? {}, viewer, options.seat);
-    return fetch(input, options.seat ? { ...init, headers: seatHeaders(init ?? {}, options.seat) } : init);
+    return sendPlanRequest(input, init ?? {}, viewer, options.seat, options.beforeSend);
   };
   const response = await send();
   if (read || response.status !== 401) return response;

@@ -146,7 +146,13 @@ and automatic sheet opens do not count. Directory menu links use
 `pub_menu_clicked` separately.
 
 The `pub_plan_clicked` event counts a tap on **Plan a night** on a pub page and
-on **Plan a night** on a borough or station guide. The page path tells them apart.
+on **Plan a night** on an area, borough or station guide. The page path tells them apart.
+
+The `pub_meet_clicked` event counts a tap on **Meet here tonight** on a pub page. It counts
+every tap, including one that goes to sign-in and one that the listed hours refuse. It carries no
+properties. Compare it with `pub_plan_clicked` on pub pages. A link that left from that sheet is
+`content_shared` with `surface = 'meet_here'`. The sheet also sends `plan_invite_link_copied` or
+`plan_invite_sent`, as every invite sheet does.
 
 Pub pages count five link actions separately. Each event has no custom properties.
 
@@ -500,7 +506,7 @@ vocabularies. The column here is the question the event exists to answer.
 | `plan_invite_link_copied` | The link was copied. |
 | `plan_invite_link_rotated` | The link was rotated. |
 | `invite_page_viewed` | The public invite page was seen, and whether it already had replies. |
-| `invite_rsvp_submitted` | Somebody replied, whether it changed an earlier reply, and whether they used a first name or an account. |
+| `invite_rsvp_submitted` | Someone submitted Going or Maybe. Includes updates and distinguishes a first name from an account. Declines are excluded. |
 | `invite_map_opened` | The invite sent somebody to the Map. |
 | `open_crawl_opened` | A host opened a locked plan up to strangers. |
 | `crew_join_requested` | Somebody requested a crawl place from a public preview or a preview with a host handle, including an unlisted share. |
