@@ -9,15 +9,19 @@
 // docs/rules/lib-venues-areas-listings-and-nights.md.
 
 import { useOperatorFacts } from "@/components/operators/useOperatorFacts";
-import { FROM_THE_PUB_LABEL, isDatedOffer, operatorFactDayLabel } from "@/lib/operatorFacts";
+import { FROM_THE_PUB_LABEL, isDatedOffer, operatorFactDayLabel, operatorServiceDay } from "@/lib/operatorFacts";
 import { useLiveClock } from "@/lib/useLiveClock";
 
 import "@/components/offers/offers.css";
 
 export default function PubDatedDeals({ venueId }: { venueId: string }) {
-  const deals = useOperatorFacts(venueId).filter(isDatedOffer);
-  const clock = useLiveClock(60_000, deals.length > 0);
-  if (deals.length === 0 || !clock) return null;
+  const dated = useOperatorFacts(venueId).filter(isDatedOffer);
+  const clock = useLiveClock(60_000, dated.length > 0);
+  if (!clock) return null;
+  // A page left open past the end of the night drops the deal without a new read.
+  const tonight = operatorServiceDay(clock.getTime());
+  const deals = dated.filter((deal) => (deal.onDate ?? "") >= tonight);
+  if (deals.length === 0) return null;
   return (
     <section className="pubOfferBlock" aria-label="Deals from the pub" data-pub-dated-deals>
       <h3>{FROM_THE_PUB_LABEL}</h3>
