@@ -121,7 +121,10 @@ export const localSouthDays: PubOffer[] = [
     source: "https://www.wheatsheafchelmsford.co.uk/drink/",
     title: local.classicPair10.title, terms: local.classicPair10.terms,
     windows: [],
-    dayDeals: [local.classicPair10],
+    dayDeals: [
+      local.classicPair10,
+      { days: [5], title: "Rest of the wine bottle free", terms: "Buy two 250ml glasses of red, white or rosé wine and get the rest of the bottle free.", source: "https://www.wheatsheafchelmsford.co.uk/drink", checkedAt: "2026-12-25T23:38:58.141Z" },
+    ],
     exceptions: holidays,
   },
   {

@@ -90,6 +90,9 @@ export const winterOperatorDeals: PubOffer[] = [
     title: "£3.50 real ale or £5 lager pints",
     terms: "Choose a pint of real ale for £3.50 or Limping Fox Lager for £5. Cocktails are two for one.",
     windows: [{ days: [2, 3, 4, 5], start: "16:00", end: "19:00" }],
+    dayDeals: [
+      { days: [3], title: "Free pint or glass of wine with a burger or pizza", terms: "Order any burger or pizza. Choose a pint of LF Lager or a glass of house wine.", checkedAt: "2026-12-26T01:37:42.749Z" },
+    ],
     exceptions: holidays,
   },
   {
