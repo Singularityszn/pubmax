@@ -80,7 +80,9 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
         save({ planId, request: null });
       }
       await restorePlanCapability(planId);
-      const token = await refreshPlanInviteToken(planId);
+      const token = await refreshPlanInviteToken(planId, {
+        venueId: held.current.pub.venueId, startTime: held.current.startTime,
+      });
       const url = signal.aborted ? null : planInviteShareUrl(token, window.location.href);
       return url ? { ok: true, url } : { ok: false, message: offlineOrMessage(FAILED) };
     } catch {
@@ -103,7 +105,8 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
       if (signal.aborted || !read.ok || !current?.plan || !Array.isArray(current.stops)) return { ok: false, message: offlineOrMessage(NOT_SAVED) };
       const [stop, ...more] = current.stops;
       // The host has built this night up on its own page. Changing it here could drop their work.
-      if (more.length || stop?.venueId !== held.current.pub.venueId) {
+      if (more.length || stop?.venueId !== held.current.pub.venueId ||
+          Date.parse(current.plan.startTime) !== Date.parse(held.current.startTime)) {
         return { ok: false, message: "You’ve changed this night since. Open your plan to edit it." };
       }
       const renamed = current.plan.title !== repeatNightTitle(held.current.pub.name);
