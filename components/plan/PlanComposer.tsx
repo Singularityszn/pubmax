@@ -3957,6 +3957,7 @@ function PlanComposerForm({
     : null;
 
   function openOwnCrawl() {
+    trackEvent("plan_step", { step: "manual" });
     setTitle("");
     setPickingOwn(true);
     setOwnCrawl(true);
@@ -4007,6 +4008,7 @@ function PlanComposerForm({
     if (waiting) return;
     const nightArea = stops[0] ? venueNightArea(venueById.get(stops[0].venueId), acceptedCityId) : nightStartArea?.slug ?? null;
     if (stops[0] && !nightArea && !night.description.trim()) {
+      trackEvent("plan_step", { step: "generate" });
       trackEvent("plan_step", { step: "generation_blocked" });
       setConciergeNote(`We can't find a route from ${stops[0].venueName || "this pub"}. Start somewhere else, or pick your own pubs.`);
       return;
