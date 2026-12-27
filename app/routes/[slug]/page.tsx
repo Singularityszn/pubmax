@@ -23,6 +23,8 @@ import {
   type NamedRouteSlug,
   type NamedRouteStop,
 } from "@/lib/namedRoutes";
+import { getCity } from "@/lib/cities";
+import { readCityVenueIndex } from "@/lib/venueIndex";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import { wildCrawlFromNamedRoute } from "@/lib/wildPintLineRoute";
 import { crawlRound, missingStopsText } from "@/lib/wildPintLineCrawl";
@@ -30,7 +32,7 @@ import { crawlRound, missingStopsText } from "@/lib/wildPintLineCrawl";
 import "@/components/listing/listing.css";
 
 // A named route page (SEO audit #2126, findings 15, 16 and 26): one curated
-// crawl, its stops in order, each stop's cheapest listed pint,
+// crawl, its stops in order, each stop's listed pint,
 // and the straight-line walk between stops. The
 // namespace is /routes; /crawls/[slug] belongs to user Crawl Stories.
 //
@@ -96,12 +98,12 @@ function stopMeta(stop: NamedRouteStop) {
 export default async function NamedRoutePage({ params }: PageProps) {
   const { slug } = await params;
   if (!isNamedRouteSlug(slug)) notFound();
-  const venues = await loadGroupedVenues();
+  const [venues, listings] = await Promise.all([loadGroupedVenues(), readCityVenueIndex(getCity("london"))]);
   // A dataset we could not read is never held: the page throws, so ISR keeps
   // the last good copy (or holds nothing) and the next request reads again.
   // A cached page of empty stops would stand for the whole window.
-  if (venues.length === 0) throw new Error("venue dataset unavailable");
-  const route = buildNamedRoute(slug, venues);
+  if (!listings?.size || venues.length === 0) throw new Error("venue dataset unavailable");
+  const route = buildNamedRoute(slug, venues, listings);
   if (!route) notFound();
   const { crawl, stops, totalKm } = route;
   const stopCount = crawl.venueIds.length;
