@@ -53,25 +53,68 @@ function mapVisitReady() {
   return ["priced-pin-painted", "map-constructed", "map-style-load", "map-first-frame", "phone-toolbar-ready"].every(count);
 }
 
+// A resting map's priced pin, or the priced cluster to open on the way to one.
+function pricedTapTarget(openedAtZoom) {
+  const camera = window.__pubmaxMapCamera?.read();
+  const probe = window.__pubmaxPaintedMapTapPoints;
+  const stable = probe?.() ?? [];
+  if (!camera || camera.moving || camera.settling || camera.zoom <= openedAtZoom || !stable.length) return false;
+  const priced = probe.priced().filter(({ x, y }) => x > 16 && x < innerWidth - 16 && y > 16 && y < innerHeight - 16);
+  const pins = priced.filter((point) => point.kind === "pin" && stable.some((pin) => pin.kind === "pin" && pin.id === point.id));
+  const pin = pins.find((point) => point.freshPrice) ?? pins[0];
+  if (pin) return { pin };
+  const fromCentre = ({ x, y }) => Math.hypot(x - innerWidth / 2, y - innerHeight / 2);
+  const cluster = priced.filter((point) => point.kind === "cluster").sort((a, b) => fromCentre(a) - fromCentre(b))[0];
+  return cluster ? { cluster, zoom: camera.zoom } : false;
+}
+
+// The mark carries what took the tap when the map did not.
+function markNextTap(page, name) {
+  return page.evaluate((mark) => window.addEventListener("pointerdown", ({ target }) => {
+    const taker = target instanceof Element ? target : document.documentElement;
+    const onMap = taker.closest(".maplibregl-canvas-container");
+    performance.mark(mark, { detail: onMap ? null : `${taker.nodeName}.${taker.getAttribute("class")}` });
+  }, { capture: true, once: true }), name);
+}
+
+async function nextPricedTapTarget(page, openedAtZoom) {
+  try {
+    const found = await page.waitForFunction(pricedTapTarget, openedAtZoom);
+    const target = await found.jsonValue();
+    await found.dispose();
+    return target;
+  } catch (error) {
+    if (error.name !== "TimeoutError") throw error;
+    const seen = await page.evaluate(() => ({
+      camera: window.__pubmaxMapCamera?.read() ?? null,
+      priced: (window.__pubmaxPaintedMapTapPoints?.priced() ?? []).map(({ kind, x, y }) => ({ kind, x: Math.round(x), y: Math.round(y) })),
+    }));
+    throw new Error(`A price painted, but no priced pin or cluster can take a tap: ${JSON.stringify(seen)}`, { cause: error });
+  }
+}
+
 // Do this only after measuring the visits. A tap can warm the detail panel.
 export async function tapPricedPin(page) {
-  const selected = await page.waitForFunction(() => {
-    const probe = window.__pubmaxPaintedMapTapPoints;
-    const stable = probe?.() ?? [];
-    if (!stable.length) return false;
-    const points = probe.priced().filter((point) => point.kind === "pin" &&
-      stable.some((pin) => pin.kind === "pin" && pin.id === point.id) &&
-      point.x > 16 && point.x < innerWidth - 16 && point.y > 16 && point.y < innerHeight - 16);
-    return points.find((point) => point.freshPrice) ?? points[0];
-  });
-  const target = await selected.jsonValue();
-  await selected.dispose();
-  await page.evaluate(() => window.addEventListener("pointerdown", () => {
-    performance.mark("pubmax:probe-pin-tap");
-  }, { capture: true, once: true }));
+  if (!await page.evaluate(() => performance.getEntriesByName("pubmax:priced-pin-painted", "mark").length)) {
+    throw new Error("No price painted on the map, so there is no priced pin to tap");
+  }
+  // The map opens with the pubs gathered. A person opens a cluster to reach one pub's price.
+  let target = await nextPricedTapTarget(page, -1);
+  for (let opened = 0; !target.pin; opened += 1) {
+    if (opened === 4) throw new Error(`No single priced pin after opening ${opened} priced clusters`);
+    const { cluster, zoom } = target;
+    await markNextTap(page, "pubmax:probe-cluster-tap");
+    await page.touchscreen.tap(cluster.x, cluster.y);
+    const taker = await page.evaluate(() => performance.getEntriesByName("pubmax:probe-cluster-tap", "mark").at(-1)?.detail);
+    if (taker) throw new Error(`The tap for cluster ${cluster.id} landed on ${taker}`);
+    target = await nextPricedTapTarget(page, zoom);
+  }
+  target = target.pin;
+  await markNextTap(page, "pubmax:probe-pin-tap");
   const [shown] = await Promise.all([
     page.waitForFunction(() => {
       const tap = performance.getEntriesByName("pubmax:probe-pin-tap", "mark")[0];
+      if (tap?.detail) return { taker: tap.detail };
       const price = document.querySelector(".explorePinCard .explorePinPrice");
       if (!tap || !price?.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
       return new Promise((resolve) => requestAnimationFrame(() => resolve({
@@ -81,9 +124,17 @@ export async function tapPricedPin(page) {
       })));
     }),
     page.touchscreen.tap(target.x, target.y),
-  ]);
+  ]).catch(async (error) => {
+    if (error.name !== "TimeoutError") throw error;
+    const seen = await page.evaluate((id) => ({
+      camera: window.__pubmaxMapCamera?.read() ?? null,
+      pin: (window.__pubmaxPaintedMapTapPoints?.priced() ?? []).filter((point) => point.id === id).map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })),
+    }), target.id);
+    throw new Error(`The map took the tap for ${target.id} at ${Math.round(target.x)}, ${Math.round(target.y)}, but no pin card opened: ${JSON.stringify(seen)}`, { cause: error });
+  });
   const answer = await shown.jsonValue();
   await shown.dispose();
+  if (answer.taker) throw new Error(`The tap for ${target.id} landed on ${answer.taker}`);
   if (!answer.name || Number(answer.price.replace(/^£/, "")) !== target.priceGbp) {
     throw new Error(`Tapped ${target.id} (£${target.priceGbp}), got ${JSON.stringify(answer)}`);
   }
