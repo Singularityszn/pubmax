@@ -52,6 +52,7 @@ Migration 0327 gives browser roles no grant on its four tables. The operator nev
 | --- | --- | --- | --- | --- |
 | Read times and counts | Yes | Yes, plus own choice | Yes | No |
 | Open or confirm a vote | Yes | No | No | No |
+| Cancel an unchanged future repeat with no guests, replies, chat shares or polls | Yes, for an account-bound seat | No | No | No |
 | Add, change or remove a choice | No | Own choice only | No | No |
 | Read another account’s choice or query the tables directly | No | No | No | No |
 

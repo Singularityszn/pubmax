@@ -17,6 +17,7 @@
 // merging them is how a surface promises a link it cannot produce.
 
 import type { PlanState } from "@/lib/plan";
+import { matchesRepeat } from "@/lib/repeatPlanCheck";
 import { readSupabaseSessionSignal } from "@/lib/authProviderRevision";
 import { isClassicPlanInviteToken } from "@/lib/planCrewInviteUrl";
 import { discardBody } from "@/lib/responseBody";
@@ -235,9 +236,7 @@ export async function refreshPlanInviteToken(planId: string): Promise<string | n
 export async function refreshRepeatInvite(planId: string, expected: { venueIds: string[]; startTime: string }) {
   const read = await refreshInvite(planId);
   const night = read?.night;
-  if (!stillCurrent(planId, read) || !night || night.plan?.id !== planId || !Array.isArray(night.stops) || night.stops.length !== expected.venueIds.length ||
-      night.stops.some((stop, index) => stop?.venueId !== expected.venueIds[index]) ||
-      Date.parse(night.plan.startTime) !== Date.parse(expected.startTime)) return null;
+  if (!stillCurrent(planId, read) || !night || !matchesRepeat(night, planId, expected)) return null;
   return { token: read.token, night };
 }
 

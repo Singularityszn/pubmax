@@ -69,12 +69,29 @@ export default function RepeatNight({ planId }: { planId: string }) {
   );
 }
 
-type Sheet = "date" | "pub" | "invite";
+type Sheet = "date" | "pub" | "invite" | "cancel";
+
+function CancelRepeat({ saved, busy, problem, close, cancel }: {
+  saved: boolean; busy: boolean; problem: string; close: () => void; cancel: () => void;
+}) {
+  return (
+    <NightSheet title="Cancel this repeat?" onClose={() => { if (!busy) close(); }}
+      actions={<button type="button" className="nightAction" disabled={busy} onClick={close}>Keep this repeat</button>}>
+      <p>Your last night stays as it was. {saved ? "The new invite will stop working." : "You’ll lose your changes."}</p>
+      {problem ? <p role="alert">{problem}</p> : null}
+      <Button size="large" shape="pill" disabled={busy} onClick={cancel}>
+        {busy ? "Cancelling…" : saved ? "Cancel this Plan" : "Discard changes"}
+      </Button>
+    </NightSheet>
+  );
+}
 
 function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
   userId: string; last: PlanState; pub: RepeatPub; more: RepeatPub[]; startTime: string; now: number;
 }) {
-  const { draft, invite, change, markShared } = useRepeatNightPlan(userId, last.plan.id, { pub: lastPub, more, startTime });
+  const { draft, invite, change, cancel, markShared } = useRepeatNightPlan(
+    `pubmax-repeat-night:${userId}:${last.plan.id}`, { pub: lastPub, more, startTime }, last.plan.id,
+  );
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [selection, setSelection] = useState<{ url: string; token: string; night: PlanState } | null>(null);
   const [invited, setInvited] = useState<ReadonlySet<string>>(new Set());
@@ -96,9 +113,24 @@ function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
   const edited = draft.startTime !== startTime || pubs.some((stop, index) => stop.venueId !== [lastPub, ...more][index]?.venueId);
 
   function open(next: Sheet) {
+    if (busy) return;
     setProblem("");
     setSaid("");
     setSheet(next);
+  }
+
+  async function cancelDraft() {
+    if (busy) return;
+    setBusy(true);
+    setProblem("");
+    const result = await cancel();
+    setBusy(false);
+    if (!result.ok) return setProblem(result.message);
+    setSelection(null);
+    setInvited(new Set());
+    setSheet(null);
+    setIndex(0);
+    setSaid("Repeat cancelled. Your last night hasn’t changed.");
   }
 
   async function openInvite() {
@@ -184,6 +216,9 @@ function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
                 : <button type="button" className="nightAction" onClick={() => { setIndex(0); open("pub"); }}>Change the first pub</button>}
             </>
           )}
+          {!draft.shared && (edited || draft.planId) ? (
+            <button type="button" className="nightAction" disabled={busy} onClick={() => open("cancel")}>Cancel repeat</button>
+          ) : null}
         </>}
       >
         <div className="nightScreen__facts">
@@ -201,6 +236,9 @@ function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
         ) : null}
       </NightScreen>
 
+      {sheet === "cancel" ? (
+        <CancelRepeat saved={!!draft.planId} busy={busy} problem={problem} close={() => setSheet(null)} cancel={() => void cancelDraft()} />
+      ) : null}
       {sheet === "date" ? (
         <NightSheet title="When shall we meet?" onClose={() => setSheet(null)}>
           <form className="nightSheet__form" onSubmit={saveTime}>

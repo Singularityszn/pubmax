@@ -59,6 +59,10 @@ it("does not equate missing identity or consent with zero repeat outings", () =>
   expect(repeatedGroupWeeks([{ ...first, groupId: "" }])).toBeNull();
   expect(repeatedGroupWeeks([{ ...first, consented: false }])).toBeNull();
   expect(repeatedGroupWeeks([])).toBeNull();
+  const twoChats = [first, second, { ...second, groupId: "other" }];
+  expect(repeatedGroupWeeks(twoChats)).toBeNull();
+  expect(groupNightTotals(twoChats.reverse(), "friday")).toBeNull();
+  expect(groupNightTotals(twoChats, "other")).toBeNull();
 });
 
 it("counts distinct local dates in one chat, independently of a shared host", () => {

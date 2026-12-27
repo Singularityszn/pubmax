@@ -62,13 +62,15 @@ type VerifiedNight = {
 
 function verifiedDates(nights: readonly VerifiedNight[]) {
   const groups = new Map<string, Set<string>>();
-  const seen = new Set<string>();
+  const seen = new Map<string, string>();
   for (const night of nights) {
-    if (!night.consented || !night.groupId || !night.id || seen.has(night.id)) continue;
+    if (!night.consented) continue;
+    if (!night.groupId || !night.id) return null;
+    if (seen.has(night.id) && seen.get(night.id) !== night.groupId) return null;
+    seen.set(night.id, night.groupId);
     const dates = groups.get(night.groupId) ?? new Set<string>();
     groups.set(night.groupId, dates);
     if (!night.accepted || !night.committed || !night.completed || !Number.isFinite(new Date(night.startedAt).getTime())) continue;
-    seen.add(night.id);
     dates.add(londonDayKey(night.startedAt));
   }
   return groups;
@@ -82,12 +84,12 @@ function adjacentWeeks(dates: Set<string>) {
 /** Count consecutive pairs once per explicitly reused group and London week. No daily visitor identifiers. */
 export function repeatedGroupWeeks(nights: readonly VerifiedNight[]): number | null {
   const groups = verifiedDates(nights);
-  if (!groups.size) return null;
+  if (!groups?.size) return null;
   return [...groups.values()].reduce((pairs, dates) => pairs + adjacentWeeks(dates), 0);
 }
 
 /** A second meeting on the same London date is still one night. */
 export function groupNightTotals(nights: readonly VerifiedNight[], groupId: string) {
-  const dates = verifiedDates(nights).get(groupId);
+  const dates = verifiedDates(nights)?.get(groupId);
   return dates ? { dates: dates.size, consecutive: adjacentWeeks(dates) } : null;
 }

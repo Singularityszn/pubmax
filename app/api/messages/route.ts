@@ -93,6 +93,7 @@ export async function GET(request: Request): Promise<Response> {
   // were read travel together, and the surface words the difference.
   const planId = new URL(request.url).searchParams.get("planId");
   if (planId !== null) {
+    if (asserted && normalizeHandle(asserted) !== handle) return publicApiError("Check your account.", "FORBIDDEN", 403);
     if (!isPlanId(planId)) return publicApiError("Choose a Plan.", "INVALID_REQUEST", 400);
     try {
       return jsonNoStore({ chats: await visiblePlanChats(handle, planId) });
@@ -230,6 +231,7 @@ async function sendDirectMessage(request: Request, body: Record<string, unknown>
     messageBody = `Reply to your story: ${text}`;
   }
   if (body.sourceGroup !== undefined) {
+    if (normalizeHandle(readString(body.handle) ?? "") !== handle) return publicApiError("Check your account.", "FORBIDDEN", 403);
     const id = readString(body.sourceGroup);
     const group = id && /^[a-zA-Z0-9_-]{1,128}$/.test(id) ? await store.membership(id) : null;
     if (!group || !id || !groupNightView({ ...group, id }, handle, [other])?.invitees.length) {

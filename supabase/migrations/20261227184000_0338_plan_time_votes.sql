@@ -147,4 +147,49 @@ do $$ begin
   perform cron.schedule('pubmax-prune-plan-time-votes','13 * * * *',
     $job$delete from pubmax_private.plan_time_polls where expires_at <= now()$job$);
 end $$;
+-- A repeat can be dropped only while it is still the host's private draft.
+-- Take the join lock before the Plan row, in the same order as invite replies.
+create function public.cancel_repeat_plan(
+  p_plan_id uuid, p_host_id uuid, p_token_hash text, p_title text,
+  p_start timestamptz, p_venues text[], p_invite_token text
+) returns text language plpgsql security definer set search_path = '' as $$
+declare night public.plans%rowtype;
+begin
+  perform pg_advisory_xact_lock(hashtextextended('plan:join:' || p_plan_id::text, 0));
+  select * into night from public.plans where id=p_plan_id and social_owner_account_id is null for update;
+  if not found or not exists (
+    select 1 from public.plan_crew_members where plan_id=p_plan_id and id=p_host_id
+      and token_hash=p_token_hash and user_id is not null and membership_revoked_at is null
+      and id=(select id from public.plan_crew_members where plan_id=p_plan_id order by joined_at,id limit 1)
+  ) then return 'forbidden'; end if;
+  if night.status='abandoned' then return 'ok'; end if;
+  if night.status not in ('draft','ready') or night.start_time<=now()
+    or night.title is distinct from p_title or night.start_time is distinct from p_start
+    or night.invite_token is distinct from p_invite_token
+    or p_venues is distinct from (select array_agg(venue_id order by position) from public.plan_stops where plan_id=p_plan_id)
+    or exists (select 1 from public.plan_crew_members where plan_id=p_plan_id and id<>p_host_id)
+    or exists (select 1 from public.plan_invite_rsvps where plan_id=p_plan_id)
+    or exists (select 1 from public.plan_shortlists where plan_id=p_plan_id)
+    or exists (select 1 from pubmax_private.plan_time_polls where plan_id=p_plan_id)
+    or exists (select 1 from public.messages where attachment_plan_id=p_plan_id)
+  then return 'conflict'; end if;
+  return public.update_legacy_plan_status_context_atomic(p_plan_id,p_token_hash,'abandoned',null);
+end;
+$$;
+revoke all on function public.cancel_repeat_plan(uuid,uuid,text,text,timestamptz,text[],text) from public,anon,authenticated;
+grant execute on function public.cancel_repeat_plan(uuid,uuid,text,text,timestamptz,text[],text) to service_role;
+
+-- A guest may already have resolved the link when the host cancels.
+create function pubmax_private.guard_cancelled_invite_reply() returns trigger
+language plpgsql security invoker set search_path = '' as $$
+begin
+  if (select status from public.plans where id=new.plan_id for update)='abandoned' then
+    raise exception 'plan_cancelled' using errcode='PM338';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function pubmax_private.guard_cancelled_invite_reply() from public,anon,authenticated;
+create trigger refuse_cancelled_plan_reply before insert or update of status on public.plan_invite_rsvps
+  for each row execute function pubmax_private.guard_cancelled_invite_reply();
 commit;

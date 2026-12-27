@@ -80,6 +80,27 @@ it("sends the plan to the group chat the host picks, remembers it and opens that
   }
 });
 
+it("checks every current chat for the card before sending the same Plan to another group", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  rememberPlanChatSent(localStorage, "host-account", PLAN, "saturday");
+  inbox.mockResolvedValue({ status: 200, degraded: false, conversations: ["friday", "saturday", "sunday"].map(id => ({
+    id, kind: "group", title: id, memberHandles: ["karan", "sam"],
+  })) });
+  post.mockResolvedValueOnce(Response.json({ chats: [{ id: "friday" }, { id: "saturday" }] }));
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(createElement(PlanChatSend, { planId: PLAN, inviteUrl: INVITE })));
+    await click(host, "Send to another group");
+    expect([...host.querySelectorAll("fieldset button")].map(button => button.textContent)).toEqual(["sunday"]);
+    expect(post).toHaveBeenCalledOnce();
+    expect(post.mock.calls[0]?.[0]).toBe(`/api/messages?handle=karan&planId=${PLAN}`);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
 it("does not expose group sharing to a guest without an account identity", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   auth.user = null;

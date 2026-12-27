@@ -19,6 +19,33 @@ beforeAll(async () => {
 });
 afterAll(async () => { await db?.stop(); });
 
+it.skipIf(!!skip)("keeps a reply that beats cancellation and rolls back a reply that loses", async () => {
+  const repeat = "33333333-3333-4333-8333-333800000005";
+  const member = "33333333-3333-4333-8333-333800000006";
+  const start = db.sql("select date_trunc('second',now()) + interval '2 days'");
+  db.sql(`
+    insert into auth.users(id) values ('${member}');
+    insert into public.plans(id,title,start_time,status,invite_token)
+      values ('${repeat}','Friday','${start}','ready',repeat('b',32));
+    insert into public.plan_stops(plan_id,venue_id,venue_name,position) values ('${repeat}','a','A',0);
+    insert into public.plan_crew_members(id,plan_id,name,token_hash,user_id)
+      values ('${member}','${repeat}','Alex','${hash}','${member}');
+  `);
+  const cancel = asServiceRole(`select public.cancel_repeat_plan('${repeat}','${member}','${hash}',
+    'Friday','${start}',array['a'],repeat('b',32))`);
+  const reply = asServiceRole(`do $$ begin
+    insert into public.plan_invite_rsvps(plan_id,submitter_hash,display_name,status)
+      values ('${repeat}',repeat('a',64),'Sam','maybe');
+    exception when sqlstate 'PM338' then null;
+  end $$;`);
+  const [result] = await db.concurrentResults([cancel, reply]);
+  expect(["ok", "conflict"]).toContain(result);
+  const saved = db.sql(`select status, (select count(*) from public.plan_invite_rsvps where plan_id='${repeat}')
+    from public.plans where id='${repeat}'`);
+  expect(saved).toBe(result === "ok" ? "abandoned|0" : "ready|1");
+  db.sql(`delete from public.plans where id='${repeat}'; delete from auth.users where id='${member}'`);
+});
+
 it.skipIf(!!skip)("keeps votes private, forgets withdrawn accounts and atomically confirms only one choice", async () => {
   const present = () => db.sql("select to_regclass('pubmax_private.plan_time_ballots') is not null");
   const rollback = () => db.applyFile(join(migration, "rollback", file + "_rollback.sql"));

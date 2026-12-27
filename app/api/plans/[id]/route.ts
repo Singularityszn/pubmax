@@ -18,6 +18,7 @@ import { canonicalPlanRoute, closedStopLine, pastClosedStops, startStopChanged }
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
 import { planInviteToken, planStateResult, planStore, type PlanWriteError } from "@/lib/planStore";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
+import { cancelRepeat } from "@/lib/cancelRepeat.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { planAcceptedEventTokens } from "@/lib/verifiedAnalytics.server";
 import { resolvePlanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
@@ -150,6 +151,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   let body: Record<string, unknown>;
   try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
+  if ("cancelRepeat" in body) return cancelRepeat(request, id, body);
   const status = typeof body.status === "string" && (PLANNED_NIGHT_STATUSES as readonly string[]).includes(body.status) ? body.status as typeof PLANNED_NIGHT_STATUSES[number] : undefined;
   const nightContext = body.context === undefined ? undefined : cleanNightContext(body.context);
   const editDetails = body.planDetails === undefined ? undefined : cleanPlanEditDetails(body.planDetails);

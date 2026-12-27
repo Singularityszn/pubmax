@@ -19,7 +19,7 @@ export async function readInvitationChats(planId: string, handle: string, signal
 
 export default function PlanInvitationChats({ planId }: { planId: string }) {
   const { user, handle, identityResolved, identityUnavailable, accountRevision } = useAuth();
-  const scope = user && handle && identityResolved && !identityUnavailable ? `${user.id}:${accountRevision}:${planId}` : null;
+  const scope = user && handle && identityResolved && !identityUnavailable ? `${user.id}:${accountRevision}:${handle}:${planId}` : null;
   return <ChatLinks key={scope} planId={planId} handle={scope ? handle : null} />;
 }
 
@@ -40,12 +40,21 @@ function ChatLinks({ planId, handle }: { planId: string; handle: string | null }
       }).catch(() => { if (!controller.signal.aborted) setNotice("Couldn’t check your chats."); });
     };
     refresh();
+    const visibility = () => {
+      if (document.visibilityState === "visible") refresh();
+      else { current.abort(); setChats([]); }
+    };
     window.addEventListener("focus", refresh);
-    return () => { current.abort(); window.removeEventListener("focus", refresh); };
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      current.abort();
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", visibility);
+    };
   }, [handle, planId, open]);
   const ask = "Could you start a separate chat with me for this night?";
   return (
-    <details className="invite__more" onToggle={e => setOpen(e.currentTarget.open)}>
+    <details className="invite__more" onToggle={e => { setChats([]); setOpen(e.currentTarget.open); }}>
       <summary>Chat about this Plan</summary>
       {open && chats.map(({ id, title }, index) => (
         <Link<string> className="inviteRsvp__textButton" key={id} href={planChatHref(id, planId)} prefetch={false}>

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
+import { readInvitationChats } from "@/components/plan/PlanInvitationChats";
 import { Button } from "@/components/ui/button";
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
@@ -95,10 +96,14 @@ export default function PlanChatSend({ planId, inviteUrl }: { planId: string; in
     setBusyScope(scope);
     setErrorState(null);
     try {
-      const read = await readMessagesInbox(user.id, handle, controller.signal);
+      const [read, cards] = await Promise.all([
+        readMessagesInbox(user.id, handle, controller.signal),
+        alreadySent ? readInvitationChats(planId, handle, controller.signal) : [],
+      ]);
       if (scopeRef.current !== scope || controller.signal.aborted) return;
       if (read.status !== 200 || read.degraded) throw new Error("inbox");
-      setSelection({ scope, chats: read.conversations.filter((chat) => chat.id !== sentChatId && canInviteGroup(chat, handle)) });
+      const shared = new Set(cards.map(chat => chat.id));
+      setSelection({ scope, chats: read.conversations.filter(chat => chat.id !== sentChatId && !shared.has(chat.id) && canInviteGroup(chat, handle)) });
     } catch {
       if (!controller.signal.aborted && scopeRef.current === scope) {
         setErrorState({ scope, message: offlineOrMessage("Could not load your group chats. Try again.") });
@@ -180,7 +185,7 @@ export default function PlanChatSend({ planId, inviteUrl }: { planId: string; in
           ))}
         </fieldset>
       ) : (
-        <p role="status">No group chats available. Start one in Messages, then send the plan.</p>
+        <p role="status">{alreadySent ? "No other group chats available." : "No group chats available. Start one in Messages, then send the plan."}</p>
       )}
       {selectedChats && <Button variant="secondary" disabled={busy} onClick={() => setSelection(null)}>Cancel</Button>}
       {error ? <p className="planInviteNext__error" role="status">{error}</p> : null}

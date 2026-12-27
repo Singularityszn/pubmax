@@ -820,6 +820,51 @@ describe("private Plan: write", () => {
   });
 });
 
+it("only the host can cancel an unchanged repeat before guests reply", async () => {
+  const { PATCH } = await import("@/app/api/plans/[id]/route");
+  const id = "33333333-3333-4333-8333-333800000008";
+  const seat = "matrix-repeat-cancel-seat";
+  const token = "b".repeat(32);
+  const startTime = new Date(Date.now() + 3 * 86400000).toISOString();
+  const draft = { title: "The Lamb", startTime, venueIds: ["venue-a", "venue-b"], inviteToken: token };
+  const cancel = (edits = {}, readAs = ALICE) => PATCH(request(`/api/plans/${id}`, {
+    bearer: seat, readAs, body: { cancelRepeat: { ...draft, ...edits } },
+  }), context({ id }));
+  truth(`
+    insert into public.plans (id,title,start_time,status,owner_user_id,invite_token)
+      values ('${id}','The Lamb','${startTime}','ready','${ALICE}','${token}');
+    insert into public.plan_stops(plan_id,venue_id,venue_name,position) values
+      ('${id}','venue-a','The Lamb',0), ('${id}','venue-b','The Bell',1);
+    insert into public.plan_crew_members(plan_id,name,token_hash,user_id)
+      values ('${id}','Alice','${hashPlanMemberToken(seat)}','${ALICE}');
+  `);
+  try {
+    expect((await cancel({}, BOB)).ok).toBe(false);
+    for (const changed of [{ venueIds: ["venue-b", "venue-a"] }, { title: "Renamed" },
+      { startTime: new Date(Date.now() + 86400000).toISOString() }, { inviteToken: "c".repeat(32) }]) {
+      expect((await cancel(changed)).status).toBe(409);
+    }
+    truth(`insert into public.plan_invite_rsvps(plan_id,submitter_hash,display_name,status)
+      values ('${id}',repeat('a',64),'Sam','maybe')`);
+    expect((await cancel()).status).toBe(409);
+    expect(truth(`select status from public.plans where id='${id}'`)).toBe("ready");
+    truth(`delete from public.plan_invite_rsvps where plan_id='${id}'`);
+    expect((await cancel()).status).toBe(200);
+    expect(truth(`select status from public.plans where id='${id}'`)).toBe("abandoned");
+    const { POST } = await import("@/app/api/invite/[token]/rsvp/route");
+    for (const status of ["going", "maybe"]) {
+      const response = await POST(request(`/api/invite/${token}/rsvp`, {
+        bearer: BEARER_BOB, body: { status },
+      }), context({ token }));
+      expect(response.status, await response.clone().text()).toBe(404);
+    }
+    expect(truth(`select count(*) from public.plan_crew_members where plan_id='${id}'`)).toBe("1");
+    expect(truth(`select count(*) from public.plan_invite_rsvps where plan_id='${id}'`)).toBe("0");
+  } finally {
+    truth(`delete from public.plans where id='${id}'`);
+  }
+});
+
 it("Plan time votes belong to one signed-in invite holder and never grant attendance", async () => {
   const { GET, POST } = await import("@/app/api/plans/[id]/shortlist/route");
   const id = "33333333-3333-4333-8333-333800000007";
@@ -856,6 +901,7 @@ it("Plan time votes belong to one signed-in invite holder and never grant attend
       for (const statement of [
         "select count(*) from pubmax_private.plan_time_ballots", "select count(*) from pubmax_private.plan_time_polls",
         "select public.plan_time_vote_atomic(null,null,null,null,null,'read',null,null,null)",
+        "select public.cancel_repeat_plan(null,null,null,null,null,null,null)",
       ]) {
         expect(attemptAsRole(role, user, statement).err).toMatch(/permission denied/i);
       }

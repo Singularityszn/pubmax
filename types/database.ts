@@ -9708,6 +9708,18 @@ export type Database = {
         };
         Returns: undefined;
       };
+      cancel_repeat_plan: {
+        Args: {
+          p_plan_id: string | null;
+          p_host_id: string | null;
+          p_token_hash: string | null;
+          p_title: string | null;
+          p_start: string | null;
+          p_venues: string[] | null;
+          p_invite_token: string | null;
+        };
+        Returns: string;
+      };
       cancel_social_crew_occurrence_admin: {
         Args: {
           p_staff_role_id: string | null;

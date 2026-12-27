@@ -1,5 +1,8 @@
 -- Drops all unconfirmed votes and confirmation markers. Chosen Plan times stay saved.
 begin;
+drop trigger refuse_cancelled_plan_reply on public.plan_invite_rsvps;
+drop function pubmax_private.guard_cancelled_invite_reply();
+drop function public.cancel_repeat_plan(uuid,uuid,text,text,timestamptz,text[],text);
 do $$ begin
   perform cron.unschedule(jobid) from cron.job where jobname='pubmax-prune-plan-time-votes';
 end $$;

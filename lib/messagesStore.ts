@@ -2235,6 +2235,8 @@ export const memoryMessagesStore: MessagesStore = {
   },
 };
 
+export const hasMemoryPlanCard = (id: string) => [...memMessages.values()].some(chat => chat.some(m => m.attachmentPlanId === id));
+
 /** Only event cards the reader still sees. Never load a body or mark a chat read. */
 export async function visiblePlanChats(me: string, planId: string) {
   const store = messagesStore();

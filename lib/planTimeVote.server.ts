@@ -32,6 +32,7 @@ type TimeVote = {
 
 // The keyless development store. A configured server always uses the database.
 const polls = new Map<string, TimeVote>();
+export const hasMemoryTimePoll = (id: string) => polls.has(id);
 const closed = () => publicApiError("This vote has closed. Check the Plan time.", "CONFLICT", 409);
 const unavailable = () => publicApiError("Couldn’t check the vote.", "UNAVAILABLE", 503, { retryable: true });
 const forbidden = () => publicApiError("Only the host can choose the time.", "FORBIDDEN", 403);
