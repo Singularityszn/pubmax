@@ -5,27 +5,23 @@ on:
 permissions:
   contents: read
 jobs:
+  # One runner measures both orders, because hosted runners differ in speed by
+  # more than the gain. Each job runs the two steps one after the other and
+  # side by side, and the two jobs take them in opposite order.
   probe:
-    name: Probe ${{ matrix.round }}
+    name: Probe, ${{ matrix.first }} first
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        round: [1, 2]
+        first: [sequential, side-by-side]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2
-      # A proved push can start no background step at all: this wait must pass.
-      - name: Skipped background step
-        if: github.event_name == 'pull_request'
-        background: true
-        run: exit 1
-      - name: Wait for nothing
-        wait-all: true
       - name: Restore job-local caches
         uses: ./.github/actions/pubmax-job-local-caches
       - name: Setup Node
@@ -47,50 +43,99 @@ jobs:
         run: |
           npm ci
           npm run deps:install-scripts
-      - name: Copy the checkout for the type check
+      - name: Measure both orders
+        env:
+          FIRST: ${{ matrix.first }}
         run: |
+          set -uo pipefail
+          lscpu | grep -E 'Model name|^CPU\(s\)|Thread\(s\)|Core\(s\)'
+          free -m
+          failed=0
+          now() { date +%s.%N; }
+          took() { awk -v a="$1" -v b="$2" 'BEGIN{printf "%.0f", b-a}'; }
+
+          cp -a .next/cache "$RUNNER_TEMP/next-cache"
           git worktree add --detach ../typecheck HEAD
           ln -s "$GITHUB_WORKSPACE/node_modules" ../typecheck/node_modules
-      - name: Generate the route types
-        working-directory: ../typecheck
-        run: npx next typegen
-      - name: Start the memory sampler
-        run: |
-          free -m
-          touch "$RUNNER_TEMP/stamp"
+
+          echo "::group::Is the copy the same tree the type check reads today?"
+          npx next typegen
+          (cd ../typecheck && npx next typegen)
+          diff -rq --no-dereference -x node_modules -x .git -x .ci-job-cache . ../typecheck > "$RUNNER_TEMP/tree.diff"
+          echo "TREE DIFF lines: $(wc -l < "$RUNNER_TEMP/tree.diff")"
+          cat "$RUNNER_TEMP/tree.diff"
+          echo "untracked files in the checkout before the type check, outside node_modules:"
+          git ls-files --others -- ':!node_modules' ':!.ci-job-cache' ':!.next/cache' | head -40
+          echo "::endgroup::"
+
+          echo idle > "$RUNNER_TEMP/phase"
           cat > "$RUNNER_TEMP/sample.sh" <<'SH'
           while true; do
-            awk -v t="$(date +%T)" '/^MemTotal/{a=$2}/^MemAvailable/{b=$2}/^SwapTotal/{s=$2}/^SwapFree/{f=$2}END{printf "%d MB used, %d MB swap, %s |", (a-b)/1024, (s-f)/1024, t}' /proc/meminfo
+            awk -v t="$(date +%T)" -v p="$(cat "$RUNNER_TEMP/phase")" '/^MemTotal/{a=$2}/^MemAvailable/{b=$2}/^SwapTotal/{s=$2}/^SwapFree/{f=$2}END{printf "%d MB used, %d MB swap, %s, phase %s |", (a-b)/1024, (s-f)/1024, t, p}' /proc/meminfo
             ps -eo rss=,args= --sort=-rss | head -3 | awk '{printf " %dMB %.60s;", $1/1024, $2" "$3" "$4}'
             echo
             sleep 2
           done
           SH
           nohup bash "$RUNNER_TEMP/sample.sh" > "$RUNNER_TEMP/memory.log" 2>&1 &
-      - name: Typecheck (TypeScript 6)
-        background: true
-        working-directory: ../typecheck
-        env:
-          NODE_OPTIONS: "--max-old-space-size=8192"
-        run: /usr/bin/time -v node node_modules/typescript/bin/tsc --noEmit
-      - name: Build
-        background: true
-        env:
-          NODE_OPTIONS: "--max-old-space-size=6144"
-        run: /usr/bin/time -v npm run build
-      - name: Wait for the type check and the build
-        wait-all: true
-      - name: Report
-        if: always()
-        run: |
-          echo "PEAK $(sort -rn "$RUNNER_TEMP/memory.log" | head -1)"
-          echo "node_modules files the build wrote:"
-          find node_modules/ -newer "$RUNNER_TEMP/stamp" -type f | head -20
-          echo "tracked files the build rewrote:"
-          git ls-files -z | xargs -0 sh -c 'find "$@" -newer "$0" -type f' "$RUNNER_TEMP/stamp" | head -60
-          echo "tracked files the build changed:"
-          git status --short | head -20
-          echo "type check copy changes:"
+
+          # Put the checkout back to what the job has after the install.
+          reset_main() {
+            git checkout -q -- .
+            git clean -fdxq -e node_modules -e .ci-job-cache
+            mkdir -p .next
+            cp -a "$RUNNER_TEMP/next-cache" .next/cache
+          }
+
+          sequential() {
+            reset_main
+            echo sequential > "$RUNNER_TEMP/phase"
+            local t0 t1 t2 t3
+            t0=$(now)
+            npx next typegen > "$RUNNER_TEMP/seq-typegen.log" 2>&1 || failed=1
+            t1=$(now)
+            NODE_OPTIONS=--max-old-space-size=8192 /usr/bin/time -v node node_modules/typescript/bin/tsc --noEmit > "$RUNNER_TEMP/seq-tsc.log" 2>&1 || failed=1
+            t2=$(now)
+            NODE_OPTIONS=--max-old-space-size=6144 /usr/bin/time -v npm run build > "$RUNNER_TEMP/seq-build.log" 2>&1 || failed=1
+            t3=$(now)
+            echo idle > "$RUNNER_TEMP/phase"
+            echo "RESULT sequential: typegen $(took "$t0" "$t1") s, tsc $(took "$t1" "$t2") s, build $(took "$t2" "$t3") s, total $(took "$t0" "$t3") s"
+          }
+
+          side_by_side() {
+            reset_main
+            git -C ../typecheck clean -fdxq -e node_modules
+            echo side-by-side > "$RUNNER_TEMP/phase"
+            local t0 t1 t2
+            t0=$(now)
+            (cd ../typecheck && npx next typegen) > "$RUNNER_TEMP/par-typegen.log" 2>&1 || failed=1
+            t1=$(now)
+            (cd ../typecheck && NODE_OPTIONS=--max-old-space-size=8192 /usr/bin/time -v node node_modules/typescript/bin/tsc --noEmit; echo "tsc exit $? after $(took "$t1" "$(now)") s") > "$RUNNER_TEMP/par-tsc.log" 2>&1 &
+            (NODE_OPTIONS=--max-old-space-size=6144 /usr/bin/time -v npm run build; echo "build exit $? after $(took "$t1" "$(now)") s") > "$RUNNER_TEMP/par-build.log" 2>&1 &
+            wait
+            t2=$(now)
+            echo idle > "$RUNNER_TEMP/phase"
+            grep -q '^tsc exit 0 ' "$RUNNER_TEMP/par-tsc.log" || failed=1
+            grep -q '^build exit 0 ' "$RUNNER_TEMP/par-build.log" || failed=1
+            echo "RESULT side by side: typegen $(took "$t0" "$t1") s, $(grep '^tsc exit' "$RUNNER_TEMP/par-tsc.log"), $(grep '^build exit' "$RUNNER_TEMP/par-build.log"), total $(took "$t0" "$t2") s"
+          }
+
+          if [ "$FIRST" = sequential ]; then sequential; side_by_side; else side_by_side; sequential; fi
+
+          for phase in sequential side-by-side; do
+            echo "PEAK $phase: $(grep "phase $phase |" "$RUNNER_TEMP/memory.log" | sort -rn | head -1)"
+          done
+          for log in seq-tsc seq-build par-tsc par-build; do
+            echo "::group::$log"
+            grep -E 'Elapsed \(wall|Maximum resident|User time|System time|Exit status|exit [0-9]+ after' "$RUNNER_TEMP/$log.log"
+            tail -n 45 "$RUNNER_TEMP/$log.log" | head -n 22
+            echo "::endgroup::"
+          done
+          echo "::group::files the build wrote in node_modules or in the copy"
           git -C ../typecheck status --short | head
+          echo "::endgroup::"
           (sudo dmesg | grep -i "out of memory\|oom" || echo "no OOM kill")
+          echo "::group::memory samples"
           cat "$RUNNER_TEMP/memory.log"
+          echo "::endgroup::"
+          exit "$failed"
