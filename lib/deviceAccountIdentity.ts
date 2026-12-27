@@ -40,7 +40,7 @@ import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
 import { PUB_SEND_BATCH_PREFIX } from "@/lib/pubSendBatch";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
-import { forgetAttemptAddress, guestPlanIsSomebodyElses, guestTabIsFromBefore, isGuestTab, isGuestTabOf, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
+import { forgetAttemptAddress, guestPlanIsSomebodyElses, guestProvedToBe, guestTabIsFromBefore, isGuestTab, isGuestTabOf, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 import { emptyDraft, giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan, settleLateSave, tabKeepsOwnerPlan } from "@/lib/planOwnerHold";
 import { forgetTabPlan, giveOlderPlan, GUEST_PLAN_CLEARED_KEY, guestPlanFromLink, olderPlanIsOf, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, PUB_IMPORT_REVIEW_KEY, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn, shownDeviceHalf } from "@/lib/planSignIn";
@@ -48,7 +48,7 @@ import { claimPubImportReview, putBackPubImportReview, readPubImportReview } fro
 import { LAST_MAP_PICTURE_KEY } from "@/lib/lastMapPicture";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { SAVED_CRAWLS_TAB_KEY } from "@/lib/savedCrawlsPlace";
-import { forgetTabNote, holdsUnstoredWork, noteTypedWork, readTabNote, writeTabNote } from "@/lib/tabNotes";
+import { forgetTabNote, holdsTypedWork, holdsUnstoredWork, noteTypedWork, readTabNote, writeTabNote } from "@/lib/tabNotes";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 
 /** Which account the device-cached identity artifacts below belong to. */
@@ -397,6 +397,12 @@ export function forgetGuestPlanWasCleared(): void {
   removeKey(safeSessionStorage(), GUEST_PLAN_CLEARED_KEY);
 }
 
+// The account change at which the guest of this tab proved to be the account that arrived.
+let guestProvedAt = -1;
+
+/** The price form that was open through this account change holds the account's own typing, so it is not reset. */
+export const guestKeepsOpenForm = (accountRevision: number): boolean => guestProvedAt === accountRevision;
+
 export function guestPriceWasCleared(): boolean {
   return readTabNote(safeSessionStorage(), GUEST_PRICE_CLEARED_KEY) !== null;
 }
@@ -427,8 +433,12 @@ export function bindDeviceAccountOwner(
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   const linkPlan = previousOwner === null || previousOwner === userId ? heldPlan : null;
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
+  const proved = tabOwner === null && guestProvedToBe(local, session, userId);
+  if (proved) guestProvedAt = readProviderAccountRevision();
+  // The open form is reset for an account that proved nothing, and one that the tab could not store has no copy to come back from.
+  const openPriceGoes = tabOwner === null && holdsTypedWork("price") && (!proved || holdsUnstoredWork(session, "price"));
   const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
-  const priceNotice = unownedTabNotice(session, tabOwner);
+  const priceNotice = unownedTabNotice(session, tabOwner) ?? (openPriceGoes ? "1" : null);
   const importedList = claimPubImportReview(session, userId);
   if (previousOwner === userId) {
     const guestSignedInHere = tabOwner === null && tabMadeSignIn(session, userId);
