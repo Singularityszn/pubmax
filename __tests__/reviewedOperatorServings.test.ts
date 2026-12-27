@@ -63,3 +63,49 @@ it("keeps the published names of two wines and the shooter price at Austin Friar
   expect(isRecordedPintPrice(shot)).toBe(false);
   expect(namedBundleMenuUpdates([shot])).toEqual([]);
 });
+
+const railway = "https://railwayarms.co.uk/wp-content/uploads/2022/12/RA-Price-Tariff-Dec-22.pdf";
+const foresters = "https://www.the-foresters.com/wp-content/uploads/2022/10/Drinks-Menu-2021-2.pdf";
+const cornerHouse = "https://www.thecornerhousepub.co/menus/drinks-menu.pdf";
+const oldMill = "https://www.theoldmillnewforest.co.uk/files/documents/Upham%20Inns_Drinks_Village_AW2_Old%20Mill.pdf";
+const casa = "https://casadelfuegobar.com/wp-content/uploads/2026/08/Fuego-Menu-8pp-A5-Jul-26-Singles-1.pdf";
+const blackBull = "https://theblackbullsedbergh.co.uk/wp-content/uploads/2026/02/AA-Wine-List-Awards-2026.pdf";
+
+it.each([
+  reading("venue-uk-n261743426", railway, "whisky", "Jack Daniel's", 3.2, "Std"),
+  reading("venue-uk-n261743426", railway, "whisky", "Jack Daniel's", 6.4, "Large"),
+  reading("venue-uk-n261743426", railway, "gin", "Gordons Dry Gin", 2.9, "Std"),
+  reading("venue-uk-n261743426", railway, "rum", "Bacardi White Rum", 5.8, "Large"),
+  reading("venue-uk-n261743426", railway, "vodka", "Vault Aperitivo Vodka", 3.2, "Std"),
+  reading("venue-uk-n261743426", railway, "other", "Toffee Vodka Liqueur", 6.4, "Large"),
+  reading("venue-uk-n261743426", railway, "wine", "Prosecco", 11, "Half bottle"),
+  reading("venue-uk-n261743426", railway, "soft-drink", "Diet Coke", 0.9, "Splash"),
+  reading("venue-uk-n261743426", railway, "cocktail", "Railway Spritz", 5, "Std"),
+  reading("venue-uk-w223308982", foresters, "cocktail", "Pimms", 6, "Glass"),
+  reading("venue-uk-w223308982", foresters, "cocktail", "Pimms", 18, "Jug"),
+  reading("venue-uk-w223308982", foresters, "soft-drink", "Lemonade", 2, "8oz"),
+  reading("venue-uk-w177964707", blackBull, "wine", "Edgar Brutler, Vinul Casei 2023, Transylvania, Romanian", 49, "1 litre"),
+  reading("venue-uk-w956618291", oldMill, "gin", "Mermaid London Dry", 8.85, "Gin & tonic"),
+  reading("venue-uk-w956618291", oldMill, "alcohol-free", "Tanqueray 0.0%", 7.35, "Gin & tonic"),
+  reading("venue-cam-1ljdrs7", cornerHouse, "other", "English Breakfast", 4.5, "Pot"),
+  reading("venue-cam-1ljdrs7", cornerHouse, "wine", "Vispo Allegro Prosecco", 6.25, "Quarter bottle"),
+  reading("venue-uk-n6573433987", casa, "cocktail", "Classic Spanish Sangria", 20, "Carafe"),
+  reading("venue-uk-n6573433987", casa, "vodka", "Grey Goose", 270, "Magnum"),
+  reading("venue-uk-n6573433987", casa, "vodka", "Belvedere", 280, "1.75l"),
+])("shows $drinkLabel by its printed $servingSize measure without inferring a standard pour", (row) => {
+  expect(isValidUkPriceBundleRow(row)).toBe(true);
+  expect(venueDisplayMenuUpdates([row])).toMatchObject([{ drinkName: row.drinkLabel, servingSize: row.servingSize }]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+  expect(isRecordedPintPrice(row)).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, category: "beer" })).toBe(false);
+});
+
+it("shows both d’A bottles only from the reviewed Corner House wine list", () => {
+  for (const [label, price] of [["d’A Viognier", 27.5], ["d’A Malbec", 28.5]] as const) {
+    const wine = reading("venue-cam-1ljdrs7", cornerHouse, "wine", label, price, "Bottle");
+    expect(venueDisplayMenuUpdates([wine]).map((item) => item.drinkName)).toEqual([label]);
+    expect(venueDisplayMenuUpdates([{ ...wine, venueId: "another-venue" }])).toEqual([]);
+    expect(venueDisplayMenuUpdates([{ ...wine, sourceUrl: oldMill }])).toEqual([]);
+    expect(namedBundleMenuUpdates([wine])).toEqual([]);
+  }
+});

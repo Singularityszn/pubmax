@@ -98,6 +98,8 @@ it("keeps wine flights, paired pours and large format bottles off price comparis
 it.each([
   ["venue-uk-n14514322701", "10% service charge is optional"],
   ["venue-uk-w1348086035", "The Snug at The Plough"],
+  ["venue-uk-n2612902271", "10% service charge is optional"],
+  ["venue-uk-n6573433987", "includes a draught mixer"],
 ])("gives the extra menu terms at %s without increasing the printed price", (id, note) => {
   const rows = [{ ...first, venueId: id, priceColumn: undefined, servingSize: "Not stated" }];
   const drinks = applyDrinkPriceUpdatesToMenu(id, [], venueDisplayMenuUpdates(rows));

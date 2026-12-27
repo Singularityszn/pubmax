@@ -6,6 +6,8 @@ const rivoli = "venue-uk-n3357929212";
 export function venueMenuNote(venueId: string | undefined): string | null {
   if (venueId === littleMill) return "The Little Mill Inn publishes a sample wine list. Check prices and availability with the pub.";
   if (venueId === "venue-uk-n14514322701") return "At Bar Dos, the 10% service charge is optional.";
+  if (venueId === "venue-uk-n2612902271") return "At The Oxford Wine Cellar, the 10% service charge is optional.";
+  if (venueId === "venue-uk-n6573433987") return "Bottle service at Casa del Fuego includes a draught mixer.";
   if (venueId === "venue-uk-w1348086035") return "This drinks menu is for The Snug at The Plough. Other rooms may have different prices.";
   if (venueId === karaoke) {
     return "K2 adds 12.5% service to all bills from 16 November to 31 December 2026. The usual 7.5% service charge is optional.";

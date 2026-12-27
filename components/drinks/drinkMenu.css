@@ -408,3 +408,8 @@
   color: var(--ink-soft);
   line-height: 1.45;
 }
+
+/* The expanded calculator already shows these terms beside a selected round. */
+.drinkMenu:has(+ .menuBasket[open] .menuBasketNotice) > .drinkMenuNotice {
+  display: none;
+}

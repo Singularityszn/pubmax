@@ -8,25 +8,26 @@ export function isTapBoardCategory(category: unknown): boolean {
   return category === "beer" || category === "other" || category === "alcohol-free";
 }
 
-// Read each column as printed. Sharing prices are totals, and an initial
-// such as S or D does not establish how many millilitres the bar pours.
+// Keep each measure as printed. A shared jug has one total price, and
+// neither "Std" nor "Large" tells us how many millilitres the bar pours.
+const spiritMeasures = ["S", "D", "Std", "Large"] as const;
 const menuSizes = new Map<string, readonly string[]>([
   ["beer", ["Schooner", "Stein", "Pitcher", "5 litre mini keg", "2pt pitcher", "4 pints", "6 pints"]],
-  ["other", ["Schooner", "Stein", "2pt pitcher", "568ml", "S", "D"]],
-  ["cocktail", ["Half serve", "Sharing serve", "Carafe, serves 4"]],
+  ["other", ["Schooner", "Stein", "2pt pitcher", "568ml", "Pot", ...spiritMeasures]],
+  ["cocktail", ["Half serve", "Sharing serve", "Carafe", "Carafe, serves 4", "Std", "Glass", "Jug"]],
   ["shot", ["Shot", "Shooter", "6 shots"]],
   ["coffee", ["Single", "Double"]],
   ["wine", [
     "S", "L", "Small", "Medium", "Large", "Glass", "Bottle", "Small glass", "Medium glass", "Large glass",
-    "200ml bottle", "750ml bottle", "Magnum", "Jereboam", "50cl", "100ml",
+    "200ml bottle", "750ml bottle", "Quarter bottle", "Half bottle", "Magnum", "Jereboam", "50cl", "100ml", "1 litre",
     "3 x 100ml, one category per person",
   ]],
-  ["alcohol-free", ["Each", "S", "D"]],
-  ["gin", ["S", "D"]],
-  ["whisky", ["S", "D"]],
-  ["rum", ["S", "D"]],
-  ["vodka", ["S", "D", "1.5L", "3L"]],
-  ["soft-drink", ["Can", "Mixer", "Half pint", "Pint", "Can or bottle", "Glass", "Small", "Large", "Bottle"]],
+  ["alcohol-free", ["Each", "S", "D", "Gin & tonic"]],
+  ["gin", [...spiritMeasures, "Gin & tonic"]],
+  ["whisky", spiritMeasures],
+  ["rum", spiritMeasures],
+  ["vodka", [...spiritMeasures, "1.5L", "1.75l", "3L", "Magnum"]],
+  ["soft-drink", ["Can", "Mixer", "Half pint", "Pint", "Can or bottle", "Glass", "Small", "Large", "Bottle", "8oz", "Splash"]],
 ]);
 
 /** A menu can retain an unspecified pour, a package or a fractional serving

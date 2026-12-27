@@ -250,6 +250,9 @@ function printedOperatorName(row: UkPriceBundleRow, label: string): boolean {
   if (row.category === "whisky") return label === "anCnoc Peated Sherry" || label === "anCnoc 12yo";
   if (row.category === "soft-drink") return label === "‘Wenlock’ bottled water" && row.servingSize === "750ml bottle";
   if (row.category !== "wine" || hasFoodWords(label)) return false;
+  if (row.venueId === "venue-cam-1ljdrs7" && row.sourceUrl === "https://www.thecornerhousepub.co/menus/drinks-menu.pdf") {
+    return row.servingSize === "Bottle" && (label === "d’A Viognier" || label === "d’A Malbec");
+  }
   if (row.venueId === "venue-uk-n3320744028" &&
       row.sourceUrl === "https://ballsbrothersaustinfriars.co.uk/wp-content/uploads/Austin-Friars-Drinks-Booklet-City-2026-1.pdf") {
     return label === "“Salamandre”, Chateau Saint-Cyrgues" || label === "`AWAKE` Bianco, The Wine Love";

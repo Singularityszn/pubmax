@@ -68,7 +68,7 @@ export default function MenuBasket({ venueId, food, drinks, currency = "GBP" }: 
           {selected.length ? <>
             <p>Menu subtotal: <strong>{subtotal === null ? "Incomplete" : money(subtotal)}</strong></p>
             {pending ? <p>Enter a whole quantity from 0 to 100 for each item.</p> : null}
-            {menuNote && <p>{menuNote}</p>}
+            {menuNote && <p className="menuBasketNotice">{menuNote}</p>}
             <p>Full cost unknown. Required fees, tax, deposits and availability need checking.</p>
             <Button variant="ghost" type="button" onClick={() => setQuantities({})}>Clear items</Button>
           </> : <p>Choose an item to see the menu subtotal.</p>}
