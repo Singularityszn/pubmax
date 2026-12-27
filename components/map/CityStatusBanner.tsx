@@ -10,6 +10,7 @@ import PublisherCredit from "@/components/areanews/PublisherCredit";
 import { loadSurfaceJson, SURFACE_JUST_READ_MS } from "@/lib/surfaceDataCache";
 import { firstHttp } from "@/lib/httpUrl";
 import type { CityStatusTubeLine } from "@/lib/citymcp/client";
+import { isTflLineDisruption } from "@/lib/tflLineStatus";
 import { useStaggeredRead } from "@/lib/useStaggeredRead";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { LONDON_BOROUGH_NAMES } from "@/lib/londonBoroughNames.mjs";
@@ -129,7 +130,7 @@ function formatWeather(w: Weather): string | null {
 function summariseTubeLines(lines: CityStatusTubeLine[] | undefined): string | null {
   if (!Array.isArray(lines) || lines.length === 0) return null;
   const affected = lines
-    .filter((l) => l?.line && l?.status && l.status.toLowerCase() !== "good service")
+    .filter((l) => l?.line && isTflLineDisruption(l?.status))
     .slice(0, 3);
   if (affected.length === 0) return null;
   const names = affected.map((l) => `${l.line}: ${l.status}`).join(" · ");
@@ -290,7 +291,7 @@ export default function CityStatusBanner({ cityId, viewedArea = null, allowCityw
   const signals = data ? signalsInViewedArea(data.signals, viewedArea, allowCitywideStatus) : [];
   const headline = data ? pickCityStatusHeadline({ ...data, signals }) : null;
   const affectedLines = (allowCitywideStatus ? data?.tubeLines ?? [] : []).filter(
-    (line) => line.line && line.status && line.status.toLowerCase() !== "good service",
+    (line) => line.line && isTflLineDisruption(line.status),
   );
   // Initial map settlement can name an area without changing a city-wide feed.
   // Close only when the details change, not while the reader opens the same feed.

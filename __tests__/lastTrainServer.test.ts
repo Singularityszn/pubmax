@@ -78,12 +78,17 @@ describe("last-train server seams", () => {
     );
   });
 
-  it("aggregates disrupted lines and ignores good service", () => {
+  it("aggregates disrupted lines and ignores good service and the overnight close", () => {
     const result = summarizeLineStatuses([
       {
         id: "victoria",
         name: "Victoria",
         lineStatuses: [{ statusSeverityDescription: "Good Service" }],
+      },
+      {
+        id: "jubilee",
+        name: "Jubilee",
+        lineStatuses: [{ statusSeverityDescription: "Service Closed" }],
       },
       {
         id: "central",
