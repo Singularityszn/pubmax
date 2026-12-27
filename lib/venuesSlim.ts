@@ -164,7 +164,7 @@ function directMonolithRequest(path: string): {
 
 async function readSlimPayload(
   path: string,
-  options: SlimVenueLoadOptions = {},
+  options: SlimVenueLoadOptions & { signal?: AbortSignal } = {},
   wire?: SlimWire,
   cache: RequestCache = "default",
 ): Promise<unknown> {
@@ -186,10 +186,11 @@ async function readSlimPayload(
     wire.controller.signal.throwIfAborted();
   }
   if (fairPintDrawPending()) await waitForFairPintDraw();
-  wire?.controller.signal.throwIfAborted();
+  const signal = wire?.controller.signal ?? options.signal;
+  signal?.throwIfAborted();
   const response = earlyPayloadRejected || cache === "no-store"
-    ? await fetch(path, { cache: "no-store", signal: wire?.controller.signal, priority: "low" })
-    : await fetch(path, { signal: wire?.controller.signal, priority: "low" });
+    ? await fetch(path, { cache: "no-store", signal, priority: "low" })
+    : await fetch(path, { signal, priority: "low" });
   if (!response.ok) {
     discardBody(response);
     throw new Error(`HTTP ${response.status}`);
@@ -229,6 +230,29 @@ export function normalizedRowsFromPayload(
   return { rows, complete: rows.length === payloadRows.length };
 }
 
+// A slow phone link (200 ms RTT, 200 KB/s) takes about 1.2 s for the pack.
+// Bound both headers and body, even when the transport ignores cancellation.
+const GRID_PACK_DEADLINE_MS = 2_500;
+
+async function readGridPayload(path: string): Promise<unknown> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(null);
+      controller.abort();
+    }, GRID_PACK_DEADLINE_MS);
+  });
+  try {
+    return await Promise.race([
+      readSlimPayload(path, { bypassEarlyWarm: true, signal: controller.signal }),
+      deadline,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Read the same cells from the uncompressed rows used to build them. */
 export async function loadSlimGridPack(
   path: string,
@@ -236,7 +260,7 @@ export async function loadSlimGridPack(
 ): Promise<Map<string, SlimVenue[]> | null> {
   const { grid, revision, priceDatasetDigest, shards } = manifest;
   if (!grid || !revision || !priceDatasetDigest) return null;
-  const data = await readSlimPayload(path, { bypassEarlyWarm: true });
+  const data = await readGridPayload(path);
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
   // Only whole-index readers infer hasRecordedPrice from the bundle summary.
   // A cell carries just the flags explicitly present on each row.
