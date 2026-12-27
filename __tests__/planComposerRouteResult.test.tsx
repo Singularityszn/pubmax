@@ -2925,13 +2925,13 @@ describe("the First pint beside a night the default stepped over", () => {
   // used to fall through to the late default - 19:00 the following evening -
   // under a label naming the small hours, with nothing on screen saying so.
   it("writes nothing rather than a night its label does not name", async () => {
-    // 03:28 UTC is 04:28 BST: the last few minutes with a slot left.
+    // 00:28 UTC is 01:28 BST. The last suggested quarter starts at 01:45.
     vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-10-16T03:28:00.000Z"));
+    vi.setSystemTime(new Date("2026-10-16T00:28:00.000Z"));
     onTestFinished(() => { vi.useRealTimers(); });
     await mountComposer();
     await sortIt("Quiet in Clapham for 4");
-    expect(tonightChoice()!.textContent).toBe("Tonight, Fri 16 Oct, 04:45");
+    expect(tonightChoice()!.textContent).toBe("Tonight, Fri 16 Oct, 01:45");
 
     // A start the reader chose, so a wrong write is visible rather than hidden
     // behind the default the door would otherwise have fallen back to.
@@ -2943,9 +2943,8 @@ describe("the First pint beside a night the default stepped over", () => {
     await settle();
     expect(startField().value).toBe("2026-10-18T19:00");
 
-    // 03:35 UTC is 04:35 BST: the next quarter is 05:00, which is the next
-    // night, so the door has nothing to offer and must write nothing.
-    vi.setSystemTime(new Date("2026-10-16T03:35:00.000Z"));
+    // At 01:35 BST the next quarter is the 02:00 finish, so the tap must leave the field alone.
+    vi.setSystemTime(new Date("2026-10-16T00:35:00.000Z"));
     const tonight = tonightChoice()!;
     await act(async () => { tonight.click(); });
     await settle();
