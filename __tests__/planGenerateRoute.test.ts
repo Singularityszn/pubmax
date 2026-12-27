@@ -1522,7 +1522,10 @@ describe("POST /api/plans/generate", () => {
 
   it("fits a three-stop Clapham crawl under £10 and suggests a shorter route under £8", async () => {
     const pack = readBundledJson<{ generatedAt: string }>("public/data/venues_slim.json");
-    const clock = vi.spyOn(Date, "now").mockReturnValue(Math.max(PLAN_GENERATION_TEST_NOW, Date.parse(pack.generatedAt)));
+    // The slim stamp can stay fixed while the price bundle supplies newer listed pints.
+    const prices = readBundledJson<{ generatedAt: string }>("public/data/uk_prices/manifest.json");
+    const now = Math.max(PLAN_GENERATION_TEST_NOW, Date.parse(pack.generatedAt), Date.parse(prices.generatedAt));
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
     const generate = (query: string) => POST(new Request("http://localhost/api/plans/generate", {
       method: "POST", body: JSON.stringify({ query }),
     }));
