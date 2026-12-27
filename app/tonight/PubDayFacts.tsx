@@ -17,26 +17,32 @@ import "@/components/offers/offers.css";
 
 const NONE: readonly PubDayFact[] = Object.freeze([]);
 
-/** Every pub's own event or deal for one day. A read that fails shows none, and the next day or visit asks again. */
-export function usePubDayFacts(day: string | null, kind: PubDayKind): readonly PubDayFact[] {
-  const [read, setRead] = useState<{ key: string; facts: PubDayFact[] } | null>(null);
+/**
+ * Every pub's own event or deal for one day. `settled` is false while the read is out.
+ * A read that fails shows none, and the next day or visit asks again.
+ */
+export function usePubDayFacts(day: string | null, kind: PubDayKind): { facts: readonly PubDayFact[]; settled: boolean } {
+  const [read, setRead] = useState<{ key: string; facts: readonly PubDayFact[] } | null>(null);
   const key = day + ":" + kind;
   useEffect(() => {
     if (!day) return;
     const controller = new AbortController();
+    const settle = (facts: readonly PubDayFact[]) => { if (!controller.signal.aborted) setRead({ key: day + ":" + kind, facts }); };
     void fetch("/api/operator-facts?day=" + encodeURIComponent(day) + "&kind=" + kind, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) {
           discardBody(response);
+          settle(NONE);
           return;
         }
         const body: { facts?: PubDayFact[] } = await response.json();
-        setRead({ key: day + ":" + kind, facts: Array.isArray(body.facts) ? body.facts : [] });
+        settle(Array.isArray(body.facts) ? body.facts : NONE);
       })
-      .catch(() => {});
+      .catch(() => settle(NONE));
     return () => controller.abort();
   }, [day, kind]);
-  return read && read.key === key ? read.facts : NONE;
+  if (!day) return { facts: NONE, settled: true };
+  return read && read.key === key ? { facts: read.facts, settled: true } : { facts: NONE, settled: false };
 }
 
 /** In the chosen city, or within reach of the chosen spot. No destination takes every place. */
@@ -69,9 +75,12 @@ export default function PubDayFacts({ facts, date, now, picks = false }: {
   </section>;
 }
 
-/** The events pubs dated for the night that is on now, in the chosen place. Shows nothing on a night with none. */
-export function PubTonightEvents({ now, destination }: { now: number; destination: TonightDestination | null }) {
+/**
+ * The events pubs dated for the night that is on now, in the chosen place. `wanted` is false while a
+ * filter hides them, and then nothing is read.
+ */
+export function usePubTonightEvents(now: number, destination: TonightDestination | null, wanted: boolean) {
   const tonight = operatorServiceDay(now);
-  const events = usePubDayFacts(tonight, "event").filter((event) => nearDestination(event, destination));
-  return <PubDayFacts facts={events} date={tonight} now={now} picks />;
+  const { facts, settled } = usePubDayFacts(wanted ? tonight : null, "event");
+  return { tonight, events: facts.filter((event) => nearDestination(event, destination)), settled };
 }

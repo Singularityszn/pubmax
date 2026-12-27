@@ -40,7 +40,7 @@ import { rankTonightPicks, tonightPickGroup, tonightDistanceLine, TONIGHT_NEAR_K
 import { useVibesSocial } from "./useVibesSocial";
 import { useTonightPlaces } from "./useTonightPlaces";
 import OfferFinder from "./LazyOfferFinder";
-import { PubTonightEvents } from "./PubDayFacts";
+import PubDayFacts, { usePubTonightEvents } from "./PubDayFacts";
 import TonightDestinationPicker from "./TonightDestinationPicker";
 import { useVibesNights } from "./useVibesNights";
 import VibesPoster from "@/components/plan/VibesPoster";
@@ -296,6 +296,7 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
 }) {
   const [visibleState, setVisibleState] = useState({ active, count: PICKS_SHOWN });
   const visibleCount = visibleState.active === active ? visibleState.count : PICKS_SHOWN;
+  const pubNights = usePubTonightEvents(now, destination, active === null && !tag && !joinable);
   let remaining = visibleCount;
   const visibleGroups = [...groups].map(([key, rows]) => {
     const visible = rows.slice(0, remaining);
@@ -325,12 +326,12 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
             <OfferFinder key={JSON.stringify(destination)} now={now} destination={destination} />
             {visibleGroups.length ? <h3>Other offers tonight · All times</h3> : null}
           </> : null}
-          {active === null && !tag && !joinable ? <PubTonightEvents now={now} destination={destination} /> : null}
+          <PubDayFacts facts={pubNights.events} date={pubNights.tonight} now={now} picks />
           {active !== "deal" && destination && !loading && !socialFailed && localCrawls === false ? <p className="vibesEmpty">No open crawls listed near {destinationName(destination)}. <Link<string> href={planHref(destination)} prefetch={false}>Host one here</Link></p> : null}
           {visibleGroups.map(([key, rows]) => <section className="vibesDayGroup" key={key} aria-label={key}><h3 className="vibesDayTitle">{key}</h3><ul className="vibesPickGrid">{rows.map((pick) => pick.listing
             ? <VibesListingRow key={pick.key} row={pick.listing} zoneIndex={zoneIndex} distance={tonightDistanceLine(pick.distanceKm)} day={listingHasStarted(pick.listing, now) ? "On now" : vibesDay(pick.at, now).label} />
             : pick.crawl ? <VibesCrawlRow key={pick.key} crawl={pick.crawl} mate={pick.mate} distance={tonightDistanceLine(pick.distanceKm)} day={vibesDay(pick.at, now).label} /> : null)}</ul></section>)}
-          {active !== "deal" && !picks.length && !listingError && !socialFailed && (loading || !destination || localCrawls !== false || active || joinable || tag) ? <p className="vibesEmpty" role="status">{loading ? "Checking what’s on…" : active || joinable || tag
+          {active !== "deal" && !picks.length && !pubNights.events.length && !listingError && !socialFailed && (loading || !destination || localCrawls !== false || active || joinable || tag) ? <p className="vibesEmpty" role="status">{loading || !pubNights.settled ? "Checking what’s on…" : active || joinable || tag
             ? joinable && !active && !tag ? <>No open nights this week. <Link<string> href={planHref(destination)} prefetch={false}>Host your own</Link></>
             : <>No nights match this view. Try another filter or <Link<string> href={planHref(destination)} prefetch={false}>host your own</Link>.</>
             : <>The city’s having a quiet one tonight. <Link<string> href={planHref(destination)} prefetch={false}>Host a night</Link></>}</p> : null}

@@ -69,7 +69,7 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
   const windows = pubs.flatMap((pub) => slotsForVisit(pub, date, time, now))
     .sort((a, b) => a.startsAt - b.startsAt || a.endsAt - b.endsAt || a.pub.name.localeCompare(b.pub.name));
 
-  const dayDeals = usePubDayFacts(invalid || time ? null : date, "offer").filter((deal) => placedIn(deal, area, destination));
+  const dayDeals = usePubDayFacts(invalid || time ? null : date, "offer").facts.filter((deal) => placedIn(deal, area, destination));
   const listed = windows.length + weekly.length + dayDeals.length > 0;
 
   const timedList = useOfferList("timed", windows.length > 0);
