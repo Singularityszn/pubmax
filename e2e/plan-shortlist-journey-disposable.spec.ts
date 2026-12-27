@@ -94,8 +94,10 @@ test("organiser and guest agree on one pub using the same invite link", async ({
     try {
     await completeRealPlanHostOnboarding(guest);
     await guest.goto(inviteUrl);
-    const names = await guest.getByRole("heading", { level: 2 }).allTextContents();
-    expect(names).toHaveLength(2);
+    // Each option heading starts with its letter, so the names come from the vote buttons.
+    const voteButtons = guest.getByRole("button", { name: /^Vote for / });
+    await expect(voteButtons).toHaveCount(2);
+    const names = (await voteButtons.allTextContents()).map((label) => label.replace(/^Vote for /, ""));
     const logPrice = guest.getByRole("link", { name: "Log what you paid" });
     await expect(logPrice).toHaveCount(0);
     await expect(guest.getByText(/Whole outing budget/)).toHaveCount(0);

@@ -246,7 +246,7 @@ async function runDisposableProject(shortlistProject) {
       ], { env });
     } else if (shortlistProject !== null) {
       await command(process.execPath, [
-        join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "e2e/plan-shortlist.spec.ts", "e2e/plan-shortlist-disposable.spec.ts",
+        join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "e2e/plan-shortlist-journey-disposable.spec.ts", "e2e/plan-shortlist-disposable.spec.ts",
         `--project=${shortlistProject}`, `--output=test-results/${shortlistProject}`, "--workers=1", "--trace=off",
       ], { env: { ...env, PW_DISPOSABLE_PLAN_SHORTLIST: "1" } });
     } else if (mode === "--perf-budget" || mode === "--perf-gate-z") {
