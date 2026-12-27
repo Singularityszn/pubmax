@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { readCanonicalSaved } from "@/lib/savedPubs";
 import { clearMapLogIntentSearch, hasMapLogIntent, mapLogIntentPrice } from "@/lib/mapLogIntent";
+import { isPintLogRequest } from "@/lib/mapUrlIntent";
 import { drinkLensPriceNoun, NO_ALCOHOL_LENS_PRICE_NOUN, type MapExperienceLens as MapExperienceLensValue } from "@/lib/mapExperienceLens";
 import { type DrinkCategory } from "@/lib/drinks";
 import { activeMapDrinkPick, applyDrinkLane, DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
@@ -90,10 +91,10 @@ export function useMapLogRequest(
     hasMapLogIntent(searchParams),
     logIntentCleared,
   );
-  // A pint request names no drink. The open map leaves its own drink behind,
-  // as a map that opens for the request does. If it kept the drink, its URL
-  // sync would write it back and the request would open that drink's form.
-  const pintRequested = hasReactiveLogIntent && !searchParams.has("drink");
+  // The filter half of leaving the drink. useMapPlanCoordinator owns the plan
+  // half. If either kept the drink, the URL sync would write it back and the
+  // request would open that drink's form.
+  const pintRequested = hasReactiveLogIntent && isPintLogRequest(searchParams);
   useEffect(() => {
     if (pintRequested) setFilters((current) => applyDrinkLane(current, DEFAULT_DRINK_LANE));
   }, [pintRequested, setFilters]);
