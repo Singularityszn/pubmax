@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { londonClockInstant } from "@/lib/londonWallTime";
+import { screeningStartsAt } from "@/lib/sport/matchDay";
+
 type Actors = { ALICE: string; BOB: string; CAROL: string; BEARER_ALICE: string; BEARER_BOB: string; BEARER_CAROL: string };
 type Dependencies = {
   actors: Actors;
@@ -17,6 +20,7 @@ const LATER_PLAN = "e3300000-0000-4000-8000-000000000003";
 const AREA = "a3310000-0000-4000-8000-000000000001";
 const THEIR_AREA = "a3310000-0000-4000-8000-000000000002";
 const TABLE = "f3310000-0000-4000-8000-000000000001";
+const LUNCH_TABLE = "f3310000-0000-4000-8000-000000000002";
 
 /** Alice runs the pub. Bob has asked to and nobody has said yes. Carol is any other account. */
 export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request, reloadSchema }: Dependencies): void {
@@ -111,18 +115,20 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
       const { PATCH } = await import("@/app/api/business/holds/route");
       const { GET } = await import("@/app/api/table-requests/route");
       truth(`insert into public.venue_areas (id, venue_id, name) values ('${AREA}', '${PUB}', 'Hold room'), ('${THEIR_AREA}', '${OTHER_PUB}', 'Their room')`);
+      const today = truth("select ((now() at time zone 'Europe/London')::date)::text");
       truth(`insert into public.table_requests (id, requester_user_id, venue_id, requester_name, party_size, requested_date,
         requested_time, contact_kind, contact_value, delivery, delivered_at, outcome, outcome_at) values
-        ('${TABLE}', '${CAROL}', '${PUB}', 'Zed', 6, (now() at time zone 'Europe/London')::date, '20:00', 'email', 'zed@example.test',
-        'emailed', now(), 'accepted', now())`);
+        ('${TABLE}', '${CAROL}', '${PUB}', 'Zed', 6, '${today}', '20:00', 'email', 'zed@example.test', 'emailed', now(), 'accepted', now()),
+        ('${LUNCH_TABLE}', '${CAROL}', '${PUB}', 'Zed at lunch', 6, '${today}', '12:30', 'email', 'zed@example.test', 'emailed', now(), 'accepted', now())`);
+      // A screening as the route publishes one: kick-off at 8pm tonight, in the words a pub page shows.
+      const kickOff = screeningStartsAt(londonClockInstant(today, "20:00")!);
       truth(`insert into public.operator_proposals (venue_id, account_id, type, status, payload) values ('${PUB}', '${ALICE}', 'event', 'accepted',
-        jsonb_build_object('screening', 'matrix-fixture', 'title', 'Showing Home v Away', 'startsAt', '8pm',
-          'onDate', ((now() at time zone 'Europe/London')::date)::text))`);
+        jsonb_build_object('screening', 'matrix-fixture', 'title', 'Showing Home v Away', 'startsAt', '${kickOff}', 'onDate', '${today}'))`);
       const hold = (bearer: string | undefined, body: Record<string, unknown>) =>
         PATCH(request("/api/business/holds", { bearer, method: "PATCH", body: { venueId: PUB, id: TABLE, from: null, to: AREA, ...body } }));
       const kept = () => truth(`select coalesce(area_id::text, '') from public.table_requests where id = '${TABLE}'`);
-      const listed = async () => (await (await GET(request(`/api/table-requests?venueId=${PUB}`, { bearer: actors.BEARER_ALICE }))).json() as
-        { requests: Record<string, unknown>[] }).requests.find((row) => row.id === TABLE)!;
+      const listed = async (id = TABLE) => (await (await GET(request(`/api/table-requests?venueId=${PUB}`, { bearer: actors.BEARER_ALICE }))).json() as
+        { requests: Record<string, unknown>[] }).requests.find((row) => row.id === id)!;
 
       for (const bearer of strangers) expect((await hold(bearer, {})).status).toBe(refused(bearer));
       // Her request's id does not open a pub she does not run, and another pub's area is not hers to keep.
@@ -136,6 +142,8 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
       // The second member of staff still sees no area: their tap changes nothing.
       expect((await hold(actors.BEARER_ALICE, {})).status).toBe(409);
       expect(await listed()).toMatchObject({ name: "Zed", areaId: AREA, fixture: "Showing Home v Away" });
+      // The lunch table has left before kick-off, so it is not a match table.
+      expect(await listed(LUNCH_TABLE)).toMatchObject({ name: "Zed at lunch", fixture: null });
 
       // A deploy before 0331 is applied reads requests with no area to keep.
       truth("alter table public.table_requests rename column area_id to area_id_unapplied");
@@ -170,7 +178,7 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
 
     it("clears its rows", () => {
       truth(`delete from public.plans where id in ('${PLAN}', '${DRAFT_PLAN}', '${LATER_PLAN}')`);
-      truth(`delete from public.table_requests where id = '${TABLE}'`);
+      truth(`delete from public.table_requests where id in ('${TABLE}', '${LUNCH_TABLE}')`);
       truth(`delete from public.venue_areas where id in ('${AREA}', '${THEIR_AREA}')`);
       truth(`delete from public.operator_proposals where payload->>'screening' = 'matrix-fixture'`);
       truth(`delete from public.venue_operators where venue_id = '${PUB}' and account_id in ('${ALICE}', '${BOB}')`);
