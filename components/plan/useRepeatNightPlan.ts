@@ -1,5 +1,6 @@
 "use client";
 
+import { trackPlanCreation, type PlanCreationResponse } from "@/lib/planAnalytics";
 import { useCallback, useRef, useState } from "react";
 
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
@@ -108,10 +109,11 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
           headers: { "content-type": "application/json", "idempotency-key": request.key },
           body,
         }, { requiresIdentity: true });
-        const created = await response.json().catch(() => null) as { plan?: { plan?: { id?: unknown } }; memberToken?: unknown } | null;
+        const created = await response.json().catch(() => null) as PlanCreationResponse | null;
         if (signal.aborted) return { ok: false, message: FAILED };
         const id = created?.plan?.plan?.id;
         if (!response.ok || typeof id !== "string") return { ok: false, message: errorMessageFrom(created, FAILED) };
+        trackPlanCreation(created?.created, created?.plan?.stops);
         // The held key can answer with a Plan that another sheet is calling off. The next round takes a new key.
         if (await cancels.get(id)) {
           save(NO_PLAN);
