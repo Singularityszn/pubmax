@@ -27,7 +27,7 @@
  *       → cache-first, kept and trimmed the same way
  *   navigations
  *       → bare /app-entry: a fresh, self-contained launch document at once
- *       → plain /map: a fresh shelf whose build files are held, at once
+ *       → bare / and plain /map: a fresh shelf whose build files are held, at once
  *       → navigation preload (else fetch), network-first
  *         → shelved shell after a timeout, only while within its revalidate window
  *         → route-specific offline fallback (README.md, "Offline pages")
@@ -320,6 +320,8 @@ async function matchCacheFamily(currentName, request, options) {
       : names;
   for (const name of candidates) {
     const response = await (await caches.open(name)).match(request, options);
+    if (response && currentName === SHELL_CACHE && requestUrl.pathname === "/" &&
+        (response.redirected || /private|no-store/i.test(response.headers.get("cache-control") || ""))) continue;
     if (response) return response;
   }
   return undefined;
@@ -546,6 +548,8 @@ self.addEventListener("fetch", (event) => {
 
   // Navigations: network-first with an offline ladder.
   if (request.mode === "navigate") {
+    if (sameOrigin && url.pathname === "/" &&
+        (request.cache === "no-store" || request.headers?.has("authorization"))) return;
     event.respondWith(handleNavigation(event, request, url));
     return;
   }
@@ -724,7 +728,8 @@ function shelveNavigation(request, url, response) {
   // Keep the shell copies fresh so the offline fallback is the latest deploy
   // this browser has seen — but only for the pages we deliberately shelve.
   if (response.ok && isEligibleShellCacheUrl(url)) {
-    if (url.pathname === "/app-entry" && (
+    if (url.pathname === "/" && url.search) return undefined;
+    if ((url.pathname === "/app-entry" || url.pathname === "/") && (
       response.status !== 200 || response.redirected ||
       !/^text\/html(?:;|$)/i.test(response.headers.get("content-type") || "") ||
       /no-store|private/i.test(response.headers.get("cache-control") || "")
