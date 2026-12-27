@@ -1,3 +1,6 @@
+import DogPolicy from "@/components/map/DogPolicy";
+import { placesRecordForVenue } from "@/lib/placesEnrichment.server";
+import { osmFactsForOsmIds } from "@/lib/osmPubFacts.server";
 import { listedZeroDrink } from "@/lib/listedZeroDrink";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { Metadata, Route } from "next";
@@ -74,7 +77,7 @@ import { isCoffeeLabel } from "@/lib/nearCheapestAnything.server";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
-import { isPublicRankablePub, isPubVenueKind, venueKindLabel, venueKindNoun } from "@/lib/venueKindFilters";
+import { isBusinessVenueKind, isPublicRankablePub, isPubVenueKind, venueKindLabel, venueKindNoun } from "@/lib/venueKindFilters";
 import { venueJsonLd } from "./venueJsonLd";
 import AddToThisPub from "./AddToThisPub";
 import BoardSection from "./BoardSection";
@@ -122,6 +125,11 @@ function hoursLine(windows: Array<{ opens: string; closes: string }> | undefined
   if (windows === undefined) return "Not stated";
   if (windows.length === 0) return "Closed";
   return windows.map((window) => `${window.opens} to ${window.closes}`).join(", ");
+}
+
+async function BaseDogPolicy({ id }: { id: string }) {
+  const [osmFacts, placesContent] = await Promise.all([osmFactsForOsmIds([id]), placesRecordForVenue(id)]);
+  return <DogPolicy venue={{ osmFacts: osmFacts ?? undefined, placesContent: placesContent ?? undefined }} />;
 }
 
 function PubPlanLink({ venue }: { venue: Venue }) {
@@ -280,6 +288,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
           title={pub.name}
           titleId="pub-title"
           answer={<div className="pubPage__answer">
+            <Suspense fallback={null}><BaseDogPolicy id={pub.id} /></Suspense>
             <PubPint venueId={pub.id} place={pub} shown={shown} finished={finished} currency={currency} stored={storedPint(
               pint && priceGbp !== null ? { priceGbp, observedOn: pint[1] } : null, pub.estimate?.priceGbp,
             )} />
@@ -583,7 +592,7 @@ function MoreActions({ venue }: { venue: Venue }) {
 }
 
 function OwnerDoor({ venue }: { venue: Venue }) {
-  return isPubVenueKind(venue.kind) ? <OperatorRailPanel venueId={venue.id} venueName={venue.name} /> : null;
+  return isBusinessVenueKind(venue.kind) ? <OperatorRailPanel venueId={venue.id} venueName={venue.name} venueNoun={venueKindNoun(venue.kind)} /> : null;
 }
 
 async function renderPub(venue: Venue) {
@@ -625,6 +634,7 @@ async function renderPub(venue: Venue) {
           titleId="pub-title"
           answer={
             <div className="pubPage__answer">
+              {(isPubVenueKind(venue.kind) || venue.kind === "bar") && <DogPolicy venue={venue} />}
               <PubPint venueId={venue.id} shown={shown} finished={finished} stored={storedPint(listedPint, publishedLane?.lane === "estimate"
                 ? priceStandingFor({ estimate: publishedLane.estimate }).priceGbp : null)} />
               {isPub && <PubPageActions key={venue.id} pub={{
@@ -669,7 +679,7 @@ async function renderPub(venue: Venue) {
         <div className="pubPage__lead">
           <NearbyPubs nearest={nearest} priced={priced} finished={finishedNearby} station={guides.station} cheaperOnTop={cheaper !== null} />
           <PubDeals venueId={venue.id} />
-          {isPub ? <PubRewards venueId={venue.id} heading="h2" /> : null}
+          {isBusinessVenueKind(venue.kind) ? <PubRewards venueId={venue.id} heading="h2" /> : null}
           <VenueImage
             className="pubPage__hero venueImage--cover"
             sources={[{ url: venue.imageUrl, provenance: "chain" }]}

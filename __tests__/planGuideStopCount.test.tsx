@@ -121,6 +121,9 @@ beforeEach(() => {
       venueIndexReads += 1;
       return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
     }
+    if (url === "/api/near-price-trust?logged=1" && method === "GET") {
+      return Response.json({ status: "ready", collectedAt: "", results: [] });
+    }
     if (url === GENERATE_PATH && method === "POST") {
       const rawBody = typeof init?.body === "string" ? init.body : "";
       let body: unknown = null;

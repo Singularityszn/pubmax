@@ -57,16 +57,20 @@ describe("MapVenueList", () => {
       const name = "Example pub";
       return { id, name, priceLabel: "Other pub", pub: { id, name, lng: -1.55, lat: 53.8, address: "", curatedVenueId, kind: "pub" as const } };
     });
+    const id = "venue-ie-n1300613610";
+    base.push({ id, name: "Dame Tavern", priceLabel: "€7.30", pub: { id, name: "Dame Tavern", lng: -6.26, lat: 53.34, address: "", curatedVenueId: "", kind: "pub" } });
     act(() => root.render(createElement(MapVenueList, {
       model: { uncappedPints: true, rows: [{ id: "venue-example", name: "Example pub", typeLabel: "Pub", priceLabel: "£5.00", anchor: null,
-        priceEvidence: { priceGbp: 5, priceLabel: "£5.00" } }], total: 1, shown: 1, truncated: false, coverageNote: null },
-      phone: true, ukBaseModel: { rows: base, total: 2, shown: 2, truncated: false }, cityName: "Leeds", open: true, loaded: true,
+        priceEvidence: { priceGbp: 5, priceLabel: "£5.00" } },
+        { id, name: "Dame Tavern", typeLabel: "Pub", priceLabel: "No price yet", anchor: null }], total: 2, shown: 2, truncated: false, coverageNote: null },
+      phone: true, ukBaseModel: { rows: base, total: 3, shown: 3, truncated: false }, cityName: "Leeds", open: true, loaded: true,
       onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
     })));
     try {
       expect(document.body.textContent).toContain("£5.00");
       const ids = Array.from(document.querySelectorAll<HTMLElement>(".mapVenueListItem"), (row) => row.dataset.venueId);
-      expect(ids.sort()).toEqual(["base-1", "venue-example"]);
+      expect(ids.sort()).toEqual(["base-1", "venue-example", id]);
+      expect(document.querySelector(`[data-venue-id="${id}"]`)?.textContent).toContain("€7.30");
       expect(document.body.textContent).not.toContain("Example source");
       expect(document.body.textContent).not.toContain("26 Jul 2026");
     } finally {
