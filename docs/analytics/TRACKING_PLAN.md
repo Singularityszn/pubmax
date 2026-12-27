@@ -500,7 +500,7 @@ vocabularies. The column here is the question the event exists to answer.
 | `plan_shortlist_invite_opened` | A browser opened a group night invite without recognised host capability. Reloads can emit again. This measures opens, not unique friends or attendance. |
 | `plan_shortlist_vote_submitted` | A guest saved or changed their choice of pub. |
 | `plan_shortlist_confirmed` | An organiser confirmed a pub and time. This does not establish attendance. |
-| `plan_invite_sent` | A share or copy action occurred. Apply the [invitation measurement definitions](METRICS.md#32-invitation-response-measures) to its channel. |
+| `plan_invite_sent` | A share action occurred. Older builds also reported copies here. Apply the [invitation measurement definitions](METRICS.md#32-invitation-response-measures) to its channel. |
 | `content_shared` | Something left through a share channel, and which surface it came from. |
 | `plan_invite_opened` | An invite was opened by someone other than the host. The host's own landing after Lock is not counted. |
 | `plan_invite_link_copied` | The link was copied. |

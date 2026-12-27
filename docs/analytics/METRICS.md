@@ -214,7 +214,7 @@ Ask the first five real pilot groups whether they chose a pub and actually went.
 
 Share actions count `plan_invite_sent` rows whose `channel` is not `copy`.
 Clipboard actions count `plan_invite_link_copied` and `plan_invite_sent` with `channel=copy`.
-`components/share/ShareBar.tsx` still emits the latter. These events do not prove delivery.
+Older builds recorded copies with the latter event. Neither event proves delivery.
 
 | Measure | Numerator | Denominator | Limits |
 |---|---|---|---|
