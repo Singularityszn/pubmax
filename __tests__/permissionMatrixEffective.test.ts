@@ -37,6 +37,7 @@ import { addLinkInvitePermissionCases } from "./helpers/addLinkInvitePermissionC
 import { listingRsvpPermissionCases } from "./helpers/listingRsvpPermissionCases";
 import { venueAreaPermissionCases } from "./helpers/venueAreaPermissionCases";
 import { accountOutingPermissionCases } from "./helpers/accountOutingPermissionCases";
+import { pubCostsPermissionCases } from "./helpers/pubCostsPermissionCases";
 import { assertOnlineTablePrivacy } from "./helpers/messageOnlinePermissionCases";
 import { defined } from "@/__tests__/helpers/defined";
 import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
@@ -635,6 +636,7 @@ listingRsvpPermissionCases({ actors: ACTORS, truth, visibleRows, request });
 addLinkInvitePermissionCases({ actors: ACTORS, truth, attemptAsRole, request });
 venueAreaPermissionCases({ actors: ACTORS, truth, attemptAsRole, request, reloadSchema: () => requireSession().reloadPostgrestSchema() });
 accountOutingPermissionCases({ actors: ACTORS, truth, attemptAsRole, request });
+pubCostsPermissionCases({ actors: ACTORS, truth, request });
 
 describe("private Plan: read", () => {
   it("anonymous, user B, and a bare Supabase bearer all get the preview and never the route", async () => {
