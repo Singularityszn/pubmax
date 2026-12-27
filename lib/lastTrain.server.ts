@@ -467,7 +467,7 @@ export function summarizeLineStatuses(body: unknown, now: Date): LineDisruptions
       const description = text(detail?.statusSeverityDescription);
       if (!description) continue;
       hasStatus = true;
-      if (!isTflLineDisruption(description)) continue;
+      if (!isTflLineDisruption(description, now)) continue;
       if (CLOSED_LINE.has(description)) closedNowLineIds.add(id);
       // A closure that ends before the evening says nothing about tonight's last train.
       if (description === "Planned Closure" && !closureReachesLastTrains(detail.validityPeriods, now)) continue;
