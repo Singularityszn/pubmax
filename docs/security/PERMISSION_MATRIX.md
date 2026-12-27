@@ -46,6 +46,20 @@ A row holds a pub, a London day, a signal and a total (migration 0325). It holds
 
 Migration 0327 gives browser roles no grant on its four tables. The operator never sees who a guest is. Visits, codes and rewards given leave with the account. `pubRewardsMigrationEffective.test.ts` checks the rules, the races and the rollback.
 
+## Plan meeting times
+
+| Action | Host seat | Signed-in invite holder with a handle | Signed-out invite holder | Invalid link |
+| --- | --- | --- | --- | --- |
+| Read times and counts | Yes | Yes, plus own choice | Yes | No |
+| Open or confirm a vote | Yes | No | No | No |
+| Add, change or remove a choice | No | Own choice only | No | No |
+| Read another account’s choice or query the tables directly | No | No | No | No |
+
+The service role alone can call the vote function. A vote never counts as an RSVP.
+Confirmation removes all individual choices. Replacing the link, changing the route or time, or ending the Plan retires the poll.
+Account deletion removes the account’s ballot. Unconfirmed votes expire at the final proposed time or after seven days, whichever comes first.
+Reads refuse expired votes immediately. An hourly cleanup removes unused records.
+
 ## Mutual add links
 
 The owner creates and revokes invite capabilities through the existing follow route. Bulk revocation needs no token. A recipient can accept a live capability unless either account blocks the other. Private owners can consent through a capability. An own link opens management. Self-follow remains prohibited.

@@ -16,7 +16,7 @@ import { fetchPlanSeat } from "@/lib/planSessionCapability";
 import { nightWhen } from "@/lib/repeatNight";
 
 type Answer = { poll: MessagePollView | null; confirmed: boolean; startTime: string };
-type Action = { starts: string[] } | { vote: number; choice: string } | { confirm: number; choice: string };
+type Action = { starts: string[] } | { vote: number; choice: string } | { withdraw: number; choice: string } | { confirm: number; choice: string };
 const FAILED = "Couldn’t check the vote. Try again.";
 
 export function useTimeVote(planId: string, invite?: string, enabled = true) {
@@ -95,6 +95,7 @@ export function useTimeVote(planId: string, invite?: string, enabled = true) {
 
   const data = reply?.scope === scope ? reply.data : null;
   const poll = data?.poll;
+  const mine = poll && poll.viewerOptionIndex !== null ? poll.options[poll.viewerOptionIndex] : null;
   const path = `/invite/${invite}`;
   const options = poll ? (
     <section className="planShortlist" aria-label="Meeting time">
@@ -120,6 +121,8 @@ export function useTimeVote(planId: string, invite?: string, enabled = true) {
       {!host && (signedOut || (user && identityResolved && !identityUnavailable && !handle)) ? <Link<string> prefetch={false} href={user ? planHandleClaimHref(path) : planSignInHref(path)}>
         {user ? "Choose a handle to vote" : "Sign in to vote"}
       </Link> : null}
+      {mine && !host && signedIn ? <Button variant="secondary" disabled={busy}
+        onClick={() => void run({ withdraw: mine.index, choice: mine.label })}>Remove my vote</Button> : null}
       <Button variant="secondary" disabled={busy} onClick={() => void run()}>Refresh votes</Button>
       {problem ? <p role="alert">{problem}</p> : null}
     </section>

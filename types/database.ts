@@ -11198,6 +11198,20 @@ export type Database = {
         };
         Returns: Json;
       };
+      plan_time_vote_atomic: {
+        Args: {
+          p_plan_id: string | null;
+          p_host_id: string | null;
+          p_host_hash: string | null;
+          p_invite_token: string | null;
+          p_account_id: string | null;
+          p_action: string | null;
+          p_starts: string[] | null;
+          p_index: number | null;
+          p_choice: string | null;
+        };
+        Returns: Json;
+      };
       prepare_payday_pint_delivery: {
         Args: {
           p_id: string | null;

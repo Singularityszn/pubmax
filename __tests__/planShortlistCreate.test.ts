@@ -399,6 +399,10 @@ it("lets guests change a time vote without joining, then the host fixes one time
     expect((await write(actor, { vote, choice: options[vote].label })).status).toBe(200);
   }
   expect(await see()).toMatchObject({ poll: { viewerOptionIndex: 1, totalVotes: 2, options: [{ votes: 1 }, { votes: 1 }] } });
+  expect((await write(guest, { withdraw: 0, choice: options[0].label })).status).toBe(409);
+  expect((await write(guest, { withdraw: 1, choice: options[1].label })).status).toBe(200);
+  expect(await see()).toMatchObject({ poll: { viewerOptionIndex: null, totalVotes: 1, options: [{ votes: 1 }, { votes: 0 }] } });
+  expect((await write(guest, { vote: 1, choice: options[1].label })).status).toBe(200);
   expect((await write(host, { confirm: 1, choice: options[1].label })).status).toBe(200);
   expect((await write(host, { confirm: 0 })).status).toBe(409);
   expect((await write(guest, { vote: 0 })).status).toBe(409);

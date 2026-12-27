@@ -820,6 +820,54 @@ describe("private Plan: write", () => {
   });
 });
 
+it("Plan time votes belong to one signed-in invite holder and never grant attendance", async () => {
+  const { GET, POST } = await import("@/app/api/plans/[id]/shortlist/route");
+  const id = "33333333-3333-4333-8333-333800000007";
+  const seat = "matrix-time-vote-seat";
+  const token = "e".repeat(32);
+  const path = `/api/plans/${id}/shortlist?times=1`;
+  const ctx = context({ id });
+  truth(`
+    insert into public.plans (id,title,start_time,status,owner_user_id,invite_token)
+      values ('${id}','The Lamb',now()+interval '3 days','ready','${ALICE}','${token}');
+    insert into public.plan_stops(plan_id,venue_id,venue_name,position) values ('${id}','venue-1yd70c7','The Lamb',0);
+    insert into public.plan_crew_members(plan_id,name,token_hash,user_id)
+      values ('${id}','Alice','${hashPlanMemberToken(seat)}','${ALICE}');
+  `);
+  try {
+    const headers = { "x-plan-invite": token };
+    const host = (body: Record<string, unknown>) => POST(request(path, { bearer: seat, readAs: ALICE, body }), ctx);
+    const date = new Date(Date.now() + 2 * 86400000).toISOString().slice(0,10);
+    const opened = await host({ starts: [date + "T19:00", date + "T20:00"] });
+    expect(opened.status, await opened.clone().text()).toBe(200);
+    const choice = (await opened.json()).poll.options[1].label;
+    const body = { vote: 1, choice };
+    expect((await POST(request(path, { headers, body }), ctx)).status).toBe(401);
+    const vote = await POST(request(path, { bearer: BEARER_BOB, headers, body }), ctx);
+    expect(await vote.json()).toMatchObject({ poll: { viewerOptionIndex: 1, totalVotes: 1 } });
+    for (const bearer of [undefined, BEARER_ALICE, BEARER_BOB]) {
+      const view = await GET(request(path, { headers, bearer }), ctx);
+      const reply = await view.json();
+      expect(reply.poll.viewerOptionIndex).toBe(bearer === BEARER_BOB ? 1 : null);
+      expect(JSON.stringify(reply)).not.toContain(BOB);
+    }
+    for (const user of [null, ALICE, BOB]) {
+      const role = user ? "authenticated" : "anon";
+      for (const statement of [
+        "select count(*) from pubmax_private.plan_time_ballots", "select count(*) from pubmax_private.plan_time_polls",
+        "select public.plan_time_vote_atomic(null,null,null,null,null,'read',null,null,null)",
+      ]) {
+        expect(attemptAsRole(role, user, statement).err).toMatch(/permission denied/i);
+      }
+    }
+    expect((await host({ confirm: 1, choice })).status).toBe(200);
+    expect(truth(`select count(*) from public.plan_crew_members where plan_id='${id}'`)).toBe("1");
+    expect(truth(`select count(*) from pubmax_private.plan_time_ballots where plan_id='${id}'`)).toBe("0");
+  } finally {
+    truth(`delete from public.plans where id='${id}'`);
+  }
+});
+
 describe("invite capability", () => {
   let inviteToken = "";
   let guestToken = "";
