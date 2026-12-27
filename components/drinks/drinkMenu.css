@@ -409,7 +409,8 @@
   line-height: 1.45;
 }
 
-/* The expanded calculator already shows these terms beside a selected round. */
-.drinkMenu:has(+ .menuBasket[open] .menuBasketNotice) > .drinkMenuNotice {
+/* Either panel can load first. Show the terms once, beside the subtotal when it is visible. */
+.menuBasket[open]:has(.menuBasketNotice) ~ .drinkMenu > .drinkMenuNotice,
+.drinkMenu:has(~ .menuBasket[open] .menuBasketNotice) > .drinkMenuNotice {
   display: none;
 }
