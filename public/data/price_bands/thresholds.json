@@ -2,7 +2,7 @@
   "rule": "terciles",
   "minSample": 30,
   "all": {
-    "cheapMaxGbp": 5.35,
+    "cheapMaxGbp": 5.4,
     "averageMaxGbp": 6.35,
     "sampleSize": 1946
   },
