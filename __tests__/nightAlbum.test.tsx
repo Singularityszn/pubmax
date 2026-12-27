@@ -4,11 +4,11 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const server = vi.hoisted(() => ({ workspace: {} as unknown, refuse: "", choices: [] as string[] }));
+const server = vi.hoisted(() => ({ workspace: {} as unknown, refuse: "", choices: [] as { momentId: string; status: string }[] }));
 vi.mock("@/lib/authedFetch", () => ({
   authedActionJson: async (url: string, init: { body?: string }) => {
     if (!url.endsWith("/consents")) return { response: new Response(null, { status: 200 }), body: server.workspace };
-    server.choices.push(JSON.parse(init.body ?? "{}").momentId);
+    server.choices.push(JSON.parse(init.body ?? "{}"));
     return server.refuse
       ? { response: new Response(null, { status: 503 }), body: { error: server.refuse } }
       : { response: new Response(null, { status: 200 }), body: {} };
@@ -46,6 +46,8 @@ async function press(name: string) {
 }
 
 beforeEach(() => {
+  server.choices = [];
+  server.refuse = "";
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   HTMLDialogElement.prototype.showModal = vi.fn();
   HTMLDialogElement.prototype.close = vi.fn();
@@ -67,6 +69,22 @@ it("calls a photo private only while nobody else can see it", async () => {
   await press("See all 3 photos");
   const labels = [...container.querySelectorAll("li button")].map((item) => item.textContent);
   expect(labels).toEqual(["", "Only you", "Only you"]);
+});
+
+it("lets the owner take a published photo out of the recap and keeps the private photo", async () => {
+  await open([moment("mine"), moment("private")], {
+    status: "published", visibility: "unlisted", publishedMomentIds: ["mine"],
+  });
+  await press("Hold to gather");
+  await press("See all 2 photos");
+  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Open photo 1 from You"]')!.click());
+  const workspace = server.workspace as StoryWorkspace;
+  server.workspace = { ...workspace, story: { ...workspace.story, publishedMomentIds: [] } };
+  await press("Remove from recap");
+  expect(server.choices).toEqual([{ momentId: "mine", status: "withdrawn" }]);
+  expect(container.textContent).not.toContain("Remove from recap");
+  expect(container.textContent).toContain("Share this photo");
+  expect(container.textContent).not.toContain("Show this one to mates");
 });
 
 it("offers the night's pubs to a photo added without one, and a search when there are none", async () => {
@@ -95,7 +113,7 @@ it("keeps a way to finish hiding a photo when the Story was published meanwhile"
 
   server.refuse = "";
   await press("Try hiding that photo again");
-  expect(server.choices).toEqual(["a", "a"]);
+  expect(server.choices).toEqual(Array(2).fill({ momentId: "a", status: "withdrawn" }));
   expect(container.querySelector("[role=status]")?.textContent).toBe("Only you can see your photos now.");
   expect(container.textContent).not.toContain("Try hiding");
 });
