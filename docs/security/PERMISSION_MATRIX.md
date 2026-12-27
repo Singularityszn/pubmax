@@ -54,9 +54,11 @@ Migration 0327 gives browser roles no grant on its four tables. The operator nev
 | Have an invoice photo read | Own pub, by route. Nothing is saved | Denied | Not applicable |
 | Save a confirmed line, link a drink, set a drink's ingredients or set the draught waste | Own pub, by route | Denied | Allowed |
 | Remove a line | Own pub, by route | Denied | Allowed |
+| Bring cost lines in from the pub's own sheet (`POST /api/business/import`) | Own pub, by route. A preview saves nothing | Denied | Not applicable |
+| Download the pub's cost lines as a file (`GET /api/business/export`) | Own pub, by route | Denied | Not applicable |
 | Read or write the cost tables directly | Denied | Denied | Allowed |
 
-Migration 0332 gives browser roles no grant on its three tables, and migration 0343 gives none on the table of ingredients. Each row records the operator account that wrote it and names no other person. A pub reads a row only while that account is one of its verified operators, so a later operator of the same pub reads none of an earlier operator's costs or ingredients, and a revoke deletes nothing. `written_by` keys to the auth user with ON DELETE CASCADE, so the rows an account wrote leave with that account. A cost never reaches the map, a public page, an export, analytics or another pub's screen. `businessCostsRoutes.test.ts` checks the route answers. `pubCostsMigrationEffective.test.ts` checks the grants, the account deletion and the rollback. The permission matrix checks the change of operator through the route.
+Migration 0332 gives browser roles no grant on its three tables, and migration 0343 gives none on the table of ingredients. Each row records the operator account that wrote it and names no other person. A pub reads a row only while that account is one of its verified operators, so a later operator of the same pub reads none of an earlier operator's costs or ingredients, and a revoke deletes nothing. `written_by` keys to the auth user with ON DELETE CASCADE, so the rows an account wrote leave with that account. A cost never reaches the map, a public page, a public export, analytics or another pub's screen. The pub's verified operator alone can download the pub's own cost lines, and that file holds no account id or name. `businessImportRoutes.test.ts` checks that the import and the export answer everyone else alike and give a rival nothing. `businessCostsRoutes.test.ts` checks the route answers. `pubCostsMigrationEffective.test.ts` checks the grants, the account deletion and the rollback. The permission matrix checks the change of operator through the route.
 
 ## Pub stock
 
@@ -67,6 +69,8 @@ Migration 0332 gives browser roles no grant on its three tables, and migration 0
 | Save a count | Own pub, by route | Denied | Allowed |
 | Record a delivery or waste for a line | Own pub, by route | Denied | Allowed |
 | Read a line's newest moves | Own pub, by route | Denied | Allowed |
+| Bring stock lines and their first counts in from the pub's own sheet (`POST /api/business/import`) | Own pub, by route. A preview saves nothing | Denied | Not applicable |
+| Download the stock list or the stock history as a file (`GET /api/business/export`) | Own pub, by route | Denied | Not applicable |
 | Read or write the stock table directly | Denied | Denied | Allowed |
 | Read the moves table directly | Denied | Denied | Allowed |
 | Insert, change or delete a move directly | Denied | Denied | Denied |

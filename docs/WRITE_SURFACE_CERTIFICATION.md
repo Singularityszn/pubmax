@@ -1052,8 +1052,14 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   any store is called, and the sheet's text is not kept or logged. It writes
   no drink price, no sale and no customer.
 - **Validation:** `lib/pubImport.ts` returns a row that does not read with
-  its reason and never guesses one. A line then passes `cleanStockLine` or
-  `cleanCostLine`. A sheet holds at most 200,000 characters and 500 rows.
+  its reason and never guesses one. A sheet that reads two ways is asked
+  first: two columns that could be one field, a cost that may be for a case
+  or for one bottle, and a cost column with VAT inside each go in `missing`,
+  and no row is read until the operator answers. A line then passes
+  `cleanStockLine` or `cleanCostLine`. A sheet holds at most 200,000
+  characters and 500 rows. `pub_cost_lines` has no key that stops two
+  confirms at once, so `addCostLines` reads the list again after its write
+  and removes every copy of a line but the oldest.
 - **Rate limit (boundary):** `isLimited` per account: 20 a minute, for the
   previews an operator makes while correcting a column.
 - **Auth stance:** the account comes from the session. `operatedPub` refuses
