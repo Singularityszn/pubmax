@@ -11,15 +11,24 @@ const labels: Record<string, string> = {
   expired: "Offer expired", offered: "A place has opened up", declined: "Request declined", cancelled: "Place cancelled",
 };
 
-export function CopyLink({ path, label }: { path: string; label: string }) {
+function websiteLink(url: string, title: string) {
+  const link = document.createElement("a");
+  link.href = url;
+  link.rel = "noreferrer";
+  link.textContent = "Register for " + title + " on PubMax";
+  return link.outerHTML;
+}
+
+export function CopyLink({ path, label, websiteTitle }: { path: string; label: string; websiteTitle?: string }) {
   const [failed, setFailed] = useState("");
   const [copied, setCopied] = useState(false);
   return <>
     <Button variant="secondary" type="button" onClick={async () => {
-      const link = new URL(path, location.origin).href;
-      try { await navigator.clipboard.writeText(link); setCopied(true); }
-      catch { setFailed(link); }
-    }}>{copied ? "Link copied" : label}</Button>
+      const url = new URL(path, location.origin).href;
+      const text = websiteTitle ? websiteLink(url, websiteTitle) : url;
+      try { await navigator.clipboard.writeText(text); setFailed(""); setCopied(true); }
+      catch { setFailed(text); setCopied(false); }
+    }}>{copied ? websiteTitle ? "Code copied" : "Link copied" : label}</Button>
     {failed && <input readOnly aria-label={label} value={failed} onFocus={(e) => e.target.select()} />}
   </>;
 }
@@ -119,6 +128,8 @@ export function HostTools({ event, send, account }: Props & { account: boolean }
         </Button>
         {event.integration && <>
           <CopyLink path={link + "&registration=1#registration=" + event.integration.key} label="Copy registration link" />
+          <p>Paste this HTML into your website. Guests register on PubMax. Your site receives no guest details.</p>
+          <CopyLink path={link + "&registration=1#registration=" + event.integration.key} label="Copy website link code" websiteTitle={date.title} />
           {event.integration.delivery && <>
             <p>Latest reply · {event.integration.delivery.status} · party of {event.integration.delivery.size}</p>
             <Button variant="ghost" onClick={() => send({ type: "acknowledge",
