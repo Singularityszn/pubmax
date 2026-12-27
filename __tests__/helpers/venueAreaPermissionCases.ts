@@ -1,0 +1,128 @@
+import { describe, expect, it } from "vitest";
+
+type Actors = { ALICE: string; BOB: string; CAROL: string; BEARER_ALICE: string; BEARER_BOB: string; BEARER_CAROL: string };
+type Dependencies = {
+  actors: Actors;
+  truth(statement: string): string;
+  attemptAsRole(role: "anon" | "authenticated", sub: string | null, statement: string): { ok: boolean; err: string };
+  request(path: string, options?: { bearer?: string; body?: Record<string, unknown>; method?: string }): Request;
+  reloadSchema(): Promise<void>;
+};
+
+const PUB = "venue-1f5ygjb";
+const OTHER_PUB = "venue-xjf3n0";
+const PLAN = "e3300000-0000-4000-8000-000000000001";
+const DRAFT_PLAN = "e3300000-0000-4000-8000-000000000002";
+const LATER_PLAN = "e3300000-0000-4000-8000-000000000003";
+
+/** Alice runs the pub. Bob has asked to and nobody has said yes. Carol is any other account. */
+export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request, reloadSchema }: Dependencies): void {
+  const { ALICE, BOB, CAROL } = actors;
+  const strangers = [undefined, actors.BEARER_BOB, actors.BEARER_CAROL] as const;
+  const refused = (bearer: string | undefined) => (bearer ? 403 : 401);
+
+  describe("a pub's areas and who is coming tonight: its verified operator only", () => {
+    it("seeds the operator, a waiting claim and tonight's Plans", () => {
+      truth(`insert into public.venue_operators (account_id, venue_id, verification_state, evidence_kind, reviewed_at) values
+        ('${ALICE}', '${PUB}', 'verified', 'phone', now()), ('${BOB}', '${PUB}', 'pending', 'phone', null)`);
+      truth(`insert into public.plans (id, title, start_time, status, route_revision, owner_user_id) values
+        ('${PLAN}', 'Zed secret birthday', now(), 'ready', 1, '${CAROL}'),
+        ('${DRAFT_PLAN}', 'Zed draft', now(), 'draft', 1, '${CAROL}'),
+        ('${LATER_PLAN}', 'Zed next week', now() + interval '7 days', 'ready', 1, '${CAROL}')`);
+      truth(`insert into public.plan_stops (plan_id, venue_id, venue_name, position) values
+        ('${PLAN}', '${OTHER_PUB}', 'Zed first stop', 0), ('${PLAN}', '${PUB}', 'Venue One', 1),
+        ('${DRAFT_PLAN}', '${PUB}', 'Venue One', 0), ('${LATER_PLAN}', '${PUB}', 'Venue One', 0)`);
+      truth(`insert into public.plan_crew_members (plan_id, name, token_hash, user_id, status, membership_revoked_at) values
+        ('${PLAN}', 'Zed host', repeat('a', 63) || '1', '${CAROL}', 'in', null),
+        ('${PLAN}', 'Zed mate', repeat('a', 63) || '2', null, 'in', null),
+        ('${PLAN}', 'Zed gone', repeat('a', 63) || '3', null, 'in', now()),
+        ('${DRAFT_PLAN}', 'Zed drafter', repeat('a', 63) || '4', null, 'in', null),
+        ('${LATER_PLAN}', 'Zed later', repeat('a', 63) || '5', null, 'in', null)`);
+    });
+
+    it("gives browser roles nothing on the table or its functions", () => {
+      for (const sub of [null, ALICE, CAROL]) {
+        const role = sub ? "authenticated" : "anon";
+        expect(truth(`select has_table_privilege('${role}','public.venue_areas','SELECT,INSERT,UPDATE,DELETE')::text`)).toBe("false");
+        for (const statement of [
+          "select count(*) from public.venue_areas",
+          `select count(*) from public.add_venue_area('${PUB}', array['${PUB}'], 'Mine', null)`,
+          `select count(*) from public.set_venue_area_state(gen_random_uuid(), array['${PUB}'], 'free', 0, 'full')`,
+        ]) {
+          const result = attemptAsRole(role, sub, statement);
+          expect(result.ok).toBe(false);
+          expect(result.err).toMatch(/permission denied/i);
+        }
+      }
+    });
+
+    it("lets only the verified operator name, set and remove an area through the route", async () => {
+      const { GET, POST, PATCH, DELETE } = await import("@/app/api/business/areas/route");
+      const url = `/api/business/areas?venueId=${PUB}`;
+      const added = await POST(request("/api/business/areas", { bearer: actors.BEARER_ALICE, body: { venueId: PUB, name: "The snug", seats: 12 } }));
+      expect(added.status).toBe(201);
+      const { area } = await added.json() as { area: { id: string; state: string; revision: number } };
+      expect(area).toMatchObject({ state: "free", revision: 0 });
+      const tap = { venueId: PUB, id: area.id, from: "free", revision: 0, to: "held" };
+
+      for (const bearer of strangers) {
+        expect((await GET(request(url, { bearer }))).status).toBe(refused(bearer));
+        expect((await POST(request("/api/business/areas", { bearer, body: { venueId: PUB, name: "Theirs" } }))).status).toBe(refused(bearer));
+        expect((await PATCH(request("/api/business/areas", { bearer, method: "PATCH", body: tap }))).status).toBe(refused(bearer));
+        expect((await DELETE(request("/api/business/areas", { bearer, method: "DELETE", body: { venueId: PUB, id: area.id } }))).status).toBe(refused(bearer));
+      }
+      // Alice runs this pub and no other: her area's id does not open a pub she does not run.
+      expect((await PATCH(request("/api/business/areas", { bearer: actors.BEARER_ALICE, method: "PATCH", body: { ...tap, venueId: OTHER_PUB } }))).status).toBe(403);
+      expect(truth(`select name || ':' || state || ':' || revision from public.venue_areas where venue_id = '${PUB}'`)).toBe("The snug:free:0");
+
+      expect((await PATCH(request("/api/business/areas", { bearer: actors.BEARER_ALICE, method: "PATCH", body: tap }))).status).toBe(200);
+      // The second member of staff still holds the old state: their tap changes nothing.
+      expect((await PATCH(request("/api/business/areas", { bearer: actors.BEARER_ALICE, method: "PATCH", body: { ...tap, to: "full" } }))).status).toBe(409);
+      const listed = await (await GET(request(url, { bearer: actors.BEARER_ALICE }))).json() as { status: string; areas: unknown[] };
+      expect(listed.status).toBe("ready");
+      expect(listed.areas).toEqual([expect.objectContaining({ id: area.id, name: "The snug", seats: 12, state: "held", revision: 1 })]);
+      expect((await POST(request("/api/business/areas", { bearer: actors.BEARER_ALICE, body: { venueId: PUB, name: "the SNUG" } }))).status).toBe(409);
+      const removed = await DELETE(request("/api/business/areas", { bearer: actors.BEARER_ALICE, method: "DELETE", body: { venueId: PUB, id: area.id } }));
+      expect(await removed.json()).toEqual({ removed: true });
+      expect(truth(`select count(*) from public.venue_areas where venue_id = '${PUB}'`)).toBe("0");
+    });
+
+    it("tells the operator a head count and a time for tonight's Plan, and nothing that says who", async () => {
+      const { GET } = await import("@/app/api/business/tonight/route");
+      const url = `/api/business/tonight?venueId=${PUB}`;
+      for (const bearer of strangers) expect((await GET(request(url, { bearer }))).status).toBe(refused(bearer));
+      const response = await GET(request(url, { bearer: actors.BEARER_ALICE }));
+      expect(response.status).toBe(200);
+      const text = await response.text();
+      const startsAt = new Date(truth(`select start_time from public.plans where id = '${PLAN}'`)).toISOString();
+      const { plans } = JSON.parse(text) as { plans: { people: number; startsAt: string; stop: number }[] };
+      // Two live seats, the second stop. The draft starts at the same moment and is not there.
+      expect(plans.filter((plan) => plan.startsAt === startsAt)).toEqual([{ people: 2, startsAt, stop: 2 }]);
+      // Next week's Plan is not tonight. Other cases in this file seed Plans of their own at this pub.
+      expect(plans.every((plan) => Date.parse(plan.startsAt) < Date.parse(startsAt) + 86_400_000)).toBe(true);
+      for (const plan of plans) expect(Object.keys(plan).sort()).toEqual(["people", "startsAt", "stop"]);
+      expect(text).not.toMatch(/zed|alice|venue|e3300000|c5000000/i);
+    });
+
+    it("says the areas are not ready while the table is absent, as on a deploy before 0330 is applied", async () => {
+      const { GET, POST } = await import("@/app/api/business/areas/route");
+      truth("alter table public.venue_areas rename to venue_areas_unapplied");
+      await reloadSchema();
+      try {
+        const read = await GET(request(`/api/business/areas?venueId=${PUB}`, { bearer: actors.BEARER_ALICE }));
+        expect(read.status).toBe(200);
+        expect(await read.json()).toEqual({ status: "unready", areas: [] });
+        expect((await GET(request(`/api/business/areas?venueId=${PUB}`, { bearer: actors.BEARER_CAROL }))).status).toBe(403);
+        expect((await POST(request("/api/business/areas", { bearer: actors.BEARER_ALICE, body: { venueId: PUB, name: "Early" } }))).status).toBe(503);
+      } finally {
+        truth("alter table public.venue_areas_unapplied rename to venue_areas");
+        await reloadSchema();
+      }
+    });
+
+    it("clears its rows", () => {
+      truth(`delete from public.plans where id in ('${PLAN}', '${DRAFT_PLAN}', '${LATER_PLAN}')`);
+      truth(`delete from public.venue_operators where venue_id = '${PUB}' and account_id in ('${ALICE}', '${BOB}')`);
+    });
+  });
+}
