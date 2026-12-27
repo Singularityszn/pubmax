@@ -41,6 +41,7 @@ import { findPintDropsByIds } from "@/lib/pintDrops";
 import type { PintDropStatus, Visibility } from "@/lib/pintDropShared";
 import { blockedPair, DIARY_TAG_READ_MS, readDiaryTagBlocks } from "@/lib/pintDropWithTagBlocks.server";
 import { claimedProfile, currentHandles } from "@/lib/pintDropWithTagProfiles.server";
+import { readInboxBlocks, readInboxSubjects } from "@/lib/pintDropWithTagInbox.server";
 import { PINT_DROPS_TABLE } from "@/lib/pintDropTable";
 import {
   MAX_DIARY_TAG_ENTRIES,
@@ -426,36 +427,35 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
       const fetched = await deps.rows.listForTarget(actor.profileId, input.lane, cursor, input.limit + 1);
       const page = fetched.slice(0, input.limit);
       const items: WithTagInboxItem[] = [];
-      const taggers = await deps.currentHandles([...new Set(page.map((row) => row.taggerProfileId))]);
-      const hidden = await deps.hiddenHandles([...taggers.values()]);
-      for (const row of page) {
-        // A proposal from somebody the reader has since blocked is not shown.
-        if (await deps.blocked(row.taggerProfileId, row.targetProfileId)) continue;
+      const durable = deps.rows === supabaseWithTagRows;
+      const taggerIds = [...new Set(page.map((row) => row.taggerProfileId))];
+      const [taggers, isBlocked] = await Promise.all([
+        deps.currentHandles(taggerIds),
+        durable
+          ? readInboxBlocks(actor.profileId, taggerIds)
+          : blockedAmong(taggerIds.map((id) => [id, actor.profileId])),
+      ]);
+      const visible = page.flatMap((row) => {
+        if (row.targetProfileId !== actor.profileId || isBlocked(row.taggerProfileId, actor.profileId)) return [];
         const taggerHandle = normalizeHandle(taggers.get(row.taggerProfileId) ?? "");
-        if (!taggerHandle) continue;
-        let venueId: string | null = null;
-        let venueName: string | null = null;
-        if (row.dropId) {
-          const drop = await deps.drop(row.dropId);
-          if (!drop) continue;
-          venueId = drop.venueId || null;
-          venueName = drop.venueId ? await deps.venueName(drop.venueId) : null;
-        } else if (row.diaryEntryId) {
-          const entry = await deps.diaryEntry(row.diaryEntryId);
-          if (!entry) continue;
-          venueId = entry.venueId || null;
-          venueName = entry.venueName || null;
-        } else {
-          continue;
-        }
+        return taggerHandle ? [{ row, taggerHandle }] : [];
+      });
+      const [hidden, subjects] = await Promise.all([
+        deps.hiddenHandles([...taggers.values()]),
+        durable ? readInboxSubjects(visible.map(({ row }) => row)) : deps,
+      ]);
+      for (const { row, taggerHandle } of visible) {
+        const drop = row.dropId ? await subjects.drop(row.dropId) : null;
+        const entry = row.diaryEntryId ? await subjects.diaryEntry(row.diaryEntryId) : null;
+        if (!drop && !entry) continue;
         items.push({
           id: row.id,
           kind: "with",
           subject: row.dropId ? "drop" : "diary",
           dropId: row.dropId,
           taggerHandle: hidden.has(taggerHandle) ? null : taggerHandle,
-          venueId,
-          venueName,
+          venueId: drop?.venueId || entry?.venueId || null,
+          venueName: drop?.venueId ? await deps.venueName(drop.venueId) : entry?.venueName || null,
           state: input.lane,
           createdAt: row.createdAt,
         });
