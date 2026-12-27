@@ -15,10 +15,10 @@ export const THIRD_PARTY_SITE_HOSTS =
 /** How many of a pub site's own menu links the rendered lane opens after its home page. */
 export const PUB_SITE_MENU_PAGES = 3;
 
-function ukBaseVenueId(osmId) {
+function baseVenueId(osmId, prefix = "venue-uk-") {
   if (typeof osmId !== "string") return null;
   const match = /^(node|way|relation)\/(\d+)$/.exec(osmId.trim());
-  return match ? `venue-uk-${match[1][0]}${match[2]}` : null;
+  return match ? `${prefix}${match[1][0]}${match[2]}` : null;
 }
 
 /**
@@ -81,7 +81,7 @@ export function seedOsmMenuTags(hosts, chunks) {
  * attribution rule rather than rendered here. `only` names hosts, and a pub site
  * outside it is not a target.
  */
-export function singlePubSiteTargets(pubs, { only = null } = {}) {
+export function singlePubSiteTargets(pubs, { only = null, idPrefix = "venue-uk-" } = {}) {
   const byHost = new Map();
   for (const pub of pubs) {
     const site = permittedPubSite(pub?.website);
@@ -95,7 +95,7 @@ export function singlePubSiteTargets(pubs, { only = null } = {}) {
     if (onHost.length !== 1) continue;
     if (only && !only.some((name) => host === name || host.endsWith(`.${name}`))) continue;
     const pub = onHost[0];
-    const venueId = ukBaseVenueId(pub.osmId);
+    const venueId = baseVenueId(pub.osmId, idPrefix);
     if (!venueId) continue;
     targets.push({
       venueId,

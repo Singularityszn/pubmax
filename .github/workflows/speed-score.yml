@@ -36,7 +36,7 @@ jobs:
   compare:
     name: Speed score
     runs-on: ubuntu-24.04
-    # One round of the four pages takes about 13 minutes and a slowdown is measured
+    # One full round of the four pages takes about 13 minutes and a slowdown is measured
     # twice. A dispatch runs four rounds.
     timeout-minutes: ${{ github.event_name == 'pull_request' && 45 || 90 }}
     env:
@@ -53,23 +53,39 @@ jobs:
       - name: Setup Node
         uses: ./.github/actions/pubmax-setup-node
 
+      # Neither side reads a file the other one writes, so both are installed
+      # at once and then built at once.
       - name: Install dependencies
+        id: install
+        background: true
         run: |
           npm ci
           npm run deps:install-scripts
 
       - name: Install the base
+        id: install-base
+        background: true
         run: |
           git worktree add --detach "$BASE_DIR" "$BASE"
           cd "$BASE_DIR"
           npm ci
           npm run deps:install-scripts
 
+      - name: Wait for both installs
+        wait: [install, install-base]
+
       - name: Build the pull request
+        id: build
+        background: true
         run: node scripts/speed-score.mjs build .
 
       - name: Build the base
+        id: build-base
+        background: true
         run: node scripts/speed-score.mjs build "$BASE_DIR"
+
+      - name: Wait for both builds
+        wait: [build, build-base]
 
       - name: Compare the scores
         env:

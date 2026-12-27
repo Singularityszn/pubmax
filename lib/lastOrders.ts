@@ -189,7 +189,7 @@ function shiftDay(day: CivilDay, offset: number): CivilDay {
 }
 
 /** True, false, or null when the calendar above does not cover the year. */
-function isBankHoliday(ymd: string): boolean | null {
+export function isBankHoliday(ymd: string): boolean | null {
   const year = Number(ymd.slice(0, 4));
   const list = ENGLAND_WALES_BANK_HOLIDAYS[year];
   return list ? list.includes(ymd) : null;

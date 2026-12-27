@@ -1,3 +1,5 @@
+import { BEERS } from "@/lib/beers";
+import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import { SUBMITTABLE_DRINK_CATEGORIES } from "@/lib/communityPrice";
 import {
@@ -11,7 +13,7 @@ import {
   type MapExperienceLens,
 } from "@/lib/mapExperienceLens";
 import { TEA_SUBTYPE_ID } from "@/lib/drinkSubtypes";
-import { readMapSearchView, withoutSearchDrinkWords } from "@/lib/mapSearchView";
+import { pintQuestion, readMapSearchView, withoutSearchDrinkWords, type MapSearchView } from "@/lib/mapSearchView";
 import type { Filters } from "@/lib/venues";
 
 // A drink LANE is one drink the map can be put under, and this module owns the
@@ -180,24 +182,25 @@ export function applyDrinkLane(
   };
 }
 
-/**
- * A pint brand implies the pint lane, including when the map was at rest. It
- * leaves another lane as a lane switch does, and the drink words in the search
- * go, because they would put their own lane back over the brand.
- */
-export function filtersForPintBrand(
-  current: Filters,
-  drinkBrand: string,
-  options?: { clearRefinements?: boolean },
-): Filters {
-  const pints = applyDrinkLane(current, DEFAULT_DRINK_LANE, options);
+/** A specific pint replaces the previous style and any drink named in search. */
+export function filtersForPintBrand(current: Filters, drinkBrand: string): Filters {
+  const view = readMapSearchView(current.query);
+  const query = view.area && searchChoosesPint(view)
+    ? pintQuestion(view, BEERS.find((beer) => beer.id === drinkBrand)?.label ?? "pint")
+    : withoutSearchDrinkWords(current.query);
   return {
-    ...pints,
-    query: withoutSearchDrinkWords(current.query),
+    ...applyDrinkLane(current, DEFAULT_DRINK_LANE, { clearRefinements: true }),
+    query,
     drinkCategory: DEFAULT_DRINK_LANE,
     drinkBrand,
-    drinkSubtype: current.drinkCategory === DEFAULT_DRINK_LANE ? pints.drinkSubtype : "",
   };
+}
+
+/** On a plain return, a saved pint supersedes a temporary beer comparison. */
+export function filtersForUsualPint(filters: Filters, usual: string | null): Filters {
+  if (!usual || (filters.drinkCategory && filters.drinkCategory !== DEFAULT_DRINK_LANE) || filters.drinkSubtype ||
+      filters.query || filters.topShelfOnly || filters.requireCocktails || hasPintPriceCap(filters.maxPrice)) return filters;
+  return BEERS.some((beer) => beer.id === usual) ? filtersForPintBrand(filters, usual) : filters;
 }
 
 /** A link with its own drink displaces any drink word borrowed from search. */
@@ -214,14 +217,29 @@ export function drinkSelectionChanged(current: Filters, next: Filters): boolean 
   return LANE_FIELDS.some((field) => next[field] !== current[field]);
 }
 
+/** Both "Neck Oil" and "cheapest pint" choose their own prices over a saved pint. */
+function searchChoosesPint(view: MapSearchView): boolean {
+  return view.beer !== null || view.anyPint || Boolean(view.style);
+}
+
 /**
  * The filters a search shows. A drink word in the query borrows its lane for
  * as long as it is there. The stored filters never change, so clearing the
  * query gives the reader's own lane back.
  */
-export function filtersForSearchView(filters: Filters): Filters {
-  const { drink } = readMapSearchView(filters.query);
-  return drink ? applyDrinkLane(filters, drink) : filters;
+export function filtersForSearchView(filters: Filters, namedPintsAvailable = false): Filters {
+  const search = readMapSearchView(filters.query);
+  if (!search.drink) return filters;
+  if (!searchChoosesPint(search)) return applyDrinkLane(filters, search.drink);
+  const beer = namedPintsAvailable ? search.beer : null;
+  const pints = applyDrinkLane(filters, DEFAULT_DRINK_LANE, { clearRefinements: true });
+  return {
+    ...pints,
+    drinkCategory: beer ? DEFAULT_DRINK_LANE : "",
+    drinkBrand: beer?.id ?? "",
+    // Keep an independent amenity filter, but leave the cocktail lane behind.
+    requireCocktails: activeDrinkLane(filters.drinkCategory) === DEFAULT_DRINK_LANE && filters.requireCocktails,
+  };
 }
 
 const LANE_FIELDS = ["drinkCategory", "drinkBrand", "drinkSubtype", "topShelfOnly"] as const;
@@ -232,8 +250,8 @@ const LANE_FIELDS = ["drinkCategory", "drinkBrand", "drinkSubtype", "topShelfOnl
  * never stored. A lane the control picked itself stays, and the drink word
  * that would hide it leaves the query.
  */
-export function storedFiltersFromView(stored: Filters, next: Filters): Filters {
-  const view = filtersForSearchView(stored);
+export function storedFiltersFromView(stored: Filters, next: Filters, namedPintsAvailable = false): Filters {
+  const view = filtersForSearchView(stored, namedPintsAvailable);
   if (view === stored) return next;
   if (drinkSelectionChanged(view, next)) {
     return { ...next, query: withoutSearchDrinkWords(next.query) };

@@ -532,7 +532,7 @@ function RoundBoard({
                 {here ? (
                   <span className="roundHereDot" title="Here now. They tapped I'm here themselves in the last two hours." aria-label="here now" />
                 ) : null}
-                {isDeletedUserHandle(m.handle) ? <span>{personLabel(m.handle)}</span> : <Link href={`/u/${m.handle}`}>@{m.handle}</Link>}
+                {isDeletedUserHandle(m.handle) ? <span>{personLabel(m.handle)}</span> : <Link prefetch={false} href={`/u/${m.handle}`}>@{m.handle}</Link>}
                 {m.handle === round.createdByHandle ? <span className="roundHostTag">Host</span> : null}
               </li>
             );

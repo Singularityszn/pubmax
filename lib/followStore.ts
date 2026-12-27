@@ -166,8 +166,10 @@ const supabaseFollowStore: FollowStore = {
   },
 
   async isFollowing(followerHandle, followeeHandle) {
-    const follower = await supabaseProfileStore.getByHandle(followerHandle);
-    const followee = await supabaseProfileStore.getByHandle(followeeHandle);
+    const [follower, followee] = await Promise.all([
+      supabaseProfileStore.getByHandle(followerHandle),
+      supabaseProfileStore.getByHandle(followeeHandle),
+    ]);
     if (!follower || !followee) return false;
     const { data, error } = await admin()
       .from(TABLE)
@@ -183,15 +185,11 @@ const supabaseFollowStore: FollowStore = {
     const profile = await supabaseProfileStore.getByHandle(handle);
     if (!profile) return { followers: 0, following: 0 };
     // head:true + count:exact = a COUNT query, no rows shipped back.
-    const followers = await admin()
-      .from(TABLE)
-      .select("id", { count: "exact", head: true })
-      .eq("followee_id", profile.id);
+    const [followers, following] = await Promise.all([
+      admin().from(TABLE).select("id", { count: "exact", head: true }).eq("followee_id", profile.id),
+      admin().from(TABLE).select("id", { count: "exact", head: true }).eq("follower_id", profile.id),
+    ]);
     if (followers.error) throw new Error(followers.error.message);
-    const following = await admin()
-      .from(TABLE)
-      .select("id", { count: "exact", head: true })
-      .eq("follower_id", profile.id);
     if (following.error) throw new Error(following.error.message);
     return { followers: followers.count ?? 0, following: following.count ?? 0 };
   },

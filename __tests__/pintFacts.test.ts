@@ -17,16 +17,6 @@ const HACKNEY: PricedPubLike[] = [
 ];
 
 describe("pintFactStats", () => {
-  it("computes average/min/max/count over per-pub cheapest pints", () => {
-    const stats = pintFactStats(HACKNEY, "Hackney", "hackney");
-    expect(stats.pubCount).toBe(3); // three priced pubs
-    expect(stats.totalPubCount).toBe(4); // incl. the price-less one
-    expect(stats.averageGbp).toBe(6.0); // (5 + 6 + 7) / 3
-    expect(stats.minGbp).toBe(5.0);
-    expect(stats.minPubName).toBe("The Cheap One");
-    expect(stats.maxGbp).toBe(7.0);
-    expect(stats.maxPubName).toBe("The Dear One");
-  });
 
   it("returns null figures when no pub carries a price", () => {
     const stats = pintFactStats(

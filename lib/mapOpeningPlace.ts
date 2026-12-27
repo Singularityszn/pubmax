@@ -22,6 +22,6 @@ export function openingPlaceFor({ cityId, location, savedCity, placeChosen }: {
   if (cityId !== DEFAULT_CITY_ID || placeChosen) return null;
   if (!location.granted || !(location.accuracy !== undefined && location.accuracy <= TOWN_ACCURACY_M)) return null;
   const place = nearMePlace(location);
-  if (place === "outside-uk" || (savedCity && savedCity !== place)) return null;
+  if (place === "outside-map" || (savedCity && savedCity !== place)) return null;
   return place === "uncovered" ? "here" : place;
 }

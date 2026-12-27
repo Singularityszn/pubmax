@@ -22,12 +22,13 @@ type Header = {
 
 const PREFIX_BYTES = UK_PRICE_INDEX_MAGIC.length + UK_PRICE_INDEX_DIGEST_LENGTH;
 
-function pushVarint(out: number[], value: number): void {
+function writeVarint(out: Buffer, at: number, value: number): number {
   while (value > 127) {
-    out.push((value & 127) | 128);
+    out[at++] = (value & 127) | 128;
     value >>>= 7;
   }
-  out.push(value);
+  out[at] = value;
+  return at + 1;
 }
 
 export function encodeUkPriceIndex(raw: unknown, digest: string): Buffer {
@@ -42,21 +43,23 @@ export function encodeUkPriceIndex(raw: unknown, digest: string): Buffer {
   }
   const venues = [...rowsOf.keys()];
   const { layouts, values, rows } = packUkPriceBundleRows([...rowsOf.values()].flat());
-  const body: number[] = [];
+  // Each dictionary or layout index fits in 32 bits, at most five varint bytes.
+  const body = Buffer.alloc(rows.reduce((size, row) => size + row.length, 0) * 5);
+  let used = 0;
   const ends = Buffer.alloc(venues.length * 4);
   let next = 0;
   venues.forEach((id, index) => {
     for (let left = rowsOf.get(id)!.length; left > 0; left -= 1) {
-      for (const code of rows[next]!) pushVarint(body, code);
+      for (const code of rows[next]!) used = writeVarint(body, used, code);
       next += 1;
     }
-    ends.writeUInt32LE(body.length, index * 4);
+    ends.writeUInt32LE(used, index * 4);
   });
   const header = Buffer.from(JSON.stringify({ venues, layouts, values } satisfies Header));
   const headerLength = Buffer.alloc(4);
   headerLength.writeUInt32LE(header.length);
   const file = Buffer.concat([
-    Buffer.from(UK_PRICE_INDEX_MAGIC + digest, "latin1"), headerLength, header, ends, Uint8Array.from(body),
+    Buffer.from(UK_PRICE_INDEX_MAGIC + digest, "latin1"), headerLength, header, ends, body.subarray(0, used),
   ]);
   const checksum = Buffer.alloc(4);
   checksum.writeUInt32LE(crc32(file));

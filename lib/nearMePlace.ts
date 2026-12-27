@@ -1,11 +1,11 @@
 import { enabledCityContainingPoint, type CityId } from "@/lib/cities";
-import { inUkBounds } from "@/lib/ukPlaceSearch";
+import { inPubMapBounds } from "@/lib/pubMapBounds.mjs";
 
-export const OUTSIDE_UK_COPY = "You are outside the UK. This map covers UK pubs only.";
+export const OUTSIDE_MAP_COPY = "This map covers the UK and Ireland. Choose a place to explore.";
 
-/** Which map answers a reader who stands here: one of our cities, none yet, or no UK map at all. */
-export type NearMePlace = CityId | "uncovered" | "outside-uk";
+/** Which map answers a reader who stands here: one of our cities, none yet, or outside the map. */
+export type NearMePlace = CityId | "uncovered" | "outside-map";
 
 export function nearMePlace({ lat, lng }: { lat: number; lng: number }): NearMePlace {
-  return enabledCityContainingPoint(lat, lng)?.id ?? (inUkBounds(lat, lng) ? "uncovered" : "outside-uk");
+  return enabledCityContainingPoint(lat, lng)?.id ?? (inPubMapBounds(lat, lng) ? "uncovered" : "outside-map");
 }

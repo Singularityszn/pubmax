@@ -53,6 +53,8 @@ type SearchKeyboardOptions<T> = {
   querySettled: boolean;
   searchIndexLoading: boolean;
   items: readonly T[];
+  /** Enter without an explicit highlight should still reach a pub or place. */
+  defaultItem: T | undefined;
   itemKey: (item: T) => string;
   activate: (entry: T | undefined) => void;
   mode: "toolbar" | "overlay";
@@ -64,7 +66,7 @@ type SearchKeyboardOptions<T> = {
 
 export function useMapSearchKeyboard<T>({
   query, querySettled, searchIndexLoading, items, itemKey, activate, mode, setToolbarFocused, onClose,
-  pendingEnter: sharedEnter, disabled,
+  pendingEnter: sharedEnter, disabled, defaultItem,
 }: SearchKeyboardOptions<T>) {
   const [active, setActive] = useState<string | null>(null);
   // Keyboard events can arrive before React commits the previous highlight.
@@ -92,8 +94,8 @@ export function useMapSearchKeyboard<T>({
     if (pending === query && (!querySettled || searchIndexLoading)) return;
     const submit = pending === query;
     pendingEnter.write(null);
-    if (submit) activate(items[0]);
-  }, [activate, disabled, items, pendingEnter, query, querySettled, searchIndexLoading]);
+    if (submit) activate(defaultItem);
+  }, [activate, defaultItem, disabled, pendingEnter, query, querySettled, searchIndexLoading]);
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -125,7 +127,7 @@ export function useMapSearchKeyboard<T>({
         }
         // The caller can offer a nearby link without a selectable map row.
         // For a real miss, activating undefined leaves the search open.
-        activate(eventActive >= 0 ? items[eventActive] : items[0]);
+        activate(eventActive >= 0 ? items[eventActive] : defaultItem);
         return;
       }
       if (event.key === "Escape") {
@@ -145,7 +147,7 @@ export function useMapSearchKeyboard<T>({
         });
       }
     },
-    [activate, chooseActiveIndex, findActive, items, mode, onClose, pendingEnter, query, querySettled, searchIndexLoading, setToolbarFocused],
+    [activate, chooseActiveIndex, defaultItem, findActive, items, mode, onClose, pendingEnter, query, querySettled, searchIndexLoading, setToolbarFocused],
   );
 
   return { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter };

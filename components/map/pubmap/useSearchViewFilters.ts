@@ -9,11 +9,11 @@ import type { Filters } from "@/lib/venues";
  * write through `setViewFilters`, so the borrowed lane is never stored,
  * persisted or put in the URL.
  */
-export function useSearchViewFilters(storedFilters: Filters, setFilters: Dispatch<SetStateAction<Filters>>) {
-  const filters = useMemo(() => filtersForSearchView(storedFilters), [storedFilters]);
+export function useSearchViewFilters(storedFilters: Filters, setFilters: Dispatch<SetStateAction<Filters>>, namedPintsAvailable: boolean) {
+  const filters = useMemo(() => filtersForSearchView(storedFilters, namedPintsAvailable), [storedFilters, namedPintsAvailable]);
   const setViewFilters = useCallback(
-    (next: Filters) => setFilters((stored) => storedFiltersFromView(stored, next)),
-    [setFilters],
+    (next: Filters) => setFilters((stored) => storedFiltersFromView(stored, next, namedPintsAvailable)),
+    [setFilters, namedPintsAvailable],
   );
   return { filters, setViewFilters };
 }

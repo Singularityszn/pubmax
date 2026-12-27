@@ -15,6 +15,16 @@ export const EXPECTED_MAP_DATA_REVISION =
     ? MAP_DATA_REVISION
     : undefined;
 
+/** A city's shard manifest, beside its slim index. */
+export function manifestPathFor(slimVenuesPath: string): string {
+  return slimVenuesPath.replace(/\.json$/, ".manifest.json");
+}
+
+/** Guessed core shard URL for a city's slim index (London: venues_slim.core.json). */
+export function guessedCoreShardUrl(slimVenuesPath: string): string {
+  return slimVenuesPath.replace(/\.json$/, ".core.json");
+}
+
 // --- revision skew -----------------------------------------------------------
 //
 // Around a deploy the HTML (and the revision baked into it) and the packs on

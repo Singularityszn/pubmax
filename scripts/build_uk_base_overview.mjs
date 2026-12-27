@@ -13,6 +13,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { unpackUkBaseListedPints } from "../lib/ukBaseListedPrice.mjs";
 import { buildUkBaseOverview, readUkBaseOverviewSources, UK_BASE_OVERVIEW_BUDGET_BYTES } from "./lib/ukBaseOverview.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -26,7 +27,7 @@ async function main() {
   for (const shard of manifest.shards) {
     const file = path.join(ROOT, "public", `${manifest.urlPrefix}${shard.id}.json`);
     const body = JSON.parse(await readFile(file, "utf8"));
-    shards.push({ id: shard.id, rows: body.pubs, listedPints: body.listedPints });
+    shards.push({ id: shard.id, rows: body.pubs, listedPints: unpackUkBaseListedPints(body) });
   }
   const overview = buildUkBaseOverview(manifest, shards, readUkBaseOverviewSources(ROOT));
   const body = `${JSON.stringify(overview)}\n`;

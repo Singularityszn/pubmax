@@ -64,8 +64,6 @@ const config: KnipConfig = {
     // tracing what it imports: the judgment leaf it calls is reached from here
     // and nowhere else, and an ignore would report that leaf as dead.
     "scripts/harvest/uk-prices/record-judgment-fixtures.mjs",
-    // Standalone disposable Plan browser proof; traces its database helper too.
-    "scripts/e2e/run-disposable-plan-browser.mjs",
     // run-disposable-plan-auth.mjs --perf-ab spawns this script by path.
     "scripts/perf-ab.mjs",
     // Selected by run-disposable-plan-auth.mjs --reliability.
@@ -74,6 +72,8 @@ const config: KnipConfig = {
     "e2e/preparePlanAuthCompiler.ts",
     // verify-changed.mjs names this Vitest reporter by path.
     "scripts/ci/coldLateImports.mjs",
+    // __tests__/helpers/buildOnce.ts preloads this into the data builders by path.
+    "scripts/lib/traceInputs.mjs",
     // verify-changed.mjs starts this script by path.
     "scripts/vitest-related.mjs",
     // Forked by e2e/web-first-run-journey.spec.ts for real fixture-clock HTTP.

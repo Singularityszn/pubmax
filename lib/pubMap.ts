@@ -22,6 +22,7 @@ import type { MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 import type { MapOverlay, MapSheetKind, MapViewportSnapshot } from "@/lib/mobileShell";
 import { seedCrawlState } from "@/lib/crawlSeed";
 import { WALK_ROUTE_MAX_STOPS } from "@/lib/walkRoute";
+import { hasNationalMapTarget } from "@/lib/ukNationalBrowse";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
 import { activeMapDrinkPick, applyDrinkLane, DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
 import type { CoffeePilotStatus } from "@/lib/coffeePilot";
@@ -334,16 +335,15 @@ export function mapArrivalFrame(input: {
   cityId: CityId;
   cityDisplayName: string;
 }): MapArrivalFrame {
-  const { search, placeArrival, nationalBrowse, cityId, cityDisplayName } = input;
+  const { search, placeArrival, cityId, cityDisplayName } = input;
+  const nationalBrowse = input.nationalBrowse || hasNationalMapTarget(search);
   const hasPlaceArrival = Boolean(placeArrival);
   return {
     needsOpeningResolution: !search && !hasPlaceArrival && !nationalBrowse,
     isLondon: cityId === "london" && !hasPlaceArrival && !nationalBrowse,
-    searchPlaceholder: hasPlaceArrival
-      ? "Search priced pub names"
-      : nationalBrowse
-        ? "Search pubs or UK places"
-        : `Search ${cityDisplayName} venues or areas`,
+    searchPlaceholder: hasPlaceArrival || nationalBrowse
+      ? "Search pubs or towns"
+      : `Search ${cityDisplayName} venues or areas`,
     placeName: placeArrival ? placeArrival.name : undefined,
     limitedCoverage: hasPlaceArrival || nationalBrowse,
   };
@@ -405,7 +405,7 @@ export function mapPlaceContext(input: {
   );
   const mapContextName =
     placeArrivalName ??
-    (nationalBrowse ? "UK" : !settledCentre || insideCity ? city.displayName : "UK");
+    (!nationalBrowse && (!settledCentre || insideCity) ? city.displayName : "UK and Ireland");
   const outsideCuratedBounds =
     !placeArrivalName && !nationalBrowse && Boolean(settledCentre && !insideCity);
   return {

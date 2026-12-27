@@ -12,6 +12,9 @@ vi.mock("@/lib/communityPriceStore", async (load) => {
 
 import { POST } from "@/app/api/pub-pal/chat/route";
 import type { AskDraftProposal } from "@/lib/ask/types";
+import { swapDraftStop } from "@/lib/ask/palDraftSwap.server";
+import { runAskTool } from "@/lib/ask/tools";
+import { listedBeerPrices } from "@/lib/listedBeerPrices.server";
 import { straightLineWalkableKm } from "@/lib/planRouteOptimizer";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { palDraftAttempts, palPlanDraftFor } from "@/lib/palPlanHandoff";
@@ -37,6 +40,85 @@ describe("one stop of a Pal draft", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     priceReads.degraded = false;
+  });
+
+  it("keeps the route budget separate from the pint limit, including a swap", async () => {
+    const query = "Plan a pub crawl with 3 pubs in Camden tonight under £6";
+    const ctx = { cityId: "london", query, skipModel: true } as const;
+    const propose = async (words: string) => {
+      const result = await runAskTool("propose_plan", { query: words }, { ...ctx, query: words });
+      return result.proposals.find((option) => option.kind === "draft_plan");
+    };
+    const draft = await propose(query);
+    expect(draft?.stops).toHaveLength(3);
+    expect(draft?.pintLimitGbp).toBeUndefined();
+    expect(draft?.routeBudgetPence).toBe(600);
+    expect(draft?.stops?.map((stop) => stop.note).join(" ")).not.toMatch(/within budget/i);
+    const { proposals: [swap] } = await swapDraftStop({ stopIds: draft!.stopIds, stopIndex: 1, avoidIds: [] }, ctx);
+    expect(swap?.stops).toHaveLength(3);
+    expect(swap?.stops?.[1]?.note).not.toMatch(/within budget/i);
+
+    expect((await propose(query + " per pint"))?.pintLimitGbp).toBe(6);
+    const base = "Plan a pub crawl with 3 pubs in Camden, ";
+    expect((await propose(base + "£1.99 max"))?.pintLimitGbp).toBe(1.99);
+    expect(await propose(base + "£20 budget, max 6 a pint")).toMatchObject({ pintLimitGbp: 6, routeBudgetPence: 2000 });
+    const budget = await propose(base + "£8 budget");
+    expect(budget?.routeBudgetPence).toBe(800);
+    expect(budget?.showPints).not.toBe(false);
+    expect(budget?.stops?.map((stop) => stop.note).join(" ")).not.toMatch(/within budget/i);
+    expect((await propose(base + "£5 max for chips"))?.showPints).toBe(false);
+    const meal = await propose(base + "£30 for drinks and food");
+    expect(meal?.showPints).toBe(false);
+    expect(meal?.stops?.map((stop) => stop.note).join(" ")).not.toMatch(/within budget/i);
+    const cocktails = await propose(base + "cocktails under £12");
+    expect(cocktails?.showPints).toBe(false);
+    expect(cocktails?.stops?.map((stop) => stop.note).join(" ")).not.toMatch(/within budget/i);
+  });
+
+  it("quotes the beer the reader named, including after a swap", async () => {
+    const query = "Plan a pub crawl with 3 pubs in Camden, Guinness stout at £7 a pint";
+    const ctx = { cityId: "london", query, skipModel: true } as const;
+    const result = await runAskTool("propose_plan", { query }, ctx);
+    const draft = result.proposals.find((option) => option.kind === "draft_plan")!;
+    expect(draft.stops).toHaveLength(3);
+    const listed = new Map(await listedBeerPrices("guinness"));
+    const check = (route: AskDraftProposal) => {
+      for (const stop of route.stops!) {
+        const price = listed.get(stop.venueId) ?? 0;
+        expect(price, stop.name).toBeGreaterThan(0);
+        expect(stop.priceGbp, stop.name).toBe(price);
+        expect(stop.drink).toBe("Guinness");
+        expect(price).toBeLessThanOrEqual(7);
+      }
+    };
+    check(draft);
+    expect(draft.pintLimitGbp).toBe(7);
+    for (const card of result.cards) expect(card.price).toBe(listed.get(card.venueId) ?? null);
+    const { proposals } = await swapDraftStop({ stopIds: draft.stopIds, stopIndex: 1, avoidIds: [] }, ctx);
+    const swapped = swapPalDraft(draft, proposals[0]!, 1)!;
+    expect(swapped).toMatchObject({ beerId: "guinness", planArea: "camden" });
+    check(swapped);
+    const lower = query.replace("£7", "£1");
+    const impossible = await runAskTool("propose_plan", { query: lower }, { ...ctx, query: lower });
+    expect(impossible.proposals).not.toContainEqual(expect.objectContaining({ kind: "draft_plan" }));
+    expect(impossible.answerHint).toContain("Guinness at £1.00");
+
+    const mixed = query.replace("Guinness stout", "Guinness and lager");
+    const choice = await runAskTool("propose_plan", { query: mixed }, { ...ctx, query: mixed });
+    expect(choice.proposals).toHaveLength(0);
+    expect(choice.answerHint).toContain("Choose one beer");
+  });
+
+  it("can use the same dated Camden Hells prices as Plan without a second menu entry", async () => {
+    const query = "3 pubs with Camden Hells lager in Soho";
+    const result = await runAskTool("propose_plan", { query }, { cityId: "london", query, skipModel: true });
+    const draft = result.proposals.find((option) => option.kind === "draft_plan");
+    expect(draft?.beerId).toBe("camden-hells");
+    expect(draft?.stops).toHaveLength(3);
+    const listed = new Map(await listedBeerPrices("camden-hells"));
+    for (const stop of draft!.stops!) {
+      expect(stop.priceGbp, stop.name).toBe(listed.get(stop.venueId));
+    }
   });
 
   it("swaps for a new walkable pub, keeps the others in order, and undoes", async () => {

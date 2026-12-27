@@ -23,7 +23,7 @@ function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
 type ReceiptInput = {
   title: string;
   drinkName: string;
-  stops: readonly { venueName: string }[];
+  stops: readonly { venueName: string; venueId?: string }[];
   prices: readonly (number | null)[];
 };
 
@@ -35,7 +35,7 @@ type ReceiptInput = {
  * route or its prices change.
  */
 export default function PlanReceipt(input: ReceiptInput) {
-  const key = JSON.stringify([input.title, input.drinkName, input.stops.map((stop) => stop.venueName), input.prices]);
+  const key = JSON.stringify([input.title, input.drinkName, input.stops.map((stop) => [stop.venueId, stop.venueName]), input.prices]);
   return <ReceiptOffer key={key} {...input} />;
 }
 

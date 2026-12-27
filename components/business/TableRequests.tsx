@@ -9,7 +9,7 @@ import type { BusinessPub } from "@/lib/businessPubs";
 import { londonDayKey } from "@/lib/londonHour";
 import { discardBody } from "@/lib/responseBody";
 import { formatSummonTime } from "@/lib/summonMates";
-import { tableRequestReply, type OperatorTableRequest, type TableRequestOutcome } from "@/lib/tableRequests";
+import { TABLE_REQUESTS_LIVE, tableRequestReply, type OperatorTableRequest, type TableRequestOutcome } from "@/lib/tableRequests";
 
 const REFRESH_MS = 20_000;
 /** A night the pub has not answered for leaves the page after a week. */
@@ -78,7 +78,13 @@ export default function TableRequests({ pub }: { pub: BusinessPub }) {
         <h2 id="business-requests">Table requests</h2>
         {coming.length > 0 ? (
           <ul>{coming.map((request) => <RequestRow key={request.id} pub={pub} request={request} onAnswer={answer} />)}</ul>
-        ) : ready ? <p>None waiting. New ones show here and come to your email.</p>
+        ) : ready ? (
+          <p>
+            {TABLE_REQUESTS_LIVE
+              ? "None waiting. New ones show here and come to your email."
+              : "Coming soon. They’ll show here and come to your email."}
+          </p>
+        )
           : !failed && !data ? <p role="status">Loading your table requests…</p> : null}
         {failed || (data && !ready) ? (
           <div className="businessRetry" role="status">

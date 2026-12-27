@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const data = vi.hoisted(() => ({ base: vi.fn(), nearby: vi.fn(), lookup: vi.fn(), index: vi.fn(), prices: vi.fn(), bundle: vi.fn(), cached: vi.fn(), put: vi.fn(), key: vi.fn(), route: vi.fn(), reserve: vi.fn() }));
+const data = vi.hoisted(() => ({ base: vi.fn(), ireland: vi.fn(), nearby: vi.fn(), lookup: vi.fn(), index: vi.fn(), prices: vi.fn(), bundle: vi.fn(), cached: vi.fn(), put: vi.fn(), key: vi.fn(), route: vi.fn(), reserve: vi.fn() }));
 vi.mock("@/lib/verifiedClosedPubs", () => ({ isVerifiedClosedVenue: (id: string) => id === "venue-closed" }));
 vi.mock("@/lib/mapOpeningSearch.server", () => ({ readMapSearchIndex: async () => ({ venues: [
   { id: "venue-lds-a", area: "Leeds", street: "North Street" },
@@ -14,6 +14,7 @@ vi.mock("@/lib/ukBaseIndex", () => ({ lookupUkBasePubs: data.base }));
 vi.mock("@/lib/ukNationalPubSearch.server", () => ({ ukNationalPubsNear: data.nearby }));
 vi.mock("@/lib/venueIndex", () => ({ lookupCanonicalVenue: data.lookup, readCityVenueIndex: data.index }));
 vi.mock("@/lib/pintPriceLandingDataset.server", () => ({ loadPintPriceLandingVenuesOrThrow: data.prices }));
+vi.mock("@/lib/iePriceBundle.server", () => ({ iePriceBundleReader: data.ireland }));
 vi.mock("@/lib/ukPriceBundle.server", () => ({ ukPriceBundleRowsByVenue: data.bundle }));
 vi.mock("@/lib/walkRouteStore", () => ({ walkRouteStore: () => ({ getLeg: data.cached, putLeg: data.put }) }));
 vi.mock("@/lib/walkRouteProvider", () => ({ orsApiKey: data.key, fetchWalkLeg: data.route }));
@@ -170,6 +171,26 @@ describe("comparison service", () => {
     ] }]);
     const catalogue = await loadPubComparisonCatalogue(request.venueIds);
     expect(catalogue.drinks).toEqual([]);
+  });
+
+  it("keeps a Dublin Guinness from the menu and only suggests pubs in the same currency", async () => {
+    const ids = ["venue-ie-n101", "venue-ie-n102", "venue-uk-n103"];
+    const [id, second] = ids;
+    data.base.mockResolvedValue(new Map(ids.map((key) => [key, { status: "ready",
+      pub: { id: key, name: key, kind: "pub", lat: 53.34, lng: -6.27, address: "Dublin", curatedVenueId: "" },
+    }])));
+    data.nearby.mockReturnValue(ids);
+    data.ireland.mockResolvedValue({ status: "ready", rowsFor: (venueId: string) => [{
+      venueId, category: "beer", drinkLabel: "Guinness", servingSize: "pint", priceGbp: venueId === id ? 8.8 : 6.9,
+      lane: "site-harvest", standing: "listed", sourceUrl: "https://example.com/drinks", publisher: "Example", observedAt: "2026-12-25",
+    }] });
+    const seed = await loadPubComparisonSeed({ venueId: id!, category: "beer", drinkLabel: "Guinness", serving: "pint" });
+    expect(seed.request).toMatchObject({ venueIds: [id, second], order: request.order });
+    expect(seed.prices).toEqual({ [id!]: 880, [second!]: 690 });
+    const result = await loadPubComparison(seed.request);
+    expect(result.venues.map((venue) => venue.totalPence)).toEqual([880, 690]);
+    expect(data.bundle).not.toHaveBeenCalled();
+    await expect(loadPubComparison({ ...request, venueIds: ids })).rejects.toMatchObject({ status: 400 });
   });
 
   it("uses the national pub's point and rejects missing, closed or duplicate places", async () => {

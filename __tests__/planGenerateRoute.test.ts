@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   cappedTestVenues, categoryIndexMock, chargedPaidLane,
-  drinkRateInputs, drinkRatePhrases, fetchWalkLegRouteMock,
+  drinkRateCases, fetchWalkLegRouteMock,
   generatedVenue, generationIntake, GET, generate, offeredVenueIds, westEndVenues,
   hashIp, inferNightContext, installPlanGenerateRouteHooks,
   isLimitedMock, loadConciergeVenuesMock, orsApiKeyMock,
@@ -212,7 +212,7 @@ describe("POST /api/plans/generate", () => {
     }
   });
 
-  it.each(drinkRatePhrases(5).flatMap(drinkRateInputs))(
+  it.each(drinkRateCases(5))(
     "enforces every accepted drink price through preparation and selection: %j", async ({ total, ...input }) => {
       const now = PLAN_GENERATION_TEST_NOW;
       const clock = vi.spyOn(Date, "now").mockReturnValue(now);
@@ -264,7 +264,7 @@ describe("POST /api/plans/generate", () => {
     },
   );
 
-  it.each(drinkRatePhrases(1).flatMap(drinkRateInputs))(
+  it.each(drinkRateCases(1))(
     "refuses impossible drink prices through selection: %j", async ({ total, ...input }) => {
       const now = PLAN_GENERATION_TEST_NOW;
       const clock = vi.spyOn(Date, "now").mockReturnValue(now);

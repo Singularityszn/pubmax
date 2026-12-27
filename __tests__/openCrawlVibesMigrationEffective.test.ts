@@ -1,13 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
-const name = "20261210010200_0315_open_crawl_vibes";
-const migrations = join(process.cwd(), "supabase/migrations");
-const forward = join(migrations, `${name}.sql`);
-const rollback = join(migrations, "rollback", `${name}_rollback.sql`);
 const skipReason = postgresSkipReason();
 const digest = "a".repeat(64);
 let db: PostgresSession;
@@ -45,29 +40,16 @@ const detail = (crew: string) => rpc(`read_social_crew_open_crawl('${crew}')`);
 const optIn = (account: string, enabled: boolean) => service(
   `update public.private_social_accounts set open_to_new_people=${enabled} where id='${account}';`,
 );
-const columns = () => db.sql(`select count(*) from information_schema.columns where table_schema='public' and
-  ((table_name='social_crews' and column_name in ('vibe_tags','new_faces_welcome')) or
-   (table_name='private_social_accounts' and column_name='open_to_new_people'));`);
-
 beforeAll(async () => {
   if (skipReason) return;
   db = await startMigratedPostgres({ label: "open-crawl-vibes" });
-  db.applyFile(rollback);
 });
 afterAll(async () => db?.stop());
 
-describe.skipIf(skipReason !== null)("open crawl vibes before, after and rollback on PostgreSQL", () => {
+describe.skipIf(skipReason !== null)("open crawl vibes on PostgreSQL", () => {
   it("keeps public crawls and approved members while enforcing current host consent and service-only writes", async () => {
     const host = person(), guest = person(), stranger = person();
-    const oldNight = plan(host);
-    const legacy = rpc(publish(host, oldNight));
-    expect(legacy).toMatchObject({ ok: true, code: "created" });
-    const legacyCrew = String(legacy.crew_id);
-    expect(columns()).toBe("0");
-    expect(detail(legacyCrew)).not.toHaveProperty("tags");
-
-    db.applyFile(forward);
-    expect(columns()).toBe("3");
+    const legacyCrew = String(rpc(publish(host, plan(host))).crew_id);
     expect(service(`select open_to_new_people from public.private_social_accounts where id='${host.account}';`)).toBe("f");
     expect(detail(legacyCrew)).toMatchObject({ tags: [], newFacesWelcome: false });
     const night = plan(host);
@@ -122,16 +104,5 @@ describe.skipIf(skipReason !== null)("open crawl vibes before, after and rollbac
     expect(service(`select to_jsonb(public.filter_open_crawl_ids('${stranger.account}',array['${crew}']::uuid[]));`)).toBe("[]");
     service(`update public.private_social_accounts set ownership_state='suspended' where id='${stranger.account}';`);
     expect(service(`select open_to_new_people from public.private_social_accounts where id='${stranger.account}';`)).toBe("f");
-
-    db.applyFile(rollback);
-    expect(columns()).toBe("0");
-    expect(detail(crew)).not.toHaveProperty("newFacesWelcome");
-    expect(detail(crew)).not.toHaveProperty("tags");
-    expect(listings().some(row => row.crewId === crew)).toBe(true);
-    expect(db.sql(`select count(*) from public.social_crew_members where crew_id='${crew}' and social_account_id='${guest.account}' and state='active';`)).toBe("1");
-    expect((await db.attempt(asServiceRole(`select public.${call};`))).ok).toBe(false);
-    expect(rpc(publish(host, plan(host)))).toMatchObject({ ok: true, code: "created" });
-    db.applyFile(forward);
-    expect(detail(crew)).toMatchObject({ tags: [], newFacesWelcome: false });
   });
 });

@@ -2091,6 +2091,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   left: 50%;
   z-index: var(--z-map-ask);
   display: flex;
+  flex-wrap: wrap;
   max-width: min(360px, calc(100% - 24px));
   align-items: center;
   gap: 10px;
@@ -2105,7 +2106,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 
 .mapSearchEmptyMessage {
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 100%;
   font-size: var(--text-sm);
   font-weight: 650;
   line-height: var(--leading-snug);
@@ -2113,7 +2114,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 
 .mapSearchEmptyAction {
   min-height: var(--control-height);
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   padding: 7px 13px;
   border: 1px solid var(--control-secondary-border);
   border-radius: var(--radius-sm);
@@ -2140,7 +2141,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 @media (max-width: 640px) {
   .mapSearchEmpty {
     align-items: stretch;
-    flex-wrap: wrap;
   }
 
   .mapSearchEmptyAction {

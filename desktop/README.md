@@ -3,9 +3,9 @@
 A small Tauri window on `https://pubmaxxing.com/business` for macOS and Windows. The page is the product, so a
 change to the page reaches every pub without a new download.
 
-The app adds three things a browser tab cannot do: it opens with the computer, it stays ready when the window is
-closed (macOS), and it alerts staff when a table request arrives. It reads the number of waiting requests from the page title,
-for example `(2) PubMaxx for Business`. The page gets no access to the computer.
+The app opens with the computer and stays ready when you close the window on macOS.
+When the window is in the background, the app alerts staff if the number of waiting [table requests](../README.md#venue-sheet-actions) rises.
+It reads the count from the page title, for example `(2) PubMaxx for Business`. The page gets no access to the computer.
 
 ## Build
 

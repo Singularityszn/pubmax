@@ -10,7 +10,7 @@
 // This module imports one leaf formatter and nothing else, so a surface that
 // needs a standing does not pull the venue index in behind it.
 
-import { formatGbp } from "@/lib/formatGbp";
+import { formatGbp, formatMoney, type PriceCurrency } from "@/lib/formatGbp";
 
 /**
  * The closed set, weakest claim last. A surface narrows FROM this list; it
@@ -182,9 +182,9 @@ export function priceStandingLabel(standing: PriceStanding): string {
  * THE ONE place a standing's figure becomes a string. `none` has no figure, and
  * says so by answering null rather than an empty string a caller might render.
  */
-export function priceStandingFigure(decision: PriceStandingDecision): string | null {
+export function priceStandingFigure(decision: PriceStandingDecision, currency: PriceCurrency = "GBP"): string | null {
   if (decision.priceGbp === null) return null;
-  return formatGbp(decision.priceGbp);
+  return currency === "GBP" ? formatGbp(decision.priceGbp) : formatMoney(decision.priceGbp, currency);
 }
 
 /**

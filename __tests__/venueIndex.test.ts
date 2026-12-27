@@ -1,9 +1,11 @@
+import { hash } from "node:crypto";
 import { promises as fs } from "fs";
 
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 
 import {
   getVenueIndex,
+  lookupCanonicalVenue,
   readCityVenueIndex,
   resetVenueIndexForTests,
   venueOsmIds,
@@ -13,6 +15,8 @@ import {
   resetVenueOsmIndexForTests,
 } from "@/lib/venueIndexOsm";
 import { osmFactsForOsmIds } from "@/lib/osmPubFacts.server";
+import { LONDON_VENUE_OSM_FILE } from "@/lib/londonVenueOsmFile.mjs";
+import { UK_OSM_PUBS_FILE } from "@/lib/ukOsmPubsFile.mjs";
 import { currentFamousVenueIds } from "@/__tests__/helpers/currentFamousVenues";
 
 beforeEach(() => {
@@ -22,6 +26,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   resetVenueIndexForTests();
   resetVenueOsmIndexForTests();
 });
@@ -123,6 +128,47 @@ describe("getVenueIndex", () => {
       wheelchair: "yes",
       outdoorSeating: "yes",
       realAle: "yes",
+    });
+  });
+
+  it("keeps both OSM references in source order without changing the plain venue index", async () => {
+    const read = vi.spyOn(fs, "readFile");
+    const id = "venue-1ha28jc";
+    const lookup = await lookupCanonicalVenueWithOsm(id);
+    expect(lookup).toMatchObject({
+      status: "found",
+      venue: { osmId: "node/13235500301", osmIds: ["node/13235500301", "way/556177108"] },
+    });
+    expect(read.mock.calls.some(([file]) => String(file).endsWith(UK_OSM_PUBS_FILE))).toBe(false);
+    const plain = await lookupCanonicalVenue(id);
+    if (plain.status !== "found") throw new Error("plain venue missing");
+    expect(plain.venue.osmIds).toBeUndefined();
+    expect(plain.venue.osmId).toBeUndefined();
+  });
+
+  it("rejects a wrong owner and retries after the UK source matches the build again", async () => {
+    const id = "venue-10paqy";
+    const read = fs.readFile.bind(fs);
+    const source = (osmId: string) => Buffer.from(JSON.stringify({ pubs: [
+      { osmId, curatedRef: { source: "curated-london-slim", id: "venue-1i5w333" } },
+    ] }));
+    const expected = hash("sha256", source("n2"));
+    vi.stubEnv("PUBMAX_UK_OSM_DIGEST", expected);
+    let available = source("n3");
+    vi.spyOn(fs, "readFile").mockImplementation(async (file, ...args) => {
+      if (String(file).endsWith(LONDON_VENUE_OSM_FILE)) {
+        const pack = JSON.parse(await read(file, "utf8"));
+        pack.source = expected;
+        pack.rows[0] = ["node/1", id];
+        return JSON.stringify(pack);
+      }
+      if (String(file).endsWith(UK_OSM_PUBS_FILE)) return available;
+      return read(file, ...(args as [BufferEncoding]));
+    });
+    expect((await lookupCanonicalVenueWithOsm(id)).status).toBe("unavailable");
+    available = source("n2");
+    expect(await lookupCanonicalVenueWithOsm(id)).toMatchObject({
+      status: "found", venue: { osmId: "node/2", osmIds: ["node/2"] },
     });
   });
 });

@@ -1,61 +1,30 @@
 "use client";
 
 import { Check, MapPin } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { NightFact } from "@/components/plan/nightScreen";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
-import { cityIdFromVenueId } from "@/lib/cityVenueIds";
-import { isPlannablePubId, repeatPubArea, type RepeatPub } from "@/lib/repeatNight";
-import { discardBody } from "@/lib/responseBody";
+import { usePlanPubSearch } from "@/components/plan/usePlanPubSearch";
+import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { repeatPubArea, type RepeatPub } from "@/lib/repeatNight";
 
-const MIN_QUERY = 2;
-const DEBOUNCE_MS = 220;
-
-/** Search for a pub in the same city. A failed search says so. It never reads as "no such pub". */
 export default function RepeatPubPicker({ current, busy, onPick }: {
   current: RepeatPub; busy: boolean; onPick: (pub: RepeatPub) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [found, setFound] = useState<{ query: string; pubs: RepeatPub[] | null } | null>(null);
-  const wanted = query.trim();
-  const city = cityIdFromVenueId(current.venueId) ?? DEFAULT_CITY_ID;
-
-  useEffect(() => {
-    if (wanted.length < MIN_QUERY) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      try {
-        const response = await fetch(`/api/venue-search?q=${encodeURIComponent(wanted)}&city=${city}`, { signal: controller.signal });
-        if (!response.ok) {
-          discardBody(response);
-          setFound({ query: wanted, pubs: null });
-          return;
-        }
-        const { venues } = await response.json() as { venues: { id: string; name: string; area?: string }[] };
-        setFound({
-          query: wanted,
-          pubs: venues
-            .filter(({ id }) => isPlannablePubId(id))
-            .map(({ id, name, area }) => ({ venueId: id, name, area: repeatPubArea(id, area) })),
-        });
-      } catch {
-        if (!controller.signal.aborted) setFound({ query: wanted, pubs: null });
-      }
-    }, DEBOUNCE_MS);
-    return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [wanted, city]);
-
-  const settled = wanted.length >= MIN_QUERY && found?.query === wanted ? found : null;
+  const city = isNationalBaseVenueId(current.venueId) ? undefined : cityIdFromVenueId(current.venueId) ?? DEFAULT_CITY_ID;
+  const { pubs, loading, failed } = usePlanPubSearch(query, city);
+  const choices = pubs.map(({ id, name, address }) => ({ venueId: id, name, area: repeatPubArea(id, address) }));
   return (
     <>
       <label className="nightSheet__field">
         Pub name
         <input type="search" value={query} autoComplete="off" enterKeyHint="search" onChange={(event) => setQuery(event.target.value)} />
       </label>
-      {settled?.pubs?.length ? (
+      {choices.length ? (
         <ul className="nightSheet__list" aria-busy={busy}>
-          {settled.pubs.map((pub) => (
+          {choices.map((pub) => (
             <li key={pub.venueId}>
               <NightFact icon={pub.venueId === current.venueId ? Check : MapPin} title={pub.name} detail={pub.area} onClick={() => onPick(pub)} />
             </li>
@@ -63,7 +32,7 @@ export default function RepeatPubPicker({ current, busy, onPick }: {
         </ul>
       ) : (
         <p className="nightScreen__soft" role="status">
-          {!settled ? "" : settled.pubs ? "No pub by that name here." : "Couldn’t search pubs just now. Try again."}
+          {loading || query.trim().length < 2 ? "" : failed ? "Couldn’t search pubs just now. Try again." : "No pub by that name here."}
         </p>
       )}
     </>

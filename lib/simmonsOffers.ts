@@ -218,7 +218,7 @@ function branchOffers({ start, end, tuesdayClose, sunday, lagerConfirmed, closed
     town: "London",
     ...regular,
     windows: [
-      { days: sunday ? [1, 2, 3, 4, 5, 0] : [1, 2, 3, 4, 5], start, end, terms: `${regular.terms} ${happyHourPrices}` },
+      { pintDeal: lagerConfirmed, days: sunday ? [1, 2, 3, 4, 5, 0] : [1, 2, 3, 4, 5], start, end, terms: `${regular.terms} ${happyHourPrices}` },
       { days: [6], start, end, ...cocktails },
       {
         days: [2],

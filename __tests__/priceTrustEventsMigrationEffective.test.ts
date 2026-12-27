@@ -1,35 +1,18 @@
-// Effective proof for 0108. This file APPLIES the migration to a real
-// PostgreSQL 16 and exercises both tables as the three Supabase roles, because
-// "service-role only", "one credit per account per unlock" and "a reversal is a
-// new row" are claims about what the database does, and only the database can
-// answer them.
-//
-// Same host contract as the other effective migration proofs
-// (foundingMembersMigration): a host with no
-// PostgreSQL binaries skips loudly rather than passing quietly.
-
-import { join } from "node:path";
+// Effective proof of the two price trust tables on a real PostgreSQL, as the three
+// Supabase roles: "service-role only", "one credit per account per unlock" and "a
+// reversal is a new row" are claims about what the database does.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 
 import { trustEventFingerprint, reversalFingerprint } from "@/lib/priceTrustEvents";
-
-const MIGRATION_PATH = join(
-  process.cwd(),
-  "supabase/migrations/20260816210000_0108_price_trust_events.sql",
-);
-const ROLLBACK_PATH = join(
-  process.cwd(),
-  "supabase/migrations/rollback/20260816210000_0108_price_trust_events_rollback.sql",
-);
 
 const ANNA = "00000000-0000-4000-8000-000000000021";
 const BEN = "00000000-0000-4000-8000-000000000022";
@@ -43,22 +26,7 @@ let session: PostgresSession | null = null;
 
 beforeAll(async () => {
   if (skipReason) return;
-  session = await startPostgres({ label: "price-trust-0108", database: "pubmax_price_trust_0108" });
-  // The Supabase roles these tables are governed by. service_role carries
-  // BYPASSRLS in a Supabase project, so the local cluster mirrors that or
-  // "the write path still works" would not be the thing under test.
-  session.sql(`
-    create role anon nologin noinherit;
-    create role authenticated nologin noinherit;
-    create role service_role nologin noinherit bypassrls;
-    grant usage on schema public to anon, authenticated, service_role;
-
-    create schema auth;
-    grant usage on schema auth to anon, authenticated, service_role;
-    create table auth.users (id uuid primary key);
-    insert into auth.users (id) values ('${ANNA}'), ('${BEN}');
-  `);
-  session.applyFile(MIGRATION_PATH);
+  session = await startMigratedPostgres({ label: "price-trust", database: "pubmax_price_trust" });
 }, 180_000);
 
 beforeEach(() => {
@@ -104,7 +72,7 @@ function insertCredit(userId: string, eventId: string = EVENT_ID): string {
   `;
 }
 
-describe.skipIf(skipReason !== null)("0108 applied to PostgreSQL", () => {
+describe.skipIf(skipReason !== null)("price trust tables on PostgreSQL", () => {
   it("records one unlock and credits every independent contributor in it", () => {
     const db = requireSession();
     db.sql(
@@ -254,19 +222,5 @@ describe.skipIf(skipReason !== null)("0108 applied to PostgreSQL", () => {
     expect(
       db.expectRefusal(`set role service_role; ${insertUnlock({ category: "pint" })};`),
     ).toMatch(/price_trust_events_category_check/);
-  });
-
-  it("rolls back to a database with neither table, and re-applies", () => {
-    const db = requireSession();
-    db.sql(`set role service_role; ${insertUnlock()}; ${insertCredit(ANNA)};`);
-
-    db.applyFile(ROLLBACK_PATH);
-    expect(db.sql("select to_regclass('public.price_trust_events') is null")).toBe("t");
-    expect(db.sql("select to_regclass('public.price_trust_credits') is null")).toBe("t");
-
-    db.applyFile(MIGRATION_PATH);
-    expect(
-      db.sql("set role service_role; select count(*) from public.price_trust_events"),
-    ).toBe("0");
   });
 });

@@ -97,7 +97,6 @@ import { isLimited } from "@/lib/pintDrops";
 import {
   isUkBaseId,
   MAX_BASE_VENUE_IDS_PER_REQUEST,
-  MAX_PROVISIONAL_BASE_VENUE_IDS,
 } from "@/lib/ukBasePubs";
 import { groupsOf } from "@/lib/groupsOf";
 import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
@@ -112,22 +111,6 @@ import {
 } from "@/lib/venueWriteTarget.server";
 import { readString } from "@/lib/textClean";
 
-/**
- * Per-actor budget for the provisional-base visibility read. One unit covers
- * up to MAX_PROVISIONAL_BASE_VENUE_IDS pubs and the client asks only for ids it
- * has not already read, so this covers a long session of panning while still
- * capping what one device can pull out of the store.
- *
- * Sized ABOVE one dense viewport rather than at it: a first arrival over
- * central London can render several hundred base pubs, which is a dozen or so
- * chunks before the client has cached a single id, and the key is a hashed IP -
- * so an office or carrier NAT spends one bucket between every device behind it.
- * A budget that a legitimate arrival can exhaust is a budget that mostly refuses
- * honest readers. The answer carries ids and no figures, so the ceiling here is
- * about store load, not about what a caller could learn.
- */
-const PROVISIONAL_BASE_READ_LIMIT = 120;
-const PROVISIONAL_BASE_READ_WINDOW_MS = 60_000;
 const PRESENCE_WINDOW_MS = 60_000;
 
 /**
@@ -651,37 +634,8 @@ export async function GET(request: Request): Promise<Response> {
       ) {
         return publicApiError("Pick pubs from the visible map.", "INVALID_REQUEST", 400);
       }
-      // Budget it like every mutating path here. This branch is
-      // unauthenticated, answers `no-store` so nothing is shared between
-      // callers, and pages the durable store per request - unlike the two GET
-      // branches below it, where a venue read is one bounded query and the
-      // lens index is process-memoised. Panning the map is the honest caller
-      // and it reads only ids it has not seen, so a minute's browsing sits
-      // well inside this; a scripted sweep of the country does not.
-      const readActor = deriveCommunityPriceActor(request);
-      const readLimitKey = `provisional-base:${readActor ?? "anon"}`;
-      if (
-        await mapReadLimited(
-          readLimitKey,
-          venueIds,
-          MAX_PROVISIONAL_BASE_VENUE_IDS,
-          PROVISIONAL_BASE_READ_LIMIT,
-          PROVISIONAL_BASE_READ_WINDOW_MS,
-        )
-      ) {
-        // Name the window rather than making the client guess it. The durable
-        // limiter records a hit even when it refuses one, so a caller that
-        // retries blind holds its own bucket shut; Retry-After is what lets a
-        // panning map stand down for exactly as long as the budget needs.
-        return publicApiError("Too many map reads, slow down.", "RATE_LIMITED", 429, {
-          retryable: true,
-          headers: {
-            "Retry-After": String(
-              Math.ceil(PROVISIONAL_BASE_READ_WINDOW_MS / 1_000),
-            ),
-          },
-        });
-      }
+      // No budget: this answers from the same held index as `?drinkCategory=beer`
+      // below, so any number of reads costs the store one scan a minute.
       const result = await readProvisionalCommunityPriceVenueIds(venueIds);
       return jsonNoStore(
         result.degraded

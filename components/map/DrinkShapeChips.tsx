@@ -111,6 +111,7 @@ function nextDrinkSubtypeFilters(
     ...filters,
     drinkCategory: subtype.category,
     requireCocktails: subtype.category === "cocktail",
+    drinkBrand: "",
     drinkSubtype: on ? "" : subtype.id,
   };
 }

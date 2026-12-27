@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import MenuPriceList from "@/components/board/MenuPriceList";
+import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 import type { ModeratorDrop } from "@/lib/pintDropsStore";
 
 import SocialSafetyModeration from "./SocialSafetyModeration";
@@ -74,7 +75,7 @@ function communityObservationText(row: ModeratorCommunityPrice): string {
     const category = row.drinkCategory ?? "Unknown drink";
     return row.priceGbp == null
       ? category
-      : `${category} · £${row.priceGbp.toFixed(2)}`;
+      : `${category} · ${formatMoney(row.priceGbp, currencyForVenueId(row.venueId))}`;
   }
   if (!isCommunityVenueSignalKey(row.signalKey)) return "Venue signal";
   const option = COMMUNITY_VENUE_SIGNAL_OPTIONS[row.signalKey].find(
@@ -314,7 +315,7 @@ function PintDropModerationSection({
               <div className="admin-card-head">
                 <span className="admin-handle">{drop.handle}</span>
                 {drop.priceGbp != null ? (
-                  <span className="admin-price">£{drop.priceGbp.toFixed(2)}</span>
+                  <span className="admin-price">{formatMoney(drop.priceGbp, currencyForVenueId(drop.venueId))}</span>
                 ) : null}
               </div>
               <div className="admin-venue">
@@ -1188,7 +1189,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
                       {row.kind === "price" ? "Community price" : "Venue signal"}
                     </span>
                     {row.kind === "price" && row.priceGbp != null ? (
-                      <span className="admin-price">£{row.priceGbp.toFixed(2)}</span>
+                      <span className="admin-price">{formatMoney(row.priceGbp, currencyForVenueId(row.venueId))}</span>
                     ) : null}
                   </div>
                   <div className="admin-venue">
@@ -1251,7 +1252,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
                       {row.kind === "price" ? "Community price" : "Venue signal"}
                     </span>
                     {row.kind === "price" && row.priceGbp != null ? (
-                      <span className="admin-price">£{row.priceGbp.toFixed(2)}</span>
+                      <span className="admin-price">{formatMoney(row.priceGbp, currencyForVenueId(row.venueId))}</span>
                     ) : null}
                   </div>
                   <div className="admin-venue">

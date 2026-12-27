@@ -6,6 +6,7 @@ import {
   displayUkPlaceName,
   isPublishableUkPlaceName,
 } from "../../lib/ukPlaceName.mjs";
+import { pubPostalCode } from "../../lib/pubPostalCode.mjs";
 import { haversineKm as scalarHaversineKm } from "./geo.mjs";
 
 const LOCALITY_TAGS = [
@@ -144,7 +145,9 @@ export function buildUkPlaceIndex(elements, options = {}) {
         lat: point.lat,
         lng: point.lng,
         kind,
-        context: postcodeArea(element.tags["addr:postcode"]),
+        context: options.ireland
+          ? pubPostalCode(element.tags["addr:postcode"])?.area ?? ""
+          : postcodeArea(element.tags["addr:postcode"]),
       };
       const rows = observationsByName.get(key);
       if (rows) rows.push(observation);

@@ -25,9 +25,12 @@ vi.mock("@/components/profile/NextBadgeChips", () => ({ default: () => null }));
 vi.mock("@/lib/useSocialFriendsLaunch", () => ({ useSocialFriendsLaunch: () => true }));
 vi.mock("@/lib/authedFetch", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/authedFetch")>(), authedActionFetch: (url: string, init: RequestInit) => state.fetch(url, init) }));
 
+import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
+import { dropBellAnswer } from "@/lib/notificationBellRead";
 import MessagesLink from "@/components/nav/MessagesLink";
 import NotificationBell from "@/components/nav/NotificationBell";
+import CheapPintPingPrompt from "@/components/pwa/CheapPintPingPrompt";
 import ActivityClient from "@/app/activity/ActivityClient";
 
 let root: Root;
@@ -42,6 +45,7 @@ async function mount(component: typeof MessagesLink) {
 }
 beforeEach(() => {
   invalidateMessagesInbox();
+  dropBellAnswer();
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.useFakeTimers();
   state.auth = { user: { id: "user-ken" }, handle: "ken", accountRevision: 1 };
@@ -112,6 +116,76 @@ it.each([
   await act(async () => { pending[1]!(Response.json({ conversations: [{ unread: 4 }] })); });
   await act(async () => { pending[0]!(Response.json({ conversations: [{ unread: 99 }] })); });
   expect(host.querySelector("a")?.getAttribute("aria-label")).toBe("Messages, 4 unread");
+});
+
+it.each([
+  ["activity bell", NotificationBell],
+  ["cheap pint ping", CheapPintPingPrompt],
+] as const)("%s: a new user object with the same id sends no extra read, a new person is read at once", async (_name, component) => {
+  state.fetch.mockImplementation(() => new Promise<Response>(() => undefined));
+  await mount(component);
+  const kenRead = state.fetch.mock.calls[0]![1].signal!;
+  state.auth = { ...state.auth, user: { id: "user-ken" } };
+  await mount(component);
+  expect(state.fetch).toHaveBeenCalledTimes(1);
+  expect(kenRead.aborted).toBe(false);
+
+  state.auth = { ...state.auth, user: { id: "user-bob" } };
+  await mount(component);
+  expect(kenRead.aborted).toBe(true);
+  expect(state.fetch).toHaveBeenCalledTimes(2);
+
+  state.auth = { ...state.auth, user: null };
+  await mount(component);
+  expect(state.fetch.mock.calls[1]![1].signal!.aborted).toBe(true);
+  expect(state.fetch).toHaveBeenCalledTimes(2);
+});
+
+describe("the bell's held answer between pages", () => {
+  let page = 0;
+  async function openPage(component: typeof MessagesLink = NotificationBell) {
+    page += 1;
+    await act(async () => root.render(createElement(component, { key: page })));
+  }
+  const label = () => host.querySelector(".siteNavBell")?.getAttribute("aria-label");
+
+  it("never shows one account's count to another, or to the same account after a sign-out", async () => {
+    setProviderIdentity("supabase", "user-ken");
+    await openPage();
+    await openPage();
+    expect(label()).toBe("Activity: 1 unread");
+    expect(state.fetch).toHaveBeenCalledTimes(1);
+
+    state.fetch.mockImplementation(() => new Promise<Response>(() => undefined));
+    state.auth = { user: { id: "user-bob" }, handle: "ken", accountRevision: 2 };
+    setProviderIdentity("supabase", "user-bob");
+    await openPage();
+    expect(label()).toBe("Activity");
+    expect(state.fetch).toHaveBeenCalledTimes(2);
+
+    state.auth = { user: { id: "user-ken" }, handle: "ken", accountRevision: 3 };
+    setProviderIdentity("supabase", "user-ken");
+    await openPage();
+    expect(label()).toBe("Activity");
+    expect(state.fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not bring a badge back after Activity marks it read", async () => {
+    let unread = 3;
+    state.fetch.mockImplementation(async (_url, init) => {
+      if (init.method === "POST") unread = 0;
+      return Response.json({ notifications: [], unread });
+    });
+    await openPage();
+    await openPage();
+    expect(label()).toBe("Activity: 3 unread");
+    expect(state.fetch).toHaveBeenCalledTimes(1);
+
+    await openPage(ActivityClient);
+    expect(unread).toBe(0);
+    await openPage();
+    expect(label()).toBe("Activity");
+  });
 });
 
 describe("mounted Activity invitation inbox", () => {

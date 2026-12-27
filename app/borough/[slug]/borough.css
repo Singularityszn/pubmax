@@ -298,6 +298,10 @@
   font-size: var(--text-sm);
 }
 
+.boroughRound .listingSectionTitle {
+  scroll-margin-block-start: var(--space-4);
+}
+
 .boroughRound .listingSectionDek a {
   color: var(--color-text);
   text-underline-offset: 0.16em;

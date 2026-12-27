@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { activeMapDrinkPick, applyMapDrinkPick, cheapestOtherDrinkPrice, filtersForSearchView, storedFiltersFromView } from "@/lib/drinkLanes";
+import { activeMapDrinkPick, applyMapDrinkPick, cheapestOtherDrinkPrice, filtersForPintBrand, filtersForUsualPint, filtersForSearchView, storedFiltersFromView } from "@/lib/drinkLanes";
 import { seedCrawlState } from "@/lib/crawlSeed";
 import { decodeCrawl, encodeCrawl } from "@/lib/crawlUrl";
 import type { CommunityPrice } from "@/lib/communityPrice";
@@ -32,10 +32,63 @@ describe("cheapestOtherDrinkPrice", () => {
 describe("storedFiltersFromView", () => {
   const stored = { ...initialFilters, drinkCategory: "cocktail" as const, requireCocktails: true, query: "wine" };
 
+  it.each([["Neck Oil", "neck-oil"], ["cheapest pint", ""]])("uses the prices for '%s' until the reader clears the search", (query, drinkBrand) => {
+    const guinness = { ...filtersForMapDrinkChip(initialFilters, "guinness"), maxPrice: 7, requireCocktails: true };
+    const searching = { ...guinness, query };
+    const view = filtersForSearchView(searching, true);
+    expect(view).toMatchObject({ drinkBrand, query, maxPrice: 7, requireCocktails: true });
+    const cleared = storedFiltersFromView(searching, { ...view, query: "" }, true);
+    expect(filtersForSearchView(cleared)).toEqual(guinness);
+  });
+
+  it("does not put an unpriced brand on the map when named pint prices are unavailable", () => {
+    const view = filtersForSearchView({ ...initialFilters, query: "Neck Oil" }, false);
+    expect(view).toMatchObject({ drinkCategory: "", drinkBrand: "", query: "Neck Oil" });
+  });
+
   it("keeps the reader's own lane when a control writes back the lane a search borrowed", () => {
     const next = storedFiltersFromView(stored, { ...filtersForSearchView(stored), requireBeerGarden: true });
     expect(next).toMatchObject({ drinkCategory: "cocktail", requireCocktails: true, requireBeerGarden: true, query: "wine" });
     expect(filtersForSearchView({ ...next, query: "" })).toMatchObject({ drinkCategory: "cocktail", requireCocktails: true });
+  });
+});
+
+describe("a saved usual on return", () => {
+  it("leaves the chosen pint out of a style search and brings it back on clear", () => {
+    const usual = filtersForPintBrand(initialFilters, "guinness");
+    for (const query of ["cider", "lager", "ipa", "stout", "ale", "bitter"]) {
+      expect(filtersForSearchView({ ...usual, query }, true).drinkBrand).toBe("");
+    }
+    expect(filtersForSearchView(usual, true).drinkBrand).toBe("guinness");
+  });
+
+  it("replaces a style with the chosen pint without losing the area or budget", () => {
+    const lager = filtersForMapDrinkChip({ ...initialFilters, maxPrice: 6, query: "Soho" }, "lager");
+    const guinness = filtersForPintBrand(lager, "guinness");
+    expect(guinness).toMatchObject({ drinkBrand: "guinness", drinkSubtype: "", maxPrice: 6, query: "Soho" });
+    expect(activeMapDrinkChip(guinness)).toBe("guinness");
+    const inSoho = { ...guinness, query: "Guinness in Soho under £6.50" };
+    const neckOil = filtersForPintBrand(inSoho, "neck-oil");
+    expect(neckOil.query).toBe("Neck Oil in Soho under £6.50");
+    expect(filtersForPintBrand(neckOil, "").query).toBe("pint in Soho under £6.50");
+  });
+
+  it("restores the usual after comparing beers but keeps a different drink, style, search or budget", () => {
+    const saved = filtersForUsualPint(initialFilters, "stella-artois");
+    expect(saved).toMatchObject({ drinkBrand: "stella-artois", drinkCategory: "beer" });
+    for (const temporary of [filtersForMapDrinkChip(initialFilters, "guinness"), filtersForPintBrand(initialFilters, "")]) {
+      expect(filtersForUsualPint(temporary, "stella-artois").drinkBrand).toBe("stella-artois");
+      expect(filtersForUsualPint(temporary, null)).toBe(temporary);
+    }
+    for (const chosen of [
+      filtersForMapDrinkChip(initialFilters, "cider"),
+      applyMapDrinkPick(initialFilters, "wine"),
+      { ...initialFilters, query: "cheapest pint" },
+      { ...initialFilters, maxPrice: 5 },
+    ]) {
+      expect(filtersForUsualPint(chosen, "stella-artois")).toBe(chosen);
+    }
+    expect(filtersForUsualPint(initialFilters, "unknown")).toBe(initialFilters);
   });
 });
 
@@ -56,15 +109,12 @@ describe("the phone map's drink chips", () => {
     expect(next).toMatchObject({ drinkCategory: "", drinkBrand: "", drinkSubtype: "", topShelfOnly: false });
 
     let updated = filters;
-    const changeFavoritePint = vi.fn();
     pickMapDrinkChip("pints", {
       experienceLens: "all",
       changeExperienceLens: vi.fn(),
-      changeFavoritePint,
       setFilters: (update) => { updated = update(filters); },
     });
     expect(updated).toMatchObject({ drinkBrand: "", drinkSubtype: "", topShelfOnly: false });
-    expect(changeFavoritePint).not.toHaveBeenCalled();
   });
 });
 

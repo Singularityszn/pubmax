@@ -63,6 +63,7 @@ export default function VenueHero({
           frame="cover"
           fit="cover"
           sizes="(max-width: 1023px) 100vw, 420px"
+          maxWidth={1080}
           unavailableFallback={photoFallback ?? (
             <PubSignFallbackSlot name={venue.name} className="venueImage--header venueBaselinePhoto">
               <div className="venueImage venueImage--empty venueImage--header venueImage--named">

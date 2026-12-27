@@ -2,10 +2,7 @@
 //
 // The friends' ranking averages each mutual friend's newest score per pub,
 // counts only posts the reader may read, never the reader's own, never a
-// blocked author and never a one-way follow. Browser roles hold nothing, and
-// the rollback drops the one function.
-
-import { join } from "node:path";
+// blocked author and never a one-way follow. Browser roles hold nothing.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -17,11 +14,6 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const ROLLBACK = join(
-  process.cwd(),
-  "supabase/migrations/rollback/20261017150000_0184_social_lot_pub_ranking_rollback.sql",
-);
 
 const ME = "00000000-0000-4000-8000-000000000001";
 const ANA = "00000000-0000-4000-8000-000000000002";
@@ -108,12 +100,5 @@ describe.skipIf(skipReason !== null)("0184 your lot's pubs", () => {
     for (const role of ["anon", "authenticated"]) {
       expect(db().sql(`select has_function_privilege('${role}', 'public.read_lot_social_pub_ranking(uuid,integer)', 'execute');`)).toBe("f");
     }
-  });
-
-  it("rolls back to no function, and a second rollback is a no-op", () => {
-    db().applyFile(ROLLBACK);
-    db().applyFile(ROLLBACK);
-    expect(db().sql("select count(*) from pg_proc where proname = 'read_lot_social_pub_ranking';")).toBe("0");
-    expect(db().sql("select count(*) > 0 from public.social_post_reviews;")).toBe("t");
   });
 });

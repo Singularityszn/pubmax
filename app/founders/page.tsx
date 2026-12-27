@@ -107,6 +107,7 @@ export default async function FoundersPage(): Promise<React.JSX.Element> {
                 <span className="foundersWho">
                   <Link
                     className="foundersHandle"
+                    prefetch={false}
                     href={`/u/${encodeURIComponent(member.handle)}`}
                   >
                     {member.displayName || displayHandle(member.handle)}

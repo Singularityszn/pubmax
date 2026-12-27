@@ -12,6 +12,7 @@ import { spawn } from "node:child_process";
 const LIMIT = 3;
 const STEPS = {
   "build:uk-price-index": [],
+  "build:ie-price-bundle": [],
   "build:places-enrichment": [],
   "build:slim": [],
   "build:city-slim": [],

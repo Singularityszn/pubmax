@@ -1,3 +1,5 @@
+<!-- Read CONTRIBUTING.md first. Check whether you need an agreed issue and what proof to include. -->
+
 ## Problem
 
 <!-- One or two sentences, in plain English. -->

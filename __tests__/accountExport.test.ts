@@ -11,7 +11,6 @@ import {
   ACCOUNT_EXPORT_LANE_CAP,
   ACCOUNT_EXPORT_LANES,
   accountExportFilename,
-  boundedLane,
   unavailableExportLanes,
   unavailableLane,
 } from "@/lib/accountExport";
@@ -950,13 +949,6 @@ describe("the export's own helpers", () => {
     expect(accountExportFilename(null, "2026-09-05T18:30:00.000Z")).toBe(
       "pubmaxx-account-2026-09-05.json",
     );
-  });
-
-  it("bounds a lane to the cap and says so", () => {
-    expect(boundedLane([1, 2, 3])).toEqual({ status: "complete", truncated: false, items: [1, 2, 3] });
-    const over = boundedLane(Array.from({ length: ACCOUNT_EXPORT_LANE_CAP + 5 }, (_, i) => i));
-    expect(over.truncated).toBe(true);
-    expect(over.items).toHaveLength(ACCOUNT_EXPORT_LANE_CAP);
   });
 });
 

@@ -147,10 +147,8 @@ export type LastTrain = {
   serviceHour?: number;
 };
 
-// One line's upcoming departures (live "next departures", not just the last
-// train). `dueIn` values are minutes-from-now the way TfL's Arrivals API reports
-// them; the route sorts and slices to the soonest few per line before this
-// reaches the card, so `times` is already "next 2-3" by the time it's rendered.
+// The route returns only the next few departures per line. Use
+// `LastTrainResult.trains` for the last service.
 export type NextDepartures = {
   lineId: string;
   lineName: string;
@@ -159,8 +157,8 @@ export type NextDepartures = {
   live: boolean; // true = from live Arrivals, false = timetable fallback
 };
 
-// The full answer for a point: which station, how far, and each serving line's
-// last train tonight. `generatedAt` is an ISO string for provenance/debugging.
+// A station can have live departures even when `trains` is empty.
+// `generatedAt` is the ISO timestamp of the answer.
 export type LastTrainResult = {
   station: { id: string; name: string; distanceM: number };
   trains: LastTrain[];
@@ -417,8 +415,7 @@ export type LastPintDecisionInput = {
   bufferMinutes?: number;
   stationName: string;
   lineNames: string[];
-  // True if TfL Line Status reports a disruption affecting a line the drinker
-  // needs (any severity below "Good Service" for that line).
+  // A disruption on a needed line or a holiday timetable can trigger the warning.
   disruptionOnNeededLine: boolean;
   disruptionSummary?: string | null;
   destinationLabel?: string | null;
@@ -540,8 +537,8 @@ export function describeLeaveCountdown(minutesRemaining: number | null): string 
 export type LastPintShareInput = {
   decision: LastPintDecisionKind;
   stationName: string;
-  // Wall-clock "HH:MM" the card already computed for the leave-by line (London
-  // local). Null when there's no leave-by (live_data_unavailable).
+  // London time (HH:MM), or null for live_data_unavailable or train_risk
+  // without a last-train time.
   leaveByClock: string | null;
   // The last-service wall clock ("23:42"), if known — the anchor fact.
   lastServiceClock?: string | null;

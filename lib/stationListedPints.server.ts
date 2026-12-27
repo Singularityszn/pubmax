@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cheapestAnswer } from "@/lib/answerFirst";
+import { priceConfidence } from "@/lib/priceConfidence";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { stationBasePints } from "@/lib/stationBasePints.server";
 import { stationMapPubs } from "@/lib/stationMapPubs.server";
@@ -49,6 +51,21 @@ export async function pintsFurtherOut(station: Station, details: readonly Venue[
     .filter((row) => row.distanceMetres > STATION_RADIUS_METRES)
     .sort((a, b) => a.distanceMetres - b.distanceMetres)
     .slice(0, FURTHER_OUT_PUBS);
+}
+
+/** Both the main guide and beer guides quote the same first row and observation. */
+export function stationPintAnswer(station: Station, first: Awaited<ReturnType<typeof stationListedPints>>[number] | undefined) {
+  const evidence = first?.evidence;
+  const stale = Boolean(evidence?.observedAt && priceConfidence({
+    priceObservedAt: Date.parse(evidence.observedAt),
+  }, Date.now()).state === "stale");
+  const cheapest = first ? cheapestAnswer(`pint within 1 km of ${station.name} station`, {
+    priceGbp: first.price,
+    venueName: first.venue.name,
+    drink: evidence?.drinkLabel,
+    observedAt: evidence?.observedAt,
+  }) : null;
+  return { cheapest, stale };
 }
 
 /** The nearest other stations whose guides list a pint, close enough to call nearby. */

@@ -64,11 +64,8 @@ import { requiresSupabaseStore } from "@/lib/supabase";
 // Hard caps so one busy handle can't return an unbounded payload.
 const MAX_CONVERSATIONS = 100;
 export const MAX_MESSAGES = 200;
-// The inbox read's two windows (see listConversations): how many unread rows
-// one inbox is counted over, and how many recent rows per conversation the
-// newest-first window fetches to find each conversation's last message.
+// How many unread rows one inbox is counted over (see listConversations).
 export const INBOX_UNREAD_SCAN_CAP = 1_000;
-export const INBOX_LAST_MESSAGE_WINDOW = 4;
 
 /**
  * What a send is worth to its caller: the stored row, and the MEMBERSHIP the
@@ -509,7 +506,6 @@ type InboxUnread = { byConversation: Map<string, number>; degraded: boolean };
 type InboxDeletions = { byConversation: Map<string, string>; degraded: boolean };
 type InboxRecent = {
   lastByConversation: Map<string, Record<string, unknown>>;
-  windowFull: boolean;
   degraded: boolean;
 };
 
@@ -646,32 +642,32 @@ async function readInboxDeletions(ids: readonly string[], me: string): Promise<I
   }
 }
 
-/** The newest-first window that holds each conversation's last message. */
+/**
+ * Each conversation's newest message, in one read. The embed's limit applies to
+ * each conversation, so a long chat cannot crowd out a quiet one.
+ */
 async function readInboxRecent(ids: readonly string[]): Promise<InboxRecent> {
   const lastByConversation = new Map<string, Record<string, unknown>>();
-  const window = ids.length * INBOX_LAST_MESSAGE_WINDOW;
-  let rows: Array<Record<string, unknown>>;
   try {
     const { data, error } = await withVisibilityFallback(withSequence => admin()
-      .from(MESSAGES)
-      .select(inboxLastColumns(withSequence))
-      .in("conversation_id", ids)
-      .order(withSequence ? "visibility_sequence" : "created_at", { ascending: false })
-      .limit(window));
+      .from(CONVERSATIONS)
+      .select(`id, messages!messages_conversation_id_fkey(${inboxLastColumns(withSequence)})`)
+      .in("id", ids)
+      .order(withSequence ? "visibility_sequence" : "created_at", { ascending: false, referencedTable: "messages" })
+      .limit(1, { referencedTable: "messages" }));
     if (error) throw new Error(error.message);
-    rows = (data ?? []) as unknown as Array<Record<string, unknown>>;
+    for (const row of (data ?? []) as unknown as Array<{ id: unknown; messages: Array<Record<string, unknown>> }>) {
+      const newest = row.messages[0];
+      if (newest) lastByConversation.set(String(row.id), newest);
+    }
+    return { lastByConversation, degraded: false };
   } catch (err) {
     console.error(
-      "[messages] inbox recent window failed:",
+      "[messages] inbox last-message read failed:",
       err instanceof Error ? err.message : err,
     );
-    return { lastByConversation, windowFull: false, degraded: true };
+    return { lastByConversation, degraded: true };
   }
-  for (const row of rows) {
-    const id = String(row.conversation_id);
-    if (!lastByConversation.has(id)) lastByConversation.set(id, row);
-  }
-  return { lastByConversation, windowFull: rows.length >= window, degraded: false };
 }
 
 // ── Supabase implementation ──────────────────────────────────────────────────
@@ -1076,7 +1072,7 @@ export const supabaseMessagesStore: MessagesStore = {
     const ids = rows.map((row) => String(row.id));
     const deletionsRead = readInboxDeletions(ids, me);
     // Batch unread messages, recent previews and deletion marks for the inbox.
-    // Each bounded message window queries conversations it did not reach
+    // The bounded unread scan queries conversations it did not reach
     // separately, so a busy thread cannot hide a quiet one.
     const [unread, recent, deletions] = await Promise.all([
       readInboxUnread(ids, me, deletionsRead, seatMarks),
@@ -1086,35 +1082,9 @@ export const supabaseMessagesStore: MessagesStore = {
 
     if (deletions.degraded) return { conversations: [], status: "degraded" };
 
-    const lastByConversation = recent.lastByConversation;
-    if (recent.windowFull) {
-      const missing = ids.filter((id) => !lastByConversation.has(id));
-      await Promise.all(
-        missing.map(async (id) => {
-          try {
-            const { data: one, error } = await withVisibilityFallback(withSequence => admin()
-              .from(MESSAGES)
-              .select(inboxLastColumns(withSequence))
-              .eq("conversation_id", id)
-              .order(withSequence ? "visibility_sequence" : "created_at", { ascending: false })
-              .limit(1)
-              .maybeSingle());
-            if (error) throw new Error(error.message);
-            if (one) lastByConversation.set(id, one as unknown as Record<string, unknown>);
-          } catch (err) {
-            recent.degraded = true;
-            console.error(
-              "[messages] inbox last-message re-ask failed:",
-              err instanceof Error ? err.message : err,
-            );
-          }
-        }),
-      );
-    }
-
     const conversations = rows.map((row) => {
       const id = String(row.id);
-      const newest = lastByConversation.get(id);
+      const newest = recent.lastByConversation.get(id);
       // A chat kept by a failed restored-chat read may hold only deleted history.
       const last = newest && afterVisibility(newest.visibility_sequence_text, deletions.byConversation.get(id), newest.created_at)
         ? newest

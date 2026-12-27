@@ -79,8 +79,8 @@ function withLivePints(rows: readonly CheapestPintRow[], live: LivePints | null,
 }
 
 /** A row's price as the Near me ranker reads it. */
-export function listedPintEvidence(row: CheapestPintRow) {
-  return { cheapestPrice: row.priceGbp, priceSource: "Cheapest pint list", priceObservedAt: row.on };
+export function listedPintEvidence(value: number, observedAt: string) {
+  return { cheapestPrice: value, priceSource: "Cheapest pint list", priceObservedAt: observedAt };
 }
 
 /**
@@ -98,7 +98,7 @@ export function cheapestPintPoints(pack: CheapestPintPack, today: string | null 
           lat: row.at[0],
           lng: row.at[1],
           borough: row.area,
-          ...listedPintEvidence(row),
+          ...listedPintEvidence(row.priceGbp, row.on),
         }]
       : [],
   );

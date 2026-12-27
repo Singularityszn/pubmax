@@ -46,6 +46,9 @@ import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import { noteLinkSignIn, noteTabAttempt } from "@/lib/guestPlanProof";
 import { readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_LOCAL_KEYS, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
+import { createPlanIntakeDraft } from "@/lib/planIntake";
+import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, writePlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
+import { acceptMapVenue } from "@/lib/mapAcceptance";
 import { giveBackOwnerPlan, setAsideOwnerPlan } from "@/lib/planOwnerHold";
 import { forgetTabPlan, holdGuestPlanForLink, keepGuestPlanForSignIn, noteTabWrote } from "@/lib/planSignIn";
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
@@ -472,4 +475,59 @@ it.each([["city=manchester", false], [`query=${encodeURIComponent(NEW_REQUEST)}`
   await mountComposer();
   await accountArrives(true);
   expect(JSON.stringify({ ...localStorage }).includes("Pub A")).toBe(shown);
+});
+
+it.each(["another guest", "this guest"])("keeps a route that a request in this tab hides only for the guest who made it (%s)", async (maker) => {
+  authSeedFixture.user = null;
+  authSeedFixture.handle = null;
+  pinClock();
+  seedStaleRoute();
+  sessionStorage.clear();
+  forgetTabPlan(sessionStorage);
+  if (maker === "this guest") for (const key of PLAN_LOCAL_KEYS) noteTabWrote(sessionStorage, key, localStorage.getItem(key));
+  writePlanDraftEnvelope({ title: "", creatorName: "", startTime: START, conciergeQuery: NEW_REQUEST, stops: [], requestIntake: createPlanIntakeDraft() }, "manual", sessionStorage, T0 + 60_000);
+  openLink("");
+  await mountComposer();
+  expect(firstStop()).toBeUndefined();
+  await accountArrives(true);
+  expect(describedNight()).toBe(NEW_REQUEST);
+  expect(PLAN_LOCAL_KEYS.map((key) => localStorage.getItem(key) !== null)).toEqual([maker === "this guest", maker === "this guest", false]);
+});
+
+it.each([["Pub B", "venue-b", 1], ["Pub Z", "venue-a", 1], ["an expired Pub B", "venue-b", 25 * 60]])("keeps the displayed V1 route at sign-in and drops another guest's older V2 (%s)", async (venueName, venueId, minutes) => {
+  authSeedFixture.user = null;
+  authSeedFixture.handle = null;
+  pinClock();
+  expect(writePlanRouteDraftEnvelope({
+    stops: [{ key: 1, venueId, venueName, alternatives: [] }],
+    anchorVenueId: null, anchorSource: null, outcome: "unanchored", alternatives: [],
+    nightContext: null, routeTotals: null, transportBasis: null, planningConfidence: null,
+    warnings: [], groundingProof: null, operationKey: null, routeRevision: null, routeStale: true,
+  }, "map-generated", localStorage, T0 - minutes * 60_000).v2).toBe(true);
+  seedStaleRoute();
+  sessionStorage.clear();
+  forgetTabPlan(sessionStorage);
+  noteTabWrote(sessionStorage, PLAN_ROUTE_DRAFT_KEY, localStorage.getItem(PLAN_ROUTE_DRAFT_KEY));
+  openLink("");
+  await mountComposer();
+  expect(firstStop()).toBe("Pub A");
+  expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toContain(venueName);
+  await accountArrives(true);
+  expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toContain("Pub A");
+  expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBeNull();
+});
+
+it("drops another guest's route when a pub from the map opens in its place", async () => {
+  authSeedFixture.user = null;
+  authSeedFixture.handle = null;
+  pinClock();
+  seedStaleRoute();
+  sessionStorage.clear();
+  forgetTabPlan(sessionStorage);
+  expect(acceptMapVenue({ cityId: "london", acceptedVenueId: "venue-c" }).accepted).toBe(true);
+  openLink("build=1");
+  await mountComposer();
+  expect(document.body.textContent).not.toContain("Pub A");
+  await accountArrives(true);
+  expect(JSON.stringify({ ...localStorage })).not.toContain("Pub A");
 });

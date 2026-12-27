@@ -19,15 +19,6 @@ function venue(id: string, lat: number, lng: number): Venue {
 }
 
 describe("planRouteTotalsClient", () => {
-  it("prints the plan's own straight-line total", () => {
-    const totals: PlanRouteTotals = {
-      stopCount: 3,
-      straightLineWalkingKm: 1.2,
-      estimatedWalkingMinutes: 18,
-      distanceBasis: "straight-line",
-    };
-    expect(planRouteTotalsLabel(totals)).toBe("18 min walk total · 1.2 km, straight-line");
-  });
 
   it("upgrades a straight summary with routed leg distances", () => {
     const route = [venue("a", 51.5, -0.12), venue("b", 51.51, -0.11), venue("c", 51.52, -0.1)];

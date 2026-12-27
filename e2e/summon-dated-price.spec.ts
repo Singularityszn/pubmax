@@ -173,12 +173,11 @@ test("a conditional listing is quoted whole at 390 with large text", async ({ pa
   await expect(dialog).toHaveCount(0);
 });
 
-test("a table handle check closes back to the unchanged request", async ({ page }) => {
+test("the coming-soon table dialog closes back to its door", async ({ page }) => {
   const auth = await installAuthDoubles(page);
   await seedSignedIn(page, "A");
   auth.setServerHandle("karan");
   await page.route("**/api/summon?*", (route) => route.fulfill({ json: { mates: [] } }));
-  await page.route("**/api/table-requests", (route) => route.fulfill({ status: 409, json: { status: "onboarding_required" } }));
   await page.setViewportSize({ width: 390, height: 844 });
   await storeThemeChoice(page, "dark");
   await fixtureLambDetail(page, null);
@@ -186,26 +185,11 @@ test("a table handle check closes back to the unchanged request", async ({ page 
   await summonDialog(page).getByRole("button", { name: "Not now", exact: true }).click();
   const more = page.getByRole("button", { name: "More actions for The Lamb", exact: true });
   if (await more.isVisible()) await more.click();
-  await page.getByRole("button", { name: "Ask for a table at The Lamb", exact: true }).click();
-  const table = page.getByRole("dialog", { name: "Ask The Lamb for a table", exact: true });
-  await table.getByLabel("Name the table is under", { exact: true }).fill("Karan Fixture");
-  await table.getByLabel("Day", { exact: true }).fill("2026-11-19");
-  await table.getByLabel("Time", { exact: true }).fill("20:00");
-  await table.getByLabel("Your email", { exact: true }).fill("fixture@example.test");
-  await table.getByRole("button", { name: "Send request", exact: true }).focus();
-  await page.keyboard.press("Enter");
-  const gate = page.getByRole("dialog", { name: "Choose your handle", exact: true });
-  await expect(gate).toBeVisible();
-  await expect(table).not.toHaveAttribute("aria-modal", /.*/);
-  await page.keyboard.press("Escape");
-  await expect(gate).toHaveCount(0);
+  await page.getByRole("button", { name: "Tables coming soon at The Lamb", exact: true }).click();
+  const table = page.getByRole("dialog", { name: "Tables are coming soon", exact: true });
   await expect(table).toHaveAttribute("aria-modal", "true");
-  await expect.poll(() => focusedName(page)).toBe("Send request");
-  await expect(table.getByLabel("Name the table is under", { exact: true })).toHaveValue("Karan Fixture");
-  await expect(table.getByLabel("Day", { exact: true })).toHaveValue("2026-11-19");
-  await expect(table.getByLabel("Time", { exact: true })).toHaveValue("20:00");
-  await expect(table.getByLabel("Your email", { exact: true })).toHaveValue("fixture@example.test");
+  await expect(table.getByRole("textbox")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(table).toHaveCount(0);
-  await expect.poll(() => focusedName(page)).toBe("Ask for a table at The Lamb");
+  await expect.poll(() => focusedName(page)).toBe("Tables coming soon at The Lamb");
 });

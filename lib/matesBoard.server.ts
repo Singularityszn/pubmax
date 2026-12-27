@@ -14,6 +14,7 @@ import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
 import { followStore } from "@/lib/followStore";
 import {
   MATES_BOARD_MAX_MATES,
+  type MateNamesAnswer,
   type MatesBoardAnswer,
   type MatesBoardRow,
 } from "@/lib/matesBoard";
@@ -66,6 +67,15 @@ export async function readMatesBoard(
   return readBoard(viewer, { ...defaultDependencies(), ...dependencies });
 }
 
+/** The people on the reader's board: the reader, then their mates A to Z. Reads nobody's points. */
+export async function readMateNames(
+  viewer: MateViewer,
+  dependencies: Partial<MatesBoardDependencies> = {},
+): Promise<MateNamesAnswer> {
+  const { self, mates } = await readVisibleMates(viewer, { ...defaultDependencies(), ...dependencies });
+  return { rows: [{ handle: self, self: true }, ...mates.map((handle) => ({ handle, self: false }))] };
+}
+
 type CrewRoster = { kind: "preview" } | { kind: "member"; title: string; members: readonly { handle: string }[] };
 
 export async function readCrewMatesBoard(
@@ -82,11 +92,12 @@ export async function readCrewMatesBoard(
   return { ...board, crewTitle: crew.title };
 }
 
-async function readBoard(
+/** The reader and the mates they may see, after every mate, block, mute and withdrawal check. */
+async function readVisibleMates(
   viewer: MateViewer,
-  deps: MatesBoardDependencies,
+  deps: Pick<MatesBoardDependencies, "listMutuals" | "isMate" | "withdrawn">,
   roster?: ReadonlySet<string>,
-): Promise<MatesBoardAnswer> {
+): Promise<{ self: string; mates: string[]; capped: boolean }> {
   const self = normalizeViewerHandle(viewer.handle);
 
   const candidates = [...new Set((await deps.listMutuals(viewer.handle)).map(normalizeViewerHandle))]
@@ -97,6 +108,15 @@ async function readBoard(
   const mutual = checked.filter((_, index) => allowed[index]);
   const hidden = mutual.length ? await deps.withdrawn(mutual) : new Set<string>();
   const mates = mutual.filter((handle) => !hidden.has(handle));
+  return { self, mates, capped: candidates.length > checked.length };
+}
+
+async function readBoard(
+  viewer: MateViewer,
+  deps: MatesBoardDependencies,
+  roster?: ReadonlySet<string>,
+): Promise<MatesBoardAnswer> {
+  const { self, mates, capped } = await readVisibleMates(viewer, deps, roster);
 
   const people = (await Promise.all([self, ...mates].map((handle) => deps.profile(handle))))
     .filter((profile): profile is ProfileRecord => profile !== null);
@@ -115,7 +135,7 @@ async function readBoard(
   });
   return {
     status: standings.some((standing) => standing.status === "degraded") ? "degraded" : "ready",
-    capped: candidates.length > checked.length,
+    capped,
     rows,
   };
 }

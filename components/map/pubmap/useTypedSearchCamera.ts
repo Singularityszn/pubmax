@@ -6,10 +6,11 @@ import type { Venue } from "@/lib/venues";
 
 export function useTypedSearchCamera({
   disabled, query, searchFieldFocused, searchOverlayOpen, venuesRef, ownedQueryRef,
-  selectVenue, setSearchRecoveryToken, setNearbyMapResult,
+  selectVenue, setSearchRecoveryToken, setNearbyMapResult, focusArea,
 }: {
   disabled: boolean;
   query: string;
+  focusArea?: () => void;
   searchFieldFocused: boolean;
   searchOverlayOpen: boolean;
   venuesRef: RefObject<Venue[]>;
@@ -23,11 +24,14 @@ export function useTypedSearchCamera({
     const move = typedSearchCameraMove({
       query: requestQuery,
       matchCount: venuesRef.current.length,
+      hasArea: !!focusArea,
       searchFieldFocused: isMapSearchField(document.activeElement),
       cameraOwnedByPick: ownedQueryRef.current === requestQuery,
     });
     if (move !== "none") setNearbyMapResult(null);
-    if (move === "select-one") {
+    if (move === "show-area") {
+      focusArea?.();
+    } else if (move === "select-one") {
       const [match] = venuesRef.current;
       if (match) selectVenue(match.id, "overview", requestToken);
     } else if (move === "fit-many") {
@@ -36,7 +40,11 @@ export function useTypedSearchCamera({
   });
   const didMountRef = useRef(false);
   useEffect(() => {
-    if (disabled) return;
+    if (disabled) {
+      // Returning to the city map must not replay a search from a different place.
+      if (query) ownedQueryRef.current = query;
+      return;
+    }
     if (!didMountRef.current) {
       didMountRef.current = true;
       return;
@@ -45,5 +53,5 @@ export function useTypedSearchCamera({
     const requestToken = nextCameraRequestToken();
     const handle = window.setTimeout(() => moveSearch(query, requestToken), 320);
     return () => window.clearTimeout(handle);
-  }, [disabled, query, searchFieldFocused, searchOverlayOpen]);
+  }, [disabled, query, searchFieldFocused, searchOverlayOpen, ownedQueryRef]);
 }

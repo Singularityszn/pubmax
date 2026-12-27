@@ -30,7 +30,7 @@ export function currentSearch(): string {
 
 // Clear either price-entry intent from the current history entry. Repeating
 // this after popstate also clears an older entry carrying a dismissed intent.
-function dropLogParamFromUrl(): void {
+export function dropLogParamFromUrl(): void {
   if (typeof window === "undefined") return;
   if (
     !hasMapLogIntent(window.location.search) &&

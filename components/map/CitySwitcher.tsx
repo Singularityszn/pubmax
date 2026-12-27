@@ -181,7 +181,7 @@ function CitySwitcherList({
           prefetch={false}
           className="citySwitcherLink citySwitcherNationalLink"
           // A map with an address of its own stays mounted on a soft arrival and keeps its route, so this one loads in full.
-          onClick={(event) => openMap(event, "UK", UK_NATIONAL_MAP_HREF, () => {}, true)}
+          onClick={(event) => openMap(event, "UK and Ireland", UK_NATIONAL_MAP_HREF, () => {}, true)}
         >
           {UK_NATIONAL_ENTRY_LABEL}
         </Link>
@@ -190,7 +190,7 @@ function CitySwitcherList({
           className="citySwitcherLink citySwitcherNationalLink"
           onClick={() => onClose?.()}
         >
-          Search a UK town
+          Search a town
         </Link>
       </li>
     </ul>

@@ -16,7 +16,7 @@ import type { LastPintDecisionKind } from "@/lib/tfl";
 import type { NightMoment, PublicNightStory } from "@/lib/nightMemory";
 import type { PintDrop } from "@/lib/pintDropShared";
 import type { CrawlEnding, EndingSelection } from "@/lib/plan";
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatGbp, formatMoney, poundFigureFor } from "@/lib/formatGbp";
 
 type RecapRouteStop = {
   position: number;
@@ -143,6 +143,7 @@ function statsFor(route: RecapRouteStop[], pints: RecapPint[]): RecapStats {
   let cheapest: number | null = null;
   for (const pint of pints) {
     if (typeof pint.priceGbp !== "number" || !Number.isFinite(pint.priceGbp)) continue;
+    if (poundFigureFor(pint.venueId, pint.priceGbp) === null) continue;
     total = (total ?? 0) + pint.priceGbp;
     cheapest = cheapest === null ? pint.priceGbp : Math.min(cheapest, pint.priceGbp);
   }
@@ -230,12 +231,13 @@ export function composeRecapFromPublishedStory(input: {
     .map((moment) => {
       const drop = input.pintDropsById?.get(moment.pintDropId as string) ?? null;
       const price = drop && typeof drop.priceGbp === "number" ? drop.priceGbp : null;
+      const venueId = moment.venueId ?? drop?.venueId ?? null;
       return {
-        venueId: moment.venueId ?? drop?.venueId ?? null,
+        venueId,
         venueName: venueName(moment.venueId ?? drop?.venueId ?? null),
         drink: trimmed(drop?.drink),
         priceGbp: price,
-        priceLabel: price === null ? null : formatGbp(price),
+        priceLabel: price === null ? null : formatMoney(price, currencyForVenueId(venueId ?? "")),
         note: trimmed(moment.caption) ?? trimmed(drop?.passedDownNote),
       };
     });

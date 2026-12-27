@@ -2,7 +2,7 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { totalmem } from "node:os";
+import { availableParallelism, loadavg, totalmem } from "node:os";
 import { basename, resolve } from "node:path";
 
 import {
@@ -67,7 +67,11 @@ function mappedVerificationEnvironment() {
   env.NODE_OPTIONS = `--max-old-space-size=${heap}`;
   // One worker for each 16 GB of memory, up to the four in vitest.config.mts.
   // This overrides the command line. A smaller inherited request is kept.
-  const workers = Math.max(1, Math.min(4, Math.floor(totalmem() / 16 / 1024 ** 3)));
+  const memoryLimit = Math.max(1, Math.min(4, Math.floor(totalmem() / 16 / 1024 ** 3)));
+  const busyMac = process.platform === "darwin" && !env.CI && !env.GITHUB_ACTIONS
+    && loadavg()[0] >= 2 * availableParallelism();
+  const workers = busyMac ? 1 : memoryLimit;
+  if (busyMac && memoryLimit > 1) console.log("[verify:changed] High system load. Vitest will use one worker.");
   const requested = Number(process.env.VITEST_MAX_WORKERS);
   env.VITEST_MAX_WORKERS = String(requested >= 1 ? Math.min(Math.floor(requested), workers) : workers);
   return env;

@@ -30,7 +30,8 @@ const MenuBasket = lazyPanel(
   "The basket did not open. Check your signal.",
 );
 
-/** The Menu tab prints menu and website links, never a booking CTA. */
+// Keep "Find booking" out of an empty Menu tab. Menu and website links
+// can still help people find drinks.
 const BOOKING_ONLY_ON_OVERVIEW = ["book"] as const;
 const NO_PINT_DROPS: readonly PintDrop[] = [];
 
@@ -137,7 +138,6 @@ export default function VenueMenuTab({
       ) : null}
       {menuView.mode === "hub" ? (
         <>
-          {/* Booking lives on Overview only (finding 2.16). */}
           <VenueActionStrip venue={venue} omitKinds={BOOKING_ONLY_ON_OVERVIEW} />
           <MenuCategoryGrid
             tiles={hubTiles}

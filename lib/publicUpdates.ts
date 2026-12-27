@@ -223,9 +223,8 @@ export const PUBLIC_UPDATES = [
   {
     id: "2026-11-01-tables-twenty-pound-crawl-dry-round",
     date: "2026-11-01",
-    title: "Ask for a table, a £20 crawl and a Dry round",
+    title: "A £20 crawl and a Dry round",
     changes: [
-      "Pub sheets have Ask for a table, for a group of 6 to 20. It's free.",
       "On a wider screen, a list of the pubs in view sits beside the map, cheapest or nearest first.",
       "Plan can build a £20 crawl: stops whose listed pints add up to £20 or less.",
       "Dry round plans stops that list an alcohol-free price, with the pint price beside it.",

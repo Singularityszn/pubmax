@@ -28,6 +28,7 @@ import { filtersForDrinkPriceLens, filtersForExperienceLens, filterVenuesForExpe
 import { ukBaseKindFilter } from "@/lib/ukBaseKindFilter";
 import { filterVenuesByKind, hiddenVenueKinds, isPubVenue } from "@/lib/venueKindFilters";
 import { type ExplorePin } from "@/components/mobile/ExploreMapDock";
+import { namedBeerList } from "@/lib/mapSearchView";
 import { activeLensPricesFor, mapPinFilters } from "@/lib/pubMap";
 import { activeLensNounFor } from "@/components/map/pubmap/mapSessionSupport";
 import type { useMapSession } from "./useMapSession";
@@ -133,10 +134,11 @@ export function useLiveMapPins(
   // Base narrowing: the existing filter pipeline (story filters, price, query,
   // pint-drops). Favorite-pint re-prices inside PubMapCanvas and never changes
   // membership, so it isn't part of this set.
+  // The named price list proves the pub pours the beer even on a pin with no category tags.
   const effectiveMapFilters = useMemo(
     () =>
       filtersForDrinkPriceLens(
-        filtersForExperienceLens(namedBeer ? { ...filters, drinkBrand: "", maxPrice: NO_PINT_PRICE_CAP } : filters, experienceLens),
+        filtersForExperienceLens(namedBeer ? { ...filters, drinkCategory: "", drinkBrand: "", maxPrice: NO_PINT_PRICE_CAP } : filters, experienceLens),
         mapDrinkLensCategory,
       ),
     [experienceLens, filters, mapDrinkLensCategory, namedBeer],
@@ -163,9 +165,11 @@ export function useLiveMapPins(
   });
   const budgetPinVenues = useMemo(() => filterDrinkBudgetVenues(pinVenues), [filterDrinkBudgetVenues, pinVenues]);
 
+  // A named beer already has its own price filter. Never test it against the pub's cheapest pint.
+  const nearMeMaxPrice = !namedBeer && activeMapDrinkLane === "beer" && activeBudgetPence !== null ? activeBudgetPence / 100 : null;
   const nearMeVenues = useMemo(
-    () => venuesWithinPintCap(budgetPinVenues, effectiveMapFilters.maxPrice, venueSignals),
-    [budgetPinVenues, effectiveMapFilters.maxPrice, venueSignals],
+    () => venuesWithinPintCap(budgetPinVenues, nearMeMaxPrice, venueSignals),
+    [budgetPinVenues, nearMeMaxPrice, venueSignals],
   );
   const nearMeAround = useMemo(
     () => nearbyMapResult ? nearMeMapVenues(nearbyMapResult.location.lat, nearbyMapResult.location.lng, nearMeVenues) : [],
@@ -236,11 +240,11 @@ export function useLiveMapPins(
     namedBeer,
     needsLoadedFacts: namedServingBudget || namedBeer !== null || mapFiltersNeedVenueFacts(effectiveMapFilters),
     openNow: effectiveMapFilters.openNow,
-    maxPrice: effectiveMapFilters.maxPrice,
+    maxPrice: nearMeMaxPrice,
     savedIds: savedOnly ? savedIds : null,
     pubsShown: venueKindVisibility.pub,
     read: nearMeRead,
-  }), [effectiveMapFilters, experienceLens, namedBeer, namedServingBudget, nearMeRead, nearMeVenues, noAlcoholLensPrices, priceBanded.choice, savedIds, savedOnly, venueById, venueKindVisibility.pub]);
+  }), [effectiveMapFilters, experienceLens, namedBeer, namedServingBudget, nearMeMaxPrice, nearMeRead, nearMeVenues, noAlcoholLensPrices, priceBanded.choice, savedIds, savedOnly, venueById, venueKindVisibility.pub]);
   // The list answers one place and one set of filters. When either changes, its pubs leave the map until it
   // answers again. A closed sheet changes neither, so the pub the reader just picked out stays drawn.
   const nearMeAsked = JSON.stringify([namedBeer?.id, nearbyMapResult?.location, mapPinFilters(effectiveMapFilters), experienceLens, mapDrinkLensCategory,
@@ -272,7 +276,11 @@ export function useLiveMapPins(
   // no-alcohol lens is titled with a negative, and "no no-alcohol price
   // logged" hides the one fact that is about the pub.
   const activeLensNoun = namedBeer?.label ?? activeLensNounFor(mapDrinkLensCategory, experienceLens, filters.drinkSubtype);
-  const { inView: cityVenuesInView, listed: mapVenueListVenues } = useMapVenueListVenues({ cityId, venues: kindVisibleMapVenues, visible: visibleVenueState, stalled: mapRecoverySlow, recoveryCentre: recoveryView.center, centre: mapViewport.center });
+  const { inView: cityVenuesInView, listed } = useMapVenueListVenues({ cityId, venues: kindVisibleMapVenues, visible: visibleVenueState, stalled: mapRecoverySlow, recoveryCentre: recoveryView.center, centre: mapViewport.center });
+  const mapVenueListVenues = useMemo(
+    () => namedBeer ? namedBeerList(listed, filters.query, namedBeer.prices) : listed,
+    [filters.query, listed, namedBeer],
+  );
   const phoneDrinkList = useMemo(() => {
     const options = namedBeer ? { maxDrinkPence: activeBudgetPence, noun: namedBeer.label, status: namedBeer.status }
       : drinkListOptionsFor(activeMapDrinkLane, experienceLens, activeBudgetPence, activeLensNoun, listLensStatus);

@@ -64,6 +64,22 @@ afterEach(() => {
 });
 
 describe("MatchGroupPrefs read ordering", () => {
+  it("uses the same currency for a Dublin budget and the saved picks", async () => {
+    const loaded = deferred<void>();
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      loaded.resolve();
+      return Response.json({ prefs: [saved] });
+    }));
+    await act(async () => root.render(createElement(MatchGroupPrefs, {
+      planId: "plan-1", memberId, memberToken: "token", isHost: true,
+      candidateStops: [{ venueId: "venue-ie-w294962764", venueName: "The Temple Bar", position: 0 }],
+    })));
+    await act(async () => loaded.promise);
+    expect(button("Under €6").getAttribute("aria-pressed")).toBe("true");
+    expect(host.querySelector(".matchGroupPrefs__mustHaves")?.textContent).toContain("under €6");
+    expect(host.textContent).not.toContain("£");
+  });
+
   it("keeps the just-saved picks when an older read resolves after the save", async () => {
     const staleRead = deferred<Response>();
     const posts: Array<Record<string, unknown>> = [];

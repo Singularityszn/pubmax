@@ -7,7 +7,7 @@ import PlanNightPresentation, { MysteryStopTitle } from "@/components/plan/PlanN
 import { usePlanCopy } from "@/components/plan/usePlanCopy";
 import Screen from "@/components/ui/screen";
 import { markActivePlan } from "@/lib/activePlan";
-import { formatPence } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoneyPence } from "@/lib/formatGbp";
 import type { PlanState } from "@/lib/plan";
 import { planCopyMystery, type PlanCopy } from "@/lib/planDeviceCopy";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
@@ -122,7 +122,7 @@ function PlanSavedCopy({ copy }: { copy: PlanCopy }) {
                         <MysteryStopTitle venueId={stop.venueId} name={stop.venueName} position={stop.position} alreadyVisited={visited.includes(stop.position)} />
                         {stop.closure ? <p className="planRoute__closed"><b>{stop.closure}</b></p> : (
                           <small className="planRoute__price" data-priced={pence !== null ? "true" : undefined}>
-                            {drinkName} · {pence !== null ? <b>{formatPence(pence)}</b> : NO_PRICE_YET}
+                            {drinkName} · {pence !== null ? <b>{formatMoneyPence(pence, currencyForVenueId(stop.venueId))}</b> : NO_PRICE_YET}
                             {!usesPints && pence !== null && stop.selectedDrinkPriceEvidence ? ` · ${selectedDrinkReportDate(stop.selectedDrinkPriceEvidence)}` : null}
                           </small>
                         )}
@@ -134,7 +134,7 @@ function PlanSavedCopy({ copy }: { copy: PlanCopy }) {
               </ol>
               {planned.length > 0 ? (
                 <p className="planRoute__total">
-                  {drinkName} · {routePriceLabel(routePriceTotals(usesPints ? planned : planned.map(() => null))) ?? (planned.some((pence) => pence !== null) ? "Total unavailable" : NO_PRICES_YET)}
+                  {drinkName} · {routePriceLabel(routePriceTotals(usesPints ? planned : planned.map(() => null), stops.filter((stop) => !stop.closure))) ?? (planned.some((pence) => pence !== null) ? "Total unavailable" : NO_PRICES_YET)}
                 </p>
               ) : null}
             </div>

@@ -11,11 +11,14 @@ const tableAuth = vi.hoisted(() => ({
   user: null as { id: string; email: string } | null,
   handle: null as string | null,
 }));
-const tableTrack = vi.hoisted(() => vi.fn());
 const tableFetch = vi.hoisted(() => vi.fn());
 const emailSignIn = vi.hoisted(() => vi.fn(async () => ({ status: "sent", message: "Link sent" })));
+const tables = vi.hoisted(() => ({ live: true }));
 const routerSearch = vi.hoisted(() => ({ value: null as string | null }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: tableTrack }));
+vi.mock("@/lib/tableRequests", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/tableRequests")>(),
+  get TABLE_REQUESTS_LIVE() { return tables.live; },
+}));
 vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: tableFetch }));
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
@@ -51,6 +54,7 @@ vi.mock("@/components/auth/authContext", () => ({
 
 import VenueActionCard from "@/components/map/inspector/VenueActionCard";
 import TableRequestDialog from "@/components/map/inspector/TableRequestDialog";
+import TableSoonDialog from "@/components/map/inspector/TableSoonDialog";
 dynamicDialog.component = TableRequestDialog as React.ComponentType<never>;
 import VenueActionSummary from "@/components/map/inspector/VenueActionSummary";
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
@@ -88,6 +92,8 @@ beforeEach(() => {
 afterEach(() => {
   window.history.replaceState(null, "", "/");
   routerSearch.value = null;
+  tables.live = true;
+  dynamicDialog.component = TableRequestDialog as React.ComponentType<never>;
   tableAuth.configured = false;
   tableAuth.loading = false;
   tableAuth.user = null;
@@ -128,9 +134,11 @@ function venue(overrides: Partial<Venue> = {}): Venue {
 describe("table request arrival", () => {
   let root: Root;
   let host: HTMLDivElement;
+  const events = vi.fn<typeof fetch>().mockResolvedValue(new Response(null));
   beforeEach(() => {
     vi.useRealTimers();
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("fetch", events);
     host = document.createElement("div");
     document.body.append(host);
     root = createRoot(host);
@@ -177,6 +185,28 @@ describe("table request arrival", () => {
     await act(async () => root.render(null));
     await show();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it("says tables are coming soon, with the pub's own page and no sign-in, until pubs join", async () => {
+    tables.live = false;
+    dynamicDialog.component = TableSoonDialog as React.ComponentType<never>;
+    tableAuth.configured = true;
+    tableAuth.loading = true;
+    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
+    await show(venue({ bookingLink: "https://pub.example/book" }));
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog?.textContent).toContain("coming soon");
+    expect(dialog?.querySelector("form")).toBeNull();
+    const booking = defined(dialog?.querySelector("a") ?? undefined);
+    expect(booking.href).toBe("https://pub.example/book");
+    expect(document.querySelector(".contributionGate")).toBeNull();
+    expect(new URLSearchParams(window.location.search).has("table")).toBe(false);
+    booking.addEventListener("click", (event) => event.preventDefault());
+    booking.click();
+    expect(events.mock.calls.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([
+      { venueCount: { venueId: VENUE_ID, signal: "booking" }, analyticsConsent: true },
+      expect.objectContaining({ name: "booking_click", props: { tier: "direct" }, analyticsConsent: true }),
+    ]);
   });
 
   it.each(["/map", "/map/manchester"])("keeps the table ask through email sign-in from %s", async (path) => {

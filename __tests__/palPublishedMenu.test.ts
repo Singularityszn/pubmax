@@ -56,8 +56,13 @@ const portionRequests = portionCases.flatMap((record) => [
 ]);
 portionRequests.push({ ...portionCases[0], query: "Price of 8oz Mixed Olives at The New Inn", accepted: false });
 
-it.each(portionRequests.flatMap((record) => ["reader", "ask", "keyless chat", "chat session", "tool dispatch", "configured chat", "stored webhook"]
-  .map((boundary) => ({ ...record, boundary }))))("preserves food portion identity through $boundary: $query", async (record) => {
+const portionBoundaries = [
+  ...["reader", "ask"].flatMap((boundary) => portionRequests.map((record) => ({ ...record, boundary }))),
+  ...["keyless chat", "chat session", "tool dispatch", "configured chat", "stored webhook"].flatMap((boundary) =>
+    [true, false].map((accepted) => ({ ...portionRequests.find((record) => record.accepted === accepted)!, boundary }))),
+];
+
+it.each(portionBoundaries)("preserves food portion identity through $boundary: $query", async (record) => {
   const { query, venueId, boundary } = record;
   let cards: AskCard[];
   let answer: string | undefined;

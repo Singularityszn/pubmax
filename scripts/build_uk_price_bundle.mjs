@@ -188,10 +188,8 @@ function jsonLines(file) {
     .filter((row) => row && typeof row === "object");
 }
 
-/** Every lane's rows, gathered once, with the drops counted into `report`. */
-export async function collectRows(report, computedAt) {
-  const now = Date.parse(computedAt);
-  const notes = [];
+/** The rows kept so far, by collect key, and the one way a row joins them. */
+function rowHolder(report, now) {
   const held = new Map();
 
   // ONE ROW PER PUB, DRINK AND LANE, by `bundleRowSupersedes`: the freshest
@@ -212,8 +210,11 @@ export async function collectRows(report, computedAt) {
     if (!bundleRowSupersedes(row, held.get(key), now)) return;
     held.set(key, row);
   };
+  return { held, push };
+}
 
-  // --- lane 1: the pub's own site, read by scripts/harvest/uk-prices --------
+/** Lane 1: the pub's own site, read by scripts/harvest/uk-prices, and the region scrape packs. */
+function addOwnSiteLane(push, report) {
   const harvest = siteHarvestRows();
   const regionRows = regionHarvestRows();
   const laneOneRows = [...harvest.rows, ...regionRows];
@@ -221,7 +222,6 @@ export async function collectRows(report, computedAt) {
   const owners = curatedOwners(pubs);
   const snapshotPubs = osmSnapshotPubs();
   const context = siteHarvestContext(laneOneRows, pubs, owners, snapshotPubs);
-  const { servedRefs } = context;
   addSiteHarvestRows(laneOneRows, {
     ...context,
     push,
@@ -229,6 +229,23 @@ export async function collectRows(report, computedAt) {
     boundaries: existsSync(BOUNDARIES) ? read(BOUNDARIES) : null,
     venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
   });
+  return { harvest, regionRows, owners, snapshotPubs, servedRefs: context.servedRefs };
+}
+
+/** Lane 1 on its own, for the ledger audit. No later lane replaces one of its rows: the lane is in the key. */
+export function ownSiteLaneRows(report, computedAt) {
+  const { held, push } = rowHolder(report, Date.parse(computedAt));
+  addOwnSiteLane(push, report);
+  return [...held.values()];
+}
+
+/** Every lane's rows, gathered once, with the drops counted into `report`. */
+async function collectRows(report, computedAt) {
+  const now = Date.parse(computedAt);
+  const notes = [];
+  const { held, push } = rowHolder(report, now);
+
+  const { harvest, regionRows, owners, snapshotPubs, servedRefs } = addOwnSiteLane(push, report);
   notes.push(
     harvest.from
       ? `site-harvest: ${harvest.rows.length} row(s) read from ${harvest.from}`

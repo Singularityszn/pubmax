@@ -1,18 +1,10 @@
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-const migrations = join(process.cwd(), "supabase/migrations");
-const name = "20260929150000_0164_plan_proposal_selected_drink_evidence.sql";
-const forward = join(migrations, name);
-const rollback = join(migrations, "rollback/20260929150000_0164_plan_proposal_selected_drink_evidence_rollback.sql");
-const prerequisites = readdirSync(migrations).filter((entry) => entry.endsWith(".sql") && entry < name).sort().map((entry) => join(migrations, entry));
 const wine = { category: "wine", pence: 550, serving: null, source: "community", reportedAt: "2026-09-25T12:00:00.000Z" };
-const cocktail = { category: "cocktail", pence: 950, serving: null, source: "community", reportedAt: "2026-09-25T12:00:00.000Z" };
 function hostHash(suffix: string): string { return suffix.repeat(64); }
 let session: PostgresSession | null = null;
 function db(): PostgresSession {
@@ -47,49 +39,11 @@ function saved(suffix: string): Array<unknown> {
 
 beforeAll(async () => {
   if (skipReason) return;
-  session = await startPostgres({ label: "plan-evidence-proposal-0164", database: "pubmax_plan_evidence_proposal" });
-  try {
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const path of prerequisites) db().applyFile(path);
-  } catch (error) {
-    await session.stop(); session = null; throw error;
-  }
+  session = await startMigratedPostgres({ label: "plan-evidence-proposal", database: "pubmax_plan_evidence_proposal" });
 }, 600_000);
 afterAll(async () => { await session?.stop(); session = null; });
 
-describe.skipIf(skipReason !== null)("0164 Plan proposal acceptance evidence", () => {
-  it("reproduces atomic acceptance discarding a verified proposal snapshot", () => {
-    create("1", wine);
-    expect(decide("1")).toBe("decided");
-    expect(saved("1")).toEqual([null, null, null]);
-  });
-  it("saves wine and cocktail evidence with service-only execution", () => {
-    db().applyFile(forward);
-    expect(db().sql(`select has_function_privilege('anon','public.decide_plan_route_proposal_atomic(uuid,uuid,text,text,text,timestamptz)','execute')::text || ':' || has_function_privilege('authenticated','public.decide_plan_route_proposal_atomic(uuid,uuid,text,text,text,timestamptz)','execute')::text || ':' || has_function_privilege('service_role','public.decide_plan_route_proposal_atomic(uuid,uuid,text,text,text,timestamptz)','execute')::text`)).toBe("false:false:true");
-    create("2", wine); create("3", cocktail);
-    expect(decide("2")).toBe("decided");
-    expect(decide("3")).toBe("decided");
-    expect(saved("2")).toEqual([null, wine, null]);
-    expect(saved("3")).toEqual([null, cocktail, null]);
-    expect(decide("2")).toBe("already_decided");
-    expect(saved("2")).toEqual([null, wine, null]);
-  });
-  it("rollback restores old acceptance writes without erasing existing evidence", () => {
-    db().applyFile(rollback);
-    create("4", wine);
-    expect(decide("4")).toBe("decided");
-    expect(saved("4")).toEqual([null, null, null]);
-    expect(saved("2")).toEqual([null, wine, null]);
-  });
-});
-
-
 describe.skipIf(skipReason !== null)("0168 accepted proposals follow current drink context", () => {
-  beforeAll(() => {
-    const tail = readdirSync(migrations).filter((entry) => entry.endsWith(".sql") && entry >= name).sort();
-    for (const entry of tail) db().applyFile(join(migrations, entry));
-  });
-
   it.each([
     ["5", { drinkCategory: "beer", zeroProof: false }, null],
     ["6", { drinkCategory: "wine", zeroProof: true }, null],
@@ -102,16 +56,6 @@ describe.skipIf(skipReason !== null)("0168 accepted proposals follow current dri
     expect(saved(suffix)).toEqual([null, expected, null]);
     expect(decide(suffix)).toBe("already_decided");
     expect(saved(suffix)).toEqual([null, expected, null]);
-  });
-  it("rollback restores previous acceptance behavior without erasing matching evidence", () => {
-    db().applyFile(join(migrations, "rollback/20260930120000_0168_plan_proposal_context_evidence_rollback.sql"));
-    create("8", wine);
-    expect(db().sql(`select public.update_legacy_plan_status_context_atomic(
-      '${id("8")}'::uuid, '${hostHash("8")}', null, '{"drinkCategory":"beer","zeroProof":false}'::jsonb)`)).toBe("ok");
-    expect(decide("8")).toBe("decided");
-    expect(saved("8")).toEqual([null, wine, null]);
-    expect(saved("7")).toEqual([null, wine, null]);
-    db().applyFile(join(migrations, "20260930120000_0168_plan_proposal_context_evidence.sql"));
   });
 
 });

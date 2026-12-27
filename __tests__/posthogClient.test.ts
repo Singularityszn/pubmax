@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CaptureResult } from "posthog-js";
 
 import {
@@ -10,7 +10,10 @@ import { currentAnalyticsAttributionProps } from "@/lib/analyticsAttribution.mjs
 const UUID = "018f47a2-8e71-7a7a-9f18-8b953d45b2da";
 
 describe("PostHog browser privacy boundary", () => {
-  it("keeps bounded engagement and coarse paths on page exits", () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("keeps bounded engagement and coarse paths on page exits, but no visit that began before midnight UTC", () => {
+    vi.useFakeTimers({ now: new Date("2026-12-26T00:00:13Z"), toFake: ["Date"] });
     const event: CaptureResult = {
       uuid: UUID,
       event: "$pageleave",
@@ -46,6 +49,8 @@ describe("PostHog browser privacy boundary", () => {
     expect(clean?.properties).not.toHaveProperty("$prev_pageview_last_content_percentage");
     expect(clean?.properties).not.toHaveProperty("$prev_pageview_max_scroll_percentage");
     expect(JSON.stringify(clean)).not.toMatch(/private-plan|secret|token|private text|Private plan name|person@example/);
+    vi.setSystemTime(new Date("2026-12-26T00:00:12Z"));
+    expect(sanitizePosthogEvent(event)).toBeNull();
   });
 
   it.each([

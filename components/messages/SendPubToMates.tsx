@@ -35,7 +35,7 @@ function PubHero({ pub }: { pub: MessageVenueCard }) {
     <div ref={slot} className="sendPubHero" data-photo={imageUrl ? "" : undefined}>
       {imageUrl ? (
         <VenueImage sources={[{ url: imageUrl, provenance: "chain" }]} alt="" credit="icon" fill frame="cover"
-          fit="cover" sizes="(max-width: 640px) 100vw, 560px" unavailableFallback={<span className="sendPubHeroPlain" />} />
+          fit="cover" sizes="(max-width: 640px) 100vw, 560px" maxWidth={1080} unavailableFallback={<span className="sendPubHeroPlain" />} />
       ) : null}
       <p className="sendPubHeroText">
         <strong>{pub.name}</strong>

@@ -14,10 +14,9 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import { admin, createDualBackendStore, createFailSoftGuard } from "@/lib/storeBackend";
-import { isDrinkCategory } from "@/lib/drinks";
-import { cleanDrinkMeasure } from "@/lib/drinkMeasure";
 import {
   isVenueSubmissionStatus,
+  validateVenueSubmissionPrice,
   VENUE_SUBMISSION_MAX_FILES,
   VENUE_SUBMISSION_MAX_PENDING_PER_ACCOUNT,
   type VenueSubmission,
@@ -184,16 +183,8 @@ function pricesFromRow(value: unknown): VenueSubmissionPrice[] {
   if (!Array.isArray(value)) return [];
   const prices: VenueSubmissionPrice[] = [];
   for (const line of value) {
-    if (!line || typeof line !== "object") continue;
-    const raw = line as Record<string, unknown>;
-    const priceGbp = Number(raw.priceGbp);
-    if (!isDrinkCategory(raw.drinkCategory) || !Number.isFinite(priceGbp)) continue;
-    prices.push({
-      drinkCategory: raw.drinkCategory,
-      drinkName: readText(raw.drinkName),
-      priceGbp,
-      measure: cleanDrinkMeasure(raw.measure),
-    });
+    const result = validateVenueSubmissionPrice(line);
+    if (result.ok) prices.push(result.value);
   }
   return prices;
 }

@@ -1,10 +1,7 @@
 // Migration 0219, proved against a real PostgreSQL replay of every migration:
 // the CHECKs that hold a table request to its shape (a crew of 6 to 20, one
 // contact of a known kind, the delivery stamp beside its state), the refusal of
-// every browser read and write, the erasure when an account is deleted, and a
-// rollback that applies cleanly and lets the forward file apply again.
-
-import { join } from "node:path";
+// every browser read and write, and the erasure when an account is deleted.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -26,15 +23,6 @@ import {
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
-
-const MIGRATIONS = join(process.cwd(), "supabase/migrations");
-const FORWARD = join(MIGRATIONS, "20261102090000_0219_table_requests.sql");
-const ROLLBACK = join(MIGRATIONS, "rollback/20261102090000_0219_table_requests_rollback.sql");
-const CLAIM_FORWARD = join(MIGRATIONS, "20261116090000_0241_table_request_terminal_claim.sql");
-const CLAIM_ROLLBACK = join(MIGRATIONS, "rollback/20261116090000_0241_table_request_terminal_claim_rollback.sql");
-
-const OUTCOME_FORWARD = join(MIGRATIONS, "20261224150000_0326_table_request_outcomes.sql");
-const OUTCOME_ROLLBACK = join(MIGRATIONS, "rollback/20261224150000_0326_table_request_outcomes_rollback.sql");
 
 const ALICE_USER = "a1111111-1111-4111-8111-111111111111";
 const BOB_USER = "b1111111-1111-4111-8111-111111111111";
@@ -156,12 +144,7 @@ describe.skipIf(skipReason !== null)("0219 table requests", () => {
     expect(db().sql(`select count(*) from public.table_requests where requester_user_id = '${ALICE_USER}'`)).toBe("1");
   });
 
-  it("0241 admits a durable resolving claim only after the migration", async () => {
-    db().applyFile(CLAIM_ROLLBACK);
-    const before = await db().attempt(asServiceRole(insert(ALICE_USER, { delivery: "resolving", delivered: false })));
-    expect(before.ok).toBe(false);
-    expect(before.said).toMatch(/table_requests_delivery_check/);
-    db().applyFile(CLAIM_FORWARD);
+  it("0241 admits a durable resolving claim", async () => {
     const after = await db().attempt(asServiceRole(insert(ALICE_USER, { delivery: "resolving", delivered: false })));
     expect(after.ok, after.said).toBe(true);
   });
@@ -256,32 +239,5 @@ describe.skipIf(skipReason !== null)("0219 table requests", () => {
       const refused = await db().attempt(asBrowserRole(role, ALICE_USER, answer(id, "accepted", "declined")));
       expect(refused.said).toMatch(/permission denied/);
     }
-  });
-
-  it("0326 rollback drops the answers and keeps every request", () => {
-    const kept = db().sql("select count(*) from public.table_requests");
-    db().applyFile(OUTCOME_ROLLBACK);
-    expect(db().sql("select count(*) from public.table_requests")).toBe(kept);
-    db().applyFile(OUTCOME_FORWARD);
-    expect(db().sql("select count(outcome) from public.table_requests")).toBe("0");
-    db().applyFile(OUTCOME_ROLLBACK);
-  });
-
-  it("0241 rollback removes unsent claims and preserves pending and emailed requests", () => {
-    const kept = db().sql("select count(*) from public.table_requests where delivery in ('pending', 'emailed')");
-    db().applyFile(CLAIM_ROLLBACK);
-    expect(db().sql("select count(*) from public.table_requests")).toBe(kept);
-    expect(db().sql("select to_regprocedure('public.transition_table_request(uuid,uuid,text,integer,text,timestamptz)') is null")).toBe("t");
-    db().applyFile(CLAIM_FORWARD);
-  });
-
-  it("ROLLBACK drops the table, and the forward file applies again", () => {
-    db().applyFile(CLAIM_ROLLBACK);
-    db().applyFile(ROLLBACK);
-    expect(db().sql("select to_regclass('public.table_requests') is null")).toBe("t");
-    db().applyFile(ROLLBACK);
-    db().applyFile(FORWARD);
-    expect(db().sql("select count(*) from public.table_requests")).toBe("0");
-    db().applyFile(FORWARD);
   });
 });

@@ -41,6 +41,36 @@ describe("searchUkNationalPubs", () => {
     expect(find("New Inn Stoke")).toEqual([]);
   });
 
+  it("separates the Dublin and Glasgow Brazen Heads and keeps their map IDs", () => {
+    const result = searchUkNationalPubs("Brazen Head", 8, undefined, true);
+    expect(result.hits).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: "venue-ie-n10013398691", address: expect.stringContaining("Dublin") }),
+      expect.objectContaining({ id: "venue-uk-w161598268", address: expect.stringContaining("Glasgow") }),
+    ]));
+    expect(searchUkNationalPubs("Brazen Head Dublin", 8, undefined, true).hits.map((pub) => pub.id))
+      .toEqual(["venue-ie-n10013398691"]);
+  });
+
+  it("matches a complete recorded postcode or Eircode without guessing nearby streets", () => {
+    __setUkNationalPubSearchIndexForTests({
+      pubs: [["n1", "Belfast pub", "Botanic Avenue, BT7 1JQ", 54.588, -5.933]],
+      irelandPubs: [
+        ["w2", "Dublin pub", "Dublin, D02 N725", 53.345, -6.264],
+        ["n3", "Terenure pub", "Terenure, D6WX123", 53.31, -6.28],
+        ["w4", "Unrelated pub", "XD02 N725", 53.312, -6.27],
+      ],
+    });
+    const lookup = (query: string, closed?: Set<string>) =>
+      searchUkNationalPubs(query, 8, closed, true).hits.map(pub => pub.id);
+    expect(lookup("bt71jq")).toEqual(["venue-uk-n1"]);
+    expect(lookup("d02n725")).toEqual(["venue-ie-w2"]);
+    expect(lookup("D6W X123")).toEqual(["venue-ie-n3"]);
+    expect(lookup("D02 N725", new Set(["w2"]))).toEqual([]);
+    expect(lookup("BT7")).toEqual([]);
+    expect(lookup("D02 N726")).toEqual([]);
+    expect(searchUkNationalPubs("D02 N725").hits).toEqual([]);
+  });
+
   it("ranks an exact name ahead of a substring", () => {
     __setUkNationalPubSearchIndexForTests({
       pubs: [

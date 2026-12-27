@@ -105,6 +105,18 @@ describe("a price far from the last price here asks before it saves", () => {
     expect(farAsk()?.textContent).toBe(`Last price here was £5.00. Is £${typed} right?Yes, log itFix it`);
   });
 
+  it("does not turn a pasted pound price into euros when logging in Dublin", async () => {
+    await renderDoor({ venueId: "venue-ie-w294962764", currency: "EUR" });
+    await typePrice("£5.14");
+    await press("Log it");
+    expect(submit).not.toHaveBeenCalled();
+    expect(input().getAttribute("aria-invalid")).toBe("true");
+    await typePrice("€5,14");
+    await press("Log it");
+    expect(submit).toHaveBeenCalledOnce();
+    expect(submit.mock.calls[0]![0]).toMatchObject({ priceGbp: "5,14" });
+  });
+
   it("asks on Enter too", async () => {
     await renderDoor();
     await typePrice("8.00");

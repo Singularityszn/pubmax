@@ -270,7 +270,7 @@ export default function StarterPacks({
                 <ul className="starterPacks__results">
                   {state.results.map((result) => (
                     <li key={result.handle} className="starterPacks__result">
-                      <Link href={`/u/${encodeURIComponent(result.handle)}`}>
+                      <Link prefetch={false} href={`/u/${encodeURIComponent(result.handle)}`}>
                         {displayHandle(result.handle)}
                       </Link>
                       <span

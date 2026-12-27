@@ -56,6 +56,24 @@ describe("launch P0: strangers only visit public venues", () => {
     expect(resolve(PUBLIC_STOPS[0])).toEqual(PUBLIC_STOPS[0]);
   });
 
+  it.each([
+    ["venue-uk-w480852126", "The Belfast Empire Music Hall"],
+    ["venue-ie-w294962764", "The Temple Bar"],
+  ])("uses the national listing for %s on creation and replacement", async (venueId, venueName) => {
+    const submitted = [{ venueId, venueName: "Untrusted name" }];
+    const response = await createHostedPlan(submitted);
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ plan: { stops: [{ venueId, venueName }] } });
+    await expect(canonicalPlanRoute(submitted)).resolves.toEqual([{ venueId, venueName, position: 0 }]);
+  });
+
+  it("rejects a members-only pub under its map id, a bar and a missing pub", async () => {
+    for (const venueId of ["venue-uk-n1962911438", "venue-uk-n3479448762", "venue-ie-n999999999999"]) {
+      expect((await createHostedPlan([{ venueId, venueName: "Public Arms" }])).status).toBe(400);
+      await expect(canonicalPlanRoute([venueId])).resolves.toBeNull();
+    }
+  });
+
   it("creates and replaces a public route with canonical names and the submitted order", async () => {
     const submitted = PUBLIC_STOPS.map((stop) => ({ ...stop, venueName: "Client-supplied label" }));
     const response = await createHostedPlan(submitted);

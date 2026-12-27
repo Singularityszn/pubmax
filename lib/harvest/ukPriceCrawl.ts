@@ -16,25 +16,25 @@ export function hasFoodWords(text: string): boolean {
 }
 
 /** Why a candidate figure on a permitted page did not become a row. */
-export const UK_PRICE_DROP_REASONS = [
-  "not-verbatim-on-page",
-  "outside-category-band",
-  "no-drink-word-nearby",
-  "food-word-nearby",
-  "no-price-on-page",
+export type UkPriceDropReason =
+  | "not-verbatim-on-page"
+  | "outside-category-band"
+  | "no-drink-word-nearby"
+  | "food-word-nearby"
+  | "no-price-on-page"
   // The page states a figure with a drink word beside it that names no category
   // we publish. Counted rather than filed under `other`, because `other` names
   // no drink and a row nobody can label is a row nobody can read.
-  "no-category-word-nearby",
+  | "no-category-word-nearby"
   // The figure is the HALF, and a half is not a pint. A draught list states
   // "Peroni Half £3.55 £7.10", and taking the cheapest figure on the line puts
   // a half-pint price on a pub's card as the price of a pint.
-  "half-measure-not-a-pint",
-  "fractional-measure-not-a-pint",
+  | "half-measure-not-a-pint"
+  | "fractional-measure-not-a-pint"
   // The figure is a BOTTLE or a CAN, and a bottled beer beside a draught list
   // is a different drink at a different price. Publishing the cheaper of the
   // two as the pub's beer price undercuts the pint nobody can buy at it.
-  "bottled-measure-not-a-pint",
+  | "bottled-measure-not-a-pint"
   // The figure prices a SPIRIT AND MIXER, and the taxonomy names no such drink.
   // "Dead Man's Fingers Coffee With Pepsi Max £7.00" is one figure over two
   // drinks, and every reading of it is wrong: the nearest word files it as a
@@ -42,38 +42,36 @@ export const UK_PRICE_DROP_REASONS = [
   // "Bosford Rose, try with Britvic Bitter Lemon £7.25" is the same shape and
   // filed as a £7.25 PINT, on `bitter`. A figure nobody can label honestly is
   // dropped and counted.
-  "mixer-serve-not-one-drink",
+  | "mixer-serve-not-one-drink"
   // An unpriced line between the last figure and this one names a cocktail or
   // a zero-strength drink, and this figure's own line does not. That line is
   // either this item's printed name ("Lucky Saint 0%" above "Unfiltered lager
   // £5.20") or the last item's description or a heading above a beer, and the
   // page does not say which. Guessing either way files a wrong price.
-  "item-name-ambiguous",
+  | "item-name-ambiguous"
   // The figure is an OFFER, not a price. "2 for £9", "meals for only £5.99" and
   // "wines from £5.50" are all marketing copy that states a number a drinker
   // cannot walk in and pay for one named drink. The first run of this crawler
   // put a Brewers Fayre happy-hour "2 for £9" onto 27 pubs as the price of a
   // pint, which is the whole reason this reason exists.
-  "offer-not-a-menu-price",
+  | "offer-not-a-menu-price"
   // The page states a price or two beside a drink word and is not a drinks
   // list: a homepage promo shelf, a blog post, an events page. A real list
   // states many.
-  "page-is-not-a-drinks-list",
+  | "page-is-not-a-drinks-list"
   // A host serving many pubs stated a price on a page that names none of them.
   // An estate-wide figure is not this pub's price, and attributing it to every
   // pub on the host is how one number becomes hundreds of wrong ones.
-  "page-names-no-pub",
+  | "page-names-no-pub"
   // TypeSafe judged the figure below the publish threshold and above no action.
-  "judgment-needs-review",
+  | "judgment-needs-review"
   // TypeSafe judged the figure too uncertain to publish or route to review.
-  "judgment-below-threshold",
+  | "judgment-below-threshold"
   // TypeSafe could not judge this batch: spend ceiling, call failure, or bad shape.
-  "typesafe-judgment-budget-refused",
-  "typesafe-judgment-call-timeout",
-  "typesafe-judgment-call-error",
-  "typesafe-judgment-malformed-answer",
-] as const;
-export type UkPriceDropReason = (typeof UK_PRICE_DROP_REASONS)[number];
+  | "typesafe-judgment-budget-refused"
+  | "typesafe-judgment-call-timeout"
+  | "typesafe-judgment-call-error"
+  | "typesafe-judgment-malformed-answer";
 
 /**
  * The plausible band per drink, in pounds. A figure outside its own category's

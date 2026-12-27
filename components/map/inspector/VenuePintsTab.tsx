@@ -45,7 +45,7 @@ export default function VenuePintsTab({
   lastTrainDecision: LastPintDecision | null;
   /** Opening the price form asks the phone sheet for room. */
   onComposerOpen?: () => void;
-  /** The map's selected drink, when it is not the pint. */
+  /** The named pint or other drink selected on the map. */
   lens?: VenuePriceStoryLens | null;
   isLondon?: boolean;
   returnArea?: string | null;
@@ -61,8 +61,14 @@ export default function VenuePintsTab({
   const hasDemoDrops = drops.some((drop) => drop.provenance === "demo");
   return (
     <>
-      {!composerOpen && isPublicRankablePub(venue)
-        ? <NearbyPints key={venue.id} venueId={venue.id} rows={isLondon && usesLondonPriceIndex(venue.id) ? pintRows : null} /> : null}
+      {!composerOpen && isPublicRankablePub(venue) ? (
+        <NearbyPints
+          key={venue.id}
+          venueId={venue.id}
+          rows={isLondon && usesLondonPriceIndex(venue.id) ? pintRows : null}
+          preferred={lens?.category === "beer" && lens.price?.servingSize === "pint" ? lens.price.drinkLabel : undefined}
+        />
+      ) : null}
       {/* Desktop docked panel (N3): price history sits beside the
           Pint Drops list in a two-column layout instead of stacking. This
           wrapper is a no-op on mobile (venueSheet.css only grids it ≥1024px);

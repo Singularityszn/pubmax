@@ -26,15 +26,27 @@ function medianDuration(durations) {
   return known.length > 0 ? known[Math.floor(known.length / 2)] : 1;
 }
 
+function weigher(durations) {
+  const fallback = medianDuration(durations);
+  return (path) => {
+    const known = durations[path];
+    return known !== undefined && Number.isFinite(known) && known > 0 ? known : fallback;
+  };
+}
+
+/** The measured time of these test files, with the median for a file the durations do not know. */
+export function measuredTime(paths, durations) {
+  const weigh = weigher(durations);
+  return paths.reduce((sum, path) => sum + weigh(normalise(path)), 0);
+}
+
 export function balancedShards(items, pathOf, durations, count) {
   if (!Number.isInteger(count) || count < 1) throw new RangeError(`shard count must be a positive integer, got ${count}`);
-  const fallback = medianDuration(durations);
+  const weigh = weigher(durations);
   const weighted = items
     .map((item) => {
       const path = normalise(pathOf(item));
-      const known = durations[path];
-      const weight = known !== undefined && Number.isFinite(known) && known > 0 ? known : fallback;
-      return { item, path, weight };
+      return { item, path, weight: weigh(path) };
     })
     // Longest first; equal weights break on the path, so every shard sorts alike.
     .sort((a, b) => b.weight - a.weight || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));

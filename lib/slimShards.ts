@@ -27,6 +27,8 @@ import { loadSlimVenuesFromPathResult, type SlimVenue } from "@/lib/venuesSlim";
 import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
 import {
   EXPECTED_MAP_DATA_REVISION,
+  guessedCoreShardUrl,
+  manifestPathFor,
   MAP_DATA_REVISION,
   reportMapDataRevisionSkew,
 } from "@/lib/mapDataRevision";
@@ -160,10 +162,6 @@ function sharedAfterRetry(read: SharedSpatialRead): boolean {
 
 const MANIFEST_OFFLINE_PREFIX = "venues_slim_manifest:v2";
 
-function manifestPathFor(slimVenuesPath: string): string {
-  return slimVenuesPath.replace(/\.json$/, ".manifest.json");
-}
-
 function manifestRequestPath(path: string): string {
   if (MAP_DATA_REVISION === "local") return path;
   return `${path}?v=${encodeURIComponent(MAP_DATA_REVISION)}`;
@@ -175,11 +173,6 @@ function manifestRequestPath(path: string): string {
 function shardRequestPath(path: string, revision: string = MAP_DATA_REVISION): string {
   if (revision === "local") return path;
   return `${path}?v=${encodeURIComponent(revision)}`;
-}
-
-/** Guessed core shard URL for a city's slim index (London: venues_slim.core.json). */
-function guessedCoreShardUrl(slimVenuesPath: string): string {
-  return slimVenuesPath.replace(/\.json$/, ".core.json");
 }
 
 export type SlimShardLoader = {

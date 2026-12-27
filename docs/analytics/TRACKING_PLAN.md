@@ -408,7 +408,7 @@ vocabularies. The column here is the question the event exists to answer.
 | `lane_to_plan` | That lane handed a venue to the planner. |
 | `whats_on_filter` | A what's-on filter was used. |
 | `event_chip_view` | A tonight chip was shown on a venue. |
-| `booking_click` | A booking link was taken. |
+| `booking_click` | A visitor followed a booking link. In the [table notice](../../README.md#venue-sheet-actions) and the table request sign-in dialog, only the direct booking link counts. The website fallback does not count. See [pub daily counts](METRICS.md#pub-daily-counts) for the separate **Went to book** total. |
 | `table_request_sent` | Did a completed table request reach the pub, or need the reader to contact it directly, and did the request start in Pal or the venue sheet? Counts completed requests with analytics enabled, not bookings, seated groups or revenue. |
 | `price_submit_viewed` | The pub sheet mounted, even if its price form stayed closed. This is the original contribution denominator. |
 | `price_submit_opened` | The first visible price entry step on a mounted pub panel. Separate the editor, automatic mission and sign-in gate. A view alone cannot prove intent. |

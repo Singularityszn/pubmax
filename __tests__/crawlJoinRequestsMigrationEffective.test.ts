@@ -1,5 +1,4 @@
 import { createHash, randomUUID } from "node:crypto";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
@@ -7,10 +6,6 @@ import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres
 import { projectSocialCrewRead } from "@/lib/socialCrewProjection.server";
 
 const skipReason = postgresSkipReason();
-const migration = "20261202001000_0289_crawl_join_requests";
-const invitationInboxMigration = "20261202104500_0292_social_crew_invitation_inbox";
-const inviteSeatsMigration = "20261203085000_0296_open_crawl_invite_seats";
-const migrations = join(process.cwd(), "supabase/migrations");
 const digest = "a".repeat(64);
 const hostTokenHash = (plan: string) => createHash("sha256").update(plan).digest("hex");
 const missing = { ok: false, code: "not_found" };
@@ -154,14 +149,6 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     expect(rpc(`read_social_crew_share_card('${crew}')`)).toMatchObject({ capacity: 4, memberCount: 4 });
     expect(rpc(publish)).toMatchObject({ ok: true, code: "replayed" });
     expect(rpc(`read_social_crew_share_card('${crew}')`)).toMatchObject({ capacity: 4, memberCount: 4 });
-
-    db.applyFile(join(migrations, "rollback", `${inviteSeatsMigration}_rollback.sql`));
-    try {
-      expect(rpc(`read_social_crew_share_card('${crew}')`)).toMatchObject({ capacity: 4, memberCount: 3 });
-      expect(admission(crew, host)).toMatchObject({ shareToken: link });
-    } finally {
-      db.applyFile(join(migrations, `${inviteSeatsMigration}.sql`));
-    }
   });
 
   it("gives a Going guest their place at sign-in with requests closed, and the host can free a reserved place", () => {
@@ -273,15 +260,6 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     const next = `'${start.cursorPosition.joinedAt}','${start.cursorPosition.memberId}'`;
     const end = page(next);
     expect(end).toMatchObject({ items: [{ crewId: last.crew }], hasMore: false, cursorPosition: null });
-
-    const memberPage = "20261224170000_0328_crew_member_page";
-    db.applyFile(join(migrations, "rollback", `${memberPage}_rollback.sql`));
-    try {
-      expect(page()).toEqual(start);
-      expect(page(next)).toEqual(end);
-    } finally {
-      db.applyFile(join(migrations, `${memberPage}.sql`));
-    }
   });
 
   it.each(["block", "remove"])("revokes an accepted Friends guest after %s", (action) => {
@@ -433,24 +411,17 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     expect(inbox(guest)).toEqual([]);
   });
 
-  it("denies browser access to the invitation inbox and preserves invitations on rollback", async () => {
+  it("denies browser access to the invitation inbox", async () => {
     const host = person(), guest = person();
     const { crew } = crawl(host, "private");
     db.sql(`insert into public.follows(follower_id,followee_id)
       values ('${host.profile}','${guest.profile}'),('${guest.profile}','${host.profile}')`);
-    const invite = rpc(`invite_social_crew_member_atomic('${host.account}','${crew}','${guest.profile}','${randomUUID()}','${digest}')`);
+    rpc(`invite_social_crew_member_atomic('${host.account}','${crew}','${guest.profile}','${randomUUID()}','${digest}')`);
     for (const role of ["anon", "authenticated"] as const) {
       const result = await db.attempt(asBrowserRole(role, role === "authenticated" ? guest.user : null,
         `select public.read_social_crew_pending_invitations('${guest.user}')`));
       expect(result.ok).toBe(false);
       expect(result.said).toContain("permission denied");
-    }
-    db.applyFile(join(migrations, "rollback", `${invitationInboxMigration}_rollback.sql`));
-    try {
-      expect(db.sql("select to_regprocedure('public.read_social_crew_pending_invitations(uuid,uuid,uuid)') is null")).toBe("t");
-      expect(db.sql(`select state from public.social_crew_invitations where id='${invite.invitation_id}'`)).toBe("pending");
-    } finally {
-      db.applyFile(join(migrations, `${invitationInboxMigration}.sql`));
     }
   });
 
@@ -475,7 +446,7 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     expect(decide(host, crew, initial[4])).toMatchObject({ ok: true });
   });
 
-  it("denies browser access to join reads, controls and the queue, and restores earlier authority on rollback", async () => {
+  it("denies browser access to join reads, controls and the queue, and shows an accepted guest their crew", async () => {
     const host = person(), guest = person();
     const { crew, link } = crawl(host, "private");
     for (const role of ["anon", "authenticated"] as const) {
@@ -496,17 +467,6 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     const friends = crawl(host, "friends");
     const asked = request(guest, friends.crew, friends.link);
     expect(decide(host, friends.crew, asked.request_id)).toMatchObject({ ok: true, code: "accepted" });
-    db.applyFile(join(migrations, "rollback", `${migration}_rollback.sql`));
-    try {
-      expect(rpc(`read_social_crew_snapshot('${guest.account}','${guest.profile}','${friends.crew}')`)).toBeNull();
-      expect(rpc(`read_social_crew_member_page('${guest.account}','${guest.profile}',null,null,50)`))
-        .toMatchObject({ items: [] });
-      expect(queue(host, crew)).toBeNull();
-      expect(rpc(`request_social_crew_join_atomic('${guest.account}','${crew}','pending','${randomUUID()}','${digest}')`)).toEqual(missing);
-    } finally {
-      db.applyFile(join(migrations, `${migration}.sql`));
-    }
-    expect(admission(crew, guest, link)).toMatchObject({ acceptsRequests: true });
     expect(rpc(`read_social_crew_snapshot('${guest.account}','${guest.profile}','${friends.crew}')`))
       .toMatchObject({ kind: "member" });
     expect(rpc(`read_social_crew_member_page('${guest.account}','${guest.profile}',null,null,50)`))

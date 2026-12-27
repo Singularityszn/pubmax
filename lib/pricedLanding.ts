@@ -192,7 +192,6 @@ export type PricedLandingMapCta = { href: Route; label: string };
 export function pricedLandingAreaMapCta(input: {
   brandSlug: string;
   brandLabel: string;
-  areaName: string;
   row: PricedLandingRow;
   selectable: MapSelectableVenueIds;
 }): PricedLandingMapCta {
@@ -202,7 +201,7 @@ export function pricedLandingAreaMapCta(input: {
   return {
     href: pricedLandingMapHref({ brandSlug: input.brandSlug, venueId }),
     label: venueId
-      ? `Open the cheapest ${input.areaName} pint on the map`
+      ? `Show the cheapest ${input.brandLabel} on the map`
       : `Find ${input.brandLabel} on the map`,
   };
 }

@@ -266,7 +266,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "useVenueShare", "count": 1, "reason": "Shares the explicitly selected venue price."},
   ],
   "components/nearme/NearMeNow.tsx": [
-    {"owner": "NearMeCardBody", "count": 2, "reason": "Renders an already qualified Near card."},
+    {"owner": "NearMeCardBody", "count": 1, "reason": "Renders an already qualified Near card."},
   ],
   "components/night/NightModeCard.tsx": [
     {"owner": "KeepGoingPicker", "count": 2, "reason": "Displays distance-selected extensions and ordinary prices."},

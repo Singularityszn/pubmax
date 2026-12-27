@@ -14,6 +14,7 @@ import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory, type DrinkCategory } 
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { formatPrice } from "@/lib/venues";
+import type { PriceCurrency } from "@/lib/formatGbp";
 
 import type { ShownPintRead } from "./PubPint";
 
@@ -27,7 +28,7 @@ type Line = {
 };
 type Rows = Line[];
 
-function menuRows(prices: readonly UkPriceBundleRow[]): Rows {
+function menuRows(prices: readonly UkPriceBundleRow[], currency: PriceCurrency = "GBP"): Rows {
   const seen = new Set<string>();
   return withoutEarlierMenuCopies(prices.filter(isListedMenuRow)).flatMap((row) => {
     const category = isDrinkCategory(row.category) ? row.category : "other";
@@ -36,7 +37,7 @@ function menuRows(prices: readonly UkPriceBundleRow[]): Rows {
       ? menuServingLabel(row.category, row.servingSize ?? null, row.drinkLabel, row.publisher)
       : columnPriceLabel(row.priceColumn);
     const serving = size && size.toLowerCase() !== "unknown" && size.toLowerCase() !== name.trim().toLowerCase() ? size : null;
-    const price = formatPrice(row.priceGbp);
+    const price = formatPrice(row.priceGbp, currency);
     const key = JSON.stringify([name, serving?.toLowerCase(), price]);
     if (seen.has(key)) return [];
     seen.add(key);
@@ -153,16 +154,17 @@ function withAnchors(rows: Rows): Rows {
   });
 }
 
-export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord = false, pintAnchor = false }: {
+export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord = false, pintAnchor = false, currency = "GBP" }: {
   branchMenu?: Rows;
   mapLink?: { venueName: string; href: Route };
-  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
+  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>> | { status: "ready" | "empty" | "unavailable"; rows: UkPriceBundleRow[] };
   /** The page's price record already explains an empty read. */
   hasPriceRecord?: boolean;
   /** No separate pint list is shown, so this menu answers links to it. */
   pintAnchor?: boolean;
+  currency?: PriceCurrency;
 }) {
-  const rows = withAnchors(branchMenu ?? menuRows(prices.rows));
+  const rows = withAnchors(branchMenu ?? menuRows(prices.rows, currency));
   if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
@@ -194,7 +196,7 @@ async function UnlessLoggedRead({ shown, ...section }: UnlessLoggedProps<Promise
 export function DrinkPricesUnlessLogged({ shown, finished, ...section }: UnlessLoggedProps<Promise<ShownPintRead>> & {
   finished: ShownPintRead | null;
 }) {
-  if (section.prices.status === "unavailable" || menuRows(section.prices.rows).length > 0) return <DrinkPricesSection {...section} />;
+  if (section.prices.status === "unavailable" || menuRows(section.prices.rows, section.currency).length > 0) return <DrinkPricesSection {...section} />;
   if (finished) return <UnlessLogged {...section} shown={finished} />;
   return (
     <Suspense fallback={<div className="pubPage__held" aria-hidden="true"><DrinkPricesSection {...section} /></div>}>

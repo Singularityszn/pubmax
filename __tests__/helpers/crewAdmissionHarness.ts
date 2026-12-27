@@ -1,18 +1,8 @@
-// The shared harness for the 0245 crew admission proofs. Each proof file gets its
-// own module instance, so its own cluster and its own counters. A person's auth
-// user, profile and Social account IDs come from separate ranges.
+// People, crews and held transactions for the crew proofs. A person's auth user, profile and Social account IDs come from separate ranges.
 
-import { execFileSync, spawn } from "node:child_process";
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
+import { spawn } from "node:child_process";
 import { expect } from "vitest";
-import { asServiceRole, startPostgres, type PostgresSession } from "./postgres";
-
-const directory = join(process.cwd(), "supabase/migrations");
-const name = "20261117130000_0245_crew_admission_safety_locks.sql";
-/** The migrations under test, in apply order. Rollback runs them in reverse. */
-const FORWARD = [name, "20261117140000_0246_crew_departure_release.sql"];
-const ROLLBACK = FORWARD.map((file) => `rollback/${file.replace(/\.sql$/, "_rollback.sql")}`).reverse();
+import { asServiceRole, startMigratedPostgres, type PostgresSession } from "./postgres";
 
 export const DIGEST = "a".repeat(64);
 export const STAFF_ROLE = "a2438888-0000-4000-8000-000000000041";
@@ -20,59 +10,6 @@ export const STAFF_ROLE = "a2438888-0000-4000-8000-000000000041";
 let session: PostgresSession | null = null;
 export function db() { if (!session) throw new Error("The test database is not running."); return session; }
 const json = (value: string) => JSON.parse(value) as Record<string, unknown>;
-
-export type Stage = "before" | "after";
-let stage: Stage = "before";
-/**
- * A synthetic copy of the production permissions that 0245 runs under. On Supabase,
- * supabase_auth_admin owns auth.users. The migration role is not a superuser, owns the
- * application objects and holds only SELECT, UPDATE, TRIGGER and REFERENCES on
- * auth.users, so it cannot drop a trigger there. Only this cluster changes.
- */
-function replicateSupabaseOwnership() {
-  db().sql(`create role supabase_auth_admin nologin;
-    create role ${MIGRATOR} nologin nosuperuser;
-    grant usage, create on schema public to ${MIGRATOR};
-    grant usage on schema auth, pubmax_private, extensions to ${MIGRATOR};
-    alter schema auth owner to supabase_auth_admin;
-    alter table auth.users owner to supabase_auth_admin;
-    grant select, update, trigger, references on auth.users to ${MIGRATOR};
-    do $$
-    declare item record;
-    begin
-      for item in select c.oid::regclass as name, c.relkind from pg_class c join pg_namespace n on n.oid=c.relnamespace
-        where n.nspname in ('public','pubmax_private') and c.relkind in ('r','p','v','m') loop
-        execute format('alter %s %s owner to ${MIGRATOR}',
-          case item.relkind when 'v' then 'view' when 'm' then 'materialized view' else 'table' end, item.name);
-      end loop;
-      for item in select c.oid::regclass as name from pg_class c join pg_namespace n on n.oid=c.relnamespace
-        where n.nspname in ('public','pubmax_private') and c.relkind='S'
-          and not exists (select 1 from pg_depend d where d.objid=c.oid and d.deptype in ('a','i')) loop
-        execute format('alter sequence %s owner to ${MIGRATOR}', item.name);
-      end loop;
-      for item in select p.oid::regprocedure as name, p.prokind from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-        where n.nspname in ('public','pubmax_private') and p.prokind in ('f','p')
-          and not exists (select 1 from pg_depend d where d.objid=p.oid and d.deptype='e') loop
-        execute format('alter %s %s owner to ${MIGRATOR}', case item.prokind when 'p' then 'procedure' else 'function' end, item.name);
-      end loop;
-    end;
-    $$;
-    alter default privileges for role ${MIGRATOR} in schema public grant execute on functions to anon, authenticated, service_role;`);
-}
-export const MIGRATOR = "pubmax_migrator";
-
-/** Applies one 0245 file the way production does: as the migration role, not a superuser. */
-function applyAsMigrator(files: readonly string[]) {
-  execFileSync(db().psql, [...db().databaseArgs, "-X", "-q", "-c", `set role ${MIGRATOR}`,
-    ...files.flatMap((file) => ["-f", join(directory, file)])], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-}
-
-/** Moves the one database to a stage: the forward file applies 0245, the rollback file removes it. */
-function stageTo(next: Stage) {
-  if (stage === next) return;
-  applyAsMigrator(next === "after" ? FORWARD : ROLLBACK);
-  stage = next;
-}
 
 let keys = 0;
 export const key = () => `admission-key-0245-${String(++keys).padStart(8, "0")}`;
@@ -183,21 +120,12 @@ export const waitsOnAnyLock = (application: string) => db().sqlAsync(`select exi
   where application_name='${application}' and wait_event_type='Lock'
     and cardinality(pg_blocking_pids(pid)) > 0)`);
 
-/** Boots one cluster with every migration before 0245, the session fixture and one moderator. */
-export async function bootCrewAdmissionDatabase(label: string, start: Stage) {
-  session = await startPostgres({ label, database: label.replaceAll("-", "_") });
+/** Boots one cluster with every migration and one moderator. */
+export async function bootCrewAdmissionDatabase(label: string) {
+  session = await startMigratedPostgres({ label, database: label.replaceAll("-", "_") });
   try {
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const file of readdirSync(directory).filter((entry) => entry.endsWith(".sql") && entry < name).sort()) db().applyFile(join(directory, file));
-    // Supabase grants EXECUTE on every new public function to these roles. The shared
-    // fixture does not, so this cluster does, before 0245 creates its helpers.
-    db().sql("alter default privileges in schema public grant execute on functions to anon, authenticated, service_role");
-    replicateSupabaseOwnership();
     const staff = person();
     db().sql(`insert into public.private_social_staff_roles(id,profile_id,display_name,role) values ('${STAFF_ROLE}','${staff.profile}','Moderator','moderator');`);
-    stage = "before";
-    stageTo(start);
-    return staff;
   } catch (error) { await session.stop(); session = null; throw error; }
 }
 export async function stopCrewAdmissionDatabase() { await session?.stop(); session = null; }

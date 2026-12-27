@@ -1,6 +1,8 @@
 import { Plus, Search } from "lucide-react";
 import { useId, useState } from "react";
 
+import { usePlanPubSearch } from "@/components/plan/usePlanPubSearch";
+import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { Button } from "@/components/ui/button";
 import { isSearchablePlanQuery, searchPlanVenueOptions, type PlanVenueOption } from "@/lib/planVenueOptions";
 
@@ -28,7 +30,12 @@ export default function PlanOwnCrawlSearch({
 }) {
   const inputId = useId();
   const [query, setQuery] = useState("");
-  const matches = searchPlanVenueOptions(pubs, query, selected, lastStop);
+  const local = searchPlanVenueOptions(pubs, query, selected, lastStop);
+  const fallback = usePlanPubSearch(!local.length && indexStatus === "read" && isSearchablePlanQuery(query) ? query : "");
+  const cityStop = [...selected].find((id) => !isNationalBaseVenueId(id));
+  const matches = local.length ? local : fallback.pubs.filter(({ id }) =>
+    !selected.has(id) && (!cityStop || isNationalBaseVenueId(id) || cityIdFromVenueId(cityStop) === cityIdFromVenueId(id)));
+  const listingFailed = indexStatus === "failed";
 
   return (
     <section className="planOwnCrawl__search" aria-label={replacing ? `Replace ${replacing}` : starting ? "Pubs" : "Add pubs"}>
@@ -47,14 +54,14 @@ export default function PlanOwnCrawlSearch({
         />
       </div>
       {onCancel ? <Button type="button" variant="secondary" onClick={onCancel}>Cancel swap</Button> : null}
-      {indexStatus === "failed" ? (
+      {listingFailed || fallback.failed ? (
         <div role="alert">
           <p>Couldn&rsquo;t load pubs.</p>
-          <Button type="button" variant="secondary" onClick={onRetry}>Try again</Button>
+          <Button type="button" variant="secondary" onClick={listingFailed ? onRetry : fallback.retry}>Try again</Button>
         </div>
       ) : isSearchablePlanQuery(query) ? (
         <p className="planOwnCrawl__searchStatus" role="status">
-          {indexStatus === "reading" ? "Loading pubs…" : matches.length === 0 ? "No pubs found." : null}
+          {indexStatus === "reading" || fallback.loading ? "Loading pubs…" : matches.length === 0 ? "No pubs found." : null}
         </p>
       ) : null}
       {matches.length > 0 ? (

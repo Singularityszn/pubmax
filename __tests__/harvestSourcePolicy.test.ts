@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   allowedHarvestSources,
-  HARVEST_SKIP_REASONS,
   HARVEST_SOURCES,
   harvestSource,
   hasRecordedHarvestPermission,
@@ -44,13 +43,6 @@ describe("every source is a decision with evidence", () => {
     for (const source of HARVEST_SOURCES) {
       expect(source.access.evidence.length).toBeGreaterThan(20);
       expect(source.access.checkedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    }
-  });
-
-  it("names a known reason on every refusal", () => {
-    for (const source of HARVEST_SOURCES) {
-      if (source.access.allowed) continue;
-      expect(HARVEST_SKIP_REASONS).toContain(source.access.reason);
     }
   });
 

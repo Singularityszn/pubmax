@@ -12,20 +12,28 @@ import { venueMenuLookupKeys } from "@/lib/venueMenu";
 import { MAX_PUBLIC_PRICE_VENUES } from "@/lib/publicPricePresence";
 import { groupsOf } from "@/lib/groupsOf";
 
-/** Each id answers on its own, so a large request reads in the store-sized groups. */
+/** All price groups must see the same result if a requested pub file fails. */
 export async function readPublicBasePricePresence(ids: readonly string[]): Promise<Record<string, PublicPricePresence>> {
-  const groups = await Promise.all(groupsOf(ids, MAX_PUBLIC_PRICE_VENUES).map(readGroup));
+  if (!ids.length) return {};
+  const pubs = lookupUkBasePubs(ids);
+  const groups = await Promise.all(groupsOf(ids, MAX_PUBLIC_PRICE_VENUES).map((group) => readGroup(group, pubs)));
   return Object.assign({}, ...groups);
 }
 
-async function readGroup(ids: readonly string[]): Promise<Record<string, PublicPricePresence>> {
+async function readGroup(
+  ids: readonly string[],
+  basePubs: ReturnType<typeof lookupUkBasePubs>,
+): Promise<Record<string, PublicPricePresence>> {
   const result = Object.fromEntries(ids.map((id) => [id, "unknown" as PublicPricePresence]));
   try {
     const [pubs, aliases, published] = await Promise.all([
-      lookupUkBasePubs(ids), loadVenueAliasResolver(), loadVenueAliasResolver({ joined: false }),
+      basePubs, loadVenueAliasResolver(), loadVenueAliasResolver({ joined: false }),
     ]);
     if (aliases.status !== "ready" || published.status !== "ready") return result;
-    const owners = [...new Set([...pubs.values()].flatMap((lookup) => lookup.status === "ready" && lookup.pub.curatedVenueId ? [lookup.pub.curatedVenueId] : []))];
+    const owners = [...new Set(ids.flatMap((id) => {
+      const lookup = pubs.get(id);
+      return lookup?.status === "ready" && lookup.pub.curatedVenueId ? [lookup.pub.curatedVenueId] : [];
+    }))];
     const [logged, bundle, ownerPresence] = await Promise.allSettled([
       readLoggedPintVenueIds(ids),
       ukPriceBundleRowsByVenue(),

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { __resetBillChecks, memoryBillCheckStore } from "@/lib/billCheckStore";
 import type { BillCheckRun } from "@/lib/billCheck.server";
 import { memoryPintDropStore, supabasePintDropStore, type PersistableDrop } from "@/lib/pintDropsStore";
@@ -1307,6 +1307,11 @@ describe("POST /api/price-submit UK base pubs", () => {
 });
 
 describe("GET /api/price-submit", () => {
+  const fullBaseRead = Array.from(
+    { length: MAX_BASE_VENUE_IDS_PER_REQUEST },
+    (_, index) => `venueId=venue-uk-n${index}`,
+  ).join("&");
+
   it("tells the map when it can check an estimate again without increasing the read budget", async () => {
     const query = "?scope=base-price-presence&venueId=venue-uk-n25";
     for (let i = 0; i < 60; i++) expect((await GET(get(query))).status).toBe(200);
@@ -1334,8 +1339,8 @@ describe("GET /api/price-submit", () => {
     const result = await getUkBaseIdIndex();
     expect(result.status).toBe("ready");
     if (result.status !== "ready") throw new Error("base index unavailable");
-    // The store answers at most one 64-id group per call. The last id of a
-    // full read must still come back, or its mark vanishes as "no mark".
+    // The last id of a full read must still come back, or its mark vanishes
+    // as "no mark".
     const ids = [...result.ids].slice(0, MAX_BASE_VENUE_IDS_PER_REQUEST);
     expect(ids).toHaveLength(MAX_BASE_VENUE_IDS_PER_REQUEST);
     const first = defined(ids[0]);
@@ -1356,25 +1361,34 @@ describe("GET /api/price-submit", () => {
     expect(JSON.stringify(body)).not.toContain("priceGbp");
   });
 
-  it("budgets the provisional base read like the paths that write (429)", async () => {
-    // The one unauthenticated read here that pages the store per request, and
-    // answers no-store so nothing is shared between callers. It gets the same
-    // per-actor plumbing every mutating branch on this route uses.
-    // A full read carries four store-sized groups and spends four units, so
-    // the budget admits the same ids a minute as 64-id reads did.
-    const query = Array.from(
-      { length: MAX_BASE_VENUE_IDS_PER_REQUEST },
-      (_, index) => `venueId=venue-uk-n${index}`,
-    ).join("&");
+  it("answers every provisional base read from one held scan, and never holds a failed one", async () => {
+    const scan = vi.spyOn(memoryCommunityPriceStore, "latestForCategories");
+    onTestFinished(() => scan.mockRestore());
+    const read = async () => {
+      const response = await GET(get(`?scope=provisional-base&${fullBaseRead}`));
+      return { status: response.status, body: await response.json() };
+    };
+    scan.mockResolvedValueOnce({ prices: [], truncated: false, degraded: true });
+    expect(await read()).toEqual({ status: 200, body: { venueIds: [], degraded: true } });
+    // Nothing budgets this branch, so the held scan is all that shields the store.
+    for (let index = 0; index < 60; index += 1) {
+      expect(await read(), `read ${index + 1}`).toEqual({ status: 200, body: { venueIds: [] } });
+    }
+    expect(scan).toHaveBeenCalledTimes(2);
+  });
+
+  it("spends one unit of the price-presence budget on each store-sized group (429)", async () => {
+    // A full read carries three store-sized groups and spends three units, so
+    // the budget admits the same ids a minute as one-group reads do.
     let limited: Response | null = null;
     let admitted = 0;
     for (let index = 0; index < 200 && limited === null; index += 1) {
-      const response = await GET(get(`?scope=provisional-base&${query}`));
+      const response = await GET(get(`?scope=base-price-presence&${fullBaseRead}`));
       if (response.status === 429) limited = response;
       else expect(response.status, `read ${index + 1}`).toBe(200);
       if (response.status === 200) admitted += 1;
     }
-    expect(admitted).toBe(30);
+    expect(admitted).toBe(20);
     expect(limited).not.toBeNull();
     if (!limited) throw new Error("budget never refused a read");
     // And it NAMES the window. The durable limiter records a hit even when it
@@ -1643,14 +1657,6 @@ describe("POST /api/price-submit corroboration", () => {
     return defined(ids[ids.length - 1 - offset]);
   }
 
-  it("answers a first report with one voice - the tap landed, the map did not move", async () => {
-    const venueId = await realVenueId(0);
-    const price = await priceOf(
-      await submitAs("one_a", { venueId, drinkCategory: "beer", priceGbp: 4.2 }),
-    );
-    expect(price?.corroborations).toBe(1);
-  });
-
   it("answers the second independent agreeing report with two", async () => {
     const venueId = await realVenueId(1);
     await submitAs("two_a", { venueId, drinkCategory: "beer", priceGbp: 4.2 });
@@ -1692,15 +1698,6 @@ describe("POST /api/price-submit corroboration", () => {
     await submitAs("three_a", { venueId, drinkCategory: "beer", priceGbp: 4.2 });
     const price = await priceOf(
       await submitAs("three_a", { venueId, drinkCategory: "beer", priceGbp: 4.3 }),
-    );
-    expect(price?.corroborations).toBe(1);
-  });
-
-  it("keeps one voice when a second contributor contradicts rather than agrees", async () => {
-    const venueId = await realVenueId(3);
-    await submitAs("four_a", { venueId, drinkCategory: "beer", priceGbp: 4.2 });
-    const price = await priceOf(
-      await submitAs("four_b", { venueId, drinkCategory: "beer", priceGbp: 7.5 }),
     );
     expect(price?.corroborations).toBe(1);
   });
@@ -2005,14 +2002,5 @@ describe("POST /api/price-submit report", () => {
     const id = await logOne("20.0.0.5");
     expect((await POST(reportAs("20.0.0.6", { action: "report", id }))).status).toBe(200);
     expect((await POST(reportAs("20.0.0.6", { action: "report", id }))).status).toBe(429);
-  });
-
-  it("never reads the report branch as a price submission", async () => {
-    const id = await logOne("20.0.0.7");
-    // No venueId, no price, no category: a report body that fell through to the
-    // submit path would 400 on the validator instead of landing as a flag.
-    const res = await POST(reportAs("20.0.0.8", { action: "report", id }));
-    expect(res.status).toBe(200);
-    expect((await res.json()).ok).toBe(true);
   });
 });

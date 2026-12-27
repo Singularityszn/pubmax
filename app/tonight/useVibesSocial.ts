@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
-import { parseMatesBoard } from "@/lib/matesBoard";
+import { MATE_NAMES_PATH, parseMateNames } from "@/lib/matesBoard";
 import { parseOpenCrawlListing, type OpenCrawlListing } from "@/lib/openCrawl";
 import { OPEN_TO_NEW_PEOPLE_CHANGED } from "@/lib/openToNewPeople";
 import { vibesRead } from "./useVibesNights";
@@ -15,14 +15,14 @@ export function useVibesSocial(userId: string | null) {
     const controller = new AbortController();
     const signal = compositeActionSignal([controller.signal, AbortSignal.timeout(8_000)]);
     void Promise.allSettled([
-      userId ? vibesRead("/api/social/mates-board", signal) : Promise.resolve(null),
+      userId ? vibesRead(MATE_NAMES_PATH, signal) : Promise.resolve(null),
       authedActionFetch("/api/open-crawls", { signal, cache: "no-store" }, { requiresIdentity: Boolean(userId) }).then(async (response) => {
         if (!response.ok) throw new Error("Could not read open crawls");
         return response.json() as Promise<unknown>;
       }),
     ]).then(([board, open]) => {
       if (controller.signal.aborted) return;
-      const mates = board.status === "fulfilled" ? parseMatesBoard(board.value) : null;
+      const mates = board.status === "fulfilled" ? parseMateNames(board.value) : null;
       const body = open.status === "fulfilled" ? open.value as { status?: string; crawls?: unknown[] } : null;
       const rows = Array.isArray(body?.crawls) ? body.crawls : null;
       const crawls = (rows ?? []).map(parseOpenCrawlListing).filter((row): row is OpenCrawlListing => row !== null);

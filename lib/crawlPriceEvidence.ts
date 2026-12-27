@@ -6,6 +6,7 @@ import type { VenueSignal } from "@/lib/venueSignal";
 import type { Venue } from "@/lib/venues";
 
 export const CRAWL_PINT_DROP_SOURCE = "Corroborated Pint Drop";
+export const PUB_SENT_SOURCE = "Price sent by the pub";
 
 export type CrawlPriceEvidenceRef = { source: string; observedAt: string | null };
 

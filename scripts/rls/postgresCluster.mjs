@@ -11,7 +11,7 @@
  * suite's cluster and lose its database when that suite stopped.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { constants, cpSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -23,6 +23,7 @@ import {
   missingPostgresReason,
 } from "./postgresHost.mjs";
 import {
+  freezeHarnessCluster,
   registerHarnessCluster,
   stopHarnessCluster,
   unregisterHarnessCluster,
@@ -99,9 +100,10 @@ async function bootPostmaster({ postgres, psql, dataDir, settings }) {
  * Boots a throwaway PostgreSQL 16 cluster inside one of the host's cluster
  * slots. `stop()` tears it down and gives the slot back. If the server dies
  * before `stop()`, the tail of its log goes to stderr, so the failure names
- * its cause.
+ * its cause. `freeze()` shuts it down cleanly and keeps its files, and
+ * `template` starts from a copy of such files instead of an empty cluster.
  */
-export async function startHarnessCluster({ label = "proof", maxConnections = 24 } = {}) {
+export async function startHarnessCluster({ label = "proof", maxConnections = 24, template } = {}) {
   const reason = missingPostgresReason();
   if (reason) throw new Error(reason);
   const initdb = findPostgresBinary("initdb");
@@ -115,16 +117,20 @@ export async function startHarnessCluster({ label = "proof", maxConnections = 24
     // The data directory holds the unix socket, and PostgreSQL refuses a
     // socket path over 103 bytes, so the label is trimmed here.
     dataDir = mkdtempSync(join(tmpdir(), `pubmax-pg-${label.slice(0, 12)}-`));
-    execFileSync(
-      initdb,
-      [
-        "-D", dataDir, "--locale=C", "-E", "UTF8", "--username=postgres", "--auth=trust",
-        // mmap keeps the parallel-worker segments off the SysV table; the tiny
-        // postmaster interlock segment is the one the host budget counts.
-        "-c", "shared_memory_type=mmap", "-c", "dynamic_shared_memory_type=mmap",
-      ],
-      { stdio: "pipe" },
-    );
+    if (template) {
+      cpSync(template, dataDir, { recursive: true, mode: constants.COPYFILE_FICLONE });
+    } else {
+      execFileSync(
+        initdb,
+        [
+          "-D", dataDir, "--locale=C", "-E", "UTF8", "--username=postgres", "--auth=trust",
+          // mmap keeps the parallel-worker segments off the SysV table; the tiny
+          // postmaster interlock segment is the one the host budget counts.
+          "-c", "shared_memory_type=mmap", "-c", "dynamic_shared_memory_type=mmap",
+        ],
+        { stdio: "pipe" },
+      );
+    }
     const { server, port, log } = await bootPostmaster({
       postgres,
       psql,
@@ -164,7 +170,16 @@ export async function startHarnessCluster({ label = "proof", maxConnections = 24
         releaseSlot();
       }
     };
-    return { psql, port, dataDir: ownDataDir, stop };
+    const freeze = () => {
+      stopping = true;
+      try {
+        freezeHarnessCluster(ownDataDir);
+      } finally {
+        releaseSlot();
+      }
+      return ownDataDir;
+    };
+    return { psql, port, dataDir: ownDataDir, stop, freeze };
   } catch (error) {
     if (dataDir) {
       stopHarnessCluster(dataDir);

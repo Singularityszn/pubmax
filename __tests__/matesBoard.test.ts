@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { MATES_BOARD_MAX_MATES, parseMatesBoard, rankMatesBoard, type MatesBoardRow } from "@/lib/matesBoard";
-import { readCrewMatesBoard, readMatesBoard, type MatesBoardDependencies } from "@/lib/matesBoard.server";
+import { MATES_BOARD_MAX_MATES, parseMateNames, parseMatesBoard, rankMatesBoard, type MatesBoardRow } from "@/lib/matesBoard";
+import { readCrewMatesBoard, readMateNames, readMatesBoard, type MatesBoardDependencies } from "@/lib/matesBoard.server";
 import type { PointsStanding } from "@/lib/points";
 import type { ProfileRecord } from "@/lib/profileStore";
 
@@ -120,6 +120,26 @@ describe("readMatesBoard", () => {
   });
 });
 
+describe("readMateNames", () => {
+  it("names mode never calls `profile` or `standing`, and still refuses a muted, blocked or withdrawn mate", async () => {
+    const profileRead = vi.fn(async (handle: string) => profile(handle));
+    const standing = vi.fn(async () => STANDINGS.me!);
+    const checks = { isMate: async (_: unknown, handle: string) => handle !== "bo", withdrawn: async () => new Set(["cy"]) };
+    const names = await readMateNames(VIEWER, deps({ ...checks, profile: profileRead, standing }));
+    expect(names).toEqual({ rows: [{ handle: "me", self: true }, { handle: "ada", self: false }] });
+    expect(profileRead).not.toHaveBeenCalled();
+    expect(standing).not.toHaveBeenCalled();
+    expect(handles((await readMatesBoard(VIEWER, deps(checks))).rows)).toEqual(names.rows.map((row) => row.handle));
+  });
+
+  it("is unavailable, not short, when a check cannot answer", async () => {
+    const fail = async () => { throw new Error("read failed"); };
+    for (const broken of [{ listMutuals: fail }, { isMate: fail }, { withdrawn: fail }]) {
+      await expect(readMateNames(VIEWER, deps(broken))).rejects.toThrow("read failed");
+    }
+  });
+});
+
 describe("readCrewMatesBoard", () => {
   const crewId = "50000000-0000-4000-8000-000000000071";
 
@@ -197,6 +217,14 @@ describe("parseMatesBoard", () => {
     expect(parseMatesBoard(answer)).toEqual(answer);
     expect(parseMatesBoard({ ...answer, rows: [{ ...answer.rows[0], total: -3 }] })).toBeNull();
     expect(parseMatesBoard({ ...answer, rows: [{ ...answer.rows[0], total: 1.5 }] })).toBeNull();
+  });
+
+  it("never reads a names answer as a board of zero scores, or an error body as no mates", () => {
+    const names = { rows: [{ handle: "me", self: true }] };
+    expect(parseMateNames(names)).toEqual(names);
+    expect(parseMatesBoard({ status: "ready", capped: false, ...names })).toBeNull();
+    expect(parseMateNames({ error: "The board is unavailable right now." })).toBeNull();
+    expect(parseMateNames({ rows: [{ handle: "me" }] })).toBeNull();
   });
 });
 
