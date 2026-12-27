@@ -38,9 +38,16 @@ function failOpenRecords(spy: { mock: { calls: unknown[][] } }): Record<string, 
 
 beforeEach(() => {
   rpc.mockReset();
+  vi.stubEnv("PUBMAX_ALERT_WEBHOOK_URL", "");
   process.env.SUPABASE_URL = "https://stub.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "stub-key";
   delete process.env.RATE_LIMIT_STRICT;
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 afterAll(() => {
@@ -50,28 +57,7 @@ afterAll(() => {
 });
 
 describe("isLimited durable timeout", () => {
-  afterEach(() => { vi.restoreAllMocks(); });
-
-  it("refuses a late admission in strict mode without emitting a fallback alert", async () => {
-    process.env.RATE_LIMIT_STRICT = "1";
-    const { isLimited } = await loadPintDrops();
-    const controller = new AbortController();
-    vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
-    const late = Promise.withResolvers<{ data: boolean; error: null }>();
-    rpc.mockReturnValue({ abortSignal: () => late.promise });
-    const logs = vi.spyOn(console, "log").mockImplementation(() => {});
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    const verdict = isLimited("local:t", "durable:t", 8, 60_000);
-    controller.abort(new DOMException("deadline", "TimeoutError"));
-    late.resolve({ data: false, error: null });
-    expect(await verdict).toBe(true);
-    expect(failOpenRecords(logs)).toHaveLength(0);
-    expect(errors).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(String(errors.mock.calls[0]?.[0]))).toMatchObject({ event: "rate_limit.fail_closed", timedOut: true });
-  });
-
-  it("uses the fallback at the deadline even when the transport returns a late refusal", async () => {
-    const { isLimited, RATE_LIMIT_RPC_TIMEOUT_MS } = await loadPintDrops();
+  function pendingCheck() {
     const controller = new AbortController();
     const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
     const late = Promise.withResolvers<{ data: boolean; error: null }>();
@@ -79,7 +65,28 @@ describe("isLimited durable timeout", () => {
     rpc.mockReturnValue({ abortSignal });
     const logs = vi.spyOn(console, "log").mockImplementation(() => {});
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    return { controller, timeout, late, abortSignal, logs, errors };
+  }
 
+  it.each(["on time", "delayed"])("refuses a late admission in strict mode with the timer %s", async (timer) => {
+    process.env.RATE_LIMIT_STRICT = "1";
+    const { isLimited, RATE_LIMIT_RPC_TIMEOUT_MS } = await loadPintDrops();
+    const { controller, late, logs, errors } = pendingCheck();
+    const clock = vi.spyOn(performance, "now").mockReturnValue(0);
+    const verdict = isLimited("local:t", "durable:t", 8, 60_000);
+    if (timer === "on time") controller.abort(new DOMException("deadline", "TimeoutError"));
+    else clock.mockReturnValue(RATE_LIMIT_RPC_TIMEOUT_MS + 1);
+    late.resolve({ data: false, error: null });
+    expect(await verdict).toBe(true);
+    expect(failOpenRecords(logs)).toHaveLength(0);
+    expect(errors).not.toHaveBeenCalled();
+    expect(logs).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(logs.mock.calls[0]?.[0]))).toMatchObject({ event: "rate_limit.fail_closed", timedOut: true });
+  });
+
+  it("uses the fallback at the deadline even when the transport returns a late refusal", async () => {
+    const { isLimited, RATE_LIMIT_RPC_TIMEOUT_MS } = await loadPintDrops();
+    const { controller, timeout, late, abortSignal, logs, errors } = pendingCheck();
     const verdict = isLimited("local:t", "durable:t", 8, 60_000);
     expect(RATE_LIMIT_RPC_TIMEOUT_MS).toBe(2_500);
     expect(timeout).toHaveBeenCalledWith(RATE_LIMIT_RPC_TIMEOUT_MS);
@@ -97,6 +104,14 @@ describe("isLimited durable timeout", () => {
 });
 
 describe("isLimited fail-open WARN", () => {
+  it("reports the full local budget on a shared read", async () => {
+    const { isLimited } = await loadPintDrops();
+    rpc.mockResolvedValue({ data: null, error: { message: "connection reset" } });
+    const logs = vi.spyOn(console, "log").mockImplementation(() => {});
+    await isLimited("local:r", "durable:r", 30, 60_000, { read: true });
+    expect(failOpenRecords(logs)).toMatchObject([{ mode: "full", effectiveLimit: 30 }]);
+  });
+
   it("does NOT emit fail_open for a fail-CLOSED caller (it refuses instead)", async () => {
     const { isLimited } = await loadPintDrops();
     rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
@@ -111,12 +126,6 @@ describe("isLimited fail-open WARN", () => {
 });
 
 describe("degraded-mode canary", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllEnvs();
-    vi.unstubAllGlobals();
-  });
-
   it("bounds one client to 3 a window, keeps other clients open, alerts once and lifts on recovery", async () => {
     const { isLimited } = await loadPintDrops();
     vi.spyOn(console, "log").mockImplementation(() => {});

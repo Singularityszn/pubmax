@@ -349,28 +349,33 @@ async function takeRateLimit(
   const deadline = Promise.withResolvers<RateLimitDurableDetailed>();
   const expire = () => deadline.resolve({ verdict: null, reason: "error" });
   signal.addEventListener("abort", expire, { once: true });
-  const { verdict, reason } = await Promise.race([
+  const { verdict, reason: rpcReason } = await Promise.race([
     checkRateLimitDurableDetailed(durableKey, limit, windowMs, signal, { silent: true }),
     deadline.promise,
   ]).finally(() => signal.removeEventListener("abort", expire));
-  if (typeof verdict === "boolean") {
+  // A busy event loop can deliver the answer before the overdue abort callback.
+  const elapsed = performance.now() - start;
+  const timedOut = signal.aborted || elapsed >= RATE_LIMIT_RPC_TIMEOUT_MS;
+  if (!timedOut && typeof verdict === "boolean") {
     if (!verdict) admitted?.(() => refundRateLimitHit(durableKey));
     return verdict;
   }
 
+  const reason = timedOut ? "error" : rpcReason;
   const degraded = reason === "error" || reason === "missing-rpc";
   const details = {
-    reason: reason ?? "unknown", timedOut: signal.aborted,
-    durationMs: Math.round(performance.now() - start), windowMs,
+    reason: reason ?? "unknown", timedOut,
+    durationMs: Math.round(elapsed), windowMs,
   };
   if (opts?.failClosed || (degraded && process.env.RATE_LIMIT_STRICT === "1")) {
-    if (!(opts?.failClosed && opts.silent)) log("error", "rate_limit.fail_closed", details);
+    if (!(opts?.failClosed && opts.silent)) log("warn", "rate_limit.fail_closed", details);
     return true;
   }
 
   // A shared read key would lock every reader out at the degraded write cap.
-  const cap = degraded && !opts?.read ? Math.min(limit, DEGRADED_RATE_LIMIT) : limit;
-  log("warn", "rate_limit.fail_open", { ...details, mode: degraded ? "degraded" : "full", effectiveLimit: cap });
+  const tighten = degraded && !opts?.read;
+  const cap = tighten ? Math.min(limit, DEGRADED_RATE_LIMIT) : limit;
+  log("warn", "rate_limit.fail_open", { ...details, mode: tighten ? "degraded" : "full", effectiveLimit: cap });
   return local(cap);
 }
 
