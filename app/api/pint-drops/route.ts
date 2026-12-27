@@ -58,7 +58,7 @@ import { clientIp, hashIp, requiresSupabaseStore, isSupabaseConfigured } from "@
 import { readString } from "@/lib/textClean";
 import { FUNCTION_REQUEST_BODY_LIMIT_BYTES } from "@/lib/uploadBodyLimit";
 import { loadVenueAliasResolver, lookupCanonicalVenueId } from "@/lib/venueAliases";
-import { resolveStoredVenueForDisplay } from "@/lib/storedVenue.server";
+import { liveBasePubsForDisplay } from "@/lib/storedVenue.server";
 import { storedVenueName, storedVenueRef } from "@/lib/storedVenueRef";
 import type { BadgeVisits } from "@/lib/visitBadges";
 import { getVenueIndex, getVenueIndexSnapshot, lookupCanonicalVenue, venueMapUrl } from "@/lib/venueIndex";
@@ -99,19 +99,29 @@ async function withVenueNames<T extends { venueId: string }>(
     return { drop, venueId, venue: storedVenueRef(index, aliases, venueId) };
   });
   const unnamed = [...new Set(rows.flatMap((row) => (row.venue ? [] : [row.venueId])))];
-  const displayed = new Map(await Promise.all(unnamed.map(async (venueId) =>
-    [venueId, await resolveStoredVenueForDisplay(venueId).catch(() => null)] as const)));
+  const displayed = await liveBasePubsForDisplay(unnamed).catch(() => new Map<string, never>());
   return rows.map(({ drop, venueId, venue }) => {
     const named = venue ?? displayed.get(venueId);
-    const borough = index.get(venueId)?.borough;
+    const borough = londonBorough(index, venueId);
     return {
       ...drop,
       venueId,
       venueName: named ? storedVenueName(named) : unresolvedVenueLabel(venueId),
       venueMapUrl: venueMapUrl(venueId),
-      ...(borough && LONDON_BOROUGH_NAMES.includes(borough) ? { borough } : {}),
+      ...(borough ? { borough } : {}),
     };
   });
+}
+
+function londonBorough(index: Awaited<ReturnType<typeof getVenueIndex>>, venueId: string): string | undefined {
+  const borough = index.get(venueId)?.borough;
+  return borough && LONDON_BOROUGH_NAMES.includes(borough) ? borough : undefined;
+}
+
+/** The London boroughs a lifetime history reaches. It reads no pub name. */
+async function passportAreasOf(venueIds: readonly string[]): Promise<string[]> {
+  const [index, aliases] = await Promise.all([getVenueIndex(), loadVenueAliasResolver()]);
+  return [...new Set(venueIds.flatMap((venueId) => londonBorough(index, aliases.canonical(venueId)) ?? []))].sort();
 }
 
 // Resolve the requester's verified viewer identity for friends-gated reads
@@ -729,8 +739,7 @@ export async function GET(request: Request): Promise<Response> {
     let badgeVisits: BadgeVisits | undefined;
     if (history) {
       badgeVisits = history.badgeVisits;
-      const venues = await withVenueNames(history.venueIds.map((venueId) => ({ venueId })));
-      passportAreas = [...new Set(venues.flatMap((venue) => venue.borough ? [venue.borough] : []))].sort();
+      passportAreas = await passportAreasOf(history.venueIds);
     }
     return jsonNoStore({
       drops: enriched.map((drop) => verified.has(drop.id) ? { ...drop, verifiedContributor: true } : drop),
