@@ -191,6 +191,35 @@ function hasKeyword(label: string, keyword: string): boolean {
   return re.test(label);
 }
 
+// Whole beer labels from the UK menus whose colour or style alone would say wine or cocktail.
+// Never match a fragment: "red" in "House red" must still mean wine.
+function labelKey(text: string): string {
+  return text.toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+const AMBIGUOUS_BEERS = new Set([
+  "Black Lodge Red Bats With Teeth", "Blue Moon Belgian White", "Boon Geuze Lambic Sour",
+  "Boon Kriek Fruited Cherry Sour", "Bowness Bay Raven Red", "Campervan Foeder Sour Red",
+  "Chimay Red", "Chimay Red Cap", "Chimay White", "Chimay White Tripel", "Conwy Autumn Red",
+  "Delirium Red", "Enville White", "Exmoor Red", "Exmoor White Tail", "Gloop Sour Melted Tropical Creamsicle",
+  "Goffs White Knight", "Gravity Well Planetary Sour Leyton 4.6%", "Hawkshead Red", "Hopback Red Ember",
+  "Huyghe Brouwerij Delirium Red", "Huyghe Delerium Red", "Isle of Skye Red", "Lancaster Red",
+  "Long White Cloud", "Ludlow Red Dawn", "Mad Squirrel Red Dawn", "Mahou Red", "Meantime Yakima Red",
+  "Moorhouse's White Witch", "Orbit Tzaziki Sour", "Orkney Red MacGregor", "Ossett White Rat",
+  "Peerless Red Rocks", "Pilot Peach Melba Sour", "Pilot Philly Table Sour", "Portobello Autumn Red",
+  "Portobello White City", "Rasberry Sour", "Rat Brewery White Rat Nitro",
+  "Red Berry Rhapsody Fruit Smoothie Sour Siren", "Rooster's Rhode Island Red", "Runaway Rhubarb Hibiscus Sour",
+  "Saint Monday x Holy Goat Totem of Skulls Cherry Sour", "Southwark Routemaster Red", "Tempest Long White Cloud",
+  "Titanic White Star", "Twickenham Autumn Red", "Twickenham Red Sky", "Vale Red Kite",
+  "Vault City Brewing Iron Brew Sour", "Vault City Brewing Raspberry Sour",
+  "Vault City Double Scoop Mango Pineapple Passionfruit Sorbet Smoothie Sour", "Vault City Iron Brew Sour",
+  "Vedett White", "Welbeck Abbey Red Feather", "West Munich Red", "Whitby White", "White Rat",
+].map(labelKey));
+
+function knownBeerLabel(text: string): boolean {
+  return /\b(?:red|white|sour)\b/i.test(text) && AMBIGUOUS_BEERS.has(labelKey(text));
+}
+
 /**
  * Map a free-text drink label onto the drink taxonomy, or `null` when the text
  * carries no confident signal. Never guesses: an unrecognised label ("a memory",
@@ -199,6 +228,7 @@ function hasKeyword(label: string, keyword: string): boolean {
 function categoryFromKeywords(drink: string): DrinkCategory | null {
   const label = drink.trim().toLowerCase();
   if (!label) return null;
+  if (knownBeerLabel(label)) return "beer";
 
   for (const [category, keywords] of CATEGORY_KEYWORDS) {
     for (const keyword of keywords) {
@@ -233,6 +263,7 @@ type DrinkKeywordSpan = { start: number; end: number; category: DrinkCategory };
  * drink and never also a beer; "espresso martini" is vodka and never also gin).
  */
 export function drinkKeywordSpans(text: string): DrinkKeywordSpan[] {
+  if (knownBeerLabel(text)) return [{ start: 0, end: text.length, category: "beer" }];
   const spans: DrinkKeywordSpan[] = [];
   let label = text;
   for (const [category, keyword] of KEYWORDS_LONGEST_FIRST) {

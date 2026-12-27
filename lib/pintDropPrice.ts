@@ -7,12 +7,13 @@ import { namesZeroBeer } from "@/lib/nonAlcoholicDrinks";
 const TYPED_OTHER_DRINK =
   /^(?:(?:a\s+)?(?:cup|glass|mug|jug|pint)\s+of\s+)?(?:(?:tap\s+)?water|milk|tea|pimm['’]?s)$|\bbaby\s+guinness\b/i;
 
-/** A menu label may call a beer "red", so a typed "House red" also has to name no other drink. */
 function isPintOfBeer(drink: string): boolean {
   if (namesZeroBeer(drink) || TYPED_OTHER_DRINK.test(drink.trim())) return false;
-  const named = drinkCategoryFromText(drink);
+  // "Pint" describes the serving, so it cannot turn a pint of house red into a beer.
+  const label = drink.trim().replace(/^(?:a\s+)?pint\s+(?:of\s+)?|\s+pint$/gi, "");
+  const named = drinkCategoryFromText(label);
   return isRecordedPintPrice({ category: "beer", servingSize: "pint", drinkLabel: drink })
-    && (named === null || named === "beer" || drinkCategoriesInText(drink.toLowerCase()).has("beer"));
+    && (named === null || named === "beer" || drinkCategoriesInText(label).has("beer"));
 }
 
 type DropPrice = {

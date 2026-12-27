@@ -46,7 +46,7 @@ function candidates(...rows: PintDrop[]): ConfirmableDrop[] {
 }
 
 describe("second independent reporter", () => {
-  it.each(["Guinness 0.0", "Heineken Zero", "Lucky Saint"])("keeps %s out of the pub's main pint price", (drink) => {
+  it.each(["Guinness 0.0", "Heineken Zero", "Lucky Saint", "House red", "Flat white", "Pint of house red"])("keeps %s out of the pub's main pint price", (drink) => {
     const pair = candidates(
       drop({ id: "a", drink, authorityKey: "key-one" }),
       drop({ id: "b", drink, authorityKey: "key-two" }),
@@ -59,11 +59,11 @@ describe("second independent reporter", () => {
     expect(confirmedPriceDrop(confirmed, NOW)).toBeNull();
   });
 
-  it("confirms a price when a second authority key reports the same figure inside the window", () => {
+  it.each(["Pint", "White Rat", "Delirium Red", "Titanic - White Star"])("confirms a matching %s price from two reporters", (drink) => {
     const pair = findSecondReporterConfirmation(
       candidates(
-        drop({ id: "a", authorityKey: "key-one", priceGbp: 4.2 }),
-        drop({ id: "b", authorityKey: "key-two", priceGbp: 4.2 }),
+        drop({ id: "a", authorityKey: "key-one", drink, priceGbp: 4.2 }),
+        drop({ id: "b", authorityKey: "key-two", drink, priceGbp: 4.2 }),
       ),
       NOW,
     );
