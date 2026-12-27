@@ -38,7 +38,7 @@ import { palClaudeConfigured, runPalClaudeChatTurn } from "@/lib/palClaudeChat.s
 import { paidSpendBudgetRefusal, withPaidSpendRequest } from "@/lib/paidSpendBudget.server";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { palTasteAsk } from "@/lib/palTaste";
-import { palNoveltyForAsk, readPalTaste } from "@/lib/palTaste.server";
+import { palNoveltyForAsk, palTasteFitForAsk, readPalTaste } from "@/lib/palTaste.server";
 import { palVoiceConfigured } from "@/lib/pubPalVoiceConfig.server";
 import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashIp } from "@/lib/supabase";
@@ -255,7 +255,10 @@ async function keylessTurn(
   try {
     const social = keylessSocialReply(query, turns);
     if (social) return social;
-    const novelty = await palNoveltyForAsk(routedAskRequest(query, turns), () => callerUserId(request));
+    const routed = routedAskRequest(query, turns);
+    let caller: Promise<string | null> | undefined;
+    const owner = () => (caller ??= callerUserId(request));
+    const [novelty, tasteFit] = await Promise.all([palNoveltyForAsk(routed, owner), palTasteFitForAsk(routed, owner)]);
     const answer = await runAsk({
       query,
       cityId: record.cityId,
@@ -264,6 +267,7 @@ async function keylessTurn(
       skipModel: true,
       traceRoute: "api/pub-pal/chat",
       excludeVenueIds: novelty.excludeVenueIds,
+      tasteFit,
     });
     // Discovery ranks on area, mood, budget and group size. Without one,
     // it lists arbitrary pubs, so ask for a constraint. Preserve named-hours
@@ -282,7 +286,7 @@ async function keylessTurn(
       ) {
         // A signed-in person who has logged their nights gets a pick off
         // their own patch and habits instead of a question.
-        const ownerId = await callerUserId(request);
+        const ownerId = await owner();
         const tasteAsk = ownerId
           ? palTasteAsk(await readPalTaste(ownerId), defaultKnownAreas())
           : null;
@@ -293,6 +297,7 @@ async function keylessTurn(
             skipModel: true,
             traceRoute: "api/pub-pal/chat",
             excludeVenueIds: novelty.excludeVenueIds,
+            tasteFit,
           });
           if (picked.cards.length > 0) {
             return jsonNoStore(novelty.tell({ ...picked, answer: `${tasteAsk.because} ${picked.answer}` }));

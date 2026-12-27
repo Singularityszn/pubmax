@@ -3,6 +3,7 @@ import { comparablePint } from "@/lib/comparablePint.mjs";
 import { haversineKm } from "@/lib/haversine";
 import { positiveFeatureObservation, type VenueFeatureObservation } from "@/lib/venueFeatureEvidence";
 import type { FairPintEvidence } from "@/lib/fairPint";
+import { tasteFitScore, type PalTasteFit } from "@/lib/palTasteFit";
 import type { WhatsOnKind } from "@/lib/whatsOn";
 import { WHATS_ON_KIND_META } from "@/lib/whatsOnBadges";
 
@@ -114,6 +115,12 @@ type RankingOptions = {
    * the night area ("Camden") is not widened to the borough that shares it.
    */
   areaCircle?: { lat: number; lng: number; radiusKm: number; label?: string; only?: boolean };
+  /**
+   * The asker's own taste read, server-owned. A soft weight like the tonight
+   * bump: it reorders the pubs the ask already allows and adds one reason.
+   * Omitted, ranking is unchanged.
+   */
+  taste?: PalTasteFit;
 };
 
 // Which tonight What's-On kind a mood is grounded evidence for, when present.
@@ -205,6 +212,7 @@ function scoreOne(
   areaCircleKm?: number,
   areaLabel?: string,
   now?: number,
+  taste?: PalTasteFit,
 ): RankedConciergeVenue {
   let score = venue.canonical ? 1 : 0;
   const reasons: string[] = [];
@@ -277,6 +285,22 @@ function scoreOne(
     }
   }
 
+  if (taste) {
+    const asksArea = normalise(intent.area ?? "") !== "";
+    const place = !asksArea && taste.patches.length > 0 ? locationText(venue) : "";
+    const fit = tasteFitScore({
+      id: venue.id,
+      drinkText: venue.drinkText,
+      cheapestPint: venue.cheapestPint,
+      pintPrice,
+      inPatch: place !== "" && taste.patches.some((patch) => place.includes(normalise(patch))),
+      budgetAsked: intent.maxPintPrice !== undefined,
+    }, taste);
+    score += fit.score;
+    // First, so the personal reason survives the three-reason cut.
+    if (fit.reason) reasons.unshift(fit.reason);
+  }
+
   const uniqueReasons = [...new Set(reasons)];
   const orderedReasons = areaReason && uniqueReasons.length > 0
     ? [...uniqueReasons.slice(0, 2), areaReason]
@@ -346,6 +370,7 @@ export function rankConciergeVenues(
       circleKm.get(venue.id),
       circle?.label,
       options.now,
+      options.taste,
     ))
     .sort((left, right) => right.score - left.score || left.venue.id.localeCompare(right.venue.id, "en-GB"))
     .slice(0, limit);

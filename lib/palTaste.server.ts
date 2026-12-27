@@ -3,7 +3,9 @@ import "server-only";
 import { diaryStore } from "@/lib/diaryStore";
 import { measureIsPint } from "@/lib/drinkMeasure";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
-import { asksForSomewhereNew, buildPalTaste, palVisitedVenueIds, type PalTaste, type PalTastePlace } from "@/lib/palTaste";
+import { routeAskDeterministically } from "@/lib/ask/router";
+import { asksForSomewhereNew, buildPalTaste, palVisitedVenueIds, type PalTaste, type PalTasteInput, type PalTastePlace } from "@/lib/palTaste";
+import { buildPalTasteFit, type PalTasteFit } from "@/lib/palTasteFit";
 import { londonDayKey } from "@/lib/pintContributions";
 import { pintDropsStore } from "@/lib/pintDropsStore";
 import { profileStore } from "@/lib/profileStore";
@@ -22,7 +24,9 @@ const PAL_TASTE_READ_BUDGET_MS = 900;
 const CACHE_TTL_MS = 120_000;
 const CACHE_MAX = 500;
 
-type CachedTaste = { at: number; taste: PalTaste | null };
+type TasteRead = { taste: PalTaste | null; fit: PalTasteFit | null };
+type CachedTaste = TasteRead & { at: number };
+const NO_READ: TasteRead = { taste: null, fit: null };
 
 const cache = new Map<string, CachedTaste>();
 
@@ -65,8 +69,22 @@ async function readHistory(ownerId: string) {
   return { profile: ownedHandle ? profile : null, diary: diary.entries, drops, saved };
 }
 
-async function readTaste(ownerId: string): Promise<PalTaste | null> {
-  const [{ profile, diary, drops, saved }, index] = await Promise.all([readHistory(ownerId), getVenueIndex()]);
+/** A stored id as the pub's current id. Without the alias map the stored id stands. */
+async function canonicalVenueId(): Promise<(venueId: string) => string> {
+  try {
+    const aliases = await requireVenueAliasResolver();
+    return (venueId) => aliases.canonical(venueId);
+  } catch {
+    return (venueId) => venueId;
+  }
+}
+
+async function readTaste(ownerId: string): Promise<TasteRead> {
+  const [{ profile, diary, drops, saved }, index, canonical] = await Promise.all([
+    readHistory(ownerId),
+    getVenueIndex(),
+    canonicalVenueId(),
+  ]);
 
   const areas = getNightAreasForCity(DEFAULT_CITY_ID);
   const places = new Map<string, PalTastePlace | null>();
@@ -78,7 +96,7 @@ async function readTaste(ownerId: string): Promise<PalTaste | null> {
     return places.get(venueId) ?? null;
   };
 
-  return buildPalTaste({
+  const input: PalTasteInput = {
     favouriteDrink: profile?.favouriteDrink ?? null,
     diary: diary.map((entry) => ({
       venueId: entry.venueId,
@@ -96,7 +114,9 @@ async function readTaste(ownerId: string): Promise<PalTaste | null> {
     })),
     saved: saved.map((save) => ({ venueId: save.venueId, venueName: save.venueName, listType: save.listType })),
     placeOf,
-  });
+  };
+  const taste = buildPalTaste(input);
+  return { taste, fit: buildPalTasteFit(taste, input, canonical) };
 }
 
 /**
@@ -120,31 +140,59 @@ async function tasteAllowedFor(ownerId: string): Promise<boolean> {
  */
 export async function readPalTaste(ownerId: string, now = Date.now()): Promise<PalTaste | null> {
   // Checked first, so an owner who turned it off never has their logs read.
+  return (await readAllowedTaste(ownerId, now)).taste;
+}
+
+/**
+ * The same read as pub ids and drink names, for ranking pub picks. It shares
+ * the opt-out, the budget and the two-minute cache with `readPalTaste`.
+ */
+export async function readPalTasteFit(ownerId: string, now = Date.now()): Promise<PalTasteFit | null> {
+  return (await readAllowedTaste(ownerId, now)).fit;
+}
+
+/**
+ * The taste fit for one ask, read only when the ask picks pubs. `ownerId` is
+ * not called for any other ask, so those still read nothing about the asker.
+ */
+export async function palTasteFitForAsk(query: string, ownerId: () => Promise<string | null>): Promise<PalTasteFit | null> {
+  if (!routeAskDeterministically(query).some((call) => call.name === "search_venues")) return null;
+  try {
+    const owner = await ownerId();
+    return owner ? await readPalTasteFit(owner) : null;
+  } catch {
+    // A pick without the lean still answers the ask.
+    return null;
+  }
+}
+
+async function readAllowedTaste(ownerId: string, now: number): Promise<TasteRead> {
+  // Checked first, so an owner who turned it off never has their logs read.
   if (!(await tasteAllowedFor(ownerId))) {
     cache.delete(ownerId);
-    return null;
+    return NO_READ;
   }
   return readTasteWithinBudget(ownerId, now);
 }
 
-async function readTasteWithinBudget(ownerId: string, now: number): Promise<PalTaste | null> {
+async function readTasteWithinBudget(ownerId: string, now: number): Promise<TasteRead> {
   const hit = cache.get(ownerId);
-  if (hit && now - hit.at < CACHE_TTL_MS) return hit.taste;
+  if (hit && now - hit.at < CACHE_TTL_MS) return hit;
   // A read that misses this turn's budget still lands in the cache, so the
   // person's next line carries it.
   const read = readTaste(ownerId).then(
-    (taste) => {
-      remember(ownerId, { at: now, taste });
-      return taste;
+    (result): TasteRead => {
+      remember(ownerId, { at: now, ...result });
+      return result;
     },
-    (error: unknown) => {
+    (error: unknown): TasteRead => {
       console.warn("pub-pal-taste.read_failed", error instanceof Error ? error.message : String(error));
-      return null;
+      return NO_READ;
     },
   );
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const budget = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), PAL_TASTE_READ_BUDGET_MS);
+  const budget = new Promise<TasteRead>((resolve) => {
+    timer = setTimeout(() => resolve(NO_READ), PAL_TASTE_READ_BUDGET_MS);
   });
   try {
     return await Promise.race([read, budget]);

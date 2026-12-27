@@ -9,6 +9,7 @@ import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { askModelConfigured, runAskModelLoop } from "@/lib/ask/modelLoop";
 import type { LatLngPoint } from "@/lib/geo";
 import type { ClaudeClient } from "@/lib/claudeClient.server";
+import type { PalTasteFit } from "@/lib/palTasteFit";
 import {
   resolveAskCityId,
   runAskTool,
@@ -186,6 +187,8 @@ export type RunAskInput = {
   traceRoute?: string;
   /** Server-owned discovery exclusions. See AskToolContext. */
   excludeVenueIds?: ReadonlySet<string>;
+  /** Server-owned taste read for pub picks. See AskToolContext. */
+  tasteFit?: PalTasteFit | null;
   /** Where the reader is, coarsened. Read only when the ask is about that. */
   near?: LatLngPoint | null;
 };
@@ -242,6 +245,7 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
     ...(input.fetchImpl ? { fetchImpl: input.fetchImpl } : {}),
     ...(input.now !== undefined ? { now: input.now } : {}),
     ...(input.excludeVenueIds ? { excludeVenueIds: input.excludeVenueIds } : {}),
+    ...(input.tasteFit ? { tasteFit: input.tasteFit } : {}),
     ...(readerAsk && input.near ? { nearReader: input.near } : {}),
   };
 
