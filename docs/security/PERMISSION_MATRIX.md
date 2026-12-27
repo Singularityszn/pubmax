@@ -65,9 +65,15 @@ Migration 0332 gives browser roles no grant on its three tables, and migration 0
 | Read the pub's stock list and counts | Own pub, by route | Denied | Allowed |
 | Add, change or remove a line | Own pub, by route | Denied | Allowed |
 | Save a count | Own pub, by route | Denied | Allowed |
+| Record a delivery or waste for a line | Own pub, by route | Denied | Allowed |
+| Read a line's newest moves | Own pub, by route | Denied | Allowed |
 | Read or write the stock table directly | Denied | Denied | Allowed |
+| Read the moves table directly | Denied | Denied | Allowed |
+| Insert, change or delete a move directly | Denied | Denied | Denied |
 
 Migration 0333 gives browser roles no grant on its table. Each row records the operator account that wrote it, names no other person and holds no supplier contact. A pub reads a row only while that account is one of its verified operators, so a later operator of the same pub reads none of an earlier operator's stock. `written_by` keys to the auth user with ON DELETE CASCADE, so the lines an account wrote leave with that account. The server role cannot insert a row directly: `add_pub_stock_lines` adds lines under one lock for each pub, so two requests at once cannot pass the limit of 150 lines. The app drafts an order and the pub sends it: no route contacts a supplier. `businessStockRoutes.test.ts` checks the route answers. `pubStockMigrationEffective.test.ts` checks the grants and the rollback. The permission matrix checks the change of operator and the limit through the route.
+
+Migration 0340 adds the record of every stock change, `pub_stock_moves`, and gives browser roles no grant on it. A move names a product, the operator account that wrote it and no drinker. The server role reads moves and cannot insert, change or delete one directly: `count_pub_stock_line` saves a count and its move together, and `append_pub_stock_moves` adds every other move, only for a line the pub reads. A pub reads a move only while its writer is one of its verified operators, and a move leaves with the account that wrote it (ON DELETE CASCADE). What a line holds is its last count plus the moves after that count: `onHandTenths` in `lib/pubStock.ts` owns the rule, and the migration proof holds `pub_stock_moved` equal to it.
 
 ## Mutual add links
 

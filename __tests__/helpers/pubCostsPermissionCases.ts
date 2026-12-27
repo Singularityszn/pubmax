@@ -76,15 +76,16 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       expect(shared.drinks.find((row) => row.field === pint)?.product).toMatchObject({ packCostPence: 17000 });
     });
 
-    it("shows the later operator none of the earlier operator's stock list, and holds the list at its limit under two requests at once", async () => {
+    it("shows the later operator none of the earlier operator's stock list or its moves, and holds the list at its limit under two requests at once", async () => {
       const { GET, POST, PATCH, DELETE } = await import("@/app/api/business/stock/route");
       const stock = "/api/business/stock";
       const read = async (bearer: string) => {
         const response = await GET(request(`${stock}?venueId=${PUB}`, { bearer }));
         expect(response.status).toBe(200);
         const text = await response.text();
-        return { text, lines: (JSON.parse(text) as { lines: { id: string; name: string; countTenths: number | null }[] }).lines };
+        return { text, lines: (JSON.parse(text) as { lines: { id: string; name: string; countTenths: number | null; onHandTenths: number | null }[] }).lines };
       };
+      const moves = (bearer: string, id: string) => GET(request(`${stock}?venueId=${PUB}&line=${id}`, { bearer }));
       const change = (bearer: string, method: string, body: Record<string, unknown>) =>
         (method === "POST" ? POST : method === "PATCH" ? PATCH : DELETE)(request(stock, { bearer, method, body: { venueId: PUB, ...body } }));
       const line = (name: string) => ({ name, supplier: "Zed & Hart", pack: "11 gal keg", parTenths: 20, tied: false });
@@ -94,6 +95,12 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       expect((await change(actors.BEARER_ALICE, "POST", { line: line("Zed stout") })).status).toBe(201);
       const hers = (await read(actors.BEARER_ALICE)).lines;
       expect((await change(actors.BEARER_ALICE, "PATCH", { id: hers[0]!.id, countTenths: 14 })).status).toBe(200);
+      // A delivery and waste change what her line holds, and each is one row that nobody changes after.
+      expect((await change(actors.BEARER_ALICE, "POST", { id: hers[0]!.id, move: { kind: "delivery", tenths: 20, note: "Zed drop" } })).status).toBe(201);
+      expect((await change(actors.BEARER_ALICE, "POST", { id: hers[0]!.id, move: { kind: "waste", tenths: 5 } })).status).toBe(201);
+      expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([{ countTenths: 14, onHandTenths: 29 }]);
+      expect(((await (await moves(actors.BEARER_ALICE, hers[0]!.id)).json()) as { moves: { kind: string; tenths: number }[] }).moves
+        .map((move) => `${move.kind}:${move.tenths}`)).toEqual(["waste:-5", "delivery:20", "count:14"]);
 
       runs(ALICE, "revoked");
       runs(BOB, "verified");
@@ -102,9 +109,20 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       expect(his.lines).toEqual([]);
       expect((await change(actors.BEARER_BOB, "PATCH", { id: hers[0]!.id, countTenths: 0 })).status).toBe(400);
       expect(await (await change(actors.BEARER_BOB, "DELETE", { id: hers[0]!.id })).json()).toEqual({ removed: false });
+      expect((await change(actors.BEARER_BOB, "POST", { id: hers[0]!.id, move: { kind: "delivery", tenths: 20 } })).status).toBe(400);
+      expect((await moves(actors.BEARER_BOB, hers[0]!.id)).status).toBe(400);
       // The same product is his own line. It does not answer as one the pub already holds.
       expect((await change(actors.BEARER_BOB, "POST", { line: line("Zed stout") })).status).toBe(201);
       expect((await change(actors.BEARER_BOB, "POST", { line: line("zed STOUT") })).status).toBe(409);
+      // His line of the same product holds none of her moves, and his count does not move hers.
+      const own = (await read(actors.BEARER_BOB)).lines[0]!;
+      const seen = await (await moves(actors.BEARER_BOB, own.id)).text();
+      expect(seen).not.toMatch(/zed/i);
+      expect(JSON.parse(seen)).toEqual({ ready: true, moves: [] });
+      expect((await change(actors.BEARER_BOB, "PATCH", { id: own.id, countTenths: 3 })).status).toBe(200);
+      expect((await read(actors.BEARER_BOB)).lines).toMatchObject([{ countTenths: 3, onHandTenths: 3 }]);
+      expect(truth(`select string_agg(kind || ':' || written_by, ',' order by seq) from public.pub_stock_moves where venue_id = '${PUB}'`))
+        .toBe(`count:${ALICE},delivery:${ALICE},waste:${ALICE},count:${BOB}`);
       expect(truth(`select count(*) from public.pub_stock_lines where venue_id = '${PUB}'`)).toBe("2");
 
       // 148 more fill his list to 149. Two requests at once then ask for the last place, and one of them gets it.
@@ -117,11 +135,11 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
 
       runs(BOB, "revoked");
       runs(ALICE, "verified");
-      expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([{ id: hers[0]!.id, name: "Zed stout", countTenths: 14 }]);
+      expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([{ id: hers[0]!.id, name: "Zed stout", countTenths: 14, onHandTenths: 29 }]);
     });
 
     it("clears its rows", () => {
-      for (const table of ["pub_cost_lines", "pub_drink_costs", "pub_cost_settings", "pub_stock_lines", "pub_drink_specs"]) truth(`delete from public.${table} where venue_id = '${PUB}'`);
+      for (const table of ["pub_cost_lines", "pub_drink_costs", "pub_cost_settings", "pub_stock_lines", "pub_stock_moves", "pub_drink_specs"]) truth(`delete from public.${table} where venue_id = '${PUB}'`);
       truth(`delete from public.venue_operators where venue_id = '${PUB}' and account_id in ('${ALICE}', '${BOB}')`);
     });
   });

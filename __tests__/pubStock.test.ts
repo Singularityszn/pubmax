@@ -2,14 +2,63 @@
 
 import { describe, expect, it } from "vitest";
 
-import { cleanStockLine, orderDrafts, packsToOrder, readTypedTenths, stockLinesFromCosts, type StockLine } from "@/lib/pubStock";
+import {
+  cleanStockLine, cleanStockMove, handStockMove, movedSinceCount, onHandTenths, orderDrafts, packsToOrder, readTypedTenths, stockLinesFromCosts,
+  type StockLine, type StockMove, type StockMoveKind,
+} from "@/lib/pubStock";
 
-const line = (id: string, patch: Partial<StockLine>): StockLine =>
-  ({ id, name: id, supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 20, tied: false, countTenths: null, countedAt: null, ...patch });
+/** A line that holds `onHandTenths` now. The last count is not what an order reads. */
+const line = (id: string, patch: Partial<StockLine>): StockLine => ({
+  id, name: id, supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 20, tied: false,
+  countTenths: patch.onHandTenths === undefined || patch.onHandTenths === null ? null : 99, countedAt: null, onHandTenths: null, ...patch,
+});
+const moves = (...list: [StockMoveKind, number][]) => list.map(([kind, tenths]) => ({ kind, tenths }));
+
+describe("what a line holds now", () => {
+  it("is the last count plus the moves after that count", () => {
+    const held = (count: number | null, ...list: [StockMoveKind, number][]) => onHandTenths(count, movedSinceCount(moves(...list)));
+    expect(held(14)).toBe(14);
+    expect(held(14, ["delivery", 20], ["waste", -5], ["sale", -3], ["correction", 2])).toBe(28);
+    // A count starts again: nothing before it moves the line.
+    expect(held(14, ["delivery", 20], ["sale", -40], ["count", 14], ["delivery", 10])).toBe(24);
+    expect(held(14, ["delivery", 20], ["count", 14])).toBe(14);
+    // A count made before the record of moves began has no `count` move, so every move is after it.
+    expect(held(14, ["delivery", 10])).toBe(24);
+  });
+
+  it("stays not counted before the first count, never goes under zero and reads in whole tenths", () => {
+    expect(onHandTenths(null, movedSinceCount(moves(["delivery", 20])))).toBeNull();
+    expect(onHandTenths(5, movedSinceCount(moves(["sale", -9])))).toBe(0);
+    // 88 pints leave a keg at about a hundredth of a keg each.
+    expect(onHandTenths(20, movedSinceCount(moves(...Array.from({ length: 88 }, (): [StockMoveKind, number] => ["sale", -0.114]))))).toBe(10);
+  });
+
+  it("keeps a move only when its amount fits its kind", () => {
+    const move = (patch: Partial<StockMove>): StockMove => ({ lineKey: "guinness|11 gal keg", kind: "delivery", tenths: 20, ...patch });
+    const order = "b3400000-0000-4000-8000-000000000001";
+    expect(cleanStockMove(move({ orderId: order, note: " Two kegs  short " }))).toEqual(move({ orderId: order, note: "Two kegs short" }));
+    expect(cleanStockMove(move({ kind: "sale", tenths: -0.11364 }))).toEqual(move({ kind: "sale", tenths: -0.114 }));
+    expect(cleanStockMove(move({ kind: "correction", tenths: -3 }))).toEqual(move({ kind: "correction", tenths: -3 }));
+    for (const bad of [move({ tenths: 0 }), move({ tenths: -1 }), move({ kind: "waste", tenths: 5 }), move({ kind: "sale", tenths: 1 }),
+      move({ kind: "correction", tenths: 0 }), move({ tenths: 9991 }), move({ tenths: Number.NaN }), move({ lineKey: "" }),
+      move({ kind: "waste", tenths: -5, orderId: order }), move({ orderId: "order-1" }), move({ kind: "count" as StockMove["kind"], tenths: 5 })]) {
+      expect(cleanStockMove(bad)).toBeNull();
+    }
+  });
+
+  it("reads a delivery or waste typed by hand as whole tenths, and takes waste away", () => {
+    expect(handStockMove("guinness|11 gal keg", { kind: "delivery", tenths: 20 })).toEqual({ lineKey: "guinness|11 gal keg", kind: "delivery", tenths: 20 });
+    expect(handStockMove("guinness|11 gal keg", { kind: "waste", tenths: 5, note: "Fobbing" })).toEqual({ lineKey: "guinness|11 gal keg", kind: "waste", tenths: -5, note: "Fobbing" });
+    for (const bad of [{ kind: "sale", tenths: 5 }, { kind: "count", tenths: 5 }, { kind: "correction", tenths: 5 }, { kind: "waste", tenths: -5 },
+      { kind: "delivery", tenths: 0 }, { kind: "delivery", tenths: 2.5 }, { kind: "delivery", tenths: "20" }, { kind: "delivery", tenths: 20, note: 7 }, null]) {
+      expect(handStockMove("guinness|11 gal keg", bad)).toBeNull();
+    }
+  });
+});
 
 describe("what to order", () => {
   it("orders whole packs back to par, and nothing for a line at par, over par or not counted", () => {
-    const order = (parTenths: number, countTenths: number | null) => packsToOrder({ parTenths, countTenths });
+    const order = (parTenths: number, onHand: number | null) => packsToOrder({ parTenths, onHandTenths: onHand });
     expect(order(20, 0)).toBe(2);
     expect(order(20, 4)).toBe(2);
     expect(order(20, 10)).toBe(1);
@@ -22,11 +71,11 @@ describe("what to order", () => {
 
   it("drafts one message for each supplier and keeps the landlord's lines apart", () => {
     const drafts = orderDrafts([
-      line("Guinness", { countTenths: 4 }),
-      line("House red", { supplier: "Vine Yard", pack: "6 x 75 cl", parTenths: 30, countTenths: 10 }),
-      line("Tidewater Best", { supplier: "fennel & hart ", pack: "9 gal firkin", countTenths: 15 }),
-      line("Landlord's Lager", { supplier: "Fennel & Hart", tied: true, countTenths: 0 }),
-      line("Full", { countTenths: 20 }),
+      line("Guinness", { onHandTenths: 4 }),
+      line("House red", { supplier: "Vine Yard", pack: "6 x 75 cl", parTenths: 30, onHandTenths: 10 }),
+      line("Tidewater Best", { supplier: "fennel & hart ", pack: "9 gal firkin", onHandTenths: 15 }),
+      line("Landlord's Lager", { supplier: "Fennel & Hart", tied: true, onHandTenths: 0 }),
+      line("Full", { onHandTenths: 20 }),
       line("Uncounted", {}),
     ], "The Lamb");
     expect(drafts.map((draft) => [draft.supplier, draft.items.map((item) => `${item.packs} ${item.name}`)])).toEqual([

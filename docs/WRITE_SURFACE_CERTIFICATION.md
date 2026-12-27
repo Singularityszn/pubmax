@@ -987,10 +987,15 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 
 ### `app/api/business/stock` - what a pub keeps in stock
 
-- **Route / methods:** `POST app/api/business/stock` adds one line, or starts
-  the list from the pub's confirmed invoice products. `PATCH` saves a count or
-  changes a line. `DELETE` removes one line.
-- **What they write:** one pub's private stock rows (0333). Each row records
+- **Route / methods:** `POST app/api/business/stock` adds one line, starts
+  the list from the pub's confirmed invoice products, or records a delivery or
+  waste for one line. `PATCH` saves a count or changes a line. `DELETE`
+  removes one line.
+- **What they write:** one pub's private stock rows (0333) and the record of
+  its stock changes (0340). A move is only ever added: the server role holds
+  no insert, update or delete grant on `pub_stock_moves`, a count and its
+  move save in one function, and a move is added only for a line the pub
+  reads. A move names a product and no drinker. Each row records
   the operator account that wrote it, names no other person and holds no
   supplier's contact. A pub reads a row only while that account is one of its
   verified operators (`lib/pubRows.server.ts`). The lines an account wrote
@@ -1001,7 +1006,9 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   a line with a missing part. A par and a count are whole tenths of a pack. A
   second line for the same product and pack answers 409. A pub holds at most
   150 lines: `add_pub_stock_lines` (0333) counts and inserts under one lock
-  for each pub, so two requests at once cannot pass the limit.
+  for each pub, so two requests at once cannot pass the limit. `handStockMove`
+  takes a delivery or waste in whole tenths and refuses every other kind.
+  The table CHECK holds the sign of each kind.
 - **Rate limit (boundary):** `isLimited` per account: 120 changes a minute,
   because a count saves once for each pause in the tapping.
 - **Auth stance:** the account comes from the session. `operatedPub` refuses

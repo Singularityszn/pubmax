@@ -1,5 +1,5 @@
-// A pub's short stock list: what it holds, the level it wants to hold (par)
-// and what to order to get back there. Pure.
+// A pub's short stock list: what it holds, the level it wants to hold (par),
+// every change to it and what to order to get back to par. Pure.
 //
 // AMOUNTS ARE PACKS IN TENTHS: 25 is two and a half packs. An order is whole
 // packs. The list is the pub's private data, and we only draft the message:
@@ -13,9 +13,30 @@ export const STOCK_TENTHS_MAX = 9990;
 const NAME_MAX = 120;
 const SUPPLIER_MAX = 80;
 const PACK_MAX = 40;
+const LINE_KEY_MAX = 170;
+const NOTE_MAX = 120;
+/** How many of a line's newest moves a pub reads. */
+export const STOCK_MOVES_SHOWN = 50;
 
 export type StockLineInput = { name: string; supplier: string; pack: string; parTenths: number; tied: boolean };
-export type StockLine = StockLineInput & { id: string; countTenths: number | null; countedAt: string | null };
+export type StockLine = StockLineInput & {
+  id: string;
+  /** The last count. */
+  countTenths: number | null;
+  countedAt: string | null;
+  /** What the line holds now, in whole tenths. Null before its first count. */
+  onHandTenths: number | null;
+};
+
+export type StockMoveKind = "count" | "delivery" | "waste" | "sale" | "correction";
+/**
+ * A change to what a line holds, other than a count. `tenths` is the change:
+ * a delivery adds, waste and a sale take away, a correction does either. A
+ * sale may be a part of a tenth, to three places.
+ */
+export type StockMove = { lineKey: string; kind: Exclude<StockMoveKind, "count">; tenths: number; orderId?: string; note?: string };
+/** A move as the pub reads it back. For a count, `tenths` is the amount counted. */
+export type StockMoveRecord = { id: string; kind: StockMoveKind; tenths: number; orderId: string | null; note: string | null; at: string };
 export type BusinessStock = {
   /** False until the stock table exists. */
   ready: boolean;
@@ -44,6 +65,45 @@ export function cleanStockLine(raw: unknown): StockLineInput | null {
   return { name, supplier, pack, parTenths, tied: row.tied };
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SIGN_OF: Record<StockMove["kind"], (tenths: number) => boolean> = {
+  delivery: (tenths) => tenths > 0,
+  waste: (tenths) => tenths < 0,
+  sale: (tenths) => tenths < 0,
+  correction: (tenths) => tenths !== 0,
+};
+
+/** The one move a store may hold, or null when a part of it is wrong. */
+export function cleanStockMove(raw: StockMove): StockMove | null {
+  const tenths = Math.round(raw.tenths * 1000) / 1000;
+  const note = raw.note === undefined ? undefined : cleanText(raw.note, NOTE_MAX);
+  if (typeof raw.lineKey !== "string" || raw.lineKey.length < 3 || raw.lineKey.length > LINE_KEY_MAX) return null;
+  if (!Number.isFinite(tenths) || Math.abs(tenths) > STOCK_TENTHS_MAX || !SIGN_OF[raw.kind]?.(tenths)) return null;
+  if (raw.orderId !== undefined && (raw.kind !== "delivery" || !UUID.test(raw.orderId))) return null;
+  return { lineKey: raw.lineKey, kind: raw.kind, tenths, ...(raw.orderId ? { orderId: raw.orderId } : {}), ...(note ? { note } : {}) };
+}
+
+/** A delivery or waste the pub records by hand: `tenths` is the whole tenths that arrived or were lost. */
+export function handStockMove(lineKey: string, raw: unknown): StockMove | null {
+  const { kind, tenths, note } = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const amount = cleanStockTenths(tenths, 1);
+  if ((kind !== "delivery" && kind !== "waste") || amount === null || (note !== undefined && typeof note !== "string")) return null;
+  return cleanStockMove({ lineKey, kind, tenths: kind === "waste" ? -amount : amount, ...(note ? { note } : {}) });
+}
+
+/** The sum of a line's moves after its last count. `moves` are oldest first. */
+export function movedSinceCount(moves: readonly Pick<StockMoveRecord, "kind" | "tenths">[]): number {
+  return moves.slice(moves.findLastIndex((move) => move.kind === "count") + 1).reduce((sum, move) => sum + move.tenths, 0);
+}
+
+/**
+ * WHAT A LINE HOLDS NOW: its last count plus the moves after that count, in
+ * whole tenths and never under zero. A line with no count stays not counted.
+ */
+export function onHandTenths(countTenths: number | null, moved: number): number | null {
+  return countTenths === null ? null : Math.max(0, Math.round(countTenths + moved));
+}
+
 /** "2" or "2.5". */
 export function formatTenths(tenths: number): string {
   return tenths % 10 === 0 ? String(tenths / 10) : (tenths / 10).toFixed(1);
@@ -55,10 +115,10 @@ export function readTypedTenths(typed: string): number | null {
   return match ? cleanStockTenths(Number(match[1]) * 10 + Number(match[2] ?? 0), 0) : null;
 }
 
-/** Whole packs that bring a counted line back to par. Null before its first count. */
-export function packsToOrder(line: Pick<StockLine, "parTenths" | "countTenths">): number | null {
-  if (line.countTenths === null) return null;
-  return Math.max(0, Math.ceil((line.parTenths - line.countTenths) / 10));
+/** Whole packs that bring what a line holds back to par. Null before its first count. */
+export function packsToOrder(line: Pick<StockLine, "parTenths" | "onHandTenths">): number | null {
+  if (line.onHandTenths === null) return null;
+  return Math.max(0, Math.ceil((line.parTenths - line.onHandTenths) / 10));
 }
 
 export type OrderDraft = {

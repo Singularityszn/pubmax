@@ -31,7 +31,7 @@ export default function BusinessStock({ venueId, pubName }: { venueId: string; p
   if (!data) return <p role="status">Loading your stock…</p>;
   if (!data.ready) return <p role="status">Stock is not ready yet.</p>;
   const counted = (id: string, countTenths: number) => change((held) => ({
-    ...held, lines: held.lines.map((line) => (line.id === id ? { ...line, countTenths, countedAt: new Date().toISOString() } : line)),
+    ...held, lines: held.lines.map((line) => (line.id === id ? { ...line, countTenths, onHandTenths: countTenths, countedAt: new Date().toISOString() } : line)),
   }));
   return (
     <div className="businessStock">

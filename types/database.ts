@@ -5500,6 +5500,53 @@ export type Database = {
           },
         ];
       };
+      pub_stock_moves: {
+        Row: {
+          id: string;
+          seq: number;
+          venue_id: string;
+          written_by: string;
+          line_key: string;
+          kind: string;
+          tenths: number;
+          order_id: string | null;
+          note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          seq?: number;
+          venue_id: string;
+          written_by: string;
+          line_key: string;
+          kind: string;
+          tenths: number;
+          order_id?: string | null;
+          note?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          seq?: number;
+          venue_id?: string;
+          written_by?: string;
+          line_key?: string;
+          kind?: string;
+          tenths?: number;
+          order_id?: string | null;
+          note?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_stock_moves_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pub_visit_codes: {
         Row: {
           user_id: string;
@@ -9826,6 +9873,16 @@ export type Database = {
         };
         Returns: boolean;
       };
+      append_pub_stock_moves: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_moves: Json;
+        };
+        Returns: number;
+      };
       append_social_feature_update: {
         Args: {
           p_actor: string | null;
@@ -10294,6 +10351,17 @@ export type Database = {
           p_reason: string | null;
         };
         Returns: Json;
+      };
+      count_pub_stock_line: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_line_id: string | null;
+          p_tenths: number | null;
+        };
+        Returns: boolean;
       };
       create_league: {
         Args: {
@@ -11556,6 +11624,16 @@ export type Database = {
       prune_expired_rate_limits: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      pub_stock_moved: {
+        Args: {
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+        };
+        Returns: {
+          line_key: string;
+          moved: number;
+        }[];
       };
       public_contributor_leaderboard: {
         Args: Record<PropertyKey, never>;
