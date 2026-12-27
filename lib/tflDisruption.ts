@@ -201,7 +201,7 @@ function periodBounds(period: LineStatusPeriod | null | undefined): { from: numb
   // with a broken toString would throw while the page renders.
   const from = typeof period?.fromDate === "string" ? Date.parse(period.fromDate) : NaN;
   const to = typeof period?.toDate === "string" ? Date.parse(period.toDate) : NaN;
-  return Number.isFinite(from) && Number.isFinite(to) ? { from, to } : null;
+  return Number.isFinite(from) && Number.isFinite(to) && to > from ? { from, to } : null;
 }
 
 /**

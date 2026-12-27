@@ -729,7 +729,8 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
 
   const departures: NextDepartures[] = departureResults.filter(
     // TfL still predicts empty trains leaving the sidings on a line it has closed.
-    (d) => d.times.length > 0 && (d.live ? !status.closedNowLineIds.has(d.lineId) : onTimetable(d.lineId)),
+    // A line that is closed now lists no departure. Its last train stays in `trains`.
+    (d) => d.times.length > 0 && !status.closedNowLineIds.has(d.lineId) && (d.live || onTimetable(d.lineId)),
   );
 
   if (stableOnly) {

@@ -244,12 +244,14 @@ describe("GET /api/last-train when trains are not running", () => {
       return Response.json([{ id: "victoria", name: "Victoria", lineStatuses: [{ statusSeverityDescription: "Planned Closure", validityPeriods }] }]);
     };
     const morning = await read(scope);
-    expect(morning.trains).toMatchObject([{ clock: "00:10" }]);
-    if (!scope) expect(morning).toMatchObject({ departures: [], decision: { decision: "order_one_more", disruptionSummary: null } });
+    expect(morning).toMatchObject({ trains: [{ clock: "00:10" }], departures: [] });
+    if (!scope) expect(morning.decision).toMatchObject({ decision: "order_one_more", disruptionSummary: null });
 
     __resetStableValueCache();
-    toDate = "2027-01-18T01:29:00Z";
-    expect((await read(scope)).trains).toEqual([]);
+    for (toDate of ["2027-01-18T01:29:00Z", "2027-01-17T04:30:00Z"]) {
+      expect((await read(scope)).trains).toEqual([]);
+      __resetStableValueCache();
+    }
   });
 
   it("discards unusable statuses but shares a closure among malformed rows", async () => {
