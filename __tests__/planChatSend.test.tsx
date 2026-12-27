@@ -113,7 +113,7 @@ it("keeps the plan unsent when the chat refuses it, and a retry reuses its messa
     await act(async () => root.render(createElement(PlanChatSend, { planId: PLAN, inviteUrl: INVITE })));
     // A degraded inbox read is not an empty inbox: the host can ask again.
     await click(host, "Send to the group chat");
-    expect(host.textContent).not.toContain("No group chats yet");
+    expect(host.textContent).not.toContain("No group chats available");
     await click(host, "Send to the group chat");
     await click(host, "Friday lot");
     await click(host, "Friday lot");
@@ -163,6 +163,9 @@ it("does not offer a previous group after the current inbox says the host left i
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   rememberPlanChatSent(localStorage, "host-account", PREVIOUS_PLAN, "chat-departed");
   inbox.mockResolvedValue({ status: 200, degraded: false, conversations: [
+    { id: "chat-departed", kind: "group", title: "Past group", otherHandle: "sam", memberHandles: ["sam", "lee"] },
+    { id: "chat-empty", kind: "group", title: "Only me", otherHandle: "", memberHandles: ["karan"] },
+    { id: "chat-closed", kind: "group", title: "Old group", otherHandle: "x00000000000000000000", memberHandles: ["karan", "x00000000000000000000"] },
     { id: "chat-saturday", kind: "group", title: "Saturday lot", otherHandle: "lee", memberHandles: ["karan", "lee"] },
   ] });
   const host = document.body.appendChild(document.createElement("div"));

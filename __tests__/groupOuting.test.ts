@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { repeatedGroupWeeks, repeatGroupPlan, groupNightView, timeBallot, chooseTime } from "@/lib/groupOuting";
+import { groupNightView } from "@/lib/groupNightView";
+import { repeatedGroupWeeks, repeatGroupPlan, timeBallot, chooseTime } from "@/lib/groupOuting";
 
 const group = { id: "friday", kind: "group", handles: ["alder", "taylor", "brook"], title: "Friday" } as const;
 const left = { ...group, handles: ["alder", "taylor"] };

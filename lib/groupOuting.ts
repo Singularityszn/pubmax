@@ -1,24 +1,11 @@
+import { groupNightView, type OutingGroup } from "@/lib/groupNightView";
 import { normalizeHandle } from "@/lib/handleNormalize";
 import { londonDayKey } from "@/lib/londonHour";
 import { londonWeekOfDay } from "@/lib/londonWeek";
-import { isGroupMember } from "@/lib/messageGroupThread";
-import type { ConversationMembership } from "@/lib/messages";
 import type { PlanDTO, PlanStopDTO } from "@/lib/plan";
 import { londonDateTimeInputToIso } from "@/lib/planIntake";
 import { isPlannablePubId } from "@/lib/repeatNight";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
-
-type Group = ConversationMembership & { id: string };
-
-/** Use the thread's live membership again at send time. A Plan reply never adds anyone to the thread. */
-export function groupNightView(group: Group, viewer: string, selected: readonly string[]) {
-  const host = normalizeHandle(viewer);
-  if (group.kind !== "group" || !group.id || !host || !isGroupMember(group.handles, host)) return null;
-  const invitees = [...new Set(selected.map(normalizeHandle))].filter(
-    (member) => member && member !== host && isGroupMember(group.handles, member),
-  );
-  return { groupId: group.id, invitees };
-}
 
 type PastNight = {
   plan: Pick<PlanDTO, "id" | "status" | "startTime">;
@@ -47,14 +34,14 @@ type Ballot =
   | { kind: "open"; groupId: string; host: string; invitees: string[]; options: string[]; votes: ReadonlyMap<string, number> }
   | { kind: "confirmed"; groupId: string; startTime: string; reconfirm: string[] };
 
-export function timeBallot(group: Group, host: string, selected: readonly string[], starts: readonly string[], now: Date): Ballot | null {
+export function timeBallot(group: OutingGroup, host: string, selected: readonly string[], starts: readonly string[], now: Date): Ballot | null {
   const roster = groupNightView(group, host, selected);
   const options = starts.map((start) => londonDateTimeInputToIso(start, now)).filter((t): t is string => !!t);
   if (!roster || options.length < 2 || options.length !== starts.length || new Set(options).size !== options.length) return null;
   return { kind: "open", ...roster, host: normalizeHandle(host), options, votes: new Map() };
 }
 
-export function chooseTime(poll: Ballot, group: Group, actor: string, index: number, now: Date, confirm = false): Ballot {
+export function chooseTime(poll: Ballot, group: OutingGroup, actor: string, index: number, now: Date, confirm = false): Ballot {
   if (poll.kind !== "open" || group.id !== poll.groupId) return poll;
   const roster = groupNightView(group, poll.host, poll.invitees);
   const startTime = poll.options[index];

@@ -7,6 +7,7 @@ import { useAuth } from "@/components/auth/authContext";
 import { Button } from "@/components/ui/button";
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
+import { canInviteGroup } from "@/lib/groupNightView";
 import { conversationRowName, type ConversationDTO } from "@/lib/messages";
 import { newMessageClientId } from "@/lib/messageComposer";
 import { readMessagesInbox } from "@/lib/messagesInboxClient";
@@ -97,7 +98,7 @@ export default function PlanChatSend({ planId, inviteUrl }: { planId: string; in
       const read = await readMessagesInbox(user.id, handle, controller.signal);
       if (scopeRef.current !== scope || controller.signal.aborted) return;
       if (read.status !== 200 || read.degraded) throw new Error("inbox");
-      setSelection({ scope, chats: read.conversations.filter((chat) => chat.kind === "group") });
+      setSelection({ scope, chats: read.conversations.filter((chat) => canInviteGroup(chat, handle)) });
     } catch {
       if (!controller.signal.aborted && scopeRef.current === scope) {
         setErrorState({ scope, message: offlineOrMessage("Could not load your group chats. Try again.") });
@@ -178,7 +179,7 @@ export default function PlanChatSend({ planId, inviteUrl }: { planId: string; in
           ))}
         </fieldset>
       ) : (
-        <p role="status">No group chats yet. Start one in Messages, then send the plan.</p>
+        <p role="status">No group chats available. Start one in Messages, then send the plan.</p>
       )}
       {error ? <p className="planInviteNext__error" role="status">{error}</p> : null}
     </div>
