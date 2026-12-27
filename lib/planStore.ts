@@ -8,7 +8,7 @@ import { memoryPlans, planMemory, type MemoryMember, type MemoryPlan, type Store
 import { cleanPlanUsualDrink } from "@/lib/planUsualDrink";
 import { clearMemoryPlanLiveLocation, memoryPlanLiveLocations, memoryPlanLiveLocationStops } from "@/lib/planLiveLocationMemory";
 import { cleanCrewName, CREW_MAX_MEMBERS, isCrewPresenceStatus } from "@/lib/crew";
-import { canTransitionPlannedNight, cleanCreatePlan, cleanEndingSelection, isPlanId, type CleanPlanInput, type CrawlEnding, type CreatePlanInput, type EndingSelection, type PlanActionDTO, type PlanAnchorMetadata, type PlanCompletionDTO, type PlanDTO, type PlanMemberRole, type PlannedNightStatus, type PlanState, type PlanStopDTO } from "@/lib/plan";
+import { canTransitionPlannedNight, cleanCreatePlan, cleanEndingSelection, isPlanId, planActionTapTime, type CleanPlanInput, type CrawlEnding, type CreatePlanInput, type EndingSelection, type PlanActionDTO, type PlanAnchorMetadata, type PlanCompletionDTO, type PlanDTO, type PlanMemberRole, type PlannedNightStatus, type PlanState, type PlanStopDTO } from "@/lib/plan";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 import type { NightContext, PlanEditDetails } from "@/lib/nightPlanning";
 import { contextWithPlanDetails, planWithStoredDetails, storedNightContext } from "@/lib/planEditMetadata";
@@ -77,7 +77,7 @@ export type PlanStore = {
   /** The caller's own usual drink for the round forecast (review item B6). Their seat only. */
   updateUsualDrink(id: string, memberToken: unknown, drink: unknown): Promise<PlanPresenceResult>;
   update(id: string, memberToken: unknown, update: { status?: PlannedNightStatus; context?: NightContext; editDetails?: PlanEditDetails; stops?: PlanStopDTO[]; expectedRouteRevision?: number; groundedUpgrade?: boolean }): Promise<PlanUpdateResult>;
-  addAction(id: string, memberToken: unknown, action: { type: PlanActionDTO["type"]; stopPosition?: number; ending?: CrawlEnding; idempotencyKey?: string; expectedRouteRevision?: number; venueId?: string }): Promise<PlanUpdateResult>;
+  addAction(id: string, memberToken: unknown, action: { type: PlanActionDTO["type"]; stopPosition?: number; ending?: CrawlEnding; idempotencyKey?: string; expectedRouteRevision?: number; venueId?: string; tapAgeMs?: unknown }): Promise<PlanUpdateResult>;
   getCompletion(id: string): Promise<PlanCompletionDTO | null>;
   complete(id: string, memberToken: unknown, input: { expectedRouteRevision: number; ending: CrawlEnding; terminalVenueId?: string; endingSelection: EndingSelection }): Promise<PlanCompletionResult>;
 };
@@ -508,7 +508,8 @@ export const supabasePlanStore: PlanStore = {
       ...(action.expectedRouteRevision !== undefined || action.venueId !== undefined
         ? { expectedRouteRevision: action.expectedRouteRevision, venueId: action.venueId } : {}),
     });
-    const createdAt = new Date().toISOString();
+    const now = Date.now();
+    const createdAt = planActionTapTime(now, action.tapAgeMs, currentResult.plan) ?? new Date(now).toISOString();
     const { data, error } = await requireSupabaseAdmin().rpc("add_plan_action_idempotent_atomic", {
       p_plan_id: id,
       p_token_hash: hashPlanMemberToken(rawToken),
@@ -864,7 +865,7 @@ export const memoryPlanStore: PlanStore = {
       return { ok: false, error: "invalid" };
     }
     const actionId = planIdempotentUuid(`plan-action:${id}:${plan.crew[actorIndex]!.id}`, key);
-    plan.actions.push({ id: actionId, type: action.type, stopPosition: action.stopPosition ?? null, ending: action.ending ?? null, createdAt: stamp(), ...(bound ? { routeRevision: action.expectedRouteRevision, venueId: action.venueId } : {}) });
+    plan.actions.push({ id: actionId, type: action.type, stopPosition: action.stopPosition ?? null, ending: action.ending ?? null, createdAt: planActionTapTime(Date.now(), action.tapAgeMs, plan) ?? stamp(), ...(bound ? { routeRevision: action.expectedRouteRevision, venueId: action.venueId } : {}) });
     planMemory.actionRequests.set(requestId, { requestHash, actionId });
     if (plan.plan.status === "draft" || plan.plan.status === "ready") plan.plan.status = "active";
     return { ok: true, plan: await publicValidatedState(plan) };

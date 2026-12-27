@@ -1,6 +1,6 @@
 "use client";
 
-import { useNowHref } from "@/lib/useNowHref";
+import { useNowHref, useVibesMapReturn } from "@/lib/useNowHref";
 
 import type { Route as NextRoute } from "next";
 import Link, { useLinkStatus } from "next/link";
@@ -148,8 +148,9 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
   );
   const socialLabel = useSocialSurfaceName();
   const preferredCity = useSyncExternalStore(subscribePreferredCity, readPreferredCity, () => null);
+  const vibesMap = useVibesMapReturn();
   const heldRoute = useHeldMapRoute();
-  const exploreHref = `${heldRoute ?? cityAwareMapPath(preferredCity)}#explore` as NextRoute;
+  const exploreHref = `${heldRoute ?? vibesMap ?? cityAwareMapPath(preferredCity)}#explore` as NextRoute;
   const tabs = useMemo(
     () => buildTabs(socialLabel),
     [socialLabel],

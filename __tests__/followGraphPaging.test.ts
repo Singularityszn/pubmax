@@ -38,9 +38,8 @@ function query() {
       filters.push((edge) => edge[column] === value);
       return builder;
     },
-    in(column: string, values: string[]) {
-      const side = column.split(".")[0] as "follower" | "followee";
-      filters.push((edge) => values.includes(edge[side]));
+    in(column: "follower_id" | "followee_id", values: string[]) {
+      filters.push((edge) => values.includes(edge[column]));
       return builder;
     },
     order() {

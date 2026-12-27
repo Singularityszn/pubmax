@@ -92,9 +92,10 @@ import VenueGettingThere, {
 import VenueOccupancyRow from "@/components/map/VenueOccupancyRow";
 import DiaryLogPanel from "@/components/diary/DiaryLogPanel";
 import { lazyPanel } from "@/components/map/lazyPanel";
+import PubWhatsOn from "@/components/operators/PubWhatsOn";
 import VenueFromThePub from "@/components/operators/VenueFromThePub";
 import PubRewards from "@/components/pubs/PubRewards";
-import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { isBusinessVenueKind, isPubVenueKind, venueKindNoun } from "@/lib/venueKindFilters";
 
 import { cuisineTagsForVenue } from "@/lib/cuisineTags";
 import type { CityId } from "@/lib/cities";
@@ -1155,6 +1156,7 @@ export default function VenueOverviewTab({
       ) : null}
       {phonePrice ? drinkPrices("others") : null}
       {cheaperNearby}
+      <PubWhatsOn venueId={venue.id} />
       <PubHappyHour venueId={venue.id} enabled={restingPintView || namedPintView} />
       <OverviewFold
         key={phonePrice ? `price:${venue.id}` : "price"}
@@ -1299,7 +1301,7 @@ export default function VenueOverviewTab({
         />
         {gettingHome}
       </OverviewFold>
-      {isPubVenueKind(venue.kind) ? <PubRewards venueId={venue.id} heading="h3" /> : null}
+      {isBusinessVenueKind(venue.kind) ? <PubRewards venueId={venue.id} heading="h3" /> : null}
       <OverviewFold foldKey="pub" venueKind={venue.kind} compact={phonePrice}>
         <p className="venueAddress">{readableVenueAddress(venue.address)}</p>
         {/* The pub's own page: prices, hours, what's there and what your lot
@@ -1307,9 +1309,9 @@ export default function VenueOverviewTab({
         <PubPageLink venue={venue} />
         <VenueRecordSummary copy={venue.recordCopy} />
         <VenueActionStrip venue={venue} />
-        <VenuePlacesDetails venue={venue} />
+        <VenuePlacesDetails dogInHeader={!venue.kind || venue.kind === "pub" || venue.kind === "bar"} venue={venue} />
         <VenueSiteDetails venue={venue} />
-        <VenueOsmDetails facts={venue.osmFacts} />
+        <VenueOsmDetails dogInHeader={!venue.kind || venue.kind === "pub" || venue.kind === "bar"} facts={venue.osmFacts} />
         {/* "That's wrong" on the hours and the listed facts above it: shut,
             wrong hours, or something else, sent to a person. */}
         <VenueCorrectionDoor
@@ -1321,7 +1323,7 @@ export default function VenueOverviewTab({
           where="details"
         />
         {/* "From the pub" and the quiet "Run this pub?" door: one row. */}
-        <VenueFromThePub venueId={venue.id} venueName={venue.name} offerClaim={isPubVenueKind(venue.kind)} />
+        <VenueFromThePub venueId={venue.id} venueName={venue.name} claimNoun={isBusinessVenueKind(venue.kind) ? venueKindNoun(venue.kind) : null} />
         <CityPlaceStrip
           venueId={venue.id}
           venueName={venue.name}

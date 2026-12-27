@@ -59,6 +59,9 @@ const config: KnipConfig = {
     "public/offline-area.js",
     // Run by hand when the basemap style changes (lib/mapBasemapTaste.ts).
     "scripts/build_basemap_sprite.mjs",
+    // Both menu refresh commands run by hand and share the price file writer.
+    "scripts/firecrawl_greene_king_prices.mjs",
+    "scripts/firecrawl_mbplc_prices.mjs",
     // Refreshes __tests__/fixtures/typesafe/pint-price-judgment-probabilities.json
     // and needs TYPESAFE_API_KEY. An entry rather than an ignore, so knip keeps
     // tracing what it imports: the judgment leaf it calls is reached from here
@@ -72,7 +75,7 @@ const config: KnipConfig = {
     "e2e/preparePlanAuthCompiler.ts",
     // verify-changed.mjs names this Vitest reporter by path.
     "scripts/ci/coldLateImports.mjs",
-    // __tests__/helpers/buildOnce.ts preloads this into the data builders by path.
+    // scripts/lib/buildOnce.ts preloads this into the data builders by path.
     "scripts/lib/traceInputs.mjs",
     // verify-changed.mjs starts this script by path.
     "scripts/vitest-related.mjs",
@@ -162,11 +165,7 @@ const config: KnipConfig = {
     // Run with execFileSync by scripts/perf-ab.mjs.
     "scripts/print-e2e-server-env.ts",
 
-    // Run by hand to refresh the chain price and gazetteer inputs.
-    "scripts/firecrawl_greene_king_prices.mjs",
-    "scripts/firecrawl_mbplc_prices.mjs",
-    // Read only by those two harvesters, so it leaves the graph with them.
-    "scripts/lib/venueMatch.mjs",
+    // Run by hand to refresh the chain gazetteer inputs.
     "scripts/merge_london_chain_gazetteer.mjs",
     "scripts/merge_outer_london_gazetteer.mjs",
 

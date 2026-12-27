@@ -55,6 +55,9 @@ let drops: Map<string, WithTagDrop>;
 let entries: Map<string, WithTagDiaryEntry>;
 let idCounter = 0;
 
+/** A diary entry as the route holds it: read from the store, naming its owner. */
+const held = (id: string) => ({ id, ownerUserId: entries.get(id)!.ownerUserId });
+
 function deps(): WithTagDependencies {
   return {
     rows: memoryWithTagRows,
@@ -231,7 +234,7 @@ describe("With tags on a diary entry", () => {
       expect.objectContaining({ kind: "with", subject: "diary", dropId: null, taggerHandle: "alice", venueName: "The Dove" }),
     );
     expect(JSON.stringify(proposal)).not.toContain(ENTRY);
-    expect((await store.diarySummaries("acct-alice", [ENTRY])).get(ENTRY)).toEqual({ approved: ["priya", "sam"], pending: 0 });
+    expect((await store.diarySummaries("acct-alice", [held(ENTRY)])).get(ENTRY)).toEqual({ approved: ["priya", "sam"], pending: 0 });
 
   });
 
@@ -249,7 +252,7 @@ describe("With tags on a diary entry", () => {
     await store.proposeOnDiary(ALICE, ENTRY, ["sam"]);
     const [proposal] = (await store.inbox(SAM, { lane: "approved", limit: 20 })).proposals;
     await store.act(SAM, proposal?.id ?? "", "withdraw");
-    expect((await store.diarySummaries("acct-alice", [ENTRY])).get(ENTRY)).toBeUndefined();
+    expect((await store.diarySummaries("acct-alice", [held(ENTRY)])).get(ENTRY)).toBeUndefined();
     await store.proposeOnDiary(ALICE, ENTRY, ["sam"]);
     expect((await store.inbox(SAM, { lane: "approved", limit: 20 })).proposals).toEqual([]);
   });
@@ -266,7 +269,7 @@ describe("With tags on a diary entry", () => {
     expect((await store.inbox(SAM, { lane: "approved", limit: 20 })).proposals).toEqual([]);
 
     await store.proposeOnDiary(ALICE, ENTRY, ["priya"]);
-    expect((await store.diarySummaries("acct-sam", [ENTRY])).size).toBe(0);
+    expect((await store.diarySummaries("acct-sam", [held(ENTRY)])).size).toBe(0);
     // A diary tag never shows up as a drop's.
     expect((await store.summaries([ENTRY], ALICE)).size).toBe(0);
   });

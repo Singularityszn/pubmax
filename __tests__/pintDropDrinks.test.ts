@@ -81,6 +81,14 @@ function venue(): Venue {
 }
 
 describe("pintDropDrinksForMenu", () => {
+  it("keeps a logged half distinct from a pint at the same price", () => {
+    const half = drop({ drink: "Guinness", measure: "half", priceGbp: 5.5 });
+    const curated = curatedDrink({ servingSize: "Pint" });
+    const rows = pintDropDrinksForMenu([half], [curated]);
+    expect(rows).toMatchObject([{ name: "Guinness", servingSize: "Half", priceGbp: 5.5 }]);
+    expect(pintDropDrinksForMenu([half], [{ ...curated, servingSize: "Half pint" }])).toEqual([]);
+  });
+
   it("projects a priced drop into a stable, parser-classified Drink with Pint Drop provenance", () => {
     const drops = [drop({ id: "drop-negroni", drink: "  Negroni  " })];
 

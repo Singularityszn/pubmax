@@ -477,7 +477,7 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
     ]));
   });
 
-  it("lists the host's Plan through PostgREST and never a stranger's", async () => {
+  it("lists a member's Plan through PostgREST and never a stranger's or a removed member's", async () => {
     const host = "69696969-6969-4969-8969-696969696969";
     const stranger = "6a6a6a6a-6a6a-4a6a-8a6a-6a6a6a6a6a6a";
     const linked = session!.sql(`
@@ -500,6 +500,14 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
     expect(mystery?.plans[0]).toMatchObject({ stopCount: ROUTE.length });
     expect(mystery?.plans[0]?.stops).toHaveLength(1);
     await expect(listOwnSavedPlans(stranger, 0)).resolves.toEqual({ plans: [], total: 0 });
+
+    const { readVibesNights } = await import("@/lib/vibesNights.server");
+    await expect(readVibesNights(host, false, Date.now())).resolves.toMatchObject([{ id: PLAN_ID, status: "hosting" }]);
+    await expect(readVibesNights(stranger, false, Date.now())).resolves.toEqual([]);
+    const removed = session!.sql(`update public.plan_crew_members set membership_revoked_at = now() where id = '${HOST_MEMBER_ID}';`);
+    if (!removed.ok) throw new Error(`Could not remove the member: ${removed.err}`);
+    await expect(listOwnSavedPlans(host, 0)).resolves.toEqual({ plans: [], total: 0 });
+    await expect(readVibesNights(host, false, Date.now())).resolves.toEqual([]);
   });
 
 });

@@ -209,6 +209,7 @@ describe("guest Plan account claim", () => {
       headers: { cookie, "content-type": "application/json", "idempotency-key": key },
       body: JSON.stringify({}),
     }), ctx(guest.id));
+    auth.status = "absent";
     expect((await createInvite(lapsed, "lapsed-invite")).status).toBe(401);
     await expect((await sessionRoute.GET(
       new Request(`${PLAN_URL}/${guest.id}/session`, { headers: { cookie: lapsed } }),
@@ -216,6 +217,7 @@ describe("guest Plan account claim", () => {
     )).json()).resolves.toEqual({ active: false });
 
     // The session lane answers inactive, so the signed-in client spends its one recovery write.
+    auth.status = "verified";
     const recovered = await recover(guest.id, "lapsed-read-credential-recovery");
     expect(recovered.status).toBe(200);
     const jar = new Map(lapsed.split("; ").map((pair) => [pair.split("=")[0], pair] as const));

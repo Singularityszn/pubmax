@@ -12,7 +12,7 @@ const lineBaseline = {
   "app/onboarding/onboarding.css": 901,
   "app/plan/plan.css": 2786,
   "app/rounds/[code]/round.css": 1027,
-  "app/social/social.css": 2175,
+  "app/social/social.css": 2173,
   "app/u/[handle]/profile.css": 2400,
   "components/landing/landing.css": 860,
   "components/map/mapToolbar.css": 1068,

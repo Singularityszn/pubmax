@@ -9,6 +9,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { probeWebGl2 } from "@/components/map/canvas/webgl";
 import CrawlPresentationBoundary from "@/components/wild/CrawlPresentationBoundary";
+import { unresolvedVenueLabel } from "@/lib/cityVenueIds";
 import { PASSPORT_COPY, type BeenCompare, type ComparedVenue } from "@/lib/profilePassport";
 
 import type { BeenComparePin } from "@/components/map/BeenCompareMapCanvas";
@@ -30,7 +31,7 @@ function pinsFor(been: BeenCompare<ComparedVenue>): BeenComparePin[] {
   ];
   return sides.flatMap(([side, venues]) =>
     venues.flatMap((venue) =>
-      venue.point ? [{ venueId: venue.venueId, name: venue.venueName || "A London pub", side, lng: venue.point[0], lat: venue.point[1] }] : [],
+      venue.point ? [{ venueId: venue.venueId, name: venue.venueName || unresolvedVenueLabel(venue.venueId), side, lng: venue.point[0], lat: venue.point[1] }] : [],
     ),
   );
 }
