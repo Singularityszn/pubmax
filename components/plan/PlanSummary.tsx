@@ -21,7 +21,7 @@ import RoundStarter from "@/components/round/RoundStarter";
 import { planViewModel } from "@/components/plan/planPresentation";
 import { anchorConflictMessage, routeStopsFromGenerated } from "@/components/plan/PlanComposer";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
-import { clearPlanMemberProjectionRead, readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import { readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { planStopsAhead } from "@/lib/planStopsAhead";
 import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 import { setActivePlanRole } from "@/lib/activePlan";
@@ -182,7 +182,6 @@ export default function PlanSummary({
   const [memberScope, setMemberScope] = useState("");
   const [memberMount, setMemberMount] = useState<PlanMemberMount | null>(null);
   const readScope = `${accountKey}:${scope}`;
-  const lastReadScope = useRef(readScope);
   const { identityResolved, identityUnavailable, loading, user } = useAuth();
   // Only a resolved identity can recover its seat. Ask once per account.
   const sessionAsked = useRef<string | null>(null);
@@ -192,12 +191,8 @@ export default function PlanSummary({
     void restorePlanCapability(planId).catch(() => undefined);
   }, [accountKey, identityResolved, planId]);
   const readPlan = useCallback((isActive: () => boolean) => {
-    // A previous account or capability cannot lend its pending read to this one.
-    if (lastReadScope.current !== readScope) {
-      clearPlanMemberProjectionRead(planId);
-      lastReadScope.current = readScope;
-    }
-    // One request per Plan, shared with every other surface asking (F-34).
+    // One request per Plan, shared with every other surface asking (F-34). The
+    // owner never lends one viewer's or one seat's answer to another.
     void readPlanMemberProjection(planId).then((body) => {
       if (!isActive()) return;
       const canonical = canonicalStateFromBody(body);
@@ -212,7 +207,7 @@ export default function PlanSummary({
         setState((current) => current && isFinished(current) ? null : current);
       }
     });
-  }, [planId, scope, accountKey, readScope, setState]);
+  }, [planId, scope, accountKey, setState]);
   usePlanMemberRead(planId, readPlan);
 
   const adoptFromEditor = useCallback((next: PlanState) => {

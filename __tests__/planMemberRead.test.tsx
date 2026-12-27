@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 const fixture = vi.hoisted(() => ({ token: "member", owner: "owner", read: vi.fn(), claim: vi.fn(), mark: vi.fn() }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: { id: fixture.owner }, accountRevision: 1 }) }));
 vi.mock("@/lib/planSessionCapability", () => ({
+  PLAN_SESSION_RESTORE_TIMEOUT_MS: 5_000,
   fetchPlanSeat: fixture.read,
   planCapabilityEvent: () => "capability",
   readPlanCapabilitySnapshot: () => `${fixture.token}|1|host`,
@@ -63,8 +64,9 @@ it("does not show a late read after the account changes", async () => {
   cleanup = async () => { await act(async () => root.unmount()); host.remove(); };
   const render = () => createElement(MemberPlanProvider, { planId: "plan" }, createElement(ShareProbe));
   await act(async () => root.render(render()));
+  // The app changes the account at the provider boundary before any surface renders the next one.
   fixture.owner = "other";
-  await act(async () => root.render(render()));
+  await act(async () => { setProviderIdentity("supabase", "other"); root.render(render()); });
   await act(async () => first(Response.json(plan)));
   expect(host.textContent).toBe("waiting");
   expect(fixture.read).toHaveBeenCalledTimes(2);

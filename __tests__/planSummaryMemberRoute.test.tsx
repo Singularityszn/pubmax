@@ -169,14 +169,28 @@ describe("finished Plan routes", () => {
     expect(Boolean(container.querySelector('[data-testid="proposal-draft"]'))).toBe(canSwap);
   });
 
-  it.each(["member", "preview", "failed"])("keeps Join out of a finished guest's seat check until the %s answer", async (answer) => {
+  it("keeps a finished route, with no second read, when the seat arrives after the member cookie answered", async () => {
     capability.role = "guest";
     capability.token = "";
+    const saved = memberState(["The George"], 1);
+    const read = vi.fn(async () => jsonResponse({ ...saved, plan: { ...saved.plan, status: "completed" } }));
+    vi.stubGlobal("fetch", read);
+    await mountWithMemberRead(null);
+    capability.token = "recovered-seat";
+    await act(async () => { window.dispatchEvent(new Event(`pubmax:plan-capability:${PLAN}`)); });
+    expect(renderedStops()).toEqual(["The George"]);
+    expect(container.querySelector(".invitePreview__join")).toBeNull();
+    expect(read).toHaveBeenCalledOnce();
+  });
+
+  it.each(["member", "preview", "failed"])("keeps Join out of a finished guest's seat check until the %s answer", async (answer) => {
+    capability.role = "guest";
+    capability.token = "earlier-seat";
     const saved = memberState(["The George"], 1);
     const finished = { ...saved, plan: { ...saved.plan, status: "completed" } };
     let resolveRead!: (value: Response) => void;
     const pending = new Promise<Response>((resolve) => { resolveRead = resolve; });
-    vi.stubGlobal("fetch", vi.fn(async () => capability.token ? pending : jsonResponse(finished)));
+    vi.stubGlobal("fetch", vi.fn(async () => capability.token === "recovered-seat" ? pending : jsonResponse(finished)));
     await mountWithMemberRead(null);
     capability.token = "recovered-seat";
     await act(async () => { window.dispatchEvent(new Event(`pubmax:plan-capability:${PLAN}`)); });
