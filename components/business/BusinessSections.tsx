@@ -78,11 +78,12 @@ export default function BusinessSections({ pub, pubs, scanned, onChoose }: {
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value="tonight">
+        {/* A section keeps what was typed in it, and a guest code keeps its attempt, while another is open. */}
+        <TabsContent value="tonight" keepMounted>
           <Tonight pub={pub} inbox={inbox} scanned={scanned} takesCodes={Boolean(scanned || offers.data?.rewards.length)} />
         </TabsContent>
-        <TabsContent value="prices"><Prices venueId={pub.venueId} /></TabsContent>
-        <TabsContent value="page"><YourPage venueId={pub.venueId} offers={offers} /></TabsContent>
+        <TabsContent value="prices" keepMounted><Prices venueId={pub.venueId} /></TabsContent>
+        <TabsContent value="page" keepMounted><YourPage venueId={pub.venueId} offers={offers} /></TabsContent>
       </Tabs>
     </div>
   );
