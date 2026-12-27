@@ -218,8 +218,8 @@ F2 from the launch kit, section 0.
 ## Prepare this week's neighbourhood post
 
 1. Run `npm run growth:area -- camden` from the repo root. Rotate through `piccadilly-soho`, `shoreditch`, `clapham` and `islington` on later weeks.
-2. Check the named branch and drink against the linked guide on a phone. Keep the observation date in the video and caption. Skip the post if the price or branch no longer matches.
-3. Record the reveal vertically for Instagram or TikTok. Ask permission before filming people. Keep the price and date in the same frame.
+2. Check the named branch and drink against the linked guide on a phone. Use the observation date for your own check. Keep it out of the recording and caption. Skip the post if the price or branch no longer matches.
+3. Record the reveal vertically for Instagram or TikTok. Ask permission before filming people. Show the pub row with the drink and price together.
 4. Use the discussion draft only where community rules allow it. Keep the founder disclosure. The captain chooses where to post.
 5. Compare saves and replies after seven days. Check guide taps separately. A guide visit cannot prove which post brought someone in.
 

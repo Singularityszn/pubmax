@@ -2,6 +2,8 @@
 import { areaLandingRoute } from "@/lib/areaLanding";
 import { loadAreaLanding } from "@/lib/areaLanding.server";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
+import { pintObservationTime } from "@/lib/comparablePint.mjs";
+import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { cheapestAnswer } from "@/lib/answerFirst";
 import { nearbyAreaSuffix } from "@/lib/pricedLanding";
 
@@ -13,22 +15,24 @@ async function main() {
   const row = area.rows[0];
   const drink = formatDrinkTagName(row.pintName);
   const place = `${row.nearbyArea ? "around" : "in"} ${area.areaName}`;
+  const observed = pintObservationTime(row.observedAt ?? undefined);
   const answer = cheapestAnswer(`pint ${place}`, {
-    ...row, drink, venueSuffix: nearbyAreaSuffix(row),
+    priceGbp: row.priceGbp, venueName: row.venueName, drink, venueSuffix: nearbyAreaSuffix(row),
   });
-  if (!answer.checked || !answer.drink || !row.branchAddress || !(row.priceGbp > 0)) {
+  if (observed === null || !answer.drink || !row.branchAddress || !(row.priceGbp > 0)) {
     throw new Error("No dated, named pint with a branch address. Skip this post.");
   }
 
   const guide = `https://pubmaxxing.com${areaLandingRoute(area.areaSlug)}`;
   console.log([
     `DRAFT | ${area.areaName} | Check the listing before posting`,
+    `Internal check only: ${formatObservedDate(new Date(observed))}`,
     `Branch check: ${row.venueName}, ${row.branchAddress}`,
     "",
     "Short video",
     `1. Show the sign. How much for a pint of ${answer.drink} at ${row.venueName}?`,
     "2. Pause on the guide with the price covered.",
-    `3. Reveal the listing. ${answer.price}, checked ${answer.checked.label}.`,
+    `3. Reveal the listing. ${answer.price} for a pint of ${answer.drink}.`,
     "4. Show the map from the guide. Where would you meet?",
     "",
     "Caption",
