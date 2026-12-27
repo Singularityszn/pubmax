@@ -191,44 +191,48 @@ function isEligibleNoLowLabel(label: string, servingSize: string | undefined): b
   return !contradictsLowNo(label);
 }
 
+// Keep the operator's spelling. A coffee section can also contain liqueurs.
+const plainCoffeeNames = [
+  /^illy (?:cappuccino|(?:double )?espresso|flat white|latte)$/i,
+  /^(?:bicerin|caffe shakerato|dirty chai|greek frappé|chocco-latte|choccoccino)$/i,
+  /^(?:caramel nutcracker|toffee nut crunch) latte$/i,
+  /^(?:regular coffee|iced cappucino|(?:ferrero rocher|(?:iced )?pistachio|turmeric) latte)$/i,
+  /^(?:cold brew(?: tonic)?|(?:long|short) black|dbl espresso|spanish latte|piccolo)$/i,
+  /^(?:canton blend filter|milky|fresh ground|fresh brewed|expresso) coffee$/i,
+  /^(?:(?:large|regular|gingerbread|flavoured|lavender) latte|regular cappuccino|americano with (?:hot|cold) milk)$/i,
+  /^(?:(?:hot|iced) dirty chai latte|peppermint mocha|café-latte)$/i,
+  /^café (?:solo \/ doble|cortado|bombón|con leche|macchiato)$/i,
+  /^cappuccino - (?:caramel|hazelnut|vanilla|gingerbread|pumpkin spiced)$/i,
+  /^(?:expresso|flat whites|flat white coffee|plain latte|white coffee decaff)$/i,
+  /^(?:americano with pouring cream|flat black|black tonic|ristretto|iced (?:black|white)|mocca)$/i,
+  /^(?:(?:black|white) coffee \((?:regular|decaf)\)|caramel iced coffee|cafeti[èe]re coffee)$/i,
+  /^(?:iced oat vanilla latte|(?:tiramisu iced coffee|vanilla iced latte|iced biscoff® latte) \(V\))$/i,
+  /^jimmy['’]s iced coffee (?:original|caramel) 275ml$/i,
+  /^(?:ice coffee|dry or long macchiato|salted caramel iced latte|espresso (?:single|double|macchiato)|coffee latte)$/i,
+  /^(?:(?:three peaks blend )?cafeti[èe]re|cup of coffee|capuccino|cappucino|decaff(?:e)?inated coffee|turkish coffee)$/i,
+  /^(?:black\/americano coffee|americano (?:w\/|with )milk)$/i,
+  /^(?:dirty chai latte|(?:americano|(?:cream )?floater) coffee)$/i,
+  /^(?:(?:pumpkin spiced?|ginger & cinnamon|sticky toffee) latte|gingerbread cappuccino)$/i,
+  /^(?:classic|matcha|pistachio|tiramisu|toffee|ube vanilla) iced latte$/i,
+  /^(?:pot of filter coffee|iced coffee \/ latte|mocha \(milk or dark\))$/i,
+  /^(?:americano \((?:black|milk)\)|white chocolate mocha|iced spanish latte)$/i,
+  /^(?:(?:double )?machiato|dirty macha \(coffee\))$/i,
+  /^(?:iced )?caramel macchiato$/i,
+  /^(?:decaf )?iced (?:black|white|milky|oat drink) coffee$/i,
+  /^iced (?:biscoff latte|vanilla latte - oat drink)$/i,
+  /^(?:(?:decaf|large) )?(?:white|black|oat drink|decaff) americano$/i,
+  /^(?:americano white|decaf cappucino|lavazza decaf coffee|large (?:cafe latte|cappuccino|mocha|espresso))$/i,
+  /^(?:latte macchiato|double espresso macchiato|café americano|caff[eéè] (?:latte|mocha))$/i,
+  /^(?:hazelnut|toffee nut) latte$/i,
+  /^(?:iced )?(?:caramel|vanilla) latte$/i,
+  /^(?:mochaccino|(?:black|white) coffee|instant coffee|taylor['’]s coffee|cafeti[èe]re for (?:one|two))$/i,
+  /^(?:coffee \(cafeti[èe]re\)|selections of coffees)$/i,
+  /^(?:fresh filter coffee|caf[ée] (?:latte|mocha(?: \(no cream\))?))$/i,
+  /^(?:(?:black|white|black \/white) americano|americano (?:black|white)|iced black coffee)$/i,
+  /^(?:(?:single|double|iced|filter|decaf|oat)\s+){0,2}(?:espresso|americano|cappuccino|latte|flat white|mocha|matcha(?: latte)?|macchiato|cortado|coffee)$/i,
+];
+
 function plainCoffeeLabel(label: string): boolean {
   const name = label.trim();
-  if (/^illy (?:cappuccino|(?:double )?espresso|flat white|latte)$/i.test(name)) return true;
-  if (/^(?:bicerin|caffe shakerato|dirty chai|greek frappé|chocco-latte|choccoccino)$/i.test(name)) return true;
-  if (/^(?:caramel nutcracker|toffee nut crunch) latte$/i.test(name)) return true;
-  if (/^(?:regular coffee|iced cappucino|(?:ferrero rocher|(?:iced )?pistachio|turmeric) latte)$/i.test(name)) return true;
-  if (/^(?:cold brew(?: tonic)?|(?:long|short) black|dbl espresso|spanish latte|piccolo)$/i.test(name)) return true;
-  if (/^(?:canton blend filter|milky|fresh ground|fresh brewed|expresso) coffee$/i.test(name)) return true;
-  if (/^(?:(?:large|regular|gingerbread|flavoured|lavender) latte|regular cappuccino|americano with (?:hot|cold) milk)$/i.test(name)) return true;
-  if (/^(?:(?:hot|iced) dirty chai latte|peppermint mocha|café-latte)$/i.test(name)) return true;
-  if (/^café (?:solo \/ doble|cortado|bombón|con leche|macchiato)$/i.test(name)) return true;
-  if (/^cappuccino - (?:caramel|hazelnut|vanilla|gingerbread|pumpkin spiced)$/i.test(name)) return true;
-  if (/^(?:expresso|flat whites|flat white coffee|plain latte|white coffee decaff)$/i.test(name)) return true;
-  if (/^(?:americano with pouring cream|flat black|black tonic|ristretto|iced (?:black|white)|mocca)$/i.test(name)) return true;
-  // Keep the operator's spelling. A coffee section can also contain liqueurs.
-  if (/^(?:(?:black|white) coffee \((?:regular|decaf)\)|caramel iced coffee|cafeti[èe]re coffee)$/i.test(name)) return true;
-  if (/^(?:iced oat vanilla latte|(?:tiramisu iced coffee|vanilla iced latte|iced biscoff® latte) \(V\))$/i.test(name)) return true;
-  if (/^jimmy['’]s iced coffee (?:original|caramel) 275ml$/i.test(name)) return true;
-  if (/^(?:ice coffee|dry or long macchiato|salted caramel iced latte|espresso (?:single|double|macchiato)|coffee latte)$/i.test(name)) return true;
-  if (/^(?:(?:three peaks blend )?cafeti[èe]re|cup of coffee|capuccino|cappucino|decaff(?:e)?inated coffee|turkish coffee)$/i.test(name)) return true;
-  if (/^(?:black\/americano coffee|americano (?:w\/|with )milk)$/i.test(name)) return true;
-  if (/^(?:dirty chai latte|(?:americano|(?:cream )?floater) coffee)$/i.test(name)) return true;
-  if (/^(?:(?:pumpkin spiced?|ginger & cinnamon|sticky toffee) latte|gingerbread cappuccino)$/i.test(name)) return true;
-  if (/^(?:classic|matcha|pistachio|tiramisu|toffee|ube vanilla) iced latte$/i.test(name)) return true;
-  if (/^(?:pot of filter coffee|iced coffee \/ latte|mocha \(milk or dark\))$/i.test(name)) return true;
-  if (/^(?:americano \((?:black|milk)\)|white chocolate mocha|iced spanish latte)$/i.test(name)) return true;
-  if (/^(?:(?:double )?machiato|dirty macha \(coffee\))$/i.test(name)) return true;
-  if (/^(?:iced )?caramel macchiato$/i.test(name)) return true;
-  if (/^(?:decaf )?iced (?:black|white|milky|oat drink) coffee$/i.test(name)) return true;
-  if (/^iced (?:biscoff latte|vanilla latte - oat drink)$/i.test(name)) return true;
-  if (/^(?:(?:decaf|large) )?(?:white|black|oat drink|decaff) americano$/i.test(name)) return true;
-  if (/^(?:americano white|decaf cappucino|lavazza decaf coffee|large (?:cafe latte|cappuccino|mocha|espresso))$/i.test(name)) return true;
-  if (/^(?:latte macchiato|double espresso macchiato|café americano|caff[eéè] (?:latte|mocha))$/i.test(name)) return true;
-  if (/^(?:hazelnut|toffee nut) latte$/i.test(name)) return true;
-  if (/^(?:iced )?(?:caramel|vanilla) latte$/i.test(name)) return true;
-  if (/^(?:mochaccino|(?:black|white) coffee|instant coffee|taylor['’]s coffee|cafeti[èe]re for (?:one|two))$/i.test(name)) return true;
-  if (/^(?:coffee \(cafeti[èe]re\)|selections of coffees)$/i.test(name)) return true;
-  if (/^(?:fresh filter coffee|caf[ée] (?:latte|mocha(?: \(no cream\))?))$/i.test(name)) return true;
-  if (/^(?:(?:black|white|black \/white) americano|americano (?:black|white)|iced black coffee)$/i.test(name)) return true;
-  return /^(?:(?:single|double|iced|filter|decaf|oat)\s+){0,2}(?:espresso|americano|cappuccino|latte|flat white|mocha|matcha(?: latte)?|macchiato|cortado|coffee)$/i.test(name);
+  return plainCoffeeNames.some((pattern) => pattern.test(name));
 }

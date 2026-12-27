@@ -1,3 +1,8 @@
+import { isReviewedGapRead } from "@/lib/harvest/listingPackRows";
+import { GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
+import { isLondonPintFinderPrice, isNamedDirectoryPint } from "@/lib/branchPriceSource";
+import { PINT_PAGES } from "@/lib/harvest/pintPageListings";
+import { ownReadingKey, pricesAPin } from "./ownReadings.mjs";
 import { hasRecordedHarvestPermission } from "@/lib/harvest/sourcePolicy";
 
 export function allowedListingUrl(row, source, host, isAllowed) {
@@ -30,4 +35,39 @@ export function listingUrlReader(source, isAllowed) {
     if (!urls.has(key)) urls.set(key, allowedListingUrl(row, source, host, isAllowed));
     return urls.get(key);
   };
+}
+
+const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
+
+/** Fill each unpinned pub and category from named-source read-dated rows, then from reviewed Guinndex gap reads. */
+export function fillUnpricedGaps(readDated, priced, exchangeOnly, push, report) {
+  const gapReads = [];
+  const readPins = new Set();
+  const fill = (bundleRow, isPinned) => {
+    const key = ownReadingKey(bundleRow.venueId, bundleRow.category);
+    if (isPinned(key)) {
+      report.droppedReadDatedOnPriced = (report.droppedReadDatedOnPriced ?? 0) + 1;
+      return;
+    }
+    push(bundleRow);
+    if (pricesAPin(bundleRow)) readPins.add(key);
+  };
+  for (const { bundleRow, row, sourceId } of readDated) {
+    // A named extra drink from a public pub page can appear on the menu
+    // without replacing the dated pint or contributing to estimates.
+    if (sourceId === "london-pint-finder" && isLondonPintFinderPrice(bundleRow)) {
+      const key = ownReadingKey(bundleRow.venueId, bundleRow.category);
+      if (bundleRow.menuOnly || priced.has(key) || readPins.has(key)) push({ ...bundleRow, menuOnly: true });
+      else fill(bundleRow, () => false);
+    } else if (sourceId === PINT_PAGES.sourceId && row.priceSource === PINT_PAGES.publisher &&
+        (row.additional || (bundleRow.category === "beer" && priced.has(ownReadingKey(bundleRow.venueId, "beer"))))) {
+      push({ ...bundleRow, menuOnly: true });
+    } else if (sourceId === GUINNDEX_SOURCE_ID && isReviewedGapRead(row)) gapReads.push(bundleRow);
+    else if (UNSOURCED_READ_DATED.has(row.priceSource ?? null)) report.droppedReadDatedUnsourced = (report.droppedReadDatedUnsourced ?? 0) + 1;
+    else if (sourceId === GUINNDEX_SOURCE_ID && isNamedDirectoryPint(bundleRow) &&
+        exchangeOnly.has(ownReadingKey(bundleRow.venueId, bundleRow.category))) {
+      push({ ...bundleRow, menuOnly: true });
+    } else fill(bundleRow, (key) => priced.has(key));
+  }
+  for (const bundleRow of gapReads) fill(bundleRow, (key) => priced.has(key) || readPins.has(key));
 }
