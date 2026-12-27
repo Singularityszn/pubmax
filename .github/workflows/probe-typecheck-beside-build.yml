@@ -25,7 +25,6 @@ jobs:
         background: true
         run: exit 1
       - name: Wait for nothing
-        if: github.event_name != 'pull_request'
         wait-all: true
       - name: Restore job-local caches
         uses: ./.github/actions/pubmax-job-local-caches
@@ -80,7 +79,6 @@ jobs:
           NODE_OPTIONS: "--max-old-space-size=6144"
         run: /usr/bin/time -v npm run build
       - name: Wait for the type check and the build
-        if: github.event_name != 'pull_request'
         wait-all: true
       - name: Report
         if: always()
