@@ -602,6 +602,8 @@ It also includes `x-vercel-id` and `x-vercel-error` when their values pass the c
 The Vercel ID supports correlation when no application request ID is available.
 These headers alone do not establish the cause of the HTTP error.
 
+### Unit test shards
+
 A shard cannot finish before its slowest test file. Vitest gives each file to
 one worker and does not divide the tests in a file. So a test file that grows
 past about 90 seconds on CI is split by topic. The parts share their setup
@@ -622,6 +624,29 @@ Refresh the times about once a month, or after a large change to
 the suite: run `npm run coverage -- --without-postgres --reporter=json
 --outputFile=<scratch>/unit.json`, then `npm run ci:shard-durations --
 <scratch>/unit.json`. Only the relative sizes matter, so a local run is enough.
+
+The `unit` project in `vitest.config.mts` runs on worker threads
+(`pool: "threads"`), not on one process per file. About 40% of the suite's time
+is the start-up of each of its 1,925 files, and a thread starts faster than a
+process. Four hosted runners each ran both pools on one shard (probe runs
+52156553853 and 52159066146). Threads cut a shard by 5% to 9%, about 22
+seconds. The test count and the coverage figures did not change. The peak
+memory of a shard rose from about 2 GB to about 4 GB of the runner's 16 GB.
+
+Some suites keep one process per file. They are the `process` project:
+
+- The PostgreSQL suites. Each owns a cluster and its child processes, and they
+  are not proved on threads.
+- The suites in `TIMEZONE_SUITES` (`lib/timezoneSuiteFence.mjs`). A thread
+  holds a copy of `process.env`, so a test that sets `TZ` on a thread keeps the
+  time zone of the host and passes without a check of its subject. The lint
+  rule `timezone-suite/process` refuses that assignment in every other test
+  file.
+
+The two publication suites also stay on processes, the default pool. Three
+other settings were measured and rejected: `--no-isolate` failed 120 files, the
+`vmThreads` pool failed 91, and keeping Vitest's transform cache between runs
+saved about 4% of a shard before its restore cost.
 
 Locally, `npm run verify` runs `npm run coverage -- --without-postgres` and
 then `npm run test:rls`, so each PostgreSQL suite runs once. The suites
