@@ -9,8 +9,12 @@ import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 export type OfferPlace = Pick<LocalOffer, "name" | "lat" | "lng">;
 
-/** The open, named pubs behind these ids. An id with no such pub is left out. THROWS when a pub list cannot answer. */
-export async function offerPlaces(ids: string[]): Promise<Map<string, OfferPlace>> {
+/**
+ * The open, named places behind these ids. An id with no such place is left out. THROWS when a list cannot answer.
+ * A drinker's report is kept for a pub only, as the price gate takes one for a pub only. What a place's own approved
+ * operator sent is kept for any kind: the claim gate alone decides which kinds run a business page.
+ */
+export async function offerPlaces(ids: string[], from: "reports" | "operators"): Promise<Map<string, OfferPlace>> {
   const found = new Map<string, OfferPlace>();
   const base = ids.filter(isUkBaseId);
   if (base.length) {
@@ -23,7 +27,7 @@ export async function offerPlaces(ids: string[]): Promise<Map<string, OfferPlace
     if (isUkBaseId(id) || isVerifiedClosedVenue(id)) continue;
     const result = await lookupCanonicalVenue(id);
     if (result.status === "unavailable") throw new Error("Venue list unavailable.");
-    if (result.status === "found" && !result.venue.retired && isPubVenueKind(result.venue.kind)) {
+    if (result.status === "found" && !result.venue.retired && (from === "operators" || isPubVenueKind(result.venue.kind))) {
       found.set(id, result.venue);
     }
   }
