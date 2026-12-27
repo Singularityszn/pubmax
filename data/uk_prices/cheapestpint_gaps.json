@@ -382,6 +382,66 @@
       "servingSize": "Pint",
       "priceGbp": 7.3,
       "observedAt": "2024-09-14"
+    },
+    {
+      "venueId": "venue-uk-w427775633",
+      "venueName": "The Stone House Inn",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-stone-house-inn,-greenhow-hill-road,-hg3-4ah,-uk",
+      "category": "beer",
+      "drinkLabel": "Carling",
+      "servingSize": "Pint",
+      "priceGbp": 3.4,
+      "observedAt": "2024-09-14"
+    },
+    {
+      "venueId": "venue-uk-w733014797",
+      "venueName": "Le Pub",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/le-pub,-newport,-uk",
+      "category": "beer",
+      "drinkLabel": "Beavertown - Neck Oil",
+      "servingSize": "Pint",
+      "priceGbp": 5.4,
+      "observedAt": "2023-12-16"
+    },
+    {
+      "venueId": "venue-uk-w952014248",
+      "venueName": "The Woodbine",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-woodbine,-blackstock-road,-london,-n5-1et,-uk",
+      "category": "beer",
+      "drinkLabel": "Camden Hells",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2025-03-13"
+    },
+    {
+      "venueId": "venue-uk-n592029659",
+      "venueName": "The Britannia",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-britannia,-20-monument-street,-london,-england-ec4n-6eu,-uk",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.1,
+      "observedAt": "2024-09-14"
+    },
+    {
+      "venueId": "bar-cahoots",
+      "venueName": "Cahoots Underground",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/cahoots,-13-kingly-ct,-london,-england-w1b-5pw,-uk",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2024-09-14"
+    },
+    {
+      "venueId": "venue-mmdx19",
+      "venueName": "Northcote Arms",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/northcote-arms,-110-grove-green-rd,-london,-england-e10-6pl,-uk",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.75,
+      "observedAt": "2024-09-14"
     }
   ]
 }

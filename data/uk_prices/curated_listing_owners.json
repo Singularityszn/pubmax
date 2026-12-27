@@ -6141,6 +6141,96 @@
         53.3838939,
         -2.6246431
       ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-boat-club-tomahawk-steakhouse-durham": {
+      "venueId": "venue-uk-w253513703",
+      "venueName": "Boat Club",
+      "osmId": "way/253513703",
+      "receiptSha256": "f2a944da7afc468639236e1f1e1982780adb1e6d6fd4d455941684978bf614d6",
+      "publisherName": "The Boat Club & Tomahawk Steakhouse",
+      "address": "Durham, DH1 3AF",
+      "sourceAddress": "Elvet Riverside, Durham",
+      "distanceMetres": 7,
+      "osmPoint": [
+        54.7763723,
+        -1.5732155
+      ],
+      "listedPoint": [
+        54.7763394,
+        -1.5733131
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-herne-tavern-2-forest-hill-road-london": {
+      "venueId": "venue-fa5daz",
+      "venueName": "Herne Tavern",
+      "osmId": "way/161857848",
+      "receiptSha256": "57075079a18930ad925192ef93b592446e677c2c9ffa7b2c8899448c1834f40b",
+      "publisherName": "The Herne Tavern",
+      "address": "2, Forest Hill Road, London, SE22 0RR",
+      "sourceAddress": "2 Forest Hill Road, London",
+      "distanceMetres": 6,
+      "osmPoint": [
+        51.4541199,
+        -0.0632652
+      ],
+      "listedPoint": [
+        51.4540859,
+        -0.0631882
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-refinery-citypoint-1-ropemaker-street-london": {
+      "venueId": "venue-uk-n5938625417",
+      "venueName": "The Refinery",
+      "osmId": "node/5938625417",
+      "receiptSha256": "f3ccc2b96aec6e9bbcd389dcb42c3623ce088e522fd56e85a97dec5a2e22c40d",
+      "publisherName": "The Refinery Citypoint",
+      "address": "1, Ropemaker Street, London, EC2Y 9AW",
+      "sourceAddress": "1 Ropemaker Street, London",
+      "distanceMetres": 21,
+      "osmPoint": [
+        51.5189993,
+        -0.0897708
+      ],
+      "listedPoint": [
+        51.5191075,
+        -0.0900257
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-sitwell-arms-bucknell": {
+      "venueId": "venue-uk-n1871518344",
+      "venueName": "Sitwell Arms",
+      "osmId": "node/1871518344",
+      "receiptSha256": "927be2a13c507121f8f234f4b6fd09035619602a74eec618e0530654efd69f96",
+      "publisherName": "The Sitwell Arms",
+      "address": "Bucknell, SY7 0AA",
+      "sourceAddress": "Bucknell",
+      "distanceMetres": 5,
+      "osmPoint": [
+        52.358528,
+        -2.9453314
+      ],
+      "listedPoint": [
+        52.3584913,
+        -2.9452848
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-black-swan-church-street-chesterfield": {
+      "venueId": "venue-uk-w249134766",
+      "venueName": "Black Swan",
+      "osmId": "way/249134766",
+      "receiptSha256": "af43c9a7fe06b0ea97b5b3d23ef6cc332056ff829c57c24b7f4ef99821e8af6e",
+      "publisherName": "The Black Swan",
+      "address": null,
+      "sourceAddress": "Church Street, Chesterfield",
+      "distanceMetres": 45,
+      "osmPoint": [
+        53.165099,
+        -1.4781115
+      ],
+      "listedPoint": [
+        53.1651149,
+        -1.4774316
+      ]
     }
   },
   "out-in-chester": {
