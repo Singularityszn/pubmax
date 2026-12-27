@@ -11,7 +11,7 @@ import { londonDayKey } from "@/lib/londonHour";
 import type { CostLineInput } from "@/lib/pubCosts";
 import {
   againstList, IMPORT_ROWS_MAX, readCostSheet, readStockSheet, takesFirstCount,
-  type ImportAnswers, type ImportKind, type ImportProblem, type SheetRead, type StockImportLine, type StockLineMark, type StockListFit,
+  type BusinessImport, type ImportAnswers, type ImportKind, type ImportProblem, type ImportSaved, type SheetRead, type StockLineRead,
 } from "@/lib/pubImport";
 import { STOCK_LINES_MAX, stockLineKey } from "@/lib/pubStock";
 import { pubStockStore } from "@/lib/pubStockStore";
@@ -19,10 +19,6 @@ import { pubStockStore } from "@/lib/pubStockStore";
 /** Counts saved together, so a full list takes a few round trips. */
 const COUNTS_AT_ONCE = 10;
 
-/** `unfinished`: the lines are saved, and a fault stopped the rest. The list is the record of what landed. */
-type ImportSaved = { added: number; alreadyThere: number; refused: number; unfinished: boolean };
-type StockLineRead = StockImportLine & StockLineMark;
-export type BusinessImport = SheetRead<StockLineRead | CostLineInput> & { kind: ImportKind; list: StockListFit | null; saved: ImportSaved | null };
 export type ImportRefusal = "too_many_rows" | "nothing_to_save" | "cost_list_full";
 
 type Written<Line> = { lines: (Line & { row: number })[]; problems: ImportProblem[]; saved: ImportSaved };

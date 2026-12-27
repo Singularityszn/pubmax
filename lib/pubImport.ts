@@ -18,6 +18,8 @@ import { cleanText } from "@/lib/textClean";
 
 export const IMPORT_TEXT_MAX = 200_000;
 export const IMPORT_ROWS_MAX = 500;
+/** The answer to a sheet over IMPORT_TEXT_MAX, from the route and from the screen before it sends one. */
+export const IMPORT_TOO_BIG = "That sheet is too big to read at once. Bring it in a part at a time.";
 /** No part of a line is longer. A longer cell is refused before any pattern reads it. */
 const CELL_MAX = 200;
 const DAY_MAX = 40;
@@ -62,7 +64,7 @@ export type ImportProblem = { row: number; name: string; reason: string };
 /** `parTyped` is false when the sheet gives no par and the line starts at one pack. */
 export type StockImportLine = StockLineInput & { countTenths: number | null; parTyped: boolean };
 /** How a line meets the pub's list. `countLands` is true when its count will be saved: on a new line, or on a held line with no count and no move. */
-export type StockLineMark = { onList: boolean; countLands: boolean };
+type StockLineMark = { onList: boolean; countLands: boolean };
 /** `fits` is how many of the new lines the list still has room for. */
 export type StockListFit = { fresh: number; held: number; counts: number; fits: number };
 export type SheetRead<Line> = {
@@ -81,6 +83,11 @@ export type SheetRead<Line> = {
   lines: (Line & { row: number })[];
   problems: ImportProblem[];
 };
+/** `unfinished`: the lines are saved, and a fault stopped the rest. The list is the record of what landed. */
+export type ImportSaved = { added: number; alreadyThere: number; refused: number; unfinished: boolean };
+export type StockLineRead = StockImportLine & StockLineMark;
+/** What the import route answers. `list` is null for costs. `saved` is null until the operator confirms. */
+export type BusinessImport = SheetRead<StockLineRead | CostLineInput> & { kind: ImportKind; list: StockListFit | null; saved: ImportSaved | null };
 /**
  * What the caller knows that the sheet does not say: a corrected column, one supplier or invoice date for every row,
  * or which part of 03/12/2026 comes first: `dayOrder` is "dmy" or "mdy".
