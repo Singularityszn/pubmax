@@ -4,7 +4,7 @@ import { haversineKm } from "@/lib/haversine";
 import { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchCamera";
 import type { AreaSuggestion, SuggestOrigin } from "@/lib/mapSearchSuggest";
 import type { Station } from "@/lib/stationPageStations";
-import { stationLabels, stationQuery, stationSlug } from "@/lib/stationSearch";
+import { stationDisplayName, stationLabels, stationQuery, stationSlug } from "@/lib/stationSearch";
 import { kebabSlug, normalizeSearchText } from "@/lib/textSlug";
 import { normaliseUkPlaceQuery, type UkPlace } from "@/lib/ukPlaceSearch";
 
@@ -60,7 +60,7 @@ export function appendStationMatches(
   const { needle } = stationQuery(query);
   if (!needle) return;
   for (const station of stations) {
-    const name = / station$/i.test(station.name) ? station.name : `${station.name} station`;
+    const name = stationDisplayName(station.name);
     const tier = matchTier(stationLabels(station.name), needle);
     if (tier === null || !Number.isFinite(station.lng) || !Number.isFinite(station.lat)) continue;
     const slug = `station:${kebabSlug(station.name)}`;

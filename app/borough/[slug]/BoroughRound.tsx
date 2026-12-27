@@ -1,3 +1,4 @@
+import { stationDisplayName } from "@/lib/stationSearch";
 import Link from "next/link";
 import type { Route } from "next";
 import type { StreetRound } from "@/lib/streetRound.server";
@@ -80,7 +81,7 @@ export default function BoroughRound({ rounds, comparison }: {
       </p>}
       <div className="boroughRoundLinks">
         <Link className="listingLink" href="/pub-crawl-cost" prefetch={false}>Set your group budget</Link>
-        {nearby && <Link className="listingLink" prefetch={false} href={`/stations/${stationSlug(nearby.name)}`}>Pubs near {nearby.name} station</Link>}
+        {nearby && <Link className="listingLink" prefetch={false} href={`/stations/${stationSlug(nearby.name)}`}>Pubs near {stationDisplayName(nearby.name)}</Link>}
       </div>
     </section>
   );
