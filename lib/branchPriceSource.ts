@@ -34,10 +34,14 @@ export function isOperatorMenuOnlyServing(category: unknown, servingSize: unknow
     /^(?:[12]\/3(?: pint)?|Bottle(?: or can)?|Pint can|(?:Half|½) pint|[1-9]\d{1,3}ml(?: (?:can|bottle|bottle or can))?)$/i.test(servingSize);
 }
 
-/** Spooners publishes the outlet's complete menu. A later single-brand price
- * updates that beer without retiring the other drinks in the same reading. */
-export function isBranchBeerMenu(url: string | null): boolean {
-  return !!url && /^https:\/\/chneau\.github\.io\/spooners\/\?venue=[1-9]\d*$/.test(url);
+/** A later single-brand price does not replace an outlet's complete menu. */
+export function isBranchBeerMenu(url: string | null, publisher?: unknown): boolean {
+  if (!url) return false;
+  if (/^https:\/\/chneau\.github\.io\/spooners\/\?venue=[1-9]\d*$/.test(url)) {
+    return publisher === undefined || publisher === "Spooners";
+  }
+  return (publisher === undefined || publisher === "Pintchecker") &&
+    /^https:\/\/pintchecker\.co\.uk\/venue\/[1-9]\d*$/.test(url);
 }
 
 /** These directories only cover Wetherspoon pubs. Match the exact source page. */
@@ -72,6 +76,9 @@ export function isLondonPintFinderPrice(row: DirectoryDrink): boolean {
 /** A glass without a volume and a flight or paddle cannot price an individual serving. */
 export function isMenuOnlyDirectoryDrink(row: DirectoryDrink, additional = false): boolean {
   if (isUnmeasuredPinPint(row)) return true;
+  if (row.publisher === "Pintchecker" && typeof row.sourceUrl === "string" && isBranchBeerMenu(row.sourceUrl, row.publisher)) {
+    return additional || row.servingSize === "Not stated";
+  }
   if (!isLondonPintFinderPrice(row)) return false;
   const size = row.servingSize;
   return additional || size === "Not stated" || size === "Glass" || size === "Flight" || size === "Paddle";

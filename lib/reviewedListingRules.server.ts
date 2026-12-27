@@ -2,6 +2,7 @@ import "server-only";
 
 import pintPages from "@/data/uk_prices/pint_pages.json";
 import spooners from "@/data/uk_prices/spooners.json";
+import pintchecker from "@/data/uk_prices/pintchecker.json";
 import guinnessIndex from "@/data/uk_prices/guinness_index.json";
 import londonPintFinder from "@/data/uk_prices/london_pint_finder.json";
 import pinPint from "@/data/uk_prices/pinpint_uk.json";
@@ -35,7 +36,7 @@ import type { ReviewedPub } from "@/lib/reviewedListings.server";
 import { isValidObservedAt } from "@/lib/priceUpdateRowShape";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
-// The rules that decide which published listings a curated pub may show. They read 12 MB of
+// The rules that decide which published listings a curated pub may show. They read the
 // source files and depend on nothing but those files, so the build works every answer out
 // (scripts/build_reviewed_listings.ts) and production opens lib/reviewedListings.server.ts.
 
@@ -43,7 +44,7 @@ import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 // reviewed joins here so opening one menu never loads the UK map shards.
 const directories = directoryMenuIndex(
   [unipints, whoozgot, pinPint, pintIndex, pintTracker, londonPintFinder, getPint, guinnessMap, pubScene],
-  [spooners, guinnessIndex], pintPages,
+  [spooners, pintchecker, guinnessIndex], pintPages,
 );
 const watchPacks = [menuWines, revisits, london, east, northMidlands, scotland, southEast, southWest, wales];
 const watchRefs = new Map(Object.entries(owners["pubwatch-uk"]));

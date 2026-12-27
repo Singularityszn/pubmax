@@ -652,6 +652,23 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     notes: "Match each pub to its own listing. A leaderboard position does not state a serving size. Keep the July archive and its dates separate.",
   },
   {
+    id: "pintchecker-uk",
+    label: "Pintchecker",
+    url: "https://pintchecker.co.uk/",
+    publicListingPath: /^\/(?:about|sitemap\.xml|venue\/[1-9]\d*)?$/,
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "The owner confirmed collection and commercial reuse of prices from public pub directories, including new directories.",
+    access: {
+      allowed: true,
+      checkedOn: "2026-12-26",
+      evidence: "Robots permits public venue pages and advertises the sitemap. The George Inn page names its branch and dates the price table.",
+    },
+    crawlDelaySeconds: 8,
+    notes: "Use the printed branch price and serving. Keep multi-buy offers separate. Never use cost per unit, an estimated guest beer or a pull time as a price date.",
+  },
+  {
     id: "spooners-uk",
     label: "Spooners",
     url: "https://chneau.github.io/spooners/",

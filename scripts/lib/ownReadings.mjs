@@ -181,10 +181,16 @@ export function beerBoardServings(heldRows, curatedDays) {
   return boards;
 }
 
+function branchMenu(sourceId, row) {
+  return ((sourceId === "spooners-uk" && row.publisher === "Spooners") ||
+    (sourceId === "pintchecker-uk" && row.publisher === "Pintchecker")) &&
+    isBranchBeerMenu(row.sourceUrl, row.publisher);
+}
+
 function canSupplement(board, sourceId, row) {
   if (!board) return false;
   if (board.kind === "rotating") {
-    if (sourceId === "spooners-uk") return row.publisher === "Spooners" && isBranchBeerMenu(row.sourceUrl);
+    if (branchMenu(sourceId, row)) return true;
     return row.category === "beer" && sourceId === "guinness-index-uk";
   }
   if (board.kind !== "featured" || row.category !== "beer") return false;
@@ -206,8 +212,8 @@ export function datedListing(row, sourceId, previousSnapshot, baselineDays, beer
   const day = typeof row.observedAt === "string" ? row.observedAt.slice(0, 10) : "";
   // A cans-only board sets no pint baseline. It can still replace an
   // earlier price for the very same can, without displacing other drinks.
-  if (day && board?.kind === "rotating" && sourceId === "spooners-uk" &&
-      canSupplement(board, sourceId, row) && board.servings.get(boardServingKey(row)) > day) return null;
+  if (day && board?.kind === "rotating" && branchMenu(sourceId, row) &&
+      board.servings.get(boardServingKey(row)) > day) return null;
   if (baseline && day && baseline > day) {
     if (!canSupplement(board, sourceId, row)) return null;
     const serving = boardServingKey(row);
