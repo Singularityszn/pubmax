@@ -39,6 +39,7 @@ import {
   validateOperatorClaim,
   type OperatorDecision,
 } from "@/lib/venueOperators";
+import { venueNameReader } from "@/lib/venueNameReader.server";
 import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
 
 /** A moderator clears a queue a tap at a time, so this is per minute and wide. */
@@ -156,7 +157,10 @@ export async function GET(request: Request): Promise<Response> {
       return publicApiError("Unknown state.", "INVALID_REQUEST", 400);
     }
     try {
-      const claims = await venueOperatorsStore().listForReview(state);
+      // The moderator approves a pub by its name, never by its id alone.
+      const nameOf = venueNameReader();
+      const claims = await Promise.all((await venueOperatorsStore().listForReview(state))
+        .map(async (claim) => ({ ...claim, venueName: await nameOf(claim.venueId) })));
       return jsonNoStore({ claims }, { status: 200 });
     } catch (err) {
       log("error", "venue_operators.list_review_failed", {

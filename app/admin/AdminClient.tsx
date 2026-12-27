@@ -226,6 +226,8 @@ function AdminTabs({ tab, onSelect }: { tab: AdminTab; onSelect: (next: AdminTab
 type OperatorClaimRow = {
   id: string;
   venueId: string;
+  /** The pub's name as the server reads it, or null when it cannot. */
+  venueName?: string | null;
   verificationState: "pending" | "verified" | "rejected" | "revoked";
   evidenceKind: "email-domain" | "phone" | "document";
   evidenceNote: string;
@@ -1730,7 +1732,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
               {operatorClaims.map((c) => (
                 <article className="admin-card" key={c.id}>
                   <div className="admin-card-head">
-                    <span className="admin-handle">{venueNames.get(c.venueId) ?? c.venueId}</span>
+                    <span className="admin-handle">{c.venueName ?? venueNames.get(c.venueId) ?? c.venueId}</span>
                     <span className="admin-report">{c.evidenceKind}</span>
                   </div>
                   <p className="admin-note">{c.evidenceNote}</p>
