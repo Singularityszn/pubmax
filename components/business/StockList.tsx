@@ -97,12 +97,12 @@ function StockLineForm({ line, busy, error, onSave, onRemove, onCancel }: {
         <input type="checkbox" checked={tied} onChange={(event) => setTied(event.target.checked)} />
         I must buy this from my landlord
       </label>
+      {error ? <p role="alert">{error}</p> : parTenths === 0 ? <p role="alert">Par is at least 0.1.</p> : null}
       <div className="businessActions">
         <Button shape="pill" type="submit" variant="secondary" size="large" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
         {onRemove ? <button type="button" className="businessLink" disabled={busy} onClick={() => void onRemove()}>Remove</button> : null}
         <button type="button" className="businessLink" disabled={busy} onClick={onCancel}>Cancel</button>
       </div>
-      {error ? <p role="alert">{error}</p> : parTenths === 0 ? <p role="alert">Par is at least 0.1.</p> : null}
     </form>
   );
 }
