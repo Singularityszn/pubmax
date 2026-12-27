@@ -4,28 +4,12 @@ import path from "node:path";
 
 import { readWorkingTreeCommitSha, requireDataRevision } from "../lib/dataRevision.mjs";
 
-async function main() {
-  // The board's imports read this value at module load, before Next runs.
+/** Names the revision, then loads the board's modules: they read it at module load, before Next runs. */
+export async function loadBoardModules() {
   process.env.NEXT_PUBLIC_SW_VERSION = requireDataRevision(process.env, {
     workingTreeSha: readWorkingTreeCommitSha(),
   });
-  const [
-    { buildAboutPack },
-    { buildHuntBundleLane },
-    { DISCOVER_BOARD_LIMIT, DISCOVER_BOARD_PATH, discoverBoardFromVenues },
-    { PINT_DATASET_OBSERVED_AT },
-    { buildDrinkBrandPlaceLanding },
-    { loadLondonPintCandidates },
-    { buildGuidePack },
-    { londonDayKey },
-    { buildPintIndexPack },
-    { loadSocialAlternatives },
-    { STREET_ROUND_PLACES },
-    { buildStreetRound },
-    { tonightCheapPints },
-    { countUkPrices },
-    { getPricedVenues },
-  ] = await Promise.all([
+  return Promise.all([
     import("../lib/aboutFigures.server.ts"),
     import("../lib/cheapestHunt.server.ts"),
     import("../lib/discoverBoard.ts"),
@@ -42,6 +26,26 @@ async function main() {
     import("../lib/ukPriceTotals.server.ts"),
     import("../lib/venuePriceIndex.ts"),
   ]);
+}
+
+async function main() {
+  const [
+    { buildAboutPack },
+    { buildHuntBundleLane },
+    { DISCOVER_BOARD_LIMIT, DISCOVER_BOARD_PATH, discoverBoardFromVenues },
+    { PINT_DATASET_OBSERVED_AT },
+    { buildDrinkBrandPlaceLanding },
+    { loadLondonPintCandidates },
+    { buildGuidePack },
+    { londonDayKey },
+    { buildPintIndexPack },
+    { loadSocialAlternatives },
+    { STREET_ROUND_PLACES },
+    { buildStreetRound },
+    { tonightCheapPints },
+    { countUkPrices },
+    { getPricedVenues },
+  ] = await loadBoardModules();
   // First, because the rankings below read the hunt.
   const lane = await buildHuntBundleLane();
   if (lane.pints.length === 0 || lane.unavailableCities.length > 0) {

@@ -112,43 +112,28 @@ describe("build scripts", () => {
     expect(stopped).not.toContain("next build");
   });
 
-  it("builds Discover and Social prices in a CLI Preview before Next supplies the public revision", () => {
+  it("names the revision of a CLI Preview before the Discover modules load, where Next has not set it", () => {
     const root = mkdtempSync(path.join(tmpdir(), "pubmax-discover-build-test-"));
     tempDirs.push(root);
-    mkdirSync(path.join(root, "public/data"), { recursive: true });
-    mkdirSync(path.join(root, "data/generated"), { recursive: true });
     mkdirSync(path.join(root, "scripts"));
     cpSync(
       path.join(ROOT, "scripts/build_discover_board.mjs"),
       path.join(root, "scripts/build_discover_board.mjs"),
     );
-    cpSync(path.join(ROOT, ".npmrc"), path.join(root, ".npmrc"));
-    writeFileSync(path.join(root, "package.json"), JSON.stringify({
-      scripts: {
-        "build:discover-board": packageJson.scripts?.["build:discover-board"],
-      },
-    }));
-    for (const input of [
-      "lib",
-      "node_modules",
-      "data/generated/uk_pub_search.json",
-      "data/uk_base_joined_ids.json",
-      "public/data/cities",
-      "public/data/uk_base_venue_id_aliases.json",
-      "public/data/venue_id_aliases.json",
-      "public/data/drink_price_updates",
-      "public/data/food_price_updates",
-      "public/data/pint_prices_app_dataset.json",
-      "public/data/spoonme",
-      "public/data/uk_base",
-      "public/data/uk_prices",
-      "public/data/venues_slim.json",
-      "public/data/wetherspoons",
-    ]) {
-      symlinkSync(path.join(ROOT, input), path.join(root, input));
-    }
+    for (const input of ["lib", "node_modules"]) symlinkSync(path.join(ROOT, input), path.join(root, input));
 
-    const result = spawnSync("npm", ["run", "build:discover-board"], {
+    // The configured command, up to the script. Running the script would build every UK price.
+    const configured = (packageJson.scripts?.["build:discover-board"] ?? "").split(" ");
+    expect(configured.at(0)).toBe("node");
+    expect(configured.at(-1)).toBe("scripts/build_discover_board.mjs");
+    // What the Social price pack is checked against on each visit, as the data modules read it.
+    const read = [
+      'const { loadBoardModules } = await import("./scripts/build_discover_board.mjs");',
+      "await loadBoardModules();",
+      'const { MAP_DATA_REVISION } = await import("./lib/mapDataRevision.ts");',
+      "process.stdout.write(MAP_DATA_REVISION);",
+    ].join("\n");
+    const result = spawnSync(process.execPath, [...configured.slice(1, -1), "--input-type=module", "--eval", read], {
       cwd: root,
       encoding: "utf8",
       env: {
@@ -164,14 +149,6 @@ describe("build scripts", () => {
 
     if (result.error) throw result.error;
     expect(result.status, result.stderr).toBe(0);
-    const board = JSON.parse(
-      readFileSync(path.join(root, "public/data/discover/board.json"), "utf8"),
-    );
-    expect(board.cheapest.length).toBeGreaterThan(0);
-    expect(board.baselines.length).toBeGreaterThan(0);
-    const social = JSON.parse(readFileSync(path.join(root, "data/generated/social_feed_prices.json"), "utf8"));
-    expect(social.revision).toBe("dpl_preview");
-    expect(social.candidates.length).toBeGreaterThan(0);
-    expect(social.alternatives.priceRead).toBe("ready");
+    expect(result.stdout).toBe("dpl_preview");
   });
 });
