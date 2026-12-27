@@ -7,6 +7,7 @@ import { pintDisplayName } from "@/lib/pubPintRows";
 import { pubPint, withPubSentRows } from "@/lib/pubSentPrices.server";
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 
 const pub = { id: "venue-ie-n1", name: "Knights Bar" };
 
@@ -37,19 +38,30 @@ describe("a pub's approved price for a drink we list", () => {
     expect(pubPint(sent, null, rows)).toBeNull();
   });
 
-  it("replaces one of two amounts on a menu line in its own position", () => {
-    const columns = [1, 2].map((priceColumn): UkPriceBundleRow => ({ ...listed("Guinness", "unknown"), priceColumn, menuOnly: true }));
-    const [, second] = columns;
-    const sent = approved(second!, columnPriceLabel(2));
-    const out = withPubSentRows(pub, columns, sent);
+  it.each([true, undefined] as const)("replaces one of two amounts on a menu line and keeps the other (menu flag: %s)", (menuOnly) => {
+    const columns = [1, 2].map((priceColumn): UkPriceBundleRow => ({
+      venueId: "venue-uk-n1", name: "Olde Victoria", category: "beer", priceGbp: 7.5, lane: "site-harvest", standing: "listed",
+      sourceUrl: "https://example.test/menu.pdf", publisher: "example.test", observedAt: "2026-12-19T18:37:47.570Z",
+      servingSize: "unknown", priceColumn, drinkLabel: "Guinness", basis: null, sampleSize: null, ...(menuOnly ? { menuOnly } : {}),
+    }));
+    const sent = approved(columns[1]!, columnPriceLabel(2));
+    const out = withPubSentRows({ id: "venue-uk-n1", name: "Olde Victoria" }, columns, sent);
 
-    expect(out).toHaveLength(2);
-    expect(out[0]).toMatchObject({ drinkLabel: "Guinness", priceColumn: 2, menuOnly: true, priceGbp: 6.5 });
+    expect(venueDisplayMenuUpdates(out).map(({ priceColumn, priceGbp }) => [priceColumn, priceGbp]).sort()).toEqual([[1, 7.5], [2, 6.5]]);
+    expect(currentBaseListedPint(out)).toBeNull();
     expect(pubPint(sent, null, columns)).toBeNull();
   });
 
-  it("still sets the pint when the pub reprices a listed pint", () => {
+  it.each(["Heineken, size not stated", "Smithwicks, half pint", "Shipyard, not stated"])(
+    "makes no pint of %s once we no longer list it", (field) => {
+      const sent = [{ field, priceGbp: 6.5, approvedAt: "2026-12-27T00:00:00.000Z" }];
+      expect(currentBaseListedPint(withPubSentRows(pub, [], sent))).toBeNull();
+      expect(pubPint(sent, null, [])).toBeNull();
+    });
+
+  it("still sets the pint when the pub reprices a listed pint or adds its own", () => {
     const pint = listed("Guinness", "pint");
     expect(pubPint(approved(pint), null, [pint])).toMatchObject({ name: "Guinness", priceGbp: 6.5 });
+    expect(pubPint([{ field: "Beamish, pint", priceGbp: 6, approvedAt: "2026-12-27T00:00:00.000Z" }], null, [])).toMatchObject({ priceGbp: 6 });
   });
 });

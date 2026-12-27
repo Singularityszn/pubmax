@@ -10,6 +10,7 @@ import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
 import { drinkSelectionKey, reviewedDrinkItemId, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
+import { operatorColumnsForDisplay } from "@/lib/menuPriceColumns";
 import { columnPriceLabel } from "@/lib/menuServingLabel";
 import { newestVenuePints } from "@/lib/newestBeerPrice";
 import type { OperatorProposal } from "@/lib/operatorProposals";
@@ -71,6 +72,12 @@ export function dropHeldPubPrices(): void {
 /** A drink the pub added itself has only the words it typed: "Guinness, pint". */
 function typedDrink(field: string): Drink {
   const serving = BUSINESS_SERVINGS.find((size) => field.toLowerCase().endsWith(`, ${size.toLowerCase()}`));
+  const cut = serving ? -1 : field.lastIndexOf(", ");
+  if (cut > 0) {
+    // A drink we listed and no longer hold. Its serving is not one a pub can type, so it stays as written and makes no pint.
+    const name = field.slice(0, cut);
+    return { name, category: drinkCategoryFromText(name) ?? "other", servingSize: field.slice(cut + 2) };
+  }
   const name = serving ? field.slice(0, -(serving.length + 2)) : field;
   const pour = serving === "Pint" || serving === "Half";
   const category = pour && beerPintServing("beer", "pint", name) ? "beer" : drinkCategoryFromText(name) ?? (pour ? "beer" : "other");
@@ -86,6 +93,8 @@ function listedRows(rows: readonly UkPriceBundleRow[]): Map<string, UkPriceBundl
   const listed = new Map<string, UkPriceBundleRow & { category: DrinkCategory; drinkLabel: string }>();
   for (const row of rows) {
     const { category, drinkLabel } = row;
+    // A numbered amount shows only with its menu flag, so no field names one without it.
+    if (row.priceColumn !== undefined && !row.menuOnly) continue;
     if (drinkLabel && isDrinkCategory(category) && !listed.has(rowField(row))) listed.set(rowField(row), { ...row, category, drinkLabel });
   }
   return listed;
@@ -162,8 +171,10 @@ export function withPubSentRows(
   venue: { id: string; name: string }, rows: readonly UkPriceBundleRow[], sent: readonly SentPrice[],
 ): UkPriceBundleRow[] {
   const own = new Map(sent.map((price) => [price.field.toLowerCase(), price]));
-  const kept = rows.filter((row) => !own.has(rowField(row)));
-  const listed = listedRows(rows);
+  // Earlier captures flag a pair of amounts only as a pair. Flag them first, so the amount left keeps its place.
+  const shown = own.size ? operatorColumnsForDisplay(rows) : rows;
+  const kept = shown.filter((row) => !own.has(rowField(row)));
+  const listed = listedRows(shown);
   return [...[...own.entries()].map(([key, { field, priceGbp, approvedAt }]): UkPriceBundleRow => {
     const row = listed.get(key);
     const { name, category, servingSize } = row ? { name: row.drinkLabel, category: row.category, servingSize: row.servingSize } : typedDrink(field);
