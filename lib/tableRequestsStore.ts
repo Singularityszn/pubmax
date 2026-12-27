@@ -222,7 +222,7 @@ function fromRow(row: Record<string, unknown>): TableRequest | null {
     contactKind,
     contactValue,
     outcome: readOutcome(row.outcome),
-    // The column arrives with 0331. A row read before then has none.
+    // The column arrives with 0339. A row read before then has none.
     ...("area_id" in row ? { areaId: readText(row.area_id) } : {}),
     createdAt,
     revision: revision as number,

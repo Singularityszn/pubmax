@@ -107,7 +107,7 @@ export type TableRequestFields = {
 export type TableRequest = TableRequestFields & {
   id: string;
   outcome: TableRequestOutcome | null;
-  /** The area the pub keeps for this group. Absent until the hold column exists (0331). */
+  /** The area the pub keeps for this group. Absent until the hold column exists (0339). */
   areaId?: string | null;
   createdAt: string;
 } & TableRequestDeliveryState;

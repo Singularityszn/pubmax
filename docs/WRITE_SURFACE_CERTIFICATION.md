@@ -977,7 +977,7 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   It stores no end time: `lib/tableHolds.ts` works out the stay (120 minutes,
   180 on a night the pub shows a match) each time it is read. It sends the guest
   nothing, takes no deposit and no card, and is not in the guest's export.
-- **Validation:** `hold_table_request` (0331) changes the area only on a request
+- **Validation:** `hold_table_request` (0339) changes the area only on a request
   this pub was sent and still expects (accepted or came), only to an area of
   this pub, and only from the area the caller saw. Anything else answers 409.
 - **Rate limit (boundary):** `isLimited` per account: 60 changes a minute.

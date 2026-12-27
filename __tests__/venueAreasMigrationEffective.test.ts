@@ -88,7 +88,7 @@ describe.skipIf(postgresSkipReason())("venue areas (0336)", () => {
   });
 
   it("rolls back to nothing and applies again", () => {
-    // The hold a table request keeps on an area (0331) goes first.
+    // The hold a table request keeps on an area (0339) goes first.
     pg.applyFile(join(process.cwd(), `supabase/migrations/rollback/${HOLDS}_rollback.sql`));
     pg.applyFile(join(process.cwd(), `supabase/migrations/rollback/${FILE}_rollback.sql`));
     expect(sql("select to_regclass('public.venue_areas') is null")).toBe("t");
