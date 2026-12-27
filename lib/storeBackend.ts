@@ -76,12 +76,16 @@ const IN_LIST_READS_AT_ONCE = 4;
 
 /**
  * Read the rows for a long id list in chunks, a few at a time, in chunk order.
- * The first failed chunk fails the whole read and no later chunk starts, so a
- * caller never takes part of an answer for all of it.
+ * The first failed chunk fails the whole read and no later chunk starts. An
+ * aborted `signal` does the same, when `read` hands that signal to its request.
+ * A returned answer therefore holds every chunk. It does not page: one request
+ * still gets at most the server's max-rows, so `read` pages when a chunk can
+ * hold more rows than that.
  */
 export async function readInChunks<T>(
   values: readonly string[],
   read: (chunk: string[]) => PromiseLike<T[]>,
+  signal?: AbortSignal,
 ): Promise<T[]> {
   const chunks: string[][] = [];
   for (let at = 0; at < values.length; at += IN_LIST_CHUNK) {
@@ -91,7 +95,7 @@ export async function readInChunks<T>(
   let next = 0;
   let failed = false;
   const worker = async () => {
-    while (!failed && next < chunks.length) {
+    while (!failed && !signal?.aborted && next < chunks.length) {
       const at = next;
       next += 1;
       try {
@@ -103,6 +107,7 @@ export async function readInChunks<T>(
     }
   };
   await Promise.all(Array.from({ length: Math.min(IN_LIST_READS_AT_ONCE, chunks.length) }, worker));
+  signal?.throwIfAborted();
   return answers.flat();
 }
 

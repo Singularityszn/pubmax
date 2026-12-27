@@ -27,7 +27,7 @@ import {
 } from "@/lib/profileImageSlots";
 import { isReservedContributorHandle } from "@/lib/pubmaxxIdentity";
 import { withE2eSocialFixture } from "@/lib/socialE2eProfileFixture";
-import { admin, isUniqueViolation, selectStore } from "@/lib/storeBackend";
+import { admin, isUniqueViolation, readInChunks, selectStore } from "@/lib/storeBackend";
 import { cleanHttpUrl, cleanText } from "@/lib/textClean";
 
 /** Owned-image moderation states persisted on profiles (migrations 0089/0096). */
@@ -396,6 +396,8 @@ export type ProfileStore = {
   getDiscoveryProfilesByHandles(handles: readonly string[]): Promise<ReadonlyMap<string, ProfileRecord>>;
   /** Read a profile by stable id, or null when none exists. */
   getById(id: string): Promise<ProfileRecord | null>;
+  /** The profiles with these ids, in no order. An unknown id is left out. */
+  getByIds(ids: readonly string[]): Promise<ProfileRecord[]>;
   /** Server-only visibility inputs for a list of owners. Never include user ids in a public card. */
   getAccessByHandles(handles: readonly string[]): Promise<ReadonlyMap<string, ProfileAccess>>;
   /**
@@ -900,6 +902,14 @@ export const supabaseProfileStore: ProfileStore = {
     return row ? fromRow(row as Record<string, unknown>) : null;
   },
 
+  async getByIds(ids) {
+    return readInChunks([...new Set(ids)].filter(Boolean), async (chunk) => {
+      const { data, error } = await admin().from(TABLE).select("*").in("id", chunk);
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((row) => fromRow(row as Record<string, unknown>));
+    });
+  },
+
   async getAccessByHandles(handles) {
     return readHandleBatches<ProfileAccess>(
       handles,
@@ -1359,6 +1369,8 @@ export const memoryProfileStore: ProfileStore = {
     }
     return null;
   },
+
+  getByIds: async (ids) => [...memoryProfiles.values()].filter((profile) => ids.includes(profile.id)),
 
   async getAccessByHandles(handles) {
     const out = new Map<string, ProfileAccess>();

@@ -159,6 +159,19 @@ describe("readInChunks", () => {
     await expect(read).rejects.toThrow("gateway refused");
     expect(started.length).toBeLessThan(10);
   });
+
+  it("fails the whole read when its deadline passes, and stops asking", async () => {
+    const deadline = new AbortController();
+    const started: string[] = [];
+    const read = readInChunks(ids(950), async (chunk) => {
+      started.push(chunk[0]!);
+      if (chunk[0] === "id-100") deadline.abort(new Error("too slow"));
+      return chunk;
+    }, deadline.signal);
+
+    await expect(read).rejects.toThrow("too slow");
+    expect(started.length).toBeLessThan(10);
+  });
 });
 
 describe("createFailSoftGuard", () => {
