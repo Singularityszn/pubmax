@@ -5,7 +5,7 @@ import type { PostgrestResponse } from "@supabase/supabase-js";
 import { PINT_DROPS_TABLE } from "@/lib/pintDropTable";
 import { findPintDropsByIds } from "@/lib/pintDrops";
 import { readSocialBlockSnapshot } from "@/lib/socialRelationships.server";
-import { requireSupabaseAdmin } from "@/lib/supabase";
+import { admin } from "@/lib/storeBackend";
 
 type Subject = { dropId: string | null; diaryEntryId: string | null };
 
@@ -34,7 +34,7 @@ function complete<T extends { id: string; venue_id: string }>(
 async function dropVenues(ids: string[]) {
   const venues = new Map<string, { venueId: string }>();
   if (!ids.length) return venues;
-  const result = await requireSupabaseAdmin().from(PINT_DROPS_TABLE)
+  const result = await admin().from(PINT_DROPS_TABLE)
     .select("id,venue_id", { count: "exact" }).in("id", ids);
   for (const row of complete(result, ids)) venues.set(row.id, { venueId: row.venue_id });
   // Like the single-drop reader, try memory only for a confirmed miss.
@@ -47,7 +47,7 @@ async function dropVenues(ids: string[]) {
 async function diaryVenues(ids: string[]) {
   const venues = new Map<string, { venueId: string; venueName: string }>();
   if (!ids.length) return venues;
-  const result = await requireSupabaseAdmin().from("diary_entries")
+  const result = await admin().from("diary_entries")
     .select("id,venue_id,venue_name", { count: "exact" }).in("id", ids);
   for (const row of complete(result, ids)) {
     if (typeof row.venue_name !== "string") throw new Error("The tag inbox returned an invalid venue name.");
