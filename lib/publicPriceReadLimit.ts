@@ -1,3 +1,5 @@
+import "server-only";
+
 import { publicApiError } from "@/lib/apiError";
 import { applyE2ERateLimitAllowance } from "@/lib/e2eRateLimitAllowance";
 import { isRateLimited } from "@/lib/pintDrops";
