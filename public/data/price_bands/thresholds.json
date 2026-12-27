@@ -4,7 +4,7 @@
   "all": {
     "cheapMaxGbp": 5.4,
     "averageMaxGbp": 6.35,
-    "sampleSize": 1948
+    "sampleSize": 1949
   },
   "cities": {
     "birmingham": {
@@ -23,9 +23,9 @@
       "sampleSize": 37
     },
     "glasgow": {
-      "cheapMaxGbp": 4.59,
+      "cheapMaxGbp": 4.6,
       "averageMaxGbp": 5.5,
-      "sampleSize": 87
+      "sampleSize": 88
     },
     "leeds": {
       "cheapMaxGbp": 4.55,
@@ -59,7 +59,7 @@
     "bristol": 60,
     "cambridge": 37,
     "durham": 10,
-    "glasgow": 87,
+    "glasgow": 88,
     "leeds": 71,
     "liverpool": 81,
     "llandudno": 16,
