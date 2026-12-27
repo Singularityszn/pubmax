@@ -176,19 +176,21 @@ export default function PubMaxingShell({
 
   useEffect(() => {
     if (!nationalTarget || nationalWalk || placeArrival || ukNationalBrowse) return;
-    const original = document.title;
-    if (!original.startsWith(LONDON_MAP_TITLE)) return;
-    const title = original.replace(LONDON_MAP_TITLE, `${mapDisplayName} pub map`);
-    // Next can restore the cached title after hydration or a map URL update.
+    // Next can install the cached title after mount or restore it on a map URL update.
+    let original = "";
+    let title = "";
     const syncTitle = () => {
-      if (document.title === original) document.title = title;
+      if (!document.title.startsWith(LONDON_MAP_TITLE)) return;
+      original = document.title;
+      title = original.replace(LONDON_MAP_TITLE, `${mapDisplayName} pub map`);
+      document.title = title;
     };
     syncTitle();
     const observer = new MutationObserver(syncTitle);
     observer.observe(document.head, { childList: true, characterData: true, subtree: true });
     return () => {
       observer.disconnect();
-      if (document.title === title) document.title = original;
+      if (title && document.title === title) document.title = original;
     };
   }, [mapDisplayName, nationalTarget, nationalWalk, placeArrival, ukNationalBrowse]);
 
