@@ -4904,6 +4904,7 @@ export type Database = {
         Row: {
           id: string;
           venue_id: string;
+          written_by: string;
           supplier: string;
           product: string;
           pack: string;
@@ -4916,6 +4917,7 @@ export type Database = {
         Insert: {
           id?: string;
           venue_id: string;
+          written_by: string;
           supplier: string;
           product: string;
           pack: string;
@@ -4928,6 +4930,7 @@ export type Database = {
         Update: {
           id?: string;
           venue_id?: string;
+          written_by?: string;
           supplier?: string;
           product?: string;
           pack?: string;
@@ -4942,15 +4945,24 @@ export type Database = {
       pub_cost_settings: {
         Row: {
           venue_id: string;
-          draught_loss_percent: number;
+          written_by: string;
+          draught_loss_percent: number | null;
+          spirit_measure_ml: number | null;
+          written_at: string;
         };
         Insert: {
           venue_id: string;
-          draught_loss_percent: number;
+          written_by: string;
+          draught_loss_percent?: number | null;
+          spirit_measure_ml?: number | null;
+          written_at?: string;
         };
         Update: {
           venue_id?: string;
-          draught_loss_percent?: number;
+          written_by?: string;
+          draught_loss_percent?: number | null;
+          spirit_measure_ml?: number | null;
+          written_at?: string;
         };
         Relationships: [];
       };
@@ -4958,17 +4970,23 @@ export type Database = {
         Row: {
           venue_id: string;
           field: string;
+          written_by: string;
           product_key: string;
+          written_at: string;
         };
         Insert: {
           venue_id: string;
           field: string;
+          written_by: string;
           product_key: string;
+          written_at?: string;
         };
         Update: {
           venue_id?: string;
           field?: string;
+          written_by?: string;
           product_key?: string;
+          written_at?: string;
         };
         Relationships: [];
       };

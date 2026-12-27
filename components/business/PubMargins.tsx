@@ -7,7 +7,7 @@ import { useBusinessRead } from "@/components/business/useBusinessRead";
 import { Button } from "@/components/ui/button";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { currencyForVenueId, formatMoney, formatMoneyPence, type PriceCurrency } from "@/lib/formatGbp";
-import { MAX_DRAUGHT_LOSS_PERCENT } from "@/lib/packMaths";
+import { MAX_DRAUGHT_LOSS_PERCENT, SPIRIT_MEASURES_ML, type SpiritMeasureMl } from "@/lib/packMaths";
 import { VAT_PERCENT, type BusinessCosts, type CostedDrink, type CostGap, type CostProduct } from "@/lib/pubCosts";
 import type { NearbyDrinkPrice } from "@/lib/pubComparison";
 import { discardBody } from "@/lib/responseBody";
@@ -17,6 +17,7 @@ import "./costs.css";
 const SHORT_LIST = 6;
 const NOT_SAVED = "That did not save. Try again.";
 const WASTE = "waste";
+const MEASURE = "measure";
 const GAP: Record<CostGap, string> = {
   no_cost: "No cost yet",
   no_size: "We cannot cost this serving yet",
@@ -63,8 +64,12 @@ export default function PubMargins({ venueId }: { venueId: string }) {
           <>
             <InvoiceCosts venueId={venueId} currency={currency} onSaved={refresh} />
             {data.products.length > 0 ? (
-              <DraughtLoss percent={data.draughtLossPercent} vat={VAT_PERCENT[currency]} failed={failedAt === WASTE}
-                onSave={(draughtLossPercent) => change(WASTE, "PATCH", { draughtLossPercent })} />
+              <>
+                <DraughtLoss percent={data.draughtLossPercent} vat={VAT_PERCENT[currency]} failed={failedAt === WASTE}
+                  onSave={(draughtLossPercent) => change(WASTE, "PATCH", { draughtLossPercent })} />
+                <SpiritMeasure ml={data.spiritMeasureMl} failed={failedAt === MEASURE}
+                  onSave={(spiritMeasureMl) => change(MEASURE, "PATCH", { spiritMeasureMl })} />
+              </>
             ) : null}
             {data.drinks.length === 0 ? <p>Add your drinks under Prices first.</p>
               : data.products.length === 0 && nearby.size === 0 ? <p>Add what you pay for a drink and we show the profit on it.</p> : (
@@ -149,6 +154,31 @@ function DraughtLoss({ percent, vat, failed, onSave }: { percent: number; vat: n
       <label className="businessField">
         Waste on kegs and casks (%)
         <input className="businessPriceInput" type="number" min={0} max={MAX_DRAUGHT_LOSS_PERCENT} step={1} value={typed} onChange={(event) => setTyped(event.target.value)} required autoFocus />
+      </label>
+      <Button shape="pill" type="submit" variant="secondary" size="large">Save</Button>
+    </form>
+  );
+}
+
+function SpiritMeasure({ ml, failed, onSave }: { ml: SpiritMeasureMl; failed: boolean; onSave: (ml: SpiritMeasureMl) => Promise<void> }) {
+  const [picked, setPicked] = useState<SpiritMeasureMl | null>(null);
+  if (picked === null) {
+    return (
+      <div className="businessCostNote">
+        <p>A single is {ml} ml and a double is {2 * ml} ml.</p>
+        <button type="button" className="businessLink" aria-label="Change the size of a single" onClick={() => setPicked(ml)}>Change</button>
+        {failed ? <p role="alert">{NOT_SAVED}</p> : null}
+      </div>
+    );
+  }
+  return (
+    <form className="businessCostNote" onSubmit={(event) => { event.preventDefault(); setPicked(null); void onSave(picked); }}>
+      <label className="businessField">
+        A single (ml)
+        <select value={picked} autoFocus
+          onChange={(event) => setPicked(SPIRIT_MEASURES_ML.find((size) => String(size) === event.target.value) ?? ml)}>
+          {SPIRIT_MEASURES_ML.map((size) => <option key={size} value={size}>{size} ml</option>)}
+        </select>
       </label>
       <Button shape="pill" type="submit" variant="secondary" size="large">Save</Button>
     </form>
