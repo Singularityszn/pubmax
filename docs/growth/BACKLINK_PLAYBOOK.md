@@ -77,8 +77,8 @@ The tactic numbers match the ranked list. "Captain" means a person does it.
 | Tactics | Who | How |
 | --- | --- | --- |
 | 44 to 49, replace broken resources | Captain | Find dead pub guide and pub app links on other sites. Read the archived page. If we have a page that does the same job, send the broken link and our page. |
-| 50 to 55, make the missing visual | Captain and tree | Ask the author first. Use only the author's checked facts or our own Index figures. Send the image and the embed code from `/press`, which carries the credit. |
-| 56 to 60, make the missing video | Captain | Offer a short map or calculator demo for one section of a guide. Record it only after the author agrees. Send it with the credit line from `/press`. |
+| 50 to 55, make the missing visual | Captain and tree | Ask the author first. Use only the author's checked facts or our own Index figures. Send the image with the dated citation from the draft when it uses Index figures. |
+| 56 to 60, make the missing video | Captain | Offer a short map or calculator demo for one section of a guide. Record it only after the author agrees. Credit PUBMAXX and link to the tool in the video. Include the dated citation for any Index figures. |
 
 ### C and D tiers
 
