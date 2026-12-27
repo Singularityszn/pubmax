@@ -4,8 +4,8 @@
 // estimate as an estimate, which is exactly the exception that list exists for.
 import { LISTING_PACKS, readListingPacks } from "./lib/listingPacks.mjs";
 import { addReviewedListingIdentities, addReviewedRedrawOwners } from "./lib/reviewedUkRedraws.mjs";
-import { clubMenus, isClubMenuSource, reviewedBaseClub, reviewedClubs } from "@/lib/ukBaseClubs";
-import { sameClubSource } from "./lib/reviewedClubRows.ts";
+import { clubMenus } from "@/lib/ukBaseClubs";
+import { clubMenuMatch, sameClubSource } from "./lib/reviewedClubRows.ts";
 import { UK_BASE_VENUE_ALIASES_FILE } from "../lib/venueAliasesFile.mjs";
 import { publishedOsmName } from "./lib/reviewedOsmNames.mjs";
 import { reviewedVenueId } from "@/lib/reviewedSeparatePubs.mjs";
@@ -381,12 +381,8 @@ export function osmPubIdentities(snapshotPubs, reviewedOwners, cityRows = []) {
  */
 function rowNamesAnotherBranch(row, pubIdentities) {
   const snapshot = pubIdentities.get(row.osmId) ?? {};
-  const club = reviewedBaseClub(row.venueId);
-  if (club || isClubMenuSource(row.sourceUrl) || reviewedClubs.some((item) => item.osmId === row.osmId)) {
-    return !club || !("menu" in club) || row.osmId !== club.osmId || !sameClubSource(snapshot, club) ||
-      row.name !== club.name || row.sourceUrl !== club.menu || row.postcode !== club.postcode || row.menuOnly !== true ||
-      row.lat !== Number(club.lat.toFixed(5)) || row.lng !== Number(club.lng.toFixed(5));
-  }
+  const club = clubMenuMatch(row, snapshot);
+  if (club !== null) return !club;
   const matchedBar = barMenuMatch(row, snapshot.bar);
   if (matchedBar !== null) return !matchedBar;
   // A merged building can use the surviving pub’s exact URL, never a

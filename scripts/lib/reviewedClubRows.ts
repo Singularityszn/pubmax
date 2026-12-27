@@ -1,5 +1,5 @@
 import { nearNameOwnerIndex, outerLondonOwnerForPub, type OuterLondonCuratedVenue } from "@/lib/outerLondonOwnership.mjs";
-import { reviewedClubs } from "@/lib/ukBaseClubs";
+import { isClubMenuSource, reviewedBaseClub, reviewedClubs } from "@/lib/ukBaseClubs";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 type Snapshot = Record<string, unknown>;
@@ -11,6 +11,17 @@ export function sameClubSource(row: Snapshot, club: (typeof reviewedClubs)[numbe
     row.taxonomyKey === "nightclub" && row.operator === null && row.name === club.name &&
     row.website === club.website && row.address === club.address && row.postcode === club.postcode &&
     row.lat === club.lat && row.lng === club.lng;
+}
+
+// Null means the row has no club identity. The normal pub or bar rules follow.
+const clubRefs = new Set<unknown>(reviewedClubs.map((club) => club.osmId));
+
+export function clubMenuMatch(row: Snapshot, snapshot: Snapshot): boolean | null {
+  const club = reviewedBaseClub(row.venueId);
+  if (!club) return isClubMenuSource(row.sourceUrl) || clubRefs.has(row.osmId) ? false : null;
+  return "menu" in club && row.osmId === club.osmId && sameClubSource(snapshot, club) &&
+    row.name === club.name && row.sourceUrl === club.menu && row.postcode === club.postcode && row.menuOnly === true &&
+    row.lat === Number(club.lat.toFixed(5)) && row.lng === Number(club.lng.toFixed(5));
 }
 
 export function reviewedClubRows(

@@ -7,7 +7,7 @@ import { readHarvestOverlayPrices } from "@/lib/harvestOverlayPrices.server";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 import { readPintCard } from "@/lib/pintShare.server";
 import { resolveWritableVenueId } from "@/lib/venueWriteTarget.server";
-import { reviewedClubRows } from "../scripts/lib/reviewedClubRows";
+import { clubMenuMatch, reviewedClubRows } from "../scripts/lib/reviewedClubRows";
 
 const venues = JSON.parse(readFileSync("data/osm/uk/uk_osm_venues_drink.json", "utf8")).venues as Record<string, unknown>[];
 const sources = venues.filter((row) => reviewedClubs.some((club) => club.osmId === row.osmId));
@@ -24,6 +24,23 @@ it("selects only the three reviewed nightclub objects and stops if the evidence 
   }
   expect(() => reviewedClubRows(sources.slice(1), [], new Set())).toThrow();
   expect(() => reviewedClubRows([...sources, ...sources], [], new Set())).toThrow();
+});
+
+it("matches only the reviewed club, source and coordinates on a menu import", () => {
+  const source = sources.find((item) => item.osmId === roxy.osmId)!;
+  const row = {
+    venueId: roxy.id, osmId: roxy.osmId, name: roxy.name, sourceUrl: roxy.menu, menuOnly: true,
+    postcode: roxy.postcode, lat: 51.51662, lng: -0.13307,
+  };
+  expect(clubMenuMatch(row, source)).toBe(true);
+  for (const change of [
+    { lat: 51.5167 }, { lng: -0.133 }, { venueId: "venue-uk-w244772119" }, { osmId: musicHall.osmId },
+    { postcode: "W1T 1HL" }, { menuOnly: false }, { venueId: oculist.id }, { sourceUrl: musicHall.menu },
+  ]) expect(clubMenuMatch({ ...row, ...change }, source)).toBe(false);
+  expect(clubMenuMatch(row, { ...source, website: null })).toBe(false);
+  expect(clubMenuMatch({ sourceUrl: roxy.menu }, {})).toBe(false);
+  expect(clubMenuMatch({ osmId: roxy.osmId }, {})).toBe(false);
+  expect(clubMenuMatch({ venueId: "venue-uk-w244772119" }, {})).toBeNull();
 });
 
 it("rejects another pin, owner, alias or retired id for the same venue", () => {
