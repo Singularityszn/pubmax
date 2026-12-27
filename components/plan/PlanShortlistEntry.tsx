@@ -12,6 +12,7 @@ import { useAuth } from "@/components/auth/authContext";
 import { usePlanAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 
+import { loadPlanComposer } from "./loadPlanComposer";
 import PlanAccountGate from "./PlanAccountGate";
 
 const PlanMeeting = dynamic(() => import("./PlanMeeting"), { loading: () => <p role="status">Checking your Plan…</p> });
@@ -32,7 +33,7 @@ export default function PlanShortlistEntry({
   // Use that wait for the download when this device has a session.
   useEffect(() => {
     if (query?.has("shortlist") || query?.get("meeting") === "1") return;
-    if (hasStoredBrowserSession(safeLocalStorage())) void import("./PlanComposer").catch(() => {});
+    if (hasStoredBrowserSession(safeLocalStorage())) void loadPlanComposer().catch(() => {});
   }, [query]);
   const [lastOwner, setLastOwner] = useState<string | null>(user?.id ?? null);
   const currentOwner = user?.id ?? (session.signedOut ? null : lastOwner);
