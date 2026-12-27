@@ -11,6 +11,7 @@ import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { askModelConfigured, runAskModelLoop } from "@/lib/ask/modelLoop";
 import type { LatLngPoint } from "@/lib/geo";
 import type { ClaudeClient } from "@/lib/claudeClient.server";
+import type { PalTasteFit } from "@/lib/palTasteFit";
 import {
   resolveAskCityId,
   runAskTool,
@@ -188,6 +189,8 @@ export type RunAskInput = {
   traceRoute?: string;
   /** Server-owned discovery exclusions. See AskToolContext. */
   excludeVenueIds?: ReadonlySet<string>;
+  /** Server-owned taste read for pub picks. See AskToolContext. */
+  tasteFit?: Promise<PalTasteFit | null>;
   /** Where the reader is, coarsened. Read only when the ask is about that. */
   near?: LatLngPoint | null;
 };
@@ -225,6 +228,14 @@ async function routerVenues(cityId: AskToolContext["cityId"]): Promise<Array<{ i
   }
 }
 
+/** What the server alone knows about the asker. No model or browser supplies it. */
+function askerContext(input: RunAskInput): Pick<AskToolContext, "excludeVenueIds" | "tasteFit"> {
+  return {
+    ...(input.excludeVenueIds ? { excludeVenueIds: input.excludeVenueIds } : {}),
+    ...(input.tasteFit ? { tasteFit: input.tasteFit } : {}),
+  };
+}
+
 function prepareAsk(input: RunAskInput) {
   const query = resolveLateFoodQuery(input.query.trim().slice(0, 500), input.turns);
   const discovery = menuSearch(query);
@@ -240,7 +251,7 @@ function prepareAsk(input: RunAskInput) {
     skipModel: true,
     ...(input.fetchImpl ? { fetchImpl: input.fetchImpl } : {}),
     ...(input.now !== undefined ? { now: input.now } : {}),
-    ...(input.excludeVenueIds ? { excludeVenueIds: input.excludeVenueIds } : {}),
+    ...askerContext(input),
     ...(readerAsk && input.near ? { nearReader: input.near } : {}),
   };
 

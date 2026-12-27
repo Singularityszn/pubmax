@@ -211,7 +211,7 @@ async function toolSearchVenues(
         .slice(0, limit)
         .map((row) => ({ venue: row.venue, score: 0, reasons: moods.length ? rankConciergeVenues([row.venue], rankingIntent, rankOptions)[0]?.reasons ?? [] : (intent.mood.includes("quiet") ? [QUIET_NOT_CHECKED] : []), evidence: row.evidence,
           nearAreaNote: reader ? `${walkMinutesFromKm(row.directKm)} min walk` : useWalk ? `Walk from ${place.name}: about ${Math.max(10, Math.round((row.walk ?? 0) / 10) * 10)} m` : `From ${place.name}: about ${Math.max(10, Math.round(row.directKm * 100) * 10)} m straight line` }))
-      : rankConciergeVenues(proven.map((row) => row.venue), intent, rankOptions)
+      : rankConciergeVenues(proven.map((row) => row.venue), intent, { ...rankOptions, taste: (await ctx.tasteFit) ?? undefined })
         .map((row) => ({ ...row, evidence: evidenceById.get(row.venue.id) ?? [] }));
     const taggedById = new Map(priceEligible.flatMap((venue) => {
       const tagged = evidenceById.has(venue.id) ? null : unverifiedRequirements(venue, requirements, context);
