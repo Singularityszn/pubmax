@@ -13,7 +13,7 @@ import { stockLineKey, STOCK_LINES_MAX, type StockLine, type StockLineInput } fr
 import { admin, createDualBackendStore, missingTables, whereVenueIdIn } from "@/lib/storeBackend";
 import { storedVenueIds } from "@/lib/venueAliases";
 
-export type StockChange = "saved" | "missing" | "duplicate";
+type StockChange = "saved" | "missing" | "duplicate";
 
 export type PubStockStore = {
   /** Lines come in supplier order, then by name. */
