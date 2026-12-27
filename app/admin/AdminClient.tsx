@@ -278,7 +278,9 @@ async function establishSession(): Promise<AdminSessionSubmitOutcome> {
 
 async function fetchVenueNames(): Promise<Map<string, string>> {
   // Moderation can fall back to IDs. Never fetch every city if the index is down.
-  const response = await fetch(`/data/map-search-index.json?v=${encodeURIComponent(MAP_DATA_REVISION)}`);
+  const response = await fetch(`/data/map-search-index.json?v=${encodeURIComponent(MAP_DATA_REVISION)}`, {
+    signal: AbortSignal.timeout(8_000),
+  });
   if (!response.ok) {
     discardBody(response);
     return new Map();
@@ -387,7 +389,10 @@ function PintDropModerationSection({
   );
 }
 
-export default function AdminClient({ activityMetrics }: { activityMetrics?: AccountActivityMetrics | null }) {
+export default function AdminClient({ activityMetrics, closedVenueNames }: {
+  activityMetrics?: AccountActivityMetrics | null;
+  closedVenueNames?: [string, string][];
+}) {
   const [sessionEstablished, setSessionEstablished] = useState(false);
   const [illegalCategories, setIllegalCategories] = useState<Record<string, string>>({});
   const [sessionRecoveryNeeded, setSessionRecoveryNeeded] = useState(false);
@@ -400,7 +405,8 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
   const [hiddenCommunityPrices, setHiddenCommunityPrices] = useState<
     ModeratorCommunityPrice[]
   >([]);
-  const [venueNames, setVenueNames] = useState<Map<string, string>>(new Map());
+  const [venueNames, setVenueNames] = useState(() => new Map(closedVenueNames));
+  const namesRequested = useRef(false);
   const [comments, setComments] = useState<ModeratorComment[]>([]);
   const [visitReports, setVisitReports] = useState<ModeratorVisitReport[]>([]);
   const [hiddenVisitReports, setHiddenVisitReports] = useState<ModeratorVisitReport[]>([]);
@@ -524,13 +530,16 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
   );
 
   const ensureVenueNames = useCallback(async (hasRows: boolean) => {
-    if (!hasRows || venueNames.size !== 0) return;
+    if (!hasRows || namesRequested.current) return;
+    namesRequested.current = true;
     try {
-      setVenueNames(await fetchVenueNames());
+      const names = await fetchVenueNames();
+      if (names.size) setVenueNames((existing) => new Map([...existing, ...names]));
+      else namesRequested.current = false;
     } catch {
-      // Names stay unresolved; queue rows fall back to their venue ID.
+      namesRequested.current = false;
     }
-  }, [venueNames.size]);
+  }, []);
 
   const load = useCallback(async (forceSession = false) => {
     if (fullLoadInFlight.current) return;
@@ -598,7 +607,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
       else if (statuses.includes("failed")) setMessage(adminAlert("Some queues could not be loaded."));
       else if (rowsRead(reported).length + rowsRead(hidden).length === 0) setMessage(adminStatus("No reported drops in the queue."));
       // Names are best-effort, so a dataset failure never blocks moderation.
-      await ensureVenueNames(
+      void ensureVenueNames(
         [communityPrices ?? [], ...[reported, hidden, visits, visitsHidden].map((read) => rowsRead<unknown>(read))]
           .some((rows) => rows.length > 0),
       );

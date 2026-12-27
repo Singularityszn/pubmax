@@ -261,10 +261,12 @@ describe("admin moderation queues", () => {
   });
 
   it("renders reported and hidden observations from the shared queue", async () => {
-    communityPrices = [reportedPrice, hiddenSignal];
+    const venue = searchIndex.venues[0]!;
+    communityPrices = [{ ...reportedPrice, venueId: venue.id }, hiddenSignal];
     await renderAdmin();
     await click(findButton("Load reported drops"));
 
+    expect(communityCard(reportedPrice.id).textContent).toContain(venue.name);
     expect(host.textContent).toContain("Reported Community Prices");
     expect(host.textContent).toContain("£5.50");
     expect(host.textContent).toContain("Wrong price on the menu");
