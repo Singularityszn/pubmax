@@ -84,6 +84,10 @@ it("retires a discount and a later menu offer on their own review dates", async 
     await act(async () => { vi.advanceTimersByTime(1); });
     expect(host.textContent).toContain("Blue Light Card");
     expect(host.textContent).toContain("Two bombs for £12");
+    const discountLink = host.querySelector('a[aria-label*="Blue Light Card"]');
+    expect(discountLink?.getAttribute("href")).toBe("https://www.northumberland-arms.com/");
+    expect(discountLink?.closest("details")).toBeNull();
+    expect(host.querySelector('details a[href$="/menus/Drinks.pdf"]')).not.toBeNull();
     await act(async () => { vi.advanceTimersByTime(999); });
     expect(host.textContent).not.toContain("Blue Light Card");
     expect(host.textContent).toContain("Two bombs for £12");

@@ -31,10 +31,14 @@ export function UntimedBranchDeals({ branch }: { branch: UntimedBranchOffers }) 
   const now = useListingBoundaryClock(reviews, base);
   if (!clock) return null;
   const visible = reviews.filter(({ checked, expires }) => checked <= now && now < expires).map(({ item }) => item);
-  const [first, ...more] = visible;
+  // Keep each link with its terms when one pub advertises offers on different pages.
+  const separateLinks = visible.some((item) => item.url);
+  const source = branch.source;
+  const [first, ...more] = separateLinks && source
+    ? visible.map((item) => ({ ...item, url: item.url ?? source }))
+    : visible;
   if (!first) return null;
 
-  const branchLinks = visible.filter((item) => !item.url).length;
   const chain = branch.chainTerms;
   const heading = chain ? "Drink deals" : "Special offers";
   const count = `${more.length} more ${more.length === 1 ? "deal" : "deals"}`;
@@ -54,8 +58,8 @@ export function UntimedBranchDeals({ branch }: { branch: UntimedBranchOffers }) 
         </div>
       </>}
     </details>}
-    {!chain && branchLinks > 0 && <div className="pubOfferActions">
-      <a href={branch.source} target="_blank" rel="noopener noreferrer">Check {branchLinks > 1 ? "offers" : "offer"} with the pub</a>
+    {!chain && !separateLinks && <div className="pubOfferActions">
+      <a href={branch.source} target="_blank" rel="noopener noreferrer">Check {more.length ? "offers" : "offer"} with the pub</a>
     </div>}
   </section>;
 }
