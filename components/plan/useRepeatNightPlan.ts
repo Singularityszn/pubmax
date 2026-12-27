@@ -20,6 +20,7 @@ const NOT_SAVED = "Couldn’t save that. Try again.";
 const KEPT = "This Plan has changed or has guests. Open the Plan to manage it.";
 const NOT_CANCELLED = "Couldn’t cancel that. Try again.";
 const cancelling = new Map<string, Promise<Result<object>>>();
+const clearCancellations = () => cancelling.clear();
 
 /** The next night as this tab holds it. It outlives a reload, so one tap never makes two Plans. */
 export type RepeatNightDraft = {
@@ -81,9 +82,10 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
         save({ planId, request: null, shared: false });
       }
       if (signal.aborted) return { ok: false, message: FAILED };
-      if (!planId) {
-        const body = JSON.stringify(planBody);
-        const request = held.current.request?.body === body ? held.current.request : { key: crewIdempotencyKey("repeat"), body };
+      const body = JSON.stringify(planBody);
+      let replay = held.current.request?.body === body ? held.current.request : null;
+      while (!planId) {
+        const request = replay ?? { key: crewIdempotencyKey("repeat"), body };
         save({ request });
         const response = await authedActionFetch("/api/plans", {
           method: "POST",
@@ -97,7 +99,14 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
         const id = created?.plan?.plan?.id;
         if (!response.ok || !isPlanId(id) || id === sourceId) return { ok: false, message: errorMessageFrom(created, FAILED) };
         const cancellation = cancelling.get(id);
-        if ((cancellation && (await cancellation).ok) || signal.aborted) return { ok: false, message: FAILED };
+        const cancelled = cancellation && (await cancellation).ok;
+        if (signal.aborted) return { ok: false, message: FAILED };
+        if (cancelled) {
+          save({ request: null, shared: false });
+          if (!replay) return { ok: false, message: FAILED };
+          replay = null;
+          continue;
+        }
         if (typeof created?.memberToken === "string") {
           writePlanCapability(id, { token: created.memberToken, collaborationAuthorized: true, role: "host" });
         }
@@ -192,7 +201,11 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
       return { ok: true };
     })().catch(() => ({ ok: false, message: offlineOrMessage(NOT_CANCELLED) } as const));
     cancelling.set(planId, work);
-    try { return await work; } finally { cancelling.delete(planId); }
+    // Another sheet can still receive the original save response after this cancellation.
+    signal.addEventListener("abort", clearCancellations, { once: true });
+    const result = await work;
+    if (!result.ok && cancelling.get(planId) === work) cancelling.delete(planId);
+    return result;
   }
 
   return { draft, invite, change, cancel, markShared: useCallback(() => save({ shared: true }), [save]) };
