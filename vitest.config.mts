@@ -6,14 +6,15 @@ import { BaseSequencer, type TestSpecification } from "vitest/node";
 import { fileURLToPath } from "url";
 
 import { MAPLIBRE_VERSION } from "./lib/maplibreVendor.mjs";
+import { TIMEZONE_SUITES } from "./lib/timezoneSuiteFence.mjs";
 import { balancedShard, type ShardDurations } from "./scripts/ci/vitestShardBalance.mjs";
 import { POSTGRES_BACKED_SUITES } from "./scripts/rls/postgresSuites.mjs";
 
 // BALANCED SHARDS. `--shard=N/3` in CI cut the file list by a hash of each
 // path into equal counts, and one shard held twice the time of another. This
 // sequencer gives each shard the same measured time from
-// scripts/ci/vitest-shard-durations.json (docs/CI_RUNBOOK.md, "Timeouts and
-// job shape"). Without `--shard` it is never asked, so a local run is unchanged.
+// scripts/ci/vitest-shard-durations.json (docs/CI_RUNBOOK.md, "Unit test
+// shards"). Without `--shard` it is never asked, so a local run is unchanged.
 const SHARD_DURATIONS = (
   JSON.parse(readFileSync(new URL("./scripts/ci/vitest-shard-durations.json", import.meta.url), "utf8")) as {
     files: ShardDurations;
@@ -41,6 +42,10 @@ const PUBLICATION_SUITES = [
   { name: "publication-replay", file: "__tests__/recordLaterPublications.test.ts" },
   { name: "publication-reconciliation", file: "__tests__/siteHarvestReconciliation.test.ts" },
 ];
+
+// A PostgreSQL suite owns a cluster and its child processes, and it is not
+// proved on threads. A time zone suite sets TZ, which a thread cannot change.
+const PROCESS_SUITES = [...POSTGRES_BACKED_SUITES, ...TIMEZONE_SUITES];
 
 // One fresh key per Vitest invocation, serialized through test.env to every
 // worker. This keeps production-mode unit tests realistic without weakening
@@ -71,8 +76,7 @@ export default defineConfig({
     // keeping one coverage report and the same per-test time limit.
     // WORKER THREADS. A thread starts faster than a process, and start-up is
     // about 40% of this suite (docs/CI_RUNBOOK.md, "Unit test shards").
-    // The PostgreSQL suites keep one process per file: each owns a cluster and
-    // its child processes, and they are not proved on threads.
+    // PROCESS_SUITES keep one process per file.
     projects: [
       {
         extends: true,
@@ -81,11 +85,11 @@ export default defineConfig({
           pool: "threads",
           include: [
             "__tests__/**/*.test.{ts,tsx}",
-            ...[...PUBLICATION_SUITES.map(({ file }) => file), ...POSTGRES_BACKED_SUITES].map((file) => `!${file}`),
+            ...[...PUBLICATION_SUITES.map(({ file }) => file), ...PROCESS_SUITES].map((file) => `!${file}`),
           ],
         },
       },
-      { extends: true, test: { name: "postgres", pool: "forks", include: [...POSTGRES_BACKED_SUITES] } },
+      { extends: true, test: { name: "process", pool: "forks", include: PROCESS_SUITES } },
       ...PUBLICATION_SUITES.map(({ name, file }, index) => ({
         extends: true as const,
         test: { name, include: [file], sequence: { groupOrder: index + 1 } },
