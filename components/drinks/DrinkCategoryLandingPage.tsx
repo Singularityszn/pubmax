@@ -36,7 +36,7 @@ async function morePrices(landing: DrinkCategoryLanding) {
   return [
     ...[...london, ...boroughs]
       .filter((other) => !same(other) && (other.page.slug === landing.page.slug || !other.place))
-      .map((other) => ({ href: drinkCategoryRoute(other) as Route, label: drinkCategoryTitle(other) })),
+      .map((other) => ({ href: drinkCategoryRoute(other) as Route, label: `${other.page.label} in ${other.place?.name ?? "London"}` })),
     ...brands.slice(0, 6).map((brand) => ({ href: `/drink/${encodeURIComponent(brand.slug)}` as Route, label: `Cheapest ${brand.brandLabel} pints in London` })),
   ];
 }
