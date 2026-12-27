@@ -1,0 +1,219 @@
+// A pub's tabs: only its verified operator reads or changes them, many stay
+// open at once, a change from a stale phone loses nothing, and a pub with no
+// tabs table yet reads as not ready.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({ caller: null as string | null }));
+vi.mock("@/lib/authServer", () => ({
+  callerAuthIdentity: async () => (state.caller ? { id: state.caller } : null),
+}));
+vi.mock("@/lib/venueAliases", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/venueAliases")>(),
+  storedVenueIds: async (id: string) => [id],
+}));
+
+import { GET, PATCH, POST } from "@/app/api/business/tabs/route";
+import { __resetPintDrops } from "@/lib/pintDrops";
+import { TABS_OPEN_MAX, type BusinessTabs } from "@/lib/pubTabs";
+import { __resetPubTabs, pubTabsStore } from "@/lib/pubTabsStore";
+import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
+
+const PUB = "venue-1yd70c7";
+const RIVAL = "venue-eltcmh";
+const URL = "https://pubmaxxing.com/api/business/tabs";
+const GUINNESS = { field: "Guinness, pint", name: "Guinness", quantity: 2, unitPence: 620 };
+const WINE = { field: "House red, 175 ml", name: "House red", quantity: 1, unitPence: 750 };
+type Tab = BusinessTabs["open"][number];
+
+async function verify(accountId: string, venueId: string) {
+  const store = venueOperatorsStore();
+  const filed = await store.claim({ accountId, venueId, evidenceKind: "phone", evidenceNote: "Ring the bar" });
+  await store.setState(filed.id, "verified", filed.createdAt);
+}
+async function revoke(accountId: string, venueId: string) {
+  const claim = (await venueOperatorsStore().getForAccountVenue(accountId, venueId))!;
+  expect(await venueOperatorsStore().setState(claim.id, "revoked", claim.createdAt)).toBe(true);
+}
+const read = (venueId: string) => GET(new Request(`${URL}?venueId=${venueId}`));
+const tabs = async (venueId = PUB) => await (await read(venueId)).json() as BusinessTabs;
+const send = (handler: (request: Request) => Promise<Response>, method: string, body: Record<string, unknown>) =>
+  handler(new Request(URL, { method, body: JSON.stringify(body) }));
+const open = async (label: string, venueId = PUB) => (await (await send(POST, "POST", { venueId, label })).json() as { tab: Tab }).tab;
+const change = (tab: Pick<Tab, "id" | "revision">, asked: Record<string, unknown>, venueId = PUB) =>
+  send(PATCH, "PATCH", { venueId, id: tab.id, revision: tab.revision, change: asked });
+const changed = async (tab: Pick<Tab, "id" | "revision">, asked: Record<string, unknown>) => {
+  const response = await change(tab, asked);
+  expect(response.status).toBe(200);
+  return (await response.json() as { tab: Tab }).tab;
+};
+
+beforeEach(async () => {
+  state.caller = null;
+  __resetPintDrops();
+  __resetVenueOperators();
+  __resetPubTabs();
+  await verify("alice", PUB);
+  await verify("bob", RIVAL);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+describe("a pub's tabs", () => {
+  it("answers everyone but the pub's operator alike, and gives a rival nothing", async () => {
+    state.caller = "alice";
+    const tab = await changed(await open("Table 4"), { type: "add", lines: [GUINNESS] });
+
+    const attempts = (venueId: string) => [
+      () => read(venueId), () => send(POST, "POST", { venueId, label: "Bar" }),
+      () => change(tab, { type: "add", lines: [WINE] }, venueId), () => change(tab, { type: "void" }, venueId),
+    ];
+    state.caller = null;
+    for (const attempt of attempts(PUB)) expect((await attempt()).status).toBe(401);
+    state.caller = "bob";
+    for (const venueId of [PUB, "venue-nowhere"]) {
+      for (const attempt of attempts(venueId)) {
+        const response = await attempt();
+        expect(response.status).toBe(403);
+        expect(await response.text()).not.toMatch(/Guinness|Table 4/);
+      }
+    }
+    // Bob holds Alice's tab id and still cannot read or touch it through his own pub. It answers like an id that names nothing.
+    for (const id of [tab.id, "b3410000-0000-4000-8000-000000000009"]) {
+      const response = await change({ id, revision: tab.revision }, { type: "void" }, RIVAL);
+      expect(response.status).toBe(404);
+      expect(await response.text()).not.toMatch(/Guinness|Table 4/);
+    }
+    expect(await tabs(RIVAL)).toMatchObject({ ready: true, open: [], closed: [] });
+    state.caller = "alice";
+    expect((await tabs()).open).toEqual([tab]);
+  });
+
+  it("keeps many tabs open at once, takes rounds on each, and totals the night from the closed ones", async () => {
+    state.caller = "alice";
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-27T21:00:00.000Z") });
+    await verify("staff", PUB);
+    let four = await open("Table 4");
+    let bar = await open("  Bar ");
+    const garden = await open("Garden");
+    expect(four).toMatchObject({ label: "Table 4", status: "open", lines: [], revision: 0, totalPence: 0, closedAt: null });
+    expect(bar.label).toBe("Bar");
+
+    four = await changed(four, { type: "add", lines: [GUINNESS, WINE] });
+    // Another member of staff takes the next round on the same tab.
+    state.caller = "staff";
+    four = await changed(four, { type: "add", lines: [{ ...GUINNESS, quantity: 3 }] });
+    bar = await changed(bar, { type: "add", lines: [{ ...WINE, quantity: 2 }] });
+    bar = await changed(bar, { type: "quantity", line: 0, quantity: 4 });
+    four = await changed(four, { type: "remove", line: 1 });
+    expect(four).toMatchObject({ revision: 3, lines: [{ ...GUINNESS, quantity: 5 }], totalPence: 3100 });
+    expect((await tabs()).open.map((tab) => [tab.label, tab.totalPence])).toEqual([["Table 4", 3100], ["Bar", 3000], ["Garden", 0]]);
+    expect((await tabs()).night).toEqual({ tabs: 0, drinks: [], takingsPence: 0 });
+
+    const voided = await changed(await changed(garden, { type: "add", lines: [GUINNESS] }), { type: "void" });
+    expect(voided).toMatchObject({ status: "void", closedAt: expect.any(String) });
+    four = await changed(four, { type: "close" });
+    vi.setSystemTime(new Date("2026-12-27T21:05:00.000Z"));
+    bar = await changed(bar, { type: "close" });
+    // The newest closed tab comes first.
+    expect(await tabs()).toEqual({
+      ready: true,
+      currency: "GBP",
+      open: [],
+      closed: [bar, four],
+      night: {
+        tabs: 2,
+        drinks: [{ field: GUINNESS.field, name: "Guinness", quantity: 5, pence: 3100 }, { field: WINE.field, name: "House red", quantity: 4, pence: 3000 }],
+        takingsPence: 6100,
+      },
+    });
+  });
+
+  it("tells the second of two phones that the tab changed, hands it the tab as it stands and writes nothing", async () => {
+    state.caller = "alice";
+    const seen = await open("Table 4");
+    const first = await changed(seen, { type: "add", lines: [GUINNESS] });
+
+    const late = await change(seen, { type: "add", lines: [WINE] });
+    expect(late.status).toBe(409);
+    expect(await late.json()).toMatchObject({ code: "TAB_CHANGED", details: { tab: first } });
+    expect((await tabs()).open).toEqual([first]);
+    // The late phone sends its round again on the tab it was handed, and both rounds are kept.
+    const both = await changed(first, { type: "add", lines: [WINE] });
+    expect(both.lines).toEqual([GUINNESS, WINE]);
+
+    const closed = await changed(both, { type: "close" });
+    for (const asked of [{ type: "add", lines: [WINE] }, { type: "void" }, { type: "close" }]) {
+      const response = await change(closed, asked);
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ details: { tab: closed } });
+    }
+  });
+
+  it("refuses a tab with no place, a change it cannot read and a tab past the limit", async () => {
+    state.caller = "alice";
+    for (const label of ["", "   ", 4, undefined]) expect(await (await send(POST, "POST", { venueId: PUB, label })).json()).toMatchObject({ code: "INVALID_TAB_LABEL" });
+    const tab = await open("Table 4, by the window and the fire");
+    expect(tab.label).toBe("Table 4, by the window a");
+    for (const body of [{ revision: 0, change: { type: "reopen" } }, { change: { type: "close" } }, { revision: -1, change: { type: "close" } },
+      { revision: 0, change: { type: "add", lines: [{ ...GUINNESS, unitPence: 6.2 }] } }, { revision: 0, change: { type: "remove", line: 0 } }]) {
+      expect(await (await send(PATCH, "PATCH", { venueId: PUB, id: tab.id, ...body })).json()).toMatchObject({ code: "INVALID_TAB_CHANGE" });
+    }
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id: "table-4", revision: 0, change: { type: "close" } })).status).toBe(404);
+    expect((await tabs()).open).toEqual([tab]);
+
+    for (let at = 1; at < TABS_OPEN_MAX; at += 1) await pubTabsStore().open(PUB, "alice", `Table ${at}`);
+    expect(await (await send(POST, "POST", { venueId: PUB, label: "One more" })).json()).toMatchObject({ code: "TABS_FULL" });
+    // A closed tab leaves room for the next one.
+    await changed(tab, { type: "close" });
+    expect((await send(POST, "POST", { venueId: PUB, label: "One more" })).status).toBe(201);
+    expect((await tabs()).open).toHaveLength(TABS_OPEN_MAX);
+  });
+
+  it("counts a tab in the night it closed, which runs past midnight to 05:00", async () => {
+    state.caller = "alice";
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-27T23:30:00.000Z") });
+    await changed(await changed(await open("Table 4"), { type: "add", lines: [GUINNESS] }), { type: "close" });
+    const late = await open("Bar");
+    vi.setSystemTime(new Date("2026-12-28T01:00:00.000Z"));
+    expect((await tabs()).night).toMatchObject({ tabs: 1, takingsPence: 1240 });
+    vi.setSystemTime(new Date("2026-12-28T12:00:00.000Z"));
+    // The next day starts from nothing sold. A tab left open is still there.
+    expect(await tabs()).toMatchObject({ open: [late], closed: [], night: { tabs: 0, takingsPence: 0 } });
+  });
+
+  it("shows a later operator of the same pub none of the earlier operator's tabs, and gives them back when the earlier one returns", async () => {
+    state.caller = "alice";
+    const tab = await changed(await open("Table 4"), { type: "add", lines: [GUINNESS] });
+
+    await revoke("alice", PUB);
+    await verify("carol", PUB);
+    state.caller = "carol";
+    const fresh = await read(PUB);
+    expect(await fresh.clone().text()).not.toMatch(/Guinness|Table 4/);
+    expect(await fresh.json()).toMatchObject({ ready: true, open: [], closed: [] });
+    expect((await change(tab, { type: "void" })).status).toBe(404);
+
+    await revoke("carol", PUB);
+    await verify("alice", PUB);
+    state.caller = "alice";
+    expect((await tabs()).open).toEqual([tab]);
+  });
+
+  it("reads as not ready, without an error, until the tabs table exists", async () => {
+    state.caller = "alice";
+    const missing = new Error("Could not find the table 'public.pub_tabs' in the schema cache");
+    for (const method of ["read", "change", "open"] as const) vi.spyOn(pubTabsStore(), method).mockRejectedValue(missing);
+    const response = await read(PUB);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ready: false, currency: "GBP", open: [], closed: [], night: { tabs: 0, drinks: [], takingsPence: 0 } });
+    for (const sent of [send(POST, "POST", { venueId: PUB, label: "Bar" }), change({ id: "b3410000-0000-4000-8000-000000000009", revision: 0 }, { type: "close" })]) {
+      const refused = await sent;
+      expect(refused.status).toBe(503);
+      expect(await refused.json()).toMatchObject({ code: "TABS_NOT_READY" });
+    }
+  });
+});

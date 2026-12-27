@@ -69,6 +69,18 @@ Migration 0332 gives browser roles no grant on its three tables, and migration 0
 
 Migration 0333 gives browser roles no grant on its table. Each row records the operator account that wrote it, names no other person and holds no supplier contact. A pub reads a row only while that account is one of its verified operators, so a later operator of the same pub reads none of an earlier operator's stock. `written_by` keys to the auth user with ON DELETE CASCADE, so the lines an account wrote leave with that account. The server role cannot insert a row directly: `add_pub_stock_lines` adds lines under one lock for each pub, so two requests at once cannot pass the limit of 150 lines. The app drafts an order and the pub sends it: no route contacts a supplier. `businessStockRoutes.test.ts` checks the route answers. `pubStockMigrationEffective.test.ts` checks the grants and the rollback. The permission matrix checks the change of operator and the limit through the route.
 
+## Pub tabs
+
+| Operation | That pub's verified operator | Any other account or anonymous | Service role |
+| --- | --- | --- | --- |
+| Read the pub's open tabs, tonight's closed tabs and what it sold | Own pub, by route | Denied | Allowed |
+| Open a tab for a place in the pub | Own pub, by route | Denied | By `open_pub_tab` only |
+| Add a round, change a quantity, remove a line, close or void a tab | Own pub, by route, at the revision it read | Denied | By `change_pub_tab` only |
+| Read the tabs table directly | Denied | Denied | Allowed |
+| Write the tabs table directly | Denied | Denied | Denied |
+
+Migration 0341 gives browser roles no grant on its table. A tab names a place in the pub, in 24 characters or fewer. No row holds a drinker's name, phone, email or account, and no row holds a payment. Each row records the operator account that opened it and names no other person. A pub reads a row only while that account is one of its verified operators, so two staff share the tabs and a later operator of the same pub reads none of an earlier operator's. `written_by` keys to the auth user with ON DELETE CASCADE, so the tabs an account opened leave with that account. The server role cannot write the table: `open_pub_tab` opens a tab under one lock for each pub, so two requests at once cannot pass the limit of 80 open tabs, and `change_pub_tab` changes a tab only while it is open at the revision the caller read. A caller with an old revision gets 409 and the tab as it stands, and nothing is written. `closed` and `void` are final. A tab id from another pub answers 404, like an id that names nothing. `businessTabsRoutes.test.ts` checks the route answers. `pubTabsMigrationEffective.test.ts` checks the grants, the two functions, the account deletion and the rollback. The permission matrix checks the change of operator, two rounds at once and the limit through the route.
+
 ## Mutual add links
 
 The owner creates and revokes invite capabilities through the existing follow route. Bulk revocation needs no token. A recipient can accept a live capability unless either account blocks the other. Private owners can consent through a capability. An own link opens management. Self-follow remains prohibited.

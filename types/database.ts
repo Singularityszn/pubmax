@@ -5500,6 +5500,53 @@ export type Database = {
           },
         ];
       };
+      pub_tabs: {
+        Row: {
+          id: string;
+          venue_id: string;
+          written_by: string;
+          label: string;
+          status: string;
+          source: string;
+          lines: Json;
+          revision: number;
+          opened_at: string;
+          closed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          venue_id: string;
+          written_by: string;
+          label: string;
+          status?: string;
+          source?: string;
+          lines?: Json;
+          revision?: number;
+          opened_at?: string;
+          closed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          venue_id?: string;
+          written_by?: string;
+          label?: string;
+          status?: string;
+          source?: string;
+          lines?: Json;
+          revision?: number;
+          opened_at?: string;
+          closed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_tabs_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pub_visit_codes: {
         Row: {
           user_id: string;
@@ -9934,6 +9981,17 @@ export type Database = {
         };
         Returns: Json;
       };
+      change_pub_tab: {
+        Args: {
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_id: string | null;
+          p_revision: number | null;
+          p_status: string | null;
+          p_lines: Json;
+        };
+        Returns: Json;
+      };
       charge_round_price_line: {
         Args: {
           p_actor: string | null;
@@ -11270,6 +11328,23 @@ export type Database = {
           p_city: string | null;
         };
         Returns: boolean;
+      };
+      open_pub_tab: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_label: string | null;
+          p_max: number | null;
+        };
+        Returns: Database["public"]["Tables"]["pub_tabs"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "pub_tabs";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       open_social_crew_with_plan_atomic:
         | {

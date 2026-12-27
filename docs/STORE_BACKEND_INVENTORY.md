@@ -86,6 +86,7 @@ when updating this inventory.
 | pubPalStore | legacy-exception | Multiple inline Supabase configuration checks around private Pub Pal state. |
 | pubCostsStore | factory-ready | A pub's confirmed supplier costs, the drink each belongs to, its draught waste (0332) and the ingredients of its mixed drinks (0335). |
 | pubStockStore | factory-ready | A pub's stock list, its par levels and its latest counts (0333). |
+| pubTabsStore | factory-ready | A pub's tabs: the rounds on each table and what it sold tonight (0341). |
 | pubRewardsStore | factory-ready | Visits a pub confirmed, its rewards and short-lived guest codes (0327). |
 | pubPalToolTurnStore | factory-ready | Ephemeral ElevenLabs tool-turn correlation rows (service role only). |
 | pushTokenStore | factory-ready | Device push registration rows. |
@@ -299,7 +300,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
 The current branch has `createDualBackendStore` in
 `billCheckStore`, `diaryStore`,
 `harvestOverlayStore`, `kitchenReportsStore`, `leagueStore`, `occupancyStore`, `operatorFactsStore`, `priceTrustEventStore`,
-`pubCostsStore`, `pubPalToolTurnStore`, `pubRewardsStore`, `pubStockStore`, `regularNightReportsStore`, `stepOutNudgeStore`, `tableRequestsStore`, `venueCorrectionsStore`, `venueSubmissionStore`,
+`pubCostsStore`, `pubPalToolTurnStore`, `pubRewardsStore`, `pubStockStore`, `pubTabsStore`, `regularNightReportsStore`, `stepOutNudgeStore`, `tableRequestsStore`, `venueCorrectionsStore`, `venueSubmissionStore`,
 `walkRouteStore` and `wantedStore`. This inventory records that current state; it does not require
 other stores to migrate.
 
