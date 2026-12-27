@@ -3,15 +3,17 @@ import "server-only";
 import { offerPlaces } from "@/lib/offerPlaces.server";
 import type { PubDayFact, PubDayKind } from "@/lib/operatorFacts";
 import { operatorFactsStore } from "@/lib/operatorFactsStore";
-import { loadVenueAliasResolver } from "@/lib/venueAliases";
+import { loadVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
 
 /**
  * The published events or deals that pubs dated for this London day, newest first and capped by the
  * store, with the pub's name and place.
  * One whose pub has closed or cannot be named is left out. A list that cannot answer says `degraded`.
+ * `venueIds` keeps only those pubs, under any id they were stored with.
  */
-export async function readPubDayFacts(day: string, kind: PubDayKind): Promise<{ status: "ready" | "degraded"; facts: PubDayFact[] }> {
-  const read = await operatorFactsStore().listPublishedForDay(day, [kind]);
+export async function readPubDayFacts(day: string, kind: PubDayKind, venueIds?: readonly string[]): Promise<{ status: "ready" | "degraded"; facts: PubDayFact[] }> {
+  const stored = venueIds && [...new Set((await Promise.all(venueIds.map(storedVenueIds))).flat())];
+  const read = await operatorFactsStore().listPublishedForDay(day, [kind], stored);
   const dated = read.facts.filter((fact) => fact.kind === kind && fact.onDate === day);
   if (!dated.length) return { status: read.status, facts: [] };
   const aliases = await loadVenueAliasResolver();
