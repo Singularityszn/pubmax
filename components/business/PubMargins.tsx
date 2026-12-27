@@ -17,6 +17,8 @@ import "./costs.css";
 
 const SHORT_LIST = 6;
 const NOT_SAVED = "That did not save. Try again.";
+/** The cost picker's way into the ingredients form. A product key always holds "|", so the two never meet. */
+const SEVERAL = "several";
 const WASTE = "waste";
 const GAP: Record<CostGap, string> = {
   no_cost: "No cost yet",
@@ -146,9 +148,14 @@ function MarginRow({ drink, currency, products, nearby, failed, onLink, onMix }:
         <button type="button" className="businessLink" aria-label={`Change the cost for ${field}`} onClick={() => setChoosing(true)}>Change</button>
       ) : gap !== "no_size" && products.length > 0 ? (
         <select aria-label={`Cost for ${field}`} value={product?.key ?? ""} autoFocus={choosing}
-          onChange={(event) => { setChoosing(false); void onLink(event.target.value || null); }}>
+          onChange={(event) => {
+            setChoosing(false);
+            if (event.target.value === SEVERAL) setMixing(true);
+            else void onLink(event.target.value || null);
+          }}>
           <option value="">{product ? "No cost" : "Choose its cost"}</option>
           {products.map((row) => <option key={row.key} value={row.key}>{row.product}, {row.pack}</option>)}
+          {onMix ? <option value={SEVERAL}>It has several ingredients</option> : null}
         </select>
       ) : null}
       {failed && !mixing ? <p role="alert">{NOT_SAVED}</p> : null}
