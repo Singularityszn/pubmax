@@ -84,7 +84,7 @@ when updating this inventory.
 | profileCoverPhotoStore | factory-eligible, policy-heavy | Cover rotation, media generations, and moderation policy. |
 | profileStore | factory-ready | Public profile projection and account-owned profile rows. |
 | pubPalStore | legacy-exception | Multiple inline Supabase configuration checks around private Pub Pal state. |
-| pubCostsStore | factory-ready | A pub's confirmed supplier costs, the drink each belongs to, its draught waste (0332) and the ingredients of its mixed drinks (0335). |
+| pubCostsStore | factory-ready | A pub's confirmed supplier costs, the drink each belongs to, its draught waste (0332) and the ingredients of its mixed drinks (0343). |
 | pubStockStore | factory-ready | A pub's stock list, its par levels and its latest counts (0333). |
 | pubTabsStore | factory-ready | A pub's tabs: the rounds on each table and what it sold tonight (0341). |
 | pubRewardsStore | factory-ready | Visits a pub confirmed, its rewards and short-lived guest codes (0327). |
