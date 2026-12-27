@@ -15,7 +15,7 @@ SELECT toDate(timestamp) AS day,
   countIf(event = 'plan_invite_sent' AND properties.channel != 'copy') AS share_actions,
   countIf(event = 'plan_invite_link_copied' OR (event = 'plan_invite_sent' AND properties.channel = 'copy')) AS copies,
   countIf(event = 'invite_page_viewed') AS invite_views,
-  countIf(event = 'invite_rsvp_submitted') AS replies,
+  countIf(event = 'invite_rsvp_submitted') AS non_declined_rsvp_submissions,
   countIf(event = 'crew_committed') AS verified_group_nights,
   countIf(event = 'plan_completed') AS verified_endings,
   countIf(event = 'plan_completed' AND properties.crewNight = true) AS verified_group_endings

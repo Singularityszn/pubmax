@@ -123,7 +123,7 @@ Run [group-night-delivery.sql](group-night-delivery.sql) in PostHog with test ac
 
 1. Check the release and page views first. A day before `plan_step` shipped cannot answer a question about manual steps.
 2. Compare deliberate steps with automatic requests. Use [Plan arrivals](plan-arrivals.sql) for same-day visitor estimates. A pub loaded from a link is not evidence of a deliberate edit.
-3. Read saves, share actions, copies and replies separately. These are independent totals across people, devices and nights. Do not divide adjacent columns to claim conversion.
+3. Read saves, share actions, copies and RSVP submissions separately. The RSVP count includes updates to Going or Maybe and excludes declines. These are independent totals across people, devices and nights. Do not divide adjacent columns to claim conversion.
 4. Compare verified joins and endings against a known, consented pilot night. A group ending needs `crewNight=true`. Do not combine a missing flag with an explicit solo ending.
 5. If a confirmed outcome is absent, run `npx --no-install vitest run __tests__/eventsRoute.test.ts __tests__/crewNightCommitted.test.ts __tests__/planCrewNightBeacon.test.tsx`. Compare the local provider payload with the production event names and filters. A passing local check cannot confirm production delivery.
 
@@ -219,7 +219,7 @@ Clipboard actions count `plan_invite_link_copied` and `plan_invite_sent` with `c
 | Measure | Numerator | Denominator | Limits |
 |---|---|---|---|
 | Invite redemption ratio | `invite_redeemed` count | `invite_created` count | Same reporting window. Redemptions can include invitations created before that window |
-| Public invite RSVP ratio | `invite_rsvp_submitted` count | `invite_page_viewed` count | Response events per view, not unique guests or crew joins |
+| Public invite RSVP ratio | `invite_rsvp_submitted` count | `invite_page_viewed` count | Going and Maybe submissions per view, including updates. Excludes declines. This does not count unique guests or crew joins. |
 | Public invite map-open ratio | `invite_map_opened` count | `invite_page_viewed` count | Map-open events per view, not unique guests |
 
 The historical `k_factor` label incorrectly names invitation response ratios.
