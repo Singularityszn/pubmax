@@ -40,6 +40,7 @@ import { rankTonightPicks, tonightPickGroup, tonightDistanceLine, TONIGHT_NEAR_K
 import { useVibesSocial } from "./useVibesSocial";
 import { useTonightPlaces } from "./useTonightPlaces";
 import OfferFinder from "./LazyOfferFinder";
+import { PubTonightEvents } from "./PubDayFacts";
 import TonightDestinationPicker from "./TonightDestinationPicker";
 import { useVibesNights } from "./useVibesNights";
 import VibesPoster from "@/components/plan/VibesPoster";
@@ -324,6 +325,7 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
             <OfferFinder key={JSON.stringify(destination)} now={now} destination={destination} />
             {visibleGroups.length ? <h3>Other offers tonight · All times</h3> : null}
           </> : null}
+          {active === null && !tag && !joinable ? <PubTonightEvents now={now} destination={destination} /> : null}
           {active !== "deal" && destination && !loading && !socialFailed && localCrawls === false ? <p className="vibesEmpty">No open crawls listed near {destinationName(destination)}. <Link<string> href={planHref(destination)} prefetch={false}>Host one here</Link></p> : null}
           {visibleGroups.map(([key, rows]) => <section className="vibesDayGroup" key={key} aria-label={key}><h3 className="vibesDayTitle">{key}</h3><ul className="vibesPickGrid">{rows.map((pick) => pick.listing
             ? <VibesListingRow key={pick.key} row={pick.listing} zoneIndex={zoneIndex} distance={tonightDistanceLine(pick.distanceKm)} day={listingHasStarted(pick.listing, now) ? "On now" : vibesDay(pick.at, now).label} />
