@@ -9,6 +9,7 @@ import { authedActionFetch } from "@/lib/authedFetch";
 import { currencyForVenueId, formatMoney, formatMoneyPence, type PriceCurrency } from "@/lib/formatGbp";
 import { MAX_DRAUGHT_LOSS_PERCENT } from "@/lib/packMaths";
 import { VAT_PERCENT, type BusinessCosts, type CostedDrink, type CostGap, type CostProduct } from "@/lib/pubCosts";
+import type { NearbyDrinkPrice } from "@/lib/pubComparison";
 import { discardBody } from "@/lib/responseBody";
 
 import "./costs.css";
@@ -27,6 +28,8 @@ const dayName = (day: string) => shortDay.format(new Date(day));
 export default function PubMargins({ venueId }: { venueId: string }) {
   const currency = currencyForVenueId(venueId);
   const { data, failed, refresh } = useBusinessRead<BusinessCosts>(`/api/business/costs?venueId=${encodeURIComponent(venueId)}`, null);
+  const around = useBusinessRead<{ withinKm: number; nearby: NearbyDrinkPrice[] }>(`/api/business/prices/nearby?venueId=${encodeURIComponent(venueId)}`, null);
+  const nearby = new Map(around.data?.nearby.map((row) => [row.field, row]));
   const [all, setAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,17 +64,18 @@ export default function PubMargins({ venueId }: { venueId: string }) {
               <DraughtLoss percent={data.draughtLossPercent} vat={VAT_PERCENT[currency]} onSave={(draughtLossPercent) => change("PATCH", { draughtLossPercent })} />
             ) : null}
             {data.drinks.length === 0 ? <p>Add your drinks under Prices first.</p>
-              : data.products.length === 0 ? <p>Add what you pay for a drink and we show the profit on it.</p> : (
+              : data.products.length === 0 && nearby.size === 0 ? <p>Add what you pay for a drink and we show the profit on it.</p> : (
               <ul>
                 {(all ? data.drinks : data.drinks.slice(0, SHORT_LIST)).map((drink) => (
-                  <MarginRow key={drink.field} drink={drink} currency={currency} products={data.products}
+                  <MarginRow key={drink.field} drink={drink} currency={currency} products={data.products} nearby={nearby.get(drink.field)}
                     onLink={(productKey) => change("PATCH", { field: drink.field, productKey })} />
                 ))}
               </ul>
             )}
-            {data.products.length > 0 && data.drinks.length > SHORT_LIST && !all ? (
+            {(data.products.length > 0 || nearby.size > 0) && data.drinks.length > SHORT_LIST && !all ? (
               <button type="button" className="businessLink" onClick={() => setAll(true)}>Show all {data.drinks.length}</button>
             ) : null}
+            {nearby.size > 0 ? <p className="businessCostHint">Nearby means within {around.data?.withinKm} km. We count listed prices only, never estimates.</p> : null}
             {data.products.length > 0 ? (
               <details>
                 <summary>Costs from your invoices</summary>
@@ -94,8 +98,8 @@ export default function PubMargins({ venueId }: { venueId: string }) {
   );
 }
 
-function MarginRow({ drink, currency, products, onLink }: {
-  drink: CostedDrink; currency: PriceCurrency; products: CostProduct[]; onLink: (productKey: string | null) => Promise<void>;
+function MarginRow({ drink, currency, products, nearby, onLink }: {
+  drink: CostedDrink; currency: PriceCurrency; products: CostProduct[]; nearby: NearbyDrinkPrice | undefined; onLink: (productKey: string | null) => Promise<void>;
 }) {
   const { field, price, margin, gap, product } = drink;
   const [choosing, setChoosing] = useState(false);
@@ -108,6 +112,7 @@ function MarginRow({ drink, currency, products, onLink }: {
         Sells {formatMoney(price, currency)}
         {margin ? ` · Costs ${money(margin.costPence)} · ${margin.profitPence < 0 ? `Loses ${money(-margin.profitPence)}` : `Profit ${money(margin.profitPence)}`}` : ` · ${GAP[gap!]}`}
       </p>
+      {nearby ? <p>{nearby.pubs} pubs nearby list it. Middle price {formatMoneyPence(nearby.middlePence, currency)}.</p> : null}
       {product?.rise ? <p className="businessCostRise">Up {product.rise.percent}% since {dayName(product.rise.since)}</p> : null}
       {product && !choosing ? (
         <button type="button" className="businessLink" aria-label={`Change the cost for ${field}`} onClick={() => setChoosing(true)}>Change</button>

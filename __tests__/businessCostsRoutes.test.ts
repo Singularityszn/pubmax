@@ -21,6 +21,7 @@ vi.mock("@/lib/paidSpendBudget.server", () => ({ paidSpendBudgetRefusal: async (
 
 import { DELETE, GET, PATCH, POST } from "@/app/api/business/costs/route";
 import { POST as readInvoice } from "@/app/api/business/costs/read/route";
+import { GET as nearbyPrices } from "@/app/api/business/prices/nearby/route";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetOperatorProposals } from "@/lib/operatorProposalsStore";
 import { productKey } from "@/lib/pubCosts";
@@ -38,6 +39,7 @@ async function verify(accountId: string, venueId: string) {
   await store.setState(filed.id, "verified", filed.createdAt);
 }
 const read = (venueId: string) => GET(new Request(`${URL}?venueId=${venueId}`));
+const nearby = (venueId: string) => nearbyPrices(new Request(`https://pubmaxxing.com/api/business/prices/nearby?venueId=${venueId}`));
 const send = (handler: (request: Request) => Promise<Response>, method: string, body: Record<string, unknown>) =>
   handler(new Request(URL, { method, body: JSON.stringify(body) }));
 function photo(venueId: string): Request {
@@ -79,7 +81,7 @@ describe("a pub's costs", () => {
     const attempts = (venueId: string) => [
       () => read(venueId), () => send(POST, "POST", { venueId, lines: [LINE] }),
       () => send(PATCH, "PATCH", { venueId, draughtLossPercent: 20 }), () => send(DELETE, "DELETE", { venueId, id }),
-      () => readInvoice(photo(venueId)),
+      () => readInvoice(photo(venueId)), () => nearby(venueId),
     ];
     state.caller = null;
     for (const attempt of attempts(PUB)) expect((await attempt()).status).toBe(401);
@@ -94,6 +96,10 @@ describe("a pub's costs", () => {
     expect(provider).not.toHaveBeenCalled();
     expect(await pubCostsStore().read(PUB)).toMatchObject({ lines: [{ id }], draughtLossPercent: 5 });
     expect(await (await read(RIVAL)).json()).toMatchObject({ ready: true, products: [] });
+    state.caller = "alice";
+    const around = await (await nearby(PUB)).json();
+    expect(around.withinKm).toBe(2);
+    for (const row of around.nearby) expect(row.pubs).toBeGreaterThanOrEqual(3);
   });
 
   it("shows the profit on a drink once its operator links a confirmed cost, and the rise on the next invoice", async () => {
