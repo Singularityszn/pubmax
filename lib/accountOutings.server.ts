@@ -41,9 +41,10 @@ function supported(action: Record<string, unknown>) {
   if (action.type !== "activity") return true;
   const a = action.input;
   if (!a || typeof a !== "object" || !("type" in a)) return false;
-  // Contacts, images, money and third-party preferences are outside the account store.
+  // Contacts, images and third-party preferences are outside the account store.
   if (a.type === "optIn") return "excluded" in a && Array.isArray(a.excluded) && !a.excluded.length;
-  return ["optOut", "offer", "accept", "decline", "facilities", "feedback", "withdrawFeedback"].includes(String(a.type));
+  return ["optOut", "offer", "accept", "decline", "facilities", "feedback", "withdrawFeedback",
+    "volunteer", "reportPayment", "withdrawContribution", "confirmPayment"].includes(String(a.type));
 }
 
 function validPeriod(item: OutingRecord) {
@@ -101,7 +102,7 @@ export async function accountOuting(user: string | null, input: HostedInput) {
     case "create": {
       const events = createOutings(Date.now);
       const created = events.create(randomUUID(), input.fields, input.nonce);
-      if (!created || created.edit?.targetPence || created.edit?.table) return null;
+      if (!created || created.edit?.table) return null;
       const dates = events.snapshot();
       if (!dates.every(validPeriod)) return null;
       const id = await call<string>("create", user, { dates, nonce: input.nonce });

@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { contributionTotal, suggestedShares } from "@/lib/eventContributions";
+import { changeContribution, contributionTotal, suggestedShares, type PotEntry } from "@/lib/eventContributions";
 import { feedbackSummary, formTables, reviewOffer } from "@/lib/hostedGroupPreview";
 import { albumRights, audiencePreview } from "@/lib/organiserAudience";
 
@@ -9,12 +9,14 @@ const key = z.string().min(1).max(80);
 const request = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("optIn"), interests: z.array(key).max(5), excluded: z.array(key).max(20),
     accessibilityRequired: z.boolean(), zeroProof: z.boolean(), weatherShelterRequired: z.boolean() }),
-  z.strictObject({ type: z.enum(["optOut", "withdrawFeedback", "withdrawContribution"]) }),
+  z.strictObject({ type: z.enum(["optOut", "withdrawFeedback"]) }),
   z.strictObject({ type: z.literal("offer"), candidates: z.array(key).min(2).max(6) }),
   z.strictObject({ type: z.enum(["accept", "decline"]), id: z.uuid() }),
   z.strictObject({ type: z.literal("feedback"), theme: z.enum(["group", "place", "timing"]), consented: z.literal(true) }),
+  z.strictObject({ type: z.literal("volunteer") }),
   z.strictObject({ type: z.literal("reportPayment"), amountPence: z.number().int().positive().max(1_000_000) }),
-  z.strictObject({ type: z.literal("confirmPayment"), id: key, amountPence: z.number().int().positive() }),
+  z.strictObject({ type: z.literal("withdrawContribution"), id: z.uuid() }),
+  z.strictObject({ type: z.literal("confirmPayment"), id: z.uuid(), amountPence: z.number().int().positive().max(1_000_000) }),
   z.strictObject({ type: z.literal("photo"), jpeg: z.string().max(180000).startsWith("data:image/jpeg;base64,"), share: z.boolean() }),
   z.strictObject({ type: z.literal("album"), enabled: z.boolean() }),
   z.strictObject({ type: z.enum(["removePhoto", "publish", "unshare"]), id: key }),
@@ -33,7 +35,9 @@ export function createOutingActivities(eventId: string, targetPence: number) {
   const apps = new Map<string, Choice>();
   const reviews = new Map<string, Review & { offerId: string }>();
   const feedback = new Map<string, Parameters<typeof feedbackSummary>[0][number]>();
-  const payments = new Map<string, Parameters<typeof contributionTotal>[1][number]>();
+  const payments = new Map<string, PotEntry>();
+  // Deleting a registration removes the personal report without changing the pot's anonymous balance.
+  let confirmedPence = 0;
   const album = new Map<string, { by: string; jpeg: string; share: boolean; published: boolean }>();
   const target = { eventId, targetPence };
   let facilities = { stepFree: false, sheltered: false, zeroProof: false };
@@ -117,23 +121,27 @@ export function createOutingActivities(eventId: string, targetPence: number) {
 
   function groupResources(actor: string, owner: string, a: z.infer<typeof request>) {
     switch (a.type) {
+      case "volunteer":
       case "reportPayment":
-        if (!targetPence || owner === actor || payments.get(actor)?.state === "confirmed") return null;
-        payments.set(actor, { id: actor, eventId, state: "reported", amountPence: a.amountPence });
-        break;
       case "withdrawContribution":
-        if (payments.get(actor)?.state === "confirmed") return null;
-        payments.delete(actor);
-        break;
       case "confirmPayment": {
-        const existing = payments.get(a.id);
-        if (actor !== owner || !existing || existing.amountPence !== a.amountPence) return null;
-        payments.set(a.id, { ...existing, state: "confirmed" });
-        break;
+        if (!targetPence || (actor === owner) !== (a.type === "confirmPayment")) return null;
+        const member = a.type === "confirmPayment" ? [...payments].find(([, report]) => report.id === a.id)?.[0] : actor;
+        if (!member) return null;
+        const current = payments.get(member);
+        const next = changeContribution(current, a, randomUUID());
+        if (next === null) return null;
+        if (next?.state === "confirmed" && current?.state === "reported") {
+          const totals = contributionTotal(target, [{ ...next, eventId, state: "confirmed" }], confirmedPence);
+          if (!totals) return null;
+          confirmedPence = totals.confirmedPence;
+        }
+        if (next) payments.set(member, next);
+        else payments.delete(member);
+        return "updated";
       }
       default: return mediaAndContacts(actor, owner, a);
     }
-    return "updated";
   }
 
   function mediaAndContacts(actor: string, owner: string, a: z.infer<typeof request>) {
@@ -195,38 +203,47 @@ export function createOutingActivities(eventId: string, targetPence: number) {
     const expired = [...reviews.values()].some((r) => r.kind === "offered" && r.until <= now);
     if (expired) invalidate();
     const together = group.includes(actor) && group.every((id) => reviews.get(id)?.kind === "accepted");
+    const totals = contributionTotal(target, [], confirmedPence);
+    const volunteers = members.map(m => m.id).filter(id => payments.has(id) && payments.get(id)?.state !== "confirmed");
+    const shares = totals ? suggestedShares({ eventId, targetPence: totals.remainingPence }, volunteers) : [];
     return {
       photos, albumEnabled, member: active ? {
         optedIn: apps.has(actor), review: expired || !current ? null : current,
         together: together ? members.filter((m) => m.id !== actor && group.includes(m.id)).flatMap((m) => m.name ?? []) : [],
-        feedback: feedback.get(actor)?.theme, voluntary: targetPence > 0 ? {
-          targetPence, totals: contributionTotal(target, [...payments.values()]), mine: payments.get(actor)?.amountPence,
-          confirmed: payments.get(actor)?.state === "confirmed",
-          suggestion: suggestedShares(target, [...payments.keys()]).find((s) => s.id === actor)?.pence,
+        feedback: feedback.get(actor)?.theme, voluntary: totals ? {
+          targetPence, totals, entry: payments.get(actor), volunteers: volunteers.length,
+          suggestion: shares.find(s => s.id === actor)?.pence,
         } : null,
       } : null,
       host: host ? {
         candidates: group.length ? [] : suggestion(members), offered: group.length, facilities,
         feedback: now >= end ? feedbackSummary([...feedback.values()]) : null,
-        payments: [...payments.values()].filter((p) => p.state === "reported"), preview, contacts,
+        payments: [...payments].flatMap(([member, p]) => p.state === "reported"
+          ? [{ id: p.id, amountPence: p.amountPence, member }] : []), preview, contacts,
       } : null,
     };
   }
   function saved(id: string) {
     return { choice: apps.get(id), review: reviews.get(id), feedback: feedback.get(id) };
   }
-  function restore(settings: typeof facilities, size: number, members: { id: string; activity?: ReturnType<typeof saved> }[],
+  function settings() {
+    return { facilities, size: group.length, confirmedPence: confirmedPence || undefined };
+  }
+  function restore(stored: ReturnType<typeof settings>,
+    members: { id: string; activity?: ReturnType<typeof saved>; contribution?: PotEntry }[],
     exclusions: readonly [string, string][] = []) {
-    facilities = settings;
+    facilities = stored.facilities;
+    confirmedPence = stored.confirmedPence ?? 0;
     blocks = exclusions;
-    for (const { id, activity } of members) {
+    for (const { id, activity, contribution } of members) {
+      if (contribution) payments.set(id, contribution);
       if (activity?.choice) apps.set(id, activity.choice);
       if (activity?.feedback) feedback.set(id, activity.feedback);
       if (activity?.choice && activity.review) reviews.set(id, activity.review);
     }
     // Deleting an account must dissolve its group, never introduce a smaller group by accident.
-    if (reviews.size !== size || blocks.some(([a, b]) => reviews.has(a) && reviews.has(b))) invalidate();
+    if (reviews.size !== stored.size || blocks.some(([a, b]) => reviews.has(a) && reviews.has(b))) invalidate();
     else group = [...reviews.keys()];
   }
-  return { change, view, leave, saved, restore, settings: () => ({ facilities, size: group.length }) };
+  return { change, view, leave, saved, restore, settings, contribution: (id: string) => payments.get(id) };
 }

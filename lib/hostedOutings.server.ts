@@ -308,6 +308,7 @@ function record(entry: Entry) {
       staff: confirmed && state.staff.includes(id), cohost: confirmed && state.roles.get(id) === "cohost",
       reminder: confirmed && entry.reminders.has(id), delivered: confirmed ? entry.delivered.get(id) : undefined,
       activity: confirmed ? activities.saved(id) : undefined, subscription: entry.integration?.service.saved(id),
+      contribution: date.cancelled ? undefined : activities.contribution(id),
     };
   });
   return { info, guests };
@@ -320,7 +321,7 @@ function restore(record: OutingRecord, clock: () => number, prepare: ReturnType<
   entry.invitation = info.invitation;
   entry.night.restore(guests.map(g => g.party), guests.filter(g => g.staff).map(g => g.id),
     guests.filter(g => g.cohost).map(g => g.id), info.sequence, info.date.cancelled, info.occupied);
-  entry.activities.restore(info.settings.facilities, info.settings.size, guests, record.blocks);
+  entry.activities.restore(info.settings, guests, record.blocks);
   entry.scheduled = info.scheduled ?? null;
   if (info.registration && !info.date.cancelled && Date.parse(info.date.start) > clock()) {
     registrationLink(entry, true);

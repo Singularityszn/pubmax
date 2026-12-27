@@ -147,33 +147,50 @@ function Group({ event, act }: { event: OutingView; act: Send }) {
   </div></details>;
 }
 
-export default function OutingActivities({ event, send, account }: { event: OutingView; send: Send; account: boolean }) {
-  if (!event.activities) return null;
-  const { host, member } = event.activities;
-  const act: Send = (input) => send({ type: "activity", input });
-  const pot = member?.voluntary;
-  return <>
-    <Group event={event} act={act} />
-    {member && !event.ended && <Conversation />}
-    {!account && <Album event={event} act={act} />}
-    {pot && <details><summary>Optional group pot</summary><div className="outingStack">
-      <p>{formatMoneyPence(pot.totals?.confirmedPence ?? 0)} received of {formatMoneyPence(pot.targetPence)}. Your place is independent of this pot.</p>
-      {host ? host.payments.map((p) => <Button key={p.id} variant="secondary" onClick={() => act({ type: "confirmPayment", id: p.id, amountPence: p.amountPence })}>
-        Confirm {formatMoneyPence(p.amountPence)} from {event.roster?.parties.find((r) => r.id === p.id)?.names?.[0]}
-      </Button>) : pot.confirmed ? <p>The host confirmed your contribution.</p> : <>
+function GroupPot({ event, act }: { event: OutingView; act: Send }) {
+  const pot = event.activities?.member?.voluntary;
+  if (!pot) return null;
+  const { totals, entry, suggestion, volunteers } = pot;
+  const host = event.activities?.host;
+  return <details><summary>Optional group pot</summary><div className="outingStack">
+    <p aria-live="polite">{formatMoneyPence(totals.confirmedPence)} confirmed of {formatMoneyPence(pot.targetPence)}.{" "}
+      {totals.excessPence ? formatMoneyPence(totals.excessPence) + " over the target."
+        : totals.remainingPence ? formatMoneyPence(totals.remainingPence) + " left." : "Target reached."}</p>
+    <p>Your place is free. PubMax doesn’t take payments.</p>
+    {host ? host.payments.map(p => <Button key={p.id} variant="secondary"
+      onClick={() => act({ type: "confirmPayment", id: p.id, amountPence: p.amountPence })}>
+      Confirm {formatMoneyPence(p.amountPence)} from {event.roster?.parties.find(r => r.id === p.member)?.names?.[0]}
+    </Button>) : entry?.state === "confirmed" ? <p>The host confirmed your contribution of {formatMoneyPence(entry.amountPence)}.</p> : <>
+      {suggestion !== undefined && <p>{volunteers === 1 ? "You’re the only volunteer so far." : volunteers + " volunteers."}{" "}
+        Your suggested share is {formatMoneyPence(suggestion)}.</p>}
+      {entry?.state === "reported" ? <p>Awaiting confirmation · {formatMoneyPence(entry.amountPence)}.</p> : <>
+        {!entry && totals.remainingPence > 0 &&
+          <Button variant="secondary" onClick={() => act({ type: "volunteer" })}>Include me in the split</Button>}
         <form className="outingStack" onSubmit={(e) => {
           e.preventDefault();
           act({ type: "reportPayment", amountPence: Math.round(Number(new FormData(e.currentTarget).get("amount")) * 100) });
         }}>
-          <label>Amount you gave the host (£)<input name="amount" type="number" required min={0.01} step="0.01" max={10000} /></label>
+          <label>Amount you gave the host (£)<input name="amount" inputMode="decimal" type="number" required min={0.01} step="0.01" max={10000} /></label>
+          <p>Only the host sees your report. The group sees the total.</p>
           <Button type="submit">Tell the host</Button>
         </form>
-        {pot.mine && <>
-          <p>Awaiting confirmation · {formatMoneyPence(pot.mine)}. Equal share · {formatMoneyPence(pot.suggestion ?? 0)}.</p>
-          <Button variant="ghost" onClick={() => act({ type: "withdrawContribution" })}>Withdraw report</Button>
-        </>}
       </>}
-    </div></details>}
+      {entry && <Button variant="ghost" onClick={() => act({ type: "withdrawContribution", id: entry.id })}>
+        {entry.state === "reported" ? "Withdraw report" : "Leave the split"}
+      </Button>}
+    </>}
+  </div></details>;
+}
+
+export default function OutingActivities({ event, send, account }: { event: OutingView; send: Send; account: boolean }) {
+  if (!event.activities) return null;
+  const { host, member } = event.activities;
+  const act: Send = (input) => send({ type: "activity", input });
+  return <>
+    <Group event={event} act={act} />
+    {member && !event.ended && <Conversation />}
+    {!account && <Album event={event} act={act} />}
+    <GroupPot event={event} act={act} />
     {member && event.ended && <section className="outingStack">
       <h2>What could be better?</h2>
       <p>Choose one theme to include in an anonymous group summary.</p>

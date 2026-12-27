@@ -4,7 +4,7 @@ import { londonDateTimeInputFromIso } from "@/lib/planIntake";
 import type { OutingView } from "@/lib/hostedOutings.server";
 
 type Boundaries = {
-  actors: { ALICE: string; BOB: string; BEARER_ALICE: string; BEARER_BOB: string; BEARER_CAROL: string };
+  actors: { ALICE: string; BOB: string; BEARER_ALICE: string; BEARER_BOB: string; BEARER_CAROL: string; BEARER_DAVE: string };
   truth(statement: string): string;
   attemptAsRole(role: "anon" | "authenticated", sub: string | null, statement: string): { ok: boolean };
   request(path: string, options?: { bearer?: string; body?: Record<string, unknown> }): Request;
@@ -12,6 +12,68 @@ type Boundaries = {
 
 export function accountOutingPermissionCases({ actors, request, truth, attemptAsRole }: Boundaries) {
   describe("account outings", () => {
+    it("splits a voluntary pot, counts only current host confirmations and keeps entry free", async () => {
+      vi.stubEnv("PUBMAX_HOSTED_OUTINGS", "1");
+      const { POST } = await import("@/app/api/vibes/nights/route");
+      const { BEARER_ALICE: host, BEARER_BOB: bob, BEARER_CAROL: carol, BEARER_DAVE: dave } = actors;
+      const post = (bearer: string | undefined, body: Record<string, unknown>) =>
+        POST(request("/api/vibes/nights", { bearer, body }));
+      try {
+        const created = await post(host, { kind: "create", nonce: randomUUID(), fields: {
+          title: "Walk", organiser: "Club", visibility: "private", format: "walk", capacity: 4, weeks: 1,
+          hideGuests: true, start: londonDateTimeInputFromIso(new Date(Date.now() + 2400000).toISOString()),
+          finish: "", fallback: "", after: "", meetingPoint: "Gate", question: "", targetPence: 501,
+        } });
+        expect(created.status).toBe(200);
+        const { id, invitation } = await created.json() as OutingView;
+        const run = (who: string | undefined, action: Record<string, unknown>) =>
+          post(who, { kind: "event", id, invitation, action });
+        const read = async (who: string) => (await run(who, { type: "read" })).json() as Promise<OutingView>;
+        const pot = async (who: string) => (await read(who)).activities!.member!.voluntary!;
+        const act = (who: string | undefined, input: Record<string, unknown>) => run(who, { type: "activity", input });
+        const report = { type: "reportPayment", amountPence: 251 };
+        expect((await act(undefined, report)).status).toBe(401);
+        expect((await act(host, report)).ok).toBe(false);
+        for (const who of [bob, carol, dave]) {
+          await run(who, { type: "register", names: [who === bob ? "Bob" : "Guest"], standby: false });
+          expect((await act(who, report)).ok).toBe(false);
+          const party = (await read(host)).roster!.parties.find(p => p.status === "pending")!;
+          expect((await run(host, { type: "approve", id: party.id })).ok).toBe(true);
+        }
+        const code = (await read(dave)).me!.codes[0];
+        expect(code).toBeTruthy();
+        for (const who of [carol, bob]) expect((await act(who, { type: "volunteer" })).ok).toBe(true);
+        expect((await pot(bob)).suggestion).toBe(251);
+        expect((await pot(carol)).suggestion).toBe(250);
+        expect((await act(bob, report)).ok).toBe(true);
+        const pending = async () => (await read(host)).activities!.host!.payments[0]!;
+        const stale = { type: "confirmPayment", id: (await pending()).id, amountPence: 251 };
+        expect((await act(carol, stale)).ok).toBe(false);
+        expect((await act(dave, { type: "withdrawContribution", id: stale.id })).ok).toBe(false);
+        expect((await read(carol)).activities!.host).toBeNull();
+        expect((await pot(carol)).totals?.remainingPence).toBe(501);
+        expect((await act(bob, { type: "withdrawContribution", id: stale.id })).ok).toBe(true);
+        expect(await pending()).toBeUndefined();
+        expect((await act(bob, report)).ok).toBe(true);
+        expect((await act(host, stale)).ok).toBe(false);
+        expect((await act(bob, { type: "withdrawContribution", id: stale.id })).ok).toBe(false);
+        const confirm = { ...stale, id: (await pending()).id };
+        expect((await act(host, { ...confirm, amountPence: 250 })).ok).toBe(false);
+        for (const attempt of [1, 2]) {
+          expect((await act(host, confirm)).ok, "confirmation " + attempt).toBe(true);
+          expect((await pot(bob)).totals).toEqual({ confirmedPence: 251, remainingPence: 250, excessPence: 0 });
+        }
+        expect((await act(bob, { type: "withdrawContribution", id: confirm.id })).ok).toBe(false);
+        expect((await act(carol, { ...report, amountPence: 250 })).ok).toBe(true);
+        expect((await act(host, { ...confirm, id: (await pending()).id, amountPence: 250 })).ok).toBe(true);
+        expect((await pot(host)).totals).toEqual({ confirmedPence: 501, remainingPence: 0, excessPence: 0 });
+        expect((await read(dave)).me?.codes).toEqual([code]);
+        expect((await run(bob, { type: "forget" })).ok).toBe(true);
+        expect((await pot(host)).totals?.confirmedPence).toBe(501);
+        for (const type of ["cancel", "forget"]) await run(host, { type });
+      } finally { vi.unstubAllEnvs(); }
+    });
+
     it("checks live blocks before offering a group and shares only consenting organisers' public dates", async () => {
       vi.stubEnv("PUBMAX_HOSTED_OUTINGS", "1");
       const { POST } = await import("@/app/api/vibes/nights/route");

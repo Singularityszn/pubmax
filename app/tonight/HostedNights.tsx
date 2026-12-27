@@ -64,10 +64,9 @@ function Editor({ current, save, account }: { current?: OutingView; save: (field
       <label>Wet weather plan<input name="fallback" maxLength={120} defaultValue={edit?.fallback} /></label>
       {!edit && <>
         <label>Optional yes or no question<input name="question" maxLength={120} /></label>
-        {!account && <>
-          <label>Voluntary group pot (£)<input name="target" inputMode="decimal" type="number" step=".01" min={0} max={10000} /></label>
-          <label><input name="table" type="checkbox" /> Try a table request for 6 or more. Guests see the place an hour before.</label>
-        </>}
+        <label>Voluntary group pot (£)<input name="target" inputMode="decimal" type="number" step=".01" min={0} max={10000} /></label>
+        <p>Leave blank for no pot. Guests can share costs outside PubMax. Joining is always free.</p>
+        {!account && <label><input name="table" type="checkbox" /> Try a table request for 6 or more. Guests see the place an hour before.</label>}
       </>}
     </div></details>
     <label><input type="checkbox" name="public" defaultChecked={edit?.visibility === "public"} /> List this on my public calendar</label>
