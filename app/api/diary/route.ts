@@ -110,10 +110,9 @@ export async function GET(request: Request): Promise<Response> {
 // never takes the other with it.
 async function withTagsOn(ownerUserId: string, entries: DiaryEntryDTO[]): Promise<DiaryEntryDTO[]> {
   if (entries.length === 0) return entries;
-  const ids = entries.map((entry) => entry.id);
   const store = pintDropWithTagsStore();
   const [summaries, lists] = await Promise.all([
-    store.diarySummaries(ownerUserId, ids).catch((err: unknown) => {
+    store.diarySummaries(ownerUserId, entries).catch((err: unknown) => {
       log("warn", "diary.with_tags_read_failed", {
         route: "GET /api/diary",
         error: err instanceof Error ? err.message : String(err),
@@ -121,7 +120,7 @@ async function withTagsOn(ownerUserId: string, entries: DiaryEntryDTO[]): Promis
       return new Map<string, PintDropWithSummary>();
     }),
     Promise.resolve()
-      .then(() => store.diaryTagList(ownerUserId, ids))
+      .then(() => store.diaryTagList(ownerUserId, entries))
       .catch(() => new Map<string, DiaryWithTag[]>()),
   ]);
   if (summaries.size === 0 && lists.size === 0) return entries;

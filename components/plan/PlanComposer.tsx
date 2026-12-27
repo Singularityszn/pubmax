@@ -53,6 +53,7 @@ import { Button } from "@/components/ui/button";
 import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
 import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet";
 import PlanManualArrivalNotice from "@/components/plan/PlanManualArrivalNotice";
+import { planNewYearHoursNote } from "@/lib/planPresentation";
 import PlanWhen from "@/components/plan/PlanWhen";
 import { serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
 import PlanNightForm, { PlanNightDescription } from "@/components/plan/PlanNightForm";
@@ -3806,6 +3807,7 @@ function PlanComposerForm({
   // time that is not a London one. A passed start is the state that needs the
   // door most - the lock has already refused it - and reading the night alone
   // withheld it there.
+  const hoursNote = canPersist ? planNewYearHoursNote(londonDateTimeInputToIso(startTime)) : null;
   const fieldNight = canPersist ? londonNightsAhead(startTime) : null;
   const fieldWantsTonight = !fieldNight || fieldNight.nights !== 0 || fieldNight.past;
   const tonightLabel = canPersist && fieldWantsTonight ? tonightChoiceLabel() : null;
@@ -3838,6 +3840,7 @@ function PlanComposerForm({
         {creatorName ? <p>Shown on the invite as {creatorName}</p> : signedOut ? <p>Sign in to save and share.</p> : null}
       </div>
       {building ? <PlanWhen startInput={startTime} live={canPersist} stopCount={stops.length} walkMinutes={routeWalkMinutes(stops, (stop) => venueById.get(stop.venueId), measured)} disabled={submitting} invalid={lockHint === PLAN_START_TIME_HINT} onChange={pickStart}>{timeField}</PlanWhen> : timeField}
+      {hoursNote ? <p className="planComposer__contextNote planComposer__field--wide" role="status">{hoursNote}</p> : null}
     </>
   );
 

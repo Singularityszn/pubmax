@@ -91,3 +91,18 @@ it("drops a remembered area when the device account changes", () => {
   act(() => root.unmount());
   window.history.replaceState(null, "", "/");
 });
+
+it("takes only the named map place into Vibes, ahead of an older area", () => {
+  window.history.replaceState(null, "", "/map?place=Dublin&lat=53.3443&lng=-6.2637&sel=venue-ie-n1300613610");
+  writeMapChosenArea({ cityId: "london", kind: "night-area", slug: "clapham", label: "Clapham", center: [-0.138, 51.461] }, localStorage);
+  const root = createRoot(document.createElement("div"));
+  let href = "";
+  function Reader() { href = useNowHref(); return null; }
+  try {
+    act(() => root.render(createElement(Reader)));
+    expect(href).toBe("/tonight?place=Dublin&lat=53.3443&lng=-6.2637");
+  } finally {
+    act(() => root.unmount());
+    clearMapChosenArea();
+  }
+});
