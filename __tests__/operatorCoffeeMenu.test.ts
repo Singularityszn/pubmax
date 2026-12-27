@@ -195,3 +195,49 @@ it("recognises the Pig and Fiddle and Hanging Gate coffee labels without admitti
   const shown = venueDisplayMenuUpdates([...plain, ...mixed].map((name) => coffee(name)));
   expect(shown.map((row) => row.drinkName)).toEqual(plain);
 });
+
+it("shows the printed coffee choices without adding liqueur variants", () => {
+  const names = ["Flat-White", "Café-Mocha", "Mocha with Cream", "Single Espresso or Macchiato",
+    "Double Espresso or Macchiato", "ice latte", "Casa Espresso French Press"];
+  const rows = [...names, "Mocha with Cream and Rum", "Espresso Martini or Macchiato"].map((label) => coffee(label));
+  expect(venueDisplayMenuUpdates(rows).map((row) => row.drinkName)).toEqual(names);
+});
+
+it("accepts the same mocktail name at two reviewed branches without sharing their source", () => {
+  const label = { ...coffee("Nojito", "Not stated"), category: "alcohol-free", menuOnly: true as const };
+  const crab = { ...label, venueId: "venue-uk-n8718393385", sourceUrl: "https://www.crabandbeacon.com/dining/cocktail-menu" };
+  const duke = { ...label, venueId: "venue-uk-w355813190", sourceUrl: "https://www.dukebar.com/menu/menu.pdf" };
+  expect(venueDisplayMenuUpdates([crab, duke]).map((row) => row.venueKey)).toEqual([crab.venueId, duke.venueId]);
+  expect(venueDisplayMenuUpdates([{ ...crab, venueId: duke.venueId }, { ...duke, sourceUrl: crab.sourceUrl }])).toEqual([]);
+});
+
+it("keeps a cocktail that sounds like merchandise restricted to its own drinks menu", () => {
+  const drink = {
+    ...coffee("THE WET T-SHIRT", "Not stated"), category: "cocktail", menuOnly: true as const,
+    priceGbp: 11.5, venueId: "venue-uk-n2127679448",
+    sourceUrl: "https://www.boozycow.com/downloads/BOOZY_DRINKS_web_Sep26.pdf",
+  };
+  expect(venueDisplayMenuUpdates([drink])).toMatchObject([{ drinkName: drink.drinkLabel, menuOnly: true }]);
+  expect(venueDisplayMenuUpdates([
+    { ...drink, venueId: "another-pub" }, { ...drink, sourceUrl: "https://www.boozycow.com/shop" },
+    { ...drink, category: "beer" }, { ...drink, menuOnly: undefined }, { ...drink, drinkLabel: "T-shirt" },
+  ])).toEqual([]);
+});
+
+it("requires a reviewed item price before displaying a line that resembles a heading", () => {
+  const beer = {
+    ...coffee("Alcohol-free Beer", "Bottle"), category: "alcohol-free", priceGbp: 3,
+    menuOnly: true as const, venueId: "venue-uk-n4202306994", sourceUrl: "https://www.gilbertscafebar.com/menu",
+  };
+  const mocktails = {
+    ...beer, drinkLabel: "Mocktails (virgin mojito, sex on the beach, aperol, hugo, campari)",
+    servingSize: "Not stated", venueId: "venue-uk-n11763544589", priceGbp: 7,
+    sourceUrl: "https://paisawinebar.com/wp-content/uploads/2026/11/MenuShortBottle-6.pdf",
+  };
+  const drinks = [beer, mocktails];
+  expect(venueDisplayMenuUpdates(drinks).map((row) => row.priceGbp)).toEqual([3, 7]);
+  expect(venueDisplayMenuUpdates([
+    { ...beer, servingSize: "Pint" }, { ...beer, menuOnly: undefined }, { ...beer, venueId: "another-branch" },
+    { ...mocktails, priceGbp: 9 }, { ...mocktails, sourceUrl: beer.sourceUrl }, { ...mocktails, drinkLabel: "Mocktails" },
+  ])).toEqual([]);
+});

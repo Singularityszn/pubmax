@@ -3,7 +3,7 @@ import { columnPriceLabel } from "@/lib/menuServingLabel";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
 import { isDrinkCategory } from "@/lib/drinks";
 import { contradictsLowNo, isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
-import { hasFoodWords, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
+import { hasFoodWords } from "@/lib/nonDrinkMenuItem.mjs";
 import { isValidDrinkPriceUpdate, reviewedDrinkItemId } from "@/lib/drinkPriceUpdates";
 // The observed price-update rows about ONE venue, as they ride on venue detail.
 //
@@ -18,7 +18,7 @@ import { isValidDrinkPriceUpdate, reviewedDrinkItemId } from "@/lib/drinkPriceUp
 // A surface that wants to say "no sourced price" can tell them apart without
 // asking a second time.
 
-import { authoritativeBundleRows, isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows, isListedMenuRow, isNonDrinkBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import type { FoodPriceUpdate } from "@/lib/foodPriceUpdates";
@@ -80,6 +80,8 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
       row.sourceUrl === "http://bar-termini-soho.com/menu";
     if (label === "Cafeteria") return row.venueId === "venue-uk-n956476073" &&
       row.sourceUrl === "https://menus.the-roseandcrown.co.uk/menu/dessert-menu/";
+    if (label === "Cafe Late") return row.venueId === "venue-uk-n664554062" &&
+      row.sourceUrl === "https://thewhalleywinebar.com/menus/wwb-drinks-menu.pdf";
     return label === "Late" && row.venueId === "venue-uk-n531918990" &&
       row.sourceUrl === "https://www.stackpoleinn.co.uk/pdf/5e269ef2578c2863aae6f5e6b445ac64.pdf";
   }
@@ -87,18 +89,40 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
   const listedWine = row.category === "wine" && row.lane === "listing-site" && row.publisher === "PubWatch UK" && !hasFoodWords(label) &&
     /^https:\/\/pubwatchuk\.co\.uk\/[a-z-]+\/venue\/[a-z0-9-]+--[nwr]\d+$/.test(row.sourceUrl ?? "");
   const abbreviatedWine = row.category === "wine" && /^'[A-Z]' [A-Z][a-z]/.test(label);
-  if (isNonDrinkMenuItem(label)) return false;
+  if (isNonDrinkBundleRow(row)) return false;
   if (/^[^\p{L}\p{N}]/u.test(label) && !abbreviatedWine && !printedOperatorName(row, label)) return false;
   if (/^\p{Ll}/u.test(label) && !listedWine && !printedOperatorName(row, label)) return false;
   if (row.category === "alcohol-free" && !isEligibleNoLowLabel(label, row.servingSize)) {
-    const recipe = alcoholFreeMenus.get(label);
-    return row.lane === "site-harvest" && recipe?.venueId === row.venueId && recipe.sourceUrl === row.sourceUrl;
+    if (row.lane !== "site-harvest") return false;
+    // The operator priced the whole line. Other headings cannot supply prices.
+    if (row.menuOnly && label === "Alcohol-free Beer" && row.servingSize === "Bottle") {
+      return row.venueId === "venue-uk-n4202306994" && row.priceGbp === 3 &&
+        row.sourceUrl === "https://www.gilbertscafebar.com/menu";
+    }
+    if (row.menuOnly && label === "Mocktails (virgin mojito, sex on the beach, aperol, hugo, campari)") {
+      return row.venueId === "venue-uk-n11763544589" && row.servingSize === "Not stated" && row.priceGbp === 7 &&
+        row.sourceUrl === "https://paisawinebar.com/wp-content/uploads/2026/11/MenuShortBottle-6.pdf";
+    }
+    return alcoholFreeMenus.some(([name, receipt]) =>
+      name === label && receipt.venueId === row.venueId && receipt.sourceUrl === row.sourceUrl);
   }
   return true;
 }
 
-// These menus give alcohol-free ingredients for otherwise ambiguous names.
-const alcoholFreeMenus = new Map([
+// Different venues use the same mocktail names. Match all three fields.
+const alcoholFreeMenus = [
+  ["Nojito", {
+    venueId: "venue-uk-n8718393385",
+    sourceUrl: "https://www.crabandbeacon.com/dining/cocktail-menu",
+  }],
+  ["Nojito", {
+    venueId: "venue-uk-w355813190",
+    sourceUrl: "https://www.dukebar.com/menu/menu.pdf",
+  }],
+  ["No Tequila Sunrise", {
+    venueId: "venue-uk-w749898372",
+    sourceUrl: "https://bartcr.com/menu/",
+  }],
   ["Summit", {
     venueId: "venue-uk-n12591246001",
     sourceUrl: "https://static1.squarespace.com/static/60d44fac90b59c70d342d361/t/6b1fc4effaf0f646c9e54045/1797244143746/PDF+Menu+for+Sales.pdf",
@@ -159,13 +183,20 @@ const alcoholFreeMenus = new Map([
     venueId: "venue-uk-w1305841113",
     sourceUrl: "https://s40091.pcdn.co/uk/stevenage/wp-content/uploads/sites/32/2024/08/Stevenage-Drinks-Menu-compressed.pdf",
   }],
-]);
+] as const;
 
 // Keep printed casing and punctuation on complete drink names. A lowercase
 // description or a heading from an unreviewed page is still not a menu item.
 function printedOperatorName(row: UkPriceBundleRow, label: string): boolean {
   if (row.lane !== "site-harvest") return false;
   if (row.category === "coffee") return plainCoffeeLabel(label);
+  if (row.category === "cocktail" && row.venueId === "venue-uk-n12349017101") {
+    return label === "...Away" && row.sourceUrl === "https://thethinwhiteduke.london/bar-menu";
+  }
+  if (row.category === "soft-drink" && row.venueId === "venue-uk-n3979754020" &&
+      row.sourceUrl === "https://www.wallop.me.uk/drinks-menu") {
+    return /^(?:(?:luxury )?hot choc|(?:matcha|chai|beetroot|turmeric) latte|mushroom magic)$/.test(label);
+  }
   if (row.category === "other") return /^(?:breakfast decaf|earl grey|english breakfast|green|peppermint) tea$/.test(label);
   if (row.category === "whisky") return label === "anCnoc Peated Sherry" || label === "anCnoc 12yo";
   if (row.category === "soft-drink") return label === "‘Wenlock’ bottled water" && row.servingSize === "750ml bottle";
@@ -193,6 +224,8 @@ function isEligibleNoLowLabel(label: string, servingSize: string | undefined): b
 
 // Keep the operator's spelling. A coffee section can also contain liqueurs.
 const plainCoffeeNames = [
+  /^(?:flat-white|café-mocha|ice latte|mocha with cream|casa espresso french press)$/i,
+  /^(?:single|double) espresso or macchiato$/i,
   /^illy (?:cappuccino|(?:double )?espresso|flat white|latte)$/i,
   /^(?:bicerin|caffe shakerato|dirty chai|greek frappé|chocco-latte|choccoccino)$/i,
   /^(?:caramel nutcracker|toffee nut crunch) latte$/i,

@@ -472,6 +472,14 @@ for (const item of CATEGORY_QUARANTINE) {
   else quarantineBySource.set(item.sourceUrl, [item]);
 }
 
+/** The Boozy Cow prints this coconut cocktail under a name normally used for merchandise. */
+export function isNonDrinkBundleRow(row: UkPriceBundleRow): boolean {
+  if (row.drinkLabel === "THE WET T-SHIRT" && row.category === "cocktail" && row.menuOnly &&
+      row.lane === "site-harvest" && row.venueId === "venue-uk-n2127679448" &&
+      row.sourceUrl === "https://www.boozycow.com/downloads/BOOZY_DRINKS_web_Sep26.pdf") return false;
+  return isNonDrinkMenuItem(row.drinkLabel);
+}
+
 export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
   if (isSupersededGodetWine(row)) return true;
   // Page 6 of The Salisbury's DRINKS-MENU-FULL-1205.pdf lists these two
@@ -488,7 +496,7 @@ export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
     return true;
   }
   return row.lane === "site-harvest" && row.standing === "listed" &&
-    (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "beer" && isCocktailRecipe(row.drinkLabel)) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
+    (isNonDrinkBundleRow(row) || (row.category === "beer" && isCocktailRecipe(row.drinkLabel)) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
     TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") || MENU_FRAGMENT.test(row.drinkLabel ?? "") ||
     isExcludedOperatorReading(row) ||
     (quarantineBySource.get(row.sourceUrl) ?? []).some((item) =>

@@ -124,6 +124,48 @@ it("keeps printed soft drink sizes on the menu without inventing a comparable se
   expect(parseUkPriceBundleRows([{ ...juice, servingSize: "Free refill" }])).toEqual([]);
 });
 
+it("shows the total for each printed sharing size and keeps it out of individual prices", () => {
+  const offer = { ...first, priceColumn: undefined };
+  const drinks = [
+    ...["2pt pitcher", "4 pints", "6 pints"].map((servingSize) =>
+      ({ ...offer, category: "beer", drinkLabel: "Cold Town Lager", servingSize, priceGbp: 27 })),
+    { ...offer, category: "other", drinkLabel: "Inch’s Cider", servingSize: "2pt pitcher" },
+    ...["Carafe, serves 4", "Sharing serve", "Half serve"].map((servingSize) =>
+      ({ ...offer, category: "cocktail", drinkLabel: "Lychee Gin Fizz", servingSize })),
+    ...["Shot", "6 shots"].map((servingSize) =>
+      ({ ...offer, category: "shot", drinkLabel: "Tequila Rose", servingSize })),
+  ];
+  const rows = parseUkPriceBundleRows(drinks);
+  expect(venueDisplayMenuUpdates(rows).map((drink) => drink.servingSize)).toEqual(drinks.map((drink) => drink.servingSize));
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(rows.some(isRecordedPintPrice)).toBe(false);
+  expect(ownReadingDays(rows, new Map()).size).toBe(0);
+  expect(runtimeBundlePricesForCategory(rows, "beer").listed).toBeNull();
+  expect(parseUkPriceBundleRows([
+    { ...drinks[0], servingSize: "Pint" }, { ...drinks[0], servingSize: "4 pints for £10" },
+    { ...drinks[0], category: "wine" }, { ...drinks[4], servingSize: "6 shots" },
+  ])).toEqual([]);
+});
+
+it("keeps the printed sizes of small pours and house measures without assuming millilitres", () => {
+  const menu = { ...first, priceColumn: undefined };
+  const drinks = [
+    ...["S", "D"].map((servingSize) => ({ ...menu, category: "gin", drinkLabel: "Bombay Sapphire", servingSize })),
+    ...["S", "L", "Small"].map((servingSize) => ({ ...menu, servingSize })),
+    ...["Single", "Double"].map((servingSize) => ({ ...menu, category: "coffee", drinkLabel: "Espresso", servingSize })),
+    ...["Can or bottle", "200ml"].map((servingSize) => ({ ...menu, category: "soft-drink", drinkLabel: "Apple Juice", servingSize })),
+    { ...menu, category: "alcohol-free", drinkLabel: "No alcohol mojito", servingSize: "Each" },
+  ];
+  const rows = parseUkPriceBundleRows(drinks);
+  expect(rows.map((row) => row.servingSize)).toEqual(drinks.map((drink) => drink.servingSize));
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(ownReadingDays(rows, new Map()).size).toBe(0);
+  expect(parseUkPriceBundleRows([
+    { ...menu, category: "beer", servingSize: "S" }, { ...menu, servingSize: "D" },
+    { ...menu, category: "gin", servingSize: "L" }, { ...menu, category: "shot", servingSize: "Pint" },
+  ])).toEqual([]);
+});
+
 it("rejects unsupported menu restrictions on a measured pint or undocumented single price", () => {
   const beer = { ...first, category: "beer", drinkLabel: "House Special IPA", priceColumn: undefined };
   const unmeasured = { ...beer, servingSize: "Not stated" };
