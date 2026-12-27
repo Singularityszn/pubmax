@@ -14,6 +14,8 @@ import { hasOwnHistory, loadHistoricPubs } from "@/lib/historic";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/pintIndexSnapshot.server";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
+import { drinkCategoryRoute } from "@/lib/drinkCategoryLanding";
+import { loadDrinkCategoryBoroughLandings, loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
 import { NAMED_ROUTES, namedRoutePath } from "@/lib/namedRoutes";
 import { areaCanonicalRoute, areaLandingRoute, listAreaLandings } from "@/lib/areaLanding";
 import { readSpoonsValue } from "@/lib/spoonsValue.server";
@@ -292,6 +294,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: newestReadDate(landing.rows.map(({ observedAt }) => observedAt)),
       changeFrequency: "weekly",
       priority: 0.75,
+    });
+  }
+
+  // Pages for a drink that is not a pint, London then each borough, from the same loaders as the routes.
+  for (const landing of [...await loadDrinkCategoryLandings(), ...await loadDrinkCategoryBoroughLandings()]) {
+    entries.push({
+      url: `${SITE_URL}${drinkCategoryRoute(landing)}`,
+      lastModified: newestReadDate(landing.rows.map(({ observedAt }) => observedAt)),
+      changeFrequency: "weekly",
+      priority: landing.place ? 0.6 : 0.75,
     });
   }
 

@@ -5,6 +5,10 @@ export function stationSlug(name: string): string {
   return name.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
+export function stationDisplayName(name: string): string {
+  return / station$/i.test(name) ? name : `${name} station`;
+}
+
 function stationText(text: string): string {
   return normalizeSearchText(text.replace(/['’]/g, "").replace(/&/g, " and ").replace(/[^a-zA-Z0-9]+/g, " "));
 }

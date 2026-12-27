@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 import { notFound } from "next/navigation";
 
 import {
@@ -57,7 +57,7 @@ export default async function Image({ params }: ImageProps) {
   const pubs = await savedListCardPubs(venues);
   const titleSize = listName.length > 28 ? 56 : listName.length > 16 ? 68 : 82;
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <CardShell>
         <div
