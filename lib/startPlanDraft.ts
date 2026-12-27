@@ -85,6 +85,7 @@ export function carryMapPlan(
     const beer = drinkCategory === "beer" ? planBeerById(beerId) : undefined;
     if (beer || explicitNightContext.drinkCategory !== drinkCategory) delete explicitNightContext.drinkServing;
     explicitNightContext.drinkCategory = drinkCategory;
+    explicitNightContext.zeroProof = drinkCategory === "alcohol-free";
     if (beer) explicitNightContext.beerId = beer.id;
     else delete explicitNightContext.beerId;
   }

@@ -9,7 +9,6 @@ import type { CrawlJourneyLegSummary } from "@/components/map/useCrawlJourneys";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import type { CityId } from "@/lib/cities";
-import type { DrinkCategory } from "@/lib/drinks";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import { journeyAddsTransit } from "@/lib/formatJourney";
 import type { CategoryPriceIndexStatus, MapLensPrice } from "@/lib/mapExperienceLens";
@@ -29,7 +28,6 @@ export type PlanColumnHost = {
   onAddPub: () => void;
   onShowRoutes: () => void;
   cityId: CityId;
-  drinkCategory: DrinkCategory | null;
   nearby: { onPlan: () => void; loading: boolean; error: string | null };
 };
 
@@ -200,7 +198,7 @@ export default function PlanColumn({
 
       {builtIds.length ? (
         <MapPlanHandoff route={route} builtIds={builtIds} cityId={host.cityId}
-          drinkCategory={host.drinkCategory} beerId={drinkPresentation?.beerId}>
+          drink={drinkPresentation}>
           <Button type="button" variant="ghost" onClick={host.onAddPub}>Add another pub</Button>
         </MapPlanHandoff>
       ) : null}

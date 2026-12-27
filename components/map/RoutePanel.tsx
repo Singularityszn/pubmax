@@ -372,10 +372,8 @@ export default function RoutePanel({
 
       {priceNote ? <p className="description muted" role="status">{priceNote}</p> : null}
 
-      {stopsFirst && builtIds.length && (!drinkPresentation || drinkPresentation.beerId ||
-        (!drinkPresentation.refined && drinkPresentation.category !== "other")) ? (
-        <MapPlanHandoff route={route} builtIds={builtIds} cityId={cityId}
-          drinkCategory={drinkPresentation?.category ?? "beer"} beerId={drinkPresentation?.beerId} />
+      {stopsFirst && builtIds.length ? (
+        <MapPlanHandoff route={route} builtIds={builtIds} cityId={cityId} drink={drinkPresentation} />
       ) : null}
 
       {stopsFirst ? stopsList : null}

@@ -3386,7 +3386,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         onRoundStarted: setActiveRoundStartedCode,
       }}
       column={planColumnOpen ? {
-        drinkCategory: activeMapDrinkLane, onRestoreStops: restoreBuiltStops,
+        onRestoreStops: restoreBuiltStops,
         onAddPub: mapSurfaceTrail.home, onShowRoutes: () => setMode("suggest"),
       } : undefined}
     >
