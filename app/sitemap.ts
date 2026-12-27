@@ -1,3 +1,4 @@
+import { publicVibesDates } from "@/lib/publicVibesDates.server";
 import { LEGAL_REVISION_DATES } from "@/lib/legalRevisionDates";
 import type { MetadataRoute } from "next";
 
@@ -424,5 +425,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
+  // The request-time page rechecks approval and start time after this build snapshot.
+  for (const { url } of await publicVibesDates()) entries.push({ url });
   return entries;
 }

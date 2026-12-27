@@ -1,3 +1,4 @@
+import { safeVibesListingReturnTo } from "@/lib/vibesHref";
 import { safeNearReturnTo } from "@/lib/nearReturn";
 import type { Route } from "next";
 import { PINT_DROP_SIGN_IN_RETURN_PARAM } from "@/lib/pintDropSignInKeys";
@@ -143,7 +144,8 @@ const SOCIAL_ACCOUNT_PATH = new RegExp(
 );
 
 function safeWholeSocialAddress(raw: string | null | undefined): Route | null {
-  return safeLeagueInviteReturnTo(raw)
+  return safeVibesListingReturnTo(raw)
+    ?? safeLeagueInviteReturnTo(raw)
     ?? safeStillTrueReturnTo(raw)
     ?? safeMessagesViewReturnTo(raw)
     ?? safeSocialPostPermalink(raw ?? "");
