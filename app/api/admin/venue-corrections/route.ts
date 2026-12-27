@@ -28,7 +28,7 @@ import {
   type VenueCorrection,
 } from "@/lib/venueCorrections";
 import { venueCorrectionsStore } from "@/lib/venueCorrectionsStore";
-import { resolveStoredVenue } from "@/lib/storedVenue.server";
+import { resolveStoredVenueForDisplay } from "@/lib/storedVenue.server";
 
 assertServerEnv();
 
@@ -45,7 +45,7 @@ function forbidden(): Response {
 
 async function venueNameFor(venueId: string): Promise<string | null> {
   try {
-    return (await resolveStoredVenue(venueId))?.name ?? null;
+    return (await resolveStoredVenueForDisplay(venueId))?.name ?? null;
   } catch {
     return null;
   }

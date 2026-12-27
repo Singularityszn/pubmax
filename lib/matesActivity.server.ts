@@ -10,6 +10,7 @@ import "server-only";
 // drop store's own viewer rules: an anonymous drop never names its drinker, and
 // a withdrawn or retired author never shows.
 
+import { unresolvedVenueLabel } from "@/lib/cityVenueIds";
 import { cleanDrinkMeasure } from "@/lib/drinkMeasure";
 import { accountIsPrivate } from "@/lib/accountVisibility";
 import { challengeProgress } from "@/lib/challenges";
@@ -24,11 +25,9 @@ import { isLiveMutual, type MutualViewer } from "@/lib/socialMutual.server";
 import { admin, selectStore } from "@/lib/storeBackend";
 import { storedVenueName } from "@/lib/storedVenueRef";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
-import { resolveStoredVenue } from "@/lib/storedVenue.server";
+import { resolveStoredVenueForDisplay } from "@/lib/storedVenue.server";
 import { venueMapUrl } from "@/lib/venueIndex";
 import { verifiedPublicContributionIds } from "@/lib/verifiedContributor.server";
-
-const VENUE_FALLBACK_LABEL = "A London pub";
 
 export type MatesActivityDependencies = {
   listMutuals(handle: string): Promise<string[]>;
@@ -86,8 +85,8 @@ const defaultDependencies = (): MatesActivityDependencies => ({
   },
   stillMutual: isLiveMutual,
   venue: async (venueId) => {
-    const [aliases, venue] = await Promise.all([loadVenueAliasResolver(), resolveStoredVenue(venueId)]);
-    return { venueId: aliases.canonical(venueId), name: venue ? storedVenueName(venue) : VENUE_FALLBACK_LABEL };
+    const [aliases, venue] = await Promise.all([loadVenueAliasResolver(), resolveStoredVenueForDisplay(venueId)]);
+    return { venueId: aliases.canonical(venueId), name: venue ? storedVenueName(venue) : unresolvedVenueLabel(venueId) };
   },
 });
 
@@ -153,7 +152,7 @@ export async function readMatesActivity(
   ]);
   const venues = new Map(venueEntries);
   const pints: MatesActivityPint[] = picked.map((drop) => {
-    const venue = venues.get(drop.venueId) ?? { venueId: drop.venueId, name: VENUE_FALLBACK_LABEL };
+    const venue = venues.get(drop.venueId) ?? { venueId: drop.venueId, name: unresolvedVenueLabel(drop.venueId) };
     const priceGbp = cleanPrice(drop.priceGbp);
     return {
       id: drop.id,

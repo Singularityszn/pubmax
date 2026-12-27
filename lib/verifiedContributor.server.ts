@@ -10,7 +10,7 @@ import { isPubliclyReadableDrop, visibilityOf, type PintDrop } from "@/lib/pintD
 import { normalizeHandle } from "@/lib/profiles";
 import { contributorHasRetired } from "@/lib/retiredContributor";
 import { loadVenueAliasResolver, requireVenueAliasResolver } from "@/lib/venueAliases";
-import { resolveStoredVenue } from "@/lib/storedVenue.server";
+import { resolveStoredVenue } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import {
   readContributorConfirmationRows,

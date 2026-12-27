@@ -93,7 +93,7 @@ vi.mock("@/lib/venueIndex", () => ({
   venueMapUrl: (id: string) => `/map?sel=${encodeURIComponent(id)}`,
 }));
 vi.mock("@/lib/storedVenue.server", () => ({
-  resolveStoredVenue: async (id: string) =>
+  resolveStoredVenueForDisplay: async (id: string) =>
     id === "venue-a"
       ? {
           id,

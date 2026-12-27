@@ -314,6 +314,20 @@ export async function resolveVenue(id: string): Promise<VenueRef | null> {
 }
 
 /**
+ * The venue a STORED reference names: the live venue its id resolves to, or the
+ * retired pub it names. Only a renderer of stored references (pint drops,
+ * crawl stories) opts in here, and prints the retired pub through
+ * `storedVenueName`; every other reader uses `resolveVenue`.
+ */
+export async function resolveStoredVenue(id: string): Promise<VenueRef | null> {
+  if (!id) return null;
+  const lookup = await lookupCanonicalVenue(id);
+  if (lookup.status === "found") return lookup.venue;
+  if (lookup.status !== "unknown") return null;
+  return (await lookupRetiredIndexedVenue(lookup.canonicalId))?.venue ?? null;
+}
+
+/**
  * Resolve `/venue/:slug` and `/pub/:slug` permalinks. A durable venue id wins;
  * otherwise the slug must match exactly one name (+ optional postcode district)
  * key. Ambiguous or unknown slugs return null so the route can show the branded

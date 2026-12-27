@@ -22,7 +22,7 @@ vi.mock("@/lib/venueWriteTarget.server", () => ({
 }));
 
 vi.mock("@/lib/storedVenue.server", () => ({
-  resolveStoredVenue: async (id: string) => (id === "venue-crown" ? { id, name: "The Crown" } : null),
+  resolveStoredVenueForDisplay: async (id: string) => (id === "venue-crown" ? { id, name: "The Crown" } : null),
 }));
 
 const moderatorState = vi.hoisted(() => ({ moderator: false }));

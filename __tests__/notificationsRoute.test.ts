@@ -11,7 +11,7 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   return { ...actual, isSupabaseConfigured: () => false };
 });
 vi.mock("@/lib/storedVenue.server", () => ({
-  resolveStoredVenue: async (id: string) => (id === "venue-crown" ? { id, name: "The Crown" } : null),
+  resolveStoredVenueForDisplay: async (id: string) => (id === "venue-crown" ? { id, name: "The Crown" } : null),
 }));
 
 const authState = vi.hoisted(() => ({ userId: null as string | null }));

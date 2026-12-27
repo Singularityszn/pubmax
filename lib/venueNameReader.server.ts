@@ -1,10 +1,10 @@
 import "server-only";
 
-import { resolveStoredVenue } from "@/lib/storedVenue.server";
+import { resolveStoredVenueForDisplay } from "@/lib/storedVenue.server";
 
 async function venueNameFor(venueId: string): Promise<string | null> {
   try {
-    return (await resolveStoredVenue(venueId))?.name ?? null;
+    return (await resolveStoredVenueForDisplay(venueId))?.name ?? null;
   } catch {
     return null;
   }

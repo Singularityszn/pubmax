@@ -28,7 +28,7 @@ import {
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { normalizeHandle } from "@/lib/profiles";
 import { storedVenueName } from "@/lib/storedVenueRef";
-import { resolveStoredVenue } from "@/lib/storedVenue.server";
+import { resolveStoredVenueForDisplay } from "@/lib/storedVenue.server";
 import { venueMapUrl } from "@/lib/venueIndex";
 import { hasPublicPriceContributorBadge } from "@/lib/verifiedContributor.server";
 
@@ -218,7 +218,7 @@ async function enrich(
   authorityKey?: string,
 ): Promise<PublicDrop | null> {
   if (!permittedOnPermalink(fields, viewer)) return null;
-  const venue = await resolveStoredVenue(fields.venueId);
+  const venue = await resolveStoredVenueForDisplay(fields.venueId);
   // ANONYMITY GUARANTEE (issue #29): an anonymous drop's real handle never leaves
   // the server — swap it for the withheld label before it can reach the page/OG
   // card. The author still reads their own anonymous drop with the label (their
