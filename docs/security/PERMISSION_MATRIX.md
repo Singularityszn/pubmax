@@ -65,11 +65,11 @@ Migration 0330 gives browser roles no grant on `venue_areas` or its two function
 | --- | --- | --- | --- |
 | Read the pub's costs and the profit on each drink | Own pub, by route | Denied | Allowed |
 | Have an invoice photo read | Own pub, by route. Nothing is saved | Denied | Not applicable |
-| Save a confirmed line, link a drink or set the draught waste | Own pub, by route | Denied | Allowed |
+| Save a confirmed line, link a drink, set a drink's ingredients or set the draught waste | Own pub, by route | Denied | Allowed |
 | Remove a line | Own pub, by route | Denied | Allowed |
 | Read or write the cost tables directly | Denied | Denied | Allowed |
 
-Migration 0332 gives browser roles no grant on its three tables, and the rows name no person. A cost never reaches the map, a public page, an export, analytics or another pub's screen. `businessCostsRoutes.test.ts` checks the route answers. `pubCostsMigrationEffective.test.ts` checks the grants and the rollback.
+Migration 0332 gives browser roles no grant on its three tables, and migration 0334 gives none on the table of ingredients. The rows name no person. A cost never reaches the map, a public page, an export, analytics or another pub's screen. `businessCostsRoutes.test.ts` checks the route answers. `pubCostsMigrationEffective.test.ts` checks the grants and the rollback.
 
 ## Pub stock
 

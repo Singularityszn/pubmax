@@ -29,6 +29,12 @@ export type CostLineInput = Omit<CostLine, "id">;
 /** One line as the photo read it. A blank field is one the operator has to fill. */
 export type InvoiceProposal = Omit<CostLineInput, "quantity"> & { id: string; quantity: number | null; unsure: boolean };
 export type DrinkCostLink = { field: string; productKey: string };
+/** One ingredient of a mixed drink: a product from the cost lines and the millilitres of it in one drink. */
+export type SpecPart = { productKey: string; ml: number };
+export type DrinkSpec = { field: string; parts: SpecPart[] };
+export const SPEC_PARTS_MAX = 12;
+const PART_ML_MAX = 500;
+const PRODUCT_KEY_MAX = 170;
 
 /** The same product in the same pack is one product, on any invoice. */
 export function productKey(product: string, pack: string): string {
@@ -58,6 +64,19 @@ export function cleanCostLine(raw: unknown, today: string): CostLineInput | null
   const invoiceDate = invoiceDay(row.invoiceDate, today);
   if (!supplier || !product || !packFromWords(pack) || quantity === null || costPence === null || invoiceDate === null) return null;
   return { supplier, product, pack, quantity, costPence, invoiceDate };
+}
+
+/** The ingredients a store may hold, or null: one to twelve, each product once, each measure 1 to 500 ml in tenths. */
+export function cleanSpecParts(raw: unknown): SpecPart[] | null {
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > SPEC_PARTS_MAX) return null;
+  const parts: SpecPart[] = [];
+  for (const row of raw as unknown[]) {
+    const { productKey: key, ml } = (row && typeof row === "object" ? row : {}) as Record<string, unknown>;
+    if (typeof key !== "string" || key.length < 3 || key.length > PRODUCT_KEY_MAX || parts.some((part) => part.productKey === key)) return null;
+    if (typeof ml !== "number" || !(ml >= 1 && ml <= PART_ML_MAX) || Math.abs(ml * 10 - Math.round(ml * 10)) > 1e-6) return null;
+    parts.push({ productKey: key, ml: Math.round(ml * 10) / 10 });
+  }
+  return parts;
 }
 
 /**
@@ -143,13 +162,15 @@ export function marginOf(sellingPenceIncVat: number, costPenceExVat: number, vat
   return { costPence: costPenceExVat, profitPence, gpPercent: (profitPence / sellingPenceExVat) * 100 };
 }
 
-/** Why a drink shows no profit: nothing linked, a serving with no size, or a pack that cannot give that serving. */
-export type CostGap = "no_cost" | "no_size" | "wrong_pack";
+/** Why a drink shows no profit: nothing linked, a serving with no size, a pack that cannot give that serving, or an ingredient with no cost. */
+export type CostGap = "no_cost" | "no_size" | "wrong_pack" | "part_gone";
 export type CostedDrink = {
   field: string;
   /** The selling price with VAT, in the pub's currency. */
   price: number;
   product: CostProduct | null;
+  /** The ingredients, when the pub wrote the drink down as a mix. They then set the cost. */
+  parts: SpecPart[] | null;
   draught: boolean;
   margin: Margin | null;
   gap: CostGap | null;
@@ -158,6 +179,8 @@ export type CostedDrink = {
 export type BusinessCosts = {
   /** False until the cost tables exist. The screen then says costs are not ready. */
   ready: boolean;
+  /** False until the table of ingredients exists. The screen then offers no ingredients. */
+  specsReady: boolean;
   draughtLossPercent: number;
   products: CostProduct[];
   drinks: CostedDrink[];
@@ -170,9 +193,23 @@ export function costedDrinks(
   products: readonly CostProduct[],
   draughtLossPercent: number,
   currency: PriceCurrency,
+  specs: readonly DrinkSpec[] = [],
 ): CostedDrink[] {
   const rows = drinks.map(({ field, price }): CostedDrink => {
-    const none = { field, price, product: null, draught: false, margin: null };
+    const none = { field, price, product: null, parts: null, draught: false, margin: null };
+    const spec = specs.find((row) => row.field === field);
+    if (spec) {
+      // Every ingredient is costed at its newest invoice, so the drink follows each one.
+      let cost: number | null = 0;
+      for (const part of spec.parts) {
+        const from = products.find((row) => row.key === part.productKey);
+        const pack = from ? packFromWords(from.pack) : null;
+        const one = from && pack ? servingCostPence(from.packCostPence, pack, { kind: "volume", ml: part.ml }, draughtLossPercent) : null;
+        cost = cost === null || one === null ? null : cost + one;
+      }
+      const margin = cost === null ? null : marginOf(Math.round(price * 100), cost, VAT_PERCENT[currency]);
+      return { ...none, parts: spec.parts, margin, gap: margin ? null : "part_gone" };
+    }
     const serving = servingFromField(field);
     if (!serving) return { ...none, gap: "no_size" };
     const product = products.find((row) => row.key === links.find((link) => link.field === field)?.productKey);
@@ -180,7 +217,7 @@ export function costedDrinks(
     if (!product || !pack) return { ...none, gap: "no_cost" };
     const cost = servingCostPence(product.packCostPence, pack, serving, draughtLossPercent);
     const margin = cost === null ? null : marginOf(Math.round(price * 100), cost, VAT_PERCENT[currency]);
-    return { field, price, product, draught: pack.draught, margin, gap: margin ? null : "wrong_pack" };
+    return { field, price, product, parts: null, draught: pack.draught, margin, gap: margin ? null : "wrong_pack" };
   });
   const weakness = (row: CostedDrink) => row.margin?.gpPercent ?? (row.gap === "no_size" ? 1001 : 1000);
   return rows.sort((a, b) => weakness(a) - weakness(b));

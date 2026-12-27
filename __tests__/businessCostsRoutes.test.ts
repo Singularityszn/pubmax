@@ -81,6 +81,7 @@ describe("a pub's costs", () => {
     const attempts = (venueId: string) => [
       () => read(venueId), () => send(POST, "POST", { venueId, lines: [LINE] }),
       () => send(PATCH, "PATCH", { venueId, draughtLossPercent: 20 }), () => send(DELETE, "DELETE", { venueId, id }),
+      () => send(PATCH, "PATCH", { venueId, field: "Negroni, single drink", parts: [{ productKey: productKey(LINE.product, LINE.pack), ml: 25 }] }),
       () => readInvoice(photo(venueId)), () => nearby(venueId),
     ];
     state.caller = null;
@@ -94,7 +95,7 @@ describe("a pub's costs", () => {
       }
     }
     expect(provider).not.toHaveBeenCalled();
-    expect(await pubCostsStore().read(PUB)).toMatchObject({ lines: [{ id }], draughtLossPercent: 5 });
+    expect(await pubCostsStore().read(PUB)).toMatchObject({ lines: [{ id }], specs: [], draughtLossPercent: 5 });
     expect(await (await read(RIVAL)).json()).toMatchObject({ ready: true, products: [] });
     state.caller = "alice";
     const around = await (await nearby(PUB)).json();
@@ -128,6 +129,27 @@ describe("a pub's costs", () => {
     expect((await costs()).products).toMatchObject([{ packCostPence: 16000, rise: null }]);
   });
 
+  it("costs a mixed drink from the ingredients its operator gives, and only from the pub's own invoices", async () => {
+    state.caller = "alice";
+    const gin = { ...LINE, product: "Gin", pack: "70 cl bottle", costPence: 1750 };
+    await send(POST, "POST", { venueId: PUB, lines: [gin] });
+    const costs = async () => (await read(PUB)).json();
+    const field = (await costs()).drinks.find((row: { gap: string }) => row.gap === "no_size").field;
+    const mix = (parts: unknown) => send(PATCH, "PATCH", { venueId: PUB, field, parts });
+    const key = productKey(gin.product, gin.pack);
+    for (const bad of [[], [{ productKey: key, ml: 0 }], [{ productKey: key, ml: 25 }, { productKey: key, ml: 25 }]]) expect((await mix(bad)).status).toBe(400);
+    expect((await mix([{ productKey: "vodka|70 cl bottle", ml: 25 }])).status).toBe(400);
+    expect((await pubCostsStore().read(PUB)).specs).toEqual([]);
+
+    expect((await mix([{ productKey: key, ml: 50 }])).status).toBe(200);
+    const mixed = async () => (await costs()).drinks.find((row: { field: string }) => row.field === field);
+    expect((await mixed()).margin.costPence).toBeCloseTo(125, 5);
+    await send(POST, "POST", { venueId: PUB, lines: [{ ...gin, invoiceDate: "2026-12-17", costPence: 2100 }] });
+    expect((await mixed()).margin.costPence).toBeCloseTo(150, 5);
+    expect((await mix(null)).status).toBe(200);
+    expect(await mixed()).toMatchObject({ parts: null, margin: null, gap: "no_size" });
+  });
+
   it("proposes what the photo shows and saves none of it", async () => {
     state.caller = "alice";
     const response = await readInvoice(photo(PUB));
@@ -147,7 +169,15 @@ describe("a pub's costs", () => {
     vi.spyOn(pubCostsStore(), "addLines").mockRejectedValue(missing);
     const response = await read(PUB);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ready: false, draughtLossPercent: 5, products: [], drinks: [] });
+    expect(await response.json()).toEqual({ ready: false, specsReady: false, draughtLossPercent: 5, products: [], drinks: [] });
     expect(await (await send(POST, "POST", { venueId: PUB, lines: [LINE] })).json()).toMatchObject({ code: "COSTS_NOT_READY" });
+
+    // The cost tables are there and the table of ingredients is not: costs still read, and ingredients are not offered.
+    const key = productKey(LINE.product, LINE.pack);
+    vi.mocked(pubCostsStore().read).mockResolvedValue({ lines: [{ ...LINE, id: "1" }], links: [], specs: null, draughtLossPercent: 5 });
+    vi.spyOn(pubCostsStore(), "setSpec").mockRejectedValue(new Error("Could not find the table 'public.pub_drink_specs' in the schema cache"));
+    expect(await (await read(PUB)).json()).toMatchObject({ ready: true, specsReady: false, products: [{ key }] });
+    const mix = await send(PATCH, "PATCH", { venueId: PUB, field: "Negroni, single drink", parts: [{ productKey: key, ml: 25 }] });
+    expect(await mix.json()).toMatchObject({ code: "COSTS_NOT_READY" });
   });
 });

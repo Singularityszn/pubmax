@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 
+import DrinkIngredients from "@/components/business/DrinkIngredients";
 import InvoiceCosts from "@/components/business/InvoiceCosts";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import { Button } from "@/components/ui/button";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { currencyForVenueId, formatMoney, formatMoneyPence, type PriceCurrency } from "@/lib/formatGbp";
 import { MAX_DRAUGHT_LOSS_PERCENT } from "@/lib/packMaths";
-import { VAT_PERCENT, type BusinessCosts, type CostedDrink, type CostGap, type CostProduct } from "@/lib/pubCosts";
+import { VAT_PERCENT, type BusinessCosts, type CostedDrink, type CostGap, type CostProduct, type SpecPart } from "@/lib/pubCosts";
 import type { NearbyDrinkPrice } from "@/lib/pubComparison";
 import { discardBody } from "@/lib/responseBody";
 
@@ -16,11 +17,14 @@ import "./costs.css";
 
 const SHORT_LIST = 6;
 const NOT_SAVED = "That did not save. Try again.";
+/** The cost picker's way into the ingredients form. A product key always holds "|", so the two never meet. */
+const SEVERAL = "several";
 const WASTE = "waste";
 const GAP: Record<CostGap, string> = {
   no_cost: "No cost yet",
   no_size: "We cannot cost this serving yet",
   wrong_pack: "That pack cannot give this serving",
+  part_gone: "An ingredient has no cost now",
 };
 
 const shortDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -44,10 +48,13 @@ export default function PubMargins({ venueId }: { venueId: string }) {
       }, { requiresIdentity: true });
       discardBody(response);
       if (!response.ok) setFailedAt(at);
+      refresh();
+      return response.ok;
     } catch {
       setFailedAt(at);
+      refresh();
+      return false;
     }
-    refresh();
   }
 
   return (
@@ -71,7 +78,8 @@ export default function PubMargins({ venueId }: { venueId: string }) {
               <ul>
                 {(all ? data.drinks : data.drinks.slice(0, SHORT_LIST)).map((drink) => (
                   <MarginRow key={drink.field} drink={drink} currency={currency} products={data.products} nearby={nearby.get(drink.field)} failed={failedAt === drink.field}
-                    onLink={(productKey) => change(drink.field, "PATCH", { field: drink.field, productKey })} />
+                    onLink={(productKey) => change(drink.field, "PATCH", { field: drink.field, productKey })}
+                    onMix={data.specsReady ? (parts) => change(drink.field, "PATCH", { field: drink.field, parts }) : null} />
                 ))}
               </ul>
             )}
@@ -102,12 +110,16 @@ export default function PubMargins({ venueId }: { venueId: string }) {
   );
 }
 
-function MarginRow({ drink, currency, products, nearby, failed, onLink }: {
+function MarginRow({ drink, currency, products, nearby, failed, onLink, onMix }: {
   drink: CostedDrink; currency: PriceCurrency; products: CostProduct[]; nearby: NearbyDrinkPrice | undefined; failed: boolean;
-  onLink: (productKey: string | null) => Promise<void>;
+  onLink: (productKey: string | null) => Promise<boolean>;
+  /** Null until the pub can keep ingredients. Answers whether the change saved. */
+  onMix: ((parts: SpecPart[] | null) => Promise<boolean>) | null;
 }) {
-  const { field, price, margin, gap, product } = drink;
+  const { field, price, margin, gap, product, parts } = drink;
   const [choosing, setChoosing] = useState(false);
+  const [mixing, setMixing] = useState(false);
+  const [saving, setSaving] = useState(false);
   const money = (pence: number) => formatMoneyPence(Math.round(pence), currency);
   return (
     <li>
@@ -119,21 +131,39 @@ function MarginRow({ drink, currency, products, nearby, failed, onLink }: {
       </p>
       {nearby ? <p>{nearby.pubs} pubs nearby list it. Middle price {formatMoneyPence(nearby.middlePence, currency)}.</p> : null}
       {product?.rise ? <p className="businessCostRise">Up {product.rise.percent}% since {dayName(product.rise.since)}</p> : null}
-      {product && !choosing ? (
+      {parts && !mixing ? (
+        <p>{parts.map((part) => `${part.ml} ml ${products.find((row) => row.key === part.productKey)?.product ?? "of an ingredient with no cost"}`).join(" · ")}</p>
+      ) : null}
+      {mixing && onMix ? (
+        <DrinkIngredients field={field} parts={parts} products={products} busy={saving} notSaved={failed ? NOT_SAVED : null} onCancel={() => setMixing(false)}
+          onSave={(next) => {
+            setSaving(true);
+            // The form stays open with what was typed until the change is saved.
+            void onMix(next).then((saved) => { setSaving(false); if (saved) setMixing(false); });
+          }} />
+      ) : onMix && products.length > 0 && (parts || gap === "no_size") ? (
+        <button type="button" className="businessLink" aria-label={parts ? `Change the ingredients of ${field}` : `Add the ingredients of ${field}`}
+          onClick={() => setMixing(true)}>{parts ? "Change" : "Add ingredients"}</button>
+      ) : parts ? null : product && !choosing ? (
         <button type="button" className="businessLink" aria-label={`Change the cost for ${field}`} onClick={() => setChoosing(true)}>Change</button>
       ) : gap !== "no_size" && products.length > 0 ? (
         <select aria-label={`Cost for ${field}`} value={product?.key ?? ""} autoFocus={choosing}
-          onChange={(event) => { setChoosing(false); void onLink(event.target.value || null); }}>
+          onChange={(event) => {
+            setChoosing(false);
+            if (event.target.value === SEVERAL) setMixing(true);
+            else void onLink(event.target.value || null);
+          }}>
           <option value="">{product ? "No cost" : "Choose its cost"}</option>
           {products.map((row) => <option key={row.key} value={row.key}>{row.product}, {row.pack}</option>)}
+          {onMix ? <option value={SEVERAL}>It has several ingredients</option> : null}
         </select>
       ) : null}
-      {failed ? <p role="alert">{NOT_SAVED}</p> : null}
+      {failed && !mixing ? <p role="alert">{NOT_SAVED}</p> : null}
     </li>
   );
 }
 
-function DraughtLoss({ percent, vat, failed, onSave }: { percent: number; vat: number; failed: boolean; onSave: (percent: number) => Promise<void> }) {
+function DraughtLoss({ percent, vat, failed, onSave }: { percent: number; vat: number; failed: boolean; onSave: (percent: number) => Promise<boolean> }) {
   const [typed, setTyped] = useState<string | null>(null);
   if (typed === null) {
     return (
