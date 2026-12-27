@@ -966,7 +966,7 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   spirit measure. `DELETE` removes one line.
 - **What they write:** the read writes nothing and keeps no photo. The other
   three write one pub's private cost rows (0332) and the ingredients of its
-  mixed drinks (0334). Each row records the operator account that wrote it
+  mixed drinks (0335). Each row records the operator account that wrote it
   and names no other person. A pub reads a row only while that account is one
   of its verified operators (`lib/pubRows.server.ts`). No cost reaches the
   map, a public page, an export, analytics or another pub.
