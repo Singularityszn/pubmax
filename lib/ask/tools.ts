@@ -1,3 +1,4 @@
+import { roundClarification, roundLine, roundTotal } from "@/lib/concierge/roundBudget";
 import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 // Night OS Ask tool registry (ADR 0014). Server-only handlers with typed I/O
 // and provenance. No tool invents a price.
@@ -178,6 +179,9 @@ async function toolSearchVenues(
     const ceiling = intent.maxPintPrice;
     const requiresPintPrice = resolveAskPriceIntent(query).kind === "pint";
     const requirements = venueRequirementsInText(query);
+    const round = intent.round;
+    const clarify = roundClarification(round, query, requirements.some((item) => item.kind === "drink"));
+    if (clarify) return { ok: true, tool: "search_venues", data: { intent }, cards: [], proposals: [], provenance: [], answerHint: clarify };
     const context = await requirementContext(requirements, ctx, query);
     const coverageGaps = requirementCoverageGaps(requirements, context);
     // A model often rewrites the ask and drops the place, so the person's own words are read too.
@@ -186,7 +190,8 @@ async function toolSearchVenues(
     const scopedVenues = place ? venues.filter((venue) => !venue.promoted && !isNonPublicVenue(venue) && withinPlace(place, venue)) : venues;
     const priceEligible = ceiling === undefined && !requiresPintPrice ? scopedVenues : scopedVenues.filter((venue) => {
       const price = comparablePint(venue);
-      return price !== null && (ceiling === undefined || price <= ceiling);
+      return price !== null && (ceiling === undefined || price <= ceiling)
+        && (!round || roundTotal(round, price) !== null);
     });
     const proven = priceEligible.flatMap((venue) => {
       const evidence = requirementProofs(venue, requirements, context);
@@ -227,24 +232,17 @@ async function toolSearchVenues(
       rankingIntent,
       { ...rankOptions, limit: 1 },
     ).length > 0;
-    const cards = ranked.map((row) =>
-      venueCard(
-        row.venue,
-        requirements.length
-          ? requirementNote(row, requirements, row.evidence, context.now)
-          : rankedNote(row),
-        row.venue.id,
-      ),
-    );
-    const proposals: AskProposal[] = cards
-      .filter((c) => c.venueId)
-      .slice(0, 3)
-      .map((c) => ({
-        id: proposalId("open", c.venueId),
-        kind: "open_venue" as const,
-        label: `Open ${c.title}`,
-        venueId: c.venueId,
-      }));
+    const cards = ranked.map((row) => {
+      const note = requirements.length ? requirementNote(row, requirements, row.evidence, context.now) : rankedNote(row);
+      const total = roundLine(round, comparablePint(row.venue));
+      return venueCard(row.venue, [total, note].filter(Boolean).join(" · "));
+    });
+    const proposals: AskProposal[] = cards.filter((c) => c.venueId).slice(0, 3).map((c) => ({
+      id: proposalId("open", c.venueId),
+      kind: "open_venue",
+      label: `Open ${c.title}`,
+      venueId: c.venueId,
+    }));
     return {
       ok: true,
       tool: "search_venues",
@@ -275,6 +273,7 @@ async function toolSearchVenues(
           ? requirementScarcityLine({ requirements, found: cards.length, area: intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps, unverified: unverified.length, outdoorSeatingOnly })
           : cards.length > 0
             ? [
+              round ? "One listed pint each." : "",
               cards.length < limit ? `Only ${cards.length} listed ${cards.length === 1 ? "pub matches" : "pubs match"} those choices.` : "",
               place && moods.length === 0 ? nearestPicksLine(ranked.map((row) => row.venue), reader ? null : place.name) : "",
             ].filter(Boolean).join(" ")

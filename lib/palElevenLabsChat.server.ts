@@ -1,3 +1,4 @@
+import { roundAmount } from "@/lib/concierge/roundBudget";
 import "server-only";
 
 import { extractExplicitBudget } from "@/lib/concierge/intentPolicy";
@@ -235,7 +236,7 @@ export function palChatRecordQuery(query: string, turns: readonly PubPalFenceTur
   const calls = routeAskDeterministically(routedQuery);
   // Listed pint discovery is local. Keep mixed requests and other tools on
   // their own paths rather than dropping a sibling request to gain speed.
-  const pintBudget = /\bpints?\b/i.test(routedQuery) && extractExplicitBudget(routedQuery) !== undefined;
+  const pintBudget = roundAmount(routedQuery) !== undefined || /\bpints?\b/i.test(routedQuery) && extractExplicitBudget(routedQuery) !== undefined;
   return (intent.kind === "pint" || (intent.kind === "none" && pintBudget)) && calls.length > 0
     && calls.every((call) => call.name === "search_venues" || call.name === "cheapest_pint_near")
     ? routedQuery : null;

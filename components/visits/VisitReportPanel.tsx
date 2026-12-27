@@ -576,7 +576,7 @@ function VenueVisitReports({
             ))}
           </div>
         </>
-      ) : read.status === "degraded" ? (
+      ) : read.status === "degraded" || (peek && !onOpenFull) ? (
         <p className="visitReportEmpty">{visitReportEmptyCopy(read.status)}</p>
       ) : null}
 

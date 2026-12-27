@@ -1,12 +1,8 @@
 "use client";
 
-// Pub Pal chat surface (/pal/chat) — a chat SKIN over `/api/pub-pal/chat` (ADR 0014).
-// The user asks in natural language; the tool registry answers from
-// listed pubs, What's On, CityMCP, heritage, and prices. Cards keep provenance.
-// Proposals need an explicit Confirm (ADR 0006). In-thread turns may refine an
-// ask; durable Pal memory is written only by the person's own Confirm on a
-// memory card. Web grounding stays OFF (lib/palChat PAL_WEB_GROUNDING).
-
+import PalVisitNotes from "@/components/pal/PalVisitNotes";
+import { roundAmount } from "@/lib/concierge/roundBudget";
+import { QUIET_TERMS } from "@/lib/concierge/quietTerms";
 import {
   useCallback,
   useEffect,
@@ -110,11 +106,7 @@ function isPalOpening(entries: readonly Entry[], pending: boolean) {
     first.kind === "answer" && first.answer.status === "empty" && first.answer.cards.length === 0));
 }
 
-/**
- * What "take me there" points at in the written chat: the newest Pal answer
- * only, never an older one. Its first pub proposal, else its first pub card;
- * with neither, its words are read for a listed pub (lib/palMapAsk.ts).
- */
+// Resolve a follow-up against the newest answer only.
 function palLastAnswerVenue(entries: readonly Entry[]): {
   venue: PalMapAskVenue | null;
   palLines: string[];
@@ -240,6 +232,7 @@ export function AnswerCard({
   onOpen,
   knownVenueIds = null,
   locality,
+  showVisits = false,
   tablePartySize = null,
   tableVenueIds = null,
 }: {
@@ -247,6 +240,7 @@ export function AnswerCard({
   onOpen: (venueId: string) => void;
   knownVenueIds?: ReadonlySet<string> | null;
   locality: PalLocality | null;
+  showVisits?: boolean;
   tablePartySize?: number | null;
   tableVenueIds?: ReadonlySet<string> | null;
 }) {
@@ -296,6 +290,7 @@ export function AnswerCard({
           Use this pub
         </Link>
       ) : null}
+      {showVisits && card.venueId ? <PalVisitNotes venueId={card.venueId} name={card.title} /> : null}
       {tableVenueIds?.has(card.venueId) && tablePartySize !== null ? (
         <Button asChild variant="ghost">
           <Link<string>
@@ -1055,11 +1050,15 @@ function PalChatBody({ owner }: { owner: string }) {
                         onOpen={openVenue}
                         knownVenueIds={knownVenueIds}
                         locality={locality}
+                        showVisits={Boolean(question && QUIET_TERMS.test(question.text))}
                         tablePartySize={tablePartySize}
                         tableVenueIds={tableVenueIds}
                       />
                     ))}
                   </ul>
+                ) : null}
+                {question && roundAmount(question.text) !== undefined && answer.toolsUsed?.includes("search_venues") ? (
+                  <Button asChild variant="ghost"><Link href="/plan#compare-pubs" prefetch={false}>Compare a mixed round</Link></Button>
                 ) : null}
                 {workSpot ? <DeskDataCredit observedAt={workSpot.observedAt} /> : null}
               </div>
