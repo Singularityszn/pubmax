@@ -35,7 +35,7 @@ describe.skipIf(postgresSkipReason())("Account outings (0337)", () => {
   });
 
   it("removes subscriber data on account deletion and rolls back the audience store (0342)", () => {
-    const audience = "20261227213000_0342_organiser_audience";
+    const audience = "20261227214200_0342_organiser_audience";
     const table = "select to_regclass('pubmax_private.organiser_subscribers') is not null";
     pg.applyFileTransactional("supabase/migrations/rollback/" + audience + "_rollback.sql");
     expect(pg.sql(table)).toBe("f");
