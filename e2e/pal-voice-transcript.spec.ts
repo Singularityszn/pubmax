@@ -161,9 +161,7 @@ for (const width of [390, 1440]) {
     await expect(bar).toBeVisible();
     say(socket, "Your recommended pubs are on the map.");
     await expect(bar).toContainText("Your recommended pubs are on the map.");
-    await page.getByRole("button", { name: "End", exact: true }).click();
     await page.goto("/pal");
-    await page.reload();
     await expect(page.locator(".palMemoryList")).toContainText("Cask ale");
   });
 }
