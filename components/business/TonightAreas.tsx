@@ -74,9 +74,14 @@ export default function TonightAreas({ venueId }: { venueId: string }) {
     event.preventDefault();
     const form = event.currentTarget;
     const fields = new FormData(form);
+    const name = String(fields.get("name") ?? "").trim();
     const seats = String(fields.get("seats") ?? "").trim();
-    const response = await send("POST", { name: fields.get("name"), seats: seats ? Number(seats) : null });
-    if (response?.ok) form.reset();
+    if (areas.some((area) => area.name.toLowerCase() === name.toLowerCase())) return setError(`You have ${name} already.`);
+    const response = await send("POST", { name, seats: seats ? Number(seats) : null });
+    if (!response?.ok) return;
+    form.reset();
+    // The form stays for the next area. Without this it goes away after the first one.
+    setEditing(true);
   }
 
   return (

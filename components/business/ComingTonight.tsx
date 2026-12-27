@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { isTonight, type TonightRead } from "@/lib/businessTonight";
 import { londonClockLabel } from "@/lib/londonHour";
 import { formatSummonTime } from "@/lib/summonMates";
+import { TABLE_REQUESTS_LIVE } from "@/lib/tableRequests";
 
 const REFRESH_MS = 60_000;
 
@@ -60,7 +61,7 @@ export default function ComingTonight({ venueId, inbox }: { venueId: string; inb
             </li>
           ))}
         </ul>
-      ) : checked ? <p>Nobody yet. Tables you say yes to and plans with a stop at your pub show here.</p>
+      ) : checked ? <p>{TABLE_REQUESTS_LIVE ? "Nobody yet. Tables you say yes to and plans with a stop at your pub show here." : "Nobody yet. Plans with a stop at your pub show here."}</p>
         : !failed ? <p role="status">Checking tonight…</p> : null}
       {failed ? (
         <div className="businessRetry" role="status">
