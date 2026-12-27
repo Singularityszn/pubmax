@@ -981,12 +981,17 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Route / methods:** `POST app/api/business/stock` adds one line, or starts
   the list from the pub's confirmed invoice products. `PATCH` saves a count or
   changes a line. `DELETE` removes one line.
-- **What they write:** one pub's private stock rows (0333). No row names a
-  person or holds a supplier's contact. The app drafts an order in the
-  browser and the pub sends it. No route contacts a supplier or takes money.
+- **What they write:** one pub's private stock rows (0333). Each row records
+  the operator account that wrote it, names no other person and holds no
+  supplier's contact. A pub reads a row only while that account is one of its
+  verified operators (`lib/pubRows.server.ts`). The app drafts an order in
+  the browser and the pub sends it. No route contacts a supplier or takes
+  money.
 - **Validation:** `lib/pubStock.ts` owns the limits. `cleanStockLine` refuses
   a line with a missing part. A par and a count are whole tenths of a pack. A
-  second line for the same product and pack answers 409.
+  second line for the same product and pack answers 409. A pub holds at most
+  150 lines: `add_pub_stock_lines` (0333) counts and inserts under one lock
+  for each pub, so two requests at once cannot pass the limit.
 - **Rate limit (boundary):** `isLimited` per account: 120 changes a minute,
   because a count saves once for each pause in the tapping.
 - **Auth stance:** the account comes from the session. `operatedPub` refuses

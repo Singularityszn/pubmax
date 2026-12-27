@@ -5395,6 +5395,7 @@ export type Database = {
         Row: {
           id: string;
           venue_id: string;
+          written_by: string;
           name: string;
           supplier: string;
           pack: string;
@@ -5408,6 +5409,7 @@ export type Database = {
         Insert: {
           id?: string;
           venue_id: string;
+          written_by: string;
           name: string;
           supplier: string;
           pack: string;
@@ -5421,6 +5423,7 @@ export type Database = {
         Update: {
           id?: string;
           venue_id?: string;
+          written_by?: string;
           name?: string;
           supplier?: string;
           pack?: string;
@@ -9680,6 +9683,23 @@ export type Database = {
           p_created_at: string | null;
         };
         Returns: Json;
+      };
+      add_pub_stock_lines: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_lines: Json;
+          p_max: number | null;
+        };
+        Returns: Database["public"]["Tables"]["pub_stock_lines"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "pub_stock_lines";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       advance_nudge_job: {
         Args: {

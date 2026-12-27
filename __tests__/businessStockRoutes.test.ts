@@ -15,6 +15,7 @@ vi.mock("@/lib/venueAliases", async (importOriginal) => ({
 import { DELETE, GET, PATCH, POST } from "@/app/api/business/stock/route";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
+import { STOCK_LINES_MAX } from "@/lib/pubStock";
 import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
 import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
 
@@ -27,6 +28,10 @@ async function verify(accountId: string, venueId: string) {
   const store = venueOperatorsStore();
   const filed = await store.claim({ accountId, venueId, evidenceKind: "phone", evidenceNote: "Ring the bar" });
   await store.setState(filed.id, "verified", filed.createdAt);
+}
+async function revoke(accountId: string, venueId: string) {
+  const claim = (await venueOperatorsStore().getForAccountVenue(accountId, venueId))!;
+  expect(await venueOperatorsStore().setState(claim.id, "revoked", claim.createdAt)).toBe(true);
 }
 const read = (venueId: string) => GET(new Request(`${URL}?venueId=${venueId}`));
 const send = (handler: (request: Request) => Promise<Response>, method: string, body: Record<string, unknown>) =>
@@ -76,7 +81,7 @@ describe("a pub's stock list", () => {
 
   it("keeps a list, saves a count and starts from confirmed invoice lines", async () => {
     state.caller = "alice";
-    await pubCostsStore().addLines(PUB, [
+    await pubCostsStore().addLines(PUB, "alice", [
       { supplier: "Fennel & Hart", product: "Guinness", pack: "11 gal keg", quantity: 1, costPence: 16000, invoiceDate: "2026-12-03" },
       { supplier: "Vine Yard", product: "House red", pack: "6 x 75 cl", quantity: 1, costPence: 3600, invoiceDate: "2026-12-03" },
     ]);
@@ -108,6 +113,38 @@ describe("a pub's stock list", () => {
     expect((await pubStockStore().read(PUB))[1]).toMatchObject({ pack: "12 x 75 cl", countTenths: null, countedAt: null });
     expect(await (await send(DELETE, "DELETE", { venueId: PUB, id: red!.id })).json()).toEqual({ removed: true });
     expect(await pubStockStore().read(PUB)).toHaveLength(1);
+  });
+
+  it("shows a later operator of the same pub none of the earlier operator's list, and gives it back when the earlier one returns", async () => {
+    state.caller = "alice";
+    await send(POST, "POST", { venueId: PUB, line: LINE });
+    const id = (await pubStockStore().read(PUB))[0]!.id;
+    await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 14 });
+
+    await revoke("alice", PUB);
+    await verify("carol", PUB);
+    state.caller = "carol";
+    const fresh = await read(PUB);
+    expect(await fresh.clone().text()).not.toMatch(/Guinness|Fennel/);
+    expect(await fresh.json()).toEqual({ ready: true, lines: [], fromInvoices: 0 });
+    // The earlier line's id opens nothing, and the same product does not answer as one she already holds.
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 0 })).status).toBe(400);
+    expect(await (await send(DELETE, "DELETE", { venueId: PUB, id })).json()).toEqual({ removed: false });
+    expect((await send(POST, "POST", { venueId: PUB, line: LINE })).status).toBe(201);
+
+    await revoke("carol", PUB);
+    await verify("alice", PUB);
+    state.caller = "alice";
+    expect(await pubStockStore().read(PUB)).toMatchObject([{ id, countTenths: 14 }]);
+  });
+
+  it("holds a list at its limit", async () => {
+    state.caller = "alice";
+    const lines = Array.from({ length: STOCK_LINES_MAX + 5 }, (_, index) => ({ ...LINE, name: `Line ${index}` }));
+    expect(await pubStockStore().add(PUB, "alice", lines)).toBe(STOCK_LINES_MAX);
+    expect(await (await send(POST, "POST", { venueId: PUB, line: LINE })).json()).toMatchObject({ code: "STOCK_LIST_FULL" });
+    expect(await pubStockStore().add(PUB, "alice", [LINE])).toBe(0);
+    expect(await pubStockStore().read(PUB)).toHaveLength(STOCK_LINES_MAX);
   });
 
   it("reads as not ready, without an error, until the stock table exists", async () => {
