@@ -79,9 +79,9 @@ end $$;
 -- holds the two equal.
 --
 -- To receive, `p_received` maps each line_key of the order, and nothing else,
--- to the whole packs that arrived. The same transaction saves them on the order and adds one
--- `delivery` move with the order's id for each line that got any, when the
--- pub's stock list still holds that line.
+-- to the whole packs that arrived. The same transaction saves them on the
+-- order and adds one `delivery` move with the order's id for each line that
+-- got any, when the pub's stock list still holds that line.
 -- Answers 'saved', 'missing' (no such order for this pub), 'conflict' (the
 -- order moved on, or cannot move that way) or 'invalid' (a line has no count).
 create function public.move_pub_supplier_order(
@@ -112,12 +112,16 @@ begin
 
   v_lines := v_order.lines;
   if p_to = 'received' then
-    if jsonb_typeof(p_received) is distinct from 'object'
-      or (select count(*) from jsonb_object_keys(p_received)) <> jsonb_array_length(v_order.lines) or exists (
+    if jsonb_typeof(p_received) is distinct from 'object' then
+      return 'invalid';
+    end if;
+    -- CASE reads the amount as a number only after it has seen that it is one.
+    if (select count(*) from jsonb_object_keys(p_received)) <> jsonb_array_length(v_order.lines) or exists (
       select 1 from jsonb_array_elements(v_order.lines) as l(line)
-      where jsonb_typeof(p_received->(l.line->>'line_key')) is distinct from 'number'
-        or (p_received->>(l.line->>'line_key'))::numeric not between 0 and 999
-        or (p_received->>(l.line->>'line_key'))::numeric <> trunc((p_received->>(l.line->>'line_key'))::numeric)
+      where case when jsonb_typeof(p_received->(l.line->>'line_key')) = 'number'
+        then (p_received->>(l.line->>'line_key'))::numeric not between 0 and 999
+          or (p_received->>(l.line->>'line_key'))::numeric <> trunc((p_received->>(l.line->>'line_key'))::numeric)
+        else true end
     ) then
       return 'invalid';
     end if;

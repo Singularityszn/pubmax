@@ -225,6 +225,10 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     for (const received of short) {
       expect(pg.sql(moveOrder(id, "received", 2, received))).toBe("invalid");
     }
+    // An amount that is not a number, or a list in place of the map, is refused the same way and raises nothing.
+    for (const received of [`{"stout|11 gal keg": "two", "mild|9 gal firkin": 1}`, `[2, 1]`, `"all"`]) {
+      expect(pg.sql(moveOrder(id, "received", 2).replace(", null)", `, '${received}'::jsonb)`))).toBe("invalid");
+    }
     expect(Number(held())).toBe(before);
 
     expect(pg.sql(moveOrder(id, "received", 2, ALL_IN, CELLAR))).toBe("saved");
