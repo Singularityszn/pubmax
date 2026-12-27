@@ -11,15 +11,19 @@
 
 import { londonClockInstant } from "@/lib/londonWallTime";
 import type { OperatorProposal } from "@/lib/operatorProposals";
+import { screeningKickoff } from "@/lib/sport/matchDay";
 import type { OperatorTableRequest, TableRequestOutcome } from "@/lib/tableRequests";
 
 /** A group keeps its area this long from the time it asked for. */
 const STAY_MINUTES = 120;
-/** A night the pub shows a match runs longer. */
+/** A table that is in while the pub shows a match stays longer. */
 const MATCH_STAY_MINUTES = 180;
+/** Kick-off to full time: two halves, the break and added time. */
+const MATCH_MINUTES = 120;
 
 /** Both ends in epoch milliseconds. */
 type TableHold = { from: number; until: number };
+type ShownMatch = TableHold & { title: string };
 
 /** The stay for a London day and clock time. Null when either is not usable. */
 export function tableHold(date: string, time: string, match: boolean): TableHold | null {
@@ -32,15 +36,21 @@ export function keepsArea(outcome: TableRequestOutcome | null): boolean {
   return outcome === "accepted" || outcome === "came";
 }
 
-/** The matches a pub has said it shows, by London day. Two on one day read as one line. */
-export function matchNights(published: readonly Pick<OperatorProposal, "type" | "payload">[]): Map<string, string> {
-  const nights = new Map<string, string>();
-  for (const { type, payload } of published) {
-    if (type !== "event" || !payload.screening || !payload.onDate || !payload.title) continue;
-    const shown = nights.get(payload.onDate);
-    if (!shown?.split(", ").includes(payload.title)) nights.set(payload.onDate, shown ? `${shown}, ${payload.title}` : payload.title);
-  }
-  return nights;
+/** The matches a pub has said it shows, each from kick-off to full time. One with no readable kick-off is left out. */
+export function matchesShown(published: readonly Pick<OperatorProposal, "type" | "payload">[]): ShownMatch[] {
+  return published.flatMap(({ type, payload }): ShownMatch[] => {
+    if (type !== "event" || !payload.screening || !payload.onDate || !payload.title || !payload.startsAt) return [];
+    const from = screeningKickoff(payload.onDate, payload.startsAt);
+    return from === null ? [] : [{ title: payload.title, from, until: from + MATCH_MINUTES * 60_000 }];
+  });
+}
+
+/** The match a table is in for: its usual stay and the match share some time. Two at once read as one line. */
+export function matchAtTable(date: string, time: string, matches: readonly ShownMatch[]): string | null {
+  const stay = tableHold(date, time, false);
+  if (!stay) return null;
+  const titles = new Set(matches.filter((match) => match.from < stay.until && stay.from < match.until).map((match) => match.title));
+  return titles.size ? [...titles].join(", ") : null;
 }
 
 /** The stay of a request that keeps an area. Null with no area, and once the stay is over. */

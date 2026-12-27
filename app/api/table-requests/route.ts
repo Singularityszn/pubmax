@@ -32,7 +32,7 @@ import {
 } from "@/lib/contributionIdentity.server";
 import { operatorBrief } from "@/lib/operatorBrief";
 import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
-import { matchNights } from "@/lib/tableHolds";
+import { matchAtTable, matchesShown } from "@/lib/tableHolds";
 import { visitReportsStore } from "@/lib/visitReportsStore";
 import { log } from "@/lib/log";
 import { isLimited } from "@/lib/pintDrops";
@@ -222,9 +222,9 @@ export async function GET(request: Request): Promise<Response> {
     visitReportsStore().readForVenue(pub.venueId).catch(() => null),
     operatorProposalsStore().listAcceptedForVenue(pub.venueId),
   ]);
-  const nights = matchNights(published);
+  const matches = matchesShown(published);
   const requests = read.status === "ready"
-    ? read.requests.map((request) => toOperatorTableRequest(request, nights.get(request.date) ?? null)) : [];
+    ? read.requests.map((request) => toOperatorTableRequest(request, matchAtTable(request.date, request.time, matches))) : [];
   const brief = operatorBrief(
     read.status === "ready" ? requests : null,
     visits?.status === "ready" ? visits.reports : null,

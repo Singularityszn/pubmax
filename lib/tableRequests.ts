@@ -129,7 +129,7 @@ export type OperatorTableRequest = {
   outcome: TableRequestOutcome | null;
   /** The area the pub keeps for this group. Absent until the pub can keep one. */
   areaId?: string | null;
-  /** A match the pub shows that day, in the pub's own published words. */
+  /** A match the pub shows while this table is in, in the pub's own published words. */
   fixture: string | null;
   createdAt: string;
 };
