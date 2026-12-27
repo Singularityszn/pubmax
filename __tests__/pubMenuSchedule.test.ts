@@ -6,6 +6,15 @@ import { publishedOffers } from "@/lib/publishedOffers";
 const now = Date.parse("2026-12-27T09:00:00Z");
 const find = (id: string) => publishedOffers.find((row) => row.venueId === id)!;
 
+it("keeps the second-pint condition in The Cuff's Tuesday headline", () => {
+  const cuff = find("venue-uk-n11146687064");
+  expect(dayDealsForVisit(cuff, "2027-01-05", now)).toMatchObject([{
+    title: "Second matching pint for £2", terms: expect.stringContaining("selected pint"),
+  }]);
+  expect(dayDealsForVisit(cuff, "2027-01-06", now)).toEqual([]);
+  expect(offerSlots(cuff, "2027-01-05", now)).toEqual([]);
+});
+
 it("separates Electrik Bar's Sunday pint from the weekday and Saturday happy hour", () => {
   const bar = find("venue-mcr-thdvxb");
   const lager = "House lager £4 a pint or £14.50 a pitcher";
