@@ -156,6 +156,7 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
         if (status === "withdrawn" && !signal.aborted) setStillShown(targets.slice(done));
         throw cause;
       }
+      if (!draftStory && view.name === "photo" && status === "withdrawn") return "Removed from this recap. Your private photo is still in the album.";
       return status === "approved" ? "Everyone in this night can see them now." : "Only you can see your photos now.";
     });
   }
@@ -205,7 +206,8 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
         />
       ) : photo ? (
         <PhotoViewer photo={photo} index={current} total={photos.length} canShow={draftStory} busy={busy}
-          onStep={step} onShow={() => decide([photo], "approved")} onShare={() => openShare(photo)} />
+          onStep={step} onShow={() => decide([photo], "approved")} onRemove={() => decide([photo], "withdrawn")}
+          onShare={() => openShare(photo)} />
       ) : view.name !== "gather" ? (
         <PeoplePhotos people={people} onOpen={(id) => { setMessage(""); setView({ name: "photo", id }); }} />
       ) : (
