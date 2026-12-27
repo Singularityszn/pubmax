@@ -5,6 +5,7 @@ import type { PintDropRating } from "@/lib/pintDropRating";
 
 import type { Route } from "next";
 import type { Provenance } from "@/lib/curation";
+import { unresolvedVenueLabel } from "@/lib/cityVenueIds";
 import { isLiveLastTrainDecision } from "@/lib/lastTrainBadge";
 import type { LastPintDecisionKind } from "@/lib/tfl";
 import { venueMapUrl as buildVenueMapUrl } from "@/lib/venueMapUrl";
@@ -77,7 +78,7 @@ export type FeedItem = {
   /** Approved owned avatar serve path for linked handles only. */
   avatarUrl?: string;
   // The human pub name, server-resolved from venueId (PRD §9). A friendly
-  // fallback ("A London pub") when the id is unresolved — the card NEVER renders
+  // fallback (`unresolvedVenueLabel`) when the id is unresolved — the card NEVER renders
   // the raw `venue-…` id.
   venueName: string;
   // "/map?sel=…" — tapping the venue opens the map with this pub selected.
@@ -100,10 +101,6 @@ export type FeedItem = {
   lastTrainDecision?: LastPintDecisionKind | null;
 };
 
-// The friendly label shown when an id has no resolvable pub name — kept here so
-// the server route, the normalizer, and any test agree on one string.
-const VENUE_FALLBACK_LABEL = "A London pub";
-
 /**
  * Normalise one public Pint Drop DTO into a FeedItem. Collects the non-null
  * photo URLs (pint first, then venue) into `photoUrls`, coerces the optional
@@ -120,7 +117,7 @@ export function normalizePintDrop(dto: PintDropDTO): FeedItem {
   const venueName =
     typeof dto.venueName === "string" && dto.venueName.trim().length > 0
       ? dto.venueName
-      : VENUE_FALLBACK_LABEL;
+      : unresolvedVenueLabel(dto.venueId);
   const venueMapUrl =
     typeof dto.venueMapUrl === "string" && dto.venueMapUrl.length > 0
       ? // The server builds this field with venueMapUrl().

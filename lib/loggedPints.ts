@@ -19,6 +19,11 @@ export function withLoggedPints(venues: SlimVenue[], logged: readonly NearPriceT
   });
 }
 
+/** City pubs at the pint a Plan prints. As for the UK layer (lib/nationalPlanPub.ts), a single unconfirmed log does not replace a price. */
+export function withPlanPints(venues: SlimVenue[], logged: readonly NearPriceTrustItem[]): SlimVenue[] {
+  return withLoggedPints(venues, logged.filter((pint) => pint.confirmed));
+}
+
 type BaseLoggedPint = Pick<NearPriceTrustItem, "venueId" | "price" | "observedAt" | "confirmed">;
 
 /** The logged pints of the UK layer that the open map read with a sheet or with the reader's own log. */
@@ -51,13 +56,19 @@ function leadingLoggedPint(pints: readonly BaseLoggedPint[], listed: boolean): B
   return newest(pints.filter(({ confirmed }) => confirmed)) ?? (listed ? undefined : newest(pints));
 }
 
+export type BasePintReports = ReturnType<typeof pintsByBasePub>;
+
+export function basePubWithLoggedPints(pub: UkBasePub, logged: BasePintReports): UkBasePub {
+  const reports = logged.get(pub.id);
+  if (!reports) return pub;
+  const pint = leadingLoggedPint(reports, Boolean(pub.listedPint));
+  return pint ? { ...pub, loggedPint: [Math.round(pint.price * 100), pint.observedAt?.slice(0, 10) ?? ""] } : pub;
+}
+
 /** The same rule for pubs of the UK layer, which keep the listed pint beside the logged one. */
 export function basePubsWithLoggedPints(pubs: UkBasePub[], logged: ReadonlyMap<string, readonly BaseLoggedPint[]>): UkBasePub[] {
   if (!pubs.some((pub) => logged.has(pub.id))) return pubs;
-  return pubs.map((pub) => {
-    const pint = leadingLoggedPint(logged.get(pub.id) ?? [], Boolean(pub.listedPint));
-    return pint ? { ...pub, loggedPint: [Math.round(pint.price * 100), pint.observedAt?.slice(0, 10) ?? ""] } : pub;
-  });
+  return pubs.map((pub) => basePubWithLoggedPints(pub, logged));
 }
 
 /** The recorded pint that a pin and a list row print: the logged one leads the listed one. */

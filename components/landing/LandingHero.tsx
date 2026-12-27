@@ -13,10 +13,11 @@ import {
   LANDING_QUIET_DOORS,
 } from "@/lib/landingHero";
 import type { LandingBudget } from "@/lib/landingBudgetPubs";
-import { countPourPubs, type PourLane } from "@/lib/landingPourData";
+import type { PourLane } from "@/lib/landingPourData";
 import type { UkPriceTotals } from "@/lib/ukPriceTotals.server";
 import { buildPourMapHref } from "@/lib/landingPourLinks";
 import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
+import UkPriceTotalsLine from "@/components/UkPriceTotalsLine";
 
 import DesktopPourHero from "./DesktopPourHero";
 import LandingBudgetPubs from "./LandingBudgetPubs";
@@ -39,8 +40,6 @@ export default function LandingHero({
   socialFriendsLaunchEnabled: boolean;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
-  const pints = pourLanes?.find((lane) => lane.id === "beer");
-  const pricedPubs = pints ? countPourPubs(pints.priceHistogram, Infinity) : 0;
   const primary = (
     <Link<string>
       prefetch={false}
@@ -59,15 +58,11 @@ export default function LandingHero({
       <div className="lpMobileHeroFallback">
         <Screen
           className="lpHero"
-          title="Find cheap pints in London pubs"
+          title="Find the cheapest drink in the UK"
           titleId="hero-title"
           answer={
             <>
-              {pricedPubs > 1 ? (
-                <p className="lpPricedPubs">
-                  Listed pint prices at <strong>{pricedPubs.toLocaleString("en-GB")}</strong> London pubs, checked in the past 12 months.
-                </p>
-              ) : null}
+              <UkPriceTotalsLine totals={priceTotals} className="lpPricedPubs" />
               {budgets?.length ? (
                 <LandingBudgetPubs budgets={budgets} maxPrice={picked ?? DEFAULT_MAX_PRICE} onBudget={setPicked} />
               ) : null}

@@ -10,7 +10,7 @@ import {
   setAsideDeviceOwnerPlan,
 } from "@/lib/deviceAccountIdentity";
 import { beginAuthAttempt, captureAuthCallback, releaseAuthAttempt } from "@/lib/authRedirect";
-import { noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
+import { guestPlanIsSomebodyElses, guestProvedToBe, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
 import { guestPlanFromLink, holdGuestPlanForTabSignIn, keepGuestPlanForSignIn, notePlanLinkOpened, planActionDefersHandleClaim, PLAN_LINK_SIGN_IN_KEY, preparePlanActionReturn, showTabPlan } from "@/lib/planSignIn";
 import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { ownerPlansToChoose, PLAN_OWNER_HOLD_KEY } from "@/lib/planOwnerHold";
@@ -131,6 +131,13 @@ describe("a guest's Plan in this tab", () => {
     showTabPlan(local, full, { "pubmax:plan-route-draft:v2": "guest route" });
     expect(keepGuestPlanForSignIn(local, full)).toBe(false);
     expect([local.getItem("pubmax:plan-route-draft:v2"), session.getItem("pubmax:plan-draft:v2")]).toEqual(["guest route", "guest request"]);
+  });
+
+  it("keeps the guest in Plan if storage silently drops the sign-in handoff", () => {
+    const session = sweepableStorage({ "pubmax:plan-draft:v2": "current draft" });
+    const storage = { ...session, setItem: () => undefined };
+    expect(preparePlanActionReturn(sweepableStorage(), storage, new URL("https://pubmaxxing.com/plan?build=1"))).toBeNull();
+    expect(session.getItem("pubmax:plan-draft:v2")).toBe("current draft");
   });
 
   describe("made by a visitor after the owner's session ended by itself", () => {
@@ -437,8 +444,8 @@ describe("a guest's Plan in this tab", () => {
     });
 
     /** The reset page finishes in a tab that the link opened. */
-    async function resetIn(local: Store, email: string, userId: string, tab = sweepableStorage()) {
-      await noteResetSignIn(local, tab, { access_token: token(userId), user: { email } });
+    async function resetIn(local: Store, email: string, userId: string, tab = sweepableStorage(), openedAt = Date.now()) {
+      await noteResetSignIn(local, tab, { access_token: token(userId), user: { email } }, openedAt);
       return tab;
     }
 
@@ -453,7 +460,7 @@ describe("a guest's Plan in this tab", () => {
       expect(local.getItem(PLAN_LINK_SIGN_IN_KEY)).toBeNull();
     });
 
-    it.each(["another account's reset", "a reset from before this request", "a reset that the tab of a failed link asks for"])("is not there for %s", async (which) => {
+    it.each(["another account's reset", "a reset from before this request", "a reset whose page opened before this request", "a reset that the tab of a failed link asks for"])("is not there for %s", async (which) => {
       const { local, session } = guestTab(false);
       keepGuestPlanForSignIn(local, session);
       let other = sweepableStorage();
@@ -461,9 +468,57 @@ describe("a guest's Plan in this tab", () => {
       if (which === "a reset that the tab of a failed link asks for") {
         await noteResetAsked(local, await openLink(local, askForLink(local, session), null), "other@example.test");
       } else await noteResetAsked(local, session, "guest@example.test");
-      if (which !== "a reset from before this request") other = await resetIn(local, "other@example.test", "user-b");
-      for (const tab of [other, session]) bindDeviceAccountOwner(which === "a reset from before this request" ? "user-a" : "user-b", local, tab);
+      const theirs = which === "a reset from before this request" || which === "a reset whose page opened before this request";
+      if (which === "a reset whose page opened before this request") other = await resetIn(local, "guest@example.test", "user-a", undefined, Date.now() - 1);
+      else if (!theirs) other = await resetIn(local, "other@example.test", "user-b");
+      for (const tab of [other, session]) bindDeviceAccountOwner(theirs ? "user-a" : "user-b", local, tab);
       expect([other.getItem(REQUEST), session.getItem(REQUEST), local.getItem(ROUTE)]).toEqual([null, null, null]);
     });
+  });
+});
+
+describe("the open price form of a guest", () => {
+  const token = (userId: string) => `h.${btoa(JSON.stringify({ sub: userId }))}.s`;
+  const hour = 60 * 60_000;
+  type Store = ReturnType<typeof sweepableStorage>;
+  function guestTab(deviceOwner?: string) {
+    const local = sweepableStorage(deviceOwner ? { [DEVICE_ACCOUNT_OWNER_KEY]: deviceOwner } : {});
+    const session = sweepableStorage();
+    markGuestTab(local, session);
+    return { local, session };
+  }
+
+  it.each<[string, (local: Store, session: Store) => void]>([
+    ["signed in from this tab", (_, session) => noteTabSignIn(session, token("user-a"))],
+    ["opened the link that this tab asked for", (local, session) => {
+      noteTabAttempt(session, "link", Date.now() + hour, "address");
+      noteLinkSignIn(local, "link", token("user-a"), "address");
+    }],
+    ["saved a new password on a reset page that opened after this tab asked for it", (local, session) => {
+      noteTabAttempt(session, "address", Date.now() + hour, "address");
+      noteLinkSignIn(local, "address", token("user-a"), "address");
+    }],
+  ])("stays for the account that %s", (_, prove) => {
+    const { local, session } = guestTab();
+    prove(local, session);
+    expect(guestProvedToBe(local, session, "user-a")).toBe(true);
+  });
+
+  // The stored draft stays in each of these. The form on the screen may be a visitor's typing, so it does not.
+  it.each<[string, string | undefined, (local: Store, session: Store) => void]>([
+    ["is the device's owner and signs in from another tab", "user-a", () => {}],
+  ])("is reset for the account that %s", (_, deviceOwner, arrive) => {
+    const { local, session } = guestTab(deviceOwner);
+    arrive(local, session);
+    expect(guestPlanIsSomebodyElses(local, session, "user-a")).toBe(false);
+    expect(guestProvedToBe(local, session, "user-a")).toBe(false);
+  });
+
+  it.each(["link", "address"])("is somebody else's when a reset page that opened before this tab asked saves a new password (attempt: %s)", (attempt) => {
+    const { local, session } = guestTab();
+    noteTabAttempt(session, attempt, Date.now() + hour, "address");
+    noteLinkSignIn(local, "address", token("user-a"), "address", Date.now() - 1);
+    expect(guestPlanIsSomebodyElses(local, session, "user-a")).toBe(true);
+    expect(guestProvedToBe(local, session, "user-a")).toBe(false);
   });
 });

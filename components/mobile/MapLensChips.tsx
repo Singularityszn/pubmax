@@ -1,5 +1,6 @@
 "use client";
 
+import { useMapBudget } from "@/components/map/twentyBuys/BudgetContext";
 import { useSyncExternalStore } from "react";
 
 import type { DrinkCategory } from "@/lib/drinks";
@@ -22,13 +23,14 @@ export default function MapLensChips({
   /** The chosen band, or null when the pins do not print pint figures. */
   priceBand: MapPriceBandChoice | null;
 }) {
+  const budget = useMapBudget();
   const lensOn = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false);
   if (!lensDrink && !priceBand) return null;
   return (
     <MapChipRow label="Price lenses">
       {lensDrink ? (
         <MapChip tone="lens" pressed={lensOn} onClick={() => setTwentyBuysOn(!lensOn)}>
-          £20 buys{lensOn ? ` · ${twentyBuysUnits(lensDrink)[1]}` : ""}
+          {budget} buys{lensOn ? ` · ${twentyBuysUnits(lensDrink)[1]}` : ""}
         </MapChip>
       ) : null}
       {priceBand ? MAP_PRICE_BAND_CHIPS.map((chip) => (

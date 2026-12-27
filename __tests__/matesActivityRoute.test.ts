@@ -273,7 +273,7 @@ describe("GET /api/social/mates-activity", () => {
     }] }));
 
     await expect(readMatesActivity({ profileId: me.id, handle: ME }, {
-      isMuted: async () => { throw new Error("Mute read unavailable"); },
+      muted: async () => { throw new Error("Mute read unavailable"); },
       listMateDrops,
     })).rejects.toThrow("Mute read unavailable");
     expect(listMateDrops).not.toHaveBeenCalled();

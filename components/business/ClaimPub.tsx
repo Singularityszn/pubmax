@@ -56,11 +56,11 @@ export default function ClaimPub({ refused, onSent, onCancel }: {
   if (pub) return <ProveIt pub={pub} onSent={onSent} onBack={() => setPub(null)} />;
   return (
     <section className="businessClaim">
-      <h1>Which pub do you run?</h1>
+      <h1>Which pub or bar do you run?</h1>
       {refused.length > 0 ? (
         <p>We could not confirm {refused.map((row) => row.name).join(" and ")}. Choose it again to send us something else to check.</p>
       ) : null}
-      <SearchField label="Find your pub" placeholder="Name, postcode or Eircode" value={query} onChange={setQuery} autoComplete="off" autoFocus />
+      <SearchField label="Find your pub or bar" placeholder="Name, postcode or Eircode" value={query} onChange={setQuery} autoComplete="off" autoFocus />
       {search?.pubs?.length ? (
         <RowList label="Pubs">
           {search.pubs.map((row) => (
@@ -73,7 +73,7 @@ export default function ClaimPub({ refused, onSent, onCancel }: {
         </RowList>
       ) : search ? (
         <>
-          <p role="status">{search.pubs ? "No pub by that name yet. Check the spelling, or tell us about it." : "We could not search pubs just now. Try again."}</p>
+          <p role="status">{search.pubs ? "No pub or bar by that name yet. Check the spelling, or tell us about it." : "We could not search pubs just now. Try again."}</p>
           {search.pubs ? <a className="businessLink" href={`/add-a-pub?name=${encodeURIComponent(search.query)}`} target="_blank" rel="noopener">Add your pub</a> : null}
         </>
       ) : null}

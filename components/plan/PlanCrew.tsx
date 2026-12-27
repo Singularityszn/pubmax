@@ -262,9 +262,9 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
     fetchPlanSeat(`/api/plans/${planId}/invites/redeem`, {
       method: "POST",
       signal: controller.signal,
-      headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}` },
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ inviteToken }),
-    })
+    }, { seat: memberToken })
       .then(async (response) => ({ response, body: await response.json().catch(() => null) }))
       .then(({ response, body }) => {
         if (!response.ok) {
