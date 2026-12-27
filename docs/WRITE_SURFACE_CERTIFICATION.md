@@ -30,6 +30,10 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `DELETE app/api/account`
 - `DELETE app/api/admin/session`
 - `DELETE app/api/auth/session`
+- `DELETE app/api/business/costs`
+- `PATCH app/api/business/costs`
+- `POST app/api/business/costs`
+- `POST app/api/business/costs/read`
 - `POST app/api/business/code`
 - `DELETE app/api/business/rewards`
 - `POST app/api/business/rewards`
@@ -949,6 +953,25 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Auth stance:** the account comes from the session and never from the body.
   The operator check is `isVerifiedOperator`. The operator's answer carries a
   total and never says who the guest is.
+
+### `app/api/business/costs` and `app/api/business/costs/read` - what a pub pays for its drinks
+
+- **Routes / methods:** `POST app/api/business/costs/read` reads one photo of
+  a supplier invoice and answers proposed lines. `POST app/api/business/costs`
+  saves the lines the operator confirmed. `PATCH` links a drink to a cost or
+  sets the draught waste. `DELETE` removes one line.
+- **What they write:** the read writes nothing and keeps no photo. The other
+  three write one pub's private cost rows (0332). No row names a person. No
+  cost reaches the map, a public page, an export, analytics or another pub.
+- **Validation:** `lib/pubCosts.ts` owns the limits. `cleanCostLine` refuses a
+  line with a missing part or a pack `lib/packMaths.ts` cannot read, and one
+  bad line refuses the whole save. A link must name a cost the pub confirmed.
+- **Rate limit (boundary):** `isLimited` per account: 30 changes a minute, and
+  6 reads a minute plus 20 an hour, both read limits failing CLOSED. The paid
+  ceiling, lane `invoice-read`, is spent last.
+- **Auth stance:** the account comes from the session. `operatedPub` refuses
+  everyone but the pub's verified operator with one 403, for a real pub and
+  for an id that names nothing.
 
 ### `app/api/table-requests` - a crew asks a pub for a table
 

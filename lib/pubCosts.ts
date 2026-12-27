@@ -1,0 +1,186 @@
+// BROWSER-SAFE LEAF. What a pub pays for its drinks and the profit on each one.
+//
+// PROPOSE THEN CONFIRM (docs/adr/0006). A read of an invoice photo writes
+// nothing. `parseInvoiceReadAnswer` turns the model's answer into proposals,
+// the operator corrects each one, and only `cleanCostLine` output is stored.
+//
+// A COST IS THE PUB'S PRIVATE FIGURE. Nothing here is read by the map, a public
+// page, an export, analytics or another pub's screen.
+
+import type { PriceCurrency } from "@/lib/formatGbp";
+import { packFromWords, servingCostPence, servingFromField } from "@/lib/packMaths";
+import { cleanText } from "@/lib/textClean";
+
+/** VAT inside a selling price. An invoice cost has none. */
+export const VAT_PERCENT: Record<PriceCurrency, number> = { GBP: 20, EUR: 23 };
+
+export const COST_LINES_MAX = 40;
+const SUPPLIER_MAX = 80;
+const PRODUCT_MAX = 120;
+const PACK_MAX = 40;
+const QUANTITY_MAX = 999;
+const COST_PENCE_MAX = 5_000_000;
+export const INVOICE_UNREADABLE_LINE = "We could not read that invoice. Try a sharper photo, or type the cost in.";
+export const PACK_HINT = "Write the pack like 11 gal keg, 70 cl bottle or 24 x 330 ml.";
+
+/** One confirmed invoice line. `costPence` is the net cost of the whole line. */
+export type CostLine = { id: string; supplier: string; product: string; pack: string; quantity: number; costPence: number; invoiceDate: string };
+export type CostLineInput = Omit<CostLine, "id">;
+/** One line as the photo read it. A blank field is one the operator has to fill. */
+export type InvoiceProposal = Omit<CostLineInput, "quantity"> & { id: string; quantity: number | null; unsure: boolean };
+export type DrinkCostLink = { field: string; productKey: string };
+
+/** The same product in the same pack is one product, on any invoice. */
+export function productKey(product: string, pack: string): string {
+  return `${product.trim().toLowerCase().replace(/\s+/g, " ")}|${pack.trim().toLowerCase().replace(/\s+/g, " ")}`;
+}
+
+function wholeNumber(value: unknown, max: number): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= max ? value : null;
+}
+
+/** A real calendar day, written YYYY-MM-DD, no later than `today`. */
+function invoiceDay(value: unknown, today: string): string | null {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value > today) return null;
+  const day = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value) ? value : null;
+}
+
+/** The one line a store may hold, or null when any part of it is missing or unreadable. */
+export function cleanCostLine(raw: unknown, today: string): CostLineInput | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const supplier = cleanText(row.supplier, SUPPLIER_MAX);
+  const product = cleanText(row.product, PRODUCT_MAX);
+  const pack = cleanText(row.pack, PACK_MAX);
+  const quantity = wholeNumber(row.quantity, QUANTITY_MAX);
+  const costPence = wholeNumber(row.costPence, COST_PENCE_MAX);
+  const invoiceDate = invoiceDay(row.invoiceDate, today);
+  if (!supplier || !product || !packFromWords(pack) || quantity === null || costPence === null || invoiceDate === null) return null;
+  return { supplier, product, pack, quantity, costPence, invoiceDate };
+}
+
+/**
+ * THE ONE PARSER for a model's answer. It keeps a line that names a product and
+ * a net cost, and leaves blank whatever else it cannot check, so the operator
+ * fills it. A malformed answer is an empty read, never an invented cost.
+ */
+export function parseInvoiceReadAnswer(answer: unknown, today: string): InvoiceProposal[] {
+  const read = answer && typeof answer === "object" ? (answer as Record<string, unknown>) : {};
+  const supplier = cleanText(read.supplier, SUPPLIER_MAX);
+  const invoiceDate = invoiceDay(read.invoiceDate, today) ?? "";
+  const proposals: InvoiceProposal[] = [];
+  for (const raw of Array.isArray(read.lines) ? read.lines : []) {
+    if (proposals.length >= COST_LINES_MAX) break;
+    if (!raw || typeof raw !== "object") continue;
+    const row = raw as Record<string, unknown>;
+    const product = cleanText(row.product, PRODUCT_MAX);
+    const costPence = wholeNumber(row.netCostPence, COST_PENCE_MAX);
+    if (!product || costPence === null) continue;
+    const pack = cleanText(row.pack, PACK_MAX);
+    proposals.push({
+      id: `line-${proposals.length + 1}`,
+      supplier,
+      product,
+      pack: packFromWords(pack) ? pack : "",
+      quantity: wholeNumber(row.quantity, QUANTITY_MAX),
+      costPence,
+      invoiceDate,
+      unsure: row.confidence !== "clear",
+    });
+  }
+  return proposals;
+}
+
+/** A typed cost such as "142.50" in whole pence, or null. */
+export function readTypedCostPence(typed: string): number | null {
+  const text = typed.replace(/[£€,\s]/g, "");
+  return /^\d{1,5}(\.\d{1,2})?$/.test(text) ? wholeNumber(Math.round(Number(text) * 100), COST_PENCE_MAX) : null;
+}
+
+/** A product the pub buys, at its newest confirmed cost. */
+export type CostProduct = {
+  key: string;
+  /** The newest line, which `Remove` takes away. */
+  lineId: string;
+  supplier: string;
+  product: string;
+  pack: string;
+  /** Net cost of one pack. */
+  packCostPence: number;
+  invoiceDate: string;
+  /** How much one pack went up against the invoice before, when it did. */
+  rise: { percent: number; since: string } | null;
+};
+
+/** Each product once, newest invoice first. `lines` come newest first. */
+export function costProducts(lines: readonly CostLine[]): CostProduct[] {
+  const products = new Map<string, CostProduct>();
+  const compared = new Set<string>();
+  for (const line of lines) {
+    const key = productKey(line.product, line.pack);
+    const packCostPence = line.costPence / line.quantity;
+    const held = products.get(key);
+    if (!held) {
+      products.set(key, { key, lineId: line.id, supplier: line.supplier, product: line.product, pack: line.pack, packCostPence, invoiceDate: line.invoiceDate, rise: null });
+    } else if (!compared.has(key) && line.invoiceDate < held.invoiceDate) {
+      // Only the invoice before the newest one is compared.
+      compared.add(key);
+      const percent = Math.round((held.packCostPence / packCostPence - 1) * 100);
+      if (percent >= 1) held.rise = { percent, since: line.invoiceDate };
+    }
+  }
+  return [...products.values()];
+}
+
+export type Margin = { costPence: number; profitPence: number; gpPercent: number };
+
+/** UK gross profit: what is left of the selling price without VAT, after the cost without VAT. */
+export function marginOf(sellingPenceIncVat: number, costPenceExVat: number, vatPercent: number): Margin {
+  const sellingPenceExVat = (sellingPenceIncVat * 100) / (100 + vatPercent);
+  const profitPence = sellingPenceExVat - costPenceExVat;
+  return { costPence: costPenceExVat, profitPence, gpPercent: (profitPence / sellingPenceExVat) * 100 };
+}
+
+/** Why a drink shows no profit: nothing linked, a serving with no size, or a pack that cannot give that serving. */
+export type CostGap = "no_cost" | "no_size" | "wrong_pack";
+export type CostedDrink = {
+  field: string;
+  /** The selling price with VAT, in the pub's currency. */
+  price: number;
+  product: CostProduct | null;
+  draught: boolean;
+  margin: Margin | null;
+  gap: CostGap | null;
+};
+
+export type BusinessCosts = {
+  /** False until the cost tables exist. The screen then says costs are not ready. */
+  ready: boolean;
+  draughtLossPercent: number;
+  products: CostProduct[];
+  drinks: CostedDrink[];
+};
+
+/** Every drink the pub sells with its cost and profit: weakest GP first, then drinks with no cost, then servings we cannot cost. */
+export function costedDrinks(
+  drinks: readonly { field: string; price: number }[],
+  links: readonly DrinkCostLink[],
+  products: readonly CostProduct[],
+  draughtLossPercent: number,
+  currency: PriceCurrency,
+): CostedDrink[] {
+  const rows = drinks.map(({ field, price }): CostedDrink => {
+    const none = { field, price, product: null, draught: false, margin: null };
+    const serving = servingFromField(field);
+    if (!serving) return { ...none, gap: "no_size" };
+    const product = products.find((row) => row.key === links.find((link) => link.field === field)?.productKey);
+    const pack = product ? packFromWords(product.pack) : null;
+    if (!product || !pack) return { ...none, gap: "no_cost" };
+    const cost = servingCostPence(product.packCostPence, pack, serving, draughtLossPercent);
+    const margin = cost === null ? null : marginOf(Math.round(price * 100), cost, VAT_PERCENT[currency]);
+    return { field, price, product, draught: pack.draught, margin, gap: margin ? null : "wrong_pack" };
+  });
+  const weakness = (row: CostedDrink) => row.margin?.gpPercent ?? (row.gap === "no_size" ? 1001 : 1000);
+  return rows.sort((a, b) => weakness(a) - weakness(b));
+}

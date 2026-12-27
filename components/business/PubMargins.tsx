@@ -1,0 +1,144 @@
+"use client";
+
+import { useState } from "react";
+
+import InvoiceCosts from "@/components/business/InvoiceCosts";
+import { useBusinessRead } from "@/components/business/useBusinessRead";
+import { Button } from "@/components/ui/button";
+import { authedActionFetch } from "@/lib/authedFetch";
+import { currencyForVenueId, formatMoney, formatMoneyPence, type PriceCurrency } from "@/lib/formatGbp";
+import { MAX_DRAUGHT_LOSS_PERCENT } from "@/lib/packMaths";
+import { VAT_PERCENT, type BusinessCosts, type CostedDrink, type CostGap, type CostProduct } from "@/lib/pubCosts";
+import { discardBody } from "@/lib/responseBody";
+
+import "./costs.css";
+
+const SHORT_LIST = 6;
+const GAP: Record<CostGap, string> = {
+  no_cost: "No cost yet",
+  no_size: "We cannot cost this serving yet",
+  wrong_pack: "That pack cannot give this serving",
+};
+
+const shortDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const dayName = (day: string) => shortDay.format(new Date(day));
+
+/** Cost, GP and profit for each drink the pub sells, weakest first. Only the pub's operator ever sees this. */
+export default function PubMargins({ venueId }: { venueId: string }) {
+  const currency = currencyForVenueId(venueId);
+  const { data, failed, refresh } = useBusinessRead<BusinessCosts>(`/api/business/costs?venueId=${encodeURIComponent(venueId)}`, null);
+  const [all, setAll] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function change(method: "PATCH" | "DELETE", body: Record<string, unknown>) {
+    setError(null);
+    try {
+      const response = await authedActionFetch("/api/business/costs", {
+        method, headers: { "content-type": "application/json" }, body: JSON.stringify({ venueId, ...body }),
+      }, { requiresIdentity: true });
+      discardBody(response);
+      if (!response.ok) setError("That did not save. Try again.");
+    } catch {
+      setError("That did not save. Try again.");
+    }
+    refresh();
+  }
+
+  return (
+    <section className="businessCosts" aria-labelledby="business-costs">
+      <h2 id="business-costs">Profit on each drink</h2>
+      {failed && !data ? (
+        <div className="businessRetry" role="status">
+          <p>We could not load your costs just now.</p>
+          <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
+        </div>
+      ) : !data ? <p role="status">Loading your costs…</p>
+        : !data.ready ? <p role="status">Costs are not ready yet.</p> : (
+          <>
+            <InvoiceCosts venueId={venueId} currency={currency} onSaved={refresh} />
+            {error ? <p role="alert">{error}</p> : null}
+            {data.products.length > 0 ? (
+              <DraughtLoss percent={data.draughtLossPercent} vat={VAT_PERCENT[currency]} onSave={(draughtLossPercent) => change("PATCH", { draughtLossPercent })} />
+            ) : null}
+            {data.drinks.length === 0 ? <p>Add your drinks under Prices first.</p>
+              : data.products.length === 0 ? <p>Add what you pay for a drink and we show the profit on it.</p> : (
+              <ul>
+                {(all ? data.drinks : data.drinks.slice(0, SHORT_LIST)).map((drink) => (
+                  <MarginRow key={drink.field} drink={drink} currency={currency} products={data.products}
+                    onLink={(productKey) => change("PATCH", { field: drink.field, productKey })} />
+                ))}
+              </ul>
+            )}
+            {data.products.length > 0 && data.drinks.length > SHORT_LIST && !all ? (
+              <button type="button" className="businessLink" onClick={() => setAll(true)}>Show all {data.drinks.length}</button>
+            ) : null}
+            {data.products.length > 0 ? (
+              <details>
+                <summary>Costs from your invoices</summary>
+                <ul>
+                  {data.products.map((product) => (
+                    <li key={product.key}>
+                      <span>{product.product}, {product.pack}</span>
+                      <strong>{formatMoneyPence(product.packCostPence, currency)}</strong>
+                      <p>{product.supplier}, {dayName(product.invoiceDate)}</p>
+                      <button type="button" className="businessLink" aria-label={`Remove ${product.product}, ${product.pack}`}
+                        onClick={() => void change("DELETE", { id: product.lineId })}>Remove</button>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+          </>
+        )}
+    </section>
+  );
+}
+
+function MarginRow({ drink, currency, products, onLink }: {
+  drink: CostedDrink; currency: PriceCurrency; products: CostProduct[]; onLink: (productKey: string | null) => Promise<void>;
+}) {
+  const { field, price, margin, gap, product } = drink;
+  const [choosing, setChoosing] = useState(false);
+  const money = (pence: number) => formatMoneyPence(Math.round(pence), currency);
+  return (
+    <li>
+      <span>{field}</span>
+      {margin ? <strong>GP {Math.round(margin.gpPercent)}%</strong> : null}
+      <p>
+        Sells {formatMoney(price, currency)}
+        {margin ? ` · Costs ${money(margin.costPence)} · ${margin.profitPence < 0 ? `Loses ${money(-margin.profitPence)}` : `Profit ${money(margin.profitPence)}`}` : ` · ${GAP[gap!]}`}
+      </p>
+      {product?.rise ? <p className="businessCostRise">Up {product.rise.percent}% since {dayName(product.rise.since)}</p> : null}
+      {product && !choosing ? (
+        <button type="button" className="businessLink" aria-label={`Change the cost for ${field}`} onClick={() => setChoosing(true)}>Change</button>
+      ) : gap !== "no_size" && products.length > 0 ? (
+        <select aria-label={`Cost for ${field}`} value={product?.key ?? ""} autoFocus={choosing}
+          onChange={(event) => { setChoosing(false); void onLink(event.target.value || null); }}>
+          <option value="">{product ? "No cost" : "Choose its cost"}</option>
+          {products.map((row) => <option key={row.key} value={row.key}>{row.product}, {row.pack}</option>)}
+        </select>
+      ) : null}
+    </li>
+  );
+}
+
+function DraughtLoss({ percent, vat, onSave }: { percent: number; vat: number; onSave: (percent: number) => Promise<void> }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  if (typed === null) {
+    return (
+      <div className="businessCostNote">
+        <p>GP is after {vat}% VAT. We take {percent}% off each keg and cask for waste.</p>
+        <button type="button" className="businessLink" aria-label="Change the waste on kegs and casks" onClick={() => setTyped(String(percent))}>Change</button>
+      </div>
+    );
+  }
+  return (
+    <form className="businessCostNote" onSubmit={(event) => { event.preventDefault(); setTyped(null); void onSave(Number(typed)); }}>
+      <label className="businessField">
+        Waste on kegs and casks (%)
+        <input className="businessPriceInput" type="number" min={0} max={MAX_DRAUGHT_LOSS_PERCENT} step={1} value={typed} onChange={(event) => setTyped(event.target.value)} required autoFocus />
+      </label>
+      <Button shape="pill" type="submit" variant="secondary" size="large">Save</Button>
+    </form>
+  );
+}

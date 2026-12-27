@@ -46,6 +46,18 @@ A row holds a pub, a London day, a signal and a total (migration 0325). It holds
 
 Migration 0327 gives browser roles no grant on its four tables. The operator never sees who a guest is. Visits, codes and rewards given leave with the account. `pubRewardsMigrationEffective.test.ts` checks the rules, the races and the rollback.
 
+## Pub costs
+
+| Operation | That pub's verified operator | Any other account or anonymous | Service role |
+| --- | --- | --- | --- |
+| Read the pub's costs and the profit on each drink | Own pub, by route | Denied | Allowed |
+| Have an invoice photo read | Own pub, by route. Nothing is saved | Denied | Not applicable |
+| Save a confirmed line, link a drink or set the draught waste | Own pub, by route | Denied | Allowed |
+| Remove a line | Own pub, by route | Denied | Allowed |
+| Read or write the cost tables directly | Denied | Denied | Allowed |
+
+Migration 0332 gives browser roles no grant on its three tables, and the rows name no person. A cost never reaches the map, a public page, an export, analytics or another pub's screen. `businessCostsRoutes.test.ts` checks the route answers. `pubCostsMigrationEffective.test.ts` checks the grants and the rollback.
+
 ## Mutual add links
 
 The owner creates and revokes invite capabilities through the existing follow route. Bulk revocation needs no token. A recipient can accept a live capability unless either account blocks the other. Private owners can consent through a capability. An own link opens management. Self-follow remains prohibited.
