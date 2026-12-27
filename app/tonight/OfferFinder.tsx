@@ -10,9 +10,11 @@ import { CITIES } from "@/lib/cities";
 import { haversineKm } from "@/lib/haversine";
 import { trackOffer } from "@/lib/offerAnalytics";
 import { useOfferList } from "@/components/offers/useOfferList";
+import { matchesOfferFilter, OFFER_FILTERS } from "@/lib/offerFacts";
 import { publishedOffers } from "@/lib/publishedOffers";
 import { dayDealKey, dayDealsForVisit, offerDays, offerDayName, offerSlotKey, slotsForVisit, type PubOffer } from "@/lib/operatorOffers";
 import { TONIGHT_NEAR_KM } from "@/lib/tonightDestination";
+import PubOpenings from "@/components/offers/PubOpenings";
 import CommunityOffers from "./CommunityOffers";
 import type { TonightDestination } from "./useTonightDestinationIntent";
 
@@ -20,7 +22,7 @@ const areas = [...new Set(publishedOffers.map((pub) => pub.area))].sort();
 const byTime = Array.from({ length: 48 }, (_, half) =>
   String(Math.floor(half / 2)).padStart(2, "0") + (half % 2 ? ":30" : ":00"));
 
-function near(pub: PubOffer, destination: TonightDestination | null) {
+function near(pub: Pick<PubOffer, "lat" | "lng" | "town">, destination: TonightDestination | null) {
   if (!destination) return true;
   if (typeof destination === "string") return pub.town === CITIES[destination].displayName;
   return haversineKm(destination.center, [pub.lng, pub.lat]) <= TONIGHT_NEAR_KM;
@@ -33,6 +35,17 @@ function OfferMapLink({ pub, offer, type }: { type: "timed" | "weekly"; pub: Pub
   </Link>;
 }
 
+function selectionState(filter: string, area: string, date: string, time: string, days: string[], destination: TonightDestination | null) {
+  const opening = filter === "room" || filter === "table";
+  const invalidFilter = Boolean(filter) && !opening && !Object.hasOwn(OFFER_FILTERS, filter);
+  const invalidArea = area === "near" ? !destination : area !== "all" && !areas.includes(area);
+  const invalidDay = !days.includes(date);
+  const invalidTime = time !== "" && !byTime.includes(time);
+  const invalid = invalidFilter || invalidArea || invalidDay || invalidTime;
+
+  return { opening, invalidFilter, invalidArea, invalidDay, invalidTime, invalid };
+}
+
 export default function OfferFinder({ now: base, destination }: { now: number; destination: TonightDestination | null }) {
   const now = useOfferMinute(base);
   const days = offerDays(now);
@@ -40,25 +53,25 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
   const area = search.get("offerArea") ?? (destination ? "near" : "all");
   const date = search.get("offerDay") ?? days[0]!;
   const time = search.get("offerTime") ?? "";
-  const invalidArea = area === "near" ? !destination : area !== "all" && !areas.includes(area);
-  const invalidDay = !days.includes(date);
-  const invalidTime = time !== "" && !byTime.includes(time);
-  const invalid = invalidArea || invalidDay || invalidTime;
+  const filter = search.get("offerFilter") ?? "";
+  const { opening, invalidFilter, invalidArea, invalidDay, invalidTime, invalid } =
+    selectionState(filter, area, date, time, days, destination);
 
-  function choose(field: "offerArea" | "offerDay" | "offerTime", value: string) {
+  function choose(field: "offerArea" | "offerDay" | "offerTime" | "offerFilter", value: string) {
     const url = new URL(window.location.href);
     url.searchParams.set("view", "offers");
-    url.searchParams.set("offerDay", date);
-    url.searchParams.set("offerArea", area);
+    if (!url.searchParams.has("offerDay")) url.searchParams.set("offerDay", date);
+    if (!url.searchParams.has("offerArea")) url.searchParams.set("offerArea", area);
     if (value) url.searchParams.set(field, value);
     else url.searchParams.delete(field);
     window.history.replaceState(null, "", url.pathname + url.search + "#pub-offers-title");
   }
 
-  const pubs = invalid ? [] : publishedOffers.filter((pub) =>
+  const pubs = invalid || opening ? [] : publishedOffers.filter((pub) =>
     area === "near" ? near(pub, destination) : area === "all" || pub.area === area);
-  const weekly = time ? [] : pubs.flatMap((pub) => dayDealsForVisit(pub, date, now));
+  const weekly = time ? [] : pubs.flatMap((pub) => dayDealsForVisit(pub, date, now)).filter((deal) => matchesOfferFilter(deal, filter));
   const windows = pubs.flatMap((pub) => slotsForVisit(pub, date, time, now))
+    .filter((slot) => matchesOfferFilter(slot, filter))
     .sort((a, b) => a.startsAt - b.startsAt || a.endsAt - b.endsAt || a.pub.name.localeCompare(b.pub.name));
 
   const timedList = useOfferList("timed", windows.length > 0);
@@ -82,9 +95,19 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
         <option value="">Any time</option>
         {byTime.map((value) => <option key={value}>{value}</option>)}
       </select></label>
+      <label>Show<select value={filter} onChange={(event) => choose("offerFilter", event.target.value)}>
+        {invalidFilter && <option value={filter} disabled>Choose a filter</option>}
+        <option value="">All deals</option>
+        <option value="table">Table openings</option>
+        <option value="room">Private rooms</option>
+        {Object.entries(OFFER_FILTERS).map(([value, name]) => <option value={value} key={value}>{name}</option>)}
+      </select></label>
     </div>
-    <p className="pubOfferNote">Check holiday hours before you go.</p>
-    {invalid ? <p role="status">This selection is no longer available. Choose a new {invalidArea ? "area" : invalidDay ? "day" : "time"}.</p>
+    {opening && !invalid ? <PubOpenings space={filter} date={date} time={time} seats={null}
+      matches={slot => area === "all" || (area === "near" ? near(slot, destination) : slot.area === area)} /> :
+    <p className="pubOfferNote">{filter ? "These terms apply to the listed offer. Check availability with the pub." : "Check holiday hours before you go."}</p>}
+    {invalid ? <p role="status">This selection is no longer available. Choose a new {invalidFilter ? "filter" : invalidArea ? "area" : invalidDay ? "day" : "time"}.</p>
+      : opening ? null : filter && !windows.length && !weekly.length ? <p role="status">No published offer confirms this choice. Try a different day or filter.</p>
       : area === "all" && !windows.length && !weekly.length ? <p role="status">No listed happy hours match. Try another day, time or area.</p> : null}
     <ul ref={timedList} className="pubOfferGrid">
       {windows.map((slot) => {
@@ -95,7 +118,7 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
         </li>;
       })}
     </ul>
-    {!invalid && <CommunityOffers area={area} destination={destination} date={date} time={time} now={now}
+    {!invalid && !filter && <CommunityOffers area={area} destination={destination} date={date} time={time} now={now}
       listed={windows.length + weekly.length > 0} />}
     {weekly.length ? <>
       <h4>Offers without confirmed hours</h4>

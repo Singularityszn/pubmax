@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { londonDayKey } from "@/lib/londonHour";
+import { offerDays } from "@/lib/operatorOffers";
 import { discardBody } from "@/lib/responseBody";
 import { londonServiceDayBounds } from "@/lib/whatsOn";
 
@@ -18,13 +19,14 @@ const MatchFixturePicker = lazyPanel(
 
 const FAILED = "That did not send. Try again.";
 
-const KINDS = { event: "Quiz or event", deal: "Deal", match: "Match" } as const;
+const KINDS = { event: "Quiz or event", deal: "Deal", match: "Match", table: "Table", room: "Private room" } as const;
 type Kind = keyof typeof KINDS;
 
 /** A quiz, a deal or a match, sent to the same review as every other word from the pub. */
 export default function PubNights({ venueId }: { venueId: string }) {
   /** The London night the form opened on, or null while it is shut. */
   const [today, setToday] = useState<string | null>(null);
+  const [days, setDays] = useState<string[]>([]);
   const [kind, setKind] = useState<Kind>("event");
   const [fixture, setFixture] = useState("");
   const [sending, setSending] = useState(false);
@@ -35,6 +37,7 @@ export default function PubNights({ venueId }: { venueId: string }) {
   const add = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
   const open = today !== null;
+  const opening = kind === "room" || kind === "table";
 
   // The control that was pressed goes away, so focus moves to what replaced it.
   useEffect(() => {
@@ -55,7 +58,8 @@ export default function PubNights({ venueId }: { venueId: string }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           venueId,
-          ...(kind === "match" ? { screening: fixture }
+          ...(opening ? { opening: { space: kind, seats: typed.seats, onDate: typed.onDate, time: typed.time, fee: typed.fee } }
+            : kind === "match" ? { screening: fixture }
             : kind === "deal" ? { type: "offer", payload: { title: typed.title, body: typed.details, onDate: typed.onDate, oneDay: true } }
             : { type: "event", payload: { title: typed.title, startsAt: typed.startsAt, onDate: typed.onDate } }),
         }),
@@ -75,7 +79,7 @@ export default function PubNights({ venueId }: { venueId: string }) {
   return (
     <section className="businessNights" aria-labelledby="business-nights">
       <h2 id="business-nights">What’s on</h2>
-      <p>Got a quiz, a deal or the football? People see it when they open your pub on the map. Add a date and it shows on Tonight that day too.</p>
+      <p>Share an event, a deal or an opening with people looking for a pub.</p>
       <p role="status">{sent && !open ? "Sent. We check it before it shows." : null}</p>
       {open ? (
         <form ref={form} onSubmit={(event) => void send(event)}>
@@ -89,7 +93,23 @@ export default function PubNights({ venueId }: { venueId: string }) {
             ))}
           </fieldset>
           {kind === "match" ? <MatchFixturePicker value={fixture} onChange={setFixture} disabled={sending} /> : null}
-          <fieldset className="businessNightFields" hidden={kind === "match"} disabled={kind === "match"}>
+          {opening && <fieldset key={kind} className="businessNightFields">
+            <legend>Confirm an opening</legend>
+            <p>We check it before it shows. It expires 30 minutes after you send it, or at the start time if sooner. Guests must contact you to book.</p>
+            <label className="businessField">{kind === "room" ? "Maximum guests" : "Table for"}
+              <input type="number" min="1" max="999" name="seats" required />
+            </label>
+            <label className="businessField">Date
+              <input type="date" name="onDate" required min={days[0]} max={days.at(-1)} />
+            </label>
+            <label className="businessField">Start time (UK)
+              <input type="time" name="time" min="08:00" required />
+            </label>
+            {kind === "room" && <label className="businessField">Room hire fee (£), enter 0 if free
+              <input type="number" min="0" max="99999.99" step="0.01" name="fee" required />
+            </label>}
+          </fieldset>}
+          <fieldset className="businessNightFields" hidden={opening || kind === "match"} disabled={opening || kind === "match"}>
             <label className="businessField">
               {kind === "deal" ? "The deal" : "What’s on"}
               <input name="title" required pattern=".*\S.*" maxLength={120} placeholder={kind === "deal" ? "£4 pints of bitter" : "Quiz night"} />
@@ -118,7 +138,7 @@ export default function PubNights({ venueId }: { venueId: string }) {
             <button type="button" className="businessLink" onClick={() => setToday(null)}>Cancel</button>
           </div>
         </form>
-      ) : <button ref={add} type="button" className="businessLink" onClick={() => { setToday(londonDayKey(Date.parse(londonServiceDayBounds(Date.now()).start))); setError(null); }}>Add what’s on</button>}
+      ) : <button ref={add} type="button" className="businessLink" onClick={() => { setDays(offerDays(Date.now())); setToday(londonDayKey(Date.parse(londonServiceDayBounds(Date.now()).start))); setError(null); }}>Add what’s on</button>}
     </section>
   );
 }

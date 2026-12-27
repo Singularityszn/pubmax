@@ -208,7 +208,7 @@ const tasteMocks = vi.hoisted(() => ({
   ),
 }));
 
-vi.mock("@/lib/palTaste.server", () => ({ readPalTaste: tasteMocks.readPalTaste, palOnlyNewScope: tasteMocks.palOnlyNewScope }));
+vi.mock("@/lib/palTaste.server", () => ({ readPalTaste: tasteMocks.readPalTaste, palOnlyNewScope: tasteMocks.palOnlyNewScope, palTasteFitForAsk: async () => null }));
 
 vi.mock("@/lib/ask/runAsk", async (importOriginal) => (await import("./helpers/palRecordsLookups")).trackPalRecordsLookups(await importOriginal<typeof import("@/lib/ask/runAsk")>()));
 
@@ -343,6 +343,14 @@ describe("runPalElevenLabsChatTurn", () => {
     expect(wsState.socketsOpened).toBe(0);
   });
 
+  it("checks named soft drinks against menus without starting a provider session", async () => {
+    const outcome = await runPalElevenLabsChatTurn({
+      query: "Cheapest Coke in Camden", ownerId: "11111111-1111-4111-8111-111111111111",
+    });
+    expect(outcome).toMatchObject({ ok: true, toolsUsed: ["venue_drinks"], proposals: [] });
+    expect(wsState.socketsOpened).toBe(0);
+  });
+
   it.each(QUALIFIED_PRICE_REQUEST_SAMPLE)("fences the full qualified subject before configured startup: $query", async ({ query, wording }) => {
     const outcome = await runPalElevenLabsChatTurn({ query, ownerId: "11111111-1111-4111-8111-111111111111" });
     expect(outcome).toMatchObject({ ok: true, message: expect.stringMatching(wording), cards: [], proposals: [], toolsUsed: [] });
@@ -355,7 +363,6 @@ describe("runPalElevenLabsChatTurn", () => {
     ["Cheapest vegan food in Camden", "I can't compare meal prices or check dietary options yet. I can help you find pubs with food."],
     ["Cheapest wine in Soho", "I can compare listed pint prices, but not other drinks across pubs yet. Name a pub and I'll check its recorded drinks."],
     ["Cheapest vegan curry in Camden", "I can compare listed pint prices, but not prices for that item yet. Ask about pints or name a pub to check its recorded drinks."],
-    ["Cheapest Coke in Camden", "I can compare listed pint prices, but not prices for that item yet. Ask about pints or name a pub to check its recorded drinks."],
     ["Cheapest sparkling water in Camden", "I can compare listed pint prices, but not prices for that item yet. Ask about pints or name a pub to check its recorded drinks."],
     ["Cheapest pub lunch in Camden", "I can't compare meal prices or check dietary options yet. I can help you find pubs with food."],
     ["How much is a pint and food at The Lamb?", "I can't compare meal prices or check dietary options yet. I can help you find pubs with food."],
