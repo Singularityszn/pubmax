@@ -409,8 +409,9 @@ export function disruptionForPatch(
 // ---------------------------------------------------------------------------
 
 const TFL_HOST = "api.tfl.gov.uk";
-// Modes whose lines appear in the relevance table. detail=true gives us the
-// validityPeriods a planned closure needs plus a human reason string.
+// Modes whose lines appear in the relevance table. Do not add detail=true: the
+// plain answer already carries every field read here, and the detailed one adds
+// megabytes of stop and route lists that the Next data cache refuses to store.
 const STATUS_MODES = "tube,dlr,elizabeth-line,overground";
 // Revalidate cadence: line status genuinely moves, but not minute to minute for a
 // "will this reshape my night" glance. Five minutes keeps it live-feeling while
@@ -419,9 +420,9 @@ const DISRUPTION_REVALIDATE_SECONDS = 300;
 const CALL_TIMEOUT_MS = 9000;
 
 function statusUrl(): string {
-  const base = `https://${TFL_HOST}/Line/Mode/${STATUS_MODES}/Status?detail=true`;
+  const base = `https://${TFL_HOST}/Line/Mode/${STATUS_MODES}/Status`;
   const key = process.env.TFL_APP_KEY;
-  return key ? `${base}&app_key=${encodeURIComponent(key)}` : base;
+  return key ? `${base}?app_key=${encodeURIComponent(key)}` : base;
 }
 
 /**
