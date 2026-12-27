@@ -1,6 +1,7 @@
 WITH traffic AS (
     SELECT toDate(timestamp) AS visit_day, distinct_id, timestamp AS seen_at,
            event AS action, properties.$pathname AS surface, properties.resumed AS resumed, properties.kind AS draft_kind,
+           properties.step AS plan_step, properties.surface AS action_surface,
            CASE
                WHEN lower(coalesce(properties.utm_medium, '')) NOT IN ('', 'organic', 'organic_search', 'organic-search', 'referral') THEN ''
                WHEN properties.$referrer IN ('https://www.google.co.uk', 'https://google.co.uk', 'https://www.google.com', 'https://google.com', 'https://www.bing.com', 'https://bing.com', 'https://duckduckgo.com', 'https://search.yahoo.com', 'https://search.brave.com', 'https://www.ecosia.org', 'https://ecosia.org') THEN 'Search'
@@ -31,6 +32,15 @@ WITH traffic AS (
     countIf(action='plan_pub_loaded' AND seen_at>landed_at) AS loads,
     countIf(action='plan_pub_added' AND seen_at>landed_at) AS adds,
     countIf(action='plan_pub_load_failed' AND seen_at>landed_at) AS failures,
+    countIf(seen_at>landed_at AND (
+        action IN ('pub_plan_clicked', 'plan_one_tap')
+        OR (action='stop_added' AND action_surface='plan')
+        OR (action='plan_step' AND plan_step IN ('manual', 'generate', 'save'))
+    )) AS plan_actions,
+    countIf(action='plan_step' AND plan_step='save' AND seen_at>landed_at) AS submits,
+    countIf(action='plan_step' AND plan_step='save_blocked' AND seen_at>landed_at) AS blocked,
+    countIf(action='plan_step' AND plan_step='save_failed' AND seen_at>landed_at) AS failed,
+    countIf(action='plan_created' AND surface='/plan' AND seen_at>landed_at) AS creations,
     min(if(action='plan_sign_in_shown' AND seen_at>landed_at,seen_at,NULL)) AS prompt_at,
     max(if(action='sign_in_initiated' AND seen_at>landed_at,seen_at,NULL)) AS attempt_at,
     countIf(action='draft_recovered' AND draft_kind='plan' AND seen_at>landed_at) AS recovered,
@@ -46,12 +56,15 @@ SELECT visit_day, source, entry, count() AS arrivals, countIf(useful_at IS NOT N
   countIf(guide>0) AS named_guide_pub, countIf(menu>0) AS menu_days,
   countIf(price_list>0) AS price_list_days, countIf(pub_map>0) AS pub_map_days,
   countIf(directions>0) AS directions_days, countIf(add_click>0) AS add_click_days,
-  countIf(loads>0) AS pub_load_days, countIf(adds>0) AS confirmed_stop_days, countIf(failures>0) AS load_failure_days,
+  countIf(loads>0) AS pub_load_days, countIf(adds>0) AS linked_stop_days, countIf(failures>0) AS load_failure_days,
+  countIf(plan_actions>0) AS plan_action_days, countIf(submits>0) AS save_submit_days,
+  countIf(blocked>0) AS save_blocked_days, countIf(failed>0) AS save_failed_days,
+  countIf(creations>0) AS created_in_plan_days,
   countIf(prompt_at IS NOT NULL) AS prompt_days, countIf(attempt_at>prompt_at) AS attempted_after_prompt,
   countIf(recovered>0) AS draft_recovered_days, countIf(saves>0) AS saved_plan_days,
   countIf(saved_on_return>0) AS resumed_save_days
 FROM visits
-WHERE source != '' AND entry IN ('/', '/map', '/map/[city]', '/guides', '/pint-index', '/pint-index/[month]', '/pubs', '/pubs/[id]', '/area/[slug]', '/area/[slug]/drink/[brand]', '/drink/[slug]', '/borough', '/borough/[slug]', '/borough/[slug]/drink/[brand]', '/stations', '/stations/[slug]', '/stations/[slug]/drink/[brand]', '/historic', '/historic/[slug]', '/landmark/[id]', '/places', '/places/[city]', '/places/[city]/drink/[brand]', '/routes/[slug]', '/time-machine', '/spoons-value', '/price-pulse', '/how-we-estimate', '/pub-crawl-cost')
+WHERE source != '' AND entry IN ('/', '/crawls', '/plan', '/map', '/map/[city]', '/guides', '/pint-index', '/pint-index/[month]', '/pubs', '/pubs/[id]', '/area/[slug]', '/area/[slug]/drink/[brand]', '/drink/[slug]', '/borough', '/borough/[slug]', '/borough/[slug]/drink/[brand]', '/stations', '/stations/[slug]', '/stations/[slug]/drink/[brand]', '/historic', '/historic/[slug]', '/landmark/[id]', '/places', '/places/[city]', '/places/[city]/drink/[brand]', '/routes/[slug]', '/time-machine', '/spoons-value', '/price-pulse', '/how-we-estimate', '/pub-crawl-cost')
 GROUP BY visit_day, source, entry
 ORDER BY visit_day DESC, arrivals DESC, entry
 LIMIT 5000
