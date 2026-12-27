@@ -11,6 +11,7 @@ import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { currencyForVenueId } from "@/lib/formatGbp";
 import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
 import { searchUkNationalPubs, ukNationalPubsNear } from "@/lib/ukNationalPubSearch.server";
+import { ukPlaceNear } from "@/lib/ukPlaceIndex.server";
 import { lookupCanonicalVenue, readCityVenueIndex, type VenueRef } from "@/lib/venueIndex";
 import { isBusinessVenueKind, isNonPublicVenue, isPublicRankablePub } from "@/lib/venueKindFilters";
 import { venueMapUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
@@ -97,6 +98,12 @@ export async function comparisonPubs(ids: readonly string[]): Promise<Comparison
   }));
 }
 
+/** A pub with no address still says roughly where it is, from its own coordinates and our place index. Never a guess: no place near, no line. */
+function nearLine({ lat, lng }: VenueRef): string {
+  const place = Number.isFinite(lat) && Number.isFinite(lng) ? ukPlaceNear(lat, lng) : null;
+  return place ? `Near ${place.name}` : "";
+}
+
 export async function searchComparisonPubs(query: string, limit: number, scope: "pub-comparison" | "business" = "pub-comparison") {
   const [hits, branches] = await Promise.all([
     searchCuratedVenues(query, limit * 3, scope === "business" ? "all" : scope), loadComparisonAddresses(),
@@ -112,7 +119,7 @@ export async function searchComparisonPubs(query: string, limit: number, scope: 
   const extra = lookups.flatMap((lookup) => {
     if (!(scope === "business" ? isBusinessVenue : isComparisonPub)(lookup) || seen.has(lookup.canonicalId)) return [];
     seen.add(lookup.canonicalId);
-    return [{ id: lookup.canonicalId, name: lookup.venue.name, area: lookup.address || branches.get(lookup.canonicalId) || lookup.venue.borough }];
+    return [{ id: lookup.canonicalId, name: lookup.venue.name, area: lookup.address || branches.get(lookup.canonicalId) || lookup.venue.borough || nearLine(lookup.venue) }];
   });
   const name = normaliseUkPlaceQuery(query);
   return [...curated, ...extra].sort((a, b) =>
