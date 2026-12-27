@@ -95,7 +95,7 @@ const PROFILES = "profiles";
 /** Rows asked for per request. The server may answer fewer, so paging advances by what came back. */
 const PAGE_ROWS = 1000;
 
-type EdgeRow = { id: string; follower?: { handle?: unknown } | null; followee?: { handle?: unknown } | null };
+type EdgeRow = { id: string; followee_id?: string; follower?: { handle?: unknown } | null; followee?: { handle?: unknown } | null };
 type EdgePage = PromiseLike<{ data: unknown[] | null; error: { message: string } | null }> & {
   order(column: "id"): EdgePage;
   limit(rows: number): EdgePage;
@@ -124,12 +124,21 @@ async function allEdgeRows(page: () => EdgePage): Promise<EdgeRow[]> {
 /** Ids per PostgREST `.in(...)`: the list travels in the request line. */
 const ID_BATCH_SIZE = 100;
 
-async function profileIdBatches(handles: readonly string[]): Promise<string[][]> {
-  const profiles = await supabaseProfileStore.getDiscoveryProfilesByHandles(handles);
-  const ids = [...profiles.values()].map((profile) => profile.id);
+function idBatches(ids: readonly string[]): string[][] {
   const batches: string[][] = [];
   for (let at = 0; at < ids.length; at += ID_BATCH_SIZE) batches.push(ids.slice(at, at + ID_BATCH_SIZE));
   return batches;
+}
+
+async function profileIdBatches(handles: readonly string[]): Promise<string[][]> {
+  const profiles = await supabaseProfileStore.getDiscoveryProfilesByHandles(handles);
+  return idBatches([...profiles.values()].map((profile) => profile.id));
+}
+
+/** The ids of the profiles this profile follows, in lists that each fit one `.in(...)`. Durable store only. */
+export async function followedProfileIdBatches(profileId: string): Promise<string[][]> {
+  const rows = await allEdgeRows(() => admin().from(TABLE).select("id, followee_id").eq("follower_id", profileId));
+  return idBatches(rows.flatMap((row) => row.followee_id ? [row.followee_id] : []));
 }
 
 function edgeHandle(side: EdgeRow["follower"]): string {
