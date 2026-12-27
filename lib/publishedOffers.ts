@@ -1,3 +1,21 @@
+import { pubMenuHours } from "@/lib/pubMenuHours";
+import { pubMenuDays } from "@/lib/pubMenuDays";
+import { regionalSouthHours } from "@/lib/regionalSouthHours";
+import { regionalMidlandsDays } from "@/lib/regionalMidlandsDays";
+import { regionalLondonAndWestDays } from "@/lib/regionalLondonAndWestDays";
+import { regionalNorthHours } from "@/lib/regionalNorthHours";
+import { regionalNorthWestDays } from "@/lib/regionalNorthWestDays";
+import { regionalNorthDays } from "@/lib/regionalNorthDays";
+import { regionalSouthDays } from "@/lib/regionalSouthDays";
+import { localSouthDays } from "@/lib/localSouthDays";
+import { localSouthHours } from "@/lib/localSouthHours";
+import { localNorthDays } from "@/lib/localNorthDays";
+import { localMidlandsDays } from "@/lib/localMidlandsDays";
+import { localNorthHours } from "@/lib/localNorthHours";
+import { localCardiffOffers } from "@/lib/localCardiffOffers";
+import { winterSouthPubMenus } from "@/lib/winterSouthPubMenus";
+import { winterDayOnlyMenus } from "@/lib/winterDayOnlyMenus";
+import { winterNorthPubMenus } from "@/lib/winterNorthPubMenus";
 import { cornerstoneOffers } from "@/lib/cornerstoneOffers";
 import { decemberSpecials } from "@/lib/decemberSpecials";
 import { decemberDayDeals } from "@/lib/decemberDayDeals";
@@ -184,18 +202,17 @@ const publishedSchedules: PubOffer[] = [
     windows: [{days: [1, 2, 3, 4, 5, 6], start: "17:00", end: "19:00"}, {days: [0], start: "17:00", end: "18:00"}],
   },
   {
-    venueId: "venue-uk-n2526561914",
-    name: "The William Gunn",
-    area: "West Bridgford",
-    town: "Nottingham",
-    address: "19 Radcliffe Road, West Bridgford, Nottingham NG2 5FF",
-    lat: 52.9379726,
-    lng: -1.1326433,
-    checkedAt: "2026-12-17T07:15:25.305Z",
-    source: "https://www.thewilliamgunn.co.uk/",
-    title: "30% off draught and cask",
-    terms: "Monday STUMPS offer. Check which drinks qualify at the bar.",
-    windows: [{days: [1], start: "16:00", end: "19:00"}],
+    venueId: "venue-uk-n2526561914", name: "The William Gunn",
+    area: "Nottingham", town: "Nottingham",
+    address: "19 Radcliffe Rd, West Bridgford, Nottingham NG2 5FF",
+    lat: 52.93797, lng: -1.13264,
+    checkedAt: "2026-12-26T05:30:16.226Z",
+    source: "https://www.thewilliamgunn.co.uk/wp-content/uploads/2025/02/WG_A5-Menu_Drinks-FEB-2025_v3.pdf",
+    title: "Two cocktails for £14",
+    terms: "Check eligible cocktails at the bar.",
+    windows: [{ days: [5], start: "17:00", end: "00:00", dealId: "two-cocktails-for-14" }],
+    dayDeals: [{ days: [0, 6], terms: "All day at the weekend. Check eligible cocktails." }],
+    exceptions: holidays,
   },
   {
     venueId: "venue-uk-w285821662",
@@ -228,34 +245,34 @@ const publishedSchedules: PubOffer[] = [
     windows: [{days: [1, 2, 3, 4], start: "17:00", end: "18:00"}],
   },
   {
-    venueId: "venue-uk-n308766767",
-    name: "The Geese",
-    area: "Brighton",
-    town: "Brighton",
-    address: "16 Southover Street, Brighton BN2 9UA",
-    lat: 50.8293219,
-    lng: -0.1303853,
-    checkedAt: "2026-12-17T07:11:20.999Z",
+    venueId: "venue-uk-n308766767", name: "The Geese",
+    area: "Brighton", town: "Brighton",
+    address: "THE GEESE BRIGHTON, 16 SOUTHOVER STREET, BRIGHTON, BN2 9UA",
+    lat: 50.82932, lng: -0.13039,
+    checkedAt: "2026-12-26T02:38:33.891Z",
     source: "https://thegeesebrighton.com/drink",
-    title: "All cocktails, two for £12",
-    terms: "Thursday only. Ask which combinations qualify.",
+    title: "Two cocktails for £12",
+    terms: "All cocktails on Thursday.",
     windows: [],
-    dayDeals: [{days: [4]}, {days: [5], title: "Three house lagers for £10", terms: "Fridays. Serving size unspecified.", source: "https://thegeesebrighton.com/"}],
+    dayDeals: [{ days: [4] }],
+    exceptions: holidays,
   },
   {
-    venueId: "venue-uk-n3489012913",
-    name: "Maris & Otter",
-    area: "Brighton",
-    town: "Brighton",
-    address: "113-114 Western Road, Brighton, East Sussex BN1 2AB",
-    lat: 50.8251011,
-    lng: -0.1553034,
-    checkedAt: "2026-12-17T07:11:40.061Z",
+    venueId: "venue-uk-n3489012913", name: "Maris & Otter",
+    area: "Brighton", town: "Brighton",
+    address: "113-114 Western Road, Brighton, East Sussex, BN1 2AB",
+    lat: 50.8251, lng: -0.1553,
+    checkedAt: "2026-12-26T05:30:26.466Z",
     source: "https://www.themarisandotter.co.uk/drinks",
     title: "Two cocktails for £15",
-    terms: "Monday to Wednesday. Ask which cocktails qualify.",
+    terms: "Check the eligible selection.",
     windows: [],
-    dayDeals: [{days: [1, 2, 3]}, {days: [4], title: "Buy two large glasses of wine and get the rest of the bottle free", terms: "Thursday only. Ask which wines qualify."}, {days: [5, 6], title: "Four shots for £12", terms: "Friday and Saturday. Ask which shots qualify."}],
+    dayDeals: [
+      { days: [1, 2, 3] },
+      { days: [5], title: "Large prosecco for £20", terms: "Large size as advertised. Volume not stated." },
+      { days: [5, 6], title: "Four shots for £12" },
+    ],
+    exceptions: holidays,
   },
   {
     venueId: "venue-uk-n692183465",
@@ -274,19 +291,17 @@ const publishedSchedules: PubOffer[] = [
     exceptions: holidays,
   },
   {
-    venueId: "venue-uk-w417282969",
-    name: "Village",
-    area: "Brighton",
-    town: "Brighton",
-    address: "129 Islingword Road, Brighton BN2 9SH",
-    lat: 50.8308677,
-    lng: -0.12777,
-    checkedAt: "2026-12-17T07:11:17.750Z",
+    venueId: "venue-uk-w417282969", name: "Village",
+    area: "Brighton", town: "Brighton",
+    address: "129 Islingword Road, Brighton, UK, BN2 9SH",
+    lat: 50.83087, lng: -0.12777,
+    checkedAt: "2026-12-26T04:18:54.305Z",
     source: "https://www.villagebrighton.com/",
-    title: "Free tea or coffee with any breakfast",
-    terms: "Buy breakfast on a weekday from 08:30 to 10:30.",
-    windows: [{days: [1, 2, 3, 4, 5], start: "08:30", end: "10:30"}],
-    dayDeals: [{days: [0], title: "Half-price Bloody Mary or Mimosa with any breakfast", terms: "Requires a Sunday breakfast purchase."}, {days: [1, 2, 3, 4, 5, 6, 0], title: "Any hot drink and pastry for £4.50", terms: "Both items required. Available during service every day."}],
+    title: "Hot drink and pastry for £4.50",
+    terms: "Any hot drink with a pastry.",
+    windows: [],
+    dayDeals: [{ days: [0, 1, 2, 3, 4, 5, 6] }],
+    exceptions: holidays,
   },
   ...decemberBranchOffers,
   {
@@ -385,6 +400,24 @@ const publishedSchedules: PubOffer[] = [
   ...winterMidlandsOffers,
   ...winterBranchMeals,
   ...winterBranchTimes,
+  ...winterSouthPubMenus,
+  ...winterDayOnlyMenus,
+  ...winterNorthPubMenus,
+  ...localSouthDays,
+  ...localSouthHours,
+  ...localNorthDays,
+  ...localMidlandsDays,
+  ...localNorthHours,
+  ...localCardiffOffers,
+  ...regionalSouthHours,
+  ...regionalMidlandsDays,
+  ...regionalLondonAndWestDays,
+  ...regionalNorthHours,
+  ...regionalNorthWestDays,
+  ...regionalNorthDays,
+  ...regionalSouthDays,
+  ...pubMenuHours,
+  ...pubMenuDays,
   ...winterMenuDeals,
   ...winterNorthEastAndScotland,
   ...winterOperatorHours,

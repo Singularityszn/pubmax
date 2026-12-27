@@ -1,3 +1,4 @@
+import * as menu from "@/lib/winterMenuTerms";
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
@@ -295,7 +296,7 @@ export const winterNorthWestOffers: PubOffer[] = [
     source: "https://pubwatchuk.co.uk/north-west/venue/rural-ambleside--the-ambleside-inn--n746858332",
     title: "Steak and wine for £25",
     terms: "Thursday from noon. An 8oz sirloin with wine. Wine measure unspecified.",
-    windows: [],
+    windows: [{ days: [1, 2, 3, 4, 5, 6], start: "12:00", end: "18:00", dealId: "two-cocktails-for-14", title: "Two cocktails for £14", terms: "Choose any two cocktails. Check dates and availability at the pub.", source: "https://www.inncollectiongroup.com/wp-content/uploads/2026/11/The-Ambleside-Inn-Drinks-Autumnx3aWinter-2026-DIGITAL.pdf", checkedAt: "2026-12-26T00:25:50.244Z" }],
     dayDeals: [
       { days: [4] },
     ],
@@ -402,6 +403,13 @@ export const winterNorthWestOffers: PubOffer[] = [
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
     ],
+    dayDeals: [
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Two cocktails for £8.90", terms: "Choose any two listed cocktails. Venom is excluded. Over 18s only. Subject to availability.", source: "https://www.catellesmereport.co.uk/offers", checkedAt: "2026-12-25T22:04:01.686Z" },
+      { ...menu.twoPitchers1250, source: "https://www.catellesmereport.co.uk/offers", checkedAt: "2026-12-25T22:04:01.686Z" },
+      { ...menu.twoBombs625, source: "https://www.catellesmereport.co.uk/offers", checkedAt: "2026-12-25T22:04:01.686Z" },
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Double selected premium spirits for £2.25 extra", terms: "Upgrade a qualifying 25ml spirit to 50ml. The quoted price is a supplement. Check eligible brands at the bar. Over 18s only. Subject to availability.", source: "https://www.catellesmereport.co.uk/offers", checkedAt: "2026-12-25T22:04:01.686Z" },
+      { ...menu.doubleSpirit200, source: "https://www.catellesmereport.co.uk/offers", checkedAt: "2026-12-25T22:04:01.686Z" },
+    ],
     exceptions: holidays,
   },
   {
@@ -458,7 +466,9 @@ export const winterNorthWestOffers: PubOffer[] = [
     source: "https://pubwatchuk.co.uk/north-west/venue/rural-buxton--the-vault--w117991136",
     title: "Pie and a pint for £19.95",
     terms: "Check eligible choices with the venue.",
-    windows: [],
+    windows: [
+      { days: [0, 1, 2, 3, 4, 5, 6], start: "17:00", end: "21:00", dealId: "two-matching-cocktails-for-15", title: "Two matching cocktails for £15", terms: "Excludes Venom.", source: "https://thevaultbuxton.co.uk/wp-content/uploads/2026/04/The-Vault-Drinks-Menu-2026.pdf", checkedAt: "2026-12-26T02:55:37.358Z" },
+    ],
     dayDeals: [
       { days: [3] },
       { days: [5], title: "Burger and a pint for £16.95", terms: "Check eligible choices with the venue." },
@@ -547,7 +557,7 @@ export const winterNorthWestOffers: PubOffer[] = [
     source: "https://pubwatchuk.co.uk/north-west/venue/rural-bowness-on-windermere--the-angel-inn--w412743046",
     title: "8oz sirloin and wine for £25",
     terms: "Wine quantity unspecified.",
-    windows: [],
+    windows: [{ days: [1, 2, 3, 4, 5, 6], start: "12:00", end: "18:00", dealId: "two-cocktails-for-14", title: "Two cocktails for £14", terms: "Choose any two cocktails. Check dates and availability at the pub.", source: "https://www.inncollectiongroup.com/wp-content/uploads/2026/11/The-Angel-Inn-Drinks-Autumnx3aWinter-2026-DIGITAL.pdf", checkedAt: "2026-12-26T00:27:12.785Z" }],
     dayDeals: [
       { days: [4] },
     ],

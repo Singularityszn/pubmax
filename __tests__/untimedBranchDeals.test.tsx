@@ -9,7 +9,7 @@ import { publishedOffers } from "@/lib/publishedOffers";
 
 it("shows only branch-specific terms and never promises a time or a calendar event", async () => {
   vi.useFakeTimers();
-  vi.setSystemTime(new Date("2026-12-19T16:00:00Z"));
+  vi.setSystemTime(new Date("2026-12-26T16:00:00Z"));
   const host = document.createElement("div");
   const root = createRoot(host);
   async function view(venueId: string) {
@@ -30,9 +30,14 @@ it("shows only branch-specific terms and never promises a time or a calendar eve
     expect(host.textContent).toContain("£1.75 extra");
     expect(host.querySelector('a[href*="thomas-osborne"]')).toBeNull();
     await view("venue-12rqlci");
+    expect(host.textContent).toContain("Two bottled ciders for £6.50");
+    expect(host.querySelector('a[href$="/crown-pub-sutton/offers/bottled-cider-offer"]')).not.toBeNull();
+    await view("venue-18vf6ey");
     expect(host.textContent).not.toContain("bottled cider");
+    expect(host.querySelector('a[href*="/crown-pub-sutton/"]')).toBeNull();
     await view("venue-mcr-1v8tw6a");
-    expect(host.textContent).toContain("Two bottled ciders for £7");
+    expect(host.textContent).toContain("Two bottled ciders for £6.50");
+    expect(host.textContent).not.toContain("Two bottled ciders for £7");
     expect(host.textContent).not.toContain("more");
     await view("The Crown");
     expect(host.textContent).toBe("");

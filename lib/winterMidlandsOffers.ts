@@ -1,3 +1,5 @@
+import * as regional from "@/lib/regionalOfferTerms";
+import * as menu from "@/lib/winterMenuTerms";
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
@@ -102,6 +104,14 @@ export const winterMidlandsOffers: PubOffer[] = [
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
     ],
+    dayDeals: [
+      { ...regional.cocktails990, source: "https://www.oaklandslittleover.co.uk/offers", checkedAt: "2026-12-26T02:12:48.821Z" },
+      { ...regional.pitchers1250, source: "https://www.oaklandslittleover.co.uk/offers", checkedAt: "2026-12-26T02:12:48.821Z" },
+      { ...regional.bombs685, source: "https://www.oaklandslittleover.co.uk/offers", checkedAt: "2026-12-26T02:12:48.821Z" },
+      { ...regional.premiumDouble250, source: "https://www.oaklandslittleover.co.uk/offers", checkedAt: "2026-12-26T02:12:48.821Z" },
+      { ...regional.doubleUp2, source: "https://www.oaklandslittleover.co.uk/offers", checkedAt: "2026-12-26T02:12:48.821Z" },
+      { ...regional.cheapestShotFree, source: "https://www.oaklandslittleover.co.uk/offers", checkedAt: "2026-12-26T02:12:48.821Z" },
+    ],
     exceptions: holidays,
   },
   {
@@ -128,9 +138,16 @@ export const winterMidlandsOffers: PubOffer[] = [
     source: "https://pubwatchuk.co.uk/west-midlands/venue/rural-west-midlands--hare-and-hounds--n658457542",
     title: "Fish and chips with a drink for £10.50",
     terms: "All day Friday. One standard portion and a drink from the list.",
-    windows: [],
+    windows: [
+      { ...menu.prosecco17, source: "https://www.hareandhoundskidderminster.co.uk/offers", checkedAt: "2026-12-25T22:12:16.094Z" },
+    ],
     dayDeals: [
       { days: [5] },
+      { ...menu.twoCocktails990, source: "https://www.hareandhoundskidderminster.co.uk/offers", checkedAt: "2026-12-25T22:12:16.094Z" },
+      { ...menu.twoPitchers1250, source: "https://www.hareandhoundskidderminster.co.uk/offers", checkedAt: "2026-12-25T22:12:16.094Z" },
+      { ...menu.twoBombs685, source: "https://www.hareandhoundskidderminster.co.uk/offers", checkedAt: "2026-12-25T22:12:16.094Z" },
+      { ...menu.doublePremium250, source: "https://www.hareandhoundskidderminster.co.uk/offers", checkedAt: "2026-12-25T22:12:16.094Z" },
+      { ...menu.doubleSpirit200, source: "https://www.hareandhoundskidderminster.co.uk/offers", checkedAt: "2026-12-25T22:12:16.094Z" },
     ],
     exceptions: holidays,
   },
@@ -250,6 +267,13 @@ export const winterMidlandsOffers: PubOffer[] = [
     terms: "L’Evento Prosecco or Prosecco Rosé. Alternatively, buy two large glasses of wine and get the rest of the bottle free.",
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
+    ],
+    dayDeals: [
+      { ...menu.twoCocktails990, source: "https://www.bullandbushmackworthestate.co.uk/offers", checkedAt: "2026-12-25T22:04:37.537Z" },
+      { ...menu.twoPitchers1250, source: "https://www.bullandbushmackworthestate.co.uk/offers", checkedAt: "2026-12-25T22:04:37.537Z" },
+      { ...menu.twoBombs685, source: "https://www.bullandbushmackworthestate.co.uk/offers", checkedAt: "2026-12-25T22:04:37.537Z" },
+      { ...menu.doublePremium250, source: "https://www.bullandbushmackworthestate.co.uk/offers", checkedAt: "2026-12-25T22:04:37.537Z" },
+      { ...menu.doubleSpirit200, source: "https://www.bullandbushmackworthestate.co.uk/offers", checkedAt: "2026-12-25T22:04:37.537Z" },
     ],
     exceptions: holidays,
   },
@@ -448,9 +472,17 @@ export const winterMidlandsOffers: PubOffer[] = [
     source: "https://pubwatchuk.co.uk/west-midlands/venue/rural-dudley--the-hunting-tree--w330477587",
     title: "Fish and chips with a drink for £10.50",
     terms: "All day Friday. Standard portion with a drink from the list.",
-    windows: [],
+    windows: [
+      { ...menu.prosecco17, source: "https://www.thehuntingtreehalesowen.co.uk/offers", checkedAt: "2026-12-25T22:49:36.085Z" },
+      { ...menu.finishWineBottle, source: "https://www.thehuntingtreehalesowen.co.uk/offers", checkedAt: "2026-12-25T22:49:36.085Z" },
+    ],
     dayDeals: [
       { days: [5] },
+      { ...menu.twoCocktails990, source: "https://www.thehuntingtreehalesowen.co.uk/offers", checkedAt: "2026-12-25T22:49:36.085Z" },
+      { ...menu.twoPitchers1250, source: "https://www.thehuntingtreehalesowen.co.uk/offers", checkedAt: "2026-12-25T22:49:36.085Z" },
+      { ...menu.twoBombs685, source: "https://www.thehuntingtreehalesowen.co.uk/offers", checkedAt: "2026-12-25T22:49:36.085Z" },
+      { ...menu.doublePremium250, source: "https://www.thehuntingtreehalesowen.co.uk/offers", checkedAt: "2026-12-25T22:49:36.085Z" },
+      { ...menu.doubleSpirit200, source: "https://www.thehuntingtreehalesowen.co.uk/offers", checkedAt: "2026-12-25T22:49:36.085Z" },
     ],
     exceptions: holidays,
   },
@@ -479,6 +511,13 @@ export const winterMidlandsOffers: PubOffer[] = [
     terms: "L’Evento Prosecco or Prosecco Rosé. Alternatively, buy two large glasses of wine and get the rest of the bottle free.",
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
+    ],
+    dayDeals: [
+      { ...menu.twoCocktails990, source: "https://www.thecrownrugby.co.uk/offers", checkedAt: "2026-12-25T22:05:11.193Z" },
+      { ...menu.twoPitchers1250, source: "https://www.thecrownrugby.co.uk/offers", checkedAt: "2026-12-25T22:05:11.193Z" },
+      { ...menu.twoBombs685, source: "https://www.thecrownrugby.co.uk/offers", checkedAt: "2026-12-25T22:05:11.193Z" },
+      { ...menu.doublePremium250, source: "https://www.thecrownrugby.co.uk/offers", checkedAt: "2026-12-25T22:05:11.193Z" },
+      { ...menu.doubleSpirit200, source: "https://www.thecrownrugby.co.uk/offers", checkedAt: "2026-12-25T22:05:11.193Z" },
     ],
     exceptions: holidays,
   },
@@ -585,9 +624,18 @@ export const winterMidlandsOffers: PubOffer[] = [
     source: "https://pubwatchuk.co.uk/west-midlands/venue/rural-west-midlands--mount-pleasant--w698235306",
     title: "Fish and chips with a drink for £10.50",
     terms: "Standard portion with a qualifying draught or packaged drink, wine or soft drink.",
-    windows: [],
+    windows: [
+      { days: [4, 5, 6], start: "17:00", end: "20:00", dealId: "l-evento-prosecco-bottle-for-17", title: "L’Evento Prosecco bottle for £17", terms: "Choose regular or rosé.", source: "https://www.mountpleasantwombourne.com/offers", checkedAt: "2026-12-26T03:02:30.367Z" },
+      { ...regional.finishTheBottle, source: "https://www.mountpleasantwombourne.com/offers", checkedAt: "2026-12-26T03:02:30.367Z" },
+    ],
     dayDeals: [
       { days: [5] },
+      { ...regional.cocktails990, source: "https://www.mountpleasantwombourne.com/offers", checkedAt: "2026-12-26T03:02:30.367Z" },
+      { ...regional.pitchers1250, source: "https://www.mountpleasantwombourne.com/offers", checkedAt: "2026-12-26T03:02:30.367Z" },
+      { ...regional.bombs685, source: "https://www.mountpleasantwombourne.com/offers", checkedAt: "2026-12-26T03:02:30.367Z" },
+      { ...regional.premiumDouble250, source: "https://www.mountpleasantwombourne.com/offers", checkedAt: "2026-12-26T03:02:30.367Z" },
+      { ...regional.doubleUp2, source: "https://www.mountpleasantwombourne.com/offers", checkedAt: "2026-12-26T03:02:30.367Z" },
+      { ...regional.cheapestShotFree, source: "https://www.mountpleasantwombourne.com/offers", checkedAt: "2026-12-26T03:02:30.367Z" },
     ],
     exceptions: holidays,
   },
