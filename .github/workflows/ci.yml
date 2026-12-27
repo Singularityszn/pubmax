@@ -356,12 +356,27 @@ jobs:
       # types it reads. `npx tsc` is TypeScript 7. A data pack can be imported
       # by TypeScript, so a data change runs it too. A main push that a green
       # merge queue run proved skips it.
+      #
+      # SIDE BY SIDE (docs/CI_RUNBOOK.md, "Build cache and type check"). The
+      # build deletes and rewrites .next/types and rewrites data packs, and the
+      # type check reads both. So the type check runs in its own copy of the
+      # commit, with its own route types, and the two share only node_modules,
+      # which neither writes.
+      - name: Copy the checkout for the type check
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'pull_request'
+        run: |
+          git worktree add --detach ../typecheck HEAD
+          ln -s "$GITHUB_WORKSPACE/node_modules" ../typecheck/node_modules
+
       - name: Generate the route types
         if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'pull_request'
+        working-directory: ../typecheck
         run: npx next typegen
 
       - name: Typecheck (TypeScript 6)
         if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'pull_request'
+        background: true
+        working-directory: ../typecheck
         env:
           NODE_OPTIONS: "--max-old-space-size=8192"
         run: node node_modules/typescript/bin/tsc --noEmit
@@ -372,9 +387,14 @@ jobs:
       # (docs/CI_RUNBOOK.md, "Build cache and type check").
       - name: Build
         if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request' && (needs.queue-proof.outputs.passed != 'true' || steps.build-cache.outputs.cache-hit != 'true')
+        background: true
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
         run: npm run build
+
+      # A wait step takes no `if`, so it also runs when neither step started.
+      - name: Wait for the type check and the build
+        wait-all: true
 
       - name: Save the Next.js build cache
         if: steps.scope.outputs.scope == 'code' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build-cache.outputs.cache-hit != 'true'

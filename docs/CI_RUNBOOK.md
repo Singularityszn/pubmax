@@ -641,8 +641,8 @@ The lint-and-types job and `npm run verify` both run
 `Typecheck (TypeScript 6)` step of `Production build` (captain, 2 Nov 2026) runs
 `next typegen` and then checks the same full tsconfig with the TypeScript 6
 bridge compiler, `node node_modules/typescript/bin/tsc --noEmit`. It took 2:15
-to 5:38 on hosted runners, so it runs beside lint rather than after it, before
-the build. Next resolves
+to 5:38 on hosted runners, so it runs beside lint rather than after it, and
+beside the build in the same job. Next resolves
 that TypeScript 6 compiler API at build time; see
 [`next.config.mjs`](../next.config.mjs) for why both exist. `npx tsc` resolves
 to TypeScript 7, so call the TypeScript 6 compiler by its path. Because this
@@ -675,6 +675,25 @@ verifier checks edited files and direct importers. Pull requests run
 `tsconfig.json`, which includes every app file and uses the same compiler options.
 A type error fails the check and its summary, `CI check`. See
 [The required checks and the merge queue](#the-required-checks-and-the-merge-queue).
+
+`Typecheck (TypeScript 6)` and `Build` start at the same time as background
+steps. `Wait for the type check and the build` holds the job until both end,
+and the job fails when either failed. Each keeps its own log. The two cannot
+share a checkout: `next build` deletes `.next/types` and writes it again, and
+the data builders rewrite packs that TypeScript imports, so the type check could
+read a missing or half-written file. `Copy the checkout for the type check`
+makes a second working tree of the same commit in `../typecheck`, outside the
+workspace, with a link to the installed `node_modules`. `next typegen` and the
+type check run in that copy. The build writes nothing in the copy or in
+`node_modules`. On a runner, the copy and the checkout held the same files
+after `next typegen`, apart from `.next/cache`, which the type check does not read.
+
+The runner has two physical cores, so each step is slower beside the other, but
+the pair ends sooner. Measured on 27 Dec 2026 on three runners, with every
+order on each runner: 285 s one after the other and 229 s side by side. Memory
+peaked at 11.2 GB of the 16 GB, against 7.7 GB before. A third variant gave
+each step one physical core with `taskset` and took 214 s. The job does not use
+it, because it holds the build to one core after the type check ends.
 
 ### ESLint cache
 

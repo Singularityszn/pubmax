@@ -44,6 +44,21 @@ export function releasePolicy(workflows, check) {
       }
       assert(!ci["lint-and-types"].steps.some((entry) => entry.name === "Typecheck (TypeScript 6)"));
     });
+    check("ci.yml / production-build", "the TypeScript 6 check runs beside the build in its own copy, and a failure of either fails the job", () => {
+      const job = ci["production-build"];
+      const [copy, typegen, typecheck, build] = ["Copy the checkout for the type check", "Generate the route types", "Typecheck (TypeScript 6)", "Build"].map((name) => step(job, name));
+      const wait = job.steps.findIndex((entry) => "wait-all" in entry);
+      // The build rewrites .next/types and data packs that the type check reads, so the type check reads a copy.
+      assert.deepEqual(copy.run.trim().split("\n"), ["git worktree add --detach ../typecheck HEAD", 'ln -s "$GITHUB_WORKSPACE/node_modules" ../typecheck/node_modules']);
+      assert.equal(copy.if, typecheck.if);
+      assert.deepEqual(job.steps.slice(job.steps.indexOf(copy), wait), [copy, typegen, typecheck, build]);
+      for (const entry of [copy, build]) assert.equal(entry["working-directory"], undefined, entry.name);
+      for (const entry of [typegen, typecheck]) assert.equal(entry["working-directory"], "../typecheck", entry.name);
+      for (const entry of job.steps.slice(0, wait)) assert.equal(entry.background, [typecheck, build].includes(entry) ? true : undefined, entry.name);
+      // The job stays red when a background step fails: nothing may continue past the wait.
+      assert.deepEqual(Object.keys(job.steps[wait]).sort(), ["name", "wait-all"]);
+      for (const entry of [typecheck, build]) assert.equal(entry["continue-on-error"], undefined, entry.name);
+    });
     check("ci.yml / lint-and-types", "the checks run side by side, one failure hides no other, and a proved main push keeps the cached lint", () => {
       const job = ci["lint-and-types"];
       const first = job.steps.indexOf(step(job, "Lint"));
@@ -87,7 +102,8 @@ export function releasePolicy(workflows, check) {
       const restore = step(job, "Restore the Next.js build cache");
       const save = step(job, "Save the Next.js build cache");
       assert(job.steps.indexOf(restore) < job.steps.indexOf(step(job, "Install dependencies")));
-      assert(job.steps.indexOf(save) > job.steps.indexOf(step(job, "Build")));
+      // Only a build that ended is saved.
+      assert(job.steps.indexOf(save) > job.steps.findIndex((entry) => "wait-all" in entry));
       // A proved main push installs and builds only while today's cache is missing. Nothing else may skip the build.
       const cacheMissing = "(needs.queue-proof.outputs.passed != 'true' || steps.build-cache.outputs.cache-hit != 'true')";
       assert.equal(restore.id, "build-cache");
