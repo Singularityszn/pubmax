@@ -48,7 +48,8 @@ while IFS=$'\t' read -r id branch; do
     echo "Would cancel run $id: $branch no longer exists."
   # A plain cancel leaves the required checks of the run to wait for runners
   # and report on a commit that no branch holds.
-  elif gh api -X POST "repos/$repo/actions/runs/$id/force-cancel" --silent 2> /dev/null; then
+  elif gh api -X POST "repos/$repo/actions/runs/$id/force-cancel" --silent 2> /dev/null ||
+    gh api -X POST "repos/$repo/actions/runs/$id/cancel" --silent 2> /dev/null; then
     echo "Cancelled run $id: $branch no longer exists."
   else
     echo "Run $id had ended or could not be cancelled."
