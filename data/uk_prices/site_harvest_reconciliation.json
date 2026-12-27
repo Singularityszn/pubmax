@@ -31327,6 +31327,24 @@
         "siteHarvestRows": 15342
       },
       "bundleSha256": "74e4473e7b059484163e88fb1ec2717166efd7252e672c84860f8288fd5a5717"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 31,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 725742,
+        "siteHarvestRows": 15342
+      },
+      "currentBundle": {
+        "rowCount": 726442,
+        "siteHarvestRows": 15342
+      },
+      "bundleSha256": "9e6879f8d8e886bde168bbffea1d42d91b935be9e844cb3ac694c893bdc3b740"
     }
   ]
 }
