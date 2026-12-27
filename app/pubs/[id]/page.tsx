@@ -1,3 +1,6 @@
+import DogPolicy from "@/components/map/DogPolicy";
+import { placesRecordForVenue } from "@/lib/placesEnrichment.server";
+import { osmFactsForOsmIds } from "@/lib/osmPubFacts.server";
 import { listedZeroDrink } from "@/lib/listedZeroDrink";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { Metadata, Route } from "next";
@@ -122,6 +125,11 @@ function hoursLine(windows: Array<{ opens: string; closes: string }> | undefined
   if (windows === undefined) return "Not stated";
   if (windows.length === 0) return "Closed";
   return windows.map((window) => `${window.opens} to ${window.closes}`).join(", ");
+}
+
+async function BaseDogPolicy({ id }: { id: string }) {
+  const [osmFacts, placesContent] = await Promise.all([osmFactsForOsmIds([id]), placesRecordForVenue(id)]);
+  return <DogPolicy venue={{ osmFacts: osmFacts ?? undefined, placesContent: placesContent ?? undefined }} />;
 }
 
 function PubPlanLink({ venue }: { venue: Venue }) {
@@ -280,6 +288,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
           title={pub.name}
           titleId="pub-title"
           answer={<div className="pubPage__answer">
+            <Suspense fallback={null}><BaseDogPolicy id={pub.id} /></Suspense>
             <PubPint venueId={pub.id} place={pub} shown={shown} finished={finished} currency={currency} stored={storedPint(
               pint && priceGbp !== null ? { priceGbp, observedOn: pint[1] } : null, pub.estimate?.priceGbp,
             )} />
@@ -625,6 +634,7 @@ async function renderPub(venue: Venue) {
           titleId="pub-title"
           answer={
             <div className="pubPage__answer">
+              {(isPubVenueKind(venue.kind) || venue.kind === "bar") && <DogPolicy venue={venue} />}
               <PubPint venueId={venue.id} shown={shown} finished={finished} stored={storedPint(listedPint, publishedLane?.lane === "estimate"
                 ? priceStandingFor({ estimate: publishedLane.estimate }).priceGbp : null)} />
               {isPub && <PubPageActions key={venue.id} pub={{
