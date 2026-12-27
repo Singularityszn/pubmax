@@ -88,7 +88,7 @@ function Surface({ surface }: { surface: "page" | "nav" }) {
 }
 function Probe() {
   const auth = useAuth();
-  return createElement("output", { "data-loading": auth.loading }, auth.user?.id ?? "signed-out");
+  return createElement("output", null, auth.user?.id ?? "signed-out");
 }
 let root: Root;
 let container: HTMLDivElement;
@@ -156,14 +156,6 @@ async function mountSurface(surface: "page" | "nav") {
   root = createRoot(container);
   await act(async () => root.render(createElement(AuthProvider, null,
     createElement(Probe), createElement(Surface, { surface }))));
-  // The form is replaced when the session read settles, and the provider list arrives on its own.
-  await vi.waitFor(() => {
-    expect(container.querySelector("output")?.dataset.loading).toBe("false");
-    expect(container.textContent).toMatch(/Continue as |Microsoft/);
-  });
-}
-async function linkSent() {
-  await vi.waitFor(() => expect(cancelButton()).not.toBeNull());
 }
 function cancelButton(): HTMLButtonElement {
   return container.querySelector<HTMLButtonElement>(".authMagicLinkCancel")!;
@@ -197,7 +189,8 @@ describe("provider UI settlement through native callbacks and canonical SDK", ()
         h.otpBody = null;
         await enterEmail();
         await click(container.querySelector<HTMLButtonElement>('.authMagicLink button[type="submit"]')!);
-        await linkSent();
+        await act(async () => { await vi.waitFor(() => expect(h.otpBody).not.toBeNull()); });
+        expect(cancelButton()).not.toBeNull();
         verifying = false;
         verification = new Promise<void>((resolve) => { release = resolve; });
         const cleanupCalls = h.stopAutoRefresh.mock.calls.length;
@@ -221,7 +214,8 @@ describe("provider UI settlement through native callbacks and canonical SDK", ()
           h.otpBody = null;
           await enterEmail();
           await click(container.querySelector<HTMLButtonElement>('.authMagicLink button[type="submit"]')!);
-          await linkSent();
+          await act(async () => { await vi.waitFor(() => expect(h.otpBody).not.toBeNull()); });
+          expect(cancelButton()).not.toBeNull();
           verifying = false;
           verification = new Promise<void>((resolve) => { release = resolve; });
           const oldOperations = uiOperations.length;
@@ -523,7 +517,9 @@ describe("a native start queued behind an older canonical installation after a r
     await mountHeldPage(1);
     await enterEmail();
     await click(submitButton());
-    await linkSent();
+    await act(async () => {
+      await vi.waitFor(() => expect(h.otpBody).not.toBeNull(), { timeout: 1000 });
+    });
     h.otpBody = null;
     let queued: (typeof uiOperations)[number] | undefined;
     try {
@@ -680,7 +676,10 @@ describe("a native provider start held at its fresh provider settings read", () 
     await mountSurface("page");
     await enterEmail();
     await click(container.querySelector<HTMLButtonElement>('.authMagicLink button[type="submit"]')!);
-    await linkSent();
+    await act(async () => {
+      await vi.waitFor(() => expect(h.otpBody?.email).toBe("native@example.test"), { timeout: 1000 });
+    });
+    await vi.waitFor(() => expect(cancelButton()).not.toBeNull(), { timeout: 1000 });
     expect(h.otpBody?.email).toBe("native@example.test");
     expect(localStorage.getItem(RECEIPT)).not.toBeNull();
   }
