@@ -120,9 +120,10 @@ html[data-theme="dark"] .mapOpeningGround {
   top: var(--y);
   width: var(--w);
   height: var(--h);
-  /* Under the picture, its soft copy (mapOpeningGroundSoft.css): already in
-     the stylesheet, so the first frame has the ground while the picture is on
-     the wire, and it stays if the picture never comes. */
+  /* Under the picture, its soft copy where it has one
+     (lib/mapOpeningGroundSoft.json): already in the document, so the first
+     frame has the ground while the picture is on the wire, and it stays if
+     the picture never comes. */
   background-image: var(--ground-light), var(--ground-soft-light, none);
   background-size: 100% 100%;
   background-repeat: no-repeat;

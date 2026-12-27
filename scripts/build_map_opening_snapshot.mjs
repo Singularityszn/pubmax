@@ -55,13 +55,14 @@ import {
   MAP_OPENING_SNAPSHOT_MAX_VIEWPORT,
   MAP_OPENING_WIDE_MAX_MAP,
   openingGroundRect,
+  resolveOpeningGround,
 } from "../lib/mapOpeningSnapshot.ts";
 import { PHONE_OPENING_OFFSET_Y } from "../lib/phoneOpeningFrame.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const IMAGE_DIR = join(ROOT, "public", "landing", "map-opening");
 const META_PATH = join(ROOT, "lib", "mapOpeningSnapshot.json");
-const SOFT_CSS_PATH = join(ROOT, "components", "map", "mapOpeningGroundSoft.css");
+const SOFT_PATH = join(ROOT, "lib", "mapOpeningGroundSoft.json");
 
 /**
  * Picture pixels per world pixel, and the ceiling each picture is encoded
@@ -85,14 +86,18 @@ const PICTURES = [
 ];
 const QUALITIES = [72, 66, 60, 54, 50, 46, 42, 38];
 /**
- * The soft copy of each picture, which the stylesheet carries so the first
- * frame draws it under the picture while the picture is still on the wire.
- * Each is blurred by `blur` of its own pixels before it is encoded: the browser
- * stretches it 10 to 20 times, and an unblurred or harder squeezed one showed
- * its pixel grid and WebP blocks at that size, most of all the dark ones.
- * `maxBytes` keeps each under 1.5 KB of stylesheet once it is base64.
+ * The soft copy of a picture, which the London map document carries so the
+ * first frame draws it under the picture while the picture is still on the
+ * wire. Each is blurred by `blur` of its own pixels before it is encoded: the
+ * browser stretches it 10 to 20 times, and an unblurred or harder squeezed one
+ * showed its pixel grid and WebP blocks at that size, most of all the dark
+ * ones. `maxBytes` keeps each under 1.5 KB once it is base64.
+ * The wide light picture has none. Its streets are pale lines on pale paper,
+ * and every copy tried at this size (less blur, twice the pixels, more
+ * contrast, the river alone) read as a grey cloud on a 1440 px screen.
  */
 const SOFT = { pixels: 8000, blur: 1.6, maxBytes: 1050, qualities: [92, 88, 84, 80, 76, 72, 68] };
+const SOFT_PICTURES = [["phone", "light"], ["phone", "dark"], ["wide", "dark"]];
 /** A page that loads the app's global CSS and little else. */
 const TOKEN_PAGE = "/privacy";
 const MODULE_PREFIX = "/__map-opening-snapshot/";
@@ -262,20 +267,22 @@ async function softPicture(webp, name) {
   throw new Error(`${name}: no soft copy fits ${SOFT.maxBytes} bytes`);
 }
 
-/** Every soft copy, made from the picture files the metadata names, so the two cannot show different ground. */
+/**
+ * Every soft copy, made from the picture files the metadata names and filed
+ * under the address the document asks for that picture by. The address holds
+ * the picture's hash, so a soft copy of an older picture is never drawn.
+ */
 async function writeSoftGround(meta) {
-  const rules = [];
-  for (const [selector, { images }] of [[".mapOpeningGroundPicture", meta], [".mapOpeningGroundPicture[data-wide]", meta.wide]]) {
-    const declarations = [];
-    for (const theme of ["light", "dark"]) {
-      const soft = await softPicture(readFileSync(join(ROOT, "public", images[theme].path)), images[theme].path);
-      declarations.push(`  --ground-soft-${theme}: url("data:image/webp;base64,${soft.toString("base64")}");`);
-    }
-    rules.push(`${selector} {\n${declarations.join("\n")}\n}`);
+  const ground = resolveOpeningGround(meta, MAP_OPENING_PREVIEW_CAMERA);
+  if (!ground) throw new Error("the snapshot is not of the opening camera: capture the pictures first");
+  const soft = {};
+  for (const [name, theme] of SOFT_PICTURES) {
+    const { path } = (name === "wide" ? meta.wide : meta).images[theme];
+    const copy = await softPicture(readFileSync(join(ROOT, "public", path)), path);
+    soft[(name === "wide" ? ground.wide : ground)[theme]] = `data:image/webp;base64,${copy.toString("base64")}`;
   }
-  const header = "/* Written by scripts/build_map_opening_snapshot.mjs from the pictures in public/landing/map-opening. Do not edit. */";
-  await writeFile(SOFT_CSS_PATH, `${header}\n${rules.join("\n\n")}\n`);
-  console.log(`[snapshot] wrote ${relative(ROOT, SOFT_CSS_PATH)}`);
+  await writeFile(SOFT_PATH, `${JSON.stringify(soft, null, 2)}\n`);
+  console.log(`[snapshot] wrote ${relative(ROOT, SOFT_PATH)}`);
 }
 
 async function capturePicture(browser, { name, suffix, viewport, offsetY, turn, pixelRatio, maxBytes }) {

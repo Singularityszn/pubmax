@@ -21,7 +21,6 @@ import { PHONE_OPENING_OFFSET_Y } from "@/lib/phoneOpeningFrame";
 import { BASEMAP_DRAWN_EVENT, PINS_VISIBLE_EVENT } from "@/lib/performanceMarks";
 
 import "./mapOpeningPreview.css";
-import "./mapOpeningGroundSoft.css";
 
 // THE OPENING PRICES, DRAWN BY THE DOCUMENT (lib/mapOpeningPreview.ts owns the
 // why). The discs ship in the prerendered /map HTML and show from the first
@@ -182,9 +181,12 @@ let mountedPreviews = 0;
 export default function MapOpeningPreview({
   discs,
   ground = null,
+  groundSoft,
 }: {
   discs: readonly OpeningPreviewDisc[];
   ground?: OpeningGround | null;
+  /** The soft copy of a ground picture, by that picture's address (lib/mapOpeningGroundSoft.json). */
+  groundSoft?: Readonly<Record<string, string>>;
 }) {
   const groundRef = useRef<HTMLDivElement>(null);
   const discsRef = useRef<HTMLDivElement>(null);
@@ -324,6 +326,8 @@ export default function MapOpeningPreview({
                       "--h": `${rect.height}px`,
                       "--ground-light": `url("${light}")`,
                       "--ground-dark": `url("${dark}")`,
+                      "--ground-soft-light": groundSoft?.[light] && `url("${groundSoft[light]}")`,
+                      "--ground-soft-dark": groundSoft?.[dark] && `url("${groundSoft[dark]}")`,
                     } as CSSProperties
                   }
                 />
