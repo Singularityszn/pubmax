@@ -38,6 +38,7 @@ vi.mock("@/lib/passwordRecovery.server", () => ({
   redeemPasswordRecoveryToken: redeemRecovery,
 }));
 
+import { passwordRecoveryFinisher } from "@/lib/passwordRecoveryClient";
 import { POST } from "@/app/api/auth/change-password/verify/route";
 
 const GOOD = "London123!";
@@ -195,7 +196,59 @@ describe("POST /api/auth/change-password/verify", () => {
       expect.objectContaining({ access_token: "recovery-access" }),
       GOOD,
       "recovery",
+      undefined,
     );
+  });
+
+  it.each(["same_password", "weak_password"])("lets recovery correct %s without redeeming another link", async (code) => {
+    const session = {
+      access_token: "recovery-access",
+      refresh_token: "recovery-refresh",
+      user: { id: "recovered-user", email: "owner@example.com" },
+    };
+    const marker = { purpose: "recovery", sessionId: "session-1", proof: "b".repeat(64), mutationId: "mutation" };
+    redeemRecovery.mockResolvedValueOnce(session).mockResolvedValue("invalid");
+    changePassword.mockResolvedValueOnce({ status: "refused", error: { code }, marker })
+      .mockResolvedValueOnce({ status: "saved", session });
+    let refusal = "";
+    const finish = passwordRecoveryFinisher("a".repeat(56), async (_, init) => {
+      const response = await POST(request(JSON.parse(String(init?.body))));
+      if (!response.ok) refusal = await response.clone().text();
+      return response;
+    });
+    expect(await finish(GOOD)).toMatchObject({ status: "retry", field: "password" });
+    expect(refusal).not.toContain(session.access_token);
+    expect(refusal).not.toContain(session.refresh_token);
+    expect(refusal).not.toContain(marker.proof);
+    expect(await finish("NewLondon456!")).toMatchObject({ status: "saved", session: { user: session.user } });
+    expect(redeemRecovery).toHaveBeenCalledOnce();
+    expect(changePassword.mock.calls[1]?.[5]).toEqual(marker);
+  });
+
+  it("keeps the original recovery deadline across multiple corrections", async () => {
+    const clock = vi.spyOn(Date, "now");
+    const start = Date.now();
+    try {
+      clock.mockReturnValue(start);
+      redeemRecovery.mockResolvedValueOnce({
+        user: { id: "owner" }, access_token: "access", refresh_token: "refresh",
+      });
+      changePassword.mockResolvedValue({
+        status: "refused", error: { code: "weak_password" },
+        marker: { purpose: "recovery", sessionId: "session-1" },
+      });
+      const finish = passwordRecoveryFinisher("a".repeat(56), (_, init) =>
+        POST(request(JSON.parse(String(init?.body)))));
+      expect(await finish(GOOD)).toMatchObject({ status: "retry" });
+      clock.mockReturnValue(start + 40_000);
+      expect(await finish(GOOD)).toMatchObject({ status: "retry" });
+      clock.mockReturnValue(start + 60_001);
+      expect(await finish(GOOD)).toEqual({ status: "invalid" });
+      expect(redeemRecovery).toHaveBeenCalledOnce();
+      expect(changePassword).toHaveBeenCalledTimes(2);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("requires a verified caller outside the recovery branch", async () => {

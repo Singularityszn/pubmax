@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useEffect, useId, useState } from "react";
 
+import { LOGIN_ADD_ACCOUNT_PARAM } from "@/lib/arrivalWelcome";
 import { useAuth } from "@/components/auth/AuthProvider";
 import PasswordPolicyHint from "@/components/auth/PasswordPolicyHint";
 import {
@@ -18,6 +20,7 @@ import {
   PASSWORD_CURRENT_MISSING_ERROR,
   PASSWORD_CURRENT_WRONG_ERROR,
   checkPassword,
+  passwordSavedBeforeFailure,
 } from "@/lib/passwordPolicy";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { Button } from "@/components/ui/button";
@@ -45,6 +48,7 @@ export default function SetAccountPassword(): React.JSX.Element | null {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
+  const [signInFor, setSignInFor] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A first password turns the card into the collapsed change form. It opens
@@ -101,6 +105,29 @@ export default function SetAccountPassword(): React.JSX.Element | null {
   if (!configured || !user || !identityResolved || !handleLoaded) return null;
   if (hasPassword === null) return null;
 
+  if (signInFor === user.id) return (
+    <div className="accountHubPassword">
+      <p role="status">Your password is saved. Sign in with it to continue.</p>
+      <Button asChild variant="secondary">
+        <Link href={`/login?${LOGIN_ADD_ACCOUNT_PARAM}=1`} prefetch={false}>Sign in with your new password</Link>
+      </Button>
+    </div>
+  );
+
+  const userId = user.id;
+  function saved(needsSignIn: boolean) {
+    setCurrentPassword("");
+    setPassword("");
+    setConfirm("");
+    setHasPassword(true);
+    if (needsSignIn) {
+      setSignInFor(userId);
+      return;
+    }
+    setChangeOpen(true);
+    setMessage("Password saved. You can sign in with your handle next time.");
+  }
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -125,6 +152,7 @@ export default function SetAccountPassword(): React.JSX.Element | null {
       return;
     }
 
+    let passwordSaved = false;
     setBusy(true);
     try {
       const response = await authedActionFetch(
@@ -141,6 +169,10 @@ export default function SetAccountPassword(): React.JSX.Element | null {
       );
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok) {
+        if (passwordSavedBeforeFailure(body)) {
+          saved(true);
+          return;
+        }
         // Only the route's own wrong-password code names the current password.
         // A 429 carries its own words; anything else is generic.
         if (
@@ -159,8 +191,13 @@ export default function SetAccountPassword(): React.JSX.Element | null {
         }
         return;
       }
+      if (!body || typeof body !== "object" || !("saved" in body) || body.saved !== true) {
+        setError(PASSWORD_CHANGE_GENERIC_ERROR);
+        return;
+      }
+      passwordSaved = true;
       const session =
-        body && typeof body === "object" && "session" in body
+        "session" in body
           ? (body.session as {
               access_token?: unknown;
               refresh_token?: unknown;
@@ -171,12 +208,12 @@ export default function SetAccountPassword(): React.JSX.Element | null {
           typeof session?.access_token !== "string"
           || typeof session.refresh_token !== "string"
         ) {
-          setError(PASSWORD_CHANGE_GENERIC_ERROR);
+          saved(true);
           return;
         }
         const supabase = await ensureSupabaseBrowser();
         if (!supabase) {
-          setError(PASSWORD_CHANGE_GENERIC_ERROR);
+          saved(true);
           return;
         }
         const installed = await supabase.auth.setSession({
@@ -184,7 +221,7 @@ export default function SetAccountPassword(): React.JSX.Element | null {
           refresh_token: session.refresh_token,
         });
         if (installed.error) {
-          setError(PASSWORD_CHANGE_GENERIC_ERROR);
+          saved(true);
           return;
         }
         void persistSessionForResume({
@@ -192,13 +229,12 @@ export default function SetAccountPassword(): React.JSX.Element | null {
           refresh_token: session.refresh_token,
         });
       }
-      setCurrentPassword("");
-      setPassword("");
-      setConfirm("");
-      setChangeOpen(true);
-      setHasPassword(true);
-      setMessage("Password saved. You can sign in with your handle next time.");
+      saved(false);
     } catch (error) {
+      if (passwordSaved) {
+        saved(true);
+        return;
+      }
       setError(
         error instanceof AuthActionSessionError
           ? error.message

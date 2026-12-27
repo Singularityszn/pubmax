@@ -1,6 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
 
-import { checkPassword } from "@/lib/passwordPolicy";
+import { checkPassword, passwordSavedBeforeFailure } from "@/lib/passwordPolicy";
 
 type RecoveryResult =
   | { status: "saved"; session: Session }
@@ -34,6 +34,7 @@ export function passwordRecoveryFinisher(
 ) {
   let session: Session | null = null;
   let passwordSaved = false;
+  let proof: { recoveryTokenHash: string } | { recoveryRetry: string } = { recoveryTokenHash: tokenHash };
   return async (
     password: string,
     current: () => boolean = () => true,
@@ -58,7 +59,7 @@ export function passwordRecoveryFinisher(
       const response = await fetchImpl("/api/auth/change-password/verify", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ recoveryTokenHash: tokenHash, password }),
+        body: JSON.stringify({ ...proof, password }),
         signal: AbortSignal.timeout(15_000),
       });
       const body: unknown = await response.json().catch(() => null);
@@ -73,10 +74,11 @@ export function passwordRecoveryFinisher(
       }
       if (!response.ok) {
         const details = record?.details;
-        if (
-          details && typeof details === "object"
-          && (details as Record<string, unknown>).passwordSaved === true
-        ) {
+        if (record?.code === "PASSWORD_UPDATE_REFUSED" && details && typeof details === "object" &&
+            "recoveryRetry" in details && typeof details.recoveryRetry === "string") {
+          proof = { recoveryRetry: details.recoveryRetry };
+        }
+        if (passwordSavedBeforeFailure(body)) {
           passwordSaved = true;
           return { status: "sign-in" };
         }
@@ -92,7 +94,7 @@ export function passwordRecoveryFinisher(
         );
       }
       session = recoverySession(record?.session);
-      if (!session) return retry("Could not finish signing in. Try again.");
+      if (!session) return { status: "sign-in" };
       passwordSaved = true;
       return current() ? { status: "saved", session } : cancelled();
     } catch {

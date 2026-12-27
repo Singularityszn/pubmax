@@ -35,6 +35,7 @@ Known, unknown and limited accounts receive the same success response, including
 The proof is verified only when the user submits a valid new password.
 `lib/passwordRecoveryClient.ts` sends the recovery proof and chosen password to the shared server mutation boundary.
 The route verifies the proof without persistent storage, changes the password, revokes other sessions and returns only the retained recovery session for guarded installation in the shared browser client.
+If GoTrue refuses a password choice, the form keeps an encrypted retry value in memory. It reuses the same recovery session and unspent database proof within the original minute. A correction cannot extend the deadline or redeem the email link again.
 Vercel Analytics and Speed Insights discard events for the reset URL.
 
 A password saved before a cleanup failure stays saved.

@@ -25,6 +25,7 @@ import {
   passwordUpdateErrorMessage,
 } from "@/lib/passwordPolicy";
 import { redeemPasswordRecoveryToken } from "@/lib/passwordRecovery.server";
+import { openRecoveryRetry, sealRecoveryRetry } from "@/lib/passwordRecoveryRetry.server";
 import { isLimited } from "@/lib/pintDrops";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { isCrossSiteRequest } from "@/lib/crossSiteRequest";
@@ -75,9 +76,9 @@ function sessionBody(session: HandlePasswordSession, user?: unknown) {
 }
 
 function mutationFailure(
-  result: Awaited<ReturnType<typeof changeAccountPassword>>,
-): Response | null {
-  if (result.status === "saved") return null;
+  result: Exclude<Awaited<ReturnType<typeof changeAccountPassword>>, { status: "saved" }>,
+  recoveryRetry?: string,
+): Response {
   if (result.status === "unavailable") {
     return unavailable(result.passwordSaved);
   }
@@ -86,8 +87,66 @@ function mutationFailure(
     message,
     "PASSWORD_UPDATE_REFUSED",
     message === PASSWORD_CHANGE_GENERIC_ERROR ? 503 : 400,
-    { retryable: message === PASSWORD_CHANGE_GENERIC_ERROR },
+    {
+      retryable: message === PASSWORD_CHANGE_GENERIC_ERROR,
+      ...(recoveryRetry ? { details: { recoveryRetry } } : {}),
+    },
   );
+}
+
+async function recoverPassword(body: Record<string, unknown>, password: string): Promise<Response> {
+  const resuming = Object.hasOwn(body, "recoveryRetry");
+  const retry = resuming ? await openRecoveryRetry(body.recoveryRetry) : null;
+  const recovered = resuming
+    ? retry?.session ?? "invalid"
+    : await redeemPasswordRecoveryToken(body.recoveryTokenHash);
+  if (recovered === "invalid") {
+    return publicApiError(
+      "This reset link has expired or was already used.",
+      "RECOVERY_PROOF_INVALID",
+      401,
+    );
+  }
+  if (!recovered) return unavailable();
+  const sessionId = messageNotificationSessionFromToken(
+    recovered.access_token,
+    recovered.user.id,
+  );
+  if (!sessionId) return unavailable();
+  // Start the clock before issuing the one-minute database proof. A correction never renews it.
+  const expiresAt = Date.now() + 60_000;
+  const result = await changeAccountPassword(
+    recovered.user.id,
+    sessionId,
+    recovered,
+    password,
+    "recovery",
+    retry?.marker,
+  );
+  if (result.status === "refused" && passwordUpdateErrorMessage(result.error) !== PASSWORD_CHANGE_GENERIC_ERROR) {
+    if (retry && typeof body.recoveryRetry === "string") return mutationFailure(result, body.recoveryRetry);
+    const { access_token, refresh_token, expires_at, expires_in, token_type, user } = recovered;
+    try {
+      const recoveryRetry = await sealRecoveryRetry({
+        session: {
+          access_token, refresh_token, expires_at, expires_in, token_type,
+          user: { id: user.id, email: user.email },
+        },
+        marker: result.marker,
+        expiresAt,
+      });
+      return mutationFailure(result, recoveryRetry);
+    } catch {
+      return unavailable();
+    }
+  }
+  if (result.status !== "saved") {
+    return mutationFailure(result);
+  }
+  return jsonNoStore({
+    saved: true,
+    session: sessionBody(result.session, recovered.user),
+  });
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -129,35 +188,8 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError(check.message, "INVALID_PASSWORD", 400);
   }
 
-  if (Object.hasOwn(body, "recoveryTokenHash")) {
-    const recovered = await redeemPasswordRecoveryToken(body.recoveryTokenHash);
-    if (recovered === "invalid") {
-      return publicApiError(
-        "This reset link has expired or was already used.",
-        "RECOVERY_PROOF_INVALID",
-        401,
-      );
-    }
-    if (!recovered) return unavailable();
-    const sessionId = messageNotificationSessionFromToken(
-      recovered.access_token,
-      recovered.user.id,
-    );
-    if (!sessionId) return unavailable();
-    const result = await changeAccountPassword(
-      recovered.user.id,
-      sessionId,
-      recovered,
-      password,
-      "recovery",
-    );
-    if (result.status !== "saved") {
-      return mutationFailure(result) ?? unavailable();
-    }
-    return jsonNoStore({
-      saved: true,
-      session: sessionBody(result.session, recovered.user),
-    });
+  if (Object.hasOwn(body, "recoveryRetry") || Object.hasOwn(body, "recoveryTokenHash")) {
+    return recoverPassword(body, password);
   }
 
   const identity = await callerAuthIdentity(request);
@@ -208,7 +240,7 @@ export async function POST(request: Request): Promise<Response> {
     "account",
   );
   if (result.status !== "saved") {
-    return mutationFailure(result) ?? unavailable();
+    return mutationFailure(result);
   }
   return jsonNoStore({
     saved: true,

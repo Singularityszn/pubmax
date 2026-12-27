@@ -245,6 +245,26 @@ describe("an account that has a password", () => {
     });
   });
 
+  it.each(["first", "change", "installation"])("offers sign-in after a saved password (%s)", async (scenario) => {
+    identity({ handle: "karan", hasPassword: scenario !== "first" });
+    const installing = scenario === "installation";
+    authedActionFetch.mockResolvedValue(Response.json(installing
+      ? { saved: true, session: { access_token: "access", refresh_token: "refresh" } }
+      : { code: "PASSWORD_CHANGE_UNAVAILABLE", details: { passwordSaved: true } },
+    { status: installing ? 200 : 503 }));
+    setSession.mockResolvedValue({ error: new Error("Browser unavailable") });
+    await mount();
+    if (scenario !== "first") await type("current-password", "Old-pass1");
+    await type("new-password", GOOD);
+    await type("new-password-confirmation", GOOD);
+    await submit();
+
+    expect(host.querySelector('[role="status"]')?.textContent).toContain("Your password is saved");
+    expect(host.querySelector("form")).toBeNull();
+    expect(host.querySelector("a")?.getAttribute("href")).toBe("/login?add=1");
+    expect(persistSessionForResume).not.toHaveBeenCalled();
+  });
+
   it("writes nothing when the current password is wrong", async () => {
     identity({ handle: "karan", hasPassword: true });
     authedActionFetch.mockResolvedValue(

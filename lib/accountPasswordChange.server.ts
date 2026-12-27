@@ -15,7 +15,7 @@ type PasswordChangeSession = {
   refresh_token: string;
 };
 
-type PasswordChangeMarker = {
+export type PasswordChangeMarker = {
   proof: string;
   sessionId: string;
   purpose: PasswordChangePurpose;
@@ -24,7 +24,7 @@ type PasswordChangeMarker = {
 
 export type AccountPasswordChangeResult =
   | { status: "saved"; session: PasswordChangeSession }
-  | { status: "refused"; error: { code?: string | null; message?: string | null } }
+  | { status: "refused"; marker: PasswordChangeMarker; error: { code?: string | null; message?: string | null } }
   | { status: "unavailable"; passwordSaved: boolean };
 
 function passwordChangeMarker(
@@ -54,36 +54,44 @@ export async function changeAccountPassword(
   session: PasswordChangeSession,
   password: string,
   purpose: PasswordChangePurpose,
+  retryMarker?: PasswordChangeMarker,
 ): Promise<AccountPasswordChangeResult> {
-  const admin = getSupabaseAdmin();
-  if (!admin) return { status: "unavailable", passwordSaved: false };
-
+  let passwordSaved = false;
   try {
-    const mutationId = randomUUID();
-    const authority = await admin.rpc("authorize_account_password_change", {
-      p_user_id: userId,
-      p_session_id: sessionId,
-      p_purpose: purpose,
-      p_mutation_id: mutationId,
-    });
-    const marker = authority.error
-      ? null
-      : passwordChangeMarker(authority.data, sessionId, purpose, mutationId);
-    if (!marker) return { status: "unavailable", passwordSaved: false };
+    let marker: PasswordChangeMarker | null;
+    if (retryMarker) {
+      if (purpose !== "recovery") return { status: "unavailable", passwordSaved };
+      marker = passwordChangeMarker(retryMarker, sessionId, purpose, retryMarker.mutationId);
+    } else {
+      const admin = getSupabaseAdmin();
+      if (!admin) return { status: "unavailable", passwordSaved };
+      const mutationId = randomUUID();
+      const authority = await admin.rpc("authorize_account_password_change", {
+        p_user_id: userId,
+        p_session_id: sessionId,
+        p_purpose: purpose,
+        p_mutation_id: mutationId,
+      });
+      marker = authority.error
+        ? null
+        : passwordChangeMarker(authority.data, sessionId, purpose, mutationId);
+    }
+    if (!marker) return { status: "unavailable", passwordSaved };
 
     const updated = await updatePasswordWithProof(
       session.access_token,
       password,
       marker,
     );
-    if (!updated) return { status: "unavailable", passwordSaved: false };
-    if (!updated.ok) return { status: "refused", error: updated.error };
+    if (!updated) return { status: "unavailable", passwordSaved };
+    if (!updated.ok) return { status: "refused", error: updated.error, marker };
 
+    passwordSaved = true;
     if (!(await signOutOtherPasswordSessions(session.access_token))) {
       return { status: "unavailable", passwordSaved: true };
     }
     return { status: "saved", session };
   } catch {
-    return { status: "unavailable", passwordSaved: false };
+    return { status: "unavailable", passwordSaved };
   }
 }
