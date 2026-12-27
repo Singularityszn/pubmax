@@ -58,7 +58,7 @@ export function totals(state: Roster) {
     if (party.status === "offered") offered += party.size;
   }
   if (state.cancelled) return { confirmed: 0, offered: 0, arrived, remaining: 0 };
-  return { confirmed, offered, arrived, remaining: state.capacity - confirmed - offered };
+  return { confirmed, offered, arrived, remaining: Math.max(0, state.capacity - confirmed - offered) };
 }
 
 export function refreshOffers(state: Roster, now: number): Roster {
@@ -107,7 +107,7 @@ export function transitionRoster(
   const id = action.type === "approve" || action.type === "reject" || action.type === "absent"
     || action.type === "release" || action.type === "cohost" || action.type === "staff" ? action.id : actor;
   const party = state.parties.find((p) => p.id === id);
-  const { remaining } = totals(state);
+  const { remaining, confirmed, offered } = totals(state);
   function manage(action: Extract<NightAction, { type: "staff" | "cohost" }> | { type: "cancel" }) {
     switch (action.type) {
       case "cohost": {
@@ -157,6 +157,7 @@ export function transitionRoster(
       case "accept":
       case "decline":
         if (party?.status !== "offered" || party.offer.id !== action.offerId || now >= party.offer.expiresAt) return refuse("stale");
+        if (action.type === "accept" && confirmed + offered > state.capacity) return refuse("full");
         return action.type === "accept" ? confirm(party) : update({ id, size: party.size, status: "declined" });
     }
   }

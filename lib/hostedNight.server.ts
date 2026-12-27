@@ -14,7 +14,7 @@ type Options = Pick<Roster, "questions" | "partyLimit" | "offerMs"> & {
 };
 
 // One local occurrence. Actors are resolved by the caller, never read from the action.
-export function createHostedNight(crew: Crew, options: Options) {
+export function createHostedNight(crew: Crew, options: Options, venue?: { seats(): number; cancel(): void }) {
   const settings = parseCrawlAdmissionSettings(crew.admission);
   const { partyLimit, offerMs, clock, door } = options;
   const questions = options.questions.map(({ id, required }) => ({ id, required }));
@@ -34,8 +34,9 @@ export function createHostedNight(crew: Crew, options: Options) {
     throw new Error("Incomplete hosted night");
   }
 
+  const eventCapacity = settings.capacity;
   let state: Roster = {
-    roles, staff: [], capacity: settings.capacity, occupiedElsewhere: occupied - roles.size,
+    roles, staff: [], capacity: eventCapacity, occupiedElsewhere: occupied - roles.size,
     parties: crew.members.map(({ memberId }) => ({
       id: memberId, status: "confirmed", size: 1, seats: [{ code: randomUUID(), arrived: null }],
     })),
@@ -45,6 +46,11 @@ export function createHostedNight(crew: Crew, options: Options) {
   function refresh() {
     const now = clock();
     if (!Number.isSafeInteger(now)) throw new Error("Invalid time");
+    if (venue) {
+      const seats = venue.seats();
+      const capacity = Number.isSafeInteger(seats) && seats > 0 ? Math.min(eventCapacity, seats) : 0;
+      if (capacity !== state.capacity) state = { ...state, capacity };
+    }
     state = refreshOffers(state, now);
     return now;
   }
@@ -55,6 +61,7 @@ export function createHostedNight(crew: Crew, options: Options) {
     const codes = action.type === "approve" || action.type === "accept"
       ? Array.from({ length: partyLimit }, () => randomUUID()) : [];
     const next = transitionRoster(state, actor, action, now, codes);
+    if (!state.cancelled && next.state.cancelled) venue?.cancel();
     state = refreshOffers(next.state, now);
     return next.result;
   }
@@ -77,7 +84,7 @@ export function createHostedNight(crew: Crew, options: Options) {
     if (!p) return null;
     const hostParty = state.parties.find((item) => item.id === owner);
     const hostLate = hostParty?.status === "confirmed" && hostParty.problem === "running_late";
-    const confirmed = !state.cancelled && p.status === "confirmed" && now < closesAt;
+    const confirmed = !state.cancelled && p.status === "confirmed" && now < closesAt && totals(state).confirmed <= state.capacity;
     const codes = confirmed ? p.seats.map((s) => s.code) : [];
     for (const code of codes) issued.add(code);
     return {
@@ -92,6 +99,7 @@ export function createHostedNight(crew: Crew, options: Options) {
     const now = refresh();
     if (startsAt !== crew.startsAt) return { status: "wrong-date" };
     if (now < opensAt || now >= closesAt) return { status: "closed" };
+    if (!state.cancelled && totals(state).confirmed > state.capacity) return { status: "unavailable" };
     const next = transitionRoster(state, actor, { type: "scan", code }, now, []);
     state = next.state;
     if (next.result === "invalid" && issued.has(code)) return { status: "cancelled" };
