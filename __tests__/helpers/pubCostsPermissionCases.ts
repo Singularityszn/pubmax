@@ -118,6 +118,14 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       runs(BOB, "revoked");
       runs(ALICE, "verified");
       expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([{ id: hers[0]!.id, name: "Zed stout", countTenths: 14 }]);
+
+      // A sheet adds the line she does not hold, with its count. The count she made by hand stays.
+      const { POST: bring } = await import("@/app/api/business/import/route");
+      const text = "Item\tSupplier\tPack\tPar\tIn stock\nZed stout\tZed & Hart\t11 gal keg\t2\t3\nZed porter\tZed & Hart\t11 gal keg\t2\t2.5";
+      const brought = await bring(request("/api/business/import", { bearer: actors.BEARER_ALICE, method: "POST", body: { venueId: PUB, kind: "stock", text, confirm: true } }));
+      expect(brought.status).toBe(201);
+      expect(await brought.json()).toMatchObject({ saved: { added: 1, alreadyThere: 1, refused: 0 } });
+      expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([{ name: "Zed porter", countTenths: 25 }, { name: "Zed stout", countTenths: 14 }]);
     });
 
     it("clears its rows", () => {
