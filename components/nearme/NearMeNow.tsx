@@ -4,22 +4,22 @@ import { ReadyButton } from "@/components/ui/ready-button";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import PriceBadge from "@/components/PriceBadge";
+import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { samePathWithQuery } from "@/lib/appLink";
 import { replaceAnswerUrl } from "@/lib/pendingNavigation";
-import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ChevronRight, Footprints, LocateFixed, MapPin } from "lucide-react";
 
 import { trackEvent } from "@/lib/analytics";
 import type { NearAnswerSource } from "@/lib/analyticsEvents";
 import { CITIES, DEFAULT_CITY_ID, enabledCityContainingPoint, type CityId } from "@/lib/cities";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { mapHrefForCity } from "@/lib/cityPreference";
-import { nearMePlace, OUTSIDE_UK_COPY, type NearMePlace } from "@/lib/nearMePlace";
+import { nearMePlace, OUTSIDE_MAP_COPY, type NearMePlace } from "@/lib/nearMePlace";
 import { nearPriceTrustObservedAt } from "@/lib/nearPriceTrust";
-import { formatPrice } from "@/lib/venues";
 import { acceptNearVenue, VENUE_ACCEPTANCE_STORAGE_ERROR, type RawAcceptedArea } from "@/lib/venueAcceptance";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+import { readLocalPints } from "./useUncoveredPubs";
 import { loadNearVenues } from "./loadNearVenues";
 import {
   boroughsWithPrices,
@@ -405,9 +405,7 @@ export default function NearMeNow({
         : null,
     [guinnessPrices],
   );
-  // The centre the Cheapest anything chips rank from, and the index they read.
-  // Null exactly when the Guinness line is: a fallback centre or a borough is
-  // not a place the reader can walk 15 minutes from.
+  // Walk times need the reader's own position or a patch they picked.
   const [drinkCentre, setDrinkCentre] = useState<{ lat: number; lng: number } | null>(null);
   const [drinkVenues, setDrinkVenues] = useState<readonly NearDrinkPoint[]>([]);
   const setNearDrinks = useCallback(
@@ -604,7 +602,8 @@ export default function NearMeNow({
     if (onOtherCity && city && city !== cityId) return onOtherCity(city, { lat, lng });
     const generation = ++answerGenerationRef.current;
     retryTargetRef.current = { kind: "location", lat, lng };
-    void loadRanked().then(({ slim, ranked, unread }) => {
+    const lookup = !loadPints && !venues ? readLocalPints({ lat, lng }, loadRanked) : loadRanked();
+    void lookup.then(({ slim, ranked, unread }) => {
       if (!ownsAnswer(generation)) return;
       setPintsUnread(unread);
       setActiveAnswerGeneration(generation);
@@ -613,10 +612,7 @@ export default function NearMeNow({
       const answer = rankNearMe(lat, lng, ranked);
       const closest = nearestListedPub(lat, lng, ranked === slim ? slim : [...slim, ...pubsOnlyIn(ranked, slim)], answerPubIds(answer));
       setNearestPub(closest && (pubsLoadedWithin?.(lat, lng, closest.distanceKm) ?? true) ? closest : null);
-      if (answer.scope === "none" && !loadPints && !unread && (!city || city === DEFAULT_CITY_ID)) {
-        // Located fine, but nothing priced in range: say that we do not cover
-        // here yet and take the demand. The patches are all in London, so only
-        // a reader in London hears which one is nearest.
+      if (answer.scope === "none" && !closest && !loadPints && !unread && (!city || city === DEFAULT_CITY_ID)) {
         setCards([]);
         setNearDrinks(null, []);
         setBorough(null);
@@ -629,7 +625,8 @@ export default function NearMeNow({
         return;
       }
       setCards(answer.cards);
-      setNearDrinks({ lat, lng }, slim);
+      // The extra drink lanes and their budget filters come from the city pack.
+      setNearDrinks(answer.cards.some((card) => isNationalBaseVenueId(card.id)) ? null : { lat, lng }, slim);
       setScope(answer.scope);
       setNearest(answer.nearest);
       setState("ready");
@@ -640,7 +637,7 @@ export default function NearMeNow({
       setOutsideCoverage(null);
       setAnswerContext({ source: "location", generation });
     });
-  }, [cityId, loadPints, loadRanked, onOtherCity, ownsAnswer, pubsLoadedWithin, setNearDrinks]);
+  }, [cityId, loadPints, loadRanked, onOtherCity, ownsAnswer, pubsLoadedWithin, setNearDrinks, venues]);
 
   const refreshAnswer = useCallback(() => {
     const target = retryTargetRef.current;
@@ -989,7 +986,7 @@ function NearMeFallbackStatus() {
 
 const UNCOVERED_NOTE: Partial<Record<NearMePlace, string>> = {
   uncovered: "Tap Near me on the map to look for pubs around you.",
-  "outside-uk": OUTSIDE_UK_COPY,
+  "outside-map": OUTSIDE_MAP_COPY,
 };
 
 function NearMeOutsideCoverage({
@@ -1358,15 +1355,7 @@ function NearMeCardBody({
 
       </span>
       <span className="nmnCardPrice">
-        {/* The figure is a plaque wearing its price BAND (lib/priceBand.ts):
-            red expensive, yellow average, green cheap. It used to be green
-            text on every row, which told a reader every pint here was cheap. */}
-        <PriceBadge
-          className="nmnCardPriceValue"
-          band={priceBand(card.cheapestPrice, priceBandAreaForVenue(card.id, card))}
-        >
-          {formatPrice(card.cheapestPrice)}
-        </PriceBadge>
+        <PintPriceBadge className="nmnCardPriceValue" priceGbp={card.cheapestPrice} venueId={card.id} place={card} />
         {/* The cue names the row's tap. Keep remains a separate control. */}
         <span className="nmnCardView">
           {NEAR_ME_VIEW_LABEL}

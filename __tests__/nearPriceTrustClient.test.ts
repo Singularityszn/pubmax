@@ -33,6 +33,8 @@ describe("near price trust client request", () => {
     const url = buildNearPriceTrustUrl([
       card("venue-a", 3.5),
       card("venue-a", 9.99),
+      card("venue-ie-w294962764", 8.63),
+      card("venue-uk-w480852126", 6.9),
       card("venue-b", 4),
     ]);
 

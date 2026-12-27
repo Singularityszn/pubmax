@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const navigation = vi.hoisted(() => ({ pathname: "/activity" as string | null }));
 vi.mock("next/navigation", () => ({ usePathname: () => navigation.pathname }));
@@ -6,7 +6,6 @@ vi.mock("next/navigation", () => ({ usePathname: () => navigation.pathname }));
 import {
   ARRIVAL_INTENT_TTL_MS,
   arrivalDestination,
-  arrivalWelcomeLine,
   clearArrival,
   markArrival,
   peekArrival,
@@ -100,17 +99,5 @@ describe("where a completed sign-in lands", () => {
       expect(arrivalDestination("signin", hostile, "/u/you")).toBe("/u/you");
     }
     expect(arrivalDestination("signin", null, "/u/you")).toBe("/u/you");
-  });
-});
-
-describe("the arrival line", () => {
-  beforeEach(() => {
-    navigation.pathname = "/activity";
-  });
-
-  it("names the person and differs by door", () => {
-    expect(arrivalWelcomeLine("signin", "karan")).toBe("Welcome back, @karan.");
-    expect(arrivalWelcomeLine("signup", "karan")).toBe("You are in, @karan.");
-    expect(arrivalWelcomeLine("signin", "@karan")).toBe("Welcome back, @karan.");
   });
 });

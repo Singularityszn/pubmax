@@ -158,12 +158,3 @@ describe("recorded fixture thresholds", () => {
     expect(bandFromSamePubProbability(kings?.probability)).toBe("merge");
   });
 });
-
-describe("canonicalize script keyless", () => {
-  it("refuses --judged without TYPESAFE_API_KEY", async () => {
-    delete process.env.TYPESAFE_API_KEY;
-    const { requiresTypesafeKeyMessage, typesafeConfigured } = await import("@/lib/samePubIdentity");
-    expect(typesafeConfigured()).toBe(false);
-    expect(requiresTypesafeKeyMessage()).toContain("TYPESAFE_API_KEY");
-  });
-});

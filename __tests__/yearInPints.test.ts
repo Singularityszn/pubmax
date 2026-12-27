@@ -16,7 +16,6 @@ import {
   yearShareOffer,
   yearSharePath,
   yearShareQuery,
-  yearShareSpan,
   yearShareVenueIds,
   type YearShare,
 } from "@/lib/yearInPints";
@@ -87,13 +86,6 @@ describe("a link is checked value by value", () => {
 });
 
 describe("the words on the shared card", () => {
-  it("reads a year so far until December", () => {
-    expect(yearShareHeading({ year: 2026, through: 10 })).toBe("My 2026 so far");
-    expect(yearShareSpan({ through: 10 })).toBe("January to October");
-    expect(yearShareSpan({ through: 1 })).toBe("January");
-    expect(yearShareHeading({ year: 2026, through: 12 })).toBe("My 2026 in pints");
-    expect(yearShareSpan({ through: 12 })).toBeNull();
-  });
 
   it("is never a score: no streak, no rank, no pints drunk, no shouting", () => {
     const share = yearShareFrom(fullYear(), new Set(YEAR_SHARE_PARTS), TODAY, NAMES)!;

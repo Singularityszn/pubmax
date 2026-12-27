@@ -27,6 +27,12 @@ const state = vi.hoisted(() => ({
   noProvider: false,
   send: null as EmailProvider["send"] | null,
   sent: [] as EmailMessage[],
+  live: true,
+}));
+
+vi.mock("@/lib/tableRequests", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/tableRequests")>(),
+  get TABLE_REQUESTS_LIVE() { return state.live; },
 }));
 
 vi.mock("@/lib/authServer", () => ({
@@ -108,6 +114,7 @@ import { __resetTableRequests, memoryTableRequestsStore } from "@/lib/tableReque
 import { __resetVenueOperators, memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
 
 const TOMORROW = londonCalendarDate(Date.now() + 24 * 60 * 60 * 1000);
+const DAY_AFTER_TOMORROW = londonCalendarDate(Date.now() + 48 * 60 * 60 * 1000);
 const SAM_CONTACT = "sam.crew@example.com";
 
 let ipCounter = 0;
@@ -171,6 +178,7 @@ beforeEach(() => {
   state.sent.length = 0;
   state.sendResult = "sent";
   state.noProvider = false;
+  state.live = true;
   withHandle(ALICE, "alice");
   withHandle(OPERATOR, "landlord");
   withHandle(STRANGER, "stranger");
@@ -178,6 +186,14 @@ beforeEach(() => {
 });
 
 describe("POST /api/table-requests: who may ask", () => {
+  it("sends nothing until pubs join, even to a pub with a verified operator", async () => {
+    await verifyOperator(OPERATOR, "venue-crown");
+    state.live = false;
+    const response = await POST(post(request()));
+    expect([response.status, await response.json()]).toEqual([200, { outcome: "not_sent" }]);
+    expect(state.sent).toHaveLength(0);
+  });
+
   it("answers 401 in the envelope to a signed-out request and sends nothing", async () => {
     state.caller = null;
     const response = await POST(post(request()));
@@ -358,7 +374,7 @@ describe("POST /api/table-requests: the two ways out", () => {
 
   it.each(["error", "stamp"])("does not resend an old pending attempt after a %s failure", async (failure) => {
     await verifyOperator(OPERATOR, "venue-crown");
-    const payload = request({ requestKey: "test-key-llllllllllllllll" });
+    const payload = request({ requestKey: "test-key-llllllllllllllll", date: DAY_AFTER_TOMORROW });
     const stamp = failure === "stamp"
       ? vi.spyOn(memoryTableRequestsStore, "markEmailed").mockRejectedValue(new Error("stamp unavailable"))
       : null;

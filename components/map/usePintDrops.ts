@@ -13,6 +13,7 @@ import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { trackEvent } from "@/lib/analytics";
 import type { CityId } from "@/lib/cities";
 import { unresolvedVenueLabel } from "@/lib/cityVenueIds";
+import { currencyForVenueId, type PriceCurrency } from "@/lib/formatGbp";
 import type { PintDropDTO } from "@/lib/feed";
 import {
   buildOptimisticSpillDrop, buildOptimisticSpillRetryPayload, createOptimisticSpillPhotoPreview,
@@ -203,6 +204,7 @@ export function dropReceiptText(
   outcome: PintDropConfirmationOutcome | null,
   submittedPrice: string,
   wait: DropReceiptWait = null,
+  currency: PriceCurrency = "GBP",
 ): string {
   const receipt = addedToNight
     ? "Cheers. Added to your night."
@@ -211,6 +213,7 @@ export function dropReceiptText(
   const outcomeLine = confirmationOutcomeLine(
     outcome,
     Number.isFinite(submittedGbp) ? submittedGbp : null,
+    currency,
   );
   // The pass's own sentence wins (a mint over two typed prices says so). With
   // nothing stronger to say, the drinker is told once why the pin is quiet:
@@ -975,7 +978,7 @@ export function usePintDrops(
         setDropMsg({
           ok: !unsaved,
           saved: unsaved ? undefined : { requestId: clientRequestId },
-          text: unsaved ?? dropReceiptText(addedToNight, outcome, submittedPrice, dropReceiptWait(data)),
+          text: unsaved ?? dropReceiptText(addedToNight, outcome, submittedPrice, dropReceiptWait(data), currencyForVenueId(venueId)),
           pointsEarned: readAwardedPricePoints(data.pointsEarned),
           retry: unsaved ? { venueId, send: resend, ownsForm: holdsForm() } : undefined,
           links,

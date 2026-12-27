@@ -175,20 +175,29 @@ function extrasToggle(label = SPILL_EXTRAS_TOGGLE_LABEL): HTMLButtonElement {
 }
 
 describe("price-first Pint Drop door", () => {
-  it("reads the selected Leeds pub's catalogue on demand even on the default map", async () => {
+  it.each([
+    [null, "", "venue-lds-102of38"], ["Guinness", "Guinness", "venue-lds-102of38"],
+    ["Guinness 0.0", "", "venue-lds-102of38"], ["Guinness", "Guinness", "venue-london-menu"],
+  ] as const)("opens the pub's catalogue on demand and keeps only a matching pint (%s, %s, %s)", async (requested, selected, id) => {
     const venue = slimVenueToPin({
-      id: "venue-lds-102of38", name: "The Midnight Bell", lat: 53.7917, lng: -1.5518,
+      id, name: "The Midnight Bell", lat: 53.7917, lng: -1.5518,
       borough: "Leeds", cheapestPrice: 6.9, cheapestPint: "Guinness",
     });
     const pint = { category: "beer", drinkLabel: "Guinness", serving: "pint" } as const;
-    const read = vi.fn(async () => Response.json({
-      status: "ready", coverage: "ready", venues: [{ id: venue.id }],
-      drinks: [{ ...pint, key: comparisonDrinkKey(pint) }],
-    }));
+    const read = vi.fn(async (_url: string, init?: RequestInit) => init?.method === "POST"
+      ? Response.json({ origin: { id: venue.id, items: [] }, venues: [] })
+      : Response.json({
+        status: "ready", coverage: "ready", venues: [{ id: venue.id }],
+        drinks: [{ ...pint, key: comparisonDrinkKey(pint) }],
+      }));
     vi.stubGlobal("fetch", read);
     root = createRoot(container);
     await act(async () => root!.render(createElement(VenuePintsTab, {
       venue, isLondon: true, tab: "pints", pintDrops: makeState(), drops: [], lastTrainDecision: null,
+      lens: requested ? { category: "beer", status: "ready", price: {
+        venueId: venue.id, category: "beer", categoryLabel: requested, drinkLabel: requested,
+        servingSize: "pint", priceGbp: 6.9, source: "listed-menu",
+      } } : null,
     })));
     expect(read).not.toHaveBeenCalled();
     const comparison = container.querySelector<HTMLDetailsElement>("details.nearbyPints");
@@ -199,6 +208,16 @@ describe("price-first Pint Drop door", () => {
     });
     expect(read).toHaveBeenCalledWith(`/api/pub-comparison?venues=${venue.id}`, expect.anything());
     expect(comparison!.querySelector('option[value="Guinness"]')).not.toBeNull();
+    const picker = comparison!.querySelector("select")!;
+    expect(picker.value).toBe(selected);
+    expect(read).toHaveBeenCalledTimes(selected ? 2 : 1);
+    if (selected) {
+      await act(async () => {
+        picker.value = "";
+        picker.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      expect(picker.value).toBe("");
+    }
   });
 
   it("waits for the pub's own reports before showing the empty state", async () => {

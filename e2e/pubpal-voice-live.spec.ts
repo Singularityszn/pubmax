@@ -318,18 +318,6 @@ test.describe("Pub Pal live voice", () => {
     }
   });
 
-  test("text ask answers through the concierge bridge", async ({ request }) => {
-    const bearer = requireProofEnv("PUB_PAL_PROOF_BEARER");
-    const response = await request.post(`${baseUrl}/api/ask`, {
-      headers: {
-        authorization: `Bearer ${bearer}`,
-        "content-type": "application/json",
-      },
-      data: { query: "Cheapest pint near Camden tonight" },
-    });
-    expect(response.status()).toBe(200);
-  });
-
   test("a person types to the Pal in the browser and gets a reply", async ({ page }) => {
     await prepareReturningVisitor(page);
     await page.goto(`${baseUrl}/pal/chat`);

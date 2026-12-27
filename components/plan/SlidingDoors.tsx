@@ -139,7 +139,7 @@ function SlidingDoorsContent({ planState, memberToken, onProposalCreated }: Prop
         <div className="slidingDoors__grid">{options.map((option) => <label className="slidingDoors__option" key={option.kind} data-selected={selected === option.kind}>
           <span className="slidingDoors__name"><input type="radio" name={radioName} value={option.kind} checked={selected === option.kind} onChange={() => setSelected(option.kind)} /><strong>{TITLES[option.kind]}</strong></span>
           {option.kind === "plot-twist" ? <p>More weight on pubs with a recorded history.</p> : null}
-          <ol>{option.stops.map((stop) => <li key={stop.venueId}>{stop.venueName}<small className="slidingDoors__price">{selectedDrinkPriceDescription(stop.selectedDrinkPriceEvidence) ?? "Drink price not recorded for this comparison."}</small></li>)}</ol>
+          <ol>{option.stops.map((stop) => <li key={stop.venueId}>{stop.venueName}<small className="slidingDoors__price">{selectedDrinkPriceDescription(stop.selectedDrinkPriceEvidence, stop.venueId) ?? "Drink price not recorded for this comparison."}</small></li>)}</ol>
           <p className="slidingDoors__distance">{option.straightLineKm === null ? "Walk distance not known." : `${option.straightLineKm.toFixed(1)} km between pubs, straight-line estimate.`}</p>
           <small>Drink, food and travel totals are not known here.</small>
         </label>)}</div>

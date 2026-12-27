@@ -154,7 +154,7 @@ export default function OutTonightBoard({ viewerHandle }: Props) {
       <ul className="beaconBoardList">
         {state.rows.map((row) => (
           <li key={row.handle} className="beaconBoardRow">
-            <Link className="beaconBoardLink" href={`/u/${encodeURIComponent(row.handle)}`}>
+            <Link className="beaconBoardLink" prefetch={false} href={`/u/${encodeURIComponent(row.handle)}`}>
               <HandleAvatar
                 handle={row.handle}
                 avatarUrl={row.avatarUrl}

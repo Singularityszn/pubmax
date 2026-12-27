@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { SearchField } from "@/components/ui/search-field";
-import { formatPence } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoneyPence } from "@/lib/formatGbp";
 import { addMorePubsList, planLongRouteNote, routeWalkMinutes, type AddMorePubsRow } from "@/lib/planAddMorePubs";
 import type { MeasuredLegMinutes, RouteViewStop } from "@/lib/planRouteView";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
@@ -114,7 +114,7 @@ function AddMorePubsPanel({
           <small>{[item.pub.locality ?? item.pub.borough, item.walkMinutes === null ? null : `${item.walkMinutes} min walk`].filter(Boolean).join(" · ")}</small>
         </span>
         <span className="planAddMore__price" data-priced={price !== null ? "true" : undefined}>
-          {price !== null ? formatPence(price) : "No price yet"}
+          {price !== null ? formatMoneyPence(price, currencyForVenueId(item.pub.id)) : "No price yet"}
         </span>
         <Chip data-add-pub={item.pub.id} disabled={!canAdd} aria-label={`Add ${item.pub.name}`} onClick={() => add(item, index)}>
           Add

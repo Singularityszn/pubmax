@@ -44,8 +44,9 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.endsWith("/generate")) {
-      return Response.json({ stops: saved.stops.map((stop) => ({ ...stop, alternatives: stop.position === 1
-        ? [{ venueId: "third", venueName: "Third Arms" }, { venueId: "fourth", venueName: "Fourth Arms" }] : [] })) });
+      return Response.json({ inferredContext: server.context, stops: server.stops.map((stop) => ({ ...stop, alternatives: stop.position === 1
+        ? [{ venueId: "third", venueName: "Third Arms" }, { venueId: "fourth", venueName: "Fourth Arms", estimatedPintPricePence: 615,
+          priceServing: "pint", priceEvidence: { pence: 615, source: { label: "Menu", url: "https://example.com/menu", observedAt: now } } }] : [] })) });
     }
     if (init?.method === "PATCH") {
       const body = JSON.parse(String(init.body));
@@ -76,7 +77,7 @@ async function settle(check: () => void) {
 }
 async function open(role: "host" | "guest") {
   writePlanCapability(planId, { token: PLAN_HTTP_ONLY_SESSION, role, collaborationAuthorized: true });
-  await act(async () => root.render(createElement(NightCrawlMode, { planId, initialState: saved })));
+  await act(async () => root.render(createElement(NightCrawlMode, { planId, initialState: server })));
   await settle(() => expect(host.querySelector(".nightCrawl__heroName")?.textContent).toBe("Second Arms"));
 }
 async function askForPub() {
@@ -85,6 +86,18 @@ async function askForPub() {
   await settle(() => expect(host.textContent).toContain("Fourth Arms"));
   expect(patches).toEqual([]);
 }
+
+it("shows the same named beer on both sides of a mid-walk change", async () => {
+  server = { ...saved, context: { ...saved.context!, beerId: "guinness" },
+    stops: saved.stops.map((stop) => ({ ...stop, listedPint: {
+      beerId: "guinness", pence: 645, sourceUrl: "https://example.com/menu", sourceLabel: "Menu", observedAt: now,
+    } })) };
+  await open("host");
+  await askForPub();
+  expect(host.textContent).toContain("£6.15");
+  expect(host.textContent).toContain("Guinness");
+  expect(host.textContent).toContain("£0.30 less");
+});
 
 it("changes only the next stop, once, after the host confirms", async () => {
   await open("host");

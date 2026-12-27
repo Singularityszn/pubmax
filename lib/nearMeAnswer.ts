@@ -1,4 +1,4 @@
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatGbp, formatMoney, poundFigureFor } from "@/lib/formatGbp";
 import { haversineKm } from "@/lib/haversine";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import type { Venue, VenueKind } from "@/lib/venues";
@@ -196,7 +196,7 @@ export function nearestListedPub(
   const beside = venues.filter((venue) => shown.has(venue.id) && venue.id !== nearest.venue.id);
   const { venue, distanceKm } = nearest;
   const label = branchLabeller([...beside, venue].map(toBranchNamed));
-  const priceGbp = comparablePint(venue);
+  const priceGbp = poundFigureFor(venue.id, comparablePint(venue));
   return {
     id: venue.id,
     name: label(toBranchNamed(venue)).name,
@@ -340,11 +340,14 @@ export function rankNearMe(
   const walkRadius = Math.max(0.1, options.walkableRadiusKm ?? WALKABLE_RADIUS_KM);
   const wideRadius = Math.max(walkRadius, options.widenedRadiusKm ?? WIDENED_RADIUS_KM);
 
-  const measured: Measured[] = venues
+  const byDistance: Measured[] = venues
     .filter((point) => qualifies(point))
     .map((point) => ({ point, km: haversineKm([lng, lat], [point.lng, point.lat]) }))
     .sort((a, b) => a.km - b.km);
 
+  // At a border, only compare pints in the nearest priced pub’s currency.
+  const currency = byDistance[0] && currencyForVenueId(byDistance[0].point.id);
+  const measured = byDistance.filter(({ point }) => currencyForVenueId(point.id) === currency);
   const walkable = measured.filter((entry) => entry.km <= walkRadius);
 
   // Enough cheap pints within the walk — the happy path.
@@ -377,10 +380,10 @@ export function rankNearMe(
 }
 
 /** Under this gap a saving line is noise, not a reason to walk further. */
-const MIN_NEAR_SAVING_GBP = 0.1;
+const MIN_NEAR_SAVING = 0.1;
 
 /**
- * The saving the first answer is worth, in pounds, against the pub on the
+ * The saving the first answer is worth, in local currency, against the pub on the
  * reader's doorstep: "The Lamb is £1.10 a pint less than The Crown, the
  * nearest pub with a listed price (£6.20, 0.2 km)." It names both pubs, so the line
  * stands on its own above the list.
@@ -399,13 +402,15 @@ const MIN_NEAR_SAVING_GBP = 0.1;
 export function nearSavingLine(cards: readonly NearMeCard[], nearest: NearMeCard | null): string | null {
   const top = cards[0];
   if (!top || !nearest || nearest.id === top.id) return null;
+  const currency = currencyForVenueId(top.id);
+  if (currency !== currencyForVenueId(nearest.id)) return null;
   const gap = Math.round((nearest.cheapestPrice - top.cheapestPrice) * 100) / 100;
-  if (!(gap >= MIN_NEAR_SAVING_GBP)) return null;
+  if (!(gap >= MIN_NEAR_SAVING)) return null;
   // The doorstep pub is often not one of the cards, so its price rides in the
   // line: the reader can check the sum without opening anything.
   const where = formatNearDistance(nearest.distanceKm);
-  const detail = [formatGbp(nearest.cheapestPrice), where].filter(Boolean).join(", ");
-  return `${top.name} is ${formatGbp(gap)} a pint less than ${nearest.name}, the nearest pub with a listed price (${detail}).`;
+  const detail = [formatMoney(nearest.cheapestPrice, currency), where].filter(Boolean).join(", ");
+  return `${top.name} is ${formatMoney(gap, currency)} a pint less than ${nearest.name}, the nearest pub with a listed price (${detail}).`;
 }
 
 /**

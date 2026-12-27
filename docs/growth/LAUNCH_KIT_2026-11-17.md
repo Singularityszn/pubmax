@@ -764,7 +764,7 @@ Christmas (launch plan, section 10).
 > - Once you're checked, you can send us a correction, an event, an offer or a
 >   reply. We read each one before it goes up, and an accepted one shows as
 >   "From the pub" on your page and on Tonight.
-> - Crews can ask you for a table, and the request comes to you. That is free.
+> - Soon, crews will be able to ask you for a table here.
 >
 > What you can't buy: a better price, a higher place in a list, or a different
 > pin colour. Prices come from what's listed or logged, never from who pays.
@@ -781,8 +781,8 @@ Christmas (launch plan, section 10).
 
 Notes for the captain:
 
-- "Ask for a table" emails the request to a checked operator once the Resend
-  keys are set in production. [CAPTAIN: confirm before you promise email.]
+- See the [table request rules](../rules/lib-shared-seams-stores-http-freshness-brand.md#a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent)
+  for delivery conditions. [CAPTAIN: confirm requests are live and Resend works in production before you promise email.]
 - "From the pub" and "Ask for a table" need migrations 0217 and 0219 on
   production. [CAPTAIN: check the migration ledger before the first visit.]
 - The paid-slot rules are [`docs/SPONSORSHIP_POLICY.md`](../SPONSORSHIP_POLICY.md):

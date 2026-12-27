@@ -9,7 +9,8 @@ import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/
 import { resolveMessageHandle } from "@/lib/messageAuth";
 import { normalizeHandle } from "@/lib/profiles";
 import { callerOwnedWithdrawnHandle, gateHandleAction } from "@/lib/profileOwnership";
-import { profileHiddenFromCaller } from "@/lib/profileVisibilityBoundary.server";
+import { profileStore } from "@/lib/profileStore";
+import { profileHiddenFromCaller, readableProfileHandles } from "@/lib/profileVisibilityBoundary.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import {
   cleanListType,
@@ -64,11 +65,10 @@ export async function GET(request: Request): Promise<Response> {
     }
 
     if (!follower) return jsonNoStore({ followedLists: [] }, { status: 200 });
-    if (await profileHiddenFromCaller(request, follower)) return privateAccount();
-    const followed = await store(ownHandle).listFollowedBy(follower);
-    const owners = [...new Set(followed.map((list) => list.ownerHandle))];
-    const hidden = await Promise.all(owners.map((handle) => profileHiddenFromCaller(request, handle)));
-    const readable = new Set(owners.filter((_, index) => !hidden[index]));
+    const profile = await profileStore().getByHandle(follower);
+    if (profile && await profileHiddenFromCaller(request, profile)) return privateAccount();
+    const followed = await store(ownHandle).listFollowedBy(profile ?? follower);
+    const readable = await readableProfileHandles(request, followed.map((list) => list.ownerHandle));
     return jsonNoStore(
       { followedLists: followed.filter((list) => readable.has(list.ownerHandle)) },
       { status: 200 },

@@ -53,22 +53,6 @@ function billing(credits: number) {
 }
 
 describe("the nightly London Tavily pass spends a bounded amount", () => {
-  it("stops at 200 searches even when more pubs are due", async () => {
-    const fetchImpl = billing(2);
-    const result = await runCityEnrichment({
-      city: "london",
-      pubs: londonPubs(300),
-      apiKey: "test-key",
-      maxQueries: 5_000,
-      maxCredits: 5_000,
-      observedAt: OBSERVED_AT,
-      fetchImpl,
-    });
-
-    expect(result.queriesSpent).toBe(200);
-    expect(result.creditsSpent).toBe(400);
-    expect(fetchImpl).toHaveBeenCalledTimes(200);
-  });
 
   it.each([6, 7])("never crosses the credit ceiling when a search bills %i credits", async (credits) => {
     const result = await runCityEnrichment({

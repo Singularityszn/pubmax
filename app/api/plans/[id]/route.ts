@@ -172,7 +172,8 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
     }
   }
   const past = hasStops && current && seat.identity ? pastClosedStops(current, editDetails?.startTime) : [];
-  const canonicalStops = hasStops ? await canonicalPlanRoute(body.stops, past) : undefined;
+  const canonicalStops = hasStops ? await canonicalPlanRoute(body.stops, past).catch(() => "unavailable" as const) : undefined;
+  if (canonicalStops === "unavailable") return publicApiError("Could not check the pubs. Try again.", "UNAVAILABLE", 503, { retryable: true });
   if (hasStops && (!canonicalStops || !isPlanStopCount(canonicalStops.length) || expectedRouteRevision === undefined || status)) return publicApiError((canonicalStops ? null : closedStopLine(body.stops, past)) ?? `Choose ${PLAN_STOP_COUNT_RANGE_SENTENCE} different listed stops and use the latest route version.`, "PLAN_ROUTE_INVALID", 400);
   let stops = canonicalStops;
   const startChanged = Boolean(editDetails && current && Date.parse(current.plan.startTime) !== Date.parse(editDetails.startTime));

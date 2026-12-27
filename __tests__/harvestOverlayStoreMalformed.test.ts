@@ -5,12 +5,14 @@ const supabaseMock = vi.hoisted(() => {
   const query = {
     select: vi.fn(),
     eq: vi.fn(),
+    limit: vi.fn(),
     abortSignal: vi.fn(),
     retry: vi.fn(),
     maybeSingle: vi.fn(),
   };
   query.select.mockReturnValue(query);
   query.eq.mockReturnValue(query);
+  query.limit.mockReturnValue(query);
   query.abortSignal.mockReturnValue(query);
   query.retry.mockReturnValue(query);
   const client: unknown = { from: () => query };
@@ -23,15 +25,18 @@ vi.mock("@/lib/supabase", () => ({
   requireSupabaseAdmin: () => supabaseMock.client,
 }));
 
-import { harvestOverlayStore } from "@/lib/harvestOverlayStore";
+import { __resetHarvestOverlayStore, harvestOverlayStore } from "@/lib/harvestOverlayStore";
+
+const anyRow = { data: { osm_id: "node/123" }, error: null };
 
 afterEach(() => {
   vi.restoreAllMocks();
+  __resetHarvestOverlayStore();
 });
 
 describe("durable harvest overlay reads", () => {
   it("degrades instead of caching a malformed stored row as unknown", async () => {
-    supabaseMock.query.maybeSingle.mockResolvedValueOnce({
+    supabaseMock.query.maybeSingle.mockResolvedValueOnce(anyRow).mockResolvedValueOnce({
       data: {
         osm_id: "node/123",
         osm_ref: "n123",
@@ -53,7 +58,7 @@ describe("durable harvest overlay reads", () => {
   });
 
   it("degrades when persisted lore text is empty", async () => {
-    supabaseMock.query.maybeSingle.mockResolvedValueOnce({
+    supabaseMock.query.maybeSingle.mockResolvedValueOnce(anyRow).mockResolvedValueOnce({
       data: {
         osm_id: "node/123",
         osm_ref: "n123",
@@ -75,14 +80,15 @@ describe("durable harvest overlay reads", () => {
   });
 
   // Without the limit the pub page waits as long as the store does, and through three retries when it is down.
-  it.each([
-    ["never answers", (signal?: AbortSignal | null) => new Promise<Response>((_, reject) => {
+  it.each([1, 2].flatMap((failing) => [
+    ["never answers", failing, (signal?: AbortSignal | null) => new Promise<Response>((_, reject) => {
       signal?.addEventListener("abort", () => reject(signal.reason));
     })],
-    ["is down", async () => { throw new TypeError("fetch failed"); }],
-  ])("degrades after one short read when the store %s", async (_, answer) => {
+    ["is down", failing, async () => { throw new TypeError("fetch failed"); }],
+  ] as const))("degrades without a retry when the store %s on read %i", async (_, failing, answer) => {
     const mocked = supabaseMock.client;
-    const read = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => answer(init?.signal));
+    const read = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
+      read.mock.calls.length < failing ? Response.json([anyRow.data]) : answer(init?.signal));
     supabaseMock.client = createClient("http://store.test", "test-key", {
       auth: { persistSession: false },
       global: { fetch: read },
@@ -92,7 +98,7 @@ describe("durable harvest overlay reads", () => {
         status: "degraded",
         overlay: null,
       });
-      expect(read).toHaveBeenCalledTimes(1);
+      expect(read).toHaveBeenCalledTimes(failing);
     } finally {
       supabaseMock.client = mocked;
     }

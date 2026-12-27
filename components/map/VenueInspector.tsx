@@ -376,6 +376,8 @@ export default function VenueInspector({
   );
   const menuOpened = useTabOpened(tab === "menu");
   const pintsOpened = useTabOpened(tab === "pints");
+  // A named pint has its own prices and history, even when this pub has no price for it.
+  const priceCategory = pubVenue && shareNamedBeer ? "beer" : drinkLensCategory;
   const shareLens = useMemo(
     () => venueShareLens({ experienceLens, drinkLensCategory, namedBeer: shareNamedBeer, drinkLensSearch: shareDrinkLensSearch, lensPrice }),
     [experienceLens, drinkLensCategory, shareNamedBeer, shareDrinkLensSearch, lensPrice],
@@ -487,23 +489,14 @@ export default function VenueInspector({
     venue.id,
   ]);
 
-  // Start transport work with the sheet, not several taps later when the Train
-  // tab mounts. LastTrainCard shares this bounded request and still owns all
-  // visible loading, success, and fallback states.
+  // Opening the sheet can start the timetable lookup before LastTrainCard mounts.
   useEffect(() => {
     prefetchLastRide(cityId, venue.latitude, venue.longitude);
   }, [cityId, venue.latitude, venue.longitude]);
 
-  // The venue's live Last Pint decision, lifted up from LastTrainCard so the
-  // Pints tab can stamp each drop with an honest transport-context badge (IDEAS
-  // A5). HONESTY CONSTRAINT: this stays null until the user opens the
-  // getting-home fold on the Overview and LastTrainCard publishes the
-  // prefetched answer. So if they never open that fold, no badges render.
-  // That's correct: a badge without a live decision behind it would be a guess.
-  // LastTrainCard still owns the visible result; it only publishes that result
-  // via the onDecision callback below. Reset on venue change (same adjust-state-during-
-  // render pattern as tab/presence — never an effect) so a stale decision from
-  // the previous pub can't leak onto this one's drops.
+  // The prefetch cannot authorise a Pint Drop badge. Wait for LastTrainCard
+  // to publish the live decision through onDecision when the section opens.
+  // Reset during render so the next venue never inherits the previous decision.
   const [lastTrainDecision, setLastTrainDecision] = useState<LastPintDecision | null>(null);
   const [heroPriceSlot, setHeroPriceSlot] = useState<HTMLElement | null>(null);
   const [decisionVenueId, setDecisionVenueId] = useState(venue.id);
@@ -574,7 +567,7 @@ export default function VenueInspector({
         dropReadStatus={pintDrops.venueDropStatus.get(venue.id) ?? "idle"}
         communityPrices={communityPrices}
         experienceLens={experienceLens}
-        drinkLensCategory={drinkLensCategory}
+        drinkLensCategory={priceCategory}
         lensPriceShown={Boolean(lensPrice)}
         lensPriceStatus={lensPriceStatus}
         lensNoun={lensNoun}
@@ -638,7 +631,7 @@ export default function VenueInspector({
             drops={drops}
             lastTrainDecision={lastTrainDecision}
             onComposerOpen={onComposerOpen}
-            lens={drinkLensCategory ? { category: drinkLensCategory, noun: lensNoun, price: lensPrice, status: lensPriceStatus } : null}
+            lens={priceCategory ? { category: priceCategory, noun: lensNoun, price: lensPrice, status: lensPriceStatus } : null}
             isLondon={cityId === "london"}
             returnArea={returnArea}
           />

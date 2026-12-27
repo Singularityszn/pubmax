@@ -43,7 +43,9 @@
 /.next-*
 /.vercel/
 /.ci-job-cache/
+/data/generated/london_venue_osm.json
 /data/generated/listed_beer_prices.json
+/data/generated/venue_branches.json
 /data/generated/about_figures.json
 /data/generated/guide_links.json
 /data/generated/pint_index_figures.json
@@ -54,6 +56,7 @@
 /data/generated/social_feed_prices.json
 /data/generated/street_rounds.json
 /data/generated/uk_price_index.bin
+/data/generated/uk_base_shard_hints.bin
 /coverage/
 /__tests__/
 /e2e/

@@ -6,7 +6,6 @@ import {
   CONTRIBUTION_HANDLE_REFUSAL,
   type ContributionGateStatus,
 } from "@/lib/contributionGateStatus";
-import { identityHandleStore } from "@/lib/identityHandleStore";
 import { profileStore } from "@/lib/profileStore";
 
 export type ContributionIdentityResolution =
@@ -77,16 +76,11 @@ export async function resolveContributionIdentity(
         httpStatus: 409,
       };
     }
-    const handleResolution = await identityHandleStore().resolve(profile.handle);
-    const handle =
-      handleResolution?.profileId === profile.id
-        ? handleResolution.currentHandle
-        : profile.handle;
     return {
       ok: true,
       accountId: userId,
       actor: `profile:${profile.id}`,
-      handle,
+      handle: profile.handle,
     };
   } catch {
     return {

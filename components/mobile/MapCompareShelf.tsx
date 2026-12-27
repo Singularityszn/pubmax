@@ -50,7 +50,8 @@ export default function MapCompareShelf({ compare, onList, fallback }: {
   }), [settled]);
   const from = located ? "" : " from map centre";
   const picks = useMemo(() => drinkComparePair(rows, sort), [rows, sort]);
-  if (picks.length === 0) return fallback;
+  // A pan can wait. Never offer the previous drink or price range during that wait.
+  if (picks.length === 0 || settled.pintLabel !== pintLabel || settled.maxPence !== maxPence) return fallback;
   return (
     <div className="mapCompareShelf">
       <div className="mapCompareControls">

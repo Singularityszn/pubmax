@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  INITIAL_PLAN_ACCOUNT_CLAIM,
   planAccountClaimOutcome,
   transitionPlanAccountClaim,
   type PlanAccountClaimEvent,
@@ -26,9 +25,6 @@ const resumed: PlanAccountClaimEvent = { type: "resumed" };
 const disposed: PlanAccountClaimEvent = { type: "disposed" };
 
 describe("the Plan account claim lifecycle", () => {
-  it("starts by sending the first attempt in the first lifetime", () => {
-    expect(INITIAL_PLAN_ACCOUNT_CLAIM).toEqual(sending(0));
-  });
 
   it.each([
     ["a claim ends claimed", sending(0), answered("claimed"), claimed],

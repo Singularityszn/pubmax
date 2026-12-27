@@ -99,6 +99,10 @@ export function priceEvidenceUsableForCeiling(evidence: PlanPriceEvidence): bool
   return validPence(evidence.pence) && evidence.source !== null;
 }
 
+export function fitsPintCeiling(price: PlanPriceEvidence | undefined, limitGbp: number | null): boolean {
+  return limitGbp === null || (price != null && priceEvidenceUsableForCeiling(price) && price.pence! <= Math.round(limitGbp * 100));
+}
+
 function londonClock(iso: string): { weekday: string; minute: number; localDay: number } | null {
   if (validIso(iso) === null) return null;
   const parts = new Intl.DateTimeFormat("en-GB", {

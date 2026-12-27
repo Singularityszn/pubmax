@@ -41,7 +41,7 @@ export function singlePubSiteTargets(
     locality?: string | null;
     address?: string | null;
   }>,
-  options?: { only?: string[] | null },
+  options?: { only?: string[] | null; idPrefix?: string },
 ): PubSiteTarget[];
 
 export function renderedMenuLinks(

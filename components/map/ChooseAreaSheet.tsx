@@ -10,7 +10,8 @@ import { clearMapChosenArea } from "@/lib/mapChosenArea";
 import { useDestinationIntent } from "./useDestinationIntent";
 import { useOfflineAreas } from "./useOfflineAreas";
 import SheetStepProgress, { type SheetStep } from "@/components/ui/sheetStepProgress";
-import { isMapPostcodeQuery } from "@/lib/mapSearchRecovery";
+import { pubPostalCode } from "@/lib/pubPostalCode.mjs";
+import { isMapPostcodeDistrict } from "@/lib/mapSearchRecovery";
 import { UK_TOWN_SEARCH_HREF } from "@/lib/ukNationalBrowse";
 import { holdMapAreaPickerPrompts } from "@/lib/mapFirstVisitArrivalGate";
 
@@ -116,8 +117,8 @@ export default function ChooseAreaSheet({
       </div>
       {query.trim() && filtered.length === 0 ? (
         <div className="chooseAreaNote" role="status">
-          <p>{isMapPostcodeQuery(query)
-            ? "Postcode search unavailable. Try an area name."
+          <p>{isMapPostcodeDistrict(query) || pubPostalCode(query)
+            ? "Try an area name here, or a full postcode or Eircode in map search."
             : "No match. Try a nearby area."}</p>
           <button type="button" className="chooseAreaRow" onClick={() => setQuery("")}>Show all areas</button>
         </div>
@@ -145,7 +146,7 @@ export default function ChooseAreaSheet({
           <li>
             <Link<string> className="chooseAreaRow" prefetch={false} href={UK_TOWN_SEARCH_HREF}>
               <span className="chooseAreaRowName">
-                <Search size={16} aria-hidden="true" /> Search a UK town
+                <Search size={16} aria-hidden="true" /> Search a town
               </span>
             </Link>
           </li>

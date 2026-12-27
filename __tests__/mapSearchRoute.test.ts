@@ -1,9 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { __setUkNationalPubSearchIndexForTests } from "@/lib/ukNationalPubSearch.server";
-
 afterEach(() => {
-  __setUkNationalPubSearchIndexForTests(null);
   vi.restoreAllMocks();
   vi.resetModules();
 });
@@ -15,6 +12,11 @@ describe("GET /api/map-search", () => {
 
     const listed = new Map<string, number>((await (await GET(new Request("http://localhost/api/map-search?beer=guinness"))).json()).prices);
     const lowest = Math.min(...listed.values());
+    const ipa = await ask("IPA in Soho under £6");
+    expect(ipa.results.map((row: { href: string }) => row.href)).toEqual([
+      "/map?q=Neck+Oil+in+Soho+under+%C2%A36.00",
+    ]);
+    expect((await ask("cheapest cider")).results).toEqual([]);
     const guinness = await ask("Cheapest Guinness");
     expect(guinness.heading).toBe("Cheapest Guinness in London");
     expect(guinness.results[0].price).toBe(`£${lowest.toFixed(2)}`);
@@ -27,7 +29,13 @@ describe("GET /api/map-search", () => {
     expect((await linked(href.split("/").at(-1))).results).toMatchObject([{ name: guinness.results[0].name, href }]);
     expect((await linked("venue-unknown")).results).toEqual([]);
 
+    expect((await ask("prav")).results[0]).toMatchObject({ name: "Pravha", href: "/map?q=Pravha" });
+    for (const name of ["cam", "camd", "Camden"]) {
+      expect((await ask(name)).results[0]?.name).not.toBe("Camden Hells");
+    }
+    expect((await ask("camden h")).results[0].name).toBe("Camden Hells");
     expect((await ask("Manchester")).results[0]).toMatchObject({ name: "Manchester", href: "/map/manchester" });
+    expect((await ask("Dublin")).results[0]?.href).toMatch(/^\/map\?place=Dublin&lat=53\.3/);
     // Preston, Lancashire, not the Kent village the index lists first.
     expect((await ask("Preston")).results.at(-2).href).toMatch(/lat=53\.76/);
     expect((await ask("best guinness in london")).heading).toBe("Cheapest Guinness in London");
@@ -69,10 +77,12 @@ describe("GET /api/map-search", () => {
   });
 
   it("returns intent and national pub hits", async () => {
+    const { __setUkNationalPubSearchIndexForTests } = await import("@/lib/ukNationalPubSearch.server");
     __setUkNationalPubSearchIndexForTests({
       pubs: [
         ["n429269516", "The Pike & Heron", "", 53.91076, -0.17423],
         ["n13", "New Inn", "High St, York", 53.9, -1.0],
+        ["n26", "Pravha Arms", "Leeds", 53.8, -1.55],
         ["w9", "Philharmonic Dining Rooms", "Liverpool", 53.4, -2.97],
         ["n1", "The Crown", "Hackney", 51.54, -0.05],
       ],
@@ -87,6 +97,13 @@ describe("GET /api/map-search", () => {
       return { ...actual, isLimited: vi.fn(async () => false) };
     });
     const { GET } = await import("@/app/api/map-search/route");
+    const partial = await GET(new Request("http://localhost/api/map-search?opening=1&q=pravh"));
+    const prefix = await partial.json();
+    expect(prefix.results[prefix.defaultIndex]?.name).toBe("Pravha Arms");
+    expect(prefix.results).toEqual(expect.arrayContaining([
+      expect.objectContaining({ name: "Pravha" }),
+      expect.objectContaining({ name: "Pravha Arms" }),
+    ]));
     const response = await GET(
       new Request("http://localhost/api/map-search?q=Philharmonic"),
     );

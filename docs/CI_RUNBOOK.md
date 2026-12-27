@@ -83,7 +83,8 @@ The queue moves `main` to the exact commit it tested. On a push the
 `merge_group` run of `ci.yml` for the pushed commit. When it finds one, jobs
 that ran in the queue are skipped, except `Production build` and `Lint and typecheck`.
 `Lint and typecheck` runs only its `Lint` step, to save the ESLint cache. The queue also runs a production build. The main push keeps `Production build`
-only to save the Next.js build cache for later pull requests. GitHub scopes
+only to save the Next.js build cache for later runs. It installs and builds only
+while the cache for that day is missing. GitHub scopes
 caches to their ref. Pull requests can restore caches from their own ref and
 the base branch, but cannot restore caches from temporary merge queue refs.
 The review scope step in `Production build` still runs because the queue does
@@ -419,7 +420,7 @@ finding that fits no allowlist shape goes in `.gitleaksignore`.
 
 Job `timeout-minutes` values in `ci.yml`, `e2e.yml`, and the Playwright jobs in `performance.yml` stay at the ceilings already set for those jobs (about 2× the p95 measured on the previous runners), with floors on the freshness gate (20 minutes) and `Coverage` (30 minutes). A summary check that only reads results stops after 5 minutes. Do not raise one to hide a slow hosted run; see `perf/AGENTS.md`. The `Security CI check` job uses fixed step ceilings (10, 15, and 45 minutes for zizmor, osv-scanner, and Semgrep) inside a 45-minute job. The weekly and manual runs get 90 minutes for the job, because [their secret scan](#security-ci-is-blocking) reads every commit.
 
-Local Supabase Plan journeys runs as two Playwright shards on two runners, because one runner would make it the longest merge queue job. Browser law pins fits in one job and keeps `--workers=1`. A second shard repeats the install and the build, so add one only when it shortens the longest job. [Self-hosted Mac runners](#self-hosted-mac-runners)
+Local Supabase Plan journeys runs as two Playwright shards on two runners, because one runner would make it the longest merge queue job. Local Supabase dogfood runs its smoke and its onboarding journeys on two runners. The onboarding journeys use `next dev`, so they do not wait for the production build that the smoke needs. Browser law pins fits in one job and keeps `--workers=1`. A second shard repeats the install and the build, so add one only when it shortens the longest job. [Self-hosted Mac runners](#self-hosted-mac-runners)
 defines the worker limit for Mac jobs. [The required checks and the merge queue](#the-required-checks-and-the-merge-queue)
 and [What a pull request runs](#what-a-pull-request-runs) define when the
 layout shards run.
@@ -588,8 +589,8 @@ then `npm run test:rls`, so each PostgreSQL suite runs once. The suites
 `--without-postgres` excludes are the closed list in
 `scripts/rls/postgresSuites.mjs`.
 
-Data validation runs as the last two steps of `Lint and typecheck`, for every
-change scope and even after a lint failure. It runs `npm run validate-data`,
+Data validation runs in `Lint and typecheck`, for every change scope and even
+when lint fails. It runs `npm run validate-data`,
 the same data gate `npm run verify` starts with, with
 `PUBMAX_VERIFY_COMMITTED_DATA=1`. No builder rewrites a committed pack, so the
 step checks the packs as they ship. It first runs `npm run build:venue-details`,
@@ -609,27 +610,38 @@ to TypeScript 7, so call the TypeScript 6 compiler by its path. Because this
 check covers every file the build's own check covers, the CI build skips its
 copy; see [Build cache and type check](#build-cache-and-type-check).
 
+### Checks that run side by side
+
+`Lint and typecheck` starts its five checks at once as background steps: the
+cached lint, the uncached page lint, the source gates, the type checks and data
+validation. None of them reads a file that another one writes. `Wait for every
+check` holds the job until all five end, and the job fails when any of them
+failed. One failure does not stop the others, so a run reports every failure.
+The checks share four cores, so the gain is largest when the ESLint cache is
+cold. Measured on 26 Dec 2026: 317 s to 220 s with a cold cache and 114 s to
+109 s with a warm one. Memory peaked at 8.7 GB of the 16 GB.
+
 ### Build cache and type check
 
-Next.js 16 keeps Turbopack's build work in `.next/cache` (`turbopackFileSystemCacheForBuild`, on by default). A hosted runner starts empty, so before 2 Nov 2026 every `Production build` was cold and wrote a cache that no run read. The job now restores `.next/cache` before `Build` with `actions/cache/restore`, keyed on the runner OS, the `package-lock.json` hash and the UTC date. A pull request restores the newest cache that a push to `main` saved for the same lockfile. Only a push to `main` saves one, with `actions/cache/save` after `Build`, and only when no cache for that day exists yet, so `main` saves at most one a day. A cache is about 500 MB, and the repository has 10 GB of cache space, emptied least recently used first; a cache per push (12 to 32 a day) could have pushed out the nightly Tavily cursor that `tavily-london-nightly.yml` reads once a day. A pull request never writes a cache that `main` reads. A lockfile change starts a new cache line, and the first build after it is cold. The measured gain and the next levers are in [`docs/plans/CI_SPEED_PLAN.md`](plans/CI_SPEED_PLAN.md).
+Next.js 16 keeps Turbopack's build work in `.next/cache` (`turbopackFileSystemCacheForBuild`, on by default). A hosted runner starts empty, so before 2 Nov 2026 every `Production build` was cold and wrote a cache that no run read. The job now restores `.next/cache` before `Build` with `actions/cache/restore`, keyed on the runner OS, the `package-lock.json` hash and the UTC date. A pull request restores the newest cache that a push to `main` saved for the same lockfile. Only a push to `main` saves one, with `actions/cache/save` after `Build`, and only when no cache for that day exists yet, so `main` saves at most one a day. A `main` push that the queue proved only asks whether that cache exists, and it skips the install and the build when it does. A cache is about 500 MB, and the repository has 10 GB of cache space, emptied least recently used first; a cache per push (12 to 32 a day) could have pushed out the nightly Tavily cursor that `tavily-london-nightly.yml` reads once a day. A pull request never writes a cache that `main` reads. A lockfile change starts a new cache line, and the first build after it is cold. The measured gain and the next levers are in [`docs/plans/CI_SPEED_PLAN.md`](plans/CI_SPEED_PLAN.md).
 
 Only a Vercel build runs `next build`'s own type check (`tsconfig.build.json`, TypeScript 6). Everywhere else `next.config.mjs` sets `typescript.ignoreBuildErrors`, so a CI build, a browser job and a local build finish without it, and a build that passes does not prove the types. The `Typecheck (TypeScript 6)` step proves them: it checks `tsconfig.json`, which covers every file `tsconfig.build.json` does, with the same compiler options. A type error fails that step and its summary, `CI check`. Before a push, `npm run verify:no-mistakes:changed` checks the changed files and their direct importers, and `npm run typecheck` checks all of `tsconfig.json` with TypeScript 7. A pull request runs that same TypeScript 7 check. The TypeScript 6 step runs in the merge queue. See [The required checks and the merge queue](#the-required-checks-and-the-merge-queue) for merge enforcement.
 
 ### ESLint cache
 
 ESLint took about 3 minutes of `Lint and typecheck` on every run. The `Lint`
-step now runs `eslint --cache --cache-strategy content` with its cache in
+step runs `eslint --cache --cache-strategy content` with its cache in
 `node_modules/.cache/eslint`. A pull request restores the newest cache that a
 push to `main` saved. Only a push to `main` saves one, so a pull request never
 writes a cache that `main` reads. A proved `main` push skips the type checks
-and data validation but still runs `Lint`, to save the cache.
+and data validation but still runs the cached `Lint`, to save the cache.
 
 The cache stores one result per file, keyed on the file's content and the
 config. Two fences read other files. The router cache fence follows every
 module a page imports, and the env fence reads `.env.example`. So the cache key
 also hashes the lockfile, `eslint.config.mjs`, `lib/**/*.mjs` and
-`.env.example`, and the step lints the pages under `app/` again without the
-cache. Measured locally on 5 Dec 2026: 137 s with no cache, 131 s cold and
+`.env.example`, and `Lint the pages without the cache` lints the pages under
+`app/` again. Measured locally on 5 Dec 2026: 137 s with no cache, 131 s cold and
 8 s warm. The uncached page pass adds 20 s. Local `npm run lint` stays uncached.
 
 ### What a pull request runs
@@ -669,7 +681,9 @@ layer with a migration, auth, RLS or money change out of the fold and merge it a
 A PR keeps security, freshness, data validation, review scope, lint
 and TypeScript 7 under their usual file rules. `Review and related tests`
 uses the first parent of the PR merge commit to select changed tests, tests
-that import changed code and tests that name changed paths. It checks the
+that import changed code and tests that name changed paths. When those
+tests take more than a minute of measured time, `Related tests (2/3)` and `(3/3)`
+run two thirds of them, split by `scripts/ci/vitest-shard-durations.json`. It checks the
 committed map on every PR. Code PRs exercise the permission matrix and
 session policies against disposable PostgreSQL. Changes to the database,
 its harness or its PostgreSQL tests run all the database proofs.
@@ -711,6 +725,7 @@ An empty diff and every event other than a pull request read `ui`. The [browser 
 | CI / Lint and typecheck: lint and both TypeScript 7 checks | skipped (ESLint reads no `.md`) | run (a JSON pack can be imported by TypeScript) | run |
 | CI / Lint and typecheck: data validation | runs | runs | runs |
 | CI / Review and related tests: review scope, test growth and related tests | runs | runs | runs |
+| CI / Related tests (2-3/3): the other two shares of the related tests | stop at once unless the listed tests take over a minute | same | same |
 | CI / production build, TypeScript 6, unit shards, coverage, local Supabase jobs and browser law pins | not run on pull requests (merge queue) | same | same |
 | CI / CI check (required) | reports | reports | reports |
 | Browser tests / Change scope | runs only with the `layout-pins` label (Linux, classifier only) | same | same |

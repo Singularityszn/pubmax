@@ -190,6 +190,7 @@ function WeatherRecommendationList({
               <article className="weatherRecOpinion" key={recommendation.id}>
                 <p className="weatherRecAttribution">
                   <Link
+                    prefetch={false}
                     href={`/u/${encodeURIComponent(recommendation.contributorHandle)}`}
                   >
                     @{recommendation.contributorHandle}

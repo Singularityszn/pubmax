@@ -168,7 +168,7 @@ describe("Pal fail-closed price eval", () => {
   );
 
   it("withholds estimates when the Pint Drop read is unavailable", async () => {
-    vi.spyOn(pintDropPrices, "publicPricedDropsByVenue").mockRejectedValue(new Error("Read failed"));
+    vi.spyOn(pintDropPrices, "heldPricedDropsByVenue").mockRejectedValue(new Error("Read failed"));
     const result = await runAskTool("venue_prices", { venueId: "venue-60y3sa" }, {
       cityId: "london", query: "How much is a pint at The Coronet?", now, skipModel: true,
     });

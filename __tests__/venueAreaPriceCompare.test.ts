@@ -9,7 +9,6 @@ import {
   resolveCompareBorough,
   venueAreaPriceCompare,
   venueAreaPriceCompareLine,
-  venueAreaPriceCompareSample,
 } from "@/lib/venueAreaPriceCompare";
 import { mapPaintedPint } from "@/lib/overviewDisplayablePint";
 import type { CommunityPrice } from "@/lib/communityPrice";
@@ -121,15 +120,6 @@ describe("venueAreaPriceCompare helper", () => {
     expect(line).toBe("£6.41 here. Camden average £6.10.");
   });
 
-  it("builds the league from a snapshot when rows are not precomputed", () => {
-    const line = venueAreaPriceCompareLine({
-      priceGbp: 5.4,
-      primaryBorough: "London Borough of Camden",
-      snapshot: snapshot(),
-    });
-    expect(line).toBe("£5.40 here. Camden average £6.10.");
-  });
-
   it("falls back to a publishable zone median when the league has no borough", () => {
     const zoneVenues = Array.from({ length: MIN_PRICED_VENUES }, () => ({
       zone: 2 as const,
@@ -144,53 +134,6 @@ describe("venueAreaPriceCompare helper", () => {
       zoneVenues,
     });
     expect(line).toBe("£5.40 here. Zone 2 median £6.10.");
-  });
-
-  it("stays silent while the league fetch has not settled", () => {
-    const zoneIndex = computeZonePintIndex(
-      Array.from({ length: MIN_PRICED_VENUES }, () => ({
-        zone: 2,
-        cheapestPrice: 6.1,
-        kind: "pub" as const,
-      })),
-    );
-    expect(
-      venueAreaPriceCompareLine({
-        priceGbp: 5.4,
-        primaryBorough: "Camden",
-        leagueRows: null,
-        zone: 2,
-        zoneIndex,
-      }),
-    ).toBeNull();
-  });
-
-  describe("the sample that holds a coming line's room", () => {
-    const zoneIndex = computeZonePintIndex(
-      Array.from({ length: MIN_PRICED_VENUES }, () => ({
-        zone: 2,
-        cheapestPrice: 6.1,
-        kind: "pub" as const,
-      })),
-    );
-    const finalZoneLine = (priceGbp: number) =>
-      venueAreaPriceCompareLine({ priceGbp, primaryBorough: "Camden", leagueRows: [], zone: 2, zoneIndex });
-
-    it("is the final zone line with every digit masked, so it wraps as the line will", () => {
-      for (const priceGbp of [5.4, 6.2, 11.85]) {
-        const sample = venueAreaPriceCompareSample({
-          priceGbp,
-          primaryBorough: "Camden",
-          leagueRows: null,
-          zone: 2,
-          zoneIndex,
-        });
-        const final = finalZoneLine(priceGbp)!;
-        expect(sample).toHaveLength(final.length);
-        expect(sample).toBe(final.replace(/\d/g, "0"));
-        expect(sample).not.toMatch(/[1-9]/);
-      }
-    });
   });
 
   it("prefers the borough league over a zone median when both answer", () => {
@@ -250,6 +193,7 @@ describe("venueAreaPriceCompare helper", () => {
   it("never invents a borough average from a neighbourhood label", () => {
     expect(resolveCompareBorough("Soho")).toBeNull();
     expect(resolveCompareBorough("Camden")).toBe("Camden");
+    expect(resolveCompareBorough("London Borough of Camden")).toBe("Camden");
     expect(
       venueAreaPriceCompareLine({
         priceGbp: 5.4,

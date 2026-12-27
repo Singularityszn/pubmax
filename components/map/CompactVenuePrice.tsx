@@ -3,7 +3,7 @@ import type { CompactVenueAnchor } from "@/lib/venueAnchorPresentation";
 
 /** Keep drink names and other qualifiers together with their figure. */
 export function isStandaloneAmount(label: string): boolean {
-  return /^£\d+\.\d{2}$/.test(label);
+  return /^[£€]\d+\.\d{2}$/.test(label);
 }
 
 /** The figure, wearing its price band (lib/priceBand.ts) when it has one. */

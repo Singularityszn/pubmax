@@ -41,7 +41,7 @@ import {
 } from "./lib/cityVenueIdAliases.mjs";
 import { indexUkBeerEstimates } from "./lib/ukEstimateProjection.mjs";
 import { isBirminghamMembersClub } from "./lib/birminghamMemberClubs.mjs";
-import { bundleSlimHints, slimBundlePriceCoverage } from "./build_slim_index.mjs";
+import { parsedBundleSlimHints, slimBundlePriceCoverage } from "./build_slim_index.mjs";
 
 export { isBirminghamMembersClub } from "./lib/birminghamMemberClubs.mjs";
 
@@ -109,7 +109,8 @@ function buildFilterHints(pub, displayName) {
 
 function indexBundle(bundleRows) {
   const prices = new Map();
-  for (const row of parseUkPriceBundleRows(bundleRows)) {
+  const parsed = parseUkPriceBundleRows(bundleRows);
+  for (const row of parsed) {
     if (row.standing !== "listed" || row.category !== "beer") continue;
     const rows = prices.get(row.venueId) ?? [];
     rows.push(row);
@@ -118,7 +119,7 @@ function indexBundle(bundleRows) {
   return {
     estimates: indexUkBeerEstimates(bundleRows),
     prices,
-    recordedPintVenueIds: bundleSlimHints(bundleRows).recordedPintVenueIds,
+    recordedPintVenueIds: parsedBundleSlimHints(parsed).recordedPintVenueIds,
   };
 }
 

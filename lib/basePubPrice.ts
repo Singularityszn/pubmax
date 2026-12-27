@@ -70,7 +70,8 @@ type BasePubPriceInput = {
 };
 
 function leadAndNote({ rows = [], drop, listed, listedOnRecord, estimate, presence, readsAnswered }: BasePubPriceInput): Pick<BasePubPrice, "lead" | "note"> {
-  const newest = freshestCommunityPrice(rows);
+  // Only a drinker's report goes in the note. The pub's own price is the lead or it is not shown.
+  const newest = freshestCommunityPrice(rows.filter((price) => !price.fromPub));
   // An entry that the server has not answered yet stands aside for the one it covers.
   const answered = rows.flatMap((price) => (price.pending ? price.confirmed ?? [] : price));
   const confirmed = confirmedPint(answered, drop);

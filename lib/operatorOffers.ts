@@ -11,7 +11,7 @@ type OfferWindow = DealSchedule & {
 };
 // A seasonal deal can run alongside a pub's regular offer on the same night.
 // dealId is authored data that tells apart deals sharing one interval at the same pub.
-type TimedOffer = OfferWindow & { fromDate?: string; throughDate?: string; dealId?: string };
+type TimedOffer = OfferWindow & { pintDeal?: boolean; fromDate?: string; throughDate?: string; dealId?: string };
 
 type DayOffer = Pick<OfferWindow, "title" | "terms" | "source" | "checkedAt"> & { until?: string };
 
@@ -38,6 +38,8 @@ export type PubOffer = {
   endDate?: string;
 };
 export type OfferSlot = {
+  // The venue lists a pint deal for this window without a food purchase.
+  pintDeal?: boolean;
   pub: PubOffer;
   date: string;
   start: string;
@@ -144,6 +146,7 @@ export function offerSlots(pub: PubOffer, date: string, now: number): OfferSlot[
     const dealId = dealSlug(window.dealId);
     return [{ pub, date, start, end, startsAt, endsAt, title: window.title ?? pub.title,
       terms: window.terms ?? pub.terms, source: window.source ?? pub.source,
+      ...(window.pintDeal ? { pintDeal: true } : {}),
       ...(window.checkedAt ? { checkedAt: window.checkedAt } : {}), ...(dealId ? { dealId } : {}) }];
   });
 }

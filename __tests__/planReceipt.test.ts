@@ -28,6 +28,17 @@ describe("the Round Receipt", () => {
     expect(receipt.summary).toBe("Wine night: 3 stops, £11.50 for 2 priced stops.");
   });
 
+  it("keeps each currency on a mixed receipt and compares only like currencies", () => {
+    const dublin = { venueId: "venue-ie-w294962764", venueName: "The Temple Bar" };
+    const belfast = { venueId: "venue-uk-w480852126", venueName: "The Belfast Empire Music Hall" };
+    const input = { title: "Two stops", drinkName: "Pints", stops: [dublin, belfast], prices: [863, 690], site };
+    const receipt = planReceipt(input);
+    expect(receipt.rows.map((row) => row.price)).toEqual(["€8.63", "£6.90"]);
+    expect(receipt.total.price).toBeNull();
+    expect(receipt.cheapest).toBeNull();
+    expect(planReceipt({ ...input, stops: [dublin], prices: [863] }).total.price).toBe("€8.63");
+  });
+
   it("never invents a total or a cheapest stop", () => {
     const receipt = planReceipt({ title: "Gin night", drinkName: "Gin", stops, prices: [null, null, null], site });
     expect(receipt.total).toEqual({ label: "No prices yet", price: null });

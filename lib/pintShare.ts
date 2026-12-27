@@ -26,7 +26,7 @@ import type { Metadata, Route } from "next";
 
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 import { formatTrustDate } from "@/lib/trustPill";
 
 /** The query key that asks the document for a pint card. */
@@ -93,7 +93,7 @@ export function pintShareFrom(input: PintShareInput): PintShare | null {
 
 /** "£2.99 a pint at The Crosse Keys." */
 export function buildPintShareText(share: PintShare): string {
-  return `${formatGbp(share.priceGbp)} a pint at ${share.name}.`;
+  return `${formatMoney(share.priceGbp, currencyForVenueId(share.venueId))} a pint at ${share.name}.`;
 }
 
 /** The pub page can show a pint before the interactive map loads. */

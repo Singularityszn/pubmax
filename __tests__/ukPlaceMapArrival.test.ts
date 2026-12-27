@@ -40,6 +40,15 @@ describe("UK place map arrival", () => {
     ).toBeNull();
   });
 
+  it("opens Irish towns from the same index used by the picker", async () => {
+    const { resolveUkPlaceMapArrival } = await import("@/lib/ukPlaceIndex.server");
+    for (const name of ["Dublin", "Cork", "Galway", "Dingle"]) {
+      const arrival = resolveUkPlaceMapArrival(`?place=${name}&lat=53.27&lng=-9.05`);
+      expect(arrival?.name).toBe(name);
+      expect(arrival?.lng).toBeLessThan(-6);
+    }
+  });
+
   it("opens beyond the base-pub streaming gate with city camera attitude", () => {
     const arrival = {
       name: "Sheffield",

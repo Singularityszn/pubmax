@@ -358,12 +358,13 @@ describe("live sport for a London reader", () => {
   it.each([
     { licensed: "ready", openFootball: "ready" },
     { licensed: "empty", openFootball: "ready" },
+    { licensed: "unconfigured", openFootball: "ready" },
     { licensed: "failed", openFootball: "ready" },
     { licensed: "ready", openFootball: "empty" },
     { licensed: "ready", openFootball: "failed" },
   ])("stores each match once per pub with its source: %j", async ({ licensed, openFootball }) => {
     const now = Date.parse("2026-10-05T12:00:00Z");
-    vi.stubEnv("FOOTBALL_DATA_API_KEY", "test-key");
+    vi.stubEnv("FOOTBALL_DATA_API_KEY", licensed === "unconfigured" ? "" : "test-key");
     vi.stubEnv("THESPORTSDB_API_KEY", "");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
@@ -401,6 +402,10 @@ describe("live sport for a London reader", () => {
       expect(result.kinds.find((kind) => kind.kind === "sport")?.error).toBeUndefined();
       const { rows } = await store.readAll();
       expect(rows.length).toBeGreaterThan(0);
+      if (licensed === "unconfigured") {
+        expect(warn).not.toHaveBeenCalledWith(expect.stringContaining("no football fixtures"));
+        expect(vi.mocked(fetch).mock.calls.every(([url]) => String(url).includes("api.github.com"))).toBe(true);
+      }
       const pubs = new Set(rows.map((row) => row.source.url));
       for (const pub of pubs) {
         const pubRows = rows.filter((row) => row.source.url === pub);

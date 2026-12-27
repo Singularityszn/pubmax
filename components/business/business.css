@@ -21,12 +21,13 @@ body:has(.businessApp) {
 }
 
 .businessBar .pubmaxxWordmark {
+  flex-shrink: 0;
   color: var(--color-text);
   font-size: min(var(--text-lg), 6vw);
 }
 
 .businessBar > span:last-of-type {
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .businessBar .youAvatarLink {
@@ -52,10 +53,16 @@ body:has(.businessApp) {
 
 .businessWelcomeAction {
   display: grid;
+  justify-items: center;
+}
+
+.businessWelcomeAction > :first-child {
+  width: 100%;
 }
 
 .businessSignIn {
   margin-inline-start: auto;
+  white-space: nowrap;
 }
 
 .businessLook {
@@ -216,6 +223,8 @@ html[data-theme="dark"] [data-look="light"] {
 
 .businessClaim {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: var(--space-5);
   max-width: 32rem;
   padding-top: var(--space-6);
@@ -243,6 +252,7 @@ html[data-theme="dark"] [data-look="light"] {
 
 .businessChoices {
   display: flex;
+  min-width: 0;
   flex-wrap: wrap;
   gap: var(--space-2);
   padding: 0;
@@ -270,7 +280,7 @@ html[data-theme="dark"] [data-look="light"] {
   accent-color: currentcolor;
 }
 
-.businessChoices label:focus-within {
+.businessChoices label:has(:focus-visible) {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -281,6 +291,7 @@ html[data-theme="dark"] [data-look="light"] {
 
 .businessField {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   font-weight: 600;
 }
@@ -301,9 +312,10 @@ html[data-theme="dark"] [data-look="light"] {
 
 .businessField input {
   width: 100%;
+  min-width: 0;
 }
 
-.businessMain :is(.businessClaim, .businessCode, .businessOffers, .businessPrices) [role="alert"] {
+.businessMain :is(.businessClaim, .businessCode, .businessNights, .businessOffers, .businessPrices) [role="alert"] {
   color: var(--color-negative);
 }
 
@@ -396,7 +408,7 @@ html[data-theme="dark"] [data-look="light"] {
   gap: var(--space-3);
 }
 
-:is(.businessOffers, .businessPrices) > .businessLink {
+:is(.businessNights, .businessOffers, .businessPrices, .businessTalk) > .businessLink {
   justify-self: start;
 }
 
@@ -446,6 +458,9 @@ html[data-theme="dark"] [data-look="light"] {
 }
 
 .businessRequests section,
+.businessNights,
+.businessNights form,
+.businessNightFields:not([hidden]),
 .businessOffers,
 .businessPrices,
 .businessWeek {
@@ -453,6 +468,16 @@ html[data-theme="dark"] [data-look="light"] {
   align-content: start;
   gap: var(--space-4);
   min-width: 0;
+}
+
+.businessNightFields {
+  padding: 0;
+  border: 0;
+}
+
+/* Out of the grid, not hidden: a screen reader must hold the region before its words arrive. */
+.businessNights > [role="status"]:empty {
+  position: absolute;
 }
 
 .businessRequests ul {
@@ -609,6 +634,13 @@ html[data-theme="dark"] [data-look="light"] {
 
 .businessFoot p {
   flex-basis: 100%;
+}
+
+.businessTalk {
+  display: grid;
+  margin-top: var(--space-8);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border-soft);
 }
 
 .businessLink {

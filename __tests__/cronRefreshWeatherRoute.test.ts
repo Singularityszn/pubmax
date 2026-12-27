@@ -17,10 +17,10 @@ function okPayload() {
   return {
     ok: true,
     status: 200,
-    json: async () => ({
-      current: { time: openMeteoTime(), apparent_temperature: 18, weather_code: 1, wind_speed_10m: 10 },
+    json: async () => LONDON_NIGHT_AREA_SLUGS.map((_, i) => ({
+      current: { time: openMeteoTime(), apparent_temperature: 10 + i, weather_code: 1, wind_speed_10m: 10 },
       hourly: { precipitation_probability: [20] },
-    }),
+    })),
   };
 }
 
@@ -43,14 +43,25 @@ afterEach(() => {
 
 describe("GET /api/cron/refresh-weather", () => {
   it("writes fresh observations to the store on success", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => okPayload()));
+    const fetchWeather = vi.fn(async () => okPayload());
+    vi.stubGlobal("fetch", fetchWeather);
     const res = await GET(req("Bearer test-secret"));
+    expect(fetchWeather).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.ok).toBe(true);
     expect(body.written).toBe(LONDON_NIGHT_AREA_SLUGS.length);
     const snap = await memoryWeatherSnapshotStore.readSnapshot();
-    expect(snap?.observations).toHaveLength(LONDON_NIGHT_AREA_SLUGS.length);
+    expect(snap?.observations.map(({ nightArea, feelsLikeC }) => [nightArea, feelsLikeC]))
+      .toEqual(LONDON_NIGHT_AREA_SLUGS.map((slug, i) => [slug, 10 + i]));
+  });
+
+  it("rejects a short batch instead of assigning readings to the wrong areas", async () => {
+    const rows = await okPayload().json();
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(rows.slice(1))));
+    const res = await GET(req("Bearer test-secret"));
+    expect(res.status).toBe(502);
+    expect(await memoryWeatherSnapshotStore.readSnapshot()).toBeNull();
   });
 
   it("502s and writes nothing when the provider is down (never fakes data)", async () => {

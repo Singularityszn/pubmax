@@ -1,5 +1,3 @@
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startRlsSession, type RlsSession } from "../scripts/rls/session-harness.mjs";
 import { postgresSkipReason } from "./helpers/postgres";
@@ -21,28 +19,18 @@ beforeAll(async () => {
   if (skipReason) return;
   session = await startRlsSession();
   try {
-    const migrations = join(process.cwd(), "supabase/migrations");
-    const migration = "20261205130000_0303_social_direct_publication.sql";
-    for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name > "20260806035204_0070_v1_release_security.sql" && name < migration).sort()) {
-      session.sqlFile(join(migrations, name));
-    }
     const result = session.sql(`
       insert into public.profiles(id,handle) values ('${owner}','galleryproof');
       insert into public.social_post_media(id,generation,owner_profile_id,object_key,sha256,width,height,byte_size,moderation_state)
-      values ('${primary}','${primary}','${owner}','social/${primary}/${primary}/image.jpg',repeat('a',64),800,800,100,'needs_review');
+      values ('${primary}','${primary}','${owner}','social/${primary}/${primary}/image.jpg',repeat('a',64),800,800,100,'approved');
       insert into public.social_posts(id,author_profile_id,author_handle,kind,visibility,body,area_slug,venue_id,comment_policy,photo_media_id,photo_alt_text,moderation_state,moderated_at)
-      values ('${post}','${owner}','galleryproof','standard','public','','camden','gallery-venue','open','${primary}','Held primary','needs_review',now()),
+      values ('${post}','${owner}','galleryproof','standard','public','','camden','gallery-venue','open','${primary}','Primary photo','approved',now()),
         ('${ordinary}','${owner}','galleryproof','standard','public','Ordinary public post','camden',null,'open',null,null,'approved',now());
       update public.social_posts set hashtags = array['gallery'] where id = '${post}';
       insert into public.social_post_extra_photos(media_id,post_id,owner_profile_id,position,object_key,sha256,width,height,byte_size,alt_text,moderation_state)
-      values ('${gallery}','${post}','${owner}',2,'social-extra/${gallery}/image.jpg',repeat('b',64),800,800,100,'Gallery photo','pending');
+      values ('${gallery}','${post}','${owner}',2,'social-extra/${gallery}/image.jpg',repeat('b',64),800,800,100,'Gallery photo','approved');
     `);
     if (!result.ok) throw new Error(result.err);
-    session.sqlFile(join(migrations, migration));
-    for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name > migration).sort()) {
-      session.sqlFile(join(migrations, name));
-    }
-    await session.reloadPostgrestSchema();
     vi.stubEnv("SUPABASE_URL", session.restBaseUrl);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", session.serviceRoleKey);
     vi.stubEnv("VERCEL_ENV", "preview");
@@ -71,8 +59,8 @@ afterAll(async () => {
   }
 });
 
-describe.skipIf(skipReason !== null)("migrated gallery-only posts in durable feeds", () => {
-  it("publishes the previously held photo across feeds", async () => {
+describe.skipIf(skipReason !== null)("photo posts in durable feeds", () => {
+  it("shows a photo post across every feed", async () => {
     const actor = { accountId: owner, profileId: owner, handle: "galleryproof" };
     const author = await store.authorFeed(actor, actor, { limit: 20 });
     expect(author.totalCount).toBe(2);
@@ -85,7 +73,7 @@ describe.skipIf(skipReason !== null)("migrated gallery-only posts in durable fee
     const projection = session!.sql(`select json_build_object('id', photo_media_id, 'alt', photo_alt_text)
       from public.read_social_venue_posts('${owner}', 'gallery-venue', 20) where id = '${post}'`);
     expect(projection.ok).toBe(true);
-    expect(JSON.parse(projection.out)).toEqual({ id: primary, alt: "Held primary" });
+    expect(JSON.parse(projection.out)).toEqual({ id: primary, alt: "Primary photo" });
     const visitor = { accountId: ordinary, profileId: ordinary, handle: "visitor" };
     expect((await store.venueMedia(visitor, "gallery-venue", 20)).find((item) => item.id === post)).toBeUndefined();
     for (const input of [{ lane: "discover" as const }, { lane: "nearby" as const, area: "camden" as const }, { lane: "discover" as const, tag: "gallery" }]) {

@@ -1,16 +1,17 @@
 import "server-only";
 
 import { readCommunityPriceCategoryIndex } from "@/lib/communityPriceStore";
-import { CRAWL_PINT_DROP_SOURCE } from "@/lib/crawlPriceEvidence";
+import { CRAWL_PINT_DROP_SOURCE, PUB_SENT_SOURCE } from "@/lib/crawlPriceEvidence";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import type { NearPriceTrustItem } from "@/lib/nearPriceTrustEvidence";
 import { heldPricedDropsByVenue } from "@/lib/publicPintDropPrices.server";
 import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
+import type { SlimVenue } from "@/lib/venuesSlim";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import { readVenuePintDisplays, slimBasePub } from "@/lib/venuePintDisplay.server";
 
-/** The pubs where the map shows a drinker's logged pint in place of the listed one. Rejects when the logs cannot be read. */
+/** The pubs where the map shows a pint that a drinker logged or the pub sent, in place of the listed one. Rejects when the logs cannot be read. */
 export async function readLoggedPints(): Promise<NearPriceTrustItem[]> {
   const [drops, community] = await Promise.all([
     heldPricedDropsByVenue("all"),
@@ -28,8 +29,16 @@ export async function readLoggedPints(): Promise<NearPriceTrustItem[]> {
     ...pins.flatMap((pin) => (pin.status === "found" ? [pin.slimVenue] : [])),
     ...bases.flatMap((base) => (base.status === "ready" ? [slimBasePub(base.pub)] : [])),
   ];
+  return loggedPintsForVenues(venues);
+}
+
+/** The same public prices for a known set of stops, without looking up every pub with a log. */
+export async function loggedPintsForVenues(venues: readonly SlimVenue[]): Promise<NearPriceTrustItem[]> {
   const shown = await readVenuePintDisplays(venues, { heldLogs: true });
-  return [...shown].flatMap(([venueId, { priceGbp, loggedAt, confirmed }]) =>
-    loggedAt ? [{ venueId, price: priceGbp, publisher: CRAWL_PINT_DROP_SOURCE, observedAt: loggedAt, confirmed }] : [],
+  return [...shown].flatMap(([venueId, { priceGbp, loggedAt, confirmed, fromPub }]) =>
+    loggedAt ? [{
+      venueId, price: priceGbp, publisher: fromPub ? PUB_SENT_SOURCE : CRAWL_PINT_DROP_SOURCE, observedAt: loggedAt,
+      confirmed: confirmed ?? fromPub,
+    }] : [],
   );
 }

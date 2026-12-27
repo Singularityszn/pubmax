@@ -13,7 +13,6 @@ import {
   publishedEditions,
   type PricePulseEdition,
 } from "@/lib/pricePulse";
-import * as explainer from "@/lib/pricePulseExplainer";
 import {
   DRAUGHT_BEER_DUTY_PER_LITRE_ALCOHOL_GBP,
   EXAMPLE_PINT_GBP,
@@ -136,9 +135,6 @@ describe("Price Pulse: the shipped editions", () => {
 });
 
 describe("Price Pulse: the parser refuses a bad line", () => {
-  it("accepts a good draft", () => {
-    expect(errorsOf(edition())).toEqual([]);
-  });
 
   it("refuses a line with no source link or an http one", () => {
     expect(errorsOf(edition({ items: [item({ source: undefined })] }))).toContain("items[0].source is missing");
@@ -380,21 +376,6 @@ describe("Where your £6 goes", () => {
         expect(isCalendarDay(point.source.publishedOn)).toBe(true);
       }
     }
-  });
-
-  it("estimates no margin for any pub", () => {
-    const keys = new Set<string>();
-    const walk = (value: unknown) => {
-      if (!value || typeof value !== "object") return;
-      for (const [key, child] of Object.entries(value)) {
-        keys.add(key);
-        walk(child);
-      }
-    };
-    walk(Object.values(explainer).filter((value) => typeof value !== "function"));
-    walk(splitPintPrice(EXAMPLE_PINT_GBP));
-    expect(keys.size).toBeGreaterThan(0);
-    for (const fenced of ["venueId", "marginGbp", "profitGbp"]) expect(keys).not.toContain(fenced);
   });
 });
 

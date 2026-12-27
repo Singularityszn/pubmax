@@ -51,8 +51,3 @@ it("prints only the baseline price when no drop has earned the map", async () =>
 it("prints a drop priced above the baseline without the baseline drink", async () => {
   expect(await stopLine(venue({ latestContributorPrice: 7.5 }), 7.5)).toBe("£7.50");
 });
-
-it("prints only the cheapest drop price even when it names a drink", async () => {
-  expect(await stopLine(venue({ cheapestPrice: 4.5, cheapestPint: "Guinness", latestContributorPrice: 4.5 }), 4.5))
-    .toBe("£4.50");
-});

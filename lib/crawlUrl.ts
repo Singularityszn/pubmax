@@ -1,4 +1,4 @@
-import { planServing, unmatchedPlanServing, type PlanDrink, type PlanServing } from "@/lib/planDrinkServing";
+import { planServing, selectedPlanBeer, unmatchedPlanServing, type PlanDrink, type PlanServing } from "@/lib/planDrinkServing";
 import type { Route } from "next";
 import {
   initialFilters,
@@ -18,7 +18,7 @@ import { parseDrinkSubtypeParam, TEA_SUBTYPE_ID } from "@/lib/drinkSubtypes";
 import { parseZoneParam } from "@/lib/zones";
 import { clamp } from "@/lib/mathClamp";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
-import { cityIdFromVenueId } from "@/lib/cityVenueIds";
+import { cityIdFromVenueId, isNationalPubLinkId } from "@/lib/cityVenueIds";
 import { appliedPintPriceCap } from "@/lib/pintPriceCaps";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
@@ -237,13 +237,16 @@ export function buildCrawlMapHref(
   const ids = venueIds.filter((id) => id && !isVerifiedClosedVenue(id));
   const first = ids[0];
   if (!first || ids.length < 2) return null;
-  const city = cityIdFromVenueId(first) ?? "london";
-  if (ids.some((id) => (cityIdFromVenueId(id) ?? "london") !== city)) return null;
+  const listed = ids.filter((id) => !isNationalPubLinkId(id));
+  const city = cityIdFromVenueId(listed[0] ?? "") ?? "london";
+  if (listed.some((id) => (cityIdFromVenueId(id) ?? "london") !== city)) return null;
   const lane = context && generatedMapDrinkLane(context);
+  const beer = selectedPlanBeer(context);
   return cityAwareMapPath(city, encodeCrawl({
     mode: "build",
     unpricedPlan: context ? unpricedPlanDrink(context) : false,
-    filters: lane && lane !== "other" && lane !== "beer" ? { ...initialFilters, drinkCategory: lane } : initialFilters,
+    filters: beer ? { ...initialFilters, drinkCategory: "beer", drinkBrand: beer.id }
+      : lane && lane !== "other" && lane !== "beer" ? { ...initialFilters, drinkCategory: lane } : initialFilters,
     builtIds: ids,
     selectedVenueId: "",
   }));

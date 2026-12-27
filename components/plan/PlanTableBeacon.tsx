@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { venuePriceContributionUrl } from "@/lib/venueMapUrl";
 import type { Route } from "next";
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import { Button } from "@/components/ui/button";
@@ -90,10 +90,64 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
   const alive = useRef(true);
   const working = useRef(false);
   const edited = useRef(false);
+  const pausedFocus = useRef<{
+    id: string;
+    arrivalId: string | null;
+    routeRevision: number;
+    range?: [number, number, "forward" | "backward" | "none"];
+  } | null>(null);
   const generation = useRef(0);
   const inputId = useId();
   const endpoint = `/api/plans/${encodeURIComponent(planId)}/beacon`;
-  const view = clock - receivedAt <= 35_000 ? snapshot : null;
+
+  // The last read is still fresh at exactly 35 seconds.
+  const staleAt = receivedAt + 35_000 + 1;
+  const expiresAt = snapshot?.beacon ? Date.parse(snapshot.beacon.expiresAt) : 0;
+  const view = clock < staleAt ? snapshot : null;
+  const beacon = view?.beacon && clock < expiresAt ? view.beacon : null;
+
+  // Hiding stale private details removes the focused control. Only resume at the same stop.
+  useLayoutEffect(() => {
+    const saved = pausedFocus.current;
+    pausedFocus.current = null;
+    if (!saved || !snapshot || snapshot.arrivalId !== saved.arrivalId ||
+        snapshot.routeRevision !== saved.routeRevision || document.visibilityState === "hidden" ||
+        document.activeElement !== document.body) return;
+    const field = document.getElementById(saved.id);
+    field?.focus({ preventScroll: true });
+    if (saved.range && field instanceof HTMLTextAreaElement) field.setSelectionRange(...saved.range);
+  }, [snapshot]);
+
+  useEffect(() => {
+    if (!snapshot) return;
+    const cancelResume = () => { pausedFocus.current = null; };
+    const wakeAt = (deadline: number) => window.setTimeout(() => {
+      const now = Math.max(deadline, Date.now());
+      const field = document.activeElement;
+      if (now >= staleAt && field?.id.startsWith(`${inputId}-`)) {
+        pausedFocus.current = {
+          id: field.id,
+          arrivalId: snapshot.arrivalId,
+          routeRevision: snapshot.routeRevision,
+          range: field instanceof HTMLTextAreaElement
+            ? [field.selectionStart, field.selectionEnd, field.selectionDirection]
+            : undefined,
+        };
+        document.addEventListener("pointerdown", cancelResume, true);
+        document.addEventListener("focusin", cancelResume, true);
+      }
+      setClock(now);
+    }, Math.max(0, deadline - Date.now()));
+    // A background tab can cross both deadlines before React commits again.
+    const staleTimer = wakeAt(staleAt);
+    const signTimer = expiresAt > receivedAt && expiresAt < staleAt ? wakeAt(expiresAt) : undefined;
+    return () => {
+      window.clearTimeout(staleTimer);
+      window.clearTimeout(signTimer);
+      document.removeEventListener("pointerdown", cancelResume, true);
+      document.removeEventListener("focusin", cancelResume, true);
+    };
+  }, [snapshot, receivedAt, staleAt, expiresAt, inputId]);
 
   const read = useCallback(async () => {
     if (working.current) return;
@@ -150,7 +204,6 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
       void read();
     };
     const poll = window.setInterval(() => { if (document.visibilityState !== "hidden") void read(); }, 30_000);
-    const clockTimer = window.setInterval(() => setClock(Date.now()), 1000);
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
@@ -158,7 +211,6 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
       alive.current = false;
       controller.current?.abort();
       window.clearInterval(poll);
-      window.clearInterval(clockTimer);
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
@@ -211,7 +263,6 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
     }
   }
 
-  const beacon = view?.beacon && Date.parse(view.beacon.expiresAt) > clock ? view.beacon : null;
   const chosen = PLAN_BEACON_SYMBOLS.find((candidate) => candidate.id === beacon?.symbol);
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void mutate("PUT"); }
   const closeSign = useCallback(() => setFullscreen(false), []);
@@ -231,7 +282,7 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
               <span className="tableBeacon__symbol" aria-hidden="true">{chosen.glyph}</span>
               <strong>{chosen.label}</strong>
               {beacon.note ? <p>{beacon.note}</p> : null}
-              <Button variant="secondary" onClick={() => setFullscreen(true)} ref={opener}>Show table sign full screen</Button>
+              <Button id={`${inputId}-open`} variant="secondary" onClick={() => setFullscreen(true)} ref={opener}>Show table sign full screen</Button>
             </div>
           ) : <p>No table sign is set here.</p>}
           {view.canEdit ? (
@@ -244,17 +295,17 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
               <textarea id={`${inputId}-note`} value={note} maxLength={PLAN_BEACON_NOTE_MAX} onChange={(event) => { edited.current = true; setNote(event.target.value); }} disabled={busy} placeholder="Upstairs, by the window" />
               <p className="tableBeacon__privacy">Keep it to the table. Leave out phone numbers and private details.</p>
               <div className="tableBeacon__actions">
-                <Button variant="secondary" type="submit" disabled={busy}>{busy ? "Saving table sign" : "Set table sign"}</Button>
-                {beacon ? <Button variant="ghost" type="button" onClick={() => void mutate("DELETE")} disabled={busy}>Remove table sign</Button> : null}
+                <Button id={`${inputId}-save`} variant="secondary" type="submit" disabled={busy}>{busy ? "Saving table sign" : "Set table sign"}</Button>
+                {beacon ? <Button id={`${inputId}-remove`} variant="ghost" type="button" onClick={() => void mutate("DELETE")} disabled={busy}>Remove table sign</Button> : null}
               </div>
             </form>
           ) : null}
           <div className="tableBeacon__links">
             {isVerifiedClosedVenue(view.current.venueId) ? null : <>
-              <Link<string> href={`/map?sel=${encodeURIComponent(view.current.venueId)}` as Route}>Meet us at {view.current.venueName}</Link>
-              <Link<string> href={venuePriceContributionUrl(view.current.venueId)}>Log a price here</Link>
+              <Link<string> id={`${inputId}-current`} href={`/map?sel=${encodeURIComponent(view.current.venueId)}` as Route}>Meet us at {view.current.venueName}</Link>
+              <Link<string> id={`${inputId}-price`} href={venuePriceContributionUrl(view.current.venueId)}>Log a price here</Link>
             </>}
-            {view.next && !isVerifiedClosedVenue(view.next.venueId) ? <Link<string> href={`/map?sel=${encodeURIComponent(view.next.venueId)}` as Route}>Meet us next at {view.next.venueName}</Link> : null}
+            {view.next && !isVerifiedClosedVenue(view.next.venueId) ? <Link<string> id={`${inputId}-next`} href={`/map?sel=${encodeURIComponent(view.next.venueId)}` as Route}>Meet us next at {view.next.venueName}</Link> : null}
           </div>
           {fullscreen && beacon ? <FullscreenSign beacon={beacon} pubName={view.current.venueName} onClose={closeSign} returnFocusRef={opener} /> : null}
         </>

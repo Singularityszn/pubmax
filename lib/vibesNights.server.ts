@@ -1,5 +1,6 @@
 import "server-only";
 
+import { PLANNED_NIGHT_STATUSES } from "@/lib/plan";
 import { memoryPlans } from "@/lib/planMemory.server";
 import { inviteRsvpSubmitterHash } from "@/lib/planInviteRsvpAccount.server";
 import { accountPlanInviteReplies } from "@/lib/planInviteRsvpStore";
@@ -14,22 +15,42 @@ import { requireSupabaseAdmin } from "@/lib/supabase";
 import { selectStore } from "@/lib/storeBackend";
 import type { VibesNight } from "@/lib/vibes";
 
-async function accountPlanIds(userId: string): Promise<{ id: string; host: boolean; memberId?: string }[]> {
-  return selectStore(
+type NightClock = { status?: string; startTime: string };
+/** `clock` is absent when the row cannot say when the night is, so the Plan is read in full. */
+type AccountPlan = { id: string; host: boolean; memberId?: string; clock?: NightClock };
+
+const PLAN_COLUMNS = "id,status,start_time,plan_edit:night_context->__planEdit";
+
+/** An old `__planEdit` replaces the start time of its own row (`lib/planEditMetadata.ts`). */
+function rowClock(row: { status: string; start_time: string; plan_edit: unknown }): NightClock | undefined {
+  return row.plan_edit === null ? { status: row.status, startTime: row.start_time } : undefined;
+}
+
+function hasEnded({ status, startTime }: NightClock, now: number): boolean {
+  return status === "completed" || Date.parse(startTime) < now - 12 * 3_600_000;
+}
+
+function provesOtherPeriod(clock: NightClock | undefined, past: boolean, now: number): boolean {
+  if (!clock || !PLANNED_NIGHT_STATUSES.some((status) => status === clock.status)) return false;
+  return Number.isFinite(Date.parse(clock.startTime)) && hasEnded(clock, now) !== past;
+}
+
+async function accountPlans(userId: string): Promise<AccountPlan[]> {
+  return selectStore<() => Promise<AccountPlan[]>>(
     async () => [...memoryPlans.values()].flatMap((stored) => {
       const host = stored.ownerUserId === userId || stored.crew[0]?.userId === userId;
-      return host || stored.crew.some((member) => member.userId === userId) ? [{ id: stored.plan.id, host }] : [];
+      return host || stored.crew.some((member) => member.userId === userId) ? [{ id: stored.plan.id, host, clock: stored.plan }] : [];
     }),
     async () => {
       const admin = requireSupabaseAdmin();
       const [hosted, joined] = await Promise.all([
-        admin.from("plans").select("id").eq("owner_user_id", userId).is("social_owner_account_id", null),
-        admin.from("plans").select("id,plan_crew_members!plan_crew_members_plan_id_fkey!inner(id)")
+        admin.from("plans").select(PLAN_COLUMNS).eq("owner_user_id", userId).is("social_owner_account_id", null),
+        admin.from("plans").select(`${PLAN_COLUMNS},plan_crew_members!plan_crew_members_plan_id_fkey!inner(id)`)
           .is("social_owner_account_id", null).eq("plan_crew_members.user_id", userId).is("plan_crew_members.membership_revoked_at", null),
       ]);
       if (hosted.error || joined.error) throw new Error("Could not read your nights");
-      const ids = new Map<string, { id: string; host: boolean; memberId?: string }>((joined.data ?? []).map((row) => [row.id, { id: row.id, host: false, memberId: row.plan_crew_members[0]?.id }]));
-      for (const row of hosted.data ?? []) ids.set(row.id, { id: row.id, host: true });
+      const ids = new Map<string, AccountPlan>((joined.data ?? []).map((row) => [row.id, { id: row.id, host: false, memberId: row.plan_crew_members[0]?.id, clock: rowClock(row) }]));
+      for (const row of hosted.data ?? []) ids.set(row.id, { id: row.id, host: true, clock: rowClock(row) });
       return [...ids.values()];
     },
   )();
@@ -45,19 +66,18 @@ async function guestHandles(planId: string, hostMemberId: string | undefined, vi
 }
 
 export async function readVibesNights(userId: string, past: boolean, now: number): Promise<VibesNight[]> {
-  const [plans, replies] = await Promise.all([accountPlanIds(userId), accountPlanInviteReplies(inviteRsvpSubmitterHash(userId))]);
+  const [plans, replies] = await Promise.all([accountPlans(userId), accountPlanInviteReplies(inviteRsvpSubmitterHash(userId))]);
   const byId = new Map(plans.map((plan) => [plan.id, { ...plan, seated: true }]));
   for (const reply of replies) if (reply.status !== "declined" && !byId.has(reply.planId)) byId.set(reply.planId, { id: reply.planId, host: false, seated: false });
   const statuses = new Map(replies.map((reply) => [reply.planId, reply.status]));
-  const rows = await Promise.all([...byId.values()].map(async ({ id, host: owned, memberId, seated }): Promise<VibesNight | null> => {
+  const rows = await Promise.all([...byId.values()].map(async ({ id, host: owned, memberId, clock, seated }): Promise<VibesNight | null> => {
+    if (provesOtherPeriod(clock, past, now)) return null;
     const result = await planStateResult(id);
     if (!result.ok) throw new Error("Could not read your nights");
     const state = result.plan;
     const host = owned || Boolean(memberId && state?.crew[0]?.id === memberId);
     if (!state || state.plan.status === "abandoned" || statuses.get(id) === "declined" && !host) return null;
-    const started = Date.parse(state.plan.startTime);
-    const ended = state.plan.status === "completed" || started < now - 12 * 3_600_000;
-    if (ended !== past) return null;
+    if (hasEnded(state.plan, now) !== past) return null;
     const token = seated ? await ownPlanInviteToken(id, userId) : null;
     const cover = token ? await readPlanCover(id, { inviteToken: token }) : null;
     const stop = seated ? planMeetingStop(state, state.stops) : null;

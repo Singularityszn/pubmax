@@ -7,6 +7,7 @@
 
 import { cleanVenueId } from "@/lib/cleanVenueId";
 import {
+  drivesMap,
   isCorroborated,
   SUBMITTABLE_DRINK_CATEGORIES,
   type CommunityPrice,
@@ -127,7 +128,7 @@ function candidateForVenue(
   const stale: CommunityPrice[] = [];
   for (const price of byCategory.values()) {
     if (actorCovered.has(price.drinkCategory)) continue;
-    if (isRecentReport(price, now) && isCorroborated(price)) continue;
+    if (isRecentReport(price, now) && drivesMap(price)) continue;
     if (isRecentReport(price, now)) provisional.push(price);
     else stale.push(price);
   }

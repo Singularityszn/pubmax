@@ -28,13 +28,22 @@
   padding-bottom: var(--space-3);
 }
 
+.nearbyPints label > svg {
+  grid-area: 2 / 1;
+  place-self: center end;
+  margin-inline-end: var(--space-2);
+  pointer-events: none;
+}
+
 .nearbyPints select {
+  appearance: none;
+  grid-area: 2 / 1;
   min-width: 0;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--control-height);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  padding-inline: var(--space-2);
+  padding-inline: var(--space-2) var(--space-8);
   color: var(--ink);
   background: var(--paper);
   font: inherit;

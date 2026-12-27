@@ -114,6 +114,7 @@ vi.mock("maplibre-gl", () => ({
     fitBounds(_bounds: unknown, options: unknown) { boundary.cameraMoves.push(["bounds", options]); }
     easeTo(options: unknown) { boundary.cameraMoves.push(["ease", options]); }
     jumpTo() {}
+    setMaxBounds() {}
     stop() {}
     remove() { this.removed = true; this.handlers.clear(); }
   },

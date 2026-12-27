@@ -952,9 +952,10 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 
 ### `app/api/table-requests` - a crew asks a pub for a table
 
-- **Route / method:** `POST app/api/table-requests/route.ts` accepts a group
-  table request. The [table request rules](rules/lib-shared-seams-stores-http-freshness-brand.md#a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent)
-  own its delivery outcomes, retry keys, retention and manual-contact fallback.
+- **Route / method:** The POST checks below apply only when
+  `POST app/api/table-requests/route.ts` accepts new requests.
+  The [table request rules](rules/lib-shared-seams-stores-http-freshness-brand.md#a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent)
+  define the switch, disabled response, delivery outcomes, retry keys, retention and manual-contact fallback.
   The `GET ?venueId=` read lists that pub's emailed requests to a verified
   operator of that pub alone (401 signed out, 403 anybody else), without the
   requester's account id.
@@ -1200,6 +1201,10 @@ commit.
   It declines a `pending` or `accepted` proposal, so a moderator can undo acceptance.
   Other transitions return 409 `CONFLICT` without changing the proposal or its fact.
   A missing proposal returns 404 `NOT_FOUND`.
+- **Approved price:** a decision on a drink price also saves or hides the pub's
+  own row in the community price store (`lib/savePubPint.server.ts`). That write
+  follows the decision and is not in its transaction. If it fails, the route
+  returns a retryable 503, and the same decision sent again finishes it with 200.
 - **Atomic publication:** the durable store calls `decide_operator_proposal`
   (migration 0235). The function locks the proposal row and checks its status.
   It publishes one operator fact on acceptance, or withdraws the fact on decline,
@@ -1256,9 +1261,10 @@ commit.
   "none"), the cross-venue no-alcohol lens index (`?lens=no-alcohol`), and
   `?scope=provisional-base`, which answers which of up to
   `MAX_BASE_VENUE_IDS_PER_REQUEST` on-screen `venue-uk-*` pins carry a fresh
-  uncorroborated pint report. The server reads and budgets those ids in groups
-  of `MAX_PROVISIONAL_BASE_VENUE_IDS`, one store call and one rate-limit unit
-  per group. Every id on that branch is validated as a stable
+  uncorroborated pint report. The answer comes from the beer index that
+  `?drinkCategory=beer` serves, held for 60 seconds, so neither branch reads the
+  store or the rate limiter per request. A moderator hide can take 60 seconds to
+  clear a mark on another instance. Every id on that branch is validated as a stable
   salted base id server-side and the answer carries ids only, never a figure,
   so viewport visibility cannot reach the price merge. None of the three is a
   mutating verb and none is counted.

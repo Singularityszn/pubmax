@@ -441,6 +441,7 @@ describe("a withdrawn account's public profile page", () => {
       expect(host.querySelector("h1")?.textContent).toBe("Alice");
       expect(host.textContent).not.toContain("For mates only");
       expect(host.textContent).not.toContain("Nobody has claimed");
+      expect(host.querySelector("#saved-pubs")).toBeNull();
     },
   );
 

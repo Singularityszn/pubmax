@@ -104,6 +104,13 @@ describe("invite cost per head", () => {
     expect(inviteCostPerHead(state, [stop("one", 5.2), stop("two", null)])).toBeNull();
   });
 
+  it("adds Irish stops in euros and leaves a cross-border trip without a combined total", () => {
+    const stops = [stop("venue-ie-w294962764", 8.63), { ...stop("venue-ie-n10013398691", 8.80), position: 1 }];
+    const state = plan({ stops: stops.map(({ venueId, venueName, position }) => ({ venueId, venueName, position })) });
+    expect(inviteCostPerHead(state, stops)).toBe("€17.43 a head");
+    expect(inviteCostPerHead(state, [stops[0]!, stop("venue-uk-w480852126", 6.90)])).toBeNull();
+  });
+
   it("keeps a closed pub and its price in a night that is over or at a stop the group reached", () => {
     vi.useFakeTimers({ now: Date.parse("2026-12-21T21:00:00.000Z"), toFake: ["Date"] });
     const stops = ["one", "venue-1fabngq", "three"].map((venueId, position) => ({ venueId, venueName: venueId, position }));

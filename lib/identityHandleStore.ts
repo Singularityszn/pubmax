@@ -13,6 +13,7 @@ import {
   isReservedContributorHandle,
 } from "@/lib/pubmaxxIdentity";
 import { groupsOf } from "@/lib/groupsOf";
+import { PalChatDeadlineExceeded, beforePalChatDeadline } from "@/lib/palChatDeadline";
 import { requireSupabaseAdmin } from "@/lib/supabase";
 import { admin as storeAdmin, selectStore } from "@/lib/storeBackend";
 
@@ -71,6 +72,8 @@ export type IdentityHandleStore = {
   aliasProfileId(handle: string): Promise<string | null>;
   /** The account behind each handle in the alias history. A handle that no account holds is absent. */
   aliasProfileIds(handles: readonly string[]): Promise<Map<string, string>>;
+  /** Account deletion removes the profile and its aliases, and holds each handle back for ever. */
+  heldByDeletedAccount(handle: string): Promise<boolean>;
   claimWindows(profileId: string): Promise<Array<{ handle: string; claimedAt: string; retiredAt: string | null }>>;
   availability(handle: string): Promise<HandleAvailability>;
   claim(ownerId: string, handle: string): Promise<HandleClaimResult>;
@@ -127,6 +130,10 @@ export const memoryIdentityHandleStore: IdentityHandleStore = {
       const alias = memoryAliases.get(handle);
       return alias ? [[handle, alias.profileId]] : [];
     }));
+  },
+  // The memory store keeps a deleted profile as a tombstone, so it holds no separate list.
+  async heldByDeletedAccount() {
+    return false;
   },
   async claimWindows(profileId) {
     return [...memoryAliases.values()]
@@ -383,6 +390,49 @@ export const memoryIdentityHandleStore: IdentityHandleStore = {
   },
 };
 
+/** Room for the Supabase client's own three retries, which wait 7 s in all. */
+const WORN_HANDLES_WAIT_MS = 10_000;
+
+/** Worn-handle reads still running, by the handle asked for. A settled read is never kept. */
+const wornHandleReads = new Map<string, Promise<WornHandles | null>>();
+
+async function readWornHandles(handle: string): Promise<WornHandles | null> {
+  // Read through the store seam, the same client the Pint Drop author reads use.
+  const admin = storeAdmin();
+  const { data: held, error } = await admin
+    .from("profile_handle_aliases")
+    .select("profile_id")
+    .eq("handle", handle)
+    .limit(1);
+  if (error) throw new Error(error.message);
+  const profileId = ((held ?? [])[0] as { profile_id?: unknown } | undefined)?.profile_id;
+  if (typeof profileId !== "string" || !profileId) return null;
+  const { data: worn, error: wornError } = await admin
+    .from("profile_handle_aliases")
+    .select("handle,is_current")
+    .eq("profile_id", profileId)
+    .limit(100);
+  if (wornError) throw new Error(wornError.message);
+  const rows = (worn ?? []) as { handle?: unknown; is_current?: unknown }[];
+  const handles = rows.flatMap((row) => (typeof row.handle === "string" && row.handle ? [row.handle] : []));
+  if (!handles.includes(handle)) handles.push(handle);
+  const current = rows.find((row) => row.is_current === true && typeof row.handle === "string");
+  return {
+    currentHandle: typeof current?.handle === "string" ? current.handle : handle,
+    handles: handles.sort(),
+  };
+}
+
+async function readWornHandlesInTime(handle: string): Promise<WornHandles | null> {
+  try {
+    return await beforePalChatDeadline(Date.now() + WORN_HANDLES_WAIT_MS, () => readWornHandles(handle));
+  } catch (error) {
+    // A Pal turn reads this class as its own time running out.
+    if (error instanceof PalChatDeadlineExceeded) throw new Error("Worn handle read timed out");
+    throw error;
+  }
+}
+
 export const supabaseIdentityHandleStore: IdentityHandleStore = {
   async claimWindows(profileId) {
     const { data, error } = await storeAdmin()
@@ -408,6 +458,15 @@ export const supabaseIdentityHandleStore: IdentityHandleStore = {
       if (error) throw new Error(error.message);
       return (data ?? []).map((row): [string, string] => [String(row.handle), String(row.profile_id)]);
     }));
+  },
+  async heldByDeletedAccount(handle) {
+    const { data, error } = await requireSupabaseAdmin()
+      .from("retired_handles")
+      .select("handle")
+      .eq("handle", handle)
+      .limit(1);
+    if (error) throw new Error(error.message);
+    return (data ?? []).length > 0;
   },
   async availability(handle) {
     if (isReservedContributorHandle(handle)) {
@@ -576,30 +635,13 @@ export const supabaseIdentityHandleStore: IdentityHandleStore = {
   },
 
   async wornHandles(handle) {
-    // Read through the store seam, the same client the Pint Drop author reads use.
-    const admin = storeAdmin();
-    const { data: held, error } = await admin
-      .from("profile_handle_aliases")
-      .select("profile_id")
-      .eq("handle", handle)
-      .limit(1);
-    if (error) throw new Error(error.message);
-    const profileId = ((held ?? [])[0] as { profile_id?: unknown } | undefined)?.profile_id;
-    if (typeof profileId !== "string" || !profileId) return null;
-    const { data: worn, error: wornError } = await admin
-      .from("profile_handle_aliases")
-      .select("handle,is_current")
-      .eq("profile_id", profileId)
-      .limit(100);
-    if (wornError) throw new Error(wornError.message);
-    const rows = (worn ?? []) as { handle?: unknown; is_current?: unknown }[];
-    const handles = rows.flatMap((row) => (typeof row.handle === "string" && row.handle ? [row.handle] : []));
-    if (!handles.includes(handle)) handles.push(handle);
-    const current = rows.find((row) => row.is_current === true && typeof row.handle === "string");
-    return {
-      currentHandle: typeof current?.handle === "string" ? current.handle : handle,
-      handles: handles.sort(),
-    };
+    let read = wornHandleReads.get(handle);
+    if (!read) {
+      read = readWornHandlesInTime(handle).finally(() => wornHandleReads.delete(handle));
+      wornHandleReads.set(handle, read);
+    }
+    const worn = await read;
+    return worn && { ...worn, handles: [...worn.handles] };
   },
 };
 

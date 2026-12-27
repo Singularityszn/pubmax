@@ -126,9 +126,15 @@ export function showTabPlan(
   local: DraftStorage | null, session: DraftStorage | null, saved: Readonly<Record<string, string | null | undefined>> | null,
   /** The person changed the route or the answers here. */
   changedHere = false,
+  /** Records that the page read and does not show. They count only while they are what this tab wrote. */
+  unseen: readonly string[] = [],
 ): void {
   if (!session || !saved) return;
-  const plan = Object.fromEntries(PLAN_LOCAL_KEYS.flatMap((key) => saved[key] == null ? [] : [[key, saved[key]]]));
+  const wrote = readWroteNote(session);
+  const plan = Object.fromEntries(PLAN_LOCAL_KEYS.flatMap((key) => {
+    const raw = saved[key];
+    return raw == null || (unseen.includes(key) && wrote[key] !== fingerprint(raw)) ? [] : [[key, raw]];
+  }));
   shownPlans.set(session, plan);
   try {
     const marker = readMarker(session);

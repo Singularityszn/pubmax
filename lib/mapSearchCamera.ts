@@ -17,6 +17,8 @@
 export type TypedSearchCameraMove =
   /** Leave the camera exactly where it is. */
   | "none"
+  /** A known place can be shown before the first matching pub loads. */
+  | "show-area"
   /** Exactly one match: fly to it and open its sheet. */
   | "select-one"
   /** Several matches: frame them all so none stay hidden off-screen. */
@@ -33,6 +35,7 @@ export function typedSearchCameraMove(input: {
   query: string;
   /** How many venues currently match it. */
   matchCount: number;
+  hasArea?: boolean;
   /**
    * True while the caret sits in a map search field. The one rule this module
    * exists for: a focused field freezes the camera.
@@ -47,6 +50,7 @@ export function typedSearchCameraMove(input: {
   if (input.query.length < TYPED_SEARCH_MIN_QUERY) return "none";
   if (input.searchFieldFocused) return "none";
   if (input.cameraOwnedByPick) return "none";
+  if (input.hasArea) return "show-area";
   if (input.matchCount === 1) return "select-one";
   if (input.matchCount > 1) return "fit-many";
   return "none";
