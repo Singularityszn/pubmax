@@ -1,0 +1,113 @@
+/* Tonight: the guest code, then who has asked for a table. */
+
+.businessTonight,
+.businessRequests {
+  display: grid;
+  align-content: start;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.businessTonight {
+  max-width: 40rem;
+}
+
+.businessRequests section {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* The code box is the one thing used with a guest waiting, so it comes first. */
+
+.businessCode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.businessCode label {
+  flex: 0 1 13rem;
+  min-width: 0;
+}
+
+.businessCode input {
+  font-family: var(--font-data);
+  font-size: var(--text-xl);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.businessCode p {
+  flex-basis: 100%;
+}
+
+.businessCode p:empty {
+  display: none;
+}
+
+.businessMain .businessCode [data-ok] {
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  font-weight: 650;
+}
+
+.businessRequests ul {
+  padding: 0;
+  list-style: none;
+}
+
+.businessRequests li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-4);
+}
+
+.businessRequests li:first-child {
+  padding-top: 0;
+}
+
+.businessRequests li + li {
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.businessAnswer {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.businessAnswer p {
+  flex-basis: 100%;
+}
+
+.businessMain .businessAnswer [role="alert"] {
+  color: var(--color-negative);
+}
+
+.businessWhen {
+  display: grid;
+  grid-row: 1 / span 2;
+  align-content: start;
+}
+
+.businessMain :is(.businessWhen strong, .businessWho) {
+  color: var(--color-text);
+  font-weight: 650;
+}
+
+.businessRequests li p {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .businessCode {
+    display: grid;
+    align-items: stretch;
+  }
+}

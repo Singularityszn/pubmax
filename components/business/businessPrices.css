@@ -1,0 +1,71 @@
+/* Prices: the drinks guests see, and what became of a price the pub sent. */
+
+.businessPrices {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+  max-width: 40rem;
+}
+
+.businessPrices > .businessLink {
+  justify-self: start;
+}
+
+/* The section, then the list: the page's own list reset loads first and must not win. */
+.businessMain .businessPrices ul {
+  margin-top: calc(-1 * var(--space-2));
+  padding: 0;
+  list-style: none;
+}
+
+.businessPrices li {
+  min-height: 58px;
+  padding-block: var(--space-1);
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.businessPrices form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+/* Drink, price, Change. A new price and what became of it take the full line below. */
+.businessPrices li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 3.75rem;
+  align-items: center;
+  column-gap: var(--space-4);
+}
+
+.businessPrices li > :is(p, form) {
+  grid-column: 1 / -1;
+  padding-bottom: var(--space-3);
+}
+
+.businessPrices li > button {
+  grid-column: 3;
+  justify-content: flex-end;
+}
+
+.businessPrices li > form {
+  padding-block: var(--space-2) var(--space-6);
+}
+
+.businessPrices li > span::first-letter {
+  text-transform: uppercase;
+}
+
+.businessPrices strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.businessPrices form > p {
+  flex-basis: 100%;
+}
+
+.businessField .businessPriceInput {
+  width: 7rem;
+}
