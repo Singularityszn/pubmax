@@ -25,6 +25,8 @@ import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset
 import { FEW_LISTED_PINTS, nearbyStationPlaces, STATION_RADIUS_METRES, stationFromSlug, stations, stationSlug } from "@/lib/stationPages";
 import { slugifyBorough } from "@/lib/boroughs";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { landmarks } from "@/lib/landmarks";
+import { nearestLandmarksIn } from "@/lib/landmarkVenueProximity";
 import { londonBoroughAt } from "@/lib/londonBasePubs.server";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -144,6 +146,7 @@ function stationDistance(metres: number) {
 export default async function StationPage({ params }: Props) {
   const { slug } = await params;
   const { station, pubs, quiet, places, further, nextStations, borough, beers, title, answer, cheapest, stale, faq, mapHref } = await stationGuide(slug);
+  const sights = nearestLandmarksIn([station.lng, station.lat], 3, 1, landmarks);
   const nightHref = await londonNightHref(pubs.map(({ venue }) => venue.id));
   const placeHeading = !quiet ? "Nearby bars" : pubs.length ? "Also near the station" : "Nearby on the map";
   return <main id="main" className="boroughPage listingShell">
@@ -214,6 +217,14 @@ export default async function StationPage({ params }: Props) {
         </RowList>
       </section>}
       <PlaceBeerLinks landings={beers} />
+      {sights.length > 0 && <section className="boroughSection" aria-labelledby="nearby-landmarks">
+        <h2 id="nearby-landmarks">Landmarks near {station.name} station</h2>
+        <RowList label="Nearby landmarks" className="boroughRows listingRead">
+          {sights.map(({ landmark, km }) => <RowListItem key={landmark.id}
+            href={`/landmark/${landmark.id}` as Route} title={landmark.name}
+            meta={`${stationDistance(Math.round(km * 1000))} straight line`} />)}
+        </RowList>
+      </section>}
       {nextStations.length > 0 && <section className="boroughSection" aria-labelledby="next-stations">
         <h2 id="next-stations">Stations nearby</h2>
         <RowList label="Stations nearby" className="boroughRows listingRead">
