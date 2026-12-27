@@ -1,0 +1,83 @@
+// A pub's orders to its suppliers, for its verified operator only.
+//   GET    ?venueId=                                   -> 200 BusinessOrders   open orders, then the newest closed ones
+//   POST   { venueId, supplier, lines: [{ id, packs }] } -> 201 { id }         a draft, from an order draft's items or chosen stock lines
+//   PATCH  { venueId, id, revision, status }           -> 200 {}               "sent" or "cancelled"
+//   PATCH  { venueId, id, revision, received: [{ lineKey, packs }] } -> 200 {} the packs that arrived, for every line
+// We never contact a supplier: the pub sends each order itself. Receiving an order adds its deliveries to the stock record.
+// Before migration 0341 is applied a read answers `ready: false` and a write answers 503 ORDERS_NOT_READY.
+
+import { publicApiError } from "@/lib/apiError";
+import { jsonNoStore } from "@/lib/apiResponses";
+import { boundedJson } from "@/lib/boundedRequest.server";
+import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
+import { changeOrder, readBusinessOrders, saveOrder } from "@/lib/businessOrders.server";
+import { log } from "@/lib/log";
+import { SUPPLIER_ORDERS_OPEN_MAX } from "@/lib/pubOrders";
+import { ordersNotReady } from "@/lib/pubOrdersStore";
+import { assertServerEnv } from "@/lib/serverEnv";
+
+assertServerEnv();
+
+const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const BODY_MAX_BYTES = 16 * 1024;
+const CHANGES_A_MINUTE = 30;
+
+type Body = Record<string, unknown>;
+
+const INVALID_ORDER = () => publicApiError("Choose a supplier and how many packs of each line.", "INVALID_ORDER", 400);
+const NO_ORDER = () => publicApiError("Choose an order.", "INVALID_REQUEST", 400);
+
+function failed(error: unknown, line: string): Response {
+  if (ordersNotReady(error)) return publicApiError("Orders are not ready yet.", "ORDERS_NOT_READY", 503);
+  log("error", "business.orders_failed", { error: error instanceof Error ? error.message : String(error) });
+  return publicApiError(line, "STORE_UNAVAILABLE", 503, { retryable: true });
+}
+
+export async function GET(request: Request): Promise<Response> {
+  const caller = await businessCaller(request, "business-orders", 30, { read: true });
+  if (!caller.ok) return caller.response;
+  const pub = await operatedPub(caller.accountId, new URL(request.url).searchParams.get("venueId"));
+  if (!pub.ok) return pub.response;
+  try {
+    return jsonNoStore(await readBusinessOrders(pub.venueId));
+  } catch (error) {
+    return failed(error, "We could not load your orders just now.");
+  }
+}
+
+async function change(request: Request, act: (venueId: string, body: Body, accountId: string) => Promise<Response>): Promise<Response> {
+  const caller = await businessCaller(request, "business-orders-change", CHANGES_A_MINUTE);
+  if (!caller.ok) return caller.response;
+  let body: Body;
+  try {
+    body = (await boundedJson(request, BODY_MAX_BYTES) ?? {}) as Body;
+  } catch {
+    return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
+  }
+  const pub = await operatedPub(caller.accountId, body.venueId);
+  if (!pub.ok) return pub.response;
+  try {
+    return await act(pub.venueId, body, caller.accountId);
+  } catch (error) {
+    return failed(error, "That did not save. Try again.");
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  return change(request, async (venueId, { supplier, lines }, accountId) => {
+    const saved = await saveOrder(venueId, accountId, supplier, lines);
+    if (saved === "invalid") return INVALID_ORDER();
+    if (saved === "full") return publicApiError(`A pub holds ${SUPPLIER_ORDERS_OPEN_MAX} open orders. Receive or cancel one first.`, "ORDERS_FULL", 400);
+    return jsonNoStore(saved, { status: 201 });
+  });
+}
+
+export async function PATCH(request: Request): Promise<Response> {
+  return change(request, async (venueId, { id, revision, status, received }, accountId) => {
+    if (typeof id !== "string" || !ORDER_ID.test(id) || typeof revision !== "number" || !Number.isInteger(revision)) return NO_ORDER();
+    const outcome = await changeOrder(venueId, accountId, id, revision, { status, received });
+    if (outcome === "saved") return jsonNoStore({});
+    if (outcome === "conflict") return publicApiError("That order has changed. Load it again.", "ORDER_CHANGED", 409);
+    return outcome === "missing" ? NO_ORDER() : INVALID_ORDER();
+  });
+}

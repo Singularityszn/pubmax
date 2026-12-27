@@ -75,6 +75,18 @@ Migration 0333 gives browser roles no grant on its table. Each row records the o
 
 Migration 0340 adds the record of every stock change, `pub_stock_moves`, and gives browser roles no grant on it. A move names a product, the operator account that wrote it and no drinker. The server role reads moves and cannot insert, change or delete one directly: `count_pub_stock_line` saves a count and its move together, and `append_pub_stock_moves` adds every other move, only for a line the pub reads. A pub reads a move only while its writer is one of its verified operators, and a move leaves with the account that wrote it (ON DELETE CASCADE). What a line holds is its last count plus the moves after that count: `onHandTenths` in `lib/pubStock.ts` owns the rule, and the migration proof holds `pub_stock_moved` equal to it.
 
+## Pub supplier orders
+
+| Operation | That pub's verified operator | Any other account or anonymous | Service role |
+| --- | --- | --- | --- |
+| Read the pub's open orders and its newest closed ones | Own pub, by route | Denied | Allowed |
+| Save a draft order | Own pub, by route | Denied | Allowed, by function |
+| Mark an order sent or cancelled | Own pub, by route | Denied | Allowed, by function |
+| Receive an order | Own pub, by route | Denied | Allowed, by function |
+| Insert, change or delete an order directly | Denied | Denied | Denied |
+
+Migration 0341 gives browser roles no grant on `pub_supplier_orders`. An order names products, a supplier's name and the operator account that wrote it. It holds no supplier contact and names no drinker, and no route contacts a supplier. A pub reads an order only while its writer is one of its verified operators, and an order leaves with the account that wrote it (ON DELETE CASCADE). The server role reads orders and cannot write one directly. `add_pub_supplier_order` saves a draft under one lock for each pub and holds the pub at 20 open orders. `move_pub_supplier_order` is the one way a status changes: it checks the status and the revision the caller read under a row lock, by the same table as `canMoveOrder` in `lib/pubOrders.ts`. Receiving sets `received` and adds one `delivery` move for each line in the same transaction, so an order is received once. `businessOrdersRoutes.test.ts` checks the route answers. `pubStockMigrationEffective.test.ts` checks the grants, the table of moves and the rollback. The permission matrix checks the change of operator and two receives at once through the route.
+
 ## Mutual add links
 
 The owner creates and revokes invite capabilities through the existing follow route. Bulk revocation needs no token. A recipient can accept a live capability unless either account blocks the other. Private owners can consent through a capability. An own link opens management. Self-follow remains prohibited.

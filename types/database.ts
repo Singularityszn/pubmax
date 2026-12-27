@@ -5547,6 +5547,53 @@ export type Database = {
           },
         ];
       };
+      pub_supplier_orders: {
+        Row: {
+          id: string;
+          venue_id: string;
+          written_by: string;
+          supplier: string | null;
+          status: string;
+          lines: Json;
+          revision: number;
+          created_at: string;
+          sent_at: string | null;
+          closed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          venue_id: string;
+          written_by: string;
+          supplier?: string | null;
+          status?: string;
+          lines: Json;
+          revision?: number;
+          created_at?: string;
+          sent_at?: string | null;
+          closed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          venue_id?: string;
+          written_by?: string;
+          supplier?: string | null;
+          status?: string;
+          lines?: Json;
+          revision?: number;
+          created_at?: string;
+          sent_at?: string | null;
+          closed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_supplier_orders_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pub_visit_codes: {
         Row: {
           user_id: string;
@@ -9812,6 +9859,18 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      add_pub_supplier_order: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_supplier: string | null;
+          p_lines: Json;
+          p_max_open: number | null;
+        };
+        Returns: string;
+      };
       advance_nudge_job: {
         Args: {
           p_job: string | null;
@@ -11274,6 +11333,19 @@ export type Database = {
           p_action: string | null;
         };
         Returns: boolean;
+      };
+      move_pub_supplier_order: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_order_id: string | null;
+          p_to: string | null;
+          p_revision: number | null;
+          p_received: Json;
+        };
+        Returns: string;
       };
       mutate_plan_shortlist_atomic: {
         Args: {

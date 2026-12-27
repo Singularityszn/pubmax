@@ -35,6 +35,8 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/business/costs`
 - `POST app/api/business/costs/read`
 - `POST app/api/business/code`
+- `PATCH app/api/business/orders`
+- `POST app/api/business/orders`
 - `DELETE app/api/business/stock`
 - `PATCH app/api/business/stock`
 - `POST app/api/business/stock`
@@ -1013,6 +1015,30 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   because a count saves once for each pause in the tapping.
 - **Auth stance:** the account comes from the session. `operatedPub` refuses
   everyone but the pub's verified operator with one 403. A line id from
+  another pub changes nothing.
+
+### `app/api/business/orders` - a pub's orders to its suppliers
+
+- **Route / methods:** `POST app/api/business/orders` saves a draft order for
+  one supplier from lines of the pub's stock list. `PATCH` marks an order
+  sent or cancelled, or receives it with the packs that arrived for each line.
+- **What they write:** one pub's private order rows (0341), and on a receive
+  one `delivery` move for each line in the stock record (0340). An order
+  names products, a supplier's name and the operator account that wrote it.
+  It holds no supplier contact and names no drinker. A pub reads an order
+  only while its writer is one of its verified operators, and an order leaves
+  with that account (ON DELETE CASCADE). No route contacts a supplier or takes
+  money: the pub sends each order itself.
+- **Validation:** `lib/pubOrders.ts` owns the limits and the table of status
+  moves. An order holds 1 to 60 lines, each a line of the pub's stock list
+  once, in whole packs. A pub holds at most 20 open orders:
+  `add_pub_supplier_order` counts and inserts under one lock for each pub.
+  `move_pub_supplier_order` checks the status and the revision the caller
+  read under a row lock, so a stale change answers 409 and an order is
+  received once. A receive must give a whole number of packs for every line.
+- **Rate limit (boundary):** `isLimited` per account: 30 changes a minute.
+- **Auth stance:** the account comes from the session. `operatedPub` refuses
+  everyone but the pub's verified operator with one 403. An order id from
   another pub changes nothing.
 
 ### `app/api/table-requests` - a crew asks a pub for a table

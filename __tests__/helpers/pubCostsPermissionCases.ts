@@ -138,8 +138,52 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([{ id: hers[0]!.id, name: "Zed stout", countTenths: 14, onHandTenths: 29 }]);
     });
 
+    it("shows the later operator none of the earlier operator's supplier orders, and receives an order into stock once under two requests at once", async () => {
+      const stock = await import("@/app/api/business/stock/route");
+      const { GET, POST, PATCH } = await import("@/app/api/business/orders/route");
+      const orders = "/api/business/orders";
+      type Order = { id: string; status: string; revision: number; lines: { lineKey: string; ordered: number; received: number | null }[] };
+      const read = async (bearer: string) => {
+        const response = await GET(request(`${orders}?venueId=${PUB}`, { bearer }));
+        expect(response.status).toBe(200);
+        const text = await response.text();
+        return { text, orders: (JSON.parse(text) as { orders: Order[] }).orders };
+      };
+      const send = (bearer: string, method: "POST" | "PATCH", body: Record<string, unknown>) =>
+        (method === "POST" ? POST : PATCH)(request(orders, { bearer, method, body: { venueId: PUB, ...body } }));
+      const held = async (bearer: string) => ((await (await stock.GET(request(`/api/business/stock?venueId=${PUB}`, { bearer }))).json()) as
+        { lines: { id: string; onHandTenths: number | null }[] }).lines;
+
+      // Alice runs the pub again. Her one line holds 2.9 packs.
+      const [line] = await held(actors.BEARER_ALICE);
+      expect(line).toMatchObject({ onHandTenths: 29 });
+      const saved = await send(actors.BEARER_ALICE, "POST", { supplier: "Zed & Hart", lines: [{ id: line!.id, packs: 2 }] });
+      expect(saved.status).toBe(201);
+      const { id } = (await saved.json()) as { id: string };
+      expect((await send(actors.BEARER_ALICE, "PATCH", { id, revision: 1, status: "sent" })).status).toBe(200);
+      const received = [{ lineKey: (await read(actors.BEARER_ALICE)).orders[0]!.lines[0]!.lineKey, packs: 2 }];
+
+      runs(ALICE, "revoked");
+      runs(BOB, "verified");
+      const his = await read(actors.BEARER_BOB);
+      expect(his.text).not.toMatch(/zed/i);
+      expect(his.orders).toEqual([]);
+      expect((await send(actors.BEARER_BOB, "PATCH", { id, revision: 2, status: "cancelled" })).status).toBe(400);
+      expect((await send(actors.BEARER_BOB, "PATCH", { id, revision: 2, received })).status).toBe(400);
+      expect(truth(`select status || ':' || revision from public.pub_supplier_orders where id = '${id}'`)).toBe("sent:2");
+
+      runs(BOB, "revoked");
+      runs(ALICE, "verified");
+      // Two requests at once receive it. One saves, and the stock takes the delivery once.
+      const twice = await Promise.all([0, 1].map(() => send(actors.BEARER_ALICE, "PATCH", { id, revision: 2, received })));
+      expect(twice.map((response) => response.status).sort()).toEqual([200, 409]);
+      expect(truth(`select count(*) from public.pub_stock_moves where order_id = '${id}'`)).toBe("1");
+      expect(await held(actors.BEARER_ALICE)).toMatchObject([{ onHandTenths: 49 }]);
+      expect((await read(actors.BEARER_ALICE)).orders).toMatchObject([{ id, status: "received", revision: 3, lines: [{ ordered: 2, received: 2 }] }]);
+    });
+
     it("clears its rows", () => {
-      for (const table of ["pub_cost_lines", "pub_drink_costs", "pub_cost_settings", "pub_stock_lines", "pub_stock_moves", "pub_drink_specs"]) truth(`delete from public.${table} where venue_id = '${PUB}'`);
+      for (const table of ["pub_cost_lines", "pub_drink_costs", "pub_cost_settings", "pub_stock_lines", "pub_stock_moves", "pub_supplier_orders", "pub_drink_specs"]) truth(`delete from public.${table} where venue_id = '${PUB}'`);
       truth(`delete from public.venue_operators where venue_id = '${PUB}' and account_id in ('${ALICE}', '${BOB}')`);
     });
   });
