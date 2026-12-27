@@ -16,6 +16,7 @@ import { meetingChoices } from "@/lib/outingPlaces";
 import { buildPalTaste } from "@/lib/palTaste";
 import { buildPalTasteFit, tasteFitScore, type PalTasteFit } from "@/lib/palTasteFit";
 import { palTasteAllowed, type PubPal } from "@/lib/pubPal";
+import { discardBody } from "@/lib/responseBody";
 import { fetchSavedForHandle } from "@/lib/savedPubs";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { isKnownStepFree } from "@/lib/venueAccessibility";
@@ -28,7 +29,10 @@ type Taste = { kind: "off" | "empty" | "unavailable" } | { kind: "read"; fit: Pa
 async function readTaste(owner: string, handle: string, signal: AbortSignal): Promise<Taste> {
   const read = async (url: string) => {
     const response = await authedActionFetch(url, { cache: "no-store", signal }, { requiresIdentity: true });
-    if (!response.ok) throw new Error("Taste unavailable");
+    if (!response.ok) {
+      discardBody(response);
+      throw new Error("Taste unavailable");
+    }
     return response.json();
   };
   const { pal } = await read("/api/pub-pal") as { pal: PubPal | null };

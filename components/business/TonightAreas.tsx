@@ -8,6 +8,7 @@ import { Chip } from "@/components/ui/chip";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { londonClockLabel, londonDayKey } from "@/lib/londonHour";
+import { discardBody } from "@/lib/responseBody";
 import { formatSummonTime } from "@/lib/summonMates";
 import type { AreaHold } from "@/lib/tableHolds";
 import {
@@ -63,8 +64,12 @@ export default function TonightAreas({ venueId, read, holds, now }: {
         body: JSON.stringify({ venueId, ...body }),
       }, { requiresIdentity: true });
       // On 409 somebody else at the pub tapped first. The next read shows what they chose.
-      if (!response.ok && !(method === "PATCH" && response.status === 409)) {
+      if (method === "PATCH" && response.status === 409) {
+        discardBody(response);
+      } else if (!response.ok) {
         setError(errorMessageFrom(await response.json().catch(() => ({})), FAILED));
+      } else if (method !== "PATCH") {
+        discardBody(response);
       }
     } catch {
       setError(FAILED);

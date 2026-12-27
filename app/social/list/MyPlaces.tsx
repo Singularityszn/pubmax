@@ -14,6 +14,7 @@ import { diaryVisitedOnLabel, type DiaryEntryDTO } from "@/lib/diary";
 import { collectPlaces, diaryDishes, savedPubVote, searchDiary } from "@/lib/outingPlaces";
 import { normalizeHandle } from "@/lib/profileHandle";
 import type { BeenVenue } from "@/lib/profilePassport";
+import { discardBody } from "@/lib/responseBody";
 import type { SavedPubDTO } from "@/lib/savedPubs";
 import type { SocialPubRankingEntry } from "@/lib/socialPubRankings";
 import { normalizeSearchText } from "@/lib/textSlug";
@@ -45,8 +46,12 @@ function SharedSaves({ friend, places }: { friend: string; places: Places }) {
 
   async function stillShared(choices: string[], signal: AbortSignal) {
     const res = await authedActionFetch(`/api/profiles/${encodeURIComponent(friend)}/overlap`, { cache: "no-store", signal }, { requiresIdentity: true });
-    if (res.status === 403 || res.status === 404) return false;
-    if (!res.ok) throw new Error("Overlap unavailable");
+    if (!res.ok) {
+      const accessLost = res.status === 403 || res.status === 404;
+      discardBody(res);
+      if (accessLost) return false;
+      throw new Error("Overlap unavailable");
+    }
     const body: PassportOverlapRead = await res.json();
     return !!savedPubVote(places, new Set(body.wantToTry.map((row) => row.venueId)), choices);
   }

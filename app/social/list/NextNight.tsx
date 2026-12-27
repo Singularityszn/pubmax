@@ -73,7 +73,11 @@ function FriendsOut({ handle, muted, mute, retry }: Mute & { handle: string; ret
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]);
     void authedActionFetch("/api/check-ins", { cache: "no-store", signal }, { requiresIdentity: true })
-      .then(async (res) => res.ok ? (await res.json()).checkIns : null)
+      .then(async (res) => {
+        if (res.ok) return (await res.json()).checkIns;
+        discardBody(res);
+        return null;
+      })
       .then((items) => { if (!controller.signal.aborted) setRows(Array.isArray(items) ? items : null); })
       .catch(() => { if (!controller.signal.aborted) setRows(null); });
     return () => controller.abort();

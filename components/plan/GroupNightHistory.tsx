@@ -13,6 +13,7 @@ import { groupNightTotals } from "@/lib/groupOuting";
 import { planRouteReady, type PlanState, type PlanCompletionDTO } from "@/lib/plan";
 import { planChatHref, recentChatPlans } from "@/lib/planChatSent";
 import { fetchPlanSeat, parsePlanCapabilitySnapshot, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
+import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage } from "@/lib/safeStorage";
 
 const allowed = () => analyticsConsentDecision() === "granted" && analyticsCollectionAllowed();
@@ -24,7 +25,10 @@ async function verifiedNight(id: string, groupId: string, handle: string, signal
   const seat = parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(id)).token;
   const read = async (suffix: string) => {
     const response = await fetchPlanSeat(`/api/plans/${id}${suffix}`, { cache: "no-store", signal }, { seat });
-    if (!response.ok) throw new Error("Plan unavailable");
+    if (!response.ok) {
+      discardBody(response);
+      throw new Error("Plan unavailable");
+    }
     return response.json();
   };
   const night: PlanState = await read("");

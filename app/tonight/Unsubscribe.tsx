@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { discardBody } from "@/lib/responseBody";
 import "./hostedNights.css";
 
 export default function Unsubscribe() {
@@ -30,6 +31,7 @@ export default function Unsubscribe() {
         signal: controller.signal, method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ token: location.hash.slice(1) }),
       });
+      discardBody(response);
       if (!current()) return;
       if (!response.ok) throw new Error();
       history.replaceState(history.state, "", location.pathname + location.search);

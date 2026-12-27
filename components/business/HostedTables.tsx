@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { authedActionFetch } from "@/lib/authedFetch";
 import type { OperatorOuting } from "@/lib/outingTables.server";
+import { discardBody } from "@/lib/responseBody";
 
 const when = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short",
   hour: "numeric", minute: "2-digit" });
@@ -23,6 +24,7 @@ function Group({ venueId, row, refresh }: { venueId: string; row: OperatorOuting
       const response = await authedActionFetch("/api/business/holds", {
         method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ venueId, hosted }),
       }, { requiresIdentity: true });
+      discardBody(response);
       if (!response.ok) setError("Check the latest request and available seats.");
     } catch {
       setError("Could not check the reply. Refresh before trying again.");
