@@ -18,6 +18,7 @@ import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
 import { NIGHT_PATCHES, type NightPatchId } from "@/lib/nightPatches";
 import { discardBody } from "@/lib/responseBody";
 import { isRecord } from "@/lib/isRecord";
+import { SERVICE_DAY_ROLLBACK_HOUR } from "@/lib/tfl";
 
 export function lineDisplayLabel(name: string): string {
   const trimmed = name.trim();
@@ -190,14 +191,35 @@ function periodOverlapsTonight(
   period: LineStatusPeriod,
   window: { start: number; end: number },
 ): boolean {
+  const bounds = periodBounds(period);
+  if (bounds) return bounds.from < window.end && bounds.to > window.start;
+  return period.isNow === true;
+}
+
+function periodBounds(period: LineStatusPeriod | null | undefined): { from: number; to: number } | null {
   // Only a string is a date: Date.parse coerces anything else, and an object
   // with a broken toString would throw while the page renders.
-  const from = typeof period.fromDate === "string" ? Date.parse(period.fromDate) : NaN;
-  const to = typeof period.toDate === "string" ? Date.parse(period.toDate) : NaN;
-  if (Number.isFinite(from) && Number.isFinite(to)) {
-    return from < window.end && to > window.start;
-  }
-  return period.isNow === true;
+  const from = typeof period?.fromDate === "string" ? Date.parse(period.fromDate) : NaN;
+  const to = typeof period?.toDate === "string" ? Date.parse(period.toDate) : NaN;
+  return Number.isFinite(from) && Number.isFinite(to) && to > from ? { from, to } : null;
+}
+
+/**
+ * Whether a planned closure reaches the last trains of the service day that
+ * `now` is in: from 17:00 until that service day ends. TfL reports a closure
+ * that ends at lunchtime in the same way as one that lasts all night. A closure
+ * with a period that cannot be read counts as reaching them.
+ */
+export function closureReachesLastTrains(periods: unknown, now: Date): boolean {
+  if (!Array.isArray(periods) || periods.length === 0) return true;
+  const p = londonWallParts(now);
+  const day = p.hour < SERVICE_DAY_ROLLBACK_HOUR ? p.day - 1 : p.day;
+  const start = londonWallTimeToUtcMs(p.year, p.month, day, NIGHT_WINDOW_OPEN_HOUR);
+  const end = londonWallTimeToUtcMs(p.year, p.month, day + 1, SERVICE_DAY_ROLLBACK_HOUR);
+  return periods.some((period) => {
+    const bounds = periodBounds(isRecord(period) ? period : null);
+    return bounds === null || (bounds.from < end && bounds.to > start);
+  });
 }
 
 // ---------------------------------------------------------------------------
