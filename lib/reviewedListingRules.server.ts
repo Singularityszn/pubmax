@@ -5,6 +5,9 @@ import spooners from "@/data/uk_prices/spooners.json";
 import guinnessIndex from "@/data/uk_prices/guinness_index.json";
 import londonPintFinder from "@/data/uk_prices/london_pint_finder.json";
 import pinPint from "@/data/uk_prices/pinpint_uk.json";
+import getPint from "@/data/uk_prices/getpint_ni.json";
+import guinnessMap from "@/data/uk_prices/guinness_map_uk.json";
+import pubScene from "@/data/uk_prices/pubscene_uk.json";
 import pintIndex from "@/data/uk_prices/pintindex_uk.json";
 import pintTracker from "@/data/uk_prices/pint_tracker_ni.json";
 import unipints from "@/data/uk_prices/unipints.json";
@@ -39,7 +42,8 @@ import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 // The bundle replaces the original OSM id with its curated owner. Keep the
 // reviewed joins here so opening one menu never loads the UK map shards.
 const directories = directoryMenuIndex(
-  [unipints, whoozgot, pinPint, pintIndex, pintTracker, londonPintFinder], [spooners, guinnessIndex], pintPages,
+  [unipints, whoozgot, pinPint, pintIndex, pintTracker, londonPintFinder, getPint, guinnessMap, pubScene],
+  [spooners, guinnessIndex], pintPages,
 );
 const watchPacks = [menuWines, revisits, london, east, northMidlands, scotland, southEast, southWest, wales];
 const watchRefs = new Map(Object.entries(owners["pubwatch-uk"]));

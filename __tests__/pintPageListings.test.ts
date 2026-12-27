@@ -70,7 +70,10 @@ it("adds the Richmond Moretti to the menu without replacing a dated pint", async
 
 it("keeps the first read date when a current page repeats July and does not convert a bottle into a pint", async () => {
   const result = await readHarvestOverlayPrices("venue-uk-w621810794");
-  expect(result.listedPrice).toBeUndefined();
+  // The later Guinness pint sets the pin. The July bottle remains a menu item.
+  expect(result.listedPrice).toMatchObject({
+    drinkLabel: "Guinness", servingSize: "Pint", priceGbp: 7.25, publisher: "The Guinness Map",
+  });
   const drink = result.drinkMenu?.find((item) => item.name === "Corona (bottle)");
   expect(drink).toMatchObject({ servingSize: "330ml", priceGbp: 5.55 });
   expect(drink?.provenance.observedAt).toMatch(/^2026-07-03/);
