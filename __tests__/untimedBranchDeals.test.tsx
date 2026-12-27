@@ -4,8 +4,13 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { PubHappyHour } from "@/components/offers/PubHappyHour";
 import { publishedOffers } from "@/lib/publishedOffers";
+import { offerPacks } from "@/lib/publishedOfferPacks";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// The sheet reads the packs the build publishes.
+const packs = offerPacks();
+vi.stubGlobal("fetch", async (url: string) => Response.json(packs[Number(/offers\/(\d+)\.json/.exec(url)?.[1])]));
 
 it("shows only branch-specific terms and never promises a time or a calendar event", async () => {
   vi.useFakeTimers();

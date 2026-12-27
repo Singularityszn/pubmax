@@ -10,6 +10,8 @@ import { BUSINESS_SERVINGS, drinkField, priceCorrection, readTypedPrice, type Bu
 import { currencyForVenueId, currencySymbol, formatMoney, type PriceCurrency } from "@/lib/formatGbp";
 import { discardBody } from "@/lib/responseBody";
 
+import "./businessPrices.css";
+
 const FAILED = "That did not send. Try again.";
 const SHORT_LIST = 5;
 
