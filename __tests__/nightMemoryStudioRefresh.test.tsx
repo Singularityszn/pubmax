@@ -85,6 +85,52 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+it("requires the edited title and opening line to be saved before publication review", async () => {
+  let story = { id: "story", title: "Original title", summary: "Original opening", status: "draft", visibility: "private", publishedMomentIds: [] };
+  let reviews = 0;
+  let failSave = true;
+  const workspace = () => Response.json({
+    story, caller: { canEdit: true, role: "host" }, contributors: [],
+    moments: [{ id: "m", kind: "quote", caption: "A toast", ownedByCaller: true, hasPhoto: false }],
+  });
+  vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (input, init = {}) => {
+    const path = String(input);
+    if (path === "/api/night-stories") return Response.json({ stories: [story] });
+    if (path.endsWith("/workspace")) return workspace();
+    if (init.method === "PATCH") {
+      if (failSave) return Response.json({ error: "Save failed" }, { status: 503 });
+      story = { ...story, ...JSON.parse(String(init.body)) };
+      return Response.json({ story });
+    }
+    if (path.endsWith("/publish-proposals")) {
+      reviews += 1;
+      return Response.json({ proposal: { id: "proposal" }, confirmationToken: "review-token" });
+    }
+    return Response.json({ memories: [] });
+  }));
+  await render();
+  const button = (label: string) => [...host.querySelectorAll("button")].find((item) => item.textContent === label)!;
+  const click = async (label: string) => act(async () => button(label).click());
+  await vi.waitFor(() => expect(host.querySelector(".memoryStoryReview__copy")).not.toBeNull());
+  await act(async () => host.querySelector<HTMLInputElement>('.memoryStoryReview__moments input[type="checkbox"]')!.click());
+  expect(button("Review publication").disabled).toBe(false);
+  await type(host.querySelector(".memoryStoryReview__copy input")!, "Friday");
+  await type(host.querySelector(".memoryStoryReview__copy textarea")!, "We went to Soho.");
+  await click("Review publication");
+  expect(reviews).toBe(0);
+  await click("Save private preview");
+  expect(button("Review publication").disabled).toBe(true);
+  failSave = false;
+  await click("Save private preview");
+  expect(story).toMatchObject({ title: "Friday", summary: "We went to Soho." });
+  await click("Review publication");
+  expect(reviews).toBe(1);
+  expect(button("Confirm publication")).toBeDefined();
+  await type(host.querySelector(".memoryStoryReview__copy textarea")!, "Another edit");
+  expect(button("Confirm publication")).toBeUndefined();
+  expect(button("Review publication").disabled).toBe(true);
+});
+
 it("does not show an old owner's late Memory response after the owner changes", async () => {
   const stale = delayedMemoryBody();
   const staleRequest: { signal?: AbortSignal | null } = {};

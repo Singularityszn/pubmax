@@ -1,3 +1,5 @@
+import { isDatedPriceLog, isPintPricedDrop } from "@/lib/pintDropPrice";
+import type { ThenVsNowDrop } from "@/lib/thenVsNow";
 import { DAY_MS } from "@/lib/dayMs";
 import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
 
@@ -6,13 +8,7 @@ import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
 // reported in the trailing 24h. The clock is injectable so the window is
 // deterministic under test.
 
-// The minimal community-drop shape cheapestTonight reads. The public
-// /api/pint-drops DTO satisfies this (venueId, priceGbp, createdAt, handle,
-// server-enriched venueName); callers narrow the API payload before passing it.
-export type TonightDrop = {
-  venueId: string;
-  priceGbp: number | null;
-  createdAt: string;
+export type TonightDrop = ThenVsNowDrop & {
   handle?: string;
   venueName?: string;
   avatarUrl?: string;
@@ -34,10 +30,6 @@ export type TonightEntry = {
 // The friendly label used when a drop carries no resolvable pub name — kept in
 // step with the API's VENUE_FALLBACK_LABEL so the board never shows a raw id.
 const TONIGHT_FALLBACK_VENUE = "A London pub";
-
-function isFinitePrice(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
-}
 
 // Parse an ISO createdAt to epoch ms; NaN for an unparseable/empty string so
 // such drops fall out of the 24h window rather than crashing the compare.
@@ -70,8 +62,7 @@ export function cheapestTonight(
   // so the winner is stable regardless of input order.
   const cheapestPerVenue = new Map<string, TonightEntry>();
   for (const drop of drops) {
-    if (!drop.venueId) continue;
-    if (!isFinitePrice(drop.priceGbp)) continue;
+    if (!drop.venueId || !isDatedPriceLog(drop) || !isPintPricedDrop(drop)) continue;
     const at = dropTime(drop.createdAt);
     if (!Number.isFinite(at) || at <= windowStart || at > now) continue;
 
