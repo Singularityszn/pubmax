@@ -13,6 +13,7 @@ import {
   createUkBaseLoader,
 } from "@/lib/ukBasePubs";
 import type { UkBasePub } from "@/lib/ukBasePubs";
+import { publishedOsmName } from "../scripts/lib/reviewedOsmNames.mjs";
 import { normalizeElements, normalizeUnnamedElements } from "../scripts/lib/ukOsmSeed.mjs";
 
 vi.mock("@/components/auth/AuthProvider", () => ({
@@ -149,5 +150,84 @@ describe("the nameless OSM pubs, from the raw elements", () => {
     ];
     expect(normalizeElements(elements).map((pub) => pub.osmId)).toEqual(["node/1"]);
     expect(normalizeUnnamedElements(elements).map((pub) => pub.osmId)).toEqual(["node/2", "node/3"]);
+  });
+});
+
+describe("current evidence on an otherwise unnamed UK pub", () => {
+  const hall = {
+    type: "node", id: 14372547775, lat: 51.5110272, lon: -0.1334668,
+    tags: {
+      amenity: "pub", "addr:housenumber": "30", "addr:street": "Shaftesbury Avenue", "addr:postcode": "W1D 7EP",
+      brand: "Wetherspoon", start_date: "2026-11-17",
+      website: "https://www.jdwetherspoon.com/pubs/the-piccadilly-hall-london/",
+    },
+  };
+  const gate = {
+    type: "way", id: 1571562710, center: { lat: 53.513888, lon: -2.4512778 },
+    tags: {
+      amenity: "pub", "addr:housename": "The Gatehouse", "addr:street": "Cherington Drive",
+      "addr:city": "Tyldesley", "addr:postcode": "M29 8WE",
+    },
+  };
+  const display = (element: unknown) => publishedOsmName(normalizeUnnamedElements([element])[0]);
+
+  const brook = {
+    type: "way", id: 148755881, center: { lat: 51.4973241, lon: -0.2230041 },
+    tags: {
+      amenity: "pub", "addr:housenumber": "170", "addr:street": "Shepherds Bush Road",
+      "addr:city": "London", "addr:postcode": "W6 7PB", building: "hotel", operator: "Youngs", brand: "Young's",
+    },
+  };
+  const bear = {
+    type: "way", id: 1442617439, center: { lat: 53.1465778, lon: -2.4374293 },
+    tags: {
+      amenity: "pub", "addr:housename": "Bear's Paw Hotel", "addr:street": "School Lane",
+      "addr:postcode": "CW11 3QN", building: "yes", website: "https://thebearspaw.co.uk/",
+    },
+  };
+
+  it("keeps the two hotel names on their reviewed premises and lets a new name win", () => {
+    expect(display(brook)).toBe("Brook Green Hotel");
+    expect(display(bear)).toBe("The Bear’s Paw");
+    expect(display({ ...brook, id: 3790320757, type: "node" })).toBe("");
+    expect(display({ ...bear, id: 579044582 })).toBe("");
+    expect(display({ ...bear, id: 2552991019, type: "node" })).toBe("");
+    for (const hotel of [brook, bear]) {
+      const named = { ...hotel, tags: { ...hotel.tags, name: "New name" } };
+      expect(publishedOsmName(normalizeElements([named])[0])).toBe("New name");
+      expect(normalizeUnnamedElements([named])).toEqual([]);
+      expect(display({ ...hotel, center: { ...hotel.center, lat: hotel.center.lat + 0.00001 } })).toBe("");
+      for (const change of [
+        { operator: "Other" }, { brand: "Other" }, { "addr:postcode": "W6 7PA" },
+        { "addr:street": "Next Road" }, { website: "https://other.example/" },
+        { "contact:website": "https://other.example/" }, { disused: "yes" }, { building: undefined },
+      ]) expect(display({ ...hotel, tags: { ...hotel.tags, ...change } })).toBe("");
+    }
+    expect(display({ ...brook, tags: { ...brook.tags, operator: undefined } })).toBe("");
+    expect(display({ ...brook, tags: { ...brook.tags, brand: undefined } })).toBe("");
+    expect(display({ ...bear, tags: { ...bear.tags, website: undefined } })).toBe("");
+    expect(display({ ...bear, tags: { ...bear.tags, "addr:housename": "Another Hotel" } })).toBe("");
+  });
+
+
+  it("keeps the raw split and uses only the exact operator branch or reviewed building for display", () => {
+    expect(normalizeElements([hall, gate])).toEqual([]);
+    expect(normalizeUnnamedElements([hall, gate]).every((pub) => !("name" in pub))).toBe(true);
+    expect(display(hall)).toBe("Piccadilly Hall");
+    expect(display(gate)).toBe("The Gatehouse");
+  });
+
+  it("drops the exception on a move, a changed address, a different operator or an absent source", () => {
+    expect(display({ ...hall, lat: 51.52 })).toBe("");
+    expect(display({ ...gate, id: 1 })).toBe("");
+    for (const change of [
+      { brand: "Another" }, { "addr:housenumber": "31" }, { website: undefined },
+      { website: hall.tags.website + "other" }, { start_date: "2026-12-01" },
+    ]) expect(display({ ...hall, tags: { ...hall.tags, ...change } })).toBe("");
+    for (const change of [{ "addr:housename": "" }, { "addr:postcode": "M29 8AB" }, { "addr:street": "Next Road" }]) {
+      expect(display({ ...gate, tags: { ...gate.tags, ...change } })).toBe("");
+    }
+    const changed = { ...hall, tags: { ...hall.tags, name: "A new name" } };
+    expect(publishedOsmName(normalizeElements([changed])[0])).toBe("A new name");
   });
 });

@@ -1,5 +1,6 @@
 import chain from "@/data/winter_chain_offers.json";
 import independent from "@/data/independent_pub_offers.json";
+import { reviewedOfferLocation } from "@/lib/reviewedOfferLocations";
 import craftUnion from "@/data/craft_union_offers.json";
 
 type SpecialOfferBranch = {
@@ -12,12 +13,18 @@ type SpecialOfferBranch = {
 
 // Only the participating weekly branches advertise these untimed deals.
 // A pub with just the alcohol-free pair must never inherit the other offers.
-const specialOfferEntries: [string, SpecialOfferBranch][] = [
+const branchEntries: [string, SpecialOfferBranch][] = [
   ...Object.entries(independent.branches),
   ...chain.weekly.map(({ venueId, name, address, source, checkedAt }): [string, SpecialOfferBranch] => [
     venueId, { name, address, source, checkedAt, offers: chain.bottleAndSpiritOffers },
   ]),
 ];
+
+const specialOfferEntries = branchEntries.flatMap<[string, SpecialOfferBranch]>(([id, branch]) => {
+  const location = reviewedOfferLocation(id, branch.source);
+  if (location === null) return [];
+  return [[location?.venueId ?? id, branch]];
+});
 
 export const untimedDealVenueIds = [...Object.keys(craftUnion.branches), ...specialOfferEntries.map(([id]) => id)];
 

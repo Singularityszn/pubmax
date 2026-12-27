@@ -4934,6 +4934,18 @@
       "dateBasis": "read"
     },
     {
+      "venueId": "venue-uk-w148755881",
+      "venueName": "Brook Green Hotel",
+      "london": true,
+      "sourceUrl": "https://guinndex.co.uk/pub/brook-green-pub-london",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-26T00:08:02.874Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "youngs_api",
+      "dateBasis": "read"
+    },
+    {
       "venueId": "venue-uk-w150237594",
       "venueName": "The Angel on the Bridge",
       "london": false,

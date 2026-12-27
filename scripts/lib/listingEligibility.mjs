@@ -15,7 +15,21 @@ export function allowedListingUrl(row, source, host, isAllowed) {
   }
 }
 
+// These pages name the previous business. Keep the original observations in
+// their source packs, out of the new operator's menu and comparison results.
+const formerBusinessPages = new Set([
+  // Wetherspoon left in June. Friar Limited reopened this pub on 13 July.
+  // https://www.centrallancs.camra.org.uk/viewnode.php?id=286881
+  "https://guinndex.co.uk/pub/the-grey-friar-jd-wetherspoon-preston",
+  // The Yates page has only a read date. The new sign in Sheffield is Barkers & Co.
+  "https://guinndex.co.uk/pub/yates-sheffield-sheffield",
+  "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-beech-house--n14066949802",
+  "https://pubwatchuk.co.uk/london/venue/london--dean-s-bar--n311877348",
+  "https://guinndex.co.uk/pub/leather-and-lace-bar-and-grill-bridgwater",
+]);
+
 export function listingPredatesOperator(row, url, leftOn) {
+  if (formerBusinessPages.has(url.href)) return true;
   const day = typeof row.observedAt === "string" ? row.observedAt.slice(0, 10) : "";
   // Reading a London Pint Finder page today cannot date an undated quote
   // after a change of operator. Its dated menus still use the normal cutoff.

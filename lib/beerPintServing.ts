@@ -32,6 +32,7 @@ const CIDER_LABELS = new Set([
   "inch’s cider", "inch's cider", "inches", "lilley’s pina colada cider",
   "lilley’s rhubarb cider", "saxby cider", "saxby flavoured cider",
   "strongbow", "old mout", "old mount berries & cherries",
+  "somersby apple", "somersby black",
   "old mout berries & cherries", "old mout strawberry apple",
   "old mout kiwi & lime", "old mout mango & passion fruit",
   "bulmers", "bulmers original", "magners 568ml", "stowford press",

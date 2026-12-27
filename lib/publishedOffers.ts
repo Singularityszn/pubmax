@@ -22,6 +22,7 @@ import { winterBranchTimes } from "@/lib/winterBranchTimes";
 import { winterBranchMeals } from "@/lib/winterBranchMeals";
 import { winterMidlandsOffers } from "@/lib/winterMidlandsOffers";
 import { winterNorthEastAndScotland } from "@/lib/winterNorthEastAndScotland";
+import { reviewedOfferLocation } from "@/lib/reviewedOfferLocations";
 import { winterOperatorHours } from "@/lib/winterOperatorHours";
 import { winterChainOffers } from "@/lib/winterChainOffers";
 import { winterOperatorDeals } from "@/lib/winterOperatorDeals";
@@ -396,7 +397,10 @@ const publishedSchedules: PubOffer[] = [
 
 // A schedule checked before Christmas with no holiday dates was checked only to 23 December.
 // A regular weekday is not evidence of festive service. Keep any dated hours the pub supplied.
-export const publishedOffers: PubOffer[] = publishedSchedules.map((pub) => {
+export const publishedOffers: PubOffer[] = publishedSchedules.flatMap((entry) => {
+  const location = reviewedOfferLocation(entry.venueId, entry.source);
+  if (location === null) return [];
+  const pub = location ? { ...entry, ...location } : entry;
   const checked = pub.exceptions || pub.endDate || pub.checkedAt >= "2026-12-24" ? pub : { ...pub, endDate: "2026-12-23" };
   return { ...checked, exceptions: { ...holidays, ...checked.exceptions } };
 });

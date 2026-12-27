@@ -30,6 +30,9 @@ it("counts a beer whose serving names only how it is poured as a pint, and keeps
   }
   expect(listedBeerPintRow({ ...row, drinkLabel: "Half of Tim Taylors" })).toBe(false);
   expect(listedBeerPintRow({ ...row, drinkLabel: "Inches cider" })).toBe(false);
+  for (const drinkLabel of ["Somersby Apple", "Somersby Black"]) {
+    expect(listedBeerPintRow({ ...row, servingSize: "Pint", drinkLabel })).toBe(false);
+  }
 });
 
 it.each([

@@ -4,7 +4,8 @@
 // see data/osm/uk/VENUES.md for what earns a row in each).
 //
 // An UNNAMED pub (an `amenity=pub` OSM maps with a position and no name tag,
-// data/osm/uk/uk_osm_unnamed_pubs.json) is a six-element row whose name is "".
+// data/osm/uk/uk_osm_unnamed_pubs.json) has an empty display name unless
+// the specific address and operator or building evidence have been reviewed.
 // The client draws it as a bare "Pub" pin at street zoom only and keeps it out
 // of search, lists and plans (lib/ukBasePubs.ts). Its id is still
 // `venue-uk-<osm ref>`, so a save or a price attaches to it like to any other
@@ -82,7 +83,7 @@ import {
   venueAliasPairs,
 } from "./lib/ukBaseVenueIdAliases.mjs";
 import { planUkBaseJoinedIds } from "./lib/ukBaseJoinedIds.mjs";
-import { mergeOsmTwins } from "./lib/ukBaseOsmTwins.mjs";
+import { mergeOsmTwins, reviewedBarTwins, reviewedLeedsOwner } from "./lib/ukBaseOsmTwins.mjs";
 import { publishedOsmName } from "./lib/reviewedOsmNames.mjs";
 import { cityVenueIdForPub } from "../lib/cityVenueId.mjs";
 import { encodeUkBaseListedPint, packUkBaseListedPints } from "../lib/ukBaseListedPrice.mjs";
@@ -461,7 +462,9 @@ async function main() {
   const renderableUnnamed = unnamedPubs.filter(
     (pub) => isRenderableUnnamedPub(pub) && !pubOsmIds.has(String(pub.osmId)),
   );
-  const renderableBars = bars.filter(isPublicCandidate);
+  const publicBars = bars.filter(isPublicCandidate);
+  const barTwins = reviewedBarTwins(renderable, publicBars);
+  const renderableBars = publicBars.filter((bar) => !barTwins.has(compactOsmRef(bar.osmId)));
   const skipped =
     pubs.length -
     renderable.length +
@@ -491,6 +494,7 @@ async function main() {
         ? curatedVenueOwners.get(ownerKey(source, id))
         : undefined) ??
       ownersByOsmId.get(String(pub.osmId)) ??
+      reviewedLeedsOwner(pub, curatedVenues) ??
       nearNameLondonOwner(pub) ??
       "";
     const row = toRow(pub, curatedVenueId);
@@ -523,6 +527,7 @@ async function main() {
   for (const pub of iePubs) addRow(pub, toRow(pub, "", "pub", "ie"));
   for (const bar of ieBars) addRow(bar, toRow(bar, "", "bar", "ie"));
 
+  for (const [ref, owner] of barTwins) twins.set(ref, owner);
   const previousRows = await readPublishedRows();
   const nextRows = [...cells.values()].flatMap((cell) => cell.rows);
   const previousUkRows = previousRows ? previousRows.filter((row) => !rowIsIreland(row)) : null;
@@ -588,7 +593,9 @@ async function main() {
       const body = JSON.stringify({
         version: UK_BASE_SHARD_VERSION,
         cell: key,
-        ...(cellEstimates.some(Boolean) ? { estimateBases, estimates: cellEstimates } : {}),
+        // An empty tuple keeps each estimate aligned without sending four
+        // bytes for every missing price. Existing readers ignore empty tuples.
+        ...(cellEstimates.some(Boolean) ? { estimateBases, estimates: cellEstimates.map((entry) => entry ?? []) } : {}),
         ...(Object.keys(listedPints).length ? packUkBaseListedPints(listedPints) : {}),
         pubs: cell.rows,
       });

@@ -122,6 +122,12 @@ export function pubWatchPageNamesPub(pathname: string, osmName: string, branch?:
       branch?.address === "99, Fetter Lane, London, EC4A 1BT" &&
       /^https?:\/\/wildswanlondon\.co\.uk\/?$/.test(branch.website ?? "")) return true;
 
+  // Warwick's correction from Wonderbar to Wanderbar kept this exact
+  // address and the same operator site. Do not generalise across branches.
+  if (pathname === "/west-midlands/venue/rural-warwick--wonderbar--n2621232330" &&
+      osmName === "Wanderbar" && branch?.address === "22, Swan Street, Warwick, CV34 4BJ" &&
+      branch.website === "https://wanderbar.co.uk/") return true;
+
   const osmReadings = [
     nameWords(pubNameSlug(osmName.normalize("NFKD").replace(/\p{M}/gu, ""))),
     nameWords(pubNameSlug(osmName.normalize("NFC").replace(/[^\x00-\x7f]/g, "-"))),

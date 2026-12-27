@@ -29,7 +29,7 @@ describe("sourced venue feature filters", () => {
     if (!detail) throw new Error("Edinboro Castle missing from committed price rows");
     expect(detail.amenityStatus?.beerGarden).toBe("unknown");
     expect(detail.amenities.beerGarden).toBe(false);
-    expect(slim.filterHints?.beerGardenSource).toEqual([true, "OpenStreetMap", "2026-12-15"]);
+    expect(slim.filterHints?.beerGardenSource).toEqual([true, "OpenStreetMap", "2026-12-25"]);
     const filters = { ...initialFilters, requireBeerGarden: true };
     const slimPin = slimVenueToPin(slim);
     expect(filterMapVenues([slimPin], filters, () => false)).toHaveLength(1);
@@ -62,6 +62,21 @@ describe("sourced venue feature filters", () => {
 describe("feature hint source join", () => {
   const venues = [{ id: "venue-a", name: "The Anchor", lat: 51.5, lng: -0.1 }];
   const pubs = [{ osmId: "node/1", curatedRef: { source: "curated-london-slim", id: "venue-a" } }];
+  it("uses the day the OSM snapshot was read when the pub check only gives a month", () => {
+    const fact = {
+      osmId: "node/1", checkDate: "2026-08", readOn: "2026-12-15", dog: "yes", outdoorSeating: "yes",
+    };
+    const hints = (dates: Partial<typeof fact>) =>
+      buildVenueFeatureHints(venues, londonOsmCandidates(venues, pubs), [{ ...fact, ...dates }], []).get("venue-a");
+    for (const checkDate of ["2026-08", "2026-02-30", "2999-12-01"]) {
+      expect(hints({ checkDate })).toMatchObject({
+        dogsWelcome: [true, "OpenStreetMap", fact.readOn],
+        outdoorSeating: [true, "OpenStreetMap", fact.readOn],
+      });
+    }
+    expect(hints({ checkDate: "2026-08-02" })?.dogsWelcome?.[2]).toBe("2026-08-02");
+    expect(hints({ readOn: "2026-12" })).toBeUndefined();
+  });
   it("keeps a stated no and rejects ambiguous OSM matches", () => {
     const single = buildVenueFeatureHints(venues, londonOsmCandidates(venues, pubs), [
       { osmId: "node/1", readOn: "2026-10-05", outdoorSeating: "no" },

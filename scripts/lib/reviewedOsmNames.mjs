@@ -15,9 +15,67 @@ const REVIEWED_NAMES = new Map([
   ["node/461058563", { tagged: "Derelict", name: "Lion" }],
 ]);
 
+// OSM gives no name tag at these exact points. A change to the point,
+// address or supporting tag restores the usual unnamed pin.
+// https://gatehousetyldesley.co.uk/ confirms the former point on Cherington Drive.
+// Wetherspoon branch 7615 says W1D 7EJ. OSM says W1D 7EP. The street
+// number, opening date, branch URL and operator agree. Keep OSM's postcode.
+const HALL = "https://www.jdwetherspoon.com/pubs/the-piccadilly-hall-london/";
+const BROOK = "https://www.brookgreenhotel.co.uk/";
+const BEAR = "https://thebearspaw.co.uk/";
+const UNNAMED_REVIEWS = new Map([
+  // Young's hotel at 170 is distinct from Smith's Cocktail Bar downstairs.
+  ["way/148755881", {
+    source: BROOK, name: "Brook Green Hotel", address: "170, Shepherds Bush Road, London, W6 7PB",
+    lat: 51.4973241, lng: -0.2230041,
+  }],
+  // The operator's menu gives School Lane, Warmingham, CW11 3QN. Chester has a different pub.
+  ["way/1442617439", {
+    source: BEAR, name: "The Bear’s Paw", address: "School Lane, CW11 3QN",
+    lat: 53.1465778, lng: -2.4374293,
+  }],
+  ["node/14372547775", {
+    source: HALL, name: "Piccadilly Hall", address: "30, Shaftesbury Avenue, W1D 7EP",
+    lat: 51.5110272, lng: -0.1334668,
+  }],
+  ["way/1571562710", {
+    source: "The Gatehouse", name: "The Gatehouse", address: "Cherington Drive, Tyldesley, M29 8WE",
+    lat: 53.513888, lng: -2.4512778,
+  }],
+]);
+
+function reviewedAt(place) {
+  const review = UNNAMED_REVIEWS.get(place?.osmId);
+  return review && place.amenity === "pub" && place.address === review.address &&
+    place.lat === review.lat && place.lng === review.lng ? review : null;
+}
+
+/** Retain only the public evidence checked for reviewed locations. */
+export function unnamedPubEvidence(place, tags) {
+  const review = reviewedAt(place);
+  if (!review || tags.disused === "yes" || tags.abandoned === "yes" || tags.closed === "yes" || tags.end_date) return null;
+  if (tags["contact:website"] && tags["contact:website"] !== review.source) return null;
+  if (review.source === BROOK) {
+    return tags.building === "hotel" && tags.brand === "Young's" && tags.operator === "Youngs" &&
+      (!tags.website || tags.website === BROOK) ? BROOK : null;
+  }
+  if (review.source === BEAR) {
+    return tags.website === BEAR && tags["addr:housename"] === "Bear's Paw Hotel" &&
+      tags.building === "yes" && !tags.brand && !tags.operator ? BEAR : null;
+  }
+  if (review.source === HALL) {
+    return tags.website === HALL && tags.brand === "Wetherspoon" && tags.start_date === "2026-11-17" ? HALL : null;
+  }
+  return tags["addr:housename"] === review.source ? review.source : null;
+}
+
 /** The name a published OSM place shows: the tag, or its reviewed correction. */
 export function publishedOsmName(place) {
   const tagged = typeof place?.name === "string" ? place.name.trim() : "";
+  if (!tagged && place?.nameEvidence) {
+    const verified = reviewedAt(place);
+    if (verified?.source === place.nameEvidence) return verified.name;
+  }
   const review = REVIEWED_NAMES.get(place?.osmId);
   return review?.tagged === tagged ? review.name : tagged;
 }

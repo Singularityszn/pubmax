@@ -2243,7 +2243,7 @@ function validateUkBaseShardBody(shard, urlPrefix, onDisk, manifestEstimateCompu
   return { errors, rows, listedPints };
 }
 
-// A shard's estimates run parallel to its pub rows, each one null or a tuple
+// A shard's estimates run parallel to its pub rows, each one absent or a tuple
 // of pence, basis index, sample size, detail and an optional observed date.
 function validateUkBaseShardEstimates(shard, body, rowCount, manifestEstimateComputedAt) {
   if (!Array.isArray(body.estimates) || body.estimates.length !== rowCount ||
@@ -2252,7 +2252,7 @@ function validateUkBaseShardEstimates(shard, body, rowCount, manifestEstimateCom
   }
   const errors = [];
   for (const [index, estimate] of body.estimates.entries()) {
-    if (estimate === null) continue;
+    if (estimate === null || (Array.isArray(estimate) && estimate.length === 0)) continue;
     if (isMalformedUkBaseEstimate(estimate, body.estimateBases[estimate?.[1]], body.estimateComputedAt ?? manifestEstimateComputedAt)) {
       errors.push(`shard "${shard.id}": invalid estimate at row ${index}`);
     }

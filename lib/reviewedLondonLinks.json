@@ -183,5 +183,57 @@
     "id": "bar-cahoots",
     "ownerName": "cahoots underground",
     "metres": 10
+  },
+  {
+    "osmId": "way/108251970",
+    "name": "The Greene Man",
+    "address": "383, Euston Road, London, NW1 3AU",
+    "id": "venue-s68ndf",
+    "ownerName": "green man",
+    "metres": 15
+  },
+  {
+    "osmId": "way/299039550",
+    "name": "The Only Running Footman",
+    "address": "5, Charles Street, London, W1J 5DF",
+    "id": "venue-1b9434y",
+    "ownerName": "footman",
+    "metres": 15
+  },
+  {
+    "osmId": "way/420644092",
+    "name": "Ye Olde Mitre",
+    "address": "1, Ely Court, London, EC1N 6SJ",
+    "id": "venue-68ns7y",
+    "ownerName": "ye old mitre",
+    "metres": 15
+  },
+  {
+    "osmId": "way/436523538",
+    "name": "Grapes",
+    "address": "39, Fairfield Street, London, SW18 1DX",
+    "id": "venue-1xmac",
+    "ownerName": "grapes sw18",
+    "metres": 15
+  },
+  {
+    "osmId": "way/547522399",
+    "name": "The Old Shades",
+    "address": "37, Whitehall, London, SW1A 2BX",
+    "id": "venue-698bu3",
+    "ownerName": "old shades",
+    "metres": 15,
+    "sourceName": "The Old Spades",
+    "sourceAddress": "37 Whitehall, London SW1A 2BX"
+  },
+  {
+    "osmId": "way/265265245",
+    "name": "The Golden Tooth",
+    "address": "79, Green Lanes, London, N16 9BU",
+    "id": "venue-14i0cfc",
+    "ownerName": "golden tooth",
+    "metres": 10,
+    "sourceName": "The Leconfield",
+    "sourceAddress": "79 Green Lanes, Newington Green, London N16 9BU"
   }
 ]

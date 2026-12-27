@@ -55,6 +55,28 @@ function row(
 }
 
 describe("ukBaseIdDepartures", () => {
+  it("keeps the reviewed Black Swan move local to Henley-in-Arden", () => {
+    const old = row("n2172311801", "The Black Swan", 52.29615, -1.77819);
+    const to = (lat: number, name: string) => ukBaseIdDepartures(
+      [old], [row("n14441646527", name, lat, -1.77837, "23, High Street, B95 5AA")], NO_CURATED,
+    )[0]?.to;
+    expect(to(52.29546, "The Black Swan")).toBe("venue-uk-n14441646527");
+    expect(to(52.29546, "The White Swan")).toBeNull();
+    expect(to(52.291, "The Black Swan")).toBeNull();
+  });
+
+  it("keeps the Minster Court selection when the pub moves into the former Agenda record", () => {
+    const address = "3, Mincing Lane, London, EC3R 7AA";
+    const old = row("n9306966309", "Tank & Paddle Minster Court", 51.51092, -0.08133, address);
+    const agenda = row("n259248888", "Agenda", 51.51089, -0.08119);
+    const next = row("n259248888", "Tank & Paddle Minster Court", 51.51089, -0.08119, address);
+    const departed = (target: unknown[]) => ukBaseIdDepartures([old, agenda], [target], NO_CURATED);
+    expect(departed(next)).toMatchObject([{ from: "venue-uk-n9306966309", to: "venue-uk-n259248888" }]);
+    expect(departed(agenda)).toMatchObject([{ to: null }]);
+    expect(departed(row("n259248888", "Tank & Paddle Minster Court", 51.51089, -0.08119, "Mark Lane")))
+      .toMatchObject([{ to: null }]);
+  });
+
   it("follows a pub OSM redrew as a new object under its name within 50 m", () => {
     const node = row("n1", "The Bell", 51.5, -0.1);
     const way = row("w2", "The Bell", 51.5003, -0.1);
