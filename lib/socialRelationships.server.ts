@@ -136,15 +136,18 @@ const RELATIONSHIP_BATCH = 50;
 
 /**
  * `social_relationship_between_profiles` for one profile against many, in
- * three reads for each batch. The rules and their order are the function's: a
- * block either way, then a follow both ways. Only a complete answer is given.
+ * three reads for each batch. The rules and their order are the function's:
+ * the profile itself, a block either way, then a follow both ways. Only a
+ * complete answer is given. The database spells an id in lower case, so ids
+ * are compared in lower case and answered as they were asked.
  */
 export async function socialRelationshipsWithProfiles(
   profileId: string,
   otherIds: readonly string[],
-): Promise<ReadonlyMap<string, StoredSocialRelationshipState> | "unavailable"> {
-  const others = [...new Set(otherIds)];
-  if (!isProfileId(profileId) || !others.every(isProfileId) || others.includes(profileId)) return "unavailable";
+): Promise<ReadonlyMap<string, SocialRelationshipState> | "unavailable"> {
+  if (!isProfileId(profileId) || !otherIds.every(isProfileId)) return "unavailable";
+  const reader = profileId.toLowerCase();
+  const others = [...new Set(otherIds.map((id) => id.toLowerCase()))].filter((id) => id !== reader);
   const blocked = new Set<string>();
   const following = new Set<string>();
   const followers = new Set<string>();
@@ -154,15 +157,15 @@ export async function socialRelationshipsWithProfiles(
       const list = `(${group.join(",")})`;
       const [blocks, out, back] = await Promise.all([
         admin.from("social_blocks").select("blocker_profile_id, blocked_profile_id").or(
-          `and(blocker_profile_id.eq.${profileId},blocked_profile_id.in.${list}),` +
-          `and(blocker_profile_id.in.${list},blocked_profile_id.eq.${profileId})`,
+          `and(blocker_profile_id.eq.${reader},blocked_profile_id.in.${list}),` +
+          `and(blocker_profile_id.in.${list},blocked_profile_id.eq.${reader})`,
         ),
-        admin.from("follows").select("followee_id").eq("follower_id", profileId).in("followee_id", group),
-        admin.from("follows").select("follower_id").eq("followee_id", profileId).in("follower_id", group),
+        admin.from("follows").select("followee_id").eq("follower_id", reader).in("followee_id", group),
+        admin.from("follows").select("follower_id").eq("followee_id", reader).in("follower_id", group),
       ]);
       if (blocks.error || out.error || back.error || !blocks.data || !out.data || !back.data) return false;
       for (const row of blocks.data) {
-        blocked.add(row.blocker_profile_id === profileId ? row.blocked_profile_id : row.blocker_profile_id);
+        blocked.add(row.blocker_profile_id === reader ? row.blocked_profile_id : row.blocker_profile_id);
       }
       for (const row of out.data) following.add(row.followee_id);
       for (const row of back.data) followers.add(row.follower_id);
@@ -172,8 +175,9 @@ export async function socialRelationshipsWithProfiles(
   } catch {
     return "unavailable";
   }
-  return new Map(others.map((id) => [
-    id,
-    blocked.has(id) ? "blocked" : following.has(id) && followers.has(id) ? "mutual" : "not_mutual",
-  ]));
+  const relationship = (id: string): SocialRelationshipState =>
+    id === reader ? "self"
+      : blocked.has(id) ? "blocked"
+      : following.has(id) && followers.has(id) ? "mutual" : "not_mutual";
+  return new Map(otherIds.map((id) => [id, relationship(id.toLowerCase())]));
 }

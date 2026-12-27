@@ -13,6 +13,7 @@ const me = { profileId: profile("me") };
 
 let session: RlsSession | undefined;
 let store: import("@/lib/socialPostReviewStore").SocialPostReviewStore;
+let relationships: typeof import("@/lib/socialRelationships.server").socialRelationshipsWithProfiles;
 let requests: string[] = [];
 let failing = "";
 let posts = 100;
@@ -76,6 +77,7 @@ beforeAll(async () => {
     });
     vi.resetModules();
     store = (await import("@/lib/socialPostReviewStore")).socialPostReviewStore();
+    relationships = (await import("@/lib/socialRelationships.server")).socialRelationshipsWithProfiles;
   } catch (error) {
     await session.stop();
     session = undefined;
@@ -104,6 +106,27 @@ describe.skipIf(skipReason !== null)("your lot on migrated PostgreSQL", () => {
   it("ranks only the pubs that mutual friends scored", async () => {
     expect((await store.lotRanking(me)).map((entry) => [entry.venueId, entry.averageRating, entry.raterCount, entry.raterHandles]))
       .toEqual([[PUB, 3, 2, ["lotbusy", "lotfriend"]]]);
+  });
+
+  it("answers a list of profiles as the database function answers each pair", async () => {
+    const everyone = [...people.map(profile), id(999)];
+    const listed = everyone.map((other) => `('${other}'::uuid)`).join(",");
+    const asked = session!.sql(`select string_agg(a.id || ' ' || b.id || ' ' || public.social_relationship_between_profiles(a.id, b.id), ',')
+      from (values ${listed}) a(id), (values ${listed}) b(id)`);
+    if (!asked.ok) throw new Error(asked.err);
+    const database = new Map(asked.out.split(",").map((pair) => {
+      const [reader, other, relationship] = pair.split(" ");
+      return [`${reader} ${other}`, relationship];
+    }));
+    expect(new Set(database.values())).toEqual(new Set(["self", "blocked", "mutual", "not_mutual"]));
+
+    for (const spelled of [(value: string) => value, (value: string) => value.toUpperCase()]) {
+      for (const reader of everyone) {
+        const answer = await relationships(spelled(reader), everyone.map(spelled));
+        expect(answer === "unavailable" ? answer : Object.fromEntries(answer), reader)
+          .toEqual(Object.fromEntries(everyone.map((other) => [spelled(other), database.get(`${reader} ${other}`)])));
+      }
+    }
   });
 
   it("fails when a page of scores cannot be read", async () => {
