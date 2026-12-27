@@ -455,6 +455,8 @@ vocabularies. The column here is the question the event exists to answer.
 | Event | Answers |
 |---|---|
 | `plan_generated` | A route came back, and whether the planner was a guest or signed in. |
+| `plan_step` | Which step did the composer reach? Count `generate` and `manual` as deliberate actions. Keep automatic `handoff_generate` separate. `generation_blocked`, `anchor_conflict`, `no_matches` and `generation_failed` distinguish local refusal, an incompatible starting pub, an empty result and a failed request. |
+| `plan_step` at save | Count `save` once per submit and `save_resumed` separately on return. Compare with `plan_sign_in_shown`, inline `sign_in_closed` or `sign_in_failed`, validation `save_blocked`, `save_failed` and `plan_saved`. Failure can follow creation if the details could not be saved. A missing return is inconclusive. |
 | `plan_started` | A generation request produced a route the reader can review, and whether the planner was a guest or signed in. |
 | `plan_one_tap` | An empty-field action on `/plan` requested generation for a remembered area, located area or the starter, or could not select an area from location. It does not confirm generation success. |
 | `stop_added` | A pub joined the crawl being built, and on which surface. |
