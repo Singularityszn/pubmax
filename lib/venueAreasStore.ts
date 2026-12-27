@@ -17,13 +17,12 @@ import {
   transitionVenueArea,
   type VenueArea,
   type VenueAreaState,
+  type VenueAreasRead,
 } from "@/lib/venueAreas";
 import { admin, createDualBackendStore, createFailSoftGuard, whereVenueIdIn } from "@/lib/storeBackend";
 import { storedVenueIds } from "@/lib/venueAliases";
 
 const TABLE = "venue_areas";
-
-type VenueAreasRead = { status: "ready" | "unready"; areas: VenueArea[] };
 
 export type VenueAreasStore = {
   /** A pub's areas in the order it added them. THROWS on a failed read. */

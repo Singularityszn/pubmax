@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 
-import { useBusinessRead } from "@/components/business/useBusinessRead";
+import type { BusinessRead } from "@/components/business/useBusinessRead";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { londonClockLabel, londonDayKey } from "@/lib/londonHour";
 import { formatSummonTime } from "@/lib/summonMates";
+import type { AreaHold } from "@/lib/tableHolds";
 import {
   VENUE_AREA_LIMIT,
   VENUE_AREA_NAME_MAX,
@@ -16,15 +17,13 @@ import {
   VENUE_AREA_STATES,
   type VenueArea,
   type VenueAreaState,
+  type VenueAreasRead,
 } from "@/lib/venueAreas";
 
-const REFRESH_MS = 20_000;
 const FAILED = "That did not save. Try again.";
 const LABELS: Record<VenueAreaState, string> = { free: "Free", held: "Held", full: "Full" };
 
 const londonDate = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" });
-
-type Areas = { status: "ready" | "unready"; areas: VenueArea[] };
 
 function since(area: VenueArea, now: number): string {
   const at = new Date(area.stateAt);
@@ -32,9 +31,21 @@ function since(area: VenueArea, now: number): string {
   return `${LABELS[area.state]} since ${when}`;
 }
 
-/** The parts of the pub that the pub names. One tap says each is free, held or full. */
-export default function TonightAreas({ venueId }: { venueId: string }) {
-  const { data, at, failed, refresh, change } = useBusinessRead<Areas>(`/api/business/areas?venueId=${encodeURIComponent(venueId)}`, REFRESH_MS);
+const clock = (at: number) => formatSummonTime(londonClockLabel(at));
+const group = (hold: AreaHold) => `${hold.name}, ${hold.partySize} people`;
+
+/**
+ * The parts of the pub that the pub names. One tap says each is free, held or full. An area kept for a
+ * table shows as held for that stay, then goes back to what the pub last said.
+ */
+export default function TonightAreas({ venueId, read, holds, now }: {
+  venueId: string;
+  read: BusinessRead<VenueAreasRead>;
+  /** Tables the pub keeps an area for, now or later tonight. */
+  holds: readonly AreaHold[];
+  now: number;
+}) {
+  const { data, at, failed, refresh, change } = read;
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,24 +104,31 @@ export default function TonightAreas({ venueId }: { venueId: string }) {
       {ready && areas.length === 0 ? <p>Name the parts of your pub, like the snug or the garden. Then say in one tap if each is free, held or full.</p> : null}
       {areas.length > 0 ? (
         <ul>
-          {areas.map((area) => (
+          {areas.map((area) => {
+            const kept = holds.filter((hold) => hold.areaId === area.id);
+            const on = kept.find((hold) => hold.from <= now);
+            return (
             <li key={area.id}>
               <p className="businessWho">{area.name}{area.seats ? <span> {area.seats} seats</span> : null}</p>
               <div role="group" aria-label={area.name}>
                 {VENUE_AREA_STATES.map((state) => (
-                  <Chip key={state} aria-pressed={area.state === state} disabled={saving} onClick={() => { if (area.state !== state) void set(area, state); }}>
+                  <Chip key={state} aria-pressed={(on ? "held" : area.state) === state} disabled={saving || Boolean(on)} onClick={() => { if (area.state !== state) void set(area, state); }}>
                     {LABELS[state]}
                   </Chip>
                 ))}
               </div>
-              <p className="businessAreaSince">{since(area, at)}</p>
+              <p className="businessAreaSince">{on ? `Held for ${group(on)} until ${clock(on.until)}` : since(area, at)}</p>
+              {kept.filter((hold) => hold !== on).map((hold) => (
+                <p key={hold.requestId} className="businessAreaSince">{group(hold)} from {clock(hold.from)}</p>
+              ))}
               {editing ? (
                 <button type="button" className="businessLink" aria-label={`Remove ${area.name}`} disabled={saving} onClick={() => void send("DELETE", { id: area.id })}>
                   Remove
                 </button>
               ) : null}
             </li>
-          ))}
+            );
+          })}
         </ul>
       ) : null}
       {!ready ? null : areas.length > 0 && !editing ? (
