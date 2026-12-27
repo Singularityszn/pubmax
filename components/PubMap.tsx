@@ -2492,6 +2492,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     ? readLocalPrices(searchView.view, arrival.placeName, allBasePubs.rows, trimmedMapQuery) : null,
   [baseLedChrome, activeLensPrices, searchView.view, arrival.placeName, allBasePubs.rows, trimmedMapQuery]);
   const localBeer = useLocalBeerPrices(localPints, allBasePubs, ukBaseStatus, searchView.view.priceLimit, activeBudgetPence);
+  const { model: ukBasePubListModel } = localBeer;
   const localPriceSearch = localPints !== null || (baseLedChrome && searchView.priceRows !== null && !searchView.view.priceCity && !searchView.view.nameText);
   useTypedSearchCamera({
     disabled: Boolean(ukPlaceArrival) || localPriceSearch,
@@ -2941,7 +2942,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     onSurfaceClose: syncLandedCrawlContext,
     landedEntry: landedWalkEntry,
   });
-  const { compareDrink, onRetryPrices, ...phoneCompare } = usePhoneCompare(model, { base: localBeer.model, pinsRevealed, onOverlay: changeMapOverlay, onHome: mapSurfaceTrail.home, onVenue: selectVenue, onBasePub: handleUkBasePubClick, onPrefetch: prefetchVenueDetail });
+  const { compareDrink, onRetryPrices, ...phoneCompare } = usePhoneCompare(model, { base: ukBasePubListModel, pinsRevealed, onOverlay: changeMapOverlay, onHome: mapSurfaceTrail.home, onVenue: selectVenue, onBasePub: handleUkBasePubClick, onPrefetch: prefetchVenueDetail });
   const pairedPint = isPairedPint(coffeePilotLensOn, searchParams, selectedVenueId, mapSurfaceTrail.pairedPintVenueId);
   const {
     rejectSelection: rejectMapSelection,
@@ -4009,7 +4010,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     return pinsRevealed || mapCanvasUnavailable || mapCanvasErrored || (mapRecoverySlow && mapListOpen) ? (
       <MapVenueList
         input={mapVenueListInput}
-        ukBaseModel={localBeer.model}
+        ukBaseModel={ukBasePubListModel}
         restaurantModel={londonRestaurantListModel}
         ukBaseStatus={mapListBaseStatus}
         cityName={mapContextName} onSelectPriceArea={priceAreasApply ? flyToPriceArea : undefined}
@@ -4038,7 +4039,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       <DesktopMapSplitShell
         visible={desktopSplitListVisible}
         cityName={mapContextName} visibleVenues={mapVenueListVenues} filteredVenues={kindVisibleMapVenues}
-        ukBaseModel={localBeer.model} restaurantModel={londonRestaurantListModel} cafes={coffeeRowsInView ?? undefined} filteredCafes={coffeePilotLensOn ? coffeePilot.listRows : undefined} ukBaseStatus={mapListBaseStatus} onSelectPriceArea={priceAreasApply ? flyToPriceArea : undefined}
+        ukBaseModel={ukBasePubListModel} restaurantModel={londonRestaurantListModel} cafes={coffeeRowsInView ?? undefined} filteredCafes={coffeePilotLensOn ? coffeePilot.listRows : undefined} ukBaseStatus={mapListBaseStatus} onSelectPriceArea={priceAreasApply ? flyToPriceArea : undefined}
         venueSignals={venueSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={listLensStatus} drinkList={namedBeer !== null || usesDrinkPriceList(activeMapDrinkLane, experienceLens, activeBudgetPence)} maxDrinkPence={activeBudgetPence}
         favoritePint={favoriteBeer?.id} zoneIndex={zoneIndex} viewportCenter={mapViewport.center} reader={userLocation}
         loaded={ukNationalBrowse || (venueDataReady && visibleVenueState?.cityId === cityId)}
@@ -4578,7 +4579,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           layersReaderKey: desktopLayersReaderKey,
           layersReaderPriceFilter: desktopLayersPriceFilter,
           onListOpenChange: railViewport ? focusMapSplitList : setMapListOpen,
-          listCount: mapVenueListVenues.length + localBeer.model.total + londonRestaurantListModel.total,
+          listCount: mapVenueListVenues.length + ukBasePubListModel.total + londonRestaurantListModel.total,
           onUserCameraMove: dismissAmbientBanners,
         },
         mapLayers: <MapLiveOverlays map={liveMap} onCrewFocus={(camera) => moveMapCameraTo(camera, false)} sunChaserOn={sunChaserOn} venues={filteredPubVenues} drink={experienceLens === "all" ? activeMapDrinkLane : null} />,
