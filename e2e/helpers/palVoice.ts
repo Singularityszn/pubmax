@@ -2,15 +2,14 @@ import { expect, type Page } from "@playwright/test";
 import { DEFAULT_PAL_DRAFT } from "../../lib/pubPal";
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./authDoubles";
 
-export async function openPalVoice(page: Page, input: "click" | "keyboard" = "click") {
+export async function openPalVoice(page: Page) {
   const nav = page.getByRole("navigation", { name: /^(Site navigation|Search and account)$/ });
   const account = nav.getByRole("button", { name: `Account options for ${ACCOUNTS.A.name}`, exact: true });
   const profile = nav.getByRole("link", { name: "You", exact: true })
     .and(page.locator(`a[href="/u/${ACCOUNTS.A.handle}"]`));
   await expect(account.or(profile)).toBeVisible();
   const pal = nav.getByRole("link", { name: /^Pub Pal(?:,.*)?$/ });
-  if (input === "keyboard") await pal.press("Enter");
-  else await pal.click();
+  await pal.click();
 
   // The quick sheet and the full page both use /pal. Only the full page offers voice.
   const sheet = page.getByRole("dialog", { name: "Pub Pal", exact: true });
@@ -61,7 +60,8 @@ export async function openPalForVoiceTest(
     }));
   });
   if (mapOnly) {
-    await page.goto("/map");
+    // Any page of the app can hold the account. This one draws no map.
+    await page.goto("/robots.txt");
     await page.evaluate((savedPal) => {
       localStorage.setItem("__e2e_signed_in_account", "A");
       localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify(savedPal));
@@ -72,13 +72,10 @@ export async function openPalForVoiceTest(
   const identityReady = page.waitForResponse((response) =>
     new URL(response.url()).pathname === "/api/identity/handle/current" && response.status() === 200,
   );
-  await page.goto(mapOnly ? "/map" : "/today");
+  // The Pal page itself: e2e/pal-voice-lifecycle.spec.ts walks the door from the top bar.
+  await page.goto(mapOnly ? "/map" : "/pal");
   await identityReady;
-  if (mapOnly) {
-    await page.evaluate((savedPal) => localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify(savedPal)), pal);
-    return;
-  }
-  await openPalVoice(page, "keyboard");
+  if (mapOnly) await page.evaluate((savedPal) => localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify(savedPal)), pal);
 }
 
 /** The app's own answer with four pubs, which the stand-in provider then delivers. */

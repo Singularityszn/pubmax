@@ -132,7 +132,6 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
         method: "POST",
         headers: {
           "content-type": "application/json",
-          authorization: `Bearer ${memberToken}`,
           "idempotency-key": operationKey(),
         },
         body: JSON.stringify({
@@ -142,7 +141,7 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
           accessibilityRequired: nextAccess,
           weatherShelterRequired: nextWeather,
         }),
-      });
+      }, { seat: memberToken });
       const body = await response.json().catch(() => ({})) as {
         pref?: MatePreference;
         error?: unknown;
@@ -174,8 +173,7 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
     try {
       const response = await fetchPlanSeat(`/api/plans/${planId}/group-prefs`, {
         method: "DELETE",
-        headers: { authorization: `Bearer ${memberToken}` },
-      });
+      }, { seat: memberToken });
       const body = await response.json().catch(() => ({})) as { error?: unknown };
       if (!response.ok) {
         setStatus(errorMessageFrom(body, "Could not clear shared picks."));

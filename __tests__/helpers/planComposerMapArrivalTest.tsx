@@ -81,7 +81,7 @@ export function registerPlanComposerMapArrivalTests(input: {
       await mapArrival("pub-a", drink);
       expect(readPlanDraftEnvelope(sessionStorage)?.draft.explicitNightContext).toMatchObject(expected);
       expect(readPlanningIntent({ storage: sessionStorage })).toBeNull();
-      const find = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Find pubs");
+      const find = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Build a crawl from this pub");
       expect(find).toBeDefined();
       await act(async () => find!.click());
       const generation = input.fetchMock().mock.calls.find(([url]) => requestUrl(url) === "/api/plans/generate");
@@ -97,7 +97,7 @@ export function registerPlanComposerMapArrivalTests(input: {
         field.dispatchEvent(new Event("input", { bubbles: true }));
       });
       input.fetchMock().mockResolvedValueOnce(Response.json({ error: "Could not build a route" }, { status: 503 }));
-      const find = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Find pubs");
+      const find = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Build a crawl from this pub");
       await act(async () => find!.click());
       expect(document.body.textContent).toContain("Could not build a route");
       expect(readPlanDraftEnvelope(sessionStorage)?.draft.explicitNightContext?.drinkCategory).toBe("wine");

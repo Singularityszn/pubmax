@@ -39,4 +39,4 @@ export declare function planChecks(input: {
   env?: Record<string, string | undefined>;
 }): CheckPlan;
 
-export declare function checkSteps(plan: CheckPlan): CheckStep[];
+export declare function checkSteps(plan: CheckPlan, deadcodeOptions?: readonly string[]): CheckStep[];

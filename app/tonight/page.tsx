@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { resolveUkPlaceMapArrival } from "@/lib/ukPlaceIndex.server";
 import { parseCityId } from "@/lib/cities";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 import { loadTodayOutAnswer, loadTodayWhatsOnAnswer } from "@/lib/todayListings.server";
@@ -11,12 +12,12 @@ import TonightClient from "./TonightClient";
 import { initialTonightOutAnswer } from "./initialOutAnswer";
 
 export const metadata: Metadata = {
-  title: "Vibes in London",
-  description: "Your nights, your mates and what’s on at London pubs.",
+  title: "Vibes",
+  description: "Your nights, your mates and what’s on at the pub.",
   alternates: { canonical: "/tonight" },
   robots: { index: false, follow: false },
-  openGraph: { title: "Vibes in London", description: "Your next night with your mates on PUBMAXX.", type: "website", url: "/tonight", images: [{ url: "/tonight/opengraph-image", width: 1200, height: 630, alt: "Vibes in London on PUBMAXX" }] },
-  twitter: { card: "summary_large_image", title: "Vibes in London", description: "Your next night with your mates on PUBMAXX.", images: ["/tonight/opengraph-image"] },
+  openGraph: { title: "Vibes", description: "Your next night with your mates on PUBMAXX.", type: "website", url: "/tonight", images: [{ url: "/tonight/opengraph-image", width: 1200, height: 630, alt: "Vibes on PUBMAXX" }] },
+  twitter: { card: "summary_large_image", title: "Vibes", description: "Your next night with your mates on PUBMAXX.", images: ["/tonight/opengraph-image"] },
 };
 
 export const runtime = "nodejs";
@@ -33,7 +34,10 @@ export default async function TonightPage(props: { searchParams?: Promise<Record
   const [whatsOn, out, zoneIndex, walks] = await Promise.all([
     loadTodayWhatsOnAnswer(now, { pubOnly: true, limit: 60 }), loadTodayOutAnswer(now, "today", { liveDeadline }), loadZonePintIndex(), loadVibesWalks(),
   ]);
-  return <TonightClient
+  const place = typeof search?.place === "string" && typeof search.lat === "string" && typeof search.lng === "string"
+    ? resolveUkPlaceMapArrival(new URLSearchParams({ place: search.place, lat: search.lat, lng: search.lng }))
+    : null;
+  return <TonightClient place={place}
     city={typeof search?.city === "string" ? parseCityId(search.city) : null}
     to={search && isNightAreaSlug(search.to) ? search.to : null}
     initialListings={{ whatsOn, out: initialTonightOutAnswer(out, now), renderedAt: now }} zoneIndex={zoneIndex} walks={walks} full={search?.nights === "all"} past={search?.period === "past"} />;
