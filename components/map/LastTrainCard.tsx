@@ -170,9 +170,9 @@ export function lastRideTimingCopy(
 // from, because that is what the reader is budgeting. Anything else keeps the
 // distance TfL reported, which is a straight line, so it stays approximate.
 function stationWalkCopy(
-  result: Pick<LastTrainResult, "station" | "decision" | "walkBasis">,
+  result: Pick<LastTrainResult, "station" | "decision" | "walkBasis" | "walkMinutes">,
 ): string | null {
-  const minutes = result.decision?.walkMinutesEstimate;
+  const minutes = result.decision?.walkMinutesEstimate ?? result.walkMinutes;
   if (result.walkBasis === "street" && typeof minutes === "number" && minutes > 0) {
     return `${minutes} min walk`;
   }

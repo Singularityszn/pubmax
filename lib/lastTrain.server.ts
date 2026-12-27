@@ -808,7 +808,9 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     trains,
     departures,
     // TfL answered and publishes no last train for these lines. No check failed, so no decision claims one.
-    ...(decision.decision === "live_data_unavailable" && lines.length > 0 && timedLines.length === 0 ? {} : { decision }),
+    ...(decision.decision === "live_data_unavailable" && lines.length > 0 && timedLines.length === 0 && disruption !== STATUS_UNAVAILABLE
+      ? { walkMinutes: walkMinutesEstimate }
+      : { decision }),
     nearestPubs,
     generatedAt: new Date().toISOString(),
     walkBasis,
