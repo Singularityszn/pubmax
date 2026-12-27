@@ -28,6 +28,8 @@ export type PlanDraftOrigin = (typeof PLAN_DRAFT_ORIGINS)[number];
 
 export type StoredPlanDraft = {
   cityId?: CityId;
+  /** Public schedule for this exact route. Null means the event listed no finish. */
+  eventEnd?: string | null;
   title: string;
   creatorName: string;
   startTime: string;
@@ -141,7 +143,7 @@ function parseAcceptedArea(area: unknown): PlanningIntentArea | undefined {
 
 function hasDraftKeys(value: Record<string, unknown>): boolean {
   const keys = Object.keys(value).filter((key) => key !== "requestedStopCount" && key !== "requestedStopCountSource"
-    && key !== "routeReference" && key !== "explicitNightContext" && key !== "requestIntake"
+    && key !== "routeReference" && key !== "explicitNightContext" && key !== "requestIntake" && key !== "eventEnd"
     && key !== "entryMode" && key !== "provisionalStop" && key !== "provisionalSavedAt" && key !== "handPickedVenueId" && key !== "handPickedSource" && key !== "cityId");
   return [DRAFT_KEYS, DRAFT_KEYS_WITH_ANCHOR].some((allowed) =>
     keys.length === allowed.length && keys.every((key) => (allowed as readonly string[]).includes(key)));
@@ -228,7 +230,9 @@ function parseStoredPlanDraft(value: unknown, exactKeys: boolean, now: number): 
       handPickedVenueId: value.handPickedVenueId as string,
       ...(value.handPickedSource === "map-search" ? { handPickedSource: "map-search" as const } : {}),
     } : {};
-  const options = { ...parseRequestOptions(value, now), ...provisional, ...handPicked };
+  const eventEnd = value.eventEnd === null ? null : canonicalTimestamp(value.eventEnd)?.value;
+  const options = { ...parseRequestOptions(value, now), ...provisional, ...handPicked,
+    ...(eventEnd !== undefined && { eventEnd }) };
   let acceptedAnchor: StoredPlanDraft["acceptedAnchor"];
   if (value.acceptedAnchor !== undefined) {
     const anchor = value.acceptedAnchor;

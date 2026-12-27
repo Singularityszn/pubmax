@@ -14,7 +14,7 @@ import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
-export type PlanDraftStop = { id: string; name: string };
+export type PlanDraftStop = { id: string; name: string; eventEnd?: string | null };
 
 /** Everything an unfinished plan keeps outside the tab's own draft. */
 function clearOlderPlanHalves(session: Storage | null): void {
@@ -38,6 +38,7 @@ export function startPlanDraft(
   const written = writePlanDraftEnvelope({
     title: title?.slice(0, 80).trim() || planNightTitle(startTime, null, stops[0]?.name) || "",
     creatorName: "", startTime, conciergeQuery: "", entryMode: "manual",
+    eventEnd: stops.find((stop) => stop.eventEnd !== undefined)?.eventEnd,
     stops: stops.map((stop, index) => ({ key: index + 1, venueId: stop.id, venueName: stop.name })),
   }, "manual", session);
   if (!written.v2) return "unsaved";

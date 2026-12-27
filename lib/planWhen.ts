@@ -1,6 +1,7 @@
 // The London day and time used by the start field, Pal handoff and route labels.
 
 import { NIGHT_AREAS } from "@/lib/nightAreas";
+import type { StoredPlanDraft } from "@/lib/planDraft";
 import { londonDateTimeInputFromIso, londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
 
 const MINUTES_AT_EACH_PUB = 25;
@@ -39,10 +40,27 @@ export function planStartLabel(startInput: string, now = new Date()): string | n
   return `${day}, ${clock(parts.hour, parts.minute)}`;
 }
 
-/** The end the route gives: about 25 minutes at each pub plus the walk. Null with no pub on the route. */
-export function planEndLabel(startInput: string, stopCount: number, walkMinutes: number | null): string | null {
+export function eventPlanFinish(finish: string | undefined, nextPub?: number) {
+  if (nextPub !== undefined) return new Date(nextPub + MINUTES_AT_EACH_PUB * 60_000).toISOString();
+  return finish ? new Date(finish).toISOString() : null;
+}
+
+export function matchingEventEnd(draft: StoredPlanDraft | null | undefined, start: string, stops: readonly { venueId: string }[]) {
+  if (!draft || draft.startTime !== start || draft.stops.length !== stops.length) return undefined;
+  return stops.every((stop, index) => stop.venueId === draft.stops[index]?.venueId) ? draft.eventEnd : undefined;
+}
+
+export function planEndLabel(startInput: string, stopCount: number, walkMinutes: number | null, eventEnd?: string | null): string | null {
   const parts = parseLondonInput(startInput);
   if (!parts || stopCount < 1) return null;
+  if (eventEnd === null) return "Finish not listed";
+  if (eventEnd !== undefined) {
+    const finish = londonToday(new Date(eventEnd));
+    if (!finish) return null;
+    const day = finish.year !== parts.year || finish.month !== parts.month || finish.day !== parts.day
+      ? ", " + dayWords(finish.year, finish.month, finish.day) : "";
+    return "About " + clock(finish.hour, finish.minute) + day;
+  }
   const end = parts.hour * 60 + parts.minute + stopCount * MINUTES_AT_EACH_PUB + (walkMinutes ?? 0);
   const rounded = Math.ceil(end / 5) * 5;
   const time = clock(Math.floor(rounded / 60) % 24, rounded % 60);

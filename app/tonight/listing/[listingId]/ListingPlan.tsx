@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PLAN_TITLE_MAX } from "@/lib/plan";
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
+import { eventPlanFinish } from "@/lib/planWhen";
 import type { PublicVibesDate } from "@/lib/publicVibesDates.server";
 import { startPlanDraft } from "@/lib/startPlanDraft";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
@@ -44,7 +45,8 @@ export default function ListingPlan({ event, pubs, renderedAt }: {
       setNotice("That time has passed. Refresh the listing to check the times.");
       return;
     }
-    const stops = [...(first ? [first] : []), event.venue, ...(last ? [last] : [])];
+    const venue = { ...event.venue, eventEnd: eventPlanFinish(event.endsAt, last?.at) };
+    const stops = [...(first ? [first] : []), venue, ...(last ? [last] : [])];
     const time = first ? first.time : londonDateTimeInputFromIso(event.startsAt)!;
     const schedule = (first ? ` · ${clock.format(new Date(event.startsAt))}` : "") + (last ? ` · Next ${clock.format(last.at)}` : "");
     const title = event.title.slice(0, PLAN_TITLE_MAX - schedule.length).trimEnd() + schedule;

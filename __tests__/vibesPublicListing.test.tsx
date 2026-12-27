@@ -167,4 +167,11 @@ it("requires a preview and a separate Plan action for the selected occurrence", 
   expect(draft?.stops[1]?.venueId).toBe(quiz.venueId);
   expect(draft?.title).toContain("19:45");
   expect(draft?.title).toContain("00:");
+  const { planEndLabel, matchingEventEnd } = await import("@/lib/planWhen");
+  const { startTime, stops } = draft!;
+  const finish = matchingEventEnd(draft, startTime, stops);
+  expect(planEndLabel(startTime, 3, 3, finish)).toMatch(/am, Mon 7 Jun$/);
+  expect(matchingEventEnd(draft, "2027-06-07T19:00", stops)).toBeUndefined();
+  expect(matchingEventEnd(draft, startTime, [...stops].reverse())).toBeUndefined();
+  expect(planEndLabel(startTime, 1, null, null)).toBe("Finish not listed");
 });
