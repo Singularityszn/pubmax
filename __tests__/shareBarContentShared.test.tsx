@@ -132,6 +132,8 @@ describe("ShareBar content_shared surface", () => {
     await render("/plan/abc/recap");
     await copyLink();
     expect(sharedSurfaces()).toEqual(["plan", "recap"]);
+    expect(analytics.trackEvent).not.toHaveBeenCalledWith("plan_invite_sent", expect.anything());
+    expect(analytics.trackEvent).not.toHaveBeenCalledWith("plan_invite_link_copied");
   });
 });
 
@@ -168,7 +170,9 @@ describe("the first successful Plan invite releases handle deferral", () => {
     vi.spyOn(window, "open").mockReturnValue({ opener: window } as Window);
     await act(async () => container.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click());
     expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(false);
-    expect(analytics.trackEvent).toHaveBeenCalledWith("plan_invite_sent", { channel });
+    expect(sharedSurfaces()).toEqual(["plan"]);
+    const invites = analytics.trackEvent.mock.calls.filter(([event]) => event === "plan_invite_sent" || event === "plan_invite_link_copied");
+    expect(invites).toEqual(channel === "copy" ? [["plan_invite_link_copied"]] : [["plan_invite_sent", { channel }]]);
   });
 
   it.each(["cancelled native", "failed copy", "blocked WhatsApp"])("keeps deferral after %s", async (failure) => {
