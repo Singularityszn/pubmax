@@ -88,10 +88,18 @@ describe.skipIf(skipReason !== null)("account password change proof", () => {
       .toBe("old-owner-hash");
   });
 
-  it("consumes one account-session-mutation proof and removes its marker", () => {
+  it("consumes a proof when GoTrue writes the password and metadata separately in one transaction", () => {
     const marker = authority();
 
-    db().sql(change(OWNER, marker));
+    db().sql(`
+      begin;
+      update auth.users set encrypted_password = '${HASH}' where id = '${OWNER}';
+      update auth.users
+      set raw_user_meta_data = raw_user_meta_data ||
+        jsonb_build_object('pubmax_password_change', '${marker}'::jsonb)
+      where id = '${OWNER}';
+      commit;
+    `);
 
     expect(db().sql(`select encrypted_password from auth.users where id = '${OWNER}'`))
       .toBe(HASH);

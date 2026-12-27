@@ -8,8 +8,8 @@
 --
 -- The proof below is minted only through a service-role RPC. It is bound to the
 -- auth user, the GoTrue session retained after the change, and one mutation id.
--- A BEFORE trigger consumes it and removes the transient metadata marker in
--- the same transaction as the password hash update. Direct GoTrue calls, proof
+-- A deferred trigger checks it after GoTrue writes both the hash and the
+-- metadata, before the transaction commits. Direct GoTrue calls, proof
 -- replay, another account, another session and another mutation all fail.
 
 begin;
@@ -123,16 +123,15 @@ declare
   v_mutation_id uuid;
   v_consumed uuid;
 begin
-  if new.encrypted_password is not distinct from old.encrypted_password then
-    return new;
-  end if;
+  -- GoTrue can write the password and metadata in separate statements.
+  -- NEW only contains the row as it was at the password statement.
+  select coalesce(
+    u.raw_app_meta_data -> 'pubmax_password_change',
+    u.raw_user_meta_data -> 'pubmax_password_change'
+  ) into v_marker
+  from auth.users u
+  where u.id = new.id;
 
-  v_marker := coalesce(new.raw_app_meta_data, '{}'::jsonb)
-    -> 'pubmax_password_change';
-  if v_marker is null then
-    v_marker := coalesce(new.raw_user_meta_data, '{}'::jsonb)
-      -> 'pubmax_password_change';
-  end if;
   v_proof := v_marker ->> 'proof';
   v_purpose := v_marker ->> 'purpose';
 
@@ -177,23 +176,25 @@ begin
     raise exception 'Password change requires fresh proof.' using errcode = '42501';
   end if;
 
-  new.raw_app_meta_data := coalesce(new.raw_app_meta_data, '{}'::jsonb)
-    - 'pubmax_password_change';
-  new.raw_user_meta_data := coalesce(new.raw_user_meta_data, '{}'::jsonb)
-    - 'pubmax_password_change';
-  return new;
+  update auth.users
+  set raw_app_meta_data = raw_app_meta_data - 'pubmax_password_change',
+      raw_user_meta_data = raw_user_meta_data - 'pubmax_password_change'
+  where id = new.id;
+  return null;
 end;
 $$;
 
 comment on function pubmax_private.guard_account_password_change() is
-  'Consumes the one-use proof before any auth.users password hash change and removes its transient metadata marker.';
+  'Consumes the one-use proof before a password change commits and removes its transient metadata marker.';
 
 revoke all on function pubmax_private.guard_account_password_change() from public, anon, authenticated, service_role;
 
 drop trigger if exists guard_account_password_change on auth.users;
-create trigger guard_account_password_change
-  before update of encrypted_password on auth.users
+create constraint trigger guard_account_password_change
+  after update of encrypted_password on auth.users
+  deferrable initially deferred
   for each row
+  when (old.encrypted_password is distinct from new.encrypted_password)
   execute function pubmax_private.guard_account_password_change();
 
 commit;
