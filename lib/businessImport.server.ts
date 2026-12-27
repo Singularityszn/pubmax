@@ -22,7 +22,7 @@ export type ImportRefusal = "too_many_rows" | "nothing_to_save" | "cost_list_ful
 
 type Saved<Line> = { lines: (Line & { row: number })[]; problems: ImportProblem[]; saved: ImportSaved };
 
-/** A line the pub already holds keeps its par. A line never counted takes the sheet's count. */
+/** A line the pub already holds keeps its par. A line never counted takes the sheet's count, unless someone counts it first. */
 async function saveStock(venueId: string, accountId: string, read: SheetRead<StockImportLine>): Promise<Saved<StockImportLine>> {
   const store = pubStockStore();
   const key = (line: { name: string; pack: string }) => stockLineKey(line.name, line.pack);
@@ -37,7 +37,7 @@ async function saveStock(venueId: string, accountId: string, read: SheetRead<Sto
     return line.countTenths !== null && stored.countTenths === null ? [{ id: stored.id, countTenths: line.countTenths }] : [];
   });
   for (let at = 0; at < counts.length; at += COUNTS_AT_ONCE) {
-    await Promise.all(counts.slice(at, at + COUNTS_AT_ONCE).map(({ id, countTenths }) => store.count(venueId, id, countTenths)));
+    await Promise.all(counts.slice(at, at + COUNTS_AT_ONCE).map(({ id, countTenths }) => store.count(venueId, id, countTenths, true)));
   }
   const alreadyThere = lines.filter((line) => before.has(key(line))).length;
   const problems = [...read.problems, ...full].sort((a, b) => a.row - b.row);
