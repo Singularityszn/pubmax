@@ -48,7 +48,7 @@ export default function ListingPlan({ event, pubs, renderedAt }: {
     const time = first ? first.time : londonDateTimeInputFromIso(event.startsAt)!;
     const schedule = (first ? ` · ${clock.format(new Date(event.startsAt))}` : "") + (last ? ` · Next ${clock.format(last.at)}` : "");
     const title = event.title.slice(0, PLAN_TITLE_MAX - schedule.length).trimEnd() + schedule;
-    const result = startPlanDraft(stops, () => window.confirm("Replace the Plan you started? Cancel to keep it."), time, title);
+    const result = startPlanDraft(stops, () => window.confirm("Replace the Plan you started? Cancel to keep it."), { startTime: time, title });
     if (result === "started" || result === "withheld") router.push("/plan");
     if (result === "unsaved") setNotice("This browser couldn’t keep the draft. Allow site storage and try again.");
   }

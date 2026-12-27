@@ -26,13 +26,17 @@ function clearOlderPlanHalves(session: Storage | null): void {
 
 /** Puts these pubs in the planner, in order. A plan already started is replaced only when the reader agrees.
  * "withheld": a signed-out owner's plan could not be moved, so nothing is written and /plan says why. */
-export function startPlanDraft(stops: readonly PlanDraftStop[], confirmReplace: () => boolean, startTime = "", title?: string): "started" | "kept" | "unsaved" | "withheld" {
+export function startPlanDraft(
+  stops: readonly PlanDraftStop[],
+  confirmReplace: () => boolean,
+  { startTime = "", title }: { startTime?: string; title?: string } = {},
+): "started" | "kept" | "unsaved" | "withheld" {
   if (readPlanOwnerHold().withheld) return "withheld";
   const session = safeSessionStorage();
   const replacing = planInProgress();
   if (replacing && !confirmReplace()) return "kept";
   const written = writePlanDraftEnvelope({
-    title: title ?? planNightTitle(startTime, null, stops[0]?.name) ?? "",
+    title: title?.slice(0, 80).trim() || planNightTitle(startTime, null, stops[0]?.name) || "",
     creatorName: "", startTime, conciergeQuery: "", entryMode: "manual",
     stops: stops.map((stop, index) => ({ key: index + 1, venueId: stop.id, venueName: stop.name })),
   }, "manual", session);
