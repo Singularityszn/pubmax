@@ -31,7 +31,7 @@ import { venuePriceContributionUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
 import { formatPrice } from "@/lib/venues";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
 import PlaceBeerLinks from "@/components/drinks/PlaceBeerLinks";
-import { listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
+import { loadDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding.server";
 import "@/components/listing/listing.css";
 import "@/app/borough/[slug]/borough.css";
 
@@ -63,10 +63,11 @@ function placeMapHref({ id, lat, lng }: { id: string; lat: number; lng: number }
 const stationGuide = cache(async (slug: string) => {
   const station = stationFromSlug(slug);
   if (!station) notFound();
-  const [details, index, selectable] = await Promise.all([
+  const [details, index, selectable, beers] = await Promise.all([
     loadPintPriceLandingVenuesOrThrow(),
     readCityVenueIndex(getCity("london")),
     loadMapSelectableVenueIds(),
+    loadDrinkBrandPlaceLandings("station", slug),
   ]);
   const pubs = await stationListedPints(station, details, index);
   const quiet = pubs.length <= FEW_LISTED_PINTS;
@@ -113,7 +114,6 @@ const stationGuide = cache(async (slug: string) => {
   } else if (!first && places[0]) {
     mapHref = placeMapHref(places[0].venue);
   }
-  const beers = listDrinkBrandPlaceLandings("station", details, slug);
   const borough = londonBoroughAt(station.lat, station.lng);
   return { station, pubs, quiet, places, further, nextStations, borough, beers, title, searchTitle, answer, cheapest, stale, faq, mapHref };
 });
