@@ -26,7 +26,7 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { publicApiError } from "@/lib/apiError";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
-import { comparisonPubs, isComparisonPub } from "@/lib/comparisonPubs.server";
+import { comparisonPubs, isBusinessVenue } from "@/lib/comparisonPubs.server";
 import { callerAuthIdentity } from "@/lib/authServer";
 import { log } from "@/lib/log";
 import { isLimited } from "@/lib/pintDrops";
@@ -129,7 +129,7 @@ export async function POST(request: Request): Promise<Response> {
       if (!pub || pub.status === "unavailable") {
         return publicApiError("We could not check this pub. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
       }
-      if (!isComparisonPub(pub)) return publicApiError("Choose a listed pub.", "INVALID_CLAIM", 400);
+      if (!isBusinessVenue(pub)) return publicApiError("Choose a listed pub or bar.", "INVALID_CLAIM", 400);
       venueId = pub.canonicalId;
     }
     const claim = await venueOperatorsStore().claim({ ...result.fields, venueId });
