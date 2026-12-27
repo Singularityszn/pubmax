@@ -88,11 +88,11 @@ describe.skipIf(postgresSkipReason())("a pub's costs (0332)", () => {
     expect(pg.sql("select count(*) from public.pub_drink_specs")).toBe("1");
 
     const { costsNotReady, specsNotReady } = await import("@/lib/pubCostsStore");
-    pg.applyFile(resolve(MIGRATIONS, "rollback/20261227150000_0343_pub_drink_specs_rollback.sql"));
+    pg.applyFile(resolve(MIGRATIONS, "rollback/20261227220000_0343_pub_drink_specs_rollback.sql"));
     const gone = new Error(pg.expectRefusal(asServiceRole("select * from public.pub_drink_specs")));
     expect([specsNotReady(gone), costsNotReady(gone)]).toEqual([true, false]);
     expect(pg.sql(asServiceRole("select count(*) from public.pub_cost_lines"))).toBe("1");
-    pg.applyFile(resolve(MIGRATIONS, "20261227150000_0343_pub_drink_specs.sql"));
+    pg.applyFile(resolve(MIGRATIONS, "20261227220000_0343_pub_drink_specs.sql"));
     expect(pg.sql(asServiceRole("select count(*) from public.pub_drink_specs"))).toBe("0");
   });
 
