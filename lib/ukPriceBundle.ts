@@ -41,7 +41,7 @@ import {
   standingCarriesAuthority,
 } from "@/lib/priceTier";
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
-import { isCocktailRecipe, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
+import { isCocktailRecipe, isNonDrinkBundleRow } from "@/lib/nonDrinkMenuItem.mjs";
 import { isExcludedOperatorReading } from "@/lib/excludedOperatorReadings";
 import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { UNNAMED_BEER_LINES } from "@/lib/unnamedBeerLines";
@@ -470,14 +470,6 @@ for (const item of CATEGORY_QUARANTINE) {
   const held = quarantineBySource.get(item.sourceUrl);
   if (held) held.push(item);
   else quarantineBySource.set(item.sourceUrl, [item]);
-}
-
-/** The Boozy Cow prints this coconut cocktail under a name normally used for merchandise. */
-export function isNonDrinkBundleRow(row: UkPriceBundleRow): boolean {
-  if (row.drinkLabel === "THE WET T-SHIRT" && row.category === "cocktail" && row.menuOnly &&
-      row.lane === "site-harvest" && row.venueId === "venue-uk-n2127679448" &&
-      row.sourceUrl === "https://www.boozycow.com/downloads/BOOZY_DRINKS_web_Sep26.pdf") return false;
-  return isNonDrinkMenuItem(row.drinkLabel);
 }
 
 export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {

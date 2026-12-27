@@ -3,7 +3,7 @@ import { columnPriceLabel } from "@/lib/menuServingLabel";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
 import { isDrinkCategory } from "@/lib/drinks";
 import { contradictsLowNo, isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
-import { hasFoodWords } from "@/lib/nonDrinkMenuItem.mjs";
+import { hasFoodWords, isNonDrinkBundleRow } from "@/lib/nonDrinkMenuItem.mjs";
 import { isValidDrinkPriceUpdate, reviewedDrinkItemId } from "@/lib/drinkPriceUpdates";
 // The observed price-update rows about ONE venue, as they ride on venue detail.
 //
@@ -18,7 +18,7 @@ import { isValidDrinkPriceUpdate, reviewedDrinkItemId } from "@/lib/drinkPriceUp
 // A surface that wants to say "no sourced price" can tell them apart without
 // asking a second time.
 
-import { authoritativeBundleRows, isListedMenuRow, isNonDrinkBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows, isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import type { FoodPriceUpdate } from "@/lib/foodPriceUpdates";
@@ -93,20 +93,24 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
   if (/^[^\p{L}\p{N}]/u.test(label) && !abbreviatedWine && !printedOperatorName(row, label)) return false;
   if (/^\p{Ll}/u.test(label) && !listedWine && !printedOperatorName(row, label)) return false;
   if (row.category === "alcohol-free" && !isEligibleNoLowLabel(label, row.servingSize)) {
-    if (row.lane !== "site-harvest") return false;
-    // The operator priced the whole line. Other headings cannot supply prices.
-    if (row.menuOnly && label === "Alcohol-free Beer" && row.servingSize === "Bottle") {
-      return row.venueId === "venue-uk-n4202306994" && row.priceGbp === 3 &&
-        row.sourceUrl === "https://www.gilbertscafebar.com/menu";
-    }
-    if (row.menuOnly && label === "Mocktails (virgin mojito, sex on the beach, aperol, hugo, campari)") {
-      return row.venueId === "venue-uk-n11763544589" && row.servingSize === "Not stated" && row.priceGbp === 7 &&
-        row.sourceUrl === "https://paisawinebar.com/wp-content/uploads/2026/11/MenuShortBottle-6.pdf";
-    }
-    return alcoholFreeMenus.some(([name, receipt]) =>
-      name === label && receipt.venueId === row.venueId && receipt.sourceUrl === row.sourceUrl);
+    return reviewedAlcoholFreeLabel(row, label);
   }
   return true;
+}
+
+function reviewedAlcoholFreeLabel(row: UkPriceBundleRow, label: string): boolean {
+  if (row.lane !== "site-harvest") return false;
+  // The operator priced the whole line. Other headings cannot supply prices.
+  if (row.menuOnly && label === "Alcohol-free Beer" && row.servingSize === "Bottle") {
+    return row.venueId === "venue-uk-n4202306994" && row.priceGbp === 3 &&
+      row.sourceUrl === "https://www.gilbertscafebar.com/menu";
+  }
+  if (row.menuOnly && label === "Mocktails (virgin mojito, sex on the beach, aperol, hugo, campari)") {
+    return row.venueId === "venue-uk-n11763544589" && row.servingSize === "Not stated" && row.priceGbp === 7 &&
+      row.sourceUrl === "https://paisawinebar.com/wp-content/uploads/2026/11/MenuShortBottle-6.pdf";
+  }
+  return alcoholFreeMenus.some(([name, receipt]) =>
+    name === label && receipt.venueId === row.venueId && receipt.sourceUrl === row.sourceUrl);
 }
 
 // Different venues use the same mocktail names. Match all three fields.

@@ -7,6 +7,23 @@ export function isTapBoardCategory(category: unknown): boolean {
   return category === "beer" || category === "other" || category === "alcohol-free";
 }
 
+// Read each column as printed. Sharing prices are totals, and an initial
+// such as S or D does not establish how many millilitres the bar pours.
+const menuSizes = new Map<string, readonly string[]>([
+  ["beer", ["Schooner", "Stein", "5 litre mini keg", "2pt pitcher", "4 pints", "6 pints"]],
+  ["other", ["Schooner", "Stein", "2pt pitcher", "568ml", "S", "D"]],
+  ["cocktail", ["Half serve", "Sharing serve", "Carafe, serves 4"]],
+  ["shot", ["Shot", "6 shots"]],
+  ["coffee", ["Single", "Double"]],
+  ["wine", ["S", "L", "Small", "Glass", "Bottle", "Small glass", "Medium glass", "Large glass"]],
+  ["alcohol-free", ["Each", "S", "D"]],
+  ["gin", ["S", "D"]],
+  ["whisky", ["S", "D"]],
+  ["rum", ["S", "D"]],
+  ["vodka", ["S", "D", "1.5L", "3L"]],
+  ["soft-drink", ["Can", "Mixer", "Half pint", "Pint", "Can or bottle", "Glass", "Large", "Bottle"]],
+]);
+
 /** A menu can retain an unspecified pour, a package or a fractional serving
  * without supplying a price for a draught pint or a standard wine measure. */
 export function isOperatorMenuOnlyServing(category: unknown, servingSize: unknown): boolean {
@@ -14,39 +31,12 @@ export function isOperatorMenuOnlyServing(category: unknown, servingSize: unknow
   if (servingSize === "125 (unit not stated)" || servingSize === "175 (unit not stated)") {
     return category === "wine" || category === "alcohol-free";
   }
-  if (servingSize === "Schooner" || servingSize === "Stein") return category === "beer" || category === "other";
-  if (servingSize === "5 litre mini keg") return category === "beer";
-  // The price is the printed total for the group. It is never divided into
-  // individual pints or compared with a single shot.
-  if (servingSize === "2pt pitcher") return category === "beer" || category === "other";
-  if (servingSize === "4 pints" || servingSize === "6 pints") return category === "beer";
-  if (category === "shot") return servingSize === "Shot" || servingSize === "6 shots";
-  if (category === "cocktail") {
-    return servingSize === "Half serve" || servingSize === "Sharing serve" || servingSize === "Carafe, serves 4";
-  }
-  if (category === "coffee") return servingSize === "Single" || servingSize === "Double";
-  if (category === "alcohol-free" && servingSize === "Each") return true;
-  // These are column headings. They do not establish a volume.
-  if (servingSize === "S" || servingSize === "D") {
-    return category === "gin" || category === "whisky" || category === "vodka" || category === "rum" ||
-      category === "alcohol-free" || category === "other" || (category === "wine" && servingSize === "S");
-  }
-  if (category === "vodka") return servingSize === "1.5L" || servingSize === "3L";
-  if (servingSize === "Prepackaged") return isTapBoardCategory(category);
-  if (category === "wine") {
-    if (servingSize === "L" || servingSize === "Small") return true;
-    return servingSize === "Glass" || servingSize === "Bottle" ||
-      servingSize === "Small glass" || servingSize === "Medium glass" || servingSize === "Large glass";
-  }
-  if (servingSize === "Can") return category === "soft-drink" || isTapBoardCategory(category);
-  // A cider pack may have the same volume as a pint. It stays off the beer map.
-  if (servingSize === "568ml") return category === "other";
-  if (category === "soft-drink") {
-    if (servingSize === "Mixer" || servingSize === "Half pint" || servingSize === "Pint" || servingSize === "Can or bottle") return true;
-    return servingSize === "Glass" || servingSize === "Large" || servingSize === "Bottle" ||
-      (typeof servingSize === "string" && /^(?:(?:25|200|250|300|330|500)ml|1\.5L|1\.75L|2L)$/.test(servingSize));
-  }
-  return isTapBoardCategory(category) && typeof servingSize === "string" && !isPintServingField(servingSize) &&
+  if (typeof category !== "string" || typeof servingSize !== "string") return false;
+  if (menuSizes.get(category)?.includes(servingSize)) return true;
+  if (servingSize === "Prepackaged" || servingSize === "Can") return isTapBoardCategory(category);
+  if (servingSize === "568ml") return false;
+  if (category === "soft-drink") return /^(?:(?:25|200|250|300|330|500)ml|1\.5L|1\.75L|2L)$/.test(servingSize);
+  return isTapBoardCategory(category) && !isPintServingField(servingSize) &&
     /^(?:[12]\/3(?: pint)?|Bottle(?: or can)?|Pint can|(?:Half|½) pint|[1-9]\d{1,3}ml(?: (?:can|bottle|bottle or can))?)$/i.test(servingSize);
 }
 
