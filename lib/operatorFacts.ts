@@ -64,6 +64,14 @@ export const OPERATOR_FACT_KIND_LABEL: Record<OperatorFactKind, string> = {
   response: "Response",
 };
 
+/**
+ * A deal the pub put on one day. It shows beside the pub's other deals, where a
+ * drinker looks for one, and so it is left out of the pub fold.
+ */
+export function isDatedOffer(fact: Pick<PublicOperatorFact, "kind" | "onDate">): boolean {
+  return fact.kind === "offer" && fact.onDate !== null;
+}
+
 /** At most this many facts on one venue sheet, newest first. */
 const OPERATOR_FACTS_SHEET_LIMIT = 5;
 
@@ -192,6 +200,11 @@ export function operatorFactOnDay(onDate: string | null): string | null {
     day: "numeric",
     month: "short",
   }).format(new Date(Date.UTC(year, month - 1, day, 12)));
+}
+
+/** "Today" on the day itself, and "Sat 7 Nov" for any other day. */
+export function operatorFactDayLabel(onDate: string, now: number): string {
+  return onDate === londonDayKey(now) ? "Today" : operatorFactOnDay(onDate) ?? onDate;
 }
 
 /** The line under a fact that says who said it and when. */

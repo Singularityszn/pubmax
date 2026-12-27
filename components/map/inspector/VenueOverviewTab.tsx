@@ -92,6 +92,7 @@ import VenueGettingThere, {
 import VenueOccupancyRow from "@/components/map/VenueOccupancyRow";
 import DiaryLogPanel from "@/components/diary/DiaryLogPanel";
 import { lazyPanel } from "@/components/map/lazyPanel";
+import PubDatedDeals from "@/components/operators/PubDatedDeals";
 import VenueFromThePub from "@/components/operators/VenueFromThePub";
 import PubRewards from "@/components/pubs/PubRewards";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -1155,6 +1156,7 @@ export default function VenueOverviewTab({
       ) : null}
       {phonePrice ? drinkPrices("others") : null}
       {cheaperNearby}
+      <PubDatedDeals venueId={venue.id} />
       <PubHappyHour venueId={venue.id} enabled={restingPintView || namedPintView} />
       <OverviewFold
         key={phonePrice ? `price:${venue.id}` : "price"}
