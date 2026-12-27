@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import canonicalAreaSlugs from "../../data/area_news_areas.json" with { type: "json" };
+import reviewedUkVenues from "../../data/area_news_uk_venues.json" with { type: "json" };
 import venueIndex from "../../public/data/venues_slim.json" with { type: "json" };
 import { isHarvestableAreaNewsUrl, openDataSourceUrl } from "../../lib/harvest/sourcePolicy.ts";
 import { matchVenue, slugifyBorough } from "./areaNewsMatch.mjs";
@@ -288,6 +289,13 @@ function venueNameOccurs(text, name) {
 function hasNamedPub(title, detail, area, knownAreas) {
   const expectedBorough = areaBoroughSlug(area, knownAreas);
   if (!expectedBorough) return false;
+  // UK bars outside the curated index need their street address as well as their name.
+  const mentioned = reviewedUkVenues.filter((venue) =>
+    venueNameOccurs(title, venue.name) || venueNameOccurs(detail, venue.name));
+  if (mentioned.length) {
+    return mentioned.length === 1 && slugifyBorough(mentioned[0].borough) === expectedBorough
+      && venueNameOccurs(detail, mentioned[0].address);
+  }
   const names = new Set();
   for (const field of [title, detail]) {
     for (const venue of KNOWN_VENUES) {

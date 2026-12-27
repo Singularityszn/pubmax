@@ -378,7 +378,12 @@ async function loadSlimVenuesFromPathUnshared(
       checked &&
       (!payload || !payload.complete)
     ) {
-      data = await readSlimPayload(path, options, wire, "no-store");
+      // A shared cache can return the same stale body even when the browser skips its cache.
+      // Keep the content key for normal reads and separate the retry by deployment.
+      const retryPath = options.expectedHash && servedHash(data) !== options.expectedHash
+        ? `${path}${path.includes("?") ? "&" : "?"}v=${encodeURIComponent(MAP_DATA_REVISION)}`
+        : path;
+      data = await readSlimPayload(retryPath, options, wire, "no-store");
       payload = normalizedRowsFromPayload(data, options.expectedRevision, options.expectedPriceDatasetDigest, options.expectedHash);
     }
     if (

@@ -2,9 +2,7 @@ import type { ReactElement } from "react";
 
 import { serializeInlineScriptJson } from "@/lib/inlineScriptJson";
 
-// Server-only JSON-LD injector (Wave S1.3). Renders a single
-// <script type="application/ld+json"> with the structured-data graph for a
-// route. Two hard rules live here:
+// Server-only JSON-LD injector (Wave S1.3). Two hard rules live here:
 //
 //  1. XSS-safe serialization. JSON-LD is emitted inside an HTML <script>, so any
 //     "<", ">" or "&" in the data (a pub name, a cited fact) could otherwise
@@ -47,6 +45,11 @@ export default function JsonLd({
   /** Per-request CSP nonce (headers().get("x-nonce")); required under the nonce CSP. */
   nonce?: string;
 }): ReactElement {
+  // Safari reads @context on the root of each block (WebKit bug 255764).
+  if (Array.isArray(data)) {
+    return <>{data.map((node, index) => <JsonLd key={index} data={node} nonce={nonce} />)}</>;
+  }
+
   return (
     <script
       type="application/ld+json"

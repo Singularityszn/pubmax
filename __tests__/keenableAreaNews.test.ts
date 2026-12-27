@@ -49,6 +49,16 @@ describe("Keenable area-news client, when the source table allows it", () => {
 });
 
 describe("Keenable area-news extraction", () => {
+  it("requires the reviewed UK bar address and borough for an area update", () => {
+    const check = (area: string, address: string) => parseExtractedFact({ content: JSON.stringify({
+      area, kind: "buzz", title: "Be At One changes hands",
+      detail: `The Be At One brand changed hands on 8 December 2026. The bar is at ${address}.`,
+    }) }, { currentYear: 2026, now: Date.parse("2026-12-26T12:00:00Z") });
+    expect(check("islington", "12 Upper Street")).toBeTruthy();
+    expect(check("islington", "23 Wellington Street")).toBeNull();
+    expect(check("soho", "12 Upper Street")).toBeNull();
+  });
+
   it("rejects a known venue when its dataset borough does not match the fact area", () => {
     expect(parseExtractedFact({ content: JSON.stringify({
       ...FACT,
