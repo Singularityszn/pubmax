@@ -207,7 +207,7 @@ import {
 type MapBounds
 } from "@/lib/slimShards";
 import { useSuggestedRoute } from "@/components/map/pubmap/useSuggestedRoute";
-import { getCity, type CityId } from "@/lib/cities";
+import { getCity, pointInCityBounds, type CityId } from "@/lib/cities";
 import type { ThingsToDoOpportunity } from "@/lib/citymcp/client";
 import { formatSelectionHint, isPairedPint } from "@/lib/mapSelectionHistory";
 import {
@@ -1317,15 +1317,14 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // Tonight's plan is the route on the map, not a crawl the reader is building,
   // and the Pal waits at its next stop.
   const { routeIsActivePlan, activePlanHref, palNextStop } = useActivePlanPalNextStop(activePlanStops, activePlanRoute, routeMappedActive, venueById);
-  // A suggested route exists behind the clean map, but its TfL legs are only
-  // useful once the planner is open or the viewer explicitly maps it.
+  const routeInCity = route.every(({ latitude, longitude }) => pointInCityBounds(latitude, longitude, city));
   const {
     byToIndex: journeyByToIndex,
     loading: journeyLoading,
     totalMinutes: journeyTotalMinutes,
   } = useCrawlJourneys(
     route,
-    !routeIncomplete && crawlJourneysWanted(isLondon, planningOpen, routeMappedActive),
+    !routeIncomplete && routeInCity && crawlJourneysWanted(isLondon, planningOpen, routeMappedActive),
   );
   const distanceFromUserKm = useMemo(() => {
     const firstStop = route[0];
@@ -3363,7 +3362,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         heldDrinkSelection: experienceLensHeldDrink,
         drinkPrices: namedBeer?.prices ?? routeDrinkPrices,
         drinkPriceStatus: namedBeer?.status ?? routeDrinkPriceStatus, onRetryBeerPrices: namedBeer?.retry,
-        filteredVenues: filteredPubVenues,
+        loggedPints: model.pins.loggedPints, filteredVenues: filteredPubVenues, nationalRows: baseLedChrome ? ukBasePubListModel.rows : undefined,
         builtIds,
         venueSignals,
         curatedCrawls: cityCuratedCrawls,
@@ -3373,16 +3372,16 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         onHideRoute: hideRoute,
         onClearWalk: clearBuilt,
         titleInSheet: Boolean(curatedWalk), zoneIndex, selectedWalkStopToken,
-        onCheckLastTrain: checkLastTrainAtRouteEnd,
+        onCheckLastTrain: routeInCity ? checkLastTrainAtRouteEnd : undefined,
         onSelectVenue: selectRouteStop,
         onToggleStop: toggleBuiltStop,
         onReverseRoute: reverseRoute,
         journeyByToIndex,
         journeyLoading,
         journeyTotalMinutes,
-        cityDisplayName: city.displayName,
+        cityDisplayName: routeInCity ? city.displayName : null,
         cityId,
-        poisPath: city.poisPath,
+        poisPath: routeInCity ? city.poisPath : null,
         onRoundStarted: setActiveRoundStartedCode,
       }}
       column={planColumnOpen ? {

@@ -2,6 +2,12 @@
 
 import { PlusCircle } from "lucide-react";
 
+import { nationalRouteVenue } from "@/components/map/route/nationalRouteVenue";
+import { basePlaceNameTier, prepareMapSearchQuery } from "@/lib/mapSearchNameMatch";
+import { localPintSearchRows, readMapSearchView } from "@/lib/mapSearchView";
+import { currencyForVenueId } from "@/lib/formatGbp";
+import type { UkBasePubListRow } from "@/lib/mapVenueList";
+import { linkedPlanPubId } from "@/lib/venuePlanDoor";
 import { formatPrice, type Venue } from "@/lib/venues";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { mapPlanDrinkPriceDescription, type MapPlanDrinkPresentation } from "@/lib/mapPlanDrinkPresentation";
@@ -13,6 +19,9 @@ const PICKER_LIMIT = 40;
 
 type VenuePickerProps = {
   filteredVenues: Venue[];
+  searchQuery?: string;
+  emptyState?: React.ReactNode;
+  nationalRows?: readonly UkBasePubListRow[];
   pintPrice: (venue: Venue) => number | null;
   drinkPresentation?: MapPlanDrinkPresentation | null;
   drinkPrices?: ReadonlyMap<string, MapLensPrice> | null;
@@ -22,8 +31,17 @@ type VenuePickerProps = {
   onToggleStop: (id: string) => void;
 };
 
+function matchingPubs(rows: readonly UkBasePubListRow[], search: string) {
+  const view = readMapSearchView(search);
+  const local = localPintSearchRows(view, undefined, rows);
+  const name = local ? null : prepareMapSearchQuery(view.nameText);
+  return (local ?? rows).filter(({ pub }) =>
+    linkedPlanPubId(pub) === pub.id && (!name || basePlaceNameTier(pub, name) !== null),
+  );
+}
+
 export default function VenuePicker({
-  filteredVenues,
+  filteredVenues, nationalRows, searchQuery, emptyState,
   pintPrice,
   drinkPresentation,
   drinkPrices,
@@ -32,7 +50,9 @@ export default function VenuePicker({
   route,
   onToggleStop,
 }: VenuePickerProps) {
-  const matches = filteredVenues.slice(0, PICKER_LIMIT);
+  const local = nationalRows && matchingPubs(nationalRows, searchQuery ?? "");
+  const matches = local ? local.slice(0, PICKER_LIMIT).map(({ pub }) => nationalRouteVenue(pub)) : filteredVenues.slice(0, PICKER_LIMIT);
+  const resultCount = local?.length ?? filteredVenues.length;
   // A shard refresh can move a picked pub out of the first 40 results.
   const extraStops = route.filter((stop) =>
     builtIds.includes(stop.id) && !matches.some((venue) => venue.id === stop.id),
@@ -61,7 +81,7 @@ export default function VenuePicker({
                   <small>
                     {drinkPresentation
                       ? mapPlanDrinkPriceDescription(drinkPresentation, venue.id, drinkPrices, drinkPriceStatus)
-                      : formatPrice(pintPrice(venue))} ·{" "}
+                      : formatPrice(pintPrice(venue), currencyForVenueId(venue.id))} ·{" "}
                     {venueAreaLabel(venue)}
                   </small>
                 </span>
@@ -71,11 +91,12 @@ export default function VenuePicker({
           );
         })}
       </ul>
-      {filteredVenues.length > PICKER_LIMIT ? (
+      {resultCount > PICKER_LIMIT ? (
         <small className="pickerNote">
-          Showing {PICKER_LIMIT} of {filteredVenues.length} matches. Narrow the search to see more.
+          Showing {PICKER_LIMIT} of {resultCount} matches. Narrow the search to see more.
         </small>
       ) : null}
+      {resultCount === 0 ? emptyState : null}
     </section>
   );
 }
