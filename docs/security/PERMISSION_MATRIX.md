@@ -57,7 +57,7 @@ Migration 0327 gives browser roles no grant on its four tables. The operator nev
 | Keep an area for a table request, or let it go | Own pub, by route, on a request it expects and from the area seen | Denied | Sign-in required | `hold_table_request` |
 | Read or write `venue_areas` directly | Denied | Denied | Denied | Select and delete |
 
-Migration 0330 gives browser roles no grant on `venue_areas` or its two functions. An account with a claim nobody has approved is any other account. The Plan read carries no name, handle, Plan id, link or other stop. `helpers/venueAreaPermissionCases.ts` extends the effective matrix at the route and database doors. `venueAreasMigrationEffective.test.ts` checks the transition, the races, the limit and the rollback. Migration 0331 adds the area a pub keeps for a table request. Browser roles hold no grant on `hold_table_request`, and `tableRequestsMigrationEffective.test.ts` checks its rule, its race and its rollback.
+Migration 0336 gives browser roles no grant on `venue_areas` or its two functions. An account with a claim nobody has approved is any other account. The Plan read carries no name, handle, Plan id, link or other stop. `helpers/venueAreaPermissionCases.ts` extends the effective matrix at the route and database doors. `venueAreasMigrationEffective.test.ts` checks the transition, the races, the limit and the rollback. Migration 0331 adds the area a pub keeps for a table request. Browser roles hold no grant on `hold_table_request`, and `tableRequestsMigrationEffective.test.ts` checks its rule, its race and its rollback.
 
 ## Mutual add links
 

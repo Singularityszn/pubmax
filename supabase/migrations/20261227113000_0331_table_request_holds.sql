@@ -1,5 +1,5 @@
 -- The area a pub keeps for a table request it said yes to.
--- Apply only on the captain's instruction, after 0330.
+-- Apply only on the captain's instruction, after 0336.
 --
 -- This is the pub's own note of its floor. It takes no booking, no deposit and
 -- no card, and it sends the guest nothing. A hold has no end stored here: the

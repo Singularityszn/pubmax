@@ -1,4 +1,4 @@
-// Migration 0330 on real PostgreSQL: a browser role reaches nothing, a tap
+// Migration 0336 on real PostgreSQL: a browser role reaches nothing, a tap
 // lands only on the state and revision it saw, two taps at once give one
 // winner, a pub keeps twelve areas under its own names, and the rollback
 // removes all of it.
@@ -13,7 +13,7 @@ import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres
 
 const USER = "a3300000-0000-4000-8000-000000000001";
 const PUB = "venue-crown";
-const FILE = "20261227110000_0330_venue_areas";
+const FILE = "20261227110000_0336_venue_areas";
 const HOLDS = "20261227113000_0331_table_request_holds";
 
 let pg: PostgresSession;
@@ -25,12 +25,12 @@ const tap = (id: string, from: string, revision: number, to: string, venues = `'
 
 beforeAll(async () => {
   if (postgresSkipReason()) return;
-  pg = await startMigratedPostgres({ label: "venue-areas-0330", database: "pubmax_venue_areas_0330" });
+  pg = await startMigratedPostgres({ label: "venue-areas-0336", database: "pubmax_venue_areas_0336" });
   sql(`insert into auth.users (id) values ('${USER}')`);
 }, 300_000);
 afterAll(async () => { await pg?.stop(); });
 
-describe.skipIf(postgresSkipReason())("venue areas (0330)", () => {
+describe.skipIf(postgresSkipReason())("venue areas (0336)", () => {
   it("refuses every browser read, write and function call", async () => {
     const id = sql(add("The snug"));
     for (const [role, sub] of [["anon", null], ["authenticated", USER]] as const) {

@@ -105,7 +105,7 @@ when updating this inventory.
 | socialSafetyModerationStore | not dual-backend | Service-role RPCs for moderator report queues, reported-content and flagged-message evidence, reviews and audited suspension decisions. No memory implementation. |
 | stepOutNudgeStore | factory-ready | Nudge preference and send-stamp rows with shared backend selection. |
 | tableRequestsStore | factory-ready | Group table requests. See the [table request rules](rules/lib-shared-seams-stores-http-freshness-brand.md#a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent) for delivery, retries and visibility. |
-| venueAreasStore | factory-ready | The parts of a pub that the pub names, each free, held or full (0330). The read answers `unready` until the table exists. |
+| venueAreasStore | factory-ready | The parts of a pub that the pub names, each free, held or full (0336). The read answers `unready` until the table exists. |
 | venueCorrectionsStore | factory-ready | "That's wrong" notes about a pub (shut, hours, other) and the moderator's resolve or dismiss. |
 | venueOperatorsStore | factory-eligible, policy-heavy | Venue claim ownership and operator moderation policy. |
 | venuePhotoStore | factory-eligible, policy-heavy | Photo cap, author projection, reports, and moderation policy. |

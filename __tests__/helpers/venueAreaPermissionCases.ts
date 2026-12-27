@@ -171,7 +171,7 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
       expect(kept()).toBe("");
     });
 
-    it("says the areas are not ready while the table is absent, as on a deploy before 0330 is applied", async () => {
+    it("says the areas are not ready while the table is absent, as on a deploy before 0336 is applied", async () => {
       const { GET, POST } = await import("@/app/api/business/areas/route");
       truth("alter table public.venue_areas rename to venue_areas_unapplied");
       await reloadSchema();
