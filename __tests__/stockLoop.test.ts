@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  attemptKey, isHeld, moveWords, movedOrder, onStockList, orderEntries, orderStateWords, readTypedPacks, saveGate, savedOrder, stockReads,
+  attemptKey, isHeld, moveWords, movedOrder, onStockList, orderEntries, orderStateWords, saveGate, savedOrder, stockReads,
   stockSaves, withArrival, withMove, withOrder, type Answer, type SaveRequest,
 } from "@/components/business/stockLoop";
 import type { SupplierOrder } from "@/lib/pubOrders";
@@ -206,7 +206,6 @@ describe("an arrival", () => {
     const closed = movedOrder(sent, "received", "2026-12-23T12:00:00Z", { [guinness]: 2 });
     expect(closed.lines.map((row) => row.received)).toEqual([2, 0]);
     expect(closed).toMatchObject({ status: "received", revision: 2, closedAt: "2026-12-23T12:00:00Z" });
-    expect(["3", " 0 ", "12", "2.5", "", "-1", "1000"].map(readTypedPacks)).toEqual([3, 0, 12, null, null, null, null]);
   });
 });
 

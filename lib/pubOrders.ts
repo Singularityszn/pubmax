@@ -10,7 +10,7 @@ export const SUPPLIER_ORDERS_OPEN_MAX = 20;
 /** How many received or cancelled orders a pub reads, newest first. */
 export const SUPPLIER_ORDERS_CLOSED_SHOWN = 20;
 const ORDER_LINES_MAX = 60;
-const ORDER_PACKS_MAX = 999;
+export const ORDER_PACKS_MAX = 999;
 const SUPPLIER_MAX = 80;
 
 export type OrderStatus = "draft" | "sent" | "received" | "cancelled";

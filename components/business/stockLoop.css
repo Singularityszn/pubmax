@@ -9,8 +9,58 @@
   min-width: 0;
 }
 
-.businessLineMoves {
+.businessLineMoves,
+.businessStockCount li > .businessTrouble {
   grid-column: 1 / -1;
+}
+
+.businessLineMoves {
+  margin-top: var(--space-2);
+}
+
+/* One quiet word at the end of the name row opens the line. Its 44 px target reaches past the row, so a closed row keeps its height. */
+.businessStockCount li > span:first-child {
+  grid-row: 1;
+}
+
+.businessStockCount li:has(> .businessLineOpen) > span:first-child {
+  padding-inline-end: calc(var(--space-12) + var(--space-3));
+}
+
+.businessLineOpen {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: start;
+  justify-self: end;
+  justify-content: flex-end;
+  min-width: var(--control-height);
+  margin-block: calc((1lh - var(--control-height)) / 2);
+}
+
+/* Full packs and tenths side by side, as in the count. The words, the note and the buttons take the whole width. */
+.businessMoveForm {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-4);
+}
+
+.businessMoveForm > :not(.businessStepper),
+.businessArrivalLine > :not(.businessStepper) {
+  grid-column: 1 / -1;
+}
+
+.businessMoveForm > span {
+  font-weight: 600;
+}
+
+.businessArrivalLine {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-4);
+}
+
+.businessMoveForm:focus,
+.businessArrival:focus {
+  outline: none;
 }
 
 .businessLinkRow,
@@ -66,11 +116,6 @@
   color: var(--color-text-soft);
   font-family: var(--font-data);
   font-variant-numeric: tabular-nums;
-}
-
-.businessLineMoves > .businessLink {
-  justify-self: start;
-  min-width: var(--control-height);
 }
 
 .businessMain .businessOrderState {

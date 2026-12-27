@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import SaveTrouble from "@/components/business/SaveTrouble";
+import StockStepper from "@/components/business/StockStepper";
 import {
-  attemptKey, isHeld, movedOrder, onStockList, orderEntries, orderStateWords, readTypedPacks, savedOrder, withArrival, withOrder,
+  attemptKey, isHeld, movedOrder, onStockList, orderEntries, orderStateWords, savedOrder, withArrival, withOrder,
   type OrderEntry,
 } from "@/components/business/stockLoop";
 import type { StockLoop } from "@/components/business/useStockLoop";
 import { Button } from "@/components/ui/button";
-import { isOpenOrder, type SupplierOrder } from "@/lib/pubOrders";
+import { isOpenOrder, ORDER_PACKS_MAX, type SupplierOrder } from "@/lib/pubOrders";
 import type { StockLine } from "@/lib/pubStock";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 
@@ -115,35 +116,25 @@ export default function StockOrders({ venueId, lines, pubName, loop }: { venueId
               </ul>
             )}
             {open && receiving !== order?.id ? (
-              <div className="businessOrderSend">
-                <a className="businessLink" href={whatsappShareHref(entry.message)} target="_blank" rel="noopener noreferrer" onClick={() => void sending(entry)}>WhatsApp</a>
-                <a className="businessLink" href={`mailto:?subject=${encodeURIComponent(`Order from ${pubName}`)}&body=${encodeURIComponent(entry.message)}`}
-                  onClick={() => void sending(entry)}>Email</a>
-                <button type="button" className="businessLink" onClick={() => {
+              <OrderActions unsent={order?.status === "draft"}
+                whatsapp={(className, words) => (
+                  <a className={className} href={whatsappShareHref(entry.message)} target="_blank" rel="noopener noreferrer" onClick={() => void sending(entry)}>{words}</a>
+                )}
+                email={<a className="businessLink" href={`mailto:?subject=${encodeURIComponent(`Order from ${pubName}`)}&body=${encodeURIComponent(entry.message)}`}
+                  onClick={() => void sending(entry)}>Email</a>}
+                copy={<button type="button" className="businessLink" onClick={() => {
                   void navigator.clipboard.writeText(entry.message).then(() => setCopied(entry.id), () => setCopied(null));
                   void sending(entry);
-                }}>{copied === entry.id ? "Copied" : "Copy"}</button>
-              </div>
-            ) : null}
-            {!order && ready && entry.kind === "draft" ? (
-              <div className="businessActions">
-                <Button shape="pill" type="button" variant="secondary" size="large" disabled={held} onClick={() => void save(entry)}>
-                  {saving.out ? "Saving…" : "Save this order"}
-                </Button>
-              </div>
-            ) : null}
-            {order && open && receiving !== order.id ? (
-              <div className="businessActions">
-                <Button shape="pill" type="button" variant="secondary" size="large" id={`${articleId(order.id)}-arrived`} disabled={held}
-                  onClick={() => { setAsking(null); setReceiving(order.id); }}>It arrived</Button>
-                {asking === order.id ? (
+                }}>{copied === entry.id ? "Copied" : "Copy"}</button>}
+                save={!order && ready ? () => void save(entry as Extract<OrderEntry, { kind: "draft" }>) : null} saving={saving.out} held={held}
+                arrived={order ? { id: `${articleId(order.id)}-arrived`, onClick: () => { setAsking(null); setReceiving(order.id); } } : null}
+                cancel={!order ? null : asking === order.id ? (
                   <div className="businessLinkRow" role="group" aria-label="Cancel this order?">
                     <span>Cancel this order?</span>
                     <button type="button" className="businessLink" autoFocus onClick={() => { focusNext.current = `${articleId(order.id)}-cancel`; setAsking(null); }}>Keep it</button>
                     <button type="button" className="businessLink" disabled={held} onClick={() => { setAsking(null); void move(order, "cancelled"); }}>Cancel it</button>
                   </div>
-                ) : <button type="button" className="businessLink" id={`${articleId(order.id)}-cancel`} disabled={held} onClick={() => setAsking(order.id)}>Cancel order</button>}
-              </div>
+                ) : <button type="button" className="businessLink" id={`${articleId(order.id)}-cancel`} disabled={held} onClick={() => setAsking(order.id)}>Cancel order</button>} />
             ) : null}
             <SaveTrouble saving={saving} onAgain={() => void saves.again(entry.id)} onLeave={() => saves.leave(entry.id)} />
           </article>
@@ -168,26 +159,65 @@ export default function StockOrders({ venueId, lines, pubName, loop }: { venueId
   );
 }
 
-/** What arrived, with the packs ordered already filled in. The figures are the person's own from here: a later read never changes them. */
+/**
+ * The controls of one open order or draft. The main button is the likely next step: save a draft, send a saved order,
+ * say that a sent order arrived. The rest are quiet links.
+ */
+function OrderActions({ unsent, whatsapp, email, copy, save, saving, held, arrived, cancel }: {
+  unsent: boolean; whatsapp: (className: string | undefined, words: string) => ReactNode; email: ReactNode; copy: ReactNode;
+  save: (() => void) | null; saving: boolean; held: boolean; arrived: { id: string; onClick: () => void } | null; cancel: ReactNode;
+}) {
+  if (unsent && arrived) {
+    return (
+      <>
+        <div className="businessActions">
+          <Button asChild shape="pill" variant="secondary" size="large">{whatsapp(undefined, "Send by WhatsApp")}</Button>
+        </div>
+        <div className="businessOrderSend">
+          {email}{copy}
+          <button type="button" className="businessLink" id={arrived.id} disabled={held} onClick={arrived.onClick}>It arrived</button>
+          {cancel}
+        </div>
+      </>
+    );
+  }
+  return (
+    <>
+      <div className="businessOrderSend">{whatsapp("businessLink", "WhatsApp")}{email}{copy}</div>
+      {save || arrived ? (
+        <div className="businessActions">
+          {save ? <Button shape="pill" type="button" variant="secondary" size="large" disabled={held} onClick={save}>{saving ? "Saving…" : "Save this order"}</Button> : null}
+          {arrived ? <Button shape="pill" type="button" variant="secondary" size="large" id={arrived.id} disabled={held} onClick={arrived.onClick}>It arrived</Button> : null}
+          {cancel}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** What arrived, with the packs ordered already set. The figures are the person's own from here: a later read never changes them. */
 function ArrivalForm({ order, to, lines, busy, held, onConfirm, onBack }: {
   order: SupplierOrder; to: string; lines: readonly StockLine[]; busy: boolean; held: boolean;
   onConfirm: (received: Record<string, number>) => void; onBack: () => void;
 }) {
-  const [typed, setTyped] = useState<Record<string, string>>(() => Object.fromEntries(order.lines.map((line) => [line.lineKey, String(line.ordered)])));
-  const packs = order.lines.map((line) => [line.lineKey, readTypedPacks(typed[line.lineKey] ?? "")] as const);
-  const wrong = packs.some(([, count]) => count === null);
+  const [packs, setPacks] = useState<Record<string, number>>(() => Object.fromEntries(order.lines.map((line) => [line.lineKey, line.ordered])));
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => form.current?.focus({ preventScroll: true }), []);
   return (
-    <form className="businessArrival" aria-label={`What arrived, ${to}`}
-      onSubmit={(event) => { event.preventDefault(); if (!wrong && !held) onConfirm(Object.fromEntries(packs) as Record<string, number>); }}>
-      {order.lines.map((line, index) => (
-        <label key={line.lineKey} className="businessField">
-          <span>{line.name}, {line.pack}</span>
-          <input value={typed[line.lineKey] ?? ""} onChange={(event) => setTyped((now) => ({ ...now, [line.lineKey]: event.target.value }))}
-            onFocus={(event) => event.target.select()} required inputMode="numeric" pattern="[0-9]{1,3}" maxLength={3} autoFocus={index === 0} />
-          <small>{line.ordered} ordered{onStockList(line, lines) ? "" : ". Not on your stock list now, so no stock is added."}</small>
-        </label>
-      ))}
-      {wrong ? <p role="alert">Use whole packs, such as 2 or 0.</p> : null}
+    <form ref={form} className="businessArrival" aria-label={`What arrived, ${to}`} tabIndex={-1}
+      onSubmit={(event) => { event.preventDefault(); if (!held) onConfirm(Object.fromEntries(order.lines.map((line) => [line.lineKey, packs[line.lineKey] ?? 0]))); }}>
+      {order.lines.map((line) => {
+        const count = packs[line.lineKey] ?? 0;
+        return (
+          <div key={line.lineKey} className="businessArrivalLine">
+            <span>{line.name}, {line.pack}</span>
+            <StockStepper label={`${line.ordered} ordered`} value={String(count)} fewer={`One fewer ${line.name} arrived`} more={`One more ${line.name} arrived`}
+              atFloor={count === 0} atCeiling={count >= ORDER_PACKS_MAX}
+              onStep={(by) => setPacks((now) => ({ ...now, [line.lineKey]: Math.min(ORDER_PACKS_MAX, Math.max(0, (now[line.lineKey] ?? 0) + by)) }))} />
+            {onStockList(line, lines) ? null : <small>Not on your stock list now, so no stock is added.</small>}
+          </div>
+        );
+      })}
       <div className="businessActions">
         <Button shape="pill" type="submit" variant="secondary" size="large" disabled={held}>{busy ? "Saving…" : "Add to stock"}</Button>
         <button type="button" className="businessLink" onClick={onBack}>Not yet</button>

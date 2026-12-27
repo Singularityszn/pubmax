@@ -1,83 +1,99 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import SaveTrouble from "@/components/business/SaveTrouble";
+import StockStepper from "@/components/business/StockStepper";
 import { attemptKey, dayWords, isHeld, moveWords, withMove } from "@/components/business/stockLoop";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import type { StockLoop } from "@/components/business/useStockLoop";
 import { Button } from "@/components/ui/button";
 import type { SupplierOrder } from "@/lib/pubOrders";
-import { readTypedTenths, type StockLine, type StockMoveRecord } from "@/lib/pubStock";
+import { STOCK_TENTHS_MAX, type StockLine, type StockMoveRecord } from "@/lib/pubStock";
 
 import "./stockLoop.css";
 
 type Kind = "delivery" | "waste";
 /** The common case is one tap away: one pack in, a tenth lost. */
-const START: Record<Kind, string> = { delivery: "1", waste: "0.1" };
+const START: Record<Kind, number> = { delivery: 10, waste: 1 };
 
-/** Under one stock line: add a delivery that came with no order, take off waste, and read the line's record. */
-export default function StockLineMoves({ venueId, line, loop }: { venueId: string; line: StockLine; loop: StockLoop }) {
-  const [open, setOpen] = useState<Kind | "record" | null>(null);
-  const openers = useRef<Partial<Record<Kind | "record", HTMLButtonElement | null>>>({});
+/**
+ * One stock line's own controls, around its count. A closed line shows one word after its name. Open, it holds
+ * a delivery that came with no order, waste, and the line's record.
+ */
+export default function StockLineMoves({ venueId, line, loop, children }: { venueId: string; line: StockLine; loop: StockLoop; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState<Kind | null>(null);
+  const control = useRef<HTMLButtonElement>(null);
+  const part = useRef<HTMLDivElement>(null);
+  const openers = useRef<Partial<Record<Kind, HTMLButtonElement | null>>>({});
   const item = `move:${line.id}`;
   const saving = loop.saves.of(item);
   const held = isHeld(saving);
+  const partId = `business-line-log-${line.id}`;
+
+  useEffect(() => { if (open) part.current?.focus({ preventScroll: true }); }, [open]);
 
   async function save(kind: Kind, tenths: number, note: string) {
     // The key is made once here. "Try again" sends this same request.
     const move = { kind, tenths, key: attemptKey(), ...(note.trim() ? { note: note.trim() } : {}) };
     const saved = await loop.saves.start(item, { path: "/api/business/stock", method: "POST", body: { venueId, id: line.id, move } },
       (_, again) => { if (!again) loop.changeStock((stock) => withMove(stock, line.id, kind === "waste" ? -tenths : tenths)); });
-    if (saved) setOpen((now) => (now === kind ? null : now));
+    if (saved) setForm((now) => (now === kind ? null : now));
   }
-  const opener = (what: Kind | "record", words: string, label: string) => (
-    <button ref={(node) => { openers.current[what] = node; }} type="button" className="businessLink" aria-expanded={open === what}
-      aria-label={label} disabled={what !== "record" && held} onClick={() => setOpen((now) => (now === what ? null : what))}>{words}</button>
+  const close = () => { setOpen(false); setForm(null); control.current?.focus(); };
+  const closeForm = (kind: Kind) => { setForm(null); openers.current[kind]?.focus(); };
+  const opener = (kind: Kind, words: string, label: string) => (
+    <button ref={(node) => { openers.current[kind] = node; }} type="button" className="businessLink" aria-expanded={form === kind}
+      aria-label={label} disabled={held} onClick={() => setForm((now) => (now === kind ? null : kind))}>{words}</button>
   );
 
   return (
-    <div className="businessLineMoves">
-      <div className="businessLinkRow">
-        {opener("delivery", "Add a delivery", `Add a delivery of ${line.name}`)}
-        {opener("waste", "Take off waste", `Take off waste from ${line.name}`)}
-        {opener("record", "Record", `Record of ${line.name}`)}
-      </div>
+    <>
+      <button ref={control} type="button" className="businessLink businessLineOpen" aria-expanded={open} aria-controls={open ? partId : undefined}
+        aria-label={open ? `Close the log of ${line.name}` : `Log of ${line.name}: a delivery, waste and its record`}
+        onClick={() => (open ? close() : setOpen(true))}>{open ? "Close" : "Log"}</button>
+      {children}
       <SaveTrouble saving={saving} onAgain={() => void loop.saves.again(item)} onLeave={() => loop.saves.leave(item)} />
-      {open === "delivery" || open === "waste" ? (
-        <MoveForm key={open} kind={open} name={line.name} busy={saving.out} held={held} onSave={(tenths, note) => void save(open, tenths, note)}
-          onCancel={() => { setOpen(null); openers.current[open]?.focus(); }} />
-      ) : null}
-      {open === "record" ? (
-        <>
+      {open ? (
+        <div ref={part} id={partId} className="businessLineMoves" role="group" aria-label={`Log of ${line.name}`} data-home tabIndex={-1}
+          onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); if (form) closeForm(form); else close(); } }}>
+          <div className="businessLinkRow">
+            {opener("delivery", "Add a delivery", `Add a delivery of ${line.name}`)}
+            {opener("waste", "Take off waste", `Take off waste from ${line.name}`)}
+          </div>
+          {form ? (
+            <MoveForm key={form} kind={form} name={line.name} busy={saving.out} held={held} onSave={(tenths, note) => void save(form, tenths, note)}
+              onCancel={() => closeForm(form)} />
+          ) : null}
           <LineRecord venueId={venueId} line={line} orders={loop.orders?.orders ?? []} />
-          <button type="button" className="businessLink" aria-label={`Close the record of ${line.name}`}
-            onClick={() => { setOpen(null); openers.current.record?.focus(); }}>Close</button>
-        </>
+        </div>
       ) : null}
-    </div>
+    </>
   );
 }
 
 function MoveForm({ kind, name, busy, held, onSave, onCancel }: {
   kind: Kind; name: string; busy: boolean; held: boolean; onSave: (tenths: number, note: string) => void; onCancel: () => void;
 }) {
-  const [typed, setTyped] = useState(START[kind]);
+  const [tenths, setTenths] = useState(START[kind]);
   const [note, setNote] = useState("");
-  const tenths = readTypedTenths(typed);
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => form.current?.focus({ preventScroll: true }), []);
+  const step = (by: number) => setTenths((now) => Math.min(STOCK_TENTHS_MAX, Math.max(1, now + by)));
+  const what = kind === "delivery" ? "delivered" : "lost";
   return (
-    <form className="businessMoveForm" aria-label={kind === "delivery" ? `A delivery of ${name}` : `Waste from ${name}`}
-      onSubmit={(event) => { event.preventDefault(); if (tenths && !held) onSave(tenths, note); }}>
-      <label className="businessField">
-        {kind === "delivery" ? "Packs that arrived" : "Packs lost"}
-        <input value={typed} onChange={(event) => setTyped(event.target.value)} onFocus={(event) => event.target.select()}
-          required inputMode="decimal" pattern="[0-9]{1,3}([.,][0-9])?" maxLength={5} autoFocus />
-      </label>
+    <form ref={form} className="businessMoveForm" aria-label={kind === "delivery" ? `A delivery of ${name}` : `Waste from ${name}`} tabIndex={-1}
+      onSubmit={(event) => { event.preventDefault(); if (!held) onSave(tenths, note); }}>
+      <span>{kind === "delivery" ? "Packs that arrived" : "Packs lost"}</span>
+      <StockStepper label="Full" value={String(Math.floor(tenths / 10))} fewer={`One fewer ${name} ${what}`} more={`One more ${name} ${what}`}
+        atFloor={tenths <= 10} atCeiling={tenths + 10 > STOCK_TENTHS_MAX} onStep={(by) => step(by * 10)} />
+      <StockStepper label="Tenths" value={`.${tenths % 10}`} fewer={`A tenth less ${name} ${what}`} more={`A tenth more ${name} ${what}`}
+        atFloor={tenths <= 1} atCeiling={tenths >= STOCK_TENTHS_MAX} onStep={step} />
       <label className="businessField">
         Note, if you want one
         <input value={note} onChange={(event) => setNote(event.target.value)} maxLength={120} />
       </label>
-      {tenths === 0 ? <p role="alert">The least is 0.1.</p> : null}
       <div className="businessActions">
         <Button shape="pill" type="submit" variant="secondary" size="large" disabled={held}>
           {busy ? "Saving…" : kind === "delivery" ? "Add to stock" : "Take off stock"}

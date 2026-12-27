@@ -241,11 +241,6 @@ export function withArrival(stock: BusinessStock, received: Readonly<Record<stri
   return next;
 }
 
-/** Whole packs that arrived, from what a person typed: 0 to 999. Null when it is not that. */
-export function readTypedPacks(typed: string): number | null {
-  return /^\d{1,3}$/.test(typed.trim()) ? Number(typed.trim()) : null;
-}
-
 // ── Words ────────────────────────────────────────────────────────────────────
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" });

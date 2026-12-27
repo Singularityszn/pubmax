@@ -1,17 +1,16 @@
 "use client";
 
-import { Minus, Plus } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
 import StockLineMoves from "@/components/business/StockLineMoves";
 import StockList from "@/components/business/StockList";
 import StockOrders from "@/components/business/StockOrders";
+import StockStepper from "@/components/business/StockStepper";
 import { changeStock } from "@/components/business/stockChange";
 import type { SaveGate } from "@/components/business/stockLoop";
 import { useFocusHome } from "@/components/business/useFocusHome";
 import { useStockLoop } from "@/components/business/useStockLoop";
 import { Button } from "@/components/ui/button";
-import { IconButton } from "@/components/ui/icon-button";
 import { formatTenths, STOCK_TENTHS_MAX, type StockLine } from "@/lib/pubStock";
 import { discardBody } from "@/lib/responseBody";
 
@@ -48,7 +47,7 @@ function StockSection({ venueId, pubName }: { venueId: string; pubName: string }
       {data.lines.length > 0 ? (
         <StockCount venueId={venueId} lines={data.lines} gate={loop.gate} onCount={counted}
           onLine={(now) => change((held) => ({ ...held, lines: held.lines.map((line) => (line.id === now.id ? now : line)) }))}
-          under={data.record ? (line) => <StockLineMoves venueId={venueId} line={line} loop={loop} /> : null} />
+          around={data.record ? (line, body) => <StockLineMoves venueId={venueId} line={line} loop={loop}>{body}</StockLineMoves> : null} />
       ) : null}
       {data.lines.length > 0 || (loop.orders?.orders.length ?? 0) > 0 ? <StockOrders venueId={venueId} lines={data.lines} pubName={pubName} loop={loop} /> : null}
       <StockList venueId={venueId} stock={data} onChanged={() => void loop.read()} />
@@ -56,9 +55,10 @@ function StockSection({ venueId, pubName }: { venueId: string; pubName: string }
   );
 }
 
-function StockCount({ venueId, lines, gate, onCount, onLine, under }: {
+function StockCount({ venueId, lines, gate, onCount, onLine, around }: {
   venueId: string; lines: StockLine[]; gate: SaveGate; onCount: (id: string, countTenths: number, lastMove?: number) => void;
-  onLine: (line: StockLine) => void; under: ((line: StockLine) => ReactNode) | null;
+  /** Puts the line's own controls around its count: one word after the name, and what it opens under the count. */
+  onLine: (line: StockLine) => void; around: ((line: StockLine, body: ReactNode) => ReactNode) | null;
 }) {
   const waiting = useRef(new Map<string, number>());
   // One save runs for each line. A count made while it runs goes next, so an older save never lands on a newer one.
@@ -111,33 +111,24 @@ function StockCount({ venueId, lines, gate, onCount, onLine, under }: {
       <ul>
         {lines.map((line) => {
           const count = line.onHandTenths ?? line.countTenths ?? 0;
+          const body = (
+            <>
+              <p>{line.pack} · Par {formatTenths(line.parTenths)}{line.countTenths === null ? " · Not counted" : ""}</p>
+              <StockStepper label="Full" value={String(Math.floor(count / 10))} fewer={`One fewer ${line.name}`} more={`One more ${line.name}`}
+                atFloor={count < 10} onStep={(by) => step(line, by * 10)} />
+              <StockStepper label="Tenths" value={`.${count % 10}`} fewer={`A tenth less ${line.name}`} more={`A tenth more ${line.name}`}
+                atFloor={count === 0 && line.countTenths !== null} onStep={(by) => step(line, by)} />
+              {failedId === line.id ? <p role="alert">That count did not save. Tap again.</p> : null}
+            </>
+          );
           return (
             <li key={line.id} data-home tabIndex={-1}>
               <span>{line.name}</span>
-              <p>{line.pack} · Par {formatTenths(line.parTenths)}{line.countTenths === null ? " · Not counted" : ""}</p>
-              <Stepper label="Full" value={String(Math.floor(count / 10))} fewer={`One fewer ${line.name}`} more={`One more ${line.name}`}
-                atFloor={count < 10} onStep={(by) => step(line, by * 10)} />
-              <Stepper label="Tenths" value={`.${count % 10}`} fewer={`A tenth less ${line.name}`} more={`A tenth more ${line.name}`}
-                atFloor={count === 0 && line.countTenths !== null} onStep={(by) => step(line, by)} />
-              {failedId === line.id ? <p role="alert">That count did not save. Tap again.</p> : null}
-              {under?.(line)}
+              {around ? around(line, body) : body}
             </li>
           );
         })}
       </ul>
     </section>
-  );
-}
-
-function Stepper({ label, value, fewer, more, atFloor, onStep }: {
-  label: string; value: string; fewer: string; more: string; atFloor: boolean; onStep: (by: 1 | -1) => void;
-}) {
-  return (
-    <div className="businessStepper">
-      <span>{label}</span>
-      <IconButton type="button" size="large" aria-label={fewer} disabled={atFloor} onClick={() => onStep(-1)}><Minus size={22} aria-hidden="true" /></IconButton>
-      <output aria-live="polite">{value}</output>
-      <IconButton type="button" size="large" aria-label={more} onClick={() => onStep(1)}><Plus size={22} aria-hidden="true" /></IconButton>
-    </div>
   );
 }
