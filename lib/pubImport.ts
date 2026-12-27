@@ -18,6 +18,8 @@ import { cleanText } from "@/lib/textClean";
 
 export const IMPORT_TEXT_MAX = 200_000;
 export const IMPORT_ROWS_MAX = 500;
+/** The answer to a sheet over IMPORT_TEXT_MAX, from the route and from the screen before it sends one. */
+export const IMPORT_TOO_BIG = "That sheet is too big to read at once. Bring it in a part at a time.";
 /** No part of a line is longer. A longer cell is refused before any pattern reads it. */
 const CELL_MAX = 200;
 const DAY_MAX = 40;

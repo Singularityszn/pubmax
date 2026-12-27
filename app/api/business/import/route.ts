@@ -14,7 +14,7 @@ import { COST_LIST_FULL_LINE } from "@/lib/businessCosts.server";
 import { importSheet } from "@/lib/businessImport.server";
 import { log } from "@/lib/log";
 import { costsNotReady } from "@/lib/pubCostsStore";
-import { IMPORT_KINDS, IMPORT_ROWS_MAX, IMPORT_TEXT_MAX, type ImportKind } from "@/lib/pubImport";
+import { IMPORT_KINDS, IMPORT_ROWS_MAX, IMPORT_TEXT_MAX, IMPORT_TOO_BIG, type ImportKind } from "@/lib/pubImport";
 import { stockNotReady } from "@/lib/pubStockStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 
@@ -23,7 +23,7 @@ assertServerEnv();
 /** Room for the longest text when every character takes three bytes, and the rest of the body. */
 const BODY_MAX_BYTES = 3 * IMPORT_TEXT_MAX + 8 * 1024;
 /** The text limit is not the row limit: a sheet of few rows and long cells is told which one it met. */
-const TOO_LONG = () => publicApiError("That sheet is too big to read at once. Bring it in a part at a time.", "IMPORT_TEXT_TOO_LONG", 413);
+const TOO_LONG = () => publicApiError(IMPORT_TOO_BIG, "IMPORT_TEXT_TOO_LONG", 413);
 const REFUSALS = {
   too_many_rows: () => publicApiError(`Bring in up to ${IMPORT_ROWS_MAX} rows at a time.`, "IMPORT_TOO_LONG", 413),
   nothing_to_save: () => publicApiError("No row on that sheet can be saved yet.", "NOTHING_TO_IMPORT", 400),

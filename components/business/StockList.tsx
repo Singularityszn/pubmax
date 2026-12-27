@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import ListDownload from "@/components/business/ListDownload";
 import { changeStock } from "@/components/business/stockChange";
@@ -17,6 +17,17 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const bringIn = useRef<HTMLButtonElement>(null);
+  const sheetWasOpen = useRef(false);
+
+  // A person who closes the sheet is back at the button that opened it.
+  useEffect(() => {
+    if (open === "sheet") sheetWasOpen.current = true;
+    else if (sheetWasOpen.current) {
+      sheetWasOpen.current = false;
+      bringIn.current?.focus();
+    }
+  }, [open]);
 
   /** True when the change saved. */
   async function send(method: "POST" | "PATCH" | "DELETE", body: Record<string, unknown>): Promise<boolean> {
@@ -46,13 +57,14 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
           {stock.lines.map((line) => (open === line.id ? <li key={line.id}>{form(line)}</li> : (
             <li key={line.id}>
               <span>{line.name}</span>
-              <button type="button" className="businessLink" aria-label={`Change ${line.name}`} onClick={() => { setError(null); setOpen(line.id); }}>Change</button>
+              <button type="button" className="businessLink" aria-label={`Change ${line.name}`} disabled={open === "sheet"}
+                onClick={() => { setError(null); setOpen(line.id); }}>Change</button>
               <p>{line.supplier} · {line.pack} · Par {formatTenths(line.parTenths)}{line.tied ? " · From your landlord" : ""}</p>
             </li>
           )))}
         </ul>
       ) : null}
-      {open === "new" ? form(null) : open === "sheet" ? <StockSheet venueId={venueId} onClose={(saved) => { setOpen(null); if (saved) onChanged(); }} /> : (
+      {open === "new" ? form(null) : open === "sheet" ? <StockSheet venueId={venueId} onClose={(listMayHaveChanged) => { setOpen(null); if (listMayHaveChanged) onChanged(); }} /> : (
         <div className="businessStockStart">
           {stock.fromInvoices > 0 ? (
             <Button shape="pill" type="button" variant="secondary" size="large" disabled={busy} onClick={() => void send("POST", { fromInvoices: true })}>
@@ -60,7 +72,7 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
             </Button>
           ) : null}
           <button type="button" className="businessLink" onClick={() => { setError(null); setOpen("new"); }}>Add a line</button>
-          <button type="button" className="businessLink" onClick={() => { setError(null); setOpen("sheet"); }}>Bring in your list</button>
+          <button ref={bringIn} type="button" className="businessLink" onClick={() => { setError(null); setOpen("sheet"); }}>Bring in your list</button>
           {stock.lines.length > 0 || stock.fromInvoices > 0 ? <ListDownload venueId={venueId} /> : null}
           {error && open === null ? <p role="alert">{error}</p> : null}
         </div>

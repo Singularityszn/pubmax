@@ -157,6 +157,22 @@
   resize: vertical;
 }
 
+/* A line the pub holds says so beside its name. What a save does with the line takes the row below. */
+.businessSheet > ul > li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+}
+
+.businessSheet > ul > li > :is(p, button) {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.businessSheet > ul > li > small {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
 .businessSheet summary {
   display: flex;
   align-items: center;
