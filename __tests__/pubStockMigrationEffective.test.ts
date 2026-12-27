@@ -7,14 +7,18 @@
 // Migration 0340: a move is only ever added, and only through the two
 // functions. A move belongs to its line: a count or a delivery stands when the
 // person who wrote it leaves, and a later operator reads none of it. The same
-// attempt sent twice is booked once. A count made on an old figure is refused.
+// attempt sent twice is booked once. A count made on an old figure is refused,
+// and a count waits for a delivery on the same line. A count saved without its
+// place in the record raises. The pub's staff read a line's whole record.
 // What a line has moved since its count is the same sum in SQL and in lib/pubStock.ts.
 
 import { resolve } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { hold } from "./helpers/crewAdmissionHarness";
 import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresPoll } from "./helpers/postgresPoll";
 
 vi.mock("server-only", () => ({}));
 
@@ -37,13 +41,15 @@ const add = (names: string[], by = USER, writers = [USER, STAFF], max = 150, par
 type Move = { line_key?: string; line_id?: string; kind: string; tenths: number; order_id?: string; note?: string; key?: string | null };
 const writersOf = (writers: string[] | null) => (writers ? `array['${writers.join("','")}']::uuid[]` : "null");
 /** The new move's place, "0" when the line moved after `seen`, "-1" when only a first count was wanted and the line had one, "" when the pub reads no such line. */
-const count = (line: string, tenths: number, by = STAFF, writers: string[] | null = [STAFF], seen: number | null = null, onlyUncounted = false) => asServiceRole(
-  `select public.count_pub_stock_line('${PUB}', array['${PUB}'], ${writersOf(writers)}, '${by}', '${line}', ${tenths}, ${seen ?? "null"}, ${onlyUncounted})`);
+const countCall = (line: string, tenths: number, by = STAFF, writers: string[] | null = [STAFF], seen: number | null = null, onlyUncounted = false, ids = [PUB]) =>
+  `select public.count_pub_stock_line('${PUB}', array['${ids.join("','")}'], ${writersOf(writers)}, '${by}', '${line}', ${tenths}, ${seen ?? "null"}, ${onlyUncounted})`;
+const count = (...call: Parameters<typeof countCall>) => asServiceRole(countCall(...call));
 let attempt = 0;
 /** Each move gets its own key, as each attempt does, unless the test names one. */
-const append = (moves: Move[], by = STAFF, writers: string[] | null = [STAFF]) => asServiceRole(
-  `select public.append_pub_stock_moves('${PUB}', array['${PUB}'], ${writersOf(writers)}, '${by}', '${JSON.stringify(
-    moves.map((move) => ({ line_key: "stout|11 gal keg", key: `attempt-${(attempt += 1)}`, ...move })))}'::jsonb)`);
+const appendCall = (moves: Move[], by = STAFF, writers: string[] | null = [STAFF], ids = [PUB]) =>
+  `select public.append_pub_stock_moves('${PUB}', array['${ids.join("','")}'], ${writersOf(writers)}, '${by}', '${JSON.stringify(
+    moves.map((move) => ({ line_key: "stout|11 gal keg", key: `attempt-${(attempt += 1)}`, ...move })))}'::jsonb)`;
+const append = (...call: Parameters<typeof appendCall>) => asServiceRole(appendCall(...call));
 /** What the pub reads for its Stout line, as the accounts in `writers` run it. */
 const stout = (writers = [STAFF]) => pg.sql(asServiceRole(
   `select h.count_tenths || ':' || h.moved from public.pub_stock_moved(array['${PUB}'], ${writersOf(writers)}) h
@@ -59,7 +65,8 @@ afterAll(async () => { await pg?.stop(); });
 describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
   it("lets the service role keep and count a line, and refuses a second copy or a bad amount", async () => {
     expect(pg.sql(add(["Guinness"]))).toBe("1");
-    pg.sql(asServiceRole("update public.pub_stock_lines set count_tenths = 14, counted_at = now(), tied = true"));
+    expect(Number(pg.sql(count(pg.sql("select id from public.pub_stock_lines"), 14, USER, [USER, STAFF])))).toBeGreaterThan(0);
+    pg.sql(asServiceRole("update public.pub_stock_lines set tied = true"));
     // One product is one line for the pub, whoever of its staff adds it. An account that does not run the pub adds nothing.
     expect(pg.sql(add(["Guinness"]))).toBe("0");
     expect(pg.sql(add(["Guinness"], STAFF))).toBe("0");
@@ -118,7 +125,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(pg.sql("select (select count_tenths from public.pub_stock_lines) || ':' || (select count(*) from public.pub_stock_moves)")).toBe("14:1");
 
     const order = "b3400000-0000-4000-8000-000000000001";
-    const drop: Move[] = [{ kind: "delivery", tenths: 20, order_id: order, note: "Thursday drop", key: "order:b3400000-1" }, { kind: "waste", tenths: -5, key: "waste-0001" },
+    const drop: Move[] = [{ kind: "delivery", tenths: 20, order_id: order, note: "Thursday drop", key: `order:${order}` }, { kind: "waste", tenths: -5, key: "waste-0001" },
       { kind: "sale", tenths: -0.114, key: "tab:0007:1" }, { line_id: line, line_key: "any|pack", kind: "correction", tenths: 2, key: "correction-1" },
       // Never a count, and never a product the list does not hold.
       { kind: "count", tenths: 3, key: "count-0001" }, { line_key: "mild|9 gal firkin", kind: "sale", tenths: -1, key: "tab:0007:2" }];
@@ -134,8 +141,9 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
       append([{ kind: "theft", tenths: -1 }]), append([{ kind: "waste", tenths: -1, order_id: order }]),
       // A move needs a key that names its attempt.
       append([{ kind: "delivery", tenths: 5, key: null }]), append([{ kind: "delivery", tenths: 5, key: "short" }]), append([{ kind: "delivery", tenths: 5, key: "two words here" }]),
-      // One order delivers a line once, under any key.
-      append([{ kind: "delivery", tenths: 20, order_id: order }]),
+      // An `order:` key is the delivery of that order and of no other move: not a delivery by hand, not another order's, and no order under another key.
+      append([{ kind: "delivery", tenths: 20, key: "order:b3400000-0000-4000-8000-000000000002" }]), append([{ kind: "waste", tenths: -5, key: `order:${order}` }]),
+      append([{ kind: "delivery", tenths: 20, order_id: order, key: "order:b3400000-0000-4000-8000-000000000002" }]), append([{ kind: "delivery", tenths: 20, order_id: order }]),
       asServiceRole(`insert into public.pub_stock_moves (line_id, written_by, kind, tenths, key) values ('${line}', '${STAFF}', 'delivery', 10, 'direct-insert')`),
       asServiceRole("update public.pub_stock_moves set tenths = 1"), asServiceRole("delete from public.pub_stock_moves")]) {
       expect((await pg.attempt(refused)).ok).toBe(false);
@@ -179,6 +187,27 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(Number(pg.sql(count(line, 10)))).toBeGreaterThan(last);
   });
 
+  it("makes a count wait for a delivery on the same line, whatever order the pub's ids come in (0340)", async () => {
+    const line = pg.sql(asServiceRole("select id from public.pub_stock_lines where name = 'Stout'"));
+    const last = Number(pg.sql(`select max(seq) from public.pub_stock_moves where line_id = '${line}'`));
+    // One server saves a delivery and has not committed it. It names the pub's ids in one order.
+    const delivery = await hold(appendCall([{ kind: "delivery", tenths: 10 }], STAFF, [STAFF], [PUB, "venue-crown-old"]), "service_role", "commit", pg);
+    expect(delivery.said).toBe("1");
+    // Another server sends a count from a screen that read the line before the delivery. It names the ids in the other order.
+    const counting = pg.sqlAsync(`set application_name = 'stock_count_waits'; ${count(line, 61, STAFF, [STAFF], last, false, ["venue-crown-old", PUB])}`);
+    void counting.catch(() => {});
+    try {
+      await postgresPoll(() => pg.sqlAsync(`select exists(select 1 from pg_stat_activity
+        where application_name = 'stock_count_waits' and wait_event_type = 'Lock' and cardinality(pg_blocking_pids(pid)) > 0)`)).toBe("t");
+    } finally {
+      await delivery.finish();
+    }
+    // The count reads the delivery when it commits, and is refused. Nothing is dropped.
+    expect(await counting).toBe("0");
+    expect(stout()).toBe("10:10.000");
+    expect(Number(pg.sql(count(line, 10)))).toBeGreaterThan(last);
+  });
+
   it("keeps a leaver's count and a leaver's delivery, and shows a later operator none of it (0340)", () => {
     const line = pg.sql(asServiceRole("select id from public.pub_stock_lines where name = 'Stout'"));
     const both = [STAFF, LATER];
@@ -215,6 +244,51 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(stout([STAFF])).toBe("30:5.000");
   });
 
+  it("shows the pub's staff the whole record of a line one of them keeps, and books a product on the line the pub uses (0340)", () => {
+    const line = pg.sql(asServiceRole(`select id from public.pub_stock_lines where name = 'Stout' and written_by = '${STAFF}'`));
+    const theirs = pg.sql(asServiceRole(`select id from public.pub_stock_lines where written_by = '${NEXT}'`));
+    const record = (writers: string[]) => pg.sql(asServiceRole(`select count(*) || ':' || count(*) filter (where m.written_by is null) from public.pub_stock_moves m
+      where m.line_id in (select h.line_id from public.pub_stock_moved(array['${PUB}'], ${writersOf(writers)}) h) and m.line_id = '${line}'`));
+    // The landlord keeps the line. A new member of staff who joins reads its whole record, with the entries of the person who left.
+    const whole = pg.sql(`select count(*) from public.pub_stock_moves where line_id = '${line}'`);
+    expect(record([STAFF, NEXT])).toBe(`${whole}:3`);
+    // When no keeper of the line runs the pub, the new operator reads none of it.
+    expect(record([NEXT])).toBe("0:0");
+
+    // Both lines of the product are readable now. The older line was counted first and the newer line last, so a sale goes to the newer one.
+    expect(pg.sql(append([{ kind: "sale", tenths: -1 }], STAFF, [STAFF, NEXT]))).toBe("1");
+    expect(pg.sql(`select count(*) from public.pub_stock_moves where line_id = '${theirs}' and kind = 'sale'`)).toBe("2");
+    expect(pg.sql(`select count(*) from public.pub_stock_moves where line_id = '${line}'`)).toBe(whole);
+    // The pub counts the older line again. It is the one in use, and the next sale goes there.
+    expect(Number(pg.sql(count(line, 30, STAFF, [STAFF, NEXT])))).toBeGreaterThan(0);
+    expect(pg.sql(append([{ kind: "sale", tenths: -1 }], NEXT, [STAFF, NEXT]))).toBe("1");
+    expect(stout([STAFF])).toBe("30:-1.000");
+    expect(pg.sql(`select count(*) from public.pub_stock_moves where line_id = '${theirs}' and kind = 'sale'`)).toBe("2");
+  });
+
+  it("saves a count only with its place in the record, so code from before the record gets an error and never a wrong figure (0340)", async () => {
+    const line = pg.sql(asServiceRole(`select id from public.pub_stock_lines where name = 'Stout' and written_by = '${STAFF}'`));
+    expect(pg.sql(append([{ kind: "delivery", tenths: 20 }]))).toBe("1");
+    expect(stout([STAFF])).toBe("30:19.000");
+    // Older code saves a count with a direct update. That would count 1.2 and still add the 1.9 packs since the older count.
+    for (const direct of ["count_tenths = 12, counted_at = now()", "count_tenths = 30, counted_at = now()", "count_tenths = 12", "counted_at = now()"]) {
+      const refused = await pg.attempt(asServiceRole(`update public.pub_stock_lines set ${direct} where id = '${line}'`));
+      expect(`${direct}: ${refused.ok}`).toBe(`${direct}: false`);
+      expect(refused.said).toContain("55000");
+    }
+    expect(stout([STAFF])).toBe("30:19.000");
+    // Any other change to the line saves, and so does the count function.
+    pg.sql(asServiceRole(`update public.pub_stock_lines set par_tenths = 30 where id = '${line}'`));
+    expect(Number(pg.sql(count(line, 12)))).toBeGreaterThan(0);
+    expect(stout([STAFF])).toBe("12:0");
+    // A rename clears the count, and its place in the record goes with it. The line reads not counted until the next count.
+    pg.sql(asServiceRole(`update public.pub_stock_lines set count_tenths = null, counted_at = null where id = '${line}'`));
+    expect(pg.sql(`select counted_seq is null from public.pub_stock_lines where id = '${line}'`)).toBe("t");
+    expect(stout([STAFF])).toBe("");
+    expect(Number(pg.sql(count(line, 12)))).toBeGreaterThan(0);
+    expect(stout([STAFF])).toBe("12:0");
+  });
+
   it("gives a browser role none of the moves, and a move leaves only with its line (0340)", async () => {
     const line = pg.sql(asServiceRole("select id from public.pub_stock_lines where name = 'Stout' and written_by = '" + STAFF + "'"));
     for (const [role, sub] of [["anon", null], ["authenticated", STAFF]] as const) {
@@ -228,7 +302,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     }
     // Removing a line removes its moves and no other line's.
     const others = pg.sql(`select count(*) from public.pub_stock_moves where line_id <> '${line}'`);
-    expect(others).toBe("2");
+    expect(others).toBe("3");
     pg.sql(asServiceRole(`delete from public.pub_stock_lines where id = '${line}'`));
     expect(pg.sql("select count(*) from public.pub_stock_moves")).toBe(others);
   });
