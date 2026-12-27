@@ -12,6 +12,10 @@ const REQUIRED_CHECKS = {
   "ci.yml / check": "CI check", "ci.yml / rls-session": "RLS session check",
   "ci.yml / security": "Security CI check", "ci.yml / freshness": "Freshness check",
 };
+// The step that cancels a merge queue run when its job fails (docs/CI_RUNBOOK.md,
+// "A failed merge queue run stops at once").
+export const STOP_QUEUE_RUN = "Stop the merge queue run after a failure";
+const SUMMARY = "Fail when a needed job failed or was cancelled";
 const needsOf = (job) => job.needs === undefined ? [] : Array.isArray(job.needs) ? job.needs : [job.needs];
 const step = (job, name) => {
   const found = job.steps?.find((entry) => entry.name === name);
@@ -214,6 +218,23 @@ export function releasePolicy(workflows, check) {
       endsWithSummary(job);
     });
   }
+  check("ci.yml", "a failed merge queue job stops its run and no other event does", () => {
+    // queue-proof and related-tests never run in the queue, and check only reads results.
+    const queued = Object.keys(ci).filter((id) => !["check", "queue-proof", "related-tests"].includes(id));
+    assert.deepEqual(Object.keys(ci).filter((id) => ci[id].steps.some((entry) => entry.name === STOP_QUEUE_RUN)), queued);
+    for (const id of queued) {
+      const job = ci[id];
+      const stop = step(job, STOP_QUEUE_RUN);
+      assert.deepEqual(job.permissions, { contents: "read", actions: "write" }, id);
+      assert.equal(stop.if, "${{ failure() && github.event_name == 'merge_group' }}", id);
+      assert.deepEqual(stop.env, { GH_TOKEN: "${{ github.token }}" }, id);
+      // A refused cancel only warns: the job has failed already and the run finishes as before.
+      assert.match(stop.run, /^gh run cancel "\$GITHUB_RUN_ID" --repo "\$GITHUB_REPOSITORY" \|\|$/m, id);
+      // Failure evidence uploads first. Only the summary of a required check may follow.
+      const later = job.steps.slice(job.steps.indexOf(stop) + 1).map((entry) => entry.name);
+      assert.deepEqual(later, job.steps.some((entry) => entry.name === SUMMARY) ? [SUMMARY] : [], id);
+    }
+  });
   check("ci.yml", "only PRs behind a protected main can defer checks and only pushes can reuse a green run", () => {
     const proof = all["ci.yml"].jobs["queue-proof"];
     assert.equal(proof.if, "github.event_name == 'push'");

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 import { browserJobCondition } from "./githubExpressions.ts";
+import { STOP_QUEUE_RUN } from "./workflow-release-policy.mjs";
 
 const needsOf = (job) => job.needs === undefined ? [] : Array.isArray(job.needs) ? job.needs : [job.needs];
 const scopeCondition = (condition, scope, shard = 1, { failed = false, event = "push" } = {}) => Boolean(runInNewContext(`(${String(condition ?? true).trim().replace(/^\$\{\{([\s\S]*)\}\}$/, "$1").replace(/(needs|steps)\.([\w-]+)/g, '$1["$2"]')})`, {
@@ -70,6 +71,8 @@ export function scopePolicy(workflows, check) {
           if (where === "e2e.yml / change-scope" || index <= classifier) expected = true;
           // A required check's summary step reports for every scope.
           else if (entry.name === "Fail when a needed job failed or was cancelled") expected = true;
+          // Only a failed job of a merge group stops its run.
+          else if (entry.name === STOP_QUEUE_RUN) expected = false;
           // Every scope installs to validate data; lint and both type checks read code and data packs.
           else if (where === "ci.yml / lint-and-types" && entry.name === "Save the ESLint cache") expected = false;
           else if (where === "ci.yml / lint-and-types") expected = ["Restore the ESLint cache", "Lint", "Lint the pages without the cache", "Run the source gates", "Typecheck"].includes(entry.name) ? types : true;
@@ -94,9 +97,9 @@ export function scopePolicy(workflows, check) {
       const steps = [
         ...named(ci["lint-and-types"], ["Validate every bundled dataset"]),
         ...named(ci["production-build"], ["Fetch the full history for the review scope", "Check changed-file scope"]),
-        ...ci.security.steps,
+        ...ci.security.steps.filter((entry) => entry.name !== STOP_QUEUE_RUN),
       ];
-      assert.equal(steps.length, 3 + ci.security.steps.length);
+      assert.equal(steps.length, 2 + ci.security.steps.length);
       for (const job of [ci["lint-and-types"], ci["production-build"], ci.security]) assert.equal(scopeCondition(job.if, scope), true);
       for (const entry of steps) assert.equal(scopeCondition(entry.if, scope), true, entry.name);
     }

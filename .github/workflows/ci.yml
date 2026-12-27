@@ -78,6 +78,9 @@ jobs:
     # Mac pool provides. See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
     timeout-minutes: 41
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -208,6 +211,18 @@ jobs:
           path: node_modules/.cache/eslint
           key: eslint-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eslint.config.mjs', 'lib/**/*.mjs', '.env.example') }}-${{ github.sha }}
 
+      # docs/CI_RUNBOOK.md, "A failed merge queue run stops at once".
+      - &stop-failed-queue-run
+        name: Stop the merge queue run after a failure
+        if: ${{ failure() && github.event_name == 'merge_group' }}
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "### \`$GITHUB_JOB\` failed and stopped this merge queue run" >> "$GITHUB_STEP_SUMMARY"
+          gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" ||
+            echo "::warning::Could not stop the run. Every job will finish."
+
   # Review the diff and run related tests on one runner. The merge queue
   # runs the bridge compiler and builds the commit that will land.
   production-build:
@@ -218,6 +233,9 @@ jobs:
     # pool provides. See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
     timeout-minutes: 44
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -365,6 +383,8 @@ jobs:
           path: .next/cache
           key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ steps.cache-day.outputs.day }}
 
+      - *stop-failed-queue-run
+
   # The other two shares of a pull request's related tests. A change that
   # reaches little test time runs in "Review and related tests" alone, and
   # these runners stop before they install anything.
@@ -430,6 +450,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3]
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -542,6 +565,8 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      - *stop-failed-queue-run
+
   reliability-smoke:
     name: Local Supabase dogfood ${{ matrix.phase }}
     needs: [queue-proof]
@@ -562,6 +587,9 @@ jobs:
       DOCKER_HOST: unix:///var/run/docker.sock
       CI: "1"
       UI_UX_BROWSER_CHANNEL: chrome
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -624,6 +652,7 @@ jobs:
             test-results/reliability
             test-results/plan-auth/onboarding
           retention-days: 7
+      - *stop-failed-queue-run
 
   plan-auth:
     name: Local Supabase Plan journeys (${{ matrix.shard }}/2)
@@ -639,6 +668,9 @@ jobs:
       DOCKER_HOST: unix:///var/run/docker.sock
       CI: "1"
       UI_UX_BROWSER_CHANNEL: chrome
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -699,6 +731,7 @@ jobs:
           name: plan-auth-${{ matrix.shard }}-${{ github.run_id }}
           path: test-results/plan-auth
           retention-days: 7
+      - *stop-failed-queue-run
 
   # THE BROWSER LAW PINS, part of CI check (owner decision, 5 Dec 2026): a red
   # pin fails the merge. They run in every merge group and on a main push
@@ -716,6 +749,9 @@ jobs:
     # Each hosted runner is its own machine, so browser jobs are not queued
     # behind one another. One worker stays: four killed the single production
     # server, and that cap is what the law pins were proved with.
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -836,6 +872,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - *stop-failed-queue-run
+
   # EFFECTIVE RLS against real PostgreSQL 16 and PostgREST 14, under its old
   # required check name so the ruleset keeps matching it (docs/CI_RUNBOOK.md,
   # "The required checks and the merge queue"). A failed queue proof fails this job.
@@ -851,6 +889,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
@@ -960,6 +1001,8 @@ jobs:
           # with postgresql-16 on PATH they must all run and pass.
           CI: true
 
+      - *stop-failed-queue-run
+
       - name: Fail when a needed job failed or was cancelled
         if: ${{ always() }}
         env:
@@ -997,6 +1040,9 @@ jobs:
     env:
       GIT_HTTP_LOW_SPEED_LIMIT: "1000"
       GIT_HTTP_LOW_SPEED_TIME: "180"
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
@@ -1222,6 +1268,8 @@ jobs:
             --exclude uk_base/public/data \
             app lib components scripts proxy.ts next.config.mjs
 
+      - *stop-failed-queue-run
+
       - name: Fail when a needed job failed or was cancelled
         if: ${{ always() }}
         env:
@@ -1246,6 +1294,9 @@ jobs:
     if: ${{ github.event_name != 'push' && (github.event_name != 'schedule' || github.event.schedule == '47 7 * * *') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1294,6 +1345,7 @@ jobs:
         run: |
           node scripts/check_freshness.mjs --artifacts-only
           node scripts/check-production-store-freshness.mjs
+      - *stop-failed-queue-run
 
   # COVERAGE. Each unit shard collects coverage for its share of the suite into
   # a blob report. This job merges the blobs and enforces the thresholds in
@@ -1306,6 +1358,9 @@ jobs:
     # The same hosted image as the shards, so the blobs name the same paths.
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1370,6 +1425,8 @@ jobs:
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
         run: npx vitest --merge-reports=blob-reports --coverage
+
+      - *stop-failed-queue-run
 
   # THE AGGREGATE CHECK (docs/CI_RUNBOOK.md, "The required checks and the
   # merge queue"). Once the ruleset requires only this check, a job can be

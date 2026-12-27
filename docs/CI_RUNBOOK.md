@@ -101,6 +101,28 @@ See [Security CI is blocking](#security-ci-is-blocking). Playwright runs with
 retry as a failure (captain, 7 Nov 2026), so a retry only ran a failing test a
 second time. Fix a flaky spec rather than re-running it.
 
+### A failed merge queue run stops at once
+
+A merge group with one failed job cannot merge, so its other jobs only hold
+runners. Each job that the queue runs ends with the step `Stop the merge queue
+run after a failure`. When an earlier step of the job failed in a `merge_group`
+run, the step cancels the run. `CI check` still runs and fails, so the queue
+removes the pull request. The step runs for no other event: a pull request and
+a manual run report every failed job.
+
+The run summary names the job that stopped the run. GitHub can show that job
+as cancelled, because the cancel can reach it before it ends. Its failed step
+stays red. From the API, it is the job whose stop step has the conclusion
+`success`. The run reports only the first failure. A second fault in the same
+pull request shows when the pull request enters the queue again.
+
+The cancel call needs `actions: write`, so each of these jobs sets
+`contents: read` and `actions: write`. Every checkout sets
+`persist-credentials: false`, and only the stop step receives the token. When
+the cancel call fails, the step warns and the run finishes every job.
+`npm run lint:workflows` holds the step, its condition, its place after the
+failure evidence and the permissions.
+
 ### The ruleset
 
 The ruleset is a repository setting, not a file. A repository admin creates
