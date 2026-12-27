@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { resolveUkPlaceMapArrival } from "@/lib/ukPlaceIndex.server";
 import { parseCityId } from "@/lib/cities";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
@@ -25,6 +26,15 @@ export const runtime = "nodejs";
 export default async function TonightPage(props: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const search = await props?.searchParams;
   const now = new Date().getTime();
+  if (search?.import === "1") {
+    const [{ default: ListingImport }, { publicVibesDates }] = await Promise.all([
+      import("./listing/[listingId]/ListingImport"), import("@/lib/publicVibesDates.server"),
+    ]);
+    return <main id="main" className="listingPage">
+      <ListingImport dates={await publicVibesDates(now)} />
+      <Link href="/tonight" prefetch={false}>Back to Vibes</Link>
+    </main>;
+  }
   // The browser asks /api/out after load, so a listing that only the live call
   // holds still arrives.
   const liveDeadline = {

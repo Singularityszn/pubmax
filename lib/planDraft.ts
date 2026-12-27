@@ -1,3 +1,4 @@
+import { cleanEventSchedule, type EventSchedule } from "@/lib/planEventSchedule";
 import { parsePlanIntakeRequest, type PlanIntakeDraft } from "@/lib/planIntake";
 import { cleanPlanStopCountSource, isPlanStopCount, MAX_PLAN_STOP_COUNT, type PlanStopCount, type PlanStopCountSource } from "@/lib/planStopCount";
 import { cleanNightContextPatch, type NightContext } from "@/lib/nightPlanning";
@@ -28,8 +29,7 @@ export type PlanDraftOrigin = (typeof PLAN_DRAFT_ORIGINS)[number];
 
 export type StoredPlanDraft = {
   cityId?: CityId;
-  /** Public schedule for this exact route. Null means the event listed no finish. */
-  eventEnd?: string | null;
+  eventSchedule?: EventSchedule;
   title: string;
   creatorName: string;
   startTime: string;
@@ -143,7 +143,7 @@ function parseAcceptedArea(area: unknown): PlanningIntentArea | undefined {
 
 function hasDraftKeys(value: Record<string, unknown>): boolean {
   const keys = Object.keys(value).filter((key) => key !== "requestedStopCount" && key !== "requestedStopCountSource"
-    && key !== "routeReference" && key !== "explicitNightContext" && key !== "requestIntake" && key !== "eventEnd"
+    && key !== "routeReference" && key !== "explicitNightContext" && key !== "requestIntake" && key !== "eventSchedule"
     && key !== "entryMode" && key !== "provisionalStop" && key !== "provisionalSavedAt" && key !== "handPickedVenueId" && key !== "handPickedSource" && key !== "cityId");
   return [DRAFT_KEYS, DRAFT_KEYS_WITH_ANCHOR].some((allowed) =>
     keys.length === allowed.length && keys.every((key) => (allowed as readonly string[]).includes(key)));
@@ -230,9 +230,9 @@ function parseStoredPlanDraft(value: unknown, exactKeys: boolean, now: number): 
       handPickedVenueId: value.handPickedVenueId as string,
       ...(value.handPickedSource === "map-search" ? { handPickedSource: "map-search" as const } : {}),
     } : {};
-  const eventEnd = value.eventEnd === null ? null : canonicalTimestamp(value.eventEnd)?.value;
+  const eventSchedule = cleanEventSchedule(value.eventSchedule);
   const options = { ...parseRequestOptions(value, now), ...provisional, ...handPicked,
-    ...(eventEnd !== undefined && { eventEnd }) };
+    ...(eventSchedule && { eventSchedule }) };
   let acceptedAnchor: StoredPlanDraft["acceptedAnchor"];
   if (value.acceptedAnchor !== undefined) {
     const anchor = value.acceptedAnchor;

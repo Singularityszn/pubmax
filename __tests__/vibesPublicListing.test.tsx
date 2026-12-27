@@ -97,6 +97,9 @@ it("matches one calendar occurrence locally without attendees, and rejects a mov
   expect(matchListingImport(entry.replace("BEGIN:VEVENT", "BEGIN:VEVENT\r\nCLASS:PRIVATE"), dates)).toEqual([]);
   expect(matchListingImport(entry.replace("194500", "204500"), dates)).toEqual([]);
   expect(matchListingImport("https://example.org/private.ics", dates)).toEqual([]);
+  expect(matchListingImport(entry.replace("URL:" + quiz.source.url, "URL:"), dates)).toEqual([]);
+  expect(matchListingImport(entry.replace("BEGIN:VEVENT", "BEGIN:VEVENT\r\nCLASS;LANGUAGE=en:PRIVATE"), dates)).toEqual([]);
+  expect(matchListingImport(entry.replace("BEGIN:VEVENT", "BEGIN:VEVENT\r\nUID:other@pubmaxxing.com"), dates)).toEqual([]);
   expect(request).not.toHaveBeenCalled();
 });
 
@@ -143,7 +146,9 @@ it("requires a preview and a separate Plan action for the selected occurrence", 
   const host = document.createElement("div");
   const root = createRoot(host);
   document.body.append(host);
-  const form = await listingPage.default({ ...props, searchParams: Promise.resolve({ import: "1" }) });
+  const { default: TonightPage, metadata } = await import("@/app/tonight/page");
+  const form = await TonightPage({ searchParams: Promise.resolve({ import: "1" }) });
+  expect(metadata.robots).toMatchObject({ index: false });
   await act(async () => root.render(form));
   const input = host.querySelector("textarea")!;
   input.value = quiz.source.url;
@@ -165,8 +170,9 @@ it("requires a preview and a separate Plan action for the selected occurrence", 
   const draft = readPlanDraftEnvelope(sessionStorage)?.draft;
   expect(draft?.stops).toHaveLength(3);
   expect(draft?.stops[1]?.venueId).toBe(quiz.venueId);
-  expect(draft?.title).toContain("19:45");
-  expect(draft?.title).toContain("00:");
+  expect(draft?.eventSchedule?.start).toBe(Date.parse(quiz.startsAt));
+  expect(draft?.eventSchedule?.finish).toBe(Date.parse(quiz.endsAt));
+  expect(draft?.title).toBe(quiz.title);
   const { planEndLabel, matchingEventEnd } = await import("@/lib/planWhen");
   const { startTime, stops } = draft!;
   const finish = matchingEventEnd(draft, startTime, stops);

@@ -22,6 +22,7 @@ import { planViewModel } from "@/components/plan/planPresentation";
 import { anchorConflictMessage, routeStopsFromGenerated } from "@/components/plan/PlanComposer";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { clearPlanMemberProjectionRead, readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import { eventTimings } from "@/lib/planEventSchedule";
 import { planStopsAhead } from "@/lib/planStopsAhead";
 import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 import { setActivePlanRole } from "@/lib/activePlan";
@@ -729,9 +730,11 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   const liveLocation = <PlanLiveLocation stopOnly={finished} seat={{ planId, via: "plan", memberToken: memberToken ?? undefined }} ownerKey={ownerKey} />;
 
   function renderRouteHeading() {
+    const event = eventTimings(currentPlanState, planStopsAhead(currentPlanState, canonicalRouteStops));
     return (
       <div className="planSummary__heading">
         <p className="planPage__eyebrow">{!planUsesPintPrices(drink) ? "First stop" : "First pint"} · {view.startLabel}</p>
+        {event && <p>{event.label}</p>}
         <div className="planSummary__headingRow">
           <h2 ref={routeHeading} tabIndex={-1} id="plan-stops-title">The route</h2>
           {canBeginEditing ? (

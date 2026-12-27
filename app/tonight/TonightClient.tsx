@@ -304,6 +304,7 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
   const totalPicks = [...groups.values()].reduce((count, rows) => count + rows.length, 0);
   return (<section className="vibesPicks" aria-labelledby="vibes-picks-title">
           <header className="vibesSectionHead"><h2 id="vibes-picks-title">{destination || picks.some((pick) => pick.mate) ? "Picked for you" : "What’s on"}</h2>{active !== "deal" && destinationCity ? <p className="vibesCity">{destinationCity}</p> : null}</header>
+          <p className="vibesEmpty"><Link href="/tonight?import=1" prefetch={false}>Use an event link or calendar entry</Link></p>
           <TonightDestinationPicker destination={destination} />
           {showFilters ? <form className="vibesCategories" aria-label="Filter nights" action="/tonight#vibes-picks-title" method="get"
             onSubmit={(event) => {

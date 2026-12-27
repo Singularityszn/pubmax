@@ -22,6 +22,7 @@ import { assertServerEnv } from "@/lib/serverEnv";
 import { planAcceptedEventTokens } from "@/lib/verifiedAnalytics.server";
 import { resolvePlanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
 import { withListedStopPints } from "@/lib/planStopListedPint.server";
+import { canVisitLaterPub } from "@/lib/vibesMeetings.server";
 import { isPlanStopCount, PLAN_STOP_COUNT_RANGE_SENTENCE } from "@/lib/planStopCount";
 
 assertServerEnv();
@@ -193,6 +194,10 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   // A route write replaces night_context. Only an explicit details edit can change its note.
   const note = editDetails?.note === undefined ? current?.plan.note : editDetails.note;
   const savedContext = nightContext && note !== undefined ? { ...nightContext, note } : nightContext;
+  if (editDetails && current && savedContext?.eventSchedule &&
+    !await canVisitLaterPub(savedContext.eventSchedule, editDetails.startTime, stops ?? current.stops)) {
+    return publicApiError("The later pub is closed at that time. Remove it or choose another finish.", "PLAN_ROUTE_INVALID", 400);
+  }
   const result = await planStore().update(id, seat.token, {
     ...(status ? { status } : {}),
     ...(savedContext ? { context: savedContext } : {}),

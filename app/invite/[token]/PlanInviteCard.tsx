@@ -81,6 +81,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
             {canAddToCalendar ? (
               <PlanInviteCalendar
                 startTime={plan.startTime}
+                durationMinutes={plan.event?.duration}
                 plan={{
                   id: plan.id,
                   title: plan.title,
@@ -139,6 +140,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
                 </div>
               </div>
             ) : null}
+            {plan.event ? <p className="invite__softNote">{plan.event.label}</p> : null}
             {hoursNote ? <p className="invite__softNote">{hoursNote}</p> : null}
             {plan.note ? <p className="invite__softNote">{plan.note}</p> : null}
             {alcoholOptionalLine ? <p className="invite__softNote">{alcoholOptionalLine}</p> : null}

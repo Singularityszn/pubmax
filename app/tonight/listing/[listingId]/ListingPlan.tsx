@@ -3,9 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { PLAN_TITLE_MAX } from "@/lib/plan";
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
-import { eventPlanFinish } from "@/lib/planWhen";
 import type { PublicVibesDate } from "@/lib/publicVibesDates.server";
 import { startPlanDraft } from "@/lib/startPlanDraft";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
@@ -45,12 +43,17 @@ export default function ListingPlan({ event, pubs, renderedAt }: {
       setNotice("That time has passed. Refresh the listing to check the times.");
       return;
     }
-    const venue = { ...event.venue, eventEnd: eventPlanFinish(event.endsAt, last?.at) };
-    const stops = [...(first ? [first] : []), venue, ...(last ? [last] : [])];
+    const stops = [...(first ? [first] : []), event.venue, ...(last ? [last] : [])];
     const time = first ? first.time : londonDateTimeInputFromIso(event.startsAt)!;
-    const schedule = (first ? ` · ${clock.format(new Date(event.startsAt))}` : "") + (last ? ` · Next ${clock.format(last.at)}` : "");
-    const title = event.title.slice(0, PLAN_TITLE_MAX - schedule.length).trimEnd() + schedule;
-    const result = startPlanDraft(stops, () => window.confirm("Replace the Plan you started? Cancel to keep it."), { startTime: time, title });
+    const start = Date.parse(event.startsAt);
+    const eventSchedule = {
+      meet: first ? first.at : start, start,
+      finish: event.endsAt ? Date.parse(event.endsAt) + (last ? delay * 60_000 : 0) : null,
+      walk: last?.walkMinutes ?? null,
+      venues: stops.map(stop => stop.id),
+    };
+    const result = startPlanDraft(stops, () => window.confirm("Replace the Plan you started? Cancel to keep it."),
+      { startTime: time, title: event.title, eventSchedule });
     if (result === "started" || result === "withheld") router.push("/plan");
     if (result === "unsaved") setNotice("This browser couldn’t keep the draft. Allow site storage and try again.");
   }

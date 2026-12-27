@@ -1,3 +1,4 @@
+import type { EventSchedule } from "@/lib/planEventSchedule";
 import { currencyForVenueId } from "@/lib/formatGbp";
 import { planNightTitle } from "@/lib/planNight";
 import { NIGHT_AREAS } from "@/lib/nightAreas";
@@ -14,7 +15,7 @@ import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
-export type PlanDraftStop = { id: string; name: string; eventEnd?: string | null };
+export type PlanDraftStop = { id: string; name: string };
 
 /** Everything an unfinished plan keeps outside the tab's own draft. */
 function clearOlderPlanHalves(session: Storage | null): void {
@@ -29,7 +30,7 @@ function clearOlderPlanHalves(session: Storage | null): void {
 export function startPlanDraft(
   stops: readonly PlanDraftStop[],
   confirmReplace: () => boolean,
-  { startTime = "", title }: { startTime?: string; title?: string } = {},
+  { startTime = "", title, eventSchedule }: { startTime?: string; title?: string; eventSchedule?: EventSchedule } = {},
 ): "started" | "kept" | "unsaved" | "withheld" {
   if (readPlanOwnerHold().withheld) return "withheld";
   const session = safeSessionStorage();
@@ -38,7 +39,7 @@ export function startPlanDraft(
   const written = writePlanDraftEnvelope({
     title: title?.slice(0, 80).trim() || planNightTitle(startTime, null, stops[0]?.name) || "",
     creatorName: "", startTime, conciergeQuery: "", entryMode: "manual",
-    eventEnd: stops.find((stop) => stop.eventEnd !== undefined)?.eventEnd,
+    eventSchedule,
     stops: stops.map((stop, index) => ({ key: index + 1, venueId: stop.id, venueName: stop.name })),
   }, "manual", session);
   if (!written.v2) return "unsaved";

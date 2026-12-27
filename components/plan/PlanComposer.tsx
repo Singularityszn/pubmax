@@ -56,7 +56,7 @@ import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet
 import PlanManualArrivalNotice from "@/components/plan/PlanManualArrivalNotice";
 import { planNewYearHoursNote } from "@/lib/planPresentation";
 import PlanWhen from "@/components/plan/PlanWhen";
-import { matchingEventEnd } from "@/lib/planWhen";
+import { matchingEvent, matchingEventEnd } from "@/lib/planWhen";
 import { serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
 import PlanNightForm, { PlanNightDescription } from "@/components/plan/PlanNightForm";
 import { planNightPlace } from "@/components/plan/planNightPlace";
@@ -1014,7 +1014,7 @@ function keepsProvisionalComposerIntake(input: {
 }
 
 function composerSessionDraftForSave(
-  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "eventEnd" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId" | "handPickedSource" | "cityId">,
+  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "eventSchedule" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId" | "handPickedSource" | "cityId">,
   input: {
     provisionalStop: boolean;
     retainedPreview: ReturnType<typeof retainedComposerPreviewForSave>;
@@ -2583,7 +2583,7 @@ function PlanComposerForm({
       creatorName: previousSession?.draft.creatorName ?? "",
       ...(persistedCityId ? { cityId: persistedCityId } : {}),
       startTime,
-      eventEnd: matchingEventEnd(recoveredDraft, startTime, stops),
+      eventSchedule: matchingEvent(recoveredDraft, startTime, stops),
       conciergeQuery,
       stops,
       requestIntake: planIntake,
@@ -3498,9 +3498,10 @@ function PlanComposerForm({
       );
       if (!exactStartIso) throw new Error(PLAN_START_TIME_ERROR);
       // The ready-transition patch writes this context back, so it has to be the count being saved.
-      const savedContext = ownCrawl && planContext
-        ? { ...planContext, stopCount: normalizePlanStopCount(completeStops.length) }
-        : planContext;
+      const eventSchedule = matchingEvent(recoveredDraft, startTime, completeStops);
+      const savedContext = eventSchedule
+        ? { ...(planContext ?? inferNightContext("", new Date(exactStartIso)).context), eventSchedule, stopCount: normalizePlanStopCount(completeStops.length) }
+        : ownCrawl && planContext ? { ...planContext, stopCount: normalizePlanStopCount(completeStops.length) } : planContext;
       const createPayload = composerCreatePayload({
         title: effectiveTitle,
         creatorName,

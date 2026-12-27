@@ -2,9 +2,9 @@
 
 import { NIGHT_AREAS } from "@/lib/nightAreas";
 import type { StoredPlanDraft } from "@/lib/planDraft";
-import { londonDateTimeInputFromIso, londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
+import { londonDateTimeInputFromIso, londonDateTimeInputToIso, londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
+import { MINUTES_AT_EACH_PUB, scheduleForStops, lastStopFinish } from "@/lib/planEventSchedule";
 
-const MINUTES_AT_EACH_PUB = 25;
 const DAY_CHOICES = 4;
 const TIME_CHOICES = ["18:00", "19:00", "20:00", "21:00"] as const;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
@@ -40,14 +40,16 @@ export function planStartLabel(startInput: string, now = new Date()): string | n
   return `${day}, ${clock(parts.hour, parts.minute)}`;
 }
 
-export function eventPlanFinish(finish: string | undefined, nextPub?: number) {
-  if (nextPub !== undefined) return new Date(nextPub + MINUTES_AT_EACH_PUB * 60_000).toISOString();
-  return finish ? new Date(finish).toISOString() : null;
+export function matchingEvent(draft: StoredPlanDraft | null | undefined, start: string, stops: readonly { venueId: string }[]) {
+  if (!draft?.eventSchedule || draft.startTime !== start) return;
+  return scheduleForStops(draft.eventSchedule, londonDateTimeInputToIso(start) ?? "", stops);
 }
 
 export function matchingEventEnd(draft: StoredPlanDraft | null | undefined, start: string, stops: readonly { venueId: string }[]) {
-  if (!draft || draft.startTime !== start || draft.stops.length !== stops.length) return undefined;
-  return stops.every((stop, index) => stop.venueId === draft.stops[index]?.venueId) ? draft.eventEnd : undefined;
+  const event = matchingEvent(draft, start, stops);
+  if (!event) return;
+  const end = lastStopFinish(event);
+  return end === null ? null : new Date(end).toISOString();
 }
 
 export function planEndLabel(startInput: string, stopCount: number, walkMinutes: number | null, eventEnd?: string | null): string | null {

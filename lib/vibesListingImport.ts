@@ -23,23 +23,32 @@ export function matchListingImport(text: string, dates: readonly PublicVibesDate
   let listingId: string | undefined;
   if (lines.length > 1) {
     const events = lines.filter(line => /^BEGIN:VEVENT$/i.test(line));
-    if (events.length !== 1 || lines.some(line => /^(?:METHOD:CANCEL|STATUS:CANCELLED|CLASS:(?:PRIVATE|CONFIDENTIAL))$/i.test(line))) return [];
+    const blocked = lines.some(line => {
+      const key = line.split(/[:;]/, 1)[0]?.trim().toUpperCase();
+      const value = line.slice(line.lastIndexOf(":") + 1).trim().toUpperCase();
+      return (key === "METHOD" && value === "CANCEL") || (key === "STATUS" && value === "CANCELLED")
+        || (key === "CLASS" && value !== "PUBLIC");
+    });
+    if (events.length !== 1 || blocked) return [];
     const start = lines.indexOf(events[0]!);
     const end = lines.findIndex(line => /^END:VEVENT$/i.test(line));
-    if (end <= start) return [];
+    if (end <= start || lines.filter(line => /^END:VEVENT$/i.test(line)).length !== 1) return [];
     const event = lines.slice(start + 1, end);
     const links = event.filter(line => /^URL:/i.test(line));
     const times = event.filter(line => /^DTSTART[:;]/i.test(line));
     const ends = event.filter(line => /^DTEND[:;]/i.test(line));
     const ids = event.filter(line => /^RECURRENCE-ID[:;]/i.test(line));
     if (links.length > 1 || times.length !== 1 || ends.length > 1 || ids.length > 1) return [];
-    const uid = event.find(line => /^UID:[a-zA-Z0-9_-]+@pubmaxxing\.com$/i.test(line));
+    const uids = event.filter(line => /^UID[:;]/i.test(line));
+    if (uids.length > 1 || event.some(line => /^(?:BEGIN|END|RRULE|EXDATE|RDATE)[:;]/i.test(line))) return [];
+    const uid = uids[0]?.match(/^UID:([a-zA-Z0-9_-]+)@pubmaxxing\.com$/i)?.[1];
     url = links[0]?.slice(4);
-    if (!links.length) listingId = uid?.slice(4).split("@")[0];
+    if (links.length ? !url : !uid) return [];
+    listingId = uid;
     const at = calendarTime(times[0]!);
     if (ids[0] && calendarTime(ids[0]) !== at) return [];
     const finish = ends[0] && calendarTime(ends[0]);
-    occurrence = dates.filter(date => Date.parse(date.startsAt) === at &&
+    occurrence = dates.filter(date => (!listingId || date.id === listingId) && Date.parse(date.startsAt) === at &&
       (finish === undefined || Date.parse(date.endsAt ?? "") === finish));
   }
   if (!url) return occurrence.filter(date => date.id === listingId);
