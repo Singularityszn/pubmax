@@ -179,8 +179,10 @@ export function ukNationalPubsNear(origin: [number, number], radiusKm: number): 
 
 // The map can find a club outside the current viewport. The pub catalogue,
 // price comparisons and nearby pub lookups keep the original index.
-const mapClubs: IndexRow[] = reviewedClubs.map(({ id, name, address, lat, lng }) => ({
-  id, name, address, lat, lng, osmRef: id.slice("venue-uk-".length), search: normaliseUkPlaceQuery(name),
+const mapClubs: IndexRow[] = reviewedClubs.map((club) => ({
+  id: club.id, name: club.name, address: club.address, lat: club.lat, lng: club.lng,
+  osmRef: club.id.slice("venue-uk-".length), search: normaliseUkPlaceQuery(club.name),
+  formerSearch: "sourceName" in club ? normaliseUkPlaceQuery(club.sourceName) : undefined,
 }));
 
 export function searchUkNationalPubs(

@@ -1,3 +1,4 @@
+import { regionalClubMenus, regionalClubServing } from "@/lib/regionalClubMenus";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 
 // Only these reviewed nightclub objects have a public venue page. The wider
@@ -34,7 +35,7 @@ export const roxy = {
   menu: "https://www.theroxy.co.uk/food-and-drink",
 } as const;
 
-export const reviewedClubs = [musicHall, oculist, roxy] as const;
+export const reviewedClubs = [musicHall, oculist, roxy, ...regionalClubMenus] as const;
 export const clubMenus = reviewedClubs.filter((club) => "menu" in club);
 const menuUrls = new Set<unknown>(clubMenus.map((club) => club.menu));
 
@@ -42,11 +43,10 @@ export function isClubMenuSource(url: unknown) {
   return menuUrls.has(url);
 }
 
+const byId = new Map<unknown, (typeof reviewedClubs)[number]>(reviewedClubs.map((club) => [club.id, club]));
+
 export function reviewedBaseClub(id: unknown) {
-  if (id === musicHall.id) return musicHall;
-  if (id === oculist.id) return oculist;
-  if (id === roxy.id) return roxy;
-  return undefined;
+  return byId.get(id);
 }
 
 /** A cold visit and a rendered pin must agree on the venue. Never inherit
@@ -69,7 +69,9 @@ export function isClubMenuPrice(row: Record<string, unknown>): boolean {
       row.publisher !== club.publisher || row.lane !== "site-harvest" ||
       row.menuOnly !== true || row.priceColumn !== undefined) return false;
   const size = row.servingSize;
+  if ("edition" in club) return regionalClubServing(club, row);
   if (club === roxy) return roxyServing(row.category, size);
+  if (club !== musicHall) return false;
   switch (row.category) {
     case "beer":
     case "other":

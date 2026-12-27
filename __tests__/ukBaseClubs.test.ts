@@ -27,6 +27,24 @@ const pint: UkPriceBundleRow = {
   category: "beer", drinkLabel: "Pravha", servingSize: "Pint", priceGbp: 6.6, menuOnly: true,
 };
 
+it("refuses a borrowed club menu, an unverified date or an invented serving", () => {
+  const row = {
+    ...pint, name: "Popworld Birmingham", venueId: "venue-uk-w32005713", publisher: "popworldparty.co.uk",
+    sourceUrl: "https://www.popworldparty.co.uk/clubs/birmingham", observedAt: "2025-01-13",
+    category: "alcohol-free", drinkLabel: "NO-JITO", servingSize: "Mocktail", priceGbp: 6.5,
+  };
+  const parsed = parseUkPriceBundleRows([row]);
+  expect(parsed).toEqual([row]);
+  expect(venueDisplayMenuUpdates(parsed)).toHaveLength(1);
+  expect(namedBundleMenuUpdates(parsed)).toEqual([]);
+  for (const change of [
+    { sourceUrl: "https://www.popworldparty.co.uk/clubs/leeds" }, { venueId: "venue-uk-n13860435210" },
+    { menuOnly: false }, { observedAt: "2026-12-27" }, { name: "Popworld Leeds" },
+    { category: "beer", servingSize: "Pint" }, { drinkLabel: "Mojito" }, { priceColumn: 2 },
+    { category: "cocktail", servingSize: "Glass" }, { category: "shot", servingSize: "Sharer" },
+  ]) expect(parseUkPriceBundleRows([{ ...row, ...change }])).toEqual([]);
+});
+
 describe("UK club locations", () => {
   it("keeps the club kind on the map, in search and on a cold visit, without a pint pin", () => {
     const pubs = parseUkBaseShard({

@@ -12,8 +12,49 @@ import { clubMenuMatch, reviewedClubRows } from "../scripts/lib/reviewedClubRows
 const venues = JSON.parse(readFileSync("data/osm/uk/uk_osm_venues_drink.json", "utf8")).venues as Record<string, unknown>[];
 const sources = venues.filter((row) => reviewedClubs.some((club) => club.osmId === row.osmId));
 
-it("selects only the three reviewed nightclub objects and stops if the evidence changes", () => {
-  expect(reviewedClubRows(venues, [], new Set()).map((row) => row.osmId)).toEqual([musicHall.osmId, oculist.osmId, roxy.osmId]);
+it("keeps the nine Popworld menus and Rosies on their own branch and document date", async () => {
+  const prices = [
+    ["venue-uk-w32005713", "Popworld Birmingham", 9],
+    ["venue-uk-w120290879", "Popworld Milton Keynes", 8.5],
+    ["venue-uk-n253847604", "Popworld Guildford", 9],
+    ["venue-uk-w118215170", "Popworld Sheffield", 8.5],
+    ["venue-uk-w120680604", "Popworld Norwich", 8.5],
+    ["venue-uk-n5562950662", "Rosies Birmingham", 7.5],
+    ["venue-uk-w168803972", "Popworld Southampton", 8.5],
+    ["venue-uk-n6535979845", "Popworld Cardiff", 9],
+    ["venue-uk-n13860435210", "Popworld Leeds", 8.5],
+    ["venue-uk-n6584073300", "Popworld Wigan", 8.5],
+  ] as const;
+  for (const [id, name, amount] of prices) {
+    const club = reviewedClubs.find((entry) => entry.id === id);
+    expect(club, name).toMatchObject({ name, documentDate: "2025-01-13" });
+    if (!club || !("menu" in club)) throw new Error(name);
+    const byPostcode = searchUkNationalPubs(club.postcode, 20, undefined, true, "map");
+    expect(byPostcode.hits.map((hit) => hit.id)).toContain(id);
+    const { listedPrice, drinkMenu } = await readHarvestOverlayPrices(id, []);
+    const rosies = name === "Rosies Birmingham";
+    expect(listedPrice).toBeUndefined();
+    expect(drinkMenu).toHaveLength(rosies ? 16 : 34);
+    expect(drinkMenu?.every((row) => row.provenance.menuOnly && row.provenance.sourceUrl === club.menu &&
+      row.provenance.observedAt === "2025-01-13")).toBe(true);
+    const item = drinkMenu?.find((row) => row.name.toUpperCase() === "GODFATHER" && row.servingSize !== "Sharer");
+    expect(item).toMatchObject({ category: "cocktail", priceGbp: amount });
+    if (rosies) {
+      expect(drinkMenu?.find((row) => row.name === "Godfather" && row.servingSize === "Sharer")?.priceGbp).toBe(17);
+    } else {
+      expect(drinkMenu?.find((row) => row.name === "BABY GUINNESS")).toMatchObject({ category: "shot", servingSize: "Shooter" });
+      expect(drinkMenu?.filter((row) => row.category === "alcohol-free")).toHaveLength(2);
+      expect(new Set(drinkMenu?.filter((row) => row.servingSize === "Partini").map((row) => row.name)).size).toBe(2);
+    }
+  }
+});
+
+it("selects only the reviewed nightclub objects and stops if the evidence changes", () => {
+  expect(reviewedClubRows(venues, [], new Set()).map((row) => row.osmId)).toEqual([
+    musicHall.osmId, oculist.osmId, roxy.osmId,
+    "way/32005713", "way/120290879", "node/253847604", "way/118215170", "way/120680604",
+    "node/5562950662", "way/168803972", "node/6535979845", "node/13860435210", "node/6584073300",
+  ]);
   for (const change of [
     { kind: "bar" }, { amenity: "social_club" }, { name: "Different club" }, { postcode: "BN1 1AN" },
     { operator: "Different operator" }, { address: "2 Boyces Street" }, { website: "https://example.org/" },
@@ -24,6 +65,16 @@ it("selects only the three reviewed nightclub objects and stops if the evidence 
   }
   expect(() => reviewedClubRows(sources.slice(1), [], new Set())).toThrow();
   expect(() => reviewedClubRows([...sources, ...sources], [], new Set())).toThrow();
+});
+
+it("uses the original map identity before showing a branch name", () => {
+  const birmingham = sources.find((row) => row.osmId === "way/32005713")!;
+  const changed = sources.map((row) => row === birmingham ? { ...row, operator: null } : row);
+  expect(() => reviewedClubRows(changed, [], new Set())).toThrow(/Popworld Birmingham/);
+  const otherOwner = { id: "venue-broad-street", name: "Pop World", lat: 52.47712, lng: -1.91226 };
+  expect(() => reviewedClubRows(sources, [otherOwner], new Set())).toThrow(/Popworld Birmingham/);
+  const matches = searchUkNationalPubs("Pop World Birmingham", 8, undefined, true, "map");
+  expect(matches.hits[0]).toMatchObject({ id: "venue-uk-w32005713", name: "Popworld Birmingham" });
 });
 
 it("matches only the reviewed club, source and coordinates on a menu import", () => {
