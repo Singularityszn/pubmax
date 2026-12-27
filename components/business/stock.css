@@ -43,7 +43,8 @@
   border-bottom: 1px solid var(--color-border-soft);
 }
 
-.businessStock :is(li p, section > p, .businessStepper > span) {
+/* The lines under a row and the note under the orders are small. A section's first words keep the page's size. */
+.businessStock :is(li p, .businessOrders > article ~ p, .businessStepper > span) {
   color: var(--color-text-soft);
   font-size: var(--text-sm);
 }
