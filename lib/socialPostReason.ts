@@ -55,7 +55,7 @@ export function socialPostReasonLine(
     case "own_post":
       return `It's your post. ${ownAudience(context.visibility)}`;
     case "you_follow":
-      return `You follow @${context.handle}.`;
+      return `You follow @${context.handle} or they follow you. This post is public.`;
     case "mutuals_only":
       return `You and @${context.handle} follow each other, and this one is for mutuals only.`;
     case "area_tag":
