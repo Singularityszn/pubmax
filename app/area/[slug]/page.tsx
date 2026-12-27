@@ -122,7 +122,7 @@ export default async function AreaPage({ params }: PageProps) {
         title={`Cheapest pints in ${landing.areaName}`}
         answer={<AreaPintAnswer landing={landing} />}
         primary={<Link<string> prefetch={false} href={mapAreaHref(area)}>Open {landing.areaName} on the map</Link>}
-        secondary={nightHref ? <Link<string> prefetch={false} href={nightHref} data-guide-plan>Plan a night</Link> : null}
+        secondary={nightHref ? <Link<string> prefetch={false} href={nightHref} data-guide-plan>Plan a night</Link> : undefined}
       >
         <section className="drinkBrandDirectory__prices" aria-labelledby="area-price-heading">
           <div className="drinkBrandDirectory__sectionHead">
