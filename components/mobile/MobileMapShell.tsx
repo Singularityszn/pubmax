@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react"
 import { ChevronDown, Ellipsis, LocateOff, SlidersHorizontal, X } from "lucide-react";
 
 import DestinationMapChip from "@/components/map/DestinationMapChip";
+import ContinuePlan from "@/components/map/ContinuePlan";
 import CitySwitcher from "@/components/map/CitySwitcher";
 import { IconButton } from "@/components/ui/icon-button";
 import { Sheet } from "@/components/ui/sheet";
@@ -341,6 +342,7 @@ export default function MobileMapShell({
             </MapChipRow>
           </MapTopBar>
         )}
+        <ContinuePlan cityId={cityId} hidden={Boolean(overlay !== "none" || listOpen || pin)} />
       </div>
       <ExploreMapDock
         searchOpen={overlay === "search"}
