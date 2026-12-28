@@ -14,26 +14,29 @@ export function requestDeploymentSkewCheck(): void {
   window.dispatchEvent(new Event(DEPLOYMENT_SKEW_CHECK_EVENT));
 }
 
-// How soon a source that asks once may ask again after a check that could not
-// decide. A pan refuses one map cell after another, and each must not start a
-// version request.
-const ASK_AGAIN_AFTER_MS = 10_000;
-// 0: may ask. Infinity: the ask is spent.
-let nextAskAt = 0;
+// A pan can refuse many cells. Only a check that could not decide may retry.
+type MapCheck = { phase: "ready"; after: number } | { phase: "checking" } | { phase: "done" };
+let mapCheck: MapCheck = { phase: "ready", after: 0 };
 
-/**
- * The same ask, from a source that repeats: one for a page view. The recovery
- * component gives the ask back when its check could not decide.
- */
-export function requestDeploymentSkewCheckOnce(now = Date.now()): void {
-  if (now < nextAskAt) return;
-  nextAskAt = Infinity;
+function nextMapCheck(state: MapCheck, event: "ask" | DeploymentSkewRecoveryResult, now: number): MapCheck {
+  if (event === "ask") {
+    return state.phase === "ready" && now >= state.after ? { phase: "checking" } : state;
+  }
+  if (state.phase !== "checking") return state;
+  return event === "unavailable" || event === "deferred"
+    ? { phase: "ready", after: now + 10_000 }
+    : { phase: "done" };
+}
+
+export function requestDeploymentSkewCheckOnce(): void {
+  const next = nextMapCheck(mapCheck, "ask", Date.now());
+  if (next === mapCheck) return;
+  mapCheck = next;
   requestDeploymentSkewCheck();
 }
 
-/** The check could not decide: the spent ask may be made again, after a wait. */
-export function returnDeploymentSkewAsk(now = Date.now()): void {
-  if (nextAskAt === Infinity) nextAskAt = now + ASK_AGAIN_AFTER_MS;
+export function finishMapDeploymentCheck(result: DeploymentSkewRecoveryResult): void {
+  mapCheck = nextMapCheck(mapCheck, result, Date.now());
 }
 
 const HELD_PAGE_REPLACED_ASK = "pubmax:held-page-replaced";
@@ -145,6 +148,7 @@ export type DeploymentSkewRecoveryInput = {
 };
 
 type DirtyControl = {
+  id?: string;
   tagName?: string;
   type?: string;
   value?: string;
@@ -158,7 +162,7 @@ type DirtyControl = {
   textContent?: string | null;
 };
 
-type DirtyDocument = Pick<Document, "querySelectorAll">;
+type DirtyDocument = Pick<Document, "querySelectorAll"> & { location?: Pick<Location, "search"> };
 
 /**
  * Return true when a user-editable browser control no longer matches its
@@ -185,9 +189,13 @@ export function hasUnsavedUserInput(documentTarget: DirtyDocument): boolean {
       }
       if (type === "file") return Boolean(control.files?.length);
       // A slider or a colour always holds a value, so only its change counts.
-      // A search stays in its field after it has run, and the map keeps it in
-      // the address, so a reload does not lose it.
-      if (type === "range" || type === "color" || type === "search") return control.value !== control.defaultValue;
+      if (type === "range" || type === "color") return control.value !== control.defaultValue;
+      // The map writes q after a debounce. Other searches only live in memory.
+      if (type === "search" && (control.id === "mapSearchInput" || control.id === "mobileMapSearchInput") &&
+          typedFields.has(control)) {
+        const saved = new URLSearchParams(documentTarget.location?.search).get("q")?.trim().slice(0, 80) ?? "";
+        return control.value !== saved;
+      }
       return control.value !== control.defaultValue || holdsTypedText(control);
     }
     if (tagName === "textarea") {
@@ -204,13 +212,9 @@ export function hasUnsavedUserInput(documentTarget: DirtyDocument): boolean {
   });
 }
 
-export function recoverDeploymentSkew({
-  clientDeploymentId,
-  currentDeploymentId,
-  storage,
-  isDirty,
-  reload,
-}: DeploymentSkewRecoveryInput): DeploymentSkewRecoveryResult {
+function reloadDecision({ clientDeploymentId, currentDeploymentId, storage, isDirty }: DeploymentSkewRecoveryInput):
+  | Exclude<DeploymentSkewRecoveryResult, "reloaded">
+  | { storage: DeploymentSkewStorage; guardKey: string } {
   if (!clientDeploymentId || !currentDeploymentId) return "unavailable";
   if (clientDeploymentId === currentDeploymentId) return "same";
   if (!storage) return "unavailable";
@@ -219,14 +223,24 @@ export function recoverDeploymentSkew({
   try {
     if (storage.getItem(guardKey) === "1") return "guarded";
     if (isDirty()) return "deferred";
-    storage.setItem(guardKey, "1");
+    return { storage, guardKey };
+  } catch {
+    return "unavailable";
+  }
+}
+
+export function recoverDeploymentSkew(input: DeploymentSkewRecoveryInput): DeploymentSkewRecoveryResult {
+  const decision = reloadDecision(input);
+  if (typeof decision === "string") return decision;
+  try {
+    decision.storage.setItem(decision.guardKey, "1");
   } catch {
     // A storage failure makes a one-shot guard impossible. Keep the stale tab
     // interactive instead of risking an automatic reload loop.
     return "unavailable";
   }
 
-  reload();
+  input.reload();
   return "reloaded";
 }
 
@@ -240,9 +254,9 @@ export async function recoverHeldDeploymentSkew(
   input: DeploymentSkewRecoveryInput,
   expire: () => Promise<void> = expireHeldPage,
 ): Promise<DeploymentSkewRecoveryResult> {
-  const { storage } = input;
-  const unchanged = storage && { getItem: (key: string) => storage.getItem(key), setItem: () => undefined };
-  if (recoverDeploymentSkew({ ...input, storage: unchanged, reload: () => undefined }) === "reloaded") await expire();
+  const decision = reloadDecision(input);
+  if (typeof decision === "string") return decision;
+  await expire();
   return recoverDeploymentSkew(input);
 }
 

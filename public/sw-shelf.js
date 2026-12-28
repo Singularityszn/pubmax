@@ -15,7 +15,7 @@
  * A reload that the browser marks gets the shelf only after a stall. Safari
  * does not mark a reload that a script starts, so a page that reloads onto
  * another deployment first takes the save time off its shell (expireShelf),
- * and a page load waits for that to end.
+ * and a page load bypasses the shelf until that ends.
  *
  *  - The static /app-entry document needs no other files. Reuse it for at
  *    most an hour. Its inline script reads the current city on every launch.
@@ -151,9 +151,9 @@
       }
     }
 
-    // The expiry in progress, then whether it failed. A page reloads a second
-    // after it asks, so its load can arrive before the cache write ends.
-    let expiring;
+    // Never hold a ready network response behind a slow cache write. If expiry
+    // fails, keep bypassing early answers for the lifetime of this worker.
+    let expiry;
 
     // By client id. Kept in memory: a restarted worker answers no, and that
     // page stays as it is until its next wake check.
@@ -250,8 +250,8 @@
         const port = event.ports?.[0];
         if (!port) return;
         if (event.data?.type === STALE_SAY) {
-          expiring = expireShelf().then(() => false, () => true);
-          event.waitUntil(expiring.then(() => port.postMessage(true)));
+          expiry ??= expireShelf().then(() => { expiry = undefined; }, () => {});
+          event.waitUntil(expiry.then(() => port.postMessage(true)));
         }
         if (event.data?.type !== REPLACED_ASK) return;
         const answer = replaced.get(event.source?.id) ?? Promise.resolve(false);
@@ -265,7 +265,7 @@
       // so the shelf answers it only after a stall.
       async earlyAnswer(url, network, page) {
         if (url.pathname === "/offline.html" && url.search === "?areas=1") return this.offlineArea(url);
-        if (scope.navigator?.onLine === false || await expiring) return;
+        if (scope.navigator?.onLine === false || expiry) return;
         const early = !page?.reload;
         if (url.pathname === "/" && url.search &&
             (!url.searchParams.size || ![...url.searchParams.keys()].every((key) => CAMPAIGN_KEYS.has(key)))) return;

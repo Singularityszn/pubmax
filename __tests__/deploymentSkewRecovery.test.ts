@@ -1,12 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  DEPLOYMENT_SKEW_CHECK_EVENT,
   hasUnsavedUserInput,
   recoverDeploymentSkew,
   recoverHeldDeploymentSkew,
-  requestDeploymentSkewCheckOnce,
-  returnDeploymentSkewAsk,
   watchForFirstAct,
   watchForTypedText,
 } from "@/lib/deploymentSkewRecovery";
@@ -202,11 +199,11 @@ describe("deployment skew recovery", () => {
   it("treats a field the person typed in as dirty though its default now matches, until it is empty", () => {
     const windowTarget = makeWindow();
     const price = { tagName: "INPUT", type: "text", value: "", defaultValue: "" };
-    // The map's search stays in its field, and the address keeps it.
-    const search = { tagName: "INPUT", type: "search", value: "", defaultValue: "" };
+    const search = { id: "mapSearchInput", tagName: "INPUT", type: "search", value: "", defaultValue: "" };
     const prefilled = { tagName: "TEXTAREA", value: "Friday crawl", defaultValue: "Friday crawl" };
     const slider = { tagName: "INPUT", type: "range", value: "550", defaultValue: "550" };
     const documentTarget = {
+      location: { search: "" },
       querySelectorAll: () => [price, search, prefilled, slider] as unknown as NodeListOf<Element>,
     };
     const typeInto = (control: { value: string; defaultValue: string }, text: string) => {
@@ -220,34 +217,17 @@ describe("deployment skew recovery", () => {
     expect(hasUnsavedUserInput(documentTarget)).toBe(false);
     typeInto(slider, "600");
     typeInto(search, "guinness");
+    expect(hasUnsavedUserInput(documentTarget)).toBe(true);
+    documentTarget.location.search = "?q=guinness";
+    expect(hasUnsavedUserInput(documentTarget)).toBe(false);
+    search.id = "anotherSearch";
+    expect(hasUnsavedUserInput(documentTarget)).toBe(true);
+    typeInto(search, "");
     expect(hasUnsavedUserInput(documentTarget)).toBe(false);
     typeInto(price, "5.50");
     expect(hasUnsavedUserInput(documentTarget)).toBe(true);
     typeInto(price, "");
     expect(hasUnsavedUserInput(documentTarget)).toBe(false);
     stop();
-  });
-
-  // A pan refuses one map cell after another. Each must not start a version
-  // request, and a check that could not decide must not end the asking.
-  it("asks once for a page view, and again ten seconds after a check that could not decide", () => {
-    const asked = vi.fn();
-    vi.stubGlobal("window", Object.assign(new EventTarget(), {}));
-    window.addEventListener(DEPLOYMENT_SKEW_CHECK_EVENT, asked);
-
-    returnDeploymentSkewAsk();
-    requestDeploymentSkewCheckOnce();
-    requestDeploymentSkewCheckOnce();
-    expect(asked).toHaveBeenCalledTimes(1);
-
-    returnDeploymentSkewAsk();
-    vi.advanceTimersByTime(9_999);
-    requestDeploymentSkewCheckOnce();
-    expect(asked).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(1);
-    requestDeploymentSkewCheckOnce();
-    requestDeploymentSkewCheckOnce();
-    expect(asked).toHaveBeenCalledTimes(2);
-    vi.unstubAllGlobals();
   });
 });

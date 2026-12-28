@@ -6,11 +6,11 @@ import {
   askHeldPageReplaced,
   DEPLOYMENT_SKEW_CHECK_EVENT,
   fetchCurrentDeploymentId,
+  finishMapDeploymentCheck,
   getClientDeploymentId,
   getSessionStorage,
   hasUnsavedUserInput,
   recoverHeldDeploymentSkew,
-  returnDeploymentSkewAsk,
   watchForFirstAct,
   watchForTypedText,
 } from "@/lib/deploymentSkewRecovery";
@@ -37,7 +37,7 @@ export default function DeploymentSkewRecovery(): null {
       reload: () => window.location.reload(),
     })).then((result) => {
       checkingRef.current = false;
-      if (result === "unavailable" || result === "deferred") returnDeploymentSkewAsk();
+      finishMapDeploymentCheck(result);
     });
   }, []);
   const checkDeployment = useCallback(() => check(() => hasUnsavedUserInput(document)), [check]);
