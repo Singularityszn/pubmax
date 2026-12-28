@@ -75,7 +75,7 @@ import {
   cellBbox,
 } from "./lib/ukBaseGrid.mjs";
 import { readPromotionLedger } from "./lib/londonOsmPromotion.mjs";
-import { nearNameOwnerIndex, outerLondonOwnerForPub } from "../lib/outerLondonOwnership.mjs";
+import { nearNameOwnerIndex, outerLondonOwnerForPub, outerLondonOwnerIndex } from "../lib/outerLondonOwnership.mjs";
 import { stableVenueIdFromKey, venueGroupingKey } from "./lib/venueCanonicalization.mjs";
 import { publishStagedDirectory } from "./lib/atomicDirectoryPublish.mjs";
 import {
@@ -537,8 +537,9 @@ async function main() {
   // A bar carries neither a `curatedRef` nor a city pack, so ownership is the
   // name-and-distance match the outer-London seed already uses. Without it a
   // curated cocktail bar would get a second, unpriced pin beside itself.
+  const barOwner = outerLondonOwnerIndex(curatedVenues);
   for (const bar of renderableBars) {
-    const curatedVenueId = ownersByOsmId.get(String(bar.osmId)) ?? outerLondonOwnerForPub(bar, curatedVenues) ?? nearNameLondonOwner(bar) ?? "";
+    const curatedVenueId = ownersByOsmId.get(String(bar.osmId)) ?? barOwner(bar) ?? nearNameLondonOwner(bar) ?? "";
     if (curatedVenueId) matchedOwners += 1;
     addRow(bar, toRow(bar, curatedVenueId, "bar"));
   }
