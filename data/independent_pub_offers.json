@@ -1,6 +1,14 @@
 {
   "notice": "Check eligibility, days and times with the pub",
   "branches": {
+    "venue-uk-n2127679448": {
+      "name": "The Boozy Cow", "address": "17, Frederick Street, Edinburgh, EH2 2EY",
+      "source": "https://www.boozycow.com/downloads/BOOZY_DRINKS_web_Sep26.pdf",
+      "checkedAt": "2026-12-27T00:51:46.890Z",
+      "offers": [
+        {"title": "Add a spirit to a milkshake from £5 extra", "terms": "A milkshake costs £7.75. Add Buffalo Trace Bourbon for £5 extra, or Café Patrón or Bumbu Rum for £6 extra. Ask about measures."}
+      ]
+    },
     "venue-uk-w552161933": {
       "name": "Bedes Lea", "address": "112 Rownhams Lane, North Baddesley, Southampton, SO52 9LX",
       "source": "https://www.bedeslea.co.uk/drink/",
