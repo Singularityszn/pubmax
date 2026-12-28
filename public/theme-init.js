@@ -219,9 +219,10 @@
 })();
 
 (function () {
-  // Vibes opens on its walk. Two kinds of browser must not: one that showed nights last time holds
-  // their room, and one that cannot tell yet keeps the wait. That is a session with no nights shown
-  // so far, or a chosen place that has its own start (app/tonight/vibesWalks.css).
+  // Vibes opens on its walk. This browser may know more: the nights it showed last time keep their
+  // room, a signed-in visit with none drops the sign-in line, and one that cannot tell keeps the wait.
+  // That is a session with no visit settled yet, or a chosen place that has its own start
+  // (app/tonight/vibesWalks.css).
   try {
     if (window.location.pathname !== "/tonight") return;
     var root = document.documentElement;
@@ -234,6 +235,6 @@
     if (wait?.count > 0 && wait.height > 0) root.style.setProperty("--vibes-nights-hold", wait.height + "px");
     if ((area?.kind ? area.kind !== "near-me" && (area.kind !== "city" || area.cityId !== "london")
       : localStorage.getItem("pubmax:destination-intent:v1")) || (!wait && session())) root.dataset.vibesHold = "wait";
-    else if (wait?.count > 0) root.dataset.vibesHold = "nights";
+    else if (wait) root.dataset.vibesHold = wait.count > 0 ? "nights" : "in";
   } catch {}
 })();

@@ -146,12 +146,12 @@ function hasLocalCrawls(picks: LocatedTonightPick[], wholeCity: boolean): boolea
   return picks.some((pick) => pick.crawl && pick.distanceKm === null) ? null : false;
 }
 
-function FirstNight({ destination, signedOut, underWalk }: { destination: TonightDestination | null; signedOut: boolean; underWalk: boolean }) {
+function FirstNight({ destination, signedOut, underWalk, held = false }: { destination: TonightDestination | null; signedOut: boolean; underWalk: boolean; held?: boolean }) {
   const signIn = signedOut ? <>Got an invite? <Link<string> href={signInHref(destination)} prefetch={false}>Sign in</Link> to see your nights.</> : null;
-  // Under a walk the sign-in line keeps its room, so nothing moves when the session answers.
+  // Under a walk the sign-in line keeps its room while the session answers, so nothing moves when it does.
   if (underWalk) return <div className="vibesOwnPlan">
     <Button asChild variant="secondary"><PendingLink href={planHref(destination)}><Plus size={16} aria-hidden="true" /> Plan a night</PendingLink></Button>
-    <p className="vibesSignIn">{signIn}</p>
+    {signIn || held ? <p className="vibesSignIn">{signIn}</p> : null}
   </div>;
   const area = destination && (typeof destination === "string" || destination.kind !== "near-me") ? destinationName(destination) : null;
   return (
@@ -280,7 +280,7 @@ function YourNights({ nights, full, past, now, mates, destination, walks }: {
         </p>
       ) : null}
       {showStart || (!full && !past) ? <VibesWalks walks={walks} primary={showStart} /> : null}
-      {showStart && walks.length ? <FirstNight destination={destination} signedOut={signedOut} underWalk /> : null}
+      {showStart && walks.length ? <FirstNight destination={destination} signedOut={signedOut} underWalk held={early} /> : null}
       {full ? <Link<string> className="vibesBack" href={vibesHref} prefetch={false}>Back to Vibes</Link> : null}
     </section>
   );
