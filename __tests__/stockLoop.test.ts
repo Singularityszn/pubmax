@@ -28,7 +28,7 @@ function server() {
   });
   return { sent, read, gate, saves, answer: (status: number | null, body: unknown = {}, at = 0) => waiting.splice(at, 1)[0]!(status === null ? null : { status, body }) };
 }
-const delivery = (key = attemptKey()): SaveRequest => ({ path: "/api/business/stock", method: "POST", body: { id: "a", move: { kind: "delivery", tenths: 10, key } } });
+const delivery = (key = attemptKey()): SaveRequest => ({ path: "/api/business/stock", method: "POST", body: { id: "a", key: "guinness|11 gal keg", move: { kind: "delivery", tenths: 10, key } } });
 
 describe("a save from the Stock screen", () => {
   it("sends a lost request again with the same key, once the person asks, and never by itself", async () => {
@@ -73,6 +73,8 @@ describe("a save from the Stock screen", () => {
     await next;
     expect(saves.of("order-1").trouble).toEqual({ message: "Choose an order.", again: false });
     expect(sent).toHaveLength(2);
+    // A 400 also reads again: a delivery for a line that is another product now shows that line as it is.
+    expect(read).toHaveBeenCalledTimes(2);
     saves.leave("order-1");
     expect(saves.of("order-1").trouble).toBeNull();
   });

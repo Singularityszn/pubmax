@@ -107,7 +107,8 @@ export function stockSaves({ send, gate, onChange, read }: {
     const message = answer?.status === 409 ? CHANGED : lost ? NO_ANSWER : errorMessageFrom(answer?.body, NOT_SAVED);
     held.set(item, { ...mine, out: false, again: false, trouble: { message, again: lost } });
     onChange();
-    if (lost || answer?.status === 409) read();
+    // A 400 or a 409 says the screen shows a thing the server does not hold as shown: a line that is another product now, an order that moved on.
+    if (lost || answer?.status === 409 || answer?.status === 400) read();
     return false;
   }
 

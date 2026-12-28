@@ -9,7 +9,7 @@ import { useBusinessRead } from "@/components/business/useBusinessRead";
 import type { StockLoop } from "@/components/business/useStockLoop";
 import { Button } from "@/components/ui/button";
 import type { SupplierOrder } from "@/lib/pubOrders";
-import { STOCK_TENTHS_MAX, type StockLine, type StockMoveRecord } from "@/lib/pubStock";
+import { STOCK_TENTHS_MAX, stockLineKey, type StockLine, type StockMoveRecord } from "@/lib/pubStock";
 
 import "./stockLoop.css";
 
@@ -38,7 +38,7 @@ export default function StockLineMoves({ venueId, line, loop, children }: { venu
     // The key is made once here. "Try again" sends this same request.
     const move = { kind, tenths, key: attemptKey(), ...(note.trim() ? { note: note.trim() } : {}) };
     const since = line.lastMove;
-    const saved = await loop.saves.start(item, { path: "/api/business/stock", method: "POST", body: { venueId, id: line.id, move } },
+    const saved = await loop.saves.start(item, { path: "/api/business/stock", method: "POST", body: { venueId, id: line.id, key: stockLineKey(line.name, line.pack), move } },
       () => loop.changeStock((stock) => withMove(stock, line.id, kind === "waste" ? -tenths : tenths, since)));
     if (saved) setForm((now) => (now === kind ? null : now));
   }
