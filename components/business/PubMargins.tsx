@@ -38,6 +38,8 @@ export default function PubMargins({ venueId }: { venueId: string }) {
   const around = useBusinessRead<{ withinKm: number; nearby: NearbyDrinkPrice[] }>(`/api/business/prices/nearby?venueId=${encodeURIComponent(venueId)}`, null);
   const nearby = new Map(around.data?.nearby.map((row) => [row.field, row]));
   const [all, setAll] = useState(false);
+  const [stale, setStale] = useState<BusinessCosts | null>(null);
+  const showDrinks = data?.ready && (data.products.length > 0 || nearby.size > 0 || data.drinks.some((drink) => drink.parts));
   // The row whose change did not save, so the line shows where the operator is looking.
   const [failedAt, setFailedAt] = useState<string | null>(null);
 
@@ -49,11 +51,13 @@ export default function PubMargins({ venueId }: { venueId: string }) {
       }, { requiresIdentity: true });
       discardBody(response);
       if (!response.ok) setFailedAt(at);
-      refresh();
+      else {
+        setStale(data);
+        refresh();
+      }
       return response.ok;
     } catch {
       setFailedAt(at);
-      refresh();
       return false;
     }
   }
@@ -61,12 +65,12 @@ export default function PubMargins({ venueId }: { venueId: string }) {
   return (
     <section className="businessCosts" aria-labelledby="business-costs">
       <h2 id="business-costs">Profit on each drink</h2>
-      {failed && !data ? (
+      {failed ? (
         <div className="businessRetry" role="status">
           <p>We could not load your costs just now.</p>
           <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
         </div>
-      ) : !data ? <p role="status">Loading your costs…</p>
+      ) : !data || data === stale ? <p role="status">Loading your costs…</p>
         : !data.ready ? <p role="status">Costs are not ready yet.</p> : (
           <>
             <InvoiceCosts venueId={venueId} currency={currency} onSaved={refresh} />
@@ -79,7 +83,7 @@ export default function PubMargins({ venueId }: { venueId: string }) {
               </>
             ) : null}
             {data.drinks.length === 0 ? <p>Add your drinks under Prices first.</p>
-              : data.products.length === 0 && nearby.size === 0 ? <p>Add what you pay for a drink and we show the profit on it.</p> : (
+              : !showDrinks ? <p>Add what you pay for a drink and we show the profit on it.</p> : (
               <ul>
                 {(all ? data.drinks : data.drinks.slice(0, SHORT_LIST)).map((drink) => (
                   <MarginRow key={drink.field} drink={drink} currency={currency} products={data.products} nearby={nearby.get(drink.field)} failed={failedAt === drink.field}
@@ -88,7 +92,7 @@ export default function PubMargins({ venueId }: { venueId: string }) {
                 ))}
               </ul>
             )}
-            {(data.products.length > 0 || nearby.size > 0) && data.drinks.length > SHORT_LIST && !all ? (
+            {showDrinks && data.drinks.length > SHORT_LIST && !all ? (
               <button type="button" className="businessLink" onClick={() => setAll(true)}>Show all {data.drinks.length}</button>
             ) : null}
             {nearby.size > 0 ? <p className="businessCostHint">Nearby means within {around.data?.withinKm} km. We count listed prices only, never estimates.</p> : null}
@@ -146,7 +150,7 @@ function MarginRow({ drink, currency, products, nearby, failed, onLink, onMix }:
             // The form stays open with what was typed until the change is saved.
             void onMix(next).then((saved) => { setSaving(false); if (saved) setMixing(false); });
           }} />
-      ) : onMix && products.length > 0 && (parts || gap === "no_size") ? (
+      ) : onMix && (parts || (products.length > 0 && gap === "no_size")) ? (
         <button type="button" className="businessLink" aria-label={parts ? `Change the ingredients of ${field}` : `Add the ingredients of ${field}`}
           onClick={() => setMixing(true)}>{parts ? "Change" : "Add ingredients"}</button>
       ) : parts ? null : product && !choosing ? (

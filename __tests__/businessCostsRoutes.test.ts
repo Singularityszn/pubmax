@@ -147,6 +147,7 @@ describe("a pub's costs", () => {
     expect(await offList.json()).toMatchObject({ code: "UNKNOWN_DRINK" });
     expect((await pubCostsStore().read(PUB)).specs).toEqual([]);
 
+    expect((await mix([{ productKey: key, ml: 0.1 }])).status).toBe(200);
     expect((await mix([{ productKey: key, ml: 50 }])).status).toBe(200);
     const mixed = async () => (await costs()).drinks.find((row: { field: string }) => row.field === field);
     expect((await mixed()).margin.costPence).toBeCloseTo(125, 5);

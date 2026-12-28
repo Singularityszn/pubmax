@@ -74,6 +74,15 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       // Both invoices carry one date, so the line saved last is the product's cost, and Bob's newer link is the pub's link.
       expect(shared.products).toMatchObject([{ packCostPence: 17000 }]);
       expect(shared.drinks.find((row) => row.field === pint)?.product).toMatchObject({ packCostPence: 17000 });
+
+      truth(`insert into public.pub_drink_specs (venue_id, field, parts, written_by)
+        select '${PUB}', 'Test drink ' || n, '[{"productKey":"zed stout|11 gal keg","ml":25}]'::jsonb, '${ALICE}'
+        from generate_series(1,498) n`);
+      const { pubCostsStore } = await import("@/lib/pubCostsStore");
+      const saved = await Promise.all([ALICE, BOB].map((writer, i) =>
+        pubCostsStore().setSpec(PUB, writer, "Last drink " + i, mixed.parts)));
+      expect(saved.filter(Boolean)).toHaveLength(1);
+      expect(truth(`select count(distinct field) from public.pub_drink_specs where venue_id = '${PUB}'`)).toBe("500");
     });
 
     it("shows the later operator none of the earlier operator's stock list, and holds the list at its limit under two requests at once", async () => {

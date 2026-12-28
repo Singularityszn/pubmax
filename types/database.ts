@@ -12893,6 +12893,18 @@ export type Database = {
         };
         Returns: Json;
       };
+      save_pub_drink_spec: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_field: string | null;
+          p_parts: Json;
+          p_max: number | null;
+        };
+        Returns: boolean;
+      };
       set_crew_status: {
         Args: {
           p_plan_id: string | null;
