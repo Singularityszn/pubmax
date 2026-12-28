@@ -13,7 +13,7 @@ export function isTapBoardCategory(category: unknown): boolean {
 const spiritMeasures = ["S", "D", "Std", "Large", "Single", "Double"] as const;
 const menuSizes = new Map<string, readonly string[]>([
   ["beer", ["Schooner", "Stein", "Pitcher", "5 litre mini keg", "2pt pitcher", "4 pints", "6 pints"]],
-  ["other", ["Schooner", "Stein", "2pt pitcher", "568ml", "Pot", ...spiritMeasures]],
+  ["other", ["Pint (assumed)", "Schooner", "Stein", "2pt pitcher", "568ml", "Pot", ...spiritMeasures]],
   ["cocktail", ["Half serve", "Sharing serve", "Carafe", "Carafe, serves 4", "Std", "Glass", "Jug", "Pitcher"]],
   ["shot", ["Shot", "Shooter", "6 shots"]],
   ["coffee", ["Single", "Double"]],
@@ -23,7 +23,7 @@ const menuSizes = new Map<string, readonly string[]>([
     "20cl", "37.5cl", "50cl", "75cl", "75ml", "100ml", "1 litre",
     "3 x 100ml, one category per person",
   ]],
-  ["alcohol-free", ["Each", "S", "D", "Gin & tonic", "Mocktail"]],
+  ["alcohol-free", ["Pint (assumed)", "Each", "S", "D", "Gin & tonic", "Mocktail"]],
   ["gin", [...spiritMeasures, "Gin & tonic"]],
   ["whisky", spiritMeasures],
   ["rum", spiritMeasures],
