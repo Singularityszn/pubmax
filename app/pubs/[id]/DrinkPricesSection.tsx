@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { Suspense, type ComponentProps } from "react";
 import PriceBadge from "@/components/PriceBadge";
+import { venueMenuNote } from "@/lib/menuTerms";
 import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
 import { normalizeBeer } from "@/lib/beers";
 import { isBranchBeerMenu } from "@/lib/branchPriceSource";
@@ -28,8 +29,12 @@ type Line = {
 };
 type Rows = Line[];
 
+// A maker can sell gin and vodka under one name. A shot, on the other
+// hand, can be another listing for the same spirit.
+const namedSpirits = new Set<DrinkCategory>(["gin", "vodka", "rum", "whisky"]);
+
 function menuRows(prices: readonly UkPriceBundleRow[], currency: PriceCurrency = "GBP"): Rows {
-  const seen = new Set<string>();
+  const seen = new Map<string, Set<DrinkCategory>>();
   return withoutEarlierMenuCopies(prices.filter(isListedMenuRow)).flatMap((row) => {
     const category = isDrinkCategory(row.category) ? row.category : "other";
     const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
@@ -39,8 +44,14 @@ function menuRows(prices: readonly UkPriceBundleRow[], currency: PriceCurrency =
     const serving = size && size.toLowerCase() !== "unknown" && size.toLowerCase() !== name.trim().toLowerCase() ? size : null;
     const price = formatPrice(row.priceGbp, currency);
     const key = JSON.stringify([name, serving?.toLowerCase(), price]);
-    if (seen.has(key)) return [];
-    seen.add(key);
+    const kinds = seen.get(key);
+    if (kinds) {
+      if (kinds.has(category) || !namedSpirits.has(category)) return [];
+      if (![...kinds].every((kind) => namedSpirits.has(kind))) return [];
+      kinds.add(category);
+    } else {
+      seen.set(key, new Set([category]));
+    }
     const pint = !row.menuOnly && isBeerPintBundleRow(row);
     return [{ name, serving, price, category, pintPrice: pint ? row.priceGbp : null }];
   });
@@ -110,7 +121,15 @@ function DrinkList({ rows, id, label }: { rows: Rows; id?: string; label?: strin
 // Older links name the pint list. A combined menu holds the pints, so the anchor
 // moves to the first visible place that shows them.
 function DrinkMenu({ rows, pintAnchor }: { rows: Rows; pintAnchor: boolean }) {
-  if (rows.length <= 24) return <DrinkList rows={rows} id={pintAnchor ? PINTS_ANCHOR : undefined} />;
+  if (rows.length <= 24) {
+    // Short menus do not have category headings. Identify both spirits inline.
+    const labelled = rows.map((row) => {
+      const shared = namedSpirits.has(row.category) && rows.some((other) =>
+        other.name === row.name && other.category !== row.category && namedSpirits.has(other.category));
+      return shared ? { ...row, name: `${row.name} (${categoryLabel(row.category)})` } : row;
+    });
+    return <DrinkList rows={labelled} id={pintAnchor ? PINTS_ANCHOR : undefined} />;
+  }
   const firstPints = rows.filter((row) => row.pintPrice !== null)
     .sort((a, b) => a.pintPrice! - b.pintPrice!).slice(0, 6);
   const groups = new Map<DrinkCategory, Rows>();
@@ -165,6 +184,7 @@ export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord
   currency?: PriceCurrency;
 }) {
   const rows = withAnchors(branchMenu ?? menuRows(prices.rows, currency));
+  const menuNote = venueMenuNote(prices.rows[0]?.venueId);
   if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
@@ -174,6 +194,7 @@ export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord
           See {mapLink.venueName} on the map
         </Link>
       )}
+      {rows.length > 0 && menuNote && <p className="pubPage__note">{menuNote}</p>}
       {prices.status === "unavailable" ? (
         <p role="status">The price record did not answer just now.</p>
       ) : rows.length ? <DrinkMenu rows={rows} pintAnchor={pintAnchor} /> : <p>No drink prices here yet.</p>}

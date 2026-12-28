@@ -86,6 +86,8 @@ const cheapestPintPages = new Map<string, { ref?: string; pathname: string; full
   ["venue-1fc93op", { pathname: "/pub/brewdog-canary-wharf,-unit-17,-2-churchill-pl,-london,-uk" }],
   ["venue-1bzpmdx", { pathname: "/pub/epsom-downs-racecourse,-epsom,-uk" }],
   ["venue-pl5dbu", { ref: "venue-uk-w416068944", pathname: "/pub/the-gatehouse,-london,-england-n6-6db,-uk" }],
+  ["bar-cahoots", { pathname: "/pub/cahoots,-13-kingly-ct,-london,-england-w1b-5pw,-uk" }],
+  ["venue-mmdx19", { pathname: "/pub/northcote-arms,-110-grove-green-rd,-london,-england-e10-6pl,-uk" }],
 ]);
 
 // Only these individually reviewed pub pages can supply a Guinness menu entry.

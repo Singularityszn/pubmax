@@ -286,6 +286,13 @@ export const winterDrinkDeals: PubOffer[] = [
     ],
     dayDeals: [
       { days: [3], title: "Burger and a drink for £13.95", terms: "Wednesday Burger Night. Terms apply. Ask which drinks qualify." },
+      {
+        days: [5, 6],
+        title: "Three selected shots for £10",
+        terms: "From 6pm on Friday and Saturday. Choose tequila, sambuca, Jägermeister, Tequila Rose, Jägerbomb or Baby Guinness. No finish time is printed.",
+        source: "https://treehousecroydon.com/wp-content/uploads/2025/08/Drinks-Menu-Croydon-Tree-House.pdf.pdf",
+        checkedAt: "2026-12-27T17:14:55.214Z",
+      },
     ],
     exceptions: holidays,
   },
