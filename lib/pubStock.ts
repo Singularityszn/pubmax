@@ -33,8 +33,11 @@ export type StockLine = StockLineInput & {
 export type StockMoveKind = "count" | "delivery" | "waste" | "sale" | "correction";
 /**
  * A change to what a line holds, other than a count. `tenths` is the change:
- * a delivery adds, waste and a sale take away, a correction does either. A
- * sale may be a part of a tenth, to six places, as the table holds it.
+ * a delivery adds, waste takes away, and a correction does either. A sale
+ * takes away, and A SALE ABOVE ZERO IS A RETURNED SALE: a drink that came off
+ * a tab. A sale may be a part of a tenth, to six places, as the table holds
+ * it. A SALE NEVER MAKES A COUNT STALE (`count` in lib/pubStockStore.ts), so
+ * book a tab's drinks, and its put-backs, as sales and as nothing else.
  *
  * `key` NAMES THE ATTEMPT: 8 to 120 letters, digits and `:._-`. A line books
  * one move for a key, so the same key goes on every retry and a move sent
@@ -92,7 +95,7 @@ const MOVE_PLACES = 1_000_000;
 const SIGN_OF: Record<StockMove["kind"], (tenths: number) => boolean> = {
   delivery: (tenths) => tenths > 0,
   waste: (tenths) => tenths < 0,
-  sale: (tenths) => tenths < 0,
+  sale: (tenths) => tenths !== 0,
   correction: (tenths) => tenths !== 0,
 };
 

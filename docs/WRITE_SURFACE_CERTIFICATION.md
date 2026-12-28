@@ -1066,8 +1066,11 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   names the attempt. A line books one move for a key, so the same request
   sent twice answers 201 twice and is booked once. A count may carry `seen`,
   the line's newest move as the screen read it. When the line has a later
-  move the count is not saved and the answer is 409 `STOCK_CHANGED` with the
-  line as it is now. A count, a delivery and waste each carry the line's
+  move that is not a sale, the count is not saved and the answer is 409
+  `STOCK_CHANGED` with the line as it is now. A sale never refuses a count:
+  a busy line takes one after each drink, and a count books over the sales
+  before it. A sale above zero is a returned sale, a drink that came off a
+  tab. No route books a sale: the hand move is a delivery or waste. A count, a delivery and waste each carry the line's
   product and pack as the screen showed it. When the line is another product
   or pack now, the answer is 400 and nothing is saved: the function matches
   the key under the line's lock. A saved count, a refused count and a saved
