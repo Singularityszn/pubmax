@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { NEAR_NAME_OWNER_RADIUS_M, nearNameOwnerIndex, outerLondonOwnerForPub } from "@/lib/outerLondonOwnership.mjs";
 import { mergeOsmTwins } from "@/scripts/lib/ukBaseOsmTwins.mjs";
+import { publishedOsmName } from "@/scripts/lib/reviewedOsmNames.mjs";
 
 const ROOT = process.cwd();
 const readJson = (relative: string) => JSON.parse(readFileSync(path.join(ROOT, relative), "utf8"));
@@ -214,6 +215,8 @@ describe("a pub OpenStreetMap maps twice, as a node and its building's way", () 
     for (const [ref, name] of [
       ["n14372547775", "Piccadilly Hall"], ["w1571562710", "The Gatehouse"],
       ["w148755881", "Brook Green Hotel"], ["w1442617439", "The Bear’s Paw"],
+      ["w849476803", "The Rostrevor Inn"],
+      ["w1534692609", "The Angel Inn"],
     ]) expect(pubs.filter((pub) => pub[0] === ref).map((pub) => pub[1])).toEqual([name]);
     expect(pubs.some((pub) => pub[0] === "n2552991019")).toBe(false);
   });
@@ -311,4 +314,16 @@ describe("a pub OpenStreetMap maps twice, as a node and its building's way", () 
     expect(aliases["venue-uk-w1499736517"]).toBe("venue-uk-n316951209");
     expect(aliases["venue-uk-w1414645898"]).toBe("venue-uk-n213434643");
   });
+});
+
+it("keeps a corrected trading name only on the reviewed bar and operator", () => {
+  const bar = {
+    osmId: "node/4513906045", name: "Cup & Caric", amenity: "bar",
+    website: "https://www.irishtavernncl.co.uk/", address: "25, Collingwood Street, Newcastle upon Tyne, NE1 1JE",
+  };
+  expect(publishedOsmName(bar)).toBe("Cup & Craic");
+  expect(publishedOsmName({ ...bar, website: "https://new-tenant.example/" })).toBe(bar.name);
+  expect(publishedOsmName({ ...bar, address: "27, Collingwood Street" })).toBe(bar.name);
+  expect(publishedOsmName({ ...bar, name: "New operator" })).toBe("New operator");
+  expect(publishedOsmName({ ...bar, amenity: "pub" })).toBe(bar.name);
 });

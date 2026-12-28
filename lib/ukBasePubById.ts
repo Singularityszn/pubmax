@@ -1,3 +1,4 @@
+import { reviewedBaseClub, restoreClub } from "@/lib/ukBaseClubs";
 import { isIrelandBaseId, isUkBaseId, parseUkBaseEstimate, type UkBasePub } from "@/lib/ukBasePubs";
 import { isUkBaseListedPint } from "@/lib/ukBaseListedPrice.mjs";
 import { discardBody } from "@/lib/responseBody";
@@ -24,6 +25,9 @@ export function parseUkBaseRestoreResponse(
   if (typeof row.name !== "string" || row.name.length === 0) return null;
   if (typeof row.lat !== "number" || !Number.isFinite(row.lat)) return null;
   if (typeof row.lng !== "number" || !Number.isFinite(row.lng)) return null;
+  if (row.kind === "club" || reviewedBaseClub(row.id) || reviewedBaseClub(expectedId)) {
+    return row.id === expectedId ? restoreClub(row) : null;
+  }
   const estimate = parseUkBaseEstimate(row.estimate);
   return {
     id: row.id,

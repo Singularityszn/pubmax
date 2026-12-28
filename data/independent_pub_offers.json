@@ -1,6 +1,97 @@
 {
-  "notice": "Check eligibility, days and times with the pub",
+  "notice": "Check eligibility, days and times with the venue",
   "branches": {
+    "venue-uk-n2127679448": {
+      "name": "The Boozy Cow", "address": "17, Frederick Street, Edinburgh, EH2 2EY",
+      "source": "https://www.boozycow.com/downloads/BOOZY_DRINKS_web_Sep26.pdf",
+      "checkedAt": "2026-12-27T00:51:46.890Z",
+      "offers": [
+        {"title": "Add a spirit to a milkshake from £5 extra", "terms": "A milkshake costs £7.75. Add Buffalo Trace Bourbon for £5 extra, or Café Patrón or Bumbu Rum for £6 extra. Ask about measures."}
+      ]
+    },
+    "venue-uk-w552161933": {
+      "name": "Bedes Lea", "address": "112 Rownhams Lane, North Baddesley, Southampton, SO52 9LX",
+      "source": "https://www.bedeslea.co.uk/drink/",
+      "checkedAt": "2026-12-28T06:20:04.455Z",
+      "offers": [
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Pay £2 on top of the price of a listed gin, vodka or rum to make it a double. Check the measure and whether the price includes a mixer."}
+      ]
+    },
+    "venue-uk-w374419083": {
+      "name": "Coach and Horses", "address": "Cwm Crawnon Road, Llangynidr, NP8 1LS",
+      "source": "https://www.coachandhorsesllangynidr.com/_files/ugd/569ce9_31733a69f7ed47c8bbcf6a9c1c9d05e0.pdf",
+      "checkedAt": "2026-12-28T06:12:21.562Z",
+      "offers": [
+        {"title": "Children’s meal and Radnor Still carton for £6.50", "terms": "Any children’s meal includes one carton. Choose Forest Fruits, Orange, Apple, Raspberry & Red Cherry or Tropical. The menu gives no carton size or age limit."}
+      ]
+    },
+    "venue-uk-w66841790": {
+      "name": "The Mallard", "address": "Heanor Road, Ilkeston, DE7 8TJ",
+      "source": "https://www.themallardilkeston.co.uk/drink/",
+      "checkedAt": "2026-12-28T06:21:52.233Z",
+      "offers": [
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Pay £2 on top of the price of a listed gin, vodka or rum to make it a double. Check the measure and whether the price includes a mixer."}
+      ]
+    },
+    "venue-uk-w841644670": {
+      "name": "The Red Lion", "address": "Weedon Road, Northampton, NN7 4DE",
+      "source": "https://redliontruckstop.com/menu.html",
+      "checkedAt": "2026-12-28T06:12:27.828Z",
+      "offers": [
+        {"title": "Four selected pints for £18", "terms": "Choose Madri, Heineken or Guinness. Ask if you can mix choices. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Four selected pints for £16", "terms": "Choose Carling, Fosters, Atlantic, John Smith’s, Strongbow or Strongbow Dark Fruit. Ask if you can mix choices. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Double any spirit for £1.50 extra", "terms": "Add £1.50 to the single price to change a 25ml spirit to a 50ml double. Check the single price and mixer cost. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Two selected bottles of beer for £6.50", "terms": "Choose bottles of Stella Artois, Corona, Desperados, Peroni or Budweiser. The menu lists 330ml bottles. Ask if you can mix choices. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Four selected bottles of beer for £12", "terms": "Choose bottles of Stella Artois, Corona, Desperados, Peroni or Budweiser. The menu lists 330ml bottles. Ask if you can mix choices. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Two pints of beer for £8.50 during late England games", "terms": "Only when a late-evening England game is on. Check which beers qualify and when the offer starts. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Four selected bottles of ale or cider for £16", "terms": "Choose Abbot Ale, Bulmers Original, Bulmers Red or Doom Bar in 500ml bottles, or Newcastle Brown in 550ml bottles. Ask if you can mix choices. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Four 660ml bottles for £18", "terms": "Choose Tyskie or Moretti. Ask if you can mix choices. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Two 187ml bottles of wine for £8", "terms": "Choose white, red or rosé. Ask if you can mix choices. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Tea or coffee with a main breakfast", "terms": "Buy any main breakfast to get a tea or coffee at no extra charge. The pub serves breakfast all day. The separate refill offer requires an order before 07:30."}
+      ]
+    },
+    "venue-uk-w210958213": {
+      "name": "Shield and Dagger", "address": "East Dundry Road, Bristol, BS14 0LN",
+      "source": "https://www.shieldanddagger.co.uk/drink/",
+      "checkedAt": "2026-12-28T06:19:16.219Z",
+      "offers": [
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Pay £2 on top of the price of a listed gin, vodka or rum to make it a double. Check the measure and whether the price includes a mixer."}
+      ]
+    },
+    "venue-uk-w134969852": {
+      "name": "Wadsley Jack", "address": "65, Rural Lane, Sheffield, S6 4BJ",
+      "source": "https://thewadsleyjack.co.uk/news/",
+      "checkedAt": "2026-12-28T06:21:56.650Z",
+      "offers": [
+        {"title": "Pie and a pint for £9.50 on match days", "terms": "Sheffield Wednesday match days only. Check which pints qualify. Ask when the kitchen serves the offer. The pub normally serves no food on Mondays."},
+        {"title": "Beer and a burger for £9.50 on match days", "terms": "Sheffield Wednesday match days only. Check which beer and serving size qualify. Ask when the kitchen serves the offer. The pub normally serves no food on Mondays."}
+      ]
+    },
+    "venue-uk-n4513906045": {
+      "name": "Cup & Craic", "address": "25, Collingwood Street, Newcastle upon Tyne, NE1 1JE",
+      "source": "https://www.irishtavernncl.co.uk/menus",
+      "checkedAt": "2026-12-27T03:54:03.481Z",
+      "offers": [
+        {"title": "Four shots for £15", "terms": "Baby Guinness or Lady Guinness. Each costs £4.50 on its own. Ask if you can mix the two."}
+      ]
+    },
+    "venue-uk-w313959613": {
+      "name": "Pont-y-Pair", "address": "Holyhead Road, Betws-y-Coed LL24 0BN",
+      "source": "https://www.pont-y-pair.com/drink/",
+      "checkedAt": "2026-12-27T04:09:30.046Z",
+      "offers": [
+        {"title": "Two coolers for £10", "terms": "Choose Mountain Blossom, Bitter Summer, Cherry Cooler, Cherry Soda or Raspberry Soda. Ask if you can mix choices."},
+        {"title": "Double a gin for £2.25 extra", "terms": "Pay £2.25 on top of the price of any gin. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-w1050519609": {
+      "name": "The Shepherd & Dog", "address": "London Road, Crays Hill, Billericay CM11 2XY",
+      "source": "https://theshepherd.pub/wp-content/uploads/2026/10/Elegant-Botanical-Dessert-Menu-2.png",
+      "checkedAt": "2026-12-27T03:53:59.881Z",
+      "offers": [
+        {"title": "Mini pudding with coffee for £7.50", "terms": "Choose brownie, Bakewell, sticky toffee pudding or old school sponge."}
+      ]
+    },
     "venue-1lsscql": {
       "name": "The Walrus and The Carpenter", "address": "45, Monument Street, London, EC3R 8BU",
       "source": "https://pubwatchuk.co.uk/london/venue/london--the-walrus-the-carpenter--n739967562",
@@ -97,6 +188,14 @@
         {"title": "Six Sourz for £5", "terms": "Buy six together."},
         {"title": "Two bombs for £6", "terms": "Ask which bombs qualify."},
         {"title": "Double up premium spirits for £2.50 extra", "terms": "The upgrade requires a premium spirit purchase."}
+      ]
+    },
+    "venue-uk-w137389399": {
+      "name": "Bar Revenge", "address": "7 Marine Parade, Brighton, BN2 1TA",
+      "source": "https://revenge.co.uk/r-bar-drinks-menu/", "checkedAt": "2026-12-27T02:09:58.492Z",
+      "offers": [
+        {"title": "Two bombs for £6", "terms": "R-Bar lists nine bombs at £3.50 each. Ask which pairs qualify and when."},
+        {"title": "Two shooters for £7", "terms": "R-Bar lists 11 shooters at £4 each. It donates 50p per Crash The Cis-tem shooter to Trans Pride Brighton. Ask which pairs qualify and when."}
       ]
     },
     "venue-uk-n11459669643": {
@@ -200,6 +299,15 @@
       "checkedAt": "2026-12-19T21:19:21.223Z",
       "offers": [
         {"title": "10% off for CAMRA members", "terms": "Ask which purchases qualify and whether other offers can be combined. The pub also mentions a separate loyalty card."}
+      ]
+    },
+    "venue-uk-n2766493528": {
+      "name": "The Thirsty Scholar", "address": "International Students House, 229 Great Portland Street, London W1W 5PN",
+      "source": "https://www.ishvenues.uk/wp-content/uploads/2025/07/TTS-Menu-2025.pdf",
+      "checkedAt": "2026-12-27T13:40:45.021Z",
+      "offers": [
+        {"title": "Alternative milk or syrup for 50p extra", "terms": "With a drink. You need a free membership card for entry. The price comes from the April 2025 menu. Check the current price at the bar."},
+        {"title": "Extra shot for 70p", "terms": "With a drink. You need a free membership card for entry. The price comes from the April 2025 menu. Check the current price at the bar."}
       ]
     },
     "venue-uk-n28892511": {
@@ -577,6 +685,15 @@
         {"title": "Early Diner gives 10% off the table bill", "terms": "Dine at Sach’s Kitchen and pay the entire table bill before 6.30pm. No other promotions apply. Check qualifying days when booking."}
       ]
     },
+    "venue-uk-w186310152": {
+      "name": "Central", "address": "64 Park Row, Bristol BS1 5LE",
+      "source": "https://www.centralkaraoke.uk/food-drink",
+      "checkedAt": "2026-12-27T13:44:41.073Z",
+      "offers": [
+        {"title": "Six bottles of beer for £27.50", "terms": "Karaoke room orders only. Pay for the room separately in full when booking, from £8 per person (£1.50 fee online). Minimum 2 guests Sunday to Thursday, 4 on Fridays, Saturdays and special days. Open daily from 6pm until late. Under-18s need an adult and must leave by 9pm. Bring photo ID for alcohol."},
+        {"title": "Twelve 25ml shots for £38", "terms": "Choose your shots. Two free jugs of mixer come with a separate spirit bottle order. Karaoke room orders only. Pay for the room separately in full when booking, from £8 per person (£1.50 fee online). Minimum 2 guests Sunday to Thursday, 4 on Fridays, Saturdays and special days. Open daily from 6pm until late. Under-18s need an adult and must leave by 9pm. Bring photo ID for alcohol."}
+      ]
+    },
     "venue-uk-w188821488": {
       "name": "Fordwich Arms", "address": "Fordwich Arms, King Street, Fordwich, Kent CT2 0DB",
       "source": "https://fordwicharms.co.uk/",
@@ -665,12 +782,29 @@
         {"title": "Add a glass of port for £3.50", "terms": "Add to the cheese course. The menu lists the cheese course at £10.50."}
       ]
     },
+    "venue-mcr-m04ib2": {
+      "name": "The Winston", "address": "Churchill Way, Salford M6 5BU",
+      "source": "https://www.joseph-holt.com/pubs/winston", "checkedAt": "2026-12-26T01:01:04.602Z",
+      "offers": [
+        {"title": "Three Joseph Holt bottled ales for £9.50", "terms": "Three bottles in total. Until further notice."},
+        {"title": "Three bottled ciders for £12.75", "terms": "Three bottles in total. Until further notice."}
+      ]
+    },
+    "venue-uk-n1455197867": {
+      "name": "The Slug And Lettuce", "address": "Exchange Buildings, Quayside, Newcastle upon Tyne NE1 3DW",
+      "source": "https://www.slugandlettuce.co.uk/bars/quayside-newcastle/menus", "checkedAt": "2026-12-27T01:14:56.000Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Check whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Check whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
     "venue-uk-w328764736": {
       "name": "The Railway Inn", "address": "The Railway Inn, Westerfield Road, Ipswich, Suffolk IP6 9AA",
       "source": "https://www.therailwaywesterfield.co.uk/winter-cocktails-menu/",
       "checkedAt": "2026-12-19T18:07:02.506Z",
       "offers": [
-        {"title": "Christmas drinks menu from £5", "terms": "Seasonal only. Mulled Wine £5. Winter Spritz, Mistletoe Kisses, Spiced Bakewell and Sloe Christmas Spritz £9 each. Apple Pie Martini, The Naughty Snowman and The Boozy Gingerbread Man £9.50 each. Confirm availability as no dates are printed."}
+        {"title": "Christmas drinks menu from £5", "terms": "Seasonal only. Mulled Wine £5. Winter Spritz, Mistletoe Kisses, Spiced Bakewell and Sloe Christmas Spritz £9 each. Apple Pie Martini, The Naughty Snowman and The Boozy Gingerbread Man £9.50 each. Confirm availability as no dates are printed."},
+        {"title": "Christmas mocktails from £4", "checkedAt": "2026-12-27T07:13:03.262Z", "terms": "Seasonal only. The Reindeer, Santas Little Helper, Cherry Bauble and Mistletoe Magic £4 each. Gingerbread Sparkle £5. Cherry Bakewell £8.50. Confirm availability as no dates are printed.", "url": "https://www.therailwaywesterfield.co.uk/wp-content/uploads/2026/11/Christmas-Mocktail-Menu_1.jpg"}
       ]
     },
     "venue-uk-w338331341": {
@@ -1065,6 +1199,736 @@
         {"title": "Afternoon tea from £15 with 24 hours’ notice", "terms": "At Granny May’s Hope Tearoom. Sandwiches, scone, jam, clotted cream and tea or coffee. High tea with cake costs £19. Prosecco high tea with cake and a 250ml bottle of Prosecco costs £26."}
       ]
     },
+    "venue-uk-n446754435": {
+      "name": "3 Old Monks", "address": "23 Commercial Street, Leith, Edinburgh EH6 6JA",
+      "source": "https://3oldmonks.co.uk/",
+      "checkedAt": "2026-12-27T15:06:07.656Z",
+      "offers": [
+        {"title": "Breakfast tea or coffee for £2.20 extra", "terms": "Add tea or coffee to a filled roll on the all-day breakfast menu. One filling costs £4.20 and two cost £5.50."}
+      ]
+    },
+    "venue-uk-n1521337895": {
+      "name": "Blue Anchor", "address": "83 Fore Street, Brixham TQ5 8AH",
+      "source": "https://www.theblueanchorbrixham.co.uk/drink/",
+      "checkedAt": "2026-12-27T16:13:46.502Z",
+      "offers": [
+        {"title": "Double a gin for £2.25 extra", "terms": "Pay £2.25 on top of the price of any listed gin. Check the measure and whether a mixer is included."},
+        {"title": "Two coolers for £10", "terms": "Choose Mountain Blossom, Bitter Summer, Cherry Cooler, Cherry Soda or Raspberry Soda. Ask if you can mix choices."}
+      ]
+    },
+    "venue-uk-n846479741": {
+      "name": "Brewery Bar", "address": "The Loch Ness Inn, Lewiston, Drumnadrochit IV63 6UW",
+      "source": "https://www.staylochness.co.uk/wp-content/uploads/2023/10/Loch-Ness-Inn-Drinks-Menu-2023-web.pdf",
+      "checkedAt": "2026-12-27T12:30:35.152Z",
+      "offers": [
+        {"title": "Fever-Tree mixer with gin for £2.25 extra", "terms": "Choose original, light, Mediterranean, elderflower, bitter lemon or ginger ale from the gin menu. Gin is priced separately. Check the serving size."}
+      ]
+    },
+    "venue-uk-n1736097207": {
+      "name": "Cherry Tree", "address": "Park Lane, Kingston Blount, Chinnor OX39 4SL",
+      "source": "https://cherrytree-bnb.com/wp-content/uploads/2025/gallery/the-cherry-tree-menu-14-october-2024-1024-768.jpg",
+      "checkedAt": "2026-12-27T16:29:09.827Z",
+      "offers": [
+        {"title": "Hot drink extras for 50p each", "terms": "Add syrup or an alternative milk to a hot drink from the café menu."},
+        {"title": "Children’s meal and drink for £5.95", "terms": "Choose sausage and beans, beans on toast, scrambled eggs on toast or a cheese or ham sandwich. Includes a Fruit Shoot or fruit juice."},
+        {"title": "Children’s drink with a main menu dish", "terms": "Children can choose a dish from the main menu at its listed price. A Fruit Shoot or fruit juice is included."}
+      ]
+    },
+    "venue-uk-n2357793871": {
+      "name": "Cherry Tree", "address": "Stambridge Road, Rochford SS4 2AF",
+      "source": "https://thecherrytreerochford.com/drink",
+      "checkedAt": "2026-12-27T18:38:57.073Z",
+      "offers": [
+        {"title": "Double a gin for £2.25 extra", "terms": "Pay £2.25 on top of the price of any listed gin. Check the measure and whether a mixer is included."},
+        {"title": "Two coolers for £10", "terms": "Choose Mountain Blossom, Bitter Summer, Cherry Cooler, Cherry Soda or Raspberry Soda. Ask if you can mix choices."}
+      ]
+    },
+    "venue-uk-n976591275": {
+      "name": "Coach & Horses", "address": "Preston Old Road, Freckleton, Preston PR4 1PD",
+      "source": "https://www.coachandhorsesfreckleton.co.uk/food/",
+      "checkedAt": "2026-12-27T16:44:29.411Z",
+      "offers": [
+        {"title": "Jammie Dodger cheesecake and a shot for £6.79", "terms": "The raspberry and cherry cheesecake comes with almonds and an alcoholic raspberry shot on the side."},
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices.", "url": "https://www.coachandhorsesfreckleton.co.uk/drink/", "checkedAt": "2026-12-27T16:44:30.962Z"},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included.", "url": "https://www.coachandhorsesfreckleton.co.uk/drink/", "checkedAt": "2026-12-27T16:44:30.962Z"}
+      ]
+    },
+    "venue-mcr-1inpx00": {
+      "name": "Colliers Arms", "address": "138 Old Lane, Chadderton, Oldham OL9 7JQ",
+      "source": "https://www.colliersarmsoldham.com/drink/",
+      "checkedAt": "2026-12-27T16:25:36.390Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-w877061028": {
+      "name": "Dinas Castle Inn", "address": "Pengenffordd, Talgarth, Brecon LD3 0EP",
+      "source": "https://www.dinascastleinn.co.uk/_files/ugd/de5e42_d7cb183c05774244a1b38dd06edc5d7c.pdf",
+      "checkedAt": "2026-12-27T13:01:43.557Z",
+      "offers": [
+        {"title": "Poached eggs with tea or coffee for £6.50", "terms": "Cooked breakfast runs from 8am to 9.30am. Two eggs with tomatoes and mushrooms include a tea or coffee. Accommodation includes breakfast except for camping. Confirm the days."},
+        {"title": "Large juice with breakfast for £1.20 extra", "terms": "At cooked breakfast, swap tea or coffee for a large apple or orange juice, or add one for £1.20. Service runs from 8am to 9.30am. Accommodation includes breakfast except for camping. Confirm the days."}
+      ]
+    },
+    "venue-uk-n12153949598": {
+      "name": "Dornoch Castle Beer Garden and Whisky Bar", "address": "Dornoch Castle Hotel, Castle Street, Dornoch IV25 3SD",
+      "source": "https://dornochcastlehotel.com/drink/",
+      "checkedAt": "2026-12-27T12:26:05.118Z",
+      "offers": [
+        {"title": "Still or sparkling water for £1 per person", "terms": "The hotel filters the water on site. The price includes free refills."}
+      ]
+    },
+    "venue-uk-n4286858690": {
+      "name": "Dropkick Murphys", "address": "7 Merchant Street, Edinburgh EH1 2QD",
+      "source": "https://www.dropkicksedinburgh.co.uk/_files/ugd/837e36_c56afbe9b75f42e885f49bc34832f17a.pdf",
+      "checkedAt": "2026-12-27T22:16:57.089Z",
+      "offers": [
+        {"title": "Bucky Baller for £39.95", "terms": "The package includes a 70cl bottle of Buckfast, two cans of Irn Bru and a sparkler."},
+        {"title": "Cocktail masterclass and karaoke for £29.95 per person", "terms": "Minimum eight guests. Includes a welcome shot, two cocktails, a dedicated bartender and a karaoke wheel to choose your song and cocktail."},
+        {"title": "Hillbilly hen party for £29.95 per person", "terms": "Minimum eight guests. The 90-minute class includes a Hillbilly Hooch welcome shot, two cocktails, cowboy hats, country karaoke and a bartender who teaches line dancing."}
+      ]
+    },
+    "venue-uk-n27221776": {
+      "name": "Firebug", "address": "1 Millstone Lane, Leicester LE1 5JN",
+      "source": "https://firebugbar.net/wp-content/uploads/2026/10/outside-cocktail-menu-Aug-2026-copy-1024x857.jpg",
+      "checkedAt": "2026-12-27T18:04:54.805Z",
+      "offers": [
+        {"title": "Add a spirit to a milkshake for £2 extra", "terms": "The virgin milkshake costs £6 and the hard milkshake costs £8. Choose Absolut, Bacardi Blanco, Bacardi Spiced, Bombay Sapphire or Jack Daniel’s."},
+        {"title": "Three bombs for £6", "terms": "Choose from Jung, F, Princess or Skittle. Ask if you can mix choices."},
+        {"title": "Five shooters for £10", "terms": "Choose from Cactus Jacks, Corky’s or Weird Milk. Ask if you can mix choices."},
+        {"title": "Five shots for £12", "terms": "Choose from Olmeca Tequila, Sourz or Teichenne Schnapps. Ask if you can mix choices."},
+        {"title": "Get the rest of a premium wine bottle free", "terms": "Buy two large glasses of a marked wine at any time. The Listening Station Chardonnay or Shiraz costs £8.50 a glass. Moko Sauvignon Blanc or Los Olivos Malbec costs £9.50 a glass.", "url": "https://firebugbar.net/wp-content/uploads/2026/10/wine-list-2026-inside-LANDSCAPE-copy-1024x831.jpg", "checkedAt": "2026-12-27T18:04:56.105Z"}
+      ]
+    },
+    "venue-uk-w277053352": {
+      "name": "Forest Lodge", "address": "2-4 Church Street, Edwinstowe NG21 9QA",
+      "source": "https://www.forestlodgehotel.co.uk/wp-content/uploads/2026/03/Forest-Lodge-MENU-2026_2-727x1024.jpg",
+      "checkedAt": "2026-12-27T18:02:06.149Z",
+      "offers": [
+        {"title": "Under-12s’ meal and drink for £9.95", "terms": "Choose mini fish and chips, mini Margherita pizza, chicken tenders or sausage and chips. The meal includes a Fruit Shoot and a scoop of ice cream."}
+      ]
+    },
+    "venue-uk-n10092017381": {
+      "name": "Glascoed Pub", "address": "Monkswood, Usk NP15 1QE",
+      "source": "https://theglascoed.co.uk/public-house/dining/buffet-menu/",
+      "checkedAt": "2026-12-27T15:03:33.126Z",
+      "offers": [
+        {"title": "Unlimited buffet tea and coffee for £2.50 extra per person", "terms": "Add to a buffet. Food costs £12.50 per person for Bronze, £15 for Silver, £17.50 for Gold or £19.50 for Platinum."}
+      ]
+    },
+    "venue-uk-n13723015111": {
+      "name": "Growler", "address": "2 Beresford Terrace, Ayr KA7 2EX",
+      "source": "https://www.growlerayr.co.uk/wp-content/uploads/2024/12/Growler-A5-tabletop-Drinks-Booklet-V10-Dec-2024.pdf",
+      "checkedAt": "2026-12-27T13:36:22.604Z",
+      "offers": [
+        {"title": "Classic Gin & Elderflower for £2 extra", "terms": "Add £2 to the £12 classic cocktail price for the gin, elderflower and prosecco fizz."}
+      ]
+    },
+    "venue-uk-w1161093517": {
+      "name": "Harbour House", "address": "4-8 South Promenade, Newcastle BT33 0EX",
+      "source": "https://www.harbourhousenewcastle.com/wp-content/uploads/2026/02/2026-kids-menu-728x1030.jpg",
+      "checkedAt": "2026-12-27T15:25:00.807Z",
+      "offers": [
+        {"title": "Children’s main with juice and ice cream for £8.50", "terms": "Choose a main from the children’s menu. Dilute juice and vanilla ice cream are included. Check the age limit."}
+      ]
+    },
+    "venue-uk-n1207088156": {
+      "name": "Hawthorn Inn", "address": "Cardiff Road, Hawthorn, Pontypridd CF37 5AG",
+      "source": "https://www.hawthorninnhawthorn.co.uk/drink",
+      "checkedAt": "2026-12-27T14:42:49.214Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-n14462565463": {
+      "name": "Hickson's Point", "address": "Titanic Belfast, 1 Olympic Way, Belfast BT3 9EP",
+      "source": "https://www.titanicbelfast.com/media/zwbllrvf/a4-menu.pdf",
+      "checkedAt": "2026-12-27T13:54:34.816Z",
+      "offers": [
+        {"title": "Hot drink extras for 50p each", "terms": "Add whipped cream or syrup for 50p each. Alternative milk costs 50p extra with an Americano only."},
+        {"title": "Clanger and a pint for £16.50", "terms": "The menu lists hot food from noon to 4pm. Opening hours vary by season. Check service and which pints qualify."},
+        {"title": "Paddy pizza and a pint for £15.50", "terms": "The menu lists hot food from noon to 4pm. Opening hours vary by season. Check service and which pints qualify."}
+      ]
+    },
+    "venue-uk-w1054780868": {
+      "name": "Lower House Inn", "address": "116 Derker Street, Oldham OL1 3PG",
+      "source": "https://www.lowerhouseinnoldham.com/blank-page",
+      "checkedAt": "2026-12-27T16:50:05.701Z",
+      "offers": [
+        {"title": "Three bottles for £10", "terms": "Choose from Corona Extra, Budweiser, Desperados, WKD Blue, WKD Iron Brew or Smirnoff Ice. Ask if you can mix choices."},
+        {"title": "Two bottles of Kopparberg for £8", "terms": "Choose Strawberry & Lime or Mixed Fruits cider. Ask if you can mix flavours."},
+        {"title": "Four bombs for £10", "terms": "Choose Jäger or Bakewell bombs. Ask if you can mix the two."},
+        {"title": "Four selected shots for £10", "terms": "Choose any sambuca, Tequila Gold, Tequila Silver, Tequila Rose, Fireball Cinnamon or Licor 43. Ask if you can mix choices."},
+        {"title": "Four Sourz shots for £7", "terms": "All flavours qualify. Ask if you can mix flavours."},
+        {"title": "Two Baby Guinness shots for £6", "terms": "The price covers both Baby Guinness shots."},
+        {"title": "Two Cheeky Vimtos for £12", "terms": "The price covers both drinks."},
+        {"title": "House double with a mixer for £4.50", "terms": "All house doubles include a draught mixer. Check the spirit measure."},
+        {"title": "Double a premium spirit for £1.40 extra", "terms": "Pay £1.40 on top of the price of any premium spirit. Check the measure and mixer options."}
+      ]
+    },
+    "venue-uk-n4719455375": {
+      "name": "Phoenix Public House", "address": "129 Beanfield Avenue, Corby NN18 0AY",
+      "source": "https://www.phoenixcorby.co.uk/drink/",
+      "checkedAt": "2026-12-27T11:38:30.908Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-n573453389": {
+      "name": "Port O' Leith", "address": "58 Constitution Street, Leith, Edinburgh EH6 6RS",
+      "source": "https://theportoleith.com/drinks",
+      "checkedAt": "2026-12-27T14:40:00.667Z",
+      "offers": [
+        {"title": "Hauf & Hauf for £7.50", "terms": "The price covers a half of any draught drink and a nip of Lochend Blend."}
+      ]
+    },
+    "venue-uk-w447187129": {
+      "name": "Railway Tavern", "address": "56 Wotton Road, Charfield, Wotton-under-Edge GL12 8SR",
+      "source": "https://www.railwaytaverncharfield.co.uk/drink/",
+      "checkedAt": "2026-12-27T17:09:46.284Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-w110258865": {
+      "name": "The Angel Inn", "address": "Pontneathvaughan Road, Glynneath, Neath SA11 5NR",
+      "source": "https://www.angel-inn.co.uk/_files/ugd/6deb9e_ec6b222e356f43979637027bb14b1045.pdf",
+      "checkedAt": "2026-12-27T15:16:01.924Z",
+      "offers": [
+        {"title": "Syrup for 30p extra", "terms": "Add syrup to a drink from the hot drinks menu."}
+      ]
+    },
+    "venue-uk-w904633208": {
+      "name": "The Avenue", "address": "Avenue Street, High Shincliffe, Durham DH1 2PT",
+      "source": "https://www.theavenuedurham.com/drink/",
+      "checkedAt": "2026-12-27T17:00:27.323Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."},
+        {"title": "Jammie Dodger cheesecake and a shot for £6.99", "terms": "The raspberry and cherry cheesecake comes with almonds and an alcoholic raspberry shot on the side.", "url": "https://www.theavenuedurham.com/food/", "checkedAt": "2026-12-27T17:00:28.320Z"}
+      ]
+    },
+    "venue-uk-w360039624": {
+      "name": "The Barrel", "address": "191 Lane End, Chapeltown S35 2UL",
+      "source": "https://thebarrelchapeltown.com/wp-content/uploads/2026/11/wine_list_nov_26-3.jpg",
+      "checkedAt": "2026-12-27T22:17:06.807Z",
+      "offers": [
+        {"title": "Double a spirit from £1.50 extra", "terms": "Add £1.50 for house spirits, liqueurs or shots, £1.75 for premium spirits or £2 for the Gin Bar list. Check the measure and mixer options."}
+      ]
+    },
+    "venue-uk-n27211140": {
+      "name": "The Boot", "address": "High Street, Northop, Mold CH7 6BQ",
+      "source": "https://www.bootinnnorthop.com/drink/",
+      "checkedAt": "2026-12-27T14:08:43.890Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-w79797051": {
+      "name": "The Chequers", "address": "198 Crockhamwell Road, Woodley, Reading RG5 3JH",
+      "source": "https://www.chequersreading.co.uk/drink/",
+      "checkedAt": "2026-12-27T16:52:30.967Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-w429534418": {
+      "name": "The Coronation", "address": "Baker Street, Alvaston, Derby DE24 8SL",
+      "source": "https://www.coronationalvaston.com/drink/",
+      "checkedAt": "2026-12-27T18:48:20.245Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-w308435115": {
+      "name": "The Dam Inn", "address": "669 Barnsley Road, Wakefield WF2 6QG",
+      "source": "https://www.dam-wakefield.com/drink/",
+      "checkedAt": "2026-12-27T16:13:44.162Z",
+      "offers": [
+        {"title": "Double a gin for £2.25 extra", "terms": "Pay £2.25 on top of the price of any listed gin. Check the measure and whether a mixer is included."},
+        {"title": "Two coolers for £10", "terms": "Choose Mountain Blossom, Bitter Summer, Cherry Cooler, Cherry Soda or Raspberry Soda. Ask if you can mix choices."}
+      ]
+    },
+    "venue-uk-n12640931311": {
+      "name": "The Elbow Room", "address": "131-137 Rosslyn Street, Kirkcaldy KY1 3HT",
+      "source": "https://www.theelbowrooms.co.uk/wp-content/uploads/2026/06/Full-menu.-May%5EJ-26-2.jpg",
+      "checkedAt": "2026-12-27T13:40:39.005Z",
+      "offers": [
+        {"title": "Children’s meal and drink for £10", "terms": "Choose a children’s main with sides and dessert. The drink can be a small draught juice, Fruit Shoot or milk."},
+        {"title": "High tea for £8 extra", "terms": "Add tea or coffee, toast and cakes to any main meal. The main costs extra."},
+        {"title": "Drink toppings for 80p each", "terms": "Add marshmallows or Skooshy Cream to a drink from the tea and coffee menu."}
+      ]
+    },
+    "venue-uk-n1392836247": {
+      "name": "The Five Bells With B & B", "address": "The Cross, Lower Street, Eastry, Sandwich CT13 0HX",
+      "source": "https://www.thefivebellseastry.com/_files/ugd/4c9ec6_1545b212cba343908d3f948b353b3b1d.pdf",
+      "checkedAt": "2026-12-27T17:08:05.263Z",
+      "offers": [
+        {"title": "Children’s meal and drink for £10", "terms": "Pick one option from each section for a main with sides, dessert and a drink. Choose apple juice, orange juice, squash or a Fruit Shoot."}
+      ]
+    },
+    "venue-uk-w101893151": {
+      "name": "The Fox", "address": "Gladeside, Bar Hill, Cambridge CB23 8DY",
+      "source": "https://www.foxbarhill.com/drink/",
+      "checkedAt": "2026-12-27T16:11:11.954Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-n9372801843": {
+      "name": "The Goat Hotel", "address": "High Street, Llanfair Caereinion, Welshpool SY21 0QS",
+      "source": "https://thegoathotel.co.uk/food-drink/",
+      "checkedAt": "2026-12-27T12:28:22.216Z",
+      "offers": [
+        {"title": "10% off the restaurant bill for hotel guests", "terms": "Dine in the restaurant during your stay. Show your room key or booking reference to get 10% off the bill, including drinks."}
+      ]
+    },
+    "venue-uk-w903175657": {
+      "name": "The Griffin", "address": "102 Mold Road, Mynydd Isa, Mold CH7 6TF",
+      "source": "https://www.thegriffin.pub/drink/",
+      "checkedAt": "2026-12-27T14:28:29.315Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-w116824683": {
+      "name": "The Hop Merchant", "address": "64-68 Upper Parliament Street, Nottingham NG1 2AG",
+      "source": "https://www.hopmerchantnotts.co.uk/drink",
+      "checkedAt": "2026-12-27T16:55:06.503Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-n6260207308": {
+      "name": "The Hope Tavern", "address": "2 Court Street, Leamington Spa CV31 1NH",
+      "source": "https://www.keepcalmandbeerit.co.uk/the-hope-tavern/",
+      "checkedAt": "2026-12-27T11:45:02.627Z",
+      "offers": [
+        {"title": "Student deal on three VKs for £6", "terms": "The student offer covers all three drinks. Check which flavours qualify."}
+      ]
+    },
+    "venue-uk-w785932229": {
+      "name": "The Mall", "address": "Station Road, Woodhall Spa LN10 6QL",
+      "source": "https://www.themallpubwoodhallspa.co.uk/drink/",
+      "checkedAt": "2026-12-27T16:43:14.571Z",
+      "offers": [
+        {"title": "Double a gin for £2.25 extra", "terms": "Pay £2.25 on top of the price of any listed gin. Check the measure and whether a mixer is included."},
+        {"title": "Two coolers for £10", "terms": "Choose Mountain Blossom, Bitter Summer, Cherry Cooler, Cherry Soda or Raspberry Soda. Ask if you can mix choices."}
+      ]
+    },
+    "venue-uk-w732433256": {
+      "name": "The Mallard", "address": "Stockton Road, Seaham SR7 8EP",
+      "source": "https://www.mallardseaham.co.uk/drink/",
+      "checkedAt": "2026-12-27T17:14:18.110Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-w842407425": {
+      "name": "The Masons Arms", "address": "24 Bell Lane, Ackworth, Pontefract WF7 7JD",
+      "source": "https://www.masonsarmsackworth.co.uk/food",
+      "checkedAt": "2026-12-27T16:06:02.011Z",
+      "offers": [
+        {"title": "Sirloin steak board with house wine for £70", "terms": "The evening menu includes two 10oz sirloin steaks, hand-cut chips, mushrooms, tomatoes, rocket and Parmesan salad and a bottle of house wine."},
+        {"title": "Ribeye steak board with house wine for £80", "terms": "The evening menu includes two 12oz ribeye steaks, hand-cut chips, mushrooms, tomatoes, rocket and Parmesan salad and a bottle of house wine."}
+      ]
+    },
+    "venue-uk-n3012187525": {
+      "name": "The Mill Tavern", "address": "80 Northop Road, Flint CH6 5LQ",
+      "source": "https://www.milltavernflint.com/drink/",
+      "checkedAt": "2026-12-27T12:23:01.621Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-w900157824": {
+      "name": "The New Three Mariners", "address": "Victoria Street, Laugharne SA33 4SE",
+      "source": "https://www.threemariners.co.uk/menu-1-1",
+      "checkedAt": "2026-12-27T22:17:12.516Z",
+      "offers": [
+        {"title": "Prosecco shot for £2 extra", "terms": "Add a shot of prosecco to the £9 Passionfruit Martini."},
+        {"title": "Syrup for 50p extra", "terms": "The hot drinks menu lists syrup at 50p. Check which drinks can take it."}
+      ]
+    },
+    "venue-uk-w294594397": {
+      "name": "The Old Ham Tree Inn", "address": "57 Ham Green, Holt, Trowbridge BA14 6PY",
+      "source": "https://www.theoldhamtree.com/food",
+      "checkedAt": "2026-12-27T18:10:17.340Z",
+      "offers": [
+        {"title": "Coffee with a small pudding for £2.95 extra", "terms": "Buy a small pudding for £5.65 to add a coffee. Groups of 10 or more must book first and pre-order food at least 72 hours ahead. The pub seats up to 36."}
+      ]
+    },
+    "venue-uk-n461962120": {
+      "name": "The Olde Bristol Inn", "address": "Chapel Hill, Clevedon BS21 7NL",
+      "source": "https://www.bristolinnclevedon.co.uk/drink/",
+      "checkedAt": "2026-12-27T16:46:10.612Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-w1090216351": {
+      "name": "The Parkwood", "address": "64-66 Darlington Road, Hartburn, Stockton-on-Tees TS18 5ER",
+      "source": "https://www.parkwoodhotel.co.uk/drink/",
+      "checkedAt": "2026-12-27T17:04:05.896Z",
+      "offers": [
+        {"title": "Double a gin for £2.25 extra", "terms": "Pay £2.25 on top of the price of any listed gin. Check the measure and whether a mixer is included."},
+        {"title": "Two coolers for £10", "terms": "Choose Mountain Blossom, Bitter Summer, Cherry Cooler, Cherry Soda or Raspberry Soda. Ask if you can mix choices."},
+        {"title": "Tea or coffee and a mini dessert for £4.95", "terms": "Pair any tea or coffee with a mini chocolate brownie and Amaretto sundae, Jammie Dodger ice cream sandwich or chocolate brownie.", "url": "https://www.parkwoodhotel.co.uk/food/", "checkedAt": "2026-12-27T17:04:07.163Z"}
+      ]
+    },
+    "venue-uk-w166217697": {
+      "name": "The Queen's Tap", "address": "74 Station Road, Swindon SN1 1DG",
+      "source": "https://www.queenstapswindon.co.uk/drink/",
+      "checkedAt": "2026-12-27T22:17:18.809Z",
+      "offers": [
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-n461963155": {
+      "name": "The Royal Oak", "address": "35 Copse Road, Clevedon BS21 7QN",
+      "source": "https://www.royaloakclevedon.co.uk/drink",
+      "checkedAt": "2026-12-27T17:39:59.371Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-n1604658263": {
+      "name": "The Spice Ship", "address": "240 Preston Road, Preston, Weymouth DT3 6BJ",
+      "source": "https://www.prestonspiceship.com/drink/",
+      "checkedAt": "2026-12-27T17:14:20.570Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-n314849260": {
+      "name": "The Swansea Jack", "address": "19 Little Wind Street, Swansea SA1 1ED",
+      "source": "https://theswanseajack.com/menus/",
+      "checkedAt": "2026-12-27T14:08:07.291Z",
+      "offers": [
+        {"title": "Bottomless brunch from £35 per person", "terms": "£35 on weekdays or £40 at weekends. Ages 18+ only. One main and two hours of selected drinks, including house spirits with selected mixers, prosecco, cocktails, lager, cider and alcohol-free options. Last drinks orders 15 minutes before the end. Responsible service applies. Mention dietary needs before booking."}
+      ]
+    },
+    "venue-uk-w563142846": {
+      "name": "The White Hart", "address": "30 Commercial Street, Camborne TR14 8JS",
+      "source": "https://www.whitehartcamborne.com/drink/",
+      "checkedAt": "2026-12-27T17:01:02.157Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-w799156912": {
+      "name": "Three Tuns", "address": "The Square, St Keverne, Helston TR12 6NA",
+      "source": "https://threetuns.pub/dine",
+      "checkedAt": "2026-12-27T22:17:24.931Z",
+      "offers": [
+        {"title": "Tea or coffee and a mini pudding for £6.50", "terms": "The December main and Sunday menus include tea or coffee with a mini chocolate pot, salted caramel and chocolate brownie or cherry sundae. Check food service times.", "endsAt": "2027-01-01T00:00:00.000Z"}
+      ]
+    },
+    "venue-glw-121lc2s": {
+      "name": "Truman's Glasgow Bar", "address": "14 Drury Street, Glasgow G2 5AA",
+      "source": "https://trumansglasgow.com/menus/drink",
+      "checkedAt": "2026-12-27T12:42:33.917Z",
+      "offers": [
+        {"title": "Hot drink extras from 50p", "terms": "Add almond or soya milk for 50p, or hazelnut, vanilla or caramel syrup for £1."}
+      ]
+    },
+    "venue-uk-w544481506": {
+      "name": "White Hart Hotel", "address": "19-21 Sadler Street, Wells BA5 2RR",
+      "source": "https://whitehartwells.com/menus/breakfast",
+      "checkedAt": "2026-12-27T16:27:17.106Z",
+      "offers": [
+        {"title": "Breakfast Bloody Mary for £5 extra", "terms": "Only for hotel guests at breakfast during their stay."},
+        {"title": "Breakfast drinks included with your stay", "terms": "Hotel guests can choose orange juice, apple juice, a Virgin Mary or a selection of teas and coffees at breakfast."}
+      ]
+    },
+    "venue-uk-n700447199": {
+      "name": "White Lion", "address": "Mold Road, Buckley CH7 2NH",
+      "source": "https://www.whitelionbuckley.com/drink/",
+      "checkedAt": "2026-12-27T13:28:23.525Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-n2414461486": {
+      "name": "Ye Olde Hob Inn", "address": "8-9 Church Road, Bamber Bridge, Preston PR5 6EP",
+      "source": "https://www.yeoldehobinn.co.uk/files/ye-olde-hob-inn-december-26-main-menu.pdf",
+      "checkedAt": "2026-12-27T16:16:34.659Z",
+      "offers": [
+        {"title": "Coffee and cake for £6", "terms": "The price includes a coffee and a slice of cake. Ask about today’s selection or check the cake display."}
+      ]
+    },
+    "venue-uk-n433471564": {
+      "name": "Star Inn", "address": "Liverton, Newton Abbot TQ12 6EZ",
+      "source": "https://www.thestarnewtonabbot.co.uk/drink/",
+      "checkedAt": "2026-12-27T19:24:26.040Z",
+      "offers": [
+        {"title": "Two spritzes for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Ask if you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Add £2 to the price of a listed gin, vodka or rum to make it a double. Check the measure and whether a mixer is included."},
+        {"title": "Jammie Dodger cheesecake and a shot for £7.49", "terms": "Book a table in advance for food. The raspberry and cherry cheesecake comes with almonds and an alcoholic raspberry shot on the side.", "url": "https://www.thestarnewtonabbot.co.uk/food/", "checkedAt": "2026-12-27T19:24:17.953Z"}
+      ]
+    },
+    "venue-uk-w1206598400": {
+      "name": "Brunant Arms", "address": "Church Street, Caio, Carmarthenshire SA19 8RD",
+      "source": "https://brunantarms.co.uk/food/",
+      "checkedAt": "2026-12-27T14:20:03.500Z",
+      "offers": [
+        {"title": "Walkers’ lunch tea or coffee for £4", "terms": "The walkers’ menu lists tea or coffee at lunchtime. Book ahead for food. Confirm lunch service, as the published food hours cover evenings only and can change on holidays."}
+      ]
+    },
+    "venue-uk-n2840179066": {
+      "name": "Coasters", "address": "Corran Esplanade, Oban PA34 5PS",
+      "source": "https://www.coastersbistroandbar.co.uk/assets/img/breakfast-menu.jpg",
+      "checkedAt": "2026-12-27T15:38:47.456Z",
+      "offers": [
+        {"title": "Breakfast drinks for £2.90 each", "terms": "The breakfast menu lists herbal tea, tea, coffee, hot chocolate, apple juice, orange juice or a glass of milk. Place your complete breakfast order together. Confirm service times."}
+      ]
+    },
+    "venue-uk-w1106470910": {
+      "name": "Don John", "address": "High Street, Maltby, Rotherham S66 8LH",
+      "source": "https://www.donjohn.pub/drink/",
+      "checkedAt": "2026-12-27T17:25:31.490Z",
+      "offers": [
+        {"title": "Two spritz cocktails for £12", "terms": "The list includes Aperol, Hugo, Limoncello and Passionfruit Spritz. Ask whether you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "The gin, vodka and rum lists each show the £2 supplement. Check the measure and any mixer charge."}
+      ]
+    },
+    "venue-uk-n33856152": {
+      "name": "The Woodsman", "address": "Lancaster Lane, Leyland PR25 5RY",
+      "source": "https://www.woodsman.pub/drink/",
+      "checkedAt": "2026-12-27T17:34:41.157Z",
+      "offers": [
+        {"title": "Two spritz cocktails for £12", "terms": "The list includes Aperol, Hugo, Limoncello and Passionfruit Spritz. Ask whether you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "The gin, vodka and rum lists each show the £2 supplement. Check the measure and any mixer charge."}
+      ]
+    },
+    "venue-uk-n4287388409": {
+      "name": "Cross Keys", "address": "The Green, Washington NE38 7AB",
+      "source": "https://www.crosskeyswashington.com/drink/",
+      "checkedAt": "2026-12-27T18:01:46.713Z",
+      "offers": [
+        {"title": "Two spritz cocktails for £12", "terms": "The list includes Aperol, Hugo, Limoncello and Passionfruit Spritz. Ask whether you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "The gin, vodka and rum lists each show the £2 supplement. Check the measure and any mixer charge."}
+      ]
+    },
+    "venue-uk-w303134597": {
+      "name": "Golden Lion", "address": "7-9 Ainderby Road, Northallerton DL7 8HA",
+      "source": "https://www.goldenlionromanby.com/drink/",
+      "checkedAt": "2026-12-27T18:29:32.505Z",
+      "offers": [
+        {"title": "Two spritz cocktails for £12", "terms": "The list includes Aperol, Hugo, Limoncello and Passionfruit Spritz. Ask whether you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "The gin, vodka and rum lists each show the £2 supplement. Check the measure and any mixer charge."}
+      ]
+    },
+    "venue-1a9or74": {
+      "name": "Robin Hood", "address": "52 West Street, Sutton SM1 1SH",
+      "source": "https://www.therobinhoodsutton.co.uk/drink/",
+      "checkedAt": "2026-12-27T18:30:56.050Z",
+      "offers": [
+        {"title": "Two spritz cocktails for £12", "terms": "The list includes Aperol, Hugo, Limoncello and Passionfruit Spritz. Ask whether you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "The gin, vodka and rum lists each show the £2 supplement. Check the measure and any mixer charge."}
+      ]
+    },
+    "venue-uk-w205254881": {
+      "name": "Rock House", "address": "40 Peel Green Road, Eccles M30 7AY",
+      "source": "https://www.rockhousepub.co.uk/drink/",
+      "checkedAt": "2026-12-27T19:09:12.527Z",
+      "offers": [
+        {"title": "Two spritz cocktails for £12", "terms": "The list includes Aperol, Hugo, Limoncello and Passionfruit Spritz. Ask whether you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "The gin, vodka and rum lists each show the £2 supplement. Check the measure and any mixer charge."}
+      ]
+    },
+    "venue-uk-n6107297056": {
+      "name": "The Dragonfly", "address": "Herlington, Orton Malborne, Peterborough PE2 5PN",
+      "source": "https://www.thedragonflypub.co.uk/drink/",
+      "checkedAt": "2026-12-27T19:09:25.244Z",
+      "offers": [
+        {"title": "Two spritz cocktails for £12", "terms": "The list includes Aperol, Hugo, Limoncello and Passionfruit Spritz. Ask whether you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "The gin, vodka and rum lists each show the £2 supplement. Check the measure and any mixer charge."}
+      ]
+    },
+    "venue-uk-w320731355": {
+      "name": "The Countryman Inn", "address": "East Knighton, Dorchester DT2 8LL",
+      "source": "https://www.countrymanpub.co.uk/drink/",
+      "checkedAt": "2026-12-27T17:43:52.840Z",
+      "offers": [
+        {"title": "Two coolers for £10", "terms": "Choose from Mountain Blossom, Bitter Summer, Cherry Cooler, Cherry Soda or Raspberry Soda. Ask whether you can mix choices."},
+        {"title": "Double a gin for £2.25 extra", "terms": "The supplement applies to all gins. Ask about the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-n28894306": {
+      "name": "The Broad Leys", "address": "8 Wendover Road, Aylesbury HP21 9LB",
+      "source": "https://www.thebroadleys.com/drink/",
+      "checkedAt": "2026-12-27T17:44:18.785Z",
+      "offers": [
+        {"title": "Two classic cocktails for £10", "terms": "Choose from the £10 cocktail list at The Broad Leys. The separate spritz list has a different price. Ask whether you can mix choices."},
+        {"title": "Two spritz cocktails for £12", "terms": "The list includes Aperol, Hugo, Limoncello and Passionfruit Spritz. Ask whether you can mix choices."},
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "The gin, vodka and rum lists each show the £2 supplement. Check the measure and any mixer charge."}
+      ]
+    },
+    "venue-uk-w206549732": {
+      "name": "Embassy Hotel", "address": "367 Hedon Road, Hull HU9 1RA",
+      "source": "https://www.theembassyhotelhull.co.uk/_webedit/uploaded-files/All%20Files/Gingers%20%20menu%202026%20Jan.pdf",
+      "checkedAt": "2026-12-27T16:44:09.183Z",
+      "offers": [
+        {"title": "Afternoon tea with tea or coffee for £22 per person", "terms": "Eat in at Gingers in the Embassy Hotel. The takeaway price is £20 per person. The menu does not say whether that includes a drink."}
+      ]
+    },
+    "venue-uk-n3010947615": {
+      "name": "Three Daggers", "address": "47 Westbury Road, Edington, Westbury BA13 4PG",
+      "source": "https://www.threedaggers.co.uk/wp-content/uploads/2024/10/3D-DRINKS-MENU-November_2024.pdf",
+      "checkedAt": "2026-12-27T17:05:30.025Z",
+      "offers": [
+        {"title": "Daggers beer flight for £4.30", "terms": "The tasting menu shows £4.30 in the pint column. It gives no sample count or individual measures."}
+      ]
+    },
+    "venue-uk-w1101674632": {
+      "name": "The Wellington", "address": "1 High Street, Welwyn AL6 9LZ",
+      "source": "https://www.wellingtonatwelwyn.co.uk/app/uploads/2025/09/Wellington-DRINKS-MENU-REPRINT.pdf",
+      "checkedAt": "2026-12-27T17:25:45.780Z",
+      "offers": [
+        {"title": "d’Arenberg Red wine flight for £15.95", "terms": "Three wines in one flight. High Trellis Cabernet Sauvignon, d’Arrys Original Shiraz, The Feral Fox Pinot Noir."},
+        {"title": "Best of Bold wine flight for £12.95", "terms": "Three wines in one flight. Project Malbec, Vina Salceda Rioja, The Footbolt Shiraz."},
+        {"title": "Friends of Fish wine flight for £12.95", "terms": "Three wines in one flight. Picpoul Reserve, Chenin Blanc, Broken Fishplate Sauvignon Blanc."},
+        {"title": "Coffee and Katie’s Cake for £6.95", "terms": "The price includes coffee and cake together."}
+      ]
+    },
+    "venue-uk-n498917252": {
+      "name": "Black Bear Lodge", "address": "22 High Street, Sandbach CW11 1AX",
+      "source": "https://www.blackbearlodge.co.uk/wp-content/uploads/2026/11/Black-Bear-Drinks-Menu.pdf",
+      "checkedAt": "2026-12-27T17:47:20.981Z",
+      "offers": [
+        {"title": "Six selected shots for £25", "terms": "Each shot costs £4.45 on its own. Choose from Baby Guinness, Raspberry Ripple, Strawberry Shortcake, Kinder Bueno, Salted Caramel, Coffee Cream or Strawberry Cream. Ask whether you can mix choices."},
+        {"title": "Three bombs for £12", "terms": "The list includes Jäger Bomb, Passion Fruit Sarti Bomb, Limoncello Bomb and Flügel Bomb. Each costs £4.50 separately. Ask whether you can mix choices."},
+        {"title": "Margarita pitcher for £40", "terms": "Serves six. Choose Classic, Spicy or Apricot."},
+        {"title": "Cocktail tree for £70", "terms": "Serves eight. The list includes Pornstar, Espresso, Merible Martini, Lemon Drizzle and Pear and Pineapple."},
+        {"title": "Add a flavour to a Classic Mojito for £1 extra", "terms": "The Classic Mojito costs £9.75. Choose raspberry, passion fruit or cherry for an extra £1."}
+      ]
+    },
+    "venue-uk-w68155101": {
+      "name": "Holt Fleet", "address": "Holt Fleet, Holt Heath, Worcester WR6 6NL",
+      "source": "https://www.theholtfleet.co.uk/menu-2025/Drinks_menu_March_25.pdf",
+      "checkedAt": "2026-12-27T17:47:24.849Z",
+      "offers": [
+        {"title": "Two cocktails for £16", "terms": "Choose from Passionfruit Martini, Espresso Martini, Strawberry Daiquiri or Mojito. Each costs £9 separately. Ask whether you can mix choices."}
+      ]
+    },
+    "venue-uk-w596852369": {
+      "name": "Alvanley Arms", "address": "Tarporley Road, Cotebrook, Tarporley CW6 9DS",
+      "source": "https://alvanleyarmscotebrook.co.uk/wp-content/uploads/Drinks-MenuAA_26_27_Web.pdf",
+      "checkedAt": "2026-12-27T18:11:53.289Z",
+      "offers": [
+        {"title": "Gin Coppa for £9.50", "terms": "Includes a double measure of any gin with any mixer."}
+      ]
+    },
+    "venue-uk-n3903193683": {
+      "name": "The Castle", "address": "35 High Street, Spofforth HG3 1BQ",
+      "source": "https://thecastleinnharrogate.com/wp-content/uploads/2025/07/Castle-Inn-Drinks-Menu_a6_updated-June_web.pdf",
+      "checkedAt": "2026-12-27T18:36:54.447Z",
+      "offers": [
+        {"title": "Filey Bay whisky flight for £19", "terms": "The menu lists Flagship, Moscatel Cask and STR Finish. It gives no separate flight measures."},
+        {"title": "Add Fever Tree tonic to gin for £3.30 extra", "terms": "The gin menu lists the tonic as a separate supplement."},
+        {"title": "Double a marked house spirit for £2.50 extra", "terms": "The stars identify Wolfe Bros London Dry and Dutch Barn Orchard Vodka. Ask about the measure and any mixer charge."}
+      ]
+    },
+    "venue-uk-w1348086035": {
+      "name": "The Plough", "address": "3 The Square, Hillsborough BT26 6AG",
+      "source": "https://theploughhillsborough.co.uk/wp-content/uploads/2024/12/Snug_Drinks_Menu.pdf",
+      "checkedAt": "2026-12-27T19:04:39.347Z",
+      "offers": [
+        {"title": "Absolut Vodka bottle service for £100", "terms": "The Snug at The Plough serves a 70cl bottle with five mixers of your choice and garnishes. Ask about the menu’s asterisk before ordering."},
+        {"title": "Beefeater Gin bottle service for £100", "terms": "The Snug at The Plough serves a 70cl bottle with five mixers of your choice and garnishes. Ask about the menu’s asterisk before ordering."},
+        {"title": "Havana 3 Year Old bottle service for £100", "terms": "The Snug at The Plough serves a 70cl bottle with five mixers of your choice and garnishes. Ask about the menu’s asterisk before ordering."},
+        {"title": "Jameson Irish Whiskey bottle service for £100", "terms": "The Snug at The Plough serves a 70cl bottle with five mixers of your choice and garnishes. Ask about the menu’s asterisk before ordering."},
+        {"title": "Grey Goose bottle service for £150", "terms": "The Snug at The Plough serves a 70cl bottle with five mixers of your choice and garnishes. Ask about the menu’s asterisk before ordering."},
+        {"title": "Hendricks Gin bottle service for £120", "terms": "The Snug at The Plough serves a 70cl bottle with five mixers of your choice and garnishes. Ask about the menu’s asterisk before ordering."}
+      ]
+    },
+    "venue-uk-w1300708542": {
+      "name": "The Old Cannon Brewery", "address": "86 Cannon Street, Bury St Edmunds IP33 1JR",
+      "source": "https://www.oldcannonbrewery.co.uk/app/uploads/2025/09/OCB-DRINKS-MENU-SS26-V3.pdf",
+      "checkedAt": "2026-12-27T18:55:45.847Z",
+      "offers": [
+        {"title": "Beer flight for £5.40", "terms": "Three one-third pint servings from The Old Cannon Brewery range."}
+      ]
+    },
+    "venue-uk-w900547799": {
+      "name": "The Cricketers Inn", "address": "1 Church Road, Steep, Petersfield GU32 2DW",
+      "source": "https://www.cricketersinn.com/copy-of-cricketer-s-bar-snacks-menu",
+      "checkedAt": "2026-12-27T19:47:39.258Z",
+      "offers": [
+        {"title": "English wine flight for £16.95", "terms": "The three glasses of local wine include one sparkling, one white and one red. The menu gives no glass sizes."},
+        {"title": "15% off a takeaway bottle of wine", "terms": "The discount applies when you take a bottle away. Check which wines qualify."}
+      ]
+    },
+    "venue-uk-n311626674": {
+      "name": "The Bull Inn", "address": "5 Tonbridge Road, Maidstone ME16 9HB",
+      "source": "https://www.bullbarming.com/drink/",
+      "checkedAt": "2026-12-27T20:00:52.167Z",
+      "offers": [
+        {"title": "Two coolers for £10", "terms": "Choose from Mountain Blossom, Bitter Summer, Cherry Cooler, Cherry Soda or Raspberry Soda. Ask whether you can mix choices."},
+        {"title": "Double a gin for £2.25 extra", "terms": "The supplement applies to all gins. Ask about the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-n345832500": {
+      "name": "The Woolpack", "address": "17 The Street, Iwade ME9 8SH",
+      "source": "https://www.woolpackiwade.com/drink/",
+      "checkedAt": "2026-12-27T20:03:14.917Z",
+      "offers": [
+        {"title": "Two coolers for £10", "terms": "Choose from Mountain Blossom, Bitter Summer, Cherry Cooler, Cherry Soda or Raspberry Soda. Ask whether you can mix choices."},
+        {"title": "Double a gin for £2.25 extra", "terms": "The supplement applies to all gins. Ask about the measure and whether a mixer is included."}
+      ]
+    },
+    "venue-uk-w895055560": {
+      "name": "The Tiger Inn", "address": "97 Lairgate, Beverley, HU17 8JG",
+      "source": "https://www.tigerinnbeverley.co.uk/drink/",
+      "checkedAt": "2026-12-27T19:17:09.210Z",
+      "offers": [
+        {"title": "Two spritz cocktails for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Check availability at the bar."},
+        {"title": "Double up selected spirits for £2 extra", "terms": "The gin, vodka and rum lists show this supplement. Ask which measures qualify."}
+      ]
+    },
+    "venue-uk-n540490994": {
+      "name": "The Swan", "address": "17 Lower Street, Tettenhall, Wolverhampton, WV6 9AA",
+      "source": "https://www.swantettenhall.com/drink/",
+      "checkedAt": "2026-12-27T19:24:05.146Z",
+      "offers": [
+        {"title": "Two spritz cocktails for £12", "terms": "Choose from Aperol, Hugo, Limoncello or Passionfruit Spritz. Check availability at the bar."},
+        {"title": "Double up selected spirits for £2 extra", "terms": "The gin, vodka and rum lists show this supplement. Ask which measures qualify."}
+      ]
+    },
+    "venue-uk-n291990304": {
+      "name": "Sundial", "address": "312 Walmersley Road, Bury, BL9 6QF",
+      "source": "https://sundialbury.co.uk/",
+      "checkedAt": "2026-12-27T19:34:23.294Z",
+      "offers": [
+        {"title": "Buy five pints and get the sixth free", "terms": "Ask the pub which pints count and how to collect the offer. The website lists no schedule."}
+      ]
+    },
+    "venue-bhm-1lzxjbg": {
+      "name": "La Plancha", "address": "113 Alcester Road, Moseley Village, Birmingham B13 8DD",
+      "source": "https://laplancha.co.uk/",
+      "checkedAt": "2026-12-27T21:56:57Z",
+      "offers": [
+        {"title": "Three bottles of Spanish beer for £10", "terms": "Choose from the Spanish beer deal. Ask which bottles qualify and whether you can mix them."}
+      ]
+    },
     "venue-uk-w597109297": {
       "name": "The Royal Oak", "address": "14 Cross Green, Rothley, Leicester LE7 7PF",
       "source": "https://royaloak-rothley.co.uk/wp-content/uploads/2026/04/Royal-Oak-Roth-Nebula-A5-Drinks-menu-sheets.pdf",
@@ -1072,7 +1936,8 @@
       "offers": [
         {"title": "Hot drink extras from 30p", "terms": "Add marshmallows for 30p or cream for 40p to a hot drink."},
         {"title": "Two cocktails for £16", "terms": "Choose from the cocktail section. Ask which combinations qualify."},
-        {"title": "Six Baby Guinness or six Jam Donut shots for £21", "terms": "Choose one six-shot deal. Ask the bar before mixing the two flavours."}
+        {"title": "Six Baby Guinness or six Jam Donut shots for £21", "terms": "Choose one six-shot deal. Ask the bar before mixing the two flavours."},
+        {"title": "Fruit Shoot with a children’s meal", "terms": "Each children’s meal includes a Fruit Shoot. The children’s menu is available at all times. Check the age limit.", "url": "https://royaloak-rothley.co.uk/food/", "checkedAt": "2026-12-27T19:28:46.548Z"}
       ]
     },
     "venue-uk-w172313126": {
@@ -1228,6 +2093,15 @@
       "checkedAt": "2026-12-20T02:39:02.939Z",
       "offers": [
         {"title": "Buffet add-on · glass of fizz for £4 per person", "terms": "Book a function buffet. Afternoon tea costs £12.50 per person for at least 15 people. Other buffets need at least 30 people. Per person, traditional cold costs £11.50, pie and peas £12, premium hot £13 or premium hot and cold £14.50. The glass of fizz costs £4 extra per person."}
+      ]
+    },
+    "venue-bhm-1cnswoa": {
+      "name": "Noel's Bar & Restaurant", "address": "22 Waterfront Walk, Birmingham B1 1SN",
+      "source": "https://noelsbar.co.uk/wp-content/uploads/2026/07/Noels-Sharing-cocktail-2026.pdf",
+      "checkedAt": "2026-12-28T05:48:15.209Z",
+      "offers": [
+        {"title": "Tropic Like It’s Hot cocktail trio for £39", "terms": "The price covers Blue Treasure Island, Petal & Thorn and Fig in the Fog together. The bar accepts walk-ins only."},
+        {"title": "Shots & Giggles for £45.50", "terms": "Six tequila jelly shots in lime shells. Choose Summer Berries, Lemon & Lime or a mix of both. The bar accepts walk-ins only."}
       ]
     },
     "venue-bhm-bmv626": {

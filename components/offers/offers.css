@@ -67,12 +67,21 @@
 }
 .pubOfferBlock summary { display: list-item; padding-block: var(--space-3); }
 .pubOfferBlock details { min-width: 0; }
+.pubOfferChoices { border-top: 1px solid var(--line); }
+.pubOfferChoices ul {
+  margin: 0;
+  padding: 0 0 var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+.pubOfferChoices li + li { margin-top: var(--space-2); }
 .pubOfferPub svg { flex: none; }
 .pubOfferTime, .pubOfferTerms, .pubOfferNote {
   margin: 0;
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }
+.pubOfferTerms { white-space: pre-line; }
 .pubOfferNote { color: var(--muted); }
 .pubOfferTime { font-variant-numeric: tabular-nums; }
 .pubOfferTime strong {

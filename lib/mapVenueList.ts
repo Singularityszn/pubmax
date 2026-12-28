@@ -478,7 +478,7 @@ export function buildUkBasePubListModel(
     return {
       id: pub.id,
       name: pub.name,
-      priceLabel: pint ? formatMoneyPence(pint[0], pub.currency ?? "GBP") : pub.mapEstimateLabel ?? `Other ${pub.kind === "bar" ? "bar" : "pub"}`,
+      priceLabel: pub.kind === "club" ? "Club" : pint ? formatMoneyPence(pint[0], pub.currency ?? "GBP") : pub.mapEstimateLabel ?? `Other ${pub.kind}`,
       rankGbp: pint ? poundFigureFor(pub.id, pint[0] / 100) : null,
       ...(origin ? { distanceKm: haversineKm([origin.lng, origin.lat], [pub.lng, pub.lat]) } : {}),
       pub,

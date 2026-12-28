@@ -5,6 +5,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
+import { clubMetadata, renderClub } from "./ClubPage";
 import { PubOffers } from "@/components/offers/OfferWindow";
 import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
@@ -248,8 +249,9 @@ function pubPriceLink(prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>, 
 
 function PubDeals({ venueId }: { venueId: string }) {
   const pub = publishedOffers.find((offer) => offer.venueId === venueId);
-  if (!pub) return null;
-  return <Suspense fallback={null}><PubOffers key={venueId} pub={pub} branch={untimedBranchOffers(venueId)} /></Suspense>;
+  const branch = untimedBranchOffers(venueId);
+  if (!pub && !branch) return null;
+  return <Suspense fallback={null}><PubOffers key={venueId} pub={pub} branch={branch} /></Suspense>;
 }
 
 /** The national pub as the structured data of a curated page names it. */
@@ -449,6 +451,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const read = await lookupPubPage(id);
   if (read.status === "base") {
     const canonical = `/pubs/${encodeURIComponent(read.pub.id)}`;
+    if (read.pub.kind === "club") return clubMetadata(read.pub, canonical);
     const page = id === read.pub.id ? await searchPage(id) : undefined;
     if (page) {
       const { title, description } = await basePubSearchDetails(read.pub, page);
@@ -549,6 +552,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   }
   if (read.status === "base") {
     redirectMergedVenueId("/pubs", id, read.pub.id);
+    if (read.pub.kind === "club") return renderClub(read.pub);
     const prices = await basePubPrices(read.pub);
     return renderBasePub(read.pub, prices, await searchPage(read.pub.id));
   }

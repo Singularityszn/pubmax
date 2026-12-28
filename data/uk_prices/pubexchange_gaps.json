@@ -1,7 +1,7 @@
 {
   "source": "The Pub Exchange",
   "sourceId": "pubexchange-uk",
-  "readAt": "2026-12-25T23:24:13.552Z",
+  "readAt": "2026-12-25T23:24:17.914Z",
   "rows": [
     {
       "venueId": "venue-lds-1byyadw",
@@ -1121,6 +1121,1076 @@
       "servingSize": "Pint",
       "priceGbp": 6.5,
       "observedAt": "2026-10-09",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-15zw9wr",
+      "sourceUrl": "https://thepubexchange.com/pubs/lamb-hotel-eccles",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-15zw9wr",
+      "sourceUrl": "https://thepubexchange.com/pubs/lamb-hotel-eccles",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1m53n95",
+      "sourceUrl": "https://thepubexchange.com/pubs/smithfield-market-tavern",
+      "category": "beer",
+      "drinkLabel": "House Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2024-11-15",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1m53n95",
+      "sourceUrl": "https://thepubexchange.com/pubs/smithfield-market-tavern",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2024-11-15",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n705885656",
+      "sourceUrl": "https://thepubexchange.com/pubs/ye-olde-man-and-scythe",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n705885656",
+      "sourceUrl": "https://thepubexchange.com/pubs/ye-olde-man-and-scythe",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1lpsej7",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-rat-and-pigeon",
+      "category": "beer",
+      "drinkLabel": "Pigeon Pilsner",
+      "servingSize": "Pint",
+      "priceGbp": 6.25,
+      "observedAt": "2026-11-05",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n6879476930",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-white-hart-caerleon-newport",
+      "category": "beer",
+      "drinkLabel": "Moretti",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w961568460",
+      "sourceUrl": "https://thepubexchange.com/pubs/bobs-smithy-inn",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w1025476296",
+      "sourceUrl": "https://thepubexchange.com/pubs/broadoak-hotel-ashton",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1jy4h8m",
+      "sourceUrl": "https://thepubexchange.com/pubs/duffys-bar-chorlton",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-08-25",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-5p9wkm",
+      "sourceUrl": "https://thepubexchange.com/pubs/eagle-inn-salford",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-8eufnp",
+      "sourceUrl": "https://thepubexchange.com/pubs/egerton-arms-hotel",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n1734633727",
+      "sourceUrl": "https://thepubexchange.com/pubs/slug-lettuce-spinningfields",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-08-21",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-nrrqbg",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-didsbury-chef-brewer",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-08-22",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w852018179",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-parsonage-leigh",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-xht9nw",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-sale-greene-king",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w975366482",
+      "sourceUrl": "https://thepubexchange.com/pubs/whistling-wren-leigh",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1jy4h8m",
+      "sourceUrl": "https://thepubexchange.com/pubs/duffys-bar-chorlton",
+      "category": "beer",
+      "drinkLabel": "Holstein Vier",
+      "servingSize": "Pint",
+      "priceGbp": 4.3,
+      "observedAt": "2026-08-25",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n1734633727",
+      "sourceUrl": "https://thepubexchange.com/pubs/slug-lettuce-spinningfields",
+      "category": "beer",
+      "drinkLabel": "Carling",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-08-21",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w1174666991",
+      "sourceUrl": "https://thepubexchange.com/pubs/dexters-bideford",
+      "category": "beer",
+      "drinkLabel": "Hawkstone Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n2569978407",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-craufurd-arms-maidenhead",
+      "category": "beer",
+      "drinkLabel": "Hawkstone Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n360318230",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-globe-inn-stonehouse",
+      "category": "beer",
+      "drinkLabel": "Foster's",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w317668804",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-globe-whitehaven",
+      "category": "beer",
+      "drinkLabel": "Stella",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-10-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w956323059",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-houston-inn",
+      "category": "beer",
+      "drinkLabel": "Tennent's",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n502492729",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-kingfisher-newport-pagnell",
+      "category": "beer",
+      "drinkLabel": "Stella Artois",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w93155634",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-seagull-portchester-fareham",
+      "category": "beer",
+      "drinkLabel": "San Miguel",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w478363041",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-shoulder-of-mutton-weldon",
+      "category": "beer",
+      "drinkLabel": "Corona",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w285025718",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-thornely-arms-barnsley",
+      "category": "beer",
+      "drinkLabel": "Coors",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-09-22",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n1892332627",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-three-tuns-hetton-le-hole",
+      "category": "beer",
+      "drinkLabel": "Carling",
+      "servingSize": "Pint",
+      "priceGbp": 4.1,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1tieeml",
+      "sourceUrl": "https://thepubexchange.com/pubs/ash-tree-farm-ashton",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w660132819",
+      "sourceUrl": "https://thepubexchange.com/pubs/hulton-arms-bolton",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n307770389",
+      "sourceUrl": "https://thepubexchange.com/pubs/stanley-arms-eccles",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-153f0wu",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-horseshoe-levenshulme",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1v8tw6a",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-nelson",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1hbbict",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-quadrant-stretford",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-153b6al",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-salmon-of-knowledge",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w891097411",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-silverwell-wigan",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-o3x9m",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-steamhouse-sale",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n324568458",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-william-webb-ellis-rugby",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n307770386",
+      "sourceUrl": "https://thepubexchange.com/pubs/wangies-eccles",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n1217512082",
+      "sourceUrl": "https://thepubexchange.com/pubs/anvil-inn-midlothian",
+      "category": "beer",
+      "drinkLabel": "Tennent's",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w614847996",
+      "sourceUrl": "https://thepubexchange.com/pubs/cottons-bar-renfrew",
+      "category": "beer",
+      "drinkLabel": "Tennent's",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n441335564",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-fleece-pudsey",
+      "category": "beer",
+      "drinkLabel": "Kronenbourg",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w984070868",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-hingemakers-arms",
+      "category": "beer",
+      "drinkLabel": "Peroni",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w406674212",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-swan-higher-kinnerton",
+      "category": "beer",
+      "drinkLabel": "Staropramen",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w534259947",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-watering-hole-perranporth",
+      "category": "beer",
+      "drinkLabel": "Jubel",
+      "servingSize": "Pint",
+      "priceGbp": 8,
+      "observedAt": "2026-10-10",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n2792122711",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-white-boar-bury",
+      "category": "beer",
+      "drinkLabel": "Madri",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-08-22",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n324568458",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-william-webb-ellis-rugby",
+      "category": "beer",
+      "drinkLabel": "1664 Biere",
+      "servingSize": "Pint",
+      "priceGbp": 5.05,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1u2f1ot",
+      "sourceUrl": "https://thepubexchange.com/pubs/union-inn-levenshulme",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 3,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w1198161747",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-beehive-sheffield",
+      "category": "beer",
+      "drinkLabel": "Cruzcampo",
+      "servingSize": "Pint",
+      "priceGbp": 3.4,
+      "observedAt": "2026-09-20",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-liv-1qj6h4i",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-pilgrim-liverpool",
+      "category": "beer",
+      "drinkLabel": "Carnaby Pilsner",
+      "servingSize": "Pint",
+      "priceGbp": 2.95,
+      "observedAt": "2026-10-02",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w961568460",
+      "sourceUrl": "https://thepubexchange.com/pubs/bobs-smithy-inn",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w1025476296",
+      "sourceUrl": "https://thepubexchange.com/pubs/broadoak-hotel-ashton",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-5p9wkm",
+      "sourceUrl": "https://thepubexchange.com/pubs/eagle-inn-salford",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-8eufnp",
+      "sourceUrl": "https://thepubexchange.com/pubs/egerton-arms-hotel",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w852018179",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-parsonage-leigh",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-xht9nw",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-sale-greene-king",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w975366482",
+      "sourceUrl": "https://thepubexchange.com/pubs/whistling-wren-leigh",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1tieeml",
+      "sourceUrl": "https://thepubexchange.com/pubs/ash-tree-farm-ashton",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w660132819",
+      "sourceUrl": "https://thepubexchange.com/pubs/hulton-arms-bolton",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n307770389",
+      "sourceUrl": "https://thepubexchange.com/pubs/stanley-arms-eccles",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-153f0wu",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-horseshoe-levenshulme",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.6,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1v8tw6a",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-nelson",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1hbbict",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-quadrant-stretford",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-153b6al",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-salmon-of-knowledge",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w891097411",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-silverwell-wigan",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-o3x9m",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-steamhouse-sale",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n307770386",
+      "sourceUrl": "https://thepubexchange.com/pubs/wangies-eccles",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1u2f1ot",
+      "sourceUrl": "https://thepubexchange.com/pubs/union-inn-levenshulme",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n3114683531",
+      "sourceUrl": "https://thepubexchange.com/pubs/badger",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-mr8w2m",
+      "sourceUrl": "https://thepubexchange.com/pubs/blue-bell-levenshulme",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n9830911339",
+      "sourceUrl": "https://thepubexchange.com/pubs/cafe-beermoth",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-08-27",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n5092084519",
+      "sourceUrl": "https://thepubexchange.com/pubs/costellos-bar-altrincham",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-299x69",
+      "sourceUrl": "https://thepubexchange.com/pubs/crown-and-anchor-cathedral",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.3,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-thdvxb",
+      "sourceUrl": "https://thepubexchange.com/pubs/electrik-chorlton",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n6358776626",
+      "sourceUrl": "https://thepubexchange.com/pubs/flok",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n10757992905",
+      "sourceUrl": "https://thepubexchange.com/pubs/fuel-cafe-bar",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n9275150735",
+      "sourceUrl": "https://thepubexchange.com/pubs/head-bar-stretford",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-22utoq",
+      "sourceUrl": "https://thepubexchange.com/pubs/malt-shovels-altrincham",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-16ub7ks",
+      "sourceUrl": "https://thepubexchange.com/pubs/marble-arch-inn",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.35,
+      "observedAt": "2025-03-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1ykuzl8",
+      "sourceUrl": "https://thepubexchange.com/pubs/micro-bar",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1ptpgof",
+      "sourceUrl": "https://thepubexchange.com/pubs/old-monkey",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.1,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1ivvm3y",
+      "sourceUrl": "https://thepubexchange.com/pubs/overdraught-mcr",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n5816689420",
+      "sourceUrl": "https://thepubexchange.com/pubs/peer-hat",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w71380241",
+      "sourceUrl": "https://thepubexchange.com/pubs/queens-arms-barnet",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.2,
+      "observedAt": "2026-11-19",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-rvjdi2",
+      "sourceUrl": "https://thepubexchange.com/pubs/rose-and-monkey-hotel",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1fqm8fh",
+      "sourceUrl": "https://thepubexchange.com/pubs/sinclairs-oyster-bar",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.4,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-nsnjgm",
+      "sourceUrl": "https://thepubexchange.com/pubs/station-hop-levenshulme",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n5092133847",
+      "sourceUrl": "https://thepubexchange.com/pubs/tavern-on-the-green-altrincham",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n1435542159",
+      "sourceUrl": "https://thepubexchange.com/pubs/terrace",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1lqrn2n",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-city",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.8,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n7262230740",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-draymans-arms-spalding",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
+      "observedAt": "2026-08-27",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-13c2o4b",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-english-lounge",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.5,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-um47vu",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-millstone",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.3,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-cn37hb",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-rising-sun-queen-street",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
+      "observedAt": "2026-08-21",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-xy0rp7",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-unicorn",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.5,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1ahb9bu",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-wheatsheaf",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.8,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-10k4grw",
+      "sourceUrl": "https://thepubexchange.com/pubs/trof",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n4419393186",
+      "sourceUrl": "https://thepubexchange.com/pubs/wigan-central",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1v8pprk",
+      "sourceUrl": "https://thepubexchange.com/pubs/old-pint-pot",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w294561137",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-builders-arms-wolverhampton",
+      "category": "beer",
+      "drinkLabel": "Carling",
+      "servingSize": "Pint",
+      "priceGbp": 3.95,
+      "observedAt": "2026-11-03",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n937953631",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-cock-and-bottle-tarleton-preston",
+      "category": "beer",
+      "drinkLabel": "Madri",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n5371229624",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-golden-lion-pudsey",
+      "category": "beer",
+      "drinkLabel": "Cruzcampo",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-09-20",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-bhm-11mwxq8",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-old-crown-birmingham",
+      "category": "beer",
+      "drinkLabel": "Cruzcampo",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-09-19",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n21296919",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-white-lion-baldock",
+      "category": "beer",
+      "drinkLabel": "Asahi",
+      "servingSize": "Pint",
+      "priceGbp": 7.1,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-dcagtg",
+      "sourceUrl": "https://thepubexchange.com/pubs/waggon-and-horses-surbiton",
+      "category": "beer",
+      "drinkLabel": "Cruzcampo",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-10-02",
       "priceSource": "The Pub Exchange"
     }
   ]

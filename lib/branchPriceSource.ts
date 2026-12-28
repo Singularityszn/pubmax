@@ -1,3 +1,4 @@
+import { isMenuOnlyWineServing } from "@/lib/bundleDrinkFields";
 import { isPintServingField } from "@/lib/comparablePint.mjs";
 import { isCiderLabel } from "@/lib/beerPintServing";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
@@ -7,27 +8,37 @@ export function isTapBoardCategory(category: unknown): boolean {
   return category === "beer" || category === "other" || category === "alcohol-free";
 }
 
-// Read each column as printed. Sharing prices are totals, and an initial
-// such as S or D does not establish how many millilitres the bar pours.
+// Keep each measure as printed. A shared jug has one total price, and
+// neither "Std" nor "Large" tells us how many millilitres the bar pours.
+const spiritMeasures = ["S", "D", "Std", "Large", "Single", "Double"] as const;
 const menuSizes = new Map<string, readonly string[]>([
-  ["beer", ["Schooner", "Stein", "5 litre mini keg", "2pt pitcher", "4 pints", "6 pints"]],
-  ["other", ["Schooner", "Stein", "2pt pitcher", "568ml", "S", "D"]],
-  ["cocktail", ["Half serve", "Sharing serve", "Carafe, serves 4"]],
-  ["shot", ["Shot", "6 shots"]],
+  ["beer", ["Schooner", "Stein", "Pitcher", "5 litre mini keg", "2pt pitcher", "4 pints", "6 pints"]],
+  ["other", ["Schooner", "Stein", "2pt pitcher", "568ml", "Pot", ...spiritMeasures]],
+  ["cocktail", ["Half serve", "Sharing serve", "Carafe", "Carafe, serves 4", "Std", "Glass", "Jug", "Pitcher"]],
+  ["shot", ["Shot", "Shooter", "6 shots"]],
   ["coffee", ["Single", "Double"]],
-  ["wine", ["S", "L", "Small", "Glass", "Bottle", "Small glass", "Medium glass", "Large glass"]],
-  ["alcohol-free", ["Each", "S", "D"]],
-  ["gin", ["S", "D"]],
-  ["whisky", ["S", "D"]],
-  ["rum", ["S", "D"]],
-  ["vodka", ["S", "D", "1.5L", "3L"]],
-  ["soft-drink", ["Can", "Mixer", "Half pint", "Pint", "Can or bottle", "Glass", "Large", "Bottle"]],
+  ["wine", [
+    "S", "L", "Small", "Medium", "Large", "Glass", "Bottle", "Small glass", "Medium glass", "Large glass",
+    "200ml bottle", "750ml bottle", "Quarter bottle", "Half bottle", "Magnum", "Jereboam", "75cl Bottle",
+    "20cl", "37.5cl", "50cl", "75cl", "75ml", "100ml", "1 litre",
+    "3 x 100ml, one category per person",
+  ]],
+  ["alcohol-free", ["Each", "S", "D", "Gin & tonic", "Mocktail"]],
+  ["gin", [...spiritMeasures, "Gin & tonic"]],
+  ["whisky", spiritMeasures],
+  ["rum", spiritMeasures],
+  ["vodka", [...spiritMeasures, "1.5L", "1.75l", "3L", "Magnum"]],
+  ["soft-drink", [
+    "Can", "Mixer", "Half pint", "Pint", "Can or bottle", "Glass", "Small", "Medium", "Large", "Bottle",
+    "8oz", "16oz", "22oz", "Splash", "Dash",
+  ]],
 ]);
 
 /** A menu can retain an unspecified pour, a package or a fractional serving
  * without supplying a price for a draught pint or a standard wine measure. */
 export function isOperatorMenuOnlyServing(category: unknown, servingSize: unknown): boolean {
   if (servingSize === "Not stated") return true;
+  if (servingSize === "250 (unit not stated)") return category === "wine";
   if (servingSize === "125 (unit not stated)" || servingSize === "175 (unit not stated)") {
     return category === "wine" || category === "alcohol-free";
   }
@@ -35,7 +46,7 @@ export function isOperatorMenuOnlyServing(category: unknown, servingSize: unknow
   if (menuSizes.get(category)?.includes(servingSize)) return true;
   if (servingSize === "Prepackaged" || servingSize === "Can") return isTapBoardCategory(category);
   if (servingSize === "568ml") return false;
-  if (category === "soft-drink") return /^(?:(?:25|200|250|300|330|500)ml|1\.5L|1\.75L|2L)$/.test(servingSize);
+  if (category === "soft-drink") return /^(?:(?:25|200|250|275|300|330|350|500|750)ml|1\.5L|1\.75L|2L)$/.test(servingSize);
   return isTapBoardCategory(category) && !isPintServingField(servingSize) &&
     /^(?:[12]\/3(?: pint)?|Bottle(?: or can)?|Pint can|(?:Half|½) pint|[1-9]\d{1,3}ml(?: (?:can|bottle|bottle or can))?)$/i.test(servingSize);
 }
@@ -77,6 +88,28 @@ export function isUnmeasuredPinPint(row: DirectoryDrink): boolean {
 export function isLondonPintFinderPrice(row: DirectoryDrink): boolean {
   return row.publisher === "London Pint Finder" && typeof row.sourceUrl === "string" &&
     /^https:\/\/londonpintfinder\.com\/pub\/[a-z0-9-]+-(?:node|way|relation)[1-9]\d*\/$/.test(row.sourceUrl);
+}
+
+/** These directory listings can be read as menu entries without pricing a comparable serving. */
+export function hasValidDirectoryRestriction(row: Record<string, unknown>): boolean {
+  const hasSize = typeof row.servingSize === "string" && row.servingSize.trim().length > 0;
+  if (isNamedDirectoryPint(row) || isUnmeasuredPinPint(row)) return true;
+  if (isLondonPintFinderPrice(row)) return hasSize;
+  if (row.publisher === "Spooners" || row.publisher === "Pintchecker") {
+    const unmeasured = row.publisher === "Pintchecker" && row.servingSize === "Not stated";
+    return (isTapBoardCategory(row.category) || unmeasured) && hasSize &&
+      typeof row.sourceUrl === "string" && isBranchBeerMenu(row.sourceUrl, row.publisher);
+  }
+  if (row.publisher === "Guinness Index") {
+    return row.category === "beer" && row.drinkLabel === "Guinness" && row.servingSize === "Pint" &&
+      row.sourceUrl === "https://spoons.jackburgess.co.uk/";
+  }
+  if (row.publisher === "Pint Prices") {
+    const unmeasured = (row.category === "soft-drink" || row.category === "other") && row.servingSize === "Not stated";
+    return (row.category === "beer" || unmeasured) && typeof row.sourceUrl === "string" &&
+      /^https:\/\/www\.pint-prices\.com\/pub\/[^/?#]+\/[^/?#]+\/?$/.test(row.sourceUrl);
+  }
+  return row.publisher === "PubWatch UK" && row.category === "wine" && isMenuOnlyWineServing(row.servingSize);
 }
 
 /** A glass without a volume and a flight or paddle cannot price an individual serving. */

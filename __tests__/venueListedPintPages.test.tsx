@@ -73,6 +73,18 @@ describe("the pint price on a pub page is the price on the map", () => {
     };
   }
 
+  it("shows the reviewed club pages without a pub claim or a pint card", async () => {
+    for (const [id, city] of [
+      ["venue-uk-n6979189202", "Brighton"], ["venue-uk-n1528989426", "Brighton"], ["venue-uk-n2993795433", "London"],
+    ] as const) {
+      const details = await pubPage(id, "Googlebot/2.1");
+      expect(details).toMatchObject({ heading: null, prices: [], searches: false, schema: undefined });
+      expect(details.description).toContain(city);
+      const metadata = await pubMetadata({ params: Promise.resolve({ id }) });
+      expect(metadata.openGraph?.images).toBeUndefined();
+    }
+  });
+
   function oneDrinkerLogs(venueId: string, id = "a", confirmation?: PintDrop["confirmation"]) {
     addPintDrop({
       id, venueId, handle: `drinker-${id}`, drink: "Lager", priceGbp: 5.55, passedDownNote: "", era: "",
@@ -273,7 +285,7 @@ describe("pint receipts on venue pages", () => {
       .filter((headingId) => root.querySelector(`#${headingId}`));
 
     expect(priceSections).toHaveLength(1);
-    expect(root.textContent).not.toContain("No drink prices here yet.");
+    expect(root.textContent).not.toContain("No regular drink prices listed yet.");
     expect(root.querySelector("[data-price-day]")?.textContent).toBe(date);
   });
 

@@ -600,7 +600,44 @@
     "venue-mcr-kfotkk": "/pubs/the-vine-inn",
     "venue-mcr-46zuaa": "/pubs/the-wharf",
     "venue-mcr-j2lbwc": "/pubs/bakers-vaults",
-    "venue-mcr-2emoeo": "/pubs/salutation-boundary-hulme"
+    "venue-mcr-2emoeo": "/pubs/salutation-boundary-hulme",
+    "venue-mcr-15zw9wr": "/pubs/lamb-hotel-eccles",
+    "venue-mcr-1m53n95": "/pubs/smithfield-market-tavern",
+    "venue-mcr-1lpsej7": "/pubs/the-rat-and-pigeon",
+    "venue-mcr-1jy4h8m": "/pubs/duffys-bar-chorlton",
+    "venue-mcr-5p9wkm": "/pubs/eagle-inn-salford",
+    "venue-mcr-8eufnp": "/pubs/egerton-arms-hotel",
+    "venue-mcr-nrrqbg": "/pubs/the-didsbury-chef-brewer",
+    "venue-mcr-xht9nw": "/pubs/the-sale-greene-king",
+    "venue-mcr-1tieeml": "/pubs/ash-tree-farm-ashton",
+    "venue-mcr-153f0wu": "/pubs/the-horseshoe-levenshulme",
+    "venue-mcr-1v8tw6a": "/pubs/the-nelson",
+    "venue-mcr-1hbbict": "/pubs/the-quadrant-stretford",
+    "venue-mcr-153b6al": "/pubs/the-salmon-of-knowledge",
+    "venue-mcr-o3x9m": "/pubs/the-steamhouse-sale",
+    "venue-mcr-1u2f1ot": "/pubs/union-inn-levenshulme",
+    "venue-liv-1qj6h4i": "/pubs/the-pilgrim-liverpool",
+    "venue-mcr-mr8w2m": "/pubs/blue-bell-levenshulme",
+    "venue-mcr-299x69": "/pubs/crown-and-anchor-cathedral",
+    "venue-mcr-thdvxb": "/pubs/electrik-chorlton",
+    "venue-mcr-22utoq": "/pubs/malt-shovels-altrincham",
+    "venue-mcr-16ub7ks": "/pubs/marble-arch-inn",
+    "venue-mcr-1ykuzl8": "/pubs/micro-bar",
+    "venue-mcr-1ptpgof": "/pubs/old-monkey",
+    "venue-mcr-1ivvm3y": "/pubs/overdraught-mcr",
+    "venue-mcr-rvjdi2": "/pubs/rose-and-monkey-hotel",
+    "venue-mcr-1fqm8fh": "/pubs/sinclairs-oyster-bar",
+    "venue-mcr-nsnjgm": "/pubs/station-hop-levenshulme",
+    "venue-mcr-1lqrn2n": "/pubs/the-city",
+    "venue-mcr-13c2o4b": "/pubs/the-english-lounge",
+    "venue-mcr-um47vu": "/pubs/the-millstone",
+    "venue-mcr-cn37hb": "/pubs/the-rising-sun-queen-street",
+    "venue-mcr-xy0rp7": "/pubs/the-unicorn",
+    "venue-mcr-1ahb9bu": "/pubs/the-wheatsheaf",
+    "venue-mcr-10k4grw": "/pubs/trof",
+    "venue-mcr-1v8pprk": "/pubs/old-pint-pot",
+    "venue-bhm-11mwxq8": "/pubs/the-old-crown-birmingham",
+    "venue-dcagtg": "/pubs/waggon-and-horses-surbiton"
   },
   "cheapestpint-uk": {
     "venue-pl5dbu": "venue-uk-w416068944"
@@ -1059,6 +1096,11 @@
     ]
   },
   "guinndex-uk": {
+    "venue-14vp9id": "/pub/the-iron-horse-sidcup",
+    "venue-1ho4ruu": "/pub/the-crown-london-poplar",
+    "venue-1rlon1q": "/pub/the-toucan-london",
+    "venue-253zqn": "/pub/the-tap-on-the-line-kew-richmond",
+    "venue-hbtda7": "/pub/lord-wargrave-london",
     "venue-10j13wn": "/pub/coach-horses-london-richmond-2",
     "venue-10qad4c": "/pub/the-salisbury-arms-london",
     "venue-10st8hy": "/pub/the-crown-sceptre-shepherds-bush-london",
@@ -1487,6 +1529,36 @@
       "street": "Brown Street",
       "city": "Manchester",
       "receiptSha256": "e844b6f4996df2aec26056510b5dbc188834b15b8b92da318a17001ff6c5c4aa"
+    },
+    "/pubs/cbfdaa8b-c073-4d6b-a655-f7705c232cf0": {
+      "venueId": "venue-mcr-10kb2ym",
+      "osmId": "way/248794455",
+      "venueName": "The Salisbury",
+      "street": "Wakefield Street",
+      "city": "Manchester",
+      "receiptSha256": "65607805cf02e0ff15f927c4f621149cb9e696a37cb759ff8e84f0d839126e52",
+      "submission": {
+        "product": "Guinness",
+        "priceGbp": 6.4,
+        "age": "Price may be outdated",
+        "printed": "Last submitted 25 Sept 2026, 21:47",
+        "cardSha256": "fa7153e3871a24ec14d634badbcad25528a76c4bc74c99ade2451bf36324b42c"
+      }
+    },
+    "/pubs/47be6eef-faf1-4122-a9e6-808b7fcce8e1": {
+      "venueId": "venue-uk-w670994115",
+      "osmId": "way/670994115",
+      "venueName": "The Blues Kitchen",
+      "street": "Quay Street",
+      "city": "Manchester",
+      "receiptSha256": "cfa073665bfd13f722f0050100e859ec059785d1b31984248df8cc4165d184bc",
+      "submission": {
+        "product": "Jubel",
+        "priceGbp": 7.2,
+        "age": "Updated 7 weeks ago",
+        "printed": "Last submitted 7 Nov 2026, 00:35",
+        "cardSha256": "fa7153e3871a24ec14d634badbcad25528a76c4bc74c99ade2451bf36324b42c"
+      }
     }
   },
   "reported-pint-pages": {
@@ -6062,6 +6134,294 @@
       "listedPoint": [
         53.7561517,
         -1.6198253000000002
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/mulligans-of-bingley-11-chapel-lane-bingley": {
+      "venueId": "venue-uk-w1566338656",
+      "venueName": "Mulligans",
+      "osmId": "way/1566338656",
+      "receiptSha256": "5754a0652091711bcadec98b649c7b12f45f74c0f534ce4afc2c74d6e90ff850",
+      "publisherName": "Mulligans Of Bingley",
+      "address": "11a, Chapel Lane, Bingley, BD16 2NG",
+      "sourceAddress": "11 Chapel Lane, Bingley",
+      "distanceMetres": 8,
+      "osmPoint": [
+        53.8475888,
+        -1.8368583
+      ],
+      "listedPoint": [
+        53.847646,
+        -1.8369212
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-sloop-inn-old-liverpool-road-warrington": {
+      "venueId": "venue-uk-w1009173539",
+      "venueName": "The Sloop Inn",
+      "osmId": "way/1009173539",
+      "receiptSha256": "4bc432ce78829560ea19312508be8d641655c1b0caf9eb3a23b0ef46230ce66f",
+      "publisherName": "The Sloop Inn",
+      "address": "Liverpool Road, Warrington, WA5 1DP",
+      "sourceAddress": "Old Liverpool Road, Warrington",
+      "distanceMetres": 11,
+      "osmPoint": [
+        53.3838436,
+        -2.6247923
+      ],
+      "listedPoint": [
+        53.3838939,
+        -2.6246431
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-boat-club-tomahawk-steakhouse-durham": {
+      "venueId": "venue-uk-w253513703",
+      "venueName": "Boat Club",
+      "osmId": "way/253513703",
+      "receiptSha256": "f2a944da7afc468639236e1f1e1982780adb1e6d6fd4d455941684978bf614d6",
+      "publisherName": "The Boat Club & Tomahawk Steakhouse",
+      "address": "Durham, DH1 3AF",
+      "sourceAddress": "Elvet Riverside, Durham",
+      "distanceMetres": 7,
+      "osmPoint": [
+        54.7763723,
+        -1.5732155
+      ],
+      "listedPoint": [
+        54.7763394,
+        -1.5733131
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-herne-tavern-2-forest-hill-road-london": {
+      "venueId": "venue-fa5daz",
+      "venueName": "Herne Tavern",
+      "osmId": "way/161857848",
+      "receiptSha256": "57075079a18930ad925192ef93b592446e677c2c9ffa7b2c8899448c1834f40b",
+      "publisherName": "The Herne Tavern",
+      "address": "2, Forest Hill Road, London, SE22 0RR",
+      "sourceAddress": "2 Forest Hill Road, London",
+      "distanceMetres": 6,
+      "osmPoint": [
+        51.4541199,
+        -0.0632652
+      ],
+      "listedPoint": [
+        51.4540859,
+        -0.0631882
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-refinery-citypoint-1-ropemaker-street-london": {
+      "venueId": "venue-uk-n5938625417",
+      "venueName": "The Refinery",
+      "osmId": "node/5938625417",
+      "receiptSha256": "f3ccc2b96aec6e9bbcd389dcb42c3623ce088e522fd56e85a97dec5a2e22c40d",
+      "publisherName": "The Refinery Citypoint",
+      "address": "1, Ropemaker Street, London, EC2Y 9AW",
+      "sourceAddress": "1 Ropemaker Street, London",
+      "distanceMetres": 21,
+      "osmPoint": [
+        51.5189993,
+        -0.0897708
+      ],
+      "listedPoint": [
+        51.5191075,
+        -0.0900257
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-sitwell-arms-bucknell": {
+      "venueId": "venue-uk-n1871518344",
+      "venueName": "Sitwell Arms",
+      "osmId": "node/1871518344",
+      "receiptSha256": "927be2a13c507121f8f234f4b6fd09035619602a74eec618e0530654efd69f96",
+      "publisherName": "The Sitwell Arms",
+      "address": "Bucknell, SY7 0AA",
+      "sourceAddress": "Bucknell",
+      "distanceMetres": 5,
+      "osmPoint": [
+        52.358528,
+        -2.9453314
+      ],
+      "listedPoint": [
+        52.3584913,
+        -2.9452848
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-black-swan-church-street-chesterfield": {
+      "venueId": "venue-uk-w249134766",
+      "venueName": "Black Swan",
+      "osmId": "way/249134766",
+      "receiptSha256": "af43c9a7fe06b0ea97b5b3d23ef6cc332056ff829c57c24b7f4ef99821e8af6e",
+      "publisherName": "The Black Swan",
+      "address": null,
+      "sourceAddress": "Church Street, Chesterfield",
+      "distanceMetres": 45,
+      "osmPoint": [
+        53.165099,
+        -1.4781115
+      ],
+      "listedPoint": [
+        53.1651149,
+        -1.4774316
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/grey-owl-caf-bar-94-96-grey-street-newcastle-upon-tyne": {
+      "venueId": "venue-uk-n4516882350",
+      "osmId": "node/4516882350",
+      "venueName": "Grey Owl",
+      "publisherName": "Grey Owl Café Bar",
+      "address": "94, Grey Street, Newcastle upon Tyne, NE1 6AG",
+      "sourceAddress": "94-96 Grey Street, Newcastle upon Tyne",
+      "receiptSha256": "48782a27fccf64dbc1ebe4eb14355d3407a906b5bf25f9242d4f5de881d54db7",
+      "distanceMetres": 4,
+      "osmPoint": [
+        54.9724354,
+        -1.6120631
+      ],
+      "listedPoint": [
+        54.9724659,
+        -1.6120227
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/hippos-207-high-street-swansea": {
+      "venueId": "venue-uk-n13447950614",
+      "osmId": "node/13447950614",
+      "venueName": "Hippos",
+      "publisherName": "Hippos",
+      "address": "207, High Street, Swansea, SA1 5PE",
+      "sourceAddress": "207 High Street, Swansea",
+      "receiptSha256": "462ad45c980c786ee2e4547b203156df91d80e670504cbb466344a97944d6ce0",
+      "distanceMetres": 19,
+      "osmPoint": [
+        51.6242187,
+        -3.9416196
+      ],
+      "listedPoint": [
+        51.6242307,
+        -3.9413418000000005
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/horseshoe-bar-glasgow-17-19-drury-street-glasgow": {
+      "venueId": "venue-glw-19kw9ly",
+      "osmId": "way/117345875",
+      "venueName": "The Horseshoe Bar",
+      "publisherName": "Horseshoe Bar Glasgow",
+      "address": "17, Drury Street, Glasgow, G2 5AE",
+      "sourceAddress": "17-19 Drury Street, Glasgow",
+      "receiptSha256": "06180d36198a25283ffe4954a26a65d271e0d75e61070d8b2d405e4a1a10e56a",
+      "distanceMetres": 1,
+      "osmPoint": [
+        55.8608682,
+        -4.2563027
+      ],
+      "listedPoint": [
+        55.8608704,
+        -4.2563152
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/rose-in-june-49-50-trinity-square-margate": {
+      "venueId": "venue-uk-w280074642",
+      "osmId": "way/280074642",
+      "venueName": "Rose in June",
+      "publisherName": "Rose In June",
+      "address": "49, Trinity Square, Margate, CT9 1HT",
+      "sourceAddress": "49-50 Trinity Square, Margate",
+      "receiptSha256": "d108a389cbb747ace0c08ce85cffdaf7b9d3046e0a690281ca9437b44a996a4f",
+      "distanceMetres": 2,
+      "osmPoint": [
+        51.3910887,
+        1.3873464
+      ],
+      "listedPoint": [
+        51.391107,
+        1.3873411
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-bricklayers-27-bergholt-road-colchester": {
+      "venueId": "venue-uk-n1220008892",
+      "osmId": "node/1220008892",
+      "venueName": "The Bricklayer's Pub",
+      "publisherName": "The Bricklayers",
+      "address": "27, Bergholt Road, Colchester, CO4 5AA",
+      "sourceAddress": "27 Bergholt Road, Colchester",
+      "receiptSha256": "b3b6078af819fd4956fa7864b3652a175d8b2c8cf793028490033e92d1c62d2e",
+      "distanceMetres": 0,
+      "osmPoint": [
+        51.9019937,
+        0.894282
+      ],
+      "listedPoint": [
+        51.9019959,
+        0.8942882999999999
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-dolphin-pub-47-tonbridge-street-london": {
+      "venueId": "venue-uk-n833772427",
+      "osmId": "node/833772427",
+      "venueName": "The Dolphin",
+      "publisherName": "The Dolphin Pub",
+      "address": "47, Tonbridge Street, London, WC1H 9DW",
+      "sourceAddress": "47 Tonbridge Street, London",
+      "receiptSha256": "e0feb63d313ccfbdb0c4a73d284310297dc7c9301a5e8c3ed0cba846d3d337d1",
+      "distanceMetres": 8,
+      "osmPoint": [
+        51.5288971,
+        -0.124761
+      ],
+      "listedPoint": [
+        51.5289589,
+        -0.1246943
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-elms-36-stapenhill-road-burton-on-trent": {
+      "venueId": "venue-uk-n7142415546",
+      "osmId": "node/7142415546",
+      "venueName": "Elms Inn",
+      "publisherName": "The Elms",
+      "address": "36, Stapenhill Road, Burton-on-Trent, DE15 9AE",
+      "sourceAddress": "36 Stapenhill Road, Burton-on-Trent",
+      "receiptSha256": "be871dff1638ff6fdf695be2ac95396baf260166e6c95bd5eb713cb983e4d774",
+      "distanceMetres": 5,
+      "osmPoint": [
+        52.8014928,
+        -1.6213555
+      ],
+      "listedPoint": [
+        52.8015258,
+        -1.621403
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-irish-house-37-ranelagh-street-liverpool": {
+      "venueId": "venue-liv-1fg0moc",
+      "osmId": "way/316610845",
+      "venueName": "The Irish House",
+      "publisherName": "The Irish House",
+      "address": "37, Ranelagh Street, Liverpool, L1 1JP",
+      "sourceAddress": "37 Ranelagh Street, Liverpool",
+      "receiptSha256": "e8b1adf18de9ed03cb867ecdd36e339e1cd3fac62d260f01fe8f51c3e3d3aef4",
+      "distanceMetres": 11,
+      "osmPoint": [
+        53.405285,
+        -2.9797652
+      ],
+      "listedPoint": [
+        53.40520739999999,
+        -2.9796683
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-lion-74-main-road-northwich": {
+      "venueId": "venue-uk-w307374658",
+      "osmId": "way/307374658",
+      "venueName": "The Lion Hotel",
+      "publisherName": "The Lion",
+      "address": "74, Main Road, Northwich, CW9 8PB",
+      "sourceAddress": "74 Main Road, Northwich",
+      "receiptSha256": "81885a53488e4cc3ec8e33f020411b4b5f9113798d396c887681c76ed836690a",
+      "distanceMetres": 2,
+      "osmPoint": [
+        53.2230455,
+        -2.5170198
+      ],
+      "listedPoint": [
+        53.223065,
+        -2.5170052
       ]
     }
   },

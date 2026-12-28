@@ -4,6 +4,8 @@
 // estimate as an estimate, which is exactly the exception that list exists for.
 import { LISTING_PACKS, readListingPacks } from "./lib/listingPacks.mjs";
 import { addReviewedListingIdentities, addReviewedRedrawOwners } from "./lib/reviewedUkRedraws.mjs";
+import { clubMenus } from "@/lib/ukBaseClubs";
+import { clubMenuMatch, sameClubSource } from "./lib/reviewedClubRows.ts";
 import { UK_BASE_VENUE_ALIASES_FILE } from "../lib/venueAliasesFile.mjs";
 import { publishedOsmName } from "./lib/reviewedOsmNames.mjs";
 import { reviewedVenueId } from "@/lib/reviewedSeparatePubs.mjs";
@@ -151,7 +153,14 @@ export function siteHarvestContext(harvestRows, pubs, owners, snapshotPubs, drin
   const pubIdentities = osmPubIdentities(snapshotPubs);
   const servedRefs = new Set(pubs.map((pub) => pub.ref));
   addReviewedTwinOwners(owners, servedRefs, snapshotPubs, pubIdentities);
-  addBarMenuIdentities(drinkVenues, servedRefs, pubIdentities);
+  addBarMenuIdentities(drinkVenues, servedRefs, pubIdentities, owners);
+  for (const club of clubMenus) {
+    const matches = drinkVenues.filter((venue) => venue.osmId === club.osmId);
+    if (matches.length === 1 && sameClubSource(matches[0], club) &&
+        servedRefs.has(baseRefForPrice(club.id)) && !pubIdentities.has(club.osmId)) {
+      pubIdentities.set(club.osmId, matches[0]);
+    }
+  }
   const aliases = path.join(ROOT, UK_BASE_VENUE_ALIASES_FILE);
   addReviewedRedrawOwners(pubs, owners, pubIdentities, existsSync(aliases) ? read(aliases).aliases ?? {} : {});
   return { owners: siteHarvestOwners(harvestRows, pubs, owners, servedRefs), servedRefs, pubIdentities };
@@ -372,6 +381,8 @@ export function osmPubIdentities(snapshotPubs, reviewedOwners, cityRows = []) {
  */
 function rowNamesAnotherBranch(row, pubIdentities) {
   const snapshot = pubIdentities.get(row.osmId) ?? {};
+  const club = clubMenuMatch(row, snapshot);
+  if (club !== null) return !club;
   const matchedBar = barMenuMatch(row, snapshot.bar);
   if (matchedBar !== null) return !matchedBar;
   // A merged building can use the surviving pub’s exact URL, never a

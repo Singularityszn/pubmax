@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
+import { isHarvestableDrinkUpdateUrl, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { directoryPriceRows } from "@/lib/harvest/directoryListings";
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
@@ -35,6 +35,19 @@ function listed(rows: (typeof packaged)[], pinnedKeys = new Set<string>(), serve
   });
   return parseUkPriceBundleRows(output);
 }
+
+it("keeps the London offers index and the unmapped Roundabout out of pub prices", () => {
+  for (const path of ["/happy-hour/", "/pub/the-roundabout-manualroundabout-old-street/"]) {
+    const sourceUrl = openDataSourceUrl(sourceId, path, "discovery").href;
+    expect(sourceUrl).toBe("https://londonpintfinder.com" + path);
+    expect(() => openDataSourceUrl(sourceId, path)).toThrow();
+    expect(isHarvestableDrinkUpdateUrl(sourceUrl)).toBe(false);
+    expect(accepted([{ ...pint, sourceUrl }])).toEqual([]);
+  }
+  for (const path of ["/happy-hour/?edit=1", "/account/", "/pub/the-next-manual/", "/happy-hour/owner/"]) {
+    expect(() => openDataSourceUrl(sourceId, path, "discovery")).toThrow();
+  }
+});
 
 it("accepts individual pub pages with matching OSM evidence", () => {
   expect(openDataSourceUrl(sourceId, pint.sourceUrl).href).toBe(pint.sourceUrl);

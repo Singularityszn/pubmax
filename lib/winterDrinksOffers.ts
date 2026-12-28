@@ -3,6 +3,18 @@ import type { PubOffer } from "@/lib/operatorOffers";
 
 export const winterDrinksOffers: PubOffer[] = [
   {
+    venueId: "venue-uk-n4103921025", name: "The Portcullis",
+    area: "Arbroath", town: "Arbroath",
+    address: "6 Conon Terrace, Arbroath, DD11 5AP",
+    lat: 56.56722, lng: -2.57899,
+    checkedAt: "2026-12-27T10:02:04.582Z",
+    source: "https://portcullis-arbroath.co.uk/menu/breakfast/",
+    title: "Weekend breakfast · hot drinks from £2",
+    terms: "Refillable tea £2 or refillable coffee £2.10. Espresso £2.50. Latte, flat white, flavoured tea or hot chocolate £3. Cappuccino £3.20. Syrup costs 50p extra.",
+    windows: [{ days: [6, 0], start: "10:00", end: "12:00" }],
+    exceptions: holidays,
+  },
+  {
     venueId: "venue-uk-n392690264", name: "The Ship Inn",
     area: "Handbridge", town: "Chester",
     address: "The Ship Inn Handbridge Chester Cheshire CH4 7JE",
