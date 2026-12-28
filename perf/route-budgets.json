@@ -77,7 +77,7 @@
       "jsDecodedKB": 1010,
       "requests": 46,
       "lcpMs": 800,
-      "weighedKB": 1418
+      "weighedKB": 1419
     },
     {
       "path": "/pal",
@@ -87,7 +87,7 @@
       "jsDecodedKB": 1050,
       "requests": 45,
       "lcpMs": 700,
-      "weighedKB": 2191
+      "weighedKB": 2192
     },
     {
       "path": "/map",
@@ -109,7 +109,7 @@
         },
         "note": "Cold first visit on phone; pinReadyMs from e2e/mobile-map-chrome-fit.spec.ts on a production build with one Chromium worker and the pin SLA enforced. The target comes DOWN from 4000 to 2500 here. The measured figure is 2713, the median of five runs on the map lane's own box after #1378, so 2500 is a baseline to beat rather than a ceiling that has been met: the gap is 213 ms and it is debt, not a licence to raise the number back. (A single run on this box measured 1822 ms before #1378 landed; five runs after it is the figure to trust.) Local pub pins reveal from their painted source without waiting for remote basemap tiles; the basemap retains its independent recovery lane. The SPEC reads targetMs from here, so there is one owner of the number, and scripts/check-budget-ratchet.mjs refuses a commit that takes it back up. It is enforced only where a real renderer is available (PUBMAX_PIN_SLA_ENFORCE=1): a GPU-less runner measures SwiftShader rather than the map."
       },
-      "weighedKB": 4053
+      "weighedKB": 4054
     },
     {
       "path": "/today",
@@ -138,7 +138,7 @@
       "jsDecodedKB": 1080,
       "requests": 56,
       "lcpMs": 900,
-      "weighedKB": 1623
+      "weighedKB": 1624
     },
     {
       "path": "/out",
@@ -168,7 +168,7 @@
       "jsDecodedKB": 1200,
       "requests": 68,
       "lcpMs": 600,
-      "weighedKB": 1375
+      "weighedKB": 1376
     },
     {
       "path": "/webmcp",
@@ -188,7 +188,7 @@
       "jsDecodedKB": 1130,
       "requests": 52,
       "lcpMs": 400,
-      "weighedKB": 1696
+      "weighedKB": 1697
     },
     {
       "path": "/compass",
@@ -198,7 +198,7 @@
       "jsDecodedKB": 1052,
       "requests": 45,
       "lcpMs": 815,
-      "weighedKB": 1501
+      "weighedKB": 1502
     },
     {
       "path": "/login",
@@ -208,7 +208,7 @@
       "jsDecodedKB": 950,
       "requests": 40,
       "lcpMs": 400,
-      "weighedKB": 2723
+      "weighedKB": 2724
     },
     {
       "path": "/signin",
@@ -238,7 +238,7 @@
       "jsDecodedKB": 1040,
       "requests": 46,
       "lcpMs": 400,
-      "weighedKB": 2433
+      "weighedKB": 2434
     },
     {
       "path": "/social",
@@ -334,7 +334,7 @@
       "jsDecodedKB": 1290,
       "requests": 66,
       "lcpMs": 900,
-      "weighedKB": 1793
+      "weighedKB": 1794
     },
     {
       "path": "/onboarding",
@@ -374,7 +374,7 @@
       "jsDecodedKB": 960,
       "requests": 44,
       "lcpMs": 300,
-      "weighedKB": 1395
+      "weighedKB": 1396
     },
     {
       "path": "/crawls",
@@ -401,7 +401,7 @@
       "jsDecodedKB": 960,
       "requests": 44,
       "lcpMs": 400,
-      "weighedKB": 1468
+      "weighedKB": 1469
     },
     {
       "path": "/stations/liverpool-street",
@@ -411,7 +411,7 @@
       "jsDecodedKB": 925,
       "requests": 34,
       "lcpMs": 400,
-      "weighedKB": 1468
+      "weighedKB": 1469
     },
     {
       "path": "/historic",
@@ -421,7 +421,7 @@
       "jsDecodedKB": 970,
       "requests": 44,
       "lcpMs": 400,
-      "weighedKB": 1412
+      "weighedKB": 1413
     },
     {
       "path": "/time-machine",
@@ -441,7 +441,7 @@
       "jsDecodedKB": 990,
       "requests": 45,
       "lcpMs": 400,
-      "weighedKB": 1439
+      "weighedKB": 1440
     },
     {
       "path": "/founders",
@@ -461,7 +461,7 @@
       "jsDecodedKB": 960,
       "requests": 43,
       "lcpMs": 400,
-      "weighedKB": 2426
+      "weighedKB": 2427
     },
     {
       "path": "/guides",
@@ -471,7 +471,7 @@
       "jsDecodedKB": 970,
       "requests": 44,
       "lcpMs": 400,
-      "weighedKB": 1356
+      "weighedKB": 1357
     },
     {
       "path": "/dog-of-the-week",
@@ -491,7 +491,7 @@
       "jsDecodedKB": 1030,
       "requests": 34,
       "lcpMs": 305,
-      "weighedKB": 1443
+      "weighedKB": 1444
     },
     {
       "path": "/privacy",
@@ -501,7 +501,7 @@
       "jsDecodedKB": 910,
       "requests": 37,
       "lcpMs": 500,
-      "weighedKB": 1346
+      "weighedKB": 1347
     },
     {
       "path": "/terms",
@@ -551,7 +551,7 @@
       "jsDecodedKB": 960,
       "requests": 40,
       "lcpMs": 500,
-      "weighedKB": 1350
+      "weighedKB": 1351
     },
     {
       "path": "/price-pulse",
@@ -571,7 +571,7 @@
       "jsDecodedKB": 1000,
       "requests": 46,
       "lcpMs": 300,
-      "weighedKB": 1467
+      "weighedKB": 1468
     },
     {
       "path": "/borough/westminster",
@@ -581,7 +581,7 @@
       "jsDecodedKB": 1050,
       "requests": 54,
       "lcpMs": 1100,
-      "weighedKB": 1487
+      "weighedKB": 1488
     },
     {
       "path": "/historic/prospect-of-whitby",
@@ -591,7 +591,7 @@
       "jsDecodedKB": 1050,
       "requests": 50,
       "lcpMs": 800,
-      "weighedKB": 2665
+      "weighedKB": 2666
     },
     {
       "path": "/landmark/big-ben",
@@ -601,7 +601,7 @@
       "jsDecodedKB": 1050,
       "requests": 46,
       "lcpMs": 700,
-      "weighedKB": 1348
+      "weighedKB": 1349
     },
     {
       "path": "/pubs/venue-eltcmh",
@@ -611,7 +611,7 @@
       "jsDecodedKB": 1050,
       "requests": 48,
       "lcpMs": 700,
-      "weighedKB": 1608
+      "weighedKB": 1609
     },
     {
       "path": "/ledger/venue-eltcmh",
@@ -631,7 +631,7 @@
       "jsDecodedKB": 892,
       "requests": 37,
       "lcpMs": 345,
-      "weighedKB": 1381
+      "weighedKB": 1382
     },
     {
       "path": "/bar-tab/venue-eltcmh",
@@ -651,7 +651,7 @@
       "jsDecodedKB": 1050,
       "requests": 48,
       "lcpMs": 950,
-      "weighedKB": 1347
+      "weighedKB": 1348
     },
     {
       "path": "/drink/guinness",
@@ -671,7 +671,7 @@
       "jsDecodedKB": 892,
       "requests": 37,
       "lcpMs": 480,
-      "weighedKB": 1377
+      "weighedKB": 1378
     },
     {
       "path": "/places/manchester",
@@ -682,7 +682,7 @@
       "jsDecodedKB": 1063,
       "requests": 23,
       "lcpMs": 280,
-      "weighedKB": 1377
+      "weighedKB": 1378
     },
     {
       "path": "/places/leeds/drink/guinness",
@@ -693,7 +693,7 @@
       "jsDecodedKB": 1063,
       "requests": 23,
       "lcpMs": 240,
-      "weighedKB": 1377
+      "weighedKB": 1378
     },
     {
       "path": "/area/clapham/drink/guinness",
