@@ -18,7 +18,7 @@ export function useMapSearchIndex(cityId: CityId, venues: Venue[], overlay: bool
   const nextCheck = useRef(0);
   const [deferredCheck, setDeferredCheck] = useState<number | null>(null);
 
-  const ensureSearchIndex = useCallback((trigger?: "typing") => {
+  const ensureSearchIndex = useCallback((trigger?: "typing" | "queued") => {
     if (complete.current || pending.current) return;
     if (trigger === "typing" && nextCheck.current > performance.now()) {
       setDeferredCheck(nextCheck.current);
@@ -27,7 +27,7 @@ export function useMapSearchIndex(cityId: CityId, venues: Venue[], overlay: bool
     setDeferredCheck(null);
     pending.current = true;
     setLoading(true);
-    const typingAfter = trigger === "typing" ? searchIndex : null;
+    const typingAfter = trigger ? searchIndex : null;
     void loadMapSearchIndex({ currentCityId: cityId, currentVenues: venues, typingAfter })
       .then((index) => {
         complete.current = isCompleteMapSearchIndex(index);
@@ -55,7 +55,7 @@ export function useMapSearchIndex(cityId: CityId, venues: Venue[], overlay: bool
     // Only queued input needs a trailing check. The browser can regain a
     // connection without firing online, even while onLine still says false.
     const timer = deferredCheck === null ? undefined : window.setTimeout(
-      () => ensureSearchIndex("typing"), Math.max(0, deferredCheck - performance.now()),
+      () => ensureSearchIndex("queued"), Math.max(0, deferredCheck - performance.now()),
     );
     return () => {
       window.removeEventListener("online", reconnect);
