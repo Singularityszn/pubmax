@@ -5,6 +5,7 @@
 // map's reader position, so it is never drawn twice. Nothing is cached.
 
 import { useEffect, useState } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { UsersRound } from "lucide-react";
 import { createPortal } from "react-dom";
 import type * as maplibregl from "maplibre-gl";
@@ -130,7 +131,7 @@ function CrewGroup({ marker, now }: { marker: Marker; now: number }) {
       <button className="crewLive__group" data-stale={stale || undefined} type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
         aria-label={`Show ${members.length} crew members: ${names}`}
         style={{ transform: `translate(${Math.round(x)}px, ${Math.round(y)}px)` }}>
-        <UsersRound size={17} aria-hidden="true" /> {members.length}
+        <UsersRound size={ICON_SIZE.inline} aria-hidden="true" /> {members.length}
       </button>
       {open && <CrewDialog label="Crew locations" onDismiss={() => setOpen(false)}>
         <ul>{members.map((member) => {

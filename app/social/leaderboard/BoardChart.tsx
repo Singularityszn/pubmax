@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowLeft, ArrowRight, ChartNoAxesColumnIncreasing, ChevronDown, ListOrdered, UsersRound, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
@@ -66,7 +67,7 @@ function Compare({ row, me, period, onClose, onBadges }: {
       {row.self && onBadges
         ? <button type="button" className="podiumCardGo" onClick={onBadges}>My badges</button>
         : <Link<string> className="podiumCardGo" prefetch={false} href={profilePath(row.handle)}>Profile</Link>}
-      <button type="button" className="podiumCardClose" aria-label="Close comparison" onClick={onClose}><X size={18} /></button>
+      <button type="button" className="podiumCardClose" aria-label="Close comparison" onClick={onClose}><X size={ICON_SIZE.control} /></button>
     </div>
   );
 }
@@ -208,7 +209,7 @@ function Podium({ standings, worn, selected, onSelect }: {
         {alone && EMPTY_PLACES.slice(2).map(face => <EmptyPlace key={face} face={face} />)}
       </div>
       {offscreen && <button type="button" className={`podiumBack ${offscreen}`} onClick={() => align(true)}>
-        {offscreen === "left" && <ArrowLeft size={17} />} Find me {offscreen === "right" && <ArrowRight size={17} />}
+        {offscreen === "left" && <ArrowLeft size={ICON_SIZE.inline} />} Find me {offscreen === "right" && <ArrowRight size={ICON_SIZE.inline} />}
       </button>}
     </div>
   );
@@ -251,7 +252,7 @@ function CrewPicker({ current }: { current?: string }) {
         if (event.key === "Escape") { setOpen(false); wrapper.current?.querySelector("button")?.focus(); }
       }}>
       <button type="button" aria-expanded={open} onClick={() => { setChoices(undefined); setOpen(!open); }}>
-        <UsersRound size={17} /><span>{current ?? "Mates"}</span><ChevronDown size={16} />
+        <UsersRound size={ICON_SIZE.inline} /><span>{current ?? "Mates"}</span><ChevronDown size={16} />
       </button>
       {open && <nav aria-label="Choose a leaderboard">
         <Link href="/social/leaderboard" prefetch={false} onClick={() => setOpen(false)}>Mates</Link>
@@ -299,7 +300,7 @@ export default function BoardChart({ board, list, read }: { board: MatesBoardAns
           <CrewPicker current={board.crewTitle} />
           <Button type="button" variant="ghost" size="icon" aria-label={showList ? "Show chart" : "Show rankings list"}
             onClick={() => setShowList(!showList)}>
-            {showList ? <ChartNoAxesColumnIncreasing /> : <ListOrdered />}
+            {showList ? <ChartNoAxesColumnIncreasing size={ICON_SIZE.control} /> : <ListOrdered size={ICON_SIZE.control} />}
           </Button>
         </div>
         {canFilter && <div className="podiumPeriods" role="group" aria-label="Score period"

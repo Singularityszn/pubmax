@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowUp, Coffee } from "lucide-react";
 
 import { useMessageInputSize } from "@/components/messages/useMessageInputSize";
@@ -58,7 +59,7 @@ export function PalNightChoices({ ask, onAsk, usual, onRetry }: {
         <Button asChild variant="secondary" shape="pill" className="palNightCoffee">
           {/* A full load: the map reads its drink and area only then. */}
           <a href={discoveryIntentHref("coffee")}>
-            <Coffee size={18} aria-hidden="true" />
+            <Coffee size={ICON_SIZE.inline} aria-hidden="true" />
             Meet for coffee in Shoreditch
           </a>
         </Button>

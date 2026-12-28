@@ -18,7 +18,7 @@
  * OSM data is © OpenStreetMap contributors, ODbL 1.0.
  */
 
-import { parseShardManifest, type ShardEntry, type ShardManifest } from "@/lib/slimShards";
+import { parseShardManifest, type ShardEntry, type ShardManifest } from "@/lib/slimShardManifest";
 import { isVenueKind, type VenueKind } from "@/lib/venues";
 import { displayVenueName } from "@/lib/venueDisplay";
 

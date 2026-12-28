@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Footprints, Navigation, TrainFront } from "lucide-react";
 
 import { currencyForVenueId } from "@/lib/formatGbp";
@@ -107,7 +108,7 @@ export default function RouteList({
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Navigation size={14} aria-hidden="true" />
+            <Navigation size={ICON_SIZE.inline} aria-hidden="true" />
             <span>Directions</span>
           </a>
           {leg ? (

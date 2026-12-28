@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import {
   ChartNoAxesColumn,
   ChevronRight,
@@ -126,15 +127,15 @@ export default function SignedInAccount({
       <nav className="signedInRows" aria-label="Your pages">
         {accountRows(profile).map(({ href, icon: Icon, title, note }) => (
           <Link<string> key={title} href={href} prefetch={false}>
-            <Icon size={20} aria-hidden="true" />
+            <Icon size={ICON_SIZE.inline} aria-hidden="true" />
             <span><strong>{title}</strong>{note ? <small>{note}</small> : null}</span>
-            <ChevronRight size={18} aria-hidden="true" />
+            <ChevronRight size={ICON_SIZE.inline} aria-hidden="true" />
           </Link>
         ))}
       </nav>
       <div className="signedInExplore">
         <Button asChild variant="primary" size="large" shape="pill">
-          <Link href="/map" prefetch={false}><MapIcon size={18} aria-hidden="true" /> Explore the map</Link>
+          <Link href="/map" prefetch={false}><MapIcon size={ICON_SIZE.inline} aria-hidden="true" /> Explore the map</Link>
         </Button>
       </div>
       <div className="loginPageActions">

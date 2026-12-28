@@ -1,3 +1,4 @@
+import { ICON_SIZE } from "@/lib/iconScale";
 import { X } from "lucide-react";
 
 import "@/components/map/pubmap/bandOnboardingChip.css";
@@ -39,7 +40,7 @@ export function BandOnboardingChip({
         </button>
       ) : null}
       <button type="button" onClick={onDismiss} aria-label="Dismiss Place story intro">
-        <X size={14} aria-hidden="true" />
+        <X size={ICON_SIZE.control} aria-hidden="true" />
       </button>
     </div>
   );

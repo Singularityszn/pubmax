@@ -1,6 +1,6 @@
 "use client";
-
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import {
   Check,
   Copy,
@@ -1132,7 +1132,7 @@ function RoundSpendComposer({
                         }
                         aria-label={`Remove ${item.drinkName}`}
                       >
-                        <X size={16} aria-hidden="true" />
+                        <X size={ICON_SIZE.control} aria-hidden="true" />
                       </button>
                     </span>
                   </li>

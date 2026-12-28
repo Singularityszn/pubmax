@@ -7,6 +7,7 @@ import { useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { VenueSheetExpandContext } from "@/components/mobile/mapSheetBrowseContext";
 import { useBasePricePresence } from "@/components/map/pubmap/useBasePricePresence";
 import { priceBand, priceBandAreaForVenue, priceBandNote } from "@/lib/priceBand";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ExternalLink, MapPin, Sparkles, Share2 } from "lucide-react";
 import Link from "next/link";
 
@@ -438,11 +439,11 @@ function ClubSheet({ pub, experienceLens = "all", drinkLensCategory = null, onEx
               countVenueSignal(pub.id, "directions");
               walkOnMap(event, venue);
             }}>
-            <MapPin size={14} aria-hidden="true" /> Directions
+            <MapPin size={ICON_SIZE.inline} aria-hidden="true" /> Directions
           </a>
         </Button>
         <Button variant="secondary" aria-label={`Share ${pub.name}`} onClick={() => { void shareVenue(); }}>
-          <Share2 size={14} aria-hidden="true" /> Share
+          <Share2 size={ICON_SIZE.inline} aria-hidden="true" /> Share
         </Button>
         <Button variant="secondary" asChild>
           <Link href={`/pubs/${encodeURIComponent(pub.id)}`} prefetch={false}>Club page</Link>
@@ -558,7 +559,7 @@ function PubSheet({
               countVenueSignal(pub.id, "directions");
               walkOnMap(event, { id: pub.id, name: pub.name, latitude: pub.lat, longitude: pub.lng });
             }}>
-            <MapPin size={14} aria-hidden="true" /> Directions
+            <MapPin size={ICON_SIZE.inline} aria-hidden="true" /> Directions
           </a>
         </Button>
         <MapPlanAction key={pub.id} linkedId={pub.curatedVenueId} onPlan={onPlan} inPlan={inPlan} />
@@ -572,7 +573,7 @@ function PubSheet({
           </Button>
         ) : null}
         <Button variant="secondary" aria-label={`Share ${pub.name}`} onClick={() => { void shareVenue(); }}>
-          <Share2 size={14} aria-hidden="true" /> Share
+          <Share2 size={ICON_SIZE.inline} aria-hidden="true" /> Share
         </Button>
         {!pub.unnamed ? (
           <Button variant="secondary" asChild>

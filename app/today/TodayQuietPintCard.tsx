@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowRight } from "lucide-react";
 
 import { ProseDisclosure } from "@/components/Disclosure";
@@ -76,7 +77,7 @@ export default function TodayQuietPintCard({ module }: Props) {
       <p className="todayCardFootRow">
         <Link href="/historic" className="todayInkLink">
           More historic pubs
-          <ArrowRight size={14} aria-hidden="true" />
+          <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" />
         </Link>
       </p>
     </section>

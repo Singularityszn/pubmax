@@ -3,6 +3,7 @@
 import { ukPlaceMapUrl, type UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowRight, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import OpenCrawlTagFilter from "@/components/social/OpenCrawlTagFilter";
@@ -162,7 +163,7 @@ function FirstNight({ destination, signedOut, underWalk, held = false }: { desti
         <h3>Get your lot together.</h3>
         <p>{area ? `Start in ${area}.` : "Pick an area."} Choose your pubs and send one link to your mates.</p>
         <Button asChild size="large" shape="pill" className="vibesPlanCard" data-primary-action="">
-          <PendingLink href={planHref(destination)}>{placeSearch(destination) ? "Choose pubs on the map" : "Plan a night"} <ArrowRight size={18} aria-hidden="true" /></PendingLink>
+          <PendingLink href={planHref(destination)}>{placeSearch(destination) ? "Choose pubs on the map" : "Plan a night"} <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" /></PendingLink>
         </Button>
         {signIn ? <p className="vibesSignIn">{signIn}</p> : null}
       </div>
@@ -228,7 +229,7 @@ function NightsHead({ nightsHref, planTo, plan, tabs, full, past }: {
   const router = useRouter();
   return (
     <header className="vibesSectionHead">
-      <h2 id="vibes-nights-title"><Link<string> href={nightsHref} prefetch={false}>Your nights <ChevronRight size={20} aria-hidden="true" /></Link></h2>
+      <h2 id="vibes-nights-title"><Link<string> href={nightsHref} prefetch={false}>Your nights <ChevronRight size={ICON_SIZE.inline} aria-hidden="true" /></Link></h2>
       {plan ? (
         <Button asChild variant={plan} className="vibesPlanCard" data-primary-action={plan === "primary" ? "" : undefined}>
           <PendingLink href={planTo}><Plus size={16} aria-hidden="true" /> Plan a night</PendingLink>

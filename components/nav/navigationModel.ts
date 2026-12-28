@@ -97,7 +97,9 @@ export function safeMomentReturnTo(value: string | null | undefined): MomentRetu
     const url = new URL(value, "https://pubmaxxing.com");
     if (url.origin !== "https://pubmaxxing.com") return "/map";
     if (BLOCKED_MOMENT_RETURN_PREFIXES.some((prefix) => url.pathname === prefix || url.pathname.startsWith(`${prefix}/`))) return "/map";
-    // Same-origin path outside the blocked prefixes, checked above.
+    // `/..//other.example` parses on this origin, then serialises as
+    // `//other.example`, which a browser reads as another site.
+    if (url.pathname.startsWith("//")) return "/map";
     return `${url.pathname}${url.search}${url.hash}` as Route;
   } catch {
     return "/map";

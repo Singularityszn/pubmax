@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, type ReactNode } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { List } from "lucide-react";
 
 import { Chip } from "@/components/ui/chip";
@@ -60,7 +61,7 @@ export default function MapCompareShelf({ compare, onList, fallback }: {
           <Chip aria-pressed={sort === "cheapest"} onClick={() => onSort("cheapest")}>Lowest price</Chip>
         </div>
         <button type="button" className="mapCompareList" onClick={onList}>
-          <List size={18} aria-hidden="true" />
+          <List size={ICON_SIZE.inline} aria-hidden="true" />
           Find pubs
         </button>
       </div>

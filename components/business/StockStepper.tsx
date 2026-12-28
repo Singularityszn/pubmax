@@ -1,3 +1,4 @@
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Minus, Plus } from "lucide-react";
 
 import { IconButton } from "@/components/ui/icon-button";
@@ -9,9 +10,9 @@ export default function StockStepper({ label, value, fewer, more, atFloor, atCei
   return (
     <div className="businessStepper">
       <span>{label}</span>
-      <IconButton type="button" size="large" aria-label={fewer} disabled={atFloor} onClick={() => onStep(-1)}><Minus size={22} aria-hidden="true" /></IconButton>
+      <IconButton type="button" size="large" aria-label={fewer} disabled={atFloor} onClick={() => onStep(-1)}><Minus size={ICON_SIZE.control} aria-hidden="true" /></IconButton>
       <output aria-live="polite">{value}</output>
-      <IconButton type="button" size="large" aria-label={more} disabled={atCeiling} onClick={() => onStep(1)}><Plus size={22} aria-hidden="true" /></IconButton>
+      <IconButton type="button" size="large" aria-label={more} disabled={atCeiling} onClick={() => onStep(1)}><Plus size={ICON_SIZE.control} aria-hidden="true" /></IconButton>
     </div>
   );
 }

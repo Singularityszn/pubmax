@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { CalendarDays, ChevronLeft, Plus, RefreshCw } from "lucide-react";
 import SiteNav from "@/components/nav/SiteNav";
 import { Button } from "@/components/ui/button";
@@ -101,7 +102,7 @@ function Dates({ home, club, send, visitor }: { home: OutingHome; club?: string;
   const shared = home.publicDates.filter((d) => !home.mine.some(({ id }) => d.id === id));
   return <>
     <h1>{club ? [...home.publicDates, ...home.past ?? []].find(d => d.club === club)?.organiser ?? "Club calendar" : "Events"}</h1>
-    {!club && <Button asChild size="large"><Link href="/tonight?gather=new"><Plus size={18} />Host an event</Link></Button>}
+    {!club && <Button asChild size="large"><Link href="/tonight?gather=new"><Plus size={ICON_SIZE.inline} />Host an event</Link></Button>}
     {!!home.mine.length && <section><h2>Your dates</h2><ul>{dates(home.mine)}</ul></section>}
     <section><h2>Coming up</h2>{shared.length ? <ul>{dates(shared)}</ul> : <p>No public dates coming up.</p>}</section>
     {!!home.past?.length && <section><h2>Recent events</h2><ul>{dates(home.past)}</ul></section>}
@@ -149,7 +150,7 @@ function Night({ event, send, embedded, account }: { event: OutingView; send: Se
     <header className="outingIntro">
       <Link href={`${allNights}&club=${event.club}`} prefetch={false}>{date.organiser}</Link>
       <h1>{date.title}</h1>
-      <p><CalendarDays size={18} aria-hidden="true" /> {when.format(Date.parse(date.start))}
+      <p><CalendarDays size={ICON_SIZE.inline} aria-hidden="true" /> {when.format(Date.parse(date.start))}
         {date.finish && <> to {when.format(Date.parse(date.finish))}</>} · London</p>
     </header>
     {date.cancelled ? <h2>This event was cancelled.</h2> : <>
@@ -291,7 +292,7 @@ function OutingScreen({ id, club, embedded, account, partners, user, visitor = f
     {!embedded && <SiteNav active="tonight" />}
     <div className="outingWrap">
       <div className="outingBar">
-        <Link<string> prefetch={false} href={id === "all" && !club ? "/tonight" : allNights}><ChevronLeft size={18} />{id === "all" && !club ? "Vibes" : "Events"}</Link>
+        <Link<string> prefetch={false} href={id === "all" && !club ? "/tonight" : allNights}><ChevronLeft size={ICON_SIZE.inline} />{id === "all" && !club ? "Vibes" : "Events"}</Link>
         {id !== "new" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void load()}><RefreshCw size={16} />Refresh</Button>}
       </div>
       {!visitor && <p className="outingHint">{account

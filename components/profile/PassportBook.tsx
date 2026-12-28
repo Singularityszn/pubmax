@@ -3,6 +3,7 @@
 // The Pint Passport: one stamp at a time, and a gallery of every pub visited. Both read the Been
 // list the server allowed this reader, so a pub, a day or a city that no record holds never shows.
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronLeft, ChevronRight, LayoutGrid, ListOrdered, Map as MapIcon, Stamp } from "lucide-react";
 import Link from "next/link";
 import type { Route } from "next";
@@ -170,7 +171,7 @@ function StampView({ venues, index, isOwner, onMove }: {
         ) : null}
         <Button asChild variant="inverse" className="passportBookMap">
           <Link<string> prefetch={false} href={venueMapUrl(visit.venueId)}>
-            <MapIcon size={20} aria-hidden="true" />{PASSPORT_COPY.showOnMap}
+            <MapIcon size={ICON_SIZE.inline} aria-hidden="true" />{PASSPORT_COPY.showOnMap}
           </Link>
         </Button>
         {total > 1 ? (
@@ -220,11 +221,11 @@ function VisitsView({ venues, index, onPick, onRank }: {
       <div className="passportBookDoors">
         {onRank ? (
           <Button type="button" variant="inverse" size="large" onClick={onRank}>
-            <ListOrdered size={20} aria-hidden="true" />{PASSPORT_COPY.rankDoor}
+            <ListOrdered size={ICON_SIZE.inline} aria-hidden="true" />{PASSPORT_COPY.rankDoor}
           </Button>
         ) : null}
         <Button asChild variant="secondary" size="large">
-          <Link<string> prefetch={false} href={map.href}><MapIcon size={20} aria-hidden="true" />{map.label}</Link>
+          <Link<string> prefetch={false} href={map.href}><MapIcon size={ICON_SIZE.inline} aria-hidden="true" />{map.label}</Link>
         </Button>
       </div>
     </>

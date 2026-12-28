@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -54,7 +55,7 @@ export default function MapPlanAction({ linkedId, onPlan, pin, inPlan }: Props) 
   return (
     <>
       <Button type="button" variant="secondary" shape={pin ? "pill" : undefined} aria-pressed={inPlan} onClick={start}>
-        {inPlan ? <Check size={18} aria-hidden="true" /> : null}
+        {inPlan ? <Check size={ICON_SIZE.inline} aria-hidden="true" /> : null}
         {inPlan === undefined ? "Plan a night" : inPlan ? "In plan" : "Add to plan"}
       </Button>
       {failed ? <span role="alert">{VENUE_ACCEPTANCE_STORAGE_ERROR}</span> : null}
