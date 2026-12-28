@@ -871,6 +871,15 @@ export default function PrivacyPage() {
             </dd>
           </div>
           <div className="legalRow">
+            <dt>Invoice photos</dt>
+            <dd>
+              If you run a pub and send a photo of a supplier invoice, an AI model reads it.
+              We discard the photo after the read. We keep only the cost lines you check and save.
+              Only the people who run that pub see them.
+              The lines you saved are deleted with your account.
+            </dd>
+          </div>
+          <div className="legalRow">
             <dt>AI features</dt>
             <dd>
               If you ask the map a question, or talk to Pub Pal by typing or by
