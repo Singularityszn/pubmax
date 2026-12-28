@@ -10,6 +10,42 @@ function at(id: string) {
   return pubs[0]!;
 }
 
+it("keeps the George Street discount off the clock and out of Friday prices", () => {
+  const pub = at("n2100296385");
+  const thursday = "2027-01-07";
+  expect(offerSlots(pub, thursday, now)).toEqual([]);
+  const deals = dayDealsForVisit(pub, thursday, now);
+  expect(deals.map((deal) => deal.title)).toEqual(["A pint for £4.45", "A glass of wine for £4.75", "A bottle of Corona for £3.45"]);
+  expect(deals.every((deal) => deal.source.includes("/edinburgh-george-street/"))).toBe(true);
+  expect(deals[1]!.terms).toContain("glass size");
+  expect(dayDealsForVisit(pub, "2027-01-08", now)).toEqual([]);
+});
+
+it("ends the pint offer while the wine supplement at Biffy's is still available", () => {
+  const pub = at("w474929437");
+  const wednesday = (time: string) => slotsForVisit(pub, "2027-01-06", time, now);
+  expect(wednesday("16:59")).toEqual([]);
+  const both = wednesday("17:00");
+  expect(both).toHaveLength(2);
+  expect(both.filter((slot) => slot.pintDeal).map((slot) => slot.title)).toEqual(["All pints for £4.50"]);
+  const later = wednesday("18:00");
+  expect(later).toMatchObject([{ title: "Add a bottle of house wine for £15" }]);
+  expect(later[0]!.terms).toContain("two Greatest Hits dishes for £30");
+  expect(later[0]!.pintDeal).toBeUndefined();
+  expect(wednesday("20:30")).toEqual([]);
+  expect(slotsForVisit(pub, "2027-01-08", "18:00", now)).toEqual([]);
+  expect(dayDealsForVisit(pub, "2027-01-08", now)).toMatchObject([{ title: "Burger and a pint for £20" }]);
+});
+
+it("stops the four Clifton deals at six without inventing a start time", () => {
+  const pub = at("w224659454");
+  const date = "2027-01-08";
+  expect(dayDealsForVisit(pub, date, Date.parse(date + "T17:59:59Z"))).toHaveLength(4);
+  expect(dayDealsForVisit(pub, date, Date.parse(date + "T18:00:00Z"))).toEqual([]);
+  expect(offerSlots(pub, date, now)).toEqual([]);
+  expect(dayDealsForVisit(pub, "2027-01-09", now)).toEqual([]);
+});
+
 it("keeps Firebug's Wednesday deal after midnight without extending the other offers", () => {
   const pub = at("n27221776");
   const evening = slotsForVisit(pub, "2027-01-06", "18:00", now);
@@ -87,4 +123,31 @@ it("leaves an open-ended Friday price off the clock and puts Sunday on the right
   const pub = at("w294960707");
   expect(dayDealsForVisit(pub, "2027-01-09", now)).toEqual([]);
   expect(dayDealsForVisit(pub, "2027-01-10", now)[0]?.title).toBe("Two cocktails for £15");
+});
+
+it("ends the Red Lion breakfast refills at 07:30 and excludes Sunday when the pub opens later", () => {
+  const pub = at("w841644670");
+  const breakfast = (time: string) => dayDealsForVisit(pub, "2027-01-09", Date.parse("2027-01-09T" + time + "Z"));
+  expect(breakfast("07:29")[0]?.terms).toContain("any breakfast item");
+  expect(breakfast("07:30")).toEqual([]);
+  expect(dayDealsForVisit(pub, "2027-01-10", now)).toEqual([]);
+  expect(offerSlots(pub, "2027-01-09", now)).toEqual([]);
+  expect(slotsForVisit(pub, "2027-01-08", "21:00", now)).toMatchObject([{ title: "Any pint of beer for £4.25", pintDeal: true }]);
+});
+
+it("keeps the Doghouse brunch and Friday cocktail pair on their own menus and clocks", () => {
+  const pub = at("n569549924");
+  const friday = "2027-01-08";
+  const pair = dayDealsForVisit(pub, friday, now);
+  expect(pair).toMatchObject([{ title: "Two cocktails for £12", source: "https://thedoghouseselby.co.uk/drinks.html" }]);
+  expect(dayDealsForVisit(pub, "2027-01-09", now)).toEqual([]);
+  const brunch = slotsForVisit(pub, friday, "12:00", now);
+  expect(brunch).toMatchObject([{
+    source: "https://thedoghouseselby.co.uk/bottomless-brunch.html",
+    checkedAt: "2026-12-28T06:12:07.923Z",
+  }]);
+  expect(brunch[0]!.title).toContain("£35 per person");
+  expect(brunch[0]!.terms).toContain("£10 deposit per person");
+  expect(slotsForVisit(pub, "2027-01-10", "16:59", now)).toHaveLength(1);
+  expect(slotsForVisit(pub, "2027-01-10", "17:00", now)).toEqual([]);
 });
