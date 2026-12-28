@@ -20,7 +20,7 @@
 // written with dashes and a year in two digits can hold its year first
 // ("20-12-25"), so when it reads both ways it is refused, not read.
 
-import { packFromWords } from "@/lib/packMaths";
+import { packFromWords, packHoldsUnreadNumber } from "@/lib/packMaths";
 import { cleanCostLine, costLineKey, PACK_HINT, type CostLineInput } from "@/lib/pubCosts";
 import type { ImportProblem } from "@/lib/pubImport";
 import { readSheetRows, type SheetRow } from "@/lib/sheetText";
@@ -216,13 +216,13 @@ type RowPack = { words: string; inPack: number | null };
  * The pack a row is stored with and how many bottles or cans it holds, or the reason the row has none.
  * THE NUMBER IN A PACK IS NEVER GUESSED. It is the number in its own column, or the count the pack writes
  * ("24 x 330ml"), or one for a pack that names one thing ("11 gal keg", "70cl bottle"). A bare size such as "330ml"
- * gives none, and `inPack` is then null.
+ * gives none, and `inPack` is then null. A pack with a number its reader does not read ("330ml bottle x 24") is refused.
  */
 function readRowPack(written: string, counted: string, hasColumn: boolean): RowPack | string {
   const words = packWords(written);
   const pack = packFromWords(words);
   if (!written) return "This row has no pack.";
-  if (!pack) return `"${cleanText(written, SHOWN_MAX)}" is not a pack we can cost. ${PACK_HINT}`;
+  if (!pack || packHoldsUnreadNumber(words)) return `"${cleanText(written, SHOWN_MAX)}" is not a pack we can cost. ${PACK_HINT}`;
   const own = pack.units > 1 ? pack.units : null;
   const column = IN_PACK.exec(counted);
   const given = column && Number(column[1]) >= 1 ? Number(column[1]) : null;

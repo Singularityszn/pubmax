@@ -263,6 +263,11 @@ describe("a row that does not read", () => {
     ["Guinness,keg,2,142.50,03/12/2026", `"keg" ${NOT_A_PACK}`],
     ["Peroni,case of 12,2,12.60,03/12/2026", `"case of 12" ${NOT_A_PACK}`],
     ["Cola,24 cans,2,9.00,03/12/2026", `"24 cans" ${NOT_A_PACK}`],
+    // A pack that writes a number its reader does not read: the count is then not known, and it is not taken as one.
+    ["Peroni,330ml bottle x 24,2,25.20,03/12/2026", `"330ml bottle x 24" ${NOT_A_PACK}`],
+    ["Peroni,330ml bottle (24),2,25.20,03/12/2026", `"330ml bottle (24)" ${NOT_A_PACK}`],
+    ["Peroni,24 x 330ml x 2,2,25.20,03/12/2026", `"24 x 330ml x 2" ${NOT_A_PACK}`],
+    ["Guinness,11 gal keg x 2,2,142.50,03/12/2026", `"11 gal keg x 2" ${NOT_A_PACK}`],
     ["Guinness,11 gal keg,2,,03/12/2026", "This row has no cost."],
     ["Guinness,11 gal keg,2,about 140,03/12/2026", '"about 140" is not a cost. Write it like 25.20.'],
     ["Guinness,11 gal keg,2,-142.50,03/12/2026", '"-142.50" is not a cost. Write it like 25.20.'],
@@ -295,6 +300,12 @@ describe("a row that does not read", () => {
   ])("%s is left out with its reason", (cells, reason) => {
     expect(row(cells)).toEqual([`2: ${reason}`]);
     expect(stored(`Product,Pack,Qty,Cost,Date\n${cells}`, { columns })).toEqual([]);
+  });
+
+  it("reads a pack that writes its size twice, its strength or a count of one", () => {
+    const packs = ["firkin 9 gal", "70cl bottle 40%", "1 x 70cl bottle", "330ml x 24", "24 x 330ml"];
+    const sheet = read(`Product,Pack,Qty,Cost,Date\n${packs.map((pack, at) => `Ale ${at},${pack},1,80.00,03/12/2026`).join("\n")}`, { columns });
+    expect(sheet.lines.map((line) => line.pack)).toEqual(packs);
   });
 
   it("reads a day as the UK writes it, or year first", () => {

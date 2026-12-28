@@ -43,16 +43,33 @@ export type Pack = {
 /** What a drink is sold as: a volume, or one whole bottle or can. */
 export type Serving = { kind: "pint" | "half" | "volume"; ml: number } | { kind: "unit" };
 
+const packText = (words: string) => words.trim().toLowerCase().replace(/×/g, "x").replace(/\s+/g, " ");
+const CASK = /^(pin|firkin|kilderkin)\b/;
+const VOLUME = "ml|cl|ltr|litres?|liters?|l|gallons?|gal";
+const SIZED = new RegExp(`^(?:(\\d{1,3}) ?x ?)?(\\d{1,3}(?:\\.\\d{1,2})?) ?(${VOLUME})\\b(?: ?x ?(\\d{1,3}))?`);
+const SIZE_OR_STRENGTH = new RegExp(`\\d+(?:\\.\\d+)? ?(?:(?:${VOLUME})\\b|%)`, "g");
+
+/**
+ * True when a pack writes a number that `packFromWords` does not read: "330ml bottle x 24", "330ml bottle (24)", "24 x 330ml x 2".
+ * That number may be a count, so the pack's count is not known. A second size or a strength is no count: "firkin 9 gal", "70cl bottle 40%".
+ */
+export function packHoldsUnreadNumber(words: string): boolean {
+  const text = packText(words);
+  const read = CASK.exec(text) ?? SIZED.exec(text);
+  if (read?.[1] && read[4]) return true;
+  return /\d/.test(text.slice(read?.[0].length ?? 0).replace(SIZE_OR_STRENGTH, ""));
+}
+
 /**
  * Read a pack as an invoice writes it: "11 gal keg", "50 L keg", "70 cl bottle", "24 x 330 ml". Null when it names no size.
  * A bag in box is null too: it may hold a syrup that is mixed with water, so its size does not say how many drinks it gives.
  */
 export function packFromWords(words: string): Pack | null {
-  const text = words.trim().toLowerCase().replace(/×/g, "x").replace(/\s+/g, " ");
+  const text = packText(words);
   if (/\b(bag in box|bib)\b/.test(text)) return null;
-  const cask = /^(pin|firkin|kilderkin)\b/.exec(text);
+  const cask = CASK.exec(text);
   if (cask) return { units: 1, unitMl: CASK_GALLONS[cask[1]!]! * GALLON_ML, draught: true };
-  const read = /^(?:(\d{1,3}) ?x ?)?(\d{1,3}(?:\.\d{1,2})?) ?(ml|cl|ltr|litres?|liters?|l|gallons?|gal)\b(?: ?x ?(\d{1,3}))?/.exec(text);
+  const read = SIZED.exec(text);
   if (!read) return null;
   const units = Number(read[1] ?? read[4] ?? 1);
   const unitMl = Math.round(Number(read[2]) * UNIT_ML[read[3]!.replace(/s$/, "")]!);
