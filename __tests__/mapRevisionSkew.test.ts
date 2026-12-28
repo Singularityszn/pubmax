@@ -181,7 +181,7 @@ describe("a map whose packs disagree with the baked revision", () => {
     const page = new EventTarget();
     vi.stubGlobal("window", page);
     const { reportMapDataRevisionSkew } = await import("@/lib/mapDataRevision");
-    const { DEPLOYMENT_SKEW_CHECK_EVENT } = await import("@/lib/deploymentSkewRecovery");
+    const { DEPLOYMENT_SKEW_CHECK_EVENT, finishMapDeploymentCheck } = await import("@/lib/deploymentSkewRecovery");
     const onCheck = vi.fn();
     page.addEventListener(DEPLOYMENT_SKEW_CHECK_EVENT, onCheck);
 
@@ -191,6 +191,25 @@ describe("a map whose packs disagree with the baked revision", () => {
     }
 
     expect(onCheck).toHaveBeenCalledTimes(asks);
+    if (outcome !== "refused") return;
+    const refuseAgain = () => reportMapDataRevisionSkew({ asset: "shard", outcome, expected: BAKED, served: "cell-a" });
+    const clock = vi.spyOn(Date, "now").mockReturnValue(100);
+    try {
+      finishMapDeploymentCheck("deferred");
+      clock.mockReturnValue(10_099);
+      refuseAgain();
+      expect(onCheck).toHaveBeenCalledTimes(1);
+      clock.mockReturnValue(10_100);
+      refuseAgain();
+      expect(onCheck).toHaveBeenCalledTimes(2);
+      finishMapDeploymentCheck("same");
+      finishMapDeploymentCheck("unavailable");
+      clock.mockReturnValue(30_100);
+      refuseAgain();
+      expect(onCheck).toHaveBeenCalledTimes(2);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("re-reads the core under the adopted revision after a baked-revision guess painted", async () => {
