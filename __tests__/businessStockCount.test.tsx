@@ -18,6 +18,8 @@ vi.mock("@/components/business/StockList", () => ({ default: ({ onChanged }: { o
 const LINE = { id: "9a6e010a-e27c-4d01-9a24-9f063a4bab71", name: "Guinness", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 30, tied: false,
   countTenths: 30, countedAt: "2026-12-27T10:00:00Z", onHandTenths: 30, lastMove: 5 };
 const STOUT = { ...LINE, id: "9a6e010a-e27c-4d01-9a24-9f063a4bab72", name: "Stout", countTenths: 10, onHandTenths: 10, lastMove: 3 };
+/** The key of one attempt to save a count, as the route takes it. */
+const ATTEMPT = /^count:[A-Za-z0-9._-]{8,114}$/;
 /** The Guinness line holding `tenths` with `move` as its newest move. */
 const held = (tenths: number, move: number) => ({ ...LINE, countTenths: tenths, onHandTenths: tenths, lastMove: move });
 const list = (...lines: unknown[]) => json(200, { ready: true, lines, fromInvoices: 0 });
@@ -72,7 +74,7 @@ it("keeps the move a count began on when another phone's delivery arrives before
   await tap("A tenth more Guinness");
   await pause();
   // The count was made on 3.0. It names move 5, so the server refuses it and the delivery stands.
-  expect(sent("PATCH").map((call) => call.body)).toEqual([{ venueId: "pub-1", id: LINE.id, key: "guinness|11 gal keg", countTenths: 32, seen: 5 }]);
+  expect(sent("PATCH").map((call) => call.body)).toEqual([{ venueId: "pub-1", id: LINE.id, key: "guinness|11 gal keg", countTenths: 32, seen: 5, attempt: expect.stringMatching(ATTEMPT) }]);
   await answer(sent("PATCH")[0]!, json(409, { code: "STOCK_CHANGED", details: { line: held(50, 6) } }));
   expect(figure()).toBe("5.0");
   expect(alerts()).toEqual(["That count did not save. Tap again."]);
@@ -83,7 +85,7 @@ it("keeps the move a count began on when another phone's delivery arrives before
   expect(sent("PATCH")[1]!.body).toMatchObject({ countTenths: 51, seen: 6 });
 });
 
-it("takes a count whose answer was lost as saved after Retry, when the line holds exactly that count", async () => {
+it("sends a count with no answer again only on Retry, with the same key, and never takes a 409 as a saved count", async () => {
   await tap("A tenth more Guinness");
   await pause();
   // The server saved 3.1 as move 6. The answer never arrived.
@@ -93,14 +95,28 @@ it("takes a count whose answer was lost as saved after Retry, when the line hold
   await pause();
   expect(sent("PATCH")).toHaveLength(1);
   await press("Retry");
-  expect(sent("PATCH")[1]!.body).toMatchObject({ countTenths: 31, seen: 5 });
-  await answer(sent("PATCH")[1]!, json(409, { code: "STOCK_CHANGED", details: { line: held(31, 6) } }));
-  expect(figure()).toBe("3.1");
+  // The same request goes again: the same count, the same move and the same key. The server books a count once for a key.
+  expect(sent("PATCH")[1]!.body).toEqual(sent("PATCH")[0]!.body);
+  // Five pints sold since. The server answers 200 with the line as it is now: the count is saved, and no message shows.
+  await answer(sent("PATCH")[1]!, json(200, { line: { ...held(30, 11), countTenths: 31 } }));
+  expect(figure()).toBe("3.0");
   expect(alerts()).toEqual([]);
   expect(node.textContent).not.toContain("Save all counts before ordering.");
+  // A new count has a new key. A 409 says nothing was saved, also when the line holds exactly that count: another phone counted 3.1.
+  await tap("A tenth more Guinness");
+  await pause();
+  expect(sent("PATCH")[2]!.body).toMatchObject({ countTenths: 31, seen: 11 });
+  expect(sent("PATCH")[2]!.body!.attempt).not.toBe(sent("PATCH")[0]!.body!.attempt);
+  await tap("A tenth more Guinness");
+  await answer(sent("PATCH")[2]!, json(409, { code: "STOCK_CHANGED", details: { line: held(31, 12) } }));
+  expect(figure()).toBe("3.1");
+  expect(alerts()).toEqual(["That count did not save. Tap again."]);
+  // The tap made while that count was out is dropped with it. Nothing goes by itself.
+  await pause();
+  expect(sent("PATCH")).toHaveLength(3);
 });
 
-it("shows the line the server answered, and keeps a newer line when an older answer or an older read lands after it", async () => {
+it("shows the line the server answered, keeps a newer line when an older answer or an older read lands after it, and shows a line named away and back", async () => {
   await tap("A tenth more Guinness");
   await pause();
   await show();
@@ -118,6 +134,12 @@ it("shows the line the server answered, and keeps a newer line when an older ans
   expect(figure()).toBe("4.2");
   await answer(sent("GET")[2]!, list(held(41, 7), STOUT));
   expect(figure()).toBe("4.2");
+  // Another phone names the line away and back, so it has no count and no moves. That read was asked for after the
+  // line on screen arrived, so it shows, though its newest move is lower.
+  await show();
+  await answer(sent("GET")[3]!, list({ ...LINE, countTenths: null, countedAt: null, onHandTenths: null, lastMove: 0 }, STOUT));
+  expect(figure()).toBe("0.0");
+  expect(node.textContent).toContain("Not counted");
 });
 
 it("keeps the screen, each count that is not saved and each Retry when a read fails after the first one", async () => {
@@ -192,7 +214,7 @@ it("says so in one line when the read after the person's own change fails, until
 it("sends one count for a tap that was not sent when the page closes, and then nothing", async () => {
   await tap("A tenth more Guinness");
   await act(async () => { root.unmount(); });
-  expect(sent("PATCH").map((call) => call.body)).toEqual([{ venueId: "pub-1", id: LINE.id, key: "guinness|11 gal keg", countTenths: 31, seen: 5 }]);
+  expect(sent("PATCH").map((call) => call.body)).toEqual([{ venueId: "pub-1", id: LINE.id, key: "guinness|11 gal keg", countTenths: 31, seen: 5, attempt: expect.stringMatching(ATTEMPT) }]);
   await answer(sent("PATCH")[0]!, json(400, { code: "INVALID_REQUEST" }));
   await pause();
   expect(calls).toHaveLength(2);

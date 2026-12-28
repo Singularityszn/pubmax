@@ -568,7 +568,7 @@ function PalChatBody({ owner }: { owner: string }) {
       setEntries((prev) => [...prev, { kind: "user", id: nextId(), text }]);
       setQuery((current) => current.trim() === text ? "" : current);
       if (intent === "next-stop" && plan) {
-        const body = await readPlanMemberProjection(plan.id);
+        const body = await readPlanMemberProjection(plan.id, "refresh");
         if (request !== mapAskRef.current || accountSignal.aborted) return true;
         const next = palNextStop(palNightStopsFrom(body), plan.stopIndex);
         if (next) {

@@ -69,7 +69,7 @@ vi.mock("@/lib/authedFetch", () => ({
 
 import PlanCrew from "@/components/plan/PlanCrew";
 import InvitePrivacyPreview from "@/components/plan/InvitePrivacyPreview";
-import { clearPlanMemberProjectionRead } from "@/components/plan/usePlanMemberRead";
+import { resetPlanMemberReadsForTests } from "@/lib/planMemberRead";
 import { DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 
 let host: HTMLDivElement;
@@ -137,7 +137,7 @@ beforeEach(() => {
   sessionStorage.clear();
   seams.account.userId = "user-priya";
   seams.account.handle = "priya";
-  clearPlanMemberProjectionRead(PLAN);
+  resetPlanMemberReadsForTests();
   // The preview projection a non-member reads carries no crew.
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ visibility: "preview" })));
   host = document.createElement("div");
@@ -148,7 +148,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
-  clearPlanMemberProjectionRead(PLAN);
+  resetPlanMemberReadsForTests();
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
 });

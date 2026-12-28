@@ -42,7 +42,7 @@ let host: HTMLDivElement;
 let root: Root;
 const went = vi.fn<(need: DayNeed) => void>();
 const show = (book: Book | null, failed = false) => act(async () => {
-  root.render(<DayBook read={{ data: book && { book }, from: 1, at: 1, failed, refresh: () => {}, change: () => {} }} onGo={went} />);
+  root.render(<DayBook read={{ data: book && { book }, began: 1, at: 1, failed, refresh: () => {}, change: () => {} }} onGo={went} />);
 });
 const figures = () => Object.fromEntries([...host.querySelectorAll("dl > div")].map((row) => [row.querySelector("dt")!.textContent, row.querySelector("dd")!.textContent]));
 
