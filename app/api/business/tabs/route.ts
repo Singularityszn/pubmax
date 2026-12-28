@@ -1,6 +1,6 @@
 // A pub's tabs: what each table and the bar has ordered, for its verified operator only.
-//   GET   ?venueId=[&tabs=open]                   -> 200 BusinessTabs   the open tabs, tonight's closed ones and what the pub sold
-//     `tabs=open` leaves the closed tabs out, for a screen that shows the open ones and the night's count.
+//   GET   ?venueId=[&tabs=open]                   -> 200 BusinessTabs   the open tabs and tonight's closed ones
+//     `tabs=open` leaves the closed tabs out, for a screen that shows only the open ones.
 //   POST  { venueId, key, label }                 -> 201 { tab }        opens a tab for a place in the pub
 //   PATCH { venueId, key, id, revision, change }  -> 200 { tab }
 //     change: { type: "add", lines: [{ field, name, quantity, unitPence }] }   a round
