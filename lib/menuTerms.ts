@@ -44,7 +44,38 @@ const willian = "venue-uk-w136180209";
 const vineyard = "venue-uk-n1907450735";
 const manchester = "venue-uk-n1510001460";
 const wrestlers = "venue-flflsf";
+const brooklyn = "venue-uk-n5002591274";
+const lindisfarne = "venue-uk-w239371830";
+const meatAndBarrel = "venue-uk-n1982094449";
+const paddleMenu = "https://www.meatandbarrel.net/uploads/b/90c013d0-b6f7-11ea-9246-29edf3205ab4/M&B%20SMALL%20Menu%20NOV%2020%20v3.pdf";
 const sampleLists = new Map<string, SampleList>([
+  ["venue-uk-n12248019901", {
+    url: "https://londoncocktailexchange.com/wp-content/uploads/2025/12/RCE-Menu-2025.pdf",
+    note: "These prices come from the Royal Cocktail Exchange’s 2025 menu. The same bar now trades as London Cocktail Exchange. Check today’s menu before you go.",
+    wine: ["125ml"],
+  }],
+  [lindisfarne, {
+    url: "https://www.inncollectiongroup.com/wp-content/uploads/2026/04/LFI-The-Lindisfarne-Inn-Drinks-Spring-2026-WEB.pdf",
+    note: "The spring 2026 list gives separate prices for 50ml of mead and a mead spritz. Irish Coffee includes whiskey. Grand French Coffee includes Grand Marnier. Check today’s list.",
+    wine: ["50ml", ...wineGlasses],
+    coffee: ["Irish Coffee", "Bailey Latte", "Grand French Coffee"],
+  }],
+  [brooklyn, {
+    url: "https://www.brooklynbar.co.uk/wp-content/uploads/2022/11/EBG_B004-BROOKLYN-COCKTAIL-MENU-1-3-A3-6pp-MAY2022.pdf",
+    note: "Brooklyn’s May 2022 menu included two jugs of house mixer with a premium 70cl bottle. It excluded Red Bull. Check today’s prices with the bar.",
+  }],
+  ["venue-uk-n371063206", {
+    url: "http://www.thebrougham.co.uk/uploads/2/8/8/9/28898251/drinks_menu_ed_web.pdf",
+    note: "The £35 Jumilla bottle appears on the June 2021 wine list. Ask which bottles are available today.",
+  }],
+  ["venue-uk-w294924903", {
+    url: "https://wheatsheaf-embleton.co.uk/wp-content/uploads/2022/05/Menu-APR-22-2.pdf",
+    note: "The 2022 menus listed a half pint of Amstel for £2.40. Check today’s price with the pub.",
+  }],
+  ["venue-uk-w1413829382", {
+    url: "https://www.whiteswanscotter.com/wp-content/uploads/sites/5/2023/05/TWS-Menu-May-2023.pdf",
+    note: "The White Swan listed these hot drinks in May 2023. Check today’s selection and prices with the pub.",
+  }],
   [deluca, {
     url: "https://delucasbars.com/drinks",
     note: "At DeLuca’s, bottle service includes two jugs of mixer. Red Bull costs extra. The £16 pitchers serve up to four. Punch prices cover the whole bowl.",
@@ -150,8 +181,10 @@ export function venueMenuNote(venueId: string | undefined): string | null {
   if (venueId === "venue-uk-w98700378") return "The Black Bull’s single prosecco price dates from October 2019. Check today’s price and measure with the pub.";
   if (venueId === "venue-uk-w96464949") return "This list includes prices from the Iron Duke’s January 2026 winter menu. Check seasonal availability with the pub.";
   if (venueId === "venue-uk-w925812283") return "The Wheel lists summer cocktails without exact dates. Check availability with the pub.";
-  if (venueId === "venue-uk-n5735120926") return "The jug prices are from Bora Bora’s July 2021 list. Each price covers a whole jug.";
-  if (venueId === "venue-uk-n1982094449") return "The Pimm’s jug price is from Meat and Barrel’s November 2020 menu. Check today’s price with the pub.";
+  if (venueId === meatAndBarrel) return "Meat and Barrel’s November 2020 menu lists a Pimm’s jug and a £6 tasting paddle. The paddle includes three one-third pints. Check today’s prices with the pub.";
+  if (venueId === "venue-uk-w1296824569") return "The Red Lion listed seasonal cocktails in August 2025. Check which are available today.";
+  if (venueId === "venue-uk-n5735120926") return "Bora Bora’s July 2021 list includes the Superberry mocktail. Each jug price covers a whole jug. Check today’s menu with the bar.";
+  if (venueId === "venue-uk-n476024936") return "The November 2022 menu advertised 30% off cocktails all day and two for one from 4.30pm. Friday ran from 2.30pm to 4.30pm instead. Other days ended at 10pm, except Thursday at midnight. Check today’s offers and prices.";
   if (venueId === "venue-uk-n14170132810") return "Bondi Green lists the Cordon Cut dessert wine at £9.80 without a serving size. Check what the price covers.";
   if (venueId === georgeStreet) {
     return "The July 2026 George Street menu advertises 50% off cocktails, including alcohol-free and sharing options. Prices are as printed. Check the discount with the bar.";
@@ -222,6 +255,7 @@ const menus = new Map([
 ]);
 
 export function menuOnlyVenue({ sourceUrl, drinkLabel, category, servingSize, observedAt }: Record<string, unknown>): string | undefined {
+  if (sourceUrl === paddleMenu && drinkLabel === "Taster Paddle") return meatAndBarrel;
   // The December sample and the earlier readings share a URL.
   if (sourceUrl === "https://backlanetavern.co.uk/menu/" && observedAt === "2026-12-26T05:40:24.464Z") return backLane;
   if (sourceUrl === "https://www.foxatwillian.co.uk/media/5vibf50h/the-fox-drinks-menu.pdf" && drinkLabel === "Rose et Or Chateau Minuty") return willian;
@@ -254,6 +288,10 @@ export function hasRestrictedMenuColumn(venueId: string, url: string, category: 
 /** Keep measured drinks at these venues out of comparisons when extra terms apply. */
 export function hasRestrictedMenuMeasure(venueId: string, category: unknown, size: unknown): boolean {
   if (typeof size !== "string") return false;
+  if (venueId === meatAndBarrel) return category === "beer" && size === "3 x 1/3 pint";
+  if (venueId === brooklyn) return size === "70cl" &&
+    (category === "vodka" || category === "rum" || category === "whisky" || category === "other");
+  if (venueId === lindisfarne && category === "other") return size === "Spritz" || size === "50ml";
   if (venueId === waitingRoom) return category === "wine" && size === "200ml";
   if (venueId === backLane) return category === "wine" && ["125ml", "175ml", "Carafe"].includes(size);
   if (venueId === willian) return category === "wine" && size === "125ml";

@@ -10,6 +10,26 @@ type PrintedNames = {
 // The original section establishes drink type for these house names and unusual spellings.
 // Match the exact source, venue and serving so the exception cannot transfer to a different list.
 const names = new Map<string, PrintedNames>([
+  ["venue-uk-n5002591274", {
+    source: "https://www.brooklynbar.co.uk/wp-content/uploads/2022/11/EBG_B004-BROOKLYN-COCKTAIL-MENU-1-3-A3-6pp-MAY2022.pdf",
+    category: "alcohol-free", sizes: ["Not stated"],
+    names: ["Nojito"],
+  }],
+  ["venue-uk-w239371830", {
+    source: "https://www.inncollectiongroup.com/wp-content/uploads/2026/04/LFI-The-Lindisfarne-Inn-Drinks-Spring-2026-WEB.pdf",
+    category: "alcohol-free", sizes: ["Not stated"],
+    names: ["Rum Punch (non alc)"],
+  }],
+  ["venue-uk-n5735120926", {
+    source: "https://boraboracocktailbar.co.uk/wp-content/uploads/2023/06/Bora-Bora-Drinks-Menu.pdf",
+    category: "alcohol-free", sizes: ["Not stated"],
+    names: ["Superberry"],
+  }],
+  ["venue-uk-n476024936", {
+    source: "https://thelivelounge.com/wp-content/uploads/2022/11/Drinks-Menu-2.0.pdf",
+    category: "alcohol-free", sizes: ["Not stated"],
+    names: ["Bavaria"],
+  }],
   ["venue-uk-w1116079927", {
     source: "https://www.themagherainn.com/app/themes/themagherainn/content/media/maghera-drinks-menu.pdf?v=1795005728",
     category: "alcohol-free", sizes: ["Not stated"],
