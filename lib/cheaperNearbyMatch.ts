@@ -1,11 +1,9 @@
+import { CHEAPER_NEARBY_KM, CHEAPER_NEARBY_MIN_SAVING } from "@/lib/cheaperNearbyLimits";
+import { currencyForVenueId } from "@/lib/formatGbp";
 import { haversineKm } from "@/lib/haversine";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import type { Venue } from "@/lib/venues";
-
-/** The furthest straight-line distance and smallest saving worth suggesting. */
-export const CHEAPER_NEARBY_KM = 1.5;
-const MIN_SAVING_PENCE = 20;
 
 // About 5.5 km of latitude. A pub further away is not "nearby" in any sense,
 // so the search never reads a price lane for the rest of the city.
@@ -30,7 +28,7 @@ export type CheaperNearby = {
 };
 
 /**
- * The closest pub within walking range that saves at least 20p on the map's drink.
+ * The closest pub within walking range that saves at least 20p or 20c on the same drink.
  */
 export function cheaperNearbyFor<T extends Pick<Venue, "id" | "name" | "kind" | "latitude" | "longitude">>(
   selected: T,
@@ -40,13 +38,15 @@ export function cheaperNearbyFor<T extends Pick<Venue, "id" | "name" | "kind" | 
   if (!isPubVenueKind(selected.kind)) return null;
   const here = evidenceFor(selected);
   if (!here) return null;
+  const currency = currencyForVenueId(selected.id);
   let best: CheaperNearby | null = null;
   for (const venue of venues) {
     if (venue.id === selected.id || !isPubVenueKind(venue.kind) || isVerifiedClosedVenue(venue.id)) continue;
     if (Math.abs(venue.latitude - selected.latitude) > SEARCH_DEGREES) continue;
     if (Math.abs(venue.longitude - selected.longitude) > SEARCH_DEGREES * 1.6) continue;
+    if (currencyForVenueId(venue.id) !== currency) continue;
     const there = evidenceFor(venue);
-    if (!there || Math.round(here.priceGbp * 100) - Math.round(there.priceGbp * 100) < MIN_SAVING_PENCE) continue;
+    if (!there || Math.round(here.priceGbp * 100) - Math.round(there.priceGbp * 100) < CHEAPER_NEARBY_MIN_SAVING) continue;
     if ((here.namedWine || there.namedWine) && (!here.namedWine || !there.namedWine || !here.servingSize || here.servingSize !== there.servingSize)) continue;
     const km = haversineKm([selected.longitude, selected.latitude], [venue.longitude, venue.latitude]);
     if (!Number.isFinite(km) || km > CHEAPER_NEARBY_KM) continue;
