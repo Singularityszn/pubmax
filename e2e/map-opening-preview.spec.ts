@@ -139,7 +139,6 @@ test.describe("the document's opening prices", () => {
   });
 
   test("show for another city from its own file, at its own camera, and hand over at the reveal", async ({ page }) => {
-    test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await coldFirstVisit(page);
     // Oxford opens close enough for the painted-pin probe to answer for its priced discs.
