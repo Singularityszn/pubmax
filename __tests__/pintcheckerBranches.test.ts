@@ -3,7 +3,10 @@ import { isBranchBeerMenu, isWetherspoonPricePage } from "@/lib/branchPriceSourc
 import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
 import { branchMenuRows } from "@/lib/harvest/branchMenuListings";
 import { directoryMenuIndex } from "@/lib/harvest/directoryListings";
-import { authoritativeBundleRows, bundleRowSupersedes, isValidUkPriceBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import {
+  authoritativeBundleRows, bundlePricesForCategory, bundleRowSupersedes, isValidUkPriceBundleRow, type UkPriceBundleRow,
+} from "@/lib/ukPriceBundle";
+import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { addListingSiteRows } from "../scripts/build_uk_price_bundle.mjs";
 import { beerBoardServings, ownReadingDays } from "../scripts/lib/ownReadings.mjs";
 
@@ -37,6 +40,52 @@ function build(products = [product], held: UkPriceBundleRow[] = []) {
 }
 
 describe("Pintchecker branch prices", () => {
+  it("counts unchanged pints from a full receipt when it adds a dearer beer", async () => {
+    const { rows } = await ukPriceBundleRowsFor("venue-1fz0jhj");
+    const receipt = rows.filter((row) => row.sourceUrl === "https://pintchecker.co.uk/venue/7249");
+    const pint = (drinkLabel: string, priceGbp: number) => expect.objectContaining({
+      drinkLabel, priceGbp, servingSize: "Pint", observedAt: "2026-12-27",
+    });
+    expect(receipt).toEqual(expect.arrayContaining([
+      pint("Greene King Ruddles Best", 2.2), pint("Mad Squirrel $umo", 4.1),
+    ]));
+    expect(bundlePricesForCategory(rows, "beer").listed?.priceGbp).toBe(2.2);
+  });
+
+  it("applies a later receipt only to the products it names", () => {
+    const half = { ...product, printedPortion: "Half pint", printedVolume: "284ml", servingSize: "Half pint" };
+    const extra = { ...product, drinkLabel: "Poretti" };
+    const update = {
+      ...branch, checkedAt: "2026-12-27T21:15:00.000Z", printedDate: "27 Dec, 20:00", observedAt: "2026-12-27",
+      pageSha256: "c".repeat(64), prices: [0, 209, 2, 320],
+    };
+    const full = {
+      ...pack, readAt: "2026-12-28T00:15:00.000Z", products: [product, half, extra],
+      branches: [{ ...branch, prices: [0, 199, 1, 100] }], revisits: [update],
+    };
+    const menu = branchMenuRows(full, sourceId);
+    expect(menu.map((r) => [r.drinkLabel, r.servingSize, r.priceGbp, r.observedAt])).toEqual([
+      ["Bud Light", "Pint", 2.09, "2026-12-27"],
+      ["Bud Light", "Half pint", 1, "2026-12-26"],
+      ["Poretti", "Pint", 3.2, "2026-12-27"],
+    ]);
+    expect(branchMenuRows(full, sourceId, true)).toEqual(menu);
+    expect(full.branches[0]!.prices).toEqual([0, 199, 1, 100]);
+    expect(() => branchMenuRows({ ...full, revisits: [update, update] }, sourceId)).toThrow();
+    for (const invalid of [
+      { venueId: "venue-uk-n3" }, { venueRef: 72 }, { postcode: "N16 1AA" }, { publisherName: "Another pub" },
+      { checkedAt: branch.checkedAt }, { pageSha256: branch.pageSha256 }, { pageSha256: "invalid" },
+      { printedDate: "26 Dec, 14:27", observedAt: branch.observedAt },
+      { printedDate: "26 Dec, 10:00", observedAt: branch.observedAt },
+      { printedDate: "25 Dec, 20:00", observedAt: "2026-12-25" },
+      { prices: [0, 180, 0, 190] }, { prices: [0] }, { prices: [3, 100] }, { prices: [1, 0] },
+    ]) {
+      expect(() => branchMenuRows({ ...full, revisits: [{ ...update, ...invalid }] }, sourceId)).toThrow();
+    }
+    const sameDay = { ...update, printedDate: "26 Dec, 14:28", observedAt: branch.observedAt };
+    expect(branchMenuRows({ ...full, revisits: [sameDay] }, sourceId)[0]?.priceGbp).toBe(2.09);
+  });
+
   it("keeps a full pint below £2 on its own branch and on the publisher's day", () => {
     const [row] = build();
     expect(row).toMatchObject({
