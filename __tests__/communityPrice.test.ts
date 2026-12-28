@@ -296,8 +296,8 @@ describe("paintsMap", () => {
 
 describe("generated submitted prices", () => {
 
-  it("rejects nonnumeric JSON prices without coercing them into money", () => {
-    fc.assert(fc.property(
+  it("rejects nonnumeric JSON prices without coercing them into money", async () => {
+    await fc.assert(fc.property(
       fc.oneof(fc.constant(null), fc.boolean(), fc.array(fc.jsonValue()), fc.dictionary(fc.string(), fc.jsonValue())),
       (priceGbp) => {
         expect(validateCommunityPrice({ venueId: "venue-16pnwmm", drinkCategory: "beer", priceGbp }).ok).toBe(false);
