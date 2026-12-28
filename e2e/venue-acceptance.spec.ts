@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 import { pinLondonEvening } from "./helpers/planFirstPint";
 
 import { pickOwnPubs } from "./helpers/planDescribeFirst";
@@ -63,14 +63,10 @@ test("390px map pub opens the manual crawl builder with that pub first", async (
   await page.getByLabel("Name the plan").fill("Crawl from Arnos Arms");
   await page.reload();
   await expect(stopNames).toHaveText([VENUE_NAME, "Ten Bells"]);
-  const planUrl = new URL(page.url());
   await page.getByRole("button", { name: "Create & get invite link", exact: true }).click();
-  // The return carries the save to resume after sign-in (lib/planSignIn.ts).
-  await expect(page).toHaveURL((url) => {
-    const from = new URL(url.searchParams.get("from") ?? "/", url.origin);
-    return url.pathname === "/login" && from.pathname === planUrl.pathname
-      && from.searchParams.get("build") === "1" && !!from.searchParams.get("resumePlanAction");
-  });
+  // With no account the link comes first. The account question waits until it is out (lib/guestPlan.ts).
+  await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}#share$/);
+  await expect(page.getByRole("link", { name: "Send on WhatsApp", exact: true })).toHaveAttribute("href", /invite/);
 });
 
 test("1440px accepted arrival keeps receipt, focus, and Near provenance", async ({ page }) => {

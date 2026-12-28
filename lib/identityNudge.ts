@@ -163,7 +163,7 @@ function shouldOfferIdentityNudge(state: IdentityNudgeGateState): boolean {
 }
 
 /**
- * Record a successful plan create/join. Arms the "plan" nudge for the next
+ * Record a successful plan join. Arms the "plan" nudge for the next
  * render if nothing is already pending (first qualifying action wins its copy).
  * A no-op on SSR / storage failure — the nudge simply never arms there.
  */

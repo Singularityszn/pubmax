@@ -16,6 +16,7 @@ import LastCrewInvite from "@/components/plan/LastCrewInvite";
 import SiteNav from "@/components/nav/SiteNav";
 import CompletedPlanHead from "./CompletedPlanHead";
 import UpcomingPlanHead from "./UpcomingPlanHead";
+import { GUEST_HOST_NAME } from "@/lib/guestPlan";
 import type { PlanState } from "@/lib/plan";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { buildPlanPrivacyPreview, type PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
@@ -97,7 +98,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   // either way, so the unfurl says the neutral thing and the page below says
   // the honest one.
   if (read.status === "unavailable") return { title: "Plan", robots: PLAN_INVITE_ROBOTS };
-  if (read.status === "absent") return { title: "Plan not found", robots: PLAN_INVITE_ROBOTS };
+  if (read.status !== "found") return { title: "Plan not found", robots: PLAN_INVITE_ROBOTS };
   const state = read.state;
   if ((await readShortlist(id)).status !== "missing") {
     return { title: "Group night", robots: PLAN_INVITE_ROBOTS };
@@ -163,7 +164,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
   // was over (PlanAstra, section 2.4). The two answers are now two surfaces,
   // and this one offers the way back rather than a way onward.
   if (read.status === "unavailable") return <PlanReadUnavailable href={`/plan/${id}`} />;
-  if (read.status === "absent") notFound();
+  if (read.status !== "found") notFound();
   const state = read.state;
   const shortlist = await readShortlist(id);
   if (shortlist.status === "unavailable") return <PlanReadUnavailable href={`/plan/${id}`} />;
@@ -261,6 +262,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
                 startClock={preview.startLabel === "Time to be confirmed" ? null : preview.startLabel}
                 initialVibeSlug={topVibeSlug}
                 closed={closed}
+                guestSaved={preview.hostDisplayName === GUEST_HOST_NAME}
               />
               <LastCrewInvite planId={id} planTitle={safeTitle} />
             </section>
