@@ -30,10 +30,14 @@ type PubCosts = {
   draughtLossPercent: number; spiritMeasureMl: SpiritMeasureMl | null;
 };
 type Settings = { draughtLossPercent: number | null; spiritMeasureMl: SpiritMeasureMl | null };
+/** How the pub pours its drinks, with no invoice line. */
+type PubPours = Pick<PubCosts, "links" | "specs" | "spiritMeasureMl">;
 
 export type PubCostsStore = {
   /** Lines come newest invoice first. */
   read(venueId: string): Promise<PubCosts>;
+  /** The drinks' links, their ingredients and the measure, and no invoice line: what a round on a tab reads. */
+  pours(venueId: string): Promise<PubPours>;
   /** False when the lines would take the pub past COST_LINES_HELD_MAX. It adds none of them then. */
   addLines(venueId: string, accountId: string, lines: readonly CostLineInput[]): Promise<boolean>;
   /** False when this pub holds no such line. */
@@ -78,23 +82,33 @@ async function setHeld(venueId: string, accountId: string, change: Partial<Setti
   });
 }
 
+function heldPours(seen: (row: Held) => boolean): PubPours & { draughtLossPercent: number } {
+  const linked = new Map<string, string>();
+  for (const row of held.links.filter(seen).sort(newestFirst)) if (!linked.has(row.field)) linked.set(row.field, row.productKey);
+  const mixed = new Map<string, SpecPart[]>();
+  for (const row of held.specs.filter(seen).sort(newestFirst)) if (!mixed.has(row.field)) mixed.set(row.field, row.parts);
+  const settings = held.settings.filter(seen).sort(newestFirst)[0];
+  return {
+    links: [...linked].map(([field, key]) => ({ field, productKey: key })),
+    specs: [...mixed].map(([field, parts]) => ({ field, parts })),
+    draughtLossPercent: settings?.draughtLossPercent ?? DEFAULT_DRAUGHT_LOSS_PERCENT,
+    spiritMeasureMl: settings?.spiritMeasureMl ?? null,
+  };
+}
+
 const memoryStore: PubCostsStore = {
   async read(venueId) {
     const seen = await seenBy(venueId);
-    const linked = new Map<string, string>();
-    for (const row of held.links.filter(seen).sort(newestFirst)) if (!linked.has(row.field)) linked.set(row.field, row.productKey);
-    const mixed = new Map<string, SpecPart[]>();
-    for (const row of held.specs.filter(seen).sort(newestFirst)) if (!mixed.has(row.field)) mixed.set(row.field, row.parts);
-    const settings = held.settings.filter(seen).sort(newestFirst)[0];
     return {
       lines: held.lines.filter(seen)
         .sort((a, b) => b.invoiceDate.localeCompare(a.invoiceDate) || b.at - a.at)
         .map(({ id, supplier, product, pack, quantity, costPence, invoiceDate }) => ({ id, supplier, product, pack, quantity, costPence, invoiceDate })),
-      links: [...linked].map(([field, key]) => ({ field, productKey: key })),
-      specs: [...mixed].map(([field, parts]) => ({ field, parts })),
-      draughtLossPercent: settings?.draughtLossPercent ?? DEFAULT_DRAUGHT_LOSS_PERCENT,
-      spiritMeasureMl: settings?.spiritMeasureMl ?? null,
+      ...heldPours(seen),
     };
+  },
+  async pours(venueId) {
+    const { links, specs, spiritMeasureMl } = heldPours(await seenBy(venueId));
+    return { links, specs, spiritMeasureMl };
   },
   async addLines(venueId, accountId, lines) {
     if (held.lines.filter(await seenBy(venueId)).length + lines.length > COST_LINES_HELD_MAX) return false;
@@ -160,44 +174,58 @@ async function setDurable(venueId: string, accountId: string, change: Partial<Se
   }, { onConflict: "venue_id,written_by" }));
 }
 
+/** The links, the ingredients and the settings: three bounded reads, and no invoice line. */
+async function durablePours(pub: PubRows): Promise<PubPours & { draughtLossPercent: number }> {
+  const [links, settings, specs] = await Promise.all([
+    everyRow((from, to) => visible(admin().from("pub_drink_costs").select("venue_id,field,product_key,written_by"), pub)
+      .order("written_at", { ascending: false }).order("venue_id").order("field").order("written_by").range(from, to)),
+    readSettings(pub),
+    // Before 0343 the ingredients read as absent. Any other fault throws, like the rest of this read.
+    everyRow((from, to) => visible(admin().from("pub_drink_specs").select("venue_id,field,parts,written_by"), pub)
+      .order("updated_at", { ascending: false }).order("venue_id").order("field").order("written_by").range(from, to))
+      .catch((error: unknown) => {
+        if (specsNotReady(error)) return null;
+        throw error;
+      }),
+  ]);
+  // A row under the pub's current id wins over one under a former id. Within one id the newest wins.
+  const currentFirst = <R extends { venue_id: string }>(found: R[]) =>
+    [...found].sort((a, b) => pub.ids.indexOf(a.venue_id) - pub.ids.indexOf(b.venue_id));
+  const mixed = new Map<string, SpecPart[]>();
+  for (const row of currentFirst(specs ?? [])) {
+    const parts = cleanSpecParts(row.parts);
+    if (!parts) throw new Error("Invalid drink ingredients");
+    if (!mixed.has(row.field)) mixed.set(row.field, parts);
+  }
+  const linked = new Map<string, string>();
+  for (const row of currentFirst(links)) if (!linked.has(row.field)) linked.set(row.field, row.product_key);
+  return {
+    links: [...linked].map(([field, key]) => ({ field, productKey: key })),
+    specs: specs && [...mixed].map(([field, parts]) => ({ field, parts })),
+    draughtLossPercent: settings.draughtLossPercent ?? DEFAULT_DRAUGHT_LOSS_PERCENT,
+    spiritMeasureMl: settings.spiritMeasureMl,
+  };
+}
+
 const durableStore: PubCostsStore = {
   async read(venueId) {
     const pub = await pubRows(venueId);
-    const [lines, links, settings, specs] = await Promise.all([
+    const [lines, pours] = await Promise.all([
       everyRow((from, to) => visible(admin().from("pub_cost_lines").select("id,supplier,product,pack,quantity,cost_pence,invoice_date"), pub)
         .order("invoice_date", { ascending: false }).order("created_at", { ascending: false }).order("id").range(from, to)),
-      everyRow((from, to) => visible(admin().from("pub_drink_costs").select("venue_id,field,product_key,written_by"), pub)
-        .order("written_at", { ascending: false }).order("venue_id").order("field").order("written_by").range(from, to)),
-      readSettings(pub),
-      // Before 0343 the ingredients read as absent. Any other fault throws, like the rest of this read.
-      everyRow((from, to) => visible(admin().from("pub_drink_specs").select("venue_id,field,parts,written_by"), pub)
-        .order("updated_at", { ascending: false }).order("venue_id").order("field").order("written_by").range(from, to))
-        .catch((error: unknown) => {
-          if (specsNotReady(error)) return null;
-          throw error;
-        }),
+      durablePours(pub),
     ]);
-    // A row under the pub's current id wins over one under a former id. Within one id the newest wins.
-    const currentFirst = <R extends { venue_id: string }>(found: R[]) =>
-      [...found].sort((a, b) => pub.ids.indexOf(a.venue_id) - pub.ids.indexOf(b.venue_id));
-    const mixed = new Map<string, SpecPart[]>();
-    for (const row of currentFirst(specs ?? [])) {
-      const parts = cleanSpecParts(row.parts);
-      if (!parts) throw new Error("Invalid drink ingredients");
-      if (!mixed.has(row.field)) mixed.set(row.field, parts);
-    }
-    const linked = new Map<string, string>();
-    for (const row of currentFirst(links)) if (!linked.has(row.field)) linked.set(row.field, row.product_key);
     return {
       lines: lines.map((row) => ({
         id: row.id, supplier: row.supplier, product: row.product, pack: row.pack,
         quantity: row.quantity, costPence: row.cost_pence, invoiceDate: row.invoice_date,
       })),
-      links: [...linked].map(([field, key]) => ({ field, productKey: key })),
-      specs: specs && [...mixed].map(([field, parts]) => ({ field, parts })),
-      draughtLossPercent: settings.draughtLossPercent ?? DEFAULT_DRAUGHT_LOSS_PERCENT,
-      spiritMeasureMl: settings.spiritMeasureMl,
+      ...pours,
     };
+  },
+  async pours(venueId) {
+    const { links, specs, spiritMeasureMl } = await durablePours(await pubRows(venueId));
+    return { links, specs, spiritMeasureMl };
   },
   async addLines(venueId, accountId, lines) {
     const { count, error } = await visible(admin().from("pub_cost_lines").select("id", { count: "exact", head: true }), await pubRows(venueId));

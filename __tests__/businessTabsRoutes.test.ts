@@ -307,11 +307,59 @@ describe("a pub's tabs", () => {
     await changed(more, { type: "void" });
     expect((await moves()).slice(2)).toEqual(["sale:-0.227272", "sale:-0.340908", "correction:0.56818"]);
     // Before the pub's recipes can be read (migration 0343), a round goes on the tab and books nothing.
-    const costs = await pubCostsStore().read(PUB);
-    vi.spyOn(pubCostsStore(), "read").mockResolvedValue({ ...costs, specs: null });
+    const pours = await pubCostsStore().pours(PUB);
+    const recipes = vi.spyOn(pubCostsStore(), "pours").mockResolvedValue({ ...pours, specs: null });
     const dry = await changed(await open("Garden"), { type: "add", lines: [GUINNESS] });
     await changed(dry, { type: "void" });
     expect(await moves()).toHaveLength(5);
+    // SERVING WINS. The recipes cannot be read at all: the round is saved all the same, and books nothing.
+    recipes.mockRejectedValue(new Error("recipes unavailable"));
+    const served = await changed(await open("Snug"), { type: "add", lines: [GUINNESS] });
+    expect(await moves()).toHaveLength(5);
+    recipes.mockRestore();
+    // The stock record fails on every write: a round, a drink that comes off, a close and a void are each saved.
+    const booked = await changed(await open("Yard"), { type: "add", lines: [{ ...GUINNESS, quantity: 3 }] });
+    const record = vi.spyOn(pubStockStore(), "move").mockRejectedValue(new Error("stock record unavailable"));
+    const again = await changed(served, { type: "add", lines: [GUINNESS] });
+    await changed(await changed(again, { type: "quantity", line: 0, quantity: 1 }), { type: "close" });
+    expect((await changed(booked, { type: "void" })).status).toBe("void");
+    record.mockRestore();
+    expect((await moves()).slice(5)).toEqual(["sale:-0.340908"]);
+  });
+
+  it("gives back what a drink's own round booked, and nothing after a count, a rename or a delete of the stock line", async () => {
+    state.caller = "alice";
+    const keg = "guinness|11 gal keg";
+    const guinness = { name: "Guinness", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 20, tied: false };
+    await pubStockStore().add(PUB, "alice", [guinness]);
+    const line = (await pubStockStore().read(PUB))[0]!.id;
+    await pubCostsStore().linkDrink(PUB, "alice", GUINNESS.field, keg);
+    const onHand = async () => (await pubStockStore().read(PUB)).find((row) => row.id === line || row.name === "Guinness")?.onHandTenths;
+    const pints = (quantity: number) => ({ type: "add", lines: [{ ...GUINNESS, quantity }] });
+    // Ten pints go on and the cellar is counted. One pint goes on by mistake and comes straight off: that pint goes back, and not a share of eleven.
+    let tab = await changed(await open("Table 4"), pints(10));
+    await pubStockStore().count(PUB, "alice", line, keg, 50);
+    tab = await changed(await changed(tab, pints(1)), { type: "quantity", line: 0, quantity: 10 });
+    const sinceCount = async () => (await pubStockStore().moves(line, 2)).map((move) => `${move.kind}:${move.tenths}`).reverse();
+    expect(await sinceCount()).toEqual(["sale:-0.113636", "correction:0.113636"]);
+    // The line leaves the tab. The count holds its ten pints, so nothing more goes back.
+    tab = await changed(tab, { type: "remove", line: 0 });
+    expect(await onHand()).toBe(50);
+    expect(await sinceCount()).toEqual(["sale:-0.113636", "correction:0.113636"]);
+    // The stock line becomes another product while the tab holds pints from it. They put nothing back on it.
+    tab = await changed(tab, pints(4));
+    expect(await pubStockStore().edit(PUB, line, { ...guinness, name: "Lager" })).toBe("saved");
+    await pubStockStore().count(PUB, "alice", line, "lager|11 gal keg", 30);
+    tab = await changed(tab, { type: "quantity", line: 0, quantity: 2 });
+    expect((await pubStockStore().read(PUB))[0]).toMatchObject({ name: "Lager", onHandTenths: 30 });
+    // The pub removes that line and keeps the product again as a new one. The pints from before it put nothing back there either.
+    await pubStockStore().remove(PUB, line);
+    await pubStockStore().add(PUB, "alice", [guinness]);
+    const again = (await pubStockStore().read(PUB))[0]!.id;
+    await pubStockStore().count(PUB, "alice", again, keg, 40);
+    await changed(tab, { type: "void" });
+    expect((await pubStockStore().read(PUB))[0]).toMatchObject({ name: "Guinness", onHandTenths: 40 });
+    expect(await pubStockStore().moves(again, 5)).toHaveLength(1);
   });
 
   it("counts a tab in the night it closed, which runs past midnight to 05:00", async () => {

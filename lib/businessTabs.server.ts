@@ -2,6 +2,7 @@ import "server-only";
 
 import { readBusinessPrices } from "@/lib/businessPrices.server";
 import { currencyForVenueId } from "@/lib/formatGbp";
+import { log } from "@/lib/log";
 import { SPIRIT_MEASURE_ML } from "@/lib/pubCosts";
 import { costsNotReady, pubCostsStore } from "@/lib/pubCostsStore";
 import { changeTab, nightTotals, roundPrices, tabTotalPence, tradingNightStart, type BusinessTabs, type RoundPrice, type Tab, type TabChange } from "@/lib/pubTabs";
@@ -17,14 +18,18 @@ type TabOutcome =
 
 export const withTotal = (tab: Tab): TabWithTotal => ({ ...tab, totalPence: tabTotalPence(tab.lines) });
 
-/** How the pub pours its drinks. Null before the cost tables (0332) or the ingredients table (0343) exist: a round then books no stock. */
+/**
+ * How the pub pours its drinks: the links, the ingredients and the measure, and no invoice line. Null when they cannot
+ * be read, for any reason, and before the cost tables (0332) or the ingredients table (0343) exist. SERVING WINS: a
+ * round is then saved and books no stock, and the pub's next count sets the figure right.
+ */
 async function pubRecipes(venueId: string): Promise<PubRecipes | null> {
-  const costs = await pubCostsStore().read(venueId).catch((error: unknown) => {
-    if (costsNotReady(error)) return null;
-    throw error;
+  const pours = await pubCostsStore().pours(venueId).catch((error: unknown) => {
+    if (!costsNotReady(error)) log("error", "business.tab_recipes_failed", { error: error instanceof Error ? error.message : String(error) });
+    return null;
   });
-  if (!costs || costs.specs === null) return null;
-  return { links: costs.links, specs: costs.specs, spiritMeasureMl: costs.spiritMeasureMl ?? SPIRIT_MEASURE_ML[currencyForVenueId(venueId)] };
+  if (!pours || pours.specs === null) return null;
+  return { links: pours.links, specs: pours.specs, spiritMeasureMl: pours.spiritMeasureMl ?? SPIRIT_MEASURE_ML[currencyForVenueId(venueId)] };
 }
 
 /** The pub's open tabs and what it sold tonight. THROWS when they cannot be read, except before migration 0345, which reads as not ready. */
@@ -54,9 +59,9 @@ export async function readBusinessTabs(venueId: string, now: Date = new Date()):
  * the price now, for the person to agree to.
  *
  * STOCK LEAVES WITH THE ROUND. The drinks a change adds take their pour from the pub's stock by its recipes as they are
- * now, in the same write as the tab (lib/tabSales.ts). A drink that comes off puts back what it booked: the store reads
- * that from the stock record, never from a recipe.
- * THROWS when the price list or the recipes cannot be read.
+ * now, in the same write as the tab (lib/tabSales.ts). A drink that comes off puts back what its own round booked: the
+ * store reads that from the stock record, never from a recipe. A fault in the stock never stops the tab change.
+ * THROWS when the price list cannot be read.
  */
 export async function changeBusinessTab(venueId: string, accountId: string, id: string, revision: number, key: string, change: TabChange): Promise<TabOutcome> {
   const round = change.type === "add" ? change.lines : null;

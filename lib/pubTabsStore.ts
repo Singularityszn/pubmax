@@ -12,10 +12,11 @@
 //
 // STOCK LEAVES WHEN THE DRINK GOES ON THE TAB (0347). `change_pub_tab_stock`
 // is `change_pub_tab` and the stock of that change in one transaction: a
-// `sale` for each drink that goes on, and a put-back of what that tab line
-// booked for each drink that comes off or is voided. A close books nothing.
-// Before 0347 the store calls `change_pub_tab` and books no stock. No read
-// books anything.
+// `sale` for each round that goes on, and for each drink that comes off or is
+// voided a put-back of what its own round booked. A close books nothing.
+// SERVING WINS: when the stock of a change cannot be booked, the tab change is
+// saved all the same and books nothing. Before 0347 the store calls
+// `change_pub_tab` and books no stock. No read books anything.
 //
 // Every open and every change carries the key of its attempt. A key the pub
 // already took answers what was saved and writes nothing, so a retry after a
@@ -29,10 +30,12 @@ import "server-only";
 import { createHash, randomUUID } from "crypto";
 
 import { everyRow, pubRows, visible } from "@/lib/pubRows.server";
-import { pubStockStore } from "@/lib/pubStockStore";
+import { log } from "@/lib/log";
+import type { StockMove } from "@/lib/pubStock";
+import { heldMovesSinceCount, pubStockStore } from "@/lib/pubStockStore";
 import { TABS_OPEN_MAX, type Tab, type TabLine } from "@/lib/pubTabs";
 import { admin, createDualBackendStore, isMissingDatabaseFunction, missingTables } from "@/lib/storeBackend";
-import { tabLineChanges, type TabPour } from "@/lib/tabSales";
+import { tabLineChanges, tabPutBack, tabPutBackKey, tabSaleKey, type TabPour } from "@/lib/tabSales";
 import type { Database, Json } from "@/types/database";
 
 /** What a tab becomes, with what the drinks this change adds take from stock (lib/tabSales.ts `tabPours`). */
@@ -60,42 +63,38 @@ const missingTable = missingTables("pub_tabs");
 /** True when a store error means migration 0345 is not applied yet. */
 export const tabsNotReady = (error: unknown): boolean => missingTable(error) || isMissingDatabaseFunction(error);
 
-/** How the stock record names a tab line: by its drink and its price, as a tab tells its lines apart. */
-const lineOf = (line: Pick<TabLine, "field" | "unitPence">) => createHash("md5").update(`${line.field}\u001f${line.unitPence}`).digest("hex");
-/** The key of every stock move one change books for one tab line. Migration 0347 writes the same key. */
-const stockKey = (tabId: string, line: Pick<TabLine, "field" | "unitPence">, key: string) => `tab:${tabId}:${lineOf(line)}:${key}`;
+/** How the stock record names a tab line: by its drink and its price, as a tab tells its lines apart. Migration 0347 writes the same name. */
+const lineOf = (line: Pick<TabLine, "field" | "unitPence">) => createHash("md5").update(`${line.field}\u001f${line.unitPence}`).digest("hex").slice(0, 16);
+/** A tab line that holds fewer drinks after a change puts stock back. */
+const putsBack = (before: readonly TabLine[], next: TabState) =>
+  next.status === "void" || (next.status === "open" && tabLineChanges(before, next.lines).some((line) => line.now < line.was));
 
 // ── Memory ───────────────────────────────────────────────────────────────────
 type Held = Tab & { venueId: string; writtenBy: string; openKey: string; changeKeys: string[] };
 let held: Held[] = [];
-/**
- * What each tab line took from each product, in millionths of a tenth: tab, then line, then product. The database
- * reads this from the stock moves themselves (0347), and that is the rule. This copy does not know a count or a
- * change of stock line in between: it puts a drink back on the line the pub uses for the product now.
- */
-const poured = new Map<string, Map<string, Map<string, number>>>();
 
-/** The memory half of `change_pub_tab_stock`: a sale for each drink that went on, and a put-back for each that came off. */
+/**
+ * The memory half of `change_pub_tab_stock`, by the same rules: a sale for each round that went on, and for each tab
+ * line that came down a put-back of what its newest rounds booked since the stock line's last count
+ * (lib/tabSales.ts `tabPutBack`). A fault here never stops the tab change.
+ */
 async function bookStock(venueId: string, accountId: string, tabId: string, key: string, before: readonly TabLine[], next: TabState): Promise<void> {
   if (next.status === "closed") return;
-  const lines = poured.get(tabId) ?? new Map<string, Map<string, number>>();
-  poured.set(tabId, lines);
-  /** `micro` below zero leaves the stock. */
-  const book = async (line: Pick<TabLine, "field" | "unitPence">, product: string, micro: number) => {
-    const move = { lineKey: product, kind: micro < 0 ? "sale" as const : "correction" as const, tenths: micro / 1_000_000, key: stockKey(tabId, line, key) };
-    // A product the pub's stock list does not hold books nothing, so nothing is kept to put back.
-    if (await pubStockStore().move(venueId, accountId, [move]) === 0) return;
-    const taken = lines.get(lineOf(line)) ?? new Map<string, number>();
-    lines.set(lineOf(line), taken);
-    taken.set(product, (taken.get(product) ?? 0) - micro);
-  };
-  for (const line of tabLineChanges(before, next.status === "open" ? next.lines : [])) {
-    for (const [product, micro] of line.now < line.was ? [...(lines.get(lineOf(line)) ?? [])] : []) {
-      const back = Math.round((micro * (line.was - line.now)) / line.was);
-      if (back > 0) await book(line, product, back);
+  const changes = tabLineChanges(before, next.status === "open" ? next.lines : []);
+  const moves: StockMove[] = [];
+  const booked = changes.some((line) => line.now < line.was) ? await heldMovesSinceCount(venueId, `tab:${tabId}:`) : [];
+  for (const line of changes.filter((row) => row.now < row.was)) {
+    for (const stock of booked) {
+      const mine = stock.moves.filter((move) => move.key.startsWith(`tab:${tabId}:${lineOf(line)}:`));
+      const micro = tabPutBack(mine.map((move) => ({ seq: move.seq, key: move.key, micro: Math.round(move.tenths * 1_000_000) })), line.now);
+      if (micro > 0) moves.push({ lineId: stock.lineId, lineKey: stock.lineKey, kind: "correction", tenths: micro / 1_000_000, key: tabPutBackKey(tabId, lineOf(line), line.now, key) });
     }
   }
-  for (const pour of next.status === "open" ? next.pours ?? [] : []) await book(pour, pour.product, -pour.micro);
+  for (const pour of next.status === "open" ? next.pours ?? [] : []) {
+    const line = changes.find((row) => row.field === pour.field && row.unitPence === pour.unitPence && row.now > row.was);
+    if (line) moves.push({ lineKey: pour.product, kind: "sale", tenths: -pour.micro / 1_000_000, key: tabSaleKey(tabId, lineOf(line), line.was + 1, line.now, key) });
+  }
+  if (moves.length > 0) await pubStockStore().move(venueId, accountId, moves);
 }
 
 async function seenTabs(venueId: string): Promise<Held[]> {
@@ -131,7 +130,9 @@ const memoryStore: PubTabsStore = {
     if (row.status !== "open" || row.revision !== revision) return { outcome: "conflict", tab: seen };
     const wanted = next(seen);
     if (wanted === seen) return { outcome: "refused" };
-    await bookStock(venueId, accountId, id, key, seen.lines, wanted);
+    await bookStock(venueId, accountId, id, key, seen.lines, wanted).catch((error: unknown) => {
+      log("error", "business.tab_stock_not_booked", { error: error instanceof Error ? error.message : String(error) });
+    });
     Object.assign(row, {
       status: wanted.status,
       lines: wanted.lines.map((line) => ({ ...line })),
@@ -164,8 +165,9 @@ function refuse(error: { message: string; code?: string } | null): void {
 
 /**
  * Before migration 0347 the database has no `change_pub_tab_stock`. The store then asks for it again only after this
- * long, so a pub's changes do not each send a call that fails first. A drink that goes on in that time books no
- * stock, and it puts none back when it comes off: a put-back is read from what was booked.
+ * long, so a pub's rounds do not each send a call that fails first. A drink that goes on in that time books no
+ * stock. ONLY A CHANGE THAT PUTS NOTHING BACK USES THIS MEMORY: a round or a close. A drink that comes off and a
+ * void always ask for the function, because another server may have booked the drink through it already.
  */
 const STOCK_FUNCTION_ASKED_AGAIN_MS = 60_000;
 let noStockFunctionUntil = 0;
@@ -202,11 +204,13 @@ const durableStore: PubTabsStore = {
       p_venue_ids: pub.ids, p_writers: pub.writers, p_id: id, p_revision: revision, p_status: wanted.status,
       p_lines: wanted.lines as unknown as Json, p_key: key,
     };
-    let saved = Date.now() < noStockFunctionUntil ? null
+    let saved = Date.now() < noStockFunctionUntil && !putsBack(seen.lines, wanted) ? null
       : await admin().rpc("change_pub_tab_stock", { ...change, p_written_by: accountId, p_pours: (wanted.pours ?? []) as unknown as Json });
     if (saved?.error && isMissingDatabaseFunction(saved.error)) {
       noStockFunctionUntil = Date.now() + STOCK_FUNCTION_ASKED_AGAIN_MS;
       saved = null;
+    } else if (saved) {
+      noStockFunctionUntil = 0;
     }
     // Before 0347 the tab changes as it did, and no stock moves.
     const { data, error } = saved ?? await admin().rpc("change_pub_tab", change);
@@ -220,6 +224,5 @@ export const pubTabsStore = createDualBackendStore(memoryStore, durableStore);
 
 export function __resetPubTabs(): void {
   held = [];
-  poured.clear();
   noStockFunctionUntil = 0;
 }

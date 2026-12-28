@@ -280,24 +280,35 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       // Before migration 0347 the database has no `change_pub_tab_stock`. A round is then saved by the function of 0345 and books no stock.
       const stockFunction = "change_pub_tab_stock(text[],uuid[],uuid,uuid,integer,text,jsonb,uuid,jsonb)";
       const bar = { id: truth(`select id from public.pub_tabs where label = 'Zed bar'`), revision: 0 };
-      const booked = () => truth(`select count(*) from public.pub_stock_moves where key like 'tab:${bar.id}:%'`);
-      const pour = async () => {
-        expect((await change(actors.BEARER_ALICE, bar, { type: "add", lines: [{ ...pint, quantity: 1 }] })).status).toBe(200);
+      const booked = () => truth(`select coalesce(string_agg(kind || ':' || trim_scale(tenths), ',' order by seq), '') from public.pub_stock_moves where key like 'tab:${bar.id}:%'`);
+      const send = async (asked: Record<string, unknown>) => {
+        expect((await change(actors.BEARER_ALICE, bar, asked)).status).toBe(200);
         bar.revision += 1;
         return booked();
       };
-      truth(`alter function public.${stockFunction} rename to change_pub_tab_stock_later`);
-      expect(await pour()).toBe("0");
+      const pour = () => send({ type: "add", lines: [{ ...pint, quantity: 1 }] });
+      const gone = () => truth(`alter function public.${stockFunction} rename to change_pub_tab_stock_later`);
+      const applied = () => truth(`alter function public.change_pub_tab_stock_later(text[],uuid[],uuid,uuid,integer,text,jsonb,uuid,jsonb) rename to change_pub_tab_stock`);
+      expect(await pour()).toBe("sale:-0.113636");
+      gone();
+      expect(await pour()).toBe("sale:-0.113636");
       // The migration is applied. The server asks for the function again after a minute, and from then a round leaves the stock.
-      truth(`alter function public.change_pub_tab_stock_later(text[],uuid[],uuid,uuid,integer,text,jsonb,uuid,jsonb) rename to change_pub_tab_stock`);
-      expect(await pour()).toBe("0");
+      applied();
+      expect(await pour()).toBe("sale:-0.113636");
       const later = Date.now() + 61_000;
       const clock = vi.spyOn(Date, "now").mockReturnValue(later);
       try {
-        expect(await pour()).toBe("1");
+        expect(await pour()).toBe("sale:-0.113636,sale:-0.113636");
       } finally {
         clock.mockRestore();
       }
+      // This server remembers again that the function is not there, and it is there by now. A drink that comes off asks
+      // for it all the same, so the two pints that another server could have booked go back. The round after it books at once.
+      gone();
+      expect(await pour()).toBe("sale:-0.113636,sale:-0.113636");
+      applied();
+      expect(await send({ type: "remove", line: 0 })).toBe("sale:-0.113636,sale:-0.113636,correction:0.227272");
+      expect(await pour()).toBe("sale:-0.113636,sale:-0.113636,correction:0.227272,sale:-0.113636");
     });
 
     it("clears its rows", () => {
