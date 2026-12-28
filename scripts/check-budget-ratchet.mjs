@@ -25,10 +25,20 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const BUDGET_FILE = "perf/route-budgets.json";
-// `weighedKB` is the page weight check's record on a page that is over its
-// script ceiling (docs/PERFORMANCE_BUDGETS.md, "The page weight check").
+// `weighedKB` is the page weight check's own record of a page
+// (docs/PERFORMANCE_BUDGETS.md, "The page weight check").
 const METRICS = ["serverRenderMs", "jsDecodedKB", "requests", "lcpMs", "weighedKB"];
-const baseRef = process.argv[2] ?? process.env.PUBMAX_BUDGET_BASE_REF ?? "origin/main";
+// CI checks out a merge whose first parent is the base. A dispatched run checks
+// out a branch tip, whose parent is the branch's own last commit, so it fetches main.
+function defaultBase() {
+  if (process.env.GITHUB_ACTIONS !== "true") return "origin/main";
+  if (process.env.GITHUB_EVENT_NAME !== "workflow_dispatch") return "HEAD^1";
+  // A depth on a full clone would cut its history, so only a shallow checkout gets one.
+  const shallow = execFileSync("git", ["rev-parse", "--is-shallow-repository"], { encoding: "utf8" }).trim() === "true";
+  execFileSync("git", ["fetch", "--no-tags", ...(shallow ? ["--depth=1"] : []), "origin", "main"], { stdio: "ignore" });
+  return "FETCH_HEAD";
+}
+const baseRef = process.argv[2] ?? process.env.PUBMAX_BUDGET_BASE_REF ?? defaultBase();
 
 function readBase() {
   try {
