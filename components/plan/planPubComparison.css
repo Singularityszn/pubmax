@@ -17,6 +17,7 @@
   cursor: pointer;
 }
 .pubToolsPage > summary::-webkit-details-marker { display: none; }
+.pubToolsPage > summary > svg { flex-shrink: 0; }
 .pubToolsPage[open] > summary > svg { rotate: 180deg; }
 .pubComparisonForm, .pubComparisonResults, .pubToolsMethod { margin-block-start: var(--space-8); }
 .pubComparisonOutcome { margin-block: var(--space-4); padding-block: var(--space-4); border-block: 1px solid var(--hairline-strong); }
