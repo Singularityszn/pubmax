@@ -11,6 +11,7 @@ import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { providerOwnsSession, readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { readContributionDoor, type ContributionDoorStatus } from "@/lib/contributionGateStatus";
 import { getNightAreasForCity } from "@/lib/nightAreas";
+import { rememberPriceAlertDevice } from "@/lib/nativePriceAlert";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { isPriceAlertThreshold, PRICE_ALERT_THRESHOLD_PENCE } from "@/lib/priceAlert";
 import { priceAlertSignInReturnTo } from "@/lib/priceAlertIntent";
@@ -198,7 +199,7 @@ function AccountPriceAlert({
     const ownsSession = () => !signal.aborted && providerOwnsSession("supabase", userId);
     try {
       if (!ownsSession()) return;
-      let body: object = { enabled: false };
+      let body: { token?: string; enabled?: false; area?: string; thresholdPence?: number } = { enabled: false };
       if (!turnOff) {
         const native = isNativeApp();
         const pushSupport = native ? "supported" : webPushSupport();
@@ -232,6 +233,7 @@ function AccountPriceAlert({
         else setNotice("Could not save your price alert. Try again.");
         return;
       }
+      if (isNativeApp()) rememberPriceAlertDevice(userId, body.token ?? null);
       setEnabled(!turnOff);
       setPending(!turnOff && result.status === "pending");
       setNotice(turnOff ? "Price alert off." : result.status === "pending" ? "Alert setup is pending." : "Price alert is on for this device.");

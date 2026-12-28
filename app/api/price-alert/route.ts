@@ -53,16 +53,28 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError("Invalid request.", "INVALID_REQUEST", 400);
   }
   try {
-    if (body.enabled === false) {
+    if (body.enabled === false && !("previousToken" in body)) {
       await priceAlertStore().remove(owner.accountId);
       return jsonNoStore({ enabled: false });
     }
     const registration = priceAlertRegistration(body.token);
-    if (typeof body.area !== "string" || nightAreaCityIdForSlug(body.area) !== "london" || !isPriceAlertThreshold(body.thresholdPence) || !registration) {
+    const rotating = "previousToken" in body;
+    const previous = rotating ? priceAlertRegistration(body.previousToken) : null;
+    if (rotating && (!previous || previous.platform === "web" || previous.platform !== registration?.platform || "enabled" in body)) {
+      return publicApiError("Invalid notification refresh.", "INVALID_REQUEST", 400);
+    }
+    if (!registration) {
       return publicApiError("Choose an area and a valid notification subscription. Price alerts use a fixed £5 threshold.", "INVALID_REQUEST", 400);
     }
     if (registration.platform !== "web" && !isNativePushConfigured(registration.platform)) {
       return publicApiError("Price alerts are unavailable on this device. Try again later.", "UNAVAILABLE", 503, { retryable: true });
+    }
+    if (previous) {
+      const refreshed = await priceAlertStore().rotateToken(owner.accountId, previous.token, registration.token);
+      return jsonNoStore({ refreshed });
+    }
+    if (typeof body.area !== "string" || nightAreaCityIdForSlug(body.area) !== "london" || !isPriceAlertThreshold(body.thresholdPence)) {
+      return publicApiError("Choose a London area and the fixed £5 threshold.", "INVALID_REQUEST", 400);
     }
     await priceAlertStore().save(owner.accountId, { area: body.area, thresholdPence: body.thresholdPence, token: registration.token }, priceAlertSnapshotVersion());
     const preference = await priceAlertStore().get(owner.accountId);

@@ -80,3 +80,27 @@ it("preserves the browser alert if native delivery is unavailable or outside Lon
   }
   expect((await priceAlertStore().get("account-a"))?.token).toBe(token);
 });
+
+it("rotates only an owned native price alert without changing its area or reactivating a replaced device", async () => {
+  const previousToken = "android:old-device-token";
+  const next = "android:new-device-token";
+  const store = priceAlertStore();
+  const preference = { area: "camden", thresholdPence: 500 };
+  await POST(request({ ...preference, token: previousToken }));
+  await store.activatePending("9999", "test", 1);
+  const rotate = (from: string, to: string) => POST(request({ previousToken: from, token: to }));
+  expect(await (await rotate(previousToken, next)).json()).toEqual({ refreshed: true });
+  expect(await (await rotate(previousToken, next)).json()).toEqual({ refreshed: true });
+  expect((await rotate(next, "ios:" + "ab".repeat(32))).status).toBe(400);
+  expect((await rotate(next, token)).status).toBe(400);
+  expect(await store.get("account-a")).toMatchObject({ ...preference, token: next, status: "active" });
+  await store.save("account-b", { ...preference, token: previousToken });
+  expect(await (await rotate(next, previousToken)).json()).toEqual({ refreshed: false });
+  expect((await store.get("account-b"))?.token).toBe(previousToken);
+  await POST(request({ ...preference, token }));
+  expect(await (await rotate(next, "android:delayed-token")).json()).toEqual({ refreshed: false });
+  expect((await store.get("account-a"))?.token).toBe(token);
+  await POST(request({ enabled: false }));
+  expect(await (await rotate(next, "android:delayed-token")).json()).toEqual({ refreshed: false });
+  expect(await store.get("account-a")).toBeNull();
+});

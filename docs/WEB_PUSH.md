@@ -178,6 +178,11 @@ Migration application and deployment require the captain's separate instructions
 An explicit opt-in obtains a browser subscription or a native device token.
 `/api/price-alert` saves it through `lib/priceAlertStore.ts` only. The server
 checks the native provider configuration before replacing a working alert.
+On a phone, the signed-in session listens for token changes. It refreshes a
+saved device on launch without asking for permission. The server changes only
+the token, and only while the account owns the previous destination. A refresh
+cannot create a preference or take another account's registration. Signing out
+clears the local binding.
 The sender strips the `ios:` or `android:` prefix before dispatch. A tap on
 a `price_alert` opens the matching pub on the map. Turning off a price alert
 leaves Plan, message and public notification registrations alone.

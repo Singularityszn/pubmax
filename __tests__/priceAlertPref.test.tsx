@@ -29,7 +29,7 @@ vi.mock("@/lib/nativePlatform", () => ({ isNativeApp: () => !!fixture.platform, 
 vi.mock("@capacitor/push-notifications", () => {
   let registered: (token: { value: string }) => void;
   return { PushNotifications: {
-    checkPermissions: async () => ({ receive: "prompt" }),
+    checkPermissions: async () => ({ receive: fixture.registerDevice.mock.calls.length ? "granted" : "prompt" }),
     requestPermissions: fixture.permission,
     register: async () => registered({ value: fixture.registerDevice() }),
     addListener: async (event: string, listener: typeof registered) => {
@@ -280,10 +280,22 @@ it.each(["ios", "android"] as const)("enables a price alert on %s only after per
     expect(JSON.parse(fixture.fetch.mock.calls[1]![1].body)).toEqual({
       area: "camden", thresholdPence: 500, token: platform + ":" + (platform === "ios" ? token.toLowerCase() : token),
     });
+    const next = platform === "ios" ? "cd".repeat(32) : "AbC_2:FCM-token";
+    fixture.registerDevice.mockReturnValue(next);
+    const { startNativePushSession } = await import("@/lib/nativePush");
+    fixture.fetch.mockResolvedValueOnce(Response.json({ refreshed: true }));
+    const stop = startNativePushSession("account-a", false);
+    await vi.dynamicImportSettled();
+    stop();
+    expect(fixture.fetch.mock.calls.filter(([, init]) => init.method === "POST")).toHaveLength(2);
+    expect(JSON.parse(fixture.fetch.mock.calls[2]![1].body)).toEqual({
+      previousToken: platform + ":" + (platform === "ios" ? token.toLowerCase() : token),
+      token: platform + ":" + next,
+    });
     await press("Turn off");
-    expect(fixture.registerDevice).toHaveBeenCalledTimes(1);
+    expect(fixture.registerDevice).toHaveBeenCalledTimes(2);
     expect(fixture.permission).toHaveBeenCalledTimes(2);
-    expect(JSON.parse(fixture.fetch.mock.calls[2]![1].body)).toEqual({ enabled: false });
+    expect(JSON.parse(fixture.fetch.mock.calls[3]![1].body)).toEqual({ enabled: false });
   } finally {
     await act(async () => root.unmount());
     fixture.platform = null;

@@ -2,6 +2,7 @@
 // dynamic and behind the native-platform check.
 
 import { normalizeHandle } from "@/lib/handleNormalize";
+import { priceAlertDeviceRegistration, priceAlertDeviceToken, refreshPriceAlertDevice } from "@/lib/nativePriceAlert";
 import { navigateNativeBrowser } from "@/lib/nativeNavigation";
 import { isNativeApp, nativePlatform } from "@/lib/nativePlatform";
 import { isCrewId } from "@/lib/socialCrewId";
@@ -121,7 +122,7 @@ export async function registerNativePriceAlert(signal: AbortSignal): Promise<str
   let token: string | null = null;
   const registered = await registerNativePushWithPermissionRequest(true, async value => {
     if (signal.aborted) return false;
-    token = platform === "ios" ? `ios:${value.toLowerCase()}` : `android:${value}`;
+    token = priceAlertDeviceRegistration(platform, value);
     return true;
   });
   return registered && !signal.aborted ? token : null;
@@ -149,6 +150,34 @@ export function refreshNativePlanPushRegistration(): Promise<boolean> {
     const platform = nativePlatform();
     return platform ? (await import("@/lib/planPushRegistration")).refreshPlanPush(token, platform) : false;
   });
+}
+
+/** Keep listening after opt-in. A provider can rotate its token while the app is open. */
+export function startNativePushSession(userId: string, planEnabled: boolean): () => void {
+  const scope = new AbortController();
+  const { signal } = scope;
+  const platform = nativePlatform();
+  async function start() {
+    if (!platform || signal.aborted) return;
+    const { PushNotifications } = await import("@capacitor/push-notifications");
+    if (signal.aborted) return;
+    let pending = Promise.resolve();
+    const listener = await PushNotifications.addListener("registration", ({ value }) => {
+      if (!value || signal.aborted) return;
+      const token = priceAlertDeviceRegistration(platform, value);
+      pending = pending.then(() => refreshPriceAlertDevice(userId, token, signal)).catch(() => undefined);
+    });
+    if (signal.aborted) return listener.remove();
+    signal.addEventListener("abort", () => { void listener.remove().catch(() => undefined); }, { once: true });
+    if (planEnabled) {
+      await refreshNativePlanPushRegistration();
+    } else if (priceAlertDeviceToken(userId)) {
+      const permission = await PushNotifications.checkPermissions();
+      if (!signal.aborted && permission.receive === "granted") await PushNotifications.register();
+    }
+  }
+  void start().catch(() => undefined);
+  return () => scope.abort();
 }
 
 /**

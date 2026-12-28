@@ -1000,7 +1000,8 @@ export default function PrivacyPage() {
               Price alerts are off by default. If you turn one on, we store
               your chosen area, the fixed £5 threshold and either a browser
               subscription or an iOS or Android device token with your account.
-              Updating the alert replaces the previous delivery destination.
+              Your phone keeps a local copy of the device binding so it can refresh the token without asking for permission again.
+              Signing out clears that local copy. Updating the alert replaces the previous delivery destination.
               We use the area centre to find matching pint prices. We do not
               store your location for this alert. Turning it off removes the
               preference and its copy of the subscription or token. Other
