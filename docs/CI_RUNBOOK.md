@@ -375,8 +375,8 @@ access boundary. The repository setting "Require approval for all outside
 collaborators" adds a GitHub approval control. These controls sit outside
 pull-request-controlled YAML.
 
-No Mac job runs on the pull-request path. The Mac jobs listen only for
-`schedule`, `workflow_dispatch` or `deployment_status`. No workflow with a Mac
+No Mac job runs on the pull-request path. The performance budget runs on
+`schedule` and `workflow_dispatch`. No workflow with a Mac
 job listens for `pull_request_target`.
 
 The layout pins skip a fork pull request. A skipped job counts as passed in
