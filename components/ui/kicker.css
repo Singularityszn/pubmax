@@ -18,7 +18,8 @@
   text-wrap: balance;
 }
 
-/* An inline kicker (as="span") sits in a row and carries no bottom margin. */
+/* The Screen grid owns the gap between its label and heading. */
+.screenHead > .kicker,
 span.kicker {
   margin: 0;
 }

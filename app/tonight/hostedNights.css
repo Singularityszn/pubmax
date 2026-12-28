@@ -1,7 +1,7 @@
 .outingWrap {
   width: min(100%, 40rem);
   margin: 0 auto;
-  padding: var(--space-4) var(--space-4) calc(var(--space-10) + var(--tabbar-h));
+  padding: var(--space-4) var(--page-gutter) calc(var(--space-10) + var(--tabbar-h));
   color: var(--ink);
   overflow-wrap: anywhere;
   font: 400 var(--text-base)/var(--leading-normal) var(--font-body);
@@ -29,8 +29,8 @@
   font: inherit;
   font-weight: 400;
   background: var(--panel-raised);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border: var(--field-border);
+  border-radius: var(--radius);
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -38,7 +38,7 @@
   padding: var(--space-3);
 }
 .outingWrap input[type=checkbox] { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
-.outingWrap pre { overflow-x: auto; }
+.outingWrap pre { overflow-x: auto; border-color: var(--line); }
 .outingNewsletter { white-space: pre-wrap; }
 .outingWrap details { border-top: 1px solid var(--line); padding-top: var(--space-2); }
 .outingWrap summary { padding: var(--space-3) 0; cursor: pointer; font-weight: 600; }

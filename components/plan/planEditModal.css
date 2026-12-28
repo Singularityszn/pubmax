@@ -6,7 +6,7 @@
 .planEditModal__eyebrow { margin: 0 0 var(--space-1); color: var(--muted); font-size: var(--text-sm); }
 .planEditModal__header h2 { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); }
 .planEditModal__field { display: grid; gap: var(--space-2); color: var(--ink-soft); font-weight: 600; }
-.planEditModal__field input, .planEditModal__field textarea, .planEditModal__field select { width: 100%; min-height: 48px; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); background: var(--panel-raised); font: inherit; }
+.planEditModal__field input, .planEditModal__field textarea, .planEditModal__field select { width: 100%; min-height: 48px; padding: var(--field-padding); border: var(--field-border); border-radius: var(--radius); color: var(--ink); background: var(--panel-raised); font: inherit; }
 .planEditModal__field textarea { min-height: 88px; resize: vertical; }
 .planEditModal__invite { color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
 .planEditModal__currentCover { display: block; width: 100%; max-height: 280px; border: 1px solid var(--line); border-radius: var(--radius-lg); object-fit: cover; }
