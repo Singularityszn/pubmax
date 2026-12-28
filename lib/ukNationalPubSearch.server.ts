@@ -185,6 +185,12 @@ const mapClubs: IndexRow[] = reviewedClubs.map((club) => ({
   formerSearch: "sourceName" in club ? normaliseUkPlaceQuery(club.sourceName) : undefined,
 }));
 
+type ScoredPub = { tier: number; row: IndexRow };
+
+function comparePubs(left: ScoredPub, right: ScoredPub): number {
+  return left.tier - right.tier || left.row.name.localeCompare(right.row.name, "en-GB");
+}
+
 export function searchUkNationalPubs(
   rawQuery: string,
   limit = 8,
@@ -193,7 +199,8 @@ export function searchUkNationalPubs(
   scope: "pubs" | "map" = "pubs",
 ): { status: "ready" | "degraded"; hits: UkNationalPubHit[] } {
   const query = normaliseUkPlaceQuery(rawQuery);
-  if (query.length < 2 || limit <= 0) {
+  const maxHits = Math.trunc(limit) || 0;
+  if (query.length < 2 || maxHits <= 0) {
     return { status: getRows() ? "ready" : "degraded", hits: [] };
   }
   const index = getRows();
@@ -203,13 +210,27 @@ export function searchUkNationalPubs(
   const postal = includeAddress ? pubPostalCode(query) : null;
   const addressCode = postal && new RegExp("\\b" + postal.code.replace(" ", "\\s*") + "\\b", "i");
   const branch = includeAddress && !postal ? branchQuery(query) : null;
-  const scored: { tier: number; row: IndexRow }[] = [];
+  // Leave room for a batch of better matches even when the caller wants very few.
+  const batchSize = Math.max(128, 2 * maxHits);
+  const scored: ScoredPub[] = [];
+  let cutoff: ScoredPub | undefined;
+  function consider(candidate: ScoredPub) {
+    // A later tie cannot displace an earlier match in the stable sort.
+    if (cutoff && comparePubs(candidate, cutoff) >= 0) return;
+    scored.push(candidate);
+    if (scored.length === batchSize) {
+      scored.sort(comparePubs);
+      scored.length = maxHits;
+      cutoff = scored[maxHits - 1];
+    }
+  }
+
   for (const group of scope === "map" ? [index, mapClubs] : [index]) {
     for (const row of group) {
       if (closedOsmRefs.has(row.osmRef)) continue;
       if (postal && addressCode) {
         if (row.id.startsWith("venue-" + postal.country + "-") && addressCode.test(row.address)) {
-          scored.push({ tier: 0, row });
+          consider({ tier: 0, row });
         }
         continue;
       }
@@ -218,16 +239,11 @@ export function searchUkNationalPubs(
         tier = matchTier(row.formerSearch, query, wordPrefix, branch, row.address);
       }
       if (tier === null) continue;
-      scored.push({ tier, row });
+      consider({ tier, row });
     }
   }
 
-  scored.sort((left, right) => {
-    if (left.tier !== right.tier) return left.tier - right.tier;
-    return left.row.name.localeCompare(right.row.name, "en-GB");
-  });
-
-  const hits = scored.slice(0, limit).map(({ row }) => ({
+  const hits = scored.sort(comparePubs).slice(0, maxHits).map(({ row }) => ({
     id: row.id,
     name: displayVenueName(row.name),
     address: row.address,
