@@ -41,12 +41,13 @@ export default function StockLineMoves({ venueId, line, loop, onLine, children }
   async function save(kind: Kind, tenths: number, note: string) {
     // The key is made once here. "Try again" sends this same request.
     const move = { kind, tenths, key: attemptKey(), ...(note.trim() ? { note: note.trim() } : {}) };
-    const saved = await loop.saves.start(item, { path: "/api/business/stock", method: "POST", body: { venueId, id: line.id, key: stockLineKey(line.name, line.pack), move } },
+    // This runs when the move is saved, also by "Try again". So the form closes then too, and its figures cannot go a second time.
+    await loop.saves.start(item, { path: "/api/business/stock", method: "POST", body: { venueId, id: line.id, key: stockLineKey(line.name, line.pack), move } },
       (answer) => {
         const now = (answer as { line?: StockLine | null } | null)?.line;
         if (now) onLine(now);
+        setForm((shown) => (shown === kind ? null : shown));
       });
-    if (saved) setForm((now) => (now === kind ? null : now));
   }
   const close = () => { setOpen(false); setForm(null); control.current?.focus(); };
   const closeForm = (kind: Kind) => { setForm(null); openers.current[kind]?.focus(); };

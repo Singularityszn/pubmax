@@ -59,19 +59,20 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
   const now = () => new Date().toISOString();
   const kept = (id: string) => setStay((held) => new Set(held).add(id));
 
-  /** Saves a draft as an order. The key is made once here: "Try again" sends this same request. */
-  async function save(entry: Extract<OrderEntry, { kind: "draft" }>): Promise<SupplierOrder | null> {
-    let saved: SupplierOrder | null = null;
+  /**
+   * Saves a draft as an order. The key is made once here: "Try again" sends this same request.
+   * `then` runs with the order when it is saved, also by "Try again".
+   */
+  function save(entry: Extract<OrderEntry, { kind: "draft" }>, then?: (order: SupplierOrder) => void) {
     const body = { venueId, supplier: entry.supplier, lines: entry.items.map((item) => ({ id: item.id, packs: item.packs })), key: attemptKey() };
-    await saves.start(entry.id, { path: ORDERS, method: "POST", body }, (answer) => {
+    void saves.start(entry.id, { path: ORDERS, method: "POST", body }, (answer) => {
       const id = (answer as { id?: unknown } | null)?.id;
       if (typeof id !== "string") return;
       const order = savedOrder(id, entry.supplier, entry.items, now());
-      saved = order;
       focusNext.current = articleId(id);
       loop.changeOrders((held) => withOrder(held, order));
+      then?.(order);
     });
-    return saved;
   }
   function move(order: SupplierOrder, to: "sent" | "cancelled") {
     return saves.start(order.id, { path: ORDERS, method: "PATCH", body: { venueId, id: order.id, revision: order.revision, status: to } }, () => {
@@ -92,18 +93,26 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
     });
   }
   /** The pub is sending the message now, so the order is sent. A draft is saved first. Nothing more is asked. */
-  async function sending(entry: OrderEntry) {
+  function sending(entry: OrderEntry) {
     if (!ready) return;
-    const order = entry.kind === "order" ? entry.order : await save(entry);
-    if (order?.status === "draft") void move(order, "sent");
+    if (entry.kind === "draft") save(entry, (order) => void move(order, "sent"));
+    else if (entry.order.status === "draft") void move(entry.order, "sent");
   }
 
-  const shown = hold === null ? entries : entries.filter((entry) => entry.kind === "order");
-  if (hold === "" && shown.length === 0 && earlier.length === 0) return null;
+  // Until the orders are read, nobody knows what is already ordered. So no draft shows, and no message goes out with no record.
+  const wait = hold ?? (loop.orders === null ? "" : null);
+  const shown = wait === null ? entries : entries.filter((entry) => entry.kind === "order");
+  if (wait === "" && !loop.ordersFailed && shown.length === 0 && earlier.length === 0) return null;
   return (
     <section className="businessOrders" aria-labelledby="business-orders">
       <h2 id="business-orders">To order</h2>
-      {hold !== null ? (hold ? <p role="status">{hold}</p> : null)
+      {loop.ordersFailed ? (
+        <div className="businessRetry" role="status">
+          <p>We could not load your orders just now.</p>
+          <Button shape="pill" type="button" variant="secondary" onClick={loop.readAgain}>Try again</Button>
+        </div>
+      ) : null}
+      {wait !== null ? (wait ? <p role="status">{wait}</p> : null)
         : lines.length === 0 ? null
           : uncounted === lines.length ? <p>Count your stock and we list what to order.</p>
             : uncounted > 0 ? <p>{uncounted === 1 ? "1 line is" : `${uncounted} lines are`} not counted yet.</p>
@@ -134,15 +143,15 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
             {open && receiving !== order?.id ? (
               <OrderActions unsent={order?.status === "draft"}
                 whatsapp={(className, words) => (
-                  <a className={className} href={whatsappShareHref(entry.message)} target="_blank" rel="noopener noreferrer" onClick={() => void sending(entry)}>{words}</a>
+                  <a className={className} href={whatsappShareHref(entry.message)} target="_blank" rel="noopener noreferrer" onClick={() => sending(entry)}>{words}</a>
                 )}
                 email={<a className="businessLink" href={`mailto:?subject=${encodeURIComponent(`Order from ${pubName}`)}&body=${encodeURIComponent(entry.message)}`}
-                  onClick={() => void sending(entry)}>Email</a>}
+                  onClick={() => sending(entry)}>Email</a>}
                 copy={<button type="button" className="businessLink" onClick={() => {
                   void navigator.clipboard.writeText(entry.message).then(() => setCopied(entry.id), () => setCopied(null));
-                  void sending(entry);
+                  sending(entry);
                 }}>{copied === entry.id ? "Copied" : "Copy"}</button>}
-                save={!order && ready ? () => void save(entry as Extract<OrderEntry, { kind: "draft" }>) : null} saving={saving.out} held={held}
+                save={!order && ready ? () => save(entry as Extract<OrderEntry, { kind: "draft" }>) : null} saving={saving.out} held={held}
                 arrived={order ? { id: `${articleId(order.id)}-arrived`, onClick: () => { setAsking(null); setReceiving(order.id); } } : null}
                 cancel={!order ? null : asking === order.id ? (
                   <div className="businessLinkRow" role="group" aria-label="Cancel this order?">

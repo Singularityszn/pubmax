@@ -46,11 +46,12 @@ async function send({ path, method, body }: SaveRequest): Promise<Answer> {
  */
 export function useStockLoop(venueId: string, readStock: () => void) {
   const [orders, setOrders] = useState<BusinessOrders | null>(null);
+  const [failed, setFailed] = useState(false);
   const [, draw] = useReducer((turn: number) => turn + 1, 0);
   const [{ read, reads, saves }] = useState(() => {
     const path = `/api/business/orders?venueId=${encodeURIComponent(venueId)}`;
     const gate = saveGate();
-    const reads = stockReads({ gate, get: () => get<BusinessOrders>(path), onRead: (next) => { if (next) setOrders((held) => withOrdersRead(held, next)); } });
+    const reads = stockReads({ gate, get: () => get<BusinessOrders>(path), onRead: (next) => { setFailed(!next); if (next) setOrders((held) => withOrdersRead(held, next)); } });
     const read = () => {
       if (gate.idle()) readStock();
       return reads.read();
@@ -73,8 +74,12 @@ export function useStockLoop(venueId: string, readStock: () => void) {
   }, [read, reads]);
 
   return {
-    /** Null until the first read. */
+    /** Null until the first read. Until then nobody knows what is already ordered. */
     orders,
+    /** True when the orders never loaded and their last read failed. */
+    ordersFailed: orders === null && failed,
+    /** Reads the stock and the orders again, for a person who asked. */
+    readAgain: useCallback(() => void read(), [read]),
     saves,
     changeOrders: useCallback((next: (held: BusinessOrders) => BusinessOrders) => setOrders((held) => (held ? next(held) : held)), []),
   };

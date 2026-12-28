@@ -60,6 +60,8 @@ beforeEach(async () => {
   root = createRoot(node);
   await act(async () => { root.render(<BusinessStock venueId="pub-1" pubName="The Zed" />); });
   await answer(sent("GET")[0]!, list(LINE, STOUT));
+  // Stout is under par. Until the orders are read, nobody knows what is already ordered, so nothing offers to order it.
+  expect(node.querySelector(".businessOrders")).toBeNull();
   await answer(sent("GET", "/api/business/orders")[0]!, json(200, { ready: true, orders: [ORDER] }));
   expect(figure()).toBe("3.0");
 });
@@ -232,9 +234,16 @@ it("shows the line a delivery answered, and the next count names that delivery",
   await press("Add a delivery");
   await press("Add to stock");
   expect(sent("POST")[0]!.body).toMatchObject({ id: LINE.id, key: "guinness|11 gal keg", move: { kind: "delivery", tenths: 10 } });
+  // The answer is lost. The form stays, and it cannot send while the delivery may have landed.
+  await answer(sent("POST")[0]!, null);
+  expect((node.querySelector('.businessMoveForm [type="submit"]') as HTMLButtonElement).disabled).toBe(true);
+  await press("Try again");
+  expect(sent("POST")[1]!.body).toEqual(sent("POST")[0]!.body);
   // Another phone took off 0.1 of waste a moment before. The answer holds the line as it is now, and the screen shows that, not 3.0 plus a pack.
-  await answer(sent("POST")[0]!, json(201, { line: held(39, 7) }));
+  await answer(sent("POST")[1]!, json(201, { line: held(39, 7) }));
   expect(figure()).toBe("3.9");
+  // The delivery is saved, so its form is gone: the same figures cannot go again as a second delivery.
+  expect(node.querySelector(".businessMoveForm")).toBeNull();
   // The count that follows names move 7, so it is not refused and nothing is sent twice.
   await tap("A tenth more Guinness");
   await pause();
@@ -250,6 +259,35 @@ it("shows the line a delivery answered, and the next count names that delivery",
 /** Each draft on screen, as the lines it asks for. */
 const drafts = () => [...node.querySelectorAll(".businessOrders article")].filter((article) => article.textContent!.includes("Save this order"))
   .map((article) => [...article.querySelectorAll("li")].map((item) => item.textContent));
+
+it("offers no draft while the orders never loaded, says so with Try again, and shows what the next read brings", async () => {
+  await act(async () => { root.unmount(); });
+  calls = [];
+  root = createRoot(node);
+  await act(async () => { root.render(<BusinessStock venueId="pub-1" pubName="The Zed" />); });
+  // Guinness is 2 packs under par, and a sent order covers them. The stock loads. The read of the orders fails.
+  await answer(sent("GET")[0]!, list(held(10, 5)));
+  await answer(sent("GET", "/api/business/orders")[0]!, null);
+  expect(node.querySelector(".businessOrders")!.textContent).toBe("To orderWe could not load your orders just now.Try again");
+  await press("Try again");
+  await answer(sent("GET", "/api/business/orders")[1]!, json(200, { ready: true, orders: [ORDER] }));
+  expect(node.querySelector(".businessOrders")!.textContent).not.toContain("We could not load your orders");
+  expect([...node.querySelectorAll(".businessOrders article")].map((article) => article.getAttribute("aria-label"))).toEqual([expect.stringContaining("Fennel & Hart, Sent")]);
+  expect(drafts()).toEqual([]);
+});
+
+it("marks the order sent when Try again saves the draft that a message began", async () => {
+  // Stout is 2 packs under par. The person taps Email on its draft: the draft is saved first.
+  const draft = [...node.querySelectorAll(".businessOrders article")].find((article) => article.textContent!.includes("Save this order"))!;
+  await act(async () => { [...draft.querySelectorAll<HTMLElement>("a")].find((link) => link.textContent === "Email")!.click(); });
+  expect(sent("POST", "/api/business/orders")).toHaveLength(1);
+  await answer(sent("POST", "/api/business/orders")[0]!, null);
+  await press("Try again");
+  expect(sent("POST", "/api/business/orders")[1]!.body).toEqual(sent("POST", "/api/business/orders")[0]!.body);
+  await answer(sent("POST", "/api/business/orders")[1]!, json(201, { id: "1d6a2eb5-6e74-4340-8335-683cce45362c" }));
+  // The message went out, so the saved order is marked sent.
+  expect(sent("PATCH", "/api/business/orders").map((call) => call.body)).toEqual([expect.objectContaining({ id: "1d6a2eb5-6e74-4340-8335-683cce45362c", status: "sent" })]);
+});
 
 it("asks for no packs of an order that arrived until the stock read after it lands, also when that read fails", async () => {
   // Guinness holds 1.0 against a par of 3.0, and the sent order covers the 2 packs. Only Stout is still to order.
