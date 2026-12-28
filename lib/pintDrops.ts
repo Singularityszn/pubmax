@@ -396,14 +396,14 @@ export type RateLimitReservation = {
 
 /** A caller commits immediately before dispatch, or releases an unused unit. */
 export async function reserveRateLimit(
-  key: string,
-  limit: number,
-  windowMs: number,
-  signal?: AbortSignal,
+  key: string, limit: number, windowMs: number, signal?: AbortSignal,
+  options?: { failClosed: true },
 ): Promise<RateLimitReservation | null> {
   if (signal?.aborted) return null;
   let refund: (() => Promise<boolean>) | undefined;
-  if (await takeRateLimit(key, key, limit, windowMs, undefined, (release) => { refund = release; })) return null;
+  const result = await takeRateLimit(key, key, limit, windowMs, options, (release) => { refund = release; });
+  if (result === "unavailable" && options?.failClosed) throw new Error("Shared reservation unavailable");
+  if (result) return null;
   let state: "reserved" | "spent" | "released" = "reserved";
   return {
     commit: () => {

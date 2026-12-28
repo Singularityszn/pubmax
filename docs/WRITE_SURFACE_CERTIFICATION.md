@@ -1101,12 +1101,13 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   everyone but the pub's verified operator with one 403. A line id from
   another pub changes nothing.
 
-### `app/api/business/import` - a pub brings its stock list in
+### `app/api/business/import` - a pub brings its stock list or its costs in
 
 - **Route / methods:** `POST app/api/business/import` reads cells pasted from
-  a spreadsheet, or the text of a CSV file, as a stock list. Without `confirm`
-  it answers what the sheet reads as and writes nothing. With `confirm: true`
-  it reads the sheet again and writes the rows that read.
+  a spreadsheet, or the text of a CSV file, as a stock list or as supplier
+  costs. For stock, without `confirm` it answers what the sheet reads as and
+  writes nothing. With `confirm: true` it reads the sheet again and writes
+  the rows that read. For costs it has one call, described below.
   `GET app/api/business/export` gives the same operator each list back as a
   CSV file.
 - **What it writes:** the same private stock rows (0333) as the stock route
@@ -1117,7 +1118,35 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   holds is never changed. Only the fields in `lib/pubImport.ts` leave the
   sheet. A column with no field, such as customer names, is dropped before
   any store is called, and the sheet's text is not kept or logged. It writes
-  no cost, no drink price, no sale and no customer.
+  no drink price, no sale and no customer.
+- **Costs: a cost is never stored from an inference.** With `kind: "costs"`
+  the request carries every answer, and the route refuses it with
+  `ANSWER_NEEDED` when one is absent: how the cells are split, the first cost
+  row, the column of the product and the cost by position, the column of the
+  pack, the number in a pack, the supplier, the number of packs and the date
+  or `null` for each, the pack, the supplier and the date of every row when
+  there is no such column, what the cost is for (one pack, one single unit,
+  or all the packs on the row, which needs the number of packs), whether VAT
+  is in the figure, with its rate, and what a comma in a figure is when a
+  cost or a number of packs holds one. Every figure on a sheet is read the
+  one way. `lib/costSheet.ts` reads no heading. It works each line out from
+  those answers, and the screen runs the same function to show the lines.
+  The screen starts with no answer chosen for what the cost is for, VAT or
+  the comma, and it takes the first two back when their column changes. The
+  number in a pack comes from its own column, from the count the pack writes
+  or, for a pack that names one keg or bottle, is one. A row that gives none
+  is left out when the cost is for one single unit. The request also carries
+  `shown`, the London day, line count and sum of the preview. The route stores
+  nothing when its own reading differs. `key` names the attempt.
+  `reserveRateLimit` holds it for ten minutes, so the same attempt writes
+  once, and a fault before any line is stored gives the key back. A second
+  reservation lets one sheet write at a time for a pub, so two sheets at one
+  moment cannot both add a line (`IMPORT_BUSY`). When a configured shared
+  reservation is unavailable, the import returns 503 before writing. The lines go through
+  `addCostLines` into the same private cost lines (0332) as the costs route.
+  A line from a sheet is new when the pub holds no line with its day, cost,
+  quantity, product, pack and supplier. Only the six parts of a cost line
+  leave the sheet.
 - **Validation:** `lib/pubImport.ts` returns a row that does not read with
   its reason and never guesses one. When two columns could be one part of a
   line, that part goes in `missing` and no row is read until the operator

@@ -13,8 +13,11 @@ vi.mock("@/lib/venueAliases", async (importOriginal) => ({
   storedVenueIds: async (id: string) => [id],
 }));
 
+import { POST as typeCosts } from "@/app/api/business/costs/route";
 import { GET } from "@/app/api/business/export/route";
-import { POST } from "@/app/api/business/import/route";
+import { maxDuration, POST } from "@/app/api/business/import/route";
+import { importCostSheet } from "@/lib/businessImport.server";
+import * as supabase from "@/lib/supabase";
 import { londonDayKey } from "@/lib/londonHour";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
@@ -206,7 +209,7 @@ describe("a pub's sheet, in and out", () => {
       expect(refused.status).toBe(413);
       expect((await refused.json()).error).toBe(line);
     }
-    for (const body of [{ kind: "prices", text: STOCK_SHEET }, { kind: "costs", text: STOCK_SHEET }, { text: STOCK_SHEET }, { kind: "stock", text: " " }, { kind: "stock", text: "Item\tSupplier\tPack", confirm: true }]) {
+    for (const body of [{ kind: "prices", text: STOCK_SHEET }, { text: STOCK_SHEET }, { kind: "stock", text: " " }, { kind: "stock", text: "Item\tSupplier\tPack", confirm: true }]) {
       expect((await bring({ venueId: PUB, ...body })).status).toBe(400);
     }
   });
@@ -274,12 +277,10 @@ describe("a pub's sheet, in and out", () => {
     ]);
     expect(history[1]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2},/);
 
-    // The pub's own cost lines leave as a file too. No sheet brings a cost in.
+    // The pub's own cost lines leave as a file too.
     expect((await (await take(PUB, "costs")).text()).trim().split("\r\n")).toEqual([
       "Date,Supplier,Product,Pack,Quantity,Total ex VAT", "2026-12-01,Fennel & Hart,Guinness,11 gal keg,2,285.00",
     ]);
-    expect((await bring({ venueId: PUB, kind: "costs", text: "Date,Supplier,Product,Pack,Qty,Net\n01/12/2026,Fennel & Hart,Guinness,11 gal keg,2,285.00", confirm: true })).status).toBe(400);
-    expect((await pubCostsStore().read(PUB)).lines).toHaveLength(1);
 
     // WHAT THE EXPORT WRITES, THE IMPORT READS BACK TO THE SAME LIST.
     state.caller = "bob";
@@ -289,5 +290,189 @@ describe("a pub's sheet, in and out", () => {
     expect(heldNow(await pubStockStore().read(RIVAL))).toEqual(heldNow(await pubStockStore().read(PUB)));
     expect(await pubStockStore().read(RIVAL)).toHaveLength(7);
     expect((await pubStockStore().read(RIVAL)).find((line) => line.name === "Guinness")).toMatchObject({ countTenths: 29, onHandTenths: 29 });
+  });
+});
+
+describe("a pub's sheet of supplier costs", () => {
+  // The headings say gross first and nothing true: no heading decides a column, a unit or VAT.
+  const COSTS = [
+    "Net,Supplier,Gross,Qty,Case price,Unit,Regular",
+    "Guinness,11 gal keg,2,171.00,142.50,03/12/2026,Dave Smith",
+    "Peroni,24 x 330ml,3,1.26,25.20,03/12/2026,Sue Jones",
+    "Syrup,bag in box,1,48.00,40.00,03/12/2026,",
+  ].join("\n");
+  const ANSWERS = {
+    separator: ",", skip: 1, columns: { product: 0, pack: 1, quantity: 2, cost: 3, date: 5, supplier: null, inPack: null },
+    supplier: "Fennel & Hart", costFor: "unit", vat: "in", vatPercent: 20,
+  };
+  // 2 kegs at 171.00 with VAT in: 285.00. 3 cases of 24 at 1.26 a bottle with VAT in: 75.60.
+  const SHOWN = { day: londonDayKey(Date.now()), lines: 2, pence: 36060 };
+  const costs = (over: Record<string, unknown> = {}) => bring({ venueId: PUB, kind: "costs", text: COSTS, ...ANSWERS, key: "attempt-0001", shown: SHOWN, ...over });
+  const held = async (venueId = PUB) => (await pubCostsStore().read(venueId)).lines.map(({ supplier, product, pack, quantity, costPence, invoiceDate }) => `${invoiceDate} ${supplier}: ${quantity} x ${product}, ${pack} = ${costPence}`);
+
+  it("requires a new preview after midnight even when the new cost has the same total", async () => {
+    state.caller = "alice";
+    const response = await costs({ shown: { ...SHOWN, day: londonDayKey(Date.now() - 86_400_000) } });
+    expect(response.status).toBe(409);
+    expect(await held()).toEqual([]);
+  });
+
+  it.each(["attempt", "turn"])("refuses a cost import when the shared %s lock is unavailable", async (lock) => {
+    const configured = vi.spyOn(supabase, "isSupabaseConfigured");
+    const take = vi.spyOn(supabase, "checkRateLimitDurableDetailed");
+    if (lock === "turn") configured.mockReturnValueOnce(false);
+    configured.mockReturnValueOnce(true);
+    take.mockResolvedValueOnce({ verdict: null, reason: "error" });
+    const request = { ...ANSWERS, key: "attempt-lock", shown: SHOWN };
+    await expect(importCostSheet(PUB, "alice", COSTS, request)).rejects.toThrow("reservation unavailable");
+    expect(await held()).toEqual([]);
+    expect(await importCostSheet(PUB, "alice", COSTS, request)).toMatchObject({ saved: { added: 2 } });
+  });
+
+  it("stores nothing without every answer, and names the one it lacks", async () => {
+    state.caller = "alice";
+    const { columns } = ANSWERS;
+    for (const [over, line] of [
+      [{ separator: undefined }, "Say how your sheet splits its cells: tab, comma or semicolon."],
+      [{ skip: undefined }, "Say which row holds the first cost."],
+      [{ columns: undefined }, "Say which column holds the product."],
+      [{ columns: { ...columns, cost: undefined } }, "Say which column holds the cost."],
+      [{ columns: { ...columns, date: undefined } }, "Say which column holds the date, or that your sheet has none."],
+      [{ columns: { ...columns, date: null } }, "Give the date of these costs."],
+      [{ supplier: undefined }, "Give the supplier of these costs."],
+      [{ columns: { ...columns, pack: null } }, "Give the pack of these costs. Write the pack like 11 gal keg, 70 cl bottle or 24 x 330 ml."],
+      [{ costFor: undefined }, "Say what the cost is for: one pack, one single bottle or can, or all the packs on the row."],
+      [{ costFor: "row", columns: { ...columns, quantity: null } }, "Choose the column that says how many packs, or say the cost is for one pack."],
+      // A figure with a comma reads two ways, so the request says which: 1,200.50 or 1.200,50.
+      [{ text: COSTS.replace("171.00", '"171,00"') }, "Say how your sheet writes one thousand two hundred and a half: 1,200.50 or 1.200,50."],
+      [{ vat: undefined }, "Say whether VAT is in these costs."],
+      [{ vatPercent: undefined }, "Give the VAT rate: a number up to 30, such as 20."],
+      [{ vatPercent: 31 }, "Give the VAT rate: a number up to 30, such as 20."],
+      [{ key: undefined }, "Send a key for this attempt."],
+      [{ shown: undefined }, "Send how many lines the screen showed, and their sum."],
+    ] as const) {
+      const refused = await costs(over);
+      expect([refused.status, await refused.json()]).toEqual([400, expect.objectContaining({ code: "ANSWER_NEEDED", error: line })]);
+    }
+    // The stock answers of the same route are no answer here, and a heading is never one.
+    expect((await bring({ venueId: PUB, kind: "costs", text: "Date,Supplier,Product,Pack,Qty,Net\n01/12/2026,Fennel & Hart,Guinness,11 gal keg,2,285.00", confirm: true })).status).toBe(400);
+    expect(await held()).toEqual([]);
+  });
+
+  it("stores the lines the answers work out, once for an attempt, and never a name from another column", async () => {
+    state.caller = "alice";
+    // The screen showed other lines than the server works out: nothing is stored.
+    const differs = await costs({ shown: { day: londonDayKey(Date.now()), lines: 2, pence: 43272 } });
+    expect([differs.status, (await differs.json()).code]).toEqual([409, "IMPORT_CHANGED"]);
+    expect(await held()).toEqual([]);
+
+    const saved = await costs();
+    expect(saved.status).toBe(201);
+    expect(await saved.json()).toMatchObject({
+      kind: "costs", rowCount: 3, saved: { added: 2, alreadyThere: 0, refused: 1, unfinished: false },
+      problems: [{ row: 4, name: "Syrup", reason: '"bag in box" is not a pack we can cost. Write the pack like 11 gal keg, 70 cl bottle or 24 x 330 ml.' }],
+    });
+    const lines = ["2026-12-03 Fennel & Hart: 2 x Guinness, 11 gal keg = 28500", "2026-12-03 Fennel & Hart: 3 x Peroni, 24 x 330ml = 7560"];
+    expect((await held()).sort()).toEqual(lines);
+    expect(JSON.stringify(await pubCostsStore().read(PUB))).not.toMatch(/Dave|Sue/);
+
+    // The same attempt sent again writes nothing: a double tap or a retry after a lost answer.
+    const again = await costs();
+    // The answer is true whether the first send stored its lines or died before it did.
+    expect([again.status, await again.json()]).toEqual([409, expect.objectContaining({ code: "ATTEMPT_SEEN", error: "That sheet may already be in. Look at your costs before you bring it in again." })]);
+    // The same sheet as a new attempt adds nothing the pub holds.
+    expect((await (await costs({ key: "attempt-0002" })).json()).saved).toEqual({ added: 0, alreadyThere: 2, refused: 1, unfinished: false });
+    expect((await held()).sort()).toEqual(lines);
+
+    // Other answers are other figures, and the pub's to give: the net column, no VAT in it, for one pack.
+    const net = await costs({ key: "attempt-0003", columns: { ...ANSWERS.columns, cost: 4 }, costFor: "pack", vat: "out", vatPercent: null, shown: { day: londonDayKey(Date.now()), lines: 2, pence: 36060 } });
+    expect((await net.json()).saved).toMatchObject({ added: 0, alreadyThere: 2 });
+  });
+
+  it("gives the attempt back when the store fails, and answers everyone but the pub's operator alike", async () => {
+    state.caller = "alice";
+    const add = vi.spyOn(pubCostsStore(), "addLines").mockRejectedValueOnce(new Error("store down"));
+    const failed = await costs();
+    expect([failed.status, (await failed.json()).error]).toEqual([503, "That did not save. Try again."]);
+    add.mockRestore();
+    expect((await costs()).status).toBe(201);
+    expect(await held()).toHaveLength(2);
+
+    state.caller = null;
+    expect((await costs({ key: "attempt-0004" })).status).toBe(401);
+    state.caller = "bob";
+    for (const venueId of [PUB, "venue-nowhere"]) expect((await costs({ venueId, key: "attempt-0005" })).status).toBe(403);
+    expect(await held(RIVAL)).toEqual([]);
+    expect(await held()).toHaveLength(2);
+  });
+
+  it("stores each line once when two sheets come in at the same moment with two keys", async () => {
+    state.caller = "alice";
+    const both = await Promise.all([costs({ key: "attempt-000a" }), costs({ key: "attempt-000b" })]);
+    const answers = await Promise.all(both.map(async (response) => [response.status, (await response.json()).code ?? "saved"]));
+    expect(answers.sort()).toEqual([[201, "saved"], [409, "IMPORT_BUSY"]]);
+    expect(await held()).toHaveLength(2);
+    // The one that waited keeps its key: it goes again and finds the lines there.
+    const waited = both[0]!.status === 409 ? "attempt-000a" : "attempt-000b";
+    expect((await (await costs({ key: waited })).json()).saved).toMatchObject({ added: 0, alreadyThere: 2 });
+    expect(await held()).toHaveLength(2);
+  });
+
+  it("holds a pub's turn for as long as the route can run", async () => {
+    state.caller = "alice";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const store = pubCostsStore();
+      const real = store.addLines.bind(store);
+      const [started, slow] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+      vi.spyOn(store, "addLines").mockImplementationOnce(async (...args) => {
+        started.resolve();
+        await slow.promise;
+        return real(...args);
+      });
+      const first = costs({ key: "attempt-00s1" });
+      await started.promise;
+      // The write is still out at the last moment the route may run.
+      vi.advanceTimersByTime(maxDuration * 1000);
+      const second = await costs({ key: "attempt-00s2" });
+      expect([second.status, (await second.json()).code]).toEqual([409, "IMPORT_BUSY"]);
+      slow.resolve();
+      expect((await first).status).toBe(201);
+      expect(await held()).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the same product from two suppliers as two costs, and leaves a typed cost as it was", async () => {
+    state.caller = "alice";
+    const SHEET = "Product,Pack,Cost,Supplier\nPeroni,24 x 330ml,25.20,Booker\nPeroni,24 x 330ml,25.20,Matthew Clark";
+    const answers = { ...ANSWERS, columns: { product: 0, pack: 1, cost: 2, supplier: 3, quantity: null, date: null, inPack: null }, supplier: null, date: "2026-12-03", costFor: "pack", vat: "out", vatPercent: null };
+    const two = (key: string) => bring({ venueId: PUB, kind: "costs", text: SHEET, ...answers, key, shown: { day: londonDayKey(Date.now()), lines: 2, pence: 5040 } });
+    // The pub holds the line from Booker. The line from Matthew Clark is still a new cost.
+    const first = await bring({ venueId: PUB, kind: "costs", text: SHEET.split("\n").slice(0, 2).join("\n"), ...answers, key: "attempt-0009", shown: { day: londonDayKey(Date.now()), lines: 1, pence: 2520 } });
+    expect((await first.json()).saved).toMatchObject({ added: 1 });
+    expect((await (await two("attempt-0006")).json()).saved).toMatchObject({ added: 1, alreadyThere: 1 });
+    expect((await (await two("attempt-0007")).json()).saved).toMatchObject({ added: 0, alreadyThere: 2 });
+    expect((await held()).sort()).toEqual(["2026-12-03 Booker: 1 x Peroni, 24 x 330ml = 2520", "2026-12-03 Matthew Clark: 1 x Peroni, 24 x 330ml = 2520"]);
+    // The typed form and the invoice photo go through the costs route. There the supplier is no part of a line, as on main.
+    const typed = await typeCosts(new Request("https://pubmaxxing.com/api/business/costs", { method: "POST", body: JSON.stringify({
+      venueId: PUB, lines: [{ supplier: "Bidfood", product: "Peroni", pack: "24 x 330ml", quantity: 1, costPence: 2520, invoiceDate: "2026-12-03" }],
+    }) }));
+    expect(typed.status).toBe(201);
+    expect(await held()).toHaveLength(2);
+  });
+
+  it("takes the costs file the pub took out back in to the same lines", async () => {
+    state.caller = "alice";
+    expect((await costs()).status).toBe(201);
+    const file = await (await take(PUB, "costs")).text();
+    await verify("alice", RIVAL);
+    const back = await bring({
+      venueId: RIVAL, kind: "costs", text: file, separator: ",", skip: 1, columns: { date: 0, supplier: 1, product: 2, pack: 3, quantity: 4, cost: 5, inPack: null },
+      costFor: "row", vat: "out", key: "attempt-0008", shown: SHOWN,
+    });
+    expect((await back.json()).saved).toMatchObject({ added: 2, refused: 0 });
+    expect((await held(RIVAL)).sort()).toEqual((await held()).sort());
   });
 });

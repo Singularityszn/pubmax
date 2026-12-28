@@ -1,0 +1,29 @@
+/* Paste a sheet or choose its file. The stock list and the costs both start here. Launch tokens only. */
+
+.businessSheetPaste {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+  max-width: 40rem;
+}
+
+.businessSheetPaste textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 9rem;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: 400;
+  resize: vertical;
+}
+
+.businessSheetPaste > p:not([role]) {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
