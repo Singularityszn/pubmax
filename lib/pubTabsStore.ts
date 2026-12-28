@@ -98,21 +98,21 @@ async function bookStock(venueId: string, accountId: string, tabId: string, key:
 }
 
 /**
- * One change to a tab at a time, as the row lock in `change_pub_tab_stock` gives: the stock is booked between the
- * revision check and the write, so a second change must not read the tab in that gap.
+ * One piece of work at a time for each `name`, as a row lock gives: a second one must not read what the first is
+ * about to write. A change to a tab books its stock between the revision check and the write.
  */
 const turns = new Map<string, Promise<unknown>>();
-async function inTurn<T>(tabId: string, work: () => Promise<T>): Promise<T> {
-  const earlier = turns.get(tabId);
+async function inTurn<T>(name: string, work: () => Promise<T>): Promise<T> {
+  const earlier = turns.get(name);
   const mine = (async () => {
     await earlier?.catch(() => {});
     return work();
   })();
-  turns.set(tabId, mine);
+  turns.set(name, mine);
   try {
     return await mine;
   } finally {
-    if (turns.get(tabId) === mine) turns.delete(tabId);
+    if (turns.get(name) === mine) turns.delete(name);
   }
 }
 
@@ -129,7 +129,8 @@ const memoryStore: PubTabsStore = {
       .filter((row) => row.status === "open" || (row.status === "closed" && row.closedAt! >= since))
       .map(shown);
   },
-  async open(venueId, accountId, label, key) {
+  // The pub's opens take turns, as `open_pub_tab` locks the pub: an attempt sent twice at one instant opens one tab, and two cannot pass the limit together.
+  open: (venueId, accountId, label, key) => inTurn(`open:${venueId}`, async () => {
     const seen = await seenTabs(venueId);
     const opened = seen.find((row) => row.openKey === key);
     if (opened) return shown(opened);
@@ -140,7 +141,7 @@ const memoryStore: PubTabsStore = {
     };
     held.push(row);
     return shown(row);
-  },
+  }),
   change: (venueId, accountId, id, revision, key, next) => inTurn(id, async () => {
     const row = (await pubRows(venueId)).writers.includes(accountId) ? (await seenTabs(venueId)).find((other) => other.id === id) : undefined;
     if (!row) return { outcome: "missing" };

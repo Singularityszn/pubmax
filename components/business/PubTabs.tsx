@@ -132,12 +132,16 @@ function TabsBoard({ board, tabs, shown, onPrices }: { board: Board; tabs: NonNu
           onChange={board.change}
           onDone={done}
         >
-          {noDrinks ?? <TabDrinks prices={prices} checking={checking} currency={tabs.currency} lines={tab.lines} onAdd={(drink) => void board.change(tab.id, () => ({
-            type: "add", lines: [{ field: drink.field, name: drink.field, quantity: 1, unitPence: Math.round(drink.price * 100) }],
-          })).then((saved) => {
-            // The count makes each line new, so a second one of the same drink is read out too.
-            if (saved) setAdded(`Added ${drink.field}. ${saved.lines.reduce((sum, line) => sum + (line.field === drink.field ? line.quantity : 0), 0)} on this tab.`);
-          })} />}
+          {noDrinks ?? <TabDrinks prices={prices} checking={checking} currency={tabs.currency} lines={tab.lines} onAdd={(drink) => {
+            // A screen reader reads a line only when its words change. The line empties here, so a drink that goes on,
+            // comes off and goes on again is read out, and the count tells a second one of a kind from the first.
+            setAdded("");
+            void board.change(tab.id, () => ({
+              type: "add", lines: [{ field: drink.field, name: drink.field, quantity: 1, unitPence: Math.round(drink.price * 100) }],
+            })).then((saved) => {
+              if (saved) setAdded(`Added ${drink.field}. ${saved.lines.reduce((sum, line) => sum + (line.field === drink.field ? line.quantity : 0), 0)} on this tab.`);
+            });
+          }} />}
           <p className="sr-only" role="status">{added}</p>
         </OneTab>
       ) : (
