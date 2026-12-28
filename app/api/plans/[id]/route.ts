@@ -159,7 +159,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   if (body.planDetails !== undefined && !editDetails) return publicApiError("Add a valid crawl name, start time and note.", "PLAN_DETAILS_INVALID", 400);
   if (editDetails && expectedRouteRevision === undefined) return publicApiError("Refresh the route before saving crawl details.", "PLAN_ROUTE_REVISION_REQUIRED", 400);
   if (!hasStops && !status && !nightContext && !editDetails) return publicApiError("Choose what to update.", "PLAN_UPDATE_INVALID", 400);
-  const seat = await planSeatToken(request, id, body.memberToken);
+  const seat = await planSeatToken(request, id, body.memberToken, { accountless: "plan-edit" });
   if ("response" in seat) return seat.response;
   let current: PlanState | null = null;
   if (hasStops || editDetails || nightContext) {

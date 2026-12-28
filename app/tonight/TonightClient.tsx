@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import OpenCrawlTagFilter from "@/components/social/OpenCrawlTagFilter";
 import { matchesOpenCrawlTag, OPEN_CRAWL_TAG_LABELS, type OpenCrawlTag } from "@/lib/openCrawlTags";
 import PendingLink from "@/components/nav/PendingLink";
+import GuestPlansHere from "@/components/plan/GuestPlansHere";
 import SiteNav from "@/components/nav/SiteNav";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -250,6 +251,7 @@ function YourNights({ nights, full, past, now, mates, destination, walks }: {
           </div>
         ) : null}
       </header>
+      <GuestPlansHere className="vibesEmpty" />
       {showStart ? <FirstNight destination={destination} signedOut={signedOut} walks={walks} />
         : signedOut ? <p className="vibesEmpty"><Link<string> href={signInHref(destination)} prefetch={false}>Sign in</Link> to see your nights.</p>
         : loading ? <VibesNightsWait count={wait.count || (past ? 0 : 1)} height={wait.height} emptyLine={emptyLine} past={past} />

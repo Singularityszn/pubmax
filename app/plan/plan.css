@@ -586,7 +586,7 @@
   text-underline-offset: 0.18em;
   cursor: pointer;
 }
-.planInviteNext__ask button {
+.planInviteNext__ask a + button {
   color: var(--muted);
 }
 .planInviteNext__more {

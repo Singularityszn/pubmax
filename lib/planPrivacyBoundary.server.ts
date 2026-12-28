@@ -3,6 +3,7 @@ import "server-only";
 // Server-only by construction: it imports planStore, so it can never end up in
 // a client bundle.
 
+import { guestHostAsYou } from "@/lib/guestPlan";
 import type { PlanState } from "@/lib/plan";
 import {
   buildPlanPrivacyPreview,
@@ -56,7 +57,7 @@ export async function resolvePlanProjection({
   try {
     const seat = await planSeatToken(request, planId, undefined, { read: true, seatLookup });
     if ("response" in seat) return seat;
-    return seat.identity ? memberProjection(state) : preview();
+    return seat.identity ? memberProjection(guestHostAsYou(state, seat.identity.memberId)) : preview();
   } catch {
     // Any lookup failure is treated as unauthenticated — never leak on error.
     return preview();

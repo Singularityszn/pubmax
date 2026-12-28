@@ -1,12 +1,19 @@
 /**
  * A Plan saved with no account. The host seat it leaves has no account behind
  * it, so only the browser that made the Plan holds its member cookie and may
- * change it. The first sign-in in that browser takes the seat, once. A Plan
- * that nobody takes stops answering a few days after its night.
+ * change it. An account takes the seat, once, when its person asks to keep the
+ * Plan from that browser. A Plan that nobody takes stops answering a few days
+ * after its night.
  */
 
 /** The host seat stores no name. Invite and Plan pages already word this label. */
 export const GUEST_HOST_NAME = "Your host";
+
+/** The nameless host seat reads "You" to the browser that holds it. Everyone else still reads the label above. */
+export function guestHostAsYou<State extends { crew: Array<{ id: string; name: string }> }>(state: State, memberId: string): State {
+  const own = (member: { id: string; name: string }) => member.id === memberId && member.name === GUEST_HOST_NAME;
+  return state.crew.some(own) ? { ...state, crew: state.crew.map((member) => (own(member) ? { ...member, name: "You" } : member)) } : state;
+}
 
 /** One address may save this many Plans with no account in an hour. */
 export const GUEST_PLAN_ADDRESS_LIMIT = 20;
@@ -14,6 +21,9 @@ export const GUEST_PLAN_ADDRESS_WINDOW_MS = 60 * 60_000;
 /** One browser may save this many Plans with no account in a day. */
 export const GUEST_PLAN_DEVICE_LIMIT = 5;
 export const GUEST_PLAN_DEVICE_WINDOW_MS = 24 * 60 * 60_000;
+/** Everyone together may save this many Plans with no account in a day. People save a few a week, so only a flood reaches it. */
+export const GUEST_PLAN_SITE_LIMIT = 300;
+export const GUEST_PLAN_SITE_WINDOW_MS = 24 * 60 * 60_000;
 
 /** How long a Plan with no account answers after its night. */
 export const GUEST_PLAN_LIFE_DAYS = 3;
@@ -37,7 +47,11 @@ export function guestPlanExpiresAt(plan: { createdAt: string; startTime: string 
   return night + GUEST_PLAN_LIFE_DAYS * DAY_MS;
 }
 
-/** Whether this viewer is the browser that hosts a Plan with no account. A claimed seat never answers a signed-out viewer. */
-export function isGuestHost(viewer: { signedOut: boolean; role: "host" | "guest" | null }): boolean {
-  return viewer.signedOut && viewer.role === "host";
+/**
+ * Whether this viewer is the browser that hosts a Plan with no account. A
+ * claimed seat never answers a signed-out viewer, and `kept` is a Plan this
+ * browser saved with no account that no account has taken since.
+ */
+export function isGuestHost(viewer: { signedOut: boolean; kept: boolean; role: "host" | "guest" | null }): boolean {
+  return viewer.role === "host" && (viewer.signedOut || viewer.kept);
 }

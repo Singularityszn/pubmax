@@ -24,6 +24,7 @@ import { useViewerSession } from "@/components/auth/useViewerSession";
 import { usePlanActionRecovery } from "@/components/plan/usePlanActionAccount";
 
 import GuestPlanInvitation, { GuestPlanKeyLost } from "@/components/plan/GuestPlanInvitation";
+import { useGuestPlans } from "@/components/plan/useGuestPlans";
 import PlanChatSend from "@/components/plan/PlanChatSend";
 import PlanInviteMates from "@/components/plan/PlanInviteMates";
 import PlanHostInviteLink, {
@@ -31,7 +32,8 @@ import PlanHostInviteLink, {
 } from "@/components/plan/PlanHostInviteLink";
 import { PlanInviteShareBar } from "@/components/plan/PlanVibe";
 import { trackEvent } from "@/lib/analytics";
-import { isGuestHost } from "@/lib/guestPlan";
+import { guestPlanExpiresAt, isGuestHost } from "@/lib/guestPlan";
+import { describeGuestPlan } from "@/lib/guestPlanDevice";
 import { openExternalTab } from "@/lib/openExternalTab";
 import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
 import {
@@ -63,6 +65,8 @@ type PlanInviteNextStepProps = {
   initialVibeSlug: string | null;
   /** The plan takes no more joins, so nobody is told to find an invite. */
   closed?: boolean;
+  /** The Plan was saved with no account, so only the browser that made it holds its host seat. */
+  guestSaved?: boolean;
 };
 
 // A crew-join link leaves the site, so it carries a host: the canonical one
@@ -79,6 +83,12 @@ function toAbsoluteUrl(url: string): string {
   }
 }
 
+/** A Plan saved with no account has one browser that can change it, and its maker may have opened it in another. */
+function noSeatLine(closed: boolean | undefined, guestSaved: boolean | undefined): string {
+  if (closed) return "Only the crew can share this plan.";
+  return guestSaved ? `${NOT_IN_CREW_LINE} Made this plan? Open it in the browser you made it in.` : NOT_IN_CREW_LINE;
+}
+
 export default function PlanInviteNextStep({
   planId,
   title,
@@ -86,6 +96,7 @@ export default function PlanInviteNextStep({
   startClock,
   initialVibeSlug,
   closed,
+  guestSaved,
 }: PlanInviteNextStepProps) {
   const { signedIn, signedOut } = useViewerSession();
   const recoveringOwner = usePlanActionRecovery();
@@ -118,13 +129,18 @@ export default function PlanInviteNextStep({
     () => "|0|",
   );
   const { token: memberToken, role } = parsePlanCapabilitySnapshot(capabilitySnapshot);
-  const guestHost = isGuestHost({ signedOut, role });
-  const accountHost = signedIn && role === "host";
+  const kept = useGuestPlans().some((plan) => plan.id === planId);
+  const guestHost = isGuestHost({ signedOut, kept, role });
+  const accountHost = signedIn && role === "host" && !kept;
   const { requireAccount, dialog } = usePlanActionSignIn("send", setShareError, false, role === "host");
   const memberPlan = useMemberPlanForShare(planId, memberToken, `${user?.id ?? "guest"}:${accountRevision ?? 0}`);
   const fullStart = memberPlan ? formatPlanStartLabel(memberPlan.plan.startTime).replace(", ", " at ") : null;
   const shareText = fullStart && fullStart !== "Time to be confirmed" && startClock
     ? text.replace(` · ${startClock} ·`, ` · ${fullStart} ·`) : text;
+
+  useEffect(() => {
+    if (memberPlan) describeGuestPlan(planId, memberPlan.plan.title, guestPlanExpiresAt(memberPlan.plan));
+  }, [planId, memberPlan]);
 
   useEffect(() => {
     if (memberToken) return;
@@ -195,7 +211,7 @@ export default function PlanInviteNextStep({
       <div className="planInviteNext" id="share">
         <GuestPlanKeyLost planId={planId}>
           <p className="planInviteNext__whatsapp planInviteNext__whatsapp--pending" role="status">
-            {closed ? "Only the crew can share this plan." : NOT_IN_CREW_LINE}
+            {noSeatLine(closed, guestSaved)}
           </p>
         </GuestPlanKeyLost>
       </div>

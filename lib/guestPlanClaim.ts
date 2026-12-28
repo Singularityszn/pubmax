@@ -1,19 +1,30 @@
 import { signedInActionFetch } from "@/lib/authedFetch";
-import { forgetGuestPlan, parseGuestPlans, readGuestPlansSnapshot } from "@/lib/guestPlanDevice";
+import { endGuestPlanAsk, forgetGuestPlan, guestPlansAskedToKeep } from "@/lib/guestPlanDevice";
 import { planAccountClaimEvent } from "@/lib/planSessionCapability";
 import { discardBody } from "@/lib/responseBody";
 
 /**
- * Hands each Plan this browser saved with no account to the account that has
- * just signed in. The member cookie is the proof, so the server refuses any
- * other browser. An answer that cannot change is the last ask for that Plan.
+ * Hands one Plan this browser saved with no account to the signed-in account.
+ * The member cookie is the proof, so the server refuses any other browser. An
+ * answer that cannot change is the last ask for that Plan. False means the
+ * Plan stayed as it was.
  */
-export async function claimGuestPlans(): Promise<void> {
-  for (const planId of parseGuestPlans(readGuestPlansSnapshot()).ids) {
-    const response = await signedInActionFetch(`/api/plans/${planId}/session`, { method: "PUT" }).catch(() => null);
-    if (!response) return;
-    discardBody(response);
-    if (response.ok) window.dispatchEvent(new Event(planAccountClaimEvent(planId)));
-    if (response.ok || [403, 404, 409].includes(response.status)) forgetGuestPlan(planId);
+export async function keepGuestPlan(planId: string): Promise<boolean> {
+  const response = await signedInActionFetch(`/api/plans/${planId}/session`, { method: "PUT" }).catch(() => null);
+  if (!response) return false;
+  discardBody(response);
+  if (response.ok) window.dispatchEvent(new Event(planAccountClaimEvent(planId)));
+  if (response.ok || [403, 404, 409].includes(response.status)) forgetGuestPlan(planId);
+  return response.ok;
+}
+
+/**
+ * After a sign-in: keeps only the Plans whose own "Sign in" line started it.
+ * Any other sign-in on this browser takes nothing, so a second person who
+ * signs in here does not walk off with the first person's Plans.
+ */
+export async function keepGuestPlansAskedFor(): Promise<void> {
+  for (const { id, inTime } of guestPlansAskedToKeep()) {
+    if (!inTime || !(await keepGuestPlan(id))) endGuestPlanAsk(id);
   }
 }

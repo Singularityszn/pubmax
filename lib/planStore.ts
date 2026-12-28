@@ -14,7 +14,7 @@ import type { NightContext, PlanEditDetails } from "@/lib/nightPlanning";
 import { contextWithPlanDetails, planWithStoredDetails, storedNightContext } from "@/lib/planEditMetadata";
 import { completionFromRow, memberFromRow, planFromRow, stopFromRow } from "@/lib/planRows";
 import { selectStore } from "@/lib/storeBackend";
-import { unexpiredPlanRead } from "@/lib/guestPlanExpiry.server";
+import { inviteTokenPlan, memoryInviteTokenPlan, memoryPlanExpired, PLAN_LIFE_COLUMNS, planRowExpired, unexpiredPlanRead } from "@/lib/guestPlanExpiry.server";
 export { isMissingDatabaseFunction } from "@/lib/storeBackend";
 import { hashActor, isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 import { isPlanStopCount } from "@/lib/planStopCount";
@@ -92,7 +92,7 @@ export function isPlanIdempotencyKey(value: unknown): value is string {
 }
 
 export function planIdempotencyDigest(scope: string, key: string): string {
-  const salt = process.env.PLAN_IDEMPOTENCY_SECRET ?? process.env.RATE_LIMIT_SALT ?? process.env.PLAN_MEMBER_TOKEN_SALT ?? "pubmax-plan-idempotency";
+  const salt = process.env.PLAN_IDEMPOTENCY_SECRET || process.env.RATE_LIMIT_SALT || process.env.PLAN_MEMBER_TOKEN_SALT || "pubmax-plan-idempotency";
   return createHmac("sha256", salt).update(`${scope}:${key.trim()}`).digest("hex");
 }
 
@@ -935,25 +935,25 @@ export type PlanMemberSeat = { identity: PlanMemberIdentity; userId: string | nu
 export type PlanMemberIdentityResult = { ok: true; identity: PlanMemberIdentity | null } | { ok: false; error: "error" };
 export type LegacyPlanMemberIdentityResult = PlanMemberIdentityResult | { ok: false; error: "not_found" };
 export type PlanCompletionLookupResult = { ok: true; completion: PlanCompletionDTO | null } | { ok: false; error: "error" };
-export type PlanStateLookupResult = { ok: true; plan: PlanState | null; expired?: true } | { ok: false; error: "error" };
+export type PlanStateLookupResult = { ok: true; plan: PlanState | null } | { ok: false; error: "error" };
 
-export async function supabaseLegacyPlanExists(id: string): Promise<{ ok: true; exists: boolean } | { ok: false; error: "error" }> {
+export async function supabaseLegacyPlanExists(id: string): Promise<{ ok: true; exists: boolean; expired?: true } | { ok: false; error: "error" }> {
   try {
-    const { data, error } = await requireSupabaseAdmin().from(PLANS).select("id")
+    const { data, error } = await requireSupabaseAdmin().from(PLANS).select(PLAN_LIFE_COLUMNS)
       .eq("id", id)
       .is("social_owner_account_id", null)
       .maybeSingle();
-    return error ? { ok: false, error: "error" } : { ok: true, exists: Boolean(data) };
+    return error ? { ok: false, error: "error" } : planRowExpired(data) ? { ok: true, exists: false, expired: true } : { ok: true, exists: Boolean(data) };
   } catch {
     return { ok: false, error: "error" };
   }
 }
 
-async function supabaseLegacyPlanMemberSeat(id: string, rawToken: string): Promise<{ ok: true; seat: PlanMemberSeat | null } | { ok: false; error: "error" | "not_found" }> {
+async function supabaseLegacyPlanMemberSeat(id: string, rawToken: string): Promise<{ ok: true; seat: PlanMemberSeat | null } | { ok: false; error: "error" | "not_found"; expired?: true }> {
   try {
     const boundary = await supabaseLegacyPlanExists(id);
     if (!boundary.ok) return boundary;
-    if (!boundary.exists) return { ok: false, error: "not_found" };
+    if (!boundary.exists) return { ok: false, error: "not_found", expired: boundary.expired };
     const { data, error } = await requireSupabaseAdmin().from(MEMBERS)
       .select("id,token_hash,joined_at,can_collaborate,user_id")
       .eq("plan_id", id)
@@ -1120,7 +1120,7 @@ export async function planMemberIdentity(id: string, rawToken: unknown): Promise
   }
   const hash = hashPlanMemberToken(rawToken.trim());
   const plan = memoryPlans.get(id);
-  if (!plan) return null;
+  if (!plan || memoryPlanExpired(plan)) return null;
   const index = plan.crew.findIndex((member) => member.tokenHash === hash);
   const member = plan.crew[index];
   return !member ? null : { memberId: member.id, role: index === 0 ? "host" : "guest", collaborationAuthorized: index === 0 || member.collaborationAuthorized };
@@ -1133,15 +1133,15 @@ export async function planMemberIdentityResult(id: string, rawToken: unknown): P
 }
 
 /** The live seat a capability names, with the account that claimed it, in one read. */
-export async function planMemberSeatResult(id: string, rawToken: unknown): Promise<{ ok: true; seat: PlanMemberSeat | null } | { ok: false }> {
+export async function planMemberSeatResult(id: string, rawToken: unknown): Promise<{ ok: true; seat: PlanMemberSeat | null; expired?: boolean } | { ok: false }> {
   if (!isPlanId(id) || typeof rawToken !== "string" || !rawToken.trim()) return { ok: true, seat: null };
   if (isSupabaseConfigured()) {
     const result = await supabaseLegacyPlanMemberSeat(id, rawToken);
-    return result.ok || result.error === "not_found" ? { ok: true, seat: result.ok ? result.seat : null } : { ok: false };
+    return result.ok || result.error === "not_found" ? { ok: true, seat: result.ok ? result.seat : null, expired: !result.ok && result.expired } : { ok: false };
   }
   const identity = await planMemberIdentity(id, rawToken);
   const userId = identity ? memoryPlans.get(id)?.crew.find((member) => member.id === identity.memberId)?.userId : null;
-  return { ok: true, seat: identity ? { identity, userId: userId || null } : null };
+  return { ok: true, seat: identity ? { identity, userId: userId || null } : null, expired: memoryPlanExpired(memoryPlans.get(id)) };
 }
 
 /** Resolves legacy member authority while preserving a missing or Crew-bound Plan as not found. */
@@ -1157,7 +1157,7 @@ export async function legacyPlanMemberIdentityResult(id: string, rawToken: unkno
 export async function planStateResult(id: string): Promise<PlanStateLookupResult> {
   if (!isPlanId(id)) return { ok: true, plan: null };
   const answer = (read: PlanReadResult): PlanStateLookupResult => read.status === "unavailable" ? { ok: false, error: "error" }
-    : { ok: true, plan: read.status === "found" ? read.state : null, expired: read.status === "expired" || undefined };
+    : { ok: true, plan: read.status === "found" ? read.state : null };
   if (!isSupabaseConfigured()) return answer(await memoryPlanStore.read(id));
   try {
     const { data, error } = await requireSupabaseAdmin().from(PLANS).select("id")
@@ -1379,7 +1379,7 @@ export function recoverMemoryPlanMembership(
   };
 }
 
-export type PlanInviteTokenLookupResult = { ok: true; planId: string | null } | { ok: false; error: "error" };
+export type PlanInviteTokenLookupResult = { ok: true; planId: string | null; expired?: true } | { ok: false; error: "error" };
 
 /**
  * Resolves the public invite token in an app/invite/[token] URL to its plan
@@ -1392,13 +1392,13 @@ export async function resolvePlanIdByInviteToken(rawToken: unknown): Promise<Pla
   if (typeof rawToken !== "string") return { ok: true, planId: null };
   const token = rawToken.trim().toLowerCase();
   if (!CLASSIC_PLAN_INVITE_TOKEN_PATTERN.test(token)) return { ok: true, planId: null };
-  if (!isSupabaseConfigured()) return { ok: true, planId: planMemory.inviteTokens.get(token) ?? null };
+  if (!isSupabaseConfigured()) return memoryInviteTokenPlan(token);
   try {
-    const { data, error } = await requireSupabaseAdmin().from(PLANS).select("id")
+    const { data, error } = await requireSupabaseAdmin().from(PLANS).select(PLAN_LIFE_COLUMNS)
       .eq("invite_token", token)
       .maybeSingle();
     if (error) return { ok: false, error: "error" };
-    return { ok: true, planId: data ? String(data.id) : null };
+    return inviteTokenPlan(data);
   } catch {
     return { ok: false, error: "error" };
   }
