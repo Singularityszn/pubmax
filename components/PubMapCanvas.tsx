@@ -121,7 +121,7 @@ import {
   type BasemapProvider,
 } from "@/components/map/canvas/tokens";
 import {
-  pubsToGeoJSON, routeLegTimes, routeToLegTimes, routeToLine, routeToStops,
+  createPubPinBuilder, routeLegTimes, routeToLegTimes, routeToLine, routeToStops,
   bandCorridorGeoJSON, landmarksToGeoJSON, PIN_ENTRANCE_BUCKETS,
 } from "@/lib/mapGeoJson";
 import type { VenueWhatsOnSummary } from "@/lib/whatsOnBadges";
@@ -3851,10 +3851,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     });
   }, [mapReady, applyToMap, showLandmarks, landmarksGeoJSON]);
 
-  // Pubs data → source. Rebuilds when the favorite pint changes so the price
-  // buckets + serves flags re-derive against that beer.
+  const [buildPubPins] = useState(createPubPinBuilder);
   useLayoutEffect(() => {
-    pubsDataRef.current = pubsToGeoJSON(
+    pubsDataRef.current = buildPubPins(
       venues, venueSignals, favoritePint, drinkCategory, whatsOnByVenue, provisionalVenueIds,
       lensPrices, priceStandings ?? null, spoonsValue, Date.now(), searchMatchIds,
     );
@@ -3870,7 +3869,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     writeSourceData(map, "pubs", pubsDataRef.current, { settled: true });
   }, [
     venues, venueSignals, favoritePint, drinkCategory, whatsOnByVenue, provisionalVenueIds,
-    lensPrices, priceStandings, spoonsValue, searchMatchIds, publishRenderedState, mapReady,
+    lensPrices, priceStandings, spoonsValue, searchMatchIds, buildPubPins, publishRenderedState, mapReady,
   ]);
 
   // UK base pubs → their own source, streamed per settled viewport and only
