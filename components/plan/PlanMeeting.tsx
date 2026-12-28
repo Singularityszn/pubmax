@@ -15,7 +15,7 @@ import { restorePlanCapability } from "@/lib/planSessionCapability";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { pubClosureLabel } from "@/lib/verifiedClosedPubs";
 
-import { clearPlanMemberProjectionRead, readPlanMemberProjection, usePlanMemberRead } from "./usePlanMemberRead";
+import { readPlanMemberProjection, readPlanMemberResult, usePlanMemberRead } from "./usePlanMemberRead";
 import "./planMeeting.css";
 
 function subscribeVisibility(refresh: () => void) {
@@ -30,7 +30,7 @@ export default function PlanMeeting() {
   const visible = useSyncExternalStore(subscribeVisibility, () => !document.hidden, () => false);
   const [revision, refresh] = useState(0);
   const retry = () => {
-    if (active) clearPlanMemberProjectionRead(active.id);
+    if (active) void readPlanMemberResult(active.id, "refresh");
     refresh((previous) => previous + 1);
   };
   return (

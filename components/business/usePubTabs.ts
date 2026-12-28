@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { moment } from "@/components/business/moment";
 import { openTabs, tabChanges, tabOpening, type OwnTab, type ShownTab, type TabAnswer, type TabTrouble } from "@/components/business/tabChanges";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import { authedActionFetch } from "@/lib/authedFetch";
@@ -27,14 +28,14 @@ const without = <T,>(held: Record<string, T>, id: string): Record<string, T> =>
 /** A pub's tabs for the bar: read again on a timer and when the page shows, while `shown`, and changed one tap at a time. */
 export function usePubTabs(venueId: string, shown: boolean) {
   // The screen shows the open tabs and the night's count, so it asks for no closed tab.
-  const { data, from, refresh } = useBusinessRead<BusinessTabs>(`/api/business/tabs?venueId=${encodeURIComponent(venueId)}&tabs=open`, REFRESH_MS, false, !shown);
+  const { data, began, refresh } = useBusinessRead<BusinessTabs>(`/api/business/tabs?venueId=${encodeURIComponent(venueId)}&tabs=open`, REFRESH_MS, false, !shown);
   const [mine, setMine] = useState<Record<string, OwnTab>>({});
   const [troubles, setTroubles] = useState<Record<string, TabTrouble>>({});
   const [saving, setSaving] = useState<Record<string, true>>({});
-  const open = useMemo(() => (data?.ready ? openTabs(data.open, from, mine) : []), [data, from, mine]);
+  const open = useMemo(() => (data?.ready ? openTabs(data.open, began, mine) : []), [data, began, mine]);
 
   const took = useCallback((tab: ShownTab) => {
-    setMine((held) => ((held[tab.id]?.tab.revision ?? -1) > tab.revision ? held : { ...held, [tab.id]: { tab, at: Date.now() } }));
+    setMine((held) => ((held[tab.id]?.tab.revision ?? -1) > tab.revision ? held : { ...held, [tab.id]: { tab, at: moment() } }));
     // A tab that closed or was voided moves the night's count.
     if (tab.status !== "open") refresh();
   }, [refresh]);

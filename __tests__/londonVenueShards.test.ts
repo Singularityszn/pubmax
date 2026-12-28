@@ -7,7 +7,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { UK_BASE_ID_PREFIX } from "@/lib/ukBasePubs";
+import { UK_BASE_ID_PREFIX } from "@/lib/cityVenueIds";
 import {
   LONDON_VENUE_ID_PREFIX,
   LONDON_VENUE_SHARD_VERSION,

@@ -81,13 +81,17 @@ export async function recordStockMove(venueId: string, accountId: string, lineId
  * sale, nothing is saved and the line as it is now comes back as `stale`. The store's "counted" answers only a caller that asks for a
  * first count, as the sheet import does. It also saved nothing, so it reads here as `stale` too.
  *
+ * `attempt` is the key of this attempt. The line books a count once for each key: the same key sent again saves
+ * nothing and answers the line, as a count that saved does. So `stale` always means that nothing was saved. Before
+ * migration 0344 no key is held, and a count sent again is saved again (see the store).
+ *
  * EVERY ANSWER BUT "missing" HOLDS THE LINE AS IT IS NOW, read after the write. The screen shows that line and
  * works nothing out itself. The line is null only when it left the list in that moment.
  */
 export async function countStockLine(
-  venueId: string, accountId: string, lineId: string, key: string, countTenths: number, seen?: number,
+  venueId: string, accountId: string, lineId: string, key: string, countTenths: number, seen?: number, attempt?: string,
 ): Promise<{ line: StockLine | null } | "missing" | { stale: StockLine | null }> {
-  const outcome = await pubStockStore().count(venueId, accountId, lineId, key, countTenths, { seen });
+  const outcome = await pubStockStore().count(venueId, accountId, lineId, key, countTenths, { seen, attempt });
   if (outcome === "missing") return outcome;
   const line = (await lineOf(venueId, lineId)) ?? null;
   return outcome === "stale" || outcome === "counted" ? { stale: line } : { line };

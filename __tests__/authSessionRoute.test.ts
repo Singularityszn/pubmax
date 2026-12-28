@@ -110,6 +110,8 @@ describe("POST persist", () => {
   });
 
   it("does not mark the hour when an outage refuses a save at the reduced limit", async () => {
+    vi.stubEnv("RATE_LIMIT_STRICT", undefined);
+    vi.stubEnv("PUBMAX_ALERT_WEBHOOK_URL", "");
     verifyCallerAuth.mockResolvedValue({ status: "unavailable" });
     const limiter = await import("@/lib/supabase");
     vi.spyOn(limiter, "isSupabaseConfigured").mockReturnValue(true);
