@@ -158,8 +158,11 @@ describe("a pub's day book", () => {
     vi.setSystemTime(new Date("2026-12-28T20:05:00Z"));
     for (let sent = 0; sent < 60; sent += 1) await request("2027-01-05", "19:00", 2, "accepted");
     for (let sent = 0; sent < 4; sent += 1) await night("Darts", "2027-01-05", "declined");
+    // A table after midnight is still Monday's trade, and a request for next week with no answer waits today.
+    await request("2026-12-29", "00:30", 7, "accepted");
+    await request("2027-01-06", "19:00", 6, null);
     expect(await book("2026-12-27")).toMatchObject({ tables: { expected: { groups: 1, people: 4 } }, nights: { nights: [{ title: "Sunday roast" }] } });
-    expect(await book()).toMatchObject({ tables: { waiting: 1, expected: { groups: 1, people: 8 } }, nights: { nights: [{ title: "Quiz night" }] } });
+    expect(await book()).toMatchObject({ tables: { waiting: 2, expected: { groups: 2, people: 15 } }, nights: { nights: [{ title: "Quiz night" }] } });
   });
 
   it("answers the other parts when one cannot be read, and says which is not there yet and which failed", async () => {
