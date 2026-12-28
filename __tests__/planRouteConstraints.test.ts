@@ -341,6 +341,24 @@ describe("hard evidence fences", () => {
     });
   });
 
+  it("offers the longest shorter route exactly at the ceiling and still prices the requested route", async () => {
+    const candidates = [600, 600, 400, 400, 400, 400].map((pence, index) => ({
+      ...scoredCandidate(`pub-${index}`),
+      pintPriceEvidence: price(pence),
+    }));
+    const context = reconcilePlanContext("Camden", null, null, NOW).context;
+    const result = await selectPlanGenerationCandidates(
+      candidates, { ...context, stopCount: 6, budgetLimitPence: 1_600 }, null, NOW.getTime(),
+    );
+
+    expect(result).toMatchObject({
+      ok: false,
+      cheapestRoute: { totalPence: 2_800 },
+      shorterRoute: { totalPence: 1_600 },
+    });
+    if (!result.ok) expect(result.shorterRoute?.stops).toHaveLength(4);
+  });
+
   // A transport word is a preference, never a refusal (launch review, 30 Oct 2026).
   it("never refuses a route for a context transport word with no intake", async () => {
     const context = {
