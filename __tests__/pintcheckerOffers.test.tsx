@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { PubHappyHour } from "@/components/offers/PubHappyHour";
+import { PubOffers } from "@/components/offers/OfferWindow";
 import { untimedBranchOffers, untimedDealVenueIds } from "@/lib/branchSpecialOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
 
@@ -16,7 +16,8 @@ it("keeps the quantity price with the participating drinks and closes it at the 
   const host = document.createElement("div");
   const root = createRoot(host);
   try {
-    await act(async () => root.render(<PubHappyHour venueId={id} />));
+    const pub = publishedOffers.find(offer => offer.venueId === id);
+    await act(async () => root.render(<PubOffers pub={pub} branch={untimedBranchOffers(id)} />));
     await act(async () => { vi.advanceTimersByTime(1); });
     const list = [...host.querySelectorAll("details")].find((d) =>
       d.querySelector("summary")?.textContent?.startsWith("Any 2 for £6.60"));
@@ -27,7 +28,7 @@ it("keeps the quantity price with the participating drinks and closes it at the 
     expect(host.textContent).toMatch(/mix/i);
     expect(host.textContent).not.toMatch(/all day|today|on now|add to calendar/i);
     expect(host.querySelector('a[href="https://pintchecker.co.uk/venue/3"]')).not.toBeNull();
-    expect(publishedOffers.some((offer) => offer.venueId === id)).toBe(false);
+    expect(pub).toBeUndefined();
     await act(async () => { vi.advanceTimersByTime(1000); });
     expect(host.textContent).toBe("");
   } finally {
