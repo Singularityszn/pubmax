@@ -16,6 +16,26 @@ HTML cacheability remains a security decision, not a deployment toggle. The
 [CSP and caching decision brief](https://github.com/Singularityszn/pubmax/blob/9ca837207f9bca5e8bba45dc967656d9d1bc7384/docs/evidence/csp-vs-caching.md) owns the options
 and pending captain decision.
 
+## Log suspected bots without challenging visitors
+
+This change is independent of a site release. Merging the PR does not publish a firewall rule.
+The project is `chengdu` (pubmaxxing.com). Use the signed-in Vercel CLI with
+`--project prj_FAC09rdCxDiGujUHeDOeZ04JLymc` for the checks below.
+
+1. Run `vercel firewall diff` with the project flag. Stop if someone else has staged changes.
+2. Run `npm run firewall:bot-log:draft`. It stages only Bot Protection in Log mode.
+3. Check the project diff again. Confirm the only change is Bot Protection set to Log.
+   A firewall publish applies the entire draft. Leave publication to the captain.
+4. After publication, filter Firewall Traffic by Bot Protection. Compare matches on
+   map reads, search crawlers, link previews and uptime checks with ordinary visits.
+   Log mode does not block requests. Normal usage still counts.
+
+To undo this change after publication, stage the same command with `--action off`
+in place of `--action log` and review the diff before publication.
+Do not use a blanket AI denial or enable metered rate limits for this check.
+See [Bot Management](https://vercel.com/docs/bot-management) and
+[Firewall pricing](https://vercel.com/docs/vercel-firewall/vercel-waf/usage-and-pricing).
+
 ## Environment variables
 
 Set these in the Vercel project (Settings → Environment Variables).
@@ -399,7 +419,8 @@ Use this step only after the approved production release passes its smoke checks
 1. Check that the root key file on pubmaxxing.com matches the file under `public/`.
 2. Preview the changed pages with `npm run indexnow -- https://pubmaxxing.com/pint-index https://pubmaxxing.com/crawls`.
 3. With permission to submit, append `--send` to the same command.
-4. For a site-wide change, use `npm run indexnow -- --sitemap` to preview the production sitemap. Append `--send` only when all those pages changed.
+4. To preview pages dated on or after a UTC day, use `npm run indexnow -- --sitemap --since 2026-12-23`. Replace the date with the first day of the published changes. This uses sitemap `lastmod` and excludes undated pages. Supply undated or copy-only changes by URL.
+5. For a site-wide change, use `npm run indexnow -- --sitemap` to preview the production sitemap. Append `--send` only when all those pages changed.
 
 The script reads only the fixed sitemap URL and posts to the [IndexNow endpoint](https://www.indexnow.org/documentation). It does not follow redirects. HTTP 200 means receipt. HTTP 202 means that key verification is pending. On failure, check the key and the reported batch before resubmitting the remaining URLs.
 

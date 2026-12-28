@@ -35,6 +35,7 @@ import { completedPlanRecap } from "./helpers/planSeatPermissionCases";
 import { assertPlanAlertSettingsPrivate, assertPriceAlertPreferencesPrivate } from "./helpers/pushAlertPermissionCases";
 import { addLinkInvitePermissionCases } from "./helpers/addLinkInvitePermissionCases";
 import { listingRsvpPermissionCases } from "./helpers/listingRsvpPermissionCases";
+import { venueAreaPermissionCases } from "./helpers/venueAreaPermissionCases";
 import { pubCostsPermissionCases } from "./helpers/pubCostsPermissionCases";
 import { assertOnlineTablePrivacy } from "./helpers/messageOnlinePermissionCases";
 import { defined } from "@/__tests__/helpers/defined";
@@ -632,6 +633,7 @@ function planStopOrder(): string {
 
 listingRsvpPermissionCases({ actors: ACTORS, truth, visibleRows, request });
 addLinkInvitePermissionCases({ actors: ACTORS, truth, attemptAsRole, request });
+venueAreaPermissionCases({ actors: ACTORS, truth, attemptAsRole, request, reloadSchema: () => requireSession().reloadPostgrestSchema() });
 pubCostsPermissionCases({ actors: ACTORS, truth, request });
 
 describe("private Plan: read", () => {

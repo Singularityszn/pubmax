@@ -166,6 +166,7 @@ export function dispatchFetch(
   listener: Listener,
   request: Request,
   preloadResponse?: Promise<Response | undefined>,
+  resultingClientId?: string,
 ): {
   response: Promise<unknown> | null;
   lifetime: Promise<unknown>[];
@@ -175,6 +176,7 @@ export function dispatchFetch(
   listener({
     request,
     preloadResponse,
+    resultingClientId,
     respondWith(value: Promise<unknown>) {
       response = Promise.resolve(value);
     },

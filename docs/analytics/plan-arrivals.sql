@@ -18,7 +18,7 @@ WITH visits AS (
            countIf(action = 'plan_pub_loaded') AS linked,
            countIf((action = 'pub_plan_clicked' OR (action = 'planning_handoff_opened' AND destination = 'plan'))
                AND seen_at BETWEEN added_at - INTERVAL 30 MINUTE AND added_at) AS entries,
-           countIf((action IN ('plan_saved', 'plan_one_tap')
+           countIf((action IN ('plan_saved', 'plan_one_tap', 'plan_night_added')
                OR (action = 'plan_created' AND page = '/plan')
                OR (action = 'plan_step' AND step IN ('manual', 'generate', 'save'))
                OR (action = 'stop_added' AND surface = 'plan'))

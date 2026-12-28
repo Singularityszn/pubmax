@@ -19,16 +19,12 @@ const requestDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "nu
 
 type Answer = (request: OperatorTableRequest, to: TableRequestOutcome) => Promise<boolean>;
 
-export default function TableRequests({ pub, inbox }: { pub: BusinessPub; inbox: TableInbox }) {
-  const { data, at, failed, refresh, change, requests } = inbox;
+export type TableAnswers = { answer: Answer; answered: readonly string[] };
+
+/** One set of answers for both lists, so a request answered on this screen stays where it was. */
+export function useTableAnswers(pub: BusinessPub, { refresh, change }: TableInbox): TableAnswers {
   // A request answered on this screen stays in view, so a wrong tap can be put right.
   const [answered, setAnswered] = useState<readonly string[]>([]);
-  const oldest = londonDayKey(at - ASK_FOR_DAYS * DAY_MS);
-  const ready = data?.status === "ready";
-  const asking = requests.filter((request) => request.due && request.date >= oldest
-    && (answered.includes(request.id) || request.outcome === null || request.outcome === "accepted"));
-  const coming = requests.filter((request) => !request.due);
-
   const answer: Answer = async (request, to) => {
     try {
       const response = await authedActionFetch("/api/table-requests", {
@@ -49,35 +45,48 @@ export default function TableRequests({ pub, inbox }: { pub: BusinessPub; inbox:
       return false;
     }
   };
+  return { answer, answered };
+}
 
+type Listed = { pub: BusinessPub; inbox: TableInbox; answers: TableAnswers };
+
+/** Groups whose time has come. Shown only while there is one to answer for. */
+export function DidTheyCome({ pub, inbox, answers }: Listed) {
+  const oldest = londonDayKey(inbox.at - ASK_FOR_DAYS * DAY_MS);
+  const asking = inbox.requests.filter((request) => request.due && request.date >= oldest
+    && (answers.answered.includes(request.id) || request.outcome === null || request.outcome === "accepted"));
+  return asking.length > 0 ? (
+    <section className="businessRequests" aria-labelledby="business-came">
+      <h2 id="business-came">Did they come?</h2>
+      <ul>{asking.map((request) => <RequestRow key={request.id} pub={pub} request={request} onAnswer={answers.answer} />)}</ul>
+    </section>
+  ) : null;
+}
+
+export default function TableRequests({ pub, inbox, answers }: Listed) {
+  const { data, failed, refresh, requests } = inbox;
+  const ready = data?.status === "ready";
+  const coming = requests.filter((request) => !request.due);
   return (
-    <div className="businessRequests">
-      {asking.length > 0 ? (
-        <section aria-labelledby="business-came">
-          <h2 id="business-came">Did they come?</h2>
-          <ul>{asking.map((request) => <RequestRow key={request.id} pub={pub} request={request} onAnswer={answer} />)}</ul>
-        </section>
+    <section className="businessRequests" aria-labelledby="business-requests">
+      <h2 id="business-requests">Table requests</h2>
+      {coming.length > 0 ? (
+        <ul>{coming.map((request) => <RequestRow key={request.id} pub={pub} request={request} onAnswer={answers.answer} />)}</ul>
+      ) : ready ? (
+        <p>
+          {TABLE_REQUESTS_LIVE
+            ? "None waiting. New ones show here and come to your email."
+            : "Coming soon. They’ll show here and come to your email."}
+        </p>
+      )
+        : !failed && !data ? <p role="status">Loading your table requests…</p> : null}
+      {failed || (data && !ready) ? (
+        <div className="businessRetry" role="status">
+          <p>We could not check for new table requests just now.</p>
+          <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
+        </div>
       ) : null}
-      <section aria-labelledby="business-requests">
-        <h2 id="business-requests">Table requests</h2>
-        {coming.length > 0 ? (
-          <ul>{coming.map((request) => <RequestRow key={request.id} pub={pub} request={request} onAnswer={answer} />)}</ul>
-        ) : ready ? (
-          <p>
-            {TABLE_REQUESTS_LIVE
-              ? "None waiting. New ones show here and come to your email."
-              : "Coming soon. They’ll show here and come to your email."}
-          </p>
-        )
-          : !failed && !data ? <p role="status">Loading your table requests…</p> : null}
-        {failed || (data && !ready) ? (
-          <div className="businessRetry" role="status">
-            <p>We could not check for new table requests just now.</p>
-            <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
-          </div>
-        ) : null}
-      </section>
-    </div>
+    </section>
   );
 }
 

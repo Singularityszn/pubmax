@@ -37,8 +37,8 @@ export function filterMapVenues(
   }
 
   const run = (query: string) => [
-    ...filterVenues(slim, { ...slimPinFilters, query }, hasPintDrops, openNowState, pintSignals, false),
-    ...filterVenues(hydrated, { ...filters, query }, hasPintDrops, openNowState, pintSignals, false),
+    ...filterVenues(slim, { ...slimPinFilters, query }, hasPintDrops, openNowState, pintSignals, false, venues),
+    ...filterVenues(hydrated, { ...filters, query }, hasPintDrops, openNowState, pintSignals, false, venues),
   ];
   // A drink word or "under £N" is a view, not a name. Only the rest of the
   // query narrows: the whole text first, so "The Ale House" still finds itself,

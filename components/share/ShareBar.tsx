@@ -12,6 +12,7 @@ import {
 
 import { trackEvent } from "@/lib/analytics";
 import type { ContentShareSurface } from "@/lib/analyticsEvents";
+import { safePlanInvitePath } from "@/lib/planCrewInviteUrl";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { siteOrigin } from "@/lib/siteUrl";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
@@ -100,11 +101,14 @@ export default function ShareBar({ url, title, text, compact = false, onShare }:
     () => toAbsoluteUrl(url, PRODUCTION_SITE_ORIGIN),
   );
   const shareText = text?.trim() || title;
-  const isPlanInvite = /^\/plan\/[^/?#]+/.test(url);
+  const isPlanInvite = Boolean(safePlanInvitePath(url));
 
   const trackPlanInvite = useCallback((channel: string) => {
-    if (isPlanInvite) trackEvent("plan_invite_sent", { channel });
-    trackEvent("content_shared", { channel, surface: shareSurfaceFromUrl(url) });
+    if (isPlanInvite) {
+      if (channel === "copy") trackEvent("plan_invite_link_copied");
+      else trackEvent("plan_invite_sent", { channel });
+    }
+    trackEvent("content_shared", { channel, surface: isPlanInvite ? "plan" : shareSurfaceFromUrl(url) });
     onShare?.(channel);
   }, [isPlanInvite, url, onShare]);
 
