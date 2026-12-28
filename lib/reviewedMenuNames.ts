@@ -10,6 +10,11 @@ type PrintedNames = {
 // The original section establishes drink type for these house names and unusual spellings.
 // Match the exact source, venue and serving so the exception cannot transfer to a different list.
 const names = new Map<string, PrintedNames>([
+  ["venue-uk-n771112360", {
+    source: "https://www.thesheaf.co.uk/wp-content/uploads/2023/06/Price-List-June-2023.pdf",
+    category: "coffee", sizes: ["Not stated"],
+    names: ["Cappuchino"],
+  }],
   ["venue-uk-n5002591274", {
     source: "https://www.brooklynbar.co.uk/wp-content/uploads/2022/11/EBG_B004-BROOKLYN-COCKTAIL-MENU-1-3-A3-6pp-MAY2022.pdf",
     category: "alcohol-free", sizes: ["Not stated"],
