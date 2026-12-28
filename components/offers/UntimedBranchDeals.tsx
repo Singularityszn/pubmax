@@ -1,13 +1,16 @@
 import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { offerReviewEndsAt } from "@/lib/operatorOffers";
-import type { UntimedBranchOffers } from "@/lib/branchSpecialOffers";
+import type { UntimedBranchOffers, UntimedDeal } from "@/lib/branchSpecialOffers";
 
-function Deal({ item }: { item: UntimedBranchOffers["deals"][number] }) {
-  if (item.choices) return <details className="pubOfferChoices">
-    <summary>{item.title} · {item.choices.length} {item.choices.length === 1 ? "choice" : "choices"}</summary>
-    <ul>{item.choices.map(choice => <li key={choice}>{choice}</li>)}</ul>
+function MultiBuy({ title, choices }: { title: string; choices: readonly string[] }) {
+  return <details className="pubOfferChoices">
+    <summary>{title} · {choices.length} {choices.length === 1 ? "choice" : "choices"}</summary>
+    <ul>{choices.map(choice => <li key={choice}>{choice}</li>)}</ul>
   </details>;
+}
+
+function Deal({ item }: { item: UntimedDeal }) {
   return <>
     <strong className="pubOfferTitle">{item.title}</strong>
     <p className="pubOfferTerms">{item.terms}</p>
@@ -40,7 +43,7 @@ export function UntimedBranchDeals({ branch }: { branch: UntimedBranchOffers }) 
     <h3>{heading}</h3>
     <p className="pubOfferNote">{branch.notice}</p>
     {[first, ...more].map(item => item.choices
-      ? <Deal key={item.title} item={item} />
+      ? <MultiBuy key={item.title} title={item.title} choices={item.choices} />
       : <div className="pubOfferDay" key={item.title}><Deal item={item} /></div>)}
     <div className="pubOfferActions">
       <a href={branch.source} target="_blank" rel="noopener noreferrer">
