@@ -35,7 +35,20 @@ type SampleList = {
 const wineGlasses = ["125ml", "175ml", "250ml"];
 const pilot = "venue-uk-w1080938531";
 const notsa = "venue-uk-n4693974643";
+const craswall = "venue-uk-w211193269";
+const georgeStreet = "venue-uk-n2100296385";
+const georgeStreetMenu = "https://www.slugandlettuce.co.uk/bars/edinburgh-george-street/menus";
 const sampleLists = new Map<string, SampleList>([
+  [craswall, {
+    url: "https://static1.squarespace.com/static/60282abe95d3831c8dd4aced/t/6aadbea0ebacdc5f43ce8795/1789771424107/Updated%2BDrinks%2BMenu%2B%281%29.pdf",
+    note: "The Bull’s Head in Craswall published this sample drinks menu in September 2026. Check today’s prices with the pub.",
+    wine: ["500ml", "750ml"],
+  }],
+  ["venue-uk-w1364461483", {
+    url: "https://static1.squarespace.com/static/5c6a86d57fdcb81f0e8e3569/t/688a4c7c271c40687881b072/1753894012819/10.png",
+    note: "The Boxing Hare publishes a sample wine list. Glasses hold 175ml and carafes hold 500ml.",
+    wine: ["175ml", "500ml carafe"],
+  }],
   [pilot, {
     url: "https://www.thepilotfolkestone.co.uk/pdfs/thepilot_menu_drinks-hot.pdf",
     note: "The Pilot’s sample menus include winter drinks. The selection depends on season and availability.",
@@ -104,6 +117,9 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 export function venueMenuNote(venueId: string | undefined): string | null {
+  if (venueId === georgeStreet) {
+    return "The July 2026 George Street menu advertises 50% off cocktails, including alcohol-free and sharing options. Prices are as printed. Check the discount with the bar.";
+  }
   if (venueId) {
     const sample = sampleLists.get(venueId);
     if (sample) return sample.note;
@@ -168,7 +184,9 @@ const menus = new Map([
   ["https://www.theritzlondon.com/content/uploads/2026/06/The-Rivoli-Bar-Secret-Garden-Menu-Drinks.pdf", rivoli],
 ]);
 
-export function menuOnlyVenue(sourceUrl: unknown, drinkLabel: unknown): string | undefined {
+export function menuOnlyVenue({ sourceUrl, drinkLabel, category, servingSize }: Record<string, unknown>): string | undefined {
+  // Only the measured wines and priced bottles on this list have ordinary prices.
+  if (sourceUrl === georgeStreetMenu && (category !== "wine" || servingSize === "Not stated")) return georgeStreet;
   if (sourceUrl === "https://chezburtonwaitingroom.com/wine-list/" &&
       typeof drinkLabel === "string" && sparklingWines.has(drinkLabel)) return waitingRoom;
   if (sourceUrl === leedsBar && typeof drinkLabel === "string" && ciderAndShandy.has(drinkLabel)) return napoleons;
@@ -198,6 +216,7 @@ export function hasRestrictedMenuMeasure(venueId: string, category: unknown, siz
   if (typeof size !== "string") return false;
   if (venueId === waitingRoom) return category === "wine" && size === "200ml";
   if (venueId === notsa) return category === "cocktail" && size === "Each";
+  if (venueId === craswall && size === "Pint") return category === "beer" || category === "other";
   if (category === "wine" && sampleLists.get(venueId)?.wine?.includes(size)) return true;
   if (venueId === napoleons) return category === "other" && size === "Pint";
   if (venueId === northLane) return category === "wine" && ["125ml", "175ml", "200ml"].includes(size);
