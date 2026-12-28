@@ -1,25 +1,25 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-28T16:27:56.000Z",
-  "sourceDateEpoch": 1798475276,
+  "generatedAt": "2026-12-28T16:50:01.000Z",
+  "sourceDateEpoch": 1798476601,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 766001,
+    "rows": 766537,
     "venues": 40362,
     "byStanding": {
-      "listed": 727502,
+      "listed": 728038,
       "estimate": 38499
     },
     "byLane": {
       "listing-site": 349612,
-      "site-harvest": 376724,
+      "site-harvest": 377260,
       "estimate": 38499,
       "drink-price-update": 1166
     }
   },
   "notes": [
     "site-harvest: 16985 row(s) read from data/uk_prices/site_harvest.jsonl",
-    "site-harvest: 362219 region scrape row(s) read",
+    "site-harvest: 362755 region scrape row(s) read",
     "drink-price-update: 1169 row(s) considered",
     "listing-site: 476 Pint Prices row(s) considered",
     "listing-site: 297354 Spooners row(s) considered",
