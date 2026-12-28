@@ -132,6 +132,44 @@ it.each([
   expect(isRecordedPintPrice(row)).toBe(false);
 });
 
+const morecambe = "https://johnnys-morecambe.com/wp-content/uploads/2022/07/WEB_JNY006_drink_V2.pdf";
+const noels = "https://noelsbar.co.uk/wp-content/uploads/2026/07/Noels-Cocktail-2026-web_compressed.pdf";
+const leeds = "https://napoleons-casinos.co.uk/the-casinos/leeds/food-and-drink/drinks-menu/";
+
+it.each([
+  reading("venue-uk-w971213611", morecambe, "beer", "FOSTERS", 3.4, "Pint"),
+  reading("venue-uk-w971213611", morecambe, "other", "STRONGBOW DARK FRUITS", 11, "4 Pint Jug"),
+  reading("venue-lds-fmcfis", leeds, "other", "CARLING SHANDY", 5, "Pint"),
+  reading("venue-lds-pvpq9q", "https://no14northlane.co.uk/wp-content/uploads/2026/03/Wine-List-new-2026.pdf",
+    "wine", "Rosé Spumante, Lunetta", 11.5, "200ml"),
+  reading("venue-bhm-1cnswoa", noels, "coffee", "Latte / Cappuccino", 4),
+  reading("venue-bhm-1cnswoa", noels, "whisky", "Jamesons", 11, "50ml"),
+  reading("venue-uk-w103835230", "https://www.cavellscafebar.com/menu-1", "coffee", "Espresso", 2.5, "2oz"),
+])("only shows $drinkLabel on the menu at its own venue", (row) => {
+  expect(venueDisplayMenuUpdates([row])).toMatchObject([{ drinkName: row.drinkLabel, servingSize: row.servingSize }]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+  expect(isRecordedPintPrice(row)).toBe(false);
+  expect(listedBeerPintRow(row)).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, menuOnly: undefined })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, venueId: "venue-uk-w217467900" })).toBe(false);
+});
+
+it.each([
+  reading("venue-lds-fmcfis", leeds, "alcohol-free", "NO-MOJITO", 4, "Mocktail"),
+  reading("venue-uk-w103835230", "https://www.cavellscafebar.com/menu-1", "coffee", "Coffee & Cream", 3.5, "small"),
+])("checks the section and source of $drinkLabel before displaying the price", (row) => {
+  expect(venueDisplayMenuUpdates([row])).toHaveLength(1);
+  expect(venueDisplayMenuUpdates([{ ...row, venueId: "venue-uk-w217467900", sourceUrl: aperitivo }])).toEqual([]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+});
+
+it("keeps a separately priced beer pint at the Leeds bar comparable", () => {
+  const beer = { ...reading("venue-lds-fmcfis", leeds, "beer", "WORTHINGTONS", 4.8, "Pint"), menuOnly: undefined };
+  expect(isValidUkPriceBundleRow(beer)).toBe(true);
+  expect(isRecordedPintPrice(beer)).toBe(true);
+  expect(namedBundleMenuUpdates([beer])).toHaveLength(1);
+});
+
 it("shows both d’A bottles only from the reviewed Corner House wine list", () => {
   for (const [label, price] of [["d’A Viognier", 27.5], ["d’A Malbec", 28.5]] as const) {
     const wine = reading("venue-cam-1ljdrs7", cornerHouse, "wine", label, price, "Bottle");

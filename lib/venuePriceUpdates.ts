@@ -77,7 +77,11 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
   // Ignore a final (V) only for this check. Keep the printed label on the menu.
   if (row.category === "coffee" && !plainCoffeeLabel(label) && !plainCoffeeLabel(label.replace(/\s+\(V\)$/i, ""))) {
     if (row.lane !== "site-harvest") return false;
+    if (label === "Coffee & Cream") return row.menuOnly === true && row.servingSize === "small" &&
+      row.venueId === "venue-uk-w103835230" && row.sourceUrl === "https://www.cavellscafebar.com/menu-1";
     if (row.menuOnly && row.servingSize === "Not stated") {
+      if (label === "Latte / Cappuccino") return row.venueId === "venue-bhm-1cnswoa" &&
+        row.sourceUrl === "https://noelsbar.co.uk/wp-content/uploads/2026/07/Noels-Cocktail-2026-web_compressed.pdf";
       if (label === "Baby Chino") return row.venueId === "venue-uk-w525169089" &&
         row.sourceUrl === "https://bullsheadinn.com/wp-content/uploads/2024/05/DRINKS-MENU-Bulls-Head-Inn-_May-2024_FINAL.pdf";
       if (label === "Cappuccino/Latte/Flat White") return row.venueId === "venue-uk-n471965689" &&
@@ -114,6 +118,8 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
 
 function reviewedAlcoholFreeLabel(row: UkPriceBundleRow, label: string): boolean {
   if (row.lane !== "site-harvest") return false;
+  if (label === "NO-MOJITO") return row.menuOnly === true && row.servingSize === "Mocktail" &&
+    row.venueId === "venue-lds-fmcfis" && row.sourceUrl === "https://napoleons-casinos.co.uk/the-casinos/leeds/food-and-drink/drinks-menu/";
   const club = reviewedBaseClub(row.venueId);
   if (club && "documentDate" in club) return isClubMenuPrice(row);
   if (row.venueId === roxy.id && row.sourceUrl === roxy.menu && row.menuOnly && row.servingSize === "Mocktail") {
