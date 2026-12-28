@@ -74,6 +74,15 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       // Both invoices carry one date, so the line saved last is the product's cost, and Bob's newer link is the pub's link.
       expect(shared.products).toMatchObject([{ packCostPence: 17000 }]);
       expect(shared.drinks.find((row) => row.field === pint)?.product).toMatchObject({ packCostPence: 17000 });
+
+      truth(`insert into public.pub_drink_specs (venue_id, field, parts, written_by)
+        select '${PUB}', 'Test drink ' || n, '[{"productKey":"zed stout|11 gal keg","ml":25}]'::jsonb, '${ALICE}'
+        from generate_series(1,498) n`);
+      const { pubCostsStore } = await import("@/lib/pubCostsStore");
+      const saved = await Promise.all([ALICE, BOB].map((writer, i) =>
+        pubCostsStore().setSpec(PUB, writer, "Last drink " + i, mixed.parts)));
+      expect(saved.filter(Boolean)).toHaveLength(1);
+      expect(truth(`select count(distinct field) from public.pub_drink_specs where venue_id = '${PUB}'`)).toBe("500");
     });
 
     it("shows the later operator none of the earlier operator's stock list or its moves, and holds the list at its limit under two requests at once", async () => {
@@ -94,7 +103,7 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       runs(ALICE, "verified");
       expect((await change(actors.BEARER_ALICE, "POST", { line: line("Zed stout") })).status).toBe(201);
       const hers = (await read(actors.BEARER_ALICE)).lines;
-      expect((await change(actors.BEARER_ALICE, "PATCH", { id: hers[0]!.id, countTenths: 14 })).status).toBe(200);
+      expect((await change(actors.BEARER_ALICE, "PATCH", { id: hers[0]!.id, key: "zed stout|11 gal keg", countTenths: 14 })).status).toBe(200);
       // A delivery and waste change what her line holds, and each is one row that nobody changes after.
       const drop = { id: hers[0]!.id, move: { kind: "delivery", tenths: 20, note: "Zed drop", key: "zed-drop-0001" } };
       expect((await change(actors.BEARER_ALICE, "POST", drop)).status).toBe(201);
@@ -105,13 +114,13 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       expect(((await (await moves(actors.BEARER_ALICE, hers[0]!.id)).json()) as { moves: { kind: string; tenths: number }[] }).moves
         .map((move) => `${move.kind}:${move.tenths}`)).toEqual(["waste:-5", "delivery:20", "count:14"]);
       // A count made on the figure from before the delivery is refused, and the answer holds the line as it is now.
-      const stale = await change(actors.BEARER_ALICE, "PATCH", { id: hers[0]!.id, countTenths: 15, seen: 0 });
+      const stale = await change(actors.BEARER_ALICE, "PATCH", { id: hers[0]!.id, key: "zed stout|11 gal keg", countTenths: 15, seen: 0 });
       expect(stale.status).toBe(409);
       expect(await stale.json()).toMatchObject({ code: "STOCK_CHANGED", details: { line: { id: hers[0]!.id, countTenths: 14, onHandTenths: 29 } } });
 
       // A second member of staff counts her line and records waste, then leaves. The count and the waste stand.
       runs(BOB, "verified");
-      expect((await change(actors.BEARER_BOB, "PATCH", { id: hers[0]!.id, countTenths: 30 })).status).toBe(200);
+      expect((await change(actors.BEARER_BOB, "PATCH", { id: hers[0]!.id, key: "zed stout|11 gal keg", countTenths: 30 })).status).toBe(200);
       expect((await change(actors.BEARER_BOB, "POST", { id: hers[0]!.id, move: { kind: "waste", tenths: 5, key: "zed-waste-0002" } })).status).toBe(201);
       runs(BOB, "revoked");
       expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([{ countTenths: 30, onHandTenths: 25 }]);
@@ -126,7 +135,7 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       const his = await read(actors.BEARER_BOB);
       expect(his.text).not.toMatch(/zed/i);
       expect(his.lines).toEqual([]);
-      expect((await change(actors.BEARER_BOB, "PATCH", { id: hers[0]!.id, countTenths: 0 })).status).toBe(400);
+      expect((await change(actors.BEARER_BOB, "PATCH", { id: hers[0]!.id, key: "zed stout|11 gal keg", countTenths: 0 })).status).toBe(400);
       expect(await (await change(actors.BEARER_BOB, "DELETE", { id: hers[0]!.id })).json()).toEqual({ removed: false });
       expect((await change(actors.BEARER_BOB, "POST", { id: hers[0]!.id, move: { kind: "delivery", tenths: 20, key: "zed-drop-0002" } })).status).toBe(400);
       expect((await moves(actors.BEARER_BOB, hers[0]!.id)).status).toBe(400);
@@ -138,7 +147,7 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       const seen = await (await moves(actors.BEARER_BOB, own.id)).text();
       expect(seen).not.toMatch(/zed/i);
       expect(JSON.parse(seen)).toEqual({ ready: true, moves: [] });
-      expect((await change(actors.BEARER_BOB, "PATCH", { id: own.id, countTenths: 3 })).status).toBe(200);
+      expect((await change(actors.BEARER_BOB, "PATCH", { id: own.id, key: "zed stout|11 gal keg", countTenths: 3 })).status).toBe(200);
       expect((await read(actors.BEARER_BOB)).lines).toMatchObject([{ countTenths: 3, onHandTenths: 3 }]);
       expect(truth(`select string_agg(m.kind || ':' || m.written_by, ',' order by m.seq) from public.pub_stock_moves m
         join public.pub_stock_lines s on s.id = m.line_id where s.venue_id = '${PUB}'`))

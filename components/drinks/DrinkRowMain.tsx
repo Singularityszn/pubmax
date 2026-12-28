@@ -18,6 +18,7 @@
 
 import { useId, useState } from "react";
 
+import ContributionLink from "@/components/social/ContributionLink";
 import DrinkRatingAction from "@/components/ratings/DrinkRatingAction";
 import DrinkRatingRow from "@/components/ratings/DrinkRatingRow";
 import { useDrinkRating } from "@/components/ratings/useDrinkRating";
@@ -29,9 +30,10 @@ export type DrinkRowMainProps = {
   /** The one-line descriptor (producer, style, region, abv), or "". */
   meta: string;
   venueId?: string;
+  venueName?: string;
 };
 
-export default function DrinkRowMain({ drink, meta, venueId }: DrinkRowMainProps) {
+export default function DrinkRowMain({ drink, meta, venueId, venueName }: DrinkRowMainProps) {
   const [open, setOpen] = useState(false);
   const serving = drink.provenance.lane === "drink-price-update"
     ? menuServingLabel(drink.category, drink.servingSize ?? null, drink.name, drink.provenance.source)
@@ -76,6 +78,11 @@ export default function DrinkRowMain({ drink, meta, venueId }: DrinkRowMainProps
             rating={rating}
             accent="var(--cat-accent)"
           />
+        ) : null}
+        {open && venueId && venueName && rating.acceptedRevision !== undefined && rating.myRating !== null ? (
+          <ContributionLink revision={rating.acceptedRevision} seed={{
+            venueId, venueName, body: `${drink.name} · My rating: ${rating.myRating}/5`,
+          }} />
         ) : null}
       </div>
     </div>

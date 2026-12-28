@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
 import { homeProductDescription } from "@/lib/siteProductCopy";
@@ -217,7 +217,7 @@ export async function renderHomeOgCard() {
 
   // A card drawn without its counts must not be held by a CDN or a crawler,
   // or the preview stays countless after the read recovers.
-  return new ImageResponse(<HomeOgCard figures={figures} />, {
+  return sharePicture(<HomeOgCard figures={figures} />, {
     ...OG_SIZE,
     fonts: loadOgFonts(),
     headers: figures ? OG_CACHE_HEADERS : { "cache-control": "no-store" },

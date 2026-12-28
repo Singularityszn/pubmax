@@ -108,6 +108,9 @@ async function prepare(page: Page, width: number, options: {
   await page.route(/\/data\/venues_slim\.json(?:\?.*)?$/, (route) => route.fulfill({ json: { ...core, rows } }));
   await page.route(/\/data\/venues_slim\.(?!manifest\.)[^/?]+\.json(?:\?.*)?$/, (route) =>
     route.fulfill({ json: { ...core, rows } }));
+  // With no price in range, Near me also reads the national pub packs. A real pub there can be the closest.
+  const base = JSON.parse(await readFile("public/data/uk_base/manifest.json", "utf8")) as Record<string, unknown>;
+  await page.route(/\/data\/uk_base\/manifest\.json(?:\?.*)?$/, (route) => route.fulfill({ json: { ...base, shards: [] } }));
   return errors;
 }
 
@@ -244,7 +247,7 @@ test("nearest boundary: an all-unpriced list still names a pub without inventing
   await expect(nearest(answer)).toContainText(UNPRICED.name);
   await expect(nearest(answer)).not.toContainText("£");
   await expect(answer.locator(".nmnList > li")).toHaveCount(0);
-  await expect(answer).toContainText("We don't have priced pubs right where you are yet.");
+  await expect(answer).toContainText("No recent pint prices to show near you");
   await expect(nearest(answer).getByRole("link", { name: "OpenStreetMap contributors" }))
     .toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
   expect(errors).toEqual([]);

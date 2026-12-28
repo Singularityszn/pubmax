@@ -21,6 +21,7 @@ import {
   type OperatorFact,
   type OperatorFactKind,
 } from "@/lib/operatorFacts";
+import { OPENING_PREFIX } from "@/lib/pubOpenings";
 import type { OperatorProposal } from "@/lib/operatorProposals";
 import {
   admin,
@@ -35,6 +36,7 @@ const STORE_TAG = "operator-facts";
 
 /** Bounded reads: never return more than this many rows for one query. */
 const MAX_FACT_ROWS = 50;
+type DayView = "openings" | "day";
 
 const FACT_KINDS: readonly OperatorFactKind[] = ["correction", "event", "offer", "response"];
 const NIGHT_KINDS: readonly OperatorFactKind[] = ["event", "offer"];
@@ -50,8 +52,11 @@ export type OperatorFactsStore = {
   withdraw(proposalId: string, now?: number): boolean | Promise<boolean>;
   /** Published facts stored under any of a venue's ids, newest first. Fail-soft (degraded, []). */
   listPublishedForVenue(venueId: string): Promise<OperatorFactsRead>;
-  /** Published events and offers dated for one London day, newest first. Fail-soft (degraded, []). */
-  listPublishedForDay(serviceDay: string): Promise<OperatorFactsRead>;
+  /**
+   * Published events and offers dated for one London day, newest first. `kinds` and `venueIds` narrow
+   * them before the row limit, so one kind or one busy day cannot crowd out a pub. Fail-soft (degraded, []).
+   */
+  listPublishedForDay(serviceDay: string, kinds?: readonly OperatorFactKind[], venueIds?: readonly string[], view?: DayView): Promise<OperatorFactsRead>;
 };
 
 function byNewest(left: OperatorFact, right: OperatorFact): number {
@@ -89,13 +94,15 @@ export const memoryOperatorFactsStore = {
     return { status: "ready", facts };
   },
 
-  async listPublishedForDay(serviceDay: string) {
+  async listPublishedForDay(serviceDay: string, kinds = NIGHT_KINDS, venueIds?: readonly string[], view?: DayView) {
     const facts = [...byProposalId.values()]
       .filter(
         (fact) =>
           isPublishedOperatorFact(fact) &&
           fact.onDate === serviceDay &&
-          NIGHT_KINDS.includes(fact.kind),
+          kinds.includes(fact.kind) &&
+          (!view || Boolean(fact.kind === "offer" && fact.body?.startsWith(OPENING_PREFIX)) === (view === "openings")) &&
+          (!venueIds || venueIds.includes(fact.venueId)),
       )
       .sort(byNewest)
       .slice(0, MAX_FACT_ROWS)
@@ -225,23 +232,25 @@ export const supabaseOperatorFactsStore: OperatorFactsStore = {
     });
   },
 
-  async listPublishedForDay(serviceDay) {
+  async listPublishedForDay(serviceDay, kinds = NIGHT_KINDS, venueIds, view) {
+    if (venueIds?.length === 0) return { status: "ready", facts: [] };
     return guard<OperatorFactsRead>({
       context: "list-day",
       onError: async () => ({ status: "degraded" as const, facts: [] }),
       message: "night read failed",
       run: async () => {
-        const { data, error } = await admin()
-          .from(TABLE)
-          .select("*")
+        const dated = admin().from(TABLE).select("*");
+        if (view === "openings") dated.eq("kind", "offer").like("body", OPENING_PREFIX + "%");
+        if (view === "day") dated.or(`kind.neq.offer,body.is.null,body.not.like.${OPENING_PREFIX}*`);
+        const { data, error } = await (venueIds ? whereVenueIdIn(dated, venueIds) : dated)
           .eq("on_date", serviceDay)
-          .in("kind", [...NIGHT_KINDS])
+          .in("kind", [...kinds])
           .is("withdrawn_at", null)
           .order("published_at", { ascending: false })
           .limit(MAX_FACT_ROWS);
         if (error) throw new Error(error.message);
         const facts = publishedRows(data).filter(
-          (fact) => fact.onDate === serviceDay && NIGHT_KINDS.includes(fact.kind),
+          (fact) => fact.onDate === serviceDay && kinds.includes(fact.kind),
         );
         return { status: "ready" as const, facts };
       },

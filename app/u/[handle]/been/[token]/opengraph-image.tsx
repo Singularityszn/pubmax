@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { BEEN_CARD_COPY, beenCardCountLine, beenCardDay } from "@/lib/beenCard";
 import { readBeenCard } from "@/lib/beenCardShare.server";
@@ -24,7 +24,7 @@ export default async function Image({ params }: ImageProps) {
   const card = await readBeenCard(handle, decodeShareParam(token)).catch(() => null);
   const receipt = card?.receipt ?? null;
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <div
         style={{

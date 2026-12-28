@@ -6,7 +6,8 @@ import { Share2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import PintReceiptPaper from "@/components/pintdrop/PintReceiptPaper";
-import type { ReceiptShare } from "@/lib/pintReceipt";
+import ContributionLink from "@/components/social/ContributionLink";
+import { formatReceiptItem, type ReceiptShare } from "@/lib/pintReceipt";
 
 import "./receiptShareStep.css";
 
@@ -19,7 +20,10 @@ type Status = { tone: "ok" | "error"; text: string } | null;
 
 const SHARE_FAILED = "Couldn't share that. Open the receipt and copy its link.";
 
-export default function ReceiptShareStep({ share }: { share: ReceiptShare }) {
+export default function ReceiptShareStep({ share, venueId, revision }: {
+  share: ReceiptShare; venueId?: string; revision?: number;
+}) {
+  const { receipt } = share;
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
 
@@ -55,6 +59,12 @@ export default function ReceiptShareStep({ share }: { share: ReceiptShare }) {
           <Share2 size={16} aria-hidden="true" />
           Share your receipt
         </Button>
+        {venueId && revision !== undefined && receipt.drinker.startsWith("@") && receipt.price ? (
+          <ContributionLink revision={revision} seed={{
+            venueId, venueName: receipt.venueName,
+            body: [formatReceiptItem(receipt), receipt.price, receipt.rating && `My rating: ${receipt.rating}/5`].filter(Boolean).join(" · "),
+          }} />
+        ) : null}
         <Link<string> className="receiptShareStep__open" href={share.path}>
           Open the receipt
         </Link>

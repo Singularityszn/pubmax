@@ -23,7 +23,8 @@ import {
   type PubPalToolTurn,
 } from "@/lib/pubPalToolTurnStore";
 import { palCrawlClarification } from "@/lib/palRecordReply";
-import { palOnlyNewScope, type PalOnlyNewScope } from "@/lib/palTaste.server";
+import { palOnlyNewScope, palTasteFitForSearch, type PalOnlyNewScope } from "@/lib/palTaste.server";
+import type { PalTasteFit } from "@/lib/palTasteFit";
 
 /**
  * "Somewhere new": the pubs the conversation's bound owner has been to, read
@@ -43,6 +44,12 @@ async function onlyNewScope(
     return { hint: "I couldn't check where you've been, so some of these you may know." };
   }
   return palOnlyNewScope(ownerId);
+}
+
+/** The bound owner's taste fit for a pub search. Any failure ranks without it. */
+function searchTasteFit(toolName: string, conversationId: string | null): Promise<PalTasteFit | null> | undefined {
+  if (toolName !== "search_venues" || !conversationId) return undefined;
+  return palTasteFitForSearch(async () => (await readPubPalToolTurnBinding(conversationId))?.ownerId ?? null);
 }
 
 function isEmptyArg(value: unknown): boolean {
@@ -187,9 +194,16 @@ export async function invokePubPalAskTool(input: {
   // answer unread: nothing from it is appended, spoken or returned. A price ask
   // the tools cannot answer starts no tool at all.
   const scope = onlyNewScope(input.toolName, input.args, input.conversationId);
+  const tasteFit = searchTasteFit(input.toolName, input.conversationId);
   const startTool = async () => (!isIndependentAskTool(input.toolName)
     ? answerLateFoodQuestion({ cityId, query, skipModel: true }, threadTurns) : null)
-    ?? runAskTool(input.toolName, args, { cityId, query, skipModel: true, excludeVenueIds: (await scope)?.exclude });
+    ?? runAskTool(input.toolName, args, {
+      cityId,
+      query,
+      skipModel: true,
+      excludeVenueIds: (await scope)?.exclude,
+      tasteFit,
+    });
   const clarification = clarificationForTool(input.toolName, query, threadTurns, args);
   const toolRun = priceRefusal || clarification ? null : startTool();
   // Awaited below on the unfenced path; this only keeps a fenced turn's

@@ -11,6 +11,8 @@ names the runbook section instead of repeating it.
 Tracks issue [#392](https://github.com/Singularityszn/pubmax/issues/392). Part of the
 relaunch map [#1354](https://github.com/Singularityszn/pubmax/issues/1354).
 
+Use the [launch week table](analytics/LAUNCH_WEEK.md) to read production activity and decide which journey needs testing.
+
 ## Owners
 
 Two owners, and no third.

@@ -13,6 +13,7 @@ import JsonLd from "@/components/seo/JsonLd";
 import { areaCanonicalRoute, areaLandingRoute } from "@/lib/areaLanding";
 import { areaLandingJsonLd, loadAreaLanding, loadAreaLandings } from "@/lib/areaLanding.server";
 import { loadDrinkBrandAreaLandings } from "@/lib/drinkBrandAreaLanding.server";
+import { londonNightHref } from "@/lib/planNightStart.server";
 import { mapAreaHref } from "@/lib/mapAreaArrival";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import {
@@ -103,7 +104,11 @@ export default async function AreaPage({ params }: PageProps) {
   }
 
   const area = matchingArea(landing.areaSlug)!;
-  const brandPages = (await loadDrinkBrandAreaLandings()).filter(
+  const [brands, nightHref] = await Promise.all([
+    loadDrinkBrandAreaLandings(),
+    londonNightHref(landing.rows.map((row) => row.venueId)),
+  ]);
+  const brandPages = brands.filter(
     (pair) => pair.areaSlug === landing.areaSlug,
   );
 
@@ -117,6 +122,7 @@ export default async function AreaPage({ params }: PageProps) {
         title={`Cheapest pints in ${landing.areaName}`}
         answer={<AreaPintAnswer landing={landing} />}
         primary={<Link<string> prefetch={false} href={mapAreaHref(area)}>Open {landing.areaName} on the map</Link>}
+        secondary={nightHref ? <Link<string> prefetch={false} href={nightHref} data-guide-plan>Plan a night</Link> : undefined}
       >
         <section className="drinkBrandDirectory__prices" aria-labelledby="area-price-heading">
           <div className="drinkBrandDirectory__sectionHead">

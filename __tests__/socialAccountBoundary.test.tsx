@@ -326,13 +326,8 @@ describe("Social account boundary", () => {
     });
 
     await flushAccountA();
-    // The crews card is lazy, so wait for its real import to land.
-    await vi.waitFor(async () => {
-      await act(async () => { await Promise.resolve(); });
-      expect(host.textContent).toContain("crew:account-a:alice");
-      expect(host.textContent).toContain(`@${A_MATES_PINT.handle} · `);
-    });
-
+    await act(async () => { await vi.dynamicImportSettled(); });
+    expect(host.textContent).toContain(`@${A_MATES_PINT.handle} · `);
     expect(host.textContent).toContain(A_FEED_POST.body);
     expect(host.textContent).toContain(A_OUTBOX_POST.body);
     expect(host.textContent).toContain("crew:account-a:alice");
