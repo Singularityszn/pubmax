@@ -35,18 +35,14 @@ function separatorOf(text: string): string {
 
 /**
  * Where the quoted cell that opens at `at` closes, or -1 when that quote is a plain character.
- * A CELL OF SEVERAL LINES CLOSES ITS QUOTE AT THE END OF THE CELL. A quote that would close only at a quote in the
- * middle of a later row never opened a cell, so it cannot swallow the rows between them.
+ * A CELL CLOSES ITS QUOTE AT THE END OF THE CELL. A quote that would close only at a quote in the middle of a cell
+ * never opened one: `"Big" lager` keeps its quotes, and a stray quote cannot swallow the rows down to a later one.
  * The search stops at the first quote that is not doubled, so a sheet of quotes is still read in one pass.
  */
 function closeOf(source: string, at: number, separator: string): number {
-  let crossedLine = false;
   for (let close = at + 1; close < source.length; close += 1) {
-    const char = source[close];
-    if (char === "\n") crossedLine = true;
-    if (char !== '"') continue;
+    if (source[close] !== '"') continue;
     if (source[close + 1] === '"') { close += 1; continue; }
-    if (!crossedLine) return close;
     let after = close + 1;
     while (source[after] === " ") after += 1;
     return after >= source.length || source[after] === separator || source[after] === "\n" ? close : -1;
