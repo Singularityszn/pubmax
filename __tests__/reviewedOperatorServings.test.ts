@@ -707,3 +707,31 @@ it("keeps seasonal drinks with the December Angel Inn menu", () => {
   expect(isValidUkPriceBundleRow({ ...wine, menuOnly: undefined })).toBe(false);
   expect(namedBundleMenuUpdates([wine])).toEqual([]);
 });
+
+it.each([
+  ["other", "Take Pineapple Tequila", 6.9, 8.9],
+  ["alcohol-free", "Three Spirit Livener", 5.8, 7.8],
+] as const)("keeps both prices for %s in print order without assigning volumes", (category, label, first, second) => {
+  const source = reading("venue-uk-w137389399", revengeBar, category, label, first, "unknown");
+  const rows = [first, second].map((priceGbp, i) => ({ ...source, priceGbp, priceColumn: i + 1 }));
+  for (const row of rows) {
+    expect(isValidUkPriceBundleRow(row)).toBe(true);
+    expect(isValidUkPriceBundleRow({ ...row, drinkLabel: "Something else" })).toBe(false);
+    expect(isValidUkPriceBundleRow({ ...row, venueId: "venue-uk-w137389409" })).toBe(false);
+    expect(isValidUkPriceBundleRow({ ...row, priceColumn: 3 })).toBe(false);
+    expect(isValidUkPriceBundleRow({ ...row, servingSize: "50ml" })).toBe(false);
+  }
+  const displays = venueDisplayMenuUpdates(rows).map((u) => [u.servingSize, u.priceGbp]);
+  expect(displays).toEqual([["Price 1 · size not stated", first], ["Price 2 · size not stated", second]]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+});
+
+it("allows only the printed Baileys shot size and explains incomplete measures", () => {
+  const drink = reading("venue-uk-w137389399", revengeBar, "shot", "Baileys", 5, "50ml");
+  expect(isValidUkPriceBundleRow(drink)).toBe(true);
+  expect(isValidUkPriceBundleRow({ ...drink, servingSize: "25ml" })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...drink, drinkLabel: "Other shot" })).toBe(false);
+  expect(namedBundleMenuUpdates([drink])).toEqual([]);
+  expect(venueMenuNote(drink.venueId)).toContain("Livener");
+  expect(venueMenuNote("venue-uk-n12239831101")).toContain("100ml");
+});

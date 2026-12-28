@@ -124,12 +124,12 @@ const sampleLists = new Map<string, SampleList>([
   }],
   [rBar, {
     url: "https://revenge.co.uk/r-bar-drinks-menu/",
-    note: "R-Bar offers 40% off selected drinks until 8pm. These prices exclude the discount. Check which measures include a mixer. The menu gives no draught beer or cider sizes.",
+    note: "R-Bar offers 40% off marked drinks until 8pm. Prices shown exclude the discount. Check mixers and draught sizes. The menu gives two prices for Take Pineapple Tequila with mixer and Three Spirit Livener. Ask which size each covers.",
     wine: wineGlasses,
   }],
   [maltLounge, {
     url: "https://www.themaltlounge.co.uk/wp-content/uploads/2021/05/The-Malt-Drinks-Tea-Coffee-2021.pdf",
-    note: "The Malt Lounge listed hot drinks in May 2021 and spirits in August 2023. Rare whisky bottle prices cover the full bottle. The 12.5% service charge is optional. Check current prices.",
+    note: "The Malt Lounge’s May 2021 hot drinks and August 2023 spirits may have changed. The vermouth, bitters and amaro list shows 100ml and 50ml together. Ask which size each price covers. Whisky bottle prices cover the whole bottle. The 12.5% service charge is optional.",
     coffee: ["Espresso (coffee)"],
   }],
   [barts, {
@@ -454,9 +454,15 @@ function isSpirit(category: unknown): boolean {
 }
 
 /** These menus print prices in columns but omit some or all measures. */
-export function hasRestrictedMenuColumn(venueId: string, url: string, category: unknown, column: unknown): boolean {
+export function hasRestrictedMenuColumn(
+  venueId: string, url: string, category: unknown, column: unknown, drinkLabel: string,
+): boolean {
   if (venueId === enstone) return category === "wine" && (column === 2 || column === 3);
   if (column !== 1 && column !== 2) return false;
+  if (venueId === rBar) {
+    return (category === "other" && drinkLabel === "Take Pineapple Tequila") ||
+      (category === "alcohol-free" && drinkLabel === "Three Spirit Livener");
+  }
   const columns = sampleLists.get(venueId)?.columns;
   if (columns === "espresso") return category === "coffee";
   if (columns === "draught") return category === "beer" || category === "other";
@@ -465,7 +471,9 @@ export function hasRestrictedMenuColumn(venueId: string, url: string, category: 
 }
 
 /** Keep measured drinks at these venues out of comparisons when extra terms apply. */
-export function hasRestrictedMenuMeasure(venueId: string, category: unknown, size: unknown): boolean {
+export function hasRestrictedMenuMeasure(
+  venueId: string, category: unknown, size: unknown, drinkLabel: string,
+): boolean {
   if (typeof size !== "string") return false;
   if (venueId === tiltedWig) return category === "soft-drink" && size === "Pot";
   if (venueId === bristolKaraoke && category !== "wine") {
@@ -474,6 +482,7 @@ export function hasRestrictedMenuMeasure(venueId: string, category: unknown, siz
   }
   if (venueId === copperCats && (category === "beer" || category === "other")) return size === "Pint";
   if (venueId === rBar && category !== "wine") {
+    if (category === "shot") return drinkLabel === "Baileys" && size === "50ml";
     if (isSpirit(category)) return size === "25ml" || size === "50ml";
     return category === "cocktail" && size === "50ml";
   }
