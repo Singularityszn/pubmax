@@ -33,6 +33,7 @@ export async function GET(
   const viewer = await resolveViewerContextFromRequest(
     request,
     new URL(request.url).searchParams.get("viewer"),
+    "handle-only",
   );
   try {
     return jsonNoStore(await readLedgerLog(read.venue.id, read.venue.curation, viewer));
