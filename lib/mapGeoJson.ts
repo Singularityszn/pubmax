@@ -217,7 +217,21 @@ function pinBucketAndTag(args: {
   };
 }
 
-export function pubsToGeoJSON(
+type PinFrame = {
+  inputs: readonly unknown[];
+  features: GeoJSON.Feature[];
+};
+
+// A canvas owns one frame. One-off callers (including the opening preview) never share it.
+export function createPubPinBuilder() {
+  const frame: PinFrame = { inputs: [], features: [] };
+  return buildPubPins.bind(null, frame);
+}
+
+export const pubsToGeoJSON = buildPubPins.bind(null, null);
+
+function buildPubPins(
+  frame: PinFrame | null,
   venues: Venue[],
   venueSignals: Map<string, VenueSignal>,
   favoritePint: string | null,
@@ -258,18 +272,31 @@ export function pubsToGeoJSON(
   // pin dims like a favourite pint's non-server. Null with no search.
   searchMatchIds: ReadonlySet<string> | null = null,
 ): GeoJSON.FeatureCollection {
-  return {
-    type: "FeatureCollection",
+  // The same immutable props as the canvas effect, apart from the query and clock.
+  const inputs = [
+    venues, venueSignals, favoritePint, drinkCategory, whatsOnByVenue, provisionalVenueIds,
+    lensPrices, priceStandings, spoonsValue,
+  ];
+  const previous = frame && inputs.every((value, index) => value === frame.inputs[index])
+    ? frame.features : null;
+  const data = {
+    type: "FeatureCollection" as const,
     ...(drinkCategory === "wine" && !spoonsValue && lensPrices?.size &&
       venues.some((venue) => lensPrices.has(venue.id)) ? { pricedWine: true } : {}),
-    features: venues.map((venue) => {
-      const signals = venueSignals.get(venue.id);
-      const whatsOn = whatsOnByVenue?.get(venue.id) ?? null;
+    features: venues.map((venue, index) => {
       // Beer favorite-pint path: re-price + dim non-servers. Other selected
       // drinks arrive through the trusted category lens below.
       const beerEvidence = favoritePint ? favoritePintPriceEvidence(venue, favoritePint) : null;
       const beerPrice = beerEvidence?.priceGbp ?? null;
       const serves = (!favoritePint || beerPrice !== null) && (!searchMatchIds || searchMatchIds.has(venue.id));
+      const pence = fairPence(venue, now);
+      const prior = previous?.[index];
+      if (prior?.properties) {
+        if (prior.properties.serves === serves && prior.properties.fairPence === pence) return prior;
+        return { ...prior, properties: { ...prior.properties, serves, fairPence: pence } };
+      }
+      const signals = venueSignals.get(venue.id);
+      const whatsOn = whatsOnByVenue?.get(venue.id) ?? null;
       // Band price vs sayable price — the split is pinPriceStack's contract.
       const { price, sourcedPrice } = pinPriceStack(
         venue,
@@ -301,7 +328,7 @@ export function pubsToGeoJSON(
         type: "Feature" as const,
         properties: {
           id: venue.id,
-          fairPence: fairPence(venue, now),
+          fairPence: pence,
           name: venue.name,
           kind: venue.kind ?? "pub",
           ...(venue.legacyOsmBar === true ? { legacyOsmBar: true } : {}),
@@ -376,6 +403,11 @@ export function pubsToGeoJSON(
       };
     }),
   };
+  if (frame) {
+    frame.inputs = inputs;
+    frame.features = data.features;
+  }
+  return data;
 }
 
 // POIs → GeoJSON, one feature per point. category drives which layer/symbol it
