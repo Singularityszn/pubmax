@@ -9,7 +9,7 @@
 // actions/checkout leaves it, with a stand-in `gitleaks` that prints the range
 // it was given and how many commits that range holds.
 
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -59,9 +59,13 @@ beforeAll(() => {
   // A commit that is not an ancestor of the pushed head, as a force push leaves.
   git(upstream, "checkout", "-q", "-b", "other", commits.base);
   commits.sibling = commit("sibling");
-  // A branch longer than the fetch depth, so the shallow edge falls inside its range.
-  git(upstream, "checkout", "-q", "-b", "long", commits.base);
-  for (let index = 0; index < 105; index += 1) commits.longHead = commit(`long ${index}`);
+  // Reach the final fetch without launching hundreds of Git processes.
+  const entry = "commit refs/heads/long\ncommitter Test <test@example.com> 1700000000 +0000\ndata 1\nx\n";
+  execFileSync("git", ["fast-import", "--quiet"], {
+    cwd: upstream,
+    input: `${entry}from ${commits.base}\n\n` + `${entry}\n`.repeat(304),
+  });
+  commits.longHead = git(upstream, "rev-parse", "long");
   git(upstream, "checkout", "-q", "main");
   writeFileSync(
     join(bin, "gitleaks"),
@@ -114,7 +118,7 @@ function runStep(env: ScanEnv) {
     },
   });
   const fetches = existsSync(fetchLog) ? readFileSync(fetchLog, "utf8").trim().split("\n") : [];
-  return { ...result, fetches };
+  return { ...result, fetches, clone };
 }
 
 function scan(env: ScanEnv) {
@@ -129,6 +133,14 @@ function scan(env: ScanEnv) {
 }
 
 describe("the gitleaks step", () => {
+  it("fetches all commits on a long PR without fetching unrelated branches", () => {
+    const result = runStep({ EVENT_NAME: "pull_request", BASE_SHA: commits.base, HEAD_SHA: commits.longHead });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain(`--log-opts=--full-history ${commits.base}..${commits.longHead}\n`);
+    expect(result.stdout).toContain("count=305\n");
+    expect(git(result.clone, "branch", "--remotes", "--list", "origin/other")).toBe("");
+  });
+
   it.each(["pull_request", "merge_group", "push"])("scans only the commits a %s added", (event) => {
     expect(scan({ EVENT_NAME: event, BASE_SHA: commits.base, HEAD_SHA: commits.pushed })).toEqual({
       opts: `--full-history ${commits.base}..${commits.pushed}`,
