@@ -116,7 +116,17 @@ describe("a stock list from a sheet", () => {
     expect(read.problems).toEqual([{ row: 1, name: "The Lamb, stock list, December", reason: "This row is above your headings." }]);
     // One pack that is written "case" does not turn a row of a sheet with no headings into headings.
     const bare = readStockSheet(tabbed([["Guinness", "Fennel & Hart", "11 gal keg"], ["Pizza base", "Brakes", "case"]]));
+    const firstCase = readStockSheet("Ale,Booker,case\nLager,Booker,keg", { mapping: { name: 0, supplier: 1, pack: 2 } });
+    expect(firstCase.lines.map((line) => line.name)).toEqual(["Ale", "Lager"]);
     expect(bare).toMatchObject({ headed: false, rowCount: 2 });
+  });
+
+  it("does not save a customer as a product when the sheet changes columns", () => {
+    const read = readStockSheet([
+      "Customer,Item,Supplier,Pack", "Smith, Dave,Ale,Booker,keg", "Item,Customer,Supplier,Pack", "Wine,Jane,Booker,case",
+    ].join("\n"));
+    expect(read.lines).toEqual([]);
+    expect(read.problems.map(({ row }) => row)).toEqual([2, 3, 4]);
   });
 
   it("marks each line against the pub's list: new, held, or held and taking its first count", () => {
@@ -172,6 +182,12 @@ describe("a stock list from a sheet", () => {
       { row: 12, name: "Stella", reason: '"0.25" is not a count. Write packs like 2 or 2.5.' },
       { row: 13, name: "Total", reason: "This row has no pack." },
     ]);
+  });
+
+  it("explains counts above the stock limit and never clips a pack to a different product", () => {
+    const read = readStockSheet(`Item,Supplier,Pack,Count\nAle,Booker,keg,1000\nBeer,Booker,${"x".repeat(41)},4`);
+    expect(read.problems).toMatchObject([{ row: 2, reason: expect.stringContaining("999") }, { row: 3 }]);
+    expect(read.lines).toEqual([]);
   });
 
   it("asks when two columns could be one part of a line", () => {

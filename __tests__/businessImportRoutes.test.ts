@@ -151,6 +151,22 @@ describe("a pub's sheet, in and out", () => {
     expect(await pubStockStore().read(PUB)).toHaveLength(2);
   });
 
+  it("reports a refused first count when stock moves while the sheet saves", async () => {
+    state.caller = "alice";
+    const store = pubStockStore();
+    const count = store.count.bind(store);
+    vi.spyOn(store, "count").mockImplementation(async (...args) => {
+      const [, , lineId, lineKey] = args;
+      await store.move(PUB, "alice", [{ lineId, lineKey, kind: "delivery", tenths: 10, key: "delivery-1" }]);
+      return count(...args);
+    });
+    const response = await bring({ venueId: PUB, kind: "stock", text: "Item,Supplier,Pack,Count\nAle,Booker,keg,5", confirm: true });
+    expect(await response.json()).toMatchObject({
+      lines: [{ countLands: false }], saved: { added: 1, unfinished: true },
+    });
+    expect(await store.read(PUB)).toMatchObject([{ countTenths: null }]);
+  });
+
   it("refuses the rows past the list's limit and says so, and refuses a sheet that is too long before it reads it", async () => {
     state.caller = "alice";
     const row = (at: number) => `Ale ${at}\tFennel & Hart\tfirkin`;

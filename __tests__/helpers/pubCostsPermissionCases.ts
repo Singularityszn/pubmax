@@ -177,6 +177,19 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       ]);
       expect(truth(`select string_agg(m.kind || ':' || m.tenths::integer, ',' order by m.seq) from public.pub_stock_moves m
         join public.pub_stock_lines s on s.id = m.line_id where s.venue_id = '${PUB}' and s.name = 'Zed porter'`)).toBe("count:25");
+
+      // Export crosses the PostgREST page boundary and keeps the precision of each sale.
+      truth(`insert into public.pub_stock_moves (line_id, written_by, kind, tenths, key)
+        select s.id, '${ALICE}', 'sale', -0.113636, 'tab:porter:' || n
+        from public.pub_stock_lines s cross join generate_series(1, 1000) n
+        where s.venue_id = '${PUB}' and s.name = 'Zed porter'`);
+      const { GET: download } = await import("@/app/api/business/export/route");
+      const history = await download(request(`/api/business/export?venueId=${PUB}&sheet=history`, { bearer: actors.BEARER_ALICE }));
+      expect(history.status).toBe(200);
+      const porter = (await history.text()).split("\r\n").filter((row) => row.includes(",Zed porter,"));
+      expect(porter).toHaveLength(1001);
+      expect(porter[0]).toContain(",Sale,,,0.0113636,");
+      expect(porter.at(-1)).toContain(",Count,2.5,");
     });
 
     it("clears its rows", () => {
