@@ -150,8 +150,8 @@ function staysOnSite(path: string): boolean {
 }
 
 describe("every return address stays on the site", () => {
-  it("answers nothing or an address a browser follows without leaving", () => {
-    fc.assert(fc.property(fc.nat({ max: RETURN_CHECKS.length - 1 }), hostileReturn, (index, raw) => {
+  it("answers nothing or an address a browser follows without leaving", async () => {
+    await fc.assert(fc.property(fc.nat({ max: RETURN_CHECKS.length - 1 }), hostileReturn, (index, raw) => {
       const [name, check] = RETURN_CHECKS[index]!;
       const out = check(raw);
       if (out !== null) expect(staysOnSite(out), `${name}: ${JSON.stringify(raw)} -> ${JSON.stringify(out)}`).toBe(true);
