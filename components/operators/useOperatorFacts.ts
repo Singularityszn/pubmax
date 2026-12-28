@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { publishedDeal } from "./publishedDeal";
 
 import type { PublicOperatorFact } from "@/lib/operatorFacts";
 import { OPENING_PREFIX, publishedOpening } from "@/lib/pubOpenings";
@@ -12,6 +13,10 @@ const NONE: readonly PublicOperatorFact[] = [];
 // One pub's blocks open together, so they share the request that is on the wire.
 // Nothing is kept after it answers: a deal the pub ended is gone on the next open.
 const onTheWire = new Map<string, Promise<readonly PublicOperatorFact[] | null>>();
+
+publishedDeal.addEventListener("publish", (event) => {
+  onTheWire.delete((event as CustomEvent<string>).detail);
+});
 
 function readOperatorFacts(venueId: string): Promise<readonly PublicOperatorFact[] | null> {
   const shared = onTheWire.get(venueId);
@@ -28,7 +33,7 @@ function readOperatorFacts(venueId: string): Promise<readonly PublicOperatorFact
       return Array.isArray(facts) ? (facts as PublicOperatorFact[]) : NONE;
     })
     .catch(() => null)
-    .finally(() => onTheWire.delete(venueId));
+    .finally(() => { if (onTheWire.get(venueId) === read) onTheWire.delete(venueId); });
   onTheWire.set(venueId, read);
   return read;
 }
@@ -44,12 +49,21 @@ export function useOperatorFacts(venueId: string): readonly PublicOperatorFact[]
 
   useEffect(() => {
     if (!ready || !venueId) return;
-    let current = true;
-    void readOperatorFacts(venueId).then((facts) => {
-      if (current && facts) setRead({ venueId, facts });
-    });
+    let revision = 0;
+    const load = () => {
+      const request = ++revision;
+      void readOperatorFacts(venueId).then((facts) => {
+        if (request === revision && facts) setRead({ venueId, facts });
+      });
+    };
+    load();
+    const refresh = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === venueId) load();
+    };
+    publishedDeal.addEventListener("publish", refresh);
     return () => {
-      current = false;
+      revision++;
+      publishedDeal.removeEventListener("publish", refresh);
     };
   }, [ready, venueId]);
 

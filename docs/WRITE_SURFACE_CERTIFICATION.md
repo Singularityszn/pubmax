@@ -43,6 +43,7 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `DELETE app/api/business/stock`
 - `PATCH app/api/business/stock`
 - `POST app/api/business/stock`
+- `POST app/api/business/import`
 - `DELETE app/api/business/rewards`
 - `POST app/api/business/rewards`
 - `DELETE app/api/check-ins`
@@ -1038,26 +1039,95 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 
 ### `app/api/business/stock` - what a pub keeps in stock
 
-- **Route / methods:** `POST app/api/business/stock` adds one line, or starts
-  the list from the pub's confirmed invoice products. `PATCH` saves a count or
-  changes a line. `DELETE` removes one line.
-- **What they write:** one pub's private stock rows (0333). Each row records
+- **Route / methods:** `POST app/api/business/stock` adds one line, starts
+  the list from the pub's confirmed invoice products, or records a delivery or
+  waste for one line. `PATCH` saves a count or changes a line. `DELETE`
+  removes one line.
+- **What they write:** one pub's private stock rows (0333) and the record of
+  its stock changes (0344). A move is never changed: the server role holds
+  no insert, update or delete grant on `pub_stock_moves`, a count and its
+  move save in one function, and a move is added only for a line the pub
+  reads. A move is removed with its line, and when an edit makes the line
+  another product or pack: the line then starts its record again, as it
+  starts its count again. A move names a line and no drinker. Each line records
   the operator account that wrote it, names no other person and holds no
-  supplier's contact. A pub reads a row only while that account is one of its
-  verified operators (`lib/pubRows.server.ts`). The lines an account wrote
-  leave with that account (ON DELETE CASCADE). The app drafts an order in
-  the browser and the pub sends it. No route contacts a supplier or takes
-  money.
+  supplier's contact. A pub reads a line only while that account is one of its
+  verified operators (`lib/pubRows.server.ts`), and reads a move while it
+  reads the move's line. So the pub's current staff read the whole record of
+  each line that one of them keeps, whoever wrote an entry, with its note. A
+  new operator reads none of it only when no keeper of the line still runs
+  the pub. No read gives a screen the account that wrote a move. The lines an
+  account keeps leave with that account (ON DELETE CASCADE), with the moves
+  on them. A move on another person's line stays when its writer leaves the
+  pub, and loses only the writer's account when that account is deleted
+  (ON DELETE SET NULL), so no figure changes.
+  The app drafts an order in the browser and the pub sends it. No route
+  contacts a supplier or takes money.
+- **Repeats and stale screens:** a delivery or waste carries `key`, which
+  names the attempt. A line books one move for a key, so the same request
+  sent twice answers 201 twice and is booked once. A count may carry `seen`,
+  the line's newest move as the screen read it. When the line has a later
+  move that is not a sale, the count is not saved and the answer is 409
+  `STOCK_CHANGED` with the line as it is now. A sale never refuses a count:
+  a busy line takes one after each drink, and a count books over the sales
+  before it. A sale above zero is a returned sale, a drink that came off a
+  tab. No route books a sale: the hand move is a delivery or waste. A count, a delivery and waste each carry the line's
+  product and pack as the screen showed it. When the line is another product
+  or pack now, the answer is 400 and nothing is saved: the function matches
+  the key under the line's lock. A saved count, a refused count and a saved
+  move each answer the line as it is now, read after the write. The screen
+  shows that line, works out no figure itself, and sends a count again only
+  when the person asks. A count carries `attempt`, a key for the attempt, and
+  a line books a count once for each key: the same key sent again saves
+  nothing and answers 200 with the line as it is now, before the stale check.
+  So 409 always means that nothing was saved. Before 0344 no key is held, and
+  a count sent again is saved again. Each function that adds a move locks the
+  line's row first. A count is saved only by `count_pub_stock_line`: a trigger raises on
+  a direct update of a count, and a server that cannot find the function
+  answers 503 `STOCK_NOT_READY`.
 - **Validation:** `lib/pubStock.ts` owns the limits. `cleanStockLine` refuses
   a line with a missing part. A par and a count are whole tenths of a pack. A
   second line for the same product and pack answers 409. A pub holds at most
   150 lines: `add_pub_stock_lines` (0333) counts and inserts under one lock
-  for each pub, so two requests at once cannot pass the limit.
+  for each pub, so two requests at once cannot pass the limit. `handStockMove`
+  takes a delivery or waste in whole tenths with a key, and refuses every
+  other kind and a key that starts `order:`, `tab:` or `count:`.
+  `cleanCountAttempt` takes a count's key: `count:` and 8 or more letters,
+  digits and `._-`. The table CHECK holds the sign of each kind, and that a
+  `count:` key is a count's and no other move's.
 - **Rate limit (boundary):** `isLimited` per account: 120 changes a minute,
   because a count saves once for each pause in the tapping.
 - **Auth stance:** the account comes from the session. `operatedPub` refuses
   everyone but the pub's verified operator with one 403. A line id from
   another pub changes nothing.
+
+### `app/api/business/import` - a pub brings its stock list in
+
+- **Route / methods:** `POST app/api/business/import` reads cells pasted from
+  a spreadsheet, or the text of a CSV file, as a stock list. Without `confirm`
+  it answers what the sheet reads as and writes nothing. With `confirm: true`
+  it reads the sheet again and writes the rows that read.
+  `GET app/api/business/export` gives the same operator each list back as a
+  CSV file.
+- **What it writes:** the same private stock rows (0333) as the stock route
+  above, through `pubStockStore`, so the limit, the one line for each product
+  and the account that wrote a row hold as they do there. A count from the
+  sheet is saved by `pubStockStore().count` as a first count only, with its
+  `count` move (0344), and only on a line nothing has moved on. A line the pub
+  holds is never changed. Only the fields in `lib/pubImport.ts` leave the
+  sheet. A column with no field, such as customer names, is dropped before
+  any store is called, and the sheet's text is not kept or logged. It writes
+  no cost, no drink price, no sale and no customer.
+- **Validation:** `lib/pubImport.ts` returns a row that does not read with
+  its reason and never guesses one. When two columns could be one part of a
+  line, that part goes in `missing` and no row is read until the operator
+  names the column. A line then passes `cleanStockLine`, the stock form's own
+  rule. A sheet holds at most 200,000 characters and 500 rows.
+- **Rate limit (boundary):** `isLimited` per account: 20 a minute, for the
+  previews an operator makes while correcting a column.
+- **Auth stance:** the account comes from the session. `operatedPub` refuses
+  everyone but the pub's verified operator with one 403, on the import and on
+  the export.
 
 ### `app/api/table-requests` - a crew asks a pub for a table
 
@@ -1310,6 +1380,15 @@ commit.
   It declines a `pending` or `accepted` proposal, so a moderator can undo acceptance.
   Other transitions return 409 `CONFLICT` without changing the proposal or its fact.
   A missing proposal returns 404 `NOT_FOUND`.
+- **A pub's own dated deal shows at once:** a deal with `onDate`
+  is accepted in the create request, by the same `decide` a moderator calls,
+  with the note `pub:published` (`publishesAtOnce` in `lib/operatorProposals.ts`;
+  ADR 0011, 27 December 2026 amendment). It publishes one operator fact and
+  nothing else: no price row, no pin, no ranking. A price, a correction, a
+  response, an event, a table or room opening and a deal with no day still wait for review. If the
+  publication fails, the proposal stays `pending`. The pending queue also lists
+  each such deal that is on now or to come, and a moderator's decline takes it
+  down. The pub takes it down itself through `DELETE app/api/business/nights`.
 - **Approved price:** a decision on a drink price also saves or hides the pub's
   own row in the community price store (`lib/savePubPint.server.ts`). That write
   follows the decision and is not in its transaction. If it fails, the route
@@ -1336,7 +1415,7 @@ commit.
   Published facts live in `public.operator_facts` (0217).
   [The permission matrix](security/PERMISSION_MATRIX.md) owns browser and service-role access.
   A keyless process uses memory. With Supabase configured, a failed creation or
-  durable decision returns retryable 503 `STORE_UNAVAILABLE`.
+  moderator decision returns retryable 503 `STORE_UNAVAILABLE`. If the automatic decision fails after creation, the route returns 201 with the pending proposal.
   The 0235 rollback removes only the function and preserves proposals and facts.
   Moderation then remains unavailable until the function returns or compatible code is deployed.
   The 0217 rollback drops the fact table and preserves proposal review statuses.
