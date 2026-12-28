@@ -29,8 +29,8 @@ data/osm/uk/
 `uk_osm_unnamed_pubs.json` holds the pubs `uk_osm_pubs.json` drops for want of a
 `name` tag: OSM id, position and address, and no name key at all. It is a
 separate file so no reader of the named pack ever meets a nameless pub. Only the
-UK base layer normally draws it as a bare "Pub" pin at street zoom. Four
-reviewed locations retain the checked building name or operator link as
+UK base layer normally draws it as a bare "Pub" pin at street zoom.
+Reviewed locations retain the checked building name or operator link as
 `nameEvidence`. The map and search use the reviewed name while the point, address
 and source match. A new OSM name takes precedence.
 

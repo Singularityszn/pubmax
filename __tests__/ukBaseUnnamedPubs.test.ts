@@ -171,6 +171,22 @@ describe("current evidence on an otherwise unnamed UK pub", () => {
   };
   const display = (element: unknown) => publishedOsmName(normalizeUnnamedElements([element])[0]);
 
+  it("names only the reviewed Rostrevor Inn building and leaves the pub next door alone", () => {
+    const building = {
+      type: "way", id: 849476803, center: { lat: 54.1004879, lon: -6.197252 },
+      tags: { amenity: "pub", building: "yes" },
+    };
+    expect(display(building)).toBe("The Rostrevor Inn");
+    expect(display({ ...building, id: 1497437239 })).toBe("");
+    expect(display({ ...building, center: { lat: 54.1004399, lon: -6.1970802 } })).toBe("");
+    for (const change of [
+      { building: "no" }, { "addr:housenumber": "37" }, { "addr:postcode": "BT34 3BB" },
+      { operator: "Other operator" }, { website: "https://example.org" }, { disused: "yes" },
+    ]) expect(display({ ...building, tags: { ...building.tags, ...change } })).toBe("");
+    const renamed = { ...building, tags: { ...building.tags, name: "Changed name" } };
+    expect(publishedOsmName(normalizeElements([renamed])[0])).toBe("Changed name");
+  });
+
   const brook = {
     type: "way", id: 148755881, center: { lat: 51.4973241, lon: -0.2230041 },
     tags: {

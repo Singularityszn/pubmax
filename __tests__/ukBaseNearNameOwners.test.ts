@@ -215,6 +215,7 @@ describe("a pub OpenStreetMap maps twice, as a node and its building's way", () 
     for (const [ref, name] of [
       ["n14372547775", "Piccadilly Hall"], ["w1571562710", "The Gatehouse"],
       ["w148755881", "Brook Green Hotel"], ["w1442617439", "The Bear’s Paw"],
+      ["w849476803", "The Rostrevor Inn"],
     ]) expect(pubs.filter((pub) => pub[0] === ref).map((pub) => pub[1])).toEqual([name]);
     expect(pubs.some((pub) => pub[0] === "n2552991019")).toBe(false);
   });
