@@ -26,21 +26,21 @@ export default function BusinessStock({ venueId, pubName }: { venueId: string; p
     document.addEventListener("visibilitychange", onShow);
     return () => document.removeEventListener("visibilitychange", onShow);
   }, [refresh]);
-  if (failed && !data) {
-    return (
-      <div className="businessRetry" role="status">
-        <p>We could not load your stock just now.</p>
-        <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
-      </div>
-    );
-  }
-  if (!data) return <p role="status">Loading your stock…</p>;
+  // A read that fails says so, and offers the read again, with or without an older list on screen.
+  const notRead = failed ? (
+    <div className="businessRetry" role="status">
+      <p>{data ? "We could not load your stock just now. This list may be out of date." : "We could not load your stock just now."}</p>
+      <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
+    </div>
+  ) : null;
+  if (!data) return notRead ?? <p role="status">Loading your stock…</p>;
   if (!data.ready) return <p role="status">Stock is not ready yet.</p>;
   const counted = (id: string, countTenths: number) => change((held) => ({
     ...held, lines: held.lines.map((line) => (line.id === id ? { ...line, countTenths, onHandTenths: countTenths, countedAt: new Date().toISOString() } : line)),
   }));
   return (
     <div className="businessStock">
+      {notRead}
       {data.lines.length > 0 ? (
         <>
           <StockCount venueId={venueId} lines={data.lines} onCount={counted}

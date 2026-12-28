@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 
 import type { BusinessImport } from "@/lib/pubImport";
 import type { StockLineRead } from "@/lib/pubImport";
-import { foldLines, IMPORT_OPEN, isImportAnswer, listIsBehind, listMayHaveChanged, remapped, transitionImport, type ImportFlow, type ImportFlowEvent, type ImportRequest } from "@/lib/pubImportFlow";
+import { foldLines, IMPORT_OPEN, isImportAnswer, listIsBehind, listMayHaveChanged, recolumned, remapped, transitionImport, whatToChoose, type ImportFlow, type ImportFlowEvent, type ImportRequest } from "@/lib/pubImportFlow";
 
 const answer = (saved: BusinessImport["saved"] = null) =>
-  ({ kind: "stock", headed: true, columns: [], mapping: {}, missing: [], rowCount: 1, lines: [], problems: [], list: null, reading: null, saved }) as BusinessImport;
+  ({ kind: "stock", headed: true, columns: [], mapping: {}, missing: [], unread: [], rowCount: 1, lines: [], problems: [], list: { fresh: 0, held: 0, counts: 0, fits: 0 }, saved }) satisfies BusinessImport;
 const first: ImportRequest = { text: "sheet", answers: {}, confirm: false };
 const changed: ImportRequest = { text: "sheet", answers: { mapping: { pack: 3 } }, confirm: false };
 const save: ImportRequest = { ...first, confirm: true };
@@ -61,7 +61,18 @@ describe("the steps of bringing a sheet in", () => {
 
   it("takes only an answer of the import as an answer", () => {
     expect(isImportAnswer(preview)).toBe(true);
-    for (const body of [{}, null, "ok", [], { lines: [] }, { lines: [], problems: [], missing: "name" }]) expect(isImportAnswer(body), JSON.stringify(body)).toBe(false);
+    for (const body of [{}, null, "ok", [], { lines: [] }, { lines: [], problems: [], missing: "name" }, { lines: [], problems: [], missing: [] }, { ...preview, list: null }]) expect(isImportAnswer(body), JSON.stringify(body)).toBe(false);
+  });
+
+  it("says what each part of a line still needs, and offers one answer for every row where the sheet has no such column", () => {
+    expect(whatToChoose(["name"])).toBe("Choose the column that holds the name.");
+    // An EPOS export has no pack column, so the column is not the only way forward.
+    expect(whatToChoose(["pack"])).toBe("Choose the column that holds the pack, or type one pack for every row.");
+    expect(whatToChoose(["name", "supplier", "pack", "count"])).toBe([
+      "Choose the column that holds the name.", "Choose the column that holds the supplier, or type one supplier for every row.",
+      "Choose the column that holds the pack, or type one pack for every row.", "Choose the column that holds the count.",
+    ].join(" "));
+    expect(whatToChoose([])).toBe("");
   });
 
   it("leaves a part of a line that still needs its column unsaid, so a change to another column does not answer it", () => {
@@ -69,6 +80,16 @@ describe("the steps of bringing a sheet in", () => {
     expect(remapped(read, undefined, "par", 5)).toEqual({ name: 0, supplier: 1, pack: 2, par: 5, tied: null });
     expect(remapped(read, undefined, "count", null)).toEqual({ name: 0, supplier: 1, pack: 2, par: null, tied: null, count: null });
     expect(remapped(read, { name: 0, par: 5 }, "count", 4)).toEqual({ name: 0, par: 5, count: 4 });
+  });
+
+  it("drops the one pack typed for every row when the pack gets its column, so no row takes an answer the screen no longer shows", () => {
+    const read = { mapping: { name: 0, supplier: null, pack: null }, missing: [] };
+    const typed = { mapping: { name: 0 }, supplier: "Fennel & Hart", pack: "11 gal keg" };
+    expect(recolumned(read, typed, "pack", 2)).toEqual({ mapping: { name: 0, pack: 2 }, supplier: "Fennel & Hart" });
+    expect(recolumned(read, typed, "supplier", 1)).toEqual({ mapping: { name: 0, supplier: 1 }, pack: "11 gal keg" });
+    // "Not on my sheet" keeps the typed answer, and so does a change to another part.
+    expect(recolumned(read, typed, "pack", null)).toEqual({ ...typed, mapping: { name: 0, pack: null } });
+    expect(recolumned(read, typed, "par", 3)).toEqual({ ...typed, mapping: { name: 0, par: 3 } });
   });
 
   it("asks before every removal from the close of a sheet that may have saved until the list is read again", () => {

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { IMPORT_TEXT_MAX, IMPORT_TOO_BIG, NOT_A_SHEET, type BusinessImport, type StockLineRead } from "@/lib/pubImport";
-import { foldLines, IMPORT_OPEN, isImportAnswer, listMayHaveChanged, remapped, transitionImport, type ImportAnswersSent, type ImportRequest } from "@/lib/pubImportFlow";
+import { foldLines, FOR_EVERY_ROW, IMPORT_OPEN, isImportAnswer, listMayHaveChanged, recolumned, transitionImport, whatToChoose, type ImportAnswersSent, type ImportRequest } from "@/lib/pubImportFlow";
 import { formatTenths, STOCK_LINES_MAX } from "@/lib/pubStock";
 import { decodeSheetBytes, isSheetText } from "@/lib/sheetText";
 
@@ -35,9 +35,9 @@ function lineNote(line: StockLineRead): string {
 /** What the sheet reads as, against the list the pub holds. `changes` is how many lines a save would add, or counts when it adds none. */
 function checkedSummary(read: BusinessImport): { words: string[]; bringIn: string | null } {
   const leftOut = read.problems.length > 0 ? `${count(read.problems.length, "row")} left out.` : "";
-  if (read.missing.length > 0) return { words: ["Choose the column for each part of a line."], bringIn: null };
+  if (read.missing.length > 0) return { words: [whatToChoose(read.missing)], bringIn: null };
   if (read.lines.length === 0) return { words: ["No row on that sheet reads yet.", leftOut], bringIn: null };
-  const { fresh, held, counts, fits } = read.list ?? { fresh: read.lines.length, held: 0, counts: 0, fits: read.lines.length };
+  const { fresh, held, counts, fits } = read.list;
   return {
     words: [
       fresh > 0 ? `${count(fresh, held > 0 || fits < fresh ? "new line" : "line")} ready.` : "",
@@ -112,8 +112,8 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
   const [text, setText] = useState("");
   /** Once open, the columns stay open while the operator corrects them. */
   const [columnsOpen, setColumnsOpen] = useState(false);
-  /** What is typed in the supplier box and not yet applied. Null shows the supplier the answer was read with. */
-  const [supplierTyped, setSupplierTyped] = useState<string | null>(null);
+  /** What is typed in a box for every row and not yet applied. A part not typed shows what the answer was read with. */
+  const [typed, setTyped] = useState<{ supplier?: string; pack?: string }>({});
   const busy = flow.phase === "asking";
   const step = flow.phase === "saved" ? "saved" : flow.phase === "open" || (flow.phase === "asking" && !flow.shown) ? "open" : "checked";
 
@@ -141,8 +141,8 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
     } catch {
       send({ type: "failed", ask: id, message: confirm ? SAVE_NOT_HEARD : NOT_READ });
     }
-    // A change that failed leaves the supplier the answer on screen was read with.
-    setSupplierTyped(null);
+    // A change that failed leaves the supplier and the pack the answer on screen was read with.
+    setTyped({});
   }
 
   async function choose(file: File | undefined) {
@@ -178,7 +178,7 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
     saved.refused > 0 ? `${count(saved.refused, "row")} left out.` : "", saved.unfinished ? "We could not finish, so a count may be missing. Look at your list." : "",
   ] : checked.words;
   const remap = (field: string, column: string) =>
-    void ask(from.text, { ...from.answers, mapping: remapped(read, from.answers.mapping, field, column === "" ? null : Number(column)) });
+    void ask(from.text, recolumned(read, from.answers, field, column === "" ? null : Number(column)));
   /** The column a field shows: the operator's answer, or "choose" while the sheet could be read two ways, or what the sheet was read with. */
   const columnOf = (field: string) => (chosen.mapping && field in chosen.mapping ? chosen.mapping[field] ?? ""
     : read.missing.includes(field) ? "choose" : read.mapping[field] ?? "");
@@ -186,7 +186,7 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
     <div className="businessSheet">
       <p ref={summaryLine} role="status" tabIndex={-1}>{summary.filter(Boolean).join(" ")}</p>
       {!saved && lines.length > 0 ? (
-        <LinesReady lines={lines} fits={read.list?.fits ?? lines.length} />
+        <LinesReady lines={lines} fits={read.list.fits} />
       ) : null}
       {read.problems.length > 0 ? (
         <>
@@ -201,6 +201,7 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
           </ul>
         </>
       ) : null}
+      {!saved && read.missing.length === 0 && read.unread.length > 0 ? <p>Not read from your sheet: {read.unread.join(", ")}.</p> : null}
       {saved ? null : (
         <details open={columnsOpen || read.missing.length > 0} onToggle={(event) => setColumnsOpen(event.currentTarget.open)}>
           <summary>Change a column</summary>
@@ -217,14 +218,14 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
                 </select>
               </label>
             ))}
-            {read.mapping.supplier === null ? (
-              <label className="businessField">
-                One supplier for every row
-                <input value={supplierTyped ?? chosen.supplier ?? ""} maxLength={80} readOnly={busy} onChange={(event) => setSupplierTyped(event.target.value)}
+            {FOR_EVERY_ROW.map(([part, longest]) => (read.mapping[part] === null ? (
+              <label key={part} className="businessField">
+                One {part} for every row
+                <input value={typed[part] ?? chosen[part] ?? ""} maxLength={longest} readOnly={busy} onChange={(event) => setTyped({ ...typed, [part]: event.target.value })}
                   onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
-                  onBlur={() => { if (!busy && supplierTyped !== null && supplierTyped !== (from.answers.supplier ?? "")) void ask(from.text, { ...from.answers, supplier: supplierTyped }); }} />
+                  onBlur={() => { if (!busy && typed[part] !== undefined && typed[part] !== (from.answers[part] ?? "")) void ask(from.text, { ...from.answers, [part]: typed[part] }); }} />
               </label>
-            ) : null}
+            ) : null))}
           </div>
         </details>
       )}

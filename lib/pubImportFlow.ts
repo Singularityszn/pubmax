@@ -8,7 +8,7 @@
 import type { BusinessImport, ImportMapping, StockLineRead } from "@/lib/pubImport";
 
 /** What the operator knows that the sheet does not say. */
-export type ImportAnswersSent = { mapping?: ImportMapping; supplier?: string };
+export type ImportAnswersSent = { mapping?: ImportMapping; supplier?: string; pack?: string };
 export type ImportRequest = { text: string; answers: ImportAnswersSent; confirm: boolean };
 /** An answer on screen, and the request it answers. */
 type Shown = { read: BusinessImport; from: ImportRequest };
@@ -69,8 +69,17 @@ export const listMayHaveChanged = (flow: ImportFlow): boolean => flow.phase === 
 /** An answer of the import, and not a page or an empty body that came back with a 200. */
 export function isImportAnswer(body: unknown): body is BusinessImport {
   const answer = body as Partial<BusinessImport> | null;
-  return typeof answer === "object" && answer !== null && Array.isArray(answer.lines) && Array.isArray(answer.problems) && Array.isArray(answer.missing);
+  return typeof answer === "object" && answer !== null && typeof answer.list === "object" && answer.list !== null
+    && [answer.lines, answer.problems, answer.missing, answer.unread].every(Array.isArray);
 }
+
+/** A part of a line that one typed answer can give to every row, when the sheet has no column for it. */
+export const FOR_EVERY_ROW = [["supplier", 80], ["pack", 40]] as const;
+const PART_WORDS: Record<string, string> = { name: "the name", supplier: "the supplier", pack: "the pack", par: "the par", count: "the count", tied: "what comes from your landlord" };
+
+/** What the operator has to say before any row reads. A sheet from a till often has no pack column, so the column is not the only way forward. */
+export const whatToChoose = (missing: readonly string[]): string => missing.map((field) =>
+  `Choose the column that holds ${PART_WORDS[field] ?? field}${FOR_EVERY_ROW.some(([part]) => part === field) ? `, or type one ${field} for every row` : ""}.`).join(" ");
 
 /**
  * The columns after one change. A part of a line that still needs its column is left out until the operator names it:
@@ -79,6 +88,13 @@ export function isImportAnswer(body: unknown): body is BusinessImport {
 export function remapped(read: Pick<BusinessImport, "mapping" | "missing">, answered: ImportMapping | undefined, field: string, column: number | null): ImportMapping {
   const held = answered ?? Object.fromEntries(Object.entries(read.mapping).filter(([key]) => !read.missing.includes(key)));
   return { ...held, [field]: column };
+}
+
+/** The answers after one column change. A part that gets its column stops taking the answer typed for every row, which the screen no longer shows. */
+export function recolumned(read: Pick<BusinessImport, "mapping" | "missing">, answers: ImportAnswersSent, field: string, column: number | null): ImportAnswersSent {
+  const next: ImportAnswersSent = { ...answers, mapping: remapped(read, answers.mapping, field, column) };
+  if (column !== null && (field === "supplier" || field === "pack")) delete next[field];
+  return next;
 }
 
 type Folded<Line> = { line: Line; /** A new line the list has no room for. A save leaves it out. */ noRoom: boolean };

@@ -107,8 +107,9 @@ export function readSheetRows(text: string, separator?: string): SheetRow[] {
 }
 
 /**
- * UTF-16 with no byte-order mark: in a sheet of mostly Latin text one byte of each pair is zero, always on the same
- * side, and the other side never is. A picture or a workbook has zeros on both sides, so it is never read this way.
+ * UTF-16 with no byte-order mark: the tabs, commas, line ends and Latin letters of a sheet put a zero byte in their
+ * pair, always on the same side, and the other side never holds one. A picture or a workbook has zeros on both sides,
+ * so it is never read this way.
  */
 function unmarkedUtf16(bytes: Uint8Array): "utf-16le" | "utf-16be" | null {
   const pairs = Math.min(bytes.length, 2000) >> 1;
@@ -119,8 +120,16 @@ function unmarkedUtf16(bytes: Uint8Array): "utf-16le" | "utf-16be" | null {
     if (bytes[2 * pair] === 0) first += 1;
     if (bytes[2 * pair + 1] === 0) second += 1;
   }
-  if (first === 0 && second * 10 >= pairs * 9) return "utf-16le";
-  return second === 0 && first * 10 >= pairs * 9 ? "utf-16be" : null;
+  if (first === 0 && second * 4 >= pairs) return "utf-16le";
+  return second === 0 && first * 4 >= pairs ? "utf-16be" : null;
+}
+
+function decoded(bytes: Uint8Array, encoding: string): string | null {
+  try {
+    return new TextDecoder(encoding, { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -129,14 +138,10 @@ function unmarkedUtf16(bytes: Uint8Array): "utf-16le" | "utf-16be" | null {
  * UTF-8 are read as Windows-1252, which gives every byte a character.
  */
 export function decodeSheetBytes(bytes: Uint8Array): string {
-  const marked = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : null;
-  const utf16 = marked ?? unmarkedUtf16(bytes);
-  if (utf16) return new TextDecoder(utf16).decode(bytes);
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    return new TextDecoder("windows-1252").decode(bytes);
-  }
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+  const utf16 = unmarkedUtf16(bytes);
+  return (utf16 && decoded(bytes, utf16)) ?? decoded(bytes, "utf-8") ?? new TextDecoder("windows-1252").decode(bytes);
 }
 
 /** False when the text is a picture, a workbook or another file read as text: it holds bytes no sheet has. */
