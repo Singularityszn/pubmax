@@ -1,4 +1,5 @@
 import { holdGuestPlanForLink, keepTabPlanForSignIn, notePlanLinkOpened } from "@/lib/planSignIn";
+import { bindOutingInvitation, noteOutingCallback } from "@/lib/outingInvitationReturn";
 import { bindPubVisitAttempt } from "@/lib/pubVisitReturn";
 import { canonicalAuthStartUrl, siteOrigin } from "@/lib/siteUrl";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
@@ -435,12 +436,13 @@ export function beginAuthAttempt(
         value: storedTabAttempt,
       },
     ];
-    if (destination.hash) {
+    const hash = destination.hash || bindOutingInvitation(tabStorage, persistentStorage, destination, id);
+    if (hash) {
       const fragment: StoredAuthFragment = {
         id,
         origin: destination.origin,
         path: `${destination.pathname}${destination.search}`,
-        hash: destination.hash,
+        hash,
         expiresAt,
       };
       mutations.push({
@@ -789,6 +791,7 @@ async function capturePreparedAuthCallback(
             resolveOnce(captured);
             return;
           }
+          if (captured.localAttemptOwned) captured.cleanUrl = noteOutingCallback(options.tabStorage ?? null, captured.cleanUrl, captured.attempt.attemptId);
           if (captured.localAttemptOwned) notePlanLinkOpened(persistentStorage, options.tabStorage ?? null, { id: captured.attempt.attemptId, address: readActiveAttempt(persistentStorage)?.address });
 
           let releaseLease = () => {};

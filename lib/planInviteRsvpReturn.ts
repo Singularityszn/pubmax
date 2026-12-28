@@ -71,11 +71,11 @@ function doorKey(token: string): string | null {
 }
 
 /** Record that this device tapped a reply for this invite and left to sign in. */
-export function markPlanInviteRsvpDoorTaken(storage: DoorMarkerStorage | null, token: string, status: RsvpStatus, now: number): boolean {
+export function markPlanInviteRsvpDoorTaken(storage: DoorMarkerStorage | null, token: string, status: RsvpStatus, now: number, startTime?: string): boolean {
   const key = doorKey(token);
   if (!storage || !key) return false;
   try {
-    const marker = JSON.stringify({ at: now, status });
+    const marker = JSON.stringify({ at: now, status, start: startTime ? Date.parse(startTime) : undefined });
     storage.setItem(key, marker);
     return storage.getItem(key) === marker;
   } catch {
@@ -105,22 +105,24 @@ export function peekPendingPlanInviteRsvp(
   token: string,
   storage: DoorMarkerStorage | null,
   now: number = Date.now(),
+  startTime?: string,
 ): RsvpStatus | null {
   const status = rsvpParam(search);
   if (!status) return null;
   const key = doorKey(token);
   if (!storage || !key) return null;
   try {
-    const marker = JSON.parse(storage.getItem(key) ?? "null") as { status?: unknown } | null;
+    const marker = JSON.parse(storage.getItem(key) ?? "null") as { status?: unknown; start?: unknown } | null;
     if (marker?.status !== status) return null;
+    if (marker.start !== (startTime ? Date.parse(startTime) : undefined)) return null;
   } catch {
     return null;
   }
   return peekDoorTaken(storage, key, now, PLAN_INVITE_RSVP_DOOR_TTL_MS) ? status : null;
 }
 
-export function takePendingPlanInviteRsvp(search: string, token: string, storage: DoorMarkerStorage | null, now: number): RsvpStatus | null {
-  const status = peekPendingPlanInviteRsvp(search, token, storage, now);
+export function takePendingPlanInviteRsvp(search: string, token: string, storage: DoorMarkerStorage | null, now: number, startTime?: string): RsvpStatus | null {
+  const status = peekPendingPlanInviteRsvp(search, token, storage, now, startTime);
   const key = doorKey(token);
   return status && consumeDoorTaken(storage, key, now, PLAN_INVITE_RSVP_DOOR_TTL_MS) ? status : null;
 }

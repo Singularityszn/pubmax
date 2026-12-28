@@ -1,3 +1,4 @@
+import HostedEventNotes from "./HostedEventNotes";
 import AnalyticsSwitch from "@/components/AnalyticsSwitch";
 import { LEGAL_REVISION_DATES, legalRevisionLabel } from "@/lib/legalRevisionDates";
 import Link from "next/link";
@@ -547,6 +548,8 @@ export default function PrivacyPage() {
         </p>
       </section>
 
+      <HostedEventNotes />
+
       <section className="legalSection" aria-labelledby="crews">
         <h2 id="crews" className="legalH2">Social Crews</h2>
         <p className="legalBody">
@@ -845,6 +848,16 @@ export default function PrivacyPage() {
             </dd>
           </div>
           <div className="legalRow">
+            <dt>Pubs on your Plan</dt>
+            <dd>
+              If a Plan of two or more people has a stop at a pub tonight, the
+              people who run that pub see how many people are in the Plan and
+              roughly when the night starts, to the quarter hour. They also see
+              whether their pub is the first stop. They do not see your name,
+              your handle, the Plan or its other stops.
+            </dd>
+          </div>
+          <div className="legalRow">
             <dt>Imported pub lists</dt>
             <dd>
               We match the pub names in a caption, note or message you paste.
@@ -878,7 +891,7 @@ export default function PrivacyPage() {
               If you run a pub and send a photo of a supplier invoice, an AI model reads it.
               We discard the photo after the read. We keep only the cost lines you check and save.
               Only the people who run that pub see them.
-              The lines you saved are deleted with your account.
+              The cost lines, stock lines and ingredients you saved are deleted with your account.
             </dd>
           </div>
           <div className="legalRow">

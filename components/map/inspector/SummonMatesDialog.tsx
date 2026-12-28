@@ -7,7 +7,7 @@
 //
 // The list is the server's answer: live mates with no block or mute either way
 // (lib/summonMates.server.ts). The receipt names only the mates the server says
-// it reached. Nothing here counts who is coming.
+// it reached. Only the separate Plan invitation collects replies.
 //
 // A price rides along only when the pub's live public detail proves it
 // (lib/summonPrice.ts). The preview shows the shared invite. The send posts no
@@ -40,6 +40,13 @@ import {
   summonText,
   venueSummonUrl,
 } from "@/lib/summonMates";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
+import { londonDateTimeInputToIso } from "@/lib/planIntake";
+import { startPlanDraft } from "@/lib/startPlanDraft";
+import { summonPlanStart } from "@/lib/summonPlan";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { selectSummonPrice, summonPriceSentence } from "@/lib/summonPrice";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
@@ -68,6 +75,7 @@ function readHandles(body: unknown, key: "mates" | "sent" | "failed"): string[] 
 
 type Props = {
   venue: Venue;
+  initialTime?: string | null;
   onClose: () => void;
 };
 
@@ -78,18 +86,28 @@ function accessGate(body: unknown): ContributionGateStatus | null {
   return readContributionGateStatus(error.details?.gate) ?? null;
 }
 
+function inviteHint(start: string, signedOut: boolean): string {
+  const date = new Date(start.slice(0, 10)).toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+  return `${date} at ${formatSummonTime(start.slice(11))}. ${signedOut ? "Sign in to collect replies, or share a link to the pub. " : ""}Guests can reply by name.`;
+}
+
+function canPlanAt(venue: Venue): boolean {
+  return isPublicRankablePub(venue) && !isNationalBaseVenueId(venue.id) && !isVerifiedClosedVenue(venue.id);
+}
+
 export default function SummonMatesDialog(props: Props) {
   const { signedOut, phase } = useViewerSession();
   const accountRevision = useSyncExternalStore(subscribeProviderIdentityRevision, readProviderAccountRevision, () => 0);
   return <SummonMatesForm key={`${props.venue.id}:${accountRevision}:${phase}`} {...props} signedOut={signedOut} accountRevision={accountRevision} />;
 }
 
-function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props & { signedOut: boolean; accountRevision: number }) {
+function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevision }: Props & { signedOut: boolean; accountRevision: number }) {
   const { identityResolved } = useAuth();
   const titleId = useId();
   const errorId = useId();
   const dialogRef = useRef<HTMLElement | null>(null);
-  const [time, setTime] = useState(() => defaultSummonTime());
+  const [chosenAt, setChosenAt] = useState(() => new Date());
+  const [time, setTime] = useState(() => initialTime ?? defaultSummonTime(chosenAt));
   const [otherTime, setOtherTime] = useState<string | null>(null);
   const [mates, setMates] = useState<Mates>({ kind: "loading" });
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
@@ -180,9 +198,12 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
   const listed: Mates = signedOut ? { kind: "signed-out" } : mates;
   const validTime = parseSummonTime(time);
   const choosing = otherTime !== null;
+  const canInvite = !choosing && !picked.size && canPlanAt(venue);
+  const start = canInvite ? summonPlanStart(time, chosenAt) : null;
   const question = choosing ? summonTimeQuestion(venue.name, time, otherTime) : null;
 
   function editTimes(first: string, second: string | null) {
+    setChosenAt(new Date());
     setTime(first);
     setOtherTime(second);
     setShareNote(null);
@@ -241,6 +262,20 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
       setStage({ kind: "form" });
       setError("We couldn't reach PUBMAXX. Check your signal and try again.");
     }
+  }
+
+  function inviteWithReplies() {
+    setShareNote(null);
+    if (readProviderAccountRevision() !== accountRevision || !canInvite) return;
+    if (!start || !londonDateTimeInputToIso(start, new Date())) {
+      setError("Choose a future time for your invite.");
+      return;
+    }
+    const result = startPlanDraft([{ id: venue.id, name: venue.name }], () =>
+      window.confirm("Replace your unfinished plan with this pub and time? Cancel to keep your plan."), { startTime: start });
+    if (result === "started") window.location.assign(PLAN_MANUAL_ENTRY_HREF);
+    if (result === "withheld") setError("Sign in to finish the plan already on this device.");
+    if (result === "unsaved") setError("Couldn’t save this plan. You can still share a link.");
   }
 
   async function shareLink(): Promise<void> {
@@ -356,7 +391,7 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
                 Finding your mates…
               </p>
             ) : listed.kind === "signed-out" ? (
-              <p className="tableRequestHint">{SUMMON_SIGNED_OUT_LINE}</p>
+              canInvite ? null : <p className="tableRequestHint">{SUMMON_SIGNED_OUT_LINE}</p>
             ) : listed.kind === "unavailable" ? (
               <p className="tableRequestHint">{listed.text}</p>
             ) : listed.handles.length === 0 ? (
@@ -405,9 +440,19 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
                     : `Send to ${picked.size} ${picked.size === 1 ? "mate" : "mates"}`}
               </Button>
             ) : null}
+            {canInvite ? (
+              <>
+                <p className="tableRequestHint">
+                  {start ? inviteHint(start, signedOut) : "Choose a valid meeting time for your invite."}
+                </p>
+                <Button type="button" variant="primary" className="tableRequestPrimary" disabled={!start} onClick={inviteWithReplies}>
+                  Invite with replies
+                </Button>
+              </>
+            ) : null}
             <Button
               type="button"
-              variant={canSend ? "secondary" : "primary"}
+              variant={canSend || canInvite ? "secondary" : "primary"}
               className="tableRequestPrimary"
               onClick={() => void shareLink()}
             >

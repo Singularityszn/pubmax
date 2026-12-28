@@ -5,6 +5,7 @@ import {
   detectWhatsOnIntent,
   rowsForWhatsOnQuery,
 } from "@/lib/concierge/whatsOn";
+import { timedOffers } from "@/lib/ask/timedOffers.server";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
 function row(over: Partial<WhatsOnRow>): WhatsOnRow {
@@ -69,6 +70,19 @@ describe("rowsForWhatsOnQuery", () => {
   ])("%s, asked at %s, gives only the days it names", (text, now, days) => {
     const got = ask(text, listings, now);
     expect(text.includes("tonight") ? got.filter((id) => id !== "no-day") : got).toEqual(days);
+  });
+});
+
+describe("timed offers", () => {
+  const wednesday = Date.parse("2026-12-30T12:00:00Z");
+  it.each([
+    ["deals at 6pm", ["2026-12-30"]],
+    ["deals tomorrow at 6pm", ["2026-12-31"]],
+    ["deals this weekend at 6pm", ["2027-01-01", "2027-01-02", "2027-01-03"]],
+    ["deals next weekend at 6pm", []],
+  ])("%s checks only the days it names", (query, dates) => {
+    const result = timedOffers(query, detectWhatsOnIntent(query)!, { cityId: "london", query, now: wednesday });
+    expect(result?.data).toMatchObject({ dates });
   });
 });
 

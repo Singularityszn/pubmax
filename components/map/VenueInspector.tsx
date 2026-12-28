@@ -581,6 +581,7 @@ export default function VenueInspector({
         onLogTonightPrice={requestPriceEntry}
         onConfirmPrice={confirmProvisionalPrice}
         onOpenVisitReports={() => selectTab("story")}
+        onOpenDrinks={venue.prices?.length ? () => selectTab("menu") : undefined}
         priceEntryAllowed={!authConfigured || Boolean(user && handle)}
         priceSignInRequested={priceSignInVenueId === venue.id}
         priceAuthLoading={authLoading}

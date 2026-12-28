@@ -12,6 +12,7 @@ import {
   loadHistoricPubs,
   type HistoricPub,
 } from "@/lib/historic";
+import { listedBadge, venueStatusBadge } from "@/lib/historicFilter";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
@@ -63,10 +64,19 @@ function metaDescription(pub: HistoricPub): string {
   // Some records only say "pub in London". Keep the source wording, including
   // "former pub", and identify the place when the full hook still fits.
   const named = `${pub.name} · ${hook}`;
-  if (hook && named.length <= 155 && !hook.toLowerCase().includes(pub.name.toLowerCase())) return named;
-  const base =
-    hook || `${pub.name}, a notable London pub. Cited from Wikipedia and Wikidata.`;
-  return base.length > 155 ? `${base.slice(0, 154).trimEnd()}…` : base;
+  const lead = hook && named.length <= 155 && !hook.toLowerCase().includes(pub.name.toLowerCase())
+    ? named : hook || pub.name;
+  if (lead.length > 155) return `${lead.slice(0, 154).trimEnd()}…`;
+  if (lead.length >= 100) return lead;
+
+  const details = [venueStatusBadge(pub.venueStatus), listedBadge(pub.listed)]
+    .filter((label) => label && !lead.toLowerCase().includes(label.toLowerCase()));
+  const record = [lead, ...details].join(" · ");
+  const guide = pub.borough
+    ? `Explore the pub guide for ${pub.borough}.`
+    : "Explore the historic pubs of London.";
+  const summary = `${record}${/[.!?]$/.test(record) ? "" : "."} ${guide}`;
+  return summary.length <= 155 ? summary : record.length <= 155 ? record : lead;
 }
 
 // Pre-render every notable pub as its own static page (SEO surface).

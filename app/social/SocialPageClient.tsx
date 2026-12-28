@@ -6,6 +6,7 @@ import type { Route } from "next";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { RefreshCw } from "lucide-react";
 
+import { useContribution } from "@/components/social/ContributionLink";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import FoundersWallLink from "@/components/founding/FoundersWallLink";
@@ -812,10 +813,12 @@ function SocialPageAccountState({
   ) : null;
   const openFeedComposer = () => document.querySelector<HTMLButtonElement>(".socialAskRow button")?.click();
   const composeReady = showPostsControls && draftScope !== null;
+  const { seed, dismiss } = useContribution(user?.id, composeReady);
   // Verified posts carry the compose door in the Feed lead's ask row.
   const compose: ReactElement | undefined = !showPostsControls ? undefined : composeReady ? (
     <SocialComposer
-      key={draftScope}
+      key={seed ? draftScope + ":contribution" : draftScope}
+      contribution={seed ? { seed, dismiss } : undefined}
       draftScope={draftScope}
       triggerLabel={POST_LABEL}
       triggerClassName="socialAskField"
@@ -841,9 +844,12 @@ function SocialPageAccountState({
     </header>
   ) : null;
   const emptyFeedState = initialState.tab !== "posts" ? null : initialState.feed === "following" ? (
-    <EmptyState title="Quiet round your lot" action={<Link prefetch={false} href="/social?feed=discover">See posts across town</Link>}>
-      Posts from people you follow and your followers appear here.
-    </EmptyState>
+    <div className="socialCircleStart">
+      <EmptyState title="No posts in your circle yet" action={<Link prefetch={false} href="/social?feed=discover">See posts across town</Link>}>
+        Pick an area to find public posts and people to follow.
+      </EmptyState>
+      {showPostsControls ? <SocialAreaField area={null} /> : null}
+    </div>
   ) : (
     <EmptyState title={activeTag ? `No public posts tagged #${activeTag} yet.` : initialState.feed === "nearby" ? "Nobody has posted from here yet" : "No public posts yet"}
       action={<Link prefetch={false} href="/social">Back to your circle</Link>}>

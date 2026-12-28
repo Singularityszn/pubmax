@@ -7,7 +7,7 @@ import { useComparisonMap } from "@/components/plan/planComparisonMap";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { readComparisonDraft, saveComparisonDraft } from "@/lib/pubComparisonDraft";
-import { clearComparisonSeed, readComparisonSeed } from "@/lib/pubComparisonSeed";
+import { takePalComparison, clearComparisonSeed, readComparisonSeed } from "@/lib/pubComparisonSeed";
 import { trackEvent } from "@/lib/analytics";
 import { categoryLabel } from "@/lib/drinks";
 import { currencyForVenueId, currencySymbol } from "@/lib/formatGbp";
@@ -18,7 +18,8 @@ import {
 } from "@/lib/pubComparison";
 import { fetchPubComparison, usePubComparisonCatalogue } from "@/lib/usePubComparisonCatalogue";
 import PubComparisonResults from "./PubComparisonResults";
-import PubComparisonShare, { ComparisonPollSession, ComparisonVoteLink, useComparisonSending } from "./PubComparisonShare";
+import { ComparisonVoteLink } from "./ComparisonVoteLink";
+import PubComparisonShare, { ComparisonPollSession, useComparisonSending } from "./PubComparisonShare";
 import { comparisonMoney } from "@/lib/pubComparisonPresentation";
 
 type SearchHit = { id: string; name: string; area: string };
@@ -331,6 +332,14 @@ function ComparisonSession({ owner }: { owner: string | null }) {
 
   useEffect(() => {
     if (!owner || (restoredOwnerRef.current === owner && !retrySeed)) return;
+    const fromPal = !retrySeed && window.location.hash === "#compare-pubs" ? takePalComparison(owner) : null;
+    if (fromPal && !inputsChangedRef.current) {
+      clearComparisonSeed();
+      restoredOwnerRef.current = owner;
+      setSelected(fromPal.venueIds.map((id) => ({ id, name: "Selected pub", area: "" })));
+      setBudget(fromPal.budget);
+      return;
+    }
     const seed = retrySeed ?? readComparisonSeed();
     if (seed) {
       const controller = new AbortController();

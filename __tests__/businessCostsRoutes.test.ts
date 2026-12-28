@@ -21,6 +21,7 @@ vi.mock("@/lib/paidSpendBudget.server", () => ({ paidSpendBudgetRefusal: async (
 
 import { DELETE, GET, PATCH, POST } from "@/app/api/business/costs/route";
 import { POST as readInvoice } from "@/app/api/business/costs/read/route";
+import { GET as nearbyPrices } from "@/app/api/business/prices/nearby/route";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetOperatorProposals } from "@/lib/operatorProposalsStore";
 import { productKey } from "@/lib/pubCosts";
@@ -42,6 +43,7 @@ async function revoke(accountId: string, venueId: string) {
   expect(await venueOperatorsStore().setState(claim.id, "revoked", claim.createdAt)).toBe(true);
 }
 const read = (venueId: string) => GET(new Request(`${URL}?venueId=${venueId}`));
+const nearby = (venueId: string) => nearbyPrices(new Request(`https://pubmaxxing.com/api/business/prices/nearby?venueId=${venueId}`));
 const send = (handler: (request: Request) => Promise<Response>, method: string, body: Record<string, unknown>) =>
   handler(new Request(URL, { method, body: JSON.stringify(body) }));
 function photo(venueId: string): Request {
@@ -83,7 +85,8 @@ describe("a pub's costs", () => {
     const attempts = (venueId: string) => [
       () => read(venueId), () => send(POST, "POST", { venueId, lines: [LINE] }),
       () => send(PATCH, "PATCH", { venueId, draughtLossPercent: 20 }), () => send(DELETE, "DELETE", { venueId, id }),
-      () => readInvoice(photo(venueId)),
+      () => send(PATCH, "PATCH", { venueId, field: "Negroni, single drink", parts: [{ productKey: productKey(LINE.product, LINE.pack), ml: 25 }] }),
+      () => readInvoice(photo(venueId)), () => nearby(venueId),
     ];
     state.caller = null;
     for (const attempt of attempts(PUB)) expect((await attempt()).status).toBe(401);
@@ -96,8 +99,12 @@ describe("a pub's costs", () => {
       }
     }
     expect(provider).not.toHaveBeenCalled();
-    expect(await pubCostsStore().read(PUB)).toMatchObject({ lines: [{ id }], draughtLossPercent: 5 });
+    expect(await pubCostsStore().read(PUB)).toMatchObject({ lines: [{ id }], specs: [], draughtLossPercent: 5 });
     expect(await (await read(RIVAL)).json()).toMatchObject({ ready: true, products: [] });
+    state.caller = "alice";
+    const around = await (await nearby(PUB)).json();
+    expect(around.withinKm).toBe(2);
+    for (const row of around.nearby) expect(row.pubs).toBeGreaterThanOrEqual(3);
   });
 
   it("shows the profit on a drink once its operator links a confirmed cost, and the rise on the next invoice", async () => {
@@ -126,6 +133,30 @@ describe("a pub's costs", () => {
     expect((await costs()).products).toMatchObject([{ packCostPence: 16000, rise: null }]);
   });
 
+  it("costs a mixed drink from the ingredients its operator gives, and only from the pub's own invoices", async () => {
+    state.caller = "alice";
+    const gin = { ...LINE, product: "Gin", pack: "70 cl bottle", costPence: 1750 };
+    await send(POST, "POST", { venueId: PUB, lines: [gin] });
+    const costs = async () => (await read(PUB)).json();
+    const field = (await costs()).drinks.find((row: { gap: string }) => row.gap === "no_size").field;
+    const mix = (parts: unknown) => send(PATCH, "PATCH", { venueId: PUB, field, parts });
+    const key = productKey(gin.product, gin.pack);
+    for (const bad of [[], [{ productKey: key, ml: 0 }], [{ productKey: key, ml: 25 }, { productKey: key, ml: 25 }]]) expect((await mix(bad)).status).toBe(400);
+    expect((await mix([{ productKey: "vodka|70 cl bottle", ml: 25 }])).status).toBe(400);
+    const offList = await send(PATCH, "PATCH", { venueId: PUB, field: "Made up fizz, single drink", parts: [{ productKey: key, ml: 50 }] });
+    expect(await offList.json()).toMatchObject({ code: "UNKNOWN_DRINK" });
+    expect((await pubCostsStore().read(PUB)).specs).toEqual([]);
+
+    expect((await mix([{ productKey: key, ml: 0.1 }])).status).toBe(200);
+    expect((await mix([{ productKey: key, ml: 50 }])).status).toBe(200);
+    const mixed = async () => (await costs()).drinks.find((row: { field: string }) => row.field === field);
+    expect((await mixed()).margin.costPence).toBeCloseTo(125, 5);
+    await send(POST, "POST", { venueId: PUB, lines: [{ ...gin, invoiceDate: "2026-12-17", costPence: 2100 }] });
+    expect((await mixed()).margin.costPence).toBeCloseTo(150, 5);
+    expect((await mix(null)).status).toBe(200);
+    expect(await mixed()).toMatchObject({ parts: null, margin: null, gap: "no_size" });
+  });
+
   it("shows a later operator of the same pub nothing the earlier one wrote, and gives it back when the earlier one returns", async () => {
     const costs = async () => (await read(PUB)).json();
     state.caller = "alice";
@@ -135,6 +166,9 @@ describe("a pub's costs", () => {
     expect((await send(PATCH, "PATCH", { venueId: PUB, field: pint, productKey: key })).status).toBe(200);
     expect((await send(PATCH, "PATCH", { venueId: PUB, draughtLossPercent: 12 })).status).toBe(200);
     expect((await send(PATCH, "PATCH", { venueId: PUB, spiritMeasureMl: 35 })).status).toBe(200);
+    const mixedDrink = (await costs()).drinks.find((row: { gap: string }) => row.gap === "no_size").field;
+    const recipe = { venueId: PUB, field: mixedDrink, parts: [{ productKey: key, ml: 284 }] };
+    expect((await send(PATCH, "PATCH", recipe)).status).toBe(200);
     const aliceLine = (await costs()).products[0].lineId;
 
     await revoke("alice", PUB);
@@ -143,7 +177,10 @@ describe("a pub's costs", () => {
     const fresh = await read(PUB);
     expect(await fresh.clone().text()).not.toMatch(/Fennel|16000|guinness\|/i);
     expect(await fresh.json()).toMatchObject({ ready: true, draughtLossPercent: 5, spiritMeasureMl: 25, products: [] });
-    expect((await costs()).drinks.every((row: { gap: string }) => row.gap !== null)).toBe(true);
+    expect((await costs()).drinks.every((row: { gap: string; parts: unknown }) => row.gap !== null && row.parts === null)).toBe(true);
+    // Carol cannot write a recipe from, or take away, what she cannot see.
+    expect((await send(PATCH, "PATCH", recipe)).status).toBe(400);
+    expect((await send(PATCH, "PATCH", { ...recipe, parts: null })).status).toBe(200);
     // Carol cannot link to, or remove, a cost she cannot see. Her own copy of the same invoice is hers.
     expect((await send(PATCH, "PATCH", { venueId: PUB, field: pint, productKey: key })).status).toBe(400);
     expect(await (await send(DELETE, "DELETE", { venueId: PUB, id: aliceLine })).json()).toEqual({ removed: false });
@@ -156,6 +193,7 @@ describe("a pub's costs", () => {
     state.caller = "alice";
     expect(await costs()).toMatchObject({ draughtLossPercent: 12, spiritMeasureMl: 35, products: [{ lineId: aliceLine, packCostPence: 16000 }] });
     expect((await costs()).drinks.find((row: { field: string }) => row.field === pint).product).toMatchObject({ key });
+    expect((await costs()).drinks.find((row: { field: string }) => row.field === mixedDrink).parts).toEqual(recipe.parts);
     await verify("carol", PUB);
     expect((await pubCostsStore().read(PUB)).lines).toHaveLength(2);
   });
@@ -190,7 +228,16 @@ describe("a pub's costs", () => {
     vi.spyOn(pubCostsStore(), "addLines").mockRejectedValue(missing);
     const response = await read(PUB);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ready: false, draughtLossPercent: 5, spiritMeasureMl: 25, products: [], drinks: [] });
+    expect(await response.json()).toEqual({ ready: false, specsReady: false, draughtLossPercent: 5, spiritMeasureMl: 25, products: [], drinks: [] });
     expect(await (await send(POST, "POST", { venueId: PUB, lines: [LINE] })).json()).toMatchObject({ code: "COSTS_NOT_READY" });
+
+    // The cost tables are there and the table of ingredients is not: costs still read, and ingredients are not offered.
+    const key = productKey(LINE.product, LINE.pack);
+    vi.mocked(pubCostsStore().read).mockResolvedValue({ lines: [{ ...LINE, id: "1" }], links: [], specs: null, draughtLossPercent: 5, spiritMeasureMl: null });
+    vi.spyOn(pubCostsStore(), "setSpec").mockRejectedValue(new Error("Could not find the table 'public.pub_drink_specs' in the schema cache"));
+    expect(await (await read(PUB)).json()).toMatchObject({ ready: true, specsReady: false, products: [{ key }] });
+    const onList = (await (await read(PUB)).json()).drinks[0].field;
+    const mix = await send(PATCH, "PATCH", { venueId: PUB, field: onList, parts: [{ productKey: key, ml: 25 }] });
+    expect(await mix.json()).toMatchObject({ code: "COSTS_NOT_READY" });
   });
 });

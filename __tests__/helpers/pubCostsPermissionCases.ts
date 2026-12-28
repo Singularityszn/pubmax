@@ -10,7 +10,7 @@ type Dependencies = {
 const PUB = "venue-1yd70c7";
 const URL = "/api/business/costs";
 const LINE = { supplier: "Zed & Hart", product: "Zed stout", pack: "11 gal keg", quantity: 1, costPence: 16123, invoiceDate: "2026-12-03" };
-type Costs = { draughtLossPercent: number; spiritMeasureMl: number; products: { lineId: string; packCostPence: number }[]; drinks: { field: string; product: { packCostPence: number } | null }[] };
+type Costs = { draughtLossPercent: number; spiritMeasureMl: number; products: { lineId: string; packCostPence: number }[]; drinks: { field: string; product: { packCostPence: number } | null; parts: { productKey: string; ml: number }[] | null }[] };
 
 /** Alice ran the pub. Bob runs it after her. Each row either wrote stays stored under their own account. */
 export function pubCostsPermissionCases({ actors, truth, request }: Dependencies): void {
@@ -33,9 +33,11 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       const key = "zed stout|11 gal keg";
 
       runs(ALICE, "verified");
-      const pint = (await read(actors.BEARER_ALICE)).costs.drinks.find((row) => row.field.endsWith(", pint"))!.field;
+      const listed = (await read(actors.BEARER_ALICE)).costs.drinks;
+      const pint = listed.find((row) => row.field.endsWith(", pint"))!.field;
+      const mixed = { field: listed.find((row) => row.field !== pint)!.field, parts: [{ productKey: key, ml: 284 }] };
       expect((await change(actors.BEARER_ALICE, "POST", { lines: [LINE] })).status).toBe(201);
-      for (const body of [{ field: pint, productKey: key }, { draughtLossPercent: 12 }, { spiritMeasureMl: 35 }]) {
+      for (const body of [{ field: pint, productKey: key }, { draughtLossPercent: 12 }, { spiritMeasureMl: 35 }, mixed]) {
         expect((await change(actors.BEARER_ALICE, "PATCH", body)).status).toBe(200);
       }
       const hers = (await read(actors.BEARER_ALICE)).costs;
@@ -47,29 +49,88 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       const his = await read(actors.BEARER_BOB);
       expect(his.text).not.toMatch(/zed|16123/i);
       expect(his.costs).toMatchObject({ draughtLossPercent: 5, spiritMeasureMl: 25, products: [] });
-      expect(his.costs.drinks.every((row) => row.product === null)).toBe(true);
-      // He cannot link to, or remove, a cost he cannot see. The same invoice in his hands is his own row.
+      expect(his.costs.drinks.every((row) => row.product === null && row.parts === null)).toBe(true);
+      // He cannot link to, write a recipe from, or remove, a cost he cannot see. The same invoice in his hands is his own row.
       expect((await change(actors.BEARER_BOB, "PATCH", { field: pint, productKey: key })).status).toBe(400);
+      expect((await change(actors.BEARER_BOB, "PATCH", mixed)).status).toBe(400);
+      expect((await change(actors.BEARER_BOB, "PATCH", { field: mixed.field, parts: null })).status).toBe(200);
       expect(await (await change(actors.BEARER_BOB, "DELETE", { id: hers.products[0]!.lineId })).json()).toEqual({ removed: false });
       expect((await change(actors.BEARER_BOB, "POST", { lines: [{ ...LINE, costPence: 17000 }] })).status).toBe(201);
       expect((await change(actors.BEARER_BOB, "PATCH", { field: pint, productKey: key })).status).toBe(200);
       expect((await read(actors.BEARER_BOB)).costs.products).toMatchObject([{ packCostPence: 17000 }]);
       expect(truth(`select count(*) from public.pub_cost_lines where venue_id = '${PUB}'`)).toBe("2");
       expect(truth(`select count(*) from public.pub_drink_costs where venue_id = '${PUB}'`)).toBe("2");
+      expect((await change(actors.BEARER_BOB, "PATCH", { ...mixed, parts: [{ productKey: key, ml: 100 }] })).status).toBe(200);
+      expect(truth(`select count(*) from public.pub_drink_specs where venue_id = '${PUB}'`)).toBe("2");
 
       // A wrong revoke destroys nothing. With both approved, the two share one pub.
       runs(BOB, "revoked");
       runs(ALICE, "verified");
-      expect((await read(actors.BEARER_ALICE)).costs).toMatchObject({ draughtLossPercent: 12, spiritMeasureMl: 35, products: [{ lineId: hers.products[0]!.lineId, packCostPence: 16123 }] });
+      const back = (await read(actors.BEARER_ALICE)).costs;
+      expect(back).toMatchObject({ draughtLossPercent: 12, spiritMeasureMl: 35, products: [{ lineId: hers.products[0]!.lineId, packCostPence: 16123 }] });
+      expect(back.drinks.find((row) => row.field === mixed.field)?.parts).toEqual(mixed.parts);
       runs(BOB, "verified");
       const shared = (await read(actors.BEARER_ALICE)).costs;
       // Both invoices carry one date, so the line saved last is the product's cost, and Bob's newer link is the pub's link.
       expect(shared.products).toMatchObject([{ packCostPence: 17000 }]);
       expect(shared.drinks.find((row) => row.field === pint)?.product).toMatchObject({ packCostPence: 17000 });
+
+      truth(`insert into public.pub_drink_specs (venue_id, field, parts, written_by)
+        select '${PUB}', 'Test drink ' || n, '[{"productKey":"zed stout|11 gal keg","ml":25}]'::jsonb, '${ALICE}'
+        from generate_series(1,498) n`);
+      const { pubCostsStore } = await import("@/lib/pubCostsStore");
+      const saved = await Promise.all([ALICE, BOB].map((writer, i) =>
+        pubCostsStore().setSpec(PUB, writer, "Last drink " + i, mixed.parts)));
+      expect(saved.filter(Boolean)).toHaveLength(1);
+      expect(truth(`select count(distinct field) from public.pub_drink_specs where venue_id = '${PUB}'`)).toBe("500");
+    });
+
+    it("shows the later operator none of the earlier operator's stock list, and holds the list at its limit under two requests at once", async () => {
+      const { GET, POST, PATCH, DELETE } = await import("@/app/api/business/stock/route");
+      const stock = "/api/business/stock";
+      const read = async (bearer: string) => {
+        const response = await GET(request(`${stock}?venueId=${PUB}`, { bearer }));
+        expect(response.status).toBe(200);
+        const text = await response.text();
+        return { text, lines: (JSON.parse(text) as { lines: { id: string; name: string; countTenths: number | null }[] }).lines };
+      };
+      const change = (bearer: string, method: string, body: Record<string, unknown>) =>
+        (method === "POST" ? POST : method === "PATCH" ? PATCH : DELETE)(request(stock, { bearer, method, body: { venueId: PUB, ...body } }));
+      const line = (name: string) => ({ name, supplier: "Zed & Hart", pack: "11 gal keg", parTenths: 20, tied: false });
+
+      runs(BOB, "revoked");
+      runs(ALICE, "verified");
+      expect((await change(actors.BEARER_ALICE, "POST", { line: line("Zed stout") })).status).toBe(201);
+      const hers = (await read(actors.BEARER_ALICE)).lines;
+      expect((await change(actors.BEARER_ALICE, "PATCH", { id: hers[0]!.id, key: "zed stout|11 gal keg", countTenths: 14 })).status).toBe(200);
+
+      runs(ALICE, "revoked");
+      runs(BOB, "verified");
+      const his = await read(actors.BEARER_BOB);
+      expect(his.text).not.toMatch(/zed/i);
+      expect(his.lines).toEqual([]);
+      expect((await change(actors.BEARER_BOB, "PATCH", { id: hers[0]!.id, key: "zed stout|11 gal keg", countTenths: 0 })).status).toBe(400);
+      expect(await (await change(actors.BEARER_BOB, "DELETE", { id: hers[0]!.id })).json()).toEqual({ removed: false });
+      // The same product is his own line. It does not answer as one the pub already holds.
+      expect((await change(actors.BEARER_BOB, "POST", { line: line("Zed stout") })).status).toBe(201);
+      expect((await change(actors.BEARER_BOB, "POST", { line: line("zed STOUT") })).status).toBe(409);
+      expect(truth(`select count(*) from public.pub_stock_lines where venue_id = '${PUB}'`)).toBe("2");
+
+      // 148 more fill his list to 149. Two requests at once then ask for the last place, and one of them gets it.
+      truth(`select count(*) from public.add_pub_stock_lines('${PUB}', array['${PUB}'], array['${BOB}']::uuid[], '${BOB}',
+        (select jsonb_agg(jsonb_build_object('name', 'Zed ' || n, 'supplier', 'Zed & Hart', 'pack', '11 gal keg',
+          'line_key', 'zed ' || n || '|11 gal keg', 'par_tenths', 20, 'tied', false)) from generate_series(1, 148) n), 150)`);
+      const last = await Promise.all(["Zed last", "Zed other"].map((name) => change(actors.BEARER_BOB, "POST", { line: line(name) })));
+      expect(last.map((response) => response.status).sort()).toEqual([201, 400]);
+      expect((await read(actors.BEARER_BOB)).lines).toHaveLength(150);
+
+      runs(BOB, "revoked");
+      runs(ALICE, "verified");
+      expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([{ id: hers[0]!.id, name: "Zed stout", countTenths: 14 }]);
     });
 
     it("clears its rows", () => {
-      for (const table of ["pub_cost_lines", "pub_drink_costs", "pub_cost_settings"]) truth(`delete from public.${table} where venue_id = '${PUB}'`);
+      for (const table of ["pub_cost_lines", "pub_drink_costs", "pub_cost_settings", "pub_stock_lines", "pub_drink_specs"]) truth(`delete from public.${table} where venue_id = '${PUB}'`);
       truth(`delete from public.venue_operators where venue_id = '${PUB}' and account_id in ('${ALICE}', '${BOB}')`);
     });
   });
