@@ -51,8 +51,13 @@ create trigger pub_stock_lines_count_guard before update on public.pub_stock_lin
   for each row execute function public.pub_stock_line_count_guard();
 
 -- `tenths` is packs in tenths. For a count it is the amount counted. For the
--- rest it is the change: a delivery adds, waste and a sale take away. A sale
--- may be a part of a tenth, because one pint is about a hundredth of a keg.
+-- rest it is the change: a delivery adds, waste and a sale take away.
+-- A MOVE HOLDS SIX DECIMALS. A sale is the exact pour, a part of a tenth: one
+-- pint is 0.113636 tenths of an 11 gallon keg. At three decimals each pint
+-- would book 0.114, and 200 of them drift by more than half a pint. A count,
+-- a delivery by hand and waste are whole tenths, which the route holds. The
+-- sum in `pub_stock_moved` keeps the six decimals. lib/pubStock.ts
+-- `onHandTenths` rounds what a line holds to a whole tenth for the screen.
 -- `seq` is the order the moves happened in. `order_id` is the supplier order a
 -- delivery came from. `key` names the attempt that made the move: a second
 -- move with the same key on the same line is the same attempt sent again, and
@@ -64,7 +69,7 @@ create table public.pub_stock_moves (
   line_id uuid not null references public.pub_stock_lines (id) on delete cascade,
   written_by uuid references auth.users (id) on delete set null,
   kind text not null check (kind in ('count', 'delivery', 'waste', 'sale', 'correction')),
-  tenths numeric(8, 3) not null check (tenths between -9990 and 9990),
+  tenths numeric(10, 6) not null check (tenths between -9990 and 9990),
   order_id uuid,
   note text check (char_length(note) between 1 and 120),
   key text check (key ~ '^[A-Za-z0-9:._-]{8,120}$'),
@@ -192,7 +197,7 @@ begin
 end $$;
 
 -- For each line the pub reads: its last count, when that was, the sum of its
--- moves after that count, and its newest move. One statement reads them, so a
+-- moves after that count to six decimals, and its newest move. One statement reads them, so a
 -- count saved at the same moment cannot split them. lib/pubStock.ts
 -- `movedSinceCount` is the same rule, and the migration proof holds the two equal.
 create function public.pub_stock_moved(p_venue_ids text[], p_writers uuid[])

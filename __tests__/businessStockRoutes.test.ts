@@ -143,9 +143,10 @@ describe("a pub's stock list", () => {
     expect(await held()).toMatchObject({ countTenths: 14, onHandTenths: 14 });
     expect((await move({ kind: "delivery", tenths: 20, note: "Thursday drop" })).status).toBe(201);
     expect((await move({ kind: "waste", tenths: 5 })).status).toBe(201);
-    // A closed tab takes its drinks away. A product the list does not hold is left out.
+    // A closed tab takes its drinks away, to six decimals of a tenth. A product the list does not hold is left out.
+    // What the line holds is still a whole tenth: 14 + 20 - 5 - 3.409091 is 26 on the screen.
     expect(await appendStockMoves(PUB, "alice", [
-      { lineKey: "guinness|11 gal keg", kind: "sale", tenths: -3.4, key: "tab:0007:1" }, { lineKey: "mild|9 gal firkin", kind: "sale", tenths: -1, key: "tab:0007:2" },
+      { lineKey: "guinness|11 gal keg", kind: "sale", tenths: -3.409091, key: "tab:0007:1" }, { lineKey: "mild|9 gal firkin", kind: "sale", tenths: -1, key: "tab:0007:2" },
     ])).toBe(1);
     expect(await held()).toMatchObject({ countTenths: 14, onHandTenths: 26 });
     await expect(appendStockMoves(PUB, "alice", [{ lineKey: "guinness|11 gal keg", kind: "sale", tenths: 3, key: key() }])).rejects.toThrow(RangeError);
@@ -160,7 +161,7 @@ describe("a pub's stock list", () => {
     const listed = await moves();
     expect(listed.ready).toBe(true);
     expect(listed.moves.map((row) => `${String(row.kind)}:${String(row.tenths)}:${String(row.note)}`))
-      .toEqual(["sale:-3.4:null", "waste:-5:null", "delivery:20:Thursday drop", "count:14:null", "delivery:10:null"]);
+      .toEqual(["sale:-3.409091:null", "waste:-5:null", "delivery:20:Thursday drop", "count:14:null", "delivery:10:null"]);
     expect(JSON.stringify(listed)).not.toMatch(/alice|writtenBy|written_by/);
 
     // A new count starts again from what was counted.
