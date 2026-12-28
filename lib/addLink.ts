@@ -27,7 +27,7 @@ import { consumeDoorTaken, markDoorTaken, peekDoorTaken, type DoorMarkerStorage 
 import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
 import { safeNearReturnTo } from "@/lib/nearReturn";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 import { safePlanActionReturnTo } from "@/lib/planSignIn";
 
 /**

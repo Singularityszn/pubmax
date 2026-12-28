@@ -43,18 +43,18 @@ async function answered(send: (stop: AbortSignal) => Promise<TabAnswer>, waitMs:
 }
 
 /**
- * The open tabs as this phone knows them. `open` is the last good read and `from` is when that read began.
+ * The open tabs as this phone knows them. `open` is the last good read and `began` is the moment that read was asked for.
  * A read that began before one of our changes landed can end after it, and a later read can fail. So our own
  * answer wins over a read with an older revision, and a tab of ours that the read does not hold stays until
  * a read that began after our answer leaves it out.
  */
-export function openTabs(open: readonly ShownTab[], from: number, mine: Readonly<Record<string, OwnTab>>): ShownTab[] {
+export function openTabs(open: readonly ShownTab[], began: number, mine: Readonly<Record<string, OwnTab>>): ShownTab[] {
   const read = new Set(open.map((tab) => tab.id));
   const newest = open.map((tab) => {
     const ours = mine[tab.id]?.tab;
     return ours && ours.revision > tab.revision ? ours : tab;
   });
-  const unread = Object.values(mine).filter((ours) => !read.has(ours.tab.id) && ours.at >= from).map((ours) => ours.tab);
+  const unread = Object.values(mine).filter((ours) => !read.has(ours.tab.id) && ours.at >= began).map((ours) => ours.tab);
   return [...newest, ...unread].filter((tab) => tab.status === "open");
 }
 

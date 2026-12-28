@@ -17,13 +17,13 @@ const Prices = createContext<Held | null>(null);
  */
 export function PubPricesProvider({ venueId, children }: { venueId: string; children: React.ReactNode }) {
   const [shown, setShown] = useState(0);
-  const { data, from, at, failed, refresh, change } = useBusinessRead<BusinessPrices>(
+  const { data, at, began, failed, refresh, change } = useBusinessRead<BusinessPrices>(
     `/api/business/prices?venueId=${encodeURIComponent(venueId)}`, REFRESH_MS, false, shown === 0);
   const show = useCallback(() => {
     setShown((count) => count + 1);
     return () => setShown((count) => count - 1);
   }, []);
-  const held = useMemo(() => ({ read: { data, from, at, failed, refresh, change }, show }), [data, from, at, failed, refresh, change, show]);
+  const held = useMemo(() => ({ read: { data, at, began, failed, refresh, change }, show }), [data, at, began, failed, refresh, change, show]);
   return <Prices value={held}>{children}</Prices>;
 }
 

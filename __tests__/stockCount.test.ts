@@ -1,17 +1,21 @@
 // The table of `countStep`: one line's count on the Stock screen. Each row is
 // one order in which taps, answers and reads can arrive. A row gives the
 // events as they arrive, the counts that must be sent for them, in order, and
-// what the line shows at the end.
+// what the line shows at the end. Under the table, one seeded random walk
+// holds the rules against a small model of the server.
 
 import { describe, expect, it } from "vitest";
 
-import { countShown, countStep, startCount, type CountEvent } from "@/components/business/stockCount";
-import type { StockLine } from "@/lib/pubStock";
+import { countShown, countStep, startCount, type CountEvent, type LineCount } from "@/components/business/stockCount";
+import { onHandTenths, STOCK_TENTHS_MAX, type StockLine } from "@/lib/pubStock";
 
-/** The Guinness line holding `tenths` with `move` as its newest move. Null is a line that was never counted. */
+/**
+ * The Guinness line holding `tenths` with `move` as its newest move. Null is a line that was never counted. Its last
+ * count was two packs more, so a rule that reads the last count for what the line holds fails its row.
+ */
 const line = (tenths: number | null, move: number, more: Partial<StockLine> = {}): StockLine => ({
   id: "9a6e010a-e27c-4d01-9a24-9f063a4bab71", name: "Guinness", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 30, tied: false,
-  countTenths: tenths, countedAt: tenths === null ? null : "2026-12-27T10:00:00Z", onHandTenths: tenths, lastMove: move, ...more,
+  countTenths: tenths === null ? null : tenths + 20, countedAt: tenths === null ? null : "2026-12-27T10:00:00Z", onHandTenths: tenths, lastMove: move, ...more,
 });
 /** The same line after an edit made it another product: its moves start again. */
 const porter = (tenths: number | null, move: number) => line(tenths, move, { name: "Porter" });
@@ -23,12 +27,28 @@ const close: CountEvent = { type: "close" };
 const open: CountEvent = { type: "open" };
 const lost: CountEvent = { type: "lost" };
 const gone: CountEvent = { type: "gone" };
-const saved = (now: StockLine | null): CountEvent => ({ type: "saved", line: now });
-const refused = (now: StockLine | null): CountEvent => ({ type: "refused", line: now });
-/** A read of the list brought the line. */
-const read = (now: StockLine): CountEvent => ({ type: "read", line: now });
+// Each event of a row arrives one tick after the one before it. The table fills in `at`.
+const saved = (now: StockLine | null): CountEvent => ({ type: "saved", line: now, at: 0 });
+const refused = (now: StockLine | null): CountEvent => ({ type: "refused", line: now, at: 0 });
+/** A read of the list brought the line. It was asked for before the row began, so only its moves say how old it is. */
+const read = (now: StockLine): CountEvent => ({ type: "read", line: now, began: 0, at: 0 });
+/** A read that was asked for after everything before it in the row. */
+const fresh = (now: StockLine): CountEvent => ({ type: "read", line: now, began: -1, at: 0 });
+/** A read that was asked for just after the event at `tick` (the first event of a row is at tick 1). */
+const asked = (now: StockLine, tick: number): CountEvent => ({ type: "read", line: now, began: tick + 0.5, at: 0 });
 /** The answer to a delivery or waste brought the line. */
-const moved = (now: StockLine): CountEvent => ({ type: "line", line: now });
+const moved = (now: StockLine): CountEvent => ({ type: "line", line: now, at: 0 });
+
+/** The event as it arrives at `tick`. */
+function timed(event: CountEvent, tick: number): CountEvent {
+  if (event.type === "read") return { ...event, began: event.began < 0 ? tick - 0.5 : event.began, at: tick };
+  return "at" in event ? { ...event, at: tick } : event;
+}
+/** Attempt keys in the order they are made: "k1", "k2". */
+function attempts(): () => string {
+  let made = 0;
+  return () => `k${made += 1}`;
+}
 
 type Row = {
   name: string;
@@ -48,13 +68,15 @@ type Row = {
   unsaved?: boolean;
   /** The product the line is at the end, when it changed. */
   name2?: string;
+  /** The line's par at the end, when the row changes it. */
+  par?: number;
 };
 
 const rows: Row[] = [
   // ── The four findings of the second review ──────────────────────────────────
   {
-    name: "finding 1: a count that saved with its answer lost is a saved count after Retry, with no alert",
-    events: [tap(), pause, lost, retry, refused(line(31, 6)), tap(), pause],
+    name: "finding 1: a count that saved with its answer lost is a saved count after Retry, with no alert: the same key answers 200",
+    events: [tap(), pause, lost, retry, saved(line(31, 6)), tap(), pause],
     sends: [[31, 5], [31, 5], [32, 6]], shows: 32, move: 6, unsaved: true,
   },
   {
@@ -132,9 +154,19 @@ const rows: Row[] = [
     sends: [[31, 5]], shows: 40, move: 6, says: "Tap again",
   },
   {
-    name: "a count with no answer is sent again only by Retry: not by a pause, and not by a read",
-    events: [tap(), pause, lost, pause, read(line(30, 5)), pause, retry, saved(line(31, 6))],
+    name: "a count with no answer is not sent again by a pause or by a read",
+    events: [tap(), pause, lost, pause, read(line(30, 5)), pause],
+    sends: [[31, 5]], shows: 31, move: 5, says: "Retry", unsaved: true,
+  },
+  {
+    name: "Retry sends a count with no answer once more, with the key it went out with, and it saves",
+    events: [tap(), pause, lost, retry, saved(line(31, 6))],
     sends: [[31, 5], [31, 5]], shows: 31, move: 6,
+  },
+  {
+    name: "a tap away and back while a count is out leaves the same count: with no answer, Retry sends the key it went out with",
+    events: [tap(), pause, tap(), tap(-1), lost, retry],
+    sends: [[31, 5], [31, 5]], shows: 31, move: 5, unsaved: true,
   },
   {
     name: "Retry does nothing while a count is out or when nothing failed",
@@ -142,14 +174,34 @@ const rows: Row[] = [
     sends: [[31, 5]], shows: 31, move: 5, unsaved: true,
   },
   {
-    name: "a first try refused with the line at exactly that count is saved too: another phone counted the same",
-    events: [tap(), pause, refused(line(31, 9))],
-    sends: [[31, 5]], shows: 31, move: 9,
+    name: "a 409 is never a saved count, also with the line at exactly that count: another phone counted the same",
+    events: [tap(), pause, refused(line(31, 9)), pause],
+    sends: [[31, 5]], shows: 31, move: 9, says: "Tap again",
   },
   {
-    name: "taps made while a count was out go on from it when it is refused with the line at exactly that count",
-    events: [tap(), pause, tap(), refused(line(31, 6))],
-    sends: [[31, 5], [32, 6]], shows: 32, move: 6, unsaved: true,
+    name: "a 409 to Retry is never a saved count either: the line the server sent shows, with Tap again",
+    events: [tap(), pause, lost, retry, refused(line(31, 6)), pause],
+    sends: [[31, 5], [31, 5]], shows: 31, move: 6, says: "Tap again",
+  },
+  {
+    name: "taps made while a count was out are dropped when it is refused, also with the line at exactly that count",
+    events: [tap(), pause, tap(), refused(line(31, 6)), pause],
+    sends: [[31, 5]], shows: 31, move: 6, says: "Tap again",
+  },
+  {
+    name: "third review, finding 1: a delivery lands before a count, taps go on, and the 409 drops them: nothing goes by itself",
+    events: [tap(10), pause, tap(10), refused(line(40, 6)), pause],
+    sends: [[40, 5]], shows: 40, move: 6, says: "Tap again",
+  },
+  {
+    name: "third review, finding 4: a count saved with its answer lost, then five pints sold: Retry answers 200 and no message shows",
+    events: [tap(), pause, lost, retry, saved(line(30, 11))],
+    sends: [[31, 5], [31, 5]], shows: 30, move: 11,
+  },
+  {
+    name: "taps made on a count that Retry saved are dropped when the line holds another figure by then",
+    events: [tap(), pause, lost, retry, tap(), saved(line(30, 11)), pause],
+    sends: [[31, 5], [31, 5]], shows: 30, move: 11, says: "Tap again",
   },
   {
     name: "taps made while a count was out are dropped when the saved line holds another figure: a delivery landed with it",
@@ -172,6 +224,33 @@ const rows: Row[] = [
     sends: [[31, 5]], reads: 1, shows: 30, move: 5, says: "Tap again",
   },
   {
+    name: "an answer that holds a line of another product is not shown: the count is saved and the list is read again",
+    events: [tap(), pause, saved(porter(31, 6))],
+    sends: [[31, 5]], reads: 1, shows: 30, move: 5,
+  },
+  {
+    name: "the answer to a delivery that holds a line of another product changes nothing",
+    events: [moved(porter(40, 6))],
+    sends: [], shows: 30, move: 5,
+  },
+  {
+    name: "a closed page takes no answer to a delivery",
+    events: [close, moved(line(40, 6))],
+    sends: [], shows: 30, move: 5,
+  },
+  {
+    name: "a count stops at 999 packs",
+    from: line(STOCK_TENTHS_MAX - 1, 5),
+    events: [tap(), tap(), tap(10), pause],
+    sends: [[STOCK_TENTHS_MAX, 5]], shows: STOCK_TENTHS_MAX, move: 5, unsaved: true,
+  },
+  {
+    name: "a server from before the record gives no figure for what a line holds: the line shows its last count",
+    from: line(null, 0, { countTenths: 25 }),
+    events: [tap(), pause],
+    sends: [[26, 0]], shows: 26, move: 0, unsaved: true,
+  },
+  {
     name: "a line that was never counted counts from zero and names no move",
     from: line(null, 0),
     events: [tap(-1), pause, saved(line(0, 1))],
@@ -192,7 +271,40 @@ const rows: Row[] = [
   {
     name: "a read with the same newest move replaces the line: its par or supplier may have changed",
     events: [read(line(30, 5, { parTenths: 40 }))],
-    sends: [], shows: 30, move: 5,
+    sends: [], shows: 30, move: 5, par: 40,
+  },
+  {
+    name: "third review, finding 3: a line named away and back has no count and no moves, and a read asked for after the line on screen arrived shows it",
+    from: line(40, 2),
+    events: [fresh(line(null, 0))],
+    sends: [], shows: 0, move: 0,
+  },
+  {
+    name: "a read asked for after an answer arrived replaces the answer's line, though its newest move is lower",
+    events: [tap(), pause, saved(line(31, 6)), fresh(line(null, 0))],
+    sends: [[31, 5]], shows: 0, move: 0,
+  },
+  {
+    name: "a first count is not undone by a read that was asked for while the count was out, before its answer arrived",
+    from: line(null, 0),
+    events: [tap(), pause, saved(line(1, 1)), asked(line(null, 0), 2)],
+    sends: [[1, 0]], shows: 1, move: 1,
+  },
+  {
+    name: "two reads at once: a line is as new as the moment it arrived, so an older line from a read asked for before that changes nothing",
+    events: [open, open, asked(line(40, 7), 0), asked(line(30, 6), 1)],
+    sends: [], shows: 40, move: 7,
+  },
+  {
+    name: "a delivery is not undone by a read that was asked for before its answer arrived",
+    events: [open, moved(line(40, 6)), asked(line(null, 0), 0)],
+    sends: [], shows: 40, move: 6,
+  },
+  {
+    name: "a count on a line named away and back stays on screen, and it saves on the line as it is now",
+    from: line(40, 2),
+    events: [tap(), fresh(line(null, 0)), pause, saved(line(41, 1))],
+    sends: [[41, 2]], shows: 41, move: 1,
   },
   {
     name: "a renamed line replaces the old one though its moves start again from nothing",
@@ -242,28 +354,156 @@ const rows: Row[] = [
 ];
 
 describe("one line's count on the Stock screen", () => {
-  it.each(rows)("$name", ({ from = line(30, 5), events, sends, reads = 0, shows, move, says, unsaved = false, name2 = "Guinness" }) => {
+  it.each(rows)("$name", ({ from = line(30, 5), events, sends, reads = 0, shows, move, says, unsaved = false, name2 = "Guinness", par = 30 }) => {
     let state = startCount(from);
+    const attempt = attempts();
     const sent: [number, number][] = [];
+    const keys: string[] = [];
     let asked = 0;
     let out = false;
-    for (const event of events) {
+    events.forEach((event, index) => {
       if (event.type === "saved" || event.type === "refused" || event.type === "gone" || event.type === "lost") out = false;
-      const step = countStep(state, event);
+      const step = countStep(state, timed(event, index + 1), attempt);
       state = step.state;
       if (step.send) {
         // One request at a time for a line.
         expect(out).toBe(false);
         out = true;
         expect(step.send.key).toBe(`${state.line.name.toLowerCase()}|11 gal keg`);
+        // Only "Retry" sends a key a second time, and it sends the count that key went out with.
+        if (event.type === "retry") expect([step.send.attempt, step.send.countTenths, step.send.seen]).toEqual([keys.at(-1), ...sent.at(-1)!]);
+        else expect(keys).not.toContain(step.send.attempt);
+        keys.push(step.send.attempt);
         sent.push([step.send.countTenths, step.send.seen]);
       }
       expect(state.out !== null).toBe(out);
       if (step.read) asked += 1;
-    }
+    });
     expect(sent).toEqual(sends);
     expect(asked).toBe(reads);
-    expect({ shows: countShown(state), move: state.line.lastMove, says: state.failed ? "Retry" : state.moved ? "Tap again" : undefined, unsaved: state.draft !== null, name: state.line.name })
-      .toEqual({ shows, move, says, unsaved, name: name2 });
+    expect({
+      shows: countShown(state), move: state.line.lastMove, says: state.failed ? "Retry" : state.moved ? "Tap again" : undefined,
+      unsaved: state.draft !== null, name: state.line.name, par: state.line.parTenths,
+    }).toEqual({ shows, move, says, unsaved, name: name2, par });
+  });
+});
+
+// ── One seeded random walk ─────────────────────────────────────────────────────
+// A small model of the server and of the network: a count reaches the server or not, its answer arrives or not, reads
+// overlap and land in any order, and another phone books deliveries, waste, sales and counts and names the line away
+// and back. The seed is fixed, so a failure is the same every run.
+
+/** A fixed stream of numbers from 0 up to 1 (mulberry32). */
+function seeded(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** One stock line as the server of the model holds it. */
+type Server = { name: string; count: number | null; moved: number; lastMove: number; seq: number; notSale: number; keys: Set<string> };
+
+describe("one line's count on a random walk", () => {
+  it("sends no count twice without Retry, has one request out at a time, drops no count without a message, and ends on the server's line", () => {
+    const rand = seeded(20261228);
+    const pick = (n: number) => Math.floor(rand() * n);
+    const one = <T,>(of: readonly T[]): T => of[pick(of.length)]!;
+
+    for (let walk = 0; walk < 300; walk += 1) {
+      const server: Server = { name: "Guinness", count: 30, moved: 0, lastMove: 5, seq: 5, notSale: 5, keys: new Set() };
+      const now = (): StockLine => line(null, server.lastMove, { name: server.name, countTenths: server.count, onHandTenths: onHandTenths(server.count, server.moved) });
+      /** Another phone books a move. A sale is a part of a tenth, and it is not a move that makes a count stale. */
+      const book = (tenths: number, sale = false) => {
+        server.seq += 1;
+        server.lastMove = server.seq;
+        if (!sale) server.notSale = server.seq;
+        server.moved += tenths;
+      };
+      const counted = (tenths: number, key: string | null) => {
+        book(0);
+        Object.assign(server, { count: tenths, moved: 0 });
+        if (key) server.keys.add(key);
+      };
+      /** The line becomes `name`: its count, its moves and their keys go. */
+      const rename = (name: string) => Object.assign(server, { name, count: null, moved: 0, lastMove: 0, notSale: 0, keys: new Set<string>() });
+      /** What `count_pub_stock_line` answers. */
+      const answer = (request: { key: string; countTenths: number; seen: number; attempt: string }, tick: number): CountEvent => {
+        if (request.key !== `${server.name.toLowerCase()}|11 gal keg`) return gone;
+        if (server.keys.has(request.attempt)) return { type: "saved", line: now(), at: tick };
+        if (server.notSale > request.seen) return { type: "refused", line: now(), at: tick };
+        counted(request.countTenths, request.attempt);
+        return { type: "saved", line: now(), at: tick };
+      };
+
+      const attempt = attempts();
+      let state: LineCount = startCount(now(), 0);
+      /** The one request that is out: what the screen sent, and what the server said when it got there. */
+      type Flight = { request: NonNullable<LineCount["out"]>; said: CountEvent | null };
+      const air: { flight: Flight | null } = { flight: null };
+      const reading: { began: number; line: StockLine | null }[] = [];
+      /** Each key that went out, with the count it carried. */
+      const used = new Map<string, NonNullable<LineCount["out"]>>();
+      /** The count that got no answer and still shows "Retry". It may have saved. */
+      let unanswered: NonNullable<LineCount["out"]> | null = null;
+
+      const act = (event: CountEvent) => {
+        const before = state;
+        const step = countStep(state, event, attempt);
+        state = step.state;
+        const was = air.flight?.request ?? null;
+        if (event.type === "saved" || event.type === "refused" || event.type === "gone" || event.type === "lost") air.flight = null;
+        if (event.type === "tap") unanswered = null;
+        if (step.send) {
+          // No two requests are out at once for a line.
+          expect(air.flight).toBeNull();
+          // No count is sent twice without "Retry", and "Retry" sends the count that got no answer as it went out.
+          if (unanswered && event.type === "retry") expect(step.send).toEqual(unanswered);
+          if (used.has(step.send.attempt)) expect([event.type, step.send]).toEqual(["retry", used.get(step.send.attempt)]);
+          used.set(step.send.attempt, step.send);
+          unanswered = null;
+          air.flight = { request: step.send, said: null };
+        } else if (event.type === "lost" && state.failed) unanswered = was;
+        expect(state.out !== null).toBe(air.flight !== null);
+        // No count is dropped without a message: a count leaves the screen when it saved, or with "Tap again".
+        if (before.draft !== null && state.draft === null) {
+          const savedAsShown = event.type === "saved" && before.draft.countTenths === before.out?.countTenths;
+          expect(savedAsShown || state.moved).toBe(true);
+        }
+        // "Retry" shows only for a count that is still on screen.
+        if (state.failed) expect(state.draft).not.toBeNull();
+      };
+
+      for (let tick = 1; tick <= 80; tick += 1) {
+        const roll = pick(20);
+        if (roll < 5) act(tap(one([1, 1, -1, 10])));
+        else if (roll === 5 || roll === 6) act(pause);
+        else if (roll === 7) act(retry);
+        else if (roll === 8) act(pick(4) === 0 ? close : open);
+        else if (roll === 9) book(one([10, 20, -1, -3]));
+        else if (roll === 10) book(-0.113636, true);
+        else if (roll === 11 && pick(3) === 0) counted(pick(60), null);
+        else if (roll === 11) rename(pick(4) === 0 ? "Porter" : "Guinness");
+        else if (roll === 12) reading.push({ began: tick, line: null });
+        else if (roll === 13 && reading.length > 0) one(reading).line ??= now();
+        else if (roll === 14 && reading.length > 0) {
+          const landed = reading.splice(pick(reading.length), 1)[0]!;
+          act({ type: "read", line: landed.line ?? now(), began: landed.began, at: tick });
+        } else if (roll === 15 && air.flight !== null && air.flight.said === null) air.flight.said = answer(air.flight.request, tick);
+        else if (roll === 16 && air.flight !== null) act(lost);
+        else if (roll >= 17 && air.flight !== null) act(timed(air.flight.said ?? answer(air.flight.request, tick), tick));
+        else if (roll === 19) act({ type: "line", line: (book(10), now()), at: tick });
+      }
+
+      // The network settles: the request that is out gets its answer, then one read that was asked for after it lands.
+      if (air.flight !== null) act(timed(air.flight.said ?? lost, 90));
+      if (air.flight !== null) act(timed(answer(air.flight.request, 91), 91));
+      act(open);
+      act({ type: "read", line: now(), began: 92, at: 93 });
+      expect({ name: state.line.name, holds: state.line.onHandTenths, move: state.line.lastMove }).toEqual({ name: server.name, holds: now().onHandTenths, move: server.lastMove });
+    }
   });
 });
