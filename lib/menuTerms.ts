@@ -51,7 +51,57 @@ const paddleMenu = "https://www.meatandbarrel.net/uploads/b/90c013d0-b6f7-11ea-9
 const nibley = "venue-uk-w100988434";
 const duckAndTipple = "venue-uk-n12161126168";
 const duckDrinks = "https://www.duckandtipple.co.uk/drink";
+const bristolKaraoke = "venue-uk-w186310152";
+const copperCats = "venue-uk-n4437784594";
+const rBar = "venue-uk-w137389399";
+const maltLounge = "venue-uk-n12239831101";
+const barts = "venue-uk-n9594135917";
 const sampleLists = new Map<string, SampleList>([
+  [bristolKaraoke, {
+    url: "https://www.centralkaraoke.uk/food-drink",
+    note: "Central serves these drinks in private karaoke rooms. Book and pay separately from £8 per person, plus a £1.50 online fee. Minimum two guests, or four on Fridays, Saturdays and special days. Under-18s need an adult and must leave by 9pm.",
+    wine: ["175ml", "700ml"],
+    coffee: ["HK style coffee"],
+  }],
+  [copperCats, {
+    url: "https://coppercats.uk/copper-cats-bar-menu.pdf",
+    note: "Copper Cats lists autumn and winter prices for its ground-floor pub. Check walk-in access and minimum spend with the venue. Brands can vary.",
+    wine: ["175ml", "250ml", "75cl bottle", "20cl bottle"],
+  }],
+  ["venue-uk-n9502835617", {
+    url: "https://www.theblueposts.co.uk/wp-content/uploads/2026/09/from-Wed-TM-WINE-LIST-05.26pdf.pdf",
+    note: "The Mulwray’s September 2026 wine list is a sample. Vintages can change. The 12.5% service charge is optional. The 2021 to 2024 menus give some prices without sizes.",
+    wine: ["375ml"],
+  }],
+  ["venue-uk-n1366611040", {
+    url: "https://www.mumuexperience.com/mumu/wp-content/uploads/2020/01/Mu-Mus-Booth-Menu-PDF.pdf",
+    note: "Mu Mu’s January 2020 booth prices may have changed. Over 18s only. Book for four or more from 10pm on Fridays and Saturdays. Check entry fees separately.",
+    wine: ["200ml", "1750ml"],
+  }],
+  ["venue-uk-n2766493528", {
+    url: "https://www.ishvenues.uk/wp-content/uploads/2025/07/TTS-Menu-2025.pdf",
+    note: "The Thirsty Scholar requires a free membership card for entry. Anyone can apply. These prices come from its April 2025 menu.",
+    coffee: [
+      "Latte (regular)", "Latte (large)", "Cappuccino (regular)", "Cappuccino (large)",
+      "Americano (regular)", "Americano (large)", "Mocha (regular)", "Mocha (large)",
+      "Flat White (regular)", "Cortado (regular)", "Cortado (large)", "Single Espresso (regular)",
+      "Double Espresso (regular)", "Single Espresso Macchiato (regular)", "Double Espresso Mocchiato (regular)",
+    ],
+  }],
+  [rBar, {
+    url: "https://revenge.co.uk/r-bar-drinks-menu/",
+    note: "R-Bar offers 40% off selected drinks until 8pm. These prices exclude the discount. Check which measures include a mixer. The menu gives no draught beer or cider sizes.",
+    wine: wineGlasses,
+  }],
+  [maltLounge, {
+    url: "https://www.themaltlounge.co.uk/wp-content/uploads/2021/05/The-Malt-Drinks-Tea-Coffee-2021.pdf",
+    note: "The Malt Lounge listed hot drinks in May 2021 and spirits in August 2023. Rare whisky bottle prices cover the full bottle. The 12.5% service charge is optional. Check current prices.",
+    coffee: ["Espresso (coffee)"],
+  }],
+  [barts, {
+    url: "https://www.barts-london.com/propeller/uploads/sites/8/2024/10/25_03-Barts-drinks-menu-DIG.pdf",
+    note: "Barts listed the 33cl beers and Veuve Clicquot Vintage Blanc in March 2025. Check current prices. The service charge is optional.",
+  }],
   ["venue-uk-w363362856", {
     url: "https://boderw.co.uk/wp-content/uploads/2026/09/Brunch-Menu-1.png",
     note: "Bod Erw lists these drinks on a sample brunch menu. The selection can change daily. Check when brunch is served.",
@@ -248,6 +298,7 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 export function venueMenuNote(venueId: string | undefined): string | null {
+  if (venueId === "venue-uk-n2916237763") return "Radio Rooftop’s wine vintages can change. The 13.5% service charge is optional. Flight prices cover all three servings.";
   if (venueId === "venue-uk-w442505198") return "Hasland Hops lists the same £5 price for a half and a full pint of Cruzecampo. Check the measure at the bar.";
   if (venueId === "venue-uk-w1116079927") return "The Maghera Inn lists Gordons in its No & Low section. Check the alcohol content and spirit measures at the bar.";
   if (venueId === "venue-uk-n6223341226") return "Reubens lists several prices without sizes. Check wine and spirit measures with the bar. A mixer costs £2 extra.";
@@ -307,6 +358,8 @@ export function venueMenuNote(venueId: string | undefined): string | null {
 
 // These sources supply menu prices only. An optional service charge on its own does not restrict a regular price.
 const menus = new Map([
+  ["https://coppercats.uk/", copperCats],
+  ["https://www.themaltlounge.co.uk/wp-content/uploads/2023/08/The-Malt-Spirits-Menu.pdf", maltLounge],
   ["https://thestaranddove.com/file/2022/06/Sample-Menu-June-2022.pdf", "venue-bri-bgtmn1"],
   ["https://k2karaoke.com/drink/", karaoke],
   ["https://www.theancientmarinerinn.co.uk/wp-content/uploads/sites/3/2026/11/mwje8g5p_The_Ancient_Mariner___Winter_Drinks_List-1.pdf", "venue-uk-w305528110"],
@@ -374,6 +427,17 @@ export function hasRestrictedMenuColumn(venueId: string, url: string, category: 
 /** Keep measured drinks at these venues out of comparisons when extra terms apply. */
 export function hasRestrictedMenuMeasure(venueId: string, category: unknown, size: unknown): boolean {
   if (typeof size !== "string") return false;
+  if (venueId === bristolKaraoke && category !== "wine") {
+    return (isSpirit(category) && size === "700ml") || (category === "soft-drink" && size === "1L");
+  }
+  if (venueId === copperCats && (category === "beer" || category === "other")) return size === "Pint";
+  if (venueId === rBar && category !== "wine") {
+    if (isSpirit(category)) return size === "25ml" || size === "50ml";
+    return category === "cocktail" && size === "50ml";
+  }
+  if (venueId === maltLounge) return (isSpirit(category) && size === "50ml") ||
+    (category === "whisky" && size === "Bottle");
+  if (venueId === barts) return (category === "beer" || category === "alcohol-free") && size === "33cl";
   if (venueId === meatAndBarrel) return category === "beer" && size === "3 x 1/3 pint";
   if (venueId === duckAndTipple) {
     if (category === "soft-drink") return size === "Regular" || size === "Pint";
