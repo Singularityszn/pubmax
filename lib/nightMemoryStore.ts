@@ -28,7 +28,7 @@ import { profileStore } from "@/lib/profileStore";
 import type { PendingPlanRecap } from "@/lib/planRecap";
 import { redactPublicStoryFields, redactStoryView, type DepartedContributor } from "@/lib/storyRedaction";
 import { unprovenPlanMoments } from "@/lib/planMomentProof.server";
-import { projectWorkspaceMoments, type WorkspaceMoment } from "@/lib/nightStoryWorkspace.server";
+import { projectWorkspaceMoments, readWorkspaceMemberProfiles, type WorkspaceMoment } from "@/lib/nightStoryWorkspace.server";
 import { cleanText } from "@/lib/textClean";
 
 type PublishVisibility = "public" | "unlisted";
@@ -1123,10 +1123,7 @@ export async function getNightStoryWorkspaceResult(actorId: string, storyId: str
     if (!story) return { ok: false, error: "not_found" };
     const caller = members.find((member) => member.profileId === actorId && member.status === "accepted");
     if (!caller) return { ok: false, error: "forbidden" };
-    const memberProfiles = await Promise.all(members.map(async (member) => ({
-      member,
-      profile: await profileStore().getByUserId(member.profileId),
-    })));
+    const memberProfiles = await readWorkspaceMemberProfiles(members);
     return { ok: true, value: {
       story: safeNightStory(story),
       moments: await projectWorkspaceMoments({
