@@ -1,4 +1,5 @@
 import type { CheapestPintRow } from "@/lib/cheapestPintScope";
+import type { PriceCurrency } from "@/lib/formatGbp";
 import { basePubPint } from "@/lib/loggedPints";
 import { boundsForRadius } from "@/lib/slimShards";
 import { createUkBaseLoader, type UkBasePub } from "@/lib/ukBasePubs";
@@ -9,11 +10,11 @@ export async function readBasePubsNear(lat: number, lng: number, km: number): Pr
   return read.status === "ready" ? read.pubs.filter((pub) => !pub.unnamed && pub.kind === "pub") : null;
 }
 
-/** The pub's recorded pint as the cheapest list holds it. */
-export function basePubPintRow(pub: UkBasePub): CheapestPintRow | null {
+/** The cheapest list takes pounds. A local comparison requests the starting pub's currency. */
+export function basePubPintRow(pub: UkBasePub, currency: PriceCurrency = "GBP"): CheapestPintRow | null {
+  if ((pub.currency ?? "GBP") !== currency) return null;
   const pint = basePubPint(pub);
-  // The cheapest list ranks pounds. A euro price sits it out.
-  if (!pint || pub.currency === "EUR") return null;
+  if (!pint) return null;
   const [pence, on] = pint;
   return { id: pub.id, name: pub.name, area: pub.address, priceGbp: pence / 100, on, at: [pub.lat, pub.lng] };
 }
