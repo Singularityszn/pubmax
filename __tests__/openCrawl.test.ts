@@ -114,6 +114,7 @@ const routeState = vi.hoisted(() => ({
   role: "host" as "host" | "guest" | null,
 }));
 const preference = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock("@/lib/planSeatAccount.server", async (original) => (await import("./helpers/planSeatAccount")).seatsDoEverything(await original<typeof import("@/lib/planSeatAccount.server")>()));
 vi.mock("@/lib/openToNewPeopleStore.server", () => ({ openToNewPeopleStore: () => preference }));
 const routeStore = vi.hoisted(() => ({ openWithPlan: vi.fn(), listOpenCrawls: vi.fn() }));
 

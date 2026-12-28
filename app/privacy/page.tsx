@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import Kicker from "@/components/ui/kicker";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/siteContact";
+import PlanDeviceNotes, { GuestPlanRetentionNote } from "@/components/legal/PlanStorageNotes";
 import SignInStorageNote from "@/components/legal/SignInStorageNote";
 import { MapLocationNotices } from "./MapLocationNotices";
 import SiteNav from "@/components/nav/SiteNav";
@@ -710,10 +711,7 @@ export default function PrivacyPage() {
             A previous No thanks stays off. Earlier persistent analytics
             identifiers and cookies are removed when the app loads.
           </li>
-          <li>
-            If you reply to a Plan invite with a first name, a cookie keeps a
-            random id, not your name, for 30 days so you can change that reply.
-          </li>
+          <PlanDeviceNotes />
           <li>
             If you save an area, this browser keeps the public pub list and
             prices. Anyone using it can see them. Choose Remove saved area
@@ -1055,6 +1053,7 @@ export default function PrivacyPage() {
             it, or ask us to. Ask, and we&rsquo;ll delete the account and the
             personal content attached to it within 30 days.
           </li>
+          <GuestPlanRetentionNote />
           <li>
             <strong>Pub Pal lines:</strong>{" "}recent lines from typed chat and
             voice are stored against your account for two minutes after your
@@ -1166,7 +1165,7 @@ export default function PrivacyPage() {
           <li>
             <strong>Rate-limit records:</strong>{" "}durable limiter rows are
             keyed to salted hashes for IP addresses. Some keys also contain an
-            account ID or handle. Each row expires at the end of its limiter window. A separate cleanup job deletes expired rows in bounded batches.
+            account ID, a handle or a salted hash of a browser&rsquo;s random id. Each row expires at the end of its limiter window. A separate cleanup job deletes expired rows in bounded batches.
             Locked rows or a backlog can delay deletion. The longest current window is seven days.
           </li>
           <li>
