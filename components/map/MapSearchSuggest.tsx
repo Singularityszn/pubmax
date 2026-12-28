@@ -1,6 +1,7 @@
 "use client";
 
-import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
+import UkPriceTotalsLine from "@/components/UkPriceTotalsLine";
+import { MapPricesReadContext, UkPriceTotalsContext } from "@/components/map/mapPricesReadContext";
 import LondonMapGuides from "@/components/map/LondonMapGuides";
 import MapSearchMissRecovery, { MapSearchPalHandoff, MapSearchPostcodeRecovery } from "@/components/map/MapSearchMissRecovery";
 
@@ -16,10 +17,7 @@ import { trackEvent } from "@/lib/analytics";
 import { stationQuery } from "@/lib/stationSearch";
 import { listEnabledCities, type CityId } from "@/lib/cities";
 import { mapSearchMissAreaNames } from "@/lib/mapSearchRecovery";
-import {
-  isCompleteMapSearchIndex,
-  loadMapSearchIndex,
-} from "@/lib/mapSearchIndexLoader";
+import { isCompleteMapSearchIndex, loadMapSearchIndex } from "@/lib/mapSearchIndexLoader";
 import {
   mapSearchPintRank,
   searchMapSearchIndex,
@@ -170,7 +168,7 @@ export default function MapSearchSuggest({
   priceResults = null,
 }: MapSearchSuggestProps) {
   const summary = useContext(MapPricesReadContext);
-
+  const priceTotals = useContext(UkPriceTotalsContext);
   const listboxId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const emptyStateId = useId();
@@ -720,6 +718,7 @@ export default function MapSearchSuggest({
             stationsLoading={stationsLoading} busy={searchBusy} onChooseArea={() => onQueryChange("")} />
           {querySettled && priceResults}
           <div className="mapSearchSuggestScroll">
+            {mode === "toolbar" && !trimmed && !priceResults ? <UkPriceTotalsLine totals={priceTotals} className="mapSearchSuggestTotals" /> : null}
             {heading && !drinks.length ? <p className="mapSearchSuggestEmpty" role="status">{heading}</p> : null}
             <div id={listboxId} role="listbox" aria-label="Search suggestions" onPointerDown={onPointerDown}>
               <MapSearchDrinkSuggestions drinks={drinks} heading={heading} optionId={optionId} active={safeActive}

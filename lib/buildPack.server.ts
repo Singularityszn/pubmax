@@ -1,11 +1,10 @@
 import "server-only";
 
-import { promises as fs, readFileSync } from "node:fs";
+import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import { log } from "@/lib/log";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
-import type { UkPriceTotals } from "@/lib/ukPriceTotals.server";
 
 // Each path is literal, so the deploy traces the file into the function that opens it.
 const readers = {
@@ -35,18 +34,5 @@ export async function readBuildPack<T>(name: keyof typeof readers): Promise<T | 
     return unpack<T>(await readers[name]());
   } catch (error) {
     return unread(name, error);
-  }
-}
-
-/**
- * How many prices we list. Null outside a production build, and the pages then print no line.
- * An async read here would let the map's loading screen go out ahead of its pins.
- */
-export function readUkPriceTotals(): UkPriceTotals | null {
-  if (process.env.NODE_ENV !== "production") return null;
-  try {
-    return unpack<UkPriceTotals>(readFileSync(path.join(process.cwd(), "data", "generated", "uk_price_totals.json"), "utf8"));
-  } catch (error) {
-    return unread("uk_price_totals", error);
   }
 }
