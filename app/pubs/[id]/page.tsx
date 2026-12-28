@@ -8,6 +8,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
+import { clubMetadata, renderClub } from "./ClubPage";
 import { PubOffers } from "@/components/offers/OfferWindow";
 import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
@@ -475,6 +476,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const read = await lookupPubPage(id);
   if (read.status === "base") {
     const canonical = `/pubs/${encodeURIComponent(read.pub.id)}`;
+    if (read.pub.kind === "club") return clubMetadata(read.pub, canonical);
     const page = id === read.pub.id ? await searchPage(id) : undefined;
     if (page) {
       const { title, description } = await basePubSearchDetails(read.pub, page);
@@ -575,6 +577,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   }
   if (read.status === "base") {
     redirectMergedVenueId("/pubs", id, read.pub.id);
+    if (read.pub.kind === "club") return renderClub(read.pub);
     const prices = await basePubPrices(read.pub);
     return renderBasePub(read.pub, prices, await searchPage(read.pub.id));
   }

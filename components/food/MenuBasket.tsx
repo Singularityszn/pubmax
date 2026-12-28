@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { type Drink } from "@/lib/drinks";
 import type { FoodItem } from "@/lib/food";
+import { venueMenuNote } from "@/lib/menuTerms";
 import { menuBasketItems, menuBasketSubtotalPence } from "@/lib/menuBasket";
 import type { PriceCurrency } from "@/lib/formatGbp";
 
@@ -14,6 +15,7 @@ const money = (pence: number, currency: PriceCurrency) => new Intl.NumberFormat(
 
 export default function MenuBasket({ venueId, food, drinks, currency = "GBP" }: { venueId: string; food: readonly FoodItem[]; drinks: readonly Drink[]; currency?: PriceCurrency }) {
   const labelId = useId();
+  const menuNote = venueMenuNote(venueId);
   const [quantities, setQuantities] = useState<Record<string, number | "">>({});
   const rows = menuBasketItems(venueId, food, drinks);
   const selected = rows.filter((item) => {
@@ -66,6 +68,7 @@ export default function MenuBasket({ venueId, food, drinks, currency = "GBP" }: 
           {selected.length ? <>
             <p>Menu subtotal: <strong>{subtotal === null ? "Incomplete" : money(subtotal, currency)}</strong></p>
             {pending ? <p>Enter a whole quantity from 0 to 100 for each item.</p> : null}
+            {menuNote && <p className="menuBasketNotice">{menuNote}</p>}
             <p>Full cost unknown. Required fees, tax, deposits and availability need checking.</p>
             <Button variant="ghost" type="button" onClick={() => setQuantities({})}>Clear items</Button>
           </> : <p>Choose an item to see the menu subtotal.</p>}

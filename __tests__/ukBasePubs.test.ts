@@ -115,6 +115,7 @@ describe("parseUkBaseShard", () => {
     const [one, two] = parseUkBaseShard(body);
     expect(one?.estimate).toBeUndefined();
     expect(two?.estimate?.priceGbp).toBe(5.5);
+    expect(parseUkBaseShard({ ...body, estimates: [[], body.estimates[1]] })).toEqual([one, two]);
     expect(parseUkBaseShard({ ...body, estimates: [body.estimates[1]] }).every((pub) => !pub.estimate)).toBe(true);
   });
 });

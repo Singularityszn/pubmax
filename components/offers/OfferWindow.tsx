@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { reviewedBaseClub } from "@/lib/ukBaseClubs";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { weeklyDeals, dayDealChosen, offerDate, offerDays, offerDayName, offerEndKey, offerSlotKey, offerSlots, offerTimeLabel, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
@@ -54,7 +55,7 @@ export function OfferWindow({ slot, now, inFinder }: { inFinder?: boolean; slot:
 
 export function DayDeal({ deal, now, inFinder }: { inFinder?: boolean; deal: ReturnType<typeof weeklyDeals>[number]; now: number }) {
   return <>
-    <p className="pubOfferTime">{offerDayName(deal.date, now)} · Check times with the pub</p>
+    <p className="pubOfferTime">{offerDayName(deal.date, now)} · Check times with {reviewedBaseClub(deal.pub.venueId)?.name ?? "the venue"}</p>
     <strong className="pubOfferTitle">{deal.title}</strong>
     <p className="pubOfferTerms">{deal.terms}</p>
     <div className="pubOfferActions">

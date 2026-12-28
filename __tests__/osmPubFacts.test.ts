@@ -15,8 +15,10 @@ describe("osmFactsForOsmIds", () => {
   it("keeps a redrawn pub's source identity even when both OSM ids arrive", async () => {
     const former = "way/775813753";
     const current = "node/14321457957";
+    const source = pack.rows.find((row: OsmPubFacts) => row.osmId === current);
+    expect(source?.readOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     const facts = await osmFactsForOsmIds([former]);
-    expect(facts).toMatchObject({ osmId: current, liveSport: "yes", readOn: "2026-12-15" });
+    expect(facts).toMatchObject({ osmId: current, liveSport: "yes", readOn: source.readOn });
     expect(await osmFactsForOsmIds([former, current])).toEqual(facts);
     expect(await osmFactsForOsmIds([former, "way/479277796"])).toBeNull();
   });

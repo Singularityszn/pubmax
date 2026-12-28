@@ -192,7 +192,7 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
   // "lager" is no pub's name, so a pub called The Villager is no answer to it.
   if (matchesHere.length > 0 || isDrinkQuestion(query)) return { ...suggestions(matchesHere), ...partial };
 
-  const national = searchUkNationalPubs(query, LIMIT, undefined, true);
+  const national = searchUkNationalPubs(query, LIMIT, undefined, true, "map");
   if (national.status !== "ready") {
     if (drinks.length) return { ...suggestions([]), partial: true };
     throw new Error("opening search: the UK pub index could not be read");

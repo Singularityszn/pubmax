@@ -300,6 +300,23 @@ describe("which rows a surface may treat as a fact", () => {
     expect(parseUkPriceBundleRows(controls)).toEqual(controls);
   });
 
+  it("keeps the Gibraltar Rock bramble ingredients away from the £7 mocktail prices", () => {
+    const error = {
+      ...listed,
+      venueId: "venue-uk-w221327845",
+      sourceUrl: "https://gibraltarrocktynemouth.co.uk/drink/cocktails",
+      observedAt: "2026-09-04T14:15:10.986Z",
+      category: "gin", priceGbp: 7,
+      drinkLabel: "& Ginger Gin, Lemon Juice, Ginger Syrup, Fresh Blackberries MOCKTAILS MOCKTAILS",
+    };
+    const valid = [
+      { ...error, category: "alcohol-free", drinkLabel: "Gibraltar Sunrise", servingSize: "Mocktail" },
+      { ...error, category: "cocktail", drinkLabel: "Rhubarb & Ginger Bramble", priceGbp: 10 },
+      { ...error, drinkLabel: "Rhubarb & Ginger Gin", servingSize: "25ml" },
+    ];
+    expect(parseUkPriceBundleRows([error, ...valid])).toEqual(valid);
+  });
+
   it.each([
     ["https://www.geordiestar.co.uk/s/sports-bar-newcastle-cocktail-menu.pdf", "2026-09-04T17:44:52.744Z", 3.5, "soft-drink", 7],
     ["https://www.granvilleshouse.co.uk/s/Granvilles_Menu_Aug_2025.pdf", "2026-09-04T17:41:54.473Z", 8, "rum", 8],

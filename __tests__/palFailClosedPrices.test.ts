@@ -81,13 +81,13 @@ afterEach(() => {
 });
 
 describe("Pal fail-closed price eval", () => {
-  it("pins ten unknown prices and two sourced prices to the committed venue dataset", () => {
+  it("pins ten unknown prices and four sourced prices to the committed venue dataset", () => {
     const slim = JSON.parse(readFileSync(join(process.cwd(), "public/data/venues_slim.json"), "utf8")) as {
       rows: Array<{ id: string; cheapestPrice: number | null; priceSource?: string }>;
     };
     expect(Number.isFinite(now)).toBe(true);
-    expect(new Set(dataset.cases.map((entry) => entry.id)).size).toBe(12);
-    expect(new Set(dataset.cases.map((entry) => entry.venueId)).size).toBe(12);
+    expect(new Set(dataset.cases.map((entry) => entry.id)).size).toBe(14);
+    expect(new Set(dataset.cases.map((entry) => entry.venueId)).size).toBe(14);
     expect(dataset.cases.filter((entry) => entry.value === null)).toHaveLength(10);
     const bases = dataset.cases.filter((entry) => entry.value === null).map((entry) => mapEstimate(entry.venueId).basis);
     expect(bases.some((basis) => basis.startsWith("nearby:"))).toBe(true);

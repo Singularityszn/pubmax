@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { paintedPoints, readCamera, type PaintedPoint } from "./helpers/mapCameraProbe";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { attachBill } from "./helpers/priceBill";
 import { expectMapLoadingFrameReleased, openMobileMapLayers } from "./helpers/mobileMapShell";
 import { seedSignedInSession } from "./helpers/signedInSession";
@@ -40,6 +41,28 @@ test.beforeEach(async ({ page }) => {
     window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
     window.localStorage.setItem("pubmax:e2e-defer-shell:v1", "now");
   });
+});
+
+test("the phone club preview shows the whole action row before expanding", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await installDeterministicMapBasemap(page, { singleRasterTile: true });
+  await page.goto("/map?uk=1&sel=venue-uk-w120290879&at=52.0434%2C-0.7499");
+  await expectMapLoadingFrameReleased(page);
+  const sheet = page.locator(".mobileSharedSheet.right");
+  await expect(sheet).toHaveClass(/sheet-peek/);
+  const club = sheet.getByRole("link", { name: "Club page" });
+  await expect(club).toHaveAttribute("href", "/pubs/venue-uk-w120290879");
+  for (const action of [
+    sheet.getByRole("link", { name: "Directions to Popworld Milton Keynes", exact: true }),
+    sheet.getByRole("button", { name: "Share Popworld Milton Keynes" }),
+    club,
+  ]) {
+    await expect(action).toBeInViewport({ ratio: 0.99 });
+  }
+  await sheet.getByRole("button", { name: "Expand sheet", exact: true }).click();
+  await expect(sheet).not.toHaveClass(/sheet-peek/);
+  await sheet.getByRole("button", { name: "Drinks menu", exact: true }).click();
+  await expect(sheet.getByText("GODFATHER", { exact: true })).toBeVisible();
 });
 
 test("normal London entry paints UK base pubs and takes a price", async ({

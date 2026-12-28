@@ -1,6 +1,7 @@
 import { newestPintRowPrices } from "@/lib/newestBeerPrice";
 import type { VenueKind, VenuePrice } from "@/lib/venues";
 import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
+import { isBoardBeerPint } from "@/lib/boardBeerPint.mjs";
 import { isLivePintBundleRow, isLivePintPriceRow, meetsPublishedPintBand } from "@/lib/priceRowEligibility.mjs";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { headlineDrink } from "@/lib/headlineDrink";
@@ -34,9 +35,19 @@ const CIDER_LABELS = new Set([
   "inch’s cider", "inch's cider", "inches", "lilley’s pina colada cider",
   "lilley’s rhubarb cider", "saxby cider", "saxby flavoured cider",
   "strongbow", "old mout", "old mount berries & cherries",
+  "somersby apple", "somersby black",
   "old mout berries & cherries", "old mout strawberry apple",
   "old mout kiwi & lime", "old mout mango & passion fruit",
   "bulmers", "bulmers original", "magners 568ml", "stowford press",
+  "inches apple", "orchard thieves", "cornish orchard blush", "cornish orchard golden",
+  "guest scrumpy (varies)", "iford (various) 4.0%", "iford wild juice 4.7%",
+  "weston’s vintage 8.2%", "weston’s old rosie", "thatcher’s gold england 5.5%",
+  "gwynt y ddraig black dragon", "gwynt y ddraig black dragon 6.5% abv",
+  "gwynt y ddraig orchard gold", "gwynt y draig orchard gold",
+  "broome farm blossom (medium dry)", "ross-on-wye headless man (medium dry)",
+  "ross-on-wye suzie's catch (medium sweet)", "the newt winston 2018 (568ml bottle)",
+  "biddenden vineyard biddies 5", "biddenden vineyard biddies berries",
+  "biddenden vineyard elderpear", "biddenden vineyard kentish kiss", "biddenden vineyard strawberry mint",
 ]);
 
 // Cider makers whose menus print the maker or the drink, not the word cider.
@@ -84,7 +95,9 @@ export function beerPintServing(category: unknown, serving: unknown, label: unkn
   const unnamed = label == null || (typeof label === "string" && !label.trim());
   const unrecorded = serving == null || (typeof serving === "string" && (!serving.trim() || serving.trim().toLowerCase() === "unknown"));
   if (unnamed && unrecorded) return allowLegacyUnlabelled && serving == null && category === "beer";
-  if (category !== "beer" || !isComparablePintServing({ cheapestPint: label })) return false;
+  if (category !== "beer") return false;
+  if (isBoardBeerPint(label, serving)) return true;
+  if (!isComparablePintServing({ cheapestPint: label })) return false;
   if (typeof label === "string" && !beerLabel(label)) return false;
   if (serving == null) return true;
   if (typeof serving !== "string") return false;
@@ -99,9 +112,9 @@ export function effectiveBeerServing(category: unknown, serving: string | null, 
 
 /** A published beer row that counts as a pint. A cider never does. */
 export function listedBeerPintRow(row: {
-  category: string; servingSize?: string | null; drinkLabel?: string | null; priceColumn?: number;
+  category: string; servingSize?: string | null; drinkLabel?: string | null; priceColumn?: number; menuOnly?: boolean;
 }): boolean {
-  return row.priceColumn === undefined && !isCiderLabel(row.drinkLabel) && beerPintServing(row.category, row.servingSize, row.drinkLabel);
+  return !row.menuOnly && row.priceColumn === undefined && !isCiderLabel(row.drinkLabel) && beerPintServing(row.category, row.servingSize, row.drinkLabel);
 }
 
 /**
@@ -114,6 +127,7 @@ export function isRecordedPintPrice(row: {
   servingSize?: string | null;
   drinkLabel?: string | null;
   priceColumn?: number;
+  menuOnly?: boolean;
   standing?: string;
   lane?: string;
   priceGbp?: number;
@@ -121,7 +135,7 @@ export function isRecordedPintPrice(row: {
   publisher?: string | null;
   source?: { label: string; url: string };
 }): boolean {
-  if (row.standing === "estimate" || row.category !== "beer") return false;
+  if (row.menuOnly || row.standing === "estimate" || row.category !== "beer") return false;
   if ((row.standing === "listed" || row.lane === "publisher") && !meetsPublishedPintBand(row)) return false;
   return (!row.drinkLabel?.trim() && row.servingSize == null) || listedBeerPintRow(row);
 }
