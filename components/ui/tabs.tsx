@@ -16,9 +16,14 @@ export function TabButton({ selected, variant = "segment", className, onKeyDown,
 type TabsContextValue = { value: string; setValue: (value: string) => void; id: string };
 const TabsContext = React.createContext<TabsContextValue | null>(null);
 
-export function Tabs({ value, onValueChange, className, ...props }: React.HTMLAttributes<HTMLDivElement> & { value: string; onValueChange: (value: string) => void }) {
+export function Tabs({ value, onValueChange, className, variant = "segment", ...props }: React.HTMLAttributes<HTMLDivElement> & {
+  value: string;
+  onValueChange: (value: string) => void;
+  /** `sections` is the row of a page's sections: full-height tabs that keep to one row on a phone (tabs.css). */
+  variant?: "segment" | "sections";
+}) {
   const id = React.useId();
-  return <TabsContext.Provider value={{ value, setValue: onValueChange, id }}><div className={cn("grid gap-4", className)} {...props} /></TabsContext.Provider>;
+  return <TabsContext.Provider value={{ value, setValue: onValueChange, id }}><div className={cn("grid gap-4", variant === "sections" && "tabs--sections", className)} {...props} /></TabsContext.Provider>;
 }
 
 /**
