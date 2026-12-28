@@ -5,6 +5,7 @@ import { expect, it, vi } from "vitest";
 import { PubHappyHour } from "@/components/offers/PubHappyHour";
 import { UntimedBranchDeals } from "@/components/offers/UntimedBranchDeals";
 import { publishedOffers } from "@/lib/publishedOffers";
+import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -38,6 +39,28 @@ it("shows only branch-specific terms and never promises a time or a calendar eve
     await view("The Crown");
     expect(host.textContent).toBe("");
   } finally {
+    await act(async () => root.unmount());
+    vi.useRealTimers();
+  }
+});
+
+it("does not miss an offer expiry if midnight arrives while scheduling the first update", async () => {
+  vi.useFakeTimers();
+  const endsAt = "2027-01-01T00:00:00Z";
+  const midnight = Date.parse(endsAt);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  function Listing() {
+    const now = useListingBoundaryClock([{ endsAt }], midnight - 1);
+    return now < midnight ? "December menu" : "Closed";
+  }
+  const clock = vi.spyOn(Date, "now").mockReturnValueOnce(midnight - 1).mockReturnValue(midnight);
+  try {
+    await act(async () => root.render(<Listing />));
+    await act(async () => { vi.advanceTimersByTime(1); });
+    expect(host.textContent).toBe("Closed");
+  } finally {
+    clock.mockRestore();
     await act(async () => root.unmount());
     vi.useRealTimers();
   }
