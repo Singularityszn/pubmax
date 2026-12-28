@@ -399,37 +399,38 @@ describe.skipIf(postgresSkipReason())("the stock of a pub's tabs (0347)", () => 
   it("rolls back and applies again in either order, and leaves nothing behind", async () => {
     const rollback = (name: string) => pg.applyFile(resolve(MIGRATIONS, `rollback/${name}_rollback.sql`));
     const apply = (name: string) => pg.applyFile(resolve(MIGRATIONS, `${name}.sql`));
-    /** Whether the function is there, and the stock record's column and row count, which this file never changes. */
+    /** Whether the function is there, the stock record's column, which this file never changes, and whether the function's index is there. */
     const left = () => pg.sql(`select (to_regprocedure('${CHANGE}') is not null) || ':' || coalesce((select numeric_scale::text from information_schema.columns
-      where table_schema = 'public' and table_name = 'pub_stock_moves' and column_name = 'tenths'), 'none')`);
+      where table_schema = 'public' and table_name = 'pub_stock_moves' and column_name = 'tenths'), 'none')
+      || ':' || (to_regclass('public.pub_stock_moves_tab_key_idx') is not null)`);
     const keg = pg.sql("select id from public.pub_stock_lines where name = 'Stout'");
     count(keg, 100);
     const tab = tabOf("Last orders");
     tab.put(stout(1));
     const moves = pg.sql("select count(*) || ':' || sum(tenths) from public.pub_stock_moves");
-    expect(left()).toBe("true:6");
+    expect(left()).toBe("true:6:true");
 
     // 0347 alone: the function goes. The record keeps every move as it was, and the tab still changes by the function of 0345.
     rollback("20261228103000_0347_pub_tab_stock");
-    expect(left()).toBe("false:6");
+    expect(left()).toBe("false:6:false");
     expect(bookedBy(tab.id)).toBe("sale:-0.113636");
     expect(pg.sql("select count(*) || ':' || sum(tenths) from public.pub_stock_moves")).toBe(moves);
     expect(pg.sql(asServiceRole(`select c->>'outcome' from public.change_pub_tab(array['${PUB}'], ${writers([USER, STAFF])}, '${tab.id}', 1, 'open', '${JSON.stringify(stout(2))}'::jsonb, gen_random_uuid()) c`))).toBe("saved");
     apply("20261228103000_0347_pub_tab_stock");
-    expect(left()).toBe("true:6");
+    expect(left()).toBe("true:6:true");
 
-    // 0345 first: its rollback takes the function of 0347 with it, and the rollback of 0347 then finds nothing to do but the column.
+    // 0345 first: its rollback takes the function of 0347 and its index with it, so 0347 applies again with or without its own rollback.
     rollback("20261228101000_0345_pub_tabs");
-    expect(left()).toBe("false:6");
+    expect(left()).toBe("false:6:false");
     // The tabs are gone. What they booked on the stock record stays.
     expect(bookedBy(tab.id)).toBe("sale:-0.113636");
     expect(pg.expectRefusal(`\\i ${resolve(MIGRATIONS, "20261228103000_0347_pub_tab_stock.sql")}`)).toContain("Apply 0344");
     rollback("20261228103000_0347_pub_tab_stock");
-    expect(left()).toBe("false:6");
+    expect(left()).toBe("false:6:false");
     expect(pg.sql(`select count(*) from pg_proc where proname like '%pub_tab%'`)).toBe("0");
     apply("20261228101000_0345_pub_tabs");
     apply("20261228103000_0347_pub_tab_stock");
-    expect(left()).toBe("true:6");
+    expect(left()).toBe("true:6:true");
     const again = tabOf("Open again");
     expect(again.put(stout(4))).toBe("saved:1");
     expect(bookedBy(again.id)).toBe("sale:-0.454544");
