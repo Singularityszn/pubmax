@@ -19,7 +19,7 @@ function placeWords(landing: Landing, nearby: boolean): string {
 
 // The map can open a different selection. Only the first ranked row owns this price.
 // A first pub listed near the area, rather than in it, is said to be near it.
-export function areaPintAnswer(landing: Landing): CheapestAnswer {
+function areaPintAnswer(landing: Landing): CheapestAnswer {
   const row = landing.rows[0];
   const place = placeWords(landing, Boolean(row.nearbyArea));
   const subject = "brandLabel" in landing ? `${landing.brandLabel} pint ${place}` : `pint ${place}`;

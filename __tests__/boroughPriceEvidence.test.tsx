@@ -78,14 +78,16 @@ describe("borough price evidence", () => {
   });
 
   it("quotes the drink guide's menu price instead of the general pint price", async () => {
-    dataset.venues = Array.from({ length: 20 }, (_, i) => ({
+    dataset.venues = Array.from({ length: 21 }, (_, i) => ({
       ...dataset.venues[0]!, id: `pub-${i}`, name: `Venue ${i}`,
     }));
     const page = await BoroughPage({ params: Promise.resolve({ slug: "westminster" }) });
     const document = new JSDOM(renderToStaticMarkup(page)).window.document;
     const row = document.querySelector('a[href="/borough/westminster/drink/peroni"]')?.closest("li");
     expect(row?.querySelector(".rowListTrailing")?.textContent).toBe("£5.25");
-    expect(row?.querySelector("time")?.textContent).toBe("18 February 2026");
+    expect(row?.querySelector(".rowListMeta")?.textContent).toBe("Venue 0");
+    expect(row?.textContent).toContain("Median £5.25 across 21 pubs");
+    expect(row?.querySelector("time")).toBeNull();
   });
 
   it("serializes only the borough row display contract, including selected evidence", () => {
