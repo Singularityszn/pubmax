@@ -5,7 +5,8 @@
 // the operator corrects each one, and only `cleanCostLine` output is stored.
 //
 // A COST IS THE PUB'S PRIVATE FIGURE. Nothing here is read by the map, a public
-// page, an export, analytics or another pub's screen.
+// page, a public export, analytics or another pub's screen. The pub's operator
+// alone can download the pub's own lines (lib/businessExport.server.ts).
 
 import type { PriceCurrency } from "@/lib/formatGbp";
 import { ingredientCostPence, packFromWords, packShare, servingCostPence, servingFromField, type Serving, type SpiritMeasureMl } from "@/lib/packMaths";
