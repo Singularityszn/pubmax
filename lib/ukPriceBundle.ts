@@ -647,6 +647,10 @@ export function parseUkPriceBundleRows(raw: unknown): UkPriceBundleRow[] {
   });
 }
 
+export function isAuthoritativeBundleRow(row: UkPriceBundleRow): boolean {
+  return !row.menuOnly && standingCarriesAuthority(row.standing) && !isCategoryQuarantined(row);
+}
+
 /**
  * The rows a surface may treat as a FACT about tonight's price. Everything the
  * standing vocabulary says carries authority, and nothing else, which is how an
@@ -654,7 +658,7 @@ export function parseUkPriceBundleRows(raw: unknown): UkPriceBundleRow[] {
  * to remember the rule.
  */
 export function authoritativeBundleRows(rows: readonly UkPriceBundleRow[]): UkPriceBundleRow[] {
-  return rows.filter((row) => !row.menuOnly && standingCarriesAuthority(row.standing) && !isCategoryQuarantined(row));
+  return rows.filter(isAuthoritativeBundleRow);
 }
 
 /** The menu may display a restricted listing with its own size and source.
