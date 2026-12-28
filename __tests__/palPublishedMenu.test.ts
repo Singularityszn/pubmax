@@ -391,6 +391,7 @@ it.each([
 
 it("distinguishes a free drink offer from an alcohol-free drink", async () => {
   expect(menuSearch("Any free drinks in London tomorrow?")).toMatchObject({ filters: ["freeDrink"] });
+  expect(menuSearch("Free drink with a pie in London")).toMatchObject({ filters: ["freeDrink"], meal: "pie" });
   expect(menuSearch("Free pint with a burger")).toMatchObject({ filters: ["freeDrink"], meal: "burger", drink: "pint" });
   expect(menuSearch("Two-for-one cocktails in London")).toMatchObject({ filters: ["twoForOne"] });
   expect(menuSearch("Alcohol-free drinks in London")).toBeNull();
