@@ -128,7 +128,7 @@ export type HarvestSource = {
   disallowedPaths?: readonly string[];
   /** Match the decoded lowercase path plus any query and fragment on an approved directory. */
   publicListingPath?: RegExp;
-  /** Public indexes that supply links only. Their amounts cannot support individual prices. */
+  /** Public pages for discovery only. Their amounts cannot support individual price claims. */
   discoveryPath?: RegExp;
   /** What this source is expected to yield, and what it plainly will not. */
   notes: string;

@@ -67,6 +67,8 @@ export const pubPintSources: readonly HarvestSource[] = [
     label: "London Pint Finder",
     url: "https://londonpintfinder.com/",
     publicListingPath: /^\/pub\/[a-z0-9-]+-(?:node|way|relation)[1-9]\d*\/$/,
+    // The manual listing has no OSM ID. Neither page can supply a map price.
+    discoveryPath: /^\/(?:happy-hour|pub\/the-roundabout-manualroundabout-old-street)\/$/,
     kind: "price-listing",
     firstParty: false,
     nonFirstPartyException:
