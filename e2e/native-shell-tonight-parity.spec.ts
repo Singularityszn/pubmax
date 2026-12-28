@@ -23,6 +23,8 @@ async function expectOneTonight(page: Page): Promise<void> {
 /** Where the way-onward row sits against the title, read out of the painted DOM. */
 async function orderInDom(page: Page): Promise<Order> {
   await expectOneTonight(page);
+  // The walk opens the page before the nights read answers. The way-onward row follows that answer.
+  await expect(page.locator('.vibesNights [aria-busy="true"]')).toHaveCount(0);
   return page.evaluate(() => {
     const title = document.querySelector('[data-testid="tonight-screen"] h1');
     const rows = document.querySelectorAll(".vibesPlanCard");
