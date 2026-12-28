@@ -21,4 +21,6 @@ export const merseyrail = createStaticLastRide({
     sat: { hour: 24, minute: 50 },
     sun: { hour: 23, minute: 20 },
   },
+  // Merseyrail finishes early on New Year's Eve.
+  daysOffTimetable: ["12-31"],
 });

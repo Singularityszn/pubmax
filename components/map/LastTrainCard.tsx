@@ -10,7 +10,7 @@ import { offlineOrMessage } from "@/lib/apiErrorMessage";
 import { useEffect, useState } from "react";
 
 import { getCity, type CityId, DEFAULT_CITY_ID } from "@/lib/cities";
-import { lastRideProviderForCity, type LastRideResult } from "@/lib/lastRide";
+import { LAST_RIDE_OPERATOR, lastRideProviderForCity, type LastRideResult } from "@/lib/lastRide";
 import {
   loadLastRide,
   loadStableLastRide,
@@ -418,6 +418,7 @@ export default function LastTrainCard({
       // across lines, never trains[0], which is the earliest.
       lastServiceClock: latestLastTrain(readyData?.trains)?.clock ?? null,
       modeWord: mode,
+      operator: readyData?.provider && LAST_RIDE_OPERATOR[readyData.provider],
     });
     void dispatchCrewShare(shareText).then(setShareState);
   }

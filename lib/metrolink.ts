@@ -21,4 +21,6 @@ export const metrolink = createStaticLastRide({
     sat: { hour: 24, minute: 45 },
     sun: { hour: 23, minute: 15 },
   },
+  // TfGM publishes other last trams for New Year's Eve.
+  daysOffTimetable: ["12-31"],
 });

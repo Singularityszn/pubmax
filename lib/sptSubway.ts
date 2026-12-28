@@ -22,4 +22,6 @@ export const sptSubway = createStaticLastRide({
     sat: { hour: 23, minute: 0 },
     sun: { hour: 22, minute: 45 },
   },
+  // SPT publishes other hours for Hogmanay and 2 January, a holiday in Scotland.
+  daysOffTimetable: ["12-31", "01-02"],
 });
