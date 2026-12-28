@@ -22,10 +22,7 @@ import {
   type StoreRead,
 } from "@/lib/freshness";
 import { resolveDatasetStampWithOverlay } from "@/lib/freshnessArtifact";
-import {
-  resolveDurableFeedStoreReads,
-  resolveStoreObservedAt,
-} from "@/lib/freshnessStoreOverlay";
+import { resolveFreshnessStores } from "@/lib/freshnessStoreOverlay";
 import { countCorroboratedCommunityCategories } from "@/lib/communityPriceStore";
 import { log } from "@/lib/log";
 import { publicApiError } from "@/lib/apiError";
@@ -71,15 +68,7 @@ export async function GET(): Promise<Response> {
   let stage = "store-overlay";
   try {
     const now = new Date();
-    // Cron-plane feeds report their durable store observedAt (the committed file is
-    // read-only on serverless and would report a frozen stamp); every other feed
-    // keeps its disk-derived stamp. Fail-soft: no store configured → empty overlay.
-    const overlay = await resolveStoreObservedAt();
-    // A feed that declares a `{kind:"store"}` stamp in the registry resolves ONLY
-    // from the durable store's real four-way read (unconfigured/unreachable/
-    // empty/ok), never from a disk fallback.
-    stage = "durable-store-reads";
-    const durableReads = await resolveDurableFeedStoreReads();
+    const { overlay, durableReads } = await resolveFreshnessStores();
     stage = "registry-evaluation";
     const stampFor = (dataset: FreshnessDataset): StampResolution => {
       if (dataset.stamp?.kind === "store") {
