@@ -1,6 +1,6 @@
 // A pub's orders to its suppliers, for its verified operator only.
 //   GET    ?venueId=                                   -> 200 BusinessOrders   open orders, then the newest closed ones
-//   POST   { venueId, supplier, lines: [{ id, packs }], key } -> 201 { id }    a draft, from an order draft's items or chosen stock lines
+//   POST   { venueId, supplier, lines: [{ id, packs, lineKey? }], key } -> 201 { id }    a draft, from an order draft's items or chosen stock lines
 //   PATCH  { venueId, id, revision, status }           -> 200 {}               "sent" or "cancelled"
 //   PATCH  { venueId, id, revision, received: [{ lineKey, packs }] } -> 200 {} the packs that arrived, for every line
 // We never contact a supplier: the pub sends each order itself. Receiving an order adds its deliveries to the stock record.
@@ -21,9 +21,8 @@ import { assertServerEnv } from "@/lib/serverEnv";
 assertServerEnv();
 
 const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// A receipt names up to 60 products with 170-character keys, including multibyte text.
-const RECEIPT_MAX_BYTES = 64 * 1024;
-const DRAFT_MAX_BYTES = 16 * 1024;
+// An order names up to 60 products with 170-character keys, including multibyte text.
+const ORDER_MAX_BYTES = 64 * 1024;
 const CHANGES_A_MINUTE = 30;
 
 type Body = Record<string, unknown>;
@@ -56,7 +55,7 @@ async function change(request: Request, act: (venueId: string, body: Body, accou
   if (!caller.ok) return caller.response;
   let body: Body;
   try {
-    body = (await boundedJson(request, request.method === "PATCH" ? RECEIPT_MAX_BYTES : DRAFT_MAX_BYTES) ?? {}) as Body;
+    body = (await boundedJson(request, ORDER_MAX_BYTES) ?? {}) as Body;
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("That order is too large.", "ORDER_TOO_LARGE", 413);
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
@@ -74,6 +73,7 @@ export async function POST(request: Request): Promise<Response> {
   return change(request, async (venueId, { supplier, lines, key }, accountId) => {
     const saved = await saveOrder(venueId, accountId, supplier, lines, key);
     if (saved === "invalid") return INVALID_ORDER();
+    if (saved === "changed") return publicApiError("Your stock list has changed. Check the order again.", "STOCK_CHANGED", 409);
     if (saved === "twice") return publicApiError("Two of those lines are the same product. Order it once.", "INVALID_ORDER", 400);
     if (saved === "full") return publicApiError(`A pub holds ${SUPPLIER_ORDERS_OPEN_MAX} open orders. Receive or cancel one first.`, "ORDERS_FULL", 400);
     return jsonNoStore(saved, { status: 201 });
