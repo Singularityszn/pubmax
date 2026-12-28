@@ -141,6 +141,13 @@ describe("V2 Plan draft migration", () => {
       expiresAt: null,
       legacy: true,
     });
+    const storage = memoryStorage();
+    writePlanDraftEnvelope(storedPlan(), "template", storage, NOW);
+    const laterWork = JSON.stringify({ ...storedPlan(), title: "Later night" });
+    expect(parsePlanDraftEnvelope(storage.getItem(PLAN_DRAFT_V2_KEY), laterWork, NOW + DAY_MS)).toMatchObject({
+      legacy: true,
+      draft: { title: "Later night" },
+    });
   });
 });
 
