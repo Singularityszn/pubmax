@@ -9346,6 +9346,17 @@
         51.3060188,
         1.1463439
       ]
+    },
+    "https://pubscene.co.uk/towns/poole": {
+      "venueId": "venue-uk-w1096685013",
+      "osmId": "way/1096685013",
+      "venueName": "The Barking Cat",
+      "publisherName": "The Barking Cat Alehouse",
+      "address": "180, Ashley Road, Poole, BH14 9BY",
+      "sourceAddress": "182 Ashley Road, Poole BH14 9BY",
+      "receiptSha256": "529fd49a72926a922c3b82259a769d9a7d0cb2446ede9df079fb1bfc62263dd1",
+      "pubPage": "https://pubscene.co.uk/pubs/the-barking-cat-alehouse-poole-1353073",
+      "pubPageSha256": "a4bf2c6b2ba338ff371e323085c93f4e441b6cbe6722df86d3086a28759e2adc"
     }
   },
   "out-in-chester": {
@@ -9636,6 +9647,15 @@
       "publishedName": "Ye Olde Kings Head",
       "address": "48-50 Lower Bridge Street, Chester, CH1 1RS",
       "readAt": "2026-12-28T12:45:34.690Z"
+    },
+    "https://outinchester.com/venues/watergates-bar": {
+      "venueId": "venue-uk-n5581329427",
+      "venueName": "Watergates Bar",
+      "osmId": "node/5581329427",
+      "receiptSha256": "647301cbf9bcfb315d8dfab2eb060a3e7cf509a4a7ce06252770dfcb36672e90",
+      "publishedName": "The Watergates Bar",
+      "address": "11-13 Watergate Street, Chester, CH1 2LB",
+      "readAt": "2026-12-28T12:46:08.694Z"
     }
   }
 }

@@ -140,8 +140,9 @@ export const pubPintSources: readonly HarvestSource[] = [
   },
   {
     ...publicReport, id: "pubscene-uk", label: "PubScene",
-    url: "https://pubscene.co.uk/", publicListingPath: /^\/(?:towns\/southampton|pubs\/stags-head-southampton-219989)$/,
-    notes: "Use the dated university pub menu in the Southampton pint table. Check its food hygiene identifier.",
+    url: "https://pubscene.co.uk/", publicListingPath: /^\/(?:towns\/(?:southampton|poole)|pubs\/stags-head-southampton-219989)$/,
+    discoveryPath: /^\/pubs\/the-barking-cat-alehouse-poole-1353073$/,
+    notes: "Match only the dated Stags Head menu and Barking Cat reports to their food hygiene identifiers.",
   },
   {
     id: "pintindex-uk",
