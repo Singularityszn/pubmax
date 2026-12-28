@@ -36,13 +36,12 @@
   outline-offset: 2px;
 }
 
-/* The row cannot scroll sideways on touch. Both breakpoints follow the user's text size. */
+/* The row cannot scroll sideways on touch. The breakpoints follow the user's text size. */
 .tabs--sections {
   container-type: inline-size;
 }
 
 .tabs--sections > [role="tablist"] {
-  flex-wrap: wrap;
   justify-self: start;
   max-width: 100%;
 }
@@ -71,5 +70,11 @@
   .tabs--sections > [role="tablist"] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 10rem) {
+  .tabs--sections > [role="tablist"] {
+    grid-template-columns: 1fr;
   }
 }
