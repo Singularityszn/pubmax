@@ -440,14 +440,21 @@ gitleaks scans a different range for each event:
 | Weekly run and manual dispatch | Every ref (`--all`), so a secret on any branch is still found. |
 
 The range scan relies on earlier commits having been scanned when they arrived.
-The job fetches the head and, when present, the base at depth 100. If a shallow
-boundary lies inside the range, Git fetches the same commits at depth 300.
-If the range is still incomplete, Git fetches the full history of those commits
-without fetching unrelated branches. The scan range stays the same.
+The job fetches the head and the available base together at depth 8. This
+keeps short changes on large data branches cheap. If a shallow boundary lies
+inside the range, Git fetches both ends at depth 24, then 100, then 300,
+stopping as soon as the range is complete. If necessary, Git fetches the
+full history of those endpoints. Every stage keeps the same scan range.
 
-Each initial fetch gets three tries of up to 120 seconds. Each deeper fetch gets
+The first fetch gets three tries of up to 120 seconds. Each deeper fetch gets
 three tries of up to 240 seconds. The job fails before the scan if a fetch
 exhausts its tries or if history is still missing from the range.
+
+The fetch and scan normally share 15 minutes. A pull request with at least 100 commits
+gets 35 minutes for this step within the same 45-minute security job. The
+312-commit price batch took more than 15 minutes to fetch and scan locally.
+Git skips automatic maintenance in this temporary checkout to avoid repacking
+the same data between fetches.
 
 The weekly and manual runs read every commit, so they alone
 get a 60-minute step limit and a 90-minute job limit. Their fetch also gets three tries.
