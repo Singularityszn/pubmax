@@ -67,7 +67,7 @@ it("keeps each coffee tied to its own Chester menu and amount", () => {
   const [one, two] = rows;
   expect(venueDisplayMenuUpdates([
     { ...one!, venueId: two!.venueId }, { ...one!, sourceUrl: two!.sourceUrl },
-    { ...one!, priceGbp: 7 }, { ...one!, servingSize: "Bottle" }, { ...one!, menuOnly: false },
+    { ...one!, priceGbp: 7 }, { ...one!, servingSize: "Bottle" }, { ...one!, menuOnly: undefined },
   ])).toEqual([]);
 });
 
