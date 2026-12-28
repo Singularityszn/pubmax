@@ -115,7 +115,7 @@ function gate() {
 }
 
 async function mount() {
-  await act(async () => { root.render(<PubPricesProvider venueId={PUB}><PubTabs venueId={PUB} shown onPrices={() => {}} /></PubPricesProvider>); });
+  await act(async () => { root.render(<PubPricesProvider venueId={PUB}><PubTabs venueId={PUB} shown onPrices={() => {}} handle={null} onChanged={() => {}} /></PubPricesProvider>); });
   await pass();
 }
 

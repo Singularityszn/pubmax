@@ -1,0 +1,149 @@
+/* Today: the pub's day in one look, above everything on Tonight. Launch tokens only. One column on a phone. */
+
+.businessDay,
+.businessDayNeeds,
+.businessDayMore > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* The section holds the room of its figures while its read is out, so less moves under it when the answer lands. */
+.businessDay {
+  grid-column: 1 / -1;
+  gap: var(--space-4);
+  min-height: 10rem;
+}
+
+.businessMain .businessDay h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  line-height: var(--leading-tight);
+}
+
+/* The figures wrap before they cut: three in a row on a phone, and a row each under large text. */
+.businessDayFigures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-8);
+}
+
+.businessDayFigures > div {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.businessDayFigures dt,
+.businessDay small {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.businessDayFigures dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  color: var(--color-text);
+  font-family: var(--font-data);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-tight);
+}
+
+.businessDayFigures dd small {
+  font-weight: 400;
+}
+
+/* The section, then the list: the page's own list reset must not win. */
+.businessMain .businessDay :is(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+
+.businessDay li + li {
+  border-top: 1px solid var(--color-border-soft);
+}
+
+/* A whole row is the target. The words wrap and the arrow never does. */
+.businessDayNeeds button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.businessDayNeeds button > span {
+  overflow-wrap: anywhere;
+}
+
+/* Padding gives the tap height, so the summary keeps its open and shut marker. */
+.businessDayMore > summary {
+  padding-block: var(--space-3);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.businessDayMore > section {
+  padding-block: var(--space-3);
+}
+
+.businessDayMore li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding-block: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.businessDayMore li > span:first-of-type {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.businessDayMore li > span::first-letter {
+  text-transform: uppercase;
+}
+
+.businessDayMore li > strong {
+  min-width: 3ch;
+  color: var(--color-text);
+}
+
+/* Beside a till: the figures on the left, what needs a person on the right, over the page's two columns. */
+@media (min-width: 901px) {
+  .businessDay {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-12);
+  }
+
+  .businessDay > * {
+    grid-column: 1;
+  }
+
+  .businessDay > h2 {
+    grid-column: 1 / -1;
+  }
+
+  .businessDay > .businessDayNeeds {
+    grid-column: 2;
+    grid-row: 2 / span 3;
+  }
+}

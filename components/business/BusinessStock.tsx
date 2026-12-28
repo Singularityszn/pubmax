@@ -1,7 +1,7 @@
 "use client";
 
 import { Minus, Plus } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import StockList from "@/components/business/StockList";
 import { countShown, type LineCount } from "@/components/business/stockCount";
@@ -14,12 +14,20 @@ import { whatsappShareHref } from "@/lib/shareArtifacts";
 
 import "./stock.css";
 
+/** A request to show one line of the count, or what to order. Each new `turn` is one request. */
+export type StockAsk = { id: string | null; turn: number };
+
 /** The pub's stock: count it, see what to order, keep the list. Only the pub's operator ever sees this. */
-export default function BusinessStock({ venueId, pubName }: { venueId: string; pubName: string }) {
-  return <StockSection key={venueId} venueId={venueId} pubName={pubName} />;
+export default function BusinessStock({ venueId, pubName, ask }: {
+  venueId: string;
+  pubName: string;
+  /** The day book sends the person to a line, or to what to order. */
+  ask: StockAsk;
+}) {
+  return <StockSection key={venueId} venueId={venueId} pubName={pubName} ask={ask} />;
 }
 
-function StockSection({ venueId, pubName }: { venueId: string; pubName: string }) {
+function StockSection({ venueId, pubName, ask }: { venueId: string; pubName: string; ask: StockAsk }) {
   const { data, failed, refresh, at } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
   // A read the person asked for: they changed the list or pressed "Try again". `asked` is true until a read ends.
   // `stale` says that such a read failed and none has worked since, so the list may not show the person's change.
@@ -59,21 +67,30 @@ function StockSection({ venueId, pubName }: { venueId: string; pubName: string }
           <button type="button" className="businessLink" onClick={reload}>Try again</button>
         </div>
       ) : null}
-      {counts.length > 0 ? <StockCount counts={counts} onTap={tap} onRetry={retry} pubName={pubName} reloading={reloading} /> : null}
+      {counts.length > 0 ? <StockCount counts={counts} onTap={tap} onRetry={retry} pubName={pubName} reloading={reloading} ask={ask} /> : null}
       <StockList venueId={venueId} stock={{ ...data, lines }} onChanged={reload} />
     </div>
   );
 }
 
-function StockCount({ counts, onTap, onRetry, pubName, reloading }: {
-  counts: LineCount[]; onTap: (id: string, byTenths: number) => void; onRetry: (id: string) => void; pubName: string; reloading: boolean;
+function StockCount({ counts, onTap, onRetry, pubName, reloading, ask }: {
+  counts: LineCount[]; onTap: (id: string, byTenths: number) => void; onRetry: (id: string) => void; pubName: string; reloading: boolean; ask: StockAsk;
 }) {
+  // A request that came before the count was on screen is still answered.
+  const section = useRef<HTMLElement>(null);
+  const answered = useRef(0);
+  useEffect(() => {
+    if (answered.current === ask.turn) return;
+    answered.current = ask.turn;
+    const place = section.current?.parentElement?.querySelector<HTMLElement>(ask.id ? `[data-line="${ask.id}"]` : "#business-orders") ?? section.current;
+    place?.focus();
+  });
   const lines = counts.map((count) => count.line);
   const conflicted = lines.length > STOCK_LINES_MAX || new Set(lines.map(line => stockLineKey(line.name, line.pack))).size !== lines.length;
   const outstanding = counts.some((count) => count.draft !== null);
   return (
     <>
-    <section className="businessStockCount" aria-labelledby="business-stock-count">
+    <section className="businessStockCount" aria-labelledby="business-stock-count" ref={section} tabIndex={-1}>
       <h2 id="business-stock-count">Count</h2>
       <ul>
         {counts.map((state) => {
@@ -81,7 +98,7 @@ function StockCount({ counts, onTap, onRetry, pubName, reloading }: {
           const count = countShown(state);
           const counted = state.draft !== null || line.countTenths !== null;
           return (
-            <li key={line.id}>
+            <li key={line.id} data-line={line.id} tabIndex={-1}>
               <span>{line.name}</span>
               <p>{line.pack} · Par {formatTenths(line.parTenths)}{counted ? "" : " · Not counted"}</p>
               <Stepper label="Full" value={String(Math.floor(count / 10))} fewer={`One fewer ${line.name}`} more={`One more ${line.name}`}
@@ -121,7 +138,7 @@ function StockOrders({ lines, pubName }: { lines: StockLine[]; pubName: string }
 
   return (
     <section className="businessOrders" aria-labelledby="business-orders">
-      <h2 id="business-orders">To order</h2>
+      <h2 id="business-orders" tabIndex={-1}>To order</h2>
       {uncounted === lines.length ? <p>Count your stock and we list what to order.</p>
         : uncounted > 0 ? <p>{uncounted === 1 ? "1 line is" : `${uncounted} lines are`} not counted yet.</p>
           : drafts.length === 0 ? <p>Nothing is under par.</p> : null}

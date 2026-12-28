@@ -52,7 +52,7 @@ beforeEach(async () => {
   node = document.createElement("div");
   document.body.append(node);
   root = createRoot(node);
-  await act(async () => { root.render(<BusinessStock venueId="pub-1" pubName="The Zed" />); });
+  await act(async () => { root.render(<BusinessStock venueId="pub-1" pubName="The Zed" ask={{ id: null, turn: 0 }} />); });
   await answer(calls[0]!, list(LINE, STOUT));
   expect(figure()).toBe("3.0");
 });
