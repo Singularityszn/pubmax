@@ -10,7 +10,6 @@ const holidayExceptions: NonNullable<PubOffer["exceptions"]> = {
 };
 
 const daily = [1, 2, 3, 4, 5, 6, 0];
-const restorationHours = { days: daily, start: "16:00", end: "20:00" };
 const classicAndSpritzOffers = {
   title: "Two classic cocktails for £10",
   terms: "The offer runs all day, every day. Choose from the classic cocktail menu.",
@@ -641,32 +640,6 @@ export const localMenuOffers: PubOffer[] = [
     title: "Add a selected drink to a working lunch for £2",
     terms: "The £2 supplement applies to the Working Lunch Deal from noon to 14:30, Monday to Friday. Ask which drinks qualify.",
     windows: [{ days: [1, 2, 3, 4, 5], start: "12:00", end: "14:30" }],
-  },
-  {
-    venueId: "venue-uk-w166106678", name: "The Old Restoration",
-    area: "High Street", town: "Cheltenham", address: "55-57 High Street, Cheltenham GL50 1DX",
-    lat: 51.8980536, lng: -2.0709942, checkedAt: "2026-12-26T03:30:36.482Z",
-    source: "https://theoldrestoration.com/",
-    title: "Four pints for £10",
-    terms: "Buy four pints together. Ask which drinks qualify.",
-    windows: [
-      { ...restorationHours, dealId: "restoration-pints" },
-      {
-        ...restorationHours, dealId: "restoration-single",
-        title: "Single spirit and mixer for £3.50",
-        terms: "Ask which spirits and mixers qualify.",
-      },
-      {
-        ...restorationHours, dealId: "restoration-double",
-        title: "Double spirit and mixer for £4.50",
-        terms: "Ask which spirits and mixers qualify.",
-      },
-      {
-        ...restorationHours, dealId: "restoration-cocktails",
-        title: "Two cocktails for £10",
-        terms: "Buy both together. Ask which cocktails qualify.",
-      },
-    ],
   },
   {
     venueId: "venue-uk-w210958213", name: "Shield and Dagger",
