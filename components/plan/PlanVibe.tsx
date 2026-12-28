@@ -199,8 +199,7 @@ export function PlanInviteShareBar({ planId, title, text, inviteToken, allowReco
     if ((isWhatsApp ? requireSendAccount : requireAccount)()) return;
     event.preventDefault();
     event.stopPropagation();
-  }}><ShareBar url={url} title={title} text={text} onShare={(channel) => {
-    trackEvent("plan_invite_sent", { channel });
+  }}><ShareBar url={url} title={title} text={text} onShare={() => {
     finishPlanActionShare(safeSessionStorage(), user?.id, planId);
   }} /></div></>;
 }

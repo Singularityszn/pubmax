@@ -1,6 +1,8 @@
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { assertCronRequest } from "@/lib/cronAuth";
+import { purgeExpiredOutings } from "@/lib/accountOutings.server";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import { log } from "@/lib/log";
 import { socialPostVideoStore } from "@/lib/socialPostVideoStore";
 import { purgeSocialStories } from "@/lib/socialStoryStore.server";
@@ -33,11 +35,14 @@ async function purgeStories(): Promise<number | null> {
 export async function GET(request: Request): Promise<Response> {
   const denied = assertCronRequest(request);
   if (denied) return denied;
-  const stories = await purgeStories();
+  const [stories, outings] = await Promise.all([
+    purgeStories(),
+    isSupabaseConfigured() ? purgeExpiredOutings().then(() => true, () => false) : true,
+  ]);
   if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {
     try {
       await socialPostVideoStore().sweepExpiredUploads(20);
-      if (stories === null) return cleanupUnavailable();
+      if (stories === null || !outings) return cleanupUnavailable();
       return jsonNoStore({ ok: true, stories, skipped: "social_rollback" });
     } catch (error) {
       log("error", "social_media.cleanup_failed", { detail: reason(error) });
@@ -50,7 +55,7 @@ export async function GET(request: Request): Promise<Response> {
       purgeOrphanedSocialPhotoUploads(50),
       socialPostVideoStore().sweepExpiredUploads(20),
     ]);
-    if (stories === null) return cleanupUnavailable();
+    if (stories === null || !outings) return cleanupUnavailable();
     return jsonNoStore({ ok: true, stories, detached, orphaned, expiredVideoUploads });
   } catch (error) {
     log("error", "social_media.cleanup_failed", { detail: reason(error) });

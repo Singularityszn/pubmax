@@ -1,12 +1,9 @@
 "use client";
 
-// Pub Pal chat surface (/pal/chat) — a chat SKIN over `/api/pub-pal/chat` (ADR 0014).
-// The user asks in natural language; the tool registry answers from
-// listed pubs, What's On, CityMCP, heritage, and prices. Cards keep provenance.
-// Proposals need an explicit Confirm (ADR 0006). In-thread turns may refine an
-// ask; durable Pal memory is written only by the person's own Confirm on a
-// memory card. Web grounding stays OFF (lib/palChat PAL_WEB_GROUNDING).
-
+import PalVisitNotes from "@/components/pal/PalVisitNotes";
+import { PalPubChoices } from "./PalPubChoices";
+import { withRoundHeadcount } from "@/lib/concierge/roundBudget";
+import { SEAT_TERMS, QUIET_TERMS } from "@/lib/concierge/quietTerms";
 import {
   useCallback,
   useEffect,
@@ -76,6 +73,8 @@ import { venueAcceptUrl, venueMapUrl, venueTableRequestUrl } from "@/lib/venueMa
 import { tableRequestPartySizeInText } from "@/lib/tableRequestIntent";
 import { TABLE_REQUEST_ACTION_LABEL } from "@/lib/tableRequests";
 import { palRecall } from "@/lib/palRecall";
+import { PalDrinkRating, PalOpenings } from "./PalMenuActions";
+import { menuSearch } from "@/lib/ask/menuDiscovery";
 import { palLocalityLine, resolvePalLocality, type PalLocality } from "@/lib/palLocality";
 import { PLAN_FIELD_LABEL } from "@/lib/planCopy";
 import { isPalDraft, isPalDraftStopCard, palDraftMessage } from "@/lib/palDraft";
@@ -110,11 +109,7 @@ function isPalOpening(entries: readonly Entry[], pending: boolean) {
     first.kind === "answer" && first.answer.status === "empty" && first.answer.cards.length === 0));
 }
 
-/**
- * What "take me there" points at in the written chat: the newest Pal answer
- * only, never an older one. Its first pub proposal, else its first pub card;
- * with neither, its words are read for a listed pub (lib/palMapAsk.ts).
- */
+// Resolve a follow-up against the newest answer only.
 function palLastAnswerVenue(entries: readonly Entry[]): {
   venue: PalMapAskVenue | null;
   palLines: string[];
@@ -216,10 +211,7 @@ function ProvChip({ card }: { card: PalCard }) {
   return <span className="palChatProv">{label}</span>;
 }
 
-// Explicit Pub Pal acceptance (§4.8: Pal owns its own "Use this pub", distinct
-// from browsing). Writes a source-"pal" PlanningIntent then hands off to the Map
-// acceptance URL. Storage failure is swallowed by writePlanningIntent; the href
-// still carries accept=1&src=pal so the handoff never depends on client storage.
+// The URL also carries acceptance if session storage fails.
 function acceptPalVenue(card: PalCard, locality: PalLocality | null): void {
   writePlanningIntent({
     source: "pal",
@@ -240,6 +232,7 @@ export function AnswerCard({
   onOpen,
   knownVenueIds = null,
   locality,
+  showVisits = false,
   tablePartySize = null,
   tableVenueIds = null,
 }: {
@@ -247,6 +240,7 @@ export function AnswerCard({
   onOpen: (venueId: string) => void;
   knownVenueIds?: ReadonlySet<string> | null;
   locality: PalLocality | null;
+  showVisits?: boolean;
   tablePartySize?: number | null;
   tableVenueIds?: ReadonlySet<string> | null;
 }) {
@@ -276,6 +270,7 @@ export function AnswerCard({
         {card.workSpot ? <PalWorkSpotDetails workSpot={card.workSpot} /> : null}
         <div className="palChatCardMeta">
           <ProvChip card={card} />
+          {card.menuEvidence?.category === "beer" && card.menuEvidence.serving === "pint" && <PalDrinkRating card={card} />}
           {[card.menuEvidence?.caloriesProvenance, card.menuEvidence?.dietaryProvenance].map((field, index) => field ? (
             <a key={index} className="palChatProv palChatProv--link" href={field.sourceUrl} target="_blank" rel="noreferrer noopener">
               {index === 0 ? "Calorie source" : "Dietary source"}: {field.source}
@@ -286,7 +281,7 @@ export function AnswerCard({
           ) : null}
         </div>
       </div>
-      {card.venueId ? (
+      {card.venueId && !card.mapOnly ? (
         <Link<string>
           prefetch={false}
           className="palChatCardAccept pressable"
@@ -296,6 +291,7 @@ export function AnswerCard({
           Use this pub
         </Link>
       ) : null}
+      {showVisits && card.venueId ? <PalVisitNotes venueId={card.venueId} name={card.title} /> : null}
       {tableVenueIds?.has(card.venueId) && tablePartySize !== null ? (
         <Button asChild variant="ghost">
           <Link<string>
@@ -322,7 +318,7 @@ export default function PalChat() {
 
 function PalChatBody({ owner }: { owner: string }) {
   const router = useRouter();
-  const { user, session, getCurrentUserId } = useAuth();
+  const { user, session, getCurrentUserId, identityResolved, identityUnavailable } = useAuth();
   const viewerSession = useViewerSession();
   const auth = captureAccountAuth(user?.id ?? null, session);
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -424,7 +420,7 @@ function PalChatBody({ owner }: { owner: string }) {
       } finally {
         clearTimeout(restoreTimeout);
       }
-      if (owner === "anonymous") return;
+      if (owner === "anonymous" || (!identityResolved && !identityUnavailable)) return;
       let answer = palOpeningMessage("", { memories: null, taste: null });
       let conversationId = "";
       try {
@@ -444,7 +440,7 @@ function PalChatBody({ owner }: { owner: string }) {
       setEntries([{ kind: "answer", id: nextId(), answer: { status: "empty", message: answer, cards: [] }, locality: null, proposals: [], recall: null }]);
     })();
     return () => { active = false; clearTimeout(restoreTimeout); };
-  }, [owner, entries.length, createSession, nextId]);
+  }, [owner, identityResolved, identityUnavailable, entries.length, createSession, nextId]);
 
   useEffect(() => {
     let alive = true;
@@ -572,7 +568,7 @@ function PalChatBody({ owner }: { owner: string }) {
       setEntries((prev) => [...prev, { kind: "user", id: nextId(), text }]);
       setQuery((current) => current.trim() === text ? "" : current);
       if (intent === "next-stop" && plan) {
-        const body = await readPlanMemberProjection(plan.id);
+        const body = await readPlanMemberProjection(plan.id, "refresh");
         if (request !== mapAskRef.current || accountSignal.aborted) return true;
         const next = palNextStop(palNightStopsFrom(body), plan.stopIndex);
         if (next) {
@@ -638,8 +634,7 @@ function PalChatBody({ owner }: { owner: string }) {
         ]);
         return;
       }
-      // Ground WHERE this answer applies from the query and remembered area.
-      const locality = resolvePalLocality(result.routedQuery ?? text, readRememberedArea(), result.toolsUsed ?? [], result.cards.length);
+      const locality = menuSearch(text) ? null : resolvePalLocality(result.routedQuery ?? text, readRememberedArea(), result.toolsUsed ?? [], result.cards.length);
       const proposals =
         result.status === "answered" || result.status === "empty"
           ? result.proposals ?? []
@@ -968,10 +963,10 @@ function PalChatBody({ owner }: { owner: string }) {
               );
             }
             const { answer, locality, proposals, recall } = entry;
-            const question = entries.slice(0, entryIndex).findLast((row) => row.kind === "user");
-            const tablePartySize = question?.kind === "user"
-              ? tableRequestPartySizeInText(question.text)
-              : null;
+            const questions = entries.slice(0, entryIndex).filter((row) => row.kind === "user");
+            const question = questions.at(-1);
+            const request = withRoundHeadcount(question?.text ?? "", questions.at(-2)?.text);
+            const tablePartySize = question ? tableRequestPartySizeInText(question.text) : null;
             const drafts = proposals.filter(isPalDraft);
             const cards = drafts.length ? answer.cards.filter((card) => !isPalDraftStopCard(card)) : answer.cards;
             const actions = proposals.filter((proposal) => !isPalDraft(proposal) && (proposal.kind !== "open_venue"
@@ -986,6 +981,7 @@ function PalChatBody({ owner }: { owner: string }) {
                 >
                   {drafts.length ? palDraftMessage(answer.message) : answer.message}
                 </p>
+                {question && <PalOpenings query={question.text} answer={answer} />}
                 {recall ? (
                   <p className="palChatRecall" role="note">
                     {recall.line}
@@ -1055,11 +1051,15 @@ function PalChatBody({ owner }: { owner: string }) {
                         onOpen={openVenue}
                         knownVenueIds={knownVenueIds}
                         locality={locality}
+                        showVisits={QUIET_TERMS.test(request) || SEAT_TERMS.test(request)}
                         tablePartySize={tablePartySize}
                         tableVenueIds={tableVenueIds}
                       />
                     ))}
                   </ul>
+                ) : null}
+                {!drafts.length && answer.toolsUsed?.includes("search_venues") ? (
+                  <PalPubChoices cards={cards} query={request} owner={owner} />
                 ) : null}
                 {workSpot ? <DeskDataCredit observedAt={workSpot.observedAt} /> : null}
               </div>

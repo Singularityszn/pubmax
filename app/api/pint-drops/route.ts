@@ -1,3 +1,4 @@
+import { publicPriceReadLimit } from "@/lib/publicPriceReadLimit";
 import { isModerator } from "@/lib/adminAuth";
 import { callerUserId } from "@/lib/authServer";
 
@@ -697,6 +698,9 @@ export async function GET(request: Request): Promise<Response> {
       return storageUnavailable();
     }
   }
+
+  const refusal = publicPriceReadLimit(request);
+  if (refusal) return refusal;
 
   // Public read: visible drops only, newest-first, hard-capped (MAX_PUBLIC_DROPS),
   // with per-drop VISIBILITY applied server-side (issue #29). The viewer is

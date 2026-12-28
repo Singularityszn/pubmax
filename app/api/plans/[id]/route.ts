@@ -18,11 +18,14 @@ import { canonicalPlanRoute, closedStopLine, pastClosedStops, startStopChanged }
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
 import { planInviteToken, planStateResult, planStore, type PlanWriteError } from "@/lib/planStore";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
+import { cancelRepeat } from "@/lib/cancelRepeat.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { planAcceptedEventTokens } from "@/lib/verifiedAnalytics.server";
 import { resolvePlanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
 import { withListedStopPints } from "@/lib/planStopListedPint.server";
+import { canVisitLaterPub } from "@/lib/vibesMeetings.server";
 import { isPlanStopCount, PLAN_STOP_COUNT_RANGE_SENTENCE } from "@/lib/planStopCount";
+import { withPlanRequestReads } from "@/lib/planRequestReads.server";
 
 assertServerEnv();
 type Context = { params: Promise<{ id: string }> };
@@ -113,7 +116,7 @@ function nightReceiptResponse(read: OwnedNightReceiptRead): Response {
   return jsonNoStore({ receipt: read.receipt });
 }
 
-export async function GET(request: Request, context: Context): Promise<Response> {
+export const GET = withPlanRequestReads(async (request: Request, context: Context): Promise<Response> => {
   const { id } = await context.params;
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const view = new URL(request.url).searchParams.get("view");
@@ -121,24 +124,19 @@ export async function GET(request: Request, context: Context): Promise<Response>
     if (view !== "receipt") return publicApiError("That Plan view doesn't exist.", "PLAN_VIEW_INVALID", 400);
     return nightReceiptResponse(await readOwnedNightReceipt(request, id));
   }
-  const lookup = await planStateResult(id);
+  // The tally does not wait for the Plan. It is used only once the Plan is found.
+  const [lookup, vibeTally] = await Promise.all([planStateResult(id), safeVibeTally(id)]);
   if (!lookup.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
   if (!lookup.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   // §4.10: a valid host/guest capability gets the raw PlanState it always did;
   // everyone else gets the redacted preview. The capability is the WHOLE
   // question and there is no second one.
-  const projection = await resolvePlanProjection({
-    request,
-    planId: id,
-    state: lookup.plan,
-    vibeTally: await safeVibeTally(id),
-  });
+  const projection = await resolvePlanProjection({ request, planId: id, state: lookup.plan, vibeTally });
   if ("response" in projection) return projection.response;
   if (projection.visibility !== "member") return jsonNoStore(projection);
-  const invite = await planInviteToken(id);
-  const inviteToken = invite.ok ? invite.inviteToken : null;
-  return jsonNoStore({ ...(await withListedStopPints(projection.state)), inviteToken }, { status: 200 });
-}
+  const [invite, state] = await Promise.all([planInviteToken(id), withListedStopPints(projection.state)]);
+  return jsonNoStore({ ...state, inviteToken: invite.ok ? invite.inviteToken : null }, { status: 200 });
+});
 
 export async function PATCH(request: Request, context: Context): Promise<Response> {
   const limiterKey = `plan-update:${hashIp(clientIp(request))}`;
@@ -150,6 +148,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   let body: Record<string, unknown>;
   try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
+  if ("cancelRepeat" in body) return cancelRepeat(request, id, body);
   const status = typeof body.status === "string" && (PLANNED_NIGHT_STATUSES as readonly string[]).includes(body.status) ? body.status as typeof PLANNED_NIGHT_STATUSES[number] : undefined;
   const nightContext = body.context === undefined ? undefined : cleanNightContext(body.context);
   const editDetails = body.planDetails === undefined ? undefined : cleanPlanEditDetails(body.planDetails);
@@ -193,6 +192,10 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   // A route write replaces night_context. Only an explicit details edit can change its note.
   const note = editDetails?.note === undefined ? current?.plan.note : editDetails.note;
   const savedContext = nightContext && note !== undefined ? { ...nightContext, note } : nightContext;
+  if (editDetails && current && savedContext?.eventSchedule &&
+    !await canVisitLaterPub(savedContext.eventSchedule, editDetails.startTime, stops ?? current.stops)) {
+    return publicApiError("The later pub is closed at that time. Remove it or choose another finish.", "PLAN_ROUTE_INVALID", 400);
+  }
   const result = await planStore().update(id, seat.token, {
     ...(status ? { status } : {}),
     ...(savedContext ? { context: savedContext } : {}),

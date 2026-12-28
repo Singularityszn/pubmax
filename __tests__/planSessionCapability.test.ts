@@ -18,7 +18,7 @@ function legacyWindow(planId: string, token = "legacy-secret") {
     setItem: vi.fn((key: string, value: string) => values.set(key, value)),
     removeItem: vi.fn((key: string) => values.delete(key)),
   };
-  (globalThis as { window?: unknown }).window = { dispatchEvent: vi.fn(), sessionStorage };
+  (globalThis as { window?: unknown }).window = { dispatchEvent: vi.fn(), sessionStorage, location: { pathname: `/plan/${planId}` } };
   vi.stubGlobal("sessionStorage", sessionStorage);
   return { values, sessionStorage };
 }

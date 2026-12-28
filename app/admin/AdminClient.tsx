@@ -30,7 +30,8 @@ import {
 } from "@/lib/adminNotice";
 import { discardBody } from "@/lib/responseBody";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
-import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
+import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
+import type { MapSearchIndex } from "@/lib/mapSearchIndex";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import {
   COMMUNITY_VENUE_SIGNAL_LABELS,
@@ -40,6 +41,7 @@ import {
 import SiteNav from "@/components/nav/SiteNav";
 import { moveTablistFocus } from "@/components/ui/tabs";
 import AdminSessionEntry from "./AdminSessionEntry";
+import OperatorProposalCard, { type OperatorProposalRow } from "./OperatorProposalCard";
 import VenueCorrectionModeration from "./VenueCorrectionModeration";
 import BillCheckModeration from "./BillCheckModeration";
 import { EmptyQueue, readQueue, rowsRead, type QueueStates } from "./moderationQueues";
@@ -233,15 +235,6 @@ type OperatorClaimRow = {
   createdAt: string;
 };
 
-type OperatorProposalRow = {
-  id: string;
-  venueId: string;
-  type: "correction" | "event" | "offer" | "response";
-  payload: { title?: string; body?: string; field?: string; startsAt?: string };
-  status: "pending" | "accepted" | "declined";
-  createdAt: string;
-};
-
 type AdminQueue =
   | "reportedDrops"
   | "hiddenDrops"
@@ -275,16 +268,17 @@ async function establishSession(): Promise<AdminSessionSubmitOutcome> {
   return { status: "refused", message: ADMIN_SESSION_UNCONFIRMED_MESSAGE };
 }
 
-// venueId → name, resolved from the same app dataset the map groups. Fetched
-// once (in the load handler) rather than adding a DB dependency just for names.
 async function fetchVenueNames(): Promise<Map<string, string>> {
-  const res = await fetch("/data/pint_prices_app_dataset.json");
-  if (!res.ok) {
-    discardBody(res);
+  // Moderation can fall back to IDs. Never fetch every city if the index is down.
+  const response = await fetch(`/data/map-search-index.json?v=${encodeURIComponent(MAP_DATA_REVISION)}`, {
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!response.ok) {
+    discardBody(response);
     return new Map();
   }
-  const rows = (await res.json()) as VenuePrice[];
-  return new Map(groupVenuePrices(rows).map((venue) => [venue.id, venue.name]));
+  const { venues } = await response.json() as MapSearchIndex;
+  return new Map(venues.map(({ id, name }) => [id, name]));
 }
 
 function coverRows(body: Record<string, unknown>): ModeratorProfileCover[] | null {
@@ -387,7 +381,10 @@ function PintDropModerationSection({
   );
 }
 
-export default function AdminClient({ activityMetrics }: { activityMetrics?: AccountActivityMetrics | null }) {
+export default function AdminClient({ activityMetrics, closedVenueNames }: {
+  activityMetrics?: AccountActivityMetrics | null;
+  closedVenueNames?: [string, string][];
+}) {
   const [sessionEstablished, setSessionEstablished] = useState(false);
   const [illegalCategories, setIllegalCategories] = useState<Record<string, string>>({});
   const [sessionRecoveryNeeded, setSessionRecoveryNeeded] = useState(false);
@@ -400,7 +397,8 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
   const [hiddenCommunityPrices, setHiddenCommunityPrices] = useState<
     ModeratorCommunityPrice[]
   >([]);
-  const [venueNames, setVenueNames] = useState<Map<string, string>>(new Map());
+  const [venueNames, setVenueNames] = useState(() => new Map(closedVenueNames));
+  const namesRequested = useRef(false);
   const [comments, setComments] = useState<ModeratorComment[]>([]);
   const [visitReports, setVisitReports] = useState<ModeratorVisitReport[]>([]);
   const [hiddenVisitReports, setHiddenVisitReports] = useState<ModeratorVisitReport[]>([]);
@@ -524,13 +522,16 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
   );
 
   const ensureVenueNames = useCallback(async (hasRows: boolean) => {
-    if (!hasRows || venueNames.size !== 0) return;
+    if (!hasRows || namesRequested.current) return;
+    namesRequested.current = true;
     try {
-      setVenueNames(await fetchVenueNames());
+      const names = await fetchVenueNames();
+      if (names.size) setVenueNames((existing) => new Map([...existing, ...names]));
+      else namesRequested.current = false;
     } catch {
-      // Names stay unresolved; queue rows fall back to their venue ID.
+      namesRequested.current = false;
     }
-  }, [venueNames.size]);
+  }, []);
 
   const load = useCallback(async (forceSession = false) => {
     if (fullLoadInFlight.current) return;
@@ -598,7 +599,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
       else if (statuses.includes("failed")) setMessage(adminAlert("Some queues could not be loaded."));
       else if (rowsRead(reported).length + rowsRead(hidden).length === 0) setMessage(adminStatus("No reported drops in the queue."));
       // Names are best-effort, so a dataset failure never blocks moderation.
-      await ensureVenueNames(
+      void ensureVenueNames(
         [communityPrices ?? [], ...[reported, hidden, visits, visitsHidden].map((read) => rowsRead<unknown>(read))]
           .some((rows) => rows.length > 0),
       );
@@ -1055,7 +1056,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
   );
 
   const decideOperatorProposal = useCallback(
-    async (id: string, action: "accept" | "decline") => {
+    async (id: string, action: "accept" | "decline", note?: string) => {
       setOperatorActionIds(withRow(id));
       setOperatorMsg(null);
       try {
@@ -1064,7 +1065,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
             ...SESSION_FETCH,
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ action, id }),
+            body: JSON.stringify({ action, id, note }),
           }),
         );
         if (retryResult.kind === "session-expired") {
@@ -1780,40 +1781,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
           ) : (
             <div className="admin-list">
               {operatorProposals.map((p) => (
-                <article className="admin-card" key={p.id}>
-                  <div className="admin-card-head">
-                    <span className="admin-handle">{venueNames.get(p.venueId) ?? p.venueId}</span>
-                    <span className="admin-report">{p.type}</span>
-                  </div>
-                  <p className="admin-note">
-                    {p.payload.field ? <strong>{p.payload.field}: </strong> : null}
-                    {p.payload.title ? <strong>{p.payload.title} </strong> : null}
-                    {p.payload.startsAt ? <em>({p.payload.startsAt}) </em> : null}
-                    {p.payload.body ?? ""}
-                  </p>
-                  <div className="admin-meta">
-                    <Link className="admin-venue-link" href={`/pubs/${encodeURIComponent(p.venueId)}#ledger`}>
-                      Open the ledger
-                    </Link>
-                    <span>Proposed: {new Date(p.createdAt).toLocaleString()}</span>
-                  </div>
-                  <div className="admin-actions">
-                    <button
-                      className="admin-btn admin-restore"
-                      onClick={() => void decideOperatorProposal(p.id, "accept")}
-                      disabled={operatorActionIds.has(p.id)}
-                    >
-                      {operatorActionIds.has(p.id) ? "Working…" : "Accept"}
-                    </button>
-                    <button
-                      className="admin-btn admin-keep"
-                      onClick={() => void decideOperatorProposal(p.id, "decline")}
-                      disabled={operatorActionIds.has(p.id)}
-                    >
-                      {operatorActionIds.has(p.id) ? "Working…" : "Decline"}
-                    </button>
-                  </div>
-                </article>
+                <OperatorProposalCard key={p.id} proposal={p} busy={operatorActionIds.has(p.id)} onDecide={(id, action, note) => void decideOperatorProposal(id, action, note)} />
               ))}
             </div>
           )}

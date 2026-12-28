@@ -41,12 +41,12 @@ async function readStatus(cache: RequestInit): Promise<StatusAnswer | null> {
   const timer = setTimeout(() => controller.abort(), CALL_TIMEOUT_MS);
   try {
     const res = await fetch(statusUrl(), {
-      signal: controller.signal,
       headers: {
         accept: "application/json",
         "user-agent": "PubMaxxing/1.0 (+https://pubmaxxing.com)",
       },
       ...cache,
+      signal: cache.signal ? AbortSignal.any([controller.signal, cache.signal]) : controller.signal,
     });
     if (!res.ok) {
       discardBody(res);
@@ -90,10 +90,10 @@ function readDirect(): Promise<RawLineStatus[] | null> {
  * is too old and a failed direct read, or an answer with no readable time
  * stamp. Null means "not known", never "no disruption".
  */
-export async function fetchLineStatuses(): Promise<RawLineStatus[] | null> {
+export async function fetchLineStatuses(signal?: AbortSignal): Promise<RawLineStatus[] | null> {
   // Next data cache: shared across requests, refreshed every 5 min.
-  const stored = await readStatus({ next: { revalidate: DISRUPTION_REVALIDATE_SECONDS } });
-  if (!stored) return null;
+  const stored = await readStatus({ next: { revalidate: DISRUPTION_REVALIDATE_SECONDS }, signal });
+  if (!stored || signal?.aborted) return null;
   if (!Number.isFinite(stored.answeredAtMs)) {
     log("warn", "tfl_status.no_time_stamp");
     return null;

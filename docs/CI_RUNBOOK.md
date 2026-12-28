@@ -441,12 +441,15 @@ gitleaks scans a different range for each event:
 | Weekly run and manual dispatch | Every ref (`--all`), so a secret on any branch is still found. |
 
 The range scan relies on earlier commits having been scanned when they arrived.
-Reading all of history took about four minutes of every
-run when the range scan replaced it, and it takes 26 minutes now. The step fetches both ends of the range at a depth of 100. When the shallow
-edge falls inside the range, it fetches the whole history first. A failed fetch
-of either end gets three tries of at most 120 seconds each. If an end still
-cannot be fetched, the step fails with an `::error::` and scans nothing. It never
-widens the scan to the whole history, which does not finish inside the step limit.
+The job fetches the head and, when present, the base at depth 100. If a shallow
+boundary lies inside the range, Git fetches the same commits at depth 300.
+If the range is still incomplete, Git fetches the full history of those commits
+without fetching unrelated branches. The scan range stays the same.
+
+Each initial fetch gets three tries of up to 120 seconds. Each deeper fetch gets
+three tries of up to 240 seconds. The job fails before the scan if a fetch
+exhausts its tries or if history is still missing from the range.
+
 The weekly and manual runs read every commit, so they alone
 get a 60-minute step limit and a 90-minute job limit. Their fetch also gets three tries.
 `__tests__/securityCiGitleaksRange.test.ts` runs the step in a shallow clone.
@@ -602,6 +605,8 @@ It also includes `x-vercel-id` and `x-vercel-error` when their values pass the c
 The Vercel ID supports correlation when no application request ID is available.
 These headers alone do not establish the cause of the HTTP error.
 
+### Unit test shards
+
 A shard cannot finish before its slowest test file. Vitest gives each file to
 one worker and does not divide the tests in a file. So a test file that grows
 past about 90 seconds on CI is split by topic. The parts share their setup
@@ -622,6 +627,29 @@ Refresh the times about once a month, or after a large change to
 the suite: run `npm run coverage -- --without-postgres --reporter=json
 --outputFile=<scratch>/unit.json`, then `npm run ci:shard-durations --
 <scratch>/unit.json`. Only the relative sizes matter, so a local run is enough.
+
+The `unit` project in `vitest.config.mts` runs on worker threads
+(`pool: "threads"`), not on one process per file. About 40% of the suite's time
+is the start-up of each of its 1,925 files, and a thread starts faster than a
+process. Four hosted runners each ran both pools on one shard (probe runs
+52156553853 and 52159066146). Threads cut a shard by 5% to 9%, about 22
+seconds. The test count and the coverage figures did not change. The peak
+memory of a shard rose from about 2 GB to about 4 GB of the runner's 16 GB.
+
+Some suites keep one process per file. They are the `process` project:
+
+- The PostgreSQL suites. Each owns a cluster and its child processes, and they
+  are not proved on threads.
+- The suites in `TIMEZONE_SUITES` (`lib/timezoneSuiteFence.mjs`). A thread
+  holds a copy of `process.env`, so a test that sets `TZ` on a thread keeps the
+  time zone of the host and passes without a check of its subject. The lint
+  rule `timezone-suite/process` refuses that assignment in every other test
+  file.
+
+The two publication suites also stay on processes, the default pool. Three
+other settings were measured and rejected: `--no-isolate` failed 120 files, the
+`vmThreads` pool failed 91, and keeping Vitest's transform cache between runs
+saved about 4% of a shard before its restore cost.
 
 Locally, `npm run verify` runs `npm run coverage -- --without-postgres` and
 then `npm run test:rls`, so each PostgreSQL suite runs once. The suites

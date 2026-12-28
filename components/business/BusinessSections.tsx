@@ -13,13 +13,15 @@ import type { PubGuestRewards } from "@/lib/pubRewards";
 const WAIT = <p className="businessSectionWait" role="status">Loading…</p>;
 
 const Tonight = lazyPanel(() => import("@/components/business/BusinessTonight"), "Tonight did not load.", WAIT);
-const Prices = lazyPanel(() => import("@/components/business/PubPrices"), "Your prices did not load.", WAIT);
+const Prices = lazyPanel(() => import("@/components/business/BusinessPrices"), "Your prices did not load.", WAIT);
+const Stock = lazyPanel(() => import("@/components/business/BusinessStock"), "Your stock did not load.", WAIT);
 const YourPage = lazyPanel(() => import("@/components/business/BusinessYourPage"), "Your page did not load.", WAIT);
 
 /** A section shows once it has something in it. */
 const PRELOAD: Partial<Record<BusinessSection, () => Promise<unknown>>> = {
   tonight: Tonight.preload,
   prices: Prices.preload,
+  stock: Stock.preload,
   page: YourPage.preload,
 };
 const SHOWN = BUSINESS_SECTIONS.filter((section) => section in PRELOAD);
@@ -83,6 +85,7 @@ export default function BusinessSections({ pub, pubs, scanned, onChoose }: {
           <Tonight pub={pub} inbox={inbox} scanned={scanned} takesCodes={Boolean(scanned || offers.data?.rewards.length)} />
         </TabsContent>
         <TabsContent value="prices" keepMounted><Prices venueId={pub.venueId} /></TabsContent>
+        <TabsContent value="stock" keepMounted><Stock venueId={pub.venueId} pubName={pub.name} /></TabsContent>
         <TabsContent value="page" keepMounted><YourPage venueId={pub.venueId} offers={offers} /></TabsContent>
       </Tabs>
     </div>
