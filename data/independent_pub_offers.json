@@ -690,12 +690,29 @@
         {"title": "Add a glass of port for £3.50", "terms": "Add to the cheese course. The menu lists the cheese course at £10.50."}
       ]
     },
+    "venue-mcr-m04ib2": {
+      "name": "The Winston", "address": "Churchill Way, Salford M6 5BU",
+      "source": "https://www.joseph-holt.com/pubs/winston", "checkedAt": "2026-12-26T01:01:04.602Z",
+      "offers": [
+        {"title": "Three Joseph Holt bottled ales for £9.50", "terms": "Three bottles in total. Until further notice."},
+        {"title": "Three bottled ciders for £12.75", "terms": "Three bottles in total. Until further notice."}
+      ]
+    },
+    "venue-uk-n1455197867": {
+      "name": "The Slug And Lettuce", "address": "Exchange Buildings, Quayside, Newcastle upon Tyne NE1 3DW",
+      "source": "https://www.slugandlettuce.co.uk/bars/quayside-newcastle/menus", "checkedAt": "2026-12-27T01:14:56.000Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Check whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Check whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
     "venue-uk-w328764736": {
       "name": "The Railway Inn", "address": "The Railway Inn, Westerfield Road, Ipswich, Suffolk IP6 9AA",
       "source": "https://www.therailwaywesterfield.co.uk/winter-cocktails-menu/",
       "checkedAt": "2026-12-19T18:07:02.506Z",
       "offers": [
-        {"title": "Christmas drinks menu from £5", "terms": "Seasonal only. Mulled Wine £5. Winter Spritz, Mistletoe Kisses, Spiced Bakewell and Sloe Christmas Spritz £9 each. Apple Pie Martini, The Naughty Snowman and The Boozy Gingerbread Man £9.50 each. Confirm availability as no dates are printed."}
+        {"title": "Christmas drinks menu from £5", "terms": "Seasonal only. Mulled Wine £5. Winter Spritz, Mistletoe Kisses, Spiced Bakewell and Sloe Christmas Spritz £9 each. Apple Pie Martini, The Naughty Snowman and The Boozy Gingerbread Man £9.50 each. Confirm availability as no dates are printed."},
+        {"title": "Christmas mocktails from £4", "checkedAt": "2026-12-27T07:13:03.262Z", "terms": "Seasonal only. The Reindeer, Santas Little Helper, Cherry Bauble and Mistletoe Magic £4 each. Gingerbread Sparkle £5. Cherry Bakewell £8.50. Confirm availability as no dates are printed.", "url": "https://www.therailwaywesterfield.co.uk/wp-content/uploads/2026/11/Christmas-Mocktail-Menu_1.jpg"}
       ]
     },
     "venue-uk-w338331341": {

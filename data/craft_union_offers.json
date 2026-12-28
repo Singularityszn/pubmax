@@ -45,6 +45,8 @@
     {"pattern":"double-up","title":"Double a selected spirit for £2.25 extra or a premium spirit for £2.75 extra","terms":"Add the first amount for selected standard spirits or the second for selected premium spirits."}
   ],
   "branches": {
+    "venue-uk-n1179072414": {"slug":"tairpluen-bridgend","checkedAt":"2026-12-26T01:53:55.466Z","offers":[9,5,1,7]},
+    "venue-uk-w105178849": {"slug":"kingsway-derby","checkedAt":"2026-12-26T02:14:45.371Z","offers":[3,7,5,12,10]},
     "venue-12jnzm6": {"slug":"white-hart-eltham","checkedAt":"2026-12-19T12:35:50.003Z","offers":[0]},
     "venue-12rqlci": {"slug":"crown-pub-sutton","checkedAt":"2026-12-19T12:35:03.626Z","offers":[1,2]},
     "venue-13ribh6": {"slug":"white-house-enfield","checkedAt":"2026-12-19T12:38:13.858Z","offers":[3]},
