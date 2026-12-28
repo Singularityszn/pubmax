@@ -42,9 +42,12 @@ Fix failures in your change. Report any other failure with its evidence.
 
 ## Attach evidence
 
+Show both themes at each affected width. Include a large-text capture and a short video for motion.
+
 1. Name the file `<before|after>-<feature>-<light|dark>-<width>[-large].png`.
 2. Use the host's PR attachment tool. Include the state, theme and width in the alt text.
 3. If the host uses GitHub CLI with attachment support, put `![After, 390, night theme](./after-map-dark-390.png)` in the body file.
+   Resolve each attachment path relative to the directory that contains the body file.
    Run `gh pr edit <n> --body-file <file> --attach ./after-map-dark-390.png`. Use one `--attach` per file.
 4. Read the published body back. Open each uploaded link. Report any missing upload.
 

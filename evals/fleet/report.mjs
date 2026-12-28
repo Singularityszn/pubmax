@@ -7,15 +7,26 @@ import { model as astra } from "./astra.mjs";
 const read = file => readFileSync(file, "utf8");
 const hash = s => createHash("sha256").update(s).digest("hex");
 
+function validCall(c, m) {
+  if (!c.hash || c.hash !== m.hashes[c.path]) return false;
+  if (c.tool === "read_config") {
+    const spec = m.tools.find(t => t.name === c.tool);
+    return m.resources && c.path === "evals/fleet/config-index.json" && spec?.inputSchema.properties.path.enum.includes(c.args?.path);
+  }
+  if (!m.skill || c.tool !== "read_skill" || c.path !== ".agents/skills/" + c.args?.name + "/SKILL.md") return false;
+  const guides = Object.entries(m.hashes).filter(([p]) => p.startsWith(".agents/skills/") && p !== c.path)
+    .map(([path, hash]) => ({ path, hash }));
+  return isDeepStrictEqual(c.guides ?? [], guides);
+}
+
 function grade(task, row, manifest) {
-  const loaded = row?.calls?.length > 0;
+  const loaded = Array.isArray(row?.calls) && row.calls.some(c => c.tool === "read_skill");
   const expected = task.accept ? task.load : task.skill;
   const trigger = expected == null ? null : expected === false ? !loaded :
     loaded && (expected === true || row.calls.some(c => c.args?.name === expected));
   const invalid = { pass: false, error: true, loaded, trigger: expected == null ? null : false };
   if (!row || row.error || !row.thread || !row.isolated || row.model !== manifest.model || row.auth !== "chatgpt" ||
-      !Array.isArray(row.calls) || row.calls.some(c => !manifest.skill || c.tool !== "read_skill" ||
-      c.path !== ".agents/skills/" + c.args?.name + "/SKILL.md" || !c.hash || c.hash !== manifest.hashes[c.path])) return invalid;
+      !Array.isArray(row.calls) || !row.calls.every(c => validCall(c, manifest))) return invalid;
   let answer;
   try {
     const parsed = JSON.parse(row.messages.at(-1));
@@ -36,13 +47,13 @@ export function report(dirs, cases, digest, loadProfile, trialInput) {
   for (const dir of dirs) {
     const m = JSON.parse(read(join(dir, "manifest.json")));
     const { rounds, effort, model, cli, host, runner } = m;
-    const key = { rounds, effort, model, cli, host, runner };
+    const key = { rounds, effort, model, cli, host, runner, resources: Boolean(m.resources) };
     settings ??= key;
     if (model !== astra || m.digest !== digest || !isDeepStrictEqual(settings, key) ||
         !isDeepStrictEqual(JSON.parse(read(join(dir, "cases.json"))), cases)) {
       throw new Error("Different cases, runner or inference settings");
     }
-    const env = loadProfile(join(dir, "profile"), !m.skill);
+    const env = loadProfile(join(dir, "profile"), !m.skill, Boolean(m.resources));
     const hashes = Object.fromEntries(Object.entries(env.files).map(([k, s]) => [k, hash(s)]));
     if (!Number.isInteger(rounds) || rounds < 1 || !isDeepStrictEqual(m.tools, env.tools) ||
       !isDeepStrictEqual(m.hashes, hashes)) throw new Error("Changed profile or settings in " + dir);

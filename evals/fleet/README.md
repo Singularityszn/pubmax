@@ -45,7 +45,9 @@ npm run eval:fleet -- --tools .
 The 62 executable cases use disposable files, local Git repositories, loopback servers and browser fixtures.
 A successful pair requires the expected symptom and recovery. A different error counts as unconfirmed.
 The default suite is `dev` with 60 tasks. The `all` suite adds 78 transfer and 24 diagnostic tasks.
-Run the 14 reserved tasks separately with `--suite fresh`. Keep the same suite and case selection when reporting.
+Use `--suite fresh` for the 14 reserved menu tasks. Use `--suite short` for 20 extra short answers without choices.
+Run the latter with and without `--resources` to check the cost of missing source context.
+Keep the same suite and case selection when reporting.
 For example, use `npm run eval:fleet -- --suite transfer --case lease` for the competing Git update.
 The five tool comparisons cover two skill lookups, an empty browser cache, a private build and an occupied port.
 Only pass trusted code to `--tools` or the optional reader argument below. The runner never executes a command from a prompt or answer.
@@ -78,8 +80,13 @@ An exact-match miss needs inspection for valid alternative syntax. Changes to th
 The runner reads the project rules for Codex cases and expands the `@AGENTS.md` import for Claude cases.
 Both paths use Astra. This tests the supplied system text, project rules and the isolated tool interface.
 It cannot reproduce a vendor's private prompt, the native Claude model or every tool in an installed client.
-The skill tool returns only the named entry file. The no-skill run exposes no skill tool or contents.
-A mention in the project instructions cannot load a file. The guide files remain available for editing.
+By default the skill tool returns only its entry file. A link alone cannot load a file in this mode.
+Use `--resources` with `--astra` or `--snapshot` to include the linked manual and feature index when the skill opens.
+This mode also provides `read_config`. It returns only names referenced as `process.env.NAME` in the source list
+in `resources.mjs`. It never looks up the values. Dynamic references and other syntax are outside that index.
+An exported lab stores this index in `evals/fleet/config-index.json`. Re-export after changing the source modules.
+The no-skill run omits the skill and its guides. In resource mode it retains the configuration tool.
+Run both sides with the same resource setting. The reporter reads that setting from the manifests.
 
 Each run writes its assigned cases, profile, hashes, CLI version, model settings, tool calls, answers and usage
 under a new output directory. The report checks the task inputs, menu order and snapshots across arms.
@@ -104,6 +111,27 @@ A read checks the revision Astra reports first. An edit checks the final file co
 The read-only control also checks that Astra never called the edit tool.
 A recovered error can pass the final task. A clean run must also have no rejected tool calls.
 Compare the same controls with and without the reader to separate instruction changes from tool availability.
+
+## Exercise the shell and browser
+
+Run these commands from a new lab. All four output paths must be unused.
+
+```sh
+npm run eval:fleet:shell -- original before artifacts/shell-old
+npm run eval:fleet:shell -- . after artifacts/shell-new
+npm run eval:fleet:browser -- original original artifacts/browser-old
+npm run eval:fleet:browser -- . receipt artifacts/browser-new
+```
+
+Each command runs three independent trials per task. Use the original profile with the second tool description
+to test a tool on its own. The browser also supports `revised`, an intermediate tool without a file receipt.
+Edit the trusted fixtures and tool descriptions in `evals/fleet/experiments/`.
+Set `CHECK_FIXTURES=1` before a command to verify its fixtures without model calls.
+
+The shell only accepts file operands from a list of forms the fixture creates. It checks markers from actual reads.
+The browser opens local HTML in installed Chrome and blocks network requests. It records the state at each capture,
+the PNG digest, the change count and the agent's final claim. A lost acknowledgement is a simulated tool fault.
+A duplicate change fails. An action after a successful screenshot can still fail.
 
 ## Add a case
 

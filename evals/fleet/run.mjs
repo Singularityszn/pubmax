@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { parse } from "yaml";
 import { ask, model } from "./astra.mjs";
+import { loadResources } from "./resources.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const hash = s => createHash("sha256").update(s).digest("hex");
@@ -15,16 +16,16 @@ const str = { type: "string" };
 const flag = { type: "boolean" };
 const { values: args } = parseArgs({ options: {
   suite: str, case: str, profile: str, trials: str, jobs: str, effort: str, out: str, file: str,
-  list: flag, astra: flag, "no-skill": flag, snapshot: str, tools: str, report: { ...str, multiple: true },
+  list: flag, astra: flag, resources: flag, "no-skill": flag, snapshot: str, tools: str, report: { ...str, multiple: true },
 } });
 const sets = {
   dev: ["cases", "pipeline", "recent", "arguments", "open"],
   transfer: ["incidents", "recovery", "host", "limits", "transfer", "holdout"],
-  fresh: ["fresh"], diagnostics: ["diagnostics", "field"],
+  fresh: ["fresh"], short: ["short"], diagnostics: ["diagnostics", "field"],
 };
 sets.all = [...sets.dev, ...sets.transfer, ...sets.diagnostics];
 const suites = sets[args.suite ?? "dev"];
-if (!Array.isArray(suites) || (args.file && args.suite)) throw new Error("Choose dev, transfer, fresh, diagnostics, all or --file");
+if (!Array.isArray(suites) || (args.file && args.suite)) throw new Error("Choose dev, transfer, fresh, short, diagnostics, all or --file");
 const files = args.file ? [args.file] : suites.map(s => join(root, "evals/fleet", s + ".json"));
 const tasks = files.flatMap(file => {
   const data = JSON.parse(read(file));
@@ -52,7 +53,7 @@ if (mode.length > 1) throw new Error("Choose one mode");
 if (!args.astra && [args.effort, args.trials, args.jobs, args.out, args["no-skill"]].some(v => v != null)) {
   throw new Error("Use --astra for model options");
 }
-if (args.profile && !(args.snapshot || args.astra)) throw new Error("Use --profile with --snapshot or --astra");
+if ((args.profile || args.resources) && !(args.snapshot || args.astra)) throw new Error("Use --profile or --resources with --snapshot or --astra");
 if (args.list) {
   for (const t of tasks) console.log(t.id, t.signal, t.accept ? "direct" : t.history != null ? "analogue" : t.signal === "control" ? "control" : "hypothesis");
 } else if (args.report) {
@@ -82,7 +83,7 @@ function saveProfile(dir, files) {
   }
 }
 
-function loadProfile(dir, without = args["no-skill"]) {
+function loadProfile(dir, without = args["no-skill"], resources = Boolean(args.resources)) {
   const files = {};
   const load = path => files[path] = read(join(dir, path));
   const system = load("evals/fleet/system.md");
@@ -104,9 +105,22 @@ function loadProfile(dir, without = args["no-skill"]) {
     tools.push({ type: "function", name: "read_skill", description: [config.read, name, header.description].join("\n"),
       inputSchema: objectSchema("name", { type: "string", enum: [name] }) });
   }
+  const context = resources && loadResources(dir, files, skillPath);
+  if (context) {
+    if (context.linked.length) tools[0].description += "\nIncludes the linked local instructions.";
+    tools.push({ type: "function", name: "read_config",
+      description: "Look up environment variable names used by a project source file. Check the relevant file before naming a setting. Values are unavailable.",
+      inputSchema: objectSchema("path", { type: "string", enum: Object.keys(context.catalog) }) });
+  }
   const call = (tool, params) => {
-    if (tool !== "read_skill" || !tools.length || params?.name !== name) throw new Error("Unrecognised skill call");
-    return { ok: true, text: files[skillPath], record: { path: skillPath, hash: hash(files[skillPath]) } };
+    const record = path => ({ path, hash: hash(files[path]) });
+    if (tool === "read_config" && context && Object.hasOwn(context.catalog, params?.path)) {
+      return { ok: true, text: JSON.stringify(context.catalog[params.path]), record: record(context.index) };
+    }
+    if (tool !== "read_skill" || without || params?.name !== name) throw new Error("Unrecognised tool call");
+    const linked = context ? context.linked : [];
+    const text = [files[skillPath], ...linked.map(path => path + "\n" + files[path])].join("\n");
+    return { ok: true, text, record: { ...record(skillPath), ...(linked.length ? { guides: linked.map(record) } : {}) } };
   };
   return { files, system, config, tools, call, agents, claude: claude.replace(/^@AGENTS\.md\s*$/m, () => agents) };
 }
@@ -138,9 +152,9 @@ async function run(env) {
   if (!["low", "medium", "high", "xhigh"].includes(effort)) throw new Error("Unknown effort");
   const cli = execFileSync("codex", ["--version"], { encoding: "utf8" }).trim();
   const hashes = Object.fromEntries(Object.entries(env.files).map(([k, s]) => [k, hash(s)]));
-  const runner = ["run.mjs", "astra.mjs", "report.mjs"].map(file => hash(read(join(root, "evals/fleet", file))));
+  const runner = ["run.mjs", "astra.mjs", "report.mjs", "resources.mjs"].map(file => hash(read(join(root, "evals/fleet", file))));
   const manifest = { digest, rounds, jobs, effort, model, cli, host: hostname(), runner, hashes,
-    skill: env.tools.length > 0, tools: env.tools, created: new Date().toISOString() };
+    skill: !args["no-skill"], resources: Boolean(args.resources), tools: env.tools, created: new Date().toISOString() };
   mkdirSync(args.out, { mode: 0o700 });
   saveProfile(join(args.out, "profile"), env.files);
   writeFileSync(join(args.out, "manifest.json"), JSON.stringify(manifest, null, 2));
