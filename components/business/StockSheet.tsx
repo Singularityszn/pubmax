@@ -2,13 +2,13 @@
 
 import { useEffect, useReducer, useRef, useState } from "react";
 
+import SheetPaste from "@/components/business/SheetPaste";
 import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
-import { IMPORT_TEXT_MAX, IMPORT_TOO_BIG, NOT_A_SHEET, stockPreview, type StockImportField, type BusinessImport, type StockLineRead } from "@/lib/pubImport";
+import { IMPORT_TEXT_MAX, IMPORT_TOO_BIG, stockPreview, type StockImportField, type BusinessImport, type StockLineRead } from "@/lib/pubImport";
 import { foldLines, FOR_EVERY_ROW, IMPORT_OPEN, isImportAnswer, listMayHaveChanged, recolumned, transitionImport, whatToChoose, type ImportAnswersSent, type ImportRequest } from "@/lib/pubImportFlow";
 import { formatTenths, STOCK_LINES_MAX } from "@/lib/pubStock";
-import { decodeSheetBytes, isSheetText } from "@/lib/sheetText";
 
 const NOT_READ = "We could not read that. Try again.";
 const NOT_SAVED = "That did not save. Try again.";
@@ -17,8 +17,6 @@ const SAVE_NOT_HEARD = "We did not hear back. Try again: a line that did save is
 const FIELDS = [["name", "Name"], ["supplier", "Supplier"], ["pack", "Pack"], ["par", "Par"], ["count", "In stock"], ["tied", "From your landlord"]] as const satisfies readonly [StockImportField, string][];
 /** Enough lines to see that each column landed in the right place. The rest open on request, but never a line a save changes or leaves out. */
 const SHOWN = 3;
-/** Enough of a file to tell a sheet from a picture. */
-const HEAD_BYTES = 4096;
 
 const count = (many: number, one: string) => `${many} ${one}${many === 1 ? "" : "s"}`;
 const packs = (tenths: number) => `${formatTenths(tenths)} ${tenths === 10 ? "pack" : "packs"}`;
@@ -49,32 +47,6 @@ function checkedSummary(read: BusinessImport): { words: string[]; bringIn: strin
     ],
     bringIn: fits > 0 ? `Bring in ${count(fits, "line")}` : counts > 0 ? `Bring in ${count(counts, "count")}` : null,
   };
-}
-
-/** The first step: paste the rows, or choose a file. */
-function PasteBox({ text, busy, error, onType, onCheck, onFile, onCancel }: {
-  text: string; busy: boolean; error: string | null;
-  onType: (text: string) => void; onCheck: () => void; onFile: (file: File | undefined) => void; onCancel: () => void;
-}) {
-  const picker = useRef<HTMLInputElement>(null);
-  return (
-    <form className="businessSheet" onSubmit={(event) => { event.preventDefault(); onCheck(); }}>
-      <label className="businessField">
-        Paste your list
-        <textarea readOnly={busy} value={text} onChange={(event) => onType(event.target.value)} required rows={6} autoFocus
-          placeholder={"Item\tSupplier\tPack\tPar\tIn stock"} />
-      </label>
-      <p>Copy the rows from your spreadsheet, headings and all.</p>
-      <input ref={picker} type="file" accept=".csv,.tsv,.txt,text/csv" hidden aria-label="CSV file"
-        onChange={(event) => { onFile(event.target.files?.[0]); event.target.value = ""; }} />
-      <div className="businessActions">
-        <Button shape="pill" type="submit" variant="secondary" size="large" disabled={busy}>{busy ? "Reading…" : "Check it"}</Button>
-        <button type="button" className="businessLink" disabled={busy} onClick={() => picker.current?.click()}>Choose a CSV file</button>
-        <button type="button" className="businessLink" onClick={onCancel}>Cancel</button>
-      </div>
-      {error ? <p role="alert">{error}</p> : null}
-    </form>
-  );
 }
 
 /** The lines a save would take. A line it changes or leaves out comes first and is never folded away. */
@@ -146,31 +118,12 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
     if (asks.current === id) setTyped({});
   }
 
-  async function choose(file: File | undefined) {
-    if (!file || busy) return;
-    const id = ++asks.current;
-    if (/\.(xlsx?|numbers|ods)$/i.test(file.name)) return send({ type: "refused", message: "Save that sheet as a CSV file first, or copy its rows and paste them here." });
-    try {
-      const head = await file.slice(0, HEAD_BYTES).arrayBuffer();
-      if (asks.current !== id) return;
-      if (!isSheetText(decodeSheetBytes(new Uint8Array(head)))) return send({ type: "refused", message: NOT_A_SHEET });
-      if (file.size > 3 * IMPORT_TEXT_MAX) return send({ type: "refused", message: IMPORT_TOO_BIG });
-      const bytes = file.size <= HEAD_BYTES ? head : await file.arrayBuffer();
-      if (asks.current !== id) return;
-      const sheet = decodeSheetBytes(new Uint8Array(bytes));
-      setText(sheet);
-      void ask(sheet, {});
-    } catch {
-      if (asks.current === id) send({ type: "refused", message: NOT_READ });
-    }
-  }
-
   const shown = flow.phase === "open" || flow.phase === "saved" ? null : flow.shown;
   const read = flow.phase === "saved" ? flow.read : shown?.read;
   if (!read) {
     return (
-      <PasteBox text={text} busy={busy} error={flow.phase === "open" ? flow.error : null} onType={(value) => { asks.current += 1; setText(value); }}
-        onCheck={() => void ask(text, {})} onFile={(file) => void choose(file)} onCancel={() => onClose(false)} />
+      <SheetPaste label="Paste your list" placeholder={"Item\tSupplier\tPack\tPar\tIn stock"} text={text} busy={busy} error={flow.phase === "open" ? flow.error : null}
+        onType={setText} onCheck={(value) => void ask(value, {})} onRefused={(message) => send({ type: "refused", message })} onCancel={() => onClose(false)} />
     );
   }
 

@@ -44,21 +44,40 @@ export type Pack = {
 export type Serving = { kind: "pint" | "half" | "third" | "twoThirds" | "volume"; ml: number } | { kind: "unit" };
 
 const BAG_IN_BOX = /\b(bag in box|bib)\b/;
-const plain = (words: string) => words.trim().toLowerCase().replace(/×/g, "x").replace(/\s+/g, " ");
+const packText = (words: string) => words.trim().toLowerCase().replace(/×/g, "x").replace(/\s+/g, " ");
+const CASK = /^(pin|firkin|kilderkin)\b/;
+const VOLUME = "ml|cl|ltr|litres?|liters?|l|gallons?|gal";
+const SIZED = new RegExp(`^(?:(\\d{1,3}) ?x ?)?(\\d{1,3}(?:\\.\\d{1,2})?) ?(${VOLUME})\\b(?: ?x ?(\\d{1,3}))?`);
+const COUNT_SUFFIX = new RegExp(`^(?:[.,]\\d|\\s*%|\\s*abv\\b|\\s*(?:${VOLUME})\\b)`);
+const SIZE_OR_STRENGTH = new RegExp(`\\d+(?:\\.\\d+)? ?(?:(?:${VOLUME})\\b|%)`, "g");
+
+/**
+ * An explicit count, null for none, or ambiguous when a pack writes a number that `packFromWords` does not read: "330ml bottle x 24", "330ml bottle (24)", "24 x 330ml x 2".
+ * That number may be a count, so the pack's count is not known. A second size or a strength is no count: "firkin 9 gal", "70cl bottle 40%".
+ */
+export function sheetPackCount(words: string): number | null | "ambiguous" {
+  const text = packText(words);
+  const read = SIZED.exec(text);
+  const tail = text.slice(read?.[0].length ?? CASK.exec(text)?.[0].length ?? 0);
+  if (read?.[4] && (read[1] || COUNT_SUFFIX.test(tail))) return "ambiguous";
+  if (/\d/.test(tail.replace(SIZE_OR_STRENGTH, ""))) return "ambiguous";
+  const count = read?.[1] ?? read?.[4];
+  return count === undefined ? null : Number(count);
+}
 
 /**
  * Read a pack as an invoice writes it: "11 gal keg", "50 L keg", "70 cl bottle", "24 x 330 ml". Null when it names no size.
  * A bag in box is null too: it may hold a syrup that is mixed with water, so its size does not say how many drinks it gives.
  */
 export function packFromWords(words: string): Pack | null {
-  const text = plain(words);
+  const text = packText(words);
   return BAG_IN_BOX.test(text) ? null : sizedPack(text);
 }
 
 function sizedPack(text: string): Pack | null {
-  const cask = /^(pin|firkin|kilderkin)\b/.exec(text);
+  const cask = CASK.exec(text);
   if (cask) return { units: 1, unitMl: CASK_GALLONS[cask[1]!]! * GALLON_ML, draught: true };
-  const read = /^(?:(\d{1,3}) ?x ?)?(\d{1,3}(?:\.\d{1,2})?) ?(ml|cl|ltr|litres?|liters?|l|gallons?|gal)\b(?: ?x ?(\d{1,3}))?/.exec(text);
+  const read = SIZED.exec(text);
   if (!read) return null;
   const units = Number(read[1] ?? read[4] ?? 1);
   const unitMl = Math.round(Number(read[2]) * UNIT_ML[read[3]!.replace(/s$/, "")]!);
@@ -125,7 +144,7 @@ export function servingCostPence(packCostPence: number, pack: Pack, serving: Ser
  * give the pour.
  */
 export function packShare(packWords: string, pour: Serving | number): number | null {
-  const text = plain(packWords);
+  const text = packText(packWords);
   const sized = sizedPack(text);
   if (!sized) return null;
   const box = BAG_IN_BOX.test(text);

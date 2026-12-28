@@ -128,6 +128,7 @@ Reads refuse expired votes immediately. An hourly cleanup removes unused records
 | Have an invoice photo read | Own pub, by route. Nothing is saved | Denied | Not applicable |
 | Save a confirmed line, link a drink, set a drink's ingredients or set the draught waste | Own pub, by route | Denied | Allowed |
 | Remove a line | Own pub, by route | Denied | Allowed |
+| Bring cost lines in from the pub's own sheet (`POST /api/business/import`) | Own pub, by route, with every answer in the request | Denied | Not applicable |
 | Download the pub's cost lines as a file (`GET /api/business/export`) | Own pub, by route | Denied | Not applicable |
 | Read or write the cost tables directly | Denied | Denied | Allowed |
 
