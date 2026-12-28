@@ -265,7 +265,9 @@
       // so the shelf answers it only after a stall.
       async earlyAnswer(url, network, page) {
         if (url.pathname === "/offline.html" && url.search === "?areas=1") return this.offlineArea(url);
-        if (scope.navigator?.onLine === false || await expiring) return;
+        if (scope.navigator?.onLine === false) return;
+        // A network that has answered needs no shelf, so a slow expiry never holds it.
+        if (expiring && await Promise.race([expiring, network.then(() => true, () => true)])) return;
         const early = !page?.reload;
         if (url.pathname === "/" && url.search &&
             (!url.searchParams.size || ![...url.searchParams.keys()].every((key) => CAMPAIGN_KEYS.has(key)))) return;
