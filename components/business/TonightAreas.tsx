@@ -108,7 +108,7 @@ export default function TonightAreas({ venueId, read, holds, now }: {
       {failed ? (
         <div className="businessRetry" role="status">
           <p>We could not load your areas just now.</p>
-          <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
+          <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
         </div>
       ) : null}
       {ready && areas.length === 0 ? <p>Name the parts of your pub, like the snug or the garden. Then say in one tap if each is free, held or full.</p> : null}

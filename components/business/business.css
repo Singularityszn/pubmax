@@ -213,15 +213,7 @@ body:has(.businessApp) {
   padding-top: var(--space-6);
 }
 
-/* The row wraps before it cuts a label: a finger cannot scroll it sideways. */
-.businessSections [role="tablist"] {
-  flex-wrap: wrap;
-  justify-self: start;
-  max-width: 100%;
-}
-
 .businessTabCount {
-  margin-inline-start: var(--space-2);
   font-family: var(--font-data);
   font-variant-numeric: tabular-nums;
 }
