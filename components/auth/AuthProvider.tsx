@@ -1262,7 +1262,7 @@ export function AuthProvider({
         current: () => ticket.current() && readProviderIdentityRevision() === revision,
         install: (result) => ticket.install(() => installNativeSession(
           supabase.auth, result,
-          () => ticket.current() && readProviderIdentityRevision() === revision,
+          () => ticket.current() && readProviderIdentityRevision() === revision, attempt.id,
         )),
       });
     } finally {
@@ -1326,7 +1326,7 @@ export function AuthProvider({
             ownership: { persistentStorage: storage, tabStorage: browserSessionStorage(), lockManager: browserLockManager() },
             current: () => active && ticket.current() && readProviderIdentityRevision() === revision,
             install: (result) => ticket.install(() => installNativeSession(supabase.auth, result,
-              () => active && ticket.current() && readProviderIdentityRevision() === revision)),
+              () => active && ticket.current() && readProviderIdentityRevision() === revision, callback.id)),
           });
           if (!active || !ticket.current()) return;
           if (outcome.status === "established") finishNativeSignIn(outcome, ticket.current, outcome.priceDraft);

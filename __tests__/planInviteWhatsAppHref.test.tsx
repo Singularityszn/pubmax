@@ -89,7 +89,7 @@ import PlanInviteNextStep from "@/components/plan/PlanInviteNextStep";
 import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import { trackEvent } from "@/lib/analytics";
 import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
-import { bindGuestPlanAsk } from "@/lib/guestPlanAsk";
+import { bindGuestPlanAsk, guestPlanAsked, noteGuestPlanSignIn } from "@/lib/guestPlanAsk";
 import { keepGuestPlanAskedFor } from "@/lib/guestPlanClaim";
 import { markGuestPlanShared, parseGuestPlans, readGuestPlansSnapshot, rememberGuestPlan } from "@/lib/guestPlanDevice";
 import { noteLinkSignIn } from "@/lib/guestPlanProof";
@@ -200,7 +200,10 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     expect(container.querySelector(".planInviteNext__ask")).toBeNull();
     expect(parseGuestPlans(readGuestPlansSnapshot()).map((plan) => [plan.id, plan.later ?? false])).toEqual([[OTHER_PLAN, false], [PLAN, true]]);
   });
-  it("takes a Plan after sign-in only when its own line started that sign-in, and asks first for any other", async () => {
+  it.each([
+    ["an emailed link", () => void noteLinkSignIn(localStorage, "their-link", `e30.${btoa(JSON.stringify({ sub: "host" }))}.signature`)],
+    ["the iPhone app's own sign-in", () => noteGuestPlanSignIn("their-link", "host")],
+  ])("takes a Plan after %s only when its own line started that sign-in, and asks first for any other", async (_name, comeBack) => {
     viewer.user = null;
     for (const plan of [PLAN, OTHER_PLAN]) {
       rememberGuestPlan(plan);
@@ -211,7 +214,12 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     // The person asks for an emailed link on the login that the line opened, and comes back through it.
     window.history.replaceState({}, "", `/login?from=${encodeURIComponent(`/plan/${PLAN}`)}`);
     bindGuestPlanAsk("their-link");
-    noteLinkSignIn(localStorage, "their-link", `e30.${btoa(JSON.stringify({ sub: "host" }))}.signature`);
+    // A sign-in that another login started proves nothing, and neither does this one for another account.
+    noteGuestPlanSignIn("another-login", "host");
+    expect(guestPlanAsked("host")?.proved).toBe(false);
+    noteGuestPlanSignIn("their-link", "somebody-else");
+    expect(guestPlanAsked("host")?.proved).toBe(false);
+    comeBack();
     const claims: string[] = [];
     vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
       if (init?.method === "PUT") claims.push(input);

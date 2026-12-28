@@ -12,7 +12,8 @@ import { safeLocalStorage } from "@/lib/safeStorage";
 // also names the one attempt that the login started: its emailed link or its
 // provider sign-in. An account that came any other way takes nothing. That
 // covers a password and a code, which name no attempt: the Plan's page asks
-// that account instead.
+// that account instead. The iPhone app's own sign-ins finish in this document
+// and say which attempt they answered.
 //
 // A sign-in that the provider refuses comes back to the same login address, and
 // AuthProvider takes its error out of the address before anybody can read it.
@@ -29,6 +30,9 @@ type GuestPlanAsk = { id: string; at: number; attempt?: string };
 
 /** The Plan whose line was tapped in this document. */
 let tappedHere: string | null = null;
+
+/** The iPhone app finishes a sign-in inside this document, with no callback page to leave the link's note. */
+let signedInHere: { attempt: string; userId: string } | null = null;
 
 function read(): GuestPlanAsk | null {
   try {
@@ -76,12 +80,17 @@ export function bindGuestPlanAsk(attempt: string): void {
   if (ask && onItsLogin(ask, window.location)) write({ ...ask, attempt });
 }
 
+/** The sign-in that `attempt` started installs `userId` in this document. `null` takes that back when it fails. */
+export function noteGuestPlanSignIn(attempt: string, userId: string | null): void {
+  signedInHere = userId ? { attempt, userId } : null;
+}
+
 /** The Plan whose line opened a sign-in, and whether `userId` came back through that sign-in, in time to take the Plan. */
 export function guestPlanAsked(userId?: string, now = Date.now()): { id: string; proved: boolean } | null {
   const ask = read();
   if (!ask) return null;
-  const through = userId && ask.attempt ? linkOf(safeLocalStorage(), userId) === ask.attempt : false;
-  return { id: ask.id, proved: through && now - ask.at < FRESH_MS };
+  const came = userId && (signedInHere?.userId === userId ? signedInHere.attempt : linkOf(safeLocalStorage(), userId));
+  return { id: ask.id, proved: !!ask.attempt && came === ask.attempt && now - ask.at < FRESH_MS };
 }
 
 /** The sign-in is over, with the Plan or without it. No later sign-in takes the Plan. */
