@@ -1,7 +1,7 @@
 import owners from "@/data/uk_prices/curated_listing_owners.json";
 import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
-import { isCiderLabel } from "@/lib/beerPintServing";
+import { beerPintServing, isCiderLabel } from "@/lib/beerPintServing";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { harvestSource, isHarvestableDrinkUpdateUrl, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { isValidObservedAt } from "@/lib/priceUpdateRowShape";
@@ -142,13 +142,15 @@ const chesterPages = new Map(Object.entries(owners["out-in-chester"]));
 const chesterSections: Record<string, readonly string[]> = {
   "Bottles & Cans": ["beer", "other", "alcohol-free"],
   Draught: ["beer", "other", "alcohol-free"],
-  Cocktails: ["cocktail", "other", "alcohol-free"],
+  Cocktails: ["cocktail", "other", "alcohol-free", "shot"],
   "Soft Drinks": ["soft-drink", "coffee", "alcohol-free"],
   Spirits: ["other", "gin", "rum", "whisky", "vodka", "alcohol-free", "wine", "shot"],
   Wine: ["wine", "alcohol-free"],
-  "bottled-beer": ["alcohol-free"],
-  drinks: ["coffee", "soft-drink", "other", "beer"],
+  "bottled-beer": ["beer", "other", "alcohol-free"],
+  drinks: ["coffee", "soft-drink", "other", "beer", "wine"],
   "hot-drink": ["soft-drink", "coffee"],
+  "hot-drinks": ["soft-drink", "coffee"],
+  shot: ["shot"],
 };
 
 // Compare the entire printed product and measure. The directory uses "item"
@@ -157,7 +159,17 @@ function chesterMeasureMatches(row: DirectoryPrice, printed: string) {
   const { drinkLabel: name, servingSize: size } = row;
   const unit = size.toLowerCase();
   if (size === "Half pint") return printed === name + " ( half )";
-  if (size === "Pitcher") return name.endsWith("Pitcher") && printed === name + " ( item )";
+  if (size === "Pint (assumed)") {
+    if (!row.additional || row.evidence?.section !== "Draught") return false;
+    if (row.category === "beer") {
+      return printed === name && beerPintServing("beer", null, name) && !/\b(?:half|thirds?)\b|[½⅓⅔]/i.test(name);
+    }
+    return row.category === "alcohol-free" && printed === name + " ( item )" &&
+      /^(?:Peroni Nastro Azzurro 0\.0%|Rekorderlig 0% Strawberry-Lime|Guinness 0%)$/.test(name);
+  }
+  if (size === "Half-bottle") return row.category === "wine" && printed === name + " ( half-bottle )";
+  if (size === "Pitcher") return printed === name + " ( pitcher )" ||
+    (/\bpitcher$/i.test(name) && (printed === name || printed === name + " ( item )"));
   if (size === "Not stated") {
     if (printed.endsWith(" ( each )")) return printed.slice(0, -9).split(" / ").includes(name);
     return printed === name || printed === name + " ( item )";
@@ -178,9 +190,12 @@ function chesterMenuMatches(row: DirectoryPrice) {
   const owner = chesterPages.get(row.sourceUrl);
   const proof = row.evidence;
   if (!owner || !proof || row.venueId !== owner.venueId || row.venueName !== owner.venueName ||
-      row.osmId !== owner.osmId || row.receiptSha256 !== owner.receiptSha256 || proof.heading !== owner.publishedName ||
-      row.readAt !== owner.readAt || row.observedAt !== row.readAt || row.dateBasis !== "read" ||
+      row.osmId !== owner.osmId || proof.heading !== owner.publishedName ||
+      row.observedAt !== row.readAt || row.dateBasis !== "read" ||
       row.priceSource !== "Out In Chester menu photos" || row.checkedAge !== "Menu photos, date not printed") return false;
+  const matches = (receipt: { readAt: string; receiptSha256: string }) =>
+    row.readAt === receipt.readAt && row.receiptSha256 === receipt.receiptSha256;
+  if (!matches(owner) && !(row.additional && "otherReceipts" in owner && owner.otherReceipts.some(matches))) return false;
   if (!proof.section || !Object.hasOwn(chesterSections, proof.section) || !chesterSections[proof.section]!.includes(row.category)) return false;
   if (row.category === "beer" && (isCiderLabel(row.drinkLabel) || isNonAlcoholicDrink(row.drinkLabel))) return false;
   const amount = " £ " + row.priceGbp.toFixed(2);

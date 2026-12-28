@@ -1,6 +1,6 @@
 import { isReviewedGapRead } from "@/lib/harvest/listingPackRows";
 import { GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
-import { isLondonPintFinderPrice, isNamedDirectoryPint } from "@/lib/branchPriceSource";
+import { isChesterMenuPrice, isLondonPintFinderPrice, isNamedDirectoryPint } from "@/lib/branchPriceSource";
 import { PINT_PAGES } from "@/lib/harvest/pintPageListings";
 import { ownReadingKey, pricesAPin } from "./ownReadings.mjs";
 import { hasRecordedHarvestPermission } from "@/lib/harvest/sourcePolicy";
@@ -69,7 +69,9 @@ export function fillUnpricedGaps(readDated, priced, exchangeOnly, push, report) 
   for (const { bundleRow, row, sourceId } of readDated) {
     // A named extra drink from a public pub page can appear on the menu
     // without replacing the dated pint or contributing to estimates.
-    if (sourceId === "london-pint-finder" && isLondonPintFinderPrice(bundleRow)) {
+    if (sourceId === "out-in-chester" && bundleRow.menuOnly && isChesterMenuPrice(bundleRow)) {
+      push(bundleRow);
+    } else if (sourceId === "london-pint-finder" && isLondonPintFinderPrice(bundleRow)) {
       const key = ownReadingKey(bundleRow.venueId, bundleRow.category);
       if (bundleRow.menuOnly || priced.has(key) || readPins.has(key)) push({ ...bundleRow, menuOnly: true });
       else fill(bundleRow, () => false);

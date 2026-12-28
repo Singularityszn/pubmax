@@ -78,6 +78,12 @@ export function isNamedDirectoryPint(row: Record<string, unknown>): boolean {
 
 type DirectoryDrink = { publisher?: unknown; sourceUrl?: unknown; servingSize?: unknown };
 
+/** Supplemental photo prices are menu entries only, even if a pub already has a dated price. */
+export function isChesterMenuPrice(row: DirectoryDrink): boolean {
+  return row.publisher === "Out In Chester" && typeof row.sourceUrl === "string" &&
+    /^https:\/\/outinchester\.com\/venues\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.sourceUrl);
+}
+
 /** PinPint names drinks separately from its pint headline, without a measure. */
 export function isUnmeasuredPinPint(row: DirectoryDrink): boolean {
   return row.publisher === "PinPint" && row.servingSize === "Not stated" && typeof row.sourceUrl === "string" &&
@@ -94,7 +100,7 @@ export function isLondonPintFinderPrice(row: DirectoryDrink): boolean {
 export function hasValidDirectoryRestriction(row: Record<string, unknown>): boolean {
   const hasSize = typeof row.servingSize === "string" && row.servingSize.trim().length > 0;
   if (isNamedDirectoryPint(row) || isUnmeasuredPinPint(row)) return true;
-  if (isLondonPintFinderPrice(row)) return hasSize;
+  if (isLondonPintFinderPrice(row) || isChesterMenuPrice(row)) return hasSize;
   if (row.publisher === "Spooners" || row.publisher === "Pintchecker") {
     const unmeasured = row.publisher === "Pintchecker" && row.servingSize === "Not stated";
     return (isTapBoardCategory(row.category) || unmeasured) && hasSize &&
@@ -115,6 +121,7 @@ export function hasValidDirectoryRestriction(row: Record<string, unknown>): bool
 /** A glass without a volume and a flight or paddle cannot price an individual serving. */
 export function isMenuOnlyDirectoryDrink(row: DirectoryDrink, additional = false): boolean {
   if (isUnmeasuredPinPint(row)) return true;
+  if (isChesterMenuPrice(row)) return additional || row.servingSize === "Pint (assumed)";
   if (row.publisher === "Pintchecker" && typeof row.sourceUrl === "string" && isBranchBeerMenu(row.sourceUrl, row.publisher)) {
     return additional || row.servingSize === "Not stated";
   }
