@@ -10,6 +10,26 @@ function at(id: string) {
   return pubs[0]!;
 }
 
+it("keeps Firebug's Wednesday deal after midnight without extending the other offers", () => {
+  const pub = at("n27221776");
+  const evening = slotsForVisit(pub, "2027-01-06", "18:00", now);
+  expect(evening.map((deal) => deal.title).sort()).toEqual([
+    "Happy hour cocktails from £6", "Happy hour shooters for £5", "Wednesday Quicktails for £5",
+  ]);
+  const early = (time: string) => slotsForVisit(pub, "2027-01-07", time, now);
+  expect(early("03:59").map((deal) => deal.title)).toEqual(["Wednesday Quicktails for £5"]);
+  expect(early("04:00")).toEqual([]);
+});
+
+it("ends the Wednesday Quicktails offer at midnight before New Year's Eve", () => {
+  const pub = at("n27221776");
+  const before = Date.parse("2026-12-29T08:00:00Z");
+  const evening = slotsForVisit(pub, "2026-12-30", "23:59", before);
+  expect(evening.map((slot) => [slot.title, slot.end])).toEqual([["Wednesday Quicktails for £5", "00:00"]]);
+  expect(evening[0]!.terms).not.toMatch(/until 4am/i);
+  expect(slotsForVisit(pub, "2026-12-31", "00:00", before)).toEqual([]);
+});
+
 it("keeps the three Carriage House sessions separate from all-day meal deals", () => {
   const pub = at("w454515950");
   const atTime = (day: string, time: string) => slotsForVisit(pub, "2027-01-" + day, time, now);
