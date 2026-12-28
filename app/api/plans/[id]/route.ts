@@ -131,7 +131,7 @@ export const GET = withPlanRequestReads(async (request: Request, context: Contex
   // §4.10: a valid host/guest capability gets the raw PlanState it always did;
   // everyone else gets the redacted preview. The capability is the WHOLE
   // question and there is no second one.
-  const projection = await resolvePlanProjection({ request, planId: id, state: lookup.plan, vibeTally });
+  const projection = await resolvePlanProjection({ request, planId: id, state: lookup.plan, vibeTally, accountless: "plan-read" });
   if ("response" in projection) return projection.response;
   if (projection.visibility !== "member") return jsonNoStore(projection);
   const [invite, state] = await Promise.all([planInviteToken(id), withListedStopPints(projection.state)]);
@@ -158,7 +158,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   if (body.planDetails !== undefined && !editDetails) return publicApiError("Add a valid crawl name, start time and note.", "PLAN_DETAILS_INVALID", 400);
   if (editDetails && expectedRouteRevision === undefined) return publicApiError("Refresh the route before saving crawl details.", "PLAN_ROUTE_REVISION_REQUIRED", 400);
   if (!hasStops && !status && !nightContext && !editDetails) return publicApiError("Choose what to update.", "PLAN_UPDATE_INVALID", 400);
-  const seat = await planSeatToken(request, id, body.memberToken);
+  const seat = await planSeatToken(request, id, body.memberToken, { accountless: "plan-edit" });
   if ("response" in seat) return seat.response;
   let current: PlanState | null = null;
   if (hasStops || editDetails || nightContext) {

@@ -4,7 +4,7 @@ SQL: migration labels, rollbacks, RLS policies and the permission matrix. Repo-w
 
 ## Traps
 
-- **Every migration lands with its rollback** in `supabase/migrations/rollback/`. `__tests__/migrationVersions.test.ts` refuses a migration without one.
+- **Every migration lands with its rollback** in `supabase/migrations/rollback/`. Review checks this: `__tests__/migrationVersions.test.ts` checks rollback labels, not that a rollback exists.
 - **Apply one named migration, only on the captain's word.** Apply only when the captain says "apply <n>", and apply only `<n>`. Never apply another pending migration. Its rollback file must already exist. The one path is the Supabase MCP `apply_migration` on project `iankajxliutqogqkmvdg` with the file's SQL. The name is the file name without the timestamp, for example `0221_round_spend_closed_guard`. Read the ledger with `list_migrations` before and after.
 - **A separate agent verifies the apply.** The verifier is not the applier. It works read-only: `list_migrations` and `select` statements only. It checks that the ledger lists the name and the expected objects exist, then reports.
 - **The four-digit label names one file.** An apply instruction names the label. Take the next free label from `ls supabase/migrations`. Rename the later file when two PRs pick the same one.

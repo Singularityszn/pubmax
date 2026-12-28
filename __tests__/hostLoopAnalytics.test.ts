@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const tracked = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
+vi.mock("@/lib/planSeatAccount.server", async (original) => (await import("./helpers/planSeatAccount")).seatsDoEverything(await original<typeof import("@/lib/planSeatAccount.server")>()));
 vi.mock("@/lib/analytics", () => ({ trackEvent: tracked }));
 vi.mock("@/lib/authServer", () => ({
   callerUserId: async () => null,

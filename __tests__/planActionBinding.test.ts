@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/planSeatAccount.server", async (original) => (await import("./helpers/planSeatAccount")).seatsDoEverything(await original<typeof import("@/lib/planSeatAccount.server")>()));
 vi.mock("@/lib/pintDrops", () => ({ isLimited: async () => false }));
 vi.mock("@/lib/contributionIdentity.server", () => ({ resolveContributionIdentity: async () => ({ ok: false }) }));
 
@@ -26,11 +27,11 @@ async function night() {
 }
 
 it("dates a hosted Plan apart from joined Plans, and only once the Plan gets going", async () => {
-  async function plan(status: "active" | "abandoned" | null) {
+  async function plan(status: "active" | "abandoned" | null, owner: string | null = "host-user") {
     const created = await memoryPlanStore.create({ title: "Tonight", startTime: new Date().toISOString(), creatorName: "Host", stops });
     if (!created.ok) throw new Error("Cannot create Plan");
     const id = created.plan.plan.id;
-    expect(__setMemoryPlanOwnerUserId(id, "host-user")).toBe(true);
+    if (owner) expect(__setMemoryPlanOwnerUserId(id, owner)).toBe(true);
     expect((await memoryPlanStore.join(id, "Guest", { userId: "guest-user" })).ok).toBe(true);
     if (status) {
       expect((await memoryPlanStore.update(id, created.memberToken, { status: "ready" })).ok).toBe(true);
@@ -49,6 +50,9 @@ it("dates a hosted Plan apart from joined Plans, and only once the Plan gets goi
     expect(await readPlanActivityDates("guest-user", scope)).toEqual({ hosted: [], joined: [] });
   }
   expect(await readPlanActivityDates("other-user")).toEqual({ hosted: [], joined: [] });
+  // A Plan that no account took earns nobody anything, even once it gets going.
+  await plan("active", null);
+  expect((await readPlanActivityDates("guest-user")).joined).toHaveLength(1);
 });
 
 it.each(["arrived", "skipped"] as const)("refuses a queued %s for a pub replaced before delivery without changing state", async (type) => {

@@ -22,13 +22,17 @@ function onDay(onDate: string): string {
     .format(new Date(`${onDate}T12:00:00Z`));
 }
 
-/** One thing a pub sent, as the moderator decides it. A reason typed here is what the pub reads after a decline. */
+/**
+ * One thing a pub sent, as the moderator decides it. A reason typed here is what the pub reads after a decline.
+ * A deal the pub published itself is already showing, so the only decision left is to take it down.
+ */
 export default function OperatorProposalCard({ proposal: p, busy, onDecide }: {
   proposal: OperatorProposalRow;
   busy: boolean;
   onDecide: (id: string, action: "accept" | "decline", note?: string) => void;
 }) {
   const [reason, setReason] = useState("");
+  const live = p.status === "accepted";
   return (
     <article className="admin-card">
       <div className="admin-card-head">
@@ -49,15 +53,17 @@ export default function OperatorProposalCard({ proposal: p, busy, onDecide }: {
         <span>Proposed: {new Date(p.createdAt).toLocaleString()}</span>
       </div>
       <label className="admin-field">
-        Reason, if you decline. The pub reads it.
+        {live ? "Why are you taking this down? The pub reads your reason." : "Reason, if you decline. The pub reads it."}
         <input value={reason} maxLength={REASON_MAX} onChange={(event) => setReason(event.target.value)} />
       </label>
       <div className="admin-actions">
-        <button className="admin-btn admin-restore" onClick={() => onDecide(p.id, "accept")} disabled={busy}>
-          {busy ? "Working…" : "Accept"}
-        </button>
-        <button className="admin-btn admin-keep" onClick={() => onDecide(p.id, "decline", reason.trim() || undefined)} disabled={busy}>
-          {busy ? "Working…" : "Decline"}
+        {live ? null : (
+          <button className="admin-btn admin-restore" onClick={() => onDecide(p.id, "accept")} disabled={busy}>
+            {busy ? "Working…" : "Accept"}
+          </button>
+        )}
+        <button className="admin-btn admin-keep" onClick={() => onDecide(p.id, "decline", reason.trim() || undefined)} disabled={busy || (live && !reason.trim())}>
+          {busy ? "Working…" : live ? "Take down" : "Decline"}
         </button>
       </div>
     </article>
