@@ -30,7 +30,7 @@ const specialOfferEntries = branchEntries.flatMap<[string, SpecialOfferBranch]>(
 
 export const untimedDealVenueIds = [musicHall.id, ...Object.keys(craftUnion.branches), ...specialOfferEntries.map(([id]) => id)];
 
-export type UntimedDeal = { title: string; terms: string; url?: string; checkedAt?: string };
+export type UntimedDeal = { title: string; terms: string; url?: string; checkedAt?: string; endsAt?: string };
 
 // One branch's untimed deals, resolved to what its card shows.
 // A chain card carries the operator's shared terms. An independent card links its own source.
