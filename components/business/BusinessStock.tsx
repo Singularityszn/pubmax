@@ -22,13 +22,13 @@ export default function BusinessStock({ venueId, pubName }: { venueId: string; p
 }
 
 function StockSection({ venueId, pubName }: { venueId: string; pubName: string }) {
-  const { data, failed, refresh, at } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
+  const { data, failed, refresh, at, began } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
   // A read the person asked for: they changed the list or pressed "Try again". `asked` is true until a read ends.
   // `stale` says that such a read failed and none has worked since, so the list may not show the person's change.
   const [own, setOwn] = useState({ endedAt: at, asked: false, stale: false });
   if (own.endedAt !== at) setOwn({ endedAt: at, asked: false, stale: failed && (own.asked || own.stale) });
   // A read that fails keeps the last list, with each count that is not saved and each "Retry".
-  const { counts, tap, retry, line: showLine } = useStockCounts(venueId, data?.lines ?? null, refresh);
+  const { counts, tap, retry, line: showLine } = useStockCounts(venueId, data?.lines ?? null, began, refresh);
   const lines = useMemo(() => counts.map((count) => count.line), [counts]);
   // Another phone may have counted or taken a delivery, or a save here has landed: the loop reads the stock with the orders.
   const loop = useStockLoop(venueId, refresh);

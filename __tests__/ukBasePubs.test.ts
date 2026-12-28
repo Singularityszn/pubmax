@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { UK_BASE_ID_PREFIX } from "@/lib/cityVenueIds";
 import {
   PAN_AHEAD_PAD_RATIO,
-  UK_BASE_ID_PREFIX,
   UK_BASE_MANIFEST_PATH,
   createUkBaseLoader,
   isUkBaseId,
