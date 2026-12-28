@@ -23,6 +23,18 @@ const mayfield = "https://themayfieldseamer.co.uk/images/menus/67838_Mayfield_Dr
 const elios = "https://eliosedinburgh.com/assets/elios-drinks-menu.pdf";
 const hellidon = "https://redlionathellidon.co.uk/wp21/wp-content/uploads/2026/06/THE-RED-LION-DRINKS-MENU-JUNE-2026.pdf";
 const listed = [
+  reading("venue-3c9n8b", "https://ballsbrothersminstercourt.co.uk/wp-content/uploads/Minster-Court-Drinks-Booklet-City-2026-2.pdf",
+    "alcohol-free", "Cos-NO-Politan", 10),
+  reading("venue-cam-1ljdrs7", "https://www.thecornerhousepub.co/menus/drinks-menu.pdf",
+    "coffee", "Affogato", 6.5),
+  reading("venue-uk-n12349017101", "https://thethinwhiteduke.london/bar-menu",
+    "alcohol-free", "Raicho", 10),
+  reading("venue-uk-n1711651527", "https://benchbistrobar.co.uk/wp-content/uploads/2024/10/Drinks-menu-2024.pdf",
+    "coffee", "Boozy Coffee - Cherry & Vanilla Flat White", 7.5),
+  reading("venue-uk-n3979754020", "https://www.wallop.me.uk/drinks-menu",
+    "coffee", "irish coffee", 8),
+  reading("venue-uk-n5842406751", "https://www.one-20.co.uk/wp-content/uploads/2026/04/Table-Wine-List-2026-Website-2.pdf",
+    "wine", "‘ Belle Epoque Rose ’ 2012, by Perrier-Jouet 12%", 390),
   reading("venue-uk-n2153099992", elios, "alcohol-free", "Nojito", 6),
   reading("venue-uk-n2153099992", elios, "alcohol-free", "Thornless", 6),
   reading("venue-uk-n471965689", hellidon, "coffee", "Cappuccino/Latte/Flat White", 3.5),
