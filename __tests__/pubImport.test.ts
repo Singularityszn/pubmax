@@ -72,6 +72,13 @@ describe("the cells of a sheet", () => {
     ]);
   });
 
+  it("keeps the quotes that are part of a name: a quote closes a cell only at the end of the cell", () => {
+    expect(readSheetText('"Big" lager,Booker,11 gal keg\n"Old" "Hen",Greene King,firkin\n"Late" , Fuller\'s,firkin')).toEqual([
+      ['"Big" lager', "Booker", "11 gal keg"], ['"Old" "Hen"', "Greene King", "firkin"], ["Late", "Fuller's", "firkin"],
+    ]);
+    expect(readSheetText(sheetCsv([['"Big" lager', '"Old" "Hen"', '"']]))).toEqual([['"Big" lager', '"Old" "Hen"', '"']]);
+  });
+
   it("keeps every row when two cells open a quote that never closes on its own row", () => {
     expect(readSheetText('Item,Supplier,Pack\n"Old Hen,Greene King,firkin\nMadri,Molson Coors,11 gal keg\nPeroni,Matthew Clark,24 x 330 ml\n"Late Red,Fuller\'s,firkin\nDoom Bar,Sharp\'s,firkin')).toEqual([
       ["Item", "Supplier", "Pack"], ['"Old Hen', "Greene King", "firkin"], ["Madri", "Molson Coors", "11 gal keg"], ["Peroni", "Matthew Clark", "24 x 330 ml"],

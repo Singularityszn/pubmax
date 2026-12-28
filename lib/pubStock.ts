@@ -42,7 +42,7 @@ export type StockMoveKind = "count" | "delivery" | "waste" | "sale" | "correctio
  */
 export type StockMove = {
   lineKey: string;
-  /** The exact line, when the caller holds its id. Without it the move goes to the pub's line of `lineKey`. */
+  /** The exact line, when the caller holds its id: it gets the move only while it is still the product and pack of `lineKey`. Without it the move goes to the pub's line of `lineKey`. */
   lineId?: string;
   kind: Exclude<StockMoveKind, "count">;
   tenths: number;

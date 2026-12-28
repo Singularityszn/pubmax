@@ -3,7 +3,7 @@ import "server-only";
 import { costProducts } from "@/lib/pubCosts";
 import { costsNotReady, pubCostsStore } from "@/lib/pubCostsStore";
 import {
-  cleanStockMove, handStockMove, STOCK_LINES_MAX, STOCK_MOVES_SHOWN, stockLineKey, stockLinesFromCosts,
+  cleanStockMove, handStockMove, STOCK_LINES_MAX, STOCK_MOVES_SHOWN, stockLinesFromCosts,
   type BusinessStock, type StockLine, type StockLineInput, type StockMove, type StockMoveRecord,
 } from "@/lib/pubStock";
 import { pubStockStore, stockNotReady } from "@/lib/pubStockStore";
@@ -64,11 +64,13 @@ async function lineOf(venueId: string, lineId: string): Promise<StockLine | unde
   return (await pubStockStore().read(venueId)).find((row) => row.id === lineId);
 }
 
-/** A delivery or waste the pub records by hand for one line. The same key sent again answers "saved" and books nothing more. */
-export async function recordStockMove(venueId: string, accountId: string, lineId: string, raw: unknown): Promise<"saved" | "missing" | "invalid"> {
-  const line = await lineOf(venueId, lineId);
-  if (!line) return "missing";
-  const move = handStockMove({ id: line.id, lineKey: stockLineKey(line.name, line.pack) }, raw);
+/**
+ * A delivery or waste the pub records by hand for one line. `key` is the product and pack the screen showed: a line
+ * that is another product or pack now is "missing", as for a count, and nothing is booked. The same attempt key sent
+ * again answers "saved" and books nothing more.
+ */
+export async function recordStockMove(venueId: string, accountId: string, lineId: string, key: string, raw: unknown): Promise<"saved" | "missing" | "invalid"> {
+  const move = handStockMove({ id: lineId, lineKey: key }, raw);
   if (!move) return "invalid";
   return (await appendStockMoves(venueId, accountId, [move])) === 1 ? "saved" : "missing";
 }
@@ -76,14 +78,14 @@ export async function recordStockMove(venueId: string, accountId: string, lineId
 /**
  * Saves a count. `key` is the product and pack the screen counted: a line that is another product or pack now is
  * "missing". `seen` is the newest move the screen read for the line: when the line has moved since, nothing is
- * saved and the line as it is now comes back.
+ * saved and the line as it is now comes back. The store's "counted" answers only a caller that asks for a first
+ * count, as the sheet import does. It also saved nothing, so it reads here as the line as it is now.
  */
 export async function countStockLine(
   venueId: string, accountId: string, lineId: string, key: string, countTenths: number, seen?: number,
 ): Promise<{ lastMove: number } | "missing" | { stale: StockLine | null }> {
   const outcome = await pubStockStore().count(venueId, accountId, lineId, key, countTenths, { seen });
-  if (outcome === "counted") throw new Error("A count from the screen is never a first count only.");
-  return outcome === "stale" ? { stale: (await lineOf(venueId, lineId)) ?? null } : outcome;
+  return outcome === "stale" || outcome === "counted" ? { stale: (await lineOf(venueId, lineId)) ?? null } : outcome;
 }
 
 /** One line's newest moves, or null when the pub holds no such line. Before migration 0344 they read as not ready. */
