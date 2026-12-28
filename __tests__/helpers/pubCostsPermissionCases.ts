@@ -167,7 +167,7 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([{ id: hers[0]!.id, name: "Zed stout", countTenths: 30, onHandTenths: 25 }]);
     });
 
-    it("shows the later operator none of the earlier operator's tabs, keeps one of two rounds sent at once and hands the other the tab, writes an attempt sent twice once, takes a round out of the pub's stock as her own move, and holds the open tabs at their limit", async () => {
+    it("shows the later operator none of the earlier operator's tabs, keeps one of two rounds sent at once and hands the other the tab, writes an attempt sent twice once, takes a round out of the pub's stock as her own move, holds the open tabs at their limit, and keeps her day's money from him", async () => {
       const { GET, POST, PATCH } = await import("@/app/api/business/tabs/route");
       const tabs = "/api/business/tabs";
       type Tab = { id: string; revision: number; lines: { field: string; quantity: number }[] };
@@ -298,6 +298,34 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       } finally {
         clock.mockRestore();
       }
+
+      // Her day book reads the same day: the money of the one closed tab, the open tab apart, and what the tabs poured.
+      const { GET: dayBook } = await import("@/app/api/business/day/route");
+      type Day = { tabs: { takingsPence: number; closed: number; open: { count: number; pence: number }; drinks: { total: number } }; stock: { soldTenths: number; counted: number } };
+      const day = async (bearer: string) => {
+        const response = await dayBook(request(`/api/business/day?venueId=${PUB}`, { bearer }));
+        expect(response.status).toBe(200);
+        const text = await response.text();
+        return { text, ...(JSON.parse(text) as { book: Day }).book };
+      };
+      const poursOf = (account: string) => Number(truth(`select coalesce(round(-sum(m.tenths), 2), 0) from public.pub_stock_moves m
+        join public.pub_stock_lines l on l.id = m.line_id where l.venue_id = '${PUB}' and l.written_by = '${account}'
+        and (m.kind = 'sale' or (m.kind = 'correction' and m.key like 'tab:%'))`));
+      const herDay = await day(actors.BEARER_ALICE);
+      expect(herDay.tabs).toMatchObject({
+        takingsPence: 2 * listed[0]!.unitPence + listed[1]!.unitPence + 4 * pint.unitPence, closed: 1, voided: 0,
+        open: { count: 1, pence: 3 * pint.unitPence, earlier: 0 }, drinks: { total: 7 },
+      });
+      expect(poursOf(ALICE)).toBeGreaterThan(0);
+      expect(herDay.stock).toMatchObject({ ready: true, soldTenths: poursOf(ALICE) });
+      expect(herDay.text).not.toMatch(new RegExp(`${ALICE}|${BOB}|Zed table|Zed bar`, "i"));
+      // The operator after her reads a day with none of her money, her drinks or her pours in it.
+      runs(ALICE, "revoked");
+      runs(BOB, "verified");
+      const hisDay = await day(actors.BEARER_BOB);
+      expect(hisDay.tabs).toMatchObject({ takingsPence: 0, closed: 0, open: { count: 80, pence: 0 }, drinks: { total: 0, top: [] } });
+      expect(hisDay.stock).toMatchObject({ ready: true, soldTenths: poursOf(BOB) });
+      expect(poursOf(BOB)).toBe(0);
     });
 
     it("clears its rows", () => {

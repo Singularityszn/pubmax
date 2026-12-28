@@ -59,7 +59,16 @@ export type PubStockStore = {
   move(venueId: string, accountId: string, moves: readonly StockMove[]): Promise<number>;
   /** A line's moves, newest first. The caller has checked that the pub reads the line. */
   moves(lineId: string, limit: number): Promise<StockMoveRecord[]>;
+  /**
+   * Every move these lines took from `from` up to `to`, oldest first. The caller has checked that the pub reads the
+   * lines. THROWS when there are more than DAY_MOVES_MAX, so a day's figure is never a sum over part of it.
+   */
+  movedBetween(lineIds: readonly string[], from: string, to: string): Promise<StockDayMove[]>;
 };
+/** A move as a day's totals need it. It names no person. */
+export type StockDayMove = { lineId: string; kind: StockMoveKind; tenths: number; key: string | null; orderId: string | null };
+/** The most moves one day's read answers. A round books one move for each product it pours. */
+export const DAY_MOVES_MAX = 10_000;
 
 const missingTable = missingTables("pub_stock_lines", "pub_stock_moves");
 /** True when a store error means migration 0333 or 0344 is not applied yet. */
@@ -165,6 +174,11 @@ const memoryStore: PubStockStore = {
   async moves(lineId, limit) {
     return movesOf(lineId).reverse().slice(0, limit).map(({ id, kind, tenths, orderId, note, at }) => ({ id, kind, tenths, orderId, note, at }));
   },
+  async movedBetween(lineIds, from, to) {
+    const found = heldMoves.filter((move) => lineIds.includes(move.lineId) && move.at >= from && move.at < to);
+    if (found.length > DAY_MOVES_MAX) throw new Error(`More than ${DAY_MOVES_MAX} rows`);
+    return found.map(({ lineId, kind, tenths, key, orderId }) => ({ lineId, kind, tenths, key, orderId }));
+  },
 };
 
 // ── Supabase ─────────────────────────────────────────────────────────────────
@@ -260,6 +274,13 @@ const durableStore: PubStockStore = {
     return rows(await admin().from("pub_stock_moves").select("id,kind,tenths,order_id,note,created_at").eq("line_id", lineId)
       .order("seq", { ascending: false }).limit(limit))
       .map((row) => ({ id: row.id, kind: row.kind as StockMoveKind, tenths: Number(row.tenths), orderId: row.order_id, note: row.note, at: row.created_at }));
+  },
+  // A pub keeps at most STOCK_LINES_MAX lines, so their ids fit one filter. The index on a line and its place serves each line.
+  async movedBetween(lineIds, from, to) {
+    if (lineIds.length === 0) return [];
+    const found = await everyRow((start, end) => admin().from("pub_stock_moves").select("line_id,kind,tenths,key,order_id")
+      .in("line_id", lineIds).gte("created_at", from).lt("created_at", to).order("seq").range(start, end), DAY_MOVES_MAX);
+    return found.map((row) => ({ lineId: row.line_id, kind: row.kind as StockMoveKind, tenths: Number(row.tenths), key: row.key, orderId: row.order_id }));
   },
 };
 

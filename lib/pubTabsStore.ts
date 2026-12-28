@@ -40,10 +40,17 @@ type TabState = Pick<Tab, "status" | "lines"> & { pours?: readonly TabPour[] };
 type TabChanged = { outcome: "saved" | "repeated" | "conflict"; tab: Tab } | { outcome: "missing" | "refused" };
 /** A tab remembers the keys of this many of its latest changes. Migration 0345 keeps the same number. */
 const KEYS_KEPT = 32;
+/** The most tabs one day's read answers: the open ones, and those closed or voided in the day. */
+export const DAY_TABS_MAX = 3000;
 
 export type PubTabsStore = {
   /** The open tabs and the tabs closed since `since`, in no order. A void tab is left out. */
   read(venueId: string, since: string): Promise<Tab[]>;
+  /**
+   * One day of the pub's tabs, in no order: the tabs open now, and the tabs closed or voided from `from` up to `to`.
+   * THROWS when the day holds more than DAY_TABS_MAX tabs, so a day's money is never a sum over part of it.
+   */
+  between(venueId: string, from: string, to: string): Promise<Tab[]>;
   /** The tab this attempt opened, the first time or again. Null when the pub has TABS_OPEN_MAX tabs open. */
   open(venueId: string, accountId: string, label: string, key: string): Promise<Tab | null>;
   /**
@@ -111,6 +118,11 @@ const memoryStore: PubTabsStore = {
       .filter((row) => row.status === "open" || (row.status === "closed" && row.closedAt! >= since))
       .map(shown);
   },
+  async between(venueId, from, to) {
+    const found = (await seenTabs(venueId)).filter((row) => row.closedAt === null || (row.closedAt >= from && row.closedAt < to));
+    if (found.length > DAY_TABS_MAX) throw new Error(`More than ${DAY_TABS_MAX} rows`);
+    return found.map(shown);
+  },
   async open(venueId, accountId, label, key) {
     const seen = await seenTabs(venueId);
     const opened = seen.find((row) => row.openKey === key);
@@ -176,6 +188,13 @@ const durableStore: PubTabsStore = {
     const pub = await pubRows(venueId);
     const found = await everyRow((start, end) => visible(admin().from("pub_tabs").select(COLUMNS), pub)
       .neq("status", "void").or(`closed_at.is.null,closed_at.gte."${since}"`).order("id").range(start, end));
+    return found.map(tab);
+  },
+  // One query for the same reason. The index on the pub, the state and the closed time serves it.
+  async between(venueId, from, to) {
+    const pub = await pubRows(venueId);
+    const found = await everyRow((start, end) => visible(admin().from("pub_tabs").select(COLUMNS), pub)
+      .or(`closed_at.is.null,and(closed_at.gte."${from}",closed_at.lt."${to}")`).order("id").range(start, end), DAY_TABS_MAX);
     return found.map(tab);
   },
   // The database looks for the key, counts and inserts under one lock for the pub, so two requests at once cannot pass the limit.
