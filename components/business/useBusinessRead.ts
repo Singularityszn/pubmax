@@ -8,7 +8,7 @@ import { discardBody } from "@/lib/responseBody";
 export type BusinessRead<T> = {
   /** The last answer, kept on screen while a later read fails. */
   data: T | null;
-  /** When the last read ended. Zero before the first. */
+  /** When the last read ended. Zero before the first. Each read that ends gives a later time, also two in one millisecond. */
   at: number;
   failed: boolean;
   /** Read again now. */
@@ -37,7 +37,7 @@ export function useBusinessRead<T>(path: string, everyMs: number | null, behindO
         // The state below says so. The next turn tries again.
       }
       if (controller.signal.aborted) return;
-      setState((held) => ({ path, data: data ?? (held.path === path ? held.data : null), at: Date.now(), failed: data === null }));
+      setState((held) => ({ path, data: data ?? (held.path === path ? held.data : null), at: Math.max(Date.now(), held.at + 1), failed: data === null }));
     };
     void read();
     const onShow = () => { if (!document.hidden) void read(); };
