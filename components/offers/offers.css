@@ -20,7 +20,7 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
-.pubOfferFilters label:first-child { grid-column: 1 / -1; }
+.pubOfferFilters label:first-child, .pubOfferFilters label:last-child { grid-column: 1 / -1; }
 .pubOfferFilters select {
   width: 100%;
   min-width: 0;
@@ -93,6 +93,10 @@
 @container (min-width: 485px) {
   .pubOfferFilters { grid-template-columns: 1.4fr 1fr 1fr; }
   .pubOfferFilters label:first-child { grid-column: auto; }
+}
+@container (min-width: 770px) {
+  .pubOfferFilters { grid-template-columns: 1.4fr 1fr 1fr 1.4fr; }
+  .pubOfferFilters label:last-child { grid-column: auto; }
 }
 .pubOfferDay {
   display: grid;

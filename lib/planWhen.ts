@@ -1,9 +1,11 @@
 // The London day and time used by the start field, Pal handoff and route labels.
 
 import { NIGHT_AREAS } from "@/lib/nightAreas";
-import { londonDateTimeInputFromIso, londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
+import { NIGHT_SERVICE_END_HOUR, NIGHT_SERVICE_START_HOUR } from "@/lib/nightServiceHours";
+import type { StoredPlanDraft } from "@/lib/planDraft";
+import { londonDateTimeInputFromIso, londonDateTimeInputToIso, londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
+import { MINUTES_AT_EACH_PUB, scheduleForStops, lastStopFinish } from "@/lib/planEventSchedule";
 
-const MINUTES_AT_EACH_PUB = 25;
 const DAY_CHOICES = 4;
 const TIME_CHOICES = ["18:00", "19:00", "20:00", "21:00"] as const;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
@@ -25,6 +27,15 @@ function londonToday(now: Date) {
   return parseLondonInput(londonDateTimeInputFromIso(now.toISOString()) ?? "");
 }
 
+type LondonTime = NonNullable<ReturnType<typeof londonToday>>;
+
+function startDay(start: LondonTime, today: LondonTime, days: number): string {
+  if (days === 1) return "Tomorrow";
+  if (days !== 0) return dayWords(start.year, start.month, start.day);
+  if (start.hour >= NIGHT_SERVICE_END_HOUR && start.hour < NIGHT_SERVICE_START_HOUR) return "Today";
+  return today.hour < NIGHT_SERVICE_END_HOUR && start.hour >= NIGHT_SERVICE_START_HOUR ? "This evening" : "Tonight";
+}
+
 /**
  * "Tonight, 7:00 pm", "Tomorrow, 7:00 pm" or "Sat 12 Dec, 7:00 pm". The day is
  * the London calendar day of the start, the same day its chip names. Null
@@ -34,15 +45,33 @@ export function planStartLabel(startInput: string, now = new Date()): string | n
   const parts = parseLondonInput(startInput);
   const today = londonToday(now);
   if (!parts || !today) return null;
-  const days = Math.round((Date.UTC(parts.year, parts.month - 1, parts.day) - Date.UTC(today.year, today.month - 1, today.day)) / 86_400_000);
-  const day = days === 0 ? "Tonight" : days === 1 ? "Tomorrow" : dayWords(parts.year, parts.month, parts.day);
-  return `${day}, ${clock(parts.hour, parts.minute)}`;
+  const days = (calendarDay(parts, 0).getTime() - calendarDay(today, 0).getTime()) / 86_400_000;
+  return `${startDay(parts, today, days)}, ${clock(parts.hour, parts.minute)}`;
 }
 
-/** The end the route gives: about 25 minutes at each pub plus the walk. Null with no pub on the route. */
-export function planEndLabel(startInput: string, stopCount: number, walkMinutes: number | null): string | null {
+export function matchingEvent(draft: StoredPlanDraft | null | undefined, start: string, stops: readonly { venueId: string }[]) {
+  if (!draft?.eventSchedule || draft.startTime !== start) return;
+  return scheduleForStops(draft.eventSchedule, londonDateTimeInputToIso(start) ?? "", stops);
+}
+
+export function matchingEventEnd(draft: StoredPlanDraft | null | undefined, start: string, stops: readonly { venueId: string }[]) {
+  const event = matchingEvent(draft, start, stops);
+  if (!event) return;
+  const end = lastStopFinish(event);
+  return end === null ? null : new Date(end).toISOString();
+}
+
+export function planEndLabel(startInput: string, stopCount: number, walkMinutes: number | null, eventEnd?: string | null): string | null {
   const parts = parseLondonInput(startInput);
   if (!parts || stopCount < 1) return null;
+  if (eventEnd === null) return "Finish not listed";
+  if (eventEnd !== undefined) {
+    const finish = londonToday(new Date(eventEnd));
+    if (!finish) return null;
+    const day = finish.year !== parts.year || finish.month !== parts.month || finish.day !== parts.day
+      ? ", " + dayWords(finish.year, finish.month, finish.day) : "";
+    return "About " + clock(finish.hour, finish.minute) + day;
+  }
   const end = parts.hour * 60 + parts.minute + stopCount * MINUTES_AT_EACH_PUB + (walkMinutes ?? 0);
   const rounded = Math.ceil(end / 5) * 5;
   const time = clock(Math.floor(rounded / 60) % 24, rounded % 60);
@@ -52,7 +81,7 @@ export function planEndLabel(startInput: string, stopCount: number, walkMinutes:
   return `About ${time}, ${dayWords(finish.getUTCFullYear(), finish.getUTCMonth() + 1, finish.getUTCDate())}`;
 }
 
-function calendarDay(today: NonNullable<ReturnType<typeof londonToday>>, offset: number): Date {
+function calendarDay(today: LondonTime, offset: number): Date {
   return new Date(Date.UTC(today.year, today.month - 1, today.day + offset));
 }
 
@@ -101,22 +130,26 @@ export function palPlanStartInput(query: string, now = new Date()): string | nul
   return londonNightsAhead(value, now)?.past === false ? value : null;
 }
 
-/** Tonight and the three days after it, each keeping the chosen clock time. */
-export function planDayChoices(startInput: string, now = new Date()): PlanWhenChoice[] {
+/** A late shortcut replaces today's evening only before London midnight. */
+export function planDayChoices(startInput: string, now = new Date(), tonight: string | null = null): PlanWhenChoice[] {
   const today = londonToday(now);
   if (!today) return [];
-  const time = startInput.slice(11) || "19:00";
-  return Array.from({ length: DAY_CHOICES }, (_, offset) => {
+  const start = parseLondonInput(startInput);
+  const early = start && start.hour < NIGHT_SERVICE_END_HOUR;
+  const choices: PlanWhenChoice[] = [];
+  for (let offset = 0; offset < DAY_CHOICES; offset++) {
+    if (tonight && offset === 0 && today.hour >= NIGHT_SERVICE_END_HOUR) continue;
     const date = calendarDay(today, offset);
+    // Keep the coming evening reachable from the late shortcut. A custom
+    // early time on a later date still carries across to the other dates.
+    const useEvening = tonight && early && (offset === 0 || startInput === tonight);
+    const time = !start || useEvening ? "19:00" : startInput.slice(11);
     const value = `${date.toISOString().slice(0, 10)}T${time}`;
-    return {
-      value,
-      label: offset === 0 ? "Tonight" : offset === 1 ? "Tomorrow"
-        : dayWords(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()),
-      chosen: value.slice(0, 10) === startInput.slice(0, 10),
-      past: false,
-    };
-  });
+    const parts = parseLondonInput(value);
+    if (!parts) continue;
+    choices.push({ value, label: startDay(parts, today, offset), chosen: value === startInput && value !== tonight, past: false });
+  }
+  return choices;
 }
 
 /** Four evening hours on the chosen day. An hour that has gone is marked past. */

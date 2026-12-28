@@ -16,14 +16,17 @@ export async function readBusinessCosts(venueId: string): Promise<BusinessCosts>
     }),
   ]);
   const currency = currencyForVenueId(venueId);
-  if (!costs) return { ready: false, draughtLossPercent: DEFAULT_DRAUGHT_LOSS_PERCENT, spiritMeasureMl: SPIRIT_MEASURE_ML[currency], products: [], drinks: [] };
+  if (!costs) {
+    return { ready: false, specsReady: false, draughtLossPercent: DEFAULT_DRAUGHT_LOSS_PERCENT, spiritMeasureMl: SPIRIT_MEASURE_ML[currency], products: [], drinks: [] };
+  }
   const products = costProducts(costs.lines);
   const spiritMeasureMl = costs.spiritMeasureMl ?? SPIRIT_MEASURE_ML[currency];
   return {
     ready: true,
+    specsReady: costs.specs !== null,
     draughtLossPercent: costs.draughtLossPercent,
     spiritMeasureMl,
     products,
-    drinks: costedDrinks(prices.drinks, costs.links, products, costs.draughtLossPercent, spiritMeasureMl, currency),
+    drinks: costedDrinks(prices.drinks, costs.links, products, costs.draughtLossPercent, spiritMeasureMl, currency, costs.specs ?? []),
   };
 }

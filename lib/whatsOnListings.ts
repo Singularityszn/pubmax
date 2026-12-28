@@ -13,7 +13,10 @@ export function preferDurableWhatsOn(
 ): WhatsOnRow[] {
   const durableRows = dedupeRows(filterNotPast(durable, now));
   const durableKeys = new Set(durableRows.map(dedupeKey));
-  const bundledRows = dedupeRows(filterNotPast(bundled, now));
+  // A moved or withdrawn occurrence supersedes its old date even when its time key has changed.
+  const stored = new Map(durable.map(row => [row.id, row]));
+  const bundledRows = dedupeRows(filterNotPast(bundled, now)).filter(row =>
+    !stored.has(row.id) || (!row.publication && !stored.get(row.id)?.publication));
   const bundledVenueByIdentity = new Map<string, string>();
   for (const row of bundledRows) {
     const identity = eventIdentityKey(row);
@@ -23,7 +26,7 @@ export function preferDurableWhatsOn(
     }
   }
   const enrichedDurableRows = durableRows.map((row) => {
-    if (typeof row.venueId === "string" && row.venueId.trim()) return row;
+    if (row.publication || (typeof row.venueId === "string" && row.venueId.trim())) return row;
     const identity = eventIdentityKey(row);
     const venueId = identity ? bundledVenueByIdentity.get(identity) : undefined;
     return venueId ? { ...row, venueId } : row;
