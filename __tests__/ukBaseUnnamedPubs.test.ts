@@ -171,6 +171,22 @@ describe("current evidence on an otherwise unnamed UK pub", () => {
   };
   const display = (element: unknown) => publishedOsmName(normalizeUnnamedElements([element])[0]);
 
+  it("names the exact Shoeburyness building while its original tags still hold", () => {
+    const building = {
+      type: "way", id: 1534692609, center: { lat: 51.5448921, lon: 0.7782707 },
+      tags: { amenity: "pub", building: "yes" },
+    };
+    expect(display(building)).toBe("The Angel Inn");
+    expect(display({ ...building, id: 1534692610 })).toBe("");
+    expect(display({ ...building, center: { lat: 51.544925, lon: 0.7782 } })).toBe("");
+    for (const change of [
+      { building: "no" }, { "addr:postcode": "SS3 8UD" }, { disused: "yes" },
+      { operator: "Another operator" }, { website: "https://example.org/" },
+    ]) expect(display({ ...building, tags: { ...building.tags, ...change } })).toBe("");
+    const renamed = { ...building, tags: { ...building.tags, name: "New name" } };
+    expect(publishedOsmName(normalizeElements([renamed])[0])).toBe("New name");
+  });
+
   it("names only the reviewed Rostrevor Inn building and leaves the pub next door alone", () => {
     const building = {
       type: "way", id: 849476803, center: { lat: 54.1004879, lon: -6.197252 },
