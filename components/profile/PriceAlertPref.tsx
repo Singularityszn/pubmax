@@ -101,7 +101,7 @@ function PriceAlertAreaSelect({
 function alertExplanation(areaSlug: string): string {
   const area = areaSlug ? AREAS.find((item) => item.slug === areaSlug) : null;
   const place = area ? `in ${area.name}` : "in your chosen area";
-  return `This alert checks new pint prices below £5 ${place} within an estimated 10-minute walk from its centre. This is not a routed walk. The limit is one alert per selected area each London calendar day. It uses the area centre, not your live location. Your browser may block notifications.`;
+  return `Get new pint prices below £5 ${place}, within an estimated 10-minute walk of the area centre. We never use your live location. The limit is one alert per selected area each London calendar day.`;
 }
 
 function GuestPriceAlert({
@@ -200,11 +200,8 @@ function AccountPriceAlert({
       if (!ownsSession()) return;
       let body: object = { enabled: false };
       if (!turnOff) {
-        if (isNativeApp()) {
-          setNotice("Price alerts need a supported web browser. You can still save pubs to Want to Visit.");
-          return;
-        }
-        const pushSupport = webPushSupport();
+        const native = isNativeApp();
+        const pushSupport = native ? "supported" : webPushSupport();
         if (pushSupport === "unsupported") {
           setNotice("Price alerts need a browser that supports notifications. You can still save pubs to Want to Visit.");
           return;
@@ -213,10 +210,14 @@ function AccountPriceAlert({
           setNotice("Notifications are blocked in this browser. Change its settings to enable alerts. You can still save pubs to Want to Visit.");
           return;
         }
-        const token = await registerWebPush(signal, undefined, async () => true);
+        const token = native
+          ? await (await import("@/lib/nativePush")).registerNativePriceAlert(signal)
+          : await registerWebPush(signal, undefined, async () => true);
         if (!ownsSession()) return;
         if (!token) {
-          setNotice("Notification setup did not finish. Check this browser's settings. You can still save pubs to Want to Visit.");
+          setNotice(native
+            ? "Could not turn on alerts. Check notification permissions in your phone settings and try again."
+            : "Notification setup did not finish. Check this browser's settings. You can still save pubs to Want to Visit.");
           return;
         }
         body = { area, thresholdPence: PRICE_ALERT_THRESHOLD_PENCE, token };
@@ -227,6 +228,7 @@ function AccountPriceAlert({
       if (!response.ok) {
         const door = readContributionDoor(result);
         if (door) setGate(door);
+        else if (!turnOff && response.status === 503 && isNativeApp()) setNotice("Price alerts are unavailable on this phone. Try again later.");
         else setNotice("Could not save your price alert. Try again.");
         return;
       }
@@ -248,6 +250,7 @@ function AccountPriceAlert({
     <div className="priceAlertPreference">
       <h3>Price alert</h3>
       <p>{alertExplanation(area)}</p>
+      {enabled && !gate && <p>Only one device gets alerts. Updating sends them here.</p>}
       {gate ? <ContributionGateDoor status={gate} subject="turn on a price alert" /> : readState === "ready" && (
         <div className="priceAlertPreferencesGrid">
           <PriceAlertAreaSelect value={area} onChange={setArea} disabled={busy} />

@@ -195,12 +195,14 @@ export async function sendPriceAlert(
   subscriptionToken: string,
   payload: { title: string; body: string; url: string },
 ): Promise<PushDispatchSummary> {
-  return sendPushToTokens([{ token: subscriptionToken, platform: "web" }], {
+  const target: PushTokenInput = readNativeMessagePushToken(subscriptionToken) ?? { token: subscriptionToken, platform: "web" };
+  // The price alert store removes invalid tokens only if the account still owns them.
+  return sendPushToTokens([target], {
     title: payload.title,
     body: payload.body,
     threadId: "price-alert",
     data: { kind: "price_alert", url: payload.url },
-  });
+  }, async () => {});
 }
 
 /** Browsers get the full alert copy. Phones show `native` on the lock screen,

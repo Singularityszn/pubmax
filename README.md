@@ -6,20 +6,20 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
 ## Features
 
-- **Price alert** - sign in and open the avatar in **Nearby**, then **Account settings**. Under **Price alert**, choose a London area, then select **Turn alert on**. Alerts use a fixed £5 threshold. Allow browser notifications.
+- **Price alert** - sign in and open the avatar in **Nearby**, then **Account settings**. Under **Price alert**, choose a London area, then select **Turn alert on**. Alerts use a fixed £5 threshold. Allow notifications on this device.
 
   Alert controls stay hidden until your saved setting loads. If loading fails, select **Try again** before changing the alert.
 
   Alerts cover new confirmations from two independent drinkers and newly discovered listed pint prices under £5.
   Matches must be within an estimated ten-minute walk of your chosen area centre. The estimate uses straight-line distance.
 
-  Each account has one alert for one browser subscription. Enabling it in another browser replaces the previous subscription. Enabling the same subscription for another account turns off the previous account's alert.
+  One device receives the alert for your account. Select **Update alert** to move delivery to the current app or browser. If another account enables an alert with the same device token or browser subscription, the previous account's alert turns off.
 
-  A new alert or area change can show **Alerts start shortly.** Delivery starts after the server prepares the current price baseline.
+  A new alert or area change can show **Alert setup is pending.** Delivery starts after the server prepares the current price baseline.
 
   You can receive at most one alert per area per London calendar day. Each alert shows the price and opens the pub on the map. **Turn off** stops future price alerts. See the [privacy notice](https://pubmaxxing.com/privacy) for stored data and the [push runbook](docs/WEB_PUSH.md#price-alerts) for delivery limits.
 
-  Price alerts require a supported web browser. On iPhone or iPad, add PUBMAXX to the Home Screen and open it there first. The native shells do not support price alerts yet.
+  Use the iOS app, Android app or a browser with push support. For web alerts on iPhone or iPad, add PUBMAXX to the Home Screen and open it there first.
 - **Guides** - open `/guides` from the desktop **More** menu. The page shows a cited historic pub of the week, with links to its map pin and story. The pick changes at midnight each Monday in London time. **Challenges** shows the challenge sets, marks the challenge of the month, and links to your profile progress. **Short guides** opens curated crawl routes on the map with their stops in order. **London's famous pubs** lists cited historic pubs by their recorded age, oldest first, with links to their stories and sources.
 - <a id="historic-meetup"></a>**Historic meetup pilot** - open `/historic/the-sir-george-robey` for the cited story of the former pub. When there is a dated listing, **Meet at a separate pub** links to The Black Stock and shows the listed pint price. The story belongs to the Robey. To plan a visit, open The Black Stock's own pub page.
 - **Pub comparison** - open `/tools` to compare an order before choosing a pub. The [pub comparison guide](docs/PUB_COMPARISON.md) explains search, prices, walking routes and sharing.

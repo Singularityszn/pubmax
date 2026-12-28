@@ -33,6 +33,9 @@ export function nativePushNavigationPath(
   if (typeof rawPath !== "string" || !rawPath.startsWith("/") || rawPath.startsWith("//")) {
     return null;
   }
+  if (notification.data?.kind === "price_alert") {
+    return /^\/map\?sel=venue-[A-Za-z0-9_-]{1,194}$/.test(rawPath) ? rawPath : null;
+  }
   try {
     const url = new URL(rawPath, APP_ORIGIN);
     if (url.origin !== APP_ORIGIN) return null;
@@ -112,10 +115,22 @@ export async function registerNativePushWithPermissionRequest(
   }
 }
 
-const ACCOUNT_PUSH_KINDS: ReadonlySet<unknown> = new Set(["message", "follow", "host_rsvp", "plan_update", "crew_join_request", "crew_invitation"]);
+export async function registerNativePriceAlert(signal: AbortSignal): Promise<string | null> {
+  const platform = nativePlatform();
+  if (!platform || signal.aborted) return null;
+  let token: string | null = null;
+  const registered = await registerNativePushWithPermissionRequest(true, async value => {
+    if (signal.aborted) return false;
+    token = platform === "ios" ? `ios:${value.toLowerCase()}` : `android:${value}`;
+    return true;
+  });
+  return registered && !signal.aborted ? token : null;
+}
+
+const ACCOUNT_PUSH_KINDS: ReadonlySet<unknown> = new Set(["price_alert", "message", "follow", "host_rsvp", "plan_update", "crew_join_request", "crew_invitation"]);
 // Android's tray reports a delivered alert's tag (its thread id) and not its
 // data, so each account alert is also known by the thread id it is sent with.
-const ACCOUNT_PUSH_TAG = /^(?:follows|plans|(?:message|host-rsvp|crew|crew-invite):.*)$/;
+const ACCOUNT_PUSH_TAG = /^(?:price-alert|follows|plans|(?:message|host-rsvp|crew|crew-invite):.*)$/;
 
 /** Without a conversation, clears every account alert, as on sign-out. */
 export async function clearDeliveredNativeMessagePush(signal: AbortSignal, conversationId?: string): Promise<void> {
