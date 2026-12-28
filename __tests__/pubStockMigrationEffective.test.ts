@@ -11,6 +11,11 @@
 // and a count waits for a delivery on the same line. A count saved without its
 // place in the record raises. The pub's staff read a line's whole record.
 // What a line has moved since its count is the same sum in SQL and in lib/pubStock.ts.
+//
+// Migration 0346: an order is saved and moved only through its two functions,
+// and each line of it is checked in the database. A move checks the status and
+// the revision, by the same table as lib/pubOrders.ts. Receiving adds the
+// deliveries once, and the same save or change sent again answers the same.
 
 import { resolve } from "node:path";
 
@@ -26,6 +31,7 @@ const USER = "a3330000-0000-4000-8000-000000000001";
 const STAFF = "a3330000-0000-4000-8000-000000000002";
 const LATER = "a3330000-0000-4000-8000-000000000003";
 const NEXT = "a3330000-0000-4000-8000-000000000004";
+const CELLAR = "a3330000-0000-4000-8000-000000000005";
 const PUB = "venue-crown";
 const MIGRATIONS = resolve(process.cwd(), "supabase/migrations");
 
@@ -58,10 +64,26 @@ const stout = (writers = [STAFF]) => pg.sql(asServiceRole(
   `select h.count_tenths || ':' || trim_scale(h.moved) from public.pub_stock_moved(array['${PUB}'], ${writersOf(writers)}) h
     join public.pub_stock_lines s on s.id = h.line_id where s.name = 'Stout'`));
 
+const TEAM = [STAFF, CELLAR];
+const STOUT = { line_key: "stout|11 gal keg", name: "Stout", pack: "11 gal keg", ordered: 3, received: null };
+const MILD = { line_key: "mild|9 gal firkin", name: "Mild", pack: "9 gal firkin", ordered: 1, received: null };
+let orderAttempt = 0;
+/** The order's id, or an empty string when the function saved none. Each call is a new attempt unless it names a key. */
+const orderCall = (lines: unknown = [STOUT, MILD], by = STAFF, writers: string[] | null = TEAM, max: number | null = 100, key = `order-attempt-${(orderAttempt += 1)}`, ids = [PUB]) =>
+  `select public.add_pub_supplier_order('${PUB}', array['${ids.join("','")}'], ${writersOf(writers)}, '${by}', 'Fennel & Hart', '${JSON.stringify(lines)}'::jsonb, '${key}', ${max ?? "null"})`;
+const order = (...call: Parameters<typeof orderCall>) => asServiceRole(orderCall(...call));
+/** `received` is the map of packs, or raw JSON text when the test sends something that is not one. */
+const moveOrder = (id: string, to: string, revision: number, received: Record<string, number> | string | null = null, by = STAFF, writers: string[] | null = TEAM) => asServiceRole(
+  `select public.move_pub_supplier_order('${PUB}', array['${PUB}'], ${writersOf(writers)}, '${by}', '${id}', '${to}', ${revision}, ${
+    received === null ? "null" : `'${typeof received === "string" ? received : JSON.stringify(received)}'::jsonb`})`);
+const ALL_IN = { "stout|11 gal keg": 2, "mild|9 gal firkin": 1 };
+/** What the pub's Stout line holds now, in tenths, as the accounts in `writers` run it. */
+const holds = (writers = TEAM) => stout(writers).split(":").reduce((sum, part) => sum + Number(part), 0);
+
 beforeAll(async () => {
   if (postgresSkipReason()) return;
   pg = await startMigratedPostgres({ label: "pub-stock-0333", database: "pubmax_pub_stock_0333" });
-  pg.sql(`insert into auth.users (id) values ('${USER}'), ('${STAFF}'), ('${LATER}')`);
+  pg.sql(`insert into auth.users (id) values ('${USER}'), ('${STAFF}'), ('${LATER}'), ('${CELLAR}')`);
 }, 300_000);
 afterAll(async () => { await pg?.stop(); });
 
@@ -415,6 +437,199 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(pg.sql("select count(*) from public.pub_stock_moves")).toBe(others);
   });
 
+  it("saves an order only through its function, once for each key, and holds a pub at its limit of open orders (0346)", async () => {
+    // The landlord and a cellar hand run the pub. Its list holds Stout again, counted at 1.0.
+    expect(pg.sql(add(["Stout"], STAFF, TEAM))).toBe("1");
+    const line = pg.sql(asServiceRole(`select id from public.pub_stock_lines where name = 'Stout' and written_by = '${STAFF}'`));
+    expect(Number(pg.sql(count(line, 10, STAFF, TEAM)))).toBeGreaterThan(0);
+
+    const id = pg.sql(order([STOUT, MILD], STAFF, TEAM, 100, "order-key-0001"));
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(pg.sql(asServiceRole("select status || ':' || revision || ':' || jsonb_array_length(lines) || ':' || (sent_at is null) || ':' || (closed_at is null) from public.pub_supplier_orders")))
+      .toBe("draft:1:2:true:true");
+    // The reply was lost and the same attempt comes again, from either member of staff: it is the same order, not a second one.
+    expect(pg.sql(order([STOUT, MILD], STAFF, TEAM, 100, "order-key-0001"))).toBe(id);
+    expect(pg.sql(order([STOUT], CELLAR, TEAM, 100, "order-key-0001"))).toBe(id);
+    expect(pg.sql("select count(*) from public.pub_supplier_orders")).toBe("1");
+    // An account that does not run the pub saves nothing. No list of operators is no operator.
+    expect(pg.sql(order([STOUT], LATER))).toBe("");
+    expect(pg.sql(order([STOUT], STAFF, null))).toBe("");
+    // Each line is exactly a product, its pack and whole packs from one up. Nothing else is saved, and nothing raises.
+    for (const lines of [[STOUT, STOUT], [], "all", [7], [{ ...STOUT, ordered: -5 }], [{ ...STOUT, ordered: 0 }], [{ ...STOUT, ordered: 2.5 }], [{ ...STOUT, ordered: "3" }],
+      [{ ...STOUT, ordered: 1000 }], [{ ...STOUT, name: "" }], [{ line_key: STOUT.line_key, pack: STOUT.pack, ordered: 3, received: null }],
+      [{ ...STOUT, pack: "p".repeat(41) }], [{ ...STOUT, extra: "x".repeat(100_000) }], [{ ...STOUT, received: 1 }],
+      Array.from({ length: 61 }, (_, index) => ({ ...STOUT, line_key: `stout ${index}|11 gal keg` }))]) {
+      expect(pg.sql(order(lines))).toBe("");
+    }
+    // The limit counts open orders only: with one open and a limit of one, the next is refused. With no limit given the pub holds 20.
+    expect(pg.sql(order([STOUT], STAFF, TEAM, 1))).toBe("");
+    for (let open = 1; open < 20; open += 1) expect(pg.sql(order([STOUT], STAFF, TEAM, null))).toMatch(/^[0-9a-f-]{36}$/);
+    expect(pg.sql(order([STOUT], STAFF, TEAM, null))).toBe("");
+    // Staff can return with older orders. The admission limit must never hide them.
+    const returning = pg.sql(order([MILD], CELLAR, [CELLAR]));
+    const listed = (writers: string[], closed: number) => pg.sql(asServiceRole(
+      `select count(*) from public.pub_orders_for_stock(array['${PUB}'], ${writersOf(writers)}, ${closed})`));
+    expect(listed([STAFF], 0)).toBe("20");
+    expect(listed(TEAM, 0)).toBe("21");
+    expect(pg.sql(moveOrder(returning, "cancelled", 1))).toBe("saved");
+    expect(listed(TEAM, 0)).toBe("20");
+    expect(listed(TEAM, 1)).toBe("21");
+    pg.sql(`delete from public.pub_supplier_orders where id <> '${id}'`);
+
+    // One server saves an order and has not committed it. Another sends the same attempt with the pub's ids in the other order.
+    // It waits, then answers the same order: the lock does not depend on the order of the ids.
+    const first = await hold(orderCall([STOUT], STAFF, TEAM, 100, "order-key-0002", [PUB, "venue-crown-old"]), "service_role", "commit", pg);
+    const again = pg.sqlAsync(`set application_name = 'order_save_waits'; ${order([STOUT], CELLAR, TEAM, 100, "order-key-0002", ["venue-crown-old", PUB])}`);
+    void again.catch(() => {});
+    try {
+      await postgresPoll(() => pg.sqlAsync(`select exists(select 1 from pg_stat_activity
+        where application_name = 'order_save_waits' and wait_event_type = 'Lock' and cardinality(pg_blocking_pids(pid)) > 0)`)).toBe("t");
+    } finally {
+      await first.finish();
+    }
+    expect(await again).toBe(first.said);
+    expect(pg.sql("select count(*) from public.pub_supplier_orders where key = 'order-key-0002'")).toBe("1");
+    pg.sql(`delete from public.pub_supplier_orders where id <> '${id}'`);
+
+    for (const refused of [asServiceRole("update public.pub_supplier_orders set status = 'received', closed_at = now()"),
+      asServiceRole("delete from public.pub_supplier_orders"),
+      asServiceRole(`insert into public.pub_supplier_orders (venue_id, written_by, supplier, lines, key) values ('${PUB}', '${STAFF}', 'Fennel & Hart', '${JSON.stringify([STOUT])}'::jsonb, 'direct-insert')`)]) {
+      expect((await pg.attempt(refused)).ok).toBe(false);
+    }
+    // The table holds the same rules under any writer.
+    for (const broken of ["set status = 'lost'", "set status = 'received'", "set sent_at = now()", "set closed_at = now()", "set revision = 0", "set key = 'short'",
+      `set lines = '${JSON.stringify([{ ...STOUT, ordered: -5 }])}'::jsonb`, `set lines = '${JSON.stringify([{ ...STOUT, extra: 1 }])}'::jsonb`, "set lines = '[{}]'::jsonb"]) {
+      expect((await pg.attempt(`update public.pub_supplier_orders ${broken}`)).ok).toBe(false);
+    }
+    expect(pg.sql("select count(*) from public.pub_supplier_orders")).toBe("1");
+  });
+
+  it("moves an order by the same table as lib/pubOrders.ts, and only at the revision the caller read (0346)", async () => {
+    const { canMoveOrder } = await import("@/lib/pubOrders");
+    const statuses = ["draft", "sent", "received", "cancelled"] as const;
+    for (const from of statuses) {
+      for (const to of statuses) {
+        const id = pg.sql(order([STOUT]));
+        const revision = from === "draft" ? 1 : 2;
+        if (from !== "draft") expect(pg.sql(moveOrder(id, from, 1, { "stout|11 gal keg": 0 }))).toBe("saved");
+        expect(`${from}>${to}:${pg.sql(moveOrder(id, to, revision, { "stout|11 gal keg": 0 }))}`).toBe(`${from}>${to}:${canMoveOrder(from, to) ? "saved" : "conflict"}`);
+      }
+    }
+    const id = pg.sql(asServiceRole("select id from public.pub_supplier_orders where jsonb_array_length(lines) = 2"));
+    expect(pg.sql(moveOrder(id, "sent", 2))).toBe("conflict");
+    expect(pg.sql(moveOrder(id, "lost", 1))).toBe("conflict");
+    expect(pg.sql(moveOrder(id, "sent", 1, null, LATER))).toBe("missing");
+    expect(pg.sql(moveOrder(id, "sent", 1, null, CELLAR, [CELLAR]))).toBe("missing");
+    expect(pg.sql(moveOrder(id, "sent", 1, null, STAFF, null))).toBe("missing");
+    expect(pg.sql(moveOrder("a3330000-0000-4000-8000-00000000000f", "sent", 1))).toBe("missing");
+    expect(pg.sql(asServiceRole(`select status || ':' || revision from public.pub_supplier_orders where id = '${id}'`))).toBe("draft:1");
+    // A second member of staff marks it sent.
+    expect(pg.sql(moveOrder(id, "sent", 1, null, CELLAR))).toBe("saved");
+    // The reply was lost and the same change comes again: it answers the same and changes nothing. Any other change at the old revision is refused.
+    expect(pg.sql(moveOrder(id, "sent", 1, null, CELLAR))).toBe("saved");
+    expect(pg.sql(moveOrder(id, "cancelled", 1))).toBe("conflict");
+    expect(pg.sql(asServiceRole(`select status || ':' || revision || ':' || (sent_at is not null) || ':' || (closed_at is null) from public.pub_supplier_orders where id = '${id}'`))).toBe("sent:2:true:true");
+  });
+
+  it("receives an order into the stock record once (0346)", () => {
+    const id = pg.sql(asServiceRole("select id from public.pub_supplier_orders where status = 'sent' and jsonb_array_length(lines) = 2"));
+    const before = holds();
+    // Every line needs a whole number of packs, and no other product is named.
+    const short: (Record<string, number> | null)[] = [null, { "stout|11 gal keg": 2 }, { "stout|11 gal keg": 2.5, "mild|9 gal firkin": 1 },
+      { "stout|11 gal keg": -1, "mild|9 gal firkin": 1 }, { "stout|11 gal keg": 1000, "mild|9 gal firkin": 1 }, { ...ALL_IN, "porter|9 gal firkin": 1 }];
+    for (const received of short) {
+      expect(pg.sql(moveOrder(id, "received", 2, received))).toBe("invalid");
+    }
+    // An amount that is not a number, or a list in place of the map, is refused the same way and raises nothing.
+    for (const received of [`{"stout|11 gal keg": "two", "mild|9 gal firkin": 1}`, `{"stout|11 gal keg": null, "mild|9 gal firkin": 1}`, `[2, 1]`, `"all"`]) {
+      expect(pg.sql(moveOrder(id, "received", 2, received))).toBe("invalid");
+    }
+    expect(holds()).toBe(before);
+
+    // 2.0 is two packs: a whole amount in any spelling is read as a number and raises nothing.
+    expect(pg.sql(moveOrder(id, "received", 2, `{"stout|11 gal keg": 2.0, "mild|9 gal firkin": 1}`, CELLAR))).toBe("saved");
+    expect(pg.sql(asServiceRole(`select status || ':' || revision || ':' || (closed_at is not null) || ':' || (lines->0->>'received') || ':' || (lines->1->>'received')
+      from public.pub_supplier_orders where id = '${id}'`))).toBe("received:3:true:2:1");
+    // One delivery on the line the stock list holds, named for the order, recorded by the account that received it. Mild is not on the list.
+    const deliveries = () => pg.sql(asServiceRole(`select string_agg(s.line_key || ':' || m.kind || ':' || trim_scale(m.tenths) || ':' || coalesce(m.written_by::text, 'nobody') || ':' || m.key, ',')
+      from public.pub_stock_moves m join public.pub_stock_lines s on s.id = m.line_id where m.order_id = '${id}'`));
+    expect(deliveries()).toBe(`stout|11 gal keg:delivery:20:${CELLAR}:order:${id}`);
+    expect(holds()).toBe(before + 20);
+
+    // The reply was lost and the same receive comes again: it answers the same, and the stock takes nothing more.
+    expect(pg.sql(moveOrder(id, "received", 2, ALL_IN, CELLAR))).toBe("saved");
+    expect(pg.sql(moveOrder(id, "received", 2, ALL_IN))).toBe("saved");
+    // Any other amount, revision or change is refused.
+    expect(pg.sql(moveOrder(id, "received", 2, { ...ALL_IN, "stout|11 gal keg": 3 }))).toBe("conflict");
+    for (const [revision, to] of [[3, "received"], [3, "sent"], [3, "cancelled"], [2, "cancelled"]] as const) {
+      expect(pg.sql(moveOrder(id, to, revision, ALL_IN))).toBe("conflict");
+    }
+    expect(deliveries()).toBe(`stout|11 gal keg:delivery:20:${CELLAR}:order:${id}`);
+    expect(holds()).toBe(before + 20);
+  });
+
+  it("gives a browser role none of the orders, and an order leaves with the account that wrote it while its delivery stays (0346)", async () => {
+    const orders = pg.sql("select count(*) from public.pub_supplier_orders");
+    for (const [role, sub] of [["anon", null], ["authenticated", STAFF]] as const) {
+      for (const statement of ["select * from public.pub_supplier_orders", "delete from public.pub_supplier_orders", "update public.pub_supplier_orders set revision = 9",
+        `insert into public.pub_supplier_orders (venue_id, written_by, supplier, lines, key) values ('${PUB}', '${STAFF}', 'Fennel & Hart', '${JSON.stringify([STOUT])}'::jsonb, 'browser-insert')`,
+        `select public.add_pub_supplier_order('${PUB}', array['${PUB}'], array['${STAFF}']::uuid[], '${STAFF}', 'Fennel & Hart', '${JSON.stringify([STOUT])}'::jsonb, 'browser-order', 20)`,
+        `select public.move_pub_supplier_order('${PUB}', array['${PUB}'], array['${STAFF}']::uuid[], '${STAFF}', gen_random_uuid(), 'sent', 1, null)`,
+        `select public.pub_supplier_order_lines_ok('[]'::jsonb)`, `select public.pub_order_packs('2'::jsonb, 0)`]) {
+        expect((await pg.attempt(asBrowserRole(role, sub, statement))).ok).toBe(false);
+      }
+    }
+    expect(pg.sql("select count(*) from public.pub_supplier_orders")).toBe(orders);
+    // The cellar hand wrote one order and received another's. Deleting that account takes its own order and no order of anybody else.
+    // The delivery it received stays on the line without its name, so the pub holds what it held.
+    const own = pg.sql(order([STOUT], CELLAR));
+    const before = holds([STAFF]);
+    expect(pg.sql(`select count(*) from public.pub_stock_moves where written_by = '${CELLAR}' and order_id is not null`)).toBe("1");
+    pg.sql(`delete from auth.users where id = '${CELLAR}'`);
+    expect(pg.sql(`select count(*) from public.pub_supplier_orders where id = '${own}'`)).toBe("0");
+    expect(pg.sql("select count(*) || ':' || count(*) filter (where written_by = '" + STAFF + "') from public.pub_supplier_orders")).toBe(`${orders}:${orders}`);
+    expect(pg.sql("select count(*) || ':' || count(*) filter (where written_by is null) from public.pub_stock_moves where order_id is not null")).toBe("1:1");
+    expect(holds([STAFF])).toBe(before);
+  });
+
+  it("delivers to the line of the product the pub uses, and never books a received order again after its delivery leaves (0346)", () => {
+    const both = [STAFF, NEXT];
+    const line = (by: string) => pg.sql(asServiceRole(`select id from public.pub_stock_lines where name = 'Stout' and written_by = '${by}'`));
+    const landedOn = (id: string) => pg.sql(`select s.written_by from public.pub_stock_moves m join public.pub_stock_lines s on s.id = m.line_id where m.order_id = '${id}'`);
+    // An earlier keeper of Stout runs the pub again, so two lines of Stout are readable. That line is the older row. The landlord's line was counted last.
+    expect(pg.sql(`select (select created_at from public.pub_stock_lines where id = '${line(NEXT)}') < (select created_at from public.pub_stock_lines where id = '${line(STAFF)}')`)).toBe("t");
+    const first = pg.sql(order([STOUT], STAFF, both));
+    expect(pg.sql(moveOrder(first, "received", 1, { "stout|11 gal keg": 2 }, STAFF, both))).toBe("saved");
+    expect(landedOn(first)).toBe(STAFF);
+    // The other line is counted. It is the one in use now, and the next delivery goes there.
+    expect(Number(pg.sql(count(line(NEXT), 5, NEXT, both)))).toBeGreaterThan(0);
+    const second = pg.sql(order([STOUT], STAFF, both));
+    expect(pg.sql(moveOrder(second, "received", 1, { "stout|11 gal keg": 1 }, STAFF, both))).toBe("saved");
+    expect(landedOn(second)).toBe(NEXT);
+
+    // A delivery belongs to its stock line. The account that keeps that line is deleted: the line leaves, and the delivery on it.
+    // The order stays, and so does the delivery on the line that another account keeps.
+    pg.sql(`delete from auth.users where id = '${NEXT}'`);
+    expect(landedOn(second)).toBe("");
+    expect(pg.sql(`select status from public.pub_supplier_orders where id = '${second}'`)).toBe("received");
+    expect(landedOn(first)).toBe(STAFF);
+
+    // The landlord's line becomes another product, so its record starts again (0344) and the first order's delivery leaves.
+    // The order is still received. No receive books it a second time: not the same one sent again, and not a new one. The same holds when the line takes its old name back.
+    const kept = line(STAFF);
+    for (const name of ["Porter", "Stout"]) {
+      expect(pg.sql(asServiceRole(`select public.edit_pub_stock_line('${kept}', array['${PUB}'], array['${STAFF}']::uuid[], '${
+        JSON.stringify({ name, pack: "11 gal keg", supplier: "Fennel & Hart", line_key: `${name.toLowerCase()}|11 gal keg`, par_tenths: 20, tied: false })}'::jsonb)`))).toBe("saved");
+      expect(pg.sql(moveOrder(first, "received", 1, { "stout|11 gal keg": 2 }, STAFF, [STAFF]))).toBe("saved");
+      expect(pg.sql(moveOrder(first, "received", 2, { "stout|11 gal keg": 2 }, STAFF, [STAFF]))).toBe("conflict");
+      expect(pg.sql(moveOrder(first, "received", 1, { "stout|11 gal keg": 3 }, STAFF, [STAFF]))).toBe("conflict");
+      expect(pg.sql(`select (select status || ':' || revision from public.pub_supplier_orders where id = '${first}') || ':' || (select count(*) from public.pub_stock_moves where line_id = '${kept}')`)).toBe("received:2:0");
+    }
+    // The line takes a new count, and its record starts from there.
+    expect(Number(pg.sql(count(kept, 10)))).toBeGreaterThan(0);
+    expect(holds([STAFF])).toBe(10);
+  });
+
   it("books only lines locked when the delivery began", async () => {
     pg.sql(add(["First"], STAFF, [STAFF]));
     const first = await hold("select id from public.pub_stock_lines where name = 'First' for update", "service_role", "commit", pg);
@@ -435,9 +650,43 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(booked).toBe("1");
   });
 
+  it("receives an order only onto lines locked when the delivery began", async () => {
+    const lines = ["First", "Second"].map((name) => ({ ...STOUT, name, line_key: name.toLowerCase() + "|11 gal keg" }));
+    const id = pg.sql(order(lines, STAFF, [STAFF]));
+    pg.sql(add(["First"], STAFF, [STAFF]));
+    const first = await hold("select id from public.pub_stock_lines where name = 'First' for update", "service_role", "commit", pg);
+    const delivery = pg.sqlAsync(`set application_name = 'receipt_waits'; ${moveOrder(id, "received", 1,
+      { "first|11 gal keg": 2, "second|11 gal keg": 1 }, STAFF, [STAFF])}`);
+    void delivery.catch(() => {});
+    try {
+      await postgresPoll(() => pg.sqlAsync(`select exists(select 1 from pg_stat_activity
+        where application_name = 'receipt_waits' and wait_event_type = 'Lock' and cardinality(pg_blocking_pids(pid)) > 0)`)).toBe("t");
+      expect(pg.sql(add(["Second"], STAFF, [STAFF]))).toBe("1");
+    } finally {
+      await first.finish();
+    }
+    expect(await delivery).toBe("saved");
+    expect(pg.sql(`select s.name from public.pub_stock_moves m join public.pub_stock_lines s on s.id = m.line_id where m.order_id = '${id}'`)).toBe("First");
+  });
+
   it("rolls back to a database the store reads as not ready, and applies again", async () => {
     const { stockNotReady } = await import("@/lib/pubStockStore");
-    // 0344 goes first. The list keeps its last count, and a count still saves the way it did before the moves.
+    const { ordersNotReady } = await import("@/lib/pubOrdersStore");
+    // The 0344 rollback run alone raises and changes nothing: with the orders table there, every receive would lose the table it writes to.
+    const alone = await pg.attempt(`\\i ${resolve(MIGRATIONS, "rollback/20261228100000_0344_pub_stock_moves_rollback.sql")}`);
+    expect(alone.ok).toBe(false);
+    expect(alone.said).toContain("Roll back 0346 first");
+    expect(pg.sql(asServiceRole("select (select count(*) from public.pub_stock_moves) > 0 and (select count(counted_seq) from public.pub_stock_lines) > 0"))).toBe("t");
+    // 0346 goes first. The deliveries it added stay in the stock record.
+    pg.applyFile(resolve(MIGRATIONS, "rollback/20261228102000_0346_pub_supplier_orders_rollback.sql"));
+    expect(ordersNotReady(new Error(pg.expectRefusal(asServiceRole("select * from public.pub_supplier_orders"))))).toBe(true);
+    expect(pg.expectRefusal(order())).toMatch(/add_pub_supplier_order.* does not exist/);
+    expect(pg.expectRefusal("select public.pub_order_packs('2'::jsonb, 0)")).toMatch(/pub_order_packs.* does not exist/);
+    expect(pg.expectRefusal("select public.pub_supplier_order_lines_ok('[]'::jsonb)")).toMatch(/pub_supplier_order_lines_ok.* does not exist/);
+    pg.applyFile(resolve(MIGRATIONS, "20261228102000_0346_pub_supplier_orders.sql"));
+    expect(pg.sql(asServiceRole("select count(*) from public.pub_supplier_orders"))).toBe("0");
+    pg.applyFile(resolve(MIGRATIONS, "rollback/20261228102000_0346_pub_supplier_orders_rollback.sql"));
+    // Then 0344. The list keeps its last count, and a count still saves the way it did before the moves.
     pg.applyFile(resolve(MIGRATIONS, "rollback/20261228100000_0344_pub_stock_moves_rollback.sql"));
     expect(stockNotReady(new Error(pg.expectRefusal(asServiceRole("select * from public.pub_stock_moves"))))).toBe(true);
     expect(pg.expectRefusal(append([{ kind: "delivery", tenths: 10 }]))).toMatch(/append_pub_stock_moves.* does not exist/);
