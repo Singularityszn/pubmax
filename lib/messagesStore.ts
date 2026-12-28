@@ -519,8 +519,8 @@ type InboxRecent = {
  * conversation_id order, so the lowest-sorting ids ate the budget and every
  * conversation after them reported a confident `unread: 0` (F-9). Ordering
  * makes the truncation KNOWABLE: when the window filled, every conversation the
- * scan reached except the last one it saw is complete, and the rest are re-asked
- * one by one with their own bounded count.
+ * scan reached except the last one it saw is complete. The rest need exact
+ * counts, including chats the scan never reached.
  *
  * A scan that could not run at all reports `degraded` and counts nothing, so no
  * caller can read a failed count as an empty one.
@@ -581,34 +581,68 @@ async function readInboxUnread(
   const lastSeen = String(rows[rows.length - 1]?.conversation_id ?? "");
   const unfinished = ids.filter((id) => id >= lastSeen);
   let degraded = false;
-  await Promise.all(
-    unfinished.map(async (id) => {
-      try {
-        const mark = deletions.get(id);
-        const seatMark = seatMarks.get(id);
-        const query = admin()
-          .from(MESSAGES)
-          .select("id", { count: "exact", head: true })
-          .eq("conversation_id", id)
-          .neq("sender_handle", me)
-          .is("read_at", null);
-        if (mark !== undefined) query.gt(mark.startsWith("t:") ? "created_at" : "visibility_sequence", mark.startsWith("t:") ? mark.slice(2) : mark);
-        if (seatMark) query.gt("created_at", seatMark);
-        const { count, error } = await query;
-        if (error) throw new Error(error.message);
-        if (typeof count === "number") byConversation.set(id, count);
-        else byConversation.delete(id);
-      } catch (err) {
-        // One conversation's count is unknown rather than wrong.
-        byConversation.delete(id);
-        degraded = true;
-        console.error(
-          "[messages] inbox unread re-ask failed:",
-          err instanceof Error ? err.message : err,
-        );
+  const validCount = (count: unknown): count is number =>
+    typeof count === "number" && Number.isSafeInteger(count) && count >= 0;
+
+  const recount = async (id: string) => {
+    try {
+      const mark = deletions.get(id);
+      const seatMark = seatMarks.get(id);
+      const query = admin()
+        .from(MESSAGES)
+        .select("id", { count: "exact", head: true })
+        .eq("conversation_id", id)
+        .neq("sender_handle", me)
+        .is("read_at", null);
+      if (mark?.startsWith("t:")) query.gt("created_at", mark.slice(2));
+      else if (mark !== undefined) query.gt("visibility_sequence", mark);
+      if (seatMark) query.gt("created_at", seatMark);
+      const { count, error } = await query;
+      if (error) throw new Error(error.message);
+      if (!validCount(count)) throw new Error("Missing exact unread count");
+      byConversation.set(id, count);
+    } catch (err) {
+      // One conversation's count is unknown rather than wrong.
+      byConversation.delete(id);
+      degraded = true;
+      console.error(
+        "[messages] inbox unread re-ask failed:",
+        err instanceof Error ? err.message : err,
+      );
+    }
+  };
+
+  // Only chats without a viewer-specific boundary share the same filters.
+  const unmarked = unfinished.filter((id) => !deletions.has(id) && !seatMarks.has(id));
+  const pending = new Set(unmarked.length > 1 ? unmarked : []);
+  const individual = unfinished.filter((id) => !pending.has(id)).map(recount);
+  if (pending.size > 0) {
+    try {
+      const { data, error } = await admin()
+        .from(CONVERSATIONS)
+        .select("id, messages!messages_conversation_id_fkey(count)")
+        .in("id", unmarked)
+        .neq("messages.sender_handle", me)
+        .is("messages.read_at", null);
+      if (error) throw new Error(error.message);
+      for (const { id, messages } of data ?? []) {
+        const count = messages?.length === 1 ? messages[0]?.count : undefined;
+        if (!pending.has(id) || !validCount(count)) continue;
+        byConversation.set(id, count);
+        pending.delete(id);
       }
-    }),
-  );
+    } catch (err) {
+      console.error("[messages] inbox unread batch failed:", err instanceof Error ? err.message : err);
+    }
+  }
+  // A missing chat or count is not evidence of zero unread messages.
+  await Promise.all([...individual, ...Array.from(pending, recount)]);
+  if (degraded) {
+    // The ordered scan proved a zero for every earlier chat it skipped.
+    for (const id of ids) {
+      if (id < lastSeen && !byConversation.has(id)) byConversation.set(id, 0);
+    }
+  }
   return { byConversation, degraded };
 }
 
