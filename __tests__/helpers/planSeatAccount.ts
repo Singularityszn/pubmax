@@ -1,9 +1,18 @@
 // For Plan route tests about something other than who may use a seat: every
-// seat acts for whoever holds its capability, as an unclaimed seat does, so a
-// test that sends only the seat cookie or bearer speaks for the seat's own
-// account. `__tests__/planSeatAccountRoutes.test.ts` walks the seat gate itself.
+// seat acts for whoever holds its capability, so a test that sends only the
+// seat cookie or bearer speaks for the seat's own account. A test mocks both
+// modules below. `__tests__/planSeatAccountRoutes.test.ts` walks the seat gate itself.
 
 type PlanStoreModule = typeof import("@/lib/planStore");
+type SeatRuleModule = typeof import("@/lib/planSeatAccount.server");
+
+/** A seat with no account then does every write, not only the ones the seat rule names for it. */
+export function seatsDoEveryWrite(original: SeatRuleModule): SeatRuleModule {
+  return {
+    ...original,
+    planSeatToken: (request, planId, bodyToken, options = {}) => original.planSeatToken(request, planId, bodyToken, { accountless: "plan-edit", ...options }),
+  };
+}
 
 export function seatsActForTheirHolder(original: PlanStoreModule): PlanStoreModule {
   return {

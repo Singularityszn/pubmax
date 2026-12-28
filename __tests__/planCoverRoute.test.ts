@@ -5,6 +5,7 @@ const state = vi.hoisted(() => ({
   admin: null as unknown,
   identity: null as null | { memberId: string; role: "host" | "guest"; collaborationAuthorized: boolean },
 }));
+vi.mock("@/lib/planSeatAccount.server", async (original) => (await import("./helpers/planSeatAccount")).seatsDoEveryWrite(await original<typeof import("@/lib/planSeatAccount.server")>()));
 vi.mock("@/lib/authServer", async original => ({
   ...await original<typeof import("@/lib/authServer")>(),
   verifyCallerAuth: (await import("./helpers/inviteRsvpAccount")).testAccountVerification,

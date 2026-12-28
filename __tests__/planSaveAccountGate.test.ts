@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import path from "node:path";
 import { beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("next/server", async (original) => ({ ...await original<typeof import("next/server")>(), after: () => undefined }));
@@ -18,10 +20,12 @@ vi.mock("@/lib/planCrewIdentity", async (importOriginal) => {
 import { POST as CREATE } from "@/app/api/plans/route";
 import { GET as READ, PATCH } from "@/app/api/plans/[id]/route";
 import { PUT as CLAIM } from "@/app/api/plans/[id]/session/route";
-import { GUEST_PLAN_ADDRESS_LIMIT, GUEST_PLAN_DEVICE_LIMIT, GUEST_PLAN_LIFE_DAYS } from "@/lib/guestPlan";
+import { GUEST_PLAN_ADDRESS_LIMIT, GUEST_PLAN_DEVICE_LIMIT, GUEST_PLAN_LIFE_DAYS, GUEST_PLAN_SITE_LIMIT, GUEST_PLAN_SITE_WINDOW_MS } from "@/lib/guestPlan";
+import { PLAN_COVER_FIELD } from "@/lib/planCover";
+import { ACCOUNTLESS_SEAT_WRITES } from "@/lib/planSeatAccount.server";
 import { PLAN_HTTP_ONLY_SESSION, PLAN_SEAT_HEADER } from "@/lib/planSessionCapability";
-import { __resetMemoryPlans, memoryPlanHostUserId, planStore } from "@/lib/planStore";
-import { __resetPintDrops } from "@/lib/pintDrops";
+import { __resetMemoryPlans, memoryPlanHostUserId, planInviteToken, planStore, resolvePlanIdByInviteToken } from "@/lib/planStore";
+import { __resetPintDrops, reserveRateLimit } from "@/lib/pintDrops";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 import { accountWithHandle, AUTH_UNAVAILABLE_HEADERS, signedInAs } from "./helpers/inviteRsvpAccount";
 
@@ -168,14 +172,63 @@ it("lets only the browser that saved a Plan with no account change it", async ()
   expect((await planStore().get(saved.id))?.plan.status).toBe("abandoned");
 });
 
-it("gives the Plan to the first account that signs in on that browser, once, and then the cookie alone changes nothing", async () => {
+/** A body that passes each route's own checks, so every route reaches its seat check. */
+const WALK_BODY = {
+  status: "abandoned", type: "arrived", stopPosition: 0, expectedRouteRevision: 1, venueId: "venue-xjf3n0",
+  expectedArrivalId: crypto.randomUUID(), ending: "get_home", mysteryEnabled: false, decision: "rejected", vibe: "quiet",
+  endingSelection: { kind: "get_home", optionId: "walk", evidenceSnapshot: { label: "Walk home", confidence: "high" } },
+  budgetBand: "standard", atmosphereChip: "cosy", inviteToken: "walk", rsvpId: "walk",
+};
+
+it("opens only the named writes to a seat with no account, on every Plan route", async () => {
+  const saved = await guestSave();
+  const root = path.join(process.cwd(), "app/api/plans/[id]");
+  const open: string[] = [];
+  const unclear: string[] = [];
+  for (const file of readdirSync(root, { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith("route.ts"))) {
+    const route = await import(/* @vite-ignore */ path.join(root, file)) as Record<string, ((request: Request, context: unknown) => Promise<Response>) | undefined>;
+    const dir = path.dirname(file) === "." ? "" : `/${path.dirname(file)}`;
+    for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+      const name = `${method} /api/plans/[id]${dir}`;
+      const photo = name === "POST /api/plans/[id]/cover" ? new FormData() : null;
+      photo?.set(PLAN_COVER_FIELD, new File(["a photo"], "cover.jpg", { type: "image/jpeg" }));
+      const response = await route[method]?.(new Request(`http://localhost/api/plans/${saved.id}${dir}`, {
+        method,
+        headers: { cookie: saved.cookie, "idempotency-key": `walk-${crypto.randomUUID()}` },
+        body: photo ?? JSON.stringify({ ...WALK_BODY, ...(dir === "/invite-rsvp" ? { status: "going" } : {}) }),
+      }), { params: Promise.resolve({ id: saved.id, constraintId: saved.id, inviteId: saved.id, proposalId: saved.id }) });
+      if (response?.ok) open.push(name);
+      else if (response && response.status !== 401 && response.status !== 403) unclear.push(`${name} ${response.status}`);
+    }
+  }
+  // The session exchange hands the same seat its cookie again. It changes nothing in the Plan.
+  expect(open.sort()).toEqual([...Object.values(ACCOUNTLESS_SEAT_WRITES), "POST /api/plans/[id]/session"].sort());
+  // Any other answer means the route stopped before its seat check: give WALK_BODY what that route asks for.
+  expect(unclear).toEqual([]);
+  expect((await planStore().get(saved.id))?.plan.status).toBe("abandoned");
+});
+
+it("refuses a save and a change that another site sends from this browser", async () => {
+  const crossSite = { "sec-fetch-site": "cross-site", origin: "https://evil.example", "content-type": "text/plain" };
+  const refused = await save(crossSite, "");
+  expect([refused.status, refused.headers.get("set-cookie")]).toEqual([403, null]);
+  expect((await save({ ...crossSite, ...await accountWithHandle("bank_host") })).status).toBe(201);
+
+  const saved = await guestSave();
+  expect((await cancel(saved.id, { ...crossSite, cookie: saved.cookie })).status).toBe(401);
+  expect((await planStore().get(saved.id))?.plan.status).toBe("draft");
+});
+
+it("gives the Plan to the account that asks from that browser, once, and then the cookie alone changes nothing", async () => {
   const saved = await guestSave();
   const first = signedInAs("user-first");
   expect((await claimFor(saved.id, signedInAs("user-elsewhere"))).status).toBe(403);
   expect(memoryPlanHostUserId(saved.id)).toBeNull();
 
-  const claimed = await claimFor(saved.id, { ...first, cookie: saved.cookie });
-  expect(await claimed.json()).toEqual({ claimed: true, role: "host" });
+  // Two accounts ask at the same moment. One takes the Plan and the other is told so.
+  const answers = await Promise.all([first, signedInAs("user-second")].map((account) => claimFor(saved.id, { ...account, cookie: saved.cookie })));
+  expect(answers.map((answer) => answer.status).sort()).toEqual([200, 409]);
+  expect(await answers[0]!.json()).toEqual({ claimed: true, role: "host" });
   expect(memoryPlanHostUserId(saved.id)).toBe("user-first");
 
   expect(await (await claimFor(saved.id, { ...first, cookie: saved.cookie })).json()).toEqual({ claimed: false, role: "host" });
@@ -224,6 +277,15 @@ it("caps Plans with no account for one browser and for one address, and charges 
   expect((await save(await accountWithHandle("bank_host"))).status).toBe(201);
 });
 
+it("stops Plans with no account for everyone once the day's shared limit is full, and still saves for an account", async () => {
+  for (let saves = 0; saves < GUEST_PLAN_SITE_LIMIT; saves += 1) {
+    expect(await reserveRateLimit("plan-guest-create:site", GUEST_PLAN_SITE_LIMIT, GUEST_PLAN_SITE_WINDOW_MS)).not.toBeNull();
+  }
+  const refused = await guestSave();
+  expect([refused.response.status, refused.body.code]).toEqual([429, "PLAN_GUEST_RATE_LIMITED"]);
+  expect((await save(await accountWithHandle("bank_host"))).status).toBe(201);
+});
+
 it("stops answering for a Plan that no account took, a few days after its night", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   const saved = new Date("2027-01-04T12:00:00.000Z");
@@ -237,8 +299,13 @@ it("stops answering for a Plan that no account took, a few days after its night"
   vi.setSystemTime(night + GUEST_PLAN_LIFE_DAYS * DAY_MS);
   expect((await planStore().read(unclaimed.id)).status).toBe("found");
 
+  const link = await planInviteToken(unclaimed.id);
   vi.setSystemTime(night + GUEST_PLAN_LIFE_DAYS * DAY_MS + 1);
   expect((await planStore().read(unclaimed.id)).status).toBe("expired");
   expect((await READ(new Request(`http://localhost/api/plans/${unclaimed.id}`, { headers: { cookie: unclaimed.cookie } }), at(unclaimed.id))).status).toBe(404);
+  // Its seat and its link stop with it, so no other store answers for the Plan.
+  expect((await cancel(unclaimed.id, { cookie: unclaimed.cookie })).ok).toBe(false);
+  expect((await claimFor(unclaimed.id, { ...signedInAs("user-late"), cookie: unclaimed.cookie })).status).toBe(403);
+  expect(await resolvePlanIdByInviteToken(link.ok ? link.inviteToken : null)).toEqual({ ok: true, planId: null, expired: true });
   expect((await planStore().read(taken.id)).status).toBe("found");
 });

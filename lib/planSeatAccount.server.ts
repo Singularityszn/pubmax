@@ -2,17 +2,32 @@ import "server-only";
 
 // A Plan seat that an account claimed acts only for that account. The seat
 // cookie lasts 30 days and is shared by everyone on one device, so it proves
-// the device and never the person. An unclaimed seat, such as the host of a
-// Plan saved with no account, still acts for whoever holds its capability.
+// the device and never the person. A seat with no account, such as the host of
+// a Plan saved with no account, acts for whoever holds its capability, so it
+// reads its Plan and does only the writes in ACCOUNTLESS_SEAT_WRITES.
 
 import { publicApiError } from "@/lib/apiError";
 import { verifyCallerAuth } from "@/lib/authServer";
+import { isCrossSiteRequest } from "@/lib/crossSiteRequest";
 import { PLAN_SEAT_HEADER } from "@/lib/planSessionCapability";
 import { planMemberCapability } from "@/lib/planMemberCapability";
 import { planMemberSeatResult, type PlanMemberIdentity } from "@/lib/planStore";
 
 function planSignInRequiredResponse(): Response {
   return publicApiError("Sign in again to use this Plan.", "PLAN_SIGN_IN_REQUIRED", 401);
+}
+
+/**
+ * Every write a seat with no account may do, by the route that does it. A
+ * route that is not here refuses that seat, and so does a route added later.
+ */
+export const ACCOUNTLESS_SEAT_WRITES = {
+  "plan-edit": "PATCH /api/plans/[id]",
+  "invite-rotate": "POST /api/plans/[id]/invite-rotate",
+} as const;
+
+function planAccountRequiredResponse(): Response {
+  return publicApiError("Keep this Plan with an account to do that.", "PLAN_ACCOUNT_REQUIRED", 401);
 }
 
 function planSeatUnavailableResponse(): Response {
@@ -29,6 +44,8 @@ type PlanSeatTokenOptions = {
   token?: string;
   /** A read answers a signed-out seat holder as it answers a stranger. */
   read?: boolean | "exchange";
+  /** The write this route does for a seat with no account. Default: refuse that seat. */
+  accountless?: keyof typeof ACCOUNTLESS_SEAT_WRITES;
   seatLookup?: typeof planMemberSeatResult;
 };
 
@@ -48,9 +65,11 @@ export async function planSeatToken(
   if (!token) return { token, identity: null };
   const lookup = await (options.seatLookup ?? planMemberSeatResult)(planId, token);
   if (!lookup.ok) return { response: planSeatUnavailableResponse() };
-  if (!lookup.seat) return { token, identity: null };
+  // A seat on a Plan past its life names no seat, whichever store reads the capability next.
+  if (!lookup.seat) return { token: lookup.expired ? REFUSED_SEAT : token, identity: null };
   const { userId, identity } = lookup.seat;
-  if (!userId) return { token, identity };
+  // The seat cookie is the whole proof here, so a write that another site started is refused with the rest.
+  if (!userId) return options.read || (options.accountless && !isCrossSiteRequest(request)) ? { token, identity } : { response: planAccountRequiredResponse() };
 
   let account: string | null;
   if ("account" in options) {

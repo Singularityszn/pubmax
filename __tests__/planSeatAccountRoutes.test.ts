@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // A Plan seat an account claimed acts only for that account. Every route under
 // /api/plans/[id] that takes a seat capability is walked with five callers:
 // the seat's own account, another signed-in account holding the stale cookies,
-// a revoked account holding them, a signed-out holder, and an unclaimed seat. Each
+// a revoked account holding them, a signed-out holder, and a seat with no account. Each
 // answer is compared with the same request carrying a seat token that names no
 // seat, so a refused seat answers exactly like a wrong one and is never an
 // existence oracle.
@@ -122,6 +122,9 @@ function send(method: string, planId: string, path: string, headers: Record<stri
     ...(body === undefined ? {} : { body: json(body) }),
   });
 }
+
+/** The session exchange hands a seat its own cookie again. The other two are `ACCOUNTLESS_SEAT_WRITES`. */
+const NO_ACCOUNT_WRITES = ["PATCH /api/plans/[id]", "POST invite-rotate", "POST session"];
 
 const ROWS: Row[] = [
   { route: "GET /api/plans/[id]", seat: "guest", kind: "read", call: (f, h) => planRoute.GET(send("GET", f.planId, "", h), ctx(f.planId)) },
@@ -257,10 +260,13 @@ describe.each(ROWS)("$route", (row) => {
     expect(seat).not.toMatch(/^(401|503) /);
   });
 
-  it(row.bearer ? "requires a signed-in caller with an unclaimed seat" : "serves an unclaimed seat by its cookie alone", async () => {
+  it("gives a seat with no account its reads and the writes named for it, and nothing else", async () => {
     const { seat, wrongSeat } = await answer(row, "unclaimed");
-    expect(seat).not.toBe(wrongSeat);
-    expect(seat).not.toMatch(/^(401|503) /);
+    if (row.kind === "read" || NO_ACCOUNT_WRITES.includes(row.route)) {
+      expect(seat).not.toBe(wrongSeat);
+      expect(seat).not.toMatch(/^(401|503) /);
+    } else if (row.route.endsWith("invite-rsvp")) expect(seat).toBe(wrongSeat);
+    else expect(seat).toMatch(/^401 PLAN_ACCOUNT_REQUIRED /);
   });
 
   it("grants another signed-in account nothing, answering as a wrong seat", async () => {

@@ -1229,7 +1229,7 @@ describe("private Night Memory, Moment and its object", () => {
   it("Plan recap replay excludes a contributor's unconsented Moment", async () => {
     const memoryStore = await import("@/lib/nightMemoryStore");
     const { POST } = await import("@/app/api/plans/[id]/recap/route");
-    const completed = await completedPlanRecap({ title: "Private recap replay", stops: ROUTE.map((stop, index) => ({ ...stop, venueName: `Pub ${index + 1}` })) });
+    const completed = await completedPlanRecap({ owner: ALICE, title: "Private recap replay", stops: ROUTE.map((stop, index) => ({ ...stop, venueName: `Pub ${index + 1}` })) });
     const { planId, recap } = completed;
     const save = () => POST(request(`/api/plans/${planId}/recap`, {
       bearer: BEARER_ALICE,
