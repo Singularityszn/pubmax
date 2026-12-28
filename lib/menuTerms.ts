@@ -38,7 +38,30 @@ const notsa = "venue-uk-n4693974643";
 const craswall = "venue-uk-w211193269";
 const georgeStreet = "venue-uk-n2100296385";
 const georgeStreetMenu = "https://www.slugandlettuce.co.uk/bars/edinburgh-george-street/menus";
+const backLane = "venue-uk-n34043297";
+const deluca = "venue-uk-w1161803015";
+const willian = "venue-uk-w136180209";
+const vineyard = "venue-uk-n1907450735";
+const manchester = "venue-uk-n1510001460";
+const wrestlers = "venue-flflsf";
 const sampleLists = new Map<string, SampleList>([
+  [deluca, {
+    url: "https://delucasbars.com/drinks",
+    note: "At DeLuca’s, bottle service includes two jugs of mixer. Red Bull costs extra. The £16 pitchers serve up to four. Punch prices cover the whole bowl.",
+  }],
+  [vineyard, {
+    url: "https://thevineyardnewcastle.co.uk/wp-content/uploads/2022/04/Vineyard-Double-Sided-A4-Menu-11.04.22.pdf",
+    note: "The Vineyard’s April 2022 list shows prices from 11am to 9pm. It adds 50p from 9pm to midnight and £1 from midnight to 3am. Check today’s prices.",
+  }],
+  [manchester, {
+    url: "https://thebierkeller.com/wp-content/uploads/2025/06/Shooters-Drinks-Menu-A5-Spread-MAY.pdf",
+    note: "The May 2025 Shooters list includes pints and steins. The Lodge lists the cocktails. Both rooms list the martinis and margaritas. Check main bar prices separately.",
+  }],
+  [wrestlers, {
+    url: "https://thewrestlershighgate.com/drinks/",
+    note: "The Wrestlers publishes two different wine lists online. Check prices and availability with the pub.",
+    wine: ["125ml", "175ml"],
+  }],
   [craswall, {
     url: "https://static1.squarespace.com/static/60282abe95d3831c8dd4aced/t/6aadbea0ebacdc5f43ce8795/1789771424107/Updated%2BDrinks%2BMenu%2B%281%29.pdf",
     note: "The Bull’s Head in Craswall published this sample drinks menu in September 2026. Check today’s prices with the pub.",
@@ -117,6 +140,19 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 export function venueMenuNote(venueId: string | undefined): string | null {
+  if (venueId === "venue-uk-w442505198") return "Hasland Hops lists the same £5 price for a half and a full pint of Cruzecampo. Check the measure at the bar.";
+  if (venueId === "venue-uk-w1116079927") return "The Maghera Inn lists Gordons in its No & Low section. Check the alcohol content and spirit measures at the bar.";
+  if (venueId === "venue-uk-n6223341226") return "Reubens lists several prices without sizes. Check wine and spirit measures with the bar. A mixer costs £2 extra.";
+  if (venueId === "venue-uk-w105789382") return "The Turf’s June 2026 wine list gives several prices without sizes. Check seasonal opening and availability before you go.";
+  if (venueId === backLane) return "The Back Lane Tavern publishes a sample wine list. Check prices, carafe sizes and availability with the pub.";
+  if (venueId === willian) return "The Fox listed liqueur coffees in March 2025 and limited stock of Minuty in August 2025. Ask what’s available today.";
+  if (venueId === "venue-uk-w206549732") return "Gingers at the Embassy serves breakfast to the public Wednesday to Friday 9am to 2pm, Saturday 8.30am to 2pm and Sunday 8.30am to noon.";
+  if (venueId === "venue-uk-w98700378") return "The Black Bull’s single prosecco price dates from October 2019. Check today’s price and measure with the pub.";
+  if (venueId === "venue-uk-w96464949") return "This list includes prices from the Iron Duke’s January 2026 winter menu. Check seasonal availability with the pub.";
+  if (venueId === "venue-uk-w925812283") return "The Wheel lists summer cocktails without exact dates. Check availability with the pub.";
+  if (venueId === "venue-uk-n5735120926") return "The jug prices are from Bora Bora’s July 2021 list. Each price covers a whole jug.";
+  if (venueId === "venue-uk-n1982094449") return "The Pimm’s jug price is from Meat and Barrel’s November 2020 menu. Check today’s price with the pub.";
+  if (venueId === "venue-uk-n14170132810") return "Bondi Green lists the Cordon Cut dessert wine at £9.80 without a serving size. Check what the price covers.";
   if (venueId === georgeStreet) {
     return "The July 2026 George Street menu advertises 50% off cocktails, including alcohol-free and sharing options. Prices are as printed. Check the discount with the bar.";
   }
@@ -152,12 +188,13 @@ export function venueMenuNote(venueId: string | undefined): string | null {
   if (venueId === karaoke) {
     return "K2 adds 12.5% service to all bills from 16 November to 31 December 2026. The usual 7.5% service charge is optional.";
   }
-  if (venueId === rivoli) return "The Rivoli Bar has a £30 minimum spend per person. The 12.5% service charge is optional.";
+  if (venueId === rivoli) return "The Rivoli Bar has a £30 minimum spend per person. The January 2025 menu listed a £23 minimum. The 12.5% service charge is optional.";
   return null;
 }
 
 // These sources supply menu prices only. An optional service charge on its own does not restrict a regular price.
 const menus = new Map([
+  ["https://thebierkeller.com/wp-content/uploads/2025/06/Bierkeller-Lodge-Beer-Cocktails-Menu-MAY.pdf", manchester],
   ["https://www.thepilotfolkestone.co.uk/pdfs/thepilot_menu_cocktails.pdf", pilot],
   ...Array.from(sampleLists, ([id, sample]) => [sample.url, id] as const),
   ["https://johnnys-morecambe.com/wp-content/uploads/2022/07/WEB_JNY006_drink_V2.pdf", johnnys],
@@ -184,7 +221,10 @@ const menus = new Map([
   ["https://www.theritzlondon.com/content/uploads/2026/06/The-Rivoli-Bar-Secret-Garden-Menu-Drinks.pdf", rivoli],
 ]);
 
-export function menuOnlyVenue({ sourceUrl, drinkLabel, category, servingSize }: Record<string, unknown>): string | undefined {
+export function menuOnlyVenue({ sourceUrl, drinkLabel, category, servingSize, observedAt }: Record<string, unknown>): string | undefined {
+  // The December sample and the earlier readings share a URL.
+  if (sourceUrl === "https://backlanetavern.co.uk/menu/" && observedAt === "2026-12-26T05:40:24.464Z") return backLane;
+  if (sourceUrl === "https://www.foxatwillian.co.uk/media/5vibf50h/the-fox-drinks-menu.pdf" && drinkLabel === "Rose et Or Chateau Minuty") return willian;
   // Only the measured wines and priced bottles on this list have ordinary prices.
   if (sourceUrl === georgeStreetMenu && (category !== "wine" || servingSize === "Not stated")) return georgeStreet;
   if (sourceUrl === "https://chezburtonwaitingroom.com/wine-list/" &&
@@ -215,6 +255,12 @@ export function hasRestrictedMenuColumn(venueId: string, url: string, category: 
 export function hasRestrictedMenuMeasure(venueId: string, category: unknown, size: unknown): boolean {
   if (typeof size !== "string") return false;
   if (venueId === waitingRoom) return category === "wine" && size === "200ml";
+  if (venueId === backLane) return category === "wine" && ["125ml", "175ml", "Carafe"].includes(size);
+  if (venueId === willian) return category === "wine" && size === "125ml";
+  if (venueId === vineyard) return category === "shot" && size === "Tray of 5 shots";
+  if (venueId === manchester) return (category === "beer" || category === "other") && size === "Pint";
+  if (venueId === deluca) return (isSpirit(category) && size === "Bottle") ||
+    (category === "cocktail" && (size === "Serves 6" || size === "Serves 8"));
   if (venueId === notsa) return category === "cocktail" && size === "Each";
   if (venueId === craswall && size === "Pint") return category === "beer" || category === "other";
   if (category === "wine" && sampleLists.get(venueId)?.wine?.includes(size)) return true;

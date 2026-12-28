@@ -254,3 +254,86 @@ it.each([
   expect(isValidUkPriceBundleRow({ ...row, priceColumn: 3 })).toBe(false);
   expect(isValidUkPriceBundleRow({ ...row, servingSize: "Pint", menuOnly: undefined })).toBe(false);
 });
+
+it.each([
+  { ...reading("venue-uk-n34043297",
+    "https://backlanetavern.co.uk/menu/",
+    "wine", "Enfants Blanc, Famille Laudet – France", 18, "Carafe"), observedAt: "2026-12-26T05:40:24.464Z" },
+  { ...reading("venue-uk-w1116079927",
+    "https://www.themagherainn.com/app/themes/themagherainn/content/media/maghera-drinks-menu.pdf?v=1795005728",
+    "alcohol-free", "Gordons Gin (No & Low)", 4.8, "Not stated"), observedAt: "2026-10-13" },
+  { ...reading("venue-uk-w1161803015",
+    "https://delucasbars.com/drinks",
+    "vodka", "Grey Goose", 150, "Bottle"), observedAt: "2026-12-27" },
+  { ...reading("venue-uk-w1161803015",
+    "https://delucasbars.com/drinks",
+    "cocktail", "Volcano Bowl", 120, "Serves 6"), observedAt: "2026-12-27" },
+  { ...reading("venue-uk-w616081584",
+    "https://www.angelandcrown.co.uk/wp-content/uploads/2026/07/Drink_Menu_Angel_and_Crown.pdf",
+    "alcohol-free", "Florida", 8.5, "Not stated"), observedAt: "2026-07-07" },
+  { ...reading("venue-uk-w136180209",
+    "https://www.foxatwillian.co.uk/media/5vibf50h/the-fox-drinks-menu.pdf",
+    "wine", "Rose et Or Chateau Minuty", 10, "125ml"), observedAt: "2025-08-13" },
+  { ...reading("venue-uk-w136180209",
+    "https://www.foxatwillian.co.uk/media/xumdujrm/fox-drinks-menu-new-wine-btg-march-21st-2025.pdf",
+    "coffee", "French Liqueur Coffee", 9.5, "Not stated"), observedAt: "2025-03-22" },
+  { ...reading("venue-uk-w1296824569",
+    "https://www.redlionthurgarton.co.uk/assets/docs/drinks.pdf",
+    "alcohol-free", "Cos’no’politan", 9, "Not stated"), observedAt: "2025-08-13" },
+  { ...reading("venue-uk-w204903790",
+    "https://thechequersmatchinggreen.co.uk/wp-content/uploads/2026/04/Drinks-List-April-2026.pdf",
+    "coffee", "STRONG FLAT WHITE", 4.75, "Not stated"), observedAt: "2026-03-30" },
+  { ...reading("venue-uk-w206549732",
+    "https://www.theembassyhotelhull.co.uk/_webedit/uploaded-files/All%20Files/Gingers%20%20menu%202026%20Jan.pdf",
+    "coffee", "Latte con Panna", 4.5, "Not stated"), observedAt: "2026-01-12" },
+  { ...reading("venue-uk-n2039979759",
+    "https://www.dogandduckemmbrook.co.uk/wp-content/uploads/2026/04/Drinks-Menu-2026-february-.pdf",
+    "coffee", "Espesso", 3, "Not stated"), observedAt: "2026-04-27" },
+  { ...reading("venue-uk-w98700378",
+    "https://theblackbulldewsbury.co.uk/wp-content/uploads/2019/10/Black-Bull-Wine-list.pdf",
+    "wine", "il Castelli Prosecco DOC", 22.95, "Not stated"), observedAt: "2019-10-16" },
+  { ...reading("venue-uk-n3357929212",
+    "https://www.theritzlondon.com/content/uploads/2024/12/The-Rivoli-Bar-January-Menu-2025.pdf",
+    "coffee", "Ritz Filter Coffee", 9.5, "Not stated"), observedAt: "2024-12-31" },
+  { ...reading("venue-uk-n1907450735",
+    "https://thevineyardnewcastle.co.uk/wp-content/uploads/2022/04/Vineyard-Double-Sided-A4-Menu-11.04.22.pdf",
+    "shot", "Loaded Gun", 15, "Tray of 5 shots"), observedAt: "2022-04-12" },
+  { ...reading("venue-uk-n1510001460",
+    "https://thebierkeller.com/wp-content/uploads/2025/06/Shooters-Drinks-Menu-A5-Spread-MAY.pdf",
+    "beer", "Carling 4%", 5.95, "Pint"), observedAt: "2025-05-20" },
+  { ...reading("venue-uk-n1510001460",
+    "https://thebierkeller.com/wp-content/uploads/2025/06/Shooters-Drinks-Menu-A5-Spread-MAY.pdf",
+    "other", "Carling Cider 4%", 5.95, "Pint"), observedAt: "2025-05-20" },
+  { ...reading("venue-flflsf",
+    "https://thewrestlershighgate.com/drinks/",
+    "wine", "‘LIA’ PET-NAT ROSADO, NIVARIUS", 7.7, "125ml"), observedAt: "2026-12-26T05:34:46.771Z" },
+  { ...reading("venue-uk-n34043297",
+    "https://backlanetavern.co.uk/menu/",
+    "wine", "‘Bordeaux blend’, Meerlust Rubicon – 2018 – Stellenbosch, South Africa", 92, "Bottle"), observedAt: "2026-12-26T05:40:24.464Z" },
+])("shows $drinkLabel with its stated terms and only at the matching venue", (row) => {
+  expect(venueDisplayMenuUpdates([row])).toMatchObject([{ drinkName: row.drinkLabel, servingSize: row.servingSize, priceGbp: row.priceGbp }]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+  expect(isRecordedPintPrice(row)).toBe(false);
+  expect(listedBeerPintRow(row)).toBe(false);
+  expect(venueDisplayMenuUpdates([{ ...row, venueId: "venue-uk-w884349986" }])).toEqual([]);
+  expect(venueDisplayMenuUpdates([{ ...row, sourceUrl: aperitivo, publisher: "laperitivoliverpool.co.uk" }])).toEqual([]);
+});
+
+it("keeps the Old Crown’s d’A wine glasses separate from its bottles", () => {
+  const url = "https://oldcrowngirton.com/menus/drinks-menu.pdf";
+  const bottle = reading("venue-uk-w159256015", url, "wine", "d’A Malbec", 28.5, "Bottle");
+  const glass = { ...bottle, priceGbp: 7.3, servingSize: "175ml", menuOnly: undefined };
+  expect(venueDisplayMenuUpdates([bottle, glass]).map((drink) => drink.servingSize)).toEqual(["Bottle", "175ml"]);
+  expect(namedBundleMenuUpdates([bottle, glass])).toMatchObject([{ priceGbp: 7.3 }]);
+  expect(venueDisplayMenuUpdates([{ ...glass, venueId: "venue-uk-w884349986" }])).toEqual([]);
+  expect(venueDisplayMenuUpdates([{ ...glass, servingSize: "250ml", drinkLabel: "d’A Wine" }])).toEqual([]);
+});
+
+it("cannot promote a Shooters room pint to the main bar or apply its measure to a spirit", () => {
+  const shot = reading("venue-uk-n1510001460",
+    "https://thebierkeller.com/wp-content/uploads/2025/06/Shooters-Drinks-Menu-A5-Spread-MAY.pdf",
+    "beer", "Carling 4%", 5.95, "Pint");
+  expect(isValidUkPriceBundleRow(shot)).toBe(true);
+  expect(isValidUkPriceBundleRow({ ...shot, menuOnly: undefined })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...shot, category: "gin" })).toBe(false);
+});

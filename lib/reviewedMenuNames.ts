@@ -1,0 +1,80 @@
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+
+type PrintedNames = {
+  source: string;
+  category: UkPriceBundleRow["category"];
+  sizes: readonly string[];
+  names: readonly string[];
+};
+
+// The original section establishes drink type for these house names and unusual spellings.
+// Match the exact source, venue and serving so the exception cannot transfer to a different list.
+const names = new Map<string, PrintedNames>([
+  ["venue-uk-w1116079927", {
+    source: "https://www.themagherainn.com/app/themes/themagherainn/content/media/maghera-drinks-menu.pdf?v=1795005728",
+    category: "alcohol-free", sizes: ["Not stated"],
+    names: ["Gordons Gin (No & Low)"],
+  }],
+  ["venue-uk-w616081584", {
+    source: "https://www.angelandcrown.co.uk/wp-content/uploads/2026/07/Drink_Menu_Angel_and_Crown.pdf",
+    category: "alcohol-free", sizes: ["Not stated"],
+    names: ["Florida"],
+  }],
+  ["venue-uk-w136180209", {
+    source: "https://www.foxatwillian.co.uk/media/xumdujrm/fox-drinks-menu-new-wine-btg-march-21st-2025.pdf",
+    category: "coffee", sizes: ["Not stated"],
+    names: ["French Liqueur Coffee", "Bailey’s Liqueur Coffee"],
+  }],
+  ["venue-uk-w1296824569", {
+    source: "https://www.redlionthurgarton.co.uk/assets/docs/drinks.pdf",
+    category: "alcohol-free", sizes: ["Not stated"],
+    names: ["Cos’no’politan"],
+  }],
+  ["venue-uk-w204903790", {
+    source: "https://thechequersmatchinggreen.co.uk/wp-content/uploads/2026/04/Drinks-List-April-2026.pdf",
+    category: "coffee", sizes: ["Not stated"],
+    names: ["STRONG FLAT WHITE"],
+  }],
+  ["venue-uk-w206549732", {
+    source: "https://www.theembassyhotelhull.co.uk/_webedit/uploaded-files/All%20Files/Gingers%20%20menu%202026%20Jan.pdf",
+    category: "coffee", sizes: ["Not stated"],
+    names: ["Latte con Panna"],
+  }],
+  ["venue-uk-n2039979759", {
+    source: "https://www.dogandduckemmbrook.co.uk/wp-content/uploads/2026/04/Drinks-Menu-2026-february-.pdf",
+    category: "coffee", sizes: ["Not stated"],
+    names: ["Espesso"],
+  }],
+  ["venue-uk-w98700378", {
+    source: "https://theblackbulldewsbury.co.uk/wp-content/uploads/2019/10/Black-Bull-Wine-list.pdf",
+    category: "wine", sizes: ["Not stated"],
+    names: ["il Castelli Prosecco DOC"],
+  }],
+  ["venue-uk-n3357929212", {
+    source: "https://www.theritzlondon.com/content/uploads/2024/12/The-Rivoli-Bar-January-Menu-2025.pdf",
+    category: "coffee", sizes: ["Not stated"],
+    names: ["Ritz Filter Coffee"],
+  }],
+  ["venue-flflsf", {
+    source: "https://thewrestlershighgate.com/drinks/",
+    category: "wine", sizes: ["125ml", "Bottle"],
+    names: ["‘LIA’ PET-NAT ROSADO, NIVARIUS"],
+  }],
+  ["venue-uk-n34043297", {
+    source: "https://backlanetavern.co.uk/menu/",
+    category: "wine", sizes: ["Bottle"],
+    names: ["‘Bordeaux blend’, Meerlust Rubicon – 2018 – Stellenbosch, South Africa"],
+  }],
+]);
+
+export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boolean {
+  if (row.lane !== "site-harvest" || !row.servingSize) return false;
+  if (row.venueId === "venue-uk-w159256015" && row.sourceUrl === "https://oldcrowngirton.com/menus/drinks-menu.pdf" &&
+      row.category === "wine" && (label === "d’A Viognier" || label === "d’A Malbec")) {
+    return row.menuOnly === true ? row.servingSize === "Bottle" : row.servingSize === "175ml" || row.servingSize === "250ml";
+  }
+  if (!row.menuOnly || row.priceColumn !== undefined) return false;
+  const item = names.get(row.venueId);
+  return !!item && item.source === row.sourceUrl && item.category === row.category &&
+    item.sizes.includes(row.servingSize) && item.names.includes(label);
+}
