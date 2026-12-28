@@ -617,3 +617,27 @@ it.each([
 ])("states the menu restrictions at %s", (id, term) => {
   expect(venueMenuNote(id)?.toLowerCase()).toContain(term.toLowerCase());
 });
+
+const hounslowDrinks = "https://table11.co.uk/table11-shisha-lounge-menu/";
+const radioCocktails = "https://radiorooftop.com/radiomenus/";
+
+it.each([
+  reading("venue-55zk1k", hounslowDrinks, "coffee", "Espresso", 3),
+  reading("venue-55zk1k", hounslowDrinks, "soft-drink", "Teapot Small (For 2)", 5.5),
+  reading("venue-55zk1k", hounslowDrinks, "soft-drink", "Teapot Large (For 4)", 9.5),
+  reading("venue-55zk1k", hounslowDrinks, "alcohol-free", "Pina Colada (mocktail)", 5.5),
+  reading("venue-uk-n2916237763", radioCocktails, "cocktail", "Ume Boulevardier", 19),
+])("preserves the operator's total for $drinkLabel without assuming a standard serving", (row) => {
+  expect(isValidUkPriceBundleRow(row)).toBe(true);
+  expect(venueDisplayMenuUpdates([row])).toMatchObject([{ drinkName: row.drinkLabel, servingSize: "Not stated" }]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+  expect(isValidUkPriceBundleRow({ ...row, menuOnly: undefined })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, venueId: "venue-uk-n6386762785" })).toBe(false);
+});
+
+it("keeps the £10 minimum per guest at Table 11 only", () => {
+  expect(venueMenuNote("venue-55zk1k")).toContain("£10 per person");
+  expect(venueMenuNote("venue-55zk1k")).toContain("whole pot");
+  expect(venueMenuNote("venue-uk-n2916237763")).toContain("13.5%");
+  expect(venueMenuNote("venue-uk-n6386762785")).toBeNull();
+});

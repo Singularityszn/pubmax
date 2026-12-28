@@ -56,7 +56,12 @@ const copperCats = "venue-uk-n4437784594";
 const rBar = "venue-uk-w137389399";
 const maltLounge = "venue-uk-n12239831101";
 const barts = "venue-uk-n9594135917";
+const radioRooftop = "venue-uk-n2916237763";
 const sampleLists = new Map<string, SampleList>([
+  ["venue-55zk1k", {
+    url: "https://table11.co.uk/table11-shisha-lounge-menu/",
+    note: "Table 11 requires a minimum spend of £10 per person. The teapot prices cover the whole pot. The menu gives no cup or glass volumes.",
+  }],
   [bristolKaraoke, {
     url: "https://www.centralkaraoke.uk/food-drink",
     note: "Central serves these drinks in private karaoke rooms. Book and pay separately from £8 per person, plus a £1.50 online fee. Minimum two guests, or four on Fridays, Saturdays and special days. Under-18s need an adult and must leave by 9pm.",
@@ -298,7 +303,7 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 export function venueMenuNote(venueId: string | undefined): string | null {
-  if (venueId === "venue-uk-n2916237763") return "Radio Rooftop’s wine vintages can change. The 13.5% service charge is optional. Flight prices cover all three servings.";
+  if (venueId === radioRooftop) return "Radio Rooftop’s wine vintages can change. The 13.5% service charge is optional. Flight prices cover all three servings.";
   if (venueId === "venue-uk-w442505198") return "Hasland Hops lists the same £5 price for a half and a full pint of Cruzecampo. Check the measure at the bar.";
   if (venueId === "venue-uk-w1116079927") return "The Maghera Inn lists Gordons in its No & Low section. Check the alcohol content and spirit measures at the bar.";
   if (venueId === "venue-uk-n6223341226") return "Reubens lists several prices without sizes. Check wine and spirit measures with the bar. A mixer costs £2 extra.";
@@ -358,6 +363,7 @@ export function venueMenuNote(venueId: string | undefined): string | null {
 
 // These sources supply menu prices only. An optional service charge on its own does not restrict a regular price.
 const menus = new Map([
+  ["https://radiorooftop.com/radiomenus/", radioRooftop],
   ["https://coppercats.uk/", copperCats],
   ["https://www.themaltlounge.co.uk/wp-content/uploads/2023/08/The-Malt-Spirits-Menu.pdf", maltLounge],
   ["https://thestaranddove.com/file/2022/06/Sample-Menu-June-2022.pdf", "venue-bri-bgtmn1"],
