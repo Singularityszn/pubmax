@@ -17,7 +17,7 @@ import { GET, PATCH, POST } from "@/app/api/business/orders/route";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { canMoveOrder, SUPPLIER_ORDERS_OPEN_MAX, type OrderStatus, type SupplierOrder } from "@/lib/pubOrders";
 import { __resetPubOrders, pubOrdersStore } from "@/lib/pubOrdersStore";
-import { orderDrafts } from "@/lib/pubStock";
+import { orderDrafts, stockLineKey } from "@/lib/pubStock";
 import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
 import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
 
@@ -87,7 +87,7 @@ describe("a pub's supplier orders", () => {
     await stock.add(PUB, "alice", Array.from({ length: 60 }, (_, n) => ({
       name: "茶".repeat(100) + n, supplier: "North", pack: "6 pack", parTenths: 20, tied: false,
     })));
-    const lines = (await stock.read(PUB)).map(({ id }) => ({ id, packs: 1 }));
+    const lines = (await stock.read(PUB)).map(({ id, name, pack }) => ({ id, packs: 1, lineKey: stockLineKey(name, pack) }));
     expect(lines).toHaveLength(60);
     const { id } = await (await send(POST, "POST", { venueId: PUB, supplier: "North", lines })).json();
     const received = (await read()).orders[0]!.lines.map(({ lineKey }) => ({ lineKey, packs: 1 }));
@@ -357,4 +357,12 @@ describe("a pub's supplier orders", () => {
     expect(refused.status).toBe(503);
     expect(await refused.json()).toMatchObject({ code: "ORDERS_NOT_READY" });
   });
+});
+
+it("does not order a different product under a reused stock ID", async () => {
+  state.caller = "alice";
+  const { guinness } = await stocked();
+  const lines = [{ id: guinness, lineKey: BEST, packs: 2 }];
+  expect((await send(POST, "POST", { venueId: PUB, supplier: "Fennel & Hart", lines })).status).toBe(409);
+  expect((await read()).orders).toEqual([]);
 });

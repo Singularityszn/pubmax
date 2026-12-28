@@ -28,7 +28,7 @@ export async function readBusinessOrders(venueId: string): Promise<BusinessOrder
  */
 export async function saveOrder(
   venueId: string, accountId: string, rawSupplier: unknown, rawLines: unknown, rawKey: unknown,
-): Promise<{ id: string } | "invalid" | "twice" | "full"> {
+): Promise<{ id: string } | "invalid" | "changed" | "twice" | "full"> {
   const supplier = cleanOrderSupplier(rawSupplier);
   const asked = cleanOrderRequest(rawLines);
   const key = cleanAttemptKey(rawKey);
@@ -37,8 +37,14 @@ export async function saveOrder(
   const before = await pubOrdersStore().saved(venueId, key);
   if (before) return { id: before };
   const stock = await pubStockStore().read(venueId);
+  const current = new Map(stock.map((line) => [line.id, line]));
+  for (const { id, lineKey } of asked) {
+    if (lineKey === undefined) continue;
+    const line = current.get(id);
+    if (!line || stockLineKey(line.name, line.pack) !== lineKey || (line.tied ? null : line.supplier.trim().toLowerCase()) !== (supplier?.toLowerCase() ?? null)) return "changed";
+  }
   const lines = asked.map(({ id, packs }) => {
-    const line = stock.find((row) => row.id === id);
+    const line = current.get(id);
     return line ? { lineKey: stockLineKey(line.name, line.pack), name: line.name, pack: line.pack, ordered: packs } : null;
   });
   if (lines.includes(null)) return "invalid";
