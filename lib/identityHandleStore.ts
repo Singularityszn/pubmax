@@ -85,6 +85,8 @@ export type IdentityHandleStore = {
   ): Promise<string | null>;
   /** Null when no account holds the handle in the alias history. */
   wornHandles(handle: string): Promise<WornHandles | null>;
+  /** Every handle in the alias history of each profile, in batched reads. A profile with no history is absent. */
+  handlesWornByProfiles(profileIds: readonly string[]): Promise<Map<string, string[]>>;
 };
 
 type MemoryAlias = {
@@ -388,10 +390,22 @@ export const memoryIdentityHandleStore: IdentityHandleStore = {
     }
     return { currentHandle, handles: handles.sort() };
   },
+
+  async handlesWornByProfiles(profileIds) {
+    const wanted = new Set(profileIds);
+    const worn = new Map<string, string[]>();
+    for (const [handle, alias] of memoryAliases) {
+      if (wanted.has(alias.profileId)) worn.set(alias.profileId, [...(worn.get(alias.profileId) ?? []), handle]);
+    }
+    return worn;
+  },
 };
 
 /** Room for the Supabase client's own three retries, which wait 7 s in all. */
 const WORN_HANDLES_WAIT_MS = 10_000;
+
+/** Rows per alias page. PostgREST caps one response (hosted default 1000), so a batch is read in pages. */
+const WORN_PAGE_ROWS = 1_000;
 
 /** Worn-handle reads still running, by the handle asked for. A settled read is never kept. */
 const wornHandleReads = new Map<string, Promise<WornHandles | null>>();
@@ -642,6 +656,23 @@ export const supabaseIdentityHandleStore: IdentityHandleStore = {
     }
     const worn = await read;
     return worn && { ...worn, handles: [...worn.handles] };
+  },
+
+  async handlesWornByProfiles(profileIds) {
+    const worn = new Map<string, string[]>();
+    await Promise.all(groupsOf(profileIds, 100).map(async (group) => {
+      for (let offset = 0; ; offset += WORN_PAGE_ROWS) {
+        const { data, error } = await storeAdmin().from("profile_handle_aliases").select("profile_id,handle")
+          .in("profile_id", group).order("handle", { ascending: true }).range(offset, offset + WORN_PAGE_ROWS - 1);
+        if (error) throw new Error(error.message);
+        for (const row of data ?? []) {
+          const profileId = String(row.profile_id);
+          worn.set(profileId, [...(worn.get(profileId) ?? []), String(row.handle)]);
+        }
+        if ((data ?? []).length < WORN_PAGE_ROWS) return;
+      }
+    }));
+    return worn;
   },
 };
 

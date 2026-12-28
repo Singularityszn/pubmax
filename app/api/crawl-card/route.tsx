@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { ogCardRateLimitedResponse } from "@/lib/ogCardRateLimit";
 import { CrossingMark, OG_CACHE_HEADERS } from "@/lib/ogBrand";
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
   const stops = clampOgInt(searchParams.get("stops"), 0, 12, 0);
   const stopLabel = stops > 0 ? `${stops} stop${stops === 1 ? "" : "s"}` : null;
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <div
         style={{

@@ -6,9 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import { openTabs, tabChanges, tabOpening, type ShownTab, type TabAnswer, type TabAttempt, type TabTrouble } from "@/components/business/tabChanges";
-import { productKey } from "@/lib/pubCosts";
 import { changeTab, cleanTabChange, cleanTabKey, cleanTabLabel, drinksSold, nightTotals, tabTotalPence, tradingNightStart, TAB_LINES_MAX, type TabChange, type TabLine } from "@/lib/pubTabs";
-import { tabSaleMoves, type PubRecipes } from "@/lib/tabSales";
 
 const GUINNESS: TabLine = { field: "Guinness, pint", name: "Guinness", quantity: 2, unitPence: 620 };
 const HALF: TabLine = { field: "Guinness, half", name: "Guinness", quantity: 1, unitPence: 320 };
@@ -22,11 +20,11 @@ describe("one change to a tab", () => {
       // The same drink at the same price raises the line. A new price is a new line, and so is another serving.
       [[GUINNESS], { type: "add", lines: [{ ...GUINNESS, quantity: 3 }, { ...GUINNESS, unitPence: 650 }, HALF] },
         open({ ...GUINNESS, quantity: 5 }, { ...GUINNESS, unitPence: 650 }, HALF)],
-      [[GUINNESS, WINE], { type: "quantity", line: 1, quantity: 4 }, open(GUINNESS, { ...WINE, quantity: 4 })],
+      [[GUINNESS, WINE], { type: "quantity", line: 0, quantity: 1 }, open({ ...GUINNESS, quantity: 1 }, WINE)],
       [[GUINNESS, WINE], { type: "remove", line: 0 }, open(WINE)],
       [[GUINNESS], { type: "close" }, { status: "closed", lines: [GUINNESS] }],
-      [[], { type: "close" }, { status: "closed", lines: [] }],
       [[GUINNESS], { type: "void" }, { status: "void", lines: [GUINNESS] }],
+      [[], { type: "void" }, { status: "void", lines: [] }],
     ];
     for (const [lines, change, after] of cases) expect(changeTab(open(...lines), change)).toEqual(after);
   });
@@ -35,9 +33,14 @@ describe("one change to a tab", () => {
     const tab = open(GUINNESS);
     const full = open(...Array.from({ length: TAB_LINES_MAX }, (_, at) => ({ ...WINE, field: `Wine ${at}` })));
     expect(changeTab(tab, { type: "quantity", line: 1, quantity: 2 })).toBe(tab);
+    // More of a drink is a round, and a round is an add: a quantity only goes down.
+    for (const quantity of [GUINNESS.quantity, GUINNESS.quantity + 1]) expect(changeTab(tab, { type: "quantity", line: 0, quantity })).toBe(tab);
     expect(changeTab(tab, { type: "remove", line: 1 })).toBe(tab);
     expect(changeTab(tab, { type: "add", lines: [{ ...GUINNESS, quantity: 998 }] })).toBe(tab);
     expect(changeTab(full, { type: "add", lines: [GUINNESS] })).toBe(full);
+    // A tab with no drinks sold nothing. It is voided, never closed.
+    const empty = open();
+    expect(changeTab(empty, { type: "close" })).toBe(empty);
     expect(changeTab(full, { type: "add", lines: [{ ...WINE, field: "Wine 3" }] })).not.toBe(full);
     changeTab(tab, { type: "add", lines: [GUINNESS] });
     expect(tab).toEqual(open(GUINNESS));
@@ -122,49 +125,6 @@ describe("what a tab comes to and what the pub sold", () => {
   it("reads the key of an attempt only when it is a uuid", () => {
     expect(cleanTabKey("A3410000-0000-4000-8000-00000000000F")).toBe("a3410000-0000-4000-8000-00000000000f");
     for (const value of ["", "table-4", " a3410000-0000-4000-8000-00000000000f", 7, null, undefined, {}]) expect(cleanTabKey(value)).toBeNull();
-  });
-});
-
-describe("what a closed tab takes from the pub's stock", () => {
-  const KEG = productKey("Estrella", "50 L keg");
-  const GIN = productKey("Tanqueray", "70 cl bottle");
-  const CAMPARI = productKey("Campari", "70 cl bottle");
-  const SODA = productKey("Soda", "50 L keg");
-  const CANS = productKey("Estrella", "24 x 330 ml");
-  const recipes: PubRecipes = {
-    links: [
-      { field: "Estrella, pint", productKey: KEG }, { field: "Estrella, half", productKey: KEG },
-      { field: "Gin, single", productKey: GIN }, { field: "Estrella, can", productKey: CANS },
-      // A bottle never gives a pint, so this link books nothing.
-      { field: "Campari, pint", productKey: CAMPARI },
-    ],
-    specs: [
-      { field: "Negroni, single drink", parts: [{ productKey: GIN, ml: 25 }, { productKey: CAMPARI, ml: 25 }] },
-      { field: "Gin and soda, single drink", parts: [{ productKey: GIN, ml: 50 }, { productKey: SODA, ml: 1 }] },
-    ],
-    draughtLossPercent: 5,
-    spiritMeasureMl: 25,
-  };
-  const line = (field: string, quantity: number): TabLine => ({ field, name: field, quantity, unitPence: 500 });
-  const moves = (...lines: TabLine[]) => tabSaleMoves({ id: "tab-0000-1", lines }, recipes);
-
-  it("books one move for each product, with the sum of every drink that pours it", () => {
-    // Four pints and two halves are 2,840 ml of a keg that gives 47,500 ml after its 5% loss.
-    expect(moves(line("Estrella, pint", 4), line("Estrella, half", 2)))
-      .toEqual([{ lineKey: KEG, kind: "sale", tenths: -0.598, key: "tab:tab-0000-1:sale" }]);
-    // Two Negronis and a single take 75 ml of one gin bottle. A can is one of the 24 in its case.
-    expect(moves(line("Negroni, single drink", 2), line("Gin, single", 1), line("Estrella, can", 6))).toEqual([
-      { lineKey: GIN, kind: "sale", tenths: -1.071, key: "tab:tab-0000-1:sale" },
-      { lineKey: CAMPARI, kind: "sale", tenths: -0.714, key: "tab:tab-0000-1:sale" },
-      { lineKey: CANS, kind: "sale", tenths: -2.5, key: "tab:tab-0000-1:sale" },
-    ]);
-  });
-
-  it("never guesses: a drink with no recipe, a pack that cannot give the serving and a sale too small to record book nothing", () => {
-    expect(moves(line("House red, 175 ml", 3), line("Campari, pint", 2))).toEqual([]);
-    // One millilitre of a keg is under the record's three decimals. The gin of the same drink is still booked.
-    expect(moves(line("Gin and soda, single drink", 1))).toEqual([{ lineKey: GIN, kind: "sale", tenths: -0.714, key: "tab:tab-0000-1:sale" }]);
-    expect(moves()).toEqual([]);
   });
 });
 

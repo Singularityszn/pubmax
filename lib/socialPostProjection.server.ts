@@ -33,13 +33,15 @@ export async function projectSocialPostVideo(post: SocialPostDTO, viewer: Social
   return video ? { ...post, video } : post;
 }
 
-// A score rides the post only beside a venue the viewer is allowed to see.
-async function withReviews(posts: SocialPostDTO[]): Promise<SocialPostDTO[]> {
-  const scored = posts.filter((post) => post.venueProjected && post.venueId).map((post) => post.id);
+// A named public post in Your circle can show its score without revealing the tagged pub.
+async function withReviews(posts: SocialPostDTO[], circle: boolean): Promise<SocialPostDTO[]> {
+  const scored = posts.filter(post => (post.venueProjected && post.venueId) ||
+    (circle && post.visibility === "public" && post.moderationState === "approved" && post.author.handle && !post.nameHidden))
+    .map(post => post.id);
   if (scored.length === 0) return posts;
   const reviews = await socialPostReviewStore().forPosts(scored);
   return posts.map((post) => {
-    const review = post.venueProjected ? reviews.get(post.id) : undefined;
+    const review = reviews.get(post.id);
     return review ? { ...post, review } : post;
   });
 }
@@ -55,8 +57,8 @@ export async function withApprovedTags(posts: SocialPostDTO[], viewer: SocialPos
 }
 
 /** Everything a page of posts carries beyond the row, the same for every read. */
-export async function projectSocialPostPage(posts: SocialPostDTO[], viewer: SocialPostActor): Promise<SocialPostDTO[]> {
+export async function projectSocialPostPage(posts: SocialPostDTO[], viewer: SocialPostActor, circle = false): Promise<SocialPostDTO[]> {
   return projectSocialPostVideos(await withExtraPhotos(await withReviews(await enrichSocialPostAuthors(
     await projectSocialVenueNames(await withApprovedTags(posts, viewer)),
-  )), viewer), viewer);
+  ), circle), viewer), viewer);
 }

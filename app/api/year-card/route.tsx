@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { ogCardRateLimitedResponse } from "@/lib/ogCardRateLimit";
 import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
@@ -74,7 +74,7 @@ export async function GET(request: Request) {
   const crowded = shareCounts.length > 3;
   const countWidth = crowded ? 178 : glassNights !== undefined ? 236 : 320;
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <CardShell padding={56}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>

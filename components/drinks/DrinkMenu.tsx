@@ -36,7 +36,7 @@ function drinkMeta(drink: Drink): string {
   return parts.join(" · ");
 }
 
-function DrinkRow({ drink, venueId, place, canCompare, currency = "GBP" }: { drink: Drink; venueId?: string; place?: PriceBandPlace; canCompare: boolean; currency?: PriceCurrency }) {
+function DrinkRow({ drink, venueId, venueName, place, canCompare, currency = "GBP" }: { drink: Drink; venueId?: string; venueName?: string; place?: PriceBandPlace; canCompare: boolean; currency?: PriceCurrency }) {
   const meta = drinkMeta(drink);
   const comparable = !drink.provenance.menuOnly && !isDemoDrinkProvenance(drink.provenance);
   const pint = drink.provenance.lane === "drink-price-update"
@@ -47,7 +47,7 @@ function DrinkRow({ drink, venueId, place, canCompare, currency = "GBP" }: { dri
       {/* The drink itself, its community score and the detail a drinker opens
           by tapping it (E3). Stateful, so it is the menu's one client island
           and this file stays server-composable. */}
-      <DrinkRowMain drink={drink} meta={meta} venueId={venueId} />
+      <DrinkRowMain drink={drink} meta={meta} venueId={venueId} venueName={comparable ? venueName : undefined} />
       <div className="drinkRowSide">
         <PriceBadge
           variant="neutral"
@@ -69,6 +69,7 @@ function CategorySection({
   label,
   drinks,
   venueId,
+  venueName,
   place,
   canCompare,
   currency = "GBP",
@@ -77,6 +78,7 @@ function CategorySection({
   label: string;
   drinks: Drink[];
   venueId?: string;
+  venueName?: string;
   place?: PriceBandPlace;
   canCompare: boolean;
   currency?: PriceCurrency;
@@ -103,7 +105,7 @@ function CategorySection({
       </h4>
       <ul className="drinkList">
         {drinks.map((drink) => (
-          <DrinkRow key={drinkMenuKey(drink)} drink={drink} venueId={venueId} place={place} canCompare={canCompare} currency={currency} />
+          <DrinkRow key={drinkMenuKey(drink)} drink={drink} venueId={venueId} venueName={venueName} place={place} canCompare={canCompare} currency={currency} />
         ))}
       </ul>
     </section>
@@ -175,6 +177,7 @@ export default function DrinkMenu({
           drinks={group.drinks}
           canCompare={canCompare}
           venueId={venueId}
+          venueName={venueName}
           place={place}
           currency={currency}
         />

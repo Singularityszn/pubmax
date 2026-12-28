@@ -160,11 +160,33 @@ describe("invite link metadata privacy", () => {
     expect(covers.read).not.toHaveBeenCalled();
   });
 
+  it("counts the same stops as the cost without naming a skipped closed pub", async () => {
+    vi.useFakeTimers({ now: Date.parse("2026-12-21T19:15:00Z"), toFake: ["Date"] });
+    try {
+      const stops = [
+        { venueId: "venue-1fabngq", venueName: "Closed Pub", position: 0 },
+        { venueId: "secret-id-one", venueName: "Hidden Arms", position: 1 },
+      ];
+      const state = { ...plan, plan: { ...plan.plan, startTime: "2026-12-21T19:00:00Z", status: "active" }, stops };
+      store.state.mockResolvedValue({ ok: true, plan: state });
+      const params = Promise.resolve({ token: "valid-token" });
+      const upcoming = await generateMetadata({ params });
+      expect(upcoming.description).toBe("Mon 21 Dec, 19:00 · 1 stop · £5.00 a head");
+      const actions = [{ id: "skip", type: "skipped", stopPosition: 0, ending: null, createdAt: state.plan.startTime }];
+      store.state.mockResolvedValue({ ok: true, plan: { ...state, actions } });
+      const passed = await generateMetadata({ params });
+      expect(passed.title).toBe("Hidden Arms");
+      expect(passed.description).toBe("Mon 21 Dec, 19:00 · 2 stops · £11.50 a head");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("uses the image facts in Open Graph and Twitter metadata", async () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ token: "valid-token" }) });
     const preview = {
       title: "Hidden Arms",
-      description: "Sat 18 Jul, 20:00 · £11.50 a head",
+      description: "Sat 18 Jul, 20:00 · 2 stops · £11.50 a head",
     };
     expect(metadata).toEqual({
       ...preview,

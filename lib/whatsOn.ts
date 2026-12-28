@@ -74,6 +74,8 @@ export type WhatsOnRow = {
   source: WhatsOnSource;
   observedAt: string; // ISO-8601, never in the future
   confidence: WhatsOnConfidence;
+  /** Explicit editorial decision in the stored or bundled occurrence, independent of its source. */
+  publication?: "approved" | "cancelled" | "withdrawn";
   /** The nearest priced pub to a listing that is not at a pub. Set by /api/out only. */
   pintBefore?: WhatsOnPintBefore;
 };
@@ -201,6 +203,9 @@ function normaliseRow(row: WhatsOnRow): WhatsOnRow {
     confidence: row.confidence,
   };
   if (isNonEmptyString(row.venueId)) out.venueId = row.venueId;
+  if (row.publication !== undefined) {
+    out.publication = row.publication === "approved" || row.publication === "cancelled" ? row.publication : "withdrawn";
+  }
   if (isValidIso(row.startsAt)) out.startsAt = row.startsAt;
   if (isCalendarDate(row.startsDate)) out.startsDate = row.startsDate;
   if (isFiniteNumber(row.lat)) out.lat = row.lat;
@@ -435,6 +440,7 @@ function isLapsedDealListing(row: WhatsOnRow, now: number): boolean {
 }
 
 export function isPastDated(row: WhatsOnRow, now: number = Date.now()): boolean {
+  if (row.publication !== undefined && row.publication !== "approved") return true;
   if (isLapsedDealListing(row, now)) return true;
   if (row.kind === "sport" && row.id.startsWith("sport-fixture-of-")) {
     const observed = Date.parse(row.observedAt);

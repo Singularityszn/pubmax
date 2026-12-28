@@ -4,17 +4,19 @@
 //   POST  { venueId, key, label }                 -> 201 { tab }        opens a tab for a place in the pub
 //   PATCH { venueId, key, id, revision, change }  -> 200 { tab }
 //     change: { type: "add", lines: [{ field, name, quantity, unitPence }] }   a round
-//           | { type: "quantity", line, quantity } | { type: "remove", line }  `line` is its place on the tab
+//           | { type: "quantity", line, quantity } | { type: "remove", line }  `line` is its place on the tab. `quantity` only lowers.
 //           | { type: "close" } | { type: "void" }
+// THE PUB'S PRICE LIST PRICES A ROUND. `unitPence` is the price the phone showed. When the list holds another
+// price for a drink of the round, or no longer holds the drink, the answer is 409 PRICE_CHANGED with
+// `details.prices: [{ field, unitPence }]` (the price now, or null) and nothing is written. The person agrees
+// to the new price, and the phone sends the round at it as a new attempt. So one drink can be on a tab at two prices.
 // `key` is a uuid the phone makes once for each attempt and sends again on every retry. An attempt that
 // arrives twice is written once: the repeat answers the tab as it stands, like the first answer did.
 // A change names the revision it read. When another phone changed the tab first, or the tab is no longer
 // open, the answer is 409 TAB_CHANGED with the tab as it stands in `details.tab`, and nothing is written.
 // The phone then sends the same change with the same key at the revision it was handed.
 // A tab names a place, never a drinker. No route here takes a payment.
-// A close books what the tab sold on the pub's stock record, once. A stock write that fails never fails the close:
-// the next read of the tabs finishes it. A void books nothing.
-// Before migration 0341 is applied a read answers `ready: false` and a write answers 503 TABS_NOT_READY.
+// Before migration 0345 is applied a read answers `ready: false` and a write answers 503 TABS_NOT_READY.
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
@@ -51,7 +53,7 @@ export async function GET(request: Request): Promise<Response> {
   const pub = await operatedPub(caller.accountId, asked.get("venueId"));
   if (!pub.ok) return pub.response;
   try {
-    const tabs = await readBusinessTabs(pub.venueId, caller.accountId);
+    const tabs = await readBusinessTabs(pub.venueId);
     return jsonNoStore(asked.get("tabs") === "open" ? { ...tabs, closed: [] } : tabs);
   } catch (error) {
     return failed(error, "We could not load your tabs just now.");
@@ -90,13 +92,13 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function PATCH(request: Request): Promise<Response> {
-  return change(request, async (venueId, key, { id, revision, change: asked }, accountId) => {
+  return change(request, async (venueId, key, { id, revision, change: asked }) => {
     if (typeof id !== "string" || !TAB_ID.test(id)) return NO_TAB();
     const wanted = cleanTabChange(asked);
     if (!wanted || typeof revision !== "number" || !Number.isInteger(revision) || revision < 0 || revision > REVISION_MAX) {
       return publicApiError("Send the change and the revision of the tab you read.", "INVALID_TAB_CHANGE", 400);
     }
-    const answer = await changeBusinessTab(venueId, accountId, id, revision, key, wanted);
+    const answer = await changeBusinessTab(venueId, id, revision, key, wanted);
     switch (answer.outcome) {
       case "saved":
       case "repeated":
@@ -106,6 +108,8 @@ export async function PATCH(request: Request): Promise<Response> {
           answer.tab.status === "open" ? "This tab changed on another phone. Here it is now." : "This tab is no longer open. Here it is now.",
           "TAB_CHANGED", 409, { details: { tab: answer.tab } },
         );
+      case "priced":
+        return publicApiError("A price has changed. Nothing was added.", "PRICE_CHANGED", 409, { details: { prices: answer.prices } });
       case "refused":
         return publicApiError("That tab cannot take this change.", "INVALID_TAB_CHANGE", 400);
       case "missing":

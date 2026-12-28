@@ -52,7 +52,7 @@ import { storedVenueName } from "@/lib/storedVenueRef";
 import { WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
 import { savedPubsStore } from "@/lib/savedPubsStore";
 import { requireVenueAliasResolver } from "@/lib/venueAliases";
-import { resolveStoredVenue } from "@/lib/venueIndex";
+import { resolveStoredVenueForDisplay } from "@/lib/storedVenue.server";
 import { wantedStore } from "@/lib/wantedStore";
 
 export type PassportRankedRow = RankedVenue & { updatedAt: string };
@@ -574,7 +574,7 @@ type PlanSightingsReader = (ownerUserId: string) => Promise<BeenSighting[]>;
 const memoryPlanSightings: PlanSightingsReader = async () => [];
 
 async function venueFacts(venueId: string): Promise<PassportVenueFacts | null> {
-  const venue = await resolveStoredVenue(venueId);
+  const venue = await resolveStoredVenueForDisplay(venueId);
   if (!venue) return null;
   // A retired pub keeps its name but is never drawn on a map.
   const placed = !("retired" in venue && venue.retired) && Number.isFinite(venue.lng) && Number.isFinite(venue.lat);

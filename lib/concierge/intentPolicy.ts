@@ -1,6 +1,8 @@
 // Concierge intent policy: the mood, area, group size and budget rules that
 // read a free-text night request.
 
+import { QUIET_TERMS } from "@/lib/concierge/quietTerms";
+import { roundAmount, withoutRoundAmount } from "@/lib/concierge/roundBudget";
 import { CONCIERGE_MOODS, type ConciergeIntent, type ConciergeMood } from "@/lib/concierge/rank";
 import placeNames from "@/lib/ask/placeNames.generated.json";
 import { hasSportsIntent } from "@/lib/concierge/sportsIntent";
@@ -29,7 +31,7 @@ const NUMBER_WORDS: Record<string, number> = {
 
 const MOOD_TERMS: Record<Exclude<ConciergeMood, "sports">, RegExp> = {
   balanced: /\b(?:balanced|bit of everything|anything)\b/i,
-  quiet: /\b(?:quiet|quiet-ish|calm|chat|low-key)\b/i,
+  quiet: QUIET_TERMS,
   lively: /\b(?:lively|buzzing|party|atmosphere)\b/i,
   cosy: /\b(?:cosy|cozy|snug|fireside)\b/i,
   garden: /\b(?:garden|outside|outdoor|sunny)\b/i,
@@ -63,13 +65,17 @@ export function conciergeConstraintsInText(
   const mood = CONCIERGE_MOODS.filter((candidate) => candidate === "sports"
     ? hasSportsIntent(text) : MOOD_TERMS[candidate].test(text));
   const numericGroup = text.match(/\b(\d{1,2})\s+(?:of us|people|mates|pax)\b/i)?.[1]
-    ?? text.match(/\b(?:for|group of|we(?:'re| are))\s+(?!£)(\d{1,2})\b/i)?.[1];
+    ?? text.match(/\b(?:for|group of|we(?:'re| are))\s+(\d{1,2})\b(?![.,]\d|\s*(?:pounds?|quid|pints?|pubs?|stops?|drinks?)\b)/i)?.[1];
   const wordGroup = text.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve)\s+(?:of us|people|mates|pax)\b/i)?.[1]
     ?? text.match(/\b(?:for|group of|we(?:'re| are))\s+(one|two|three|four|five|six|seven|eight|nine|ten|twelve)\b/i)?.[1];
   const parsedGroup = numericGroup ? Number(numericGroup) : wordGroup ? (NUMBER_WORDS[wordGroup.toLowerCase()] ?? DEFAULT_GROUP_SIZE) : undefined;
   const groupSize = parsedGroup === undefined ? undefined : Math.min(20, Math.max(1, parsedGroup));
   const area = deterministicAreaInText(text, knownAreas);
-  const explicitBudget = extractExplicitBudget(text);
+  const total = roundAmount(text);
+  const round = total === undefined ? undefined : { pence: total, people: parsedGroup && parsedGroup <= 20 ? parsedGroup : null };
+  const pintLimit = round ? roundPintLimit(withoutRoundAmount(text)) : extractExplicitBudget(text);
+  const explicitBudget = round?.people
+    ? Math.min(Math.floor(round.pence / round.people) / 100, pintLimit ?? Infinity) : pintLimit;
   const maxPintPrice = explicitBudget !== undefined
     ? explicitBudget
     : /\b(?:not pricey|cheap(?:est)?|budget|inexpensive|affordable)\b/i.test(text)
@@ -77,6 +83,7 @@ export function conciergeConstraintsInText(
       : undefined;
   return {
     mood,
+    ...(round ? { round } : {}),
     ...(groupSize !== undefined ? { groupSize } : {}),
     ...(area ? { area } : {}),
     ...(maxPintPrice !== undefined ? { maxPintPrice } : {}),
@@ -117,6 +124,11 @@ const BUDGET_PATTERNS: readonly RegExp[] = [
   // "6 quid or less", "6 quid max"
   new RegExp(`${BUDGET_FIGURE}\\s*(?:quid|pounds?)\\s*(?:or less|max)\\b`, "i"),
 ];
+
+export function roundPintLimit(text: string) {
+  const strict = text.match(/\b(?:under|below|less than)\s*(?:£\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:quid|pounds?))/i);
+  return strict ? (Math.round(Number(strict[1] ?? strict[2]) * 100) - 1) / 100 : extractExplicitBudget(text);
+}
 
 export function extractExplicitBudget(text: string): number | undefined {
   let explicitBudget: string | undefined;

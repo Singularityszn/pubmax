@@ -45,6 +45,13 @@ export const PASSWORD_CHANGE_GENERIC_ERROR =
  */
 export const PASSWORD_CURRENT_WRONG_ERROR = "That is not your current password.";
 
+export function passwordSavedBeforeFailure(body: unknown): boolean {
+  if (!body || typeof body !== "object" || !("details" in body)) return false;
+  const details = body.details;
+  return !!details && typeof details === "object" &&
+    "passwordSaved" in details && details.passwordSaved === true;
+}
+
 export const CURRENT_PASSWORD_WRONG_CODE = "CURRENT_PASSWORD_WRONG";
 
 const PASSWORD_UNCHANGED_ERROR =

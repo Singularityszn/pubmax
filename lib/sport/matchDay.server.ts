@@ -5,7 +5,7 @@ import { londonDayKey } from "@/lib/londonHour";
 import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
 import { sportFixtureSource } from "@/lib/sport/fixtureSource";
 import { normaliseFixtureTitle } from "@/lib/sport/fixtureIdentity";
-import { londonMatchTime, type MatchFixture } from "@/lib/sport/matchDay";
+import { screeningStartsAt, type MatchFixture } from "@/lib/sport/matchDay";
 import { isPastDated } from "@/lib/whatsOn";
 import { whatsOnListingStore } from "@/lib/whatsOnListingStore";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
@@ -40,7 +40,7 @@ export function screeningEvent(fixture: MatchFixture) {
   const kickoff = Date.parse(fixture.kickoff);
   return {
     title: `Showing ${fixture.title}`,
-    startsAt: `${londonMatchTime.format(kickoff)} London time`,
+    startsAt: screeningStartsAt(kickoff),
     onDate: londonDayKey(kickoff),
   };
 }

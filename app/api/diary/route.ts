@@ -37,11 +37,12 @@ import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.serv
 import { publicApiError } from "@/lib/apiError";
 import { contributionReadRefusalResponse } from "@/lib/contributionReadRefusal.server";
 import { resolveContributionIdentity } from "@/lib/contributionIdentity.server";
-import { validateDiaryEntryCreate, validateDiaryEntryEdit, type DiaryEntryDTO } from "@/lib/diary";
+import { canLogDiaryVisit, validateDiaryEntryCreate, validateDiaryEntryEdit, type DiaryEntryDTO } from "@/lib/diary";
 import { diaryStore } from "@/lib/diaryStore";
 import { log } from "@/lib/log";
 import { isLimited } from "@/lib/pintDrops";
 import {
+  MAX_DIARY_TAG_ENTRIES,
   splitWithInput,
   type DiaryWithTag,
   type PintDropWithSummary,
@@ -55,8 +56,8 @@ import {
   tellYourLot,
   tellYourLotVisitBody,
 } from "@/lib/tellYourLot.server";
-import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { lookupCanonicalVenue } from "@/lib/venueIndex";
 
 export const runtime = "nodejs";
 
@@ -91,7 +92,11 @@ export async function GET(request: Request): Promise<Response> {
       return await monthlyWrappedResponse(request, owner, month);
     }
     const result = await diaryStore().listForOwner(owner.accountId);
-    const entries = await withTagsOn(owner.accountId, result.entries);
+    const [tagged, privateIds] = await Promise.all([
+      withTagsOn(owner.accountId, result.entries),
+      privateVisits(result.entries),
+    ]);
+    const entries = tagged.map(entry => privateIds.has(entry.venueId) ? { ...entry, privateVisit: true } : entry);
     return jsonNoStore({ ...result, entries }, { status: 200 });
   } catch (err) {
     log("error", "diary.list_failed", {
@@ -104,16 +109,28 @@ export async function GET(request: Request): Promise<Response> {
   }
 }
 
+async function privateVisits(entries: DiaryEntryDTO[]) {
+  const ids = [...new Set(entries.map(entry => entry.venueId))];
+  const hidden = new Set<string>();
+  await Promise.all(ids.map(async id => {
+    const lookup = await lookupCanonicalVenue(id).catch(() => null);
+    if (lookup?.status !== "found" || !isPubVenueKind(lookup.venue.kind)) hidden.add(id);
+  }));
+  return hidden;
+}
+
 // The owner's own read of who they tagged. A failure reads as no tags, so the
 // diary itself never fails because the tag store is down. The line (`withTags`)
 // and the edit form's list (`withTagList`) are read apart, so a failure of one
 // never takes the other with it.
 async function withTagsOn(ownerUserId: string, entries: DiaryEntryDTO[]): Promise<DiaryEntryDTO[]> {
   if (entries.length === 0) return entries;
-  const ids = entries.map((entry) => entry.id);
+  if (entries.length > MAX_DIARY_TAG_ENTRIES) {
+    log("warn", "diary.with_tags_capped", { route: "GET /api/diary", entries: entries.length, cap: MAX_DIARY_TAG_ENTRIES });
+  }
   const store = pintDropWithTagsStore();
   const [summaries, lists] = await Promise.all([
-    store.diarySummaries(ownerUserId, ids).catch((err: unknown) => {
+    store.diarySummaries(ownerUserId, entries).catch((err: unknown) => {
       log("warn", "diary.with_tags_read_failed", {
         route: "GET /api/diary",
         error: err instanceof Error ? err.message : String(err),
@@ -121,7 +138,7 @@ async function withTagsOn(ownerUserId: string, entries: DiaryEntryDTO[]): Promis
       return new Map<string, PintDropWithSummary>();
     }),
     Promise.resolve()
-      .then(() => store.diaryTagList(ownerUserId, ids))
+      .then(() => store.diaryTagList(ownerUserId, entries))
       .catch(() => new Map<string, DiaryWithTag[]>()),
   ]);
   if (summaries.size === 0 && lists.size === 0) return entries;
@@ -215,6 +232,19 @@ async function correctOwnEntry(
 
   try {
     let entry: DiaryEntryDTO;
+    const existing = tagChange.add.length ? await diaryStore().get(id) : null;
+    if (tagChange.add.length) {
+      if (!existing || existing.ownerUserId !== ownerUserId) {
+        return publicApiError("Diary entry not found.", "NOT_FOUND", 404);
+      }
+      const lookup = await lookupCanonicalVenue(existing.venueId);
+      if (lookup.status !== "found") {
+        return publicApiError("Could not check this place. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+      }
+      if (!isPubVenueKind(lookup.venue.kind)) {
+        return publicApiError("Keep restaurant visits private.", "INVALID_DIARY_ENTRY", 400);
+      }
+    }
     if (result) {
       const updated = await diaryStore().update(ownerUserId, id, result.value);
       if (updated.status === "not_found") {
@@ -229,8 +259,7 @@ async function correctOwnEntry(
       }
       entry = updated.entry;
     } else {
-      // A change of tags alone still finds the row by its id AND the account.
-      const found = await diaryStore().get(id);
+      const found = existing ?? await diaryStore().get(id);
       if (!found || found.ownerUserId !== ownerUserId) {
         return publicApiError("Diary entry not found.", "NOT_FOUND", 404);
       }
@@ -323,8 +352,12 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
   const venue = lookup?.status === "found" ? lookup.venue : null;
-  if (!venue || !isPubVenueKind(venue.kind)) {
+  if (!venue || !canLogDiaryVisit(venue.kind)) {
     return publicApiError("Pick a pub from the map.", "INVALID_DIARY_ENTRY", 400);
+  }
+
+  if (venue.kind === "restaurant" && (shareToLot || withHandles.length)) {
+    return publicApiError("Keep restaurant visits private.", "INVALID_DIARY_ENTRY", 400);
   }
 
   const result = validateDiaryEntryCreate({
@@ -346,7 +379,7 @@ export async function POST(request: Request): Promise<Response> {
     const created = await diaryStore().create(result.value);
     if (created.status === "duplicate") {
       return publicApiError(
-        "You already logged this pub for that day.",
+        venue.kind === "restaurant" ? "You already logged this restaurant for that day." : "You already logged this pub for that day.",
         "DIARY_ENTRY_EXISTS",
         409,
       );

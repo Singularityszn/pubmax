@@ -33,7 +33,12 @@ export function useBusinessRead<T>(path: string, everyMs: number | null, behindO
   useEffect(() => {
     if (paused) return;
     const controller = new AbortController();
+    // Two reads can be out at once: the timer's and the one for a page that shows again. The answer of the read that
+    // began later is the newer one, whichever lands first, so an answer from before it is dropped.
+    let begun = 0;
+    let shown = 0;
     const read = async () => {
+      const mine = begun += 1;
       const from = Date.now();
       let data: T | null = null;
       try {
@@ -43,7 +48,8 @@ export function useBusinessRead<T>(path: string, everyMs: number | null, behindO
       } catch {
         // The state below says so. The next turn tries again.
       }
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || mine < shown) return;
+      shown = mine;
       setState((held) => {
         const kept = held.path === path ? held : null;
         return { path, data: data ?? kept?.data ?? null, from: data === null ? kept?.from ?? 0 : from, at: Date.now(), failed: data === null };

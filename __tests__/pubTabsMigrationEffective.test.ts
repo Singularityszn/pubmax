@@ -1,12 +1,9 @@
-// Migration 0341 on real PostgreSQL: only the service role reads a pub's tabs,
+// Migration 0345 on real PostgreSQL: only the service role reads a pub's tabs,
 // a tab opens only through the function that holds the limit and changes only
 // through the function that checks its state and its revision, two changes at
 // once never both win, an attempt sent twice is written once, a line holds a
 // drink and nothing else, a tab leaves with the account that opened it, and the
 // rollback leaves a database the store reads as "not ready".
-// Migration 0344: a closed tab is marked once when its sale is on the stock
-// record, only through its function, and its rollback leaves tabs the store
-// reads as "nothing to book".
 
 import { resolve } from "node:path";
 
@@ -42,12 +39,12 @@ const held = (id: string) => pg.sql(asServiceRole(`select revision || ':' || sta
 
 beforeAll(async () => {
   if (postgresSkipReason()) return;
-  pg = await startMigratedPostgres({ label: "pub-tabs-0341", database: "pubmax_pub_tabs_0341" });
+  pg = await startMigratedPostgres({ label: "pub-tabs-0345", database: "pubmax_pub_tabs_0345" });
   pg.sql(`insert into auth.users (id) values ('${USER}'), ('${STAFF}'), ('${LATER}')`);
 }, 300_000);
 afterAll(async () => { await pg?.stop(); });
 
-describe.skipIf(postgresSkipReason())("a pub's tabs (0341)", () => {
+describe.skipIf(postgresSkipReason())("a pub's tabs (0345)", () => {
   it("opens a tab, takes rounds at the revision the caller read, and hands a stale caller the tab as it stands", () => {
     const id = pg.sql(open("Table 4"));
     expect(pg.sql(asServiceRole("select label || ':' || status || ':' || source || ':' || revision || ':' || lines::text || ':' || (closed_at is null) from public.pub_tabs")))
@@ -73,7 +70,7 @@ describe.skipIf(postgresSkipReason())("a pub's tabs (0341)", () => {
         const id = pg.sql(open(`${from} to ${to}`));
         if (from !== "open") expect(pg.sql(change(id, 0, from))).toBe(`saved:1:${from}`);
         const revision = from === "open" ? 0 : 1;
-        const tab = { status: from, lines: [] };
+        const tab = { status: from, lines: ROUND };
         const moves = changeTab(tab, event[to]) !== tab;
         expect(pg.sql(change(id, revision, to))).toBe(moves ? `saved:${revision + 1}:${to}` : `conflict:${revision}:${from}`);
       }
@@ -202,51 +199,11 @@ describe.skipIf(postgresSkipReason())("a pub's tabs (0341)", () => {
       for (const statement of ["select * from public.pub_tabs", "delete from public.pub_tabs", "update public.pub_tabs set label = 'Bar'", insert,
         `select * from public.open_pub_tab('${PUB}', array['${PUB}'], ${writers([USER])}, '${USER}', 'Bar', 80, gen_random_uuid())`,
         `select public.change_pub_tab(array['${PUB}'], ${writers([USER, STAFF, LATER])}, '${id}', 0, 'void', null, gen_random_uuid())`,
-        `select public.mark_pub_tab_stock_booked(array['${PUB}'], ${writers([USER, STAFF, LATER])}, '${id}')`,
         `select public.pub_tab_lines_valid('[]'::jsonb)`]) {
         expect((await pg.attempt(asBrowserRole(role, sub, statement))).ok).toBe(false);
       }
     }
     expect(pg.sql("select count(*) || ':' || sum(revision) from public.pub_tabs")).toBe(before);
-  });
-
-  it("says once that a closed tab's sale is booked, and only for the pub that holds the tab (0344)", async () => {
-    const mark = (id: string, runs = [USER, STAFF], venue = PUB) => asServiceRole(`select public.mark_pub_tab_stock_booked(array['${venue}'], ${writers(runs)}, '${id}')`);
-    const booked = (id: string) => pg.sql(`select coalesce(stock_booked_at::text, 'due') from public.pub_tabs where id = '${id}'`);
-    const [stillOpen, closed, voided] = ["Stock open", "Stock closed", "Stock void"].map((label) => pg.sql(open(label))) as [string, string, string];
-    expect(pg.sql(change(closed, 0, "closed"))).toBe("saved:1:closed");
-    expect(pg.sql(change(voided, 0, "void"))).toBe("saved:1:void");
-    // A tab that is open or void is never marked. Nor is a tab of another pub, or of accounts that do not run this one.
-    for (const attempt of [mark(stillOpen), mark(voided), mark(closed, [LATER]), mark(closed, [USER, STAFF], "venue-rival")]) pg.sql(attempt);
-    expect([stillOpen, closed, voided].map(booked)).toEqual(["due", "due", "due"]);
-    pg.sql(mark(closed));
-    const at = booked(closed);
-    expect(at).not.toBe("due");
-    pg.sql(mark(closed));
-    expect(booked(closed)).toBe(at);
-    // The answer of a change carries the fact. That is how the app knows a close that arrives again is still due.
-    expect(pg.sql(asServiceRole(`select (c->>'outcome') || ':' || ((c->'tab'->>'stock_booked_at') is not null)
-      from public.change_pub_tab(array['${PUB}'], ${writers([USER, STAFF])}, '${closed}', 1, 'void', null, gen_random_uuid()) c`))).toBe("conflict:true");
-    // The server role cannot set it another way, and no writer can set it on a tab that is not closed.
-    for (const refused of [asServiceRole(`update public.pub_tabs set stock_booked_at = now() where id = '${closed}'`),
-      `update public.pub_tabs set stock_booked_at = now() where id = '${stillOpen}'`]) {
-      expect((await pg.attempt(refused)).ok).toBe(false);
-    }
-  });
-
-  it("rolls 0344 back to tabs with no stock fact, and marks every closed tab when it applies again", () => {
-    const due = pg.sql(open("Stock due"));
-    expect(pg.sql(change(due, 0, "closed"))).toBe("saved:1:closed");
-    pg.applyFile(resolve(MIGRATIONS, "rollback/20261227230000_0344_pub_tab_stock_booked_rollback.sql"));
-    // The store reads this refusal as "before 0344", asks again without the column and books nothing.
-    expect(pg.expectRefusal(asServiceRole("select stock_booked_at from public.pub_tabs"))).toContain("stock_booked_at");
-    expect(pg.sql(asServiceRole(`select (c->>'outcome') || ':' || (c->'tab' ? 'stock_booked_at')
-      from public.change_pub_tab(array['${PUB}'], ${writers([USER, STAFF])}, '${due}', 1, 'void', null, gen_random_uuid()) c`))).toBe("conflict:false");
-    pg.applyFile(resolve(MIGRATIONS, "20261227230000_0344_pub_tab_stock_booked.sql"));
-    // A tab that closed before the migration is never booked: a count since then already holds what it poured.
-    expect(pg.sql("select string_agg(label || ':' || (stock_booked_at is not null), ', ' order by label) from public.pub_tabs where label like 'Stock %'"))
-      .toBe("Stock closed:true, Stock due:true, Stock open:false, Stock void:false");
-    pg.sql("delete from public.pub_tabs where label like 'Stock %'");
   });
 
   it("leaves with the account: deleting the auth user erases the tabs it opened and nobody else's", () => {
@@ -257,11 +214,9 @@ describe.skipIf(postgresSkipReason())("a pub's tabs (0341)", () => {
 
   it("rolls back to a database the store reads as not ready, and applies again", async () => {
     const { tabsNotReady } = await import("@/lib/pubTabsStore");
-    pg.applyFile(resolve(MIGRATIONS, "rollback/20261227230000_0344_pub_tab_stock_booked_rollback.sql"));
-    pg.applyFile(resolve(MIGRATIONS, "rollback/20261227200000_0341_pub_tabs_rollback.sql"));
+    pg.applyFile(resolve(MIGRATIONS, "rollback/20261228101000_0345_pub_tabs_rollback.sql"));
     expect(tabsNotReady(new Error(pg.expectRefusal(asServiceRole("select * from public.pub_tabs"))))).toBe(true);
-    pg.applyFile(resolve(MIGRATIONS, "20261227200000_0341_pub_tabs.sql"));
-    pg.applyFile(resolve(MIGRATIONS, "20261227230000_0344_pub_tab_stock_booked.sql"));
-    expect(pg.sql(asServiceRole("select count(*) || ':' || count(stock_booked_at) from public.pub_tabs"))).toBe("0:0");
+    pg.applyFile(resolve(MIGRATIONS, "20261228101000_0345_pub_tabs.sql"));
+    expect(pg.sql(asServiceRole("select count(*) from public.pub_tabs"))).toBe("0");
   });
 });

@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 import { readFocus, type FocusReport } from "./helpers/keyboardFocus";
 import { expect, test } from "./helpers/ownClientIp";
-import { completeRealPlanHostOnboarding, isSignedInPlanSessionRead, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, isSignedInPlanSessionRead, planWriteHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { storeThemeChoice } from "./helpers/themeClock";
 
 async function createPlan(page: Page, accessToken: string, ownClientIp: string): Promise<string> {
@@ -27,9 +27,8 @@ async function createPlan(page: Page, accessToken: string, ownClientIp: string):
   const body = await created.json() as { memberToken: string; plan: { plan: { id: string } } };
   const planId = body.plan.plan.id;
   const ready = await api.patch(`/api/plans/${planId}`, {
-    headers: { "x-real-ip": ownClientIp },
+    headers: planWriteHeaders(accessToken, body.memberToken, ownClientIp),
     data: {
-      memberToken: body.memberToken,
       status: "ready",
       context: {
         nightArea: "clapham", daypart: "evening", partyType: "friends", groupSize: 3, budget: "value",

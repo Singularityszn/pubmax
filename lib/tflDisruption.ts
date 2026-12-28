@@ -10,13 +10,12 @@
 // material to say, the caller renders nothing.
 //
 // Split, like lib/tfl.ts: the pure filtering/mapping/copy logic lives here and
-// is unit-tested on fixtures (no network). Only fetchLineStatuses() touches the
-// wire, and it uses the same keyless api.tfl.gov.uk style, with a sensible
-// server-side revalidate so we never fetch per render.
+// is unit-tested on fixtures (no network). The fetch is in
+// lib/tflLineStatusRead.server.ts, so client code that imports a label helper
+// from here takes no server code with it.
 
 import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
 import { NIGHT_PATCHES, type NightPatchId } from "@/lib/nightPatches";
-import { discardBody } from "@/lib/responseBody";
 import { isRecord } from "@/lib/isRecord";
 import { SERVICE_DAY_ROLLBACK_HOUR } from "@/lib/tfl";
 
@@ -401,56 +400,4 @@ export function disruptionForPatch(
     kind: top.kind,
     line: describeDisruption(top),
   };
-}
-
-// ---------------------------------------------------------------------------
-// Fetch (the only impure part). Keyless TfL Line Status for the modes a
-// Londoner heading home uses, one call for every line, cached server-side.
-// ---------------------------------------------------------------------------
-
-const TFL_HOST = "api.tfl.gov.uk";
-// Modes whose lines appear in the relevance table. detail=true gives us the
-// validityPeriods a planned closure needs plus a human reason string.
-const STATUS_MODES = "tube,dlr,elizabeth-line,overground";
-// Revalidate cadence: line status genuinely moves, but not minute to minute for a
-// "will this reshape my night" glance. Five minutes keeps it live-feeling while
-// the Next data cache means we never hit TfL per render.
-const DISRUPTION_REVALIDATE_SECONDS = 300;
-const CALL_TIMEOUT_MS = 9000;
-
-function statusUrl(): string {
-  const base = `https://${TFL_HOST}/Line/Mode/${STATUS_MODES}/Status?detail=true`;
-  const key = process.env.TFL_APP_KEY;
-  return key ? `${base}&app_key=${encodeURIComponent(key)}` : base;
-}
-
-/**
- * Fetch TfL Line Status for the night modes, revalidated server-side. Returns
- * null on ANY failure (network, timeout, non-2xx, bad JSON) — the surface then
- * simply renders nothing, never an error. Never throws.
- */
-export async function fetchLineStatuses(): Promise<RawLineStatus[] | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), CALL_TIMEOUT_MS);
-  try {
-    const res = await fetch(statusUrl(), {
-      signal: controller.signal,
-      headers: {
-        accept: "application/json",
-        "user-agent": "PubMaxxing/1.0 (+https://pubmaxxing.com)",
-      },
-      // Next data cache: shared across requests, refreshed every 5 min. This is
-      // what makes the layer server-side-with-revalidate rather than per-render.
-      next: { revalidate: DISRUPTION_REVALIDATE_SECONDS },
-    });
-    if (!res.ok) {
-      discardBody(res);
-      return null;
-    }
-    return lineStatusesFromBody(await res.json());
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
 }

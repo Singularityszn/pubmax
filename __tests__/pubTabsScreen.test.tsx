@@ -13,7 +13,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   caller: null as string | null,
   fetch: null as null | ((url: string, init: RequestInit) => Promise<Response>),
+  /** The pub's price list as its server reads it. The phone reads the same list, on its own timer. */
+  prices: { drinks: [], sent: [] } as { drinks: { field: string; price: number }[]; sent: { field: string; price: number; status: "pending" | "accepted" | "rejected" }[] },
 }));
+vi.mock("@/lib/businessPrices.server", () => ({ readBusinessPrices: async () => state.prices }));
 vi.mock("@/lib/authServer", () => ({
   callerAuthIdentity: async () => (state.caller ? { id: state.caller } : null),
 }));
@@ -28,7 +31,6 @@ vi.mock("@/lib/authedFetch", () => ({
 import { GET, PATCH, POST } from "@/app/api/business/tabs/route";
 import PubTabs from "@/components/business/PubTabs";
 import { PubPricesProvider } from "@/components/business/usePubPrices";
-import type { BusinessPrices } from "@/lib/businessPrices";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import type { BusinessTabs } from "@/lib/pubTabs";
 import { __resetPubTabs } from "@/lib/pubTabsStore";
@@ -42,7 +44,7 @@ type Sent = { method: string; body: Record<string, unknown> | null };
 
 let host: HTMLDivElement;
 let root: Root;
-let prices: BusinessPrices;
+let priceReadsFail: boolean;
 /** Holds a request before the server sees it, until the test lets it go. */
 let hold: ((sent: Sent) => Promise<void> | void) | null;
 let tabReadsFail: boolean;
@@ -53,7 +55,10 @@ async function server(url: string, init: RequestInit): Promise<Response> {
   const gone = new Promise<never>((_, reject) => init.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
   const answer = (async () => {
     await hold?.(sent);
-    if (path === "/api/business/prices") return Response.json(prices);
+    if (path === "/api/business/prices") {
+      if (priceReadsFail) throw new TypeError("offline");
+      return Response.json(state.prices);
+    }
     if (sent.method === "GET") {
       if (tabReadsFail) throw new TypeError("offline");
       return GET(new Request(`${ORIGIN}${url}`));
@@ -126,7 +131,8 @@ beforeEach(async () => {
   await held();
   vi.useFakeTimers();
   state.fetch = server;
-  prices = { drinks: [ESTRELLA, NEGRONI], sent: [] };
+  state.prices = { drinks: [ESTRELLA, NEGRONI], sent: [] };
+  priceReadsFail = false;
   hold = null;
   tabReadsFail = false;
   host = document.createElement("div");
@@ -146,20 +152,48 @@ describe("the tabs screen", () => {
   it("sells a drink at the price the pub holds now, and sees prices that arrive later", async () => {
     await mount();
     await openTab("Table 4");
-    prices = { drinks: [{ ...ESTRELLA, price: 6.95 }, NEGRONI], sent: [] };
+    state.prices = { drinks: [{ ...ESTRELLA, price: 6.95 }, NEGRONI], sent: [] };
     await pass(60_000);
     await tap(/^Add Estrella, pint/);
     expect((await heldTab("Table 4"))!.lines).toEqual([{ field: "Estrella, pint", name: "Estrella, pint", quantity: 1, unitPence: 695 }]);
   });
 
+  it("asks before a round goes on at a price that moved, and says when its prices may be old", async () => {
+    await mount();
+    await openTab("Table 4");
+    await tap(/^Add Estrella, pint/);
+    // Happy hour ends on the pub's list. This phone still shows the old price.
+    const alert = () => host.querySelector('[role="alert"]')?.textContent ?? "";
+    state.prices = { drinks: [{ ...ESTRELLA, price: 6.95 }, NEGRONI], sent: [] };
+    await tap(/^Add Estrella, pint, £6\.65/);
+    expect(alert()).toContain("Estrella, pint is now £6.95, not £6.65. Nothing was added.");
+    // The list is read again at once, so the next tap shows what it saves at.
+    expect(button(/^Add Estrella, pint, £6\.95/)).toBeTruthy();
+    // The price moves again before the person agrees. The pub asks again.
+    state.prices = { drinks: [{ ...ESTRELLA, price: 7.25 }, NEGRONI], sent: [] };
+    await tap("Add at £6.95");
+    expect(alert()).toContain("Estrella, pint is now £7.25, not £6.95.");
+    // "One more" on the line that went on at the old price asks too.
+    await tap("One more Estrella, pint");
+    expect(alert()).toContain("Estrella, pint is now £7.25, not £6.65.");
+    expect((await heldTab("Table 4"))!.lines).toEqual([{ field: "Estrella, pint", name: "Estrella, pint", quantity: 1, unitPence: 665 }]);
+    await tap("Add at £7.25");
+    expect(alert()).toBe("");
+    expect((await heldTab("Table 4"))!.lines.map((line) => [line.quantity, line.unitPence])).toEqual([[1, 665], [1, 725]]);
+
+    priceReadsFail = true;
+    await pass(30_000);
+    expect(said()).toContain("These prices may be out of date.");
+  });
+
   it("a pub with no prices sees them when it adds them, and is told when one is being checked", async () => {
-    prices = { drinks: [], sent: [] };
+    state.prices = { drinks: [], sent: [] };
     await mount();
     expect(host.textContent).toContain("You have no prices yet.");
-    prices = { drinks: [], sent: [{ field: "Estrella, pint", price: 6.65, status: "pending" }] };
+    state.prices = { drinks: [], sent: [{ field: "Estrella, pint", price: 6.65, status: "pending" }] };
     await pass(60_000);
     expect(host.textContent).toContain("We’re checking");
-    prices = { drinks: [ESTRELLA], sent: [{ field: "Estrella, pint", price: 6.65, status: "accepted" }] };
+    state.prices = { drinks: [ESTRELLA], sent: [{ field: "Estrella, pint", price: 6.65, status: "accepted" }] };
     await pass(60_000);
     expect(button("Open a tab")).toBeTruthy();
   });

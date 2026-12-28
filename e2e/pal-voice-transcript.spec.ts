@@ -5,6 +5,7 @@ import { projectOnMap } from "./helpers/mapCameraProbe";
 import { expect, test } from "./helpers/ownClientIp";
 import { answerTool, eventId, hear, nextEventId, requestTool, say, toneChunk } from "./helpers/palVoiceSocket";
 import { askForFourPubs, openPalForVoiceTest, startCallFromMapChip } from "./helpers/palVoice";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { expectMapLoadingFrameReleased } from "./helpers/mobileMapShell";
 import { storeThemeChoice } from "./helpers/themeClock";
 
@@ -13,6 +14,10 @@ import { storeThemeChoice } from "./helpers/themeClock";
 // event shapes (initiation, audio, agent_response, tentative and final user
 // transcripts), so the panel is proved on what it will receive, without a key
 // or a paid minute. Evidence lands in artifacts/pal-voice-transcript/ (gitignored).
+//
+// A test that opens the main map takes the blank basemap (installDeterministicMapBasemap).
+// The small map in the chat counts as ready only when it has drawn streets, so the two
+// groups that wait for it keep the live basemap.
 
 const SHOTS = process.env.PAL_VOICE_EVIDENCE_DIR ?? "artifacts/pal-voice-transcript";
 const SIGNED_URL = "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=agent_e2e&conversation_signature=e2e";
@@ -161,9 +166,7 @@ for (const width of [390, 1440]) {
     await expect(bar).toBeVisible();
     say(socket, "Your recommended pubs are on the map.");
     await expect(bar).toContainText("Your recommended pubs are on the map.");
-    await page.getByRole("button", { name: "End", exact: true }).click();
     await page.goto("/pal");
-    await page.reload();
     await expect(page.locator(".palMemoryList")).toContainText("Cask ale");
   });
 }
@@ -173,6 +176,7 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await storeThemeChoice(page, theme);
     await page.emulateMedia({ colorScheme: theme });
+    await installDeterministicMapBasemap(page);
     let releases = 0;
     page.on("request", (request) => {
       if (new URL(request.url()).pathname === "/api/pub-pal/voice-token" && request.postDataJSON()?.action === "release") releases += 1;
@@ -251,6 +255,7 @@ type CameraReading = { center: [number, number]; zoom: number; moving: boolean; 
 /** A live call on the main map at rest, with a grounded four-pub answer ready to deliver. */
 async function openVoiceMap(page: Page, width: number) {
   await page.setViewportSize({ width, height: 844 });
+  await installDeterministicMapBasemap(page);
   let socket: WebSocketRoute;
   if (width === 1440) {
     // The map's own chip starts the call in place. A phone has no chip, so its call starts on /pal.
@@ -337,6 +342,7 @@ test("a cold /map defers the voice transport chunk until the chip tap", async ({
   // The runtime WebSocket access identifies the transport chunk independently
   // of its filename or source. A cold download of that chunk fails this check.
   await releaseDeferredShell(page);
+  await installDeterministicMapBasemap(page);
   const { opened } = await preparePalAccount(page, false, undefined, false, true);
   const scripts = new Set<string>();
   page.on("request", (request) => {
@@ -451,6 +457,7 @@ for (const detailFirst of [true, false]) {
 for (const action of ["mute", "delete", "leave", "sign out"] as const) {
   test(`voice boundary: ${action} stops the real SDK socket and microphone`, async ({ page }) => {
     await page.setViewportSize({ width: action === "sign out" ? 1440 : 390, height: 844 });
+    await installDeterministicMapBasemap(page);
     await page.addInitScript(() => {
       const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       const tracks: MediaStreamTrack[] = [];
@@ -499,6 +506,7 @@ async function openStep6(page: Page, [width, theme, reducedMotion]: Step6) {
   await page.setViewportSize({ width, height: 1000 });
   await storeThemeChoice(page, theme);
   await page.emulateMedia({ reducedMotion });
+  await installDeterministicMapBasemap(page);
   const socket = await openLiveVoice(page);
   const venues = [
     { id: "venue-1t8siin", lat: 51.5139, lng: -0.132474 },
@@ -606,6 +614,7 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
   test(`${width}px ${theme}: the agent's map tools fly to an area, focus, open and clear picks, and refuse a pick not on the map`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 844 });
     await storeThemeChoice(page, theme);
+    await installDeterministicMapBasemap(page);
     const socket = await openLiveVoice(page);
     const sent: { type?: string; text?: string; tool_call_id?: string; result?: string; is_error?: boolean }[] = [];
     socket.onMessage((message) => { sent.push(JSON.parse(String(message))); });

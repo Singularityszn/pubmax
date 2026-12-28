@@ -1,3 +1,4 @@
+import HostedEventNotes from "./HostedEventNotes";
 import AnalyticsSwitch from "@/components/AnalyticsSwitch";
 import { LEGAL_REVISION_DATES, legalRevisionLabel } from "@/lib/legalRevisionDates";
 import Link from "next/link";
@@ -547,6 +548,8 @@ export default function PrivacyPage() {
         </p>
       </section>
 
+      <HostedEventNotes />
+
       <section className="legalSection" aria-labelledby="crews">
         <h2 id="crews" className="legalH2">Social Crews</h2>
         <p className="legalBody">
@@ -842,6 +845,16 @@ export default function PrivacyPage() {
               directions link gives <code>google.com</code> your origin rounded
               to three decimal places and the selected venue. Other Google map
               links include the venue or search only, not your shared location.
+            </dd>
+          </div>
+          <div className="legalRow">
+            <dt>Pubs on your Plan</dt>
+            <dd>
+              If a Plan of two or more people has a stop at a pub tonight, the
+              people who run that pub see how many people are in the Plan and
+              roughly when the night starts, to the quarter hour. They also see
+              whether their pub is the first stop. They do not see your name,
+              your handle, the Plan or its other stops.
             </dd>
           </div>
           <div className="legalRow">

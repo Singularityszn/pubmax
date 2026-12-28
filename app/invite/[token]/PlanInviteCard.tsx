@@ -8,7 +8,10 @@ import { PintPriceBadge } from "@/components/PriceBadge";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import InviteMapLink from "@/components/plan/InviteMapLink";
 import PlanInviteCalendar from "@/components/plan/PlanInviteCalendar";
+import { useTimeVote } from "@/components/plan/PlanTimeVote";
+import PlanInvitationChats from "@/components/plan/PlanInvitationChats";
 import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
+import PlanStopDeal, { usePlanStopDeals } from "@/components/plan/PlanStopDeal";
 import InviteMeetingChange from "@/components/plan/InviteMeetingChange";
 import VibesPoster from "@/components/plan/VibesPoster";
 import { trackEvent } from "@/lib/analytics";
@@ -20,7 +23,7 @@ import { numberPlanStops } from "@/lib/planStopNumbers";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { closedPubLine } from "@/lib/verifiedClosedPubs";
-import { planStartWords } from "@/lib/planPresentation";
+import { planNewYearHoursNote, planStartWords } from "@/lib/planPresentation";
 import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
 import { inviteDetails } from "@/lib/planInviteDetails";
 
@@ -40,13 +43,29 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
   /** Null when the replies could not be read. */
   rsvp: PlanInviteRsvpSummary | null;
 }) {
-  const [edited, setEdited] = useState<InviteDetails | null>(null);
+  const [edited, saveEdit] = useState<InviteDetails | null>(null);
+  const { data, options, problem, run } = useTimeVote(initial.id, token);
+  const setEdited = (next: InviteDetails) => {
+    saveEdit(next);
+    void run();
+  };
   const plan = edited ?? initial;
   const { stops, drink, costPence, alcoholOptionalLine } = plan;
+  const hoursNote = planNewYearHoursNote(plan.startTime);
   const start = planStartWords(plan.startTime);
   // The numbers are the plan card's: the first stop is 1 (lib/planStopNumbers).
   const numbered = numberPlanStops(stops);
   const usesPintPrices = planUsesPintPrices(drink);
+  const deals = usePlanStopDeals(numbered.map((stop) => stop.venueId).join(","), plan.startTime);
+  // A move can change the pub and directions too. The ballot only carries the time.
+  if (data && (!edited || data.confirmed) && Date.parse(data.startTime) !== Date.parse(plan.startTime)) {
+    return <div className="invite__mat invite__mat--plan">
+      <p role="status">The meeting time has changed. Check the latest Plan before you reply.</p>
+      <button className={buttonVariants({ size: "large", shape: "pill" })} onClick={() => window.location.reload()}>
+        Reload the invitation
+      </button>
+    </div>;
+  }
   const meet = numbered.find((stop) => stop.position === plan.meetingPosition) ?? null;
   const open = numbered.filter((stop) => !stop.closure);
   const calendarStops = numbered.filter((stop) => !stop.shut && (!meet || meet.shut || stop.position >= meet.position));
@@ -65,12 +84,16 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
       /> : <div className="invite__cover invite__cover--art"><VibesPoster caption={start?.weekday.toUpperCase() ?? "PUB NIGHT"} going /></div>}
 
       <PlanInviteRsvp
+        voting={!data && !problem ? "loading" : !!options}
+        startTime={plan.startTime}
+        onTimeConflict={run}
         token={token}
         planId={plan.id}
         title={plan.title}
         hostHandle={hostHandle}
         initialRsvp={rsvp}
         anchorVenueId={plan.anchorVenueId}
+        nextPub={meet && !meet.shut && !meet.closure ? meet : undefined}
         onSaved={saved => setEdited(inviteDetails(saved, initial.stops))}
         actions={directions || canAddToCalendar ? (
           <div className="invite__actions">
@@ -80,6 +103,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
             {canAddToCalendar ? (
               <PlanInviteCalendar
                 startTime={plan.startTime}
+                durationMinutes={plan.event?.duration}
                 plan={{
                   id: plan.id,
                   title: plan.title,
@@ -103,6 +127,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
                     <span>{stop.venueName}</span>
                     {stop.closure ? <small>{stop.closure}</small> : null}
                     {stop.drinkReport ? <small>{stop.drinkReport}</small> : null}
+                    {stop.closure ? null : <PlanStopDeal small deal={deals.get(stop.venueId)} />}
                   </div>
                   {usesPintPrices && stop.listedPint ? (
                     <PintPriceBadge className="invite__stopPrice" priceGbp={stop.listedPint.pence / 100} venueId={stop.venueId} place={stop.coordinates && { lat: stop.coordinates[1], lng: stop.coordinates[0] }} />
@@ -118,8 +143,11 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
           <>
             <p className="invite__fact invite__start">
               <CalendarDays size={22} aria-hidden="true" />
-              <span>{start?.line ?? "Time to be confirmed"}</span>
+              <span>{options ? "Time up for a vote" : start?.line ?? "Time to be confirmed"}</span>
             </p>
+            {options}
+            {!options && problem && <button className="inviteRsvp__textButton" type="button" onClick={() => void run()}>Check meeting time again</button>}
+            {data?.confirmed && <p role="status">The host has chosen the time. Please confirm your reply below.</p>}
             {meet ? (
               <div className="invite__meet">
                 <InviteMeetingChange key={plan.id} planId={plan.id} venueId={meet.venueId} startTime={plan.startTime} />
@@ -138,11 +166,14 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
                 </div>
               </div>
             ) : null}
+            {plan.event ? <p className="invite__softNote">{plan.event.label}</p> : null}
+            {hoursNote ? <p className="invite__softNote">{hoursNote}</p> : null}
             {plan.note ? <p className="invite__softNote">{plan.note}</p> : null}
             {alcoholOptionalLine ? <p className="invite__softNote">{alcoholOptionalLine}</p> : null}
           </>
         )}
       </PlanInviteRsvp>
+      <PlanInvitationChats planId={plan.id} />
       <InvitePageView hasRsvps={Boolean(rsvp?.guests.length)} />
     </div>
   );

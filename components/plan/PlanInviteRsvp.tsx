@@ -14,6 +14,7 @@ import { trackEvent } from "@/lib/analytics";
 import { AuthActionSessionError, authedActionFetch } from "@/lib/authedFetch";
 import { captureInviteAccount, type InviteAccountGuard } from "@/lib/inviteAccountGuard";
 import { displayHandle } from "@/lib/handleDisplay";
+import { nextNightAtPubHref } from "@/lib/nextNightAtPub";
 import { haptic } from "@/lib/nativeHaptics";
 import { planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
 import {
@@ -76,6 +77,7 @@ export async function resolveInviteRsvpSubmitCapability(
 type InviteRsvpPostInput = {
   planId: string;
   inviteToken: string;
+  startTime?: string;
   status: RsvpStatus;
   capability: InviteRsvpSubmitCapability | null;
 };
@@ -99,6 +101,7 @@ function inviteRsvpRequestInit(
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         status: input.status,
+        startTime: input.startTime,
         ...(capability ? { inviteToken: input.inviteToken, memberToken: capability.token } : {}),
       }),
     },
@@ -106,11 +109,11 @@ function inviteRsvpRequestInit(
 }
 
 /** A first-name reply carries no bearer and no Plan seat. */
-function postGuestInviteRsvp(inviteToken: string, status: RsvpStatus, name: string): Promise<Response> {
+function postGuestInviteRsvp(inviteToken: string, status: RsvpStatus, name: string, startTime?: string): Promise<Response> {
   return fetch(`/api/invite/${encodeURIComponent(inviteToken)}/rsvp`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ status, name }),
+    body: JSON.stringify({ status, name, startTime }),
   });
 }
 
@@ -314,12 +317,16 @@ async function fetchReplies(token: string, signal: AbortSignal): Promise<PlanInv
 }
 
 export default function PlanInviteRsvp({
+  voting,
+  startTime,
+  onTimeConflict,
   token,
   planId,
   title,
   hostHandle,
   initialRsvp,
   anchorVenueId,
+  nextPub,
   onSaved,
   actions,
   pubs,
@@ -329,8 +336,12 @@ export default function PlanInviteRsvp({
   planId: string;
   title: string;
   hostHandle: string;
+  voting?: boolean | "loading";
+  startTime?: string;
+  onTimeConflict?: () => void;
   initialRsvp: PlanInviteRsvpSummary | null;
   anchorVenueId?: string | null;
+  nextPub?: { venueId: string; venueName: string };
   onSaved?: (state: PlanState) => void;
   /** What a person who is coming does next. */
   actions?: ReactNode;
@@ -396,9 +407,10 @@ export default function PlanInviteRsvp({
   );
   const reply = sentReply ?? standingReply(rsvp, kept, accountReady && handle ? displayHandle(handle) : null);
   const status = selectedStatus ?? reply?.status ?? null;
-  const { replayTapped, replayMissing, missingReplayNotice, setMissingReplayNotice } = useInviteReplay(token, accountReady);
+  const { replayTapped, replayMissing, missingReplayNotice, setMissingReplayNotice } = useInviteReplay(token, accountReady, startTime);
   const answered = reply !== null && !changing && !missingReplayNotice ? reply : null;
   const coming = answered !== null && answered.status !== "declined";
+  const nextNight = coming && !isHost && nextPub ? nextNightAtPubHref(nextPub.venueId, nextPub.venueName) : null;
 
   // The reply form leaves the page once it is sent, so focus goes to the answer.
   useEffect(() => {
@@ -462,10 +474,11 @@ export default function PlanInviteRsvp({
       setRsvpPlanRecovery(false);
 
       try {
-        const submitted = isGuest ? { response: await postGuestInviteRsvp(token, chosen, guestName), capability: null } : await submitInviteRsvpAtMembershipBoundary({
+        const submitted = isGuest ? { response: await postGuestInviteRsvp(token, chosen, guestName, startTime), capability: null } : await submitInviteRsvpAtMembershipBoundary({
           planId,
           inviteToken: token,
           status: chosen,
+          startTime,
           currentToken: memberToken,
           currentRole: role,
         }, (id) => restorePlanCapability(id, "invite-reply"), accountRequest, readAccount);
@@ -479,6 +492,11 @@ export default function PlanInviteRsvp({
           const recoverOnPlan = submitted.capability?.role === "guest" && failure?.code === "PLAN_INVITE_RSVP_FORBIDDEN";
           setRsvpPlanRecovery(recoverOnPlan);
           discardBody(res);
+          if (failure?.code === "PLAN_TIME_VOTE_OPEN" || failure?.code === "PLAN_TIME_CHANGED") {
+            setRsvpError("Your reply wasn’t saved. Check the meeting time above.");
+            onTimeConflict?.();
+            return;
+          }
           const hostReply = submitted.capability?.role === "host" || failure?.code === "PLAN_HOST_CANNOT_RSVP";
           setRsvpError(recoverOnPlan ? "Change your crew status on the plan." : replyErrorLine(res.status, failure?.code, hostReply, isGuest));
           return;
@@ -509,7 +527,7 @@ export default function PlanInviteRsvp({
           setMissingReplayNotice(false);
           if (chosen === "declined") keepDeviceRsvp(planId, deviceStorage(), "declined");
           else if (row) keepDeviceRsvp(planId, deviceStorage(), row.id);
-          takePendingPlanInviteRsvp(window.location.search, token, safeLocalStorage(), Date.now());
+          takePendingPlanInviteRsvp(window.location.search, token, safeLocalStorage(), Date.now(), startTime);
           dropPendingReplyFromAddress();
           if (chosen !== "declined") trackEvent("invite_rsvp_submitted", { status: chosen, isUpdate: data.isUpdate === true, replyAs: isGuest ? "guest" : "account" });
           // The night, not the RSVP, is the unit: the server hands back a
@@ -533,7 +551,7 @@ export default function PlanInviteRsvp({
         setSubmittingRsvp(false);
       }
     },
-    [guestName, handle, isGuest, kept, memberToken, planId, readAccount, role, rsvp, setMissingReplayNotice, submittingRsvp, token],
+    [guestName, handle, isGuest, kept, memberToken, onTimeConflict, planId, readAccount, role, rsvp, setMissingReplayNotice, startTime, submittingRsvp, token],
   );
 
   // Back from sign-in or the handle claim: finish the reply this device tapped,
@@ -547,18 +565,23 @@ export default function PlanInviteRsvp({
     if (replayMissing) dropPendingReplyFromAddress();
   }, [replayMissing]);
   useEffect(() => {
-    if (!accountReady || pendingReplyHandled.current || !replayTapped) return;
+    if (!accountReady || pendingReplyHandled.current || !replayTapped || voting === "loading") return;
+    if (voting) {
+      pendingReplyHandled.current = true;
+      dropPendingReplyFromAddress();
+      return;
+    }
     const replay = captureInviteAccount(() => viewerId.current);
     if (!replay.same()) return;
     pendingReplyHandled.current = true;
     void submitRsvpRef.current(replayTapped, replay);
-  }, [accountReady, replayTapped]);
+  }, [accountReady, replayTapped, voting]);
 
   const openAccountDoor = useCallback(() => {
     let back = `/invite/${encodeURIComponent(token)}`;
     if (isRsvpStatus(status)) {
       back = planInviteRsvpReturnPath(token, status) ?? window.location.pathname;
-      const saved = markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, status, Date.now());
+      const saved = markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, status, Date.now(), startTime);
       if (!saved && !sentReply && unsavedReply !== status) {
         setUnsavedReply(status);
         setRsvpError("Your reply cannot be saved yet. After signing in, pick your reply again. Continue to sign in or choose a handle.");
@@ -566,7 +589,7 @@ export default function PlanInviteRsvp({
       }
     }
     window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
-  }, [account, sentReply, status, token, unsavedReply]);
+  }, [account, sentReply, startTime, status, token, unsavedReply]);
 
   const onSubmit = useCallback(
     (event: React.FormEvent<HTMLFormElement>) => {
@@ -626,8 +649,8 @@ export default function PlanInviteRsvp({
 
       {isHost ? <PlanEditModal planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} onSaved={onSaved} /> : null}
 
-      {coming ? actions : null}
-      {answered || isHost ? null : (
+      {coming && !voting ? actions : null}
+      {voting || answered || isHost ? null : (
         <InviteReplyForm
           handle={accountReady ? handle : null}
           guest={isGuest ? { name: guestName, onName: setGuestName, onSignIn: openAccountDoor } : null}
@@ -662,8 +685,17 @@ export default function PlanInviteRsvp({
       {memberToken && role === "guest" && !rsvpPlanRecovery ? (
         <Link className="inviteRsvp__textButton" prefetch={false} href={`/plan/${planId}`}>Open the plan</Link>
       ) : null}
-      {isGuest && coming ? (
-        <button type="button" className="inviteRsvp__textButton" onClick={openAccountDoor}>Create an account to vote on the plan</button>
+      {coming && (isGuest || nextNight) ? (
+        <div className="invite__actions">
+          {isGuest ? (
+            <button type="button" className="inviteRsvp__textButton" onClick={openAccountDoor}>Create an account to vote on the plan</button>
+          ) : null}
+          {nextNight && nextPub ? (
+            <Link<string> className="inviteRsvp__textButton" prefetch={false} href={nextNight}>
+              Plan another night at {nextPub.venueName}
+            </Link>
+          ) : null}
+        </div>
       ) : null}
       {offerAccount && isGuest && coming ? (
         <KeepNightSheet title={title} reply={replyHeading(answered)} onAccount={openAccountDoor} onClose={keepAsGuest} />

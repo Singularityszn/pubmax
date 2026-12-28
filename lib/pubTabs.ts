@@ -110,7 +110,9 @@ export function cleanTabChange(raw: unknown): TabChange | null {
 /**
  * The tab after one change. Only an open tab changes, and `closed` and `void`
  * are final. A change the tab cannot take answers the same object.
- * A round of a drink the tab holds at the same price raises that line.
+ * A round of a drink the tab holds at the same price raises that line, and at
+ * another price it is a line of its own.
+ * A tab with no drinks sold nothing, so it does not close: it is voided.
  */
 export function changeTab<T extends TabState>(tab: T, change: TabChange): T | TabState {
   if (tab.status !== "open") return tab;
@@ -124,14 +126,15 @@ export function changeTab<T extends TabState>(tab: T, change: TabChange): T | Ta
       }
       return lines.length > TAB_LINES_MAX || lines.some((line) => line.quantity > QUANTITY_MAX) ? tab : { status: "open", lines };
     }
+    // More of a drink is a new round, and a round is an `add`, which the pub's price list prices. This only takes drinks off.
     case "quantity":
-      return change.line < tab.lines.length
+      return change.quantity < (tab.lines[change.line]?.quantity ?? 0)
         ? { status: "open", lines: tab.lines.map((line, at) => (at === change.line ? { ...line, quantity: change.quantity } : line)) }
         : tab;
     case "remove":
       return change.line < tab.lines.length ? { status: "open", lines: tab.lines.filter((_, at) => at !== change.line) } : tab;
     case "close":
-      return { status: "closed", lines: tab.lines };
+      return tab.lines.length ? { status: "closed", lines: tab.lines } : tab;
     case "void":
       return { status: "void", lines: tab.lines };
     default: {
@@ -139,6 +142,17 @@ export function changeTab<T extends TabState>(tab: T, change: TabChange): T | Ta
       return unreachable;
     }
   }
+}
+
+/** A drink of a round whose price is not the pub's price now. `unitPence` is that price, or null for a drink the list does not hold. */
+export type RoundPrice = { field: string; unitPence: number | null };
+
+/**
+ * The drinks of a round that the pub's price list does not sell at the price sent, with the price it holds now.
+ * `listed` is that list in whole pence, by drink and serving. None means the round is priced as the pub prices it.
+ */
+export function roundPrices(lines: readonly TabLine[], listed: ReadonlyMap<string, number>): RoundPrice[] {
+  return lines.filter((line) => listed.get(line.field) !== line.unitPence).map((line) => ({ field: line.field, unitPence: listed.get(line.field) ?? null }));
 }
 
 export function tabTotalPence(lines: readonly TabLine[]): number {

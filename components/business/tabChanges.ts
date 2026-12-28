@@ -1,5 +1,5 @@
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
-import { cleanTabLabel, type BusinessTabs, type TabChange } from "@/lib/pubTabs";
+import { cleanTabLabel, type BusinessTabs, type RoundPrice, type TabChange } from "@/lib/pubTabs";
 
 export type ShownTab = BusinessTabs["open"][number];
 /** One attempt to change a tab. A resend carries the same key, so the pub's database writes it once. */
@@ -11,7 +11,13 @@ export type TabTrouble =
   /** Nothing was saved, or no answer came. `again` sends the same attempt, with the same key. */
   | { kind: "failed"; tab: ShownTab; message: string; again: (() => void) | null }
   /** The tab changed first, or is no longer open. The change was not written, and it is never sent again by itself. */
-  | { kind: "changed"; tab: ShownTab };
+  | { kind: "changed"; tab: ShownTab }
+  /**
+   * The pub's price for a drink of the round is not the one this phone showed, so the round was not written. `now` is
+   * null for a drink the list no longer holds. `add` sends the round at the pub's prices, for the person who agrees
+   * to them, and is null when no drink of the round is left to add.
+   */
+  | { kind: "price"; tab: ShownTab; lines: { field: string; was: number; now: number | null }[]; add: (() => void) | null };
 /** The answer to one of this phone's own changes, and when it came. */
 export type OwnTab = { tab: ShownTab; at: number };
 
@@ -115,7 +121,7 @@ export function tabChanges({ send, onTab, onTrouble, onSaving = () => {}, waitMs
 
   async function attempt(sent: TabAttempt): Promise<ShownTab | null> {
     const answer = await answered((stop) => send(sent, stop), waitMs);
-    const body = answer?.body as { tab?: ShownTab; details?: { tab?: ShownTab } } | null | undefined;
+    const body = answer?.body as { code?: string; tab?: ShownTab; details?: { tab?: ShownTab; prices?: RoundPrice[] } } | null | undefined;
     if (answer?.status === 200 && body?.tab) {
       see(body.tab);
       onTab(body.tab);
@@ -129,6 +135,24 @@ export function tabChanges({ send, onTab, onTrouble, onSaving = () => {}, waitMs
       onTrouble(sent.id, { kind: "changed", tab: body.details.tab });
       return null;
     }
+    const prices = body?.code === "PRICE_CHANGED" ? body.details?.prices : undefined;
+    if (answer?.status === 409 && prices && sent.change.type === "add") {
+      const now = new Map(prices.map((price) => [price.field, price.unitPence]));
+      const round = sent.change.lines;
+      // The round again at the pub's prices, without a drink it no longer lists.
+      const repriced = round.flatMap((line) => {
+        const pence = now.has(line.field) ? now.get(line.field)! : line.unitPence;
+        return pence === null ? [] : [{ ...line, unitPence: pence }];
+      });
+      onTrouble(sent.id, {
+        kind: "price",
+        tab: known.get(sent.id)!,
+        lines: round.filter((line) => now.has(line.field)).map((line) => ({ field: line.field, was: line.unitPence, now: now.get(line.field)! })),
+        // The question leaves with the answer, so a second tap cannot add the round twice.
+        add: repriced.length > 0 ? () => { onTrouble(sent.id, null); void change(sent.id, () => ({ type: "add", lines: repriced })); } : null,
+      });
+      return null;
+    }
     // Only a lost answer is worth the same attempt again. The server refused the rest for a reason.
     onTrouble(sent.id, {
       kind: "failed",
@@ -139,20 +163,22 @@ export function tabChanges({ send, onTab, onTrouble, onSaving = () => {}, waitMs
     return null;
   }
 
+  /**
+   * `make` reads the tab as it stands when its turn comes, so two quick taps never work from the same count.
+   * Answers the tab once it is saved, or null when nothing was written.
+   */
+  function change(id: string, make: (tab: ShownTab) => TabChange | null): Promise<ShownTab | null> {
+    const mine = turn(id);
+    return queue(id, () => {
+      const tab = known.get(id);
+      const wanted = tab?.status === "open" && turn(id) === mine ? make(tab) : null;
+      return tab && wanted ? attempt({ key: crypto.randomUUID(), id, revision: tab.revision, change: wanted }) : null;
+    });
+  }
+
   return {
     /** The tabs the screen shows now. */
     see: (tabs: readonly ShownTab[]) => tabs.forEach(see),
-    /**
-     * `make` reads the tab as it stands when its turn comes, so two quick taps never work from the same count.
-     * Answers the tab once it is saved, or null when nothing was written.
-     */
-    change(id: string, make: (tab: ShownTab) => TabChange | null): Promise<ShownTab | null> {
-      const mine = turn(id);
-      return queue(id, () => {
-        const tab = known.get(id);
-        const change = tab?.status === "open" && turn(id) === mine ? make(tab) : null;
-        return tab && change ? attempt({ key: crypto.randomUUID(), id, revision: tab.revision, change }) : null;
-      });
-    },
+    change,
   };
 }

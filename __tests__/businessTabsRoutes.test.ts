@@ -1,13 +1,23 @@
 // A pub's tabs: only its verified operator reads or changes them, many stay
 // open at once, a change from a stale phone loses nothing, an attempt that
-// arrives twice is written once, a closed tab's sale goes on the stock record
-// once, and a pub with no tabs table yet reads as not ready.
+// arrives twice is written once, and a pub with no tabs table yet reads as not
+// ready.
 
 import { randomUUID } from "node:crypto";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ caller: null as string | null }));
+const state = vi.hoisted(() => ({
+  caller: null as string | null,
+  /** The pub's price list, in pounds by drink and serving. Null is a list that cannot be read. */
+  listed: null as Record<string, number> | null,
+}));
+vi.mock("@/lib/businessPrices.server", () => ({
+  readBusinessPrices: async () => {
+    if (!state.listed) throw new Error("menu unavailable");
+    return { drinks: Object.entries(state.listed).map(([field, price]) => ({ field, price })), sent: [] };
+  },
+}));
 vi.mock("@/lib/authServer", () => ({
   callerAuthIdentity: async () => (state.caller ? { id: state.caller } : null),
 }));
@@ -18,9 +28,6 @@ vi.mock("@/lib/venueAliases", async (importOriginal) => ({
 
 import { GET, PATCH, POST } from "@/app/api/business/tabs/route";
 import { __resetPintDrops } from "@/lib/pintDrops";
-import { productKey } from "@/lib/pubCosts";
-import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
-import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
 import { TABS_OPEN_MAX, type BusinessTabs } from "@/lib/pubTabs";
 import { __resetPubTabs, pubTabsStore } from "@/lib/pubTabsStore";
 import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
@@ -57,11 +64,10 @@ const changed = async (tab: Pick<Tab, "id" | "revision">, asked: Record<string, 
 
 beforeEach(async () => {
   state.caller = null;
+  state.listed = { [GUINNESS.field]: 6.2, [WINE.field]: 7.5 };
   __resetPintDrops();
   __resetVenueOperators();
   __resetPubTabs();
-  __resetPubCosts();
-  __resetPubStock();
   await verify("alice", PUB);
   await verify("bob", RIVAL);
 });
@@ -115,7 +121,7 @@ describe("a pub's tabs", () => {
     // Another member of staff takes the next round on the same tab.
     state.caller = "staff";
     four = await changed(four, { type: "add", lines: [{ ...GUINNESS, quantity: 3 }] });
-    bar = await changed(bar, { type: "add", lines: [{ ...WINE, quantity: 2 }] });
+    bar = await changed(bar, { type: "add", lines: [{ ...WINE, quantity: 5 }] });
     bar = await changed(bar, { type: "quantity", line: 0, quantity: 4 });
     four = await changed(four, { type: "remove", line: 1 });
     expect(four).toMatchObject({ revision: 3, lines: [{ ...GUINNESS, quantity: 5 }], totalPence: 3100 });
@@ -166,6 +172,39 @@ describe("a pub's tabs", () => {
     }
   });
 
+  it("prices a round from the pub's own list, and writes none at a price the list does not hold", async () => {
+    state.caller = "alice";
+    const first = randomUUID();
+    const one = await changed(await open("Table 4"), { type: "add", lines: [GUINNESS] }, first);
+    // Happy hour ends. A phone that still shows the old price sends a round, from the list or from "one more".
+    state.listed = { [GUINNESS.field]: 6.5 };
+    for (const asked of [{ type: "add", lines: [GUINNESS, WINE] }, { type: "quantity", line: 0, quantity: 3 }]) {
+      const response = await change(one, asked);
+      expect(response.status).toBe(asked.type === "add" ? 409 : 400);
+      if (asked.type === "add") {
+        expect(await response.json()).toMatchObject({
+          code: "PRICE_CHANGED",
+          details: { prices: [{ field: GUINNESS.field, unitPence: 650 }, { field: WINE.field, unitPence: null }] },
+        });
+      }
+    }
+    expect((await tabs()).open).toEqual([one]);
+    // The person agrees to the new price. The tab holds the drink at both, as two lines.
+    const two = await changed(one, { type: "add", lines: [{ ...GUINNESS, unitPence: 650 }] });
+    expect(two).toMatchObject({ lines: [GUINNESS, { ...GUINNESS, unitPence: 650 }], totalPence: 2540 });
+    // The first round was saved before the price moved. Its attempt again answers the tab, and asks nothing.
+    expect(await changed({ id: one.id, revision: 0 }, { type: "add", lines: [GUINNESS] }, first)).toEqual(two);
+    // A drink comes off at the price it went on, whatever the list says now.
+    expect((await changed(two, { type: "quantity", line: 0, quantity: 1 })).totalPence).toBe(1920);
+
+    // A list that cannot be read prices no round. Taking a drink off needs no price.
+    state.listed = null;
+    const three = (await tabs()).open[0]!;
+    expect((await change(three, { type: "add", lines: [{ ...GUINNESS, unitPence: 650 }] })).status).toBe(503);
+    expect((await tabs()).open).toEqual([three]);
+    expect((await changed(three, { type: "remove", line: 0 })).lines).toEqual([{ ...GUINNESS, unitPence: 650 }]);
+  });
+
   it("writes an attempt that arrives twice once, whatever another phone did between the two sends", async () => {
     state.caller = "alice";
     await verify("staff", PUB);
@@ -210,13 +249,15 @@ describe("a pub's tabs", () => {
     expect(await tabs()).toMatchObject({ open: [], closed: [closed] });
   });
 
-  it("refuses a tab with no place, a change it cannot read and a tab past the limit", async () => {
+  it("refuses a tab with no place, a change it cannot read, the close of a tab with no drinks and a tab past the limit", async () => {
     state.caller = "alice";
     for (const label of ["", "   ", 4, undefined]) expect(await (await send(POST, "POST", { venueId: PUB, label })).json()).toMatchObject({ code: "INVALID_TAB_LABEL" });
     const tab = await open("Table 4, by the window and the fire");
     expect(tab.label).toBe("Table 4, by the window a");
     for (const body of [{ revision: 0, change: { type: "reopen" } }, { change: { type: "close" } }, { revision: -1, change: { type: "close" } },
-      { revision: 0, change: { type: "add", lines: [{ ...GUINNESS, unitPence: 6.2 }] } }, { revision: 0, change: { type: "remove", line: 0 } }]) {
+      { revision: 0, change: { type: "add", lines: [{ ...GUINNESS, unitPence: 6.2 }] } }, { revision: 0, change: { type: "remove", line: 0 } },
+      // A tab with no drinks does not close, whatever the screen sent.
+      { revision: 0, change: { type: "close" } }]) {
       expect(await (await send(PATCH, "PATCH", { venueId: PUB, id: tab.id, ...body })).json()).toMatchObject({ code: "INVALID_TAB_CHANGE" });
     }
     expect((await send(PATCH, "PATCH", { venueId: PUB, id: "table-4", revision: 0, change: { type: "close" } })).status).toBe(404);
@@ -225,7 +266,7 @@ describe("a pub's tabs", () => {
     for (let at = 1; at < TABS_OPEN_MAX; at += 1) await pubTabsStore().open(PUB, "alice", `Table ${at}`, randomUUID());
     expect(await (await send(POST, "POST", { venueId: PUB, label: "One more" })).json()).toMatchObject({ code: "TABS_FULL" });
     // A closed tab leaves room for the next one.
-    await changed(tab, { type: "close" });
+    await changed(await changed(tab, { type: "add", lines: [GUINNESS] }), { type: "close" });
     expect((await send(POST, "POST", { venueId: PUB, label: "One more" })).status).toBe(201);
     expect((await tabs()).open).toHaveLength(TABS_OPEN_MAX);
   });
@@ -272,80 +313,5 @@ describe("a pub's tabs", () => {
       expect(refused.status).toBe(503);
       expect(await refused.json()).toMatchObject({ code: "TABS_NOT_READY" });
     }
-  });
-});
-
-describe("a closed tab and the pub's stock", () => {
-  const KEG = { name: "Guinness", supplier: "Diageo", pack: "50 L keg", parTenths: 20, tied: false };
-  const ROUND = { ...GUINNESS, quantity: 50 };
-  /** Fifty pints are 28,400 ml of a keg that gives 47,500 ml after its 5% loss: 5.979 tenths of a keg. */
-  const SALE = -5.979;
-  /** The pub holds ten kegs and pours its Guinness from them. Answers the id of the stock line. */
-  async function stocked(): Promise<string> {
-    await pubStockStore().add(PUB, "alice", [KEG]);
-    const [line] = await pubStockStore().read(PUB);
-    await pubStockStore().count(PUB, "alice", line!.id, 100);
-    await pubCostsStore().linkDrink(PUB, "alice", GUINNESS.field, productKey(KEG.name, KEG.pack));
-    return line!.id;
-  }
-  const sales = async (lineId: string) => (await pubStockStore().moves(lineId, 50)).filter((move) => move.kind === "sale").map((move) => move.tenths);
-  const round = async (label: string) => await changed(await open(label), { type: "add", lines: [ROUND] });
-
-  it("books each closed tab once, however often the close arrives, and a void books nothing", async () => {
-    state.caller = "alice";
-    const line = await stocked();
-    const first = await round("Table 4");
-    const key = randomUUID();
-    const closed = await changed(first, { type: "close" }, key);
-    expect(closed).not.toHaveProperty("stockDue");
-    expect(await sales(line)).toEqual([SALE]);
-    // The same close arrives again, and the screen reads the tabs: nothing more is booked.
-    expect(await changed(first, { type: "close" }, key)).toEqual(closed);
-    expect((await tabs()).closed[0]).toEqual(closed);
-    expect(await sales(line)).toEqual([SALE]);
-
-    // A second tab pours the same keg: its sale is its own move. A void tab takes nothing.
-    await changed(await round("Bar"), { type: "close" });
-    await changed(await round("Garden"), { type: "void" });
-    await tabs();
-    expect(await sales(line)).toEqual([SALE, SALE]);
-    expect((await pubStockStore().read(PUB))[0]!.onHandTenths).toBe(88);
-  });
-
-  it("closes the tab when the stock write fails, and the next read finishes the sale once", async () => {
-    state.caller = "alice";
-    const line = await stocked();
-    const tab = await round("Table 4");
-    const move = vi.spyOn(pubStockStore(), "move").mockRejectedValueOnce(new Error("the stock record did not answer"));
-    vi.spyOn(console, "error").mockImplementation(() => {});
-
-    expect((await changed(tab, { type: "close" })).status).toBe("closed");
-    expect(await sales(line)).toEqual([]);
-    // Staff on another phone read the tabs. That read books the sale, and the reads after it book nothing.
-    state.caller = "staff";
-    await verify("staff", PUB);
-    expect((await tabs()).night.takingsPence).toBe(31_000);
-    await tabs();
-    expect(await sales(line)).toEqual([SALE]);
-    expect(move).toHaveBeenCalledTimes(2);
-  });
-
-  it("closes as before for a pub with no stock list or no ingredients table, and does not ask again", async () => {
-    state.caller = "alice";
-    const move = vi.spyOn(pubStockStore(), "move");
-    // No stock list: the record takes the move for no line.
-    await pubCostsStore().linkDrink(PUB, "alice", GUINNESS.field, productKey(KEG.name, KEG.pack));
-    await changed(await round("Table 4"), { type: "close" });
-    await tabs();
-    expect(move).toHaveBeenCalledTimes(1);
-
-    // Before migration 0343 the pub's recipes cannot be read in full, so nothing is booked.
-    const line = await stocked();
-    const costs = await pubCostsStore().read(PUB);
-    vi.spyOn(pubCostsStore(), "read").mockResolvedValue({ ...costs, specs: null });
-    await changed(await round("Bar"), { type: "close" });
-    vi.restoreAllMocks();
-    await tabs();
-    expect(await sales(line)).toEqual([]);
   });
 });

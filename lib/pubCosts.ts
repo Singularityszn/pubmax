@@ -68,14 +68,14 @@ export function cleanCostLine(raw: unknown, today: string): CostLineInput | null
   return { supplier, product, pack, quantity, costPence, invoiceDate };
 }
 
-/** The ingredients a store may hold, or null: one to twelve, each product once, each measure 1 to 500 ml in tenths. */
+/** The ingredients a store may hold, or null: one to twelve, each product once, each measure 0.1 to 500 ml in tenths. */
 export function cleanSpecParts(raw: unknown): SpecPart[] | null {
   if (!Array.isArray(raw) || raw.length < 1 || raw.length > SPEC_PARTS_MAX) return null;
   const parts: SpecPart[] = [];
   for (const row of raw as unknown[]) {
     const { productKey: key, ml } = (row && typeof row === "object" ? row : {}) as Record<string, unknown>;
     if (typeof key !== "string" || key.length < 3 || key.length > PRODUCT_KEY_MAX || parts.some((part) => part.productKey === key)) return null;
-    if (typeof ml !== "number" || !(ml >= 1 && ml <= PART_ML_MAX) || Math.abs(ml * 10 - Math.round(ml * 10)) > 1e-6) return null;
+    if (typeof ml !== "number" || !(ml >= 0.1 && ml <= PART_ML_MAX) || Math.abs(ml * 10 - Math.round(ml * 10)) > 1e-6) return null;
     parts.push({ productKey: key, ml: Math.round(ml * 10) / 10 });
   }
   return parts;

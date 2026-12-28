@@ -1,5 +1,6 @@
 "use client";
 
+import { useMapBudget } from "@/components/map/twentyBuys/BudgetContext";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { ChevronDown, Ellipsis, LocateOff, SlidersHorizontal, X } from "lucide-react";
 
@@ -288,6 +289,7 @@ export default function MobileMapShell({
     "pub-pal": palContent,
   });
   const sheetPresentation = contextualSheetPresentation(sheetKind, chooseAreaOpening);
+  const budget = useMapBudget();
   const twentyBuys = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false) && !experienceFilterLabel;
   const drinkLabel = experienceFilterLabel ? "Drinks" : MAP_DRINK_CHIPS.find((chip) => chip.id === drinkChip)?.label ?? drinkLaneLabel;
 
@@ -313,10 +315,10 @@ export default function MobileMapShell({
           >
             <MapChipRow label="Map filters">
               {limitedCoverage ? null : (
-                <ExploreFilter label={`More drinks. ${twentyBuys ? "£20 buys. " : ""}Drink shown on the map: ${drinkLabel}`}
+                <ExploreFilter label={`More drinks. ${twentyBuys ? `${budget} buys. ` : ""}Drink shown on the map: ${drinkLabel}`}
                   expanded={overlay === "drink"} pressed={twentyBuys || (!pintsActive && !experienceFilterLabel)} onClick={() => set("drink")}>
                   {twentyBuys ? (
-                    <span className="mobileMapCountDrink"><strong>£20 buys</strong>{drinkLabel}</span>
+                    <span className="mobileMapCountDrink"><strong>{budget} buys</strong>{drinkLabel}</span>
                   ) : <span>{drinkLabel}</span>}
                   <ChevronDown size={16} aria-hidden="true" />
                 </ExploreFilter>

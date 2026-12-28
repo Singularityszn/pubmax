@@ -8,11 +8,11 @@ import { claudeJsonKeyed, readClaudeJson } from "@/lib/claudeJson.server";
 import { isHarvestableOperatorUrl, normalizeHarvestHostname } from "@/lib/harvest/sourcePolicy";
 import { paidSpendBudgetRefusal } from "@/lib/paidSpendBudget.server";
 import { discardBody } from "@/lib/responseBody";
-import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
-import { venueAreaLabel } from "@/lib/venueDisplay";
-import { readCityVenueIndex } from "@/lib/venueIndex";
+import { getUkNationalPubRows, type NationalPubRow } from "@/lib/ukNationalPubSearch.server";
+import { displayVenueName, venueAreaLabel } from "@/lib/venueDisplay";
+import { readCityVenueIndex, type IndexedVenue } from "@/lib/venueIndex";
 import { postcodeOutwardFromText } from "@/lib/venuePermalinkSlug";
-import { isVerifiedClosedCuratedVenue } from "@/lib/verifiedClosedPubs";
+import { isVerifiedClosedCuratedVenue, verifiedClosedOsmRefs } from "@/lib/verifiedClosedPubs";
 
 type ImportVenue = {
   id: string;
@@ -33,14 +33,32 @@ type ImportCatalog = {
 
 type ExtractedLine = { rawLine: string; name: string; areaHint: string };
 
-async function loadCatalog(): Promise<ImportCatalog> {
+// Only source rows and their name keys survive a request. Closure evidence can expire overnight.
+function indexNames<Row>(nameOf: (row: Row) => string) {
+  const cache = new WeakMap<object, Map<string, Row[]>>();
+  return (source: { values(): Iterable<Row> }, name: string) => {
+    let index = cache.get(source);
+    if (!index) {
+      index = Map.groupBy(source.values(), (row) => normalizedName(nameOf(row)));
+      cache.set(source, index);
+    }
+    return index.get(name) ?? [];
+  };
+}
+
+const curatedByName = indexNames<IndexedVenue>(({ venue }) => venue.name);
+const nationalByName = indexNames<NationalPubRow>((pub) => displayVenueName(pub.name));
+
+async function loadCatalog() {
   const curated = await readCityVenueIndex(getCity("london"));
-  const national = getUkNationalPubCatalog();
-  if (!curated?.size || national.status !== "ready") {
+  const national = getUkNationalPubRows();
+  if (!curated?.size || !national) {
     throw new Error("The pub catalogue is unavailable. Try again.");
   }
   return {
-    curated: [...curated.values()].map(({ venue, slimVenue }) => ({
+    curated,
+    national,
+    fromCurated: ({ venue, slimVenue }: IndexedVenue): ImportVenue => ({
       id: venue.id,
       name: venue.name,
       lat: venue.lat, lng: venue.lng,
@@ -49,16 +67,26 @@ async function loadCatalog(): Promise<ImportCatalog> {
       areaHints: [venue.borough],
       postcodeDistrict: postcodeOutwardFromText(slimVenue.filterHints?.searchText ?? "") ?? undefined,
       closed: isVerifiedClosedCuratedVenue(venue.id),
-    })),
-    national: national.pubs.map((pub) => ({
+    }),
+    fromNational: (pub: NationalPubRow): ImportVenue => ({
       id: pub.id,
-      name: pub.name,
+      name: displayVenueName(pub.name),
       area: pub.address, lat: pub.lat, lng: pub.lng,
       areaHints: pub.address.split(",").map((part) => part.trim()),
       postcodeDistrict: postcodeOutwardFromText(pub.address) ?? undefined,
-      closed: pub.closed,
-    })),
+      closed: verifiedClosedOsmRefs().has(pub.osmRef),
+    }),
   };
+}
+
+type NameLookup = (layer: keyof ImportCatalog, name: string) => readonly ImportVenue[];
+
+async function nameLookup(catalog?: ImportCatalog): Promise<NameLookup> {
+  if (catalog) return (layer, name) => catalog[layer].filter((venue) => normalizedName(venue.name) === name);
+  const { curated, national, fromCurated, fromNational } = await loadCatalog();
+  return (layer, name) => layer === "curated"
+    ? curatedByName(curated, name).map(fromCurated)
+    : nationalByName(national, name).map(fromNational);
 }
 
 const INSTAGRAM_RESERVED_PATHS = new Set([
@@ -182,7 +210,7 @@ function extractLines(text: string): ExtractedLine[] {
   }).filter((line) => line.name.length > 0);
 }
 
-function matchLine(line: ExtractedLine, catalog: ImportCatalog): ImportItem {
+function matchLine(line: ExtractedLine, lookup: NameLookup): ImportItem {
   const name = normalizedName(line.name);
   const hint = ` ${normalizedName(line.areaHint)} `;
   const inHintedArea = (venue: ImportVenue) => [venue.area, venue.postcodeDistrict, ...(venue.areaHints ?? [])]
@@ -191,25 +219,28 @@ function matchLine(line: ExtractedLine, catalog: ImportCatalog): ImportItem {
       return normalized.length > 0 && hint.includes(` ${normalized} `);
     });
   // A known area can select a national namesake before a London pub. Unrecognised prose stays a hint.
-  const hasHintedMatch = Boolean(line.areaHint) && [...catalog.curated, ...catalog.national]
-    .some((venue) => normalizedName(venue.name) === name && inHintedArea(venue));
-  for (const layer of ["curated", "national"] as const) {
-    const matches = [...new Map(catalog[layer]
-      .filter((venue) => normalizedName(venue.name) === name && (!hasHintedMatch || inHintedArea(venue)))
-      .map((venue) => [venue.id, venue])).values()];
-    if (!matches.length) continue;
-    const candidates: ImportCandidate[] = matches.slice(0, 4).map((venue) => ({
-      id: venue.id, name: venue.name, area: venue.area,
-      ...(venue.lat !== undefined && venue.lng !== undefined ? { lat: venue.lat, lng: venue.lng } : {}),
-      ...(venue.postcodeDistrict ? { postcodeDistrict: venue.postcodeDistrict } : {}),
-      ...(venue.closed ? { closed: true as const } : {}),
-      ...(layer === "national" ? { price: null, hasPrice: false } : { hasPrice: venue.hasPrice }),
-      layer,
-    }));
-    if (matches.length > 1) return { ...line, state: "ambiguous", candidates, candidateCount: matches.length };
-    const venue = candidates[0];
-    if (venue) return { ...line, state: venue.closed ? "closed" : "matched", venue };
-  }
+  const curated = lookup("curated", name);
+  const hintedCurated = line.areaHint ? curated.filter(inHintedArea) : curated;
+  if (hintedCurated.length) return matchedLine(line, "curated", hintedCurated);
+  const national = lookup("national", name);
+  const hintedNational = line.areaHint ? national.filter(inHintedArea) : national;
+  if (hintedNational.length) return matchedLine(line, "national", hintedNational);
+  return curated.length ? matchedLine(line, "curated", curated) : matchedLine(line, "national", national);
+}
+
+function matchedLine(line: ExtractedLine, layer: keyof ImportCatalog, venues: readonly ImportVenue[]): ImportItem {
+  const matches = [...new Map(venues.map((venue) => [venue.id, venue])).values()];
+  const candidates: ImportCandidate[] = matches.slice(0, 4).map((venue) => ({
+    id: venue.id, name: venue.name, area: venue.area,
+    ...(venue.lat !== undefined && venue.lng !== undefined ? { lat: venue.lat, lng: venue.lng } : {}),
+    ...(venue.postcodeDistrict ? { postcodeDistrict: venue.postcodeDistrict } : {}),
+    ...(venue.closed ? { closed: true as const } : {}),
+    ...(layer === "national" ? { price: null, hasPrice: false } : { hasPrice: venue.hasPrice }),
+    layer,
+  }));
+  if (matches.length > 1) return { ...line, state: "ambiguous", candidates, candidateCount: matches.length };
+  const venue = candidates[0];
+  if (venue) return { ...line, state: venue.closed ? "closed" : "matched", venue };
   return { ...line, state: "unmatched" };
 }
 
@@ -223,34 +254,39 @@ export async function importPubList(
   const source = sourceAttribution(input.sourceUrl);
   let lines = extractLines(input.text);
   if (!lines.length) throw new RangeError("Paste at least one pub name.");
-  catalog ??= await loadCatalog();
-  if (lines.length < 2) {
-    const extracted = await fallbackLines(input.text, extractFallback);
-    const known = lines.filter((line) => matchLine(line, catalog).state !== "unmatched");
+  const lookup = await nameLookup(catalog);
+  const extracted = lines.length < 2 ? await fallbackLines(input.text, extractFallback) : [];
+  if (extracted.length) {
+    const known = lines.filter((line) => matchLine(line, lookup).state !== "unmatched");
     const preservesKnown = known.every((line) => extracted.some((candidate) =>
       normalizedName(candidate.name) === normalizedName(line.name)));
-    if (extracted.length && preservesKnown) {
+    if (preservesKnown) {
       lines = extracted.map((candidate) => known.find((line) =>
         normalizedName(candidate.name) === normalizedName(line.name)) ?? candidate);
     }
   }
   return {
     source,
-    items: lines.slice(0, 40).map((line) => matchLine(line, catalog)),
+    items: lines.slice(0, 40).map((line) => matchLine(line, lookup)),
     truncated: lines.length > 40,
   };
 }
 
 /** Resolve saved IDs again. Drafts contain no pasted lines or creator claims. */
 export async function importedVenuesById(ids: readonly string[]): Promise<ImportCandidate[]> {
-  const catalog = await loadCatalog();
+  const { curated, national, fromCurated, fromNational } = await loadCatalog();
+  const remaining = new Set(ids.filter((id) => !curated.has(id)));
+  const nationalById = new Map<string, ImportVenue>();
+  for (const row of national) {
+    if (!remaining.size) break;
+    if (remaining.delete(row.id)) nationalById.set(row.id, fromNational(row));
+  }
   return ids.flatMap((id) => {
-    for (const layer of ["curated", "national"] as const) {
-      const venue = catalog[layer].find((candidate) => candidate.id === id);
-      if (venue) return [{ id, name: venue.name, area: venue.area, layer, lat: venue.lat, lng: venue.lng,
-        ...(venue.closed ? { closed: true as const } : {}),
-        ...(layer === "national" ? { price: null, hasPrice: false } : { hasPrice: venue.hasPrice }) }];
-    }
-    return [];
+    const local = curated.get(id);
+    const venue = local ? fromCurated(local) : nationalById.get(id);
+    if (!venue) return [];
+    return [{ id, name: venue.name, area: venue.area, layer: local ? "curated" : "national", lat: venue.lat, lng: venue.lng,
+      ...(venue.closed ? { closed: true as const } : {}),
+      ...(local ? { hasPrice: venue.hasPrice } : { price: null, hasPrice: false }) }];
   });
 }
