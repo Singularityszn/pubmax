@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 
@@ -138,7 +139,7 @@ function Day({ book, onGo }: { book: Book; onGo: (need: DayNeed) => void }) {
               <li key={need.kind}>
                 <button type="button" onClick={() => onGo(need)}>
                   <span>{NEEDS[need.kind](need.count)}</span>
-                  <ChevronRight size={20} aria-hidden="true" />
+                  <ChevronRight size={ICON_SIZE.inline} aria-hidden="true" />
                 </button>
               </li>
             ))}

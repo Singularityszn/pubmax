@@ -4,6 +4,7 @@ import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import "./citySuggestBanner.css";
 import Link from "next/link";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { X } from "lucide-react";
 
 import {
@@ -130,7 +131,7 @@ export default function CitySuggestBanner({
           aria-label="Dismiss city suggestion"
           onClick={dismiss}
         >
-          <X size={14} aria-hidden="true" />
+          <X size={ICON_SIZE.control} aria-hidden="true" />
         </button>
       </div>
     );
@@ -159,7 +160,7 @@ export default function CitySuggestBanner({
         aria-label="Dismiss city suggestion"
         onClick={dismiss}
       >
-        <X size={14} aria-hidden="true" />
+        <X size={ICON_SIZE.control} aria-hidden="true" />
       </button>
     </div>
   );

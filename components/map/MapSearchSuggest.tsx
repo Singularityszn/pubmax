@@ -5,6 +5,7 @@ import { MapPricesReadContext, UkPriceTotalsContext } from "@/components/map/map
 import LondonMapGuides from "@/components/map/LondonMapGuides";
 import MapSearchMissRecovery, { MapSearchPalHandoff, MapSearchPostcodeRecovery } from "@/components/map/MapSearchMissRecovery";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { MapPin, X } from "lucide-react";
 import { Fragment, useCallback, useContext, useDeferredValue, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -678,7 +679,7 @@ export default function MapSearchSuggest({
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={dismissToolbarResults}
               >
-                <X size={16} aria-hidden="true" />
+                <X size={ICON_SIZE.control} aria-hidden="true" />
               </IconButton>
             </div>
           ) : null}

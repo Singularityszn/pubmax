@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { CalendarDays, MapPin, Navigation, UsersRound } from "lucide-react";
 import { useState } from "react";
 
@@ -40,7 +41,7 @@ export default function CrewJoined({ crew, openCrawl, busy, onLeave }: {
           {pub?.point && !closure ? (
             <Button asChild size="large" shape="pill" data-primary-action="">
               <a href={venueDirectionsUrl(pub.point, null)} target="_blank" rel="noopener noreferrer">
-                <Navigation size={20} aria-hidden="true" />Get directions
+                <Navigation size={ICON_SIZE.inline} aria-hidden="true" />Get directions
               </a>
             </Button>
           ) : null}

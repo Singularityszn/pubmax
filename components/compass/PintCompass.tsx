@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type PointerEvent } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronLeft, ChevronRight, Footprints } from "lucide-react";
 
 import SiteNav from "@/components/nav/SiteNav";
@@ -265,7 +266,7 @@ function TargetCard({
           disabled={count < 2}
           aria-label="Previous pub"
         >
-          <ChevronLeft size={16} aria-hidden="true" />
+          <ChevronLeft size={ICON_SIZE.control} aria-hidden="true" />
         </Button>
         <span className="pcCount">
           <span className="pcFigure">{index + 1}</span> of <span className="pcFigure">{count}</span>

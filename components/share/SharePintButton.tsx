@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Share2 } from "lucide-react";
 
 import { PINT_SHARE_LABEL, type PintShare } from "@/lib/pintShare";
@@ -58,7 +59,7 @@ export default function SharePintButton({
           void onShare();
         }}
       >
-        <Share2 size={14} aria-hidden="true" />
+        <Share2 size={ICON_SIZE.inline} aria-hidden="true" />
         {PINT_SHARE_LABEL}
       </button>
       {status ? (

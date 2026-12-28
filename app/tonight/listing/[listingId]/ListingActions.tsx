@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronLeft, ExternalLink, MoreHorizontal, Share } from "lucide-react";
 import { useState } from "react";
 import { ReadyButton } from "@/components/ui/ready-button";
@@ -16,7 +17,7 @@ function ListingRsvpSlot({ sourceHref }: { sourceHref: string | null }) {
   return sourceHref ? (
     <a className="listingAction listingActionPrimary pressable" data-primary-action=""
       href={sourceHref} target="_blank" rel="noopener noreferrer">
-      <ExternalLink size={20} aria-hidden="true" />View listing
+      <ExternalLink size={ICON_SIZE.inline} aria-hidden="true" />View listing
     </a>
   ) : <span className="listingAction">Source link unavailable</span>;
 }
@@ -61,9 +62,9 @@ export default function ListingActions({ title, href, occurrence, sourceHref, pu
     {occurrence ? <div className="listingRsvp"><EventRsvpButton occurrence={occurrence} onSignIn={signIn} /></div> : null}
     <div className={`listingActions${occurrence ? " listingActions--rsvp" : ""}`}>
       {occurrence ? null : <ListingRsvpSlot sourceHref={sourceHref} />}
-      <ReadyButton type="button" className="listingAction pressable" onClick={share}><Share size={20} aria-hidden="true" />Share</ReadyButton>
+      <ReadyButton type="button" className="listingAction pressable" onClick={share}><Share size={ICON_SIZE.inline} aria-hidden="true" />Share</ReadyButton>
       <Link<string> className="listingAction pressable" href={pubHref ?? "/feedback"} aria-label={pubHref ? "More about this pub" : "Report a problem"} prefetch={false}>
-        <MoreHorizontal size={20} aria-hidden="true" />More
+        <MoreHorizontal size={ICON_SIZE.inline} aria-hidden="true" />More
       </Link>
     </div>
     {notice ? <p className="listingShareNotice" role="status">{notice}</p> : null}

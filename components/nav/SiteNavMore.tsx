@@ -6,6 +6,7 @@ import { useClientReady } from "@/lib/useClientReady";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Ellipsis } from "lucide-react";
 import {
   useCallback,
@@ -375,7 +376,7 @@ export default function SiteNavMore({
         }}
       >
         <span>{label}</span>
-        <Ellipsis size={18} aria-hidden="true" className="siteNavMoreChevron" />
+        <Ellipsis size={ICON_SIZE.control} aria-hidden="true" className="siteNavMoreChevron" />
       </button>
       {native || !menu ? menu : createPortal(menu, document.body)}
     </div>

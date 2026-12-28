@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Beer, CalendarDays, Clock3, MapPin, Send, UserRoundCheck, UserRoundPlus, UsersRound } from "lucide-react";
 import { useState } from "react";
 
@@ -77,7 +78,7 @@ export default function PublicCrewPreview({ preview, joinState, busy, problem, o
           {problem ? <p role="alert">{problem}</p> : null}
           {canAsk ? (
             <Button size="large" shape="pill" data-primary-action="" disabled={busy} onClick={() => setAsking(true)}>
-              <UserRoundPlus size={20} aria-hidden="true" />{busy ? "Sending…" : "Ask to join"}
+              <UserRoundPlus size={ICON_SIZE.inline} aria-hidden="true" />{busy ? "Sending…" : "Ask to join"}
             </Button>
           ) : (
             <div role="status">
@@ -93,7 +94,7 @@ export default function PublicCrewPreview({ preview, joinState, busy, problem, o
         <div className="nightScreen__facts">
           <PreviewPub preview={preview} />
           <NightFact icon={CalendarDays} title={when} />
-          {open?.spendBand ? <p className="nightScreen__cost"><Beer size={18} aria-hidden="true" />{formatOpenCrawlShareSpendBand(open.spendBand)}</p> : null}
+          {open?.spendBand ? <p className="nightScreen__cost"><Beer size={ICON_SIZE.inline} aria-hidden="true" />{formatOpenCrawlShareSpendBand(open.spendBand)}</p> : null}
           {here.map((line) => <p key={line} className="nightScreen__soft">{line}</p>)}
         </div>
         {message ? <div className="nightScreen__rule">{message}</div> : null}
@@ -103,7 +104,7 @@ export default function PublicCrewPreview({ preview, joinState, busy, problem, o
       {asking && canAsk ? (
         <NightSheet title={`Ask ${host} to join?`} onClose={() => setAsking(false)} actions={<>
           <Button size="large" shape="pill" disabled={busy} onClick={() => { setAsking(false); onAskToJoin(); }}>
-            <Send size={20} aria-hidden="true" />Send request
+            <Send size={ICON_SIZE.inline} aria-hidden="true" />Send request
           </Button>
           <button type="button" className="nightAction" onClick={() => setAsking(false)}>Cancel</button>
         </>}>

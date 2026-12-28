@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Beer, CalendarDays, Eye, Globe2, UsersRound } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -100,13 +101,13 @@ export default function VibesPostSheet({ state, places, quiz, onClose }: {
     <NightSheet title="Your post in Vibes" onClose={onClose} actions={<>
       {problem ? <p role="alert">{problem}</p> : null}
       <Button size="large" shape="pill" disabled={busy} onClick={() => void post()}>
-        <UsersRound size={20} aria-hidden="true" />{busy ? "Posting…" : `Post ${placesCount(places)} in Vibes`}
+        <UsersRound size={ICON_SIZE.inline} aria-hidden="true" />{busy ? "Posting…" : `Post ${placesCount(places)} in Vibes`}
       </Button>
       <button type="button" className="nightAction" disabled={busy} onClick={onClose}>Keep it private</button>
     </>}>
       {handle ? <div className="nightScreen__lead"><NightFaces count={1} />{hostTeamLabel(handle, quiz)}</div> : null}
       <NightSummary pub={meetable.find((stop) => stop.venueId === meetingVenueId)!.venueName} when={nightWhen(plan.startTime)} />
-      {price ? <p className="nightScreen__cost"><Beer size={18} aria-hidden="true" />{price}</p> : null}
+      {price ? <p className="nightScreen__cost"><Beer size={ICON_SIZE.inline} aria-hidden="true" />{price}</p> : null}
       <label className="nightSheet__field" htmlFor={messageId}>
         Message for newcomers
         <textarea id={messageId} rows={2} maxLength={OPEN_CRAWL_DESCRIPTION_MAX} value={message} disabled={busy} aria-invalid={Boolean(wrong)} aria-describedby={wrong ? `${messageId}-wrong` : undefined}

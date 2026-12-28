@@ -9,6 +9,7 @@
 // [work]" (fictional), and the fixed disclaimer ships on the surface. No em
 // dashes anywhere.
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ExternalLink, X } from "lucide-react";
 
 import { DrinkGlyph } from "@/components/drinks/DrinkGlyph";
@@ -48,7 +49,7 @@ export default function PersonaLensCard({
           onClick={onClose}
           aria-label="Close persona lens"
         >
-          <X size={16} aria-hidden="true" />
+          <X size={ICON_SIZE.control} aria-hidden="true" />
         </button>
       </div>
 

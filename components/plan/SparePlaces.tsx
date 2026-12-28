@@ -2,6 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Eye, Minus, Plus, UserRoundCheck, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -108,7 +109,7 @@ function Offer({ state }: { state: PlanState }) {
         actions={<>
           {said ? <p className="nightNote" role="status">{said}</p> : <NightNote icon={UserRoundCheck}>You choose who joins.</NightNote>}
           <Button size="large" shape="pill" data-primary-action="" onClick={() => { setSaid(""); setSheet("post"); }}>
-            <Eye size={20} aria-hidden="true" />Preview in Vibes
+            <Eye size={ICON_SIZE.inline} aria-hidden="true" />Preview in Vibes
           </Button>
           <button type="button" className="nightAction" onClick={() => void askFriends()}>Ask friends instead</button>
         </>}
@@ -120,9 +121,9 @@ function Offer({ state }: { state: PlanState }) {
             <strong>Spare places</strong>
             <span>For a {quiz ? "team" : "group"} of {going + places}{range.min > 1 && places === range.min ? ". Vibes starts at 4." : ""}</span>
           </span>
-          <IconButton aria-label="One fewer place" disabled={places <= range.min} onClick={() => setPlaces(places - 1)}><Minus size={18} aria-hidden="true" /></IconButton>
+          <IconButton aria-label="One fewer place" disabled={places <= range.min} onClick={() => setPlaces(places - 1)}><Minus size={ICON_SIZE.control} aria-hidden="true" /></IconButton>
           <strong aria-live="polite">{places}</strong>
-          <IconButton aria-label="One more place" disabled={places >= range.max} onClick={() => setPlaces(places + 1)}><Plus size={18} aria-hidden="true" /></IconButton>
+          <IconButton aria-label="One more place" disabled={places >= range.max} onClick={() => setPlaces(places + 1)}><Plus size={ICON_SIZE.control} aria-hidden="true" /></IconButton>
         </div>
       </NightScreen>
 

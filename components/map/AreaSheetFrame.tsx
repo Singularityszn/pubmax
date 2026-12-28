@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { X } from "lucide-react";
 import Kicker from "@/components/ui/kicker";
 import { CHOOSE_AREA_OPENING_HEADING, MAP_SHEET_TITLES } from "@/lib/mobileShell";
@@ -118,7 +119,7 @@ export function ChooseAreaDesktopDialog({
             aria-label={area ? "Close area" : "Close choose area"}
             onClick={onClose}
           >
-            <X size={16} aria-hidden="true" />
+            <X size={ICON_SIZE.control} aria-hidden="true" />
           </button>
         </div>
         {children}

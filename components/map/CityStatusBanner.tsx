@@ -4,6 +4,7 @@
 
 import "./cityStatusBanner.css";
 import { useEffect, useRef, useState } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { AlertTriangle, CloudRain, Info, Sun, TrainFront, X } from "lucide-react";
 
 import PublisherCredit from "@/components/areanews/PublisherCredit";
@@ -386,7 +387,7 @@ export default function CityStatusBanner({ cityId, viewedArea = null, allowCityw
           aria-label="Dismiss city status"
           onClick={dismiss}
         >
-          <X size={14} aria-hidden="true" />
+          <X size={ICON_SIZE.control} aria-hidden="true" />
         </button>
       </div>
       {expanded && hasDetails ? (
@@ -404,7 +405,7 @@ export default function CityStatusBanner({ cityId, viewedArea = null, allowCityw
               aria-label="Close signals list"
               onClick={closeDetails}
             >
-              <X size={14} aria-hidden="true" />
+              <X size={ICON_SIZE.control} aria-hidden="true" />
             </button>
           </div>
           {affectedLines.length > 0 ? (

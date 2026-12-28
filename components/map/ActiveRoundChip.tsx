@@ -2,6 +2,7 @@
 
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Copy, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -146,7 +147,7 @@ export default function ActiveRoundChip({
         Board
       </Link>
       <button type="button" onClick={dismiss} aria-label="Dismiss Round chip">
-        <X size={14} aria-hidden="true" />
+        <X size={ICON_SIZE.control} aria-hidden="true" />
       </button>
     </div>
   );
