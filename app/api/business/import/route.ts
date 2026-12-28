@@ -7,10 +7,12 @@
 //   The sheet comes back marked against the list the pub holds: each line says whether it is new, and `list` counts them.
 //   `unread` names each column that no part of a line is read from.
 // Costs: A COST IS NEVER STORED FROM AN INFERENCE. No heading is read. Every answer is required, and a request that lacks one answers 400 ANSWER_NEEDED:
-//   `separator`, `skip` (rows above the first cost), `columns` { product, pack, cost, supplier | null, quantity | null, date | null } by position,
-//   `supplier` and `date` for every row when the sheet has no such column, `costFor` "pack" | "unit", `vat` "out" | "in" with `vatPercent`.
+//   `separator`, `skip` (rows above the first cost), `columns` { product, cost, pack | null, inPack | null, supplier | null, quantity | null, date | null } by position,
+//   `pack`, `supplier` and `date` for every row when the sheet has no such column, `costFor` "pack" | "unit" | "row" ("row" needs a quantity column),
+//   `vat` "out" | "in" with `vatPercent`, and `figures` "point" | "comma" when a cost or a quantity holds a comma: 1,200.50 or 1.200,50.
 //   `key` names the attempt: the same key writes once (409 ATTEMPT_SEEN on a repeat). `shown` is { lines, pence } as the screen showed them:
 //   when the server works out other lines it stores nothing (409 IMPORT_CHANGED). The screen shows the lines from the same function, lib/costSheet.ts.
+//   One sheet is written at a time for a pub: a second one at the same moment answers 409 IMPORT_BUSY, stores nothing and may go again with its key.
 // The sheet is read again on confirm, so only lines lib/pubImport.ts or lib/costSheet.ts read are written. No part of the sheet is kept.
 
 import { publicApiError } from "@/lib/apiError";
@@ -37,6 +39,7 @@ const REFUSALS = {
   reads_differently: () => publicApiError("Your sheet reads differently now. Check the lines again.", "IMPORT_CHANGED", 409),
   attempt_seen: () => publicApiError("That sheet is already on its way in, or it came in a moment ago. Look at your costs.", "ATTEMPT_SEEN", 409),
   cost_list_full: () => publicApiError(`We keep ${COST_LINES_HELD_MAX} cost lines for a pub. Remove some first.`, "COST_LIST_FULL", 400),
+  busy: () => publicApiError("Another sheet is coming in for this pub. Try again in a moment.", "IMPORT_BUSY", 409, { retryable: true }),
 };
 
 export async function POST(request: Request): Promise<Response> {

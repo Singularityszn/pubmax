@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import CostSheet from "@/components/business/CostSheet";
 import DrinkIngredients from "@/components/business/DrinkIngredients";
@@ -41,6 +41,8 @@ export default function PubMargins({ venueId }: { venueId: string }) {
   const [all, setAll] = useState(false);
   /** The sheet of costs stays open, with what was pasted, while the costs under it are read again. */
   const [sheet, setSheet] = useState<"shut" | "open" | "closed">("shut");
+  /** Focus goes back to the link once. A later change that draws the link again leaves focus where the person is. */
+  const backAtLink = useCallback(() => setSheet("shut"), []);
   const [stale, setStale] = useState<BusinessCosts | null>(null);
   const showDrinks = data?.ready && (data.products.length > 0 || nearby.size > 0 || data.drinks.some((drink) => drink.parts));
   // The row whose change did not save, so the line shows where the operator is looking.
@@ -77,7 +79,7 @@ export default function PubMargins({ venueId }: { venueId: string }) {
       ) : !data || data === stale ? <p role="status">Loading your costs…</p>
         : !data.ready ? <p role="status">Costs are not ready yet.</p> : (
           <>
-            {sheet === "open" ? null : <InvoiceCosts venueId={venueId} currency={currency} onSaved={refresh} onSheet={() => setSheet("open")} fromSheet={sheet === "closed"} />}
+            {sheet === "open" ? null : <InvoiceCosts venueId={venueId} currency={currency} onSaved={refresh} onSheet={() => setSheet("open")} fromSheet={sheet === "closed"} onBackAtLink={backAtLink} />}
             {data.products.length > 0 ? (
               <>
                 <DraughtLoss percent={data.draughtLossPercent} vat={VAT_PERCENT[currency]} failed={failedAt === WASTE}

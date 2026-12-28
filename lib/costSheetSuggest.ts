@@ -5,31 +5,30 @@
 // can change it, and the request carries explicit answers. The server never
 // imports this module: lib/costSheet.ts reads no heading.
 //
-// WHEN A HEADING DOES NOT SETTLE AN ANSWER, NOTHING IS CHOSEN. Two columns that
-// could be the cost, a "Unit price" that may be one case or one bottle, and a
-// bare "Price" that does not say whether VAT is in it are all left for the person.
+// ONLY WHAT A COLUMN HOLDS IS SUGGESTED, because the person sees it above the
+// column. When two columns could be the cost, none is chosen. WHAT THE COST IS
+// FOR, WHETHER VAT IS IN IT AND WHAT A COMMA IS NEVER START ANSWERED: no heading
+// says them for sure, and "Price inc delivery" is not "Price inc VAT".
 
 import { COST_ROLES, COST_SHEET_SEPARATORS, COST_SHEET_SKIP_MAX, type CostRole, type CostSheetSeparator } from "@/lib/costSheet";
 import type { CostSheetDraft } from "@/lib/costSheetFlow";
-import { packFromWords } from "@/lib/packMaths";
 import { readSheetRows, type SheetRow } from "@/lib/sheetText";
 
 const HEADING_ROWS = 6;
 const CODE = /\b(code|sku|ref|reference|no|number|id|plu|barcode|ean)\b/;
+/** A heading for how many one pack holds: "Case size", "Units per case", "Pack qty". */
+const IN_PACK = /\b(case size|case qty|case quantity|pack qty|pack quantity|units? per (case|pack)|per case|per pack|in (a |each )?(case|pack))\b/;
 /** What a heading says a column holds. A column named for a code, a selling price or the VAT itself is none of them. */
 const HEADINGS: Record<CostRole, (label: string) => boolean> = {
   product: (label) => /\b(product|item|description|name|drink|brand)\b/.test(label) && !CODE.test(label),
-  pack: (label) => /\b(pack|size|format|uom)\b/.test(label) && !/\b(price|cost)\b/.test(label),
+  pack: (label) => /\b(pack|size|format|uom)\b/.test(label) && !/\b(price|cost)\b/.test(label) && !IN_PACK.test(label),
+  inPack: (label) => IN_PACK.test(label) && !/\b(price|cost)\b/.test(label),
   cost: (label) => /\b(cost|price|net|nett|gross|amount|value|total|each)\b/.test(label) && !/\b(rrp|retail|sell|selling)\b/.test(label)
     && !/^(vat|tax)( amount| total| value)?$/.test(label),
   supplier: (label) => /\b(supplier|vendor|wholesaler|distributor|brewery)\b/.test(label),
-  quantity: (label) => (/\b(qty|quantity|cases|packs)\b/.test(label) || /^(ordered|delivered)$/.test(label)) && !/\b(on hand|stock|soh)\b/.test(label),
+  quantity: (label) => (/\b(qty|quantity|cases|packs)\b/.test(label) || /^(ordered|delivered)$/.test(label)) && !/\b(on hand|stock|soh)\b/.test(label) && !IN_PACK.test(label),
   date: (label) => /\bdate\b|\btax point\b/.test(label),
 };
-const SAYS_PACK = /\b(case|pack|keg|cask|firkin|barrel|box|crate)\b/;
-const SAYS_UNIT = /\b(bottle|can|single)\b/;
-const SAYS_NO_VAT = /\b(ex|exc|excl|excluding|net|nett|without vat|before vat)\b/;
-const SAYS_VAT = /\b(inc|incl|including|included|gross|with vat)\b/;
 
 const labelOf = (cell: string) => cell.toLowerCase().replace(/[^a-z0-9+£]+/g, " ").trim();
 const hasDigit = (row: SheetRow) => row.cells.some((cell) => /\d/.test(cell));
@@ -41,8 +40,9 @@ function separatorOf(text: string): CostSheetSeparator {
 }
 
 /**
- * The answers the screen starts from. `vatPercent` is the pub's standard rate, shown in the box and used only when the
- * person says VAT is in the costs. `split` is the person's own answer to how the cells are split, when they gave one.
+ * What the screen starts from: what each column holds, and no other answer. `vatPercent` is the pub's standard rate,
+ * shown in the box and used only when the person says VAT is in the costs. `split` is the person's own answer to how
+ * the cells are split, when they gave one.
  */
 export function suggestCostSheet(text: string, vatPercent: number, split?: CostSheetSeparator): CostSheetDraft {
   const separator = split ?? separatorOf(text);
@@ -65,15 +65,8 @@ export function suggestCostSheet(text: string, vatPercent: number, split?: CostS
     const columns = labels.flatMap((label, column) => (label && HEADINGS[role](label) && roles[column] === null ? [column] : []));
     if (columns.length === 1) roles[columns[0]!] = role;
   }
-  const cost = labels[roles.indexOf("cost")] ?? "";
-  const pack = roles.indexOf("pack");
-  // When every pack is one keg or one bottle, a cost for the pack and a cost for the single one are the same figure.
-  const packs = pack === -1 ? [] : rows.slice(skip).flatMap((row) => (row.cells[pack] ? [packFromWords(row.cells[pack]!)?.units ?? 0] : []));
-  const allSingle = packs.length > 0 && packs.every((units) => units === 1);
-  return {
-    separator, skip, roles, supplier: "", date: "",
-    costFor: SAYS_PACK.test(cost) !== SAYS_UNIT.test(cost) ? (SAYS_PACK.test(cost) ? "pack" : "unit") : allSingle ? "pack" : null,
-    vat: SAYS_NO_VAT.test(cost) !== SAYS_VAT.test(cost) ? (SAYS_VAT.test(cost) ? "in" : "out") : null,
-    vatPercent: String(vatPercent),
-  };
+  // A number in a pack is a bare number. A "Case size" of "24 x 330ml" is the pack.
+  const inPack = roles.indexOf("inPack");
+  if (inPack !== -1 && !rows.slice(skip, skip + 20).every((row) => /^\d{0,3}$/.test(row.cells[inPack] ?? ""))) roles[inPack] = roles.includes("pack") ? null : "pack";
+  return { separator, skip, roles, pack: "", supplier: "", date: "", costFor: null, vat: null, vatPercent: String(vatPercent), figures: null };
 }

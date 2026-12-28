@@ -1110,19 +1110,30 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Costs: a cost is never stored from an inference.** With `kind: "costs"`
   the request carries every answer, and the route refuses it with
   `ANSWER_NEEDED` when one is absent: how the cells are split, the first cost
-  row, the column of the product, the pack and the cost by position, the
-  column of the supplier, the number of packs and the date or `null` for
-  each, the supplier and the date of every row when there is no such column,
-  what the cost is for (one pack or one single unit) and whether VAT is in
-  the figure, with its rate. `lib/costSheet.ts` reads no heading. It works
-  each line out from those answers, and the screen runs the same function to
-  show the lines. The request also carries `shown`, the count and the sum the
-  screen showed, and the route stores nothing when its own reading differs.
-  `key` names the attempt. `reserveRateLimit` holds it for ten minutes, so
-  the same attempt writes once, and a fault before any line is stored gives
-  the key back. The lines go through `addCostLines` into the same private
-  cost lines (0332) as the costs route, which does not add a line the pub
-  holds. Only the six parts of a cost line leave the sheet.
+  row, the column of the product and the cost by position, the column of the
+  pack, the number in a pack, the supplier, the number of packs and the date
+  or `null` for each, the pack, the supplier and the date of every row when
+  there is no such column, what the cost is for (one pack, one single unit,
+  or all the packs on the row, which needs the number of packs), whether VAT
+  is in the figure, with its rate, and what a comma in a figure is when a
+  cost or a number of packs holds one. Every figure on a sheet is read the
+  one way. `lib/costSheet.ts` reads no heading. It works each line out from
+  those answers, and the screen runs the same function to show the lines.
+  The screen starts with no answer chosen for what the cost is for, VAT or
+  the comma, and it takes the first two back when their column changes. The
+  number in a pack comes from its own column, from the count the pack writes
+  or, for a pack that names one keg or bottle, is one. A row that gives none
+  is left out when the cost is for one single unit. The request also carries
+  `shown`, the count and the sum the screen showed, and the route stores
+  nothing when its own reading differs. `key` names the attempt.
+  `reserveRateLimit` holds it for ten minutes, so the same attempt writes
+  once, and a fault before any line is stored gives the key back. A second
+  reservation lets one sheet write at a time for a pub, so two sheets at one
+  moment cannot both add a line (`IMPORT_BUSY`). The lines go through
+  `addCostLines` into the same private cost lines (0332) as the costs route.
+  A line from a sheet is new when the pub holds no line with its day, cost,
+  quantity, product, pack and supplier. Only the six parts of a cost line
+  leave the sheet.
 - **Validation:** `lib/pubImport.ts` returns a row that does not read with
   its reason and never guesses one. When two columns could be one part of a
   line, that part goes in `missing` and no row is read until the operator

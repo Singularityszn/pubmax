@@ -13,6 +13,7 @@ vi.mock("@/lib/venueAliases", async (importOriginal) => ({
   storedVenueIds: async (id: string) => [id],
 }));
 
+import { POST as typeCosts } from "@/app/api/business/costs/route";
 import { GET } from "@/app/api/business/export/route";
 import { POST } from "@/app/api/business/import/route";
 import { londonDayKey } from "@/lib/londonHour";
@@ -266,7 +267,7 @@ describe("a pub's sheet of supplier costs", () => {
     "Syrup,bag in box,1,48.00,40.00,03/12/2026,",
   ].join("\n");
   const ANSWERS = {
-    separator: ",", skip: 1, columns: { product: 0, pack: 1, quantity: 2, cost: 3, date: 5, supplier: null },
+    separator: ",", skip: 1, columns: { product: 0, pack: 1, quantity: 2, cost: 3, date: 5, supplier: null, inPack: null },
     supplier: "Fennel & Hart", costFor: "unit", vat: "in", vatPercent: 20,
   };
   // 2 kegs at 171.00 with VAT in: 285.00. 3 cases of 24 at 1.26 a bottle with VAT in: 75.60.
@@ -285,7 +286,11 @@ describe("a pub's sheet of supplier costs", () => {
       [{ columns: { ...columns, date: undefined } }, "Say which column holds the date, or that your sheet has none."],
       [{ columns: { ...columns, date: null } }, "Give the date of these costs."],
       [{ supplier: undefined }, "Give the supplier of these costs."],
-      [{ costFor: undefined }, "Say what the cost is for: one pack, or one single bottle or can."],
+      [{ columns: { ...columns, pack: null } }, "Give the pack of these costs. Write the pack like 11 gal keg, 70 cl bottle or 24 x 330 ml."],
+      [{ costFor: undefined }, "Say what the cost is for: one pack, one single bottle or can, or all the packs on the row."],
+      [{ costFor: "row", columns: { ...columns, quantity: null } }, "Choose the column that says how many packs, or say the cost is for one pack."],
+      // A figure with a comma reads two ways, so the request says which: 1,200.50 or 1.200,50.
+      [{ text: COSTS.replace("171.00", '"171,00"') }, "Say how your sheet writes one thousand two hundred and a half: 1,200.50 or 1.200,50."],
       [{ vat: undefined }, "Say whether VAT is in these costs."],
       [{ vatPercent: undefined }, "Give the VAT rate that is in these costs."],
       [{ key: undefined }, "Send a key for this attempt."],
@@ -343,5 +348,49 @@ describe("a pub's sheet of supplier costs", () => {
     for (const venueId of [PUB, "venue-nowhere"]) expect((await costs({ venueId, key: "attempt-0005" })).status).toBe(403);
     expect(await held(RIVAL)).toEqual([]);
     expect(await held()).toHaveLength(2);
+  });
+
+  it("stores each line once when two sheets come in at the same moment with two keys", async () => {
+    state.caller = "alice";
+    const both = await Promise.all([costs({ key: "attempt-000a" }), costs({ key: "attempt-000b" })]);
+    const answers = await Promise.all(both.map(async (response) => [response.status, (await response.json()).code ?? "saved"]));
+    expect(answers.sort()).toEqual([[201, "saved"], [409, "IMPORT_BUSY"]]);
+    expect(await held()).toHaveLength(2);
+    // The one that waited keeps its key: it goes again and finds the lines there.
+    const waited = both[0]!.status === 409 ? "attempt-000a" : "attempt-000b";
+    expect((await (await costs({ key: waited })).json()).saved).toMatchObject({ added: 0, alreadyThere: 2 });
+    expect(await held()).toHaveLength(2);
+  });
+
+  it("keeps the same product from two suppliers as two costs, and leaves a typed cost as it was", async () => {
+    state.caller = "alice";
+    const SHEET = "Product,Pack,Cost,Supplier\nPeroni,24 x 330ml,25.20,Booker\nPeroni,24 x 330ml,25.20,Matthew Clark";
+    const answers = { ...ANSWERS, columns: { product: 0, pack: 1, cost: 2, supplier: 3, quantity: null, date: null, inPack: null }, supplier: null, date: "2026-12-03", costFor: "pack", vat: "out", vatPercent: null };
+    const two = (key: string) => bring({ venueId: PUB, kind: "costs", text: SHEET, ...answers, key, shown: { lines: 2, pence: 5040 } });
+    // The pub holds the line from Booker. The line from Matthew Clark is still a new cost.
+    const first = await bring({ venueId: PUB, kind: "costs", text: SHEET.split("\n").slice(0, 2).join("\n"), ...answers, key: "attempt-0009", shown: { lines: 1, pence: 2520 } });
+    expect((await first.json()).saved).toMatchObject({ added: 1 });
+    expect((await (await two("attempt-0006")).json()).saved).toMatchObject({ added: 1, alreadyThere: 1 });
+    expect((await (await two("attempt-0007")).json()).saved).toMatchObject({ added: 0, alreadyThere: 2 });
+    expect((await held()).sort()).toEqual(["2026-12-03 Booker: 1 x Peroni, 24 x 330ml = 2520", "2026-12-03 Matthew Clark: 1 x Peroni, 24 x 330ml = 2520"]);
+    // The typed form and the invoice photo go through the costs route. There the supplier is no part of a line, as on main.
+    const typed = await typeCosts(new Request("https://pubmaxxing.com/api/business/costs", { method: "POST", body: JSON.stringify({
+      venueId: PUB, lines: [{ supplier: "Bidfood", product: "Peroni", pack: "24 x 330ml", quantity: 1, costPence: 2520, invoiceDate: "2026-12-03" }],
+    }) }));
+    expect(typed.status).toBe(201);
+    expect(await held()).toHaveLength(2);
+  });
+
+  it("takes the costs file the pub took out back in to the same lines", async () => {
+    state.caller = "alice";
+    expect((await costs()).status).toBe(201);
+    const file = await (await take(PUB, "costs")).text();
+    await verify("alice", RIVAL);
+    const back = await bring({
+      venueId: RIVAL, kind: "costs", text: file, separator: ",", skip: 1, columns: { date: 0, supplier: 1, product: 2, pack: 3, quantity: 4, cost: 5, inPack: null },
+      costFor: "row", vat: "out", key: "attempt-0008", shown: SHOWN,
+    });
+    expect((await back.json()).saved).toMatchObject({ added: 2, refused: 0 });
+    expect((await held(RIVAL)).sort()).toEqual((await held()).sort());
   });
 });

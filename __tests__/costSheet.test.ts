@@ -4,21 +4,31 @@
 
 import { describe, expect, it } from "vitest";
 
-import { cleanCostSheetAnswers, packWord, readCostSheet, shownOf, type CostSheetAnswers } from "@/lib/costSheet";
-import { answersFrom, COST_SHEET_OPEN, costLineWords, costsMayHaveChanged, transitionCostSheet, withRole, type CostSheetDraft, type CostSheetEvent, type CostSheetFlow } from "@/lib/costSheetFlow";
+import { cleanCostSheetAnswers, packWord, readCostSheet, shownOf, type CostSheetAnswers, type CostSheetRead } from "@/lib/costSheet";
+import { answersFrom, asksFigures, COST_SHEET_OPEN, costLineWords, costsMayHaveChanged, transitionCostSheet, withRole, type CostSheetDraft, type CostSheetEvent, type CostSheetFlow } from "@/lib/costSheetFlow";
 import { suggestCostSheet } from "@/lib/costSheetSuggest";
+import { readSheetRows, sheetCsv } from "@/lib/sheetText";
 
 import { OWN_STOCK_SHEET, REAL_COST_SHEETS, type CostSheetStep } from "./helpers/costSheetFixtures";
 
 const TODAY = "2026-12-28";
+const NONE = { inPack: null, supplier: null, quantity: null, date: null };
 const BASE: CostSheetAnswers = {
-  separator: ",", skip: 1, columns: { product: 0, pack: 1, cost: 2, supplier: null, quantity: null, date: null },
-  supplier: "Fennel & Hart", date: "2026-12-03", costFor: "pack", vat: "out", vatPercent: null,
+  separator: ",", skip: 1, columns: { product: 0, pack: 1, cost: 2, ...NONE },
+  pack: null, supplier: "Fennel & Hart", date: "2026-12-03", costFor: "pack", vat: "out", vatPercent: null, figures: null,
 };
-const read = (text: string, over: Partial<CostSheetAnswers> = {}) => readCostSheet(text, { ...BASE, ...over }, TODAY);
-const stored = (text: string, over: Partial<CostSheetAnswers> = {}) => read(text, over).lines.map((line) => `${line.quantity} x ${line.product}, ${line.pack} = ${line.costPence}`);
+const FIGURES = "Say how your sheet writes one thousand two hundred and a half: 1,200.50 or 1.200,50.";
+const read = (text: string, over: Partial<CostSheetAnswers> = {}): CostSheetRead => {
+  const made = readCostSheet(text, { ...BASE, ...over }, TODAY);
+  if ("needs" in made) throw new Error(made.needs);
+  return made;
+};
+const say = (line: { quantity: number; product: string; pack: string; costPence: number }) => `${line.quantity} x ${line.product}, ${line.pack} = ${line.costPence}`;
+const stored = (text: string, over: Partial<CostSheetAnswers> = {}) => read(text, over).lines.map(say);
 const reasons = (text: string, over: Partial<CostSheetAnswers> = {}) => read(text, over).problems.map((problem) => `${problem.row}: ${problem.reason}`);
-const invoice = { product: 0, supplier: 1, pack: 2, quantity: 3, cost: 5, date: 6 };
+const invoice = { product: 0, supplier: 1, pack: 2, quantity: 3, cost: 5, date: 6, inPack: null };
+const answersOf = (draft: CostSheetDraft, text: string) => answersFrom(draft, readSheetRows(text, draft.separator));
+const apply = (draft: CostSheetDraft, step: CostSheetStep): CostSheetDraft => ("column" in step ? withRole(draft, step.column, step.role) : { ...draft, ...step });
 
 describe("the answers decide every figure, and no heading does", () => {
   const WORDINGS = [["Gross", "Net"], ["Inc", "Ex"], ["Gross", "Nett"], ["with VAT", "without VAT"], ["VAT inc", "VAT ex"], ["Incl.", "Excl."], ["inc VAT", "net"], ["Brutto", "Netto"]];
@@ -38,61 +48,147 @@ describe("the answers decide every figure, and no heading does", () => {
     const columns = { ...BASE.columns, quantity: 2, cost: 3 };
     expect(stored(sheet, { columns, vat: "in", vatPercent: 20 })).toEqual(["2 x Guinness, 11 gal keg = 28500"]);
     expect(stored(sheet, { columns })).toEqual(["2 x Guinness, 11 gal keg = 34200"]);
-    // The screen never starts on "not in these costs" for these headings. It says VAT is in, or it asks.
-    expect(suggestCostSheet(sheet, 20).vat).not.toBe("out");
   });
 
+  // M1: "inc delivery" is not "inc VAT", "can vary" is not a can, and "Keg price inc VAT" answered both questions.
+  it.each(["Price inc delivery", "Cost inc duty", "Value inc", "Cost (can vary)", "Keg price inc VAT", "Price inc VAT", "Case price", "Bottle price", "Net", "Price ex VAT"])(
+    "the two questions never start answered: a cost column headed %j", (heading) => {
+      for (const pack of ["24 x 330ml", "11 gal keg", "70cl bottle"]) {
+        const sheet = `Product,Pack,${heading}\nPeroni,${pack},25.20`;
+        expect(suggestCostSheet(sheet, 20)).toMatchObject({ roles: ["product", "pack", "cost"], costFor: null, vat: null, figures: null });
+        expect(answersOf({ ...suggestCostSheet(sheet, 20), supplier: "Booker", date: "2026-12-03" }, sheet)).toEqual({ needs: ["Say what the cost is for.", "Say whether VAT is in these costs."] });
+      }
+    });
+
   it("takes VAT off to the penny, at the rate the answer gives and at no other", () => {
-    const net = (gross: string, vatPercent: number) => read(`Product,Pack,Cost\nGuinness,11 gal keg,"${gross}"`, { vat: "in", vatPercent }).lines[0]?.costPence;
+    const net = (gross: string, vatPercent: number) => read(`Product,Pack,Cost\nGuinness,11 gal keg,"${gross}"`, { vat: "in", vatPercent, figures: "point" }).lines[0]?.costPence;
     expect([net("171.00", 20), net("25.20", 20), net("0.01", 20), net("100.00", 23), net("113.50", 13.5), net("1,420.50", 20), net("19.99", 20)]).toEqual([14250, 2100, 1, 8130, 10000, 118375, 1666]);
     // A rate sent with "no VAT in these costs" takes nothing off.
     const clean = cleanCostSheetAnswers({ ...BASE, vat: "out", vatPercent: 20 });
     expect(clean).toMatchObject({ vat: "out", vatPercent: null });
-    expect(readCostSheet("Product,Pack,Cost\nGuinness,11 gal keg,171.00", clean as CostSheetAnswers, TODAY).lines[0]?.costPence).toBe(17100);
+    expect(stored("Product,Pack,Cost\nGuinness,11 gal keg,171.00", clean as CostSheetAnswers)).toEqual(["1 x Guinness, 11 gal keg = 17100"]);
   });
 
   it("works a cost out for one pack or for one single bottle, as the answer says", () => {
-    // Round five, 3: Qty counts bottles and Unit price is one bottle.
+    // Qty counts bottles and Unit price is one bottle.
     const bottles = "Product,Pack,Qty,Unit price,Total\nPeroni,24 x 330ml,24,1.05,25.20";
     const columns = { ...BASE.columns, cost: 3 };
     expect(stored(bottles, { columns, costFor: "unit" })).toEqual(["1 x Peroni, 24 x 330ml = 2520"]);
     expect(stored(bottles, { columns: { ...BASE.columns, cost: 4 } })).toEqual(["1 x Peroni, 24 x 330ml = 2520"]);
     // With Qty read as packs the line says 24 cases for 604.80, beside a sheet that says 25.20.
     expect(stored(bottles, { columns: { ...columns, quantity: 2 }, costFor: "unit" })).toEqual(["24 x Peroni, 24 x 330ml = 60480"]);
-    // Two columns could be the cost, and "Unit price" does not say what it buys: the screen starts with neither answer.
-    expect(suggestCostSheet(bottles, 20)).toMatchObject({ costFor: null, vat: null });
+    // Two columns could be the cost: the screen starts with none.
     expect(suggestCostSheet(bottles, 20).roles.includes("cost")).toBe(false);
 
-    // Round four, 1: only a unit price and a pack of 24. The screen asks, and each answer is the arithmetic it names.
+    // Only a unit price and a pack of 24. Each answer is the arithmetic it names.
     const list = "Product,Pack,Unit price\nPeroni,24 x 330ml,1.05";
-    expect(suggestCostSheet(list, 20).costFor).toBeNull();
     expect(stored(list, { costFor: "unit" })).toEqual(["1 x Peroni, 24 x 330ml = 2520"]);
     expect(stored(list)).toEqual(["1 x Peroni, 24 x 330ml = 105"]);
     // A bottle price with parts of a penny loses nothing before it is multiplied.
     expect(stored("Product,Pack,Bottle\nPeroni,24 x 330ml,1.0417", { costFor: "unit" })).toEqual(["1 x Peroni, 24 x 330ml = 2500"]);
+    expect(stored("Product,Pack,Case price\nPeroni,24 x 330ml,25.20", { costFor: "unit" })).toEqual(["1 x Peroni, 24 x 330ml = 60480"]);
 
-    // Round five, 5: a heading that says "case" starts the screen on one pack. An answer of one bottle is still the person's.
-    const cases = "Product,Pack,Case price\nPeroni,24 x 330ml,25.20";
-    expect(suggestCostSheet(cases, 20).costFor).toBe("pack");
-    expect(stored(cases, { costFor: "unit" })).toEqual(["1 x Peroni, 24 x 330ml = 60480"]);
-
-    // Round five, 4: the pack column holds one bottle and the cost is a case. The line says a 330ml bottle costs 25.20.
+    // The pack column holds one bottle and the cost is a case. The line says one 330ml costs 25.20.
     const sized = "Product,Size,Qty,Units,Case price\nPeroni,330ml,2,48,25.20";
     expect(stored(sized, { columns: { ...BASE.columns, quantity: 2, cost: 4 } })).toEqual(["2 x Peroni, 330ml = 5040"]);
-    expect(packWord("330ml")).toBe("each");
-    expect([packWord("24 x 330ml"), packWord("11 gal keg"), packWord("firkin"), packWord("70cl bottle")]).toEqual(["a case", "a keg", "a firkin", "a bottle"]);
+    expect([packWord("330ml"), packWord("24 x 330ml"), packWord("11 gal keg"), packWord("firkin"), packWord("70cl bottle")]).toEqual(["for one 330ml", "a case", "a keg", "a firkin", "a bottle"]);
+  });
+
+  // H1: a figure that is the total of the row is the cost of the line. It is never multiplied.
+  it("stores a total for all the packs on the row as the cost of the line", () => {
+    const own = "Date,Supplier,Product,Pack,Quantity,Total ex VAT\n2026-12-03,Fennel & Hart,Guinness,11 gal keg,2,285.00\n2026-12-03,Fennel & Hart,Madri,11 gal keg,0,151.20\n2026-12-03,Fennel & Hart,Peroni,24 x 330ml,,25.20";
+    const columns = { date: 0, supplier: 1, product: 2, pack: 3, quantity: 4, cost: 5, inPack: null };
+    expect(stored(own, { columns, costFor: "row" })).toEqual(["2 x Guinness, 11 gal keg = 28500"]);
+    expect(reasons(own, { columns, costFor: "row" })).toEqual(['3: "0" is not a whole number of packs. Write it like 2.', "4: This row does not say how many packs."]);
+    expect(stored(own, { columns, costFor: "row", vat: "in", vatPercent: 20 })).toEqual(["2 x Guinness, 11 gal keg = 23750"]);
+    // The other two answers are the wrong arithmetic for this sheet, and each says so on the line.
+    expect(stored(own, { columns })).toEqual(["2 x Guinness, 11 gal keg = 57000"]);
+    expect(stored(own, { columns: { ...columns, quantity: null } })).toEqual(["1 x Guinness, 11 gal keg = 28500", "1 x Madri, 11 gal keg = 15120", "1 x Peroni, 24 x 330ml = 2520"]);
+    // It needs the column that says how many packs.
+    expect(cleanCostSheetAnswers({ ...BASE, costFor: "row" })).toBe("Choose the column that says how many packs, or say the cost is for one pack.");
+    const draft = { ...suggestCostSheet(own, 20), costFor: "row" as const, vat: "out" as const };
+    expect(answersOf(withRole(draft, 4, null), own)).toEqual({ needs: ["Say what the cost is for.", "Say whether VAT is in these costs."] });
+    expect(answersOf({ ...withRole(draft, 4, null), costFor: "row", vat: "out" }, own)).toEqual({ needs: ["Choose the column that says how many packs, or say the cost is for one pack."] });
+  });
+
+  it("brings the app's own costs file back in to the same pence", () => {
+    const held = [
+      { invoiceDate: "2026-12-03", supplier: "Fennel & Hart", product: "Guinness", pack: "11 gal keg", quantity: 2, costPence: 28500 },
+      { invoiceDate: "2026-12-01", supplier: "Matthew Clark", product: "Peroni", pack: "24 x 330 ml", quantity: 3, costPence: 7561 },
+      { invoiceDate: "2026-11-30", supplier: "Smith, John & Sons", product: '"Big" lager', pack: "70 cl bottle", quantity: 999, costPence: 5_000_000 },
+    ];
+    // The file as lib/businessExport.server.ts writes it.
+    const file = sheetCsv([["Date", "Supplier", "Product", "Pack", "Quantity", "Total ex VAT"], ...held.map((line) => [line.invoiceDate, line.supplier, line.product, line.pack, String(line.quantity), (line.costPence / 100).toFixed(2)])]);
+    const start = suggestCostSheet(file, 20);
+    expect(start.roles).toEqual(["date", "supplier", "product", "pack", "quantity", "cost"]);
+    const answers = answersOf({ ...start, costFor: "row", vat: "out" }, file) as CostSheetAnswers;
+    expect(read(file, answers).lines).toEqual(held.map((line, at) => ({ ...line, row: at + 2 })));
+  });
+
+  // M4: every figure on a sheet is read the one way, and the person says which.
+  it("reads no figure with a comma before the person says what the comma is", () => {
+    const sheet = 'Product,Pack,Qty,Cost\nPeroni,24 x 330ml,2,"25,20"\nGin,70cl bottle,1,"0,875"\nRum,70cl bottle,1,"1,250"\nAle,firkin,1,"1.200,50"\nMild,firkin,1,25.20';
+    const columns = { ...BASE.columns, quantity: 2, cost: 3 };
+    expect(readCostSheet(sheet, { ...BASE, columns }, TODAY)).toEqual({ needs: FIGURES });
+    expect(stored(sheet, { columns, figures: "comma" })).toEqual(["2 x Peroni, 24 x 330ml = 5040", "1 x Gin, 70cl bottle = 88", "1 x Rum, 70cl bottle = 125", "1 x Ale, firkin = 120050"]);
+    expect(reasons(sheet, { columns, figures: "comma" })).toEqual(['6: "25.20" is not a cost. Write it like 25.20.']);
+    expect(stored(sheet, { columns, figures: "point" })).toEqual(["1 x Rum, 70cl bottle = 125000", "1 x Mild, firkin = 2520"]);
+    expect(reasons(sheet, { columns, figures: "point" })).toEqual([
+      '2: "25,20" is not a cost. Write it like 25.20.', '3: "0,875" is not a cost. Write it like 25.20.', '5: "1.200,50" is not a cost. Write it like 25.20.',
+    ]);
+    // A comma in the number of packs asks too. One in a name, a pack or a row above the first cost does not.
+    expect(readCostSheet('Product,Pack,Qty,Cost\nPeroni,24 x 330ml,"2,0",25.20', { ...BASE, columns }, TODAY)).toEqual({ needs: FIGURES });
+    expect(stored('"Costs, December",,,\n"Smith, John",24 x 330ml,2,25.20', { columns })).toEqual(["2 x Smith, John, 24 x 330ml = 5040"]);
+    // The screen asks it with no answer chosen, and only when a figure holds a comma.
+    const draft = { ...suggestCostSheet(sheet, 20), supplier: "Booker", date: "2026-12-03", costFor: "pack" as const, vat: "out" as const };
+    expect([draft.figures, asksFigures(draft, readSheetRows(sheet, ","))]).toEqual([null, true]);
+    expect(answersOf(draft, sheet)).toEqual({ needs: [FIGURES] });
+    expect(answersOf({ ...draft, figures: "comma" }, sheet)).toMatchObject({ figures: "comma" });
+    const plain = "Product,Pack,Cost\nPeroni,24 x 330ml,25.20";
+    expect(answersOf({ ...draft, roles: ["product", "pack", "cost"], figures: "comma" }, plain)).toMatchObject({ figures: null });
+    expect(stored("Product,Pack,Cost\nPeroni,24 x 330ml,.50\nGin,70cl bottle,£18\nRum,70cl bottle,18.\nAle,firkin,.")).toEqual(["1 x Peroni, 24 x 330ml = 50", "1 x Gin, 70cl bottle = 1800"]);
+  });
+
+  // M5: the size of one bottle in one column and the number in a case in another.
+  it("stores the pack with the number in a pack from its own column", () => {
+    const list = "Product,Size,Case Size,Price ex VAT\nPeroni,330ml,24,25.20\nGin,70cl,1,18.00\nTonic,24 x 200ml,24,14.80\nCola,24 x 330ml,12,9.00\nMixer,200ml,lots,5.00\nAle,firkin,,80.00\nLager,330ml,,1.05";
+    const columns = { ...BASE.columns, inPack: 2, cost: 3 };
+    expect(suggestCostSheet("Product,Size,Case Size,Price ex VAT\nPeroni,330ml,24,25.20", 20).roles).toEqual(["product", "pack", "inPack", "cost"]);
+    expect(stored(list, { columns })).toEqual(["1 x Peroni, 24 x 330ml = 2520", "1 x Gin, 70cl = 1800", "1 x Tonic, 24 x 200ml = 1480", "1 x Ale, firkin = 8000", "1 x Lager, 330ml = 105"]);
+    expect(reasons(list, { columns })).toEqual(["5: The pack says 24 and the number in a pack says 12.", '6: "lots" is not a number in a pack. Write it like 24.']);
+    // For one single bottle or can the figure is times the number in the pack. A row that gives no number is left out.
+    expect(stored(list, { columns, costFor: "unit" })).toEqual(["1 x Peroni, 24 x 330ml = 60480", "1 x Gin, 70cl = 1800", "1 x Tonic, 24 x 200ml = 35520", "1 x Ale, firkin = 8000"]);
+    expect(reasons(list, { columns, costFor: "unit" }).at(-1)).toBe("8: This row does not say how many are in a pack. Write the pack like 24 x 330ml, or choose the column that holds the number in a pack.");
+    // With no such column the number is the count the pack writes, or one for a pack that names one thing. A bare size gives none.
+    const bare = "Product,Pack,Each\nPeroni,24 x 330ml,1.05\nGuinness,11 gal keg,142.50\nGin,70cl bottle,18.00\nLager,330ml,1.05\nCola,330ml x 24,0.40";
+    expect(stored(bare, { costFor: "unit" })).toEqual(["1 x Peroni, 24 x 330ml = 2520", "1 x Guinness, 11 gal keg = 14250", "1 x Gin, 70cl bottle = 1800", "1 x Cola, 330ml x 24 = 960"]);
+    expect(reasons(bare, { costFor: "unit" })).toHaveLength(1);
+    // A column of its own writes the number as a number, as "case of 12" or as "24 cans".
+    expect(stored("Product,Size,In a case,Cost\nPeroni,330ml,case of 12,12.60\nCola,330ml,24 cans,9.00", { columns })).toEqual(["1 x Peroni, 12 x 330ml = 1260", "1 x Cola, 24 x 330ml = 900"]);
+    // A "Case size" that holds the pack itself starts as the pack.
+    expect(suggestCostSheet("Product,Case size,Cost\nPeroni,24 x 330ml,25.20", 20).roles).toEqual(["product", "pack", "cost"]);
+  });
+
+  // L6: a sheet with no pack column takes one pack for every row.
+  it("takes one pack for every row of a sheet with no pack column", () => {
+    const kegs = "Product,Cost\nGuinness,142.50\nMadri,151.20";
+    expect(stored(kegs, { columns: { ...BASE.columns, pack: null, cost: 1 }, pack: "11 gal keg" })).toEqual(["1 x Guinness, 11 gal keg = 14250", "1 x Madri, 11 gal keg = 15120"]);
+    const draft = { ...suggestCostSheet(kegs, 20), supplier: "Fennel & Hart", date: "2026-12-03", costFor: "pack" as const, vat: "out" as const };
+    expect(answersOf(draft, kegs)).toEqual({ needs: ["Choose the pack column, or type one pack for every row."] });
+    expect(answersOf({ ...draft, pack: "keg" }, kegs)).toEqual({ needs: ["That is not a pack we can cost. Write the pack like 11 gal keg, 70 cl bottle or 24 x 330 ml."] });
+    expect(answersOf({ ...draft, pack: " 11 gal keg " }, kegs)).toMatchObject({ pack: "11 gal keg", columns: { pack: null } });
   });
 });
 
 describe("a line as the screen says it before anything is stored", () => {
   const said = (text: string, written: string, over: Partial<CostSheetAnswers> = {}) => {
     const answers = { ...BASE, ...over };
-    return costLineWords(readCostSheet(text, answers, TODAY).lines[0]!, written, answers, "GBP");
+    return costLineWords(read(text, over).lines[0]!, written, answers, "GBP");
   };
 
   it("says what one pack costs without VAT, how many, who from and when", () => {
     expect(said("Product,Pack,Cost,Qty\nPeroni,24 x 330ml,25.20,2", "25.20", { columns: { ...BASE.columns, quantity: 3 } })).toEqual({
-      name: "Peroni, 24 x 330ml", each: "£25.20 a case", rest: "Without VAT · 2 for £50.40 · Fennel & Hart · 3 Dec 2026", worked: null,
+      name: "Peroni, 24 x 330ml", each: "£25.20 a case", rest: "Without VAT · 2 for £50.40 · Fennel & Hart · 3 Dec 2026", worked: "Your sheet says 25.20: times 2 packs.",
     });
     expect(said("Product,Pack,Cost\nGuinness,11 gal keg,142.50", "142.50")).toMatchObject({ each: "£142.50 a keg", rest: "Without VAT · Fennel & Hart · 3 Dec 2026" });
   });
@@ -105,8 +201,14 @@ describe("a line as the screen says it before anything is stored", () => {
       .toMatchObject({ each: "£604.80 a case", worked: "Your sheet says 25.20: times 24 in the pack." });
     // A gross column answered as "no VAT in it" reads £171.00 a keg without VAT, and nothing was taken off.
     expect(said("Product,Pack,Cost\nGuinness,11 gal keg,171.00", "171.00")).toMatchObject({ each: "£171.00 a keg", worked: null });
-    // A case price beside a pack that is one bottle reads as a bottle at £25.20.
-    expect(said("Product,Pack,Cost\nPeroni,330ml,25.20", "25.20")).toMatchObject({ name: "Peroni, 330ml", each: "£25.20 each" });
+    // A case price beside a pack that is one bottle reads as one 330ml at £25.20.
+    expect(said("Product,Pack,Cost\nPeroni,330ml,25.20", "25.20")).toMatchObject({ name: "Peroni, 330ml", each: "£25.20 for one 330ml" });
+    // A total for the row says it is for all of them. Answered as one pack, the line reads £285.00 a keg and 2 for £570.00.
+    const total = "Product,Pack,Cost,Qty\nGuinness,11 gal keg,285.00,2";
+    const columns = { ...BASE.columns, quantity: 3 };
+    expect(said(total, "285.00", { columns, costFor: "row" })).toMatchObject({ each: "£142.50 a keg", rest: "Without VAT · 2 for £285.00 · Fennel & Hart · 3 Dec 2026", worked: "Your sheet says 285.00: for all 2 packs." });
+    expect(said(total, "285.00", { columns })).toMatchObject({ each: "£285.00 a keg", rest: "Without VAT · 2 for £570.00 · Fennel & Hart · 3 Dec 2026", worked: "Your sheet says 285.00: times 2 packs." });
+    expect(said(total, "285.00", { columns, costFor: "unit", vat: "in", vatPercent: 20 })).toMatchObject({ worked: "Your sheet says 285.00: times 2 packs, less 20% VAT." });
   });
 });
 
@@ -116,41 +218,51 @@ describe("a request that lacks an answer", () => {
     ["how the cells are split", { separator: undefined }, "Say how your sheet splits its cells: tab, comma or semicolon."],
     ["the first cost row", { skip: undefined }, "Say which row holds the first cost."],
     ["the product column", { columns: { ...whole.columns, product: undefined } }, "Say which column holds the product."],
-    ["the pack column", { columns: { ...whole.columns, pack: null } }, "Say which column holds the pack."],
     ["the cost column", { columns: { ...whole.columns, cost: "2" } }, "Say which column holds the cost."],
+    ["the pack column, or that there is none", { columns: { ...whole.columns, pack: undefined } }, "Say which column holds the pack, or that your sheet has none."],
+    ["the pack of every row", { columns: { ...whole.columns, pack: null } }, "Give the pack of these costs. Write the pack like 11 gal keg, 70 cl bottle or 24 x 330 ml."],
+    ["a pack of every row that has no size", { columns: { ...whole.columns, pack: null }, pack: "keg" }, "Give the pack of these costs. Write the pack like 11 gal keg, 70 cl bottle or 24 x 330 ml."],
+    ["the number in a pack column, or that there is none", { columns: { ...whole.columns, inPack: undefined } }, "Say which column holds the number in a pack, or that your sheet has none."],
     ["the supplier column, or that there is none", { columns: { ...whole.columns, supplier: undefined } }, "Say which column holds the supplier, or that your sheet has none."],
     ["the quantity column, or that there is none", { columns: { ...whole.columns, quantity: undefined } }, "Say which column holds the number of packs, or that your sheet has none."],
     ["the date column, or that there is none", { columns: { ...whole.columns, date: -1 } }, "Say which column holds the date, or that your sheet has none."],
     ["two parts in one column", { columns: { ...whole.columns, quantity: 2 } }, "A column holds one part of a line. Two parts name the same column."],
     ["the supplier of every row", { supplier: " " }, "Give the supplier of these costs."],
     ["the date of every row", { date: "3 Dec" }, "Give the date of these costs."],
-    ["what the cost is for", { costFor: undefined }, "Say what the cost is for: one pack, or one single bottle or can."],
+    ["what the cost is for", { costFor: undefined }, "Say what the cost is for: one pack, one single bottle or can, or all the packs on the row."],
+    ["how many packs, for a cost for all of them", { costFor: "row" }, "Choose the column that says how many packs, or say the cost is for one pack."],
     ["whether VAT is in", { vat: undefined }, "Say whether VAT is in these costs."],
     ["the rate", { vat: "in", vatPercent: null }, "Give the VAT rate that is in these costs."],
     ["a rate of nothing", { vat: "in", vatPercent: 0 }, "Give the VAT rate that is in these costs."],
     ["a rate over 30", { vat: "in", vatPercent: 31 }, "Give the VAT rate that is in these costs."],
     ["a rate of two decimal places", { vat: "in", vatPercent: 12.34 }, "Give the VAT rate that is in these costs."],
+    ["what a comma is, in words we do not know", { figures: "dots" }, FIGURES],
   ])("is refused with a line that names it: %s", (_name, over, line) => {
     expect(cleanCostSheetAnswers({ ...whole, ...over })).toBe(line);
   });
 
   it("is whole with every answer, and keeps no answer the sheet's own column gives", () => {
     expect(cleanCostSheetAnswers(whole)).toEqual(BASE);
-    expect(cleanCostSheetAnswers({ ...whole, columns: invoice, supplier: "Typed", date: "2026-12-01", vat: "in", vatPercent: 13.5 }))
-      .toEqual({ ...BASE, columns: invoice, supplier: null, date: null, vat: "in", vatPercent: 13.5 });
+    expect(cleanCostSheetAnswers({ ...whole, columns: invoice, pack: "firkin", supplier: "Typed", date: "2026-12-01", vat: "in", vatPercent: 13.5, figures: "comma" }))
+      .toEqual({ ...BASE, columns: invoice, supplier: null, date: null, vat: "in", vatPercent: 13.5, figures: "comma" });
     expect(cleanCostSheetAnswers(null)).toBe("Say how your sheet splits its cells: tab, comma or semicolon.");
   });
 });
 
 describe("a row that does not read", () => {
-  const columns = { product: 0, pack: 1, quantity: 2, cost: 3, date: 4, supplier: null };
+  const columns = { product: 0, pack: 1, quantity: 2, cost: 3, date: 4, supplier: null, inPack: null };
   const row = (cells: string) => reasons(`Product,Pack,Qty,Cost,Date\n${cells}`, { columns });
+  const NOT_A_PACK = "is not a pack we can cost. Write the pack like 11 gal keg, 70 cl bottle or 24 x 330 ml.";
 
   it.each<[string, string]>([
     [",11 gal keg,2,142.50,03/12/2026", "This row has no product."],
     ["Guinness,,2,142.50,03/12/2026", "This row has no pack."],
-    ["Syrup,bag in box,2,40.00,03/12/2026", '"bag in box" is not a pack we can cost. Write the pack like 11 gal keg, 70 cl bottle or 24 x 330 ml.'],
-    ["Crisps,32 x 32.5g,2,11.29,03/12/2026", '"32 x 32.5g" is not a pack we can cost. Write the pack like 11 gal keg, 70 cl bottle or 24 x 330 ml.'],
+    ["Syrup,bag in box,2,40.00,03/12/2026", `"bag in box" ${NOT_A_PACK}`],
+    ["Crisps,32 x 32.5g,2,11.29,03/12/2026", `"32 x 32.5g" ${NOT_A_PACK}`],
+    // A cost becomes a cost for each drink from the size of the pack. These give no size.
+    ["Guinness,keg,2,142.50,03/12/2026", `"keg" ${NOT_A_PACK}`],
+    ["Peroni,case of 12,2,12.60,03/12/2026", `"case of 12" ${NOT_A_PACK}`],
+    ["Cola,24 cans,2,9.00,03/12/2026", `"24 cans" ${NOT_A_PACK}`],
     ["Guinness,11 gal keg,2,,03/12/2026", "This row has no cost."],
     ["Guinness,11 gal keg,2,about 140,03/12/2026", '"about 140" is not a cost. Write it like 25.20.'],
     ["Guinness,11 gal keg,2,-142.50,03/12/2026", '"-142.50" is not a cost. Write it like 25.20.'],
@@ -160,10 +272,14 @@ describe("a row that does not read", () => {
     ["Guinness,11 gal keg,0,142.50,03/12/2026", '"0" is not a whole number of packs. Write it like 2.'],
     ["Guinness,11 gal keg,2,142.50,", "This row has no date."],
     ["Guinness,11 gal keg,2,142.50,12/25/2026", '"12/25/2026" is not a day we can read. Write it like 25/12/2026.'],
-    ["Guinness,11 gal keg,2,142.50,26-12-03", '"26-12-03" is not a day we can read. Write it like 25/12/2026.'],
     ["Guinness,11 gal keg,2,142.50,31/11/2026", '"31/11/2026" is not a day we can read. Write it like 25/12/2026.'],
     ["Guinness,11 gal keg,2,142.50,2026-13-01", '"2026-13-01" is not a day we can read. Write it like 25/12/2026.'],
+    // A month is its whole name or its first three letters.
+    ["Guinness,11 gal keg,2,142.50,1 Decaf 2026", '"1 Decaf 2026" is not a day we can read. Write it like 25/12/2026.'],
     ["Guinness,11 gal keg,2,142.50,31/12/2026", "This day is after today."],
+    // No invoice a pub costs from is this old: a spreadsheet's empty date, and 26-12-03 read day first.
+    ["Guinness,11 gal keg,2,142.50,01/01/1900", "This day is more than 10 years ago."],
+    ["Guinness,11 gal keg,2,142.50,26-12-03", "This day is more than 10 years ago."],
     ["Guinness,11 gal keg,999,99999.00,03/12/2026", "This cost is too large to keep."],
     [`Guinness ${"x".repeat(200)},11 gal keg,2,142.50,03/12/2026`, "A cell on this row is too long to read."],
   ])("%s is left out with its reason", (cells, reason) => {
@@ -172,9 +288,16 @@ describe("a row that does not read", () => {
   });
 
   it("reads a day as the UK writes it, or year first", () => {
-    const days = ["03/12/2026", "3.12.26", "2026-12-03", "3 Dec 2026", "03-Dec-26", "3 December 2026", "2026-12-03 00:00:00", "03-12-2026"];
-    const sheet = `Product,Pack,Qty,Cost,Date\n${days.map((day, at) => `Ale ${at},firkin,1,80.00,${day}`).join("\n")}`;
+    const days = ["03/12/2026", "3.12.26", "2026-12-03", "3 Dec 2026", "03-Dec-26", "3 December 2026", "2026-12-03 00:00:00", "03-12-2026", "Dec 3 2026", "December 3, 2026", "03-12-26", "2026/12/03"];
+    const sheet = `Product,Pack,Qty,Cost,Date\n${days.map((day, at) => `Ale ${at},firkin,1,80.00,"${day}"`).join("\n")}`;
     expect(read(sheet, { columns }).lines.map((line) => line.invoiceDate)).toEqual(days.map(() => "2026-12-03"));
+    expect(read("Product,Pack,Qty,Cost,Date\nAle,firkin,1,80.00,1 Sept 2026\nMild,firkin,1,80.00,28/12/2016", { columns }).lines.map((line) => line.invoiceDate)).toEqual(["2026-09-01", "2016-12-28"]);
+  });
+
+  it("reads a pack that has one meaning, in the words the costs list holds", () => {
+    const packs = "Product,Pack,Cost\nPepsi,1000ml,1.20\nWine,1500ml bottle,9.00\nRum,1750ml,30.00\nPeroni,Case 24 x 330ml,25.20\nCola,case of 12 x 330ml,6.00\nTonic,24 × 200 ml,14.80";
+    expect(stored(packs)).toEqual(["1 x Pepsi, 1 ltr = 120", "1 x Wine, 1.5 ltr bottle = 900", "1 x Rum, 1.75 ltr = 3000", "1 x Peroni, 24 x 330ml = 2520", "1 x Cola, 12 x 330ml = 600", "1 x Tonic, 24 × 200 ml = 1480"]);
+    expect(reasons("Product,Pack,Cost\nOdd,1125ml,3.00")).toEqual(['2: "1125ml" is not a pack we can cost. Write the pack like 11 gal keg, 70 cl bottle or 24 x 330 ml.']);
   });
 
   it("keeps a row that is on the sheet twice as one line, and refuses a row a stray quote runs over", () => {
@@ -186,6 +309,14 @@ describe("a row that does not read", () => {
     expect(reasons(quote)).toEqual(["2: Rows 2 to 4 of your sheet read as one row: a cell in quotes runs over them. Take out the line break, or the quote that never closes."]);
   });
 
+  // L2: the same product on the same day from two suppliers is two costs.
+  it("keeps the same product from two suppliers as two lines", () => {
+    const two = "Product,Pack,Cost,Supplier\nPeroni,24 x 330ml,25.20,Booker\nPeroni,24 x 330ml,25.20,Matthew Clark\nPeroni,24 x 330ml,25.20, booker";
+    const made = read(two, { columns: { ...BASE.columns, supplier: 3 } });
+    expect(made.lines.map((line) => line.supplier)).toEqual(["Booker", "Matthew Clark"]);
+    expect(made.problems.map((problem) => `${problem.row}: ${problem.reason}`)).toEqual(["4: This is on your sheet twice."]);
+  });
+
   it("stores the six parts of a line and nothing else on the sheet", () => {
     const sheet = "Product,Pack,Cost,Regular who asks for it,Card\nGuinness,11 gal keg,142.50,Dave Smith,4929 1234 5678 9012";
     const [line] = read(sheet).lines;
@@ -195,16 +326,15 @@ describe("a row that does not read", () => {
 });
 
 describe("the screen's starting values and the answers a person gives", () => {
-  const apply = (draft: CostSheetDraft, step: CostSheetStep): CostSheetDraft => ("column" in step ? withRole(draft, step.column, step.role) : { ...draft, ...step });
-
-  it.each(REAL_COST_SHEETS)("$name", ({ text, steps, stored: expected, leftOut }) => {
+  it.each(REAL_COST_SHEETS)("sheet $sheet: $name", ({ text, steps, stored: expected, leftOut }) => {
     const start = suggestCostSheet(text, 20);
-    // Nothing can be stored from the starting values alone: at least one answer is the person's.
-    expect(answersFrom(start)).toHaveProperty("needs");
-    const answers = answersFrom(steps.reduce(apply, start));
+    // What the cost is for and whether VAT is in it are the person's on every sheet.
+    expect(start).toMatchObject({ costFor: null, vat: null, figures: null });
+    expect(answersOf(start, text)).toHaveProperty("needs");
+    const answers = answersOf(steps.reduce(apply, start), text);
     expect(answers).not.toHaveProperty("needs");
-    const made = readCostSheet(text, answers as CostSheetAnswers, TODAY);
-    expect(made.lines.map((line) => `${line.quantity} x ${line.product}, ${line.pack} = ${line.costPence}`)).toEqual(expected);
+    const made = read(text, answers as CostSheetAnswers);
+    expect(made.lines.map(say)).toEqual(expected);
     expect(made.problems).toHaveLength(leftOut);
     // The answers pass the server's own check as they are.
     expect(cleanCostSheetAnswers(JSON.parse(JSON.stringify(answers)))).toEqual(answers);
@@ -212,18 +342,36 @@ describe("the screen's starting values and the answers a person gives", () => {
 
   it("never stores a name from a column that is no part of a line", () => {
     for (const { text, steps } of REAL_COST_SHEETS) {
-      const made = readCostSheet(text, answersFrom(steps.reduce(apply, suggestCostSheet(text, 20))) as CostSheetAnswers, TODAY);
+      const made = read(text, answersOf(steps.reduce(apply, suggestCostSheet(text, 20)), text) as CostSheetAnswers);
       expect(JSON.stringify(made.lines)).not.toMatch(/Dave|Sue|favourite/);
     }
   });
 
+  // M2: an answer is about the column it was given for.
+  it("takes both answers back when the cost, the pack or the number of packs moves to another column", () => {
+    const sheet = "Product,Pack,Net,Inc,Cases,In a case\nPeroni,24 x 330ml,25.20,30.24,2,24";
+    const answered = { ...withRole(suggestCostSheet(sheet, 20), 2, "cost"), supplier: "Booker", date: "2026-12-03", costFor: "pack" as const, vat: "out" as const };
+    expect(read(sheet, answersOf(answered, sheet) as CostSheetAnswers).lines.map(say)).toEqual(["2 x Peroni, 24 x 330ml = 5040"]);
+    // Cost moves from Net to Inc: 30.24 is not stored as a cost without VAT.
+    const moved = withRole(answered, 3, "cost");
+    expect(moved).toMatchObject({ costFor: null, vat: null, supplier: "Booker", date: "2026-12-03" });
+    expect(answersOf(moved, sheet)).toEqual({ needs: ["Say what the cost is for.", "Say whether VAT is in these costs."] });
+    for (const [column, role] of [[1, null], [4, null], [5, "pack"], [5, "quantity"], [2, null]] as const) {
+      expect(withRole(answered, column, role), `${column} ${role}`).toMatchObject({ costFor: null, vat: null });
+    }
+    // A part the two questions are not about keeps them, and so does the same choice made again.
+    for (const [column, role] of [[0, null], [6, "supplier"], [6, "date"], [2, "cost"]] as const) {
+      expect(withRole({ ...answered, roles: [...answered.roles, null] }, column, role), `${column} ${role}`).toMatchObject({ costFor: "pack", vat: "out" });
+    }
+  });
+
   it("says what is still needed, in the order of the screen, and stores nothing from a stock sheet", () => {
-    expect(answersFrom(suggestCostSheet(OWN_STOCK_SHEET, 20))).toEqual({ needs: [
+    expect(answersOf(suggestCostSheet(OWN_STOCK_SHEET, 20), OWN_STOCK_SHEET)).toEqual({ needs: [
       "Choose the column that holds the cost.", "Choose the date column, or give the date of these costs.", "Say what the cost is for.", "Say whether VAT is in these costs.",
     ] });
-    const blank: CostSheetDraft = { separator: ",", skip: 0, roles: [null, null, null], supplier: "", date: "", costFor: null, vat: "in", vatPercent: "" };
-    expect(answersFrom(blank)).toEqual({ needs: [
-      "Choose the column that holds the product.", "Choose the column that holds the pack.", "Choose the column that holds the cost.",
+    const blank: CostSheetDraft = { separator: ",", skip: 0, roles: [null, null, null], pack: "", supplier: "", date: "", costFor: null, vat: "in", vatPercent: "", figures: null };
+    expect(answersFrom(blank, [])).toEqual({ needs: [
+      "Choose the column that holds the product.", "Choose the pack column, or type one pack for every row.", "Choose the column that holds the cost.",
       "Choose the supplier column, or type the supplier.", "Choose the date column, or give the date of these costs.", "Say what the cost is for.", "Give the VAT rate.",
     ] });
     // A part sits in one column: giving it to another column takes it from the first.
@@ -233,7 +381,7 @@ describe("the screen's starting values and the answers a person gives", () => {
 });
 
 describe("the steps of bringing a sheet of costs in", () => {
-  const draft = REAL_COST_SHEETS[2]!.steps.reduce<CostSheetDraft>((held, step) => ("column" in step ? withRole(held, step.column, step.role) : { ...held, ...step }), suggestCostSheet(REAL_COST_SHEETS[2]!.text, 20));
+  const draft = REAL_COST_SHEETS[2]!.steps.reduce(apply, suggestCostSheet(REAL_COST_SHEETS[2]!.text, 20));
   const unanswered = suggestCostSheet(REAL_COST_SHEETS[2]!.text, 20);
   const changed = { ...draft, vat: "in" as const };
   const done = { added: 3, alreadyThere: 0, refused: 0, unfinished: false };
@@ -257,6 +405,7 @@ describe("the steps of bringing a sheet of costs in", () => {
 
   it.each<[string, CostSheetFlow, CostSheetEvent]>([
     ["nothing is saved while an answer is missing", { ...checked, draft: unanswered }, { type: "save", key: "key-one-0001" }],
+    ["nothing is saved before the person says what a comma is", { ...checked, text: 'Costs\na,b,c,d,e\n1,Peroni,330ml,24,"25,20"' }, { type: "save", key: "key-one-0001" }],
     ["no answer changes while a save is out", saving, { type: "answered", draft: changed }],
     ["a second save does not go out while one is out", saving, { type: "save", key: "key-two-0002" }],
     ["an answer for another attempt changes nothing", saving, { type: "saved", key: "key-two-0002", saved: done }],

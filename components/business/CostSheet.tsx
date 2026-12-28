@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { COST_ROLES, COST_SHEET_SEPARATORS, COST_SHEET_SKIP_MAX, readCostSheet, shownOf, type CostRole, type CostSheetAnswers, type CostSheetRead, type CostSheetSeparator } from "@/lib/costSheet";
-import { answersFrom, COST_SHEET_OPEN, costLineWords, costsMayHaveChanged, transitionCostSheet, withRole, type CostSheetDraft } from "@/lib/costSheetFlow";
+import { answersFrom, asksFigures, COST_SHEET_OPEN, costLineWords, costsMayHaveChanged, transitionCostSheet, withRole, type CostSheetDraft } from "@/lib/costSheetFlow";
 import { suggestCostSheet } from "@/lib/costSheetSuggest";
 import type { PriceCurrency } from "@/lib/formatGbp";
 import { londonDayKey } from "@/lib/londonHour";
@@ -19,12 +19,11 @@ import { isSheetText, readSheetRows, type SheetRow } from "@/lib/sheetText";
 const NOT_SAVED = "That did not save. Try again.";
 /** No answer came back, so the save may have landed. The same attempt is never stored twice. */
 const SAVE_NOT_HEARD = "We did not hear back. Try again: a cost that did save is not added twice.";
-const ROLE: Record<CostRole, string> = { product: "Product", pack: "Pack", cost: "Cost", supplier: "Supplier", quantity: "How many", date: "Date" };
+const ROLE: Record<CostRole, string> = { product: "Product", pack: "Pack", inPack: "Number in a pack", cost: "Cost", supplier: "Supplier", quantity: "How many", date: "Date" };
 const SPLIT: Record<CostSheetSeparator, string> = { "\t": "Tabs", ",": "Commas", ";": "Semicolons" };
 /** Rows of costs shown under the headings: enough to see what each column holds. */
 const PEEK = 3;
-/** Lines shown before the rest open on request. A row left out is never folded away. */
-const SHOWN = 5;
+const HEADING_MAX = 40;
 
 const count = (many: number, one: string) => `${many} ${one}${many === 1 ? "" : "s"}`;
 
@@ -32,6 +31,8 @@ type Answer = (patch: Partial<CostSheetDraft>) => void;
 
 /** The first rows of the sheet as the pub wrote them, with what each column holds above it. */
 function Columns({ rows, draft, saving, answer, onSplit }: { rows: SheetRow[]; draft: CostSheetDraft; saving: boolean; answer: Answer; onSplit: (separator: CostSheetSeparator) => void }) {
+  /** The heading a column has on the sheet: the cell in the row above the first cost. */
+  const heading = (column: number) => (rows[draft.skip - 1]?.cells[column] ?? "").slice(0, HEADING_MAX);
   return (
     <>
       <div className="businessCostSheetCells" role="region" aria-label="The first rows of your sheet" tabIndex={0}>
@@ -41,7 +42,7 @@ function Columns({ rows, draft, saving, answer, onSplit }: { rows: SheetRow[]; d
               <td />
               {draft.roles.map((role, column) => (
                 <th key={column} scope="col">
-                  <select aria-label={`Column ${column + 1} holds`} value={role ?? ""} disabled={saving} data-used={role !== null}
+                  <select aria-label={`Column ${column + 1}${heading(column) ? `, ${heading(column)},` : ""} holds`} value={role ?? ""} disabled={saving} data-used={role !== null}
                     onChange={(event) => answer(withRole(draft, column, COST_ROLES.find((part) => part === event.target.value) ?? null))}>
                     <option value="">Not used</option>
                     {COST_ROLES.map((part) => <option key={part} value={part}>{ROLE[part]}</option>)}
@@ -78,11 +79,20 @@ function Columns({ rows, draft, saving, answer, onSplit }: { rows: SheetRow[]; d
   );
 }
 
-/** What no column says, and the two questions that are always asked: what the cost is for, and whether VAT is in it. */
-function Questions({ draft, example, today, saving, answer }: { draft: CostSheetDraft; example: string | undefined; today: string; saving: boolean; answer: Answer }) {
+/**
+ * What no column says, and the questions no heading answers: what the cost is for, whether VAT is in it and, when a
+ * figure holds a comma, what the comma is. NO ANSWER STARTS CHOSEN.
+ */
+function Questions({ draft, example, today, saving, commas, answer }: { draft: CostSheetDraft; example: string | undefined; today: string; saving: boolean; commas: boolean; answer: Answer }) {
   const group = useId();
   return (
     <>
+      {draft.roles.includes("pack") ? null : (
+        <label className="businessField">
+          One pack for every row
+          <input value={draft.pack} maxLength={40} readOnly={saving} placeholder="11 gal keg" onChange={(event) => answer({ pack: event.target.value })} />
+        </label>
+      )}
       {draft.roles.includes("supplier") ? null : (
         <label className="businessField">
           Supplier of these costs
@@ -106,6 +116,10 @@ function Questions({ draft, example, today, saving, answer }: { draft: CostSheet
             <input type="radio" name={`${group}-for`} checked={draft.costFor === "unit"} onChange={() => answer({ costFor: "unit" })} />
             One single bottle or can
           </label>
+          <label>
+            <input type="radio" name={`${group}-for`} checked={draft.costFor === "row"} onChange={() => answer({ costFor: "row" })} />
+            All the packs on the row
+          </label>
         </div>
       </fieldset>
       <fieldset className="businessCostSheetAsk" disabled={saving}>
@@ -128,13 +142,27 @@ function Questions({ draft, example, today, saving, answer }: { draft: CostSheet
           </span>
         </div>
       </fieldset>
+      {commas ? (
+        <fieldset className="businessCostSheetAsk" disabled={saving}>
+          <legend>This sheet writes one thousand two hundred and a half as</legend>
+          <div className="businessChoices">
+            <label>
+              <input type="radio" name={`${group}-figures`} checked={draft.figures === "point"} onChange={() => answer({ figures: "point" })} />
+              1,200.50
+            </label>
+            <label>
+              <input type="radio" name={`${group}-figures`} checked={draft.figures === "comma"} onChange={() => answer({ figures: "comma" })} />
+              1.200,50
+            </label>
+          </div>
+        </fieldset>
+      ) : null}
     </>
   );
 }
 
-/** The rows left out, each with its reason, then every line as it will be stored. */
+/** The rows left out, each with its reason, then EVERY LINE AS IT WILL BE STORED. No line is stored that was not on screen. */
 function Lines({ read, answers, written, currency }: { read: CostSheetRead; answers: CostSheetAnswers; written: (row: number) => string; currency: PriceCurrency }) {
-  const [allShown, setAllShown] = useState(false);
   return (
     <>
       {read.problems.length > 0 ? (
@@ -154,7 +182,7 @@ function Lines({ read, answers, written, currency }: { read: CostSheetRead; answ
         <>
           <h3>As they will be stored</h3>
           <ul aria-label="Costs ready">
-            {(allShown ? read.lines : read.lines.slice(0, SHOWN)).map((line) => {
+            {read.lines.map((line) => {
               const words = costLineWords(line, written(line.row), answers, currency);
               return (
                 <li key={line.row}>
@@ -166,9 +194,6 @@ function Lines({ read, answers, written, currency }: { read: CostSheetRead; answ
               );
             })}
           </ul>
-          {read.lines.length > SHOWN && !allShown ? (
-            <button type="button" className="businessLink" onClick={() => setAllShown(true)}>Show all {read.lines.length}</button>
-          ) : null}
         </>
       ) : null}
     </>
@@ -177,7 +202,7 @@ function Lines({ read, answers, written, currency }: { read: CostSheetRead; answ
 
 /**
  * Paste a sheet of supplier costs or choose its CSV file, say what each column holds, what the cost is for and
- * whether VAT is in it, then bring the lines in. The lines on screen are worked out here by the function the
+ * whether VAT is in it, then bring the lines in. Only what a column holds starts chosen, from the headings. The lines on screen are worked out here by the function the
  * server runs, from the same answers the request carries. Nothing is stored before "Bring in".
  */
 export default function CostSheet({ venueId, currency, onClose }: { venueId: string; currency: PriceCurrency; onClose: (costsMayHaveChanged: boolean) => void }) {
@@ -200,8 +225,10 @@ export default function CostSheet({ venueId, currency, onClose }: { venueId: str
   const draft = flow.phase === "checked" || flow.phase === "saving" ? flow.draft : null;
   const worked = useMemo(() => {
     if (sheet === null || draft === null) return null;
-    const answers = answersFrom(draft);
-    return { rows: readSheetRows(sheet, draft.separator), answers, read: "needs" in answers ? null : readCostSheet(sheet, answers, today) };
+    const rows = readSheetRows(sheet, draft.separator);
+    const answers = answersFrom(draft, rows);
+    const read = "needs" in answers ? null : readCostSheet(sheet, answers, today);
+    return { rows, answers, read: read && "lines" in read ? read : null };
   }, [sheet, draft, today]);
 
   function open(pasted: string) {
@@ -264,7 +291,13 @@ export default function CostSheet({ venueId, currency, onClose }: { venueId: str
   const answer: Answer = (patch) => send({ type: "answered", draft: { ...draft, ...patch } });
   const packColumn = draft.roles.indexOf("pack");
   const costColumn = draft.roles.indexOf("cost");
-  const packs = packColumn === -1 ? [] : rows.slice(draft.skip).map((row) => row.cells[packColumn] ?? "").filter(Boolean);
+  const inPackColumn = draft.roles.indexOf("inPack");
+  // A pack as it will be stored, for the example beside "One pack": the number in a pack goes in front of a size that has none.
+  const packs = rows.slice(draft.skip).map((row) => {
+    const pack = packColumn === -1 ? draft.pack.trim() : row.cells[packColumn] ?? "";
+    const inPack = /^\d{1,3}$/.test(row.cells[inPackColumn] ?? "") ? Number(row.cells[inPackColumn]) : 1;
+    return pack && inPack > 1 && packFromWords(pack)?.units === 1 ? `${inPack} x ${pack}` : pack;
+  }).filter(Boolean);
   const written = new Map(rows.map((row) => [row.row, row.cells[costColumn] ?? ""]));
   // A sheet over the limit is told so here. The server would refuse it whole.
   const shown = read && read.rowCount <= IMPORT_ROWS_MAX ? read : null;
@@ -278,8 +311,8 @@ export default function CostSheet({ venueId, currency, onClose }: { venueId: str
       <h3 ref={head} tabIndex={-1}>What each column holds</h3>
       {/* Other cells are other columns, so the starting values are read again. What was typed stays. */}
       <Columns rows={rows} draft={draft} saving={saving} answer={answer}
-        onSplit={(separator) => answer({ ...suggestCostSheet(flow.text, VAT_PERCENT[currency], separator), supplier: draft.supplier, date: draft.date })} />
-      <Questions draft={draft} example={packs.find((pack) => (packFromWords(pack)?.units ?? 1) > 1) ?? packs[0]} today={today} saving={saving} answer={answer} />
+        onSplit={(separator) => answer({ ...suggestCostSheet(flow.text, VAT_PERCENT[currency], separator), pack: draft.pack, supplier: draft.supplier, date: draft.date })} />
+      <Questions draft={draft} example={packs.find((pack) => (packFromWords(pack)?.units ?? 1) > 1) ?? packs[0]} today={today} saving={saving} commas={asksFigures(draft, rows)} answer={answer} />
       <p role="status">{summary}</p>
       {"needs" in answers ? (
         <ul className="businessCostSheetNeeds" aria-label="Still to answer">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
@@ -31,17 +31,26 @@ function invoiceFrom(proposals: InvoiceProposal[]): Invoice {
 }
 
 /** Photograph an invoice, check each line it read, then save. Nothing is saved before that. */
-export default function InvoiceCosts({ venueId, currency, onSaved, onSheet, fromSheet }: {
+export default function InvoiceCosts({ venueId, currency, onSaved, onSheet, fromSheet, onBackAtLink }: {
   venueId: string; currency: PriceCurrency; onSaved: () => void;
   /** Opens the way in for a whole sheet of costs. */
   onSheet: () => void;
   /** True when the sheet has just closed: a person who closes it is back at the link that opened it. */
   fromSheet: boolean;
+  /** Called once focus is back at that link, so it goes there one time only. */
+  onBackAtLink: () => void;
 }) {
   const picker = useRef<HTMLInputElement>(null);
+  const sheetLink = useRef<HTMLButtonElement>(null);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!fromSheet) return;
+    sheetLink.current?.focus();
+    onBackAtLink();
+  }, [fromSheet, onBackAtLink]);
 
   async function read(photo: File | undefined) {
     if (!photo) return;
@@ -102,7 +111,7 @@ export default function InvoiceCosts({ venueId, currency, onSaved, onSheet, from
         <button type="button" className="businessLink" disabled={busy} onClick={() => { setError(null); setInvoice({ supplier: "", invoiceDate: "", today: londonDayKey(Date.now()), lines: [blank("typed-1")] }); }}>
           Type a cost
         </button>
-        <button type="button" className="businessLink" disabled={busy} autoFocus={fromSheet} onClick={onSheet}>Bring in a sheet</button>
+        <button type="button" className="businessLink" disabled={busy} ref={sheetLink} onClick={onSheet}>Bring in a sheet</button>
         {error ? <p role="alert">{error}</p> : <p>An AI model reads the photo. We do not keep it.</p>}
       </div>
     );
