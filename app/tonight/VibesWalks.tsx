@@ -50,8 +50,10 @@ function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; ear
         </Link>
       </li>)}</ol>
       <div className="vibesWalkActions">
-        {/* Before the session answers, the page holds both links and the stylesheet shows the one this person will keep. */}
-        {early ? <>{plan(true, "vibesWalkLead")}{plan(false, "vibesWalkHeld")}</> : plan(primary)}
+        {/* Before the session answers, the page holds both links and the stylesheet shows the one this person will keep.
+            Each link has its own slot, so the one that stays is the same node: focus and a press in flight survive. */}
+        {early || primary ? plan(true, early ? "vibesWalkLead" : undefined) : null}
+        {early || !primary ? plan(false, early ? "vibesWalkHeld" : undefined) : null}
         <Button asChild variant="ghost"><Link href="/social" prefetch={false}><UsersRound size={18} aria-hidden="true" /> What are my mates up to?</Link></Button>
       </div>
     </div>
