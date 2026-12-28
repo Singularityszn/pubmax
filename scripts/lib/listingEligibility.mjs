@@ -2,6 +2,8 @@ import { isReviewedGapRead } from "@/lib/harvest/listingPackRows";
 import { GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
 import { isChesterMenuPrice, isLondonPintFinderPrice, isNamedDirectoryPint } from "@/lib/branchPriceSource";
 import { PINT_PAGES } from "@/lib/harvest/pintPageListings";
+import { isArchivedPint, PINT_PRICE_ARCHIVE } from "@/lib/harvest/pintPriceArchive";
+import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { ownReadingKey, pricesAPin } from "./ownReadings.mjs";
 import { hasRecordedHarvestPermission } from "@/lib/harvest/sourcePolicy";
 
@@ -54,7 +56,7 @@ export function listingUrlReader(source, isAllowed) {
 const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
 
 /** Fill each unpinned pub and category from named-source read-dated rows, then from reviewed Guinndex gap reads. */
-export function fillUnpricedGaps(readDated, priced, exchangeOnly, push, report) {
+export function fillUnpricedGaps(readDated, priced, solePartialSource, push, report) {
   const gapReads = [];
   const readPins = new Set();
   const fill = (bundleRow, isPinned) => {
@@ -67,6 +69,7 @@ export function fillUnpricedGaps(readDated, priced, exchangeOnly, push, report) 
     if (pricesAPin(bundleRow)) readPins.add(key);
   };
   for (const { bundleRow, row, sourceId } of readDated) {
+    const partialSource = solePartialSource.get(ownReadingKey(bundleRow.venueId, bundleRow.category));
     // A named extra drink from a public pub page can appear on the menu
     // without replacing the dated pint or contributing to estimates.
     if (sourceId === "out-in-chester" && bundleRow.menuOnly && isChesterMenuPrice(bundleRow)) {
@@ -80,8 +83,12 @@ export function fillUnpricedGaps(readDated, priced, exchangeOnly, push, report) 
       push({ ...bundleRow, menuOnly: true });
     } else if (sourceId === GUINNDEX_SOURCE_ID && isReviewedGapRead(row)) gapReads.push(bundleRow);
     else if (UNSOURCED_READ_DATED.has(row.priceSource ?? null)) report.droppedReadDatedUnsourced = (report.droppedReadDatedUnsourced ?? 0) + 1;
-    else if (sourceId === GUINNDEX_SOURCE_ID && isNamedDirectoryPint(bundleRow) &&
-        exchangeOnly.has(ownReadingKey(bundleRow.venueId, bundleRow.category))) {
+    else if (sourceId === GUINNDEX_SOURCE_ID && isNamedDirectoryPint(bundleRow) && partialSource === "pubexchange-uk") {
+      push({ ...bundleRow, menuOnly: true });
+    } else if (sourceId === PINT_PRICE_ARCHIVE.sourceId && isArchivedPint(row) && partialSource === "guinness-map-uk" &&
+        namedComparisonDrinkKey(bundleRow.drinkLabel ?? "") && !/guinness/i.test(bundleRow.drinkLabel)) {
+      // A Guinness report says nothing about the archive's other named beer.
+      // Keep its original read date and leave the dated pint in comparisons.
       push({ ...bundleRow, menuOnly: true });
     } else fill(bundleRow, (key) => priced.has(key));
   }

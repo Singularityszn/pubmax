@@ -92,7 +92,7 @@
   flex: 1 1 8em;
   min-width: 0;
   padding: 6px 10px;
-  border: 1px solid var(--line);
+  border: var(--field-border);
   border-radius: var(--radius);
   background: var(--panel-raised);
   color: var(--ink);

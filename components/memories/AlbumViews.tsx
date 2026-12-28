@@ -1,3 +1,4 @@
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronLeft, ChevronRight, ImagePlus, Send } from "lucide-react";
 import type { ChangeEvent } from "react";
 
@@ -35,7 +36,7 @@ export function OwnPhotos({ mine, busy, onDecide, onFiles }: {
         </button>
       ) : null}
       <label className="nightAlbum__pick" data-busy={busy || undefined}>
-        <ImagePlus size={20} aria-hidden="true" /><span>{busy ? "Saving..." : "Add photos"}</span>
+        <ImagePlus size={ICON_SIZE.inline} aria-hidden="true" /><span>{busy ? "Saving..." : "Add photos"}</span>
         <input className="sr-only" type="file" multiple disabled={busy} accept={PROFILE_IMAGE_PICKER_ACCEPT} onChange={chooseFiles} />
       </label>
     </div>

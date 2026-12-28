@@ -293,9 +293,9 @@ html[data-theme="dark"] .permalink__primary {
 .commentHandleInput,
 .commentBodyInput {
   width: 100%;
-  padding: 10px 12px;
+  padding: var(--field-padding);
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: var(--field-border);
   border-radius: var(--radius);
   color: var(--ink);
   font: inherit;

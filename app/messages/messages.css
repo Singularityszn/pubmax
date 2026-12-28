@@ -1672,7 +1672,7 @@ html[data-theme="dark"] .messageBubblePhoto {
   width: 100%;
   min-height: 44px;
   padding: 0.6rem 0.9rem;
-  border: 1px solid var(--line);
+  border: var(--field-border);
   border-radius: var(--radius);
   background: var(--messages-surface, var(--panel-raised));
   color: var(--ink);

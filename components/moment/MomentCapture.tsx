@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowRight, Camera, ImagePlus, LockKeyhole, MapPin, Sparkles, Upload, X } from "lucide-react";
 import {
   ChangeEvent,
@@ -531,7 +532,7 @@ function MomentCaptureSession({
             </div>
           </div>
           <MapDoorLink door="/map?log=1" className="momentIntentLink">
-            <MapPin size={20} aria-hidden="true" />
+            <MapPin size={ICON_SIZE.inline} aria-hidden="true" />
             <div><strong>Log a Pint Drop</strong><span>Pub, drink and price</span></div>
             <ArrowRight size={16} aria-hidden="true" />
           </MapDoorLink>
@@ -562,7 +563,7 @@ function MomentCaptureSession({
                     Edit
                   </button>
                   <button type="button" onClick={() => removeMedia(item.id)} aria-label={`Remove ${item.name}`}>
-                    <X size={16} aria-hidden="true" />
+                    <X size={ICON_SIZE.control} aria-hidden="true" />
                   </button>
                 </div>
               </figure>
@@ -579,9 +580,9 @@ function MomentCaptureSession({
                 onDrop={onPickerDrop}
               >
                 {isPhone ? (
-                  <ImagePlus size={28} aria-hidden="true" />
+                  <ImagePlus size={ICON_SIZE.large} aria-hidden="true" />
                 ) : (
-                  <Upload size={28} aria-hidden="true" />
+                  <Upload size={ICON_SIZE.large} aria-hidden="true" />
                 )}
                 <strong>{pickerPrimary}</strong>
                 <span>

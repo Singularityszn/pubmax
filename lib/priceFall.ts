@@ -9,7 +9,7 @@
 // figure adds evidence and never moves the reference.
 
 import { drinkAgreementKey, pintDropsAgree } from "@/lib/pintDropAgreement";
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 import { observationOrderOf } from "@/lib/priceObservationDate";
 import { PINT_TRUST_PIN_PAINT, pintTrustFor } from "@/lib/pintTrust";
 import type { SummaryDrop } from "@/lib/venues";
@@ -97,5 +97,6 @@ export function priceFallFor(
 
 /** "Cheaper now: £4.20, was £5.00" */
 export function cheaperNowLine(fall: PriceFall): string {
-  return `Cheaper now: ${formatGbp(fall.nowGbp)}, was ${formatGbp(fall.wasGbp)}`;
+  const currency = currencyForVenueId(fall.venueId);
+  return `Cheaper now: ${formatMoney(fall.nowGbp, currency)}, was ${formatMoney(fall.wasGbp, currency)}`;
 }

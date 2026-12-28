@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Search, Share2 } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 
@@ -186,7 +187,7 @@ export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, o
   return (
     <div className="socialFeedLead" data-network={canRank && viewerHandle ? "true" : undefined}>
       <form className="socialFeedSearch" role="search" onSubmit={submitSearch}>
-        <Search size={19} aria-hidden="true" />
+        <Search size={ICON_SIZE.inline} aria-hidden="true" />
         <input
           type="search"
           value={searchQuery}

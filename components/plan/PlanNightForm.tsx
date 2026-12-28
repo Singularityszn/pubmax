@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowLeft, Beer, CalendarDays, ChevronRight, MapPin, Minus, Plus, Users, X, type LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -257,9 +258,9 @@ export default function PlanNightForm({
           <div className="planNight__rows">
             {rows.map(({ row, icon: Icon, value, ask }) => (
               <button key={row} type="button" data-night-row={row} disabled={live && busy} onClick={() => open(row)}>
-                <Icon size={22} aria-hidden="true" />
+                <Icon size={ICON_SIZE.inline} aria-hidden="true" />
                 <span data-unset={value === null ? "" : undefined} suppressHydrationWarning={row === "people"}>{value ?? ask}</span>
-                <ChevronRight size={20} aria-hidden="true" />
+                <ChevronRight size={ICON_SIZE.inline} aria-hidden="true" />
               </button>
             ))}
           </div>

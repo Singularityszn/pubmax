@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { LogIn } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -102,7 +103,7 @@ export function LoginPageFooter({ from, legalLead }: { from: string | null; lega
           window.history.back();
         }
       }}>
-        <LogIn size={14} aria-hidden="true" />
+        <LogIn size={ICON_SIZE.inline} aria-hidden="true" />
         {backToDraft ? "Back to your draft" : "Browse without signing in"}
       </Link>
       {legalLead ? <p className="loginPageLegal">

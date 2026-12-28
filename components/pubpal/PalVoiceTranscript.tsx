@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Keyboard, MapPinned } from "lucide-react";
 
 import { PAL_VOICE_MAP_DELAY_MS, type PalVoiceLine } from "@/lib/palVoiceTranscript";
@@ -112,7 +113,7 @@ export default function PalVoiceTranscript({
           role="status"
           style={{ "--map-delay": `${PAL_VOICE_MAP_DELAY_MS}ms` } as React.CSSProperties}
         >
-          <MapPinned size={20} aria-hidden="true" />
+          <MapPinned size={ICON_SIZE.inline} aria-hidden="true" />
           <p>{mapLabel}</p>
           <button type="button" onClick={onStayHere}>Stay here</button>
         </li>

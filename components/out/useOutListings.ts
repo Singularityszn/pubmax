@@ -15,7 +15,7 @@ import { londonServiceDayRollover, PUBLIC_TONIGHT_FRESH_MS } from "@/lib/tonight
 type HeldOutAnswer = {
   viewer: string;
   day: OutDay;
-  city: CityId;
+  url: string;
   body: OutResponse | null;
   failed: boolean;
 };
@@ -34,11 +34,8 @@ const OUT_FETCH_TIMEOUT_MS = 8_000;
  * One client read of GET /api/out. Shared by /out and /tonight so a ready
  * Ticketmaster answer cannot sit behind a second, idle What's-On wait.
  *
- * The answer is held WITH the city it is about as well as the day, because the
- * reader's chosen city can change under the page (Places writes it, and the
- * write notifies every tab). London listings under a Manchester heading is the
- * same lie a stale day would be, so a city change is a pending read, never a
- * relabelled one. `/tonight` stays on London by passing nothing.
+ * The URL scopes both the held answer and the public cache to the city, day
+ * and requested data. A change to any of them must start with a pending read.
  */
 export function useOutListings(
   window: OutDayWindow,
@@ -46,6 +43,9 @@ export function useOutListings(
   options: { shareCurrentNight?: boolean; vibesOnly?: boolean; enabled?: boolean } = {},
 ) {
   const apiDay = outWindowToApiDay(window);
+  const audience = options.shareCurrentNight || options.vibesOnly ? "&audience=vibes" : "";
+  const eventsOnly = (window === "tonight" ? options.shareCurrentNight : options.vibesOnly) === true;
+  const url = `/api/out?city=${encodeURIComponent(city)}&day=${apiDay}${audience}${eventsOnly ? "&only=events" : ""}`;
   const { accountRevision, providerAuthState } = useAuth();
   const authenticated = providerAuthState === "authenticated";
   const viewer = `${providerAuthState}:${accountRevision}`;
@@ -53,7 +53,7 @@ export function useOutListings(
   const [answer, setAnswer] = useState<HeldOutAnswer | null>(null);
   const [generation, setGeneration] = useState(0);
   const view = outAnswerView(
-    answer && answer.city === city && answer.viewer === viewer ? answer : null,
+    answer && answer.url === url && answer.viewer === viewer ? answer : null,
     apiDay,
   );
 
@@ -68,7 +68,7 @@ export function useOutListings(
     let cancelled = false;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), OUT_FETCH_TIMEOUT_MS);
-    const url = `/api/out?city=${encodeURIComponent(city)}&day=${apiDay}${options.shareCurrentNight || options.vibesOnly ? "&audience=vibes" : ""}`;
+    const request = { viewer, day: apiDay, url };
     void (async () => {
       try {
         if (sharedTonight) {
@@ -82,10 +82,10 @@ export function useOutListings(
             requestNotBefore: rollover,
             validate: (body) => Array.isArray(body?.events),
           }, (body) => {
-            setAnswer({ viewer, day: apiDay, city, body, failed: false });
+            setAnswer({ ...request, body, failed: false });
             return outListingsHealth(body).status === "ready" && body.venueMatch !== "unavailable";
           });
-          if (!cancelled && source === "failed") setAnswer({ viewer, day: apiDay, city, body: null, failed: true });
+          if (!cancelled && source === "failed") setAnswer({ ...request, body: null, failed: true });
           return;
         }
         const res = authenticated
@@ -97,14 +97,15 @@ export function useOutListings(
         }
         if (!res.ok) {
           discardBody(res);
-          setAnswer({ viewer, day: apiDay, city, body: null, failed: true });
+          setAnswer({ ...request, body: null, failed: true });
           return;
         }
         const json = (await res.json()) as OutResponse;
         if (cancelled) return;
         setAnswer({
-          viewer, day: apiDay, city, failed: false,
-          body: providerAuthState === "unavailable"
+          ...request, failed: false,
+          // Older servers can still return unfiltered plans for an events-only request.
+          body: providerAuthState === "unavailable" && (!eventsOnly || json.openPlans !== null)
             ? { ...json, openPlans: [], openPlansStatus: "degraded" }
             : json,
         });
@@ -113,7 +114,7 @@ export function useOutListings(
         // line as a refused read, never day chips over an empty page with no
         // status, and never a skeleton that outlives the request behind it.
         if (cancelled) return;
-        setAnswer({ viewer, day: apiDay, city, body: null, failed: true });
+        setAnswer({ ...request, body: null, failed: true });
       } finally {
         clearTimeout(timer);
       }
@@ -123,7 +124,7 @@ export function useOutListings(
       clearTimeout(timer);
       controller.abort();
     };
-  }, [apiDay, authenticated, city, enabled, generation, options.shareCurrentNight, options.vibesOnly, providerAuthState, sharedTonight, viewer]);
+  }, [apiDay, authenticated, enabled, eventsOnly, generation, providerAuthState, sharedTonight, url, viewer]);
 
   return { ...view, retry };
 }

@@ -65,11 +65,7 @@ const CRAWL_PUB_CACHE_PREFIX = `${PREFIX}crawl-pubs-v1-`;
 const CRAWL_PUB_CACHE = `${CRAWL_PUB_CACHE_PREFIX}${VERSION}`;
 const CRAWL_FILE_CACHE_PREFIX = `${PREFIX}crawl-files-v1-`;
 const CRAWL_FILE_CACHE = `${CRAWL_FILE_CACHE_PREFIX}${VERSION}`;
-const DATA_CACHE_FAMILY = {
-  current: DATA_CACHE,
-  prefix: `${PREFIX}data-`,
-  copyEntries: false,
-};
+const DATA_CACHE_FAMILY = { current: DATA_CACHE, prefix: `${PREFIX}data-` };
 const CACHE_FAMILIES = [
   DATA_CACHE_FAMILY,
   // Each build's files stay in that build's own cache, so a trim can tell them
@@ -250,12 +246,9 @@ function scheduleDataMigration() {
   return dataMigration;
 }
 
-async function migrateCacheFamily({
-  current,
-  prefix,
-  purgeTileHost = false,
-  copyEntries = true,
-}) {
+// Old caches are scanned newest first. Remember only the first owner, never the response.
+let earlierCells = new Map();
+async function migrateCacheFamily({ current, prefix, purgeTileHost = false, copyEntries = true }) {
   const names = await caches.keys();
   const oldNames = names.filter(
     (name) => name.startsWith(prefix) && name !== current,
@@ -269,13 +262,20 @@ async function migrateCacheFamily({
       if (!eligible) await destination.delete(request);
     }
   }
-  if (oldNames.length === 0) return;
-
-  const destination = await caches.open(current);
+  const cells = current === DATA_CACHE ? new Map() : null;
+  const destination = oldNames.length ? await caches.open(current) : null;
   for (const name of oldNames) {
     const source = await caches.open(name);
     let covered = true;
     for (const request of await source.keys()) {
+      if (cells) {
+        if (cells.size < MAX_DATA_ENTRIES && !cells.has(request.url) && isHashedCell(new URL(request.url))) {
+          cells.set(request.url, name);
+        }
+        // One missing key keeps this build offline. Only collect hints after that.
+        if (covered) covered = Boolean(await destination.match(request));
+        continue;
+      }
       if ((current === PLAN_CACHE && !isEligiblePlanCacheUrl(new URL(request.url))) ||
         (current === SHELL_CACHE && !isShelvedShellEntry(new URL(request.url)))) {
         if (!(await source.delete(request))) covered = false;
@@ -300,6 +300,7 @@ async function migrateCacheFamily({
     }
     if (covered) await caches.delete(name);
   }
+  if (cells) earlierCells = cells;
 }
 
 function cannotShareShell(response) {
@@ -573,12 +574,10 @@ self.addEventListener("fetch", (event) => {
       event.respondWith(networkFirstWithCache(event, request));
       return;
     }
-    const hashedCell = isVenueShardPath(url.pathname) && /^[a-f0-9]{16}$/.test(url.searchParams.get("h") ?? "");
     event.respondWith(staleWhileRevalidate(event, request, {
       cacheName: DATA_CACHE,
       maxEntries: MAX_DATA_ENTRIES,
-      afterStore: scheduleDataMigration,
-      revalidate: !hashedCell,
+      revalidate: !isHashedCell(url),
     }));
     return;
   }
@@ -656,6 +655,10 @@ function isVenueShardPath(pathname) {
     /^\/data\/venues_slim\.(?!manifest|core|cell\.).+\.json$/.test(pathname) ||
     /^\/data\/cities\/[^/]+\/venues_slim\.core\.json$/.test(pathname)
   );
+}
+
+function isHashedCell(url) {
+  return isVenueShardPath(url.pathname) && /^[a-f0-9]{16}$/.test(url.searchParams.get("h") ?? "");
 }
 
 async function isCompatibleVenueManifest(request, response, options = {}) {
@@ -869,17 +872,23 @@ async function cacheFirstAsset(event, request) {
   }
 }
 
+async function matchEarlierData(request) {
+  const names = (await cacheFamilyNames(DATA_CACHE)).slice(1);
+  const index = names.indexOf(earlierCells.get(request.url));
+  if (index > 0) names.unshift(...names.splice(index, 1));
+  for (const name of names) {
+    const response = await (await caches.open(name)).match(request);
+    if (response) return response;
+  }
+}
+
 async function staleWhileRevalidate(event, request, {
-  cacheName = SWR_CACHE,
-  maxEntries,
-  belongsToCache = () => true,
-  preferNetworkForLegacy = false,
-  afterStore = async () => undefined,
-  revalidate = true,
-} = {}) {
+  cacheName = SWR_CACHE, maxEntries, belongsToCache, revalidate = true,
+}) {
   const cache = await caches.open(cacheName);
-  const current = await cache.match(request);
-  const cachedCandidate = current ?? await matchCacheFamily(cacheName, request);
+  const cachedCandidate = await cache.match(request) ?? (cacheName === DATA_CACHE
+    ? await matchEarlierData(request)
+    : await matchCacheFamily(cacheName, request));
   const cachedManifest = await isCompatibleVenueManifest(request, cachedCandidate);
   const cachedShard = await isCompatibleVenueShard(request, cachedCandidate);
   const cached = cachedManifest && cachedShard ? cachedCandidate : undefined;
@@ -900,7 +909,7 @@ async function staleWhileRevalidate(event, request, {
     if (!isCacheable(response)) return;
     const stored = await cachePutBestEffort(cache, request, response);
     if (!stored) return;
-    await afterStore();
+    if (cacheName === DATA_CACHE) await scheduleDataMigration();
     try {
       await trimCache(cacheName, maxEntries, belongsToCache);
     } catch {
@@ -908,16 +917,8 @@ async function staleWhileRevalidate(event, request, {
     }
   });
 
-  if (cached && (!preferNetworkForLegacy || current)) {
-    event.waitUntil(update);
-    return cached;
-  }
-  const fresh = await network;
   event.waitUntil(update);
-  if (fresh) return fresh;
-  if (cached) return cached;
-  if (skewed) return skewed;
-  return Response.error();
+  return cached ?? await network ?? skewed ?? Response.error();
 }
 
 // FIFO trim: Cache.keys() yields insertion order, so deleting from the front

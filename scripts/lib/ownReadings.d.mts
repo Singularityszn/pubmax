@@ -14,7 +14,7 @@ export declare function recordDatedPin(
   row: UkPriceBundleRow,
   sourceId: string,
   priced: Set<string>,
-  exchangeOnly: Set<string>,
+  solePartialSource: Map<string, string>,
 ): void;
 
 export declare function pinnedReadingKeys(

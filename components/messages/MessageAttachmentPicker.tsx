@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { BarChart3, CalendarDays, Camera, FileText, Images, MapPin, UserRound, X } from "lucide-react";
 import {
   forwardRef,
@@ -277,7 +278,7 @@ const MessageAttachmentPicker = forwardRef<
                     onClick={() => select(kind)}
                   >
                     <span className="messageAttachIcon" aria-hidden="true">
-                      <Icon size={20} />
+                      <Icon size={ICON_SIZE.inline} />
                     </span>
                     <span className="messageAttachLabel">{label}</span>
                   </button>
@@ -297,7 +298,7 @@ const MessageAttachmentPicker = forwardRef<
                         }}
                       >
                         <span className="messageAttachIcon" aria-hidden="true">
-                          <Icon size={20} />
+                          <Icon size={ICON_SIZE.inline} />
                         </span>
                         <span className="messageAttachLabel">{label}</span>
                       </button>

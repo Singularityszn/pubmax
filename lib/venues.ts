@@ -1,7 +1,7 @@
 import { dogPolicy } from "@/lib/dogPolicy";
 import type { FairPintEvidence } from "@/lib/fairPint";
 import { priceDateWord } from "@/lib/priceDateWord";
-import { mapSearchNameTier } from "@/lib/mapSearchNameMatch";
+import { placeNameTier, prepareMapSearchQuery, type MapSearchQuery } from "@/lib/mapSearchNameMatch";
 import { legacyOsmVenueKind } from "@/lib/legacyOsmVenueKind.mjs";
 import { comparableVenuePint, pintCapQualification, type PintCapSignals } from "@/lib/comparableVenuePint";
 import { legacyCheapestPriceEvidence, legacyCheapestPriceReadDay } from "@/lib/legacyPriceEvidence.mjs";
@@ -1111,9 +1111,9 @@ function hasSlimFlag(venue: Venue, pick: (hints: VenueFilterHints) => boolean): 
   return venue.prices.length === 0 && venue.filterHints ? pick(venue.filterHints) : false;
 }
 
-function matchesVenueQuery(venue: Venue, query: string): boolean {
-  if (!query) return true;
-  if (mapSearchNameTier(venueSearchNames(venue), query) !== null) return true;
+function matchesVenueQuery(venue: Venue, query: string, nameQuery: MapSearchQuery | null): boolean {
+  if (!query || hasSlimFlag(venue, (hints) => hints.searchText.includes(query))) return true;
+  if (nameQuery && placeNameTier(venue, nameQuery) !== null) return true;
   const searchableFields = [
     ...venueSearchNames(venue),
     venue.address,
@@ -1122,8 +1122,7 @@ function matchesVenueQuery(venue: Venue, query: string): boolean {
     ...venue.visibleBoroughs,
     ...venue.prices.map((price) => price.pint_name),
   ];
-  if (searchableFields.some((field) => field.toLowerCase().includes(query))) return true;
-  return hasSlimFlag(venue, (hints) => hints.searchText.includes(query));
+  return searchableFields.some((field) => field.toLowerCase().includes(query));
 }
 
 function matchesRecordedExtras(venue: Venue, filters: Filters): boolean {
@@ -1297,7 +1296,9 @@ export function filterVenues(
   allowVenueContributor = true,
   sourceVenues: readonly Venue[] = venues,
 ): Venue[] {
+  if (venues.length === 0) return [];
   const query = filters.query.trim().toLowerCase();
+  const nameQuery = prepareMapSearchQuery(query);
   const drinkBrand = filters.drinkBrand?.trim() ?? "";
   const drinkSubtype = filters.drinkSubtype?.trim() ?? "";
   const topShelfOnly = filters.topShelfOnly === true;
@@ -1335,7 +1336,7 @@ export function filterVenues(
       seatedService: filters.requireSeatedService,
     });
     return (
-      matchesVenueQuery(venue, query) &&
+      matchesVenueQuery(venue, query, nameQuery) &&
       matchesPrice &&
       matchesVenueAmenities(venue, filters) &&
       matchesVenueCuration(venue, filters) &&

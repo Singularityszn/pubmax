@@ -15,8 +15,12 @@
   width: 100%;
   max-width: min(560px, 100%);
   margin: 0 auto;
-  padding: var(--space-6) 0 var(--space-10);
+  padding-bottom: var(--space-10);
   box-sizing: border-box;
+}
+
+.pcBody > .screen {
+  padding-inline: 0;
 }
 
 .pcFigure {

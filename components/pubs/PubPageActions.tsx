@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, ChevronRight, CirclePoundSterling, PencilLine, Share } from "lucide-react";
+import { Bookmark, ChevronRight, CircleEuro, CirclePoundSterling, PencilLine, Share } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { startTransition, Suspense, use, useActionState, useContext, type ReactNode } from "react";
@@ -9,7 +9,8 @@ import { PubVisitContext } from "@/components/savedpubs/PubVisitContext";
 import { Button } from "@/components/ui/button";
 import type { ListedPub } from "@/lib/cheaperListedPint";
 import type { CheaperNearby } from "@/lib/cheaperNearbyMatch";
-import { formatGbp } from "@/lib/formatGbp";
+import { CHEAPER_NEARBY_KM, CHEAPER_NEARBY_MIN_SAVING } from "@/lib/cheaperNearbyLimits";
+import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import { sendPubHref } from "@/lib/messageVenueId";
@@ -44,10 +45,13 @@ export default function PubPageActions({ pub, listsCheaper = false, sendsMessage
   const viewerSession = useViewerSession();
   const [nearby, search, searching] = useActionState(async () => findCheaper({ ...pub, priceGbp: await shownPriceGbp }), undefined);
   const [feedback, share, sharing] = useActionState(async () => sharePubLink({ ...pub, priceGbp: await shownPriceGbp }), null);
+  const currency = currencyForVenueId(pub.id);
+  const CurrencyIcon = currency === "EUR" ? CircleEuro : CirclePoundSterling;
+  const minimumSaving = `${CHEAPER_NEARBY_MIN_SAVING}${currency === "EUR" ? "c" : "p"}`;
   const cheaper = (
     <Button type="button" variant="ghost" size="sm" disabled={searching} onClick={() => startTransition(search)}>
       <span className="pubPage__choice">
-        <CirclePoundSterling aria-hidden="true" size={ICON_SIZE.control} />
+        <CurrencyIcon aria-hidden="true" size={ICON_SIZE.control} />
         Find cheaper nearby
       </span>
     </Button>
@@ -105,11 +109,11 @@ export default function PubPageActions({ pub, listsCheaper = false, sendsMessage
         )}
         {searching ? <p>Checking nearby pints…</p>
           : nearby === "failed" ? <p>Couldn’t load nearby prices. Try again.</p>
-          : nearby === null ? <p>No listed pint at least 20p cheaper within 1.5 km.</p>
+          : nearby === null ? <p>No listed pint at least {minimumSaving} cheaper within {CHEAPER_NEARBY_KM} km.</p>
           : nearby ? (
             <Link href={`/pubs/${encodeURIComponent(nearby.venueId)}`} prefetch={false} className="pubPage__result">
               <span><strong>{nearby.name}</strong> · {nearby.km < 0.05 ? "Under 0.1" : nearby.km.toFixed(1)} km away</span>
-              <span><strong>{formatGbp(nearby.evidence.priceGbp)}</strong> <ChevronRight aria-hidden="true" size={ICON_SIZE.inline} /></span>
+              <span><strong>{formatMoney(nearby.evidence.priceGbp, currency)}</strong> <ChevronRight aria-hidden="true" size={ICON_SIZE.inline} /></span>
             </Link>
           ) : null}
         {feedback && <p>{feedback}</p>}

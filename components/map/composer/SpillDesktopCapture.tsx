@@ -1,3 +1,4 @@
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ImagePlus, SmilePlus, X } from "lucide-react";
 
 import type { PintDropsState } from "@/components/map/usePintDrops";
@@ -44,7 +45,7 @@ export function SpillDesktopCapture({
               onClick={() => removePhoto("pint")}
               aria-label="Remove pint photo"
             >
-              <X size={14} /> Remove
+              <X size={ICON_SIZE.inline} /> Remove
             </button>
           </div>
         ) : (
@@ -81,7 +82,7 @@ export function SpillDesktopCapture({
               onClick={() => removePhoto("venue")}
               aria-label="Remove selfie"
             >
-              <X size={14} /> Remove
+              <X size={ICON_SIZE.inline} /> Remove
             </button>
           </div>
         ) : (

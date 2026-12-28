@@ -6,17 +6,17 @@
   min-height: 100dvh;
   background: var(--paper);
   color: var(--ink);
-  padding: 24px var(--page-gutter) 64px;
+  padding: 0 var(--page-gutter) calc(var(--chrome-bottom-edge) + var(--space-6));
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
+  gap: var(--space-2);
 }
 
 .addPubShell .siteNav,
 .addPubShell .addPubScreen {
   width: 100%;
-  max-width: 640px;
+  max-width: var(--content-max);
 }
 
 .addPubShell .addPubScreen {
@@ -26,19 +26,21 @@
 .addPubForm,
 .addPubDone {
   display: grid;
-  gap: 20px;
+  gap: var(--space-6);
   width: 100%;
 }
 
 .addPubFieldset {
   display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 16px;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--control-radius);
-  background: var(--panel);
+  gap: var(--space-4);
   min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend.addPubSectionTitle {
+  margin-block-end: var(--space-3);
 }
 
 .addPubSectionTitle {
@@ -51,7 +53,7 @@
 
 .addPubField {
   display: grid;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
   font-size: var(--text-sm);
   font-weight: 600;
@@ -63,23 +65,24 @@
 .addPubField textarea {
   width: 100%;
   min-height: var(--control-height);
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--control-radius);
-  background: var(--paper);
+  min-width: 0;
+  padding: var(--field-padding);
+  border: var(--field-border);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
   color: var(--ink);
   font: inherit;
   font-weight: 400;
 }
 
 .addPubField input[type="file"] {
-  padding: 8px;
+  padding: var(--space-2);
 }
 
 /* The browser's own "Choose files" button, drawn as the app's quiet button. */
 .addPubField input[type="file"]::file-selector-button {
   min-height: 32px;
-  margin-inline-end: 12px;
+  margin-inline-end: var(--space-3);
   padding: 0 var(--control-pad-x);
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
@@ -108,10 +111,10 @@
 
 .addPubPriceRow {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  gap: var(--space-3);
   align-items: end;
-  padding-bottom: 12px;
+  padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--line-soft);
 }
 
@@ -119,7 +122,7 @@
 .addPubAddedList,
 .addPubErrors {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -131,7 +134,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: var(--text-sm);
@@ -147,9 +150,9 @@
 }
 
 .addPubRemove {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 12px;
+  min-height: var(--control-height);
+  min-width: var(--control-height);
+  padding: 0 var(--space-3);
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -162,8 +165,8 @@
 
 .addPubMatches {
   display: grid;
-  gap: 12px;
-  padding: 16px;
+  gap: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--amber);
   border-radius: var(--control-radius);
   background: var(--panel);
@@ -173,13 +176,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .addPubLink {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--control-height);
   color: var(--ink);
   font-weight: 700;
   text-decoration: underline;
@@ -201,5 +204,5 @@
 
 .addPubAdded {
   display: grid;
-  gap: 10px;
+  gap: var(--space-3);
 }

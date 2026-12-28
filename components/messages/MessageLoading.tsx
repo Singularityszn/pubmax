@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { RefCallback } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronLeft } from "lucide-react";
 
 import SampleSkeleton from "@/components/ui/sample-skeleton";
@@ -42,7 +43,7 @@ export function ThreadLoadingShell({ attachViewport }: { attachViewport?: RefCal
       <div className="threadHeaderGroup">
       <div className="threadHeader">
         <Link data-pressable href="/messages" className="threadBackLink" aria-label="Back to inbox">
-          <ChevronLeft size={24} aria-hidden="true" />
+          <ChevronLeft size={ICON_SIZE.control} aria-hidden="true" />
         </Link>
         <SampleSkeleton label="Loading conversation" className="threadWith">
           <span className="messageAvatar" style={{ width: 36, height: 36 }} data-sample-block="" />

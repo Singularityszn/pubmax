@@ -599,7 +599,7 @@
   .spillShotStamp {
     min-height: 24px;
     padding: 3px 7px;
-    font-size: 0.56rem;
+    font-size: var(--text-2xs);
   }
 }
 
@@ -697,7 +697,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--ink) 8%, transparent);
   color: var(--color-text-muted);
-  font-size: 0.6rem;
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -851,7 +851,7 @@
   background: var(--spill-veil);
   color: #d9cfba;
   box-shadow: inset 0 0 0 1px rgba(217, 207, 186, 0.28);
-  font-size: 0.6rem;
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
