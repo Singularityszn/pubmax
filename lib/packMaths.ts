@@ -84,6 +84,16 @@ export function servingsFromPack(pack: Pack, serving: Serving, draughtLossPercen
 }
 
 /**
+ * What `ml` poured from this pack costs, in pence without VAT: one ingredient of a mixed drink. The pub wrote the
+ * millilitres down itself, so a keg or a cask gives any measure here, less the draught loss: half a pint of lager
+ * in a shandy is a real pour. Null when the measure is larger than the bottle it comes from.
+ */
+export function ingredientCostPence(packCostPence: number, pack: Pack, ml: number, draughtLossPercent: number): number | null {
+  if (pack.draught) return (packCostPence * ml) / ((pack.units * pack.unitMl * (100 - draughtLossPercent)) / 100);
+  return ml > pack.unitMl ? null : (packCostPence * ml) / (pack.units * pack.unitMl);
+}
+
+/**
  * What one serving costs, in pence without VAT. Null when this pack cannot
  * give this serving: a bottle asked for a pint, a keg asked for a bottle or for
  * a measure such as "330ml" (a keg or cask gives pints and halves only), or a
@@ -91,11 +101,6 @@ export function servingsFromPack(pack: Pack, serving: Serving, draughtLossPercen
  */
 export function servingCostPence(packCostPence: number, pack: Pack, serving: Serving, draughtLossPercent: number): number | null {
   if (serving.kind === "unit") return pack.draught ? null : packCostPence / pack.units;
-  if (pack.draught) {
-    if (serving.kind === "volume") return null;
-    const pouredMl = (pack.units * pack.unitMl * (100 - draughtLossPercent)) / 100;
-    return (packCostPence * serving.ml) / pouredMl;
-  }
-  if (serving.kind !== "volume" || serving.ml > pack.unitMl) return null;
-  return (packCostPence * serving.ml) / (pack.units * pack.unitMl);
+  if (pack.draught === (serving.kind === "volume")) return null;
+  return ingredientCostPence(packCostPence, pack, serving.ml, draughtLossPercent);
 }
