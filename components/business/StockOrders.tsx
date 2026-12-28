@@ -4,9 +4,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 
 import SaveTrouble from "@/components/business/SaveTrouble";
 import StockStepper from "@/components/business/StockStepper";
+import { moment } from "@/components/business/moment";
 import {
-  attemptKey, isHeld, movedOrder, onStockList, orderEntries, orderStateWords, savedOrder, withOrder,
-  type OrderEntry,
+  arrivalsWaiting, attemptKey, isHeld, movedOrder, onStockList, orderEntries, orderStateWords, savedOrder, withOrder,
+  type Arrival, type OrderEntry,
 } from "@/components/business/stockLoop";
 import type { StockLoop } from "@/components/business/useStockLoop";
 import { Button } from "@/components/ui/button";
@@ -26,9 +27,11 @@ const articleId = (orderId: string) => `business-order-${orderId}`;
  *
  * `hold` says why nothing new can be ordered now: a count is not saved yet, or the list holds a product twice. It is
  * empty while the list reads again. What is still to order then waits, and the orders the pub saved stay.
+ * `stockBegan` is the `moment` the stock in `lines` was asked for. After an order arrived, what is still to order
+ * for its lines waits for a read of the stock that was asked for after that.
  */
-export default function StockOrders({ venueId, lines, pubName, loop, hold }: {
-  venueId: string; lines: StockLine[]; pubName: string; loop: StockLoop; hold: string | null;
+export default function StockOrders({ venueId, lines, stockBegan, pubName, loop, hold }: {
+  venueId: string; lines: StockLine[]; stockBegan: number; pubName: string; loop: StockLoop; hold: string | null;
 }) {
   // Orders this screen closed keep their place until the page is opened again.
   const [stay, setStay] = useState<ReadonlySet<string>>(new Set());
@@ -36,8 +39,10 @@ export default function StockOrders({ venueId, lines, pubName, loop, hold }: {
   const [asking, setAsking] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const focusNext = useRef<string | null>(null);
+  const [arrivals, setArrivals] = useState<readonly Arrival[]>([]);
+  const waiting = arrivalsWaiting(arrivals, stockBegan);
   const ready = loop.orders?.ready === true;
-  const { entries, earlier } = orderEntries(lines, ready ? loop.orders!.orders : [], pubName, stay);
+  const { entries, earlier } = orderEntries(lines, ready ? loop.orders!.orders : [], pubName, stay, waiting);
   const uncounted = lines.filter((line) => line.countTenths === null).length;
   const { saves } = loop;
 
@@ -77,8 +82,10 @@ export default function StockOrders({ venueId, lines, pubName, loop, hold }: {
   function arrived(order: SupplierOrder, received: Record<string, number>) {
     const body = { venueId, id: order.id, revision: order.revision, received: Object.entries(received).map(([lineKey, packs]) => ({ lineKey, packs })) };
     // The answer does not say whether this request booked the packs or another phone did first. So the screen adds
-    // nothing itself: the read after the save brings what each line holds.
+    // nothing itself: the read after the save brings what each line holds. Until it lands, no draft asks for these lines.
     return saves.start(order.id, { path: ORDERS, method: "PATCH", body }, () => {
+      const keys = Object.entries(received).filter(([, packs]) => packs > 0).map(([lineKey]) => lineKey);
+      setArrivals((held) => [...held.filter((arrival) => arrival.at > stockBegan), { keys, at: moment() }]);
       loop.changeOrders((held) => withOrder(held, movedOrder(order, "received", now(), received)));
       kept(order.id);
       setReceiving(null);
@@ -100,7 +107,7 @@ export default function StockOrders({ venueId, lines, pubName, loop, hold }: {
         : lines.length === 0 ? null
           : uncounted === lines.length ? <p>Count your stock and we list what to order.</p>
             : uncounted > 0 ? <p>{uncounted === 1 ? "1 line is" : `${uncounted} lines are`} not counted yet.</p>
-              : entries.length === 0 ? <p>Nothing is under par.</p> : null}
+              : entries.length === 0 && waiting.size === 0 ? <p>Nothing is under par.</p> : null}
       {shown.map((entry) => {
         const to = entry.supplier ?? LANDLORD;
         const order = entry.kind === "order" ? entry.order : null;

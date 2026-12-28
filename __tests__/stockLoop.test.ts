@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  attemptKey, isHeld, moveWords, movedOrder, onStockList, orderEntries, orderStateWords, saveGate, savedOrder, stockReads,
+  arrivalsWaiting, attemptKey, isHeld, moveWords, movedOrder, onStockList, orderEntries, orderStateWords, saveGate, savedOrder, stockReads,
   stockSaves, withOrder, withOrdersRead, type Answer, type SaveRequest,
 } from "@/components/business/stockLoop";
 import type { SupplierOrder } from "@/lib/pubOrders";
@@ -163,6 +163,20 @@ describe("what To order shows", () => {
     expect(more.kind === "draft" && more.items).toEqual([{ id: "b", name: "Tidewater Best", pack: "11 gal keg", packs: 1 }]);
     expect(entries[1]!.message).toBe("Order from The Anchor\n\n3 x Guinness, 11 gal keg\n1 x Tidewater Best, 11 gal keg");
     expect(earlier).toEqual([]);
+  });
+
+  it("asks for nothing on a line whose packs arrived until a read of the stock that was asked for after that has landed", () => {
+    // The stock on screen was asked for at moment 10. An order of Guinness arrived at 12, and one of Stout at 8.
+    const arrivals = [{ keys: ["guinness|11 gal keg"], at: 12 }, { keys: ["stout|11 gal keg"], at: 8 }];
+    expect([...arrivalsWaiting(arrivals, 10)]).toEqual(["guinness|11 gal keg"]);
+    // A read asked for after the arrival landed: nothing waits. A read asked for at the same moment cannot be: each moment is later.
+    expect([...arrivalsWaiting(arrivals, 13)]).toEqual([]);
+    const every = orderEntries(lines, [], "The Anchor", new Set()).entries.flatMap((entry) => (entry.kind === "draft" ? entry.items.map((item) => item.name) : []));
+    const product = lines.find((line) => every.includes(line.name))!;
+    const waiting = new Set([`${product.name.toLowerCase()}|${product.pack.toLowerCase()}`]);
+    const left = orderEntries(lines, [], "The Anchor", new Set(), waiting).entries.flatMap((entry) => (entry.kind === "draft" ? entry.items.map((item) => item.name) : []));
+    expect(left).toEqual(every.filter((name) => name !== product.name));
+    expect(every).toContain(product.name);
   });
 
   it("keeps an order this screen closed in its place, and lists other closed orders as earlier", () => {

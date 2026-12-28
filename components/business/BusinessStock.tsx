@@ -50,7 +50,7 @@ function StockSection({ venueId, pubName }: { venueId: string; pubName: string }
   if (!data) return <p role="status">Loading your stock…</p>;
   if (!data.ready) return <p role="status">Stock is not ready yet.</p>;
   const reloading = own.asked;
-  const orders = (hold: string | null) => <StockOrders venueId={venueId} lines={lines} pubName={pubName} loop={loop} hold={hold} />;
+  const orders = (hold: string | null) => <StockOrders venueId={venueId} lines={lines} stockBegan={began} pubName={pubName} loop={loop} hold={hold} />;
   return (
     <div className="businessStock" ref={area}>
       {reloading ? <p role="status" className="businessStockRead">Updating stock…</p> : own.stale ? (

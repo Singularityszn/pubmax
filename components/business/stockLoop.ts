@@ -155,16 +155,18 @@ const supplierKey = (supplier: string | null): string => (supplier === null ? ""
  * PACKS ON AN OPEN ORDER ARE NOT ASKED FOR AGAIN. A draft holds only what the
  * pub's open orders do not cover. `stay` names orders this screen closed: they
  * keep their place until the page is opened again. Other closed orders are `earlier`.
+ * `waiting` names products whose packs arrived and are not in `lines` yet
+ * (`arrivalsWaiting`): no draft asks for those.
  */
 export function orderEntries(
-  lines: readonly StockLine[], orders: readonly SupplierOrder[], pubName: string, stay: ReadonlySet<string>,
+  lines: readonly StockLine[], orders: readonly SupplierOrder[], pubName: string, stay: ReadonlySet<string>, waiting: ReadonlySet<string> = new Set(),
 ): { entries: OrderEntry[]; earlier: SupplierOrder[] } {
   const coming = new Map<string, number>();
   for (const order of orders) {
     if (!isOpenOrder(order.status)) continue;
     for (const line of order.lines) coming.set(line.lineKey, (coming.get(line.lineKey) ?? 0) + line.ordered);
   }
-  const uncovered = lines.map((line) => {
+  const uncovered = lines.filter((line) => !waiting.has(stockLineKey(line.name, line.pack))).map((line) => {
     const held = line.onHandTenths ?? line.countTenths ?? null;
     const packs = coming.get(stockLineKey(line.name, line.pack)) ?? 0;
     return held === null || packs === 0 ? line : { ...line, onHandTenths: held + packs * 10 };
@@ -185,6 +187,19 @@ export function orderEntries(
     return supplierKey(a.supplier).localeCompare(supplierKey(b.supplier)) || within(a).localeCompare(within(b));
   });
   return { entries, earlier: orders.filter((order) => !isOpenOrder(order.status) && !stay.has(order.id)) };
+}
+
+/** A receive this screen saved: the products that got packs, and the `moment` its answer arrived. */
+export type Arrival = { keys: readonly string[]; at: number };
+
+/**
+ * THE STOCK READ AFTER A RECEIVE BRINGS THE PACKS. The screen adds nothing to a line itself. So until a read of the
+ * stock that was asked for after the receive's answer has landed, the lines on screen do not hold what arrived, and
+ * a draft would ask for the same packs a second time. These are the products that still wait. `stockBegan` is the
+ * `moment` the stock on screen was asked for.
+ */
+export function arrivalsWaiting(arrivals: readonly Arrival[], stockBegan: number): ReadonlySet<string> {
+  return new Set(arrivals.filter((arrival) => arrival.at > stockBegan).flatMap((arrival) => arrival.keys));
 }
 
 function orderMessage(pubName: string, items: readonly { packs: number; name: string; pack: string }[]): string {

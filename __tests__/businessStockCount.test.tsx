@@ -247,6 +247,35 @@ it("shows the line a delivery answered, and the next count names that delivery",
   expect(figure()).toBe("4.0");
 });
 
+it("asks for no packs of an order that arrived until the stock read after it lands, also when that read fails", async () => {
+  /** Each draft on screen, as the lines it asks for. */
+  const drafts = () => [...node.querySelectorAll(".businessOrders article")].filter((article) => article.textContent!.includes("Save this order"))
+    .map((article) => [...article.querySelectorAll("li")].map((item) => item.textContent));
+  // Guinness holds 1.0 against a par of 3.0, and the sent order covers the 2 packs. Only Stout is still to order.
+  await show();
+  await answer(sent("GET").at(-1)!, list(held(10, 5), STOUT));
+  expect(drafts()).toEqual([["2Stout, 11 gal keg"]]);
+  // The order arrives one keg short. The save answers 200 and the order shows "Arrived".
+  await press("It arrived");
+  await tap("One fewer Guinness arrived");
+  await press("Add to stock");
+  const reads = sent("GET").length;
+  await answer(sent("PATCH", "/api/business/orders")[0]!, json(200, { saved: true }));
+  expect(node.textContent).toContain("Arrived");
+  // The line on screen still holds 1.0. No draft asks for the Guinness again while the stock read is out.
+  expect(figure()).toBe("1.0");
+  expect(sent("GET")).toHaveLength(reads + 1);
+  expect(drafts()).toEqual([["2Stout, 11 gal keg"]]);
+  // That read fails. Still no draft for the Guinness, and nothing says "Nothing is under par."
+  await answer(sent("GET").at(-1)!, null);
+  expect(drafts()).toEqual([["2Stout, 11 gal keg"]]);
+  // The next read that works brings the keg that arrived. Now the screen asks for the one that did not.
+  await show();
+  await answer(sent("GET").at(-1)!, list(held(20, 6), STOUT));
+  expect(figure()).toBe("2.0");
+  expect(drafts()).toEqual([["1Guinness, 11 gal keg", "2Stout, 11 gal keg"]]);
+});
+
 it("adds nothing itself when an order arrives, and shows what the read brings", async () => {
   // Another phone received this order a moment ago, and this phone has not read that yet. The server answers the same receive as saved.
   await press("It arrived");
