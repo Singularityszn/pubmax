@@ -13,15 +13,14 @@
 // Boundaries (write-surface certification): the CREATE path is ACCOUNT-bound —
 // account_id is the VERIFIED Supabase uid from the bearer JWT (callerAuthIdentity),
 // never a body value; it is durably RATE LIMITED per account + hashed IP
-// (rate_limit class). The verify/reject/revoke actions require the admin token
-// (isModerator — moderator class). A hard durable write failure answers 503, never
-// a fake success.
+// (rate_limit class). The moderator or the configured business account reviews claims.
+// A hard durable write failure answers 503, never a fake success.
 //
 // NOT under the solo-operator SOCIAL freeze: an operator claim is venue-business
 // content (a landlord asking to be verified), not a social post — see the PR body
 // for the exemption stance. The freeze seam is deliberately not wired here.
 
-import { isModerator } from "@/lib/adminAuth";
+import { claimReviewer, readBusinessClaims } from "@/lib/businessReview.server";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { publicApiError } from "@/lib/apiError";
@@ -39,7 +38,6 @@ import {
   validateOperatorClaim,
   type OperatorDecision,
 } from "@/lib/venueOperators";
-import { venueNameReader } from "@/lib/venueNameReader.server";
 import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
 
 /** A moderator clears a queue a tap at a time, so this is per minute and wide. */
@@ -74,8 +72,11 @@ export async function POST(request: Request): Promise<Response> {
 
   // ── Moderator decisions (verify / reject / revoke) ──────────────────────────
   const action = readString(body.action);
-  if (action && ACTION_STATE[action]) {
-    if (!isModerator(request)) return publicApiError("Not authorised.", "FORBIDDEN", 403);
+  if (action) {
+    const decision = Object.hasOwn(ACTION_STATE, action) ? ACTION_STATE[action] : null;
+    if (!decision) return publicApiError("Unknown action.", "INVALID_REQUEST", 400);
+    const reviewer = await claimReviewer(request);
+    if (!reviewer) return publicApiError("Not authorised.", "FORBIDDEN", 403);
     const moderatorKey = `venue-operator-claim-moderate:${hashIp(clientIp(request))}`;
     if (await isLimited(moderatorKey, moderatorKey, MODERATION_WRITE_LIMIT)) {
       return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
@@ -89,9 +90,10 @@ export async function POST(request: Request): Promise<Response> {
     try {
       const done = await venueOperatorsStore().setState(
         id,
-        ACTION_STATE[action],
+        decision,
         createdAt,
         readString(body.note),
+        reviewer.accountId,
       );
       return done
         ? jsonNoStore({ ok: true }, { status: 200 })
@@ -149,19 +151,20 @@ export async function POST(request: Request): Promise<Response> {
 export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
 
-  // Moderator review queue: ?state=pending (default pending when omitted+moderator).
+  // Review by state. The original moderator console omits the page.
   const state = params.get("state");
   if (state) {
-    if (!isModerator(request)) return publicApiError("Not authorised.", "FORBIDDEN", 403);
+    const reviewer = await claimReviewer(request);
+    if (!reviewer) return publicApiError("Not authorised.", "FORBIDDEN", 403);
     if (!isOperatorVerificationState(state)) {
       return publicApiError("Unknown state.", "INVALID_REQUEST", 400);
     }
+    const page = params.has("page") ? Number(params.get("page")) : null;
+    if (page !== null && (!Number.isSafeInteger(page) || page < 0 || page > 1_000_000)) {
+      return publicApiError("Unknown page.", "INVALID_REQUEST", 400);
+    }
     try {
-      // The moderator approves a pub by its name, never by its id alone.
-      const nameOf = venueNameReader();
-      const claims = await Promise.all((await venueOperatorsStore().listForReview(state))
-        .map(async (claim) => ({ ...claim, venueName: await nameOf(claim.venueId) })));
-      return jsonNoStore({ claims }, { status: 200 });
+      return jsonNoStore(await readBusinessClaims(state, page, reviewer.accountId));
     } catch (err) {
       log("error", "venue_operators.list_review_failed", {
         route: "GET /api/venue-operators/claim",
