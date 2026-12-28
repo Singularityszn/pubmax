@@ -143,7 +143,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
 
     const order = "b3400000-0000-4000-8000-000000000001";
     const drop: Move[] = [{ kind: "delivery", tenths: 20, order_id: order, note: "Thursday drop", key: `order:${order}` }, { kind: "waste", tenths: -5, key: "waste-0001" },
-      { kind: "sale", tenths: -0.114, key: "tab:0007:1" }, { line_id: line, line_key: "any|pack", kind: "correction", tenths: 2, key: "correction-1" },
+      { kind: "sale", tenths: -0.114, key: "tab:0007:1" }, { line_id: line, kind: "correction", tenths: 2, key: "correction-1" },
       // Never a count, and never a product the list does not hold.
       { kind: "count", tenths: 3, key: "count-0001" }, { line_key: "mild|9 gal firkin", kind: "sale", tenths: -1, key: "tab:0007:2" }];
     expect(pg.sql(append(drop))).toBe("4");
@@ -332,6 +332,10 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(edit("Porter", 40)).toBe("saved");
     expect(held()).toBe("0:none:true");
     expect(pg.sql("select count(*) from public.pub_stock_moves")).toBe(others);
+    // A delivery and waste sent for the line as the old product are not booked, as a count for it is not.
+    expect(pg.sql(append([{ line_id: line, kind: "delivery", tenths: 10 }, { line_id: line, kind: "waste", tenths: -5 }]))).toBe("0");
+    expect(pg.sql(count(line, 9, STAFF, [STAFF], null, false, [PUB], "stout|11 gal keg"))).toBe("");
+    expect(held()).toBe("0:none:true");
     // The new product takes its own count and delivery. The old product's delivery is not in its figure.
     expect(Number(pg.sql(count(line, 5)))).toBeGreaterThan(0);
     expect(pg.sql(append([{ line_id: line, line_key: "porter|11 gal keg", kind: "delivery", tenths: 10 }]))).toBe("1");
