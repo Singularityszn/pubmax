@@ -54,8 +54,11 @@ alter table public.pub_stock_moves alter column tenths type numeric(10, 6);
 -- out by the app from the pub's recipes as they are now: a list of
 -- { field, unitPence, product, micro }. `field` and `unitPence` name the tab
 -- line, `product` is the key of a stock line, and `micro` is millionths of a
--- tenth of a pack, a whole number above zero. A product with no stock line
--- books nothing.
+-- tenth of a pack, a whole number above zero. A pour goes only to a stock line
+-- that is that product and pack when this change is written, under that
+-- line's lock (0344). So a line that became another product since the app
+-- read the recipe gets nothing, and a product with no stock line books
+-- nothing.
 --
 -- WHAT COMES BACK is never worked out from a recipe. When a line's quantity
 -- goes down, a line leaves or the tab is voided, each stock line gets back the
@@ -64,7 +67,8 @@ alter table public.pub_stock_moves alter column tenths type numeric(10, 6);
 -- a recipe, a link or a stock line that changed since the pour cannot send the
 -- stock to the wrong place. Only pours since the stock line's last count come
 -- back: an older pour is already inside that count. A stock line that was
--- deleted took its moves with it, and nothing is booked for it.
+-- deleted took its moves with it. So did a line that became another product
+-- or pack (0344). Nothing is booked for either, and the tab still changes.
 --
 -- A close books nothing: its drinks left the stock when they went on.
 create function public.change_pub_tab_stock(
@@ -118,12 +122,12 @@ begin
     order by s.id for update;
 
   with wanted as (
-    select s.id as line_id, null::text as line_key, g.line, round(-sum(m.tenths) * g.back / g.was, 6) as tenths
+    select s.id as line_id, s.line_key, g.line, round(-sum(m.tenths) * g.back / g.was, 6) as tenths
     from jsonb_to_recordset(coalesce(v_gone, '[]'::jsonb)) as g(line text, was numeric, back numeric)
     join public.pub_stock_lines s on s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
     join public.pub_stock_moves m
       on m.line_id = s.id and m.seq > coalesce(s.counted_seq, 0) and starts_with(m.key, v_prefix || g.line || ':')
-    group by s.id, g.line, g.back, g.was
+    group by s.id, s.line_key, g.line, g.back, g.was
     having sum(m.tenths) < 0
     union all
     select null, p.pour->>'product', md5((p.pour->>'field') || chr(31) || (p.pour->>'unitPence')),

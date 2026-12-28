@@ -339,7 +339,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     // The new product takes its own count and delivery. The old product's delivery is not in its figure.
     expect(Number(pg.sql(count(line, 5)))).toBeGreaterThan(0);
     expect(pg.sql(append([{ line_id: line, line_key: "porter|11 gal keg", kind: "delivery", tenths: 10 }]))).toBe("1");
-    expect(pg.sql(asServiceRole(`select h.count_tenths || ':' || h.moved from public.pub_stock_moved(array['${PUB}'], array['${STAFF}']::uuid[]) h where h.line_id = '${line}'`))).toBe("5:10.000");
+    expect(pg.sql(asServiceRole(`select h.count_tenths || ':' || round(h.moved, 3) from public.pub_stock_moved(array['${PUB}'], array['${STAFF}']::uuid[]) h where h.line_id = '${line}'`))).toBe("5:10.000");
     // Removing a line removes its moves and no other line's.
     pg.sql(asServiceRole(`delete from public.pub_stock_lines where id = '${line}'`));
     expect(pg.sql("select count(*) from public.pub_stock_moves")).toBe(others);

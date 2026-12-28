@@ -165,7 +165,7 @@ describe.skipIf(postgresSkipReason())("the stock of a pub's tabs (0347)", () => 
       from public.pub_stock_moves where key like 'tab:${tab.id}:%'`)).toBe("4:5:0.000000");
   });
 
-  it("puts back only what was poured since the stock line's last count, and nothing for a stock line that is gone", () => {
+  it("puts back only what was poured since the stock line's last count, and nothing for a stock line that is gone or is another product now", () => {
     const [keg, mild] = ["Stout", "Mild"].map((name) => pg.sql(`select id from public.pub_stock_lines where name = '${name}'`));
     const tab = tabOf("Snug");
     tab.put(stout(10));
@@ -182,6 +182,22 @@ describe.skipIf(postgresSkipReason())("the stock of a pub's tabs (0347)", () => 
     expect(onHand(keg!)).toBe(tenths(50 - 0.056818));
     expect(tab.end("void")).toBe("saved:6");
     expect(onHand(keg!)).toBe(50);
+    // The pub makes a stock line another product while a tab holds pints from it. The record of the old product goes
+    // with that edit (0344). A pint the server read for the old product books nothing on the new one, the pints that
+    // come off put nothing back on it, and the tab changes every time.
+    const ruby = keep("Ruby");
+    count(ruby, 40);
+    const pours: PubRecipes = { ...RECIPES, links: [{ field: "Ruby, pint", productKey: "ruby|11 gal keg" }] };
+    const nook = tabOf("Nook");
+    nook.put([drink("Ruby, pint", 4)], pours);
+    expect(onHand(ruby)).toBe(tenths(40 - 4 * PINT));
+    expect(pg.sql(asServiceRole(`select public.edit_pub_stock_line('${ruby}', array['${PUB}'], ${writers([USER, STAFF])}, '${
+      JSON.stringify({ name: "Lager", pack: "11 gal keg", supplier: "Fennel & Hart", line_key: "lager|11 gal keg", par_tenths: 20, tied: false })}'::jsonb)`))).toBe("saved");
+    expect(nook.put([drink("Ruby, pint", 6)], pours)).toBe("saved:2");
+    expect(nook.put([drink("Ruby, pint", 1)], pours)).toBe("saved:3");
+    count(ruby, 30);
+    expect(nook.end("void")).toBe("saved:4");
+    expect([onHand(ruby), pg.sql(`select count(*) from public.pub_stock_moves where key like 'tab:${nook.id}:%'`)]).toEqual([30, "0"]);
     // A drink with no stock line books nothing, and the tab takes it.
     const other = tabOf("Yard");
     expect(other.put([drink("Mild, pint", 3)])).toBe("saved:1");
