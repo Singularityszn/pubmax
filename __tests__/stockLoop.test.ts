@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   attemptKey, isHeld, moveWords, movedOrder, onStockList, orderEntries, orderStateWords, saveGate, savedOrder, stockReads,
-  stockSaves, withArrival, withMove, withOrder, type Answer, type SaveRequest,
+  newestMoves, stockSaves, withArrival, withMove, withOrder, type Answer, type SaveRequest,
 } from "@/components/business/stockLoop";
 import type { SupplierOrder } from "@/lib/pubOrders";
 import { cleanAttemptKey, stockLineKey, type BusinessStock, type StockLine } from "@/lib/pubStock";
@@ -53,8 +53,8 @@ describe("a save from the Stock screen", () => {
     expect(await second).toBe(true);
     expect(sent[1]).toBe(sent[0]);
     expect(cleanAttemptKey((sent[0]!.body.move as { key: string }).key)).not.toBeNull();
-    // The read after the lost answer may already show the delivery, so the answer says it came from a resend.
-    expect(saved.mock.calls).toEqual([[{}, true]]);
+    // The answer is taken once. The read after the lost answer may already show the delivery: `withMove` then adds nothing.
+    expect(saved.mock.calls).toEqual([[{}]]);
     expect(saves.of("move:a")).toEqual({ out: false, again: false, trouble: null });
   });
 
@@ -189,16 +189,22 @@ describe("an arrival", () => {
   const guinness = stockLineKey("Guinness", "11 gal keg");
 
   it("adds the packs that arrived to the line, leaves a line with no count not counted, and says which line left the list", () => {
-    const next = withArrival(stock, { [guinness]: 2, [stockLineKey("Mild", "11 gal keg")]: 1, [stockLineKey("Porter", "11 gal keg")]: 4 });
+    const since = newestMoves(stock.lines);
+    const arrival = { [guinness]: 2, [stockLineKey("Mild", "11 gal keg")]: 1, [stockLineKey("Porter", "11 gal keg")]: 4 };
+    const next = withArrival(stock, arrival, since);
     expect(next.lines.map((row) => row.onHandTenths)).toEqual([25, null]);
-    expect(withMove(stock, "a", -20).lines[0]!.onHandTenths).toBe(0);
+    expect(withMove(stock, "a", -20, since.get("a")!).lines[0]!.onHandTenths).toBe(0);
+    // A read that landed while the save was out already holds the delivery. It is not added a second time.
+    const readAgain = { ...stock, lines: stock.lines.map((row) => (row.id === "a" ? { ...row, onHandTenths: 25, lastMove: row.lastMove + 1 } : row)) };
+    expect(withArrival(readAgain, arrival, since)).toEqual(readAgain);
+    expect(withMove(readAgain, "a", 20, since.get("a")!)).toEqual(readAgain);
     expect(onStockList({ lineKey: guinness }, stock.lines)).toBe(true);
     expect(onStockList({ lineKey: stockLineKey("Porter", "11 gal keg") }, stock.lines)).toBe(false);
   });
 
   it("leaves two lines of one product for the server to choose between", () => {
     const twice = { ...stock, lines: [stock.lines[0]!, { ...stock.lines[0]!, id: "a2" }] };
-    expect(withArrival(twice, { [guinness]: 2 })).toEqual(twice);
+    expect(withArrival(twice, { [guinness]: 2 }, newestMoves(twice.lines))).toEqual(twice);
   });
 
   it("records what arrived on the order, short lines too, and reads whole packs only", () => {

@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { ogCardRateLimitedResponse } from "@/lib/ogCardRateLimit";
 import { CardShell, OG, OG_SIZE, Wordmark, loadOgFonts, loadPartyFont } from "@/lib/ogBrand";
@@ -95,7 +95,7 @@ export async function GET(request: Request): Promise<Response> {
   const start = preview.startLabel;
   const stopsLine = `${preview.stopCount} ${preview.stopCount === 1 ? "stop" : "stops"} · Join the crew to see the route`;
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <CardShell padding={60}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>

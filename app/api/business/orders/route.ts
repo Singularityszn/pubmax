@@ -6,7 +6,7 @@
 // We never contact a supplier: the pub sends each order itself. Receiving an order adds its deliveries to the stock record.
 // A request sent twice happens once. `key` names the attempt to save: the same key answers 201 with the same id.
 // A change sent again after it saved answers 200 again. A change that names an old revision answers 409 ORDER_CHANGED.
-// Before migration 0342 is applied a read answers `ready: false` and a write answers 503 ORDERS_NOT_READY.
+// Before migration 0346 is applied a read answers `ready: false` and a write answers 503 ORDERS_NOT_READY.
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";

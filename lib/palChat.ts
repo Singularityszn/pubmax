@@ -44,6 +44,7 @@ export type PalCard = {
   note: string;
   price: number | null;
   priceContext?: boolean;
+  mapOnly?: boolean;
   // Non-negotiable: every card keeps its provenance label.
   provenance: PalProvenance;
   menuEvidence?: AskMenuEvidence;

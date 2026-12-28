@@ -51,6 +51,7 @@ export type AskCard = {
   note: string;
   price: number | null;
   priceContext?: boolean;
+  mapOnly?: boolean;
   provenance?: AskSource;
   menuEvidence?: AskMenuEvidence;
   workSpot?: AskWorkSpot;

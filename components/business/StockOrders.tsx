@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import SaveTrouble from "@/components/business/SaveTrouble";
 import StockStepper from "@/components/business/StockStepper";
 import {
-  attemptKey, isHeld, movedOrder, onStockList, orderEntries, orderStateWords, savedOrder, withArrival, withOrder,
+  attemptKey, isHeld, movedOrder, newestMoves, onStockList, orderEntries, orderStateWords, savedOrder, withArrival, withOrder,
   type OrderEntry,
 } from "@/components/business/stockLoop";
 import type { StockLoop } from "@/components/business/useStockLoop";
@@ -23,8 +23,13 @@ const articleId = (orderId: string) => `business-order-${orderId}`;
 /**
  * What to order, and the orders the pub saved: send one, say it arrived, cancel it.
  * Before the orders table exists the drafts and their messages still work, and nothing is saved.
+ *
+ * `hold` says why nothing new can be ordered now: a count is not saved yet, or the list holds a product twice. It is
+ * empty while the list reads again. What is still to order then waits, and the orders the pub saved stay.
  */
-export default function StockOrders({ venueId, lines, pubName, loop }: { venueId: string; lines: StockLine[]; pubName: string; loop: StockLoop }) {
+export default function StockOrders({ venueId, lines, pubName, loop, hold }: {
+  venueId: string; lines: StockLine[]; pubName: string; loop: StockLoop; hold: string | null;
+}) {
   // Orders this screen closed keep their place until the page is opened again.
   const [stay, setStay] = useState<ReadonlySet<string>>(new Set());
   const [receiving, setReceiving] = useState<string | null>(null);
@@ -71,9 +76,10 @@ export default function StockOrders({ venueId, lines, pubName, loop }: { venueId
   }
   function arrived(order: SupplierOrder, received: Record<string, number>) {
     const body = { venueId, id: order.id, revision: order.revision, received: Object.entries(received).map(([lineKey, packs]) => ({ lineKey, packs })) };
-    return saves.start(order.id, { path: ORDERS, method: "PATCH", body }, (_, again) => {
+    const since = newestMoves(lines);
+    return saves.start(order.id, { path: ORDERS, method: "PATCH", body }, () => {
       loop.changeOrders((held) => withOrder(held, movedOrder(order, "received", now(), received)));
-      if (!again) loop.changeStock((held) => withArrival(held, received));
+      loop.changeStock((held) => withArrival(held, received, since));
       kept(order.id);
       setReceiving(null);
     });
@@ -85,14 +91,17 @@ export default function StockOrders({ venueId, lines, pubName, loop }: { venueId
     if (order?.status === "draft") void move(order, "sent");
   }
 
+  const shown = hold === null ? entries : entries.filter((entry) => entry.kind === "order");
+  if (hold === "" && shown.length === 0 && earlier.length === 0) return null;
   return (
     <section className="businessOrders" aria-labelledby="business-orders">
       <h2 id="business-orders">To order</h2>
-      {lines.length === 0 ? null
-        : uncounted === lines.length ? <p>Count your stock and we list what to order.</p>
-          : uncounted > 0 ? <p>{uncounted === 1 ? "1 line is" : `${uncounted} lines are`} not counted yet.</p>
-            : entries.length === 0 ? <p>Nothing is under par.</p> : null}
-      {entries.map((entry) => {
+      {hold !== null ? (hold ? <p role="status">{hold}</p> : null)
+        : lines.length === 0 ? null
+          : uncounted === lines.length ? <p>Count your stock and we list what to order.</p>
+            : uncounted > 0 ? <p>{uncounted === 1 ? "1 line is" : `${uncounted} lines are`} not counted yet.</p>
+              : entries.length === 0 ? <p>Nothing is under par.</p> : null}
+      {shown.map((entry) => {
         const to = entry.supplier ?? LANDLORD;
         const order = entry.kind === "order" ? entry.order : null;
         const open = !order || isOpenOrder(order.status);
@@ -140,7 +149,7 @@ export default function StockOrders({ venueId, lines, pubName, loop }: { venueId
           </article>
         );
       })}
-      {entries.some((entry) => entry.kind === "draft" || isOpenOrder(entry.order.status))
+      {shown.some((entry) => entry.kind === "draft" || isOpenOrder(entry.order.status))
         ? <p>You send each order. We never place an order, contact a supplier or handle money.</p> : null}
       {earlier.length > 0 ? (
         <details className="businessEarlier">

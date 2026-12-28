@@ -37,8 +37,9 @@ export default function StockLineMoves({ venueId, line, loop, children }: { venu
   async function save(kind: Kind, tenths: number, note: string) {
     // The key is made once here. "Try again" sends this same request.
     const move = { kind, tenths, key: attemptKey(), ...(note.trim() ? { note: note.trim() } : {}) };
+    const since = line.lastMove;
     const saved = await loop.saves.start(item, { path: "/api/business/stock", method: "POST", body: { venueId, id: line.id, move } },
-      (_, again) => { if (!again) loop.changeStock((stock) => withMove(stock, line.id, kind === "waste" ? -tenths : tenths)); });
+      () => loop.changeStock((stock) => withMove(stock, line.id, kind === "waste" ? -tenths : tenths, since)));
     if (saved) setForm((now) => (now === kind ? null : now));
   }
   const close = () => { setOpen(false); setForm(null); control.current?.focus(); };

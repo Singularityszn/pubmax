@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { ogCardRateLimitedResponse } from "@/lib/ogCardRateLimit";
 import { OG_CACHE_HEADERS } from "@/lib/ogBrand";
@@ -55,7 +55,7 @@ export async function GET(request: Request) {
     : `${followers} follower${followers === 1 ? "" : "s"}`;
   const title = `@${owner}'s ${list}`;
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <div
         style={{

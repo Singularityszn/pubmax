@@ -20,6 +20,8 @@ export type PintDropWithSummary = {
 };
 
 export const EMPTY_WITH_SUMMARY: PintDropWithSummary = { approved: [], pending: 0 };
+/** The newest entries whose tags one diary read fetches, so the read has a ceiling. */
+export const MAX_DIARY_TAG_ENTRIES = 5_000;
 
 const WITH_SEPARATOR_RE = /[,\s]+/;
 

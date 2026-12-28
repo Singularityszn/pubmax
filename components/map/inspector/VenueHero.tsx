@@ -1,5 +1,7 @@
 "use client";
 
+import DogPolicy from "@/components/map/DogPolicy";
+import type { DogEvidence } from "@/lib/dogPolicy";
 import type { ReactNode } from "react";
 import type { Venue } from "@/lib/venues";
 import { venueKindLabel, venueKindNoun } from "@/lib/venueKindFilters";
@@ -17,7 +19,7 @@ export default function VenueHero({
   venue, actions, communityPhotoUrl, sheetNotices, priceSlotRef, priceFall, onLogPrice, reserveLogSpace, revealBloom,
   titleId, price, logLink, photoFallback, directionsAddress,
 }: {
-  venue: Pick<Venue, "id" | "name" | "kind" | "primaryBorough" | "locality" | "latitude" | "longitude" | "address" | "imageUrl">;
+  venue: DogEvidence & Pick<Venue, "id" | "name" | "kind" | "primaryBorough" | "locality" | "latitude" | "longitude" | "address" | "imageUrl">;
   titleId?: string;
   price?: ReactNode;
   logLink?: ReactNode;
@@ -83,6 +85,7 @@ export default function VenueHero({
         <div className="venueHeroName">
           <h3 id={titleId} tabIndex={-1}>{venue.name}</h3>
           <p className="venueHeroMeta">{`${venueKindLabel(venue.kind)} · ${area}`}</p>
+          {(!venue.kind || venue.kind === "pub" || venue.kind === "bar") && <DogPolicy venue={venue} />}
           <VenueDirectionsButton venue={venue} address={directionsAddress} />
         </div>
         <div className="venueHeroPriceActions" data-sheet-lead>

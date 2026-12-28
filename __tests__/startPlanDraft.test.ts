@@ -85,3 +85,32 @@ it("in a new tab, keeps the device's plan answers and never mixes two cities", (
     cityId: "manchester", stops: [{ venueName: "Manchester pub" }], requestIntake: { answers: { area: null, groupSize: 8 } },
   });
 });
+
+it("drops the old suggested place name when replacing London stops with Dublin pubs", () => {
+  onTestFinished(() => { localStorage.clear(); sessionStorage.clear(); });
+  writePlanDraftEnvelope({
+    cityId: "london", title: "Sunday in Piccadilly & Soho", startTime: "2026-12-27T19:00",
+    creatorName: "", conciergeQuery: "", entryMode: "manual", explicitNightContext: { nightArea: "piccadilly-soho" },
+    stops: [{ key: 1, venueId: "venue-1bz7oic", venueName: "The Harp" }],
+  }, "manual", sessionStorage);
+  const picked = [{ id: "venue-ie-n1300613610", name: "Dame Tavern" }];
+  expect(carryMapPlan(picked, { cityId: "london" })).toMatchObject({ status: "asks", canAdd: false });
+  carryMapPlan(picked, { cityId: "london", answer: "replace" });
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft.title).toBe("");
+});
+
+it("keeps the chosen one-pub meeting time, and leaves existing work alone on cancellation", () => {
+  onTestFinished(() => { localStorage.clear(); sessionStorage.clear(); });
+  savePlan("Other pub");
+  const stop = [{ id: "venue-1yd70c7", name: "The Lamb" }];
+  expect(startPlanDraft(stop, () => false, { startTime: "2026-12-27T19:45" })).toBe("kept");
+  expect(savedStops()).toEqual(["Other pub"]);
+  expect(startPlanDraft(stop, () => true, { startTime: "2026-12-27T19:45" })).toBe("started");
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
+    title: "Sunday at The Lamb", startTime: "2026-12-27T19:45", stops: [{ venueId: "venue-1yd70c7" }],
+  });
+  expect(startPlanDraft(stop, () => true, { title: "Meet at The Lamb" })).toBe("started");
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
+    title: "Meet at The Lamb", startTime: "", stops: [{ venueId: "venue-1yd70c7" }],
+  });
+});

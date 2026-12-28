@@ -25,11 +25,8 @@ export type Saving = {
   trouble: Trouble | null;
 };
 
-/**
- * Takes the answer to a save. `again` is true when it answers a request sent again after a lost answer: the read
- * after that lost answer may already show the change, so a figure is not added to a second time.
- */
-type OnSaved = (body: unknown, again: boolean) => void;
+/** Takes the answer to a save. */
+type OnSaved = (body: unknown) => void;
 
 const NOT_SAVED = "That did not save.";
 const NO_ANSWER = "We did not hear back. Try again and it counts once.";
@@ -101,7 +98,7 @@ export function stockSaves({ send, gate, onChange, read }: {
     gate.free(item);
     if (answer && answer.status >= 200 && answer.status < 300) {
       held.delete(item);
-      mine.onSaved(answer.body, again);
+      mine.onSaved(answer.body);
       onChange();
       read();
       return true;
@@ -223,20 +220,31 @@ export function withOrder(held: BusinessOrders, order: SupplierOrder): BusinessO
 export const onStockList = (line: Pick<OrderLine, "lineKey">, lines: readonly StockLine[]): boolean =>
   lines.some((row) => stockLineKey(row.name, row.pack) === line.lineKey);
 
-/** What a line holds after a delivery or waste this screen saved. A line with no count stays not counted. */
-export function withMove(stock: BusinessStock, lineId: string, tenths: number): BusinessStock {
-  return { ...stock, lines: stock.lines.map((line) => (line.id === lineId && line.onHandTenths !== null ? { ...line, onHandTenths: Math.max(0, line.onHandTenths + tenths) } : line)) };
+/**
+ * What a line holds after a delivery or waste this screen saved. A line with no count stays not counted.
+ *
+ * `sinceMove` is the line's newest move when the save was sent. A line that has moved since then was read again,
+ * and that read holds the change or comes before a newer one, so the change is NEVER ADDED A SECOND TIME.
+ */
+export function withMove(stock: BusinessStock, lineId: string, tenths: number, sinceMove: number): BusinessStock {
+  return {
+    ...stock, lines: stock.lines.map((line) => (line.id === lineId && line.onHandTenths !== null && line.lastMove === sinceMove
+      ? { ...line, onHandTenths: Math.max(0, line.onHandTenths + tenths) } : line)),
+  };
 }
+
+/** Each line's newest move now, to give back to `withMove` or `withArrival` when a save sent now is answered. */
+export const newestMoves = (lines: readonly StockLine[]): ReadonlyMap<string, number> => new Map(lines.map((line) => [line.id, line.lastMove]));
 
 /**
  * The stock after an order arrived. Where two of the pub's lines hold one
  * product the server chooses the line, so this leaves both for the next read.
  */
-export function withArrival(stock: BusinessStock, received: Readonly<Record<string, number>>): BusinessStock {
+export function withArrival(stock: BusinessStock, received: Readonly<Record<string, number>>, sinceMoves: ReadonlyMap<string, number>): BusinessStock {
   let next = stock;
   for (const [lineKey, packs] of Object.entries(received)) {
     const lines = stock.lines.filter((line) => stockLineKey(line.name, line.pack) === lineKey);
-    if (lines.length === 1 && packs > 0) next = withMove(next, lines[0]!.id, packs * 10);
+    if (lines.length === 1 && packs > 0) next = withMove(next, lines[0]!.id, packs * 10, sinceMoves.get(lines[0]!.id) ?? -1);
   }
   return next;
 }

@@ -9,8 +9,8 @@
  *     trusted offline entries. See sw-plan-cache.js for Plan cache retirement.
  *  2. NEVER serve stale HTML for navigations. Navigations are network-first;
  *     the cache is only a fallback when the network is genuinely down, or
- *     when public/sw-shelf.js finds a shelved shell no older than its page's
- *     own revalidate window, so it is no staler than the CDN may hand out.
+ *     when public/sw-shelf.js finds a shelved shell this browser has held for
+ *     no longer than its page's own revalidate window, as the CDN may.
  *  3. NEVER cache API responses (GET or POST). Last-train times and pint
  *     prices must be live or absent — stale data here is a lie (honesty rule).
  *     Non-GET requests are never intercepted at all.
@@ -27,7 +27,7 @@
  *       → cache-first, kept and trimmed the same way
  *   navigations
  *       → bare /app-entry: a fresh, self-contained launch document at once
- *       → plain /map: a fresh shelf whose build files are held, at once
+ *       → bare / and plain /map: a fresh shelf whose build files are held, at once
  *       → navigation preload (else fetch), network-first
  *         → shelved shell after a timeout, only while within its revalidate window
  *         → route-specific offline fallback (README.md, "Offline pages")
@@ -120,11 +120,12 @@ const shelf = self.shelf?.create({
   assetCacheNames: () => cacheFamilyNames(SWR_CACHE), store: cachePutBestEffort,
   matchAsset,
   matchShelf: (url) => matchCacheFamily(SHELL_CACHE, url, { ignoreSearch: true }),
-  isTwin: isMapDocumentTwinUrl, isMapAsset: isVersionedMapAsset, ageMs: shelvedShellAgeMs,
+  isTwin: isMapDocumentTwinUrl, isMapAsset: isVersionedMapAsset,
 });
+const stampShelved = self.shelf?.stamped ?? ((response) => response);
 const crawlPack = self.crawlPack?.create({
   caches, fetch: (request) => fetch(request), pageCache: CRAWL_PUB_CACHE, fileCache: CRAWL_FILE_CACHE,
-  matchAsset, store: cachePutBestEffort, ageMs: shelvedShellAgeMs,
+  matchAsset, store: cachePutBestEffort, ageMs: servedAgeMs,
 });
 
 self.addEventListener("install", (event) => {
@@ -133,7 +134,7 @@ self.addEventListener("install", (event) => {
       Promise.allSettled(
         SHELL_URLS.map((url) =>
           fetch(url, { cache: "no-cache" }).then((response) => {
-            if (response.ok) return cache.put(url, response);
+            if (response.ok) return cache.put(url, stampShelved(response));
             return undefined;
           }),
         ),
@@ -301,6 +302,10 @@ async function migrateCacheFamily({
   }
 }
 
+function cannotShareShell(response) {
+  return response.redirected || /private|no-store/i.test(response.headers.get("cache-control") || "");
+}
+
 async function matchCacheFamily(currentName, request, options) {
   const requestUrl = new URL(
     typeof request === "string" ? request : request.url,
@@ -320,6 +325,7 @@ async function matchCacheFamily(currentName, request, options) {
       : names;
   for (const name of candidates) {
     const response = await (await caches.open(name)).match(request, options);
+    if (response && currentName === SHELL_CACHE && requestUrl.pathname === "/" && cannotShareShell(response)) continue;
     if (response) return response;
   }
   return undefined;
@@ -405,6 +411,7 @@ self.addEventListener("message", (event) => {
     return;
   }
   crawlPack?.onMessage(event);
+  shelf?.onMessage(event);
 });
 
 self.addEventListener("push", (event) => {
@@ -546,7 +553,12 @@ self.addEventListener("fetch", (event) => {
 
   // Navigations: network-first with an offline ladder.
   if (request.mode === "navigate") {
-    event.respondWith(handleNavigation(event, request, url));
+    if (sameOrigin && url.pathname === "/" &&
+        (request.cache === "no-store" || request.headers?.has("authorization"))) return;
+    const network = navigationNetworkResponse(event, request);
+    const answer = handleNavigation(event, request, url, network);
+    // A slow cache read must never hold up live home HTML. A failed request still takes the offline ladder.
+    event.respondWith(url.pathname === "/" ? Promise.race([answer, network.catch(() => answer)]) : answer);
     return;
   }
 
@@ -715,28 +727,19 @@ async function cachePutBestEffort(cache, request, response) {
 }
 
 async function navigationNetworkResponse(event, request) {
-  const preloaded = await event.preloadResponse;
-  if (preloaded) return preloaded;
-  return fetch(request);
+  return await event.preloadResponse || fetch(request);
 }
 
 function shelveNavigation(request, url, response) {
   // Keep the shell copies fresh so the offline fallback is the latest deploy
   // this browser has seen — but only for the pages we deliberately shelve.
   if (response.ok && isEligibleShellCacheUrl(url)) {
-    if (url.pathname === "/app-entry" && (
-      response.status !== 200 || response.redirected ||
-      !/^text\/html(?:;|$)/i.test(response.headers.get("content-type") || "") ||
-      /no-store|private/i.test(response.headers.get("cache-control") || "")
+    if (url.pathname === "/" && url.search) return undefined;
+    if ((url.pathname === "/app-entry" || url.pathname === "/") && (
+      response.status !== 200 || cannotShareShell(response) ||
+      !/^text\/html(?:;|$)/i.test(response.headers.get("content-type") || "")
     )) return undefined;
-    let copy = response.clone();
-    if (url.pathname === "/app-entry") {
-      // This inline document is constant per deploy. CDN Age can already be
-      // hours when a successful launch first saves it on this device.
-      const headers = new Headers(copy.headers);
-      headers.set("x-pubmax-entry-saved", String(Date.now()));
-      copy = new Response(copy.body, { headers });
-    }
+    const copy = stampShelved(response.clone());
     const twin = isMapDocumentTwinUrl(url);
     return caches.open(SHELL_CACHE)
       .then((cache) => cache.put(shellCacheKey(url), copy))
@@ -758,25 +761,26 @@ function shelveNavigation(request, url, response) {
   return undefined;
 }
 
-function shelvedShellAgeMs(response, now) {
+// By the host's Date: right only for a page rendered per request, as a crawl
+// stop is. A shelved shell is aged by its own save time (public/sw-shelf.js).
+function servedAgeMs(response, now) {
   const date = Date.parse(response.headers?.get?.("date") ?? "");
   if (!Number.isFinite(date)) return Infinity;
   const age = Number(response.headers.get("age"));
   return Math.max(0, now - date) + (Number.isFinite(age) && age > 0 ? age * 1000 : 0);
 }
 
-async function handleNavigation(event, request, url) {
-  const network = navigationNetworkResponse(event, request);
+async function handleNavigation(event, request, url, network) {
   // Registered before any await so the copy is cloned before the page reads
   // the body, and so a live answer that lands after a shelved answer still
   // refreshes the shelf.
-  event.waitUntil(
-    network
-      .then((response) => shelveNavigation(request, url, response))
-      .catch(() => undefined),
-  );
+  const shelving = network
+    .then((response) => shelveNavigation(request, url, response))
+    .catch(() => undefined);
+  event.waitUntil(shelving);
   try {
-    const shelved = await shelf?.earlyAnswer(url, network).catch(() => undefined);
+    const page = { clientId: event.resultingClientId, saved: shelving };
+    const shelved = await shelf?.earlyAnswer(url, network, page).catch(() => undefined);
     if (shelved) return shelved;
     return await network;
   } catch {

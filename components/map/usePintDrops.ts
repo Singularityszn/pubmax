@@ -9,6 +9,7 @@ import { barTabPath, profilePath } from "@/lib/appLink";
 import { readActiveRoundCode } from "@/lib/activeRound";
 import { getAnonId } from "@/lib/anonId";
 import { authedActionFetch } from "@/lib/authedFetch";
+import { guestKeepsOpenForm } from "@/lib/deviceAccountIdentity";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { trackEvent } from "@/lib/analytics";
 import type { CityId } from "@/lib/cities";
@@ -123,7 +124,7 @@ export type PhotoSlotName = "pint" | "venue" | "receipt";
 export type DropMsg = {
   ok: boolean;
   text: string;
-  saved?: { requestId: string };
+  saved?: { requestId: string; publicVenueId?: string };
   pointsEarned?: number;
   links?: Array<{ href: Route; label: string }>;
   /** A priced drop landed, so the duty census card may follow the receipt. */
@@ -553,12 +554,13 @@ export function usePintDrops(
   }, [setDropMsg, leaveForm]);
 
   // A different account does not inherit an unsent draft: its text, price and
-  // photos belong to the account that typed and picked them. Deferred out of
-  // the effect body (react-hooks/set-state-in-effect).
+  // photos belong to the account that typed and picked them. A guest who proved
+  // to be the account keeps theirs. Deferred out of the effect body.
   const composerAccount = useRef(accountRevision);
   useEffect(() => {
     if (composerAccount.current === accountRevision) return;
     composerAccount.current = accountRevision;
+    if (guestKeepsOpenForm(accountRevision)) return;
     void Promise.resolve().then(() => resetComposer());
   }, [accountRevision, resetComposer]);
 
@@ -977,7 +979,7 @@ export function usePintDrops(
         rereadLaneOnMint(outcome, () => refreshVenueDrops(venueId));
         setDropMsg({
           ok: !unsaved,
-          saved: unsaved ? undefined : { requestId: clientRequestId },
+          saved: unsaved ? undefined : { requestId: clientRequestId, publicVenueId: data.drop.visibility === "public" ? venueId : undefined },
           text: unsaved ?? dropReceiptText(addedToNight, outcome, submittedPrice, dropReceiptWait(data), currencyForVenueId(venueId)),
           pointsEarned: readAwardedPricePoints(data.pointsEarned),
           retry: unsaved ? { venueId, send: resend, ownsForm: holdsForm() } : undefined,

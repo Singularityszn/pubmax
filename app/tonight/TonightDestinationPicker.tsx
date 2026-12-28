@@ -20,7 +20,7 @@ export default function TonightDestinationPicker({ destination }: { destination:
     if (!intent && explicitCity && mapArea && mapArea.cityId !== explicitCity) clearMapChosenArea();
     replacePlanCityInLocation(null);
     const url = new URL(window.location.href);
-    url.searchParams.delete("offerArea");
+    for (const key of ["place", "lat", "lng", "offerArea"]) url.searchParams.delete(key);
     window.history.replaceState(null, "", url.pathname + destinationIntentSearch(url.search, intent) + url.hash);
     if (intent?.kind === "area" && isNightAreaSlug(intent.slug)) {
       const area = getNightArea(intent.slug);

@@ -2,3 +2,9 @@
 .eventRsvpChoices { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .eventRsvp p { margin: 0; color: var(--ink-soft); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .eventRsvp [role="alert"] { color: var(--brick); }
+.eventNight { display: grid; gap: var(--space-2); overflow-wrap: anywhere; font-size: var(--text-sm); }
+.eventNight h2 { margin: var(--space-2) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--hairline); font-size: var(--text-base); }
+.eventNightRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.eventNightRow > div { flex: 1 1 12rem; min-width: 0; }
+.eventNight > button { justify-self: start; }
+.eventNightRow strong a { color: inherit; text-decoration: underline; text-underline-offset: var(--space-1); }

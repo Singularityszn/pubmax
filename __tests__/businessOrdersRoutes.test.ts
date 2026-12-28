@@ -53,8 +53,8 @@ async function stocked(): Promise<{ guinness: string; best: string }> {
     { name: "Tidewater Best", supplier: "Fennel & Hart", pack: "9 gal firkin", parTenths: 20, tied: false },
   ]);
   const [guinness, best] = await pubStockStore().read(PUB);
-  await pubStockStore().count(PUB, "alice", guinness!.id, 4);
-  await pubStockStore().count(PUB, "alice", best!.id, 15);
+  await pubStockStore().count(PUB, "alice", guinness!.id, GUINNESS, 4);
+  await pubStockStore().count(PUB, "alice", best!.id, BEST, 15);
   return { guinness: guinness!.id, best: best!.id };
 }
 
@@ -224,7 +224,7 @@ describe("a pub's supplier orders", () => {
     await verify("dana", PUB);
     await pubStockStore().add(PUB, "dana", [{ name: "Guinness", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 30, tied: false }]);
     const used = (await pubStockStore().read(PUB))[0]!.id;
-    await pubStockStore().count(PUB, "dana", used, 30);
+    await pubStockStore().count(PUB, "dana", used, GUINNESS, 30);
     await verify("alice", PUB);
     state.caller = "dana";
 

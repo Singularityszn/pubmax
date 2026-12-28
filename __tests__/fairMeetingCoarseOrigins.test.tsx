@@ -77,9 +77,15 @@ function serve(): void {
         },
       }, { status: 201 });
     }
+    if (url === "/api/citymcp/journey") {
+      const { fromLat, toLat } = JSON.parse(String(init?.body));
+      if (toLat === 51.534) return Response.json({ journeys: [] });
+      const durationMinutes = fromLat < 51.48 ? 38 : fromLat > 51.51 ? 11 : 14;
+      return Response.json({ journeys: [{ durationMinutes, legs: [{ mode: "tube" }] }] });
+    }
     const venue = /^\/api\/venue\/([^/?]+)$/.exec(url);
     const coords = venue ? VENUE_COORDS[decodeURIComponent(venue[1] ?? "")] : undefined;
-    if (coords) return Response.json({ venue: coords });
+    if (coords) return Response.json({ venue: { ...coords, id: venue?.[1] } });
     return Response.json({ error: "Not found." }, { status: 404 });
   }));
 }
@@ -92,13 +98,13 @@ async function flush(): Promise<void> {
   }
 }
 
-async function mountPanel(): Promise<void> {
+async function mountPanel(stops = draftStops): Promise<void> {
   await act(async () => {
     root.render(createElement(PlanCollaborationPanel, {
       planId: PLAN_ID,
       memberToken: "token",
       isHost: false,
-      draftStops,
+      draftStops: stops,
       routeRevision: null,
       canPropose: false,
       onProposalCreated: () => {},
@@ -170,6 +176,37 @@ afterEach(() => {
 });
 
 describe("fair meeting from broad starting areas", () => {
+  it("keeps an unsupported city out of the London comparison", async () => {
+    serve();
+    await mountPanel([{ venueId: "venue-mcr-a", venueName: "The Tap", position: 0 }]);
+    expect(findButton(COMPARE)).toBeNull();
+    expect(host.textContent).toContain("London Plans only");
+    expect(calls.some((call) => call.url.includes("journey"))).toBe(false);
+  });
+
+  it("routes only on request, drops stale results and labels partial coverage", async () => {
+    serve();
+    await mountPanel();
+    await press(COMPARE);
+    await addArea("camden");
+    await addArea("victoria");
+    await addArea("brixton");
+    expect(calls.some((call) => call.url.includes("journey"))).toBe(false);
+    await press("Check public transport");
+    expect(calls.filter((call) => call.url === "/api/citymcp/journey" && call.method === "POST")).toHaveLength(6);
+    expect(host.textContent).toContain("longest 38 min, average 21 min");
+    expect(host.textContent).toContain("Walking estimate");
+    await act(async () => { window.dispatchEvent(new Event("pagehide")); });
+    expect(host.textContent).not.toContain("longest 38 min");
+    await press("Check public transport");
+    expect(host.textContent).toContain("longest 38 min");
+    await press("Remove Brixton");
+    expect(host.textContent).not.toContain("longest 38 min");
+    expect(calls.map((call) => call.url).join(" ")).not.toMatch(LEAKED_AREA);
+    expect(JSON.stringify(analytics.trackEvent.mock.calls)).not.toMatch(LEAKED_AREA);
+    expect(storedText()).not.toMatch(LEAKED_AREA);
+  });
+
   it("compares the longest and the average journey to each candidate pub", async () => {
     serve();
     await mountPanel();

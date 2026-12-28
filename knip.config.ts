@@ -75,7 +75,7 @@ const config: KnipConfig = {
     "e2e/preparePlanAuthCompiler.ts",
     // verify-changed.mjs names this Vitest reporter by path.
     "scripts/ci/coldLateImports.mjs",
-    // __tests__/helpers/buildOnce.ts preloads this into the data builders by path.
+    // scripts/lib/buildOnce.ts preloads this into the data builders by path.
     "scripts/lib/traceInputs.mjs",
     // verify-changed.mjs starts this script by path.
     "scripts/vitest-related.mjs",
@@ -222,7 +222,8 @@ const config: KnipConfig = {
   // with (scripts/backup-to-recovery-repo.mjs). The pub-website amenity harvest mints its
   // Vertex token with gcloud, and the Places verify jobs read an access token
   // from it (scripts/lib/googlePlacesQuota.mjs). None of them is an npm binary.
-  ignoreBinaries: ["ipcs", "ipcrm", "ps", "gcloud", "pg_dump", "pg_restore", "psql", "age", "osv-scanner"],
+  // The firewall draft uses the operator's signed-in Vercel CLI, not a project dependency.
+  ignoreBinaries: ["vercel", "ipcs", "ipcrm", "ps", "gcloud", "pg_dump", "pg_restore", "psql", "age", "osv-scanner"],
 };
 
 export default config;

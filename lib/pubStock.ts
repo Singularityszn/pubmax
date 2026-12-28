@@ -55,7 +55,7 @@ export type StockMoveRecord = { id: string; kind: StockMoveKind; tenths: number;
 export type BusinessStock = {
   /** False until the stock table exists. */
   ready: boolean;
-  /** False until the record of deliveries, waste and sales exists (migration 0340). The list and its counts work without it. */
+  /** False until the record of deliveries, waste and sales exists (migration 0344). The list and its counts work without it. */
   record: boolean;
   lines: StockLine[];
   /** Products on the pub's confirmed invoices that its list does not hold yet. */

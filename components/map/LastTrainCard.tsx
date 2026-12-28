@@ -141,6 +141,8 @@ const DECISION_COLOUR: Record<LastPintDecisionKind, string> = {
   live_data_unavailable: "var(--ink-soft, #6b726a)",
 };
 
+const NO_LAST_TRAIN_TIME_NOTE = "No last train time here tonight. Check TfL before you head out.";
+
 // A TfL caption must describe only the times on screen, even if the live request fails.
 export function lastRideTimingCopy(
   cityId: CityId,
@@ -154,16 +156,13 @@ export function lastRideTimingCopy(
       return { note: "Station from our map. Live train times unavailable until TfL responds again." };
     }
     if (decision) return {};
-    return { note: "No last train time here tonight. Check TfL before you head out." };
+    return { note: NO_LAST_TRAIN_TIME_NOTE };
   }
   if (!departures?.some((line) => line.live)) {
     return { provenance: "Scheduled times from TfL, not a live feed." };
   }
-  return {
-    provenance: trains.length
-      ? "Live departures from TfL; last train uses the timetable."
-      : "Live departures from TfL.",
-  };
+  if (trains.length) return { provenance: "Live departures from TfL; last train uses the timetable." };
+  return { ...(decision ? {} : { note: NO_LAST_TRAIN_TIME_NOTE }), provenance: "Live departures from TfL." };
 }
 
 // What the station line says about getting there. A street-walk answer
@@ -171,9 +170,9 @@ export function lastRideTimingCopy(
 // from, because that is what the reader is budgeting. Anything else keeps the
 // distance TfL reported, which is a straight line, so it stays approximate.
 function stationWalkCopy(
-  result: Pick<LastTrainResult, "station" | "decision" | "walkBasis">,
+  result: Pick<LastTrainResult, "station" | "decision" | "walkBasis" | "walkMinutes">,
 ): string | null {
-  const minutes = result.decision?.walkMinutesEstimate;
+  const minutes = result.decision?.walkMinutesEstimate ?? result.walkMinutes;
   if (result.walkBasis === "street" && typeof minutes === "number" && minutes > 0) {
     return `${minutes} min walk`;
   }

@@ -8,15 +8,13 @@
 // null and the surface renders nothing (no status board, no "all good" line).
 //
 // TfL Line Status is fetched once for every night mode and cached server-side
-// (lib/tflDisruption fetchLineStatuses, 5-min revalidate via the Next data
+// (lib/tflLineStatusRead.server fetchLineStatuses, 5-min revalidate via the Next data
 // cache), so this route never fetches per render. Like /api/last-train it never
 // throws and never 500s: any failure degrades to `{ disruption: null }`.
 
 import { publicApiError } from "@/lib/apiError";
-import {
-  disruptionForPatch,
-  fetchLineStatuses,
-} from "@/lib/tflDisruption";
+import { disruptionForPatch } from "@/lib/tflDisruption";
+import { fetchLineStatuses } from "@/lib/tflLineStatusRead.server";
 import { CITIES, pointInCityBounds } from "@/lib/cities";
 import { coarsenViewerPoint } from "@/lib/geo";
 import { nearestNightPatch } from "@/lib/nearestNightPatch";
@@ -24,7 +22,7 @@ import { nearestNightPatch } from "@/lib/nearestNightPatch";
 export const runtime = "nodejs";
 export const maxDuration = 15;
 
-function json(body: unknown, status = 200): Response {
+function json(body: unknown, status = 200, store = true): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -47,7 +45,8 @@ function json(body: unknown, status = 200): Response {
       // shared key rather than one that could name a reader. The answer itself
       // is a whole transport patch, coarser again than the cell that selected
       // it. __tests__/sharedCacheHonesty.test.ts holds the callers to it.
-      "cache-control": "public, s-maxage=60, stale-while-revalidate=300",
+      // "TfL not read" is never stored as "no disruption".
+      "cache-control": store ? "public, s-maxage=60, stale-while-revalidate=300" : "no-store",
     },
   });
 }
@@ -86,5 +85,5 @@ export async function GET(request: Request): Promise<Response> {
   const statuses = await fetchLineStatuses();
   const disruption = disruptionForPatch(statuses, patch.id, new Date());
 
-  return json({ disruption, generatedAt: new Date().toISOString() });
+  return json({ disruption, generatedAt: new Date().toISOString() }, 200, statuses !== null);
 }

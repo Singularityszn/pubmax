@@ -81,6 +81,7 @@ describe.skipIf(postgresSkipReason())("a pub's costs (0332)", () => {
       expect((await pg.attempt(refused)).ok).toBe(false);
     }
     for (const [role, sub] of [["anon", null], ["authenticated", USER]] as const) {
+      expect(pg.sql(`select has_function_privilege('${role}', 'public.save_pub_drink_spec(text,text[],uuid[],uuid,text,jsonb,integer)', 'EXECUTE')`)).toBe("f");
       for (const statement of ["select * from public.pub_drink_specs", "delete from public.pub_drink_specs", "update public.pub_drink_specs set field = 'x'"]) {
         expect((await pg.attempt(asBrowserRole(role, sub, statement))).ok).toBe(false);
       }

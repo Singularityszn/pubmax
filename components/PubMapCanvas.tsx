@@ -216,7 +216,7 @@ import {
 import type { UkBaseKindFilter } from "@/lib/ukBaseKindFilter";
 import {
   useUkBaseStreaming,
-  type UkBaseRestoreFailure,
+  type ResidentBasePubs, type UkBaseRestoreFailure,
 } from "@/components/map/pubmap/useUkBaseStreaming";
 import type { UkBaseRestore } from "@/lib/pubMap";
 import type { PriceStandingDecision } from "@/lib/priceTier";
@@ -344,7 +344,7 @@ type PubMapCanvasProps = {
    * visible-on-canvas subset for the list and provisional marks. Map search
    * matches names against this set — never the country-wide pack.
    */
-  onUkBaseResidentPubsChange?: (pubs: UkBasePub[]) => void;
+  onUkBaseResidentPubsChange?: (resident: ResidentBasePubs) => void;
   /** Exact DOM-list membership, derived by projecting coordinates into the
    * rendered canvas. Geographic bounds overstate a pitched or rotated view.
    */
@@ -401,7 +401,7 @@ type PubMapCanvasProps = {
   lensPrices?: ReadonlyMap<string, MapLensPrice> | null;
   priceStandings?: ReadonlyMap<string, PriceStandingDecision> | null;
   ukBaseSuspended?: boolean;
-  maxUkBasePrice?: number | null;
+  ukBasePrices?: { maxListedPrice: number | null; beerPrices?: ReadonlyMap<string, number> };
   ukBaseKindFilter?: UkBaseKindFilter | null;
   /**
    * A non-null lane means the Spoons value lens owns the map: the pins in the
@@ -824,7 +824,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     lensPrices,
     priceStandings,
     ukBaseSuspended,
-    maxUkBasePrice,
+    ukBasePrices,
     ukBaseKindFilter,
     spoonsValue,
     lensNoun,
@@ -3910,7 +3910,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     ukBaseOverviewDataRef,
     drawableVenueIds,
     provisionalVenueIds, venueSignals, showEstimates: priceStandings != null,
-    maxListedPrice: maxUkBasePrice,
+    ...ukBasePrices,
     kindFilter: ukBaseKindFilter,
     drinkCategory, favoritePint,
     spoonsValue,

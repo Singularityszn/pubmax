@@ -8,6 +8,9 @@ const choices = [
   { id: "venue-test-a", name: "The Crown", area: "Islington", address: "1 Test Street" },
   { id: "venue-test-b", name: "The Crown", area: "Camden", address: "2 Test Street" },
 ];
+// A fresh /plan document can hold a second, closed copy of the panel for a moment: React keeps the
+// streamed planner in a hidden buffer until it reveals or drops it. Only the open panel is the live one.
+const OPEN_COMPARISON = "#compare-pubs[open]";
 
 for (const width of [390, 1440]) {
   test(`a map drink opens Plan with its pub and serving at ${width}px`, async ({ page }) => {
@@ -30,7 +33,7 @@ for (const width of [390, 1440]) {
     await pint.getByRole("link", { name: "Compare nearby pubs" }).click();
 
     await expect(page).toHaveURL(/\/plan#compare-pubs$/);
-    const comparison = page.locator("#compare-pubs");
+    const comparison = page.locator(OPEN_COMPARISON);
     await expect(comparison).toContainText("Start Bay Inn");
     await expect(comparison.getByRole("list", { name: "Your order" })).toContainText(/1 × Start Bay Bitter, pint/i);
   });
@@ -58,8 +61,8 @@ for (const width of [390, 1440]) {
       await route.fulfill({ json: output });
     });
     await page.goto("/tools");
+    await expect(page.locator(OPEN_COMPARISON)).toBeVisible();
     await expect(page.locator("#compare-pubs")).toHaveCount(1);
-    await expect(page.locator("#compare-pubs")).toHaveAttribute("open", "");
     for (const pub of choices) {
       // The field is painted on the server, so a fill before hydration is lost.
       // Retry the action, as e2e/AGENTS.md describes.

@@ -40,33 +40,30 @@ async function send({ path, method, body }: SaveRequest): Promise<Answer> {
 }
 
 /**
- * One pub's stock and supplier orders for the Stock screen: read together, read again on a timer and when the page
- * shows, and never while a save is out. Give the component a `key` of the pub, so another pub starts clean.
+ * One pub's supplier orders and the saves of its Stock screen. The orders are read with the stock: again on a timer,
+ * when the page shows and after each save, and never while a save is out. The stock itself is the Count's own read:
+ * `readStock` reads it again and `changeStock` shows a saved change at once. Both must keep one identity.
+ * Give the component a `key` of the pub, so another pub starts clean.
  */
-export function useStockLoop(venueId: string) {
-  const [stock, setStock] = useState<BusinessStock | null>(null);
+export function useStockLoop(venueId: string, readStock: () => void, changeStock: (next: (held: BusinessStock) => BusinessStock) => void) {
   const [orders, setOrders] = useState<BusinessOrders | null>(null);
-  const [failed, setFailed] = useState(false);
   const [, draw] = useReducer((turn: number) => turn + 1, 0);
-  const [{ gate, reads, saves }] = useState(() => {
-    const query = `?venueId=${encodeURIComponent(venueId)}`;
+  const [{ read, reads, saves }] = useState(() => {
+    const path = `/api/business/orders?venueId=${encodeURIComponent(venueId)}`;
     const gate = saveGate();
-    const reads = stockReads({
-      gate,
-      get: () => Promise.all([get<BusinessStock>(`/api/business/stock${query}`), get<BusinessOrders>(`/api/business/orders${query}`)]),
-      onRead: ([nextStock, nextOrders]) => {
-        if (nextStock) setStock(nextStock);
-        if (nextOrders) setOrders(nextOrders);
-        setFailed(!nextStock);
-      },
-    });
-    return { gate, reads, saves: stockSaves({ send, gate, onChange: draw, read: () => void reads.read() }) };
+    const reads = stockReads({ gate, get: () => get<BusinessOrders>(path), onRead: (next) => { if (next) setOrders(next); } });
+    const read = () => {
+      if (gate.idle()) readStock();
+      return reads.read();
+    };
+    return { read, reads, saves: stockSaves({ send, gate, onChange: draw, read: () => void read() }) };
   });
 
   useEffect(() => {
     reads.start();
+    // The stock has its own first read.
     void reads.read();
-    const onShow = () => { if (!document.hidden) void reads.read(); };
+    const onShow = () => { if (!document.hidden) void read(); };
     const timer = window.setInterval(onShow, REFRESH_MS);
     document.addEventListener("visibilitychange", onShow);
     return () => {
@@ -74,21 +71,14 @@ export function useStockLoop(venueId: string) {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onShow);
     };
-  }, [reads]);
+  }, [read, reads]);
 
   return {
-    /** Null until the first read. Kept while a later read fails. */
-    stock,
     /** Null until the first read. */
     orders,
-    /** True when the last read of the stock failed. */
-    failed,
-    /** Read both again now, unless a save is out. */
-    read: reads.read,
-    gate,
     saves,
     /** Show a saved change at once. The next read replaces it. */
-    changeStock: useCallback((next: (held: BusinessStock) => BusinessStock) => setStock((held) => (held ? next(held) : held)), []),
+    changeStock,
     changeOrders: useCallback((next: (held: BusinessOrders) => BusinessOrders) => setOrders((held) => (held ? next(held) : held)), []),
   };
 }

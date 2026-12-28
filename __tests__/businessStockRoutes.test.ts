@@ -17,13 +17,14 @@ import { DELETE, GET, PATCH, POST } from "@/app/api/business/stock/route";
 import { appendStockMoves } from "@/lib/businessStock.server";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
-import { STOCK_LINES_MAX } from "@/lib/pubStock";
+import { STOCK_LINES_MAX, stockLineKey } from "@/lib/pubStock";
 import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
 import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
 
 const PUB = "venue-1yd70c7";
 const RIVAL = "venue-eltcmh";
 const LINE = { name: "Guinness", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 20, tied: false };
+const KEY = stockLineKey(LINE.name, LINE.pack);
 const URL = "https://pubmaxxing.com/api/business/stock";
 
 async function verify(accountId: string, venueId: string) {
@@ -64,7 +65,7 @@ describe("a pub's stock list", () => {
 
     const attempts = (venueId: string) => [
       () => read(venueId), () => send(POST, "POST", { venueId, line: { ...LINE, name: "Stout" } }), () => send(POST, "POST", { venueId, fromInvoices: true }),
-      () => send(PATCH, "PATCH", { venueId, id, countTenths: 0 }), () => send(PATCH, "PATCH", { venueId, id, line: { ...LINE, tied: true } }),
+      () => send(PATCH, "PATCH", { venueId, id, key: stockLineKey(LINE.name, LINE.pack), countTenths: 0 }), () => send(PATCH, "PATCH", { venueId, id, line: { ...LINE, tied: true } }),
       () => send(DELETE, "DELETE", { venueId, id }),
       () => GET(new Request(`${URL}?venueId=${venueId}&line=${id}`)), () => send(POST, "POST", { venueId, id, move: { kind: "delivery", tenths: 20, key: key() } }),
     ];
@@ -79,7 +80,7 @@ describe("a pub's stock list", () => {
       }
     }
     // Bob holds Alice's line id and still cannot touch it through his own pub.
-    expect((await send(PATCH, "PATCH", { venueId: RIVAL, id, countTenths: 0 })).status).toBe(400);
+    expect((await send(PATCH, "PATCH", { venueId: RIVAL, id, key: stockLineKey(LINE.name, LINE.pack), countTenths: 0 })).status).toBe(400);
     expect(await (await send(DELETE, "DELETE", { venueId: RIVAL, id })).json()).toEqual({ removed: false });
     expect((await send(POST, "POST", { venueId: RIVAL, id, move: { kind: "delivery", tenths: 20, key: key() } })).status).toBe(400);
     expect((await GET(new Request(`${URL}?venueId=${RIVAL}&line=${id}`))).status).toBe(400);
@@ -106,9 +107,9 @@ describe("a pub's stock list", () => {
     expect(lines.map((line) => line.name)).toEqual(["Guinness", "House red"]);
     const [guinness, red] = lines;
 
-    expect((await send(PATCH, "PATCH", { venueId: PUB, id: guinness!.id, countTenths: 14 })).status).toBe(200);
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id: guinness!.id, key: stockLineKey(LINE.name, LINE.pack), countTenths: 14 })).status).toBe(200);
     for (const countTenths of [-1, 1.5, 10_000, "14", undefined]) {
-      expect((await send(PATCH, "PATCH", { venueId: PUB, id: guinness!.id, countTenths })).status).toBe(400);
+      expect((await send(PATCH, "PATCH", { venueId: PUB, id: guinness!.id, key: stockLineKey(LINE.name, LINE.pack), countTenths })).status).toBe(400);
     }
     expect((await pubStockStore().read(PUB))[0]).toMatchObject({ countTenths: 14, countedAt: expect.any(String) });
     expect((await send(PATCH, "PATCH", { venueId: PUB, id: red!.id, line: { ...LINE, name: "Guinness" } })).status).toBe(409);
@@ -116,10 +117,11 @@ describe("a pub's stock list", () => {
     expect((await pubStockStore().read(PUB))[1]).toMatchObject({ parTenths: 30, tied: true, countTenths: null });
 
     const kept = { ...LINE, name: "House red", parTenths: 40 };
-    expect((await send(PATCH, "PATCH", { venueId: PUB, id: red!.id, countTenths: 7 })).status).toBe(200);
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id: red!.id, key: stockLineKey(kept.name, kept.pack), countTenths: 7 })).status).toBe(200);
     expect((await send(PATCH, "PATCH", { venueId: PUB, id: red!.id, line: kept })).status).toBe(200);
     expect((await pubStockStore().read(PUB))[1]).toMatchObject({ parTenths: 40, countTenths: 7 });
     expect((await send(PATCH, "PATCH", { venueId: PUB, id: red!.id, line: { ...kept, pack: "12 x 75 cl" } })).status).toBe(200);
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id: red!.id, key: stockLineKey(kept.name, kept.pack), countTenths: 7 })).status).toBe(400);
     expect((await pubStockStore().read(PUB))[1]).toMatchObject({ pack: "12 x 75 cl", countTenths: null, countedAt: null });
     expect(await (await send(DELETE, "DELETE", { venueId: PUB, id: red!.id })).json()).toEqual({ removed: true });
     expect(await pubStockStore().read(PUB)).toHaveLength(1);
@@ -137,7 +139,7 @@ describe("a pub's stock list", () => {
     expect((await move({ kind: "delivery", tenths: 10 })).status).toBe(201);
     expect(await held()).toMatchObject({ countTenths: null, onHandTenths: null });
 
-    expect((await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 14 })).status).toBe(200);
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 14 })).status).toBe(200);
     expect(await held()).toMatchObject({ countTenths: 14, onHandTenths: 14 });
     expect((await move({ kind: "delivery", tenths: 20, note: "Thursday drop" })).status).toBe(201);
     expect((await move({ kind: "waste", tenths: 5 })).status).toBe(201);
@@ -162,7 +164,7 @@ describe("a pub's stock list", () => {
     expect(JSON.stringify(listed)).not.toMatch(/alice|writtenBy|written_by/);
 
     // A new count starts again from what was counted.
-    expect((await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 4 })).status).toBe(200);
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 4 })).status).toBe(200);
     expect(await held()).toMatchObject({ countTenths: 4, onHandTenths: 4 });
     expect((await moves()).moves).toHaveLength(6);
   });
@@ -171,7 +173,7 @@ describe("a pub's stock list", () => {
     state.caller = "alice";
     await send(POST, "POST", { venueId: PUB, line: LINE });
     const id = (await pubStockStore().read(PUB))[0]!.id;
-    await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 14 });
+    await send(PATCH, "PATCH", { venueId: PUB, id, key: stockLineKey(LINE.name, LINE.pack), countTenths: 14 });
     await send(POST, "POST", { venueId: PUB, id, move: { kind: "delivery", tenths: 20, key: key() } });
 
     await revoke("alice", PUB);
@@ -181,13 +183,13 @@ describe("a pub's stock list", () => {
     expect(await fresh.clone().text()).not.toMatch(/Guinness|Fennel/);
     expect(await fresh.json()).toEqual({ ready: true, record: true, lines: [], fromInvoices: 0 });
     // The earlier line's id opens nothing, and the same product does not answer as one she already holds.
-    expect((await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 0 })).status).toBe(400);
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id, key: stockLineKey(LINE.name, LINE.pack), countTenths: 0 })).status).toBe(400);
     expect(await (await send(DELETE, "DELETE", { venueId: PUB, id })).json()).toEqual({ removed: false });
     expect((await send(POST, "POST", { venueId: PUB, line: LINE })).status).toBe(201);
     // Her line of the same product starts with none of the earlier moves.
     const hers = (await pubStockStore().read(PUB))[0]!.id;
     expect(await (await GET(new Request(`${URL}?venueId=${PUB}&line=${hers}`))).json()).toEqual({ ready: true, moves: [] });
-    expect((await send(PATCH, "PATCH", { venueId: PUB, id: hers, countTenths: 3 })).status).toBe(200);
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id: hers, key: KEY, countTenths: 3 })).status).toBe(200);
     expect(await pubStockStore().read(PUB)).toMatchObject([{ id: hers, countTenths: 3, onHandTenths: 3 }]);
 
     await revoke("carol", PUB);
@@ -200,7 +202,7 @@ describe("a pub's stock list", () => {
     state.caller = "alice";
     await send(POST, "POST", { venueId: PUB, line: LINE });
     const id = (await pubStockStore().read(PUB))[0]!.id;
-    await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 10 });
+    await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 10 });
     // The reply to the first try is lost, so the phone sends the same attempt again.
     const delivery = { venueId: PUB, id, move: { kind: "delivery", tenths: 20, key: "delivery-thursday-1" } };
     expect((await send(POST, "POST", delivery)).status).toBe(201);
@@ -230,26 +232,26 @@ describe("a pub's stock list", () => {
     state.caller = "alice";
     await send(POST, "POST", { venueId: PUB, line: LINE });
     const id = (await pubStockStore().read(PUB))[0]!.id;
-    const first = await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 14, seen: 0 });
+    const first = await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 14, seen: 0 });
     expect(first.status).toBe(200);
     const { lastMove } = await first.json() as { lastMove: number };
     expect((await pubStockStore().read(PUB))[0]).toMatchObject({ onHandTenths: 14, lastMove });
 
     // This phone shows 1.4. Another phone takes in two packs.
     await send(POST, "POST", { venueId: PUB, id, move: { kind: "delivery", tenths: 20, key: key() } });
-    const stale = await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 15, seen: lastMove });
+    const stale = await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 15, seen: lastMove });
     expect(stale.status).toBe(409);
     const answer = await stale.json() as { code: string; details: { line: { onHandTenths: number; lastMove: number } } };
     expect(answer).toMatchObject({ code: "STOCK_CHANGED", details: { line: { id, countTenths: 14, onHandTenths: 34 } } });
     expect((await pubStockStore().read(PUB))[0]).toMatchObject({ countTenths: 14, onHandTenths: 34 });
 
     // A tap on the new figure saves.
-    expect((await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 35, seen: answer.details.line.lastMove })).status).toBe(200);
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 35, seen: answer.details.line.lastMove })).status).toBe(200);
     expect((await pubStockStore().read(PUB))[0]).toMatchObject({ countTenths: 35, onHandTenths: 35 });
     // A count that names no move is a full count of the cellar, and saves.
-    expect((await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 12 })).status).toBe(200);
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 12 })).status).toBe(200);
     for (const seen of [-1, 1.5, "3", null]) {
-      expect((await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 12, seen })).status).toBe(400);
+      expect((await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 12, seen })).status).toBe(400);
     }
   });
 
@@ -258,13 +260,13 @@ describe("a pub's stock list", () => {
     await send(POST, "POST", { venueId: PUB, line: LINE });
     const id = (await pubStockStore().read(PUB))[0]!.id;
     // An import fills a count the pub has not made yet, and never writes over one it has.
-    expect(await pubStockStore().count(PUB, "alice", id, 12, { ifNeverCounted: true })).toEqual({ lastMove: expect.any(Number) });
-    expect(await pubStockStore().count(PUB, "alice", id, 20, { ifNeverCounted: true })).toBe("counted");
-    expect(await pubStockStore().count(PUB, "alice", "a3330000-0000-4000-8000-00000000000f", 20, { ifNeverCounted: true })).toBe("missing");
+    expect(await pubStockStore().count(PUB, "alice", id, KEY, 12, { ifNeverCounted: true })).toEqual({ lastMove: expect.any(Number) });
+    expect(await pubStockStore().count(PUB, "alice", id, KEY, 20, { ifNeverCounted: true })).toBe("counted");
+    expect(await pubStockStore().count(PUB, "alice", "a3330000-0000-4000-8000-00000000000f", KEY, 20, { ifNeverCounted: true })).toBe("missing");
     expect(await pubStockStore().read(PUB)).toMatchObject([{ countTenths: 12, onHandTenths: 12 }]);
     expect(await pubStockStore().moves(id, 50)).toHaveLength(1);
     // A count from the pub's own hand still saves.
-    expect(await pubStockStore().count(PUB, "alice", id, 20)).toEqual({ lastMove: expect.any(Number) });
+    expect(await pubStockStore().count(PUB, "alice", id, KEY, 20)).toEqual({ lastMove: expect.any(Number) });
   });
 
   it("keeps a leaver's count and delivery, and shows a later operator none of it", async () => {
@@ -272,10 +274,10 @@ describe("a pub's stock list", () => {
     state.caller = "alice";
     await send(POST, "POST", { venueId: PUB, line: LINE });
     const id = (await pubStockStore().read(PUB))[0]!.id;
-    await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 10 });
+    await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 10 });
     await send(POST, "POST", { venueId: PUB, id, move: { kind: "delivery", tenths: 20, key: key() } });
     state.caller = "dana";
-    expect((await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 30 })).status).toBe(200);
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 30 })).status).toBe(200);
     expect((await send(POST, "POST", { venueId: PUB, id, move: { kind: "waste", tenths: 5, key: key() } })).status).toBe(201);
     expect((await send(POST, "POST", { venueId: PUB, id, move: { kind: "delivery", tenths: 10, key: key() } })).status).toBe(201);
     expect(await pubStockStore().read(PUB)).toMatchObject([{ countTenths: 30, onHandTenths: 35 }]);
@@ -301,7 +303,7 @@ describe("a pub's stock list", () => {
     await send(POST, "POST", { venueId: PUB, line: LINE });
     const id = (await pubStockStore().read(PUB))[0]!.id;
     state.caller = "alice";
-    expect((await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 30 })).status).toBe(200);
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 30 })).status).toBe(200);
     expect((await send(POST, "POST", { venueId: PUB, id, move: { kind: "waste", tenths: 5, note: "Fobbing", key: key() } })).status).toBe(201);
 
     // The landlord leaves and a new member of staff joins. The bar manager stays, so the line and its whole record stay readable.
@@ -326,13 +328,13 @@ describe("a pub's stock list", () => {
     state.caller = "alice";
     await send(POST, "POST", { venueId: PUB, line: LINE });
     const old = (await pubStockStore().read(PUB))[0]!.id;
-    await send(PATCH, "PATCH", { venueId: PUB, id: old, countTenths: 10 });
+    await send(PATCH, "PATCH", { venueId: PUB, id: old, key: KEY, countTenths: 10 });
     await revoke("alice", PUB);
     await verify("dana", PUB);
     state.caller = "dana";
     await send(POST, "POST", { venueId: PUB, line: LINE });
     const used = (await pubStockStore().read(PUB))[0]!.id;
-    await send(PATCH, "PATCH", { venueId: PUB, id: used, countTenths: 30 });
+    await send(PATCH, "PATCH", { venueId: PUB, id: used, key: KEY, countTenths: 30 });
     // Alice runs the pub again, so both lines are readable. The sale goes to the line counted last, not to the older one.
     await verify("alice", PUB);
     expect(await appendStockMoves(PUB, "dana", [{ lineKey: "guinness|11 gal keg", kind: "sale", tenths: -3, key: "tab:0010:1" }])).toBe(1);
@@ -363,7 +365,7 @@ describe("a pub's stock list", () => {
     state.caller = "alice";
     await send(POST, "POST", { venueId: PUB, line: LINE });
     const id = (await pubStockStore().read(PUB))[0]!.id;
-    expect((await send(PATCH, "PATCH", { venueId: PUB, id, countTenths: 14 })).status).toBe(200);
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 14 })).status).toBe(200);
     vi.spyOn(pubStockStore(), "moves").mockRejectedValue(new Error("Could not find the table 'public.pub_stock_moves' in the schema cache"));
     vi.spyOn(pubStockStore(), "move").mockRejectedValue(Object.assign(new Error("Could not find the function public.append_pub_stock_moves"), { code: "PGRST202" }));
     expect(await (await GET(new Request(`${URL}?venueId=${PUB}&line=${id}`))).json()).toEqual({ ready: false, moves: [] });
