@@ -75,7 +75,7 @@ export async function loadUkEstimateModel(root, { bundleRows, computedAt }) {
   const venues = await indexEstimateVenues(read, london, uk);
   const rowsByVenue = new Map();
   for (const row of parseUkPriceBundleRows(bundleRows)) {
-    if (row.standing !== "listed" || row.category !== "beer" || !setsAreaEstimates(row.publisher) || !venues.has(row.venueId)) continue;
+    if (row.standing !== "listed" || row.category !== "beer" || !setsAreaEstimates(row.publisher, row.sourceUrl) || !venues.has(row.venueId)) continue;
     const rows = rowsByVenue.get(row.venueId) ?? [];
     rows.push(row);
     rowsByVenue.set(row.venueId, rows);

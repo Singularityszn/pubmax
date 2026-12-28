@@ -42,11 +42,10 @@ The review proved two independent defects:
      `setMapFirstVisitArrivalCardVisible` (`lib/mapFirstVisitArrival.ts`).
      The [arrival policies](rules/components-sheets-chrome-and-navigation.md#fair-pint-arrival)
      own which card appears and how it is dismissed.
-   - Native push and create password stand down on a phone-width map or plan-composer route,
-     where the outing controls own the foot of the screen (`routeOwnsScreenFoot`,
-     `lib/promptBudget.ts`). They stand down on an open conversation at every width,
-     where the foot is the message box. They do not claim there and come back on the next
-     route.
+   - The password and install prompts wait on a phone-width map or Plan composer.
+     At every width, they also wait on saved Plans and open conversations.
+     This keeps the repeat invite button and the message box clear.
+     `routeOwnsScreenFoot` in `lib/promptBudget.ts` controls when they can claim the budget.
    - **Respect** the budget before it interrupts:
      `if (!hasPromptBudgetFor(SURFACE)) return;` (early-return / gate off it).
    - **Claim** the budget *at the moment it actually shows*, not when merely

@@ -2,6 +2,8 @@ import { belushisHappyHour, belushisStudentPints } from "@/lib/decemberBranchOff
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
+const kingsCrossHappyHour = { days: [1, 2, 3, 4, 5], start: "15:00", end: "19:00", fromDate: "2027-01-04" };
+
 export const decemberLondonOffers: PubOffer[] = [
   {
     venueId: "venue-1h4pukm",
@@ -231,7 +233,11 @@ export const decemberLondonOffers: PubOffer[] = [
     title: "£4 pints of Amstel",
     terms: "Selected spritzes £7 and Prosecco bottles £25. Walk-ins welcome. Outside family sessions, guests must be 18 or over. Bring ID. Bookings have a discretionary 12.5% service charge.",
     // The offer excludes December. The first regular weekday after New Year's Day is 4 January.
-    windows: [{ days: [1, 2, 3, 4, 5], start: "15:00", end: "19:00", fromDate: "2027-01-04" }],
+    windows: [
+      kingsCrossHappyHour,
+      { ...kingsCrossHappyHour, dealId: "prosecco", title: "Bottle of Prosecco for £25", checkedAt: "2026-12-26T02:45:16.957Z" },
+      { ...kingsCrossHappyHour, dealId: "spritz", title: "Selected spritzes for £7", checkedAt: "2026-12-26T02:45:16.957Z" },
+    ],
     exceptions: holidays,
   },
   {
@@ -355,6 +361,9 @@ export const decemberLondonOffers: PubOffer[] = [
       { days: [4, 5], start: "16:00", end: "20:00",
         title: "£6 Tommy’s margaritas", terms: "Tommy’s margaritas only." },
     ],
+    dayDeals: [
+      { days: [0, 1], title: "Local Legends get 30% off food and drinks", terms: "From 6pm. Sign up first. For workers in Blackhorse and Beer Mile and local teaching staff.", checkedAt: "2026-12-26T07:15:24.558Z" },
+    ],
     exceptions: holidays,
   },
   {
@@ -371,6 +380,7 @@ export const decemberLondonOffers: PubOffer[] = [
     terms: "Fake Marg and Phony Negroni cost £4. Real Hugo, Limoncello Spritz, Summer Bonanto, Khoosh & Ginger and Bonanto Bubbles cost £5. The other ten listed drinks cost £6.",
     windows: [
       { days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00" },
+      { days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00", dealId: "5-pints-or-glasses-of-house-wine", pintDeal: true, title: "£5 pints or glasses of house wine", terms: "Choose a pint of Amstel or Inch’s Cider or a glass of house red, white or rosé. Wine measures are unspecified.", source: "https://thecambrialondon.co.uk/whats-on/", checkedAt: "2026-12-27T01:03:59.256Z" },
     ],
     exceptions: holidays,
   },

@@ -1,15 +1,20 @@
 "use client";
 
+import { useRef } from "react";
+
 import ComingTonight from "@/components/business/ComingTonight";
+import DayBook, { useDayBook } from "@/components/business/DayBook";
 import HostedTables from "@/components/business/HostedTables";
 import type { OperatorOuting } from "@/lib/outingTables.server";
 import GuestCode from "@/components/business/GuestCode";
+import PubTabs, { type TabsHandle } from "@/components/business/PubTabs";
 import TableRequests, { DidTheyCome, useTableAnswers } from "@/components/business/TableRequests";
 import TonightAreas from "@/components/business/TonightAreas";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import type { TableInbox } from "@/components/business/useTableInbox";
 import type { BusinessPub } from "@/lib/businessPubs";
 import { londonServiceDay } from "@/lib/businessTonight";
+import type { DayNeed } from "@/lib/dayBook";
 import { areaHolds } from "@/lib/tableHolds";
 import type { VenueAreasRead } from "@/lib/venueAreas";
 
@@ -17,14 +22,29 @@ import "./businessTonight.css";
 
 const AREAS_REFRESH_MS = 20_000;
 
-/** What the bar needs during service: a guest's code, who is coming, and where there is room. */
-export default function BusinessTonight({ pub, inbox, scanned, takesCodes }: {
+/** What the bar needs during service: the day so far, a guest's code, who is coming, where there is room, and the open tabs. */
+export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes, onPrices, onStock }: {
   pub: BusinessPub;
+  /** False while another section is open. */
+  shown: boolean;
   inbox: TableInbox;
   /** A code a phone camera opened this page with, or nothing. */
   scanned: string;
   takesCodes: boolean;
+  /** Opens the Prices section. */
+  onPrices: () => void;
+  /** Opens the Stock section at one line, or at what to order. */
+  onStock: (lineId: string | null) => void;
 }) {
+  const day = useDayBook(pub.venueId, shown, inbox.waiting);
+  const tabs = useRef<TabsHandle>(null);
+  const requestsHeading = useRef<HTMLHeadingElement>(null);
+  // Each need goes to the place where the person acts on it.
+  const go = (need: DayNeed) => {
+    if (need.kind === "stock-below-par") onStock(need.id);
+    else if (need.kind === "tabs-left-open") tabs.current?.go(need.id);
+    else requestsHeading.current?.focus();
+  };
   const answers = useTableAnswers(pub, inbox);
   const areas = useBusinessRead<VenueAreasRead & { hosted?: OperatorOuting[] }>(`/api/business/areas?venueId=${encodeURIComponent(pub.venueId)}`, AREAS_REFRESH_MS);
   const ready = !inbox.failed && inbox.data?.status === "ready";
@@ -44,6 +64,7 @@ export default function BusinessTonight({ pub, inbox, scanned, takesCodes }: {
   holds.sort((a, b) => a.from - b.from);
   return (
     <div className="businessTonight">
+      <DayBook read={day} onGo={go} />
       <div>
         {takesCodes ? <GuestCode scanned={scanned} /> : null}
         <DidTheyCome pub={pub} inbox={inbox} answers={answers} areas={named} />
@@ -54,7 +75,9 @@ export default function BusinessTonight({ pub, inbox, scanned, takesCodes }: {
           <p role="status">{inbox.failed || inbox.data ? "We could not check which areas are held. Try the table requests again." : "Checking area holds…"}</p>}
         {ready && areas.data?.hosted && <HostedTables venueId={pub.venueId} rows={hosted} refresh={areas.refresh} />}
         {(!areas.data?.hosted || !ready || inbox.requests.some(row => !row.due))
-          && <TableRequests pub={pub} inbox={inbox} answers={answers} areas={named} />}
+          && <TableRequests pub={pub} inbox={inbox} answers={answers} areas={named} heading={requestsHeading} />}
+        {/* The tabs come last: they show only once their own read answers, and nothing sits under them to move. */}
+        <PubTabs venueId={pub.venueId} shown={shown} onPrices={onPrices} handle={tabs} onChanged={day.soon} />
       </div>
     </div>
   );

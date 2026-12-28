@@ -1192,21 +1192,19 @@ jobs:
       # their reasons are in .gitleaks.toml. A pull request, a merge group and
       # a push scan only their new commits (base..head): every older commit on
       # main was scanned when it arrived, and reading all of history takes
-      # about 26 minutes. The step fetches the two ends at a
-      # depth of 100. A fetch that fails gets three tries of at most 120
-      # seconds each, because a connection that never opens waits 300
-      # seconds before curl gives up. Both ends together still fail inside
-      # the step limit. When an end still cannot be fetched, the step fails with
-      # an error. It never falls back to the whole history: that scan does
-      # not finish inside the step limit, and the range must stay base..head.
-      # If a shallow edge is inside the range, request depth 300 from both
-      # ends. A bare "origin" on the final fetch would download unrelated
-      # branches too. Each fetch gets three tries. A base of all zeros (a new
-      # branch) scans everything the head reaches. The weekly and manual runs
-      # read every ref, so a secret on any branch is still found.
+      # about 26 minutes. Fetch the two ends together. Start shallow so
+      # short changes on a large branch avoid downloading older price packs.
+      # Deepen both ends while a shallow boundary is in the scan range.
+      # A new branch scans everything the head reaches. Only the weekly
+      # and manual runs fetch every ref.
       - name: gitleaks
         if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-        timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 60 || 15 }}
+        # A 312-commit price batch took more than 15 minutes to fetch and scan.
+        # Keep the 45-minute job limit and leave time for the other scanners.
+        timeout-minutes: >-
+          ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 60
+          || (github.event_name == 'pull_request' && github.event.pull_request.commits >= 100) && 35
+          || 15 }}
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
@@ -1220,7 +1218,8 @@ jobs:
             local what="$1" limit="$2" attempt
             shift 2
             for attempt in 1 2 3; do
-              if timeout "$limit" git -c "$auth" fetch --no-tags --quiet "$@"; then return 0; fi
+              echo "Fetching $what (attempt $attempt)"
+              if timeout "$limit" git -c "$auth" fetch --no-auto-maintenance --no-tags --quiet "$@"; then return 0; fi
               if [ "$attempt" -lt 3 ]; then
                 echo "::warning::gitleaks could not fetch $what (try $attempt of 3). It tries again."
                 sleep $((attempt * 15))
@@ -1229,21 +1228,20 @@ jobs:
             echo "::error::gitleaks could not fetch $what from GitHub after 3 tries, so it cannot scan the commits of this $EVENT_NAME. It scanned nothing. Re-run the job."
             exit 1
           }
-          fetch_end() { fetch_retried "$1" 120 --depth=100 origin "$1"; }
           edge_in_range() { [ -s "$shallow" ] && grep -qxFf "$shallow" < <(git rev-list "$range"); }
           case "$EVENT_NAME" in
             pull_request|merge_group|push)
-              fetch_end "$HEAD_SHA"
               range="$HEAD_SHA"
               ends=("$HEAD_SHA")
               if [[ ! "$BASE_SHA" =~ ^0*$ ]]; then
-                fetch_end "$BASE_SHA"
                 range="$BASE_SHA..$HEAD_SHA"
                 ends+=("$BASE_SHA")
               fi
-              if edge_in_range; then
-                fetch_retried "depth 300 from the range ends" 240 --depth=300 origin "${ends[@]}"
-              fi
+              fetch_retried "the range ends" 120 --depth=8 origin "${ends[@]}"
+              for depth in 24 100 300; do
+                if ! edge_in_range; then break; fi
+                fetch_retried "depth $depth from the range ends" 240 --depth="$depth" origin "${ends[@]}"
+              done
               if edge_in_range; then
                 fetch_retried "the history of the range ends" 240 --unshallow origin "${ends[@]}"
               fi
@@ -1260,6 +1258,7 @@ jobs:
               ;;
           esac
           log_opts="--full-history $range"
+          echo "History ready after ${SECONDS}s"
           echo "gitleaks log range: $log_opts ($(git rev-list --count "$range") commits)"
           gitleaks git --redact --verbose --no-banner --config .gitleaks.toml --log-opts="$log_opts" .
 

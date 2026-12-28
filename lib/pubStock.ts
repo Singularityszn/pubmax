@@ -58,6 +58,8 @@ export type StockMoveRecord = { id: string; kind: StockMoveKind; tenths: number;
 export type BusinessStock = {
   /** False until the stock table exists. */
   ready: boolean;
+  /** False until the record of deliveries, waste and sales exists (migration 0344). The list and its counts work without it. */
+  record: boolean;
   lines: StockLine[];
   /** Products on the pub's confirmed invoices that its list does not hold yet. */
   fromInvoices: number;
@@ -89,7 +91,7 @@ export function cleanStockLine(raw: unknown): StockLineInput | null {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MOVE_KEY = /^[A-Za-z0-9:._-]{8,120}$/;
+const ATTEMPT_KEY = /^[A-Za-z0-9:._-]{8,120}$/;
 /** A count's key starts `count:`, and no other move's does, as the table says. */
 const COUNT_KEY = /^count:[A-Za-z0-9._-]{8,114}$/;
 
@@ -99,6 +101,11 @@ export function cleanCountAttempt(value: unknown): string | null {
 }
 /** A move holds six decimals of a tenth, as `pub_stock_moves.tenths` does. */
 const MOVE_PLACES = 1_000_000;
+
+/** A key that names one attempt to save something, or null when it is not one. The migrations hold the same shape. */
+export function cleanAttemptKey(value: unknown): string | null {
+  return typeof value === "string" && ATTEMPT_KEY.test(value) ? value : null;
+}
 const SIGN_OF: Record<StockMove["kind"], (tenths: number) => boolean> = {
   delivery: (tenths) => tenths > 0,
   waste: (tenths) => tenths < 0,
@@ -113,7 +120,7 @@ export function cleanStockMove(raw: StockMove): StockMove | null {
   if (!isLineKey(raw.lineKey)) return null;
   if (!Number.isFinite(tenths) || Math.abs(tenths) > STOCK_TENTHS_MAX || !SIGN_OF[raw.kind]?.(tenths)) return null;
   if (raw.orderId !== undefined && (raw.kind !== "delivery" || !UUID.test(raw.orderId))) return null;
-  if (typeof raw.key !== "string" || !MOVE_KEY.test(raw.key) || (raw.lineId !== undefined && !UUID.test(raw.lineId))) return null;
+  if (cleanAttemptKey(raw.key) === null || (raw.lineId !== undefined && !UUID.test(raw.lineId))) return null;
   // An `order:` key is the delivery of that order and of no other move, as the table says. A `count:` key is a count's.
   if (raw.orderId === undefined ? raw.key.startsWith("order:") : raw.key !== `order:${raw.orderId}`) return null;
   if (raw.key.startsWith("count:")) return null;
@@ -181,6 +188,10 @@ export type OrderDraft = {
   message: string;
 };
 
+export function orderMessage(pubName: string, items: readonly { packs: number; name: string; pack: string }[]): string {
+  return [`Order from ${pubName}`, "", ...items.map((item) => `${item.packs} x ${item.name}, ${item.pack}`)].join("\n");
+}
+
 /**
  * One draft for each supplier with a line under par, in supplier order, then
  * one for the landlord's lines. A tied line never joins a supplier's draft.
@@ -200,7 +211,7 @@ export function orderDrafts(lines: readonly StockLine[], pubName: string): Order
     .map(([, { supplier, items }]) => ({
       supplier,
       items,
-      message: [`Order from ${pubName}`, "", ...items.map((item) => `${item.packs} x ${item.name}, ${item.pack}`)].join("\n"),
+      message: orderMessage(pubName, items),
     }));
 }
 

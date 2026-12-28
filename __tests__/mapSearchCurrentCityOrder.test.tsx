@@ -272,3 +272,60 @@ describe("Map search current-city priority", () => {
     expect(onSelectVenue).toHaveBeenCalledWith("venue-london-blackfriar");
   });
 });
+
+describe("a club name at the start of a town", () => {
+  const axm = {
+    id: "venue-uk-n5318342497", kind: "club", name: "AXM", address: "90, Glassford Street, Glasgow, G1 1UR",
+    lat: 55.85952, lng: -4.24847, curatedVenueId: "",
+  } as const;
+
+  async function show(query: string, loaded: boolean) {
+    const onSelectPlace = vi.fn();
+    const onSelectUkBasePub = vi.fn();
+    const leaveMap = vi.fn(() => true);
+    container = document.body.appendChild(document.createElement("div"));
+    await act(async () => {
+      root = createRoot(container);
+      root.render(createElement(MapSearchSuggest, {
+        id: "map-search", mode: "overlay", cityId: "london", query, onQueryChange: vi.fn(),
+        venues: [], localities: [], includeLocalResults: false, ukBasePubs: loaded ? [axm] : [],
+        places: [{ name: "Axminster", context: "EX", search: "axminster", kind: "town", lat: 50.78, lng: -3 }],
+        userLocation: null, mapCenter: [-0.1, 51.5], placeholder: "Search", onSelectVenue: vi.fn(),
+        onSelectPlace, onSelectUkBasePub, onFlyToArea: vi.fn(), leaveMap,
+      }));
+    });
+    await act(async () => { await vi.dynamicImportSettled(); });
+    const options = [...container.querySelectorAll<HTMLElement>('[role="option"]')];
+    const press = (key: string) => act(() => container.querySelector("input")!.dispatchEvent(
+      new KeyboardEvent("keydown", { key, bubbles: true }),
+    ));
+    return { onSelectPlace, onSelectUkBasePub, leaveMap, options, press };
+  }
+
+  it.each([true, false])("puts one AXM option before Axminster and selects it on Enter (loaded %s)", async (loaded) => {
+    const { options, press, onSelectPlace, onSelectUkBasePub, leaveMap } = await show(" axm ", loaded);
+    expect(options.map((el) => el.dataset.venueId)).toEqual([axm.id, undefined]);
+    expect(options[0]?.textContent).toContain("Club");
+    expect(options[0]?.textContent).toContain("Glasgow");
+    expect(options[1]?.textContent).toContain("Axminster");
+    press("Enter");
+    expect(onSelectPlace).not.toHaveBeenCalled();
+    expect(loaded ? onSelectUkBasePub : leaveMap).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["Ax", "Axmi", "Axminster"])("keeps %s as a place query", async (q) => {
+    const { options, press, onSelectPlace } = await show(q, false);
+    expect(options).toHaveLength(1);
+    expect(options[0]?.textContent).toContain("Axminster");
+    press("Enter");
+    expect(onSelectPlace).toHaveBeenCalledWith(expect.objectContaining({ name: "Axminster" }));
+  });
+
+  it("lets the second suggestion take a visitor to the town", async () => {
+    const { options, onSelectPlace, leaveMap } = await show("AXM", false);
+    expect(options).toHaveLength(2);
+    act(() => options[1]!.click());
+    expect(onSelectPlace).toHaveBeenCalledWith(expect.objectContaining({ name: "Axminster" }));
+    expect(leaveMap).not.toHaveBeenCalled();
+  });
+});

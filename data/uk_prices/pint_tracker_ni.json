@@ -1,7 +1,7 @@
 {
   "sourceId": "pint-tracker-ni",
   "source": "Pint Tracker",
-  "readAt": "2026-12-20T00:22:02.273Z",
+  "readAt": "2026-12-26T01:32:18.992Z",
   "rows": [
     {
       "venueId": "venue-uk-n5881559542",
@@ -1971,17 +1971,17 @@
       "publisherName": "Laverys",
       "sourceUrl": "https://www.pinttracker.com/cheapest-pint/belfast",
       "branch": "laverys",
-      "priceGbp": 6.5,
+      "priceGbp": 6.8,
       "currency": "GBP",
       "category": "beer",
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "basis": "pint",
-      "observedAt": "2026-12-15T11:45:25.848Z",
-      "checkedAge": "Sent in 15 Dec 2026",
+      "observedAt": "2026-12-21T22:39:37.950Z",
+      "checkedAge": "Sent in 21 Dec 2026",
       "overOneYear": false,
-      "readAt": "2026-12-20T00:22:02.273Z",
-      "receiptSha256": "ba935cd45f8f1741f73a78520aa3332255e61f901ade0300de9236e815964401"
+      "readAt": "2026-12-26T01:32:12.051Z",
+      "receiptSha256": "fbd4080f06fe03f21d937360c105714765154ff55c2e88a8cdcf699f5557b5bb"
     },
     {
       "venueId": "venue-uk-w713147165",
@@ -2306,6 +2306,42 @@
       "overOneYear": false,
       "readAt": "2026-12-20T00:19:43.561Z",
       "receiptSha256": "c436fd7fe1279a996f7ef4e5bcc70d3c65d89982f32f43fb6b44af9cf020cd42"
+    },
+    {
+      "venueId": "venue-uk-w1030166880",
+      "venueName": "The Ritz",
+      "publisherName": "The Ritz",
+      "sourceUrl": "https://www.pinttracker.com/pubs/derry",
+      "branch": "the-ritz",
+      "priceGbp": 5.3,
+      "currency": "GBP",
+      "category": "beer",
+      "drinkLabel": "Beamish",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "observedAt": "2026-12-20T18:02:07.154Z",
+      "checkedAge": "Sent in 20 Dec 2026",
+      "overOneYear": false,
+      "readAt": "2026-12-26T01:32:18.992Z",
+      "receiptSha256": "4f01b9d625e7d892c0699454fc81743820bdd687ecccd73aa9eb74ab9c6cef45"
+    },
+    {
+      "venueId": "venue-uk-n1668873147",
+      "venueName": "Collon Bar",
+      "publisherName": "Collon Bar",
+      "sourceUrl": "https://www.pinttracker.com/pubs/derry",
+      "branch": "collon-bar",
+      "priceGbp": 5.0,
+      "currency": "GBP",
+      "category": "beer",
+      "drinkLabel": "Harp",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "observedAt": "2026-12-20T13:57:49.194Z",
+      "checkedAge": "Sent in 20 Dec 2026",
+      "overOneYear": false,
+      "readAt": "2026-12-26T01:32:18.992Z",
+      "receiptSha256": "4f01b9d625e7d892c0699454fc81743820bdd687ecccd73aa9eb74ab9c6cef45"
     }
   ]
 }

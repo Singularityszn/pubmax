@@ -40,10 +40,14 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/business/code`
 - `PATCH app/api/business/holds`
 - `DELETE app/api/business/nights`
+- `PATCH app/api/business/orders`
+- `POST app/api/business/orders`
 - `DELETE app/api/business/stock`
 - `PATCH app/api/business/stock`
 - `POST app/api/business/stock`
 - `POST app/api/business/import`
+- `PATCH app/api/business/tabs`
+- `POST app/api/business/tabs`
 - `DELETE app/api/business/rewards`
 - `POST app/api/business/rewards`
 - `DELETE app/api/check-ins`
@@ -1101,6 +1105,46 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   everyone but the pub's verified operator with one 403. A line id from
   another pub changes nothing.
 
+### `app/api/business/orders` - a pub's orders to its suppliers
+
+- **Route / methods:** `POST app/api/business/orders` saves a draft order for
+  one supplier from lines of the pub's stock list. `PATCH` marks an order
+  sent or cancelled, or receives it with the packs that arrived for each line.
+- **What they write:** one pub's private order rows (0346), and on a receive
+  one `delivery` move for each line in the stock record (0344). An order
+  names products, a supplier's name and the operator account that wrote it.
+  It holds no supplier contact and names no drinker. A pub reads an order
+  only while its writer is one of its verified operators, and an order leaves
+  with that account (ON DELETE CASCADE). The deliveries it added belong to
+  their stock lines: a delivery stays while another account keeps its stock
+  line, and leaves with a stock line the deleted account kept itself. No route contacts a supplier or takes
+  money: the pub sends each order itself.
+- **Validation:** `lib/pubOrders.ts` owns the limits and the table of status
+  moves. An order holds 1 to 60 lines, each a line of the pub's stock list
+  once, in whole packs. The table checks the same for every line
+  (`pub_supplier_order_lines_ok`), so a call that passes the route by holds
+  no other field. An order
+  that names two stock lines of one product answers 400 as one product
+  twice. A pub cannot add an order with 20 or more open. `add_pub_supplier_order` counts
+  and inserts under a lock on every id the pub has had, taken in one order,
+  and refuses an account outside the pub's operators. A receive locks the
+  row of each stock line, and delivers to the line of a product counted last.
+  `move_pub_supplier_order` checks the status and the revision the caller
+  read under a row lock, so a stale change answers 409 and an order is
+  received once. A receive must give a whole number of packs for every line.
+  A revision outside 1 to 2,147,483,647 answers 400.
+- **Repeats:** a save carries a key for its attempt, 8 to 120 letters,
+  digits and `:._-`. The same key sent again answers the same order. The
+  route looks the attempt up before it reads the stock list, so a retry
+  still answers the saved order after one of its stock lines is removed. A status
+  change or a receive sent again after its own success answers that success:
+  the order is in that status one revision on, with the same amounts. A
+  receive with other amounts answers 409, and the stock takes nothing more.
+- **Rate limit (boundary):** `isLimited` per account: 30 changes a minute.
+- **Auth stance:** the account comes from the session. `operatedPub` refuses
+  everyone but the pub's verified operator with one 403. An order id from
+  another pub changes nothing.
+
 ### `app/api/business/import` - a pub brings its stock list or its costs in
 
 - **Route / methods:** `POST app/api/business/import` reads cells pasted from
@@ -1157,6 +1201,63 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Auth stance:** the account comes from the session. `operatedPub` refuses
   everyone but the pub's verified operator with one 403, on the import and on
   the export.
+
+### `app/api/business/tabs` - what each table and the bar has ordered
+
+- **Route / methods:** `POST app/api/business/tabs` opens a tab for a place in
+  the pub. `PATCH` adds a round, changes a quantity, removes a line, closes
+  the tab or voids it.
+- **What they write:** one pub's private tab rows (0345). A tab's label is
+  free text of 24 characters for a place ("Table 4", "Bar"). The screen asks
+  for a table or a place and nothing checks the words. The table has no
+  column for a guest's name, phone, email or account. No row holds a payment
+  or a card, and no route takes money. Each row records the operator account that opened it and names no
+  other person. A pub reads a row only while that account is one of its
+  verified operators (`lib/pubRows.server.ts`). The tabs an account opened
+  leave with that account (ON DELETE CASCADE).
+- **Stock:** a drink leaves the pub's stock when it goes on a tab (0347).
+  `change_pub_tab_stock` is `change_pub_tab` and the stock moves of that
+  change in one transaction, under the tab's row lock: a `sale` for each round
+  that goes on, by the pub's recipes at that moment, and a returned sale (a
+  `sale` above zero) of what its own round booked for each drink that comes
+  off or is voided, newest round first. The put-back is read from the booked
+  moves, never from a recipe. SERVING WINS: a tab change whose stock cannot
+  be booked, or whose stock line stays locked for more than one second, is
+  saved with no stock move, and a repeat changes nothing. A move names a
+  product, the staff account that made the change and the tab by its id. It
+  names no drinker and no payment. A close and a read book nothing. A sale is
+  the pour alone, with no draught loss. Before 0347 a tab changes through
+  `change_pub_tab` and books no stock.
+- **Validation:** `lib/pubTabs.ts` owns the limits and the one transition.
+  A label is 24 characters or fewer. A line is a drink, a quantity from 1 to
+  999 and a unit price in whole pence, kept as it was when the line was added.
+  A tab holds at most 60 lines. A pub keeps at most 80 tabs open:
+  `open_pub_tab` (0345) counts and inserts under one lock for each pub. The
+  server role cannot write the table. `change_pub_tab` (0345) is the one way a
+  tab changes: it checks the tab is open at the revision the caller read. A
+  caller with an old revision gets 409 `TAB_CHANGED` and the tab as it stands.
+  `closed` and `void` are final. The table checks each line again
+  (`pub_tab_lines_valid`): exactly a drink, a name, a whole quantity and a
+  price in pence within the same limits, and no other key.
+- **Idempotency:** every `POST` and `PATCH` carries `key`, a uuid the phone
+  makes once for each attempt and sends again on every retry. A tab keeps the
+  key that opened it and the keys of its latest 32 changes. A key the pub
+  already took answers the tab as it stands and writes nothing, also when
+  another phone changed the tab between the two sends. A request with no key
+  answers 400 `INVALID_TAB_KEY`. Each stock move of a change carries the tab,
+  the tab line and the key of the attempt, and a stock line books one move for
+  a key, so an attempt that arrives twice books its stock once.
+- **Rate limit (boundary):** `isLimited` per account: 120 changes a minute,
+  because several staff can share one account on a busy night.
+- **Auth stance:** the account comes from the session. `operatedPub` refuses
+  everyone but the pub's verified operator with one 403. A tab id from another
+  pub answers 404, like an id that names nothing.
+- **The day book is a read:** `GET app/api/business/day` answers one trading
+  day of the pub in totals, from the tabs, the stock record, the table
+  requests and what the pub sent. It is read-only and is not counted. It
+  writes no row, adds no table and names no person. `operatedPub` refuses
+  everyone but the pub's verified operator, and `isLimited` allows 60 reads a
+  minute for each account.
 
 ### `app/api/table-requests` - a crew asks a pub for a table
 
@@ -1371,9 +1472,13 @@ commit.
   budget 10 — an operator may run a few pubs. 429 `{ code: "RATE_LIMITED",
   retryable: true }` on exceed. This is the certification boundary (rate_limit
   class).
-- **Moderation (boundary):** `verify` / `reject` / `revoke` require the admin
-  token (`isModerator` — moderator class); they set the verification state and
-  stamp the review. Verification is the gate a proposal must pass (see route 69).
+- **Moderation (boundary):** The queue and `verify`, `reject` and `revoke` share
+  `claimReviewer`. The console uses its configured moderator credential.
+  Business requests use the live Supabase bearer identity. Its UUID must match
+  the server-only `BUSINESS_ADMIN_ACCOUNT_ID`. Missing or invalid settings grant
+  no account access. The store checks the claim ID, evidence timestamp and
+  prior state together. It excludes the reviewer's own claims from account
+  approvals. The role grants no other moderation or operator rights.
 - **Freeze stance:** deliberately NOT wired to the solo-operator SOCIAL freeze — a
   venue operator asking to be verified is venue-BUSINESS content, not a social
   post. The freeze seam is intentionally absent (documented exemption).

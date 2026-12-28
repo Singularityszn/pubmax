@@ -44,7 +44,7 @@ beforeEach(() => {
   __resetPintDrops();
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
 describe("POST /api/venue-operators/claim (create)", () => {
   it("401s an anonymous caller", async () => {
@@ -103,5 +103,67 @@ describe("GET /api/venue-operators/claim", () => {
     expect(res.status).toBe(200);
     const data = (await res.json()) as { claims: unknown[] };
     expect(data.claims).toHaveLength(1);
+  });
+});
+
+describe("business account review", () => {
+  const adminId = "00000000-0000-4000-8000-0000000000a1";
+  const fields = { accountId: "applicant", venueId: "venue-1etf22r", evidenceKind: "phone" as const, evidenceNote: "Ring the bar" };
+
+  it("limits reads and all three decisions to a configured, verified account", async () => {
+    const claim = await memoryVenueOperatorStore.claim(fields);
+    for (const [setting, caller] of [
+      [undefined, adminId], ["karan", "karan"], [adminId, null], [adminId, "applicant"],
+    ] as const) {
+      vi.stubEnv("BUSINESS_ADMIN_ACCOUNT_ID", setting);
+      auth.identity = caller ? { id: caller, email: "karan@example.test" } : null;
+      expect((await GET(get(`?state=pending&accountId=${adminId}`))).status).toBe(403);
+      for (const action of ["verify", "reject", "revoke"]) {
+        expect((await POST(req({ ...claim, action, accountId: adminId }))).status).toBe(403);
+      }
+    }
+  });
+
+  it("never approves its own claim or borrows a moderator session for a bearer", async () => {
+    vi.stubEnv("BUSINESS_ADMIN_ACCOUNT_ID", adminId);
+    const own = await memoryVenueOperatorStore.claim({ ...fields, accountId: adminId });
+    auth.identity = { id: adminId, email: null };
+    const approve = withAdmin(req({ action: "verify", id: own.id, createdAt: own.createdAt }));
+    approve.headers.set("authorization", "Bearer account-session");
+    expect((await POST(approve)).status).toBe(409);
+    expect(await memoryVenueOperatorStore.isVerifiedOperator(adminId, fields.venueId)).toBe(false);
+    auth.identity = null;
+    const read = withAdmin(get("?state=pending"));
+    read.headers.set("authorization", "Bearer expired");
+    expect((await GET(read)).status).toBe(403);
+    vi.stubEnv("ADMIN_TOKEN", undefined);
+    expect((await GET(get("?state=pending"))).status).toBe(403);
+  });
+
+  it("checks the evidence version and current state on each decision", async () => {
+    vi.stubEnv("BUSINESS_ADMIN_ACCOUNT_ID", adminId);
+    auth.identity = { id: adminId, email: null };
+    const first = await memoryVenueOperatorStore.claim(fields, 1000);
+    const current = await memoryVenueOperatorStore.claim({ ...fields, evidenceNote: "New evidence" }, 2000);
+    const decide = (action: string, createdAt = current.createdAt) => POST(req({ action, id: first.id, createdAt }));
+    const queue = async (state: string) => {
+      const res = await GET(get(`?state=${state}`));
+      expect(res.status).toBe(200);
+      const { claims } = await res.json();
+      expect(claims).toHaveLength(1);
+      expect(claims[0]).toMatchObject({ id: first.id, verificationState: state, venueName: "Lotus Bar" });
+      expect(claims[0]).not.toHaveProperty("accountId");
+    };
+    await queue("pending");
+    expect((await decide("verify", first.createdAt)).status).toBe(409);
+    expect((await decide("revoke")).status).toBe(409);
+    expect((await decide("verify")).status).toBe(200);
+    await queue("verified");
+    expect((await decide("reject")).status).toBe(409);
+    expect((await decide("revoke")).status).toBe(200);
+    await queue("revoked");
+    const again = await memoryVenueOperatorStore.claim(fields, 3000);
+    expect((await decide("reject", again.createdAt)).status).toBe(200);
+    await queue("rejected");
   });
 });

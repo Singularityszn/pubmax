@@ -546,6 +546,9 @@ export const winterBranchOffers: PubOffer[] = [
     terms: "Thursday Burger n Brews. Choose a pint of craft beer or house lager with any burger.",
     windows: [],
     dayDeals: [{ days: [4] }],
+    dayExceptions: {
+      "2026-12-31": [{ title: "New Year’s Eve party with fizz for £10", terms: "Tickets include a buffet, live entertainment and a glass of fizz at midnight. Party starts at 7pm.", checkedAt: "2026-12-26T01:11:36.182Z" }],
+    },
     exceptions: holidays,
   },
   {

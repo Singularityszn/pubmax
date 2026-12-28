@@ -44,7 +44,7 @@ describe("plan price evidence cache", () => {
     const afterRetry = await planPriceEvidenceForVenues([ICE_WHARF], now);
     expect(afterRetry.get(ICE_WHARF.id)).toMatchObject({
       pence: 220,
-      source: { label: "Spooners" },
+      source: { label: "Pintchecker", url: "https://pintchecker.co.uk/venue/2450" },
     });
     expect(readFileMock).toHaveBeenCalledTimes(2);
   });

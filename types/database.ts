@@ -5583,6 +5583,109 @@ export type Database = {
           },
         ];
       };
+      pub_supplier_orders: {
+        Row: {
+          id: string;
+          venue_id: string;
+          written_by: string;
+          supplier: string | null;
+          status: string;
+          lines: Json;
+          key: string;
+          revision: number;
+          created_at: string;
+          sent_at: string | null;
+          closed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          venue_id: string;
+          written_by: string;
+          supplier?: string | null;
+          status?: string;
+          lines: Json;
+          key: string;
+          revision?: number;
+          created_at?: string;
+          sent_at?: string | null;
+          closed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          venue_id?: string;
+          written_by?: string;
+          supplier?: string | null;
+          status?: string;
+          lines?: Json;
+          key?: string;
+          revision?: number;
+          created_at?: string;
+          sent_at?: string | null;
+          closed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_supplier_orders_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pub_tabs: {
+        Row: {
+          id: string;
+          venue_id: string;
+          written_by: string;
+          label: string;
+          status: string;
+          source: string;
+          lines: Json;
+          revision: number;
+          open_key: string;
+          change_keys: string[];
+          opened_at: string;
+          closed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          venue_id: string;
+          written_by: string;
+          label: string;
+          status?: string;
+          source?: string;
+          lines?: Json;
+          revision?: number;
+          open_key: string;
+          change_keys?: string[];
+          opened_at?: string;
+          closed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          venue_id?: string;
+          written_by?: string;
+          label?: string;
+          status?: string;
+          source?: string;
+          lines?: Json;
+          revision?: number;
+          open_key?: string;
+          change_keys?: string[];
+          opened_at?: string;
+          closed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_tabs_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pub_visit_codes: {
         Row: {
           user_id: string;
@@ -9891,6 +9994,19 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      add_pub_supplier_order: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_supplier: string | null;
+          p_lines: Json;
+          p_key: string | null;
+          p_max_open?: number | null;
+        };
+        Returns: string;
+      };
       add_venue_area: {
         Args: {
           p_venue_id: string | null;
@@ -10103,6 +10219,32 @@ export type Database = {
           p_expected_revision: number | null;
           p_expected_status: string | null;
           p_reason: string | null;
+        };
+        Returns: Json;
+      };
+      change_pub_tab: {
+        Args: {
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_id: string | null;
+          p_revision: number | null;
+          p_status: string | null;
+          p_lines: Json;
+          p_key: string | null;
+        };
+        Returns: Json;
+      };
+      change_pub_tab_stock: {
+        Args: {
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_id: string | null;
+          p_revision: number | null;
+          p_status: string | null;
+          p_lines: Json;
+          p_key: string | null;
+          p_pours: Json;
         };
         Returns: Json;
       };
@@ -11418,6 +11560,19 @@ export type Database = {
         };
         Returns: boolean;
       };
+      move_pub_supplier_order: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_order_id: string | null;
+          p_to: string | null;
+          p_revision: number | null;
+          p_received: Json;
+        };
+        Returns: string;
+      };
       mutate_plan_shortlist_atomic: {
         Args: {
           p_plan_id: string | null;
@@ -11481,6 +11636,24 @@ export type Database = {
           p_city: string | null;
         };
         Returns: boolean;
+      };
+      open_pub_tab: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_label: string | null;
+          p_max: number | null;
+          p_key: string | null;
+        };
+        Returns: Database["public"]["Tables"]["pub_tabs"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "pub_tabs";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       open_social_crew_with_plan_atomic:
         | {
@@ -11807,6 +11980,27 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: number;
       };
+      pub_order_packs: {
+        Args: {
+          p_value: Json;
+          p_min: number | null;
+        };
+        Returns: number;
+      };
+      pub_orders_for_stock: {
+        Args: {
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_closed: number | null;
+        };
+        Returns: Database["public"]["Tables"]["pub_supplier_orders"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "pub_supplier_orders";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       pub_stock_moved: {
         Args: {
           p_venue_ids: string[] | null;
@@ -11824,6 +12018,18 @@ export type Database = {
           par_tenths: number;
           tied: boolean;
         }[];
+      };
+      pub_supplier_order_lines_ok: {
+        Args: {
+          p_lines: Json;
+        };
+        Returns: boolean;
+      };
+      pub_tab_lines_valid: {
+        Args: {
+          p_lines: Json;
+        };
+        Returns: boolean;
       };
       public_contributor_leaderboard: {
         Args: Record<PropertyKey, never>;

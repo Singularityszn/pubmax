@@ -1,3 +1,4 @@
+import * as menu from "@/lib/winterMenuTerms";
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
@@ -322,13 +323,11 @@ export const winterLondonHours: PubOffer[] = [
     area: "Westminster", town: "London",
     address: "36, Shaftesbury Avenue, London, W1D 7EP",
     lat: 51.51112, lng: -0.13338,
-    checkedAt: "2026-12-19T19:17:36.724Z",
-    source: "https://pubwatchuk.co.uk/london/venue/london--rumba--n7777211385",
+    checkedAt: "2026-12-26T06:28:34.207Z",
+    source: "https://rumbalondon.com/happy-hour/",
     title: "Selected drinks for £2.50",
-    terms: "Beer, house spirit with mixer or shot. Double house spirit and mixer £5. Cocktail jug or bottle of wine £10. Prosecco bottle £20.",
-    windows: [
-      { days: [0, 1, 2, 3, 4, 5, 6], start: "18:00", end: "22:30" },
-    ],
+    terms: "Beer, house spirit with mixer or shot. Double house spirit and mixer £5. Cocktail jug or bottle of wine £10. Prosecco bottle £20. Admission costs extra. A free guestlist ticket gives £5 entry. Walk-ins permitted.",
+    windows: [{ days: [0, 2, 3, 4, 5, 6], start: "18:00", end: "22:30" }, { days: [1], start: "19:30", end: "22:30" }],
     exceptions: holidays,
   },
   {
@@ -442,6 +441,10 @@ export const winterLondonHours: PubOffer[] = [
     terms: "Spirit and mixer £2.50, beer bottle or glass of wine £3, lager pint £4, bottle of wine £12, cocktail teapot £18 or prosecco bottle £20.",
     windows: [
       { days: [0, 1, 2, 3, 4, 5], start: "16:00", end: "21:00" },
+      { days: [6], start: "16:00", end: "21:00", dealId: "two-for-one-saturday-cocktails", title: "Two-for-one Saturday cocktails", terms: "All cocktails qualify. Cocktail teapots cost £18.", source: "https://www.simmonsbar.co.uk/venues/old-street-cocktail-bar/", checkedAt: "2026-12-27T01:16:43.816Z" },
+    ],
+    dayDeals: [
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "£4 Guinness pints", terms: "The Guinness Hatch serves the offer all day, every day.", source: "https://www.simmonsbar.co.uk/venues/old-street-cocktail-bar/", checkedAt: "2026-12-27T01:16:43.816Z" },
     ],
     exceptions: holidays,
   },
@@ -470,6 +473,13 @@ export const winterLondonHours: PubOffer[] = [
     terms: "Buy two large glasses of wine and get the rest of the bottle free. Check whether offers combine.",
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
+    ],
+    dayDeals: [
+      { ...menu.twoCocktails1090, source: "https://www.thelordnelsonmillwall.co.uk/offers", checkedAt: "2026-12-25T22:04:49.576Z" },
+      { ...menu.twoPitchers1350, source: "https://www.thelordnelsonmillwall.co.uk/offers", checkedAt: "2026-12-25T22:04:49.576Z" },
+      { ...menu.twoBombs785, source: "https://www.thelordnelsonmillwall.co.uk/offers", checkedAt: "2026-12-25T22:04:49.576Z" },
+      { ...menu.doublePremium250, source: "https://www.thelordnelsonmillwall.co.uk/offers", checkedAt: "2026-12-25T22:04:49.576Z" },
+      { ...menu.doubleSpirit200, source: "https://www.thelordnelsonmillwall.co.uk/offers", checkedAt: "2026-12-25T22:04:49.576Z" },
     ],
     exceptions: holidays,
   },

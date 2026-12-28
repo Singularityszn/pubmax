@@ -36,6 +36,7 @@ vi.mock("@/components/plan/InvitePageView", () => ({ default: () => null }));
 import PubPage, { generateMetadata as pubMetadata } from "@/app/pubs/[id]/page";
 import InvitePage, { generateMetadata as inviteMetadata } from "@/app/invite/[token]/page";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
+import * as liveClock from "@/lib/useLiveClock";
 import * as bundle from "@/lib/ukPriceBundle.server";
 import * as venueDetails from "@/lib/venueDetailIndex";
 import { venueListedPint } from "@/lib/venueListedPint";
@@ -43,6 +44,20 @@ import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
 import * as drops from "@/lib/publicPintDropPrices.server";
 import { __resetCommunityPrices, submitCommunityPrice } from "@/lib/communityPriceStore";
 import { addPintDrop, __resetPintDrops, type PintDrop } from "@/lib/pintDrops";
+
+it("shows an untimed offer on a pub page without a weekly schedule or a calendar slot", async () => {
+  const clock = vi.spyOn(liveClock, "useLiveClock").mockReturnValue(new Date("2026-12-29T17:03:00Z"));
+  try {
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-lds-4hm7zo" }) }));
+    const deals = root.querySelector('section[aria-label="Drink deals"]');
+    expect(deals).not.toBeNull();
+    expect(deals?.textContent).toContain("Two bottled lagers for £7");
+    expect(deals?.textContent).not.toMatch(/on now|add to calendar/i);
+  } finally {
+    clock.mockRestore();
+  }
+});
 
 describe("the pint price on a pub page is the price on the map", () => {
   const PRICED = "venue-19vregq";
@@ -72,6 +87,18 @@ describe("the pint price on a pub page is the price on the map", () => {
       ...await pubMetadata(props).then(({ title, description }) => ({ title, description })),
     };
   }
+
+  it("shows the reviewed club pages without a pub claim or a pint card", async () => {
+    for (const [id, city] of [
+      ["venue-uk-n6979189202", "Brighton"], ["venue-uk-n1528989426", "Brighton"], ["venue-uk-n2993795433", "London"],
+    ] as const) {
+      const details = await pubPage(id, "Googlebot/2.1");
+      expect(details).toMatchObject({ heading: null, prices: [], searches: false, schema: undefined });
+      expect(details.description).toContain(city);
+      const metadata = await pubMetadata({ params: Promise.resolve({ id }) });
+      expect(metadata.openGraph?.images).toBeUndefined();
+    }
+  });
 
   function oneDrinkerLogs(venueId: string, id = "a", confirmation?: PintDrop["confirmation"]) {
     addPintDrop({
@@ -273,7 +300,7 @@ describe("pint receipts on venue pages", () => {
       .filter((headingId) => root.querySelector(`#${headingId}`));
 
     expect(priceSections).toHaveLength(1);
-    expect(root.textContent).not.toContain("No drink prices here yet.");
+    expect(root.textContent).not.toContain("No regular drink prices listed yet.");
     expect(root.querySelector("[data-price-day]")?.textContent).toBe(date);
   });
 

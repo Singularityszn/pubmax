@@ -23,10 +23,22 @@ export async function readBusinessStock(venueId: string): Promise<BusinessStock>
   try {
     lines = await pubStockStore().read(venueId);
   } catch (error) {
-    if (stockNotReady(error)) return { ready: false, lines: [], fromInvoices: 0 };
+    if (stockNotReady(error)) return { ready: false, record: false, lines: [], fromInvoices: 0 };
     throw error;
   }
-  return { ready: true, lines, fromInvoices: (await linesFromInvoices(venueId, lines)).length };
+  const [record, fresh] = await Promise.all([hasRecord(), linesFromInvoices(venueId, lines)]);
+  return { ready: true, record, lines, fromInvoices: fresh.length };
+}
+
+/** True once the record of moves can be read. It asks for the moves of no line, so it reads nothing of any pub. */
+async function hasRecord(): Promise<boolean> {
+  try {
+    await pubStockStore().moves("00000000-0000-0000-0000-000000000000", 1);
+    return true;
+  } catch (error) {
+    if (stockNotReady(error)) return false;
+    throw error;
+  }
 }
 
 /** Starts the list from the pub's confirmed invoice lines and answers how many it added. */
@@ -43,13 +55,16 @@ export async function addStockFromInvoices(venueId: string, accountId: string): 
  *
  * EVERY MOVE CARRIES A `key` THAT NAMES THE ATTEMPT: 8 to 120 letters, digits
  * and `:._-`. A line books one move for a key. Make the key once, from the
- * thing that caused the move, and send it on every retry. A sale from a tab
- * uses the tab and its line, as `tab:<tab id>:<tab line id>`. A delivery from
+ * thing that caused the move, and send it on every retry. A delivery from
  * a supplier order uses `order:<order id>` and names that order in `orderId`.
  *
- * ONE STOCK LINE BOOKS ONE MOVE FOR EACH KEY. When two lines of one tab use
- * the same stock product, send one move with their sum under one key. Two
- * moves with one key for one stock line book only the first.
+ * A TAB'S STOCK DOES NOT COME THROUGH HERE. Migration 0347 books it inside
+ * the tab change (lib/pubTabsStore.ts), under a key that starts
+ * `tab:<tab id>:<tab line>:`: a `sale` below zero for a round that goes on,
+ * and a `sale` above zero for a drink that comes off.
+ *
+ * ONE STOCK LINE BOOKS ONE MOVE FOR EACH KEY. Two moves with one key for one
+ * stock line book only the first.
  *
  * THROWS on a move that is not valid, and before migration 0344 with an error
  * that `stockNotReady` knows.

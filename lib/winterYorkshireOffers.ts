@@ -1,3 +1,4 @@
+import * as menu from "@/lib/winterMenuTerms";
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
@@ -72,6 +73,13 @@ export const winterYorkshireOffers: PubOffer[] = [
     terms: "L’Evento Prosecco or Prosecco Rosé. Alternatively, buy two large glasses of wine and get the rest of the bottle free.",
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
+    ],
+    dayDeals: [
+      { ...menu.twoCocktails1090, source: "https://www.ramshillhotelscarborough.co.uk/offers", checkedAt: "2026-12-25T22:06:57.861Z" },
+      { ...menu.twoPitchers1350, source: "https://www.ramshillhotelscarborough.co.uk/offers", checkedAt: "2026-12-25T22:06:57.861Z" },
+      { ...menu.twoBombs735, source: "https://www.ramshillhotelscarborough.co.uk/offers", checkedAt: "2026-12-25T22:06:57.861Z" },
+      { ...menu.doublePremium250, source: "https://www.ramshillhotelscarborough.co.uk/offers", checkedAt: "2026-12-25T22:06:57.861Z" },
+      { ...menu.doubleSpirit200, source: "https://www.ramshillhotelscarborough.co.uk/offers", checkedAt: "2026-12-25T22:06:57.861Z" },
     ],
     exceptions: holidays,
   },
@@ -181,6 +189,23 @@ export const winterYorkshireOffers: PubOffer[] = [
     ],
     dayDeals: [
       { days: [4], title: "Thursday two-for-one cocktails", terms: "All night." },
+    ],
+    exceptions: holidays,
+  },
+  {
+    venueId: "venue-uk-n14313523880", name: "Kelu",
+    area: "Sheffield", town: "Sheffield",
+    address: "294 Shalesmoor, Sheffield",
+    lat: 53.38836, lng: -1.47558,
+    checkedAt: "2026-12-27T09:36:04.992Z",
+    source: "https://www.kelu.co.uk/",
+    title: "Aperitivo cocktails for £7",
+    terms: "Includes Sardinian snacks. Check seasonal opening hours before you go.",
+    // The homepage also mentions Wednesday and Sunday. Both are private hire only.
+    windows: [
+      { days: [4], start: "17:00", end: "21:00" },
+      { days: [5], start: "17:00", end: "19:00" },
+      { days: [6], start: "14:00", end: "17:00" },
     ],
     exceptions: holidays,
   },
@@ -381,6 +406,13 @@ export const winterYorkshireOffers: PubOffer[] = [
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
     ],
+    dayDeals: [
+      { ...menu.twoCocktails990, source: "https://www.shipinnworsbrough.co.uk/offers", checkedAt: "2026-12-25T22:10:10.182Z" },
+      { ...menu.twoPitchers1250, source: "https://www.shipinnworsbrough.co.uk/offers", checkedAt: "2026-12-25T22:10:10.182Z" },
+      { ...menu.twoBombs685, source: "https://www.shipinnworsbrough.co.uk/offers", checkedAt: "2026-12-25T22:10:10.182Z" },
+      { ...menu.doublePremium250, source: "https://www.shipinnworsbrough.co.uk/offers", checkedAt: "2026-12-25T22:10:10.182Z" },
+      { ...menu.doubleSpirit200, source: "https://www.shipinnworsbrough.co.uk/offers", checkedAt: "2026-12-25T22:10:10.182Z" },
+    ],
     exceptions: holidays,
   },
   {
@@ -526,6 +558,13 @@ export const winterYorkshireOffers: PubOffer[] = [
     terms: "Alternatively, buy two large glasses of wine and get the rest of the bottle free.",
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
+    ],
+    dayDeals: [
+      { ...menu.twoCocktails1010, source: "https://www.cliftonhotelyork.co.uk/offers", checkedAt: "2026-12-25T22:49:36.408Z" },
+      { ...menu.twoPitchers1290, source: "https://www.cliftonhotelyork.co.uk/offers", checkedAt: "2026-12-25T22:49:36.408Z" },
+      { ...menu.twoBombs735, source: "https://www.cliftonhotelyork.co.uk/offers", checkedAt: "2026-12-25T22:49:36.408Z" },
+      { ...menu.doublePremium250, source: "https://www.cliftonhotelyork.co.uk/offers", checkedAt: "2026-12-25T22:49:36.408Z" },
+      { ...menu.doubleSpirit200, source: "https://www.cliftonhotelyork.co.uk/offers", checkedAt: "2026-12-25T22:49:36.408Z" },
     ],
     exceptions: holidays,
   },

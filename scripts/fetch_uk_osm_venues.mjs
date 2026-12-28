@@ -65,6 +65,7 @@ import {
   writeCompact,
   writePretty,
 } from "./lib/overpassClient.mjs";
+import { buildClock } from "./lib/buildClock.mjs";
 import { coveringStamp } from "./lib/coveringStamp.mjs";
 import {
   DEFAULT_LAT_STEP,
@@ -425,7 +426,9 @@ async function main() {
 
   await mkdir(path.join(RAW_ROOT, options.scope), { recursive: true });
 
-  const runStartedAt = new Date().toISOString();
+  // Offline builds share the pub builder's clock. Snapshot dates still
+  // come from the raw chunks. Live reads always use the real clock.
+  const runStartedAt = (options.fromRaw ? buildClock() : new Date()).toISOString();
   console.log(`=== UK venue pull, scope=${options.scope}, ${targets.length} chunk(s) ===`);
   const result = await collect(options.scope, grid, targets, options);
 
@@ -437,7 +440,7 @@ async function main() {
       license: "ODbL",
       attribution: "© OpenStreetMap contributors",
       generatedAt: runStartedAt,
-      completedAt: new Date().toISOString(),
+      completedAt: (options.fromRaw ? buildClock() : new Date()).toISOString(),
       scope: options.scope,
       bbox: UK_BBOX,
       latStep: DEFAULT_LAT_STEP,

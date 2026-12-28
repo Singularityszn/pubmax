@@ -59,6 +59,7 @@ export function buildUkBaseOverview(manifest, shards, sources) {
   const pints = [];
   let count = 0;
   let unnamed = 0;
+  let clubs = 0;
   for (const shard of [...shards].sort((a, b) => a.id.localeCompare(b.id))) {
     let rows = 0;
     let priced = 0;
@@ -67,6 +68,11 @@ export function buildUkBaseOverview(manifest, shards, sources) {
     for (const row of shard.rows) {
       if (!Array.isArray(row) || !Number.isFinite(row[3]) || !Number.isFinite(row[4])) {
         throw new Error(`Shard ${shard.id} has a row with no position`);
+      }
+      // Overview bubbles, totals and prices cover pubs and bars only.
+      if (row[6] === "club") {
+        clubs += 1;
+        continue;
       }
       if (row[1] === "") {
         unnamed += 1;
@@ -91,8 +97,8 @@ export function buildUkBaseOverview(manifest, shards, sources) {
     count += rows;
   }
   const expected = manifest.generatedFrom?.count;
-  if (typeof expected === "number" && expected - unnamed !== count) {
-    throw new Error(`UK base overview counts ${count} named rows and ${unnamed} unnamed rows, the manifest states ${expected}`);
+  if (typeof expected === "number" && expected - unnamed - clubs !== count) {
+    throw new Error(`UK base overview counts ${count} named rows, ${clubs} clubs and ${unnamed} unnamed rows, the manifest states ${expected}`);
   }
   return {
     version: UK_BASE_OVERVIEW_VERSION,

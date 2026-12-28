@@ -1,11 +1,12 @@
 "use client";
 
-import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
+import UkPriceTotalsLine from "@/components/UkPriceTotalsLine";
+import { MapPricesReadContext, UkPriceTotalsContext } from "@/components/map/mapPricesReadContext";
 import LondonMapGuides from "@/components/map/LondonMapGuides";
 import MapSearchMissRecovery, { MapSearchPalHandoff, MapSearchPostcodeRecovery } from "@/components/map/MapSearchMissRecovery";
 
 import { MapPin, X } from "lucide-react";
-import { useCallback, useContext, useDeferredValue, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useContext, useDeferredValue, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useMapSearchKeyboard, usePressedMapResults, type usePendingMapEnter } from "@/components/map/useMapSearchKeyboard";
 import { IconButton } from "@/components/ui/icon-button";
@@ -16,10 +17,7 @@ import { trackEvent } from "@/lib/analytics";
 import { stationQuery } from "@/lib/stationSearch";
 import { listEnabledCities, type CityId } from "@/lib/cities";
 import { mapSearchMissAreaNames } from "@/lib/mapSearchRecovery";
-import {
-  isCompleteMapSearchIndex,
-  loadMapSearchIndex,
-} from "@/lib/mapSearchIndexLoader";
+import { isCompleteMapSearchIndex, loadMapSearchIndex } from "@/lib/mapSearchIndexLoader";
 import {
   mapSearchPintRank,
   searchMapSearchIndex,
@@ -41,7 +39,8 @@ import {
   UK_BASE_SEARCH_GROUP_LABEL,
   UK_PLACE_SEARCH_GROUP_LABEL,
 } from "@/lib/mapSearchSuggest";
-import { useNationalPubFallback, type NationalSuggestion } from "./useNationalPubFallback";
+import { reviewedBaseClub } from "@/lib/ukBaseClubs";
+import { includeExactClubs, mapResultOrder, useNationalPubFallback, type NationalSuggestion } from "./useNationalPubFallback";
 import { useMapSearchStations } from "./useMapSearchStations";
 import type { LeaveMap } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import type { Locality } from "@/lib/localities";
@@ -169,7 +168,7 @@ export default function MapSearchSuggest({
   priceResults = null,
 }: MapSearchSuggestProps) {
   const summary = useContext(MapPricesReadContext);
-
+  const priceTotals = useContext(UkPriceTotalsContext);
   const listboxId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const emptyStateId = useId();
@@ -313,15 +312,17 @@ export default function MapSearchSuggest({
     !nearby && !heading && priceResults === null && !newSuggestions.hasResults && indexedResults.length === 0;
   const national = useNationalPubFallback(localMiss ? trimmed : "");
   const searchIndexLoading = localLoading || national.loading;
+  const clubQuery = onSelectUkBasePub && newSuggestions.places.length ? deferredTrimmed : "";
   const newMergedUkBasePubs = useMemo(
-    () => national.rows.length ? national.rows : newSuggestions.ukBasePubs.slice(0, 12),
-    [national.rows, newSuggestions.ukBasePubs],
+    () => national.rows.length ? national.rows : includeExactClubs(newSuggestions.ukBasePubs, clubQuery),
+    [national.rows, newSuggestions.ukBasePubs, clubQuery],
   );
 
   const { rows, onPointerDown } = usePressedMapResults(query, heading ? NO_PLACES : {
     indexedCities: newIndexedCities, suggestions: newSuggestions, currentCityVenueItems: newCurrentCityVenueItems,
     crossCityIndexedVenues: newCrossCityIndexedVenues, mergedUkBasePubs: newMergedUkBasePubs,
-    pubGroupLabel: national.rows.length ? "Pub results" : UK_BASE_SEARCH_GROUP_LABEL,
+    pubGroupLabel: newMergedUkBasePubs.some((row) => reviewedBaseClub(row.id))
+      ? "Places on the map" : national.rows.length ? "Pub results" : UK_BASE_SEARCH_GROUP_LABEL,
     indexedVenueCount: indexedVenues.length,
   });
   const { indexedCities, suggestions, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs, pubGroupLabel } = rows;
@@ -333,6 +334,7 @@ export default function MapSearchSuggest({
 
   const topVenueName = currentCityVenueItems[0]?.item.name ?? crossCityIndexedVenues[0]?.name;
   const placesLead = !suggestions.exactArea && exactPlaceLeads(deferredQuery, suggestions.places, topVenueName);
+  const groupOrder = mapResultOrder(placesLead, deferredQuery, mergedUkBasePubs[0]);
   const venuesLead = mapSearchVenuesLeadAreas({
     query: deferredQuery,
     pubCount: suggestions.pubs.length,
@@ -353,8 +355,9 @@ export default function MapSearchSuggest({
     const ukBase = mergedUkBasePubs.map((item) => ({ type: "ukBase" as const, item }));
     const pubs = [...currentCityVenueItems, ...indexed];
     const local = venuesLead ? [...pubs, ...areas] : [...areas, ...pubs];
-    return [...beers, ...cities, ...(placesLead ? [...places, ...local] : [...local, ...places]), ...ukBase];
-  }, [drinks, crossCityIndexedVenues, currentCityVenueItems, indexedCities, mergedUkBasePubs, suggestions, venuesLead, placesLead]);
+    const groups = { local, places, base: ukBase };
+    return [...beers, ...cities, ...groupOrder.flatMap<FlatItem>((key) => groups[key])];
+  }, [groupOrder, drinks, crossCityIndexedVenues, currentCityVenueItems, indexedCities, mergedUkBasePubs, suggestions, venuesLead]);
 
   const stationGuide = querySettled ? suggestions.areas.find(area => area.stationGuide)?.stationGuide : undefined;
   // Keep the panel open for a typed miss.
@@ -595,7 +598,89 @@ export default function MapSearchSuggest({
     </div>
   ) : null;
 
+  const placeGroup = suggestions.places.length > 0 ? (
+    <div
+      role="group"
+      aria-label={UK_PLACE_SEARCH_GROUP_LABEL}
+      className="mapSearchSuggestGroup"
+    >
+      <p className="mapSearchSuggestGroupHead">
+        <span>{UK_PLACE_SEARCH_GROUP_LABEL}</span>
+      </p>
+      {suggestions.places.map((place, offset) => {
+        const index = placeStartIndex + offset;
+        return (
+          <div
+            key={place.key}
+            id={optionId(index)}
+            role="option"
+            aria-selected={safeActive === index}
+            className={`mapSearchSuggestRow${safeActive === index ? " isActive" : ""}`}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => activate({ type: "place", item: place })}
+            onPointerEnter={() => chooseActiveIndex(index)}
+          >
+            <span className="mapSearchSuggestRowMain">
+              <MapPin size={16} aria-hidden="true" className="mapSearchSuggestRowIcon" />
+              <span className="mapSearchSuggestRowName">{place.name}</span>
+              {place.contextLabel ? (
+                <span className="mapSearchSuggestBorough">{place.contextLabel}</span>
+              ) : null}
+              {place.description ? (
+                <span className="mapSearchSuggestDescription">{place.description}</span>
+              ) : null}
+            </span>
+            <span className="mapSearchSuggestMeta">
+              {place.distanceLabel ? (
+                <span className="mapSearchSuggestDistance">{place.distanceLabel}</span>
+              ) : null}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  ) : null;
+  const ukBaseGroup = mergedUkBasePubs.length > 0 ? (
+    <div
+      role="group"
+      aria-label={pubGroupLabel}
+      className="mapSearchSuggestGroup"
+    >
+      <p className="mapSearchSuggestGroupHead">
+        <span>{pubGroupLabel}</span>
+      </p>
+      {mergedUkBasePubs.map((pub, offset) => {
+        const index = ukBaseStartIndex + offset;
+        return (
+          <div
+            key={pub.id}
+            id={optionId(index)}
+            role="option"
+            data-venue-id={pub.id}
+            aria-selected={safeActive === index}
+            className={`mapSearchSuggestRow${safeActive === index ? " isActive" : ""}`}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => activate({ type: "ukBase", item: pub })}
+            onPointerEnter={() => chooseActiveIndex(index)}
+          >
+            <span className="mapSearchSuggestRowMain">
+              <span className="mapSearchSuggestRowName">{pub.name}</span>
+              {pub.address ? (
+                <span className="mapSearchSuggestDescription">{reviewedBaseClub(pub.id) ? "Club · " : ""}{pub.address}</span>
+              ) : null}
+            </span>
+            <MapSearchVenueMeta
+              price={drinkPrices?.get(pub.id)}
+              drinkCategory={drinkCategory}
+              distance={"distanceLabel" in pub ? pub.distanceLabel : undefined}
+            />
+          </div>
+        );
+      })}
+    </div>
+  ) : null;
   const localGroups = venuesLead ? <>{pubGroup}{indexedVenueGroup}{areaGroup}</> : <>{areaGroup}{pubGroup}{indexedVenueGroup}</>;
+  const groups = { local: localGroups, places: placeGroup, base: ukBaseGroup };
   const field: SearchFieldBinding["input"] = {
     role: "combobox",
     "aria-expanded": showPanel,
@@ -633,6 +718,7 @@ export default function MapSearchSuggest({
             stationsLoading={stationsLoading} busy={searchBusy} onChooseArea={() => onQueryChange("")} />
           {querySettled && priceResults}
           <div className="mapSearchSuggestScroll">
+            {mode === "toolbar" && !trimmed && !priceResults ? <UkPriceTotalsLine totals={priceTotals} className="mapSearchSuggestTotals" /> : null}
             {heading && !drinks.length ? <p className="mapSearchSuggestEmpty" role="status">{heading}</p> : null}
             <div id={listboxId} role="listbox" aria-label="Search suggestions" onPointerDown={onPointerDown}>
               <MapSearchDrinkSuggestions drinks={drinks} heading={heading} optionId={optionId} active={safeActive}
@@ -666,90 +752,7 @@ export default function MapSearchSuggest({
                 </div>
               ) : null}
 
-              {!placesLead && localGroups}
-              {suggestions.places.length > 0 ? (
-                <div
-                  role="group"
-                  aria-label={UK_PLACE_SEARCH_GROUP_LABEL}
-                  className="mapSearchSuggestGroup"
-                >
-                  <p className="mapSearchSuggestGroupHead">
-                    <span>{UK_PLACE_SEARCH_GROUP_LABEL}</span>
-                  </p>
-                  {suggestions.places.map((place, offset) => {
-                    const index = placeStartIndex + offset;
-                    return (
-                      <div
-                        key={place.key}
-                        id={optionId(index)}
-                        role="option"
-                        aria-selected={safeActive === index}
-                        className={`mapSearchSuggestRow${safeActive === index ? " isActive" : ""}`}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => activate({ type: "place", item: place })}
-                        onPointerEnter={() => chooseActiveIndex(index)}
-                      >
-                        <span className="mapSearchSuggestRowMain">
-                          <MapPin size={16} aria-hidden="true" className="mapSearchSuggestRowIcon" />
-                          <span className="mapSearchSuggestRowName">{place.name}</span>
-                          {place.contextLabel ? (
-                            <span className="mapSearchSuggestBorough">{place.contextLabel}</span>
-                          ) : null}
-                          {place.description ? (
-                            <span className="mapSearchSuggestDescription">{place.description}</span>
-                          ) : null}
-                        </span>
-                        <span className="mapSearchSuggestMeta">
-                          {place.distanceLabel ? (
-                            <span className="mapSearchSuggestDistance">{place.distanceLabel}</span>
-                          ) : null}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : null}
-
-              {placesLead && localGroups}
-              {mergedUkBasePubs.length > 0 ? (
-                <div
-                  role="group"
-                  aria-label={pubGroupLabel}
-                  className="mapSearchSuggestGroup"
-                >
-                  <p className="mapSearchSuggestGroupHead">
-                    <span>{pubGroupLabel}</span>
-                  </p>
-                  {mergedUkBasePubs.map((pub, offset) => {
-                    const index = ukBaseStartIndex + offset;
-                    return (
-                      <div
-                        key={pub.id}
-                        id={optionId(index)}
-                        role="option"
-                        data-venue-id={pub.id}
-                        aria-selected={safeActive === index}
-                        className={`mapSearchSuggestRow${safeActive === index ? " isActive" : ""}`}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => activate({ type: "ukBase", item: pub })}
-                        onPointerEnter={() => chooseActiveIndex(index)}
-                      >
-                        <span className="mapSearchSuggestRowMain">
-                          <span className="mapSearchSuggestRowName">{pub.name}</span>
-                          {pub.address ? (
-                            <span className="mapSearchSuggestDescription">{pub.address}</span>
-                          ) : null}
-                        </span>
-                        <MapSearchVenueMeta
-                          price={drinkPrices?.get(pub.id)}
-                          drinkCategory={drinkCategory}
-                          distance={"distanceLabel" in pub ? pub.distanceLabel : undefined}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : null}
+              {groupOrder.map((key) => <Fragment key={key}>{groups[key]}</Fragment>)}
 
               {/* Empty state lives inside the listbox so the combobox panel keeps a
                   non-zero accessible surface on a miss (Enter must not collapse it). */}

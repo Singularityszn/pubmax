@@ -13,6 +13,7 @@ import BusinessTalk from "@/components/business/BusinessTalk";
 import BusinessWelcome from "@/components/business/BusinessWelcome";
 import ClaimPub from "@/components/business/ClaimPub";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import YouAvatarLink from "@/components/nav/YouAvatarLink";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
@@ -22,6 +23,8 @@ import { loginPageHasSessionHint } from "@/lib/loginPageFraming";
 import { readPubCode } from "@/lib/pubRewards";
 
 import "./business.css";
+
+const BusinessRequests = lazyPanel(() => import("@/components/business/BusinessRequests"), "Business requests did not load.", <p role="status">Loading requests…</p>);
 
 const CLAIM_CHECK_MS = 60_000;
 
@@ -69,13 +72,12 @@ export default function BusinessApp() {
 }
 
 function MyPubs() {
-  const { data, failed, refresh } = useBusinessRead<{ pubs: BusinessPub[] }>("/api/business/pubs", CLAIM_CHECK_MS);
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  const { data, failed, refresh } = useBusinessRead<{ pubs: BusinessPub[]; canReviewClaims: boolean }>("/api/business/pubs", CLAIM_CHECK_MS);
   const [scanned] = useState(scannedCode);
+  const [reviewing, setReviewing] = useState(() => !scanned && !new URLSearchParams(window.location.search).has("section"));
   useEffect(preloadBusinessSection, []);
 
-  if (!data) {
+  if (!data || (data.canReviewClaims && failed)) {
     return failed ? (
       <div className="businessWait" role="status">
         <p>We could not load your pubs just now.</p>
@@ -84,6 +86,22 @@ function MyPubs() {
     ) : <p className="businessWait" role="status">Opening your pub…</p>;
   }
 
+  if (data.canReviewClaims && reviewing) {
+    return <BusinessRequests onExit={() => setReviewing(false)} />;
+  }
+  return (
+    <>
+      {data.canReviewClaims && (
+        <button type="button" className="businessLink" onClick={() => setReviewing(true)}>Business requests</button>
+      )}
+      <OperatorPubs data={data} refresh={refresh} scanned={scanned} />
+    </>
+  );
+}
+
+function OperatorPubs({ data, refresh, scanned }: { data: { pubs: BusinessPub[] }; refresh: () => void; scanned: string }) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const running = data.pubs.filter((pub) => pub.state === "verified");
   const waiting = data.pubs.filter((pub) => pub.state === "pending");
   const refused = data.pubs.filter((pub) => pub.state === "rejected" || pub.state === "revoked");

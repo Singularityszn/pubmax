@@ -47,7 +47,7 @@ async function readBasePintCard(id: string): Promise<PintCard> {
   if (!isNationalBaseVenueId(alias.venueId)) return readPintCard(alias.venueId);
   const read = await lookupUkBasePub(alias.venueId);
   if (read.status === "unavailable") return UNREAD;
-  if (read.status !== "ready") return NOTHING;
+  if (read.status !== "ready" || read.pub.kind === "club") return NOTHING;
   const { pub } = read;
   if (pub.curatedVenueId) return readPintCard(pub.curatedVenueId);
   const [pint, pages] = await Promise.all([

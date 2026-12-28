@@ -75,6 +75,17 @@ describe("PubMaxx for Business reads", () => {
     expect((await summary("venue-crown")).status).toBe(401);
   });
 
+  it("offers review to the business admin without giving them a pub or its private figures", async () => {
+    const adminId = "00000000-0000-4000-8000-0000000000a1";
+    vi.stubEnv("BUSINESS_ADMIN_ACCOUNT_ID", adminId);
+    await claim("alice", "venue-crown", "verified");
+    state.caller = adminId;
+    expect(await (await pubs()).json()).toEqual({ pubs: [], canReviewClaims: true });
+    expect((await summary("venue-crown")).status).toBe(403);
+    state.caller = "alice";
+    expect((await (await pubs()).json()).canReviewClaims).toBeFalsy();
+  });
+
   it("lists only the caller's own pubs with the state of each claim", async () => {
     await claim("alice", "venue-crown", "verified");
     await claim("alice", "venue-lamb");
