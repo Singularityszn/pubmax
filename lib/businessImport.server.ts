@@ -21,7 +21,7 @@ import { log } from "@/lib/log";
 import { londonDayKey } from "@/lib/londonHour";
 import { reserveRateLimit } from "@/lib/pintDrops";
 import {
-  againstList, IMPORT_ROWS_MAX, readStockSheet, takesFirstCount,
+  againstList, IMPORT_ROWS_MAX, readStockSheet, stockPreview, takesFirstCount,
   type BusinessImport, type ImportAnswers, type ImportProblem, type ImportSaved, type SheetRead, type StockLineRead,
 } from "@/lib/pubImport";
 import { STOCK_LINES_MAX, stockLineKey } from "@/lib/pubStock";
@@ -31,7 +31,7 @@ import { isSheetText } from "@/lib/sheetText";
 /** Counts saved together, so a full list takes a few round trips. */
 const COUNTS_AT_ONCE = 10;
 
-export type ImportRefusal = "not_a_sheet" | "too_many_rows" | "nothing_to_save";
+export type ImportRefusal = "not_a_sheet" | "too_many_rows" | "nothing_to_save" | "stock_changed";
 
 type Written = { lines: (StockLineRead & { row: number })[]; problems: ImportProblem[]; saved: ImportSaved };
 
@@ -43,27 +43,38 @@ type Written = { lines: (StockLineRead & { row: number })[]; problems: ImportPro
  * both told that they added it.
  */
 async function saveStock(
-  venueId: string, accountId: string, read: SheetRead<StockLineRead>,
+  venueId: string, accountId: string, read: SheetRead<StockLineRead>, fits: number,
 ): Promise<Written> {
   const store = pubStockStore();
   const key = (line: { name: string; pack: string }) => stockLineKey(line.name, line.pack);
-  const added = await store.add(venueId, accountId, read.lines.map(({ name, supplier, pack, parTenths, tied }) => ({ name, supplier, pack, parTenths, tied })));
+  // A removal during the write must never make room for a row the preview excluded or recreate a held line.
+  const additions = read.lines.filter((line) => !line.onList).slice(0, fits);
+  const approved = new Set<StockLineRead>(additions);
+  const added = additions.length === 0 ? 0 : await store.add(venueId, accountId, additions.map(({ name, supplier, pack, parTenths, tied }) => ({ name, supplier, pack, parTenths, tied })));
   try {
     const now = new Map((await store.read(venueId)).map((line) => [key(line), line]));
-    const lines = read.lines.filter((line) => now.has(key(line)));
-    const full = read.lines.filter((line) => !now.has(key(line)))
-      .map(({ row, name }) => ({ row, name, reason: `A list holds ${STOCK_LINES_MAX} lines. Remove one first.` }));
-    const counts = lines.flatMap((line) => {
-      const stored = now.get(key(line))!;
-      return line.countTenths !== null && takesFirstCount(stored) ? [{ id: stored.id, lineKey: key(line), countTenths: line.countTenths }] : [];
-    });
-    // The store saves a first count only, and only on a line nothing has moved on: a count or a delivery made a moment ago stays.
+    const landed = (line: StockLineRead) => (line.onList || approved.has(line)) && now.has(key(line));
+    const lines = read.lines.filter(landed);
+    const missing = read.lines.filter((line) => !landed(line));
+    const problems = [...read.problems, ...missing.map(({ row, name }) => ({
+      row, name, reason: now.size >= STOCK_LINES_MAX ? `A list holds ${STOCK_LINES_MAX} lines. Remove one first.` : "Your list changed. Check this line again.",
+    }))].sort((a, b) => a.row - b.row);
+    let unfinished = missing.length > 0 && now.size < STOCK_LINES_MAX;
+    const counts = lines.filter((line) => line.countLands);
+    // Only a first count on an untouched line can land. The locked write has the final say.
     for (let at = 0; at < counts.length; at += COUNTS_AT_ONCE) {
-      await Promise.all(counts.slice(at, at + COUNTS_AT_ONCE)
-        .map(({ id, lineKey, countTenths }) => store.count(venueId, accountId, id, lineKey, countTenths, { seen: 0, ifNeverCounted: true })));
+      await Promise.all(counts.slice(at, at + COUNTS_AT_ONCE).map(async (line) => {
+        const stored = now.get(key(line))!;
+        const counted = takesFirstCount(stored) && line.countTenths !== null
+          ? await store.count(venueId, accountId, stored.id, key(line), line.countTenths, { seen: 0, ifNeverCounted: true })
+          : null;
+        if (!counted || typeof counted === "string") {
+          line.countLands = false;
+          unfinished = true;
+        }
+      }));
     }
-    const problems = [...read.problems, ...full].sort((a, b) => a.row - b.row);
-    return { lines, problems, saved: { added, alreadyThere: lines.length - added, refused: problems.length, unfinished: false } };
+    return { lines, problems, saved: { added, alreadyThere: Math.max(0, lines.length - added), refused: problems.length, unfinished } };
   } catch (error) {
     // The lines are in the list. An answer of "that did not save" would be false, and would send the pub to save them again.
     log("error", "business.import_unfinished", { error: error instanceof Error ? error.message : String(error) });
@@ -78,15 +89,16 @@ async function saveStock(
  * before anything is written. THROWS as the store does. A refusal writes nothing.
  */
 export async function importSheet(
-  venueId: string, accountId: string, text: string, answers: ImportAnswers, confirm: boolean,
+  venueId: string, accountId: string, text: string, answers: ImportAnswers, confirm: boolean, preview?: unknown,
 ): Promise<BusinessImport | ImportRefusal> {
   if (!isSheetText(text)) return "not_a_sheet";
   const sheet = readStockSheet(text, answers);
   if (sheet.rowCount > IMPORT_ROWS_MAX) return "too_many_rows";
   if (confirm && sheet.lines.length === 0) return "nothing_to_save";
   const { lines, fit } = againstList(sheet.lines, await pubStockStore().read(venueId));
+  if (confirm && preview !== undefined && preview !== stockPreview({ list: fit, lines })) return "stock_changed";
   const read = { ...sheet, lines };
-  return { kind: "stock", ...read, list: fit, ...(confirm ? await saveStock(venueId, accountId, read) : { saved: null }) };
+  return { kind: "stock", ...read, list: fit, ...(confirm ? await saveStock(venueId, accountId, read, fit.fits) : { saved: null }) };
 }
 
 /** One attempt writes once. The key is held this long, and after that a line the pub holds is still not added again. */

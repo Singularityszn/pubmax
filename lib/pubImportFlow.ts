@@ -67,10 +67,20 @@ export function transitionImport(state: ImportFlow, event: ImportFlowEvent): Imp
 export const listMayHaveChanged = (flow: ImportFlow): boolean => flow.phase === "saved" || (flow.phase !== "open" && flow.saveTried);
 
 /** An answer of the import, and not a page or an empty body that came back with a 200. */
-export function isImportAnswer(body: unknown): body is BusinessImport {
+export function isImportAnswer(body: unknown, confirm = false): body is BusinessImport {
   const answer = body as Partial<BusinessImport> | null;
-  return typeof answer === "object" && answer !== null && typeof answer.list === "object" && answer.list !== null
-    && [answer.lines, answer.problems, answer.missing, answer.unread].every(Array.isArray);
+  if (!answer || answer.kind !== "stock" || !answer.list || !answer.mapping || typeof answer.mapping !== "object") return false;
+  const { list, saved, lines, problems } = answer;
+  const strings = (values: unknown) => Array.isArray(values) && values.every((value) => typeof value === "string");
+  return typeof answer.headed === "boolean" && [answer.columns, answer.missing, answer.unread].every(strings)
+    && Object.values(answer.mapping).every((value) => value === null || Number.isInteger(value))
+    && [answer.rowCount, list.fresh, list.held, list.counts, list.fits].every(Number.isInteger)
+    && Array.isArray(lines) && lines.every((line) => line && Number.isInteger(line.row)
+      && [line.name, line.supplier, line.pack].every((value) => typeof value === "string")
+      && [line.onList, line.countLands, line.parTyped, line.tied].every((value) => typeof value === "boolean")
+      && Number.isInteger(line.parTenths) && ((!line.countLands && line.countTenths === null) || Number.isInteger(line.countTenths)))
+    && Array.isArray(problems) && problems.every((row) => row && Number.isInteger(row.row) && typeof row.reason === "string" && typeof row.name === "string")
+    && (confirm ? !!saved && typeof saved.unfinished === "boolean" && [saved.added, saved.alreadyThere, saved.refused].every(Number.isInteger) : saved === null);
 }
 
 /** A part of a line that one typed answer can give to every row, when the sheet has no column for it. */
@@ -112,7 +122,3 @@ export function foldLines<Line extends Pick<StockLineRead, "onList" | "countLand
   const rest = marked.filter((entry) => !always.includes(entry));
   return { always, first: rest.slice(0, shown), more: rest.slice(shown) };
 }
-
-/** True from the close of a sheet that may have saved until a read of the list ends after it: a line may hold a count this screen has not read. */
-export const listIsBehind = (sheetClosedAt: number | null, listReadAt: number | null): boolean =>
-  sheetClosedAt !== null && (listReadAt === null || listReadAt <= sheetClosedAt);

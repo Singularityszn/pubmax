@@ -2,9 +2,9 @@
 // sheet, and each sheet is one CSV file. Only a route that has checked the
 // caller runs the pub calls this.
 //
-// The stock list's headings are ones lib/pubImport.ts reads, so a file a pub
-// takes out goes back in as the same list. A STOCK LIST GOES BACK IN AS WHAT
-// THE PUB HOLDS NOW ("In stock now"), counted the day it comes in.
+// The stock list exports the current balance, even when a delivery puts it
+// above the count limit. Import accepts balances within that limit as a new
+// count on the day of import.
 // "Last count" and "Counted on" are the pub's record and do not go back in,
 // and neither does the stock history: a change is booked where it happens.
 
@@ -16,13 +16,11 @@ import { formatTenths, type StockMoveKind } from "@/lib/pubStock";
 import { pubStockStore, stockNotReady } from "@/lib/pubStockStore";
 import { sheetCsv } from "@/lib/sheetText";
 
-/** The newest changes of one line that the history holds: what one read of the store gives. */
-const HISTORY_MOVES_MAX = 1000;
 const LINES_AT_ONCE = 10;
 const MOVE_WORD: Record<StockMoveKind, string> = { count: "Count", delivery: "Delivery", waste: "Waste", sale: "Sale", correction: "Correction" };
 const londonMinute = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/London", dateStyle: "short", timeStyle: "short" });
 /** Packs, to the part of a tenth that a sale may be. No sign: the column says which way the stock went. */
-const packsMoved = (tenths: number) => String(Math.round(Math.abs(tenths) * 1000) / 10000);
+const packsMoved = (tenths: number) => String(Math.round(Math.abs(tenths) * 1_000_000) / 10_000_000);
 
 type ExportSheet = { title: string; headings: readonly string[]; rows(venueId: string): Promise<string[][]> };
 
@@ -57,11 +55,11 @@ const EXPORT_SHEETS: Record<string, ExportSheet> = {
     headings: ["When", "Item", "Supplier", "Pack", "Type", "Counted", "Added", "Taken away", "Order", "Note"],
     rows: async (venueId) => {
       const store = pubStockStore();
-      const lines = await orNone(store.read(venueId), stockNotReady);
+      const lines = (await orNone(store.read(venueId), stockNotReady)).filter((line) => line.lastMove > 0);
       const moves: { at: string; row: string[] }[] = [];
       for (let from = 0; from < lines.length; from += LINES_AT_ONCE) {
         const some = lines.slice(from, from + LINES_AT_ONCE);
-        const read = await Promise.all(some.map((line) => orNone(store.moves(line.id, HISTORY_MOVES_MAX), stockNotReady)));
+        const read = await Promise.all(some.map((line) => store.moves(line.id, { through: line.lastMove })));
         some.forEach((line, at) => moves.push(...read[at]!.map((move) => ({
           at: move.at,
           row: [

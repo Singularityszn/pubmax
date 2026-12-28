@@ -6,7 +6,7 @@ import SheetPaste, { readSheetFile } from "@/components/business/SheetPaste";
 import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
-import { IMPORT_TEXT_MAX, IMPORT_TOO_BIG, type BusinessImport, type StockLineRead } from "@/lib/pubImport";
+import { IMPORT_TEXT_MAX, IMPORT_TOO_BIG, stockPreview, type StockImportField, type BusinessImport, type StockLineRead } from "@/lib/pubImport";
 import { foldLines, FOR_EVERY_ROW, IMPORT_OPEN, isImportAnswer, listMayHaveChanged, recolumned, transitionImport, whatToChoose, type ImportAnswersSent, type ImportRequest } from "@/lib/pubImportFlow";
 import { formatTenths, STOCK_LINES_MAX } from "@/lib/pubStock";
 
@@ -14,7 +14,7 @@ const NOT_READ = "We could not read that. Try again.";
 const NOT_SAVED = "That did not save. Try again.";
 /** No answer came back, so the save may have landed. Bringing a sheet in again never adds a line twice. */
 const SAVE_NOT_HEARD = "We did not hear back. Try again: a line that did save is not added twice.";
-const FIELDS = [["name", "Name"], ["supplier", "Supplier"], ["pack", "Pack"], ["par", "Par"], ["count", "In stock"], ["tied", "From your landlord"]] as const;
+const FIELDS = [["name", "Name"], ["supplier", "Supplier"], ["pack", "Pack"], ["par", "Par"], ["count", "In stock"], ["tied", "From your landlord"]] as const satisfies readonly [StockImportField, string][];
 /** Enough lines to see that each column landed in the right place. The rest open on request, but never a line a save changes or leaves out. */
 const SHOWN = 3;
 
@@ -80,6 +80,7 @@ function LinesReady({ lines, fits }: { lines: (StockLineRead & { row: number })[
 export default function StockSheet({ venueId, onClose }: { venueId: string; onClose: (listMayHaveChanged: boolean) => void }) {
   const summaryLine = useRef<HTMLParagraphElement>(null);
   const asks = useRef(0);
+  useEffect(() => () => { asks.current += 1; }, []);
   const [flow, send] = useReducer(transitionImport, IMPORT_OPEN);
   const [text, setText] = useState("");
   /** Once open, the columns stay open while the operator corrects them. */
@@ -95,26 +96,26 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
   }, [step]);
 
   async function ask(sheet: string, answers: ImportAnswersSent, confirm = false) {
-    if (flow.phase === "saved" || (flow.phase === "asking" && flow.request.confirm)) return;
+    if (flow.phase === "saved" || flow.phase === "asking" || (confirm && flow.phase !== "checked")) return;
     if (sheet.length > IMPORT_TEXT_MAX) return send({ type: "refused", message: IMPORT_TOO_BIG });
     const id = (asks.current += 1);
     send({ type: "asked", ask: id, request: { text: sheet, answers, confirm } });
     try {
       const response = await authedActionFetch("/api/business/import", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ venueId, kind: "stock", text: sheet, ...answers, confirm }),
+        body: JSON.stringify({ venueId, kind: "stock", text: sheet, ...answers, confirm, preview: confirm && flow.phase === "checked" ? stockPreview(flow.shown.read) : undefined }),
       }, { requiresIdentity: true });
       if (response.ok) {
         // A 200 that is not the import's own answer is no answer. It goes to the catch, which keeps what is on screen.
         const body: unknown = await response.json();
-        if (!isImportAnswer(body)) throw new Error("The answer is not an import.");
+        if (!isImportAnswer(body, confirm)) throw new Error("The answer is not an import.");
         send({ type: "answered", ask: id, read: body });
       } else send({ type: "failed", ask: id, message: errorMessageFrom(await response.json().catch(() => ({})), confirm ? NOT_SAVED : NOT_READ) });
     } catch {
       send({ type: "failed", ask: id, message: confirm ? SAVE_NOT_HEARD : NOT_READ });
     }
     // A change that failed leaves the supplier and the pack the answer on screen was read with.
-    setTyped({});
+    if (asks.current === id) setTyped({});
   }
 
   async function choose(file: File) {
@@ -198,6 +199,9 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
         </details>
       )}
       <div className="businessActions">
+        {flow.phase === "checked" && flow.error ? (
+          <button type="button" className="businessLink" onClick={() => void ask(from.text, from.answers)}>Check again</button>
+        ) : null}
         {!saved && checked.bringIn ? (
           <Button shape="pill" type="button" variant="secondary" size="large" disabled={busy} onClick={() => void ask(from.text, from.answers, true)}>
             {checked.bringIn}

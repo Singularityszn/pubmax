@@ -58,7 +58,7 @@ import { planNewYearHoursNote } from "@/lib/planPresentation";
 import PlanWhen from "@/components/plan/PlanWhen";
 import { matchingEvent, matchingEventEnd } from "@/lib/planWhen";
 import { trackPlanStopAddition } from "@/lib/planAnalytics";
-import { serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
+import { planLockFailureText, serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
 import PlanNightForm, { PlanNightDescription } from "@/components/plan/PlanNightForm";
 import { planNightPlace } from "@/components/plan/planNightPlace";
 import { EMPTY_PLAN_NIGHT, planNightIntake, planNightTitle, type PlanNightAnswers } from "@/lib/planNight";
@@ -2455,7 +2455,7 @@ function PlanComposerForm({
   const stopCountError = !ownCrawl && nightContext && !matchingAnchorOnlyPlan
     ? planStopCountLockError(nightContext.stopCount, completeStops.length)
     : null;
-  const guestDraftAtRisk = !user && draftSaveFailure !== null;
+  const guestDraftAtRisk = !user && !signedOut && draftSaveFailure !== null;
   const canLockPlan =
     !guestDraftAtRisk &&
     composerVisible &&
@@ -3408,7 +3408,7 @@ function PlanComposerForm({
     }
     const validationError = planLockValidationError({
       title: effectiveTitle,
-      creatorName,
+      creatorName: signedOut ? "owner" : creatorName,
       startTime,
       completeStopCount: completeStops.length,
       visibleStopCount: stops.length,
@@ -3526,7 +3526,7 @@ function PlanComposerForm({
           ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
         },
         body: JSON.stringify(createPayload),
-      }, { requiresIdentity: true });
+      }, { requiresIdentity: !signedOut });
       assertComposerOwnership(ownsAcceptance(requestOwner.current));
       const body = await response.json();
       if (signal.aborted) return;
@@ -3538,7 +3538,7 @@ function PlanComposerForm({
       const attribution = serverPlanCreationAttribution(body);
       if (!attribution) throw new Error("We could not check the route details. Reload the plan before continuing.");
       const { grounded } = attribution;
-      trackPlanLockEvents(body, attribution, planId, planAnchor, completeStops);
+      trackPlanLockEvents(body, attribution, planAnchor, completeStops);
       if (body.memberToken) {
         writePlanCapability(planId, { token: body.memberToken, collaborationAuthorized: true, role: "host" });
         const metadataPatch = createdPlanMetadataPatch(body.plan as PlanState, savedContext);
@@ -3551,7 +3551,7 @@ function PlanComposerForm({
               "content-type": "application/json",
             },
             body: JSON.stringify(metadataPatch),
-          }, { seat: body.memberToken });
+          }, { seat: body.memberToken, skipAccountWait: signedOut });
           if (signal.aborted) return;
           assertComposerOwnership(ownsAcceptance(requestOwner.current));
           if (!metadataResponse.ok) {
@@ -3567,12 +3567,14 @@ function PlanComposerForm({
       clearPersistentPlanMutationKey("create", operationKey);
       haptic("plan-locked");
       rememberLockedReportLine(planId, generatedReportRef.current, completeStops);
-      bindPlanActionToSavedPlan(safeSessionStorage(), user?.id, planId);
+      bindPlanActionToSavedPlan(safeSessionStorage(), user?.id, planId, signedOut);
       router.push(`/plan/${planId}#share`);
     } catch (caught) {
       if (signal.aborted) return;
       trackEvent("plan_step", { step: "save_failed" });
-      setError(caught instanceof Error ? caught.message : "The plan could not be created.");
+      setError(planLockFailureText(caught));
+      // The save bar is pinned and the message is not. A refused save must never look like a dead tap.
+      setRouteRevealTick((tick) => tick + 1);
     } finally {
       endActivity();
     }
@@ -3826,7 +3828,7 @@ function PlanComposerForm({
         <label htmlFor="plan-title">Name the plan</label>
         <input id="plan-title" type="text" maxLength={80} placeholder={building ? "Name the plan" : undefined} disabled={submitting} autoComplete="off" value={showPlanEntry ? "" : title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; if (showPlanEntry) setOwnCrawl(true); setTitle(event.target.value); }} />
         {building && drinkLabel ? <p><strong>Drink ·</strong> {drinkLabel}</p> : null}
-        {creatorName ? <p>Shown on the invite as {creatorName}</p> : signedOut ? <p>Sign in to save and share.</p> : null}
+        {creatorName ? <p>Shown on the invite as {creatorName}</p> : null}
       </div>
       {building ? <PlanWhen startInput={startTime} live={canPersist} stopCount={stops.length} eventEnd={matchingEventEnd(recoveredDraft, startTime, stops)} walkMinutes={routeWalkMinutes(stops, (stop) => venueById.get(stop.venueId), measured)} disabled={submitting} invalid={lockHint === PLAN_START_TIME_HINT} onChange={pickStart}>{timeField}</PlanWhen> : timeField}
       {hoursNote ? <p className="planComposer__contextNote planComposer__field--wide" role="status">{hoursNote}</p> : null}
@@ -4076,9 +4078,7 @@ function PlanComposerForm({
         pubs={offeredPlanPubs(venues)} indexStatus={venueIndexStatus} message={sorting ? null : nightMessage} more={moreDoor}
         notice={<>
           {planCleared ? <GuestPlanCleared /> : null}
-          {drinkLabel || signedOut ? (
-            <p>{drinkLabel ? <strong>{drinkLabel}</strong> : null}{drinkLabel && signedOut ? " · " : null}{signedOut ? "Sign in to save and share." : null}</p>
-          ) : null}
+          {drinkLabel ? <p><strong>{drinkLabel}</strong></p> : null}
           <PlanManualArrivalNotice arrival={manualArrival} owner={requestOwner}>{draftSaveNotice}</PlanManualArrivalNotice>
         </>}
         onRetry={() => { setVenueIndexStatus("reading"); setVenueIndexRead((read) => read + 1); }}

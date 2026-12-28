@@ -38,6 +38,7 @@ const TOO_LONG = () => publicApiError(IMPORT_TOO_BIG, "IMPORT_TEXT_TOO_LONG", 41
 const REFUSALS = {
   too_many_rows: () => publicApiError(`Bring in up to ${IMPORT_ROWS_MAX} rows at a time.`, "IMPORT_TOO_LONG", 413),
   not_a_sheet: () => publicApiError(NOT_A_SHEET, "NOT_A_SHEET", 400),
+  stock_changed: () => publicApiError("Your stock list changed. Check your sheet again before saving.", "CONFLICT", 409),
   nothing_to_save: () => publicApiError("No row on that sheet can be saved yet.", "NOTHING_TO_IMPORT", 400),
   reads_differently: () => publicApiError("Your sheet reads differently now. Check the lines again.", "IMPORT_CHANGED", 409),
   attempt_seen: () => publicApiError("That sheet may already be in. Look at your costs before you bring it in again.", "ATTEMPT_SEEN", 409),
@@ -63,7 +64,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const outcome = kind === "costs"
       ? await importCostSheet(pub.venueId, caller.accountId, text, body)
-      : await importSheet(pub.venueId, caller.accountId, text, { mapping, supplier, pack }, confirm === true);
+      : await importSheet(pub.venueId, caller.accountId, text, { mapping, supplier, pack }, confirm === true, body.preview);
     if (typeof outcome === "string") return REFUSALS[outcome]();
     if ("needs" in outcome) return publicApiError(outcome.needs, "ANSWER_NEEDED", 400);
     return jsonNoStore(outcome, { status: outcome.saved ? 201 : 200 });

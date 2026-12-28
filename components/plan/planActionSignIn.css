@@ -1,18 +1,6 @@
-/* The sign-in sheet on a Plan names the night, says why, and has a way out. */
-.planSignIn__night,
+/* The sign-in sheet on a Plan says why, and has a way out. */
 .planSignIn__why {
   margin: 0 0 var(--space-3);
-}
-
-.planSignIn__night {
-  display: grid;
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-
-.planSignIn__night > span,
-.planSignIn__why {
   color: var(--ink-soft);
 }
 

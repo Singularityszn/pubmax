@@ -15,10 +15,10 @@
 // could be, the field goes in `missing` and no row is read until the caller
 // names the column.
 //
-// WHAT THE EXPORT WRITES, THIS READS BACK TO THE SAME LIST. A line passes
-// `cleanStockLine` and no other rule, so a line the stock form takes comes in.
+// A delivery can take a line above the count limit. The export keeps the full
+// amount. The import refuses that row instead of rounding it down.
 
-import { cleanStockLine, readTypedTenths, STOCK_LINES_MAX, stockLineKey, type StockLine, type StockLineInput } from "@/lib/pubStock";
+import { cleanStockLine, readTypedTenths, STOCK_LINES_MAX, STOCK_TENTHS_MAX, stockLineKey, type StockLine, type StockLineInput } from "@/lib/pubStock";
 import { readSheetRows, SHEET_SEPARATORS, type SheetRow } from "@/lib/sheetText";
 import { cleanText } from "@/lib/textClean";
 
@@ -46,7 +46,8 @@ const FIELDS = {
   count: ["in stock now", "in stock", "stock", "count", "on hand", "qty on hand", "stock on hand", "soh", "current stock", "closing stock", "stock level"],
   tied: ["tied", "landlord", "from landlord"],
 } as const;
-type Field = keyof typeof FIELDS;
+export type StockImportField = keyof typeof FIELDS;
+type Field = StockImportField;
 const FIELD_NAMES = Object.keys(FIELDS) as Field[];
 
 /** The list a sheet goes into. Stock is read here. Costs are worked out by lib/costSheet.ts, from the caller's answers only. */
@@ -92,12 +93,12 @@ const fieldsOf = (cell: string): Field[] => FIELD_NAMES.filter((field) => (FIELD
 /** "2.50" is 2.5 and "12.00" is 12. No other amount changes. */
 const withoutEndZeros = (typed: string) => typed.replace(/^(\d+)\.0+$/, "$1").replace(/^(\d+\.\d*[1-9])0+$/, "$1");
 
-/** The row of headings and how many of its cells are known ones. A row under the first needs two, so one cell that reads "case" is not a row of headings. */
+/** The row of headings and how many of its cells are known ones. A lone pack word such as "case" can be a value even on the first row. */
 function headingsRow(all: readonly SheetRow[]): { at: number; known: number } {
   let best = { at: -1, known: 0 };
   all.slice(0, HEADING_ROWS).forEach((row, at) => {
     const known = row.cells.filter((cell) => fieldsOf(cell).length > 0).length;
-    if (known > best.known && (at === 0 || known >= 2)) best = { at, known };
+    if (known > best.known && (known >= 2 || (at === 0 && row.cells.some((cell) => fieldsOf(cell).includes("name"))))) best = { at, known };
   });
   return best;
 }
@@ -126,7 +127,7 @@ function openSheet(text: string, asked: unknown): Sheet {
   const { all, at } = splitSheet(text);
   const headed = at !== -1;
   const first = all[Math.max(at, 0)]?.cells ?? [];
-  const width = Math.max(0, ...all.map((row) => row.cells.length));
+  const width = headed ? first.length : all.reduce((max, row) => Math.max(max, row.cells.length), 0);
   const chosen = (asked && typeof asked === "object" ? asked : {}) as Record<string, unknown>;
   const same = first.map((cell) => cell.toLowerCase());
   const repeatsHeadings = (cells: string[]) => cells.length === same.length && cells.every((cell, column) => cell.toLowerCase() === same[column]);
@@ -170,10 +171,19 @@ function readStockRow(cell: (field: Field) => string, supplierForAll: string, pa
   if (!supplier) return "This row has no supplier.";
   if (parTenths === null) return notA(par, "a par");
   if (parTenths === 0) return "Par is at least 0.1.";
-  if (count && countTenths === null) return notA(count, "a count");
+  if (count && countTenths === null) {
+    if (/^\d+(?:[.,]\d+)?$/.test(count) && Number(count.replace(",", ".")) > STOCK_TENTHS_MAX / 10) {
+      return `A count can be at most ${STOCK_TENTHS_MAX / 10} packs. Check this row before bringing it in.`;
+    }
+    return notA(count, "a count");
+  }
   if (tied === undefined) return "Write yes or no under tied.";
   const clean = cleanStockLine({ name: cell("name"), supplier, pack, parTenths, tied });
-  return clean ? { ...clean, parTyped: Boolean(par), countTenths } : "We could not read this row.";
+  if (!clean) return "We could not read this row.";
+  if (clean.name !== cleanText(cell("name"), CELL_MAX) || clean.pack !== cleanText(pack, CELL_MAX) || clean.supplier !== cleanText(supplier, CELL_MAX)) {
+    return "Check the length and spelling of the item, pack and supplier.";
+  }
+  return { ...clean, parTyped: Boolean(par), countTenths };
 }
 
 /**
@@ -184,16 +194,27 @@ function readStockRow(cell: (field: Field) => string, supplierForAll: string, pa
 export function readStockSheet(text: string, answers: ImportAnswers = {}): SheetRead<StockImportLine> {
   const { above, rows, unsure, ...sheet } = openSheet(text, answers.mapping);
   const { mapping } = sheet;
-  const supplierForAll = cleanText(answers.supplier, 80);
-  const packForAll = cleanText(answers.pack, 40);
+  const supplierForAll = cleanText(answers.supplier, CELL_MAX);
+  const packForAll = cleanText(answers.pack, CELL_MAX);
   const needs = [mapping.name === null && "name", mapping.supplier === null && !supplierForAll && "supplier", mapping.pack === null && !packForAll && "pack"];
   const read: SheetRead<StockImportLine> = { ...sheet, missing: [...new Set([...needs.filter((field) => field !== false), ...unsure])], lines: [], problems: [] };
   if (read.missing.length > 0) return read;
   // A row above the headings is never dropped without a word.
   for (const { row, cells } of above) read.problems.push({ row, name: cleanText(cells.find(Boolean)?.slice(0, CELL_MAX), SHOWN_MAX), reason: "This row is above your headings." });
   const used = Object.values(mapping).filter((column) => column !== null);
+  const headings = sheet.headed ? sheet.columns.map(headingKey).sort() : [];
+  let headingsChanged = false;
   const seen = new Set<string>();
   for (const { row, lines, cells } of rows) {
+    if (sheet.headed && cells.length !== sheet.columns.length) {
+      read.problems.push({ row, name: "", reason: "The number of cells does not match the headings." });
+      continue;
+    }
+    if (sheet.headed && cells.map(headingKey).sort().every((word, index) => word === headings[index])) headingsChanged = true;
+    if (headingsChanged) {
+      read.problems.push({ row, name: "", reason: "The headings changed. Bring this part in separately." });
+      continue;
+    }
     const cell = (field: Field) => cells[mapping[field] ?? -1] ?? "";
     const refuse = (reason: string) => read.problems.push({ row, name: cleanText(cell("name").split("\n")[0]!.slice(0, CELL_MAX), SHOWN_MAX), reason });
     if (lines > 1) refuse(`Rows ${row} to ${row + lines - 1} of your sheet read as one row: a cell in quotes runs over them. Take out the line break, or the quote that never closes.`);
@@ -214,6 +235,11 @@ export function readStockSheet(text: string, answers: ImportAnswers = {}): Sheet
 type HeldLine = Pick<StockLine, "name" | "pack" | "countTenths" | "lastMove">;
 /** A sheet's count lands only on a line nothing has happened to: no count, and no delivery or other move that a count would write over. */
 export const takesFirstCount = (line: Pick<StockLine, "countTenths" | "lastMove">): boolean => line.countTenths === null && line.lastMove === 0;
+
+/** A compact description of the effects the operator saw, in sheet order. The server recomputes it before writing. */
+export function stockPreview({ list, lines }: Pick<BusinessImport, "list" | "lines">): string {
+  return `${list.fits}:${lines.map((line) => !line.onList ? "n" : line.countLands ? "c" : "h").join("")}`;
+}
 
 /** Each line marked against the list the pub holds now. A line it holds keeps its par and what it holds: only a line nothing has happened to takes the sheet's count. */
 export function againstList<Line extends StockImportLine>(lines: readonly Line[], list: readonly HeldLine[]): { lines: (Line & StockLineMark)[]; fit: StockListFit } {
