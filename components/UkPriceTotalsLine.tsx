@@ -1,12 +1,13 @@
 import type { UkPriceTotals } from "@/lib/ukPriceTotals.server";
 
-/** How many prices we list, in the same words on the desktop home page and in the map search. */
+/** How many prices we list, in the same words on the home page and the map. */
 export default function UkPriceTotalsLine({ totals, className }: { totals?: UkPriceTotals | null; className?: string }) {
   if (!totals) return null;
   return (
     <p className={className} data-uk-price-totals>
-      <strong>{totals.pints.toLocaleString("en-GB")}</strong> pint prices and{" "}
-      <strong>{totals.otherDrinks.toLocaleString("en-GB")}</strong> other drink prices across the UK.
+      <strong>{totals.listed.toLocaleString("en-GB")}</strong> listed drink prices and{" "}
+      <strong>{totals.estimates.toLocaleString("en-GB")}</strong> estimates across{" "}
+      <strong>{totals.venues.toLocaleString("en-GB")}</strong> UK venues.
     </p>
   );
 }

@@ -40,9 +40,10 @@ export type Pack = {
   draught: boolean;
 };
 
-/** What a drink is sold as: a volume, or one whole bottle or can. */
-export type Serving = { kind: "pint" | "half" | "volume"; ml: number } | { kind: "unit" };
+/** What a drink is sold as: a measure of draught beer, a volume, or one whole bottle or can. */
+export type Serving = { kind: "pint" | "half" | "third" | "twoThirds" | "volume"; ml: number } | { kind: "unit" };
 
+const BAG_IN_BOX = /\b(bag in box|bib)\b/;
 const packText = (words: string) => words.trim().toLowerCase().replace(/×/g, "x").replace(/\s+/g, " ");
 const CASK = /^(pin|firkin|kilderkin)\b/;
 const VOLUME = "ml|cl|ltr|litres?|liters?|l|gallons?|gal";
@@ -70,7 +71,10 @@ export function sheetPackCount(words: string): number | null | "ambiguous" {
  */
 export function packFromWords(words: string): Pack | null {
   const text = packText(words);
-  if (/\b(bag in box|bib)\b/.test(text)) return null;
+  return BAG_IN_BOX.test(text) ? null : sizedPack(text);
+}
+
+function sizedPack(text: string): Pack | null {
   const cask = CASK.exec(text);
   if (cask) return { units: 1, unitMl: CASK_GALLONS[cask[1]!]! * GALLON_ML, draught: true };
   const read = SIZED.exec(text);
@@ -88,6 +92,9 @@ export function servingFromField(field: string, spiritMeasureMl: SpiritMeasureMl
   const ml = /^(\d{2,4}(?:\.\d)?) ?ml\b/.exec(tail);
   if (ml) return { kind: "volume", ml: Number(ml[1]) };
   if (tail === "can") return { kind: "unit" };
+  // The other two measures a pub may pour draught beer in. A schooner is two thirds of a pint.
+  if (/^(third|third pint|1\/3 pint)$/.test(tail)) return { kind: "third", ml: PINT_ML / 3 };
+  if (/^(two[ -]thirds|two[ -]thirds pint|2\/3 pint|schooner)$/.test(tail)) return { kind: "twoThirds", ml: (2 * PINT_ML) / 3 };
   switch (measureFromServingSize(tail)) {
     case "pint": return { kind: "pint", ml: PINT_ML };
     case "half": return { kind: "half", ml: HALF_PINT_ML };
@@ -117,11 +124,32 @@ export function ingredientCostPence(packCostPence: number, pack: Pack, ml: numbe
 /**
  * What one serving costs, in pence without VAT. Null when this pack cannot
  * give this serving: a bottle asked for a pint, a keg asked for a bottle or for
- * a measure such as "330ml" (a keg or cask gives pints and halves only), or a
- * measure larger than the bottle it comes from.
+ * a measure such as "330ml" (a keg or cask gives a pint, a half, a third and
+ * two thirds only), or a measure larger than the bottle it comes from.
  */
 export function servingCostPence(packCostPence: number, pack: Pack, serving: Serving, draughtLossPercent: number): number | null {
   if (serving.kind === "unit") return pack.draught ? null : packCostPence / pack.units;
   if (pack.draught === (serving.kind === "volume")) return null;
   return ingredientCostPence(packCostPence, pack, serving.ml, draughtLossPercent);
+}
+
+/**
+ * The share of one pack that one pour takes out of the pub's stock: 1/88 of an 11 gallon keg for a pint. `pour` is the
+ * serving a drink is sold in, or the millilitres the pub wrote down for one ingredient. NO DRAUGHT LOSS IS IN IT: stock
+ * leaves by what was poured, and the loss is what the pub's next count shows. The cost of a pack that costs 1 is its
+ * share, so the rules above stay the only ones.
+ *
+ * A BAG IN BOX GIVES A MEASURE IN MILLILITRES AND NOTHING ELSE. Wine leaves it as it went in. A pint or a half from a
+ * box is a syrup mixed with water, and its size does not say how much of the box that took. Null when the pack cannot
+ * give the pour.
+ */
+export function packShare(packWords: string, pour: Serving | number): number | null {
+  const text = packText(packWords);
+  const sized = sizedPack(text);
+  if (!sized) return null;
+  const box = BAG_IN_BOX.test(text);
+  const pack = box ? { ...sized, draught: false } : sized;
+  if (typeof pour === "number") return ingredientCostPence(1, pack, pour, 0);
+  if (box && pour.kind !== "volume") return null;
+  return servingCostPence(1, pack, pour, 0);
 }

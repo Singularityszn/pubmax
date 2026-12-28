@@ -1,11 +1,12 @@
 "use client";
 
-import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
+import UkPriceTotalsLine from "@/components/UkPriceTotalsLine";
+import { MapPricesReadContext, UkPriceTotalsContext } from "@/components/map/mapPricesReadContext";
 import LondonMapGuides from "@/components/map/LondonMapGuides";
 import MapSearchMissRecovery, { MapSearchPalHandoff, MapSearchPostcodeRecovery } from "@/components/map/MapSearchMissRecovery";
 
 import { MapPin, X } from "lucide-react";
-import { Fragment, useCallback, useContext, useDeferredValue, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useContext, useDeferredValue, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useMapSearchKeyboard, usePressedMapResults, type usePendingMapEnter } from "@/components/map/useMapSearchKeyboard";
 import { IconButton } from "@/components/ui/icon-button";
@@ -16,10 +17,7 @@ import { trackEvent } from "@/lib/analytics";
 import { stationQuery } from "@/lib/stationSearch";
 import { listEnabledCities, type CityId } from "@/lib/cities";
 import { mapSearchMissAreaNames } from "@/lib/mapSearchRecovery";
-import {
-  isCompleteMapSearchIndex,
-  loadMapSearchIndex,
-} from "@/lib/mapSearchIndexLoader";
+import { useMapSearchIndex } from "./useMapSearchIndex";
 import {
   mapSearchPintRank,
   searchMapSearchIndex,
@@ -170,7 +168,7 @@ export default function MapSearchSuggest({
   priceResults = null,
 }: MapSearchSuggestProps) {
   const summary = useContext(MapPricesReadContext);
-
+  const priceTotals = useContext(UkPriceTotalsContext);
   const listboxId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const emptyStateId = useId();
@@ -184,43 +182,11 @@ export default function MapSearchSuggest({
   }, [mode]);
 
   const deferredQuery = useDeferredValue(mapQuery);
-  const [searchIndex, setSearchIndex] = useState<MapSearchIndex | null>(null);
-  const [venueIndexLoading, setSearchIndexLoading] = useState(mode === "overlay");
-  const [indexUnread, setIndexUnread] = useState(false);
   const panelEnabled = mode === "overlay" || toolbarFocused;
+  const { searchIndex, venueIndexLoading, indexUnread, ensureSearchIndex } =
+    useMapSearchIndex(cityId, venues, mode === "overlay", panelEnabled);
   const { stations, loading: stationsLoading } = useMapSearchStations({ cityId, includeLocalResults, panelEnabled, query });
   const localLoading = venueIndexLoading || stationsLoading;
-  const searchIndexPromiseRef = useRef<Promise<MapSearchIndex | null> | null>(null);
-  // An index missing a city pack is shown, and asked for again on the next
-  // focus or keystroke rather than kept until the page reloads.
-  const searchIndexCompleteRef = useRef(false);
-  const ensureSearchIndex = useCallback(() => {
-    if (searchIndexCompleteRef.current || searchIndexPromiseRef.current) return;
-    setSearchIndexLoading(true);
-    const pending = loadMapSearchIndex({
-      currentCityId: cityId,
-      currentVenues: venues,
-    })
-      .then((index) => {
-        searchIndexCompleteRef.current = isCompleteMapSearchIndex(index);
-        setIndexUnread(!searchIndexCompleteRef.current);
-        setSearchIndex(index);
-        return index;
-      })
-      .catch(() => {
-        setIndexUnread(true);
-        return null;
-      })
-      .finally(() => {
-        searchIndexPromiseRef.current = null;
-        setSearchIndexLoading(false);
-      });
-    searchIndexPromiseRef.current = pending;
-  }, [cityId, venues]);
-
-  useEffect(() => {
-    if (mode === "overlay" && !searchIndex) ensureSearchIndex();
-  }, [cityId, ensureSearchIndex, mode, searchIndex]);
 
   const missAreaNames = useMemo(
     () => mapSearchMissAreaNames(cityId, includeLocalResults),
@@ -446,7 +412,7 @@ export default function MapSearchSuggest({
   // never an effect) so the list and its active row can't drift out of sync.
   const changeQuery = useCallback(
     (next: string) => {
-      ensureSearchIndex();
+      ensureSearchIndex("typing");
       chooseActiveIndex(-1);
       if (mode === "toolbar") setToolbarFocused(next.length > 0);
       onQueryChange(next);
@@ -692,7 +658,7 @@ export default function MapSearchSuggest({
     "aria-activedescendant": safeActive >= 0 ? optionId(safeActive) : undefined,
     "aria-busy": searchBusy,
     onChange: changeQuery,
-    onFocus: ensureSearchIndex,
+    onFocus: () => ensureSearchIndex(),
     onBlur: cancelPendingEnter,
     onClick: () => setToolbarFocused(true),
     onKeyDown: handleKeyDown,
@@ -720,6 +686,7 @@ export default function MapSearchSuggest({
             stationsLoading={stationsLoading} busy={searchBusy} onChooseArea={() => onQueryChange("")} />
           {querySettled && priceResults}
           <div className="mapSearchSuggestScroll">
+            {mode === "toolbar" && !trimmed && !priceResults ? <UkPriceTotalsLine totals={priceTotals} className="mapSearchSuggestTotals" /> : null}
             {heading && !drinks.length ? <p className="mapSearchSuggestEmpty" role="status">{heading}</p> : null}
             <div id={listboxId} role="listbox" aria-label="Search suggestions" onPointerDown={onPointerDown}>
               <MapSearchDrinkSuggestions drinks={drinks} heading={heading} optionId={optionId} active={safeActive}

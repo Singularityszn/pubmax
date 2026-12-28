@@ -13,7 +13,7 @@ import {
   OUT_OPEN_PLAN_LIMIT,
 } from "@/lib/out";
 import { attachOpenPlanMeetingPoints } from "@/lib/openSocialCrew.server";
-import { buildOutResponse, parseOutQuery } from "@/lib/out/loadOut";
+import { buildOutResponse, parseOutQuery, type OutResponse } from "@/lib/out/loadOut";
 import { outCacheControl } from "@/lib/out/outStatus";
 import { isOutLimited } from "@/lib/outRateLimit";
 import { withRouteTiming } from "@/lib/routeObservability";
@@ -51,19 +51,24 @@ async function getHandler(request: Request): Promise<Response> {
     });
   }
 
-  const url = new URL(request.url);
-  const query = parseOutQuery(url.searchParams);
+  const { searchParams } = new URL(request.url);
+  const query = parseOutQuery(searchParams);
   if (!query) {
     return publicApiError("Unknown city or day.", "INVALID_REQUEST", 400);
   }
 
+  // Tonight reads crawls separately. Older Vibes requests still include plans.
+  const only = searchParams.getAll("only");
+  const eventsOnly =
+    query.audience === "vibes" && searchParams.getAll("audience").length === 1 &&
+    only.length === 1 && only[0] === "events";
   const now = Date.now();
   const socialEnabled = isSocialFriendsLaunchEnabled(
     process.env[SOCIAL_FRIENDS_LAUNCH_ENV],
   );
-  const window = outPlansWindow(query.day, now);
-  const plansRead = socialEnabled
+  const plansRead = socialEnabled && !eventsOnly
     ? withinPlansDeadline((async () => {
+        const window = outPlansWindow(query.day, now);
         const listed = await store.listOpen({
           from: window.from,
           until: window.until,
@@ -75,18 +80,18 @@ async function getHandler(request: Request): Promise<Response> {
       })())
     : null;
   const body = await buildOutResponse(query, { now });
-  let status = body.status;
-  if (!plansRead) {
-    return Response.json(
-      {
-        ...body,
-        openPlans: null,
-        openPlansStatus: "preview",
-      },
-      { headers: { "cache-control": "no-store" } },
-    );
-  }
+  const respond = (answer: OutResponse) => Response.json(answer, {
+    headers: socialEnabled ? {
+      "cache-control": hasCrawlDiscoveryIdentity(request)
+        ? "private, no-store"
+        : outCacheControl(answer.status, answer.venueMatch),
+      vary: "Authorization, Cookie",
+    } : { "cache-control": "no-store" },
+  });
+  if (eventsOnly) return respond({ ...body, openPlans: null });
+  if (!plansRead) return respond({ ...body, openPlans: null, openPlansStatus: "preview" });
 
+  let status = body.status;
   let openPlans = body.openPlans;
   let openPlansStatus: "ready" | "degraded" = "ready";
 
@@ -103,13 +108,5 @@ async function getHandler(request: Request): Promise<Response> {
     openPlans = [];
   }
 
-  return Response.json(
-    { ...body, status, openPlans, openPlansStatus },
-    {
-      headers: {
-        "cache-control": hasCrawlDiscoveryIdentity(request) ? "private, no-store" : outCacheControl(status, body.venueMatch),
-        vary: "Authorization, Cookie",
-      },
-    },
-  );
+  return respond({ ...body, status, openPlans, openPlansStatus });
 }
