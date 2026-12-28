@@ -52,7 +52,7 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
 
   /** Another operator may have counted a line since this list loaded. Always confirm removal. */
   async function remove(line: StockLine): Promise<boolean> {
-    if (!window.confirm(`Remove ${line.name}? Its counts, deliveries and waste go too. Cancel to keep it.`)) return false;
+    if (!window.confirm(`Remove ${line.name}? Its counts, deliveries, waste and sales go too. Cancel to keep it.`)) return false;
     return send("DELETE", { id: line.id });
   }
 
@@ -112,7 +112,7 @@ function StockLineForm({ line, busy, error, onSave, onRemove, onCancel }: {
   return (
     <form className="businessStockForm" onSubmit={(event) => { event.preventDefault(); if (!parTenths) return;
       if (line && stockLineKey(line.name, line.pack) !== stockLineKey(name.trim(), pack.trim())
-        && !window.confirm(`Change ${line.name}? This clears its counts, deliveries and waste. Cancel to keep them.`)) return;
+        && !window.confirm(`Change ${line.name}? This clears its counts, deliveries, waste and sales. Cancel to keep them.`)) return;
       void onSave({ name, supplier, pack, parTenths, tied }); }}>
       <label className="businessField">
         Name

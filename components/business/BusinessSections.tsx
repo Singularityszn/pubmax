@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 
+import type { StockAsk } from "@/components/business/BusinessStock";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
+import { PubPricesProvider } from "@/components/business/usePubPrices";
 import { useTableInbox } from "@/components/business/useTableInbox";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -45,6 +47,7 @@ export default function BusinessSections({ pub, pubs, scanned, onChoose }: {
   onChoose: (venueId: string) => void;
 }) {
   const [section, setSection] = useState(namedSection);
+  const [stockAsk, setStockAsk] = useState<StockAsk>({ id: null, turn: 0 });
   const inbox = useTableInbox(pub.venueId);
   const offers = useBusinessRead<PubGuestRewards>(`/api/pub-rewards?venueId=${encodeURIComponent(pub.venueId)}`, null);
   // The address keeps the section, so a reload opens the same one. A section is not a step back.
@@ -81,11 +84,17 @@ export default function BusinessSections({ pub, pubs, scanned, onChoose }: {
           ))}
         </TabsList>
         {/* A section keeps what was typed in it, and a guest code keeps its attempt, while another is open. */}
-        <TabsContent value="tonight" keepMounted>
-          <Tonight pub={pub} inbox={inbox} scanned={scanned} takesCodes={Boolean(scanned || offers.data?.rewards.length)} />
-        </TabsContent>
-        <TabsContent value="prices" keepMounted><Prices venueId={pub.venueId} /></TabsContent>
-        <TabsContent value="stock" keepMounted><Stock venueId={pub.venueId} pubName={pub.name} /></TabsContent>
+        <PubPricesProvider venueId={pub.venueId}>
+          <TabsContent value="tonight" keepMounted>
+            <Tonight pub={pub} shown={section === "tonight"} inbox={inbox} scanned={scanned} takesCodes={Boolean(scanned || offers.data?.rewards.length)} onPrices={() => open("prices")}
+              onStock={(id) => {
+                open("stock");
+                setStockAsk((held) => ({ id, turn: held.turn + 1 }));
+              }} />
+          </TabsContent>
+          <TabsContent value="prices" keepMounted><Prices venueId={pub.venueId} shown={section === "prices"} /></TabsContent>
+        </PubPricesProvider>
+        <TabsContent value="stock" keepMounted><Stock venueId={pub.venueId} pubName={pub.name} ask={stockAsk} /></TabsContent>
         <TabsContent value="page" keepMounted><YourPage venueId={pub.venueId} offers={offers} /></TabsContent>
       </Tabs>
     </div>

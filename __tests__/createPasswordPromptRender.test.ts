@@ -143,6 +143,7 @@ describe("CreatePasswordPrompt rendered behavior", () => {
 
   it.each([
     ["a phone-width map", "/map/london", 390],
+    ["a repeated Plan on a tablet", "/plan/1234", 768],
     ["an open conversation on a phone", "/messages/conversation-1", 390],
     ["an open conversation on a desktop", "/messages/conversation-1", 1440],
   ])("neither claims nor paints on %s", async (_label, pathname, width) => {

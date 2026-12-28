@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import StockLineMoves from "@/components/business/StockLineMoves";
 import StockList from "@/components/business/StockList";
@@ -16,23 +16,41 @@ import { formatTenths, stockLineKey, STOCK_LINES_MAX, STOCK_TENTHS_MAX, type Bus
 
 import "./stock.css";
 
+/** A request to show one line of the count, or what to order. Each new `turn` is one request. */
+export type StockAsk = { id: string | null; turn: number };
+
 /** The pub's stock: count it, see what to order, keep the list. Only the pub's operator ever sees this. */
-export default function BusinessStock({ venueId, pubName }: { venueId: string; pubName: string }) {
-  return <StockSection key={venueId} venueId={venueId} pubName={pubName} />;
+export default function BusinessStock({ venueId, pubName, ask }: {
+  venueId: string;
+  pubName: string;
+  /** The day book sends the person to a line, or to what to order. */
+  ask: StockAsk;
+}) {
+  return <StockSection key={venueId} venueId={venueId} pubName={pubName} ask={ask} />;
 }
 
-function StockSection({ venueId, pubName }: { venueId: string; pubName: string }) {
+function StockSection({ venueId, pubName, ask }: { venueId: string; pubName: string; ask: StockAsk }) {
   const { data, failed, refresh, at, began } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
   // A read the person asked for: they changed the list or pressed "Try again". `asked` is true until a read ends.
   // `stale` says that such a read failed and none has worked since, so the list may not show the person's change.
-  const [own, setOwn] = useState({ endedAt: at, asked: false, stale: false });
-  if (own.endedAt !== at) setOwn({ endedAt: at, asked: false, stale: failed && (own.asked || own.stale) });
+  // The day book sends the person here to act on a figure, and this section stays open behind Tonight through
+  // service. That is a read the person asked for too, so the line they land on is not an old one.
+  const [own, setOwn] = useState({ endedAt: at, asked: false, stale: false, turn: ask.turn });
+  if (own.endedAt !== at) setOwn({ ...own, endedAt: at, asked: false, stale: failed && (own.asked || own.stale) });
+  else if (own.turn !== ask.turn) setOwn({ ...own, turn: ask.turn, asked: true });
   // A read that fails keeps the last list, with each count that is not saved and each "Retry".
   const { counts, tap, retry, line: showLine } = useStockCounts(venueId, data?.lines ?? null, began, refresh);
   const lines = useMemo(() => counts.map((count) => count.line), [counts]);
   // Another phone may have counted or taken a delivery, or a save here has landed: the loop reads the stock with the orders.
   const loop = useStockLoop(venueId, refresh, began);
   const area = useFocusHome();
+  const { readAgain } = loop;
+  const read = useRef(ask.turn);
+  useEffect(() => {
+    if (read.current === ask.turn) return;
+    read.current = ask.turn;
+    readAgain();
+  }, [ask.turn, readAgain]);
   const reload = () => {
     setOwn((held) => ({ ...held, asked: true }));
     refresh();
@@ -61,6 +79,7 @@ function StockSection({ venueId, pubName }: { venueId: string; pubName: string }
       ) : null}
       {counts.length > 0 ? (
         <StockCount counts={counts} onTap={tap} onRetry={retry} reloading={reloading} orders={orders}
+          ask={ask} waiting={reloading || (ask.id === null && loop.orders === null && !loop.ordersFailed)}
           around={data.record ? (line, body) => <StockLineMoves key={stockLineKey(line.name, line.pack)} venueId={venueId} line={line} loop={loop} onLine={showLine}>{body}</StockLineMoves> : null} />
       ) : (loop.orders?.orders.length ?? 0) > 0 ? orders(reloading ? "" : null) : null}
       <StockList venueId={venueId} stock={{ ...data, lines }} onChanged={reload} />
@@ -68,19 +87,32 @@ function StockSection({ venueId, pubName }: { venueId: string; pubName: string }
   );
 }
 
-function StockCount({ counts, onTap, onRetry, reloading, around, orders }: {
+function StockCount({ counts, onTap, onRetry, reloading, around, orders, ask, waiting }: {
   counts: LineCount[]; onTap: (id: string, byTenths: number) => void; onRetry: (id: string) => void; reloading: boolean;
+  ask: StockAsk;
+  /** The read that `ask` asked for is still out, or nobody knows yet what is already ordered. */
+  waiting: boolean;
   /** Puts the line's own controls around its count: one word after the name, and what it opens under the count. */
   around: ((line: StockLine, body: ReactNode) => ReactNode) | null;
   /** The orders, under the count. `hold` says why nothing new can be ordered now, and is empty while the list reads again. */
   orders: (hold: string | null) => ReactNode;
 }) {
+  // A request that came before the count was on screen is still answered. It waits for the read it asked for, so
+  // focus lands on the figures as they are now, with "To order" back on screen.
+  const section = useRef<HTMLElement>(null);
+  const answered = useRef(0);
+  useEffect(() => {
+    if (answered.current === ask.turn || waiting) return;
+    answered.current = ask.turn;
+    const place = section.current?.parentElement?.querySelector<HTMLElement>(ask.id ? `[data-line="${ask.id}"]` : "#business-orders") ?? section.current;
+    place?.focus();
+  });
   const lines = counts.map((count) => count.line);
   const conflicted = lines.length > STOCK_LINES_MAX || new Set(lines.map(line => stockLineKey(line.name, line.pack))).size !== lines.length;
   const outstanding = counts.some((count) => count.draft !== null);
   return (
     <>
-    <section className="businessStockCount" aria-labelledby="business-stock-count">
+    <section className="businessStockCount" aria-labelledby="business-stock-count" ref={section} tabIndex={-1}>
       <h2 id="business-stock-count">Count</h2>
       <ul>
         {counts.map((state) => {
@@ -101,7 +133,7 @@ function StockCount({ counts, onTap, onRetry, reloading, around, orders }: {
             </>
           );
           return (
-            <li key={line.id} data-home tabIndex={-1}>
+            <li key={line.id} data-line={line.id} data-home tabIndex={-1}>
               <span>{line.name}</span>
               {around ? around(line, body) : body}
             </li>

@@ -58,7 +58,7 @@ beforeEach(async () => {
   node = document.createElement("div");
   document.body.append(node);
   root = createRoot(node);
-  await act(async () => { root.render(<BusinessStock venueId="pub-1" pubName="The Zed" />); });
+  await act(async () => { root.render(<BusinessStock venueId="pub-1" pubName="The Zed" ask={{ id: null, turn: 0 }} />); });
   await answer(sent("GET")[0]!, list(LINE, STOUT));
   // Stout is under par. Until the orders are read, nobody knows what is already ordered, so nothing offers to order it.
   expect(node.querySelector(".businessOrders")).toBeNull();
@@ -264,7 +264,7 @@ it("offers no draft while the orders never loaded, says so with Try again, and s
   await act(async () => { root.unmount(); });
   calls = [];
   root = createRoot(node);
-  await act(async () => { root.render(<BusinessStock venueId="pub-1" pubName="The Zed" />); });
+  await act(async () => { root.render(<BusinessStock venueId="pub-1" pubName="The Zed" ask={{ id: null, turn: 0 }} />); });
   // Guinness is 2 packs under par, and a sent order covers them. The stock loads. The read of the orders fails.
   await answer(sent("GET")[0]!, list(held(10, 5)));
   await answer(sent("GET", "/api/business/orders")[0]!, null);
@@ -413,4 +413,18 @@ it("never offers to retry an older quantity under a changed draft", async () => 
   await answer(sent("GET").at(-1)!, list(LINE, { ...STOUT, countTenths: 20, onHandTenths: 20, lastMove: 6 }));
   expect(drafts()).toEqual([["1Stout, 11 gal keg"]]);
   expect(node.querySelector(".businessOrders")!.textContent).not.toContain("Try again");
+});
+
+it("reads the list again when the day book sends the person to a line, and lands on the line as it is now", async () => {
+  // The page stayed open through service: another phone poured the keg down since this list was read.
+  await act(async () => { root.render(<BusinessStock venueId="pub-1" pubName="The Zed" ask={{ id: LINE.id, turn: 1 }} />); });
+  expect(sent("GET")).toHaveLength(2);
+  expect(node.textContent).toContain("Updating stock…");
+  await answer(sent("GET")[1]!, list(held(12, 9), STOUT));
+  expect(figure()).toBe("1.2");
+  expect(document.activeElement).toBe(node.querySelector(`[data-line="${LINE.id}"]`));
+  // The read it asked for fails: the person is told that the figures may be old.
+  await act(async () => { root.render(<BusinessStock venueId="pub-1" pubName="The Zed" ask={{ id: null, turn: 2 }} />); });
+  await answer(sent("GET")[2]!, null);
+  expect([told(), figure(), document.activeElement?.id]).toEqual([true, "1.2", "business-orders"]);
 });

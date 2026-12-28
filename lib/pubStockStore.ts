@@ -66,7 +66,16 @@ export type PubStockStore = {
   move(venueId: string, accountId: string, moves: readonly StockMove[]): Promise<number>;
   /** A line's newest moves for the screen, or all its moves through the snapshot the pub read for export. */
   moves(lineId: string, limit: number | { through: number }): Promise<StockMoveRecord[]>;
+  /**
+   * Every move these lines took from `from` up to `to`, oldest first. The caller has checked that the pub reads the
+   * lines. THROWS when there are more than DAY_MOVES_MAX, so a day's figure is never a sum over part of it.
+   */
+  movedBetween(lineIds: readonly string[], from: string, to: string): Promise<StockDayMove[]>;
 };
+/** A move as a day's totals need it. It names no person. */
+type StockDayMove = { lineId: string; kind: StockMoveKind; tenths: number; orderId: string | null };
+/** The most moves one day's read answers. A round books one move for each product it pours. */
+const DAY_MOVES_MAX = 10_000;
 
 const missingTable = missingTables("pub_stock_lines", "pub_stock_moves");
 /** True when a store error means migration 0333 or 0344 is not applied yet. */
@@ -102,6 +111,20 @@ function hold(lineId: string, move: Pick<StockMove, "kind" | "tenths" | "orderId
     orderId: ("orderId" in move ? move.orderId : null) ?? null, note: ("note" in move ? move.note : null) ?? null, at: new Date().toISOString(),
   });
   return lastSeq;
+}
+
+/**
+ * MEMORY ONLY: what migration 0347 reads in SQL. For each line the pub reads, the moves after its last count whose
+ * key starts with `prefix`, oldest first. A line that became another product, or was deleted, holds none.
+ */
+export async function heldMovesSinceCount(venueId: string, prefix: string): Promise<{ lineId: string; lineKey: string; moves: { seq: number; tenths: number; key: string }[] }[]> {
+  return (await seenLines(venueId)).map((row) => {
+    const counted = row.countTenths === null ? 0 : movesOf(row.id).findLast((move) => move.kind === "count")?.seq ?? 0;
+    return {
+      lineId: row.id, lineKey: stockLineKey(row.name, row.pack),
+      moves: movesOf(row.id).flatMap(({ seq, tenths, key }) => (seq > counted && key?.startsWith(prefix) ? [{ seq, tenths, key }] : [])),
+    };
+  });
 }
 
 const memoryStore: PubStockStore = {
@@ -176,6 +199,11 @@ const memoryStore: PubStockStore = {
     const moves = movesOf(lineId).reverse();
     const selected = typeof limit === "number" ? moves.slice(0, limit) : moves.filter((move) => move.seq <= limit.through);
     return selected.map(({ id, kind, tenths, orderId, note, at }) => ({ id, kind, tenths, orderId, note, at }));
+  },
+  async movedBetween(lineIds, from, to) {
+    const found = heldMoves.filter((move) => lineIds.includes(move.lineId) && move.at >= from && move.at < to);
+    if (found.length > DAY_MOVES_MAX) throw new Error(`More than ${DAY_MOVES_MAX} rows`);
+    return found.map(({ lineId, kind, tenths, orderId }) => ({ lineId, kind, tenths, orderId }));
   },
 };
 
@@ -282,6 +310,13 @@ const durableStore: PubStockStore = {
     const moves = typeof limit === "number" ? rows(await newest().limit(limit))
       : await everyRow((from, to) => newest().lte("seq", limit.through).range(from, to));
     return moves.map((row) => ({ id: row.id, kind: row.kind as StockMoveKind, tenths: Number(row.tenths), orderId: row.order_id, note: row.note, at: row.created_at }));
+  },
+  // A pub keeps at most STOCK_LINES_MAX lines, so their ids fit one filter. The index on a line and its time serves each line.
+  async movedBetween(lineIds, from, to) {
+    if (lineIds.length === 0) return [];
+    const found = await everyRow((start, end) => admin().from("pub_stock_moves").select("line_id,kind,tenths,order_id")
+      .in("line_id", lineIds).gte("created_at", from).lt("created_at", to).order("seq").range(start, end), DAY_MOVES_MAX);
+    return found.map((row) => ({ lineId: row.line_id, kind: row.kind as StockMoveKind, tenths: Number(row.tenths), orderId: row.order_id }));
   },
 };
 

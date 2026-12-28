@@ -46,6 +46,8 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `PATCH app/api/business/stock`
 - `POST app/api/business/stock`
 - `POST app/api/business/import`
+- `PATCH app/api/business/tabs`
+- `POST app/api/business/tabs`
 - `DELETE app/api/business/rewards`
 - `POST app/api/business/rewards`
 - `DELETE app/api/check-ins`
@@ -1200,6 +1202,63 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   everyone but the pub's verified operator with one 403, on the import and on
   the export.
 
+### `app/api/business/tabs` - what each table and the bar has ordered
+
+- **Route / methods:** `POST app/api/business/tabs` opens a tab for a place in
+  the pub. `PATCH` adds a round, changes a quantity, removes a line, closes
+  the tab or voids it.
+- **What they write:** one pub's private tab rows (0345). A tab's label is
+  free text of 24 characters for a place ("Table 4", "Bar"). The screen asks
+  for a table or a place and nothing checks the words. The table has no
+  column for a guest's name, phone, email or account. No row holds a payment
+  or a card, and no route takes money. Each row records the operator account that opened it and names no
+  other person. A pub reads a row only while that account is one of its
+  verified operators (`lib/pubRows.server.ts`). The tabs an account opened
+  leave with that account (ON DELETE CASCADE).
+- **Stock:** a drink leaves the pub's stock when it goes on a tab (0347).
+  `change_pub_tab_stock` is `change_pub_tab` and the stock moves of that
+  change in one transaction, under the tab's row lock: a `sale` for each round
+  that goes on, by the pub's recipes at that moment, and a returned sale (a
+  `sale` above zero) of what its own round booked for each drink that comes
+  off or is voided, newest round first. The put-back is read from the booked
+  moves, never from a recipe. SERVING WINS: a tab change whose stock cannot
+  be booked, or whose stock line stays locked for more than one second, is
+  saved with no stock move, and a repeat changes nothing. A move names a
+  product, the staff account that made the change and the tab by its id. It
+  names no drinker and no payment. A close and a read book nothing. A sale is
+  the pour alone, with no draught loss. Before 0347 a tab changes through
+  `change_pub_tab` and books no stock.
+- **Validation:** `lib/pubTabs.ts` owns the limits and the one transition.
+  A label is 24 characters or fewer. A line is a drink, a quantity from 1 to
+  999 and a unit price in whole pence, kept as it was when the line was added.
+  A tab holds at most 60 lines. A pub keeps at most 80 tabs open:
+  `open_pub_tab` (0345) counts and inserts under one lock for each pub. The
+  server role cannot write the table. `change_pub_tab` (0345) is the one way a
+  tab changes: it checks the tab is open at the revision the caller read. A
+  caller with an old revision gets 409 `TAB_CHANGED` and the tab as it stands.
+  `closed` and `void` are final. The table checks each line again
+  (`pub_tab_lines_valid`): exactly a drink, a name, a whole quantity and a
+  price in pence within the same limits, and no other key.
+- **Idempotency:** every `POST` and `PATCH` carries `key`, a uuid the phone
+  makes once for each attempt and sends again on every retry. A tab keeps the
+  key that opened it and the keys of its latest 32 changes. A key the pub
+  already took answers the tab as it stands and writes nothing, also when
+  another phone changed the tab between the two sends. A request with no key
+  answers 400 `INVALID_TAB_KEY`. Each stock move of a change carries the tab,
+  the tab line and the key of the attempt, and a stock line books one move for
+  a key, so an attempt that arrives twice books its stock once.
+- **Rate limit (boundary):** `isLimited` per account: 120 changes a minute,
+  because several staff can share one account on a busy night.
+- **Auth stance:** the account comes from the session. `operatedPub` refuses
+  everyone but the pub's verified operator with one 403. A tab id from another
+  pub answers 404, like an id that names nothing.
+- **The day book is a read:** `GET app/api/business/day` answers one trading
+  day of the pub in totals, from the tabs, the stock record, the table
+  requests and what the pub sent. It is read-only and is not counted. It
+  writes no row, adds no table and names no person. `operatedPub` refuses
+  everyone but the pub's verified operator, and `isLimited` allows 60 reads a
+  minute for each account.
+
 ### `app/api/table-requests` - a crew asks a pub for a table
 
 - **Route / method:** The POST checks below apply only when
@@ -1413,9 +1472,13 @@ commit.
   budget 10 — an operator may run a few pubs. 429 `{ code: "RATE_LIMITED",
   retryable: true }` on exceed. This is the certification boundary (rate_limit
   class).
-- **Moderation (boundary):** `verify` / `reject` / `revoke` require the admin
-  token (`isModerator` — moderator class); they set the verification state and
-  stamp the review. Verification is the gate a proposal must pass (see route 69).
+- **Moderation (boundary):** The queue and `verify`, `reject` and `revoke` share
+  `claimReviewer`. The console uses its configured moderator credential.
+  Business requests use the live Supabase bearer identity. Its UUID must match
+  the server-only `BUSINESS_ADMIN_ACCOUNT_ID`. Missing or invalid settings grant
+  no account access. The store checks the claim ID, evidence timestamp and
+  prior state together. It excludes the reviewer's own claims from account
+  approvals. The role grants no other moderation or operator rights.
 - **Freeze stance:** deliberately NOT wired to the solo-operator SOCIAL freeze — a
   venue operator asking to be verified is venue-BUSINESS content, not a social
   post. The freeze seam is intentionally absent (documented exemption).

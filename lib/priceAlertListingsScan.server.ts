@@ -61,9 +61,10 @@ export async function scanListedPriceAlerts(requestStartedAt: number = Date.now(
     while (Date.now() < deadline) {
       const page = await store.retryPage(retryUser, retryEvent, RECIPIENT_BATCH);
       if (page.length === 0) {
-        retryUser = null;
-        retryEvent = null;
-        await snapshots.advanceRetry(version, lease, null, null);
+        // Keep the lease check before dispatch. A complete snapshot goes straight to release, which also checks the lease.
+        if (phase !== "complete" || retryUser !== null || retryEvent !== null) {
+          await snapshots.advanceRetry(version, lease, null, null);
+        }
         return true;
       }
       for (const item of page) {
@@ -120,10 +121,15 @@ export async function scanListedPriceAlerts(requestStartedAt: number = Date.now(
     }
 
     const enabledAt = await store.earliestEnabledAt();
-    const earliest = enabledAt === null ? Infinity : Date.parse(enabledAt);
+    const earliest = enabledAt === null ? null : Date.parse(enabledAt);
     let firstSeen = new Map<string, string>();
     let timestampEnd = eventOffset;
     while (eventOffset < ids.length && Date.now() < deadline) {
+      if (earliest === null) {
+        eventOffset = ids.length;
+        recipientCursor = null;
+        break;
+      }
       if (eventOffset >= timestampEnd) {
         const batch = ids.slice(eventOffset, eventOffset + TIMESTAMP_BATCH);
         firstSeen = await snapshots.firstSeen(batch);

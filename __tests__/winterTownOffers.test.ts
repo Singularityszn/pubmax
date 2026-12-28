@@ -65,7 +65,12 @@ it("keeps the Quayside weekday prices out of its weekend two-for-one list", () =
   expect(sunday.every((q) => q.terms.includes("sharing"))).toBe(true);
   expect(sunday.some((q) => q.terms.includes("£7.25") && q.terms.includes("£8.25"))).toBe(true);
   expect(sunday.some((q) => q.terms.includes("£13.45") && q.terms.includes("£14.45"))).toBe(true);
-  expect(offerSlots(pub, "2027-01-04", now)).toEqual([]);
+  // Only the two meal deals have hours. The drink-only offers stay on their advertised days.
+  expect(offerSlots(pub, "2027-01-04", now)).toMatchObject([
+    { title: "Lunch and a soft drink from £8", start: "12:00", end: "16:00" },
+    { title: "One course and a drink for £13", start: "16:00", end: "21:00" },
+  ]);
+  expect(offerSlots(pub, "2027-01-10", now)).toEqual([]);
   expect(untimedBranchOffers(pub.venueId)?.deals).toHaveLength(2);
   expect(dayDealsForVisit(pub, "2027-01-01", Date.parse("2026-12-30T11:00:00Z"))).toEqual([]);
 });
