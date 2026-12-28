@@ -14,6 +14,88 @@ const trackerTowns = [
   "templepatrick", "toome", "whitehead",
 ].join("|");
 
+// UK towns with priced pubs in PinPint’s 27 December index. Town amounts are aggregates.
+const pinPintTowns = [
+  "belfast", "bournemouth", "cardiff", "carrickfergus", "clady-co-derry", "edinburgh", "enniskillen",
+  "exeter", "garrison", "grays", "great-tew", "hilltown", "hornchurch", "huddersfield", "larne",
+  "leicester", "loanhead", "london", "magherafelt", "middle-barton", "oswestry", "peebles", "penicuik",
+  "portrush", "portstewart", "rugby", "uttoxeter", "warrenpoint", "wigston",
+].join("|");
+
+// The Belfast and six NI county indexes linked these additional pubs on 28 December 2026.
+const getPintDiscoveryPubs = [
+  "3-c-s-social-club", "39-gordon-street", "abercorn-bar-off-sales", "academy-sports-club", "amelia-hall",
+  "andersonstown-social-club-pd", "annies-bar", "argyle-bar", "badgers", "bangor-civil-defence-club",
+  "basil-shiels-bar-and-lounge", "belfast-castle-cafe", "benedicts", "bennigan-s-2", "biddy-duffys", "bittle-s",
+  "black-box", "blackbird-3", "bootleggers", "bryansburn-inn-bar-and-grill", "bryson-s-bar", "bullhouse-east",
+  "bullitt-hotel", "bureau-by-the-lough", "cabaret-supper-club", "canal-court-hotel", "casement-social-club",
+  "cineworld-cinebar-odyssey-pavilion", "city-hibernian-club", "cliftonville-clubhouse-bar-lounge", "common-market",
+  "cornerstone", "cosgrove-bar", "criterion-bar-and-coffee-house", "crumlin-star-sports-social-club",
+  "culloden-hotel", "cutters-wharf", "daly-s-bar-bistro", "darragh-s-bar", "davitts-bar", "davitts-gac", "denvir-s",
+  "devenish-bar", "dominic-vallely", "donegal-celtic-social-club", "donegan-s", "dundela-social-club",
+  "dungloe-bar-derry", "falls-bowling-and-lawn-tennis-club", "felons-club", "fountain-lane", "franklins",
+  "gallahers-bar", "george-best-city-airport", "glenowen-bar-kitchen", "grace-neill-s-bar", "grace-o-malley-s",
+  "grand-central", "granny-annies", "guildhall-taphouse", "hagan-s-bar", "halt", "happy-s-belfast", "hatfield-house",
+  "haymarket-belfast", "hearth", "henry-s-2", "hickson-s-point", "hinch-distillery", "home-restaurant", "hop-house",
+  "horatio-todd-s", "house-belfast", "inf", "irish-national-foresters-club", "jailhouse", "jenny-watts",
+  "keegan-s-bar", "kelly-s-cellars", "lansdowne-hotel", "lavery-s-bar", "leighinmohr-house-hotel",
+  "ligoniel-working-mens-club", "madden-s-2", "maddens-bar-grill-antrim", "magee-s", "mahon-s-hotel", "malmaison",
+  "margot", "mary-b-s", "mcaleer-s-campsie-bar", "mcbrides-on-the-square", "mcconville-s", "mcenaney-s",
+  "mcgintys-bar-guest-inn", "mchugh-s-2", "millar-s-grill-seafood", "millies-public-house-kitchen",
+  "minerstown-tavern", "monroe", "morning-star-2", "mourne-seafood-bar", "mulhern-cos-spirit-store",
+  "mulligan-s-railway-bar", "muriel-s-cafe-bar", "my-ladys-inn", "nan-rice", "nancy-mulligans", "necarne-arms",
+  "ned-s-holywood", "newry-golf-inn", "no-4", "northern-lights", "northern-qtr-belfast-int-airport",
+  "novelli-at-city-quays", "oakgrove-bar", "ownies-bar", "parisien", "parlour", "peadar-o-donnell-s",
+  "pitchers-restaurant-events-pavilion", "post-house", "pug-uglys", "qub-students-union", "raob-headquarters-club",
+  "reids-bar", "revolucion-de-cuba", "rita-s", "robinson-s-3", "rusk-s-bar-and-resautant", "ryan-s-8",
+  "sally-s-of-omagh", "sandinos", "sandinos-cafe-bar", "seagoe-hotel", "shamrock-sports-social-club",
+  "shantallow-house", "st-michael-s-church", "sweet-afton", "teddy-s-bar-grill", "the-american-bar",
+  "the-anchor-bar-complex", "the-bank-bar", "the-barn-bar-country-kitchen", "the-belfast-empire-music-hall",
+  "the-belfast-house-bar", "the-bentley-bar", "the-bone-yard", "the-botanic-inn", "the-bowery", "the-bridge-house-3",
+  "the-buck-s-head", "the-central-bar-7", "the-charm-inn", "the-chelsea", "the-chester", "the-clifton-public-house",
+  "the-corner-house-bar-2", "the-courthouse", "the-crown-liquor-saloon", "the-dark-horse", "the-deer-s-head-2",
+  "the-devenish-complex", "the-dirty-duck-alehouse", "the-dirty-onion-and-yardbird", "the-doffer",
+  "the-duke-of-york", "the-dundrum-inn", "the-errigle-inn", "the-europa-hotel", "the-garrick-bar",
+  "the-hercules-bar", "the-hill-tavern", "the-hillside", "the-hole-in-the-wall-3", "the-horseshoe-2",
+  "the-imperial-bar-2", "the-jamaica-inn", "the-jeggy-nettle", "the-john-hewitt", "the-kings-quay",
+  "the-laurel-glen-road-house", "the-league", "the-linen-hall-bar", "the-lough-inn-2", "the-mermaid-inn",
+  "the-middle-ale", "the-moorings-restaurant-bar", "the-mourne-country-hotel", "the-northern-whig",
+  "the-old-inn-crawfordsburn", "the-old-oak-enniskillen", "the-park-bar", "the-pavilion-bar", "the-phoenix",
+  "the-phoenix-belfast", "the-plough", "the-points", "the-practitioner", "the-rabbit-hotel", "the-railway-bar-8",
+  "the-red-devil-bar", "the-reporter", "the-rock-bar-3", "the-rocking-chair-derry", "the-rose-crown",
+  "the-rostrevor-inn", "the-rowallane-inn", "the-royal-bar-shankill", "the-rusty-saddle", "the-second-fiddle",
+  "the-spaniard-2", "the-sunflower-bar", "the-thirsty-goat-belfast", "the-tipsy-bird", "the-watson", "the-whitefort",
+  "the-woodworkers", "three-sheets-belfast", "tinney-s-bar-the-shirt-factory", "town-square", "tullana-on-the-green",
+  "turf-lodge-tennants-associated-the-green-hut", "ulster-sports-club", "union-street-bar", "voodoo",
+  "waterfront-hall", "west-belfast-sports-social-club", "wg-s", "woodville-arms",
+].join("|");
+
+// Town pages in the 28 December 2026 sitemap with a matching UK pub on the map.
+const guinnessMapTowns = [
+  "aberdeen", "armagh", "ashby-de-la-zouch", "ashton-under-lyne", "ayr", "banbury", "bangor", "barnard-castle",
+  "basildon", "bath", "bedford", "belfast", "bewdley", "bexhill-on-sea", "bexleyheath", "bideford", "bingley",
+  "birmingham", "blackpool", "blyth", "bognor-regis", "boldon-colliery", "bolton", "bradford", "braintree",
+  "bridgwater", "brighton", "bristol", "brixham", "bruton", "buckingham", "bucknell", "burford", "burton-on-trent",
+  "bushmills", "caernarfon", "cambridge", "canterbury", "cardiff", "castlewellan", "chatham", "cheltenham",
+  "chester", "chester-le-street", "chesterfield", "chichester", "chislehurst", "coalville", "cobham", "colchester",
+  "conwy", "corby", "coventry", "croydon", "darlington", "dartmouth", "deeside", "derby", "doncaster", "downpatrick",
+  "dundee", "dunfermline", "durham", "edinburgh", "ellesmere-port", "ely", "enniskillen", "epsom", "exeter",
+  "farnham", "folkestone", "frodsham", "gateshead", "gillingham", "glasgow", "godalming", "grantham",
+  "grantown-on-spey", "guildford", "halifax", "harrow", "hastings", "hatfield", "haverfordwest", "helston",
+  "high-peak", "holyhead", "horley", "horsham", "hove", "hull", "hyde", "inverness", "kettering",
+  "kingston-upon-thames", "knaresborough", "knutsford", "leeds", "leicester", "lincoln", "linlithgow", "liverpool",
+  "london", "longfield", "loughton", "ludlow", "lyme-regis", "lymm", "maidstone", "manchester", "margate",
+  "middlesbrough", "milton-keynes", "minehead", "morpeth", "nantwich", "newcastle", "newcastle-upon-tyne", "newport",
+  "newton-le-willows", "northwich", "norwich", "nottingham", "oldham", "oxford", "paisley", "perth", "pinner",
+  "plymouth", "poole", "portrush", "preston", "pwllheli", "reading", "rhayader", "rhyl", "richmond", "ripley",
+  "rochester", "rugby", "rye", "saint-leonards-on-sea", "seaham", "sedbergh", "sheffield", "shrewsbury", "skipton",
+  "solihull", "southampton", "southport", "southsea", "spalding", "st-albans", "st-andrews", "stafford", "stockport",
+  "stoke-on-trent", "stratford-upon-avon", "sunderland", "swadlincote", "swansea", "swindon", "thatcham",
+  "tonbridge", "torpoint", "troon", "twickenham", "upminster", "wallasey", "walton-on-thames", "warrington",
+  "warwick", "wembley", "west-malling", "weymouth", "whitstable", "wilmslow", "windermere", "windsor", "winsford",
+  "wolverhampton", "woodstock", "wrexham", "york",
+].join("|");
+
 const publicReport = {
   kind: "price-listing", firstParty: false,
   nonFirstPartyException: "The owner confirmed automated collection and commercial reuse of public UK pub price facts.",
@@ -27,11 +109,13 @@ export const pubPintSources: readonly HarvestSource[] = [
   {
     ...publicReport, id: "guinness-map-uk", label: "The Guinness Map",
     url: "https://www.theguinnessmap.com/", publicListingPath: /^\/guinness-reviews\/[a-z0-9-]+$/,
+    discoveryPath: new RegExp(`^/(?:sitemap[.]xml|cheapest-guinness-in/city/(?:${guinnessMapTowns}))$`),
     notes: "Only a named UK branch with the same GBP pint price on its page and dated individual Guinness report.",
   },
   {
     ...publicReport, id: "getpint-ni", label: "GetPint",
     url: "https://www.getpint.ie/", publicListingPath: /^\/pub\/the-wild-duck$/,
+    discoveryPath: new RegExp(`^/(?:sitemap[.]xml|city/belfast|county/(?:antrim|armagh|derry|down|fermanagh|tyrone)|pub/(?:${getPintDiscoveryPubs}))$`),
     notes: "Use the approved Harp report at Portglenone only. Require the same GBP price and date on the pub page.",
   },
   {
@@ -59,6 +143,8 @@ export const pubPintSources: readonly HarvestSource[] = [
     label: "London Pint Finder",
     url: "https://londonpintfinder.com/",
     publicListingPath: /^\/pub\/[a-z0-9-]+-(?:node|way|relation)[1-9]\d*\/$/,
+    // The manual listing has no OSM ID. Neither page can supply a map price.
+    discoveryPath: /^\/(?:happy-hour|pub\/the-roundabout-manualroundabout-old-street)\/$/,
     kind: "price-listing",
     firstParty: false,
     nonFirstPartyException:
@@ -89,6 +175,7 @@ export const pubPintSources: readonly HarvestSource[] = [
     label: "PinPint",
     url: "https://pinpint.io/pint-prices/",
     publicListingPath: /^\/pint-prices\/(?:pub\/[a-z0-9-]+-osm[nwr]\d+\/)?$/,
+    discoveryPath: new RegExp(`^/pint-prices/(?:${pinPintTowns})/$`),
     kind: "price-listing",
     firstParty: false,
     nonFirstPartyException:
