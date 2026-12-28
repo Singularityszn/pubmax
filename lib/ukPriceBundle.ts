@@ -556,34 +556,36 @@ function hasValidPriceColumn(row: Record<string, unknown>): boolean {
     Number.isSafeInteger(row.priceColumn) && (row.priceColumn as number) >= 1;
 }
 
-/**
- * A row is valid only if it can be cited. THE TWO THINGS EVERY ROW OWES are a
- * day and, unless it is modelled, a source URL; a row without them is a figure
- * nobody can check or correct, and validate-data refuses the file over it.
- */
+/** A citable row needs a day. A listed price also needs a source URL. */
 export function isValidUkPriceBundleRow(value: unknown): value is UkPriceBundleRow {
   if (!isHeldUkPriceBundleRow(value)) return false;
   const observedAt = (value as Record<string, unknown>).observedAt;
   return isNonEmptyString(observedAt) && Number.isFinite(Date.parse(observedAt));
 }
 
+function hasValidListedSource(row: Record<string, unknown>, last?: { url: string | undefined }): boolean {
+  if (!isNonEmptyString(row.sourceUrl)) return false;
+  try {
+    const source = row.sourceUrl; // A getter can change between the blank check, validation and the row copy.
+    if (typeof source === "string" && source === last?.url) return true;
+    const url = new URL(source);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+    if (last) last.url = typeof source === "string" ? source : undefined;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** A row we can show. Its date only orders it, so a missing or bad date never drops it. */
-function isHeldUkPriceBundleRow(value: unknown): value is UkPriceBundleRow {
+function isHeldUkPriceBundleRow(value: unknown, last?: { url: string | undefined }): value is UkPriceBundleRow {
   if (!value || typeof value !== "object") return false;
   const row = value as Record<string, unknown>;
-  if (!isNonEmptyString(row.venueId)) return false;
-  if (!isNonEmptyString(row.category)) return false;
-  if (!isFinitePrice(row.priceGbp)) return false;
-  if (!isUkPriceBundleLane(row.lane)) return false;
+  if (!isNonEmptyString(row.venueId) || !isNonEmptyString(row.category)) return false;
+  if (!isFinitePrice(row.priceGbp) || !isUkPriceBundleLane(row.lane)) return false;
   if (row.standing === "listed") {
-    if (!isNonEmptyString(row.sourceUrl)) return false;
-    try {
-      const url = new URL(row.sourceUrl as string);
-      if (url.protocol !== "https:" && url.protocol !== "http:") return false;
-    } catch {
-      return false;
-    }
-  }
+    if (!hasValidListedSource(row, last)) return false;
+  } else if (last) last.url = undefined;
   if (!hasValidEstimateArgument(row)) return false;
   if (row.drinkLabel !== undefined) {
     if (typeof row.drinkLabel !== "string" || row.drinkLabel.length === 0) return false;
@@ -599,8 +601,7 @@ function isHeldUkPriceBundleRow(value: unknown): value is UkPriceBundleRow {
     if (!isValidBundleDrinkSubtypeForRow(row.category, row.drinkSubtype)) return false;
     if (typeof row.drinkLabel !== "string" || !row.drinkLabel.trim()) return false;
   }
-  if (!hasValidMenuRestriction(row)) return false;
-  if (!hasValidPriceColumn(row)) return false;
+  if (!hasValidMenuRestriction(row) || !hasValidPriceColumn(row)) return false;
   if (!hasValidLondonBasePlace(row)) return false;
   return row.standing === "confirmed" || row.standing === "listed" || row.standing === "estimate";
 }
@@ -636,14 +637,18 @@ export function ukPriceBundleStorageRow(row: UkPriceBundleRow) {
 
 export function parseUkPriceBundleRows(raw: unknown): UkPriceBundleRow[] {
   if (!Array.isArray(raw) && (!raw || typeof raw !== "object" || !("version" in raw))) return [];
+  const last = { url: undefined };
   return expandUkPriceBundleRows(raw).flatMap((row) => {
-    if (!isHeldUkPriceBundleRow(row)) return [];
-    const normalized = { ...row, observedAt: typeof row.observedAt === "string" ? row.observedAt : "" };
-    if (normalized.standing === "listed") {
-      normalized.basis ??= null;
-      normalized.sampleSize ??= null;
+    if (isHeldUkPriceBundleRow(row, last)) {
+      const normalized = { ...row, observedAt: typeof row.observedAt === "string" ? row.observedAt : "" };
+      if (normalized.standing === "listed") {
+        normalized.basis ??= null;
+        normalized.sampleSize ??= null;
+      } else last.url = undefined;
+      if (!isCategoryQuarantined(normalized)) return normalized;
     }
-    return isCategoryQuarantined(normalized) ? [] : [normalized];
+    last.url = undefined;
+    return [];
   });
 }
 
