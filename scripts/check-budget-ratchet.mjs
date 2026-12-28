@@ -25,7 +25,9 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const BUDGET_FILE = "perf/route-budgets.json";
-const METRICS = ["serverRenderMs", "jsDecodedKB", "requests", "lcpMs"];
+// `weighedKB` is the page weight check's record on a page that is over its
+// script ceiling (docs/PERFORMANCE_BUDGETS.md, "The page weight check").
+const METRICS = ["serverRenderMs", "jsDecodedKB", "requests", "lcpMs", "weighedKB"];
 const baseRef = process.argv[2] ?? process.env.PUBMAX_BUDGET_BASE_REF ?? "origin/main";
 
 function readBase() {
@@ -59,10 +61,13 @@ function declaredRaises(route) {
   return map;
 }
 
-function checkRoute(path, before, after, failures, accepted) {
+function checkRoute(path, before, after, failures, accepted, firstRecording) {
   const declared = declaredRaises(after);
   for (const metric of METRICS) {
-    const from = before[metric];
+    // A page with no record is held to its ceiling, so a record added later is
+    // a raise. Only the change that first records the weights may add them.
+    const from =
+      metric === "weighedKB" && !firstRecording ? before.weighedKB ?? before.jsDecodedKB : before[metric];
     const to = after[metric];
     if (typeof from !== "number" || typeof to !== "number") continue;
     if (to <= from) continue;
@@ -129,6 +134,7 @@ function main() {
   const failures = [];
   const notes = [];
   const accepted = [];
+  const firstRecording = ![...before.values()].some((route) => typeof route.weighedKB === "number");
 
   for (const [path, beforeRoute] of before) {
     const afterRoute = after.get(path);
@@ -146,7 +152,7 @@ function main() {
           `figures are not comparable to the ones before it.`,
       );
     }
-    checkRoute(path, beforeRoute, afterRoute, failures, accepted);
+    checkRoute(path, beforeRoute, afterRoute, failures, accepted, firstRecording);
   }
 
   const added = [...after.keys()].filter((path) => !before.has(path));

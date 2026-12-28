@@ -83,6 +83,19 @@ describe("check-budget-ratchet", () => {
     expect(result.output).toContain("/ requests: ceiling raised from 50 to 99 with no record");
   });
 
+  it("lets the first change record page weights, then refuses one taken up or added", () => {
+    writeBudgets([route("/", { weighedKB: 1400 }), route("/map")]);
+    expect(run().status).toBe(0);
+    git("add", "-A");
+    git("commit", "-qm", "recorded");
+    writeBudgets([route("/", { weighedKB: 1401 }), route("/map", { weighedKB: 1200 })]);
+    const result = run();
+
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("/ weighedKB: ceiling raised from 1400 to 1401 with no record");
+    expect(result.output).toContain("/map weighedKB: ceiling raised from 1000 to 1200 with no record");
+  });
+
   it("refuses the /map pin-ready target being taken back up", () => {
     const pin = {
       path: "/map/london",

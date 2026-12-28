@@ -56,7 +56,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 900,
       "requests": 25,
-      "lcpMs": 350
+      "lcpMs": 350,
+      "weighedKB": 2458
     },
     {
       "path": "/tools",
@@ -75,7 +76,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1010,
       "requests": 46,
-      "lcpMs": 800
+      "lcpMs": 800,
+      "weighedKB": 1418
     },
     {
       "path": "/pal",
@@ -84,7 +86,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1050,
       "requests": 45,
-      "lcpMs": 700
+      "lcpMs": 700,
+      "weighedKB": 2191
     },
     {
       "path": "/map",
@@ -105,7 +108,8 @@
           "height": 844
         },
         "note": "Cold first visit on phone; pinReadyMs from e2e/mobile-map-chrome-fit.spec.ts on a production build with one Chromium worker and the pin SLA enforced. The target comes DOWN from 4000 to 2500 here. The measured figure is 2713, the median of five runs on the map lane's own box after #1378, so 2500 is a baseline to beat rather than a ceiling that has been met: the gap is 213 ms and it is debt, not a licence to raise the number back. (A single run on this box measured 1822 ms before #1378 landed; five runs after it is the figure to trust.) Local pub pins reveal from their painted source without waiting for remote basemap tiles; the basemap retains its independent recovery lane. The SPEC reads targetMs from here, so there is one owner of the number, and scripts/check-budget-ratchet.mjs refuses a commit that takes it back up. It is enforced only where a real renderer is available (PUBMAX_PIN_SLA_ENFORCE=1): a GPU-less runner measures SwiftShader rather than the map."
-      }
+      },
+      "weighedKB": 3760
     },
     {
       "path": "/today",
@@ -122,7 +126,8 @@
         ],
         "measuredSpreadPct": 51,
         "why": "Measured 304 ms and then 708 ms inside one run of one commit on the 2 vCPU box, and 364 ms against a 300 ms ceiling on PR #1611, a docs-only change that touched nothing this route renders. It is the one route that really composes something on the server, so its paint moves with whatever else the box is doing."
-      }
+      },
+      "weighedKB": 1515
     },
     {
       "path": "/tonight",
@@ -132,7 +137,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1080,
       "requests": 56,
-      "lcpMs": 900
+      "lcpMs": 900,
+      "weighedKB": 1623
     },
     {
       "path": "/out",
@@ -151,7 +157,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 960,
       "requests": 43,
-      "lcpMs": 500
+      "lcpMs": 500,
+      "weighedKB": 1346
     },
     {
       "path": "/pubs",
@@ -160,7 +167,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1200,
       "requests": 68,
-      "lcpMs": 600
+      "lcpMs": 600,
+      "weighedKB": 1375
     },
     {
       "path": "/webmcp",
@@ -179,7 +187,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1130,
       "requests": 52,
-      "lcpMs": 400
+      "lcpMs": 400,
+      "weighedKB": 1696
     },
     {
       "path": "/compass",
@@ -188,7 +197,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1052,
       "requests": 45,
-      "lcpMs": 815
+      "lcpMs": 815,
+      "weighedKB": 1501
     },
     {
       "path": "/login",
@@ -197,7 +207,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 950,
       "requests": 40,
-      "lcpMs": 400
+      "lcpMs": 400,
+      "weighedKB": 2723
     },
     {
       "path": "/signin",
@@ -216,7 +227,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1170,
       "requests": 48,
-      "lcpMs": 400
+      "lcpMs": 400,
+      "weighedKB": 1969
     },
     {
       "path": "/pal/chat",
@@ -225,7 +237,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1040,
       "requests": 46,
-      "lcpMs": 400
+      "lcpMs": 400,
+      "weighedKB": 2433
     },
     {
       "path": "/social",
@@ -235,7 +248,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1130,
       "requests": 56,
-      "lcpMs": 400
+      "lcpMs": 400,
+      "weighedKB": 1904
     },
     {
       "path": "/feed",
@@ -261,7 +275,8 @@
         ],
         "measuredSpreadPct": 37,
         "why": "Named by the 6 September sweep's own method check, alongside /today, /drinks and /crawls, with LCP samples 37 to 51 percent apart on a rig whose tracked width is 12 percent."
-      }
+      },
+      "weighedKB": 1933
     },
     {
       "path": "/drinks",
@@ -286,7 +301,8 @@
         ],
         "measuredSpreadPct": 37,
         "why": "The same social shell as /discover plus a redirect round trip, and named by the same method check. Its samples on the Avrea runner were 708/684/488, which is a 32 percent spread on a route judged by a median of three."
-      }
+      },
+      "weighedKB": 1933
     },
     {
       "path": "/messages",
@@ -296,7 +312,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 970,
       "requests": 44,
-      "lcpMs": 800
+      "lcpMs": 800,
+      "weighedKB": 1512
     },
     {
       "path": "/activity",
@@ -306,7 +323,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 980,
       "requests": 45,
-      "lcpMs": 300
+      "lcpMs": 300,
+      "weighedKB": 1592
     },
     {
       "path": "/u/you",
@@ -315,7 +333,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1290,
       "requests": 66,
-      "lcpMs": 900
+      "lcpMs": 900,
+      "weighedKB": 1793
     },
     {
       "path": "/onboarding",
@@ -344,7 +363,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 980,
       "requests": 43,
-      "lcpMs": 300
+      "lcpMs": 300,
+      "weighedKB": 2477
     },
     {
       "path": "/rounds",
@@ -353,7 +373,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 960,
       "requests": 44,
-      "lcpMs": 300
+      "lcpMs": 300,
+      "weighedKB": 1395
     },
     {
       "path": "/crawls",
@@ -369,7 +390,8 @@
         ],
         "measuredSpreadPct": 51,
         "why": "Measured 304 ms and then 612 ms inside one run of one commit, and 320 ms against a 300 ms ceiling on PR #1604, whose branch an interleaved A/B proved equal to or faster than main on this route."
-      }
+      },
+      "weighedKB": 1702
     },
     {
       "path": "/borough",
@@ -378,7 +400,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 960,
       "requests": 44,
-      "lcpMs": 400
+      "lcpMs": 400,
+      "weighedKB": 1468
     },
     {
       "path": "/stations/liverpool-street",
@@ -387,7 +410,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 925,
       "requests": 34,
-      "lcpMs": 400
+      "lcpMs": 400,
+      "weighedKB": 1468
     },
     {
       "path": "/historic",
@@ -396,7 +420,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 970,
       "requests": 44,
-      "lcpMs": 400
+      "lcpMs": 400,
+      "weighedKB": 1412
     },
     {
       "path": "/time-machine",
@@ -405,7 +430,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 907,
       "requests": 41,
-      "lcpMs": 605
+      "lcpMs": 605,
+      "weighedKB": 2658
     },
     {
       "path": "/pint-index",
@@ -414,7 +440,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 990,
       "requests": 45,
-      "lcpMs": 400
+      "lcpMs": 400,
+      "weighedKB": 1439
     },
     {
       "path": "/founders",
@@ -423,7 +450,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 960,
       "requests": 44,
-      "lcpMs": 400
+      "lcpMs": 400,
+      "weighedKB": 1346
     },
     {
       "path": "/contributors",
@@ -432,7 +460,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 960,
       "requests": 43,
-      "lcpMs": 400
+      "lcpMs": 400,
+      "weighedKB": 2426
     },
     {
       "path": "/guides",
@@ -441,7 +470,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 970,
       "requests": 44,
-      "lcpMs": 400
+      "lcpMs": 400,
+      "weighedKB": 1356
     },
     {
       "path": "/dog-of-the-week",
@@ -460,7 +490,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1030,
       "requests": 34,
-      "lcpMs": 305
+      "lcpMs": 305,
+      "weighedKB": 1443
     },
     {
       "path": "/privacy",
@@ -469,7 +500,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 910,
       "requests": 37,
-      "lcpMs": 500
+      "lcpMs": 500,
+      "weighedKB": 1346
     },
     {
       "path": "/terms",
@@ -478,7 +510,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 910,
       "requests": 37,
-      "lcpMs": 300
+      "lcpMs": 300,
+      "weighedKB": 1346
     },
     {
       "path": "/credits",
@@ -487,7 +520,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 910,
       "requests": 37,
-      "lcpMs": 500
+      "lcpMs": 500,
+      "weighedKB": 1346
     },
     {
       "path": "/how-we-estimate",
@@ -496,7 +530,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 910,
       "requests": 37,
-      "lcpMs": 500
+      "lcpMs": 500,
+      "weighedKB": 1346
     },
     {
       "path": "/press",
@@ -515,16 +550,18 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 960,
       "requests": 40,
-      "lcpMs": 500
+      "lcpMs": 500,
+      "weighedKB": 1350
     },
     {
       "path": "/price-pulse",
       "readySelector": "main.pricePulsePage",
-      "why": "The weekly Price Pulse and the Where your \u00a36 goes explainer. It is the legal shell plus SiteNav, the same composition as /about, and it reads the Pint Drop store only for a line that names a pub on the map. Seeded 16 October 2026 unmeasured, in family with /about: the CI sweep is the oracle and these ceilings come down at the next one.",
+      "why": "The weekly Price Pulse and the Where your £6 goes explainer. It is the legal shell plus SiteNav, the same composition as /about, and it reads the Pint Drop store only for a line that names a pub on the map. Seeded 16 October 2026 unmeasured, in family with /about: the CI sweep is the oracle and these ceilings come down at the next one.",
       "serverRenderMs": 150,
       "jsDecodedKB": 960,
       "requests": 43,
-      "lcpMs": 500
+      "lcpMs": 500,
+      "weighedKB": 1346
     },
     {
       "path": "/places",
@@ -533,7 +570,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1000,
       "requests": 46,
-      "lcpMs": 300
+      "lcpMs": 300,
+      "weighedKB": 1467
     },
     {
       "path": "/borough/westminster",
@@ -542,7 +580,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1050,
       "requests": 54,
-      "lcpMs": 1100
+      "lcpMs": 1100,
+      "weighedKB": 1487
     },
     {
       "path": "/historic/prospect-of-whitby",
@@ -551,7 +590,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1050,
       "requests": 50,
-      "lcpMs": 800
+      "lcpMs": 800,
+      "weighedKB": 2665
     },
     {
       "path": "/landmark/big-ben",
@@ -560,7 +600,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1050,
       "requests": 46,
-      "lcpMs": 700
+      "lcpMs": 700,
+      "weighedKB": 1348
     },
     {
       "path": "/pubs/venue-eltcmh",
@@ -569,7 +610,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1050,
       "requests": 48,
-      "lcpMs": 700
+      "lcpMs": 700,
+      "weighedKB": 1608
     },
     {
       "path": "/ledger/venue-eltcmh",
@@ -588,7 +630,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 892,
       "requests": 37,
-      "lcpMs": 345
+      "lcpMs": 345,
+      "weighedKB": 1381
     },
     {
       "path": "/bar-tab/venue-eltcmh",
@@ -607,7 +650,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1050,
       "requests": 48,
-      "lcpMs": 950
+      "lcpMs": 950,
+      "weighedKB": 1347
     },
     {
       "path": "/drink/guinness",
@@ -616,7 +660,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1050,
       "requests": 48,
-      "lcpMs": 800
+      "lcpMs": 800,
+      "weighedKB": 2458
     },
     {
       "path": "/area/piccadilly-soho",
@@ -625,7 +670,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 892,
       "requests": 37,
-      "lcpMs": 480
+      "lcpMs": 480,
+      "weighedKB": 1377
     },
     {
       "path": "/places/manchester",
@@ -635,7 +681,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1063,
       "requests": 23,
-      "lcpMs": 280
+      "lcpMs": 280,
+      "weighedKB": 1377
     },
     {
       "path": "/places/leeds/drink/guinness",
@@ -645,7 +692,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1063,
       "requests": 23,
-      "lcpMs": 240
+      "lcpMs": 240,
+      "weighedKB": 1377
     },
     {
       "path": "/area/clapham/drink/guinness",
@@ -655,7 +703,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 1050,
       "requests": 48,
-      "lcpMs": 900
+      "lcpMs": 900,
+      "weighedKB": 2458
     },
     {
       "path": "/pint-index/2026-06",
@@ -674,7 +723,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 990,
       "requests": 42,
-      "lcpMs": 600
+      "lcpMs": 600,
+      "weighedKB": 1346
     },
     {
       "path": "/feedback",
@@ -683,7 +733,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 900,
       "requests": 37,
-      "lcpMs": 500
+      "lcpMs": 500,
+      "weighedKB": 1346
     },
     {
       "path": "/updates",
@@ -692,7 +743,8 @@
       "serverRenderMs": 150,
       "jsDecodedKB": 900,
       "requests": 37,
-      "lcpMs": 500
+      "lcpMs": 500,
+      "weighedKB": 1346
     },
     {
       "path": "/board/venue-eltcmh",
