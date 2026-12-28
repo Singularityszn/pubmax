@@ -22,9 +22,11 @@ type Status = { tone: "ok" | "error"; text: string } | null;
 export default function SharePintButton({
   share,
   className,
+  label = PINT_SHARE_LABEL,
 }: {
   share: PintShare;
   className?: string;
+  label?: string;
 }) {
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
@@ -52,14 +54,14 @@ export default function SharePintButton({
       <button
         type="button"
         className="uiButton uiButton--ghost sharePintButton"
-        aria-label={`${PINT_SHARE_LABEL} at ${share.name}`}
+        aria-label={label === PINT_SHARE_LABEL ? `${label} at ${share.name}` : `${label}: ${share.name}`}
         disabled={busy}
         onClick={() => {
           void onShare();
         }}
       >
         <Share2 size={14} aria-hidden="true" />
-        {PINT_SHARE_LABEL}
+        {label}
       </button>
       {status ? (
         <span
