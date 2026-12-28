@@ -46,6 +46,8 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `PATCH app/api/business/stock`
 - `POST app/api/business/stock`
 - `POST app/api/business/import`
+- `PATCH app/api/business/tabs`
+- `POST app/api/business/tabs`
 - `DELETE app/api/business/rewards`
 - `POST app/api/business/rewards`
 - `DELETE app/api/check-ins`
@@ -1199,6 +1201,42 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Auth stance:** the account comes from the session. `operatedPub` refuses
   everyone but the pub's verified operator with one 403, on the import and on
   the export.
+
+### `app/api/business/tabs` - what each table and the bar has ordered
+
+- **Route / methods:** `POST app/api/business/tabs` opens a tab for a place in
+  the pub. `PATCH` adds a round, changes a quantity, removes a line, closes
+  the tab or voids it.
+- **What they write:** one pub's private tab rows (0345). A tab's label is
+  free text of 24 characters for a place ("Table 4", "Bar"). The screen asks
+  for a table or a place and nothing checks the words. The table has no
+  column for a guest's name, phone, email or account. No row holds a payment
+  or a card, and no route takes money. Each row records the operator account that opened it and names no
+  other person. A pub reads a row only while that account is one of its
+  verified operators (`lib/pubRows.server.ts`). The tabs an account opened
+  leave with that account (ON DELETE CASCADE). A closed tab moves no stock yet.
+- **Validation:** `lib/pubTabs.ts` owns the limits and the one transition.
+  A label is 24 characters or fewer. A line is a drink, a quantity from 1 to
+  999 and a unit price in whole pence, kept as it was when the line was added.
+  A tab holds at most 60 lines. A pub keeps at most 80 tabs open:
+  `open_pub_tab` (0345) counts and inserts under one lock for each pub. The
+  server role cannot write the table. `change_pub_tab` (0345) is the one way a
+  tab changes: it checks the tab is open at the revision the caller read. A
+  caller with an old revision gets 409 `TAB_CHANGED` and the tab as it stands.
+  `closed` and `void` are final. The table checks each line again
+  (`pub_tab_lines_valid`): exactly a drink, a name, a whole quantity and a
+  price in pence within the same limits, and no other key.
+- **Idempotency:** every `POST` and `PATCH` carries `key`, a uuid the phone
+  makes once for each attempt and sends again on every retry. A tab keeps the
+  key that opened it and the keys of its latest 32 changes. A key the pub
+  already took answers the tab as it stands and writes nothing, also when
+  another phone changed the tab between the two sends. A request with no key
+  answers 400 `INVALID_TAB_KEY`.
+- **Rate limit (boundary):** `isLimited` per account: 120 changes a minute,
+  because several staff can share one account on a busy night.
+- **Auth stance:** the account comes from the session. `operatedPub` refuses
+  everyone but the pub's verified operator with one 403. A tab id from another
+  pub answers 404, like an id that names nothing.
 
 ### `app/api/table-requests` - a crew asks a pub for a table
 

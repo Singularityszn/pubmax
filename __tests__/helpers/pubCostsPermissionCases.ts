@@ -249,8 +249,82 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       expect((await read(actors.BEARER_ALICE)).orders).toMatchObject([{ id, status: "received", revision: 3, lines: [{ ordered: 2, received: 2 }] }]);
     });
 
+    it("shows the later operator none of the earlier operator's tabs, keeps one of two rounds sent at once and hands the other the tab, writes an attempt sent twice once, and holds the open tabs at their limit", async () => {
+      const { GET, POST, PATCH } = await import("@/app/api/business/tabs/route");
+      const tabs = "/api/business/tabs";
+      type Tab = { id: string; revision: number; lines: { field: string; quantity: number }[] };
+      const read = async (bearer: string) => {
+        const response = await GET(request(`${tabs}?venueId=${PUB}`, { bearer }));
+        expect(response.status).toBe(200);
+        const text = await response.text();
+        return { text, ...(JSON.parse(text) as { open: Tab[]; night: { tabs: number; takingsPence: number } }) };
+      };
+      const open = (bearer: string, label: string, key: string = crypto.randomUUID()) =>
+        POST(request(tabs, { bearer, method: "POST", body: { venueId: PUB, key, label } }));
+      const change = (bearer: string, tab: Pick<Tab, "id" | "revision">, asked: Record<string, unknown>, key: string = crypto.randomUUID()) =>
+        PATCH(request(tabs, { bearer, method: "PATCH", body: { venueId: PUB, key, id: tab.id, revision: tab.revision, change: asked } }));
+      const round = (name: string, quantity: number) => ({ type: "add", lines: [{ field: `${name}, pint`, name, quantity, unitPence: 610 }] });
+
+      runs(BOB, "revoked");
+      runs(ALICE, "verified");
+      const opening = crypto.randomUUID();
+      const opened = await open(actors.BEARER_ALICE, "Zed table", opening);
+      expect(opened.status).toBe(201);
+      const hers = ((await opened.json()) as { tab: Tab }).tab;
+      // The reply to the open is lost and the phone asks again with the same key: the same tab, and still one "Zed table".
+      const reopened = await open(actors.BEARER_ALICE, "Zed table", opening);
+      expect(reopened.status).toBe(201);
+      expect(((await reopened.json()) as { tab: Tab }).tab).toEqual(hers);
+      expect(truth(`select count(*) from public.pub_tabs where label = 'Zed table'`)).toBe("1");
+      // Two phones send a round on the same revision. One is kept. The other gets the tab as it stands and writes nothing.
+      const sent = [round("Zed stout", 2), round("Zed mild", 1)].map((asked) => ({ asked, key: crypto.randomUUID() }));
+      const rounds = await Promise.all(sent.map(({ asked, key }) => change(actors.BEARER_ALICE, hers, asked, key)));
+      expect(rounds.map((response) => response.status).sort()).toEqual([200, 409]);
+      const lost = rounds.findIndex((response) => response.status === 409);
+      const late = (await rounds[lost]!.json()) as { code: string; details: { tab: Tab } };
+      expect(late).toMatchObject({ code: "TAB_CHANGED", details: { tab: { id: hers.id, revision: 1 } } });
+      expect(late.details.tab.lines).toHaveLength(1);
+      expect(truth(`select revision || ':' || jsonb_array_length(lines) from public.pub_tabs where id = '${hers.id}'`)).toBe("1:1");
+      // The phone that lost sends its round at the revision it was handed. Then the phone that won, which never got
+      // its reply, sends its round again with the same key at the revision it read. Its round is on the tab once.
+      expect((await change(actors.BEARER_ALICE, late.details.tab, sent[lost]!.asked, sent[lost]!.key)).status).toBe(200);
+      const again = await change(actors.BEARER_ALICE, hers, sent[1 - lost]!.asked, sent[1 - lost]!.key);
+      expect(again.status).toBe(200);
+      const now = ((await again.json()) as { tab: Tab }).tab;
+      expect(now).toMatchObject({ id: hers.id, revision: 2 });
+      expect(now.lines.map((line) => line.quantity).sort()).toEqual([1, 2]);
+      expect(truth(`select revision || ':' || jsonb_array_length(lines) from public.pub_tabs where id = '${hers.id}'`)).toBe("2:2");
+
+      runs(ALICE, "revoked");
+      runs(BOB, "verified");
+      const his = await read(actors.BEARER_BOB);
+      expect(his.text).not.toMatch(/zed/i);
+      expect(his.open).toEqual([]);
+      expect((await change(actors.BEARER_BOB, now, { type: "void" })).status).toBe(404);
+      // A key that Alice's tab took opens nothing of hers for him, and tells him nothing.
+      expect((await change(actors.BEARER_BOB, now, { type: "void" }, sent[0]!.key)).status).toBe(404);
+      expect(truth(`select status from public.pub_tabs where id = '${hers.id}'`)).toBe("open");
+
+      // 79 tabs fill his pub to one place short. Two requests at once then ask for the last place, and one of them gets it.
+      truth(`select count(*) from generate_series(1, 79) n,
+        lateral public.open_pub_tab('${PUB}', array['${PUB}'], array['${BOB}']::uuid[], '${BOB}', 'Table ' || n, 80, gen_random_uuid())`);
+      const last = await Promise.all(["Zed last", "Zed other"].map((label) => open(actors.BEARER_BOB, label)));
+      expect(last.map((response) => response.status).sort()).toEqual([201, 400]);
+      expect((await read(actors.BEARER_BOB)).open).toHaveLength(80);
+
+      runs(BOB, "revoked");
+      runs(ALICE, "verified");
+      const back = await read(actors.BEARER_ALICE);
+      expect(back.open).toMatchObject([now]);
+      // A close that is sent twice closes the tab once, and the night counts it once.
+      const closing = crypto.randomUUID();
+      for (const attempt of [1, 2]) expect((await change(actors.BEARER_ALICE, now, { type: "close" }, closing)).status, `close ${attempt}`).toBe(200);
+      expect(truth(`select revision || ':' || status from public.pub_tabs where id = '${hers.id}'`)).toBe("3:closed");
+      expect((await read(actors.BEARER_ALICE)).night).toMatchObject({ tabs: 1, takingsPence: 3 * 610 });
+    });
+
     it("clears its rows", () => {
-      for (const table of ["pub_cost_lines", "pub_drink_costs", "pub_cost_settings", "pub_stock_lines", "pub_supplier_orders", "pub_drink_specs"]) truth(`delete from public.${table} where venue_id = '${PUB}'`);
+      for (const table of ["pub_cost_lines", "pub_drink_costs", "pub_cost_settings", "pub_stock_lines", "pub_supplier_orders", "pub_drink_specs", "pub_tabs"]) truth(`delete from public.${table} where venue_id = '${PUB}'`);
       truth(`delete from public.venue_operators where venue_id = '${PUB}' and account_id in ('${ALICE}', '${BOB}')`);
     });
   });
