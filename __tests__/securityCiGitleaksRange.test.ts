@@ -133,6 +133,14 @@ function scan(env: ScanEnv) {
 }
 
 describe("the gitleaks step", () => {
+  it("keeps a short change on a long branch shallow", () => {
+    const base = git(upstream, "rev-parse", "long^");
+    const result = runStep({ EVENT_NAME: "pull_request", BASE_SHA: base, HEAD_SHA: commits.longHead });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("count=1\n");
+    expect(Number(git(result.clone, "rev-list", "--count", "HEAD"))).toBeLessThan(100);
+  });
+
   it("fetches all commits on a long PR without fetching unrelated branches", () => {
     const result = runStep({ EVENT_NAME: "pull_request", BASE_SHA: commits.base, HEAD_SHA: commits.longHead });
     expect(result.status, result.stderr).toBe(0);
@@ -166,8 +174,8 @@ describe("the gitleaks step", () => {
     const base = baseEnv();
     const result = runStep({ EVENT_NAME: "push", HEAD_SHA: commits.pushed, ...base });
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain(`::error::gitleaks could not fetch ${base.BASE_SHA} from GitHub after 3 tries`);
+    expect(result.stdout).toContain(`::error::gitleaks could not fetch the range ends from GitHub after 3 tries`);
     expect(result.stdout).not.toContain("--log-opts=");
-    expect(result.fetches).toEqual([commits.pushed, base.BASE_SHA, base.BASE_SHA, base.BASE_SHA]);
+    expect(result.fetches).toEqual([base.BASE_SHA, base.BASE_SHA, base.BASE_SHA]);
   });
 });

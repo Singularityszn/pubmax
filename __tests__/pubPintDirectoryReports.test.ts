@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { directoryPriceRows } from "@/lib/harvest/directoryListings";
-import { harvestSource, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
+import { harvestSource, isHarvestableDrinkUpdateUrl, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
@@ -35,6 +35,23 @@ it.each([
   for (const path of [...blocked, url + "?edit=1", url + "#ratings", url.replace("https:", "http:"), url.replace(".com/", ".com.example/").replace(".io/", ".io.example/")]) {
     expect(() => openDataSourceUrl(id, path)).toThrow();
   }
+});
+
+it("uses PinPint town tables only to discover pubs, never as individual price evidence", () => {
+  const id = "pinpint-uk";
+  for (const town of ["belfast", "great-tew", "london", "cardiff", "edinburgh"]) {
+    const path = `/pint-prices/${town}/`;
+    const url = openDataSourceUrl(id, path, "discovery");
+    expect(url.href).toBe("https://pinpint.io" + path);
+    expect(() => openDataSourceUrl(id, path)).toThrow();
+    expect(isHarvestableDrinkUpdateUrl(url.href)).toBe(false);
+    expect(collect([{ ...named, sourceUrl: url.href }])).toEqual([]);
+  }
+  for (const path of ["/pint-prices/dublin/", "/pint-prices/london/?edit=1", "/pint-prices/london/#ratings",
+    "/pint-prices/london/profile/", "/pint-prices/county/down/", "/mine", "//elsewhere.test/pint-prices/london/"]) {
+    expect(() => openDataSourceUrl(id, path, "discovery")).toThrow();
+  }
+  expect(() => openDataSourceUrl("pint-tracker-ni", "/pint-prices/london/", "discovery")).toThrow();
 });
 
 it("keeps the Pint Tracker date and only takes Northern Ireland GBP pints", () => {

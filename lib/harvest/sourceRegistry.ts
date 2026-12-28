@@ -128,6 +128,8 @@ export type HarvestSource = {
   disallowedPaths?: readonly string[];
   /** Match the decoded lowercase path plus any query and fragment on an approved directory. */
   publicListingPath?: RegExp;
+  /** Public pages for discovery only. Their amounts cannot support individual price claims. */
+  discoveryPath?: RegExp;
   /** What this source is expected to yield, and what it plainly will not. */
   notes: string;
 };
@@ -650,6 +652,23 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
       evidence: "The owner confirmed the live permission on 19 December 2026. The public map, sitemap and individual pub pages passed the robots check.",
     },
     notes: "Match each pub to its own listing. A leaderboard position does not state a serving size. Keep the July archive and its dates separate.",
+  },
+  {
+    id: "pintchecker-uk",
+    label: "Pintchecker",
+    url: "https://pintchecker.co.uk/",
+    publicListingPath: /^\/(?:about|sitemap\.xml|venue\/[1-9]\d*)?$/,
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "The owner confirmed collection and commercial reuse of prices from public pub directories, including new directories.",
+    access: {
+      allowed: true,
+      checkedOn: "2026-12-26",
+      evidence: "Robots permits public venue pages and advertises the sitemap. The George Inn page names its branch and dates the price table.",
+    },
+    crawlDelaySeconds: 8,
+    notes: "Use the printed branch price and serving. Keep multi-buy offers separate. Never use cost per unit, an estimated guest beer or a pull time as a price date.",
   },
   {
     id: "spooners-uk",

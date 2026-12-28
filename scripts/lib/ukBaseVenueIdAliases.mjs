@@ -14,6 +14,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { reviewedSuccessor } from "./reviewedUkRedraws.mjs";
 
 import {
   UK_BASE_JOINED_IDS_FILE,
@@ -125,14 +126,18 @@ export async function venueAliasPairs(root, ukAliases) {
  * @returns {Array<{ pub: { osmId: string, name: string, address: string, lat: number, lng: number, curatedVenueId: string }, from: string, to: string | null }>}
  */
 export function ukBaseIdDepartures(previousRows, nextRows, liveCuratedIds, twins = new Map()) {
+  const arrivals = nextRows.map(rowPub);
+  const next = new Map(arrivals.map((pub) => [pub.osmId, pub]));
   return venueIdDepartures(
     ukBaseIdOf,
     previousRows.map(rowPub),
-    nextRows.map(rowPub),
+    arrivals,
     SUCCESSOR_METERS,
   ).map((departure) => {
     const twin = twins.get(departure.pub.osmId);
     if (twin) return { ...departure, to: `venue-uk-${twin}` };
+    const successor = reviewedSuccessor(departure.pub, next);
+    if (successor) return { ...departure, to: `venue-uk-${successor}` };
     return departure.to === null && liveCuratedIds.has(departure.pub.curatedVenueId)
       ? { ...departure, to: departure.pub.curatedVenueId }
       : departure;

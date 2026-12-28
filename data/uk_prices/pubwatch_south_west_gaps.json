@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-19T16:52:41.201Z",
+  "readAt": "2026-12-26T07:49:33.600Z",
   "counts": {
-    "pagesRead": 169,
-    "pricedPages": 138,
+    "pagesRead": 170,
+    "pricedPages": 139,
     "droppedUnnamed": 0,
-    "rows": 467
+    "rows": 471
   },
   "rows": [
     {
@@ -4418,6 +4418,45 @@
       "category": "other",
       "drinkLabel": "Cider",
       "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n659254011",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-taunton--wyndham-arms--n659254011",
+      "category": "wine",
+      "drinkLabel": "house white (variety not listed)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n659254011",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-taunton--wyndham-arms--n659254011",
+      "category": "wine",
+      "drinkLabel": "house red (variety not listed)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w545355381",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/bristol--the-kensington-arms--w545355381",
+      "category": "wine",
+      "drinkLabel": "Le Pic Blanc, IGP Languedoc, Roussillon",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 8.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1203818293",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-wadebridge--molesworth-arms--w1203818293",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.95,
+      "observedAt": "2026-10-19"
     }
   ]
 }

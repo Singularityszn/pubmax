@@ -1,0 +1,68 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { DrinkPricesSection } from "@/app/pubs/[id]/DrinkPricesSection";
+import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
+import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
+import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
+import { venueMenuForInspector } from "@/lib/venueMenu";
+
+const board: UkPriceBundleRow = {
+  venueId: "venue-glw-16boh6l", name: "The Counting House", category: "beer", standing: "listed",
+  publisher: "realalefinder.com", sourceUrl: "https://www.realalefinder.com/beerboard/?the-counting-house-glasgow",
+  drinkLabel: "Belhaven 80 Shilling", servingSize: "Pint", priceGbp: 1.79, lane: "site-harvest",
+  observedAt: "2026-12-20T13:00:00Z", basis: null, sampleSize: null,
+};
+const branch: UkPriceBundleRow = {
+  ...board, lane: "listing-site", publisher: "Pintchecker", sourceUrl: "https://pintchecker.co.uk/venue/282",
+  priceGbp: 1.99, observedAt: "2026-12-21",
+};
+
+describe("a branch menu and a rotating tap board", () => {
+  it("shows the latest reading of the same pint on the pub page, inspector and map", async () => {
+    const id = board.venueId;
+    const { rows } = await ukPriceBundleRowsFor(id);
+    const readings = rows.filter(row => row.drinkLabel === board.drinkLabel && row.servingSize === "Pint");
+    expect(readings.map(row => row.priceGbp).sort()).toEqual([1.79, 1.99]);
+    const html = renderToStaticMarkup(createElement(DrinkPricesSection, { prices: { status: "ready", rows: readings } }));
+    expect(html).not.toContain("£1.79");
+    expect(html).toContain("£1.99");
+    expect(html.match(/Belhaven 80 Shilling/g)).toHaveLength(1);
+    const venue = { id, prices: [] };
+    const updates = await curatedVenuePriceUpdatesFor(venue);
+    const menu = venueMenuForInspector(venue, updates?.drink);
+    expect(menu.filter(d => d.name === board.drinkLabel && d.servingSize === "Pint")).toMatchObject([
+      { priceGbp: 1.99, provenance: { source: "Pintchecker", observedAt: "2026-12-27" } },
+    ]);
+    expect(runtimeBundlePricesForCategory(rows, "beer").listed?.priceGbp).toBe(1.99);
+  });
+
+  it("prefers a later day over either amount and keeps the board on the same day", () => {
+    for (const changed of [{ ...branch, priceGbp: 1.69 }, branch]) {
+      expect(withoutEarlierMenuCopies([board, changed])).toEqual([changed]);
+      expect(withoutEarlierMenuCopies([changed, board])).toEqual([changed]);
+    }
+    for (const observedAt of ["2026-12-20", "2026-12-19"]) {
+      const earlier = { ...branch, observedAt };
+      expect(withoutEarlierMenuCopies([earlier, board])).toEqual([board]);
+      expect(withoutEarlierMenuCopies([board, earlier])).toEqual([board]);
+    }
+  });
+
+  it("keeps bottles, different products, operators, price columns and neighbouring pubs distinct", () => {
+    for (const change of [
+      { venueId: "venue-another" }, { category: "other" }, { drinkLabel: "Belhaven Best" },
+      { servingSize: "Half pint" }, { servingSize: "Bottle" }, { servingSize: "unknown" },
+      { priceColumn: 1 }, { publisher: "Example" }, { sourceUrl: "https://example.org/beerboard" },
+      { sourceUrl: "https://www.realalefinder.com/beerboard/?test&other=1" },
+    ]) {
+      const different = { ...board, ...change };
+      expect(withoutEarlierMenuCopies([different, branch])).toEqual([different, branch]);
+    }
+    expect(withoutEarlierMenuCopies([board, { ...branch, menuOnly: true }])).toEqual([board]);
+    const vote = { ...board, lane: "drink-price-update" as const };
+    expect(withoutEarlierMenuCopies([vote, branch])).toEqual([vote, branch]);
+  });
+});

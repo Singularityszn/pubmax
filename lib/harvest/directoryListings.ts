@@ -1,4 +1,8 @@
+import owners from "@/data/uk_prices/curated_listing_owners.json";
 import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
+import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
+import { beerPintServing, isCiderLabel } from "@/lib/beerPintServing";
+import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { harvestSource, isHarvestableDrinkUpdateUrl, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { isValidObservedAt } from "@/lib/priceUpdateRowShape";
 import { branchMenuRows, type BranchMenuPack } from "@/lib/harvest/branchMenuListings";
@@ -6,6 +10,11 @@ import { pintPageListings, type PintPagePack } from "@/lib/harvest/pintPageListi
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 export const DIRECTORY_LISTINGS = [
+  { sourceId: "out-in-chester", publisher: "Out In Chester", file: "out_in_chester.json" },
+  { sourceId: "guinness-map-uk", publisher: "The Guinness Map", file: "guinness_map_uk.json" },
+  { sourceId: "getpint-ni", publisher: "GetPint", file: "getpint_ni.json" },
+  { sourceId: "pubscene-uk", publisher: "PubScene", file: "pubscene_uk.json" },
+  { sourceId: "pintindex-uk", publisher: "PintIndex", file: "pintindex_uk.json" },
   { sourceId: "london-pint-finder", publisher: "London Pint Finder", file: "london_pint_finder.json" },
   { sourceId: "pint-tracker-ni", publisher: "Pint Tracker", file: "pint_tracker_ni.json" },
   { sourceId: "pinpint-uk", publisher: "PinPint", file: "pinpint_uk.json" },
@@ -15,6 +24,11 @@ export const DIRECTORY_LISTINGS = [
 
 type DirectoryPrice = {
   venueId: string;
+  venueName?: string;
+  card?: {
+    path: string; venue: string; product: string; price: string; serving: string;
+    age: string; readAt: string; receiptSha256: string; submittedAsPrinted?: string;
+  };
   sourceUrl: string;
   drinkLabel: string;
   servingSize: string;
@@ -22,10 +36,17 @@ type DirectoryPrice = {
   priceGbp: number;
   observedAt: string;
   checkedAge: string;
+  evidence?: {
+    display: string; section?: string;
+    price?: number; at?: string; zero?: boolean;
+    currency?: string; status?: string; validFrom?: string;
+    fhrsId?: string; heading?: string; menuDate?: string;
+  };
   currency?: string;
   receiptSha256?: string;
   basis?: string;
   dateBasis?: string;
+  priceSource?: string;
   headlineStatus?: string;
   additional?: boolean;
   reportCount?: number;
@@ -35,14 +56,21 @@ type DirectoryPrice = {
 
 type DirectoryPack = { sourceId: string; source: string; readAt: string; rows: DirectoryPrice[] };
 
+// These menus still link to the former OSM objects. Match each page only
+// to the replacement at the same numbered address.
+const londonMenuReplacements = new Map([
+  ["/pub/oneills-way54666911/", "venue-uk-n14178744656"], // 37-38 Great Marlborough Street
+  ["/pub/the-lillie-langtry-way120935754/", "venue-uk-w1547532718"], // 19 Lillie Road
+  ["/pub/the-slug-and-lettuce-way202193348/", "venue-uk-n14178896101"], // 19-20 Hanover Street
+]);
+
 function londonMenuMatches(row: DirectoryPrice, path: string) {
   const osm = /^(node|way|relation)\/([1-9]\d*)$/.exec(row.osmId ?? "");
   if (!osm || !path.endsWith("-" + osm[1] + osm[2] + "/")) return false;
   const ref = osm[1]![0]! + osm[2]!;
-  // O'Neills at 37-38 Great Marlborough Street moved from its building to a
-  // venue node. The reviewed pair is the only exception to the exact OSM ID.
-  const redrawn = path === "/pub/oneills-way54666911/" && row.venueId === "venue-uk-n14178744656";
-  if (row.venueId.startsWith("venue-uk-") && row.venueId !== "venue-uk-" + ref && !redrawn) return false;
+  const replacement = londonMenuReplacements.get(path);
+  if (replacement && row.venueId !== replacement) return false;
+  if (!replacement && row.venueId.startsWith("venue-uk-") && row.venueId !== "venue-uk-" + ref) return false;
   if (row.currency !== "GBP" || !/^[a-f0-9]{64}$/.test(row.receiptSha256 ?? "") ||
       Math.round(row.priceGbp * 100) / 100 !== row.priceGbp) return false;
   if (!/^(?:Pint|Glass|Bottle|Flight|Paddle|Cocktail|Not stated|(?:200|250|275|330|355|440|500|538|550)ml)$/.test(row.servingSize)) return false;
@@ -60,6 +88,40 @@ function londonMenuMatches(row: DirectoryPrice, path: string) {
   return row.basis === "packaged-menu" ? !pint : row.basis === "draught-menu" && row.headlineStatus === "exact";
 }
 
+// Match each page to the reviewed branch and its exact street-address receipt.
+// A Black Cat Club in Leeds or Liverpool cannot use the Manchester card.
+const pintIndexBranches = new Map(Object.entries(owners["pintindex-uk"]));
+
+// A submission date belongs to the card. Older captures only give a week interval.
+function pintIndexMatches(row: DirectoryPrice, path: string, packReadAt: number) {
+  const card = row.card;
+  const branch = pintIndexBranches.get(path);
+  if (!branch || row.venueId !== branch.venueId || row.osmId !== branch.osmId ||
+      row.venueName !== branch.venueName || row.receiptSha256 !== branch.receiptSha256) return false;
+  if (!card || path !== card.path ||
+      !card.venue?.trim() || card.venue !== row.venueName || card.product !== row.drinkLabel ||
+      !namedComparisonDrinkKey(row.drinkLabel) || isCiderLabel(row.drinkLabel)) return false;
+  if (row.currency !== "GBP" || row.basis !== "named-pint" || row.category !== "beer" ||
+      row.servingSize !== "Pint" || card.serving !== "Pint" || row.priceGbp !== Number(row.priceGbp.toFixed(2)) ||
+      card.age !== row.checkedAge || !isValidObservedAt(card.readAt, packReadAt) ||
+      !/^[a-f0-9]{64}$/.test(row.receiptSha256 ?? "") || !/^[a-f0-9]{64}$/.test(card.receiptSha256)) return false;
+  if ("submission" in branch) {
+    const fact = branch.submission;
+    if (row.dateBasis !== "reported-submission-day" || card.submittedAsPrinted !== fact.printed ||
+        card.receiptSha256 !== fact.cardSha256 || card.product !== fact.product || card.age !== fact.age ||
+        row.priceGbp !== fact.priceGbp || card.price !== "£" + row.priceGbp.toFixed(2) ||
+        !isValidObservedAt(row.observedAt, Date.parse(card.readAt))) return false;
+    const day = new Date(row.observedAt);
+    return row.observedAt === day.toISOString().slice(0, 10) && fact.printed.startsWith("Last submitted " +
+      day.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) + ", ");
+  }
+  const weeks = /^Updated ([1-9]\d?) weeks? ago$/.exec(row.checkedAge);
+  if (!weeks || card.submittedAsPrinted !== undefined || row.dateBasis !== "earliest-week-bound" ||
+      card.price !== "£ " + row.priceGbp.toFixed(2)) return false;
+  const earliest = new Date(Date.parse(card.readAt) - (Number(weeks[1]) + 1) * 7 * 86_400_000);
+  return row.observedAt === earliest.toISOString().slice(0, 10);
+}
+
 function ukReportMatches(sourceId: string, row: DirectoryPrice, path: string) {
   if (row.currency !== "GBP" || !/^[a-f0-9]{64}$/.test(row.receiptSha256 ?? "")) return false;
   if (sourceId === "pint-tracker-ni") {
@@ -72,6 +134,99 @@ function ukReportMatches(sourceId: string, row: DirectoryPrice, path: string) {
   if (row.basis === "named") return row.servingSize === "Not stated";
   return row.basis === "pint" && row.reportCount === 1 && row.category === "beer" &&
     row.drinkLabel === "Beer" && row.servingSize === "Pint";
+}
+
+// A coordinate match on one public page cannot authorise a similarly named
+// pub. Retain the reviewed OSM reference, menu owner and page digest together.
+const chesterPages = new Map(Object.entries(owners["out-in-chester"]));
+const chesterSections: Record<string, readonly string[]> = {
+  "Bottles & Cans": ["beer", "other", "alcohol-free"],
+  Draught: ["beer", "other", "alcohol-free"],
+  Cocktails: ["cocktail", "other", "alcohol-free", "shot"],
+  "Soft Drinks": ["soft-drink", "coffee", "alcohol-free"],
+  Spirits: ["other", "gin", "rum", "whisky", "vodka", "alcohol-free", "wine", "shot"],
+  Wine: ["wine", "alcohol-free"],
+  "bottled-beer": ["beer", "other", "alcohol-free"],
+  drinks: ["coffee", "soft-drink", "other", "beer", "wine"],
+  "hot-drink": ["soft-drink", "coffee"],
+  "hot-drinks": ["soft-drink", "coffee"],
+  shot: ["shot"],
+};
+
+// Compare the entire printed product and measure. The directory uses "item"
+// for some named pitchers and "each" for several coffees on one line.
+function chesterMeasureMatches(row: DirectoryPrice, printed: string) {
+  const { drinkLabel: name, servingSize: size } = row;
+  const unit = size.toLowerCase();
+  if (size === "Half pint") return printed === name + " ( half )";
+  if (size === "Pint (assumed)") {
+    if (!row.additional || row.evidence?.section !== "Draught") return false;
+    if (row.category === "beer") {
+      return printed === name && beerPintServing("beer", null, name) && !/\b(?:half|thirds?)\b|[½⅓⅔]/i.test(name);
+    }
+    return row.category === "alcohol-free" && printed === name + " ( item )" &&
+      /^(?:Peroni Nastro Azzurro 0\.0%|Rekorderlig 0% Strawberry-Lime|Guinness 0%)$/.test(name);
+  }
+  if (size === "Half-bottle") return row.category === "wine" && printed === name + " ( half-bottle )";
+  if (size === "Pitcher") return printed === name + " ( pitcher )" ||
+    (/\bpitcher$/i.test(name) && (printed === name || printed === name + " ( item )"));
+  if (size === "Not stated") {
+    if (printed.endsWith(" ( each )")) return printed.slice(0, -9).split(" / ").includes(name);
+    return printed === name || printed === name + " ( item )";
+  }
+  const ml = /^(\d{2,3}ml)( bottle)?$/.exec(size);
+  if (!ml) return /^(?:Bottle|Glass|Pint|Can|Single|8oz)$/.test(size) && printed === name + " ( " + unit + " )";
+  const volume = ml[1]!;
+  const units = ml[2] ? ["bottle"] : [volume, "glass", "item"];
+  return units.some((kind) => {
+    const prefix = printed.slice(0, -(kind.length + 5));
+    if (!printed.endsWith(" ( " + kind + " )")) return false;
+    if (prefix === name) return kind === volume || (kind === "item" && name.split(" ").includes(volume));
+    return prefix === name + " " + volume || prefix === name + " (" + volume + ")";
+  });
+}
+
+function chesterMenuMatches(row: DirectoryPrice) {
+  const owner = chesterPages.get(row.sourceUrl);
+  const proof = row.evidence;
+  if (!owner || !proof || row.venueId !== owner.venueId || row.venueName !== owner.venueName ||
+      row.osmId !== owner.osmId || proof.heading !== owner.publishedName ||
+      row.observedAt !== row.readAt || row.dateBasis !== "read" ||
+      row.priceSource !== "Out In Chester menu photos" || row.checkedAge !== "Menu photos, date not printed") return false;
+  const matches = (receipt: { readAt: string; receiptSha256: string }) =>
+    row.readAt === receipt.readAt && row.receiptSha256 === receipt.receiptSha256;
+  if (!matches(owner) && !(row.additional && "otherReceipts" in owner && owner.otherReceipts.some(matches))) return false;
+  if (!proof.section || !Object.hasOwn(chesterSections, proof.section) || !chesterSections[proof.section]!.includes(row.category)) return false;
+  if (row.category === "beer" && (isCiderLabel(row.drinkLabel) || isNonAlcoholicDrink(row.drinkLabel))) return false;
+  const amount = " £ " + row.priceGbp.toFixed(2);
+  return row.currency === "GBP" && Number(row.priceGbp.toFixed(2)) === row.priceGbp &&
+    proof.display.endsWith(amount) && chesterMeasureMatches(row, proof.display.slice(0, -amount.length));
+}
+
+const reportPages = new Map(Object.entries(owners["reported-pint-pages"]));
+
+function matchesPintReport(row: DirectoryPrice, sourceId: string) {
+  const branch = reportPages.get(row.sourceUrl);
+  const proof = row.evidence;
+  if (!branch || !proof || row.venueId !== branch.venueId || row.venueName !== branch.venueName ||
+      row.osmId !== branch.osmId || row.receiptSha256 !== branch.receiptSha256 ||
+      row.currency !== "GBP" || row.basis !== "pint" || row.servingSize !== "Pint" ||
+      row.priceGbp !== Number(row.priceGbp.toFixed(2))) return false;
+  const amount = "£" + row.priceGbp.toFixed(2);
+  if (sourceId === "pubscene-uk") {
+    const category = isCiderLabel(row.drinkLabel) ? "other" : row.drinkLabel.includes("alcohol-free") ? "alcohol-free" : "beer";
+    return row.category === category && proof.fhrsId === "219989" && proof.heading === "Cheapest verified pints" &&
+      proof.menuDate === "2026-09-09" && row.observedAt === proof.menuDate && row.checkedAge === "Menu dated " + proof.menuDate &&
+      proof.display === branch.publisherName + row.drinkLabel + "Menu dated 9 Sep 2026Price may be out of date" + amount;
+  }
+  if (row.category !== "beer" || row.checkedAge !== "Reported " + row.observedAt || proof.price !== row.priceGbp) return false;
+  if (sourceId === "getpint-ni") {
+    return row.drinkLabel === "Harp" && proof.currency === "GBP" && proof.status === "approved" &&
+      proof.display === "Pint of Harp at " + branch.publisherName && row.observedAt === proof.validFrom &&
+      Date.parse(proof.at ?? "") === Date.parse(row.observedAt);
+  }
+  return sourceId === "guinness-map-uk" && row.drinkLabel === "Guinness" && proof.zero === false &&
+    proof.display === amount + " a pint" && proof.at === row.observedAt;
 }
 
 /** Keep the reported date or conservative age separate from the page read. */
@@ -88,6 +243,11 @@ export function directoryPriceRows(pack: DirectoryPack, sourceId: string): Direc
     try {
       const url = openDataSourceUrl(sourceId, row.sourceUrl);
       if (url.search || url.hash) return false;
+      if (sourceId === "out-in-chester") return chesterMenuMatches(row);
+      if (sourceId === "guinness-map-uk" || sourceId === "pubscene-uk" || sourceId === "getpint-ni") {
+        return matchesPintReport(row, sourceId);
+      }
+      if (sourceId === "pintindex-uk") return pintIndexMatches(row, url.pathname, readAt);
       if (sourceId === "london-pint-finder") return londonMenuMatches(row, url.pathname);
       if (sourceId === "pinpint-uk" || sourceId === "pint-tracker-ni") return ukReportMatches(sourceId, row, url.pathname);
       return sourceId === "unipints-uk"

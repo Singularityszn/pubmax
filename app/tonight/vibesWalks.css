@@ -41,6 +41,8 @@
 :is([data-vibes-hold="nights"], [data-vibes-hold="wait"]) ~ .vibesNights[data-early] > .vibesSectionHead { min-height: var(--control-height); }
 :is([data-vibes-hold="nights"], [data-vibes-hold="wait"]) ~ .vibesNights[data-early] > .vibesNightsHold { display: block; height: var(--vibes-nights-hold, auto); overflow: hidden; }
 [data-vibes-hold="nights"] ~ .vibesNights[data-early] > .vibesWalks { margin-top: var(--space-4); }
+.vibesLayout:not(:has(> [data-vibes-hold="nights"])) .vibesWalkHeld,
+[data-vibes-hold="nights"] ~ .vibesNights[data-early] > .vibesWalks .vibesWalkLead { display: none; }
 :is([data-vibes-hold="nights"], [data-vibes-hold="wait"]) ~ .vibesNights[data-early] > .vibesOwnPlan,
 [data-vibes-hold="wait"] ~ .vibesNights[data-early] > .vibesWalks { display: none; }
 

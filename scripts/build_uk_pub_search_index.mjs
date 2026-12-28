@@ -13,6 +13,7 @@ import { birminghamMemberClubOsmIds } from "./lib/birminghamMemberClubs.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const UK_SOURCE = "data/osm/uk/uk_osm_pubs.json";
+const UNNAMED_SOURCE = "data/osm/uk/uk_osm_unnamed_pubs.json";
 const IE_SOURCE = "data/osm/ie/ie_osm_pubs.json";
 const BIRMINGHAM_SOURCE = path.join(ROOT, "data", "cities", "birmingham", "osm_pubs.json");
 const OUTPUT = path.join(ROOT, "data", "generated", "uk_pub_search.json");
@@ -52,16 +53,19 @@ function pubSearchRows(pubs) {
 }
 
 async function main() {
-  const [raw, birmingham, ireland] = await Promise.all([
+  const [raw, birmingham, ireland, unnamed] = await Promise.all([
     readFile(path.join(ROOT, UK_SOURCE), "utf8").then(JSON.parse),
     readFile(BIRMINGHAM_SOURCE, "utf8").then(JSON.parse),
     readFile(path.join(ROOT, IE_SOURCE), "utf8").then(JSON.parse),
+    readFile(path.join(ROOT, UNNAMED_SOURCE), "utf8").then(JSON.parse),
   ]);
   const excludedOsmIds = birminghamMemberClubOsmIds(birmingham.pubs);
   const rows = pubSearchRows(raw.pubs.filter((pub) => !excludedOsmIds.has(pub.osmId)));
   // A pub OSM maps twice is one hit under the node the map draws.
   const { rows: mergedRows } = mergeOsmTwins(rows);
+  // Match the map's separate unnamed layer. Only a reviewed name yields a search row.
   const hits = mergedRows.map((row) => row.slice(0, 5));
+  hits.push(...pubSearchRows(unnamed.pubs.filter((pub) => pub.nameEvidence && !excludedOsmIds.has(pub.osmId))));
   if (hits.length < 10_000) {
     throw new Error(
       `UK pub search index only found ${hits.length} named pubs (expected ~38k)`,

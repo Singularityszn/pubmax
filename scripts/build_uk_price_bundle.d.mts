@@ -16,6 +16,8 @@ export type SiteHarvestLaneReport = {
 
 export declare function osmPubIdentities(
   snapshotPubs: ReadonlyArray<Record<string, unknown>>,
+  reviewedOwners?: ReadonlyMap<string, string>,
+  cityRows?: ReadonlyArray<Record<string, unknown>>,
 ): Map<string, BranchIdentity>;
 
 export declare function siteHarvestContext(
@@ -23,7 +25,10 @@ export declare function siteHarvestContext(
   pubs: ReadonlyArray<{ ref: string; name: string; lat: number; lng: number }>,
   owners: Map<string, string>,
   snapshotPubs: ReadonlyArray<Record<string, unknown>>,
+  drinkVenues?: ReadonlyArray<Record<string, unknown>>,
 ): { owners: Map<string, string>; servedRefs: Set<string>; pubIdentities: Map<string, BranchIdentity> };
+
+export declare function reconcilePrintedMenuReadings(held: Map<string, UkPriceBundleRow>): void;
 
 export declare function addSiteHarvestRows(
   harvestRows: ReadonlyArray<Record<string, unknown>>,
