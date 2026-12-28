@@ -57,7 +57,7 @@ export function UntimedBranchDeals({ branch }: { branch: UntimedBranchOffers }) 
       </>}
     </details>}
     {!chain && <div className="pubOfferActions">
-      <a href={branch.source} target="_blank" rel="noopener noreferrer">Check {more.length ? "offers" : "offer"} with the pub</a>
+      <a href={branch.source} target="_blank" rel="noopener noreferrer">Check {more.length ? "offers" : "offer"} with the venue</a>
     </div>}
   </section>;
 }

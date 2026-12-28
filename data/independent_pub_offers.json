@@ -1,5 +1,5 @@
 {
-  "notice": "Check eligibility, days and times with the pub",
+  "notice": "Check eligibility, days and times with the venue",
   "branches": {
     "venue-1lsscql": {
       "name": "The Walrus and The Carpenter", "address": "45, Monument Street, London, EC3R 8BU",
@@ -97,6 +97,14 @@
         {"title": "Six Sourz for £5", "terms": "Buy six together."},
         {"title": "Two bombs for £6", "terms": "Ask which bombs qualify."},
         {"title": "Double up premium spirits for £2.50 extra", "terms": "The upgrade requires a premium spirit purchase."}
+      ]
+    },
+    "venue-uk-w137389399": {
+      "name": "Bar Revenge", "address": "7 Marine Parade, Brighton, BN2 1TA",
+      "source": "https://revenge.co.uk/r-bar-drinks-menu/", "checkedAt": "2026-12-27T02:09:58.492Z",
+      "offers": [
+        {"title": "Two bombs for £6", "terms": "R-Bar lists nine bombs at £3.50 each. Ask which pairs qualify and when."},
+        {"title": "Two shooters for £7", "terms": "R-Bar lists 11 shooters at £4 each. It donates 50p per Crash The Cis-tem shooter to Trans Pride Brighton. Ask which pairs qualify and when."}
       ]
     },
     "venue-uk-n11459669643": {
@@ -200,6 +208,15 @@
       "checkedAt": "2026-12-19T21:19:21.223Z",
       "offers": [
         {"title": "10% off for CAMRA members", "terms": "Ask which purchases qualify and whether other offers can be combined. The pub also mentions a separate loyalty card."}
+      ]
+    },
+    "venue-uk-n2766493528": {
+      "name": "The Thirsty Scholar", "address": "International Students House, 229 Great Portland Street, London W1W 5PN",
+      "source": "https://www.ishvenues.uk/wp-content/uploads/2025/07/TTS-Menu-2025.pdf",
+      "checkedAt": "2026-12-27T13:40:45.021Z",
+      "offers": [
+        {"title": "Alternative milk or syrup for 50p extra", "terms": "With a drink. You need a free membership card for entry. The price comes from the April 2025 menu. Check the current price at the bar."},
+        {"title": "Extra shot for 70p", "terms": "With a drink. You need a free membership card for entry. The price comes from the April 2025 menu. Check the current price at the bar."}
       ]
     },
     "venue-uk-n28892511": {
@@ -575,6 +592,15 @@
       "checkedAt": "2026-12-19T20:45:32.602Z",
       "offers": [
         {"title": "Early Diner gives 10% off the table bill", "terms": "Dine at Sach’s Kitchen and pay the entire table bill before 6.30pm. No other promotions apply. Check qualifying days when booking."}
+      ]
+    },
+    "venue-uk-w186310152": {
+      "name": "Central", "address": "64 Park Row, Bristol BS1 5LE",
+      "source": "https://www.centralkaraoke.uk/food-drink",
+      "checkedAt": "2026-12-27T13:44:41.073Z",
+      "offers": [
+        {"title": "Six bottles of beer for £27.50", "terms": "Karaoke room orders only. Pay for the room separately in full when booking, from £8 per person (£1.50 fee online). Minimum 2 guests Sunday to Thursday, 4 on Fridays, Saturdays and special days. Open daily from 6pm until late. Under-18s need an adult and must leave by 9pm. Bring photo ID for alcohol."},
+        {"title": "Twelve 25ml shots for £38", "terms": "Choose your shots. Two free jugs of mixer come with a separate spirit bottle order. Karaoke room orders only. Pay for the room separately in full when booking, from £8 per person (£1.50 fee online). Minimum 2 guests Sunday to Thursday, 4 on Fridays, Saturdays and special days. Open daily from 6pm until late. Under-18s need an adult and must leave by 9pm. Bring photo ID for alcohol."}
       ]
     },
     "venue-uk-w188821488": {
@@ -1228,6 +1254,15 @@
       "checkedAt": "2026-12-20T02:39:02.939Z",
       "offers": [
         {"title": "Buffet add-on · glass of fizz for £4 per person", "terms": "Book a function buffet. Afternoon tea costs £12.50 per person for at least 15 people. Other buffets need at least 30 people. Per person, traditional cold costs £11.50, pie and peas £12, premium hot £13 or premium hot and cold £14.50. The glass of fizz costs £4 extra per person."}
+      ]
+    },
+    "venue-bhm-1cnswoa": {
+      "name": "Noel's Bar & Restaurant", "address": "22 Waterfront Walk, Birmingham B1 1SN",
+      "source": "https://noelsbar.co.uk/wp-content/uploads/2026/07/Noels-Sharing-cocktail-2026.pdf",
+      "checkedAt": "2026-12-28T05:48:15.209Z",
+      "offers": [
+        {"title": "Tropic Like It’s Hot cocktail trio for £39", "terms": "The price covers Blue Treasure Island, Petal & Thorn and Fig in the Fog together. The bar accepts walk-ins only."},
+        {"title": "Shots & Giggles for £45.50", "terms": "Six tequila jelly shots in lime shells. Choose Summer Berries, Lemon & Lime or a mix of both. The bar accepts walk-ins only."}
       ]
     },
     "venue-bhm-bmv626": {

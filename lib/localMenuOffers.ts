@@ -9,6 +9,13 @@ const holidayExceptions: NonNullable<PubOffer["exceptions"]> = {
   "2027-01-01": [],
 };
 
+const cavellsEspresso = {
+  title: "Extra espresso shots for £1.50",
+  terms: "The breakfast coffee menu lists this as a supplement. Ask how many shots £1.50 covers.",
+  source: "https://www.cavellscafebar.com/menu-1",
+  checkedAt: "2026-12-28T06:21:37.027Z",
+};
+
 const daily = [1, 2, 3, 4, 5, 6, 0];
 const classicAndSpritzOffers = {
   title: "Two classic cocktails for £10",
@@ -554,6 +561,22 @@ export const localMenuOffers: PubOffer[] = [
     dayDeals: [{ days: [3] }],
   },
   {
+    venueId: "venue-uk-w137389399", name: "Bar Revenge",
+    area: "Kemptown", town: "Brighton", address: "7 Marine Parade, Brighton, BN2 1TA",
+    lat: 50.8201, lng: -0.13589, checkedAt: "2026-12-27T02:09:58.492Z",
+    source: "https://revenge.co.uk/r-bar-drinks-menu/",
+    title: "40% off marked drinks until 8pm",
+    terms: "Every day from opening until 8pm at R-Bar. Only servings marked with an asterisk qualify. Wine is by the glass only.",
+    windows: [],
+    dayDeals: [
+      { days: daily, until: "20:00" },
+      {
+        days: daily, title: "Two signature cocktails for £16",
+        terms: "All day, every day at R-Bar. A personalised topper costs 50p extra on That’s That Me Espresso (Martini), Brighton Pornstar or Total Slag.",
+      },
+    ],
+  },
+  {
     venueId: "venue-uk-n311626674", name: "The Bull Inn",
     area: "Barming", town: "Maidstone", address: "5 Tonbridge Road, Maidstone ME16 9HB",
     lat: 51.26326, lng: 0.47017, checkedAt: "2026-12-27T20:00:52.167Z",
@@ -669,8 +692,28 @@ export const localMenuOffers: PubOffer[] = [
     source: "https://www.cavellscafebar.com/",
     title: "Two cocktails for £12",
     terms: "Saturdays only. Ask which cocktails qualify and when the offer runs.",
-    windows: [],
+    windows: [
+      { ...cavellsEspresso, days: [1, 2, 3, 4, 5, 6], start: "09:00", end: "11:30" },
+      { ...cavellsEspresso, days: [0], start: "10:00", end: "12:00" },
+    ],
     dayDeals: [{ days: [6] }],
+  },
+  {
+    venueId: "venue-bhm-1cnswoa", name: "Noel's Bar & Restaurant",
+    area: "Waterfront Walk", town: "Birmingham", address: "22 Waterfront Walk, Birmingham B1 1SN",
+    lat: 52.475491, lng: -1.907523, checkedAt: "2026-12-28T05:46:19.481Z",
+    source: "https://noelsbar.co.uk/the-bar-menus/",
+    title: "40% off selected wines",
+    terms: "Thursdays at the bar. Ask which wines and serving sizes qualify. The bar accepts walk-ins only.",
+    windows: [],
+    dayDeals: [
+      { days: [4] },
+      {
+        days: [5],
+        title: "30% off selected champagne",
+        terms: "Fridays at the bar. Ask which champagnes and serving sizes qualify. The bar accepts walk-ins only.",
+      },
+    ],
   },
   {
     venueId: "venue-uk-n569549924", name: "The Doghouse",

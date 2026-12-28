@@ -7,6 +7,24 @@ import { publishedOffers } from "@/lib/publishedOffers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+it("presents restaurant offers without describing the restaurant as a pub", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2027-01-07T17:00:00Z"));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<PubHappyHour venueId="venue-bhm-1cnswoa" />));
+    await act(async () => { vi.advanceTimersByTime(1); });
+    expect(host.textContent).toContain("40% off selected wines");
+    expect(host.textContent).toContain("Shots & Giggles for £45.50");
+    expect(host.textContent).not.toContain("with the pub");
+    expect(host.querySelector("button")).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    vi.useRealTimers();
+  }
+});
+
 it("shows only branch-specific terms and never promises a time or a calendar event", async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-12-19T16:00:00Z"));
