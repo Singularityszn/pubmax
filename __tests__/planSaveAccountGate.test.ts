@@ -236,8 +236,9 @@ it("refuses a save and a change that another site sends from this browser", asyn
 });
 
 it("gives the Plan to the account that asks from that browser, once, and then the cookie alone changes nothing", async () => {
-  const saved = await guestSave();
-  const first = signedInAs("user-first");
+  const key = `plan-save-${crypto.randomUUID()}`;
+  const saved = await guestSave("", key);
+  const first = await accountWithHandle("first");
   expect((await claimFor(saved.id, signedInAs("user-elsewhere"))).status).toBe(403);
   expect(memoryPlanHostUserId(saved.id)).toBeNull();
 
@@ -253,6 +254,15 @@ it("gives the Plan to the account that asks from that browser, once, and then th
   const signedOut = await cancel(saved.id, { cookie: saved.cookie });
   expect(signedOut.status).toBe(401);
   expect((await signedOut.json()).code).toBe("PLAN_SIGN_IN_REQUIRED");
+
+  // That browser sends its save again with no sign-in. The Plan is the account's now, so the answer carries no Plan and no seat.
+  const replay = await guestSave(saved.cookie, key);
+  expect([replay.response.status, replay.body.code, replay.body.plan]).toEqual([401, "PLAN_SIGN_IN_REQUIRED", undefined]);
+  expect(replay.response.headers.get("set-cookie")).toBeNull();
+  // The account that took the Plan still gets a Plan when it sends that save again.
+  const own = await save({ ...first, cookie: saved.cookie }, "", key);
+  expect(own.status).toBe(201);
+  expect(memoryPlanHostUserId((await own.json() as { plan: { plan: { id: string } } }).plan.plan.id)).toBe("user-first");
 });
 
 it("gives a Plan saved with no account only to an account whose person asked for that Plan", async () => {
@@ -264,6 +274,12 @@ it("gives a Plan saved with no account only to an account whose person asked for
     const unasked = await claimFor(saved.id, account, keep);
     expect([unasked.status, (await unasked.json()).code]).toEqual([428, "PLAN_ACCOUNT_CLAIM_ASK"]);
   }
+  expect(memoryPlanHostUserId(saved.id)).toBeNull();
+  // An ask whose body is past the size limit is refused before it is read, and takes nothing.
+  const oversized = await CLAIM(new Request(`http://localhost/api/plans/${saved.id}/session`, {
+    method: "PUT", headers: account, body: JSON.stringify({ keep: saved.id, padding: "x".repeat(64 * 1024) }),
+  }), at(saved.id));
+  expect([oversized.status, (await oversized.json()).code]).toEqual([413, "PAYLOAD_TOO_LARGE"]);
   expect(memoryPlanHostUserId(saved.id)).toBeNull();
   expect((await cancel(saved.id, { cookie: saved.cookie })).status).toBe(200);
   expect((await claimFor(saved.id, account)).status).toBe(200);
