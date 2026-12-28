@@ -45,7 +45,6 @@ export type TabChange =
   | { type: "void" };
 
 export type SoldDrink = { field: string; name: string; quantity: number; pence: number };
-export type NightTotals = { tabs: number; drinks: SoldDrink[]; takingsPence: number };
 export type BusinessTabs = {
   /** False until the tabs table exists. */
   ready: boolean;
@@ -53,7 +52,6 @@ export type BusinessTabs = {
   open: (Tab & { totalPence: number })[];
   /** The tabs closed in this trading night, newest first. Empty when the read asked for the open tabs only. */
   closed: (Tab & { totalPence: number })[];
-  night: NightTotals;
 };
 
 const whole = (value: unknown, min: number, max: number): value is number =>
@@ -170,13 +168,6 @@ export function drinksSold(tabs: readonly Pick<Tab, "lines">[]): SoldDrink[] {
     sold.set(line.field, drink);
   }
   return [...sold.values()].sort((a, b) => b.quantity - a.quantity || a.name.localeCompare(b.name));
-}
-
-/** What the pub sold on its closed tabs. An open tab and a void tab count for nothing. */
-export function nightTotals(tabs: readonly TabState[]): NightTotals {
-  const closed = tabs.filter((tab) => tab.status === "closed");
-  const drinks = drinksSold(closed);
-  return { tabs: closed.length, drinks, takingsPence: drinks.reduce((sum, drink) => sum + drink.pence, 0) };
 }
 
 /**

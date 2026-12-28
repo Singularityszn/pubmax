@@ -130,7 +130,7 @@ describe("a pub's tabs", () => {
     four = await changed(four, { type: "remove", line: 1 });
     expect(four).toMatchObject({ revision: 3, lines: [{ ...GUINNESS, quantity: 5 }], totalPence: 3100 });
     expect((await tabs()).open.map((tab) => [tab.label, tab.totalPence])).toEqual([["Table 4", 3100], ["Bar", 3000], ["Garden", 0]]);
-    expect((await tabs()).night).toEqual({ tabs: 0, drinks: [], takingsPence: 0 });
+    expect((await tabs()).closed).toEqual([]);
 
     const voided = await changed(await changed(garden, { type: "add", lines: [GUINNESS] }), { type: "void" });
     expect(voided).toMatchObject({ status: "void", closedAt: expect.any(String) });
@@ -143,16 +143,11 @@ describe("a pub's tabs", () => {
       currency: "GBP",
       open: [],
       closed: [bar, four],
-      night: {
-        tabs: 2,
-        drinks: [{ field: GUINNESS.field, name: "Guinness", quantity: 5, pence: 3100 }, { field: WINE.field, name: "House red", quantity: 4, pence: 3000 }],
-        takingsPence: 6100,
-      },
     });
-    // The bar's screen asks for the open tabs only. The night still counts every closed one.
-    const screen = await (await GET(new Request(`${URL}?venueId=${PUB}&tabs=open`))).json() as BusinessTabs;
-    expect(screen).toEqual({ ...await tabs(), closed: [] });
-    expect(screen.night.takingsPence).toBe(6100);
+    // The bar's screen asks for the open tabs only, on a timer. No closed tab is read for it.
+    const reads = vi.spyOn(pubTabsStore(), "read");
+    expect(await (await GET(new Request(`${URL}?venueId=${PUB}&tabs=open`))).json()).toEqual({ ...await tabs(), closed: [] });
+    expect(reads.mock.calls.map(([, since]) => since)).toEqual([null, expect.any(String)]);
   });
 
   it("tells the second of two phones that the tab changed, hands it the tab as it stands and writes nothing", async () => {
@@ -248,7 +243,7 @@ describe("a pub's tabs", () => {
     const closing = randomUUID();
     const closed = await changed(three, { type: "close" }, closing);
     expect(await changed(three, { type: "close" }, closing)).toEqual(closed);
-    expect((await tabs()).night).toMatchObject({ tabs: 1, takingsPence: 2740 });
+    expect((await tabs()).closed.map((tab) => tab.totalPence)).toEqual([2740]);
 
     // An attempt with no key, or a key that is not a uuid, is refused before anything is written.
     for (const key of [undefined, "", "table-4", 7, null]) {
@@ -376,10 +371,10 @@ describe("a pub's tabs", () => {
     await changed(await changed(await open("Table 4"), { type: "add", lines: [GUINNESS] }), { type: "close" });
     const late = await open("Bar");
     vi.setSystemTime(new Date("2026-12-28T01:00:00.000Z"));
-    expect((await tabs()).night).toMatchObject({ tabs: 1, takingsPence: 1240 });
+    expect((await tabs()).closed.map((tab) => tab.totalPence)).toEqual([1240]);
     vi.setSystemTime(new Date("2026-12-28T12:00:00.000Z"));
     // The next day starts from nothing sold. A tab left open is still there.
-    expect(await tabs()).toMatchObject({ open: [late], closed: [], night: { tabs: 0, takingsPence: 0 } });
+    expect(await tabs()).toMatchObject({ open: [late], closed: [] });
   });
 
   it("shows a later operator of the same pub none of the earlier operator's tabs, and gives them back when the earlier one returns", async () => {
@@ -406,7 +401,7 @@ describe("a pub's tabs", () => {
     for (const method of ["read", "change", "open"] as const) vi.spyOn(pubTabsStore(), method).mockRejectedValue(missing);
     const response = await read(PUB);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ready: false, currency: "GBP", open: [], closed: [], night: { tabs: 0, drinks: [], takingsPence: 0 } });
+    expect(await response.json()).toEqual({ ready: false, currency: "GBP", open: [], closed: [] });
     for (const sent of [send(POST, "POST", { venueId: PUB, label: "Bar" }), change({ id: "b3410000-0000-4000-8000-000000000009", revision: 0 }, { type: "close" })]) {
       const refused = await sent;
       expect(refused.status).toBe(503);

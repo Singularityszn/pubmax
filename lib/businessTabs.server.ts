@@ -5,7 +5,7 @@ import { currencyForVenueId } from "@/lib/formatGbp";
 import { log } from "@/lib/log";
 import { SPIRIT_MEASURE_ML } from "@/lib/pubCosts";
 import { costsNotReady, pubCostsStore } from "@/lib/pubCostsStore";
-import { changeTab, nightTotals, roundPrices, tabTotalPence, tradingNightStart, type BusinessTabs, type RoundPrice, type Tab, type TabChange } from "@/lib/pubTabs";
+import { changeTab, roundPrices, tabTotalPence, tradingNightStart, type BusinessTabs, type RoundPrice, type Tab, type TabChange } from "@/lib/pubTabs";
 import { pubTabsStore, tabsNotReady } from "@/lib/pubTabsStore";
 import { tabLineChanges, tabPours, type PubRecipes } from "@/lib/tabSales";
 
@@ -32,14 +32,18 @@ async function pubRecipes(venueId: string): Promise<PubRecipes | null> {
   return { links: pours.links, specs: pours.specs, spiritMeasureMl: pours.spiritMeasureMl ?? SPIRIT_MEASURE_ML[currencyForVenueId(venueId)] };
 }
 
-/** The pub's open tabs and what it sold tonight. THROWS when they cannot be read, except before migration 0345, which reads as not ready. */
-export async function readBusinessTabs(venueId: string, now: Date = new Date()): Promise<BusinessTabs> {
+/**
+ * The pub's open tabs, and with `closedToo` the tabs it closed tonight. The bar's screen reads this on a timer and
+ * shows the open tabs only, so it asks for no closed tab and none is read. THROWS when they cannot be read, except
+ * before migration 0345, which reads as not ready.
+ */
+export async function readBusinessTabs(venueId: string, closedToo: boolean, now: Date = new Date()): Promise<BusinessTabs> {
   const currency = currencyForVenueId(venueId);
   let tabs: Tab[];
   try {
-    tabs = await pubTabsStore().read(venueId, tradingNightStart(now).toISOString());
+    tabs = await pubTabsStore().read(venueId, closedToo ? tradingNightStart(now).toISOString() : null);
   } catch (error) {
-    if (tabsNotReady(error)) return { ready: false, currency, open: [], closed: [], night: nightTotals([]) };
+    if (tabsNotReady(error)) return { ready: false, currency, open: [], closed: [] };
     throw error;
   }
   const closed = tabs.filter((tab) => tab.status === "closed").sort((a, b) => b.closedAt!.localeCompare(a.closedAt!));
@@ -48,7 +52,6 @@ export async function readBusinessTabs(venueId: string, now: Date = new Date()):
     currency,
     open: tabs.filter((tab) => tab.status === "open").sort((a, b) => a.openedAt.localeCompare(b.openedAt)).map(withTotal),
     closed: closed.map(withTotal),
-    night: nightTotals(closed),
   };
 }
 

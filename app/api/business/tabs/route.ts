@@ -56,8 +56,7 @@ export async function GET(request: Request): Promise<Response> {
   const pub = await operatedPub(caller.accountId, asked.get("venueId"));
   if (!pub.ok) return pub.response;
   try {
-    const tabs = await readBusinessTabs(pub.venueId);
-    return jsonNoStore(asked.get("tabs") === "open" ? { ...tabs, closed: [] } : tabs);
+    return jsonNoStore(await readBusinessTabs(pub.venueId, asked.get("tabs") !== "open"));
   } catch (error) {
     return failed(error, "We could not load your tabs just now.");
   }

@@ -47,8 +47,8 @@ const KEYS_KEPT = 32;
 const DAY_TABS_MAX = 3000;
 
 export type PubTabsStore = {
-  /** The open tabs and the tabs closed since `since`, in no order. A void tab is left out. */
-  read(venueId: string, since: string): Promise<Tab[]>;
+  /** The open tabs and, unless `since` is null, the tabs closed since then, in no order. A void tab is left out. */
+  read(venueId: string, since: string | null): Promise<Tab[]>;
   /**
    * One day of the pub's tabs, in no order: the tabs open now, and the tabs closed or voided from `from` up to `to`.
    * THROWS when the day holds more than DAY_TABS_MAX tabs, so a day's money is never a sum over part of it.
@@ -133,7 +133,7 @@ const shown = ({ id, label, status, lines, revision, openedAt, closedAt }: Held)
 const memoryStore: PubTabsStore = {
   async read(venueId, since) {
     return (await seenTabs(venueId))
-      .filter((row) => row.status === "open" || (row.status === "closed" && row.closedAt! >= since))
+      .filter((row) => row.status === "open" || (since !== null && row.status === "closed" && row.closedAt! >= since))
       .map(shown);
   },
   async between(venueId, from, to) {
@@ -208,8 +208,10 @@ const durableStore: PubTabsStore = {
   // One query, so a tab that closes during the read is in the answer once. A closed time exists only on a tab that is not open.
   async read(venueId, since) {
     const pub = await pubRows(venueId);
-    const found = await everyRow((start, end) => visible(admin().from("pub_tabs").select(COLUMNS), pub)
-      .neq("status", "void").or(`closed_at.is.null,closed_at.gte."${since}"`).order("id").range(start, end));
+    const found = await everyRow((start, end) => {
+      const seen = visible(admin().from("pub_tabs").select(COLUMNS), pub);
+      return (since === null ? seen.eq("status", "open") : seen.neq("status", "void").or(`closed_at.is.null,closed_at.gte."${since}"`)).order("id").range(start, end);
+    });
     return found.map(tab);
   },
   // One query for the same reason. The index on the pub, the state and the closed time serves it.
