@@ -41,6 +41,14 @@ async function openPage(page: ReactNode, url = "/near") {
   await act(async () => root.render(page));
 }
 
+/** A provider's return, an emailed link and a reload load the document afresh. Its memory is empty, and storage is as the last page left it. */
+async function loadAfresh(url: string) {
+  vi.resetModules();
+  const shell = (await import("@/components/DeferredShellExtras")).default;
+  await openPage(createElement(shell), url);
+  return shell;
+}
+
 /** A person with no account taps "Sign in" on the line of a Plan this browser saved, and the login opens. */
 async function tapSignInOnThePlanLine() {
   rememberGuestPlan(PLAN);
@@ -54,7 +62,7 @@ async function tapSignInOnThePlanLine() {
 async function signIn(userId: string, url: string) {
   auth.user = { id: userId };
   auth.identityResolved = true;
-  await openPage(createElement(DeferredShellExtras), url);
+  await loadAfresh(url);
   await vi.dynamicImportSettled();
 }
 
@@ -89,25 +97,26 @@ it("ends the first run when Join free comes back signed in on another page", asy
 it("keeps the Plan whose line opened the login when the account's identity is ready, not before", async () => {
   await tapSignInOnThePlanLine();
   auth.user = { id: "new-account" };
-  await openPage(createElement(DeferredShellExtras), `/plan/${PLAN}`);
+  const shell = await loadAfresh(`/plan/${PLAN}`);
   await vi.dynamicImportSettled();
   // The claim gives up when it is sent before the identity is ready, and nothing would send it again.
   expect(claims).toEqual([]);
 
   auth.identityResolved = true;
-  await act(async () => root.render(createElement(DeferredShellExtras)));
+  await act(async () => root.render(createElement(shell)));
   await vi.waitFor(() => expect(claims).toEqual([`/api/plans/${PLAN}/session`]));
 });
 
 it.each([
-  ["went back to the Plan", `/plan/${PLAN}`],
-  ["opened another page", "/near"],
-  ["opened a login that the Plan's line did not open", "/login?from=%2Fmap"],
-  ["was refused by the sign-in provider", `${PLAN_LOGIN}&authError=1`],
-])("gives the Plan to nobody when the person who tapped Sign in %s and somebody else signs in next", async (_name, left) => {
+  ["went back to the Plan", () => openPage(createElement(DeferredShellExtras), `/plan/${PLAN}`)],
+  ["opened another page", () => openPage(createElement(DeferredShellExtras), "/near")],
+  ["opened a login that the Plan's line did not open", () => openPage(createElement(DeferredShellExtras), "/login?from=%2Fmap")],
+  // AuthProvider has taken the error out of the address by the time the session says that nobody is signed in.
+  ["was refused by the sign-in provider, which sent them back to that login", () => loadAfresh(PLAN_LOGIN)],
+])("gives the Plan to nobody when the person who tapped Sign in %s and somebody else signs in there next", async (_name, leave) => {
   await tapSignInOnThePlanLine();
   // The login ends with nobody signed in.
-  await openPage(createElement(DeferredShellExtras), left);
-  await signIn("somebody-else", "/near");
+  await leave();
+  await signIn("somebody-else", PLAN_LOGIN);
   expect(claims).toEqual([]);
 });

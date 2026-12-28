@@ -6,6 +6,11 @@ import { safeLocalStorage } from "@/lib/safeStorage";
 // so only storage every tab shares can carry the mark. The mark ends when that
 // login ends with nobody signed in, so the next person to sign in on this
 // browser takes nothing.
+//
+// A sign-in that the provider refuses comes back to the same login address, and
+// AuthProvider takes its error out of the address before anybody can read it.
+// So the address cannot tell that return from the login the tap opened. Memory
+// can: a document that loads afresh has no tap in it.
 
 const KEY = "pubmax:guest-plan-ask:v1";
 const CHANGED = "pubmax:guest-plan-ask-changed";
@@ -13,6 +18,9 @@ const CHANGED = "pubmax:guest-plan-ask-changed";
 const FRESH_MS = 15 * 60_000;
 
 type GuestPlanAsk = { id: string; at: number };
+
+/** The Plan whose line was tapped in this document. */
+let tappedHere: string | null = null;
 
 function read(): GuestPlanAsk | null {
   try {
@@ -41,6 +49,7 @@ export function guestPlanLoginHref(planId: string): string {
 
 /** "Sign in" on one Plan's line. Only this Plan goes to the account that signs in from that login. */
 export function askToKeepGuestPlan(planId: string): void {
+  tappedHere = planId;
   write({ id: planId, at: Date.now() });
 }
 
@@ -56,15 +65,15 @@ export function endGuestPlanAsk(): void {
 }
 
 /**
- * Call on a page where nobody is signed in. The login that the Plan's line
- * opened is the only such page where the sign-in is still under way. On any
- * other page the person left that login, or the provider refused it.
+ * Call on a page where nobody is signed in. The sign-in is still under way only
+ * on the login that the Plan's line opened, in the document where the person
+ * tapped that line. Anywhere else the person left that login, or the sign-in
+ * came back with nobody signed in.
  */
 export function endGuestPlanAskOutsideItsLogin(page: Pick<Location, "pathname" | "search">): void {
   const ask = read();
   if (!ask) return;
-  const params = new URLSearchParams(page.search);
-  const underWay = page.pathname === "/login" && params.get("from") === `/plan/${ask.id}` && params.get("authError") !== "1";
+  const underWay = tappedHere === ask.id && page.pathname === "/login" && new URLSearchParams(page.search).get("from") === `/plan/${ask.id}`;
   if (!underWay) write(null);
 }
 
