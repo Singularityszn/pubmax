@@ -17,6 +17,8 @@ import { useLiveClock } from "@/lib/useLiveClock";
 import { dealHref, DealMarkers } from "./DealMarkers";
 import "./dealLayer.css";
 
+const PREVIEW_COUNT = 3;
+
 function useMapView(map: PubMap | null) {
   const [view, setView] = useState<{ center: [number, number]; bounds: ReturnType<PubMap["getBounds"]> }>();
   useEffect(() => {
@@ -110,12 +112,12 @@ export default function DealLayer({ map, london, open, active, close, area }: {
         </> : !ready ? <p role="status">{map ? "Checking deals…" : "Waiting for the map…"}</p> : <>
           <h3 aria-live="polite">{live.length ? `${live.length} live ${live.length === 1 ? "deal" : "deals"} in view` : "No live deals in view"}</h3>
           {live.length === 0 && <p>{upcoming.length ? "Coming up nearby" : "Move the map or zoom out to check another area."}</p>}
-          {rows.slice(0, showAll ? rows.length : 5).map((deal) =>
+          {rows.slice(0, showAll ? rows.length : PREVIEW_COUNT).map((deal) =>
             <DealRow key={deal.pub.venueId + offerSlotKey(deal)} deal={deal} now={now} />)}
-          {rows.length > 5 && <Button variant="ghost" onClick={() => setShowAll(!showAll)}>
+          {rows.length > PREVIEW_COUNT && <Button variant="ghost" onClick={() => setShowAll(!showAll)}>
             {showAll ? "Show fewer deals" : `See all ${rows.length} deals`}
           </Button>}
-          {rows.length > 0 && <p>Times follow the pub’s schedule. Open a deal for terms.</p>}
+          {rows.length > 0 && <p>Times follow the pub’s schedule. Zoom in for more markers.</p>}
         </>}
         {(active || ready) && <Button variant={active ? "secondary" : "primary"} onClick={() => close(!active)}>
           {active ? "Hide deal markers" : "Show live deals on map"}
