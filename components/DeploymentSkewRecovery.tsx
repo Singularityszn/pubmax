@@ -5,12 +5,11 @@ import { useCallback, useEffect, useRef } from "react";
 import {
   askHeldPageReplaced,
   DEPLOYMENT_SKEW_CHECK_EVENT,
-  expireHeldPage,
   fetchCurrentDeploymentId,
   getClientDeploymentId,
   getSessionStorage,
   hasUnsavedUserInput,
-  recoverDeploymentSkew,
+  recoverHeldDeploymentSkew,
   returnDeploymentSkewAsk,
   watchForFirstAct,
   watchForTypedText,
@@ -30,16 +29,14 @@ export default function DeploymentSkewRecovery(): null {
     checkingRef.current = true;
     // The fetch never rejects. The flag clears in the same step as the answer
     // is used, so an ask that arrives next to it is either seen or runs again.
-    void fetchCurrentDeploymentId().then((currentDeploymentId) => {
+    void fetchCurrentDeploymentId().then((currentDeploymentId) => recoverHeldDeploymentSkew({
+      clientDeploymentId,
+      currentDeploymentId,
+      storage: getSessionStorage(),
+      isDirty,
+      reload: () => window.location.reload(),
+    })).then((result) => {
       checkingRef.current = false;
-      const result = recoverDeploymentSkew({
-        clientDeploymentId,
-        currentDeploymentId,
-        storage: getSessionStorage(),
-        isDirty,
-        // The worker's held copy of this page is of the build it leaves.
-        reload: () => void expireHeldPage().then(() => window.location.reload()),
-      });
       if (result === "unavailable" || result === "deferred") returnDeploymentSkewAsk();
     });
   }, []);

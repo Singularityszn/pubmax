@@ -4,6 +4,7 @@ import {
   DEPLOYMENT_SKEW_CHECK_EVENT,
   hasUnsavedUserInput,
   recoverDeploymentSkew,
+  recoverHeldDeploymentSkew,
   requestDeploymentSkewCheckOnce,
   returnDeploymentSkewAsk,
   watchForFirstAct,
@@ -139,6 +140,26 @@ describe("deployment skew recovery", () => {
 
     expect(first).toBe("reloaded");
     expect(second).toBe("guarded");
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps text that the person types while the service worker expires its held copy", async () => {
+    const reload = vi.fn();
+    const storage = makeStorage();
+    let typed = false;
+    const expire = vi.fn(async () => { typed = true; });
+    const input = { clientDeploymentId: "build-a", currentDeploymentId: "build-b", storage, isDirty: () => typed, reload };
+
+    await expect(recoverHeldDeploymentSkew(input, expire)).resolves.toBe("deferred");
+    expect(reload).not.toHaveBeenCalled();
+    expect(storage.getItem("pubmax:deployment-skew-reloaded:v1:build-b")).toBeNull();
+
+    typed = false;
+    expire.mockImplementation(async () => {});
+    await expect(recoverHeldDeploymentSkew(input, expire)).resolves.toBe("reloaded");
+    expect(expire).toHaveBeenCalledTimes(2);
+    await expect(recoverHeldDeploymentSkew({ ...input, currentDeploymentId: "build-a" }, expire)).resolves.toBe("same");
+    expect(expire).toHaveBeenCalledTimes(2);
     expect(reload).toHaveBeenCalledTimes(1);
   });
 

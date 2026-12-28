@@ -47,7 +47,7 @@ const STALE_ANSWER_WAIT_MS = 1000;
  * the deployment is used up. Resolves on the worker's answer, or after a short
  * wait, so a worker that does not answer cannot block the reload.
  */
-export function expireHeldPage(waitMs = STALE_ANSWER_WAIT_MS): Promise<void> {
+function expireHeldPage(waitMs = STALE_ANSWER_WAIT_MS): Promise<void> {
   const worker = typeof navigator === "undefined" ? null : navigator.serviceWorker?.controller;
   if (!worker || typeof MessageChannel === "undefined") return Promise.resolve();
   return new Promise((resolve) => {
@@ -228,6 +228,22 @@ export function recoverDeploymentSkew({
 
   reload();
   return "reloaded";
+}
+
+/**
+ * The recovery for a page that a service worker may hold. The wait for the
+ * worker comes before the typed-text check, so the check and the reload are
+ * one step and text typed during the wait is kept.
+ */
+export async function recoverHeldDeploymentSkew(
+  input: DeploymentSkewRecoveryInput,
+  expire: () => Promise<void> = expireHeldPage,
+): Promise<DeploymentSkewRecoveryResult> {
+  const { clientDeploymentId, currentDeploymentId } = input;
+  if (clientDeploymentId && currentDeploymentId && clientDeploymentId !== currentDeploymentId && !input.isDirty()) {
+    await expire();
+  }
+  return recoverDeploymentSkew(input);
 }
 
 export function getClientDeploymentId(): string | null {
