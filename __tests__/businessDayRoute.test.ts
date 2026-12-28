@@ -180,6 +180,9 @@ describe("a pub's day book", () => {
       expect(await book()).toMatchObject({ tabs: { ready: true, closed: 2 }, stock: { ready: false, failed }, needs: [{ kind: "table-requests" }, { kind: "tabs-left-open" }] });
       vi.restoreAllMocks();
     }
+    // A pub that has sent more nights than one read holds is not told that nothing is on.
+    for (let sent = 0; sent < 500; sent += 1) await operatorProposalsStore().create({ venueId: PUB, accountId: "alice", type: "event", payload: { title: "Darts", onDate: "2027-01-05" } });
+    expect(await book()).toMatchObject({ tabs: { ready: true }, tables: { ready: true }, nights: { ready: false, failed: true } });
     vi.spyOn(tableRequestsStore(), "listEmailedForDay").mockRejectedValue(new Error("connection reset"));
     vi.spyOn(operatorProposalsStore(), "listNightsForVenue").mockRejectedValue(new Error("connection reset"));
     vi.spyOn(venueOperatorsStore(), "verifiedOperatorAccountIds").mockRejectedValue(new Error("connection reset"));
