@@ -210,6 +210,15 @@
         {"title": "10% off for CAMRA members", "terms": "Ask which purchases qualify and whether other offers can be combined. The pub also mentions a separate loyalty card."}
       ]
     },
+    "venue-uk-n2766493528": {
+      "name": "The Thirsty Scholar", "address": "International Students House, 229 Great Portland Street, London W1W 5PN",
+      "source": "https://www.ishvenues.uk/wp-content/uploads/2025/07/TTS-Menu-2025.pdf",
+      "checkedAt": "2026-12-27T13:40:45.021Z",
+      "offers": [
+        {"title": "Alternative milk or syrup for 50p extra", "terms": "With a drink. You need a free membership card for entry. The price comes from the April 2025 menu. Check the current price at the bar."},
+        {"title": "Extra shot for 70p", "terms": "With a drink. You need a free membership card for entry. The price comes from the April 2025 menu. Check the current price at the bar."}
+      ]
+    },
     "venue-uk-n28892511": {
       "name": "Navigation", "address": "The Navigation Inn, 2 Canal Street, Mill Hill, BB2 4DL",
       "source": "https://navigationblackburn.co.uk/",
@@ -583,6 +592,15 @@
       "checkedAt": "2026-12-19T20:45:32.602Z",
       "offers": [
         {"title": "Early Diner gives 10% off the table bill", "terms": "Dine at Sach’s Kitchen and pay the entire table bill before 6.30pm. No other promotions apply. Check qualifying days when booking."}
+      ]
+    },
+    "venue-uk-w186310152": {
+      "name": "Central", "address": "64 Park Row, Bristol BS1 5LE",
+      "source": "https://www.centralkaraoke.uk/food-drink",
+      "checkedAt": "2026-12-27T13:44:41.073Z",
+      "offers": [
+        {"title": "Six bottles of beer for £27.50", "terms": "Karaoke room orders only. Pay for the room separately in full when booking, from £8 per person (£1.50 fee online). Minimum 2 guests Sunday to Thursday, 4 on Fridays, Saturdays and special days. Open daily from 6pm until late. Under-18s need an adult and must leave by 9pm. Bring photo ID for alcohol."},
+        {"title": "Twelve 25ml shots for £38", "terms": "Choose your shots. Two free jugs of mixer come with a separate spirit bottle order. Karaoke room orders only. Pay for the room separately in full when booking, from £8 per person (£1.50 fee online). Minimum 2 guests Sunday to Thursday, 4 on Fridays, Saturdays and special days. Open daily from 6pm until late. Under-18s need an adult and must leave by 9pm. Bring photo ID for alcohol."}
       ]
     },
     "venue-uk-w188821488": {
