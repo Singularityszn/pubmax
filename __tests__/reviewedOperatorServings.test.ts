@@ -641,3 +641,48 @@ it("keeps the £10 minimum per guest at Table 11 only", () => {
   expect(venueMenuNote("venue-uk-n2916237763")).toContain("13.5%");
   expect(venueMenuNote("venue-uk-n6386762785")).toBeNull();
 });
+
+const sideHustleDinner = "https://assets.hiltonstatic.com/images/v1718959221/dx/wp/lonnmnd-nomad-london/media-library/Side-Hustle-Dining-Menu/Side-Hustle-Dining-Menu.pdf";
+const rothwellDrinks = "https://theredlionrothwell.co.uk/menus?menu=drinks";
+const cortonBreakfast = "https://thequeensarms.com/dine/menus";
+
+it.each([
+  reading("venue-uk-w244088488", "https://www.tiltedwigwarwick.co.uk/_files/ugd/6d9fab_f3788e3679ba4ec4894fdc09bd2be505.pdf",
+    "soft-drink", "Pot of Tea", 3, "Pot"),
+  reading("bar-side-hustle", sideHustleDinner, "cocktail", "Seasonal Margarita (Mango, Guava & Almond)", 18),
+  reading("venue-uk-n4528462826", "https://petitcafe.uk/wp-content/uploads/2026/11/PetitCafeDrinksAW2026-27.pdf",
+    "coffee", "Pistachio Latte", 5),
+  reading("venue-uk-n257167103", "https://www.foxandgoat.co.uk/wp-content/uploads/2025/05/Copy-of-Menu-may-25.pdf",
+    "soft-drink", "Lemon & Ginger Tea (Pot)", 3),
+  reading("venue-uk-w186310152", roomBar, "cocktail", "Twilight (passion fruit)", 36, "1L"),
+  reading("venue-uk-n7728004959", cortonBreakfast, "coffee", "Mozzo flat white", 3.5),
+  reading("venue-uk-n7728004959", cortonBreakfast, "coffee", "Mozzo cappuccino", 3.5),
+  reading("venue-uk-n7728004959", cortonBreakfast, "coffee", "Mozzo americano", 3.5),
+  reading("venue-uk-n678290897", rothwellDrinks, "alcohol-free", "Nojito", 6.5),
+])("keeps $drinkLabel on its own dated menu and out of rankings", (row) => {
+  expect(isValidUkPriceBundleRow(row)).toBe(true);
+  expect(venueDisplayMenuUpdates([row])).toMatchObject([{ drinkName: row.drinkLabel, servingSize: row.servingSize }]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+  expect(isValidUkPriceBundleRow({ ...row, menuOnly: undefined })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, venueId: "another-pub" })).toBe(false);
+});
+
+it("does not restrict the entire Rothwell and Side Hustle drinks lists", () => {
+  for (const row of [
+    reading("bar-side-hustle", sideHustleDinner, "beer", "Mexican Lager (Pacifico)", 6, "330ml"),
+    reading("venue-uk-n678290897", rothwellDrinks, "beer", "Corona", 4, "Bottle"),
+  ]) expect(isValidUkPriceBundleRow({ ...row, menuOnly: undefined })).toBe(true);
+  expect(venueDisplayMenuUpdates([reading("venue-uk-n678290897", roomBar, "alcohol-free", "Nojito", 6.5)])).toEqual([]);
+  expect(venueDisplayMenuUpdates([reading("venue-uk-n7728004959", rothwellDrinks, "coffee", "Mozzo flat white", 3.5)])).toEqual([]);
+});
+
+it.each([
+  ["venue-uk-w244088488", "April 2024"],
+  ["bar-side-hustle", "15%"],
+  ["venue-uk-n4528462826", "Berry Street"],
+  ["venue-uk-n257167103", "9am to 11am"],
+  ["venue-uk-w186310152", "1L"],
+  ["venue-uk-n7728004959", "breakfast"],
+])("states when or where the limited menu applies at %s", (id, term) => {
+  expect(venueMenuNote(id)).toContain(term);
+});
