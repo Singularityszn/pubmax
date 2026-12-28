@@ -1,6 +1,64 @@
 {
   "notice": "Check eligibility, days and times with the pub",
   "branches": {
+    "venue-uk-w552161933": {
+      "name": "Bedes Lea", "address": "112 Rownhams Lane, North Baddesley, Southampton, SO52 9LX",
+      "source": "https://www.bedeslea.co.uk/drink/",
+      "checkedAt": "2026-12-28T06:20:04.455Z",
+      "offers": [
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Pay £2 on top of the price of a listed gin, vodka or rum to make it a double. Check the measure and whether the price includes a mixer."}
+      ]
+    },
+    "venue-uk-w374419083": {
+      "name": "Coach and Horses", "address": "Cwm Crawnon Road, Llangynidr, NP8 1LS",
+      "source": "https://www.coachandhorsesllangynidr.com/_files/ugd/569ce9_31733a69f7ed47c8bbcf6a9c1c9d05e0.pdf",
+      "checkedAt": "2026-12-28T06:12:21.562Z",
+      "offers": [
+        {"title": "Children’s meal and Radnor Still carton for £6.50", "terms": "Any children’s meal includes one carton. Choose Forest Fruits, Orange, Apple, Raspberry & Red Cherry or Tropical. The menu gives no carton size or age limit."}
+      ]
+    },
+    "venue-uk-w66841790": {
+      "name": "The Mallard", "address": "Heanor Road, Ilkeston, DE7 8TJ",
+      "source": "https://www.themallardilkeston.co.uk/drink/",
+      "checkedAt": "2026-12-28T06:21:52.233Z",
+      "offers": [
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Pay £2 on top of the price of a listed gin, vodka or rum to make it a double. Check the measure and whether the price includes a mixer."}
+      ]
+    },
+    "venue-uk-w841644670": {
+      "name": "The Red Lion", "address": "Weedon Road, Northampton, NN7 4DE",
+      "source": "https://redliontruckstop.com/menu.html",
+      "checkedAt": "2026-12-28T06:12:27.828Z",
+      "offers": [
+        {"title": "Four selected pints for £18", "terms": "Choose Madri, Heineken or Guinness. Ask if you can mix choices. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Four selected pints for £16", "terms": "Choose Carling, Fosters, Atlantic, John Smith’s, Strongbow or Strongbow Dark Fruit. Ask if you can mix choices. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Double any spirit for £1.50 extra", "terms": "Add £1.50 to the single price to change a 25ml spirit to a 50ml double. Check the single price and mixer cost. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Two selected bottles of beer for £6.50", "terms": "Choose bottles of Stella Artois, Corona, Desperados, Peroni or Budweiser. The menu lists 330ml bottles. Ask if you can mix choices. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Four selected bottles of beer for £12", "terms": "Choose bottles of Stella Artois, Corona, Desperados, Peroni or Budweiser. The menu lists 330ml bottles. Ask if you can mix choices. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Two pints of beer for £8.50 during late England games", "terms": "Only when a late-evening England game is on. Check which beers qualify and when the offer starts. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Four selected bottles of ale or cider for £16", "terms": "Choose Abbot Ale, Bulmers Original, Bulmers Red or Doom Bar in 500ml bottles, or Newcastle Brown in 550ml bottles. Ask if you can mix choices. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Four 660ml bottles for £18", "terms": "Choose Tyskie or Moretti. Ask if you can mix choices. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Two 187ml bottles of wine for £8", "terms": "Choose white, red or rosé. Ask if you can mix choices. Subject to availability and change. Staff may ask for ID."},
+        {"title": "Tea or coffee with a main breakfast", "terms": "Buy any main breakfast to get a tea or coffee at no extra charge. The pub serves breakfast all day. The separate refill offer requires an order before 07:30."}
+      ]
+    },
+    "venue-uk-w210958213": {
+      "name": "Shield and Dagger", "address": "East Dundry Road, Bristol, BS14 0LN",
+      "source": "https://www.shieldanddagger.co.uk/drink/",
+      "checkedAt": "2026-12-28T06:19:16.219Z",
+      "offers": [
+        {"title": "Double a gin, vodka or rum for £2 extra", "terms": "Pay £2 on top of the price of a listed gin, vodka or rum to make it a double. Check the measure and whether the price includes a mixer."}
+      ]
+    },
+    "venue-uk-w134969852": {
+      "name": "Wadsley Jack", "address": "65, Rural Lane, Sheffield, S6 4BJ",
+      "source": "https://thewadsleyjack.co.uk/news/",
+      "checkedAt": "2026-12-28T06:21:56.650Z",
+      "offers": [
+        {"title": "Pie and a pint for £9.50 on match days", "terms": "Sheffield Wednesday match days only. Check which pints qualify. Ask when the kitchen serves the offer. The pub normally serves no food on Mondays."},
+        {"title": "Beer and a burger for £9.50 on match days", "terms": "Sheffield Wednesday match days only. Check which beer and serving size qualify. Ask when the kitchen serves the offer. The pub normally serves no food on Mondays."}
+      ]
+    },
     "venue-uk-n4513906045": {
       "name": "Cup & Craic", "address": "25, Collingwood Street, Newcastle upon Tyne, NE1 1JE",
       "source": "https://www.irishtavernncl.co.uk/menus",
