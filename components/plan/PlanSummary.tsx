@@ -21,6 +21,7 @@ import RoundStarter from "@/components/round/RoundStarter";
 import { planViewModel } from "@/components/plan/planPresentation";
 import { anchorConflictMessage, routeStopsFromGenerated } from "@/components/plan/PlanComposer";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
+import { invalidatePlanMember } from "@/lib/planMemberRead";
 import { readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { eventTimings } from "@/lib/planEventSchedule";
 import { planStopsAhead } from "@/lib/planStopsAhead";
@@ -42,7 +43,6 @@ import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import PlanEditModal from "@/components/plan/PlanEditModal";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { tryGetNightArea } from "@/lib/nightAreas";
-import { discardBody } from "@/lib/responseBody";
 import {
   canBeginPlanRouteEdit,
   livePendingRoute,
@@ -333,9 +333,8 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         setRefreshingRoute(true);
         setLocalStops(canonicalStops);
         setLocalAuthority(null);
-        void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" }, { seat: memberToken || undefined }).then(async (response) => {
-          if (!response.ok) { discardBody(response); throw new Error(); }
-          const canonical = canonicalStateFromBody(await response.json());
+        void readPlanMemberProjection(planId, "refresh").then((body) => {
+          const canonical = canonicalStateFromBody(body);
           const revision = routeRevisionFromPlanState(canonical);
           if (!canonical || revision === null) throw new Error();
           if (!active || currentRequest !== request || refreshVersion !== routeRefreshVersion.current) return;
@@ -558,12 +557,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
 
   async function reseedFromCanonical(): Promise<boolean> {
     try {
-      const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" }, { seat: memberToken || undefined });
-      if (!response.ok) {
-        discardBody(response);
-        return false;
-      }
-      const canonical = canonicalStateFromBody(await response.json());
+      const canonical = canonicalStateFromBody(await readPlanMemberProjection(planId, "refresh"));
       if (!canonical) return false;
       adoptCanonical(canonical);
       return true;
@@ -627,6 +621,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         return;
       }
       adoptCanonical(canonical);
+      invalidatePlanMember(planId);
       closeEditor();
       announce(ROUTE_SAVED_LINE);
     } catch (caught) {
@@ -736,7 +731,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
               {loadingPreview ? "Finding alternatives…" : editing ? "Editing" : isHost ? "Edit route" : "Propose swap"}
             </button>
           ) : null}
-          {!finished && isHost ? <PlanEditModal planId={planId} lockedFirstVenueId={state.plan.anchorVenueId} onSaved={adoptCanonical} /> : null}
+          {!finished && isHost ? <PlanEditModal planId={planId} lockedFirstVenueId={state.plan.anchorVenueId} onSaved={(next) => { adoptCanonical(next); invalidatePlanMember(planId); }} /> : null}
           {canSkipFirst && !editing && !pending ? (
             <button type="button" className="planSummary__edit" onClick={skipFirstStop} disabled={loadingPreview || saving || refreshingRoute}>
               First pub packed? Skip to stop 2

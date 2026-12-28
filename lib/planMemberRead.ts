@@ -12,7 +12,7 @@
 
 import { readSupabaseSessionSignal } from "@/lib/authProviderRevision";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
-import { fetchPlanSeat, parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
+import { PLAN_HTTP_ONLY_SESSION, fetchPlanSeat, parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
 import { discardBody } from "@/lib/responseBody";
 
 export type PlanMemberResult =
@@ -33,9 +33,6 @@ type Read = {
   sent: boolean;
   result: PlanMemberResult | null;
   request: Promise<PlanMemberResult>;
-  /** Settles when a newer read takes this one's place. */
-  replaced: Promise<void>;
-  replace: () => void;
 };
 
 const reads = new Map<string, Read>();
@@ -57,57 +54,68 @@ async function send(planId: string, read: Read): Promise<PlanMemberResult> {
   }
 }
 
-function begin(planId: string): Read {
-  let replace = () => {};
-  const replaced = new Promise<void>((resolve) => { replace = resolve; });
-  const capability = readPlanCapabilitySnapshot(planId);
+export const PLAN_READ_CHANGED = "pubmax:plan-route-changed";
+
+function begin(planId: string, refresh: boolean, scope: Scope): Read {
   const read: Read = {
-    page: window.location.pathname, viewer: readSupabaseSessionSignal(), capability, seat: parsePlanCapabilitySnapshot(capability).token,
-    seatEvents: watchers.get(planId)?.seatEvents ?? 0,
-    sent: false, result: null, request: Promise.resolve({ state: "unavailable" }), replaced, replace,
+    ...scope,
+    sent: false, result: null, request: Promise.resolve({ state: "unavailable" }),
   };
   read.request = send(planId, read).then((result) => {
+    const current = reads.get(planId);
+    if (!current || (current !== read && current.result && current.result.state !== "unavailable")) {
+      return { state: "unavailable" } as const;
+    }
     read.result = result;
+    if (refresh && current === read && result.state === "received" && isPlanPreviewProjection(result.body)) {
+      window.dispatchEvent(new CustomEvent(PLAN_READ_CHANGED, { detail: { planId } }));
+    }
     // With nobody watching, an answer is only shared while it is on its way.
     if (!watchers.has(planId) && reads.get(planId) === read) reads.delete(planId);
     return result;
   });
   queueMicrotask(() => { read.sent = true; });
-  reads.get(planId)?.replace();
   reads.set(planId, read);
   return read;
 }
 
-function answeredAsMember(result: PlanMemberResult): boolean {
-  return result.state === "received" && Boolean(result.body) && !isPlanPreviewProjection(result.body);
+type Scope = Pick<Read, "viewer" | "page" | "capability" | "seatEvents" | "seat">;
+
+function reuse(read: Read | undefined, scope: Scope, refresh: boolean): "replace" | "share" | "restore" {
+  if (!read || read.page !== scope.page || read.viewer !== scope.viewer || read.result?.state === "unavailable") return "replace";
+  if (read.seatEvents === scope.seatEvents && read.capability === scope.capability) {
+    return refresh && (read.sent || read.result) ? "replace" : "share";
+  }
+  // A completed member GET already used this cookie. A join must never wait on a pending preview.
+  if (!refresh && !read.seat && scope.seat === PLAN_HTTP_ONLY_SESSION && read.result?.state === "received"
+    && read.result.body && !isPlanPreviewProjection(read.result.body)) return "restore";
+  return "replace";
 }
 
-/** This view's answer for the viewer and seat here now: the one held, the one on its way, or a new one. */
-export function readPlanMember(planId: string): Promise<PlanMemberResult> {
+function request(planId: string, refresh: boolean): Promise<PlanMemberResult> {
   const read = reads.get(planId);
-  if (!read || read.page !== window.location.pathname || read.viewer !== readSupabaseSessionSignal() || read.result?.state === "unavailable") return begin(planId).request;
   const capability = readPlanCapabilitySnapshot(planId);
-  const seatEvents = watchers.get(planId)?.seatEvents ?? 0;
-  if (read.seatEvents === seatEvents && read.capability === capability) return read.request;
-  // A seat that was here has changed or gone. Its answer is not the next seat's.
-  if (read.seat) return begin(planId).request;
-  const seat = parsePlanCapabilitySnapshot(capability).token;
-  if (seat) {
-    // A seat arrived. A read that already carried its member cookie returned the member's
-    // Plan, so wait for the read that is away, or for a newer one, and then decide.
-    if (!read.result) return Promise.race([read.request, read.replaced]).then(() => readPlanMember(planId));
-    if (!answeredAsMember(read.result)) return begin(planId).request;
-  }
-  // No seat before and none now is the same stranger.
-  Object.assign(read, { capability, seat, seatEvents });
+  const scope = {
+    page: window.location.pathname, viewer: readSupabaseSessionSignal(), capability,
+    seat: parsePlanCapabilitySnapshot(capability).token, seatEvents: watchers.get(planId)?.seatEvents ?? 0,
+  };
+  const action = reuse(read, scope, refresh);
+  if (!read || action === "replace") return begin(planId, refresh, scope).request;
+  if (action === "restore") Object.assign(read, scope);
   return read.request;
 }
 
-/** Ask again, after a write, a realtime event, the poll or a retry. Callers in one task share one request. */
+export function readPlanMember(planId: string): Promise<PlanMemberResult> {
+  return request(planId, false);
+}
+
 export function rereadPlanMember(planId: string): Promise<PlanMemberResult> {
-  const read = reads.get(planId);
-  if (read && !read.sent && !read.result && read.viewer === readSupabaseSessionSignal()) return read.request;
-  return begin(planId).request;
+  return request(planId, true);
+}
+
+/** PATCH returns the saved route without the invite token. The next surface needs a complete GET. */
+export function invalidatePlanMember(planId: string): void {
+  reads.delete(planId);
 }
 
 /** Keep one Plan's answer while a surface shows it. Call the result when the surface leaves. */
@@ -128,7 +136,7 @@ export function watchPlanMember(planId: string): () => void {
       if (mine.surfaces > 0 || watchers.get(planId) !== mine) return;
       mine.stop();
       watchers.delete(planId);
-      if (reads.get(planId)?.result) reads.delete(planId);
+      reads.delete(planId);
     });
   };
 }

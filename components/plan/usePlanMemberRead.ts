@@ -41,7 +41,7 @@ import {
 } from "@/lib/authProviderRevision";
 import { hasStoredBrowserSession } from "@/lib/authClient";
 import { browserLocalStorage } from "@/components/auth/browserAuthAttempt";
-import { readPlanMember, rereadPlanMember, watchPlanMember, type PlanMemberResult } from "@/lib/planMemberRead";
+import { PLAN_READ_CHANGED, readPlanMember, rereadPlanMember, watchPlanMember, type PlanMemberResult } from "@/lib/planMemberRead";
 
 /** This view's answer, or with "refresh" a new one for a caller that heard of a change. */
 export function readPlanMemberResult(planId: string, mode: "shared" | "refresh" = "shared"): Promise<PlanMemberResult> {
@@ -53,12 +53,10 @@ export async function readPlanMemberProjection(planId: string, mode?: "refresh")
   return result.state === "received" ? result.body : null;
 }
 
-const ROUTE_CHANGED_EVENT = "pubmax:plan-route-changed";
-
 /** The route changed on this page, so every surface that shows this Plan reads it again. */
 export function announcePlanRouteChanged(planId: string): void {
   void rereadPlanMember(planId);
-  window.dispatchEvent(new CustomEvent(ROUTE_CHANGED_EVENT, { detail: { planId } }));
+  window.dispatchEvent(new CustomEvent(PLAN_READ_CHANGED, { detail: { planId } }));
 }
 
 /** The live capability token for one Plan, or "" while there is none. */
@@ -108,10 +106,10 @@ export function usePlanMemberRead(
       if ((event as CustomEvent<{ planId?: string }>).detail?.planId === planId) run();
     };
     run();
-    window.addEventListener(ROUTE_CHANGED_EVENT, onRouteChanged);
+    window.addEventListener(PLAN_READ_CHANGED, onRouteChanged);
     return () => {
       active = false;
-      window.removeEventListener(ROUTE_CHANGED_EVENT, onRouteChanged);
+      window.removeEventListener(PLAN_READ_CHANGED, onRouteChanged);
     };
   }, [capabilityToken, planId, read, viewer, waiting]);
 }

@@ -311,7 +311,6 @@ it.each(["unmount", "supersession", "transport", "body", "refusal-body", "null-b
       await act(async () => finishFirst(Response.json(crew(serverStatus))));
     }
     if (outcome === "unmount") {
-      resetPlanMemberReadsForTests();
       await act(async () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" })));
       await settled(() => expect(host.querySelector('.planCrew__list [data-status="on_the_way"]')?.textContent).toBe("On the way"));
     }
