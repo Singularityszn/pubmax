@@ -50,8 +50,8 @@ export type StockImportField = keyof typeof FIELDS;
 type Field = StockImportField;
 const FIELD_NAMES = Object.keys(FIELDS) as Field[];
 
-/** The list a sheet goes into. */
-export const IMPORT_KINDS = ["stock"] as const;
+/** The list a sheet goes into. Stock is read here. Costs are worked out by lib/costSheet.ts, from the caller's answers only. */
+export const IMPORT_KINDS = ["stock", "costs"] as const;
 export type ImportKind = (typeof IMPORT_KINDS)[number];
 /** The column each field is read from, counted from 0, or null when the sheet has none. */
 export type ImportMapping = Record<string, number | null>;
@@ -81,7 +81,7 @@ export type SheetRead<Line> = {
 export type ImportSaved = { added: number; alreadyThere: number; refused: number; unfinished: boolean };
 export type StockLineRead = StockImportLine & StockLineMark;
 /** What the import route answers. `saved` is null until the operator confirms. */
-export type BusinessImport = SheetRead<StockLineRead> & { kind: ImportKind; list: StockListFit; saved: ImportSaved | null };
+export type BusinessImport = SheetRead<StockLineRead> & { kind: "stock"; list: StockListFit; saved: ImportSaved | null };
 /** What the caller knows that the sheet does not say: a corrected column, and one supplier or one pack for every row of a sheet that has no such column. */
 export type ImportAnswers = { mapping?: unknown; supplier?: unknown; pack?: unknown };
 
