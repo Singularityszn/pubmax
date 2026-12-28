@@ -16,11 +16,15 @@ export function usePlanActionRecovery() {
     && deviceAccountOwner(safeLocalStorage()) === lastOwner;
 }
 
-export function usePlanActionAccount(onBlocked?: (message: string) => void, onSignIn?: () => void, allowRecovery = false) {
-  const { signedIn, unresolved } = useViewerSession();
+/**
+ * `guestMay` opens the gate to a person with no account: to save a Plan, and to
+ * share one they host. The server decides what that browser may change.
+ */
+export function usePlanActionAccount(onBlocked?: (message: string) => void, onSignIn?: () => void, allowRecovery = false, guestMay = false) {
+  const { signedIn, signedOut, unresolved } = useViewerSession();
   const recoveringOwner = usePlanActionRecovery();
   return useCallback((prepareReturn?: () => string | null) => {
-    if (signedIn) return true;
+    if (signedIn || (guestMay && signedOut)) return true;
     if (unresolved && !allowRecovery && !recoveringOwner) {
       onBlocked?.("Still checking your sign-in. Try again in a moment.");
       return false;
@@ -41,5 +45,5 @@ export function usePlanActionAccount(onBlocked?: (message: string) => void, onSi
     }
     openPlanSignIn(`/login?from=${encodeURIComponent(from)}`);
     return false;
-  }, [signedIn, unresolved, onBlocked, onSignIn, allowRecovery, recoveringOwner]);
+  }, [signedIn, signedOut, guestMay, unresolved, onBlocked, onSignIn, allowRecovery, recoveringOwner]);
 }

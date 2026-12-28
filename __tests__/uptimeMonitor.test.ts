@@ -5,17 +5,21 @@
 // /api/version every five minutes through `scripts/ci/uptime-check.mjs`, asks a
 // failed route once more, and fails the run only when a route failed twice, so
 // `.github/workflows/alert-on-failure.yml` posts a real outage and not a
-// dropped packet. These pins hold four things: the schedule and the job shape,
-// the origin coming from the one constant the app reads, the two-strike rule,
-// and a log that never prints a body or a value the network chose.
+// dropped packet. These pins hold four things: the origin coming from the one
+// constant the app reads, the two-strike rule, a log that never prints a body
+// or a value the network chose, and a watch that stops at the first outage.
+// The workflow lint (scripts/ci/workflow-ops-policy.mjs) holds the job shape.
 
 import { describe, expect, it, vi } from "vitest";
 
 import { defined } from "@/__tests__/helpers/defined";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 import {
+  UPTIME_CHECK_INTERVAL_MS,
   UPTIME_PROBES,
+  UPTIME_WATCH_MS,
   runUptimeCheck,
+  runUptimeWatch,
 } from "@/scripts/ci/uptime-check.mjs";
 
 type Answer = { status: number; body?: string | null; headers?: Record<string, string> };
@@ -113,5 +117,47 @@ describe("the check", () => {
       if (line.startsWith("::")) expect(line).toMatch(/^::warning title=Production answered on the retry::/);
     }
     expect(output.split("\n")[0]).toBe(`Checking ${PRODUCTION_SITE_ORIGIN}.`);
+  });
+});
+
+describe("the watch", () => {
+  async function watch(script: Script, watchMs = UPTIME_WATCH_MS) {
+    const { fetchImpl, calls } = scriptedFetch(script);
+    let clock = Date.UTC(2026, 11, 27, 3, 0);
+    const sleeps: number[] = [];
+    const lines: string[] = [];
+    const exitCode = await runUptimeWatch({
+      fetchImpl,
+      watchMs,
+      now: () => clock,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+        clock += ms;
+      },
+      log: (line) => lines.push(line),
+    });
+    return { exitCode, calls, sleeps, lines };
+  }
+
+  it("checks every five minutes and ends green when the watch is over", async () => {
+    const checks = UPTIME_WATCH_MS / UPTIME_CHECK_INTERVAL_MS + 1;
+    const { exitCode, calls, sleeps, lines } = await watch({
+      "/api/health": Array.from({ length: checks }, () => healthy()),
+      "/api/version": Array.from({ length: checks }, () => versionOk()),
+    });
+    expect(exitCode).toBe(0);
+    expect(calls).toHaveLength(2 * checks);
+    expect(sleeps).toEqual(Array.from({ length: checks - 1 }, () => UPTIME_CHECK_INTERVAL_MS));
+    expect(lines[0]).toBe("Check at 2026-12-27T03:00:00.000Z.");
+  });
+
+  it("stops at the first check that says down, so the failed run can alert at once", async () => {
+    const { exitCode, sleeps, lines } = await watch({
+      "/api/health": [healthy(), databaseDown, databaseDown],
+      "/api/version": [versionOk(), versionOk()],
+    });
+    expect(exitCode).toBe(1);
+    expect(sleeps).toEqual([UPTIME_CHECK_INTERVAL_MS, 30_000]);
+    expect(lines).toContain("Production is down: /api/health.");
   });
 });

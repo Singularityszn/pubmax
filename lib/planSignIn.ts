@@ -3,6 +3,7 @@ import {
   AUTH_ATTEMPT_TTL_MS, linkOf, linkOpenedAt, linkSignedIn, noteLinkSignIn, noteOpenedLink, notePlanOf, noteShownPlanOf, shownPlanOf, tabAskedFor, tabOpenedLink, tabVisits, sameLink, tokenUserId, type AskedLink,
 } from "@/lib/guestPlanProof";
 import { cyrb53 } from "@/lib/cyrb53";
+import { markGuestPlanShared, rememberGuestPlan } from "@/lib/guestPlanDevice";
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLAN_INTAKE_STORAGE_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
@@ -202,8 +203,9 @@ export function keepGuestPlanForSignIn(
     const marker = readMarker(session);
     const mine = shownPlans.get(session) ?? savedByThisTab(local, session);
     const waits = !shownPlans.has(session) && marker?.plan && marker.owner === owner && !samePlan(marker.plan, mine ?? {}) ? marker : null;
-    session.setItem(PLAN_SIGN_IN_KEY, JSON.stringify({ at: waits?.at ?? Date.now(), action, owner, plan: waits?.plan ?? mine } satisfies SignInMarker));
-    return true;
+    const value = JSON.stringify({ at: waits?.at ?? Date.now(), action, owner, plan: waits?.plan ?? mine } satisfies SignInMarker);
+    session.setItem(PLAN_SIGN_IN_KEY, value);
+    return session.getItem(PLAN_SIGN_IN_KEY) === value;
   } catch {
     return false;
   }
@@ -244,6 +246,18 @@ export function safePlanActionReturnTo(raw: string | null | undefined): string |
     for (const key of PLAN_HANDOFF_PARAMS) url.searchParams.delete(key);
     return `${url.pathname}${url.search}${url.hash}`;
   } catch { return null; }
+}
+
+/** Only the tab that left the composer to save can offer its guest draft. */
+export function canReturnToGuestDraft(local: DraftStorage | null, session: DraftStorage | null, from: string | null): boolean {
+  const next = safePlanActionReturnTo(from);
+  if (!next || !session) return false;
+  const url = new URL(next, "https://pubmax.invalid");
+  const marker = readMarker(session);
+  const route = marker?.plan?.[PLAN_ROUTE_DRAFT_V2_KEY];
+  return url.pathname === "/plan" && marker?.owner === null && marker.action?.path === "/plan"
+    && marker.action.id === url.searchParams.get(PLAN_ACTION_RETURN_PARAM)
+    && (tabHasRoute(session) || Boolean(route && route === safeStorageGet(local, PLAN_ROUTE_DRAFT_V2_KEY)));
 }
 
 function recent(at: number): boolean {
@@ -586,11 +600,14 @@ export function releasePlanActionForHandleClaim(session: DraftStorage | null, us
   advanceContinuation(session, userId, { type: "claiming_handle", userId });
 }
 
-export function bindPlanActionToSavedPlan(session: DraftStorage | null, userId: string | undefined, planId: string): void {
-  if (userId) advanceContinuation(session, userId, { type: "saved", userId, planId });
+/** `guestSave` is a save with no account. The browser then remembers the Plan, to offer an account once its link is out. */
+export function bindPlanActionToSavedPlan(session: DraftStorage | null, userId: string | undefined, planId: string, guestSave = false): void {
+  if (guestSave) rememberGuestPlan(planId);
+  else if (userId) advanceContinuation(session, userId, { type: "saved", userId, planId });
 }
 
 export function finishPlanActionShare(session: DraftStorage | null, userId: string | undefined, planId: string): boolean {
+  if (!userId) markGuestPlanShared(planId);
   if (!userId || !advanceContinuation(session, userId, { type: "shared", userId, planId })) return false;
   try {
     if (typeof window !== "undefined") window.dispatchEvent(new Event(PLAN_ACTION_SHARE_OPENED));

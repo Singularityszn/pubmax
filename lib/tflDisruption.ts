@@ -10,14 +10,14 @@
 // material to say, the caller renders nothing.
 //
 // Split, like lib/tfl.ts: the pure filtering/mapping/copy logic lives here and
-// is unit-tested on fixtures (no network). Only fetchLineStatuses() touches the
-// wire, and it uses the same keyless api.tfl.gov.uk style, with a sensible
-// server-side revalidate so we never fetch per render.
+// is unit-tested on fixtures (no network). The fetch is in
+// lib/tflLineStatusRead.server.ts, so client code that imports a label helper
+// from here takes no server code with it.
 
 import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
 import { NIGHT_PATCHES, type NightPatchId } from "@/lib/nightPatches";
-import { discardBody } from "@/lib/responseBody";
 import { isRecord } from "@/lib/isRecord";
+import { SERVICE_DAY_ROLLBACK_HOUR } from "@/lib/tfl";
 
 export function lineDisplayLabel(name: string): string {
   const trimmed = name.trim();
@@ -190,14 +190,35 @@ function periodOverlapsTonight(
   period: LineStatusPeriod,
   window: { start: number; end: number },
 ): boolean {
+  const bounds = periodBounds(period);
+  if (bounds) return bounds.from < window.end && bounds.to > window.start;
+  return period.isNow === true;
+}
+
+function periodBounds(period: LineStatusPeriod | null | undefined): { from: number; to: number } | null {
   // Only a string is a date: Date.parse coerces anything else, and an object
   // with a broken toString would throw while the page renders.
-  const from = typeof period.fromDate === "string" ? Date.parse(period.fromDate) : NaN;
-  const to = typeof period.toDate === "string" ? Date.parse(period.toDate) : NaN;
-  if (Number.isFinite(from) && Number.isFinite(to)) {
-    return from < window.end && to > window.start;
-  }
-  return period.isNow === true;
+  const from = typeof period?.fromDate === "string" ? Date.parse(period.fromDate) : NaN;
+  const to = typeof period?.toDate === "string" ? Date.parse(period.toDate) : NaN;
+  return Number.isFinite(from) && Number.isFinite(to) && to > from ? { from, to } : null;
+}
+
+/**
+ * Whether a planned closure reaches the last trains of the service day that
+ * `now` is in: from 17:00 until that service day ends. TfL reports a closure
+ * that ends at lunchtime in the same way as one that lasts all night. A closure
+ * with a period that cannot be read counts as reaching them.
+ */
+export function closureReachesLastTrains(periods: unknown, now: Date): boolean {
+  if (!Array.isArray(periods) || periods.length === 0) return true;
+  const p = londonWallParts(now);
+  const day = p.hour < SERVICE_DAY_ROLLBACK_HOUR ? p.day - 1 : p.day;
+  const start = londonWallTimeToUtcMs(p.year, p.month, day, NIGHT_WINDOW_OPEN_HOUR);
+  const end = londonWallTimeToUtcMs(p.year, p.month, day + 1, SERVICE_DAY_ROLLBACK_HOUR);
+  return periods.some((period) => {
+    const bounds = periodBounds(isRecord(period) ? period : null);
+    return bounds === null || (bounds.from < end && bounds.to > start);
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -379,56 +400,4 @@ export function disruptionForPatch(
     kind: top.kind,
     line: describeDisruption(top),
   };
-}
-
-// ---------------------------------------------------------------------------
-// Fetch (the only impure part). Keyless TfL Line Status for the modes a
-// Londoner heading home uses, one call for every line, cached server-side.
-// ---------------------------------------------------------------------------
-
-const TFL_HOST = "api.tfl.gov.uk";
-// Modes whose lines appear in the relevance table. detail=true gives us the
-// validityPeriods a planned closure needs plus a human reason string.
-const STATUS_MODES = "tube,dlr,elizabeth-line,overground";
-// Revalidate cadence: line status genuinely moves, but not minute to minute for a
-// "will this reshape my night" glance. Five minutes keeps it live-feeling while
-// the Next data cache means we never hit TfL per render.
-const DISRUPTION_REVALIDATE_SECONDS = 300;
-const CALL_TIMEOUT_MS = 9000;
-
-function statusUrl(): string {
-  const base = `https://${TFL_HOST}/Line/Mode/${STATUS_MODES}/Status?detail=true`;
-  const key = process.env.TFL_APP_KEY;
-  return key ? `${base}&app_key=${encodeURIComponent(key)}` : base;
-}
-
-/**
- * Fetch TfL Line Status for the night modes, revalidated server-side. Returns
- * null on ANY failure (network, timeout, non-2xx, bad JSON) — the surface then
- * simply renders nothing, never an error. Never throws.
- */
-export async function fetchLineStatuses(): Promise<RawLineStatus[] | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), CALL_TIMEOUT_MS);
-  try {
-    const res = await fetch(statusUrl(), {
-      signal: controller.signal,
-      headers: {
-        accept: "application/json",
-        "user-agent": "PubMaxxing/1.0 (+https://pubmaxxing.com)",
-      },
-      // Next data cache: shared across requests, refreshed every 5 min. This is
-      // what makes the layer server-side-with-revalidate rather than per-render.
-      next: { revalidate: DISRUPTION_REVALIDATE_SECONDS },
-    });
-    if (!res.ok) {
-      discardBody(res);
-      return null;
-    }
-    return lineStatusesFromBody(await res.json());
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
 }

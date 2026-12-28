@@ -7,7 +7,7 @@ import {
   type AccountVisibility,
   parseAccountVisibility,
 } from "@/lib/accountVisibility";
-import { isCiderLabel } from "@/lib/beerPintServing";
+import { isPintPricedDrop } from "@/lib/pintDropPrice";
 import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { formatGbp, poundFigureFor } from "@/lib/formatGbp";
 import { normalizeHandle } from "@/lib/profileHandle";
@@ -318,14 +318,8 @@ function hasText(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-function isPositivePrice(price: unknown): price is number {
-  return typeof price === "number" && Number.isFinite(price) && price > 0;
-}
-
-// A half, a bottle or another measure is not a pint. A cider pint is a pint
-// logged but never the cheapest pint, as in the venue pint lane.
 function pintPriceOf(drop: ProfileDrop): number | null {
-  return measureIsPint(drop.measure) && !isCiderLabel(drop.drink) && isPositivePrice(drop.priceGbp)
+  return isPintPricedDrop(drop)
     ? poundFigureFor(drop.venueId, drop.priceGbp)
     : null;
 }

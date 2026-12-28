@@ -4,8 +4,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { addLinkAwareDestination } from "@/lib/addLink";
-import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { parseGuestPlans, readGuestPlansSnapshot } from "@/lib/guestPlanDevice";
 import { finishPlanActionShare } from "@/lib/planSignIn";
 vi.mock("next/link", () => ({
   default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
@@ -743,9 +742,8 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(queryValue()).toBe(A_REQUEST);
   });
 
-  it.each(["signin", "signup", "claim"].flatMap((door) =>
-    ["occasion=quiet", "query=Three+pubs+in+Soho", "describe=Quiet+in+Clapham+for+4%2C+not+pricey"]
-      .map((input) => ({ door, input }))))("locks the guest's Plan once when $door returns after $input", async ({ door, input }) => {
+  it.each(["occasion=quiet", "query=Three+pubs+in+Soho", "describe=Quiet+in+Clapham+for+4%2C+not+pricey"])(
+    "saves the guest's Plan once, with no sign-in, after %s", async (input) => {
     window.history.replaceState({}, "", "/plan#request");
     const created = { created: true, grounded: true, plan: { plan: { id: "guest-plan", status: "draft" } } };
     const fetchMock = vi.fn<typeof fetch>(async (input) =>
@@ -757,26 +755,18 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
     window.history.replaceState({}, "", `/plan?${input}&src=lane`);
     await act(async () => { document.querySelector<HTMLButtonElement>(".planComposer__submit")!.click(); });
-    const from = new URL(navigation.push.mock.lastCall?.[0] ?? "/", location.origin).searchParams.get("from")!;
-    const returnTo = door === "claim"
-      ? accountClaimReturnToFromUrl(`https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(from)}`)!
-      : addLinkAwareDestination(door as "signin" | "signup", from, "/u/you");
-    expect(fetchMock.mock.calls.some(([input]) => String(input) === "/api/plans")).toBe(false);
-    bindDeviceAccountOwner(ACCOUNT_A.id, localStorage, sessionStorage);
-    await act(async () => root!.unmount());
-    root = null;
-    host?.remove();
-    authFixture.user = ACCOUNT_A;
-    setProviderIdentity("supabase", ACCOUNT_A.id);
-    window.history.replaceState({}, "", returnTo);
-    await mountComposer();
     await vi.waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/plan/guest-plan#share"));
     await rerender();
     const writes = fetchMock.mock.calls.filter(([input, init]) => String(input) === "/api/plans" && init?.method === "POST");
     expect(writes).toHaveLength(1);
-    expect(JSON.parse(String(writes[0]?.[1]?.body))).toMatchObject({ creatorName: "@captain", stops: GENERATED.stops });
-    expect(fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"))).toHaveLength(1);
-    expect(finishPlanActionShare(sessionStorage, ACCOUNT_A.id, "guest-plan")).toBe(true);
+    expect(new Headers(writes[0]?.[1]?.headers).has("authorization")).toBe(false);
+    expect(JSON.parse(String(writes[0]?.[1]?.body))).toMatchObject({ stops: GENERATED.stops });
+    expect(navigation.push.mock.calls.some(([href]) => String(href).includes("/login"))).toBe(false);
+    // The account ask waits for the share: the browser knows the Plan, and marks it once its link is out.
+    expect(parseGuestPlans(readGuestPlansSnapshot())).toMatchObject([{ id: "guest-plan" }]);
+    expect(parseGuestPlans(readGuestPlansSnapshot())[0]).not.toHaveProperty("shared");
+    finishPlanActionShare(sessionStorage, undefined, "guest-plan");
+    expect(parseGuestPlans(readGuestPlansSnapshot())).toMatchObject([{ id: "guest-plan", shared: true }]);
   });
 
   it("preserves a newer intake after sign-in clears the anonymous request", async () => {

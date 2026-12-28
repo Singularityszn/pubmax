@@ -24,7 +24,6 @@ import {
   cleanDrinkMeasure,
   cleanDrinkMeasureLabel,
   DRINK_MEASURE_LABEL,
-  measureIsPint,
 } from "@/lib/drinkMeasure";
 import {
   detectImageKind,
@@ -50,6 +49,7 @@ import {
   isPintDropConfirmationBasis,
   type PintDropConfirmation,
 } from "@/lib/pintDropConfirmation";
+import { isPintPricedDrop } from "@/lib/pintDropPrice";
 import { confirmationPairPresent, confirmationPartnerIndex } from "@/lib/pintDropConfirmationRecord";
 import { everyIdPage, KEYSET_PAGE } from "@/lib/keysetPages";
 import { menuPricesFrom } from "@/lib/menuCheck";
@@ -125,10 +125,7 @@ function publicConfirmedDrops(drops: readonly PintDrop[], now: number): PintDrop
     (drop) =>
       drop.status === "visible" &&
       isPubliclyReadableDrop(drop) &&
-      drop.provenance !== "demo" &&
-      typeof drop.priceGbp === "number" &&
-      Number.isFinite(drop.priceGbp) &&
-      measureIsPint(drop.measure) &&
+      isPintPricedDrop(drop) &&
       confirmationIsLive(drop.confirmation, now),
   );
   const index = confirmationPartnerIndex(publicPints);
@@ -137,6 +134,7 @@ function publicConfirmedDrops(drops: readonly PintDrop[], now: number): PintDrop
 
 /** Bounded public reads: the visible listing never returns more than this. */
 export const MAX_PUBLIC_DROPS = 500;
+const STAMP_VISIBILITIES: ReturnType<typeof visibilityOf>[] = ["public", "friends"];
 
 export type PersistableDrop = PintDrop & {
   pintPhotoKey?: string;
@@ -163,6 +161,7 @@ export type PintDropDTO = Omit<
 };
 
 export type VisibleDropHistory = { drops: PintDropDTO[]; complete: boolean };
+export type DropStamp = { handle: string; createdAt: string };
 
 // Moderator read shape. Same photo-URL swap, but a moderator must see the
 // evidence they are judging, so photos resolve even on hidden rows and the
@@ -195,12 +194,13 @@ type PintDropCreateOptions = {
   readonly communityPrice?: { actor: string; submittedAt: number };
 };
 
-type OwnDropContribution = Pick<PintDrop, "id" | "venueId" | "createdAt" | "priceGbp" | "priceEvidence" | "confirmation" | "drink" | "measure"> & { isPublic: boolean };
+type OwnDropContribution = Pick<PintDrop, "id" | "venueId" | "createdAt" | "priceGbp" | "priceEvidence" | "confirmation" | "drink" | "measure" | "passedDownNote" | "era" | "visibility"> & { isPublic: boolean };
 
 function ownDropContribution(drop: PintDrop): OwnDropContribution {
-  const { id, venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure } = drop;
-  const isPublic = visibilityOf(drop) === "public" && !contributorHasRetired(drop.authorRetiredAt);
-  return { id, venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure, isPublic };
+  const { id, venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure, passedDownNote, era } = drop;
+  const visibility = visibilityOf(drop);
+  const isPublic = visibility === "public" && !contributorHasRetired(drop.authorRetiredAt);
+  return { id, venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure, passedDownNote, era, visibility, isPublic };
 }
 
 /** The one seam the API route talks to. Both implementations below. */
@@ -254,6 +254,18 @@ export type PintDropStore = {
     authorHandle?: string,
     cityId?: CityId | null,
   ): Promise<VisibleDropHistory>;
+  /**
+   * One page of the newest visible public and friends drops stored under any of
+   * these handles, newest first, in the city scope of an unscoped
+   * `listVisibleHistory`. It applies no viewer rule, so it only says which
+   * authors are worth a `listVisibleHistory` read.
+   */
+  listNewestStamps(
+    storedHandles: readonly string[],
+    cityId: CityId | null,
+    offset: number,
+    limit: number,
+  ): Promise<DropStamp[]>;
   /**
    * The same complete read, with the counts behind Regular and Local Legend.
    * `badgeVisits` covers exactly the drops `listVisible` may show this viewer,
@@ -997,6 +1009,17 @@ export const memoryPintDropStore: PintDropStore = {
       complete: rows.length < MAX_PUBLIC_DROPS,
     };
   },
+  async listNewestStamps(storedHandles, cityId, offset, limit) {
+    const wanted = new Set(storedHandles);
+    return listAllStoredPintDrops()
+      .filter((d) => d.status === "visible" && STAMP_VISIBILITIES.includes(visibilityOf(d)))
+      .filter((d) => dropMatchesCityScope(d.venueId, cityId))
+      .map((d) => ({ handle: normalizeViewerHandle(d.handle), createdAt: d.createdAt, id: d.id }))
+      .filter((d) => wanted.has(d.handle))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+      .slice(offset, offset + limit)
+      .map(({ handle, createdAt }) => ({ handle, createdAt }));
+  },
   async listVisibleAuthorVenueIds(authorHandle, viewer, cityId, venueId) {
     return (await memoryPintDropStore.listVisibleAuthorHistory(authorHandle, viewer, cityId, venueId)).venueIds;
   },
@@ -1567,6 +1590,23 @@ const durablePintDropStore: PintDropStore = {
     };
   },
 
+  async listNewestStamps(storedHandles, cityId, offset, limit) {
+    const cityScope = cityVenueIdPattern(cityId ?? "london");
+    let query = admin()
+      .from(TABLE)
+      .select("handle, created_at")
+      .eq("status", "visible")
+      .in("visibility", STAMP_VISIBILITIES)
+      .in("handle", [...storedHandles])
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(offset, offset + limit - 1);
+    if (cityScope?.negate) query = query.not("venue_id", "match", cityScope.pattern);
+    else if (cityScope) query = query.regexMatch("venue_id", cityScope.pattern);
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => ({ handle: String(row.handle), createdAt: String(row.created_at) }));
+  },
   async listVisibleAuthorVenueIds(authorHandle, viewer, cityId, venueId) {
     return (await durableAuthorHistory(authorHandle, viewer, cityId, venueId, false)).venueIds;
   },

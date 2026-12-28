@@ -66,7 +66,7 @@ import { tsImport } from "tsx/esm/api";
 const { applySlimListingPrices } = await tsImport("../lib/slimListedPints.ts", import.meta.url);
 const { parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
 const { expandUkPriceBundleRows } = await tsImport("../lib/ukPriceBundleStorage.ts", import.meta.url);
-const { newestVenuePints } = await tsImport("../lib/newestBeerPrice.ts", import.meta.url);
+const { newestVenuePints } = await tsImport("../lib/beerPintServing.ts", import.meta.url);
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = join(__dirname, "..");

@@ -30,7 +30,22 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `DELETE app/api/account`
 - `DELETE app/api/admin/session`
 - `DELETE app/api/auth/session`
+- `DELETE app/api/business/areas`
+- `PATCH app/api/business/areas`
+- `POST app/api/business/areas`
+- `DELETE app/api/business/costs`
+- `PATCH app/api/business/costs`
+- `POST app/api/business/costs`
+- `POST app/api/business/costs/read`
 - `POST app/api/business/code`
+- `PATCH app/api/business/holds`
+- `DELETE app/api/business/nights`
+- `PATCH app/api/business/orders`
+- `POST app/api/business/orders`
+- `DELETE app/api/business/stock`
+- `PATCH app/api/business/stock`
+- `POST app/api/business/stock`
+- `POST app/api/business/import`
 - `DELETE app/api/business/rewards`
 - `POST app/api/business/rewards`
 - `DELETE app/api/check-ins`
@@ -931,6 +946,22 @@ Successful sends return `201` with `sent` and `failed` handles.
 If every attempted delivery fails, the route returns `503 UNAVAILABLE`.
 Regression coverage lives in `__tests__/summonRoute.test.ts`.
 
+### `app/api/business/nights` - a pub ends its own quiz, match or deal
+
+- **Route / method:** `DELETE app/api/business/nights` takes `{ venueId, id, reason }`.
+  `GET` reads what the pub sent and where each stands.
+- **What it writes:** the same decline a moderator makes
+  (`decide_operator_proposal`), so a published fact is withdrawn in the same
+  transaction and leaves every reader at once. The note keeps the pub's reason
+  as `pub:` and a key from the closed list in `lib/businessNights.ts`. It never
+  accepts, publishes or edits anything.
+- **Validation:** only an event or an offer that is waiting or showing, stored
+  under one of this pub's ids. A reason must fit the kind. Another pub's row, a
+  price correction, a closed row and an unknown id get the same 404.
+- **Rate limit (boundary):** `isLimited` per account, 20 a minute.
+- **Auth stance:** the account comes from the session. The operator check is
+  `isVerifiedOperator` through `operatedPub`.
+
 ### `app/api/pub-rewards`, `app/api/business/code` and `app/api/business/rewards` - visits a pub confirms
 
 - **Routes / methods:** `POST app/api/pub-rewards` makes the caller a code for
@@ -949,6 +980,225 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Auth stance:** the account comes from the session and never from the body.
   The operator check is `isVerifiedOperator`. The operator's answer carries a
   total and never says who the guest is.
+
+### `app/api/business/areas` - the parts of a pub and their state
+
+- **Route / methods:** `POST` names an area, `PATCH` sets it to free, held or
+  full, and `DELETE` removes it. `GET ?venueId=` lists them.
+- **What they write:** a name, an optional seat count and one of three states
+  for a part of one pub. Nothing names a guest. Nothing here ranks, colours or
+  orders a venue.
+- **Validation:** `lib/venueAreas.ts` owns the states, the limits and the
+  transition. `add_venue_area` (0336) keeps twelve areas and one of each name
+  under one lock. `set_venue_area_state` changes a state only from the state
+  and revision the caller saw, so the second of two taps answers 409.
+- **Rate limit (boundary):** `isLimited` per account: 60 changes a minute.
+- **Auth stance:** the account comes from the session and never from the body.
+  The operator check is `isVerifiedOperator` for the pub in the request.
+
+### `app/api/business/holds` - the area a pub keeps for a table
+
+- **Route / method:** `PATCH` keeps one of the pub's areas for a table request,
+  moves it to another area, or lets it go with `to: null`.
+- **What it writes:** the id of one of the pub's own areas on one table request.
+  It stores no end time: `lib/tableHolds.ts` works out the stay (120 minutes,
+  180 on a night the pub shows a match) each time it is read. It sends the guest
+  nothing, takes no deposit and no card, and is not in the guest's export.
+- **Validation:** `hold_table_request` (0339) changes the area only on a request
+  this pub was sent and still expects (accepted or came), only to an area of
+  this pub, and only from the area the caller saw. Anything else answers 409.
+- **Rate limit (boundary):** `isLimited` per account: 60 changes a minute.
+- **Auth stance:** the account comes from the session and never from the body.
+  The operator check is `isVerifiedOperator` for the pub in the request.
+
+### `app/api/business/costs` and `app/api/business/costs/read` - what a pub pays for its drinks
+
+- **Routes / methods:** `POST app/api/business/costs/read` reads one photo of
+  a supplier invoice and answers proposed lines. `POST app/api/business/costs`
+  saves the lines the operator confirmed. `PATCH` links a drink to a cost,
+  sets the ingredients of a mixed drink, or sets the draught waste or the
+  spirit measure. `DELETE` removes one line.
+- **What they write:** the read writes nothing and keeps no photo. The other
+  three write one pub's private cost rows (0332) and the ingredients of its
+  mixed drinks (0343). Each row records the operator account that wrote it
+  and names no other person. A pub reads a row only while that account is one
+  of its verified operators (`lib/pubRows.server.ts`). The rows an account
+  wrote leave with that account (ON DELETE CASCADE). No cost reaches the
+  map, a public page, an export, analytics or another pub.
+- **Validation:** `lib/pubCosts.ts` owns the limits. `cleanCostLine` refuses a
+  line with a missing part or a pack `lib/packMaths.ts` cannot read, and one
+  bad line refuses the whole save. A link must name a cost the pub confirmed
+  and a drink on its list. `cleanSpecParts` refuses ingredients with a
+  missing measure or one product twice. Each ingredient must be a cost the
+  pub confirmed, and the drink must be on its list. A pub holds at most 3,000
+  lines, 500 links and the ingredients of 500 drinks.
+- **Rate limit (boundary):** `isLimited` per account: 30 changes a minute, and
+  6 reads a minute plus 20 an hour, both read limits failing CLOSED. The paid
+  ceiling, lane `invoice-read`, is spent last.
+- **Auth stance:** the account comes from the session. `operatedPub` refuses
+  everyone but the pub's verified operator with one 403, for a real pub and
+  for an id that names nothing.
+
+### `app/api/business/stock` - what a pub keeps in stock
+
+- **Route / methods:** `POST app/api/business/stock` adds one line, starts
+  the list from the pub's confirmed invoice products, or records a delivery or
+  waste for one line. `PATCH` saves a count or changes a line. `DELETE`
+  removes one line.
+- **What they write:** one pub's private stock rows (0333) and the record of
+  its stock changes (0344). A move is never changed: the server role holds
+  no insert, update or delete grant on `pub_stock_moves`, a count and its
+  move save in one function, and a move is added only for a line the pub
+  reads. A move is removed with its line, and when an edit makes the line
+  another product or pack: the line then starts its record again, as it
+  starts its count again. A move names a line and no drinker. Each line records
+  the operator account that wrote it, names no other person and holds no
+  supplier's contact. A pub reads a line only while that account is one of its
+  verified operators (`lib/pubRows.server.ts`), and reads a move while it
+  reads the move's line. So the pub's current staff read the whole record of
+  each line that one of them keeps, whoever wrote an entry, with its note. A
+  new operator reads none of it only when no keeper of the line still runs
+  the pub. No read gives a screen the account that wrote a move. The lines an
+  account keeps leave with that account (ON DELETE CASCADE), with the moves
+  on them. A move on another person's line stays when its writer leaves the
+  pub, and loses only the writer's account when that account is deleted
+  (ON DELETE SET NULL), so no figure changes.
+  The app drafts an order in the browser and the pub sends it. No route
+  contacts a supplier or takes money.
+- **Repeats and stale screens:** a delivery or waste carries `key`, which
+  names the attempt. A line books one move for a key, so the same request
+  sent twice answers 201 twice and is booked once. A count may carry `seen`,
+  the line's newest move as the screen read it. When the line has a later
+  move that is not a sale, the count is not saved and the answer is 409
+  `STOCK_CHANGED` with the line as it is now. A sale never refuses a count:
+  a busy line takes one after each drink, and a count books over the sales
+  before it. A sale above zero is a returned sale, a drink that came off a
+  tab. No route books a sale: the hand move is a delivery or waste. A count, a delivery and waste each carry the line's
+  product and pack as the screen showed it. When the line is another product
+  or pack now, the answer is 400 and nothing is saved: the function matches
+  the key under the line's lock. A saved count, a refused count and a saved
+  move each answer the line as it is now, read after the write. The screen
+  shows that line, works out no figure itself, and sends a count again only
+  when the person asks. A count carries `attempt`, a key for the attempt, and
+  a line books a count once for each key: the same key sent again saves
+  nothing and answers 200 with the line as it is now, before the stale check.
+  So 409 always means that nothing was saved. Before 0344 no key is held, and
+  a count sent again is saved again. Each function that adds a move locks the
+  line's row first. A count is saved only by `count_pub_stock_line`: a trigger raises on
+  a direct update of a count, and a server that cannot find the function
+  answers 503 `STOCK_NOT_READY`.
+- **Validation:** `lib/pubStock.ts` owns the limits. `cleanStockLine` refuses
+  a line with a missing part. A par and a count are whole tenths of a pack. A
+  second line for the same product and pack answers 409. A pub holds at most
+  150 lines: `add_pub_stock_lines` (0333) counts and inserts under one lock
+  for each pub, so two requests at once cannot pass the limit. `handStockMove`
+  takes a delivery or waste in whole tenths with a key, and refuses every
+  other kind and a key that starts `order:`, `tab:` or `count:`.
+  `cleanCountAttempt` takes a count's key: `count:` and 8 or more letters,
+  digits and `._-`. The table CHECK holds the sign of each kind, and that a
+  `count:` key is a count's and no other move's.
+- **Rate limit (boundary):** `isLimited` per account: 120 changes a minute,
+  because a count saves once for each pause in the tapping.
+- **Auth stance:** the account comes from the session. `operatedPub` refuses
+  everyone but the pub's verified operator with one 403. A line id from
+  another pub changes nothing.
+
+### `app/api/business/orders` - a pub's orders to its suppliers
+
+- **Route / methods:** `POST app/api/business/orders` saves a draft order for
+  one supplier from lines of the pub's stock list. `PATCH` marks an order
+  sent or cancelled, or receives it with the packs that arrived for each line.
+- **What they write:** one pub's private order rows (0346), and on a receive
+  one `delivery` move for each line in the stock record (0344). An order
+  names products, a supplier's name and the operator account that wrote it.
+  It holds no supplier contact and names no drinker. A pub reads an order
+  only while its writer is one of its verified operators, and an order leaves
+  with that account (ON DELETE CASCADE). The deliveries it added belong to
+  their stock lines: a delivery stays while another account keeps its stock
+  line, and leaves with a stock line the deleted account kept itself. No route contacts a supplier or takes
+  money: the pub sends each order itself.
+- **Validation:** `lib/pubOrders.ts` owns the limits and the table of status
+  moves. An order holds 1 to 60 lines, each a line of the pub's stock list
+  once, in whole packs. The table checks the same for every line
+  (`pub_supplier_order_lines_ok`), so a call that passes the route by holds
+  no other field. An order
+  that names two stock lines of one product answers 400 as one product
+  twice. A pub cannot add an order with 20 or more open. `add_pub_supplier_order` counts
+  and inserts under a lock on every id the pub has had, taken in one order,
+  and refuses an account outside the pub's operators. A receive locks the
+  row of each stock line, and delivers to the line of a product counted last.
+  `move_pub_supplier_order` checks the status and the revision the caller
+  read under a row lock, so a stale change answers 409 and an order is
+  received once. A receive must give a whole number of packs for every line.
+  A revision outside 1 to 2,147,483,647 answers 400.
+- **Repeats:** a save carries a key for its attempt, 8 to 120 letters,
+  digits and `:._-`. The same key sent again answers the same order. The
+  route looks the attempt up before it reads the stock list, so a retry
+  still answers the saved order after one of its stock lines is removed. A status
+  change or a receive sent again after its own success answers that success:
+  the order is in that status one revision on, with the same amounts. A
+  receive with other amounts answers 409, and the stock takes nothing more.
+- **Rate limit (boundary):** `isLimited` per account: 30 changes a minute.
+- **Auth stance:** the account comes from the session. `operatedPub` refuses
+  everyone but the pub's verified operator with one 403. An order id from
+  another pub changes nothing.
+
+### `app/api/business/import` - a pub brings its stock list or its costs in
+
+- **Route / methods:** `POST app/api/business/import` reads cells pasted from
+  a spreadsheet, or the text of a CSV file, as a stock list or as supplier
+  costs. For stock, without `confirm` it answers what the sheet reads as and
+  writes nothing. With `confirm: true` it reads the sheet again and writes
+  the rows that read. For costs it has one call, described below.
+  `GET app/api/business/export` gives the same operator each list back as a
+  CSV file.
+- **What it writes:** the same private stock rows (0333) as the stock route
+  above, through `pubStockStore`, so the limit, the one line for each product
+  and the account that wrote a row hold as they do there. A count from the
+  sheet is saved by `pubStockStore().count` as a first count only, with its
+  `count` move (0344), and only on a line nothing has moved on. A line the pub
+  holds is never changed. Only the fields in `lib/pubImport.ts` leave the
+  sheet. A column with no field, such as customer names, is dropped before
+  any store is called, and the sheet's text is not kept or logged. It writes
+  no drink price, no sale and no customer.
+- **Costs: a cost is never stored from an inference.** With `kind: "costs"`
+  the request carries every answer, and the route refuses it with
+  `ANSWER_NEEDED` when one is absent: how the cells are split, the first cost
+  row, the column of the product and the cost by position, the column of the
+  pack, the number in a pack, the supplier, the number of packs and the date
+  or `null` for each, the pack, the supplier and the date of every row when
+  there is no such column, what the cost is for (one pack, one single unit,
+  or all the packs on the row, which needs the number of packs), whether VAT
+  is in the figure, with its rate, and what a comma in a figure is when a
+  cost or a number of packs holds one. Every figure on a sheet is read the
+  one way. `lib/costSheet.ts` reads no heading. It works each line out from
+  those answers, and the screen runs the same function to show the lines.
+  The screen starts with no answer chosen for what the cost is for, VAT or
+  the comma, and it takes the first two back when their column changes. The
+  number in a pack comes from its own column, from the count the pack writes
+  or, for a pack that names one keg or bottle, is one. A row that gives none
+  is left out when the cost is for one single unit. The request also carries
+  `shown`, the London day, line count and sum of the preview. The route stores
+  nothing when its own reading differs. `key` names the attempt.
+  `reserveRateLimit` holds it for ten minutes, so the same attempt writes
+  once, and a fault before any line is stored gives the key back. A second
+  reservation lets one sheet write at a time for a pub, so two sheets at one
+  moment cannot both add a line (`IMPORT_BUSY`). When a configured shared
+  reservation is unavailable, the import returns 503 before writing. The lines go through
+  `addCostLines` into the same private cost lines (0332) as the costs route.
+  A line from a sheet is new when the pub holds no line with its day, cost,
+  quantity, product, pack and supplier. Only the six parts of a cost line
+  leave the sheet.
+- **Validation:** `lib/pubImport.ts` returns a row that does not read with
+  its reason and never guesses one. When two columns could be one part of a
+  line, that part goes in `missing` and no row is read until the operator
+  names the column. A line then passes `cleanStockLine`, the stock form's own
+  rule. A sheet holds at most 200,000 characters and 500 rows.
+- **Rate limit (boundary):** `isLimited` per account: 20 a minute, for the
+  previews an operator makes while correcting a column.
+- **Auth stance:** the account comes from the session. `operatedPub` refuses
+  everyone but the pub's verified operator with one 403, on the import and on
+  the export.
 
 ### `app/api/table-requests` - a crew asks a pub for a table
 
@@ -1201,6 +1451,15 @@ commit.
   It declines a `pending` or `accepted` proposal, so a moderator can undo acceptance.
   Other transitions return 409 `CONFLICT` without changing the proposal or its fact.
   A missing proposal returns 404 `NOT_FOUND`.
+- **A pub's own dated deal shows at once:** a deal with `onDate`
+  is accepted in the create request, by the same `decide` a moderator calls,
+  with the note `pub:published` (`publishesAtOnce` in `lib/operatorProposals.ts`;
+  ADR 0011, 27 December 2026 amendment). It publishes one operator fact and
+  nothing else: no price row, no pin, no ranking. A price, a correction, a
+  response, an event, a table or room opening and a deal with no day still wait for review. If the
+  publication fails, the proposal stays `pending`. The pending queue also lists
+  each such deal that is on now or to come, and a moderator's decline takes it
+  down. The pub takes it down itself through `DELETE app/api/business/nights`.
 - **Approved price:** a decision on a drink price also saves or hides the pub's
   own row in the community price store (`lib/savePubPint.server.ts`). That write
   follows the decision and is not in its transaction. If it fails, the route
@@ -1227,7 +1486,7 @@ commit.
   Published facts live in `public.operator_facts` (0217).
   [The permission matrix](security/PERMISSION_MATRIX.md) owns browser and service-role access.
   A keyless process uses memory. With Supabase configured, a failed creation or
-  durable decision returns retryable 503 `STORE_UNAVAILABLE`.
+  moderator decision returns retryable 503 `STORE_UNAVAILABLE`. If the automatic decision fails after creation, the route returns 201 with the pending proposal.
   The 0235 rollback removes only the function and preserves proposals and facts.
   Moderation then remains unavailable until the function returns or compatible code is deployed.
   The 0217 rollback drops the fact table and preserves proposal review statuses.
@@ -1347,6 +1606,13 @@ commit.
 - **Reporting:** `POST { action: "report", id }` uses a reader actor derived from the request IP and allows 30 reports per hour. The actor contains no raw IP address. Sign-in is not required for this action. Reports are deduplicated per deal and actor until review. Reporting never auto-hides a deal.
 - **Storage:** Migration `0254` adds `deal_prices`, `deal_price_reports` and their report and moderation functions. Browser roles have no table grants or function execution rights. The service-role path handles reads and writes. Missing storage fails rather than selecting memory in production.
 - **Export:** `lib/accountExport.ts` owns the `deals` lane. `listForAccount` verifies ownership using the stored venue ID and the requesting account ID. It exposes no private actor key.
+
+### `app/api/vibes/nights` - hosted events
+
+- **Route and method** `POST app/api/vibes/nights/route.ts`
+- **Boundary** The route rejects cross-site requests and requires JSON. It allows 120 requests per minute per hashed IP in separate event and unsubscribe buckets. In account mode a limiter outage refuses the request. The body limit is 16 KiB for account events except photo uploads, which allow 3 MB.
+- **Authority** The server resolves the account. Public calendar reads can omit it. Private invitations, attendance, host tools, staff scans and subscriber actions check the permitted actor and event. A recipient can unsubscribe with their link while hosting is disabled. Local development and keyless tests can use temporary guest sessions.
+- **Evidence** `accountOutingsMigrationEffective.test.ts`, `hostedOutings.test.ts`, `organiserAudience.test.ts` and `helpers/accountOutingPermissionCases.ts` cover the permissions and state changes.
 
 ### `app/api/vibes/offers` - local timed deals
 

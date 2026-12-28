@@ -44,6 +44,14 @@ const reviewed = new Map<string, { source: string; pin: OfferPin }>([
     source: "https://www.durhamoxshrewley.co.uk/food-drink/",
     pin: { venueId: "venue-uk-n349175366", name: "The Durham Ox", lat: 52.30142, lng: -1.69067 },
   }],
+  ["venue-uk-n6095245686", {
+    source: "https://www.thewhitakersarms.co.uk/offers",
+    pin: { venueId: "venue-uk-n6095245686", name: "The Whitakers Arms", lat: 53.76198, lng: -2.35111 },
+  }],
+  ["venue-uk-n1578450537", {
+    source: "https://www.albertvaultsholyhead.co.uk/offers",
+    pin: { venueId: "venue-uk-n1578450537", name: "Albert Vaults", lat: 53.31242, lng: -4.63287 },
+  }],
   ["venue-uk-n3649489849", {
     source: "https://pubwatchuk.co.uk/scotland/venue/edinburgh--ryan-s-bar--n3649489849",
     pin: { venueId: "venue-uk-n3649489849", name: "Ryan's of Edinburgh", lat: 55.95041, lng: -3.2083 },

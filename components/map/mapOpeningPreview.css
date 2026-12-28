@@ -120,11 +120,17 @@ html[data-theme="dark"] .mapOpeningGround {
   top: var(--y);
   width: var(--w);
   height: var(--h);
-  background: var(--ground-light) 0 0 / 100% 100% no-repeat;
+  /* Under the picture, its soft copy where it has one
+     (lib/mapOpeningGroundSoft.json): already in the document, so the first
+     frame has the ground while the picture is on the wire, and it stays if
+     the picture never comes. */
+  background-image: var(--ground-light), var(--ground-soft-light, none);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
 }
 
 html[data-theme="dark"] .mapOpeningGroundPicture {
-  background-image: var(--ground-dark);
+  background-image: var(--ground-dark), var(--ground-soft-dark, none);
 }
 
 html:not([data-map-ground="wide"], [data-map-panned]) .mapOpeningGroundPicture[data-wide],

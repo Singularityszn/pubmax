@@ -2,7 +2,7 @@ import { isNonPublicVenueName } from "@/lib/venueKindFilters";
 import { randomUUID } from "node:crypto";
 
 import { expect, test } from "./helpers/ownClientIp";
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, planWriteHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { storeThemeChoice } from "./helpers/themeClock";
 
 // The recap reads the full completed Plan with the host's real account and
@@ -35,14 +35,13 @@ test("completed Plan recap stays inside 320px viewport and explicit discard surv
     // action on a real route stop. This test drove straight to /complete and had
     // answered 400 ever since that rule landed.
     const arrivalResponse = await request.post(`/api/plans/${planId}/actions`, {
-      headers: { "idempotency-key": randomUUID(), "x-real-ip": ownClientIp },
-      data: { memberToken: created.memberToken, type: "arrived", stopPosition: 2 },
+      headers: { ...planWriteHeaders(host.accessToken, created.memberToken, ownClientIp), "idempotency-key": randomUUID() },
+      data: { type: "arrived", stopPosition: 2 },
     });
     expect(arrivalResponse.ok()).toBe(true);
     const completionResponse = await request.post(`/api/plans/${planId}/complete`, {
-      headers: { "x-real-ip": ownClientIp },
+      headers: planWriteHeaders(host.accessToken, created.memberToken, ownClientIp),
       data: {
-        memberToken: created.memberToken,
         expectedRouteRevision: 1,
         ending: "get_home",
         endingSelection: {

@@ -148,7 +148,7 @@ function venueListStatus({
 // It's also a useful feature for everyone: list view is not a
 // shim.
 export default function MapVenueList({
-  model,
+  model: inputModel,
   phone = false,
   detailOpen = false,
   map = null,
@@ -226,6 +226,15 @@ export default function MapVenueList({
   const [pageState, setPageState] = useState<{ sort: MapVenueListSortMode; page: number }>({ sort: sortMode, page: 0 });
   if (pageState.sort !== sortMode) setPageState({ sort: sortMode, page: 0 });
   const page = pageState.sort === sortMode ? pageState.page : 0;
+  // Restoring a route adds a placeholder with the national pub's exact ID.
+  // Keep the base row, which owns its local price and opens the correct sheet.
+  const model = useMemo(() => {
+    if (!open || !ukBaseModel.rows.length || inputModel.drinkList || inputModel.nonPintLens) return inputModel;
+    const baseIds = new Set(ukBaseModel.rows.map(({ id }) => id));
+    const rows = inputModel.rows.filter(({ id }) => !baseIds.has(id));
+    const hidden = inputModel.rows.length - rows.length;
+    return hidden ? { ...inputModel, rows, total: inputModel.total - hidden, shown: rows.length } : inputModel;
+  }, [inputModel, open, ukBaseModel.rows]);
   const visibleUkBaseModel = useMemo(() => {
     const cap = model.pintCapPence ?? null;
     if ((model.drinkList && cap === null) || model.nonPintLens) return EMPTY_UK_BASE_MODEL;

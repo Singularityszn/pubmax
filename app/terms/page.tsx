@@ -124,6 +124,20 @@ export default function TermsPage() {
         </p>
       </section>
 
+      <section className="legalSection" aria-labelledby="hosted-events">
+        <h2 id="hosted-events" className="legalH2">Hosted events and invitations</h2>
+        <p className="legalBody">
+          A reply or a vote on a time does not reserve a table. Check the
+          confirmation from the pub. Contributions are voluntary and never
+          buy admission. Only give guest names or share photos with permission.
+        </p>
+        <p className="legalBody">
+          Organisers may only import contacts who asked for newsletters.
+          Registration and calendar follows do not give that permission.
+          Subscribers can use the unsubscribe link in each message.
+        </p>
+      </section>
+
       <section className="legalSection" aria-labelledby="crews">
         <h2 id="crews" className="legalH2">Social Crews</h2>
         <p className="legalBody">
@@ -228,6 +242,17 @@ export default function TermsPage() {
 
       <section className="legalSection" aria-labelledby="use">
         <h2 id="use" className="legalH2">Using it fairly</h2>
+        <p className="legalBody">
+          Email <a href={CONTACT_MAILTO} className="legalLink">{CONTACT_EMAIL}</a>{" "}
+          and tell us what you need and how you plan to use it. Wait for written
+          permission before scraping the site, copying our data in bulk or using
+          it to train an AI model.
+        </p>
+        <p className="legalBody">
+          You can share links and cite public pages. Search and answer engines
+          can read them as our <a href="/robots.txt" className="legalLink">crawler rules</a> allow.
+          Third-party data keeps its <Link href="/credits" className="legalLink">original licence</Link>.
+        </p>
         <p className="legalBody">Don&rsquo;t:</p>
         <ul className="legalList">
           <li>
@@ -240,8 +265,7 @@ export default function TermsPage() {
             someone&rsquo;s private details.
           </li>
           <li>
-            Scrape at a volume that costs us money, hammer the API, or try to get
-            around rate limits, sign-in, or moderation.
+            Hammer the API or try to get around rate limits, sign-in or moderation.
           </li>
           <li>
             Use the app to advertise, spam, or push a venue up the list. Nobody

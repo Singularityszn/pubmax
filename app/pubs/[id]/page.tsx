@@ -1,3 +1,6 @@
+import DogPolicy from "@/components/map/DogPolicy";
+import { placesRecordForVenue } from "@/lib/placesEnrichment.server";
+import { osmFactsForOsmIds } from "@/lib/osmPubFacts.server";
 import { listedZeroDrink } from "@/lib/listedZeroDrink";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { Metadata, Route } from "next";
@@ -22,7 +25,10 @@ import PendingLink from "@/components/nav/PendingLink";
 import SiteNav from "@/components/nav/SiteNav";
 import WarmMapWhenIdle from "@/components/nav/WarmMapWhenIdle";
 import OperatorRailPanel from "@/components/operators/OperatorRailPanel";
+import PubWhatsOn from "@/components/operators/PubWhatsOn";
+import PlanDoorLink from "@/components/plan/PlanDoorLink";
 import JsonLd from "@/components/seo/JsonLd";
+import MeetHereTonight from "@/components/pubs/MeetHereTonight";
 import PubMapClickScript from "@/components/pubs/PubMapClickScript";
 import PubPageActions from "@/components/pubs/PubPageActions";
 import PubRewards from "@/components/pubs/PubRewards";
@@ -75,7 +81,7 @@ import { isCoffeeLabel } from "@/lib/nearCheapestAnything.server";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
-import { isPublicRankablePub, isPubVenueKind, venueKindLabel, venueKindNoun } from "@/lib/venueKindFilters";
+import { isBusinessVenueKind, isPublicRankablePub, isPubVenueKind, venueKindLabel, venueKindNoun } from "@/lib/venueKindFilters";
 import { venueJsonLd } from "./venueJsonLd";
 import AddToThisPub from "./AddToThisPub";
 import BoardSection from "./BoardSection";
@@ -125,15 +131,32 @@ function hoursLine(windows: Array<{ opens: string; closes: string }> | undefined
   return windows.map((window) => `${window.opens} to ${window.closes}`).join(", ");
 }
 
-function PubPlanLink({ venue }: { venue: Venue }) {
+async function BaseDogPolicy({ id }: { id: string }) {
+  const [osmFacts, placesContent] = await Promise.all([osmFactsForOsmIds([id]), placesRecordForVenue(id)]);
+  return <DogPolicy venue={{ osmFacts: osmFacts ?? undefined, placesContent: placesContent ?? undefined }} />;
+}
+
+/** Where "Plan a night" opens the planner on this pub, or null for a place that a Plan cannot stop at. */
+function pubPlanHref(venue: Venue): Route | null {
   if (!isPublicRankablePub(venue) || isNationalBaseVenueId(venue.id)) return null;
-  const href = planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=pub`, {
+  return planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=pub`, {
     acceptedVenueId: venue.id, cityId: cityIdFromVenueId(venue.id) ?? "london",
   }) as Route;
+}
+
+function PubMeetHere({ venue }: { venue: Venue }) {
+  const planHref = pubPlanHref(venue);
+  if (!planHref) return null;
+  return <MeetHereTonight pub={{ venueId: venue.id, name: venue.name }} openingHours={venue.openingHours} planHref={planHref} />;
+}
+
+function PubPlanLink({ venue }: { venue: Venue }) {
+  const href = pubPlanHref(venue);
+  if (!href) return null;
   return (
-    <PendingLink className="pubPage__action" data-pub-action="plan" href={href}>
+    <PlanDoorLink className="pubPage__action" data-pub-action="plan" href={href}>
       Plan a night
-    </PendingLink>
+    </PlanDoorLink>
   );
 }
 
@@ -209,15 +232,16 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
   return { status: "base", pub };
 });
 
-function PubPriceSections({ venueId, record }: {
+function PubPriceSections({ venueId, venueName, record }: {
+  venueName: string;
   venueId: string;
   record: Awaited<ReturnType<typeof resolvePublishedPrice>>;
 }) {
   const { prices, shownPints, more, branchMenu } = record;
-  if (branchMenu) return <DrinkPricesSection prices={prices} branchMenu={branchMenu} hasPriceRecord pintAnchor />;
+  if (branchMenu) return <DrinkPricesSection venueName={venueName} prices={prices} branchMenu={branchMenu} hasPriceRecord pintAnchor />;
   return (
     <>
-      <DrinkPricesSection prices={prices} hasPriceRecord pintAnchor={shownPints.length === 0} />
+      <DrinkPricesSection venueName={venueName} prices={prices} hasPriceRecord pintAnchor={shownPints.length === 0} />
       {shownPints.length > 0 ? (
         <section className="pubPage__section" aria-labelledby="pub-pints-title">
           <h2 id="pub-pints-title">Pints and prices</h2>
@@ -282,6 +306,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
           title={pub.name}
           titleId="pub-title"
           answer={<div className="pubPage__answer">
+            <Suspense fallback={null}><BaseDogPolicy id={pub.id} /></Suspense>
             <PubPint venueId={pub.id} place={pub} shown={shown} finished={finished} currency={currency} stored={storedPint(
               pint && priceGbp !== null ? { priceGbp, observedOn: pint[1] } : null, pub.estimate?.priceGbp,
             )} />
@@ -303,6 +328,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
         />
         <NextPubs borough={page?.borough} />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
+        <PubWhatsOn venueId={pub.id} />
         <PubDeals venueId={pub.id} />
         <DrinkPricesUnlessLogged prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} hasPriceRecord={!!pint} shown={shown} finished={finished} pintAnchor currency={currency} />
         {!pub.unnamed ? (
@@ -364,7 +390,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
   if (!labels.length && pint?.pintName) labels.push(pintDisplayName(pint.pintName));
   const names = labels.filter(plainDrinkName).slice(0, 2);
 
-  const summary = [`${location}.`];
+  const summary = [venue.menuUrl ? `View the menu for ${location}.` : `${location}.`];
   if (listed) summary.push(`Listed pint ${formatPrice(listed.priceGbp)} on ${day}.`);
   const examples = menuExamples(rows);
   if (examples.length) summary.push(`See prices for ${englishList.format([...names, ...examples])}.`);
@@ -373,7 +399,6 @@ async function pubSearchDetails(venue: Venue, location: string) {
   if (zero) summary.push(`Alcohol-free options include ${displayDrinkName(zero.name)}.`);
 
   const actions = [];
-  if (venue.menuUrl) actions.push("read the menu");
   if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) actions.push("check opening hours");
   if (venue.bookingLink) actions.push("book a table");
   if (isPubVenueKind(venue.kind)) actions.push("get walking directions");
@@ -410,7 +435,7 @@ async function basePubSearchDetails(pub: UkBasePub, page: SearchPubPage) {
   const { pint, choices } = page;
   if (!pint) return {
     title: `${pub.name}, ${area}${page.sharedName ? ` ${postcode}` : ""} | Drink prices`,
-    description: `See prices for ${choices} at ${pub.name} in ${area}, London. Find the pub on the map.`,
+    description: `See prices for ${choices} at ${pub.name} in ${area}, London${postcode ? ` ${postcode}` : ""}. Find the pub and nearby stops on the map.`,
   };
   const [{ rows }, read] = await Promise.all([basePubPrices(pub), basePint(pub)]);
   const pints = rows.filter((row) => row.standing === "listed" && isBeerPintBundleRow(row));
@@ -587,7 +612,7 @@ function MoreActions({ venue }: { venue: Venue }) {
 }
 
 function OwnerDoor({ venue }: { venue: Venue }) {
-  return isPubVenueKind(venue.kind) ? <OperatorRailPanel venueId={venue.id} venueName={venue.name} /> : null;
+  return isBusinessVenueKind(venue.kind) ? <OperatorRailPanel venueId={venue.id} venueName={venue.name} venueNoun={venueKindNoun(venue.kind)} /> : null;
 }
 
 async function renderPub(venue: Venue) {
@@ -629,6 +654,7 @@ async function renderPub(venue: Venue) {
           titleId="pub-title"
           answer={
             <div className="pubPage__answer">
+              {(isPubVenueKind(venue.kind) || venue.kind === "bar") && <DogPolicy venue={venue} />}
               <PubPint venueId={venue.id} shown={shown} finished={finished} stored={storedPint(listedPint, publishedLane?.lane === "estimate"
                 ? priceStandingFor({ estimate: publishedLane.estimate }).priceGbp : null)} />
               {isPub && <PubPageActions key={venue.id} pub={{
@@ -658,22 +684,26 @@ async function renderPub(venue: Venue) {
             </div>
           }
         />
-        <nav className="pubPage__visit" aria-label="Visit this pub">
-          <div className="pubPage__map" data-primary-action="">
-            <Button asChild size="large">
-              <Link<string> data-pub-action="map" href={mapHref} prefetch={false}>
-                <span className="pubPage__mapDefault">Open on the map</span>
-                <span className="pubPage__mapNamed">See {venue.name} on the map</span>
-              </Link>
-            </Button>
-          </div>
-          <PubPlanLink venue={venue} />
-        </nav>
+        <div className="pubPage__doors">
+          <nav className="pubPage__visit" aria-label="Visit this pub">
+            <div className="pubPage__map" data-primary-action="">
+              <Button asChild size="large">
+                <Link<string> data-pub-action="map" href={mapHref} prefetch={false}>
+                  <span className="pubPage__mapDefault">Open on the map</span>
+                  <span className="pubPage__mapNamed">See {venue.name} on the map</span>
+                </Link>
+              </Button>
+            </div>
+            <PubPlanLink venue={venue} />
+          </nav>
+          <PubMeetHere venue={venue} />
+        </div>
         <NextPubs borough={guides.borough} cheaper={cheaper} />
         <div className="pubPage__lead">
           <NearbyPubs nearest={nearest} priced={priced} finished={finishedNearby} station={guides.station} cheaperOnTop={cheaper !== null} />
+          <PubWhatsOn venueId={venue.id} />
           <PubDeals venueId={venue.id} />
-          {isPub ? <PubRewards venueId={venue.id} heading="h2" /> : null}
+          {isBusinessVenueKind(venue.kind) ? <PubRewards venueId={venue.id} heading="h2" /> : null}
           <VenueImage
             className="pubPage__hero venueImage--cover"
             sources={[{ url: venue.imageUrl, provenance: "chain" }]}
@@ -700,7 +730,7 @@ async function renderPub(venue: Venue) {
         </div>
 
         <div className="pubPage__rest">
-          <PubPriceSections venueId={venue.id} record={record} />
+          <PubPriceSections venueId={venue.id} venueName={venue.name} record={record} />
           <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
           {priceRecord}
 

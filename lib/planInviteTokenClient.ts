@@ -16,9 +16,11 @@
 // for you" and "we could not read" are three different things to a reader, and
 // merging them is how a surface promises a link it cannot produce.
 
+import type { PlanState } from "@/lib/plan";
+import { matchesRepeat } from "@/lib/repeatPlanCheck";
 import { readSupabaseSessionSignal } from "@/lib/authProviderRevision";
 import { isClassicPlanInviteToken } from "@/lib/planCrewInviteUrl";
-import { discardBody } from "@/lib/responseBody";
+import { readPlanMember, rereadPlanMember } from "@/lib/planMemberRead";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 type PlanInviteTokenState = "unknown" | "ready" | "missing" | "unavailable";
@@ -29,7 +31,10 @@ export type PlanInviteTokenSnapshot = {
 };
 
 const live = new Map<string, PlanInviteTokenSnapshot>();
-const inFlight = new Map<string, Promise<string | null>>();
+type InviteRead = PlanInviteTokenSnapshot & { night?: PlanState };
+const inFlight = new Map<string, Promise<InviteRead | null>>();
+/** Plans whose link was rotated since the page read them. Their next token read asks again. */
+const rotated = new Set<string>();
 
 let watchedViewer: AbortSignal | undefined;
 
@@ -122,6 +127,7 @@ export function watchInviteRotations(planId: string, onChange: () => void) {
   function invalidate() {
     if (closed) return;
     version++;
+    rotated.add(planId);
     clearPlanInviteToken(planId);
     onChange();
   }
@@ -153,6 +159,7 @@ export function watchInviteRotations(planId: string, onChange: () => void) {
       // The server may have rotated for the previous viewer, but its token is not this viewer's to hold.
       const result: Rotation = viewer.aborted ? { state: "unconfirmed" } : answer;
       if (result.state === "refused") return result;
+      rotated.add(planId);
       if (closed || result.state === "unconfirmed") {
         // The issuing tab also needs a fresh read when it missed the response.
         clearPlanInviteToken(planId);
@@ -181,21 +188,14 @@ export function watchInviteRotations(planId: string, onChange: () => void) {
   };
 }
 
-async function readInvite(planId: string): Promise<PlanInviteTokenSnapshot> {
-  try {
-    const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" });
-    if (!response.ok) {
-      discardBody(response);
-      return { state: "unavailable", token: null };
-    }
-    const body = await response.json() as { inviteToken?: unknown } | null;
-    const token = body?.inviteToken;
-    return typeof token === "string" && token
-      ? { state: "ready", token }
-      : { state: "missing", token: null };
-  } catch {
-    return { state: "unavailable", token: null };
-  }
+async function readInvite(planId: string, fresh: boolean): Promise<InviteRead> {
+  const result = await (fresh ? rereadPlanMember(planId) : readPlanMember(planId));
+  if (result.state !== "received") return { state: "unavailable", token: null };
+  const body = result.body as (PlanState & { inviteToken?: unknown }) | null;
+  const token = body?.inviteToken;
+  return body && typeof token === "string" && token
+    ? { state: "ready", token, night: body }
+    : { state: "missing", token: null };
 }
 
 /**
@@ -204,20 +204,38 @@ async function readInvite(planId: string): Promise<PlanInviteTokenSnapshot> {
  * Concurrent callers share one request, so several share surfaces on one page
  * cost one read between them.
  */
-export function refreshPlanInviteToken(planId: string): Promise<string | null> {
+function refreshInvite(planId: string, fresh = true): Promise<InviteRead | null> {
   watchViewer();
   const pending = inFlight.get(planId);
   if (pending) return pending;
-  const request: Promise<string | null> = readInvite(planId).then((result) => {
+  if (fresh) rotated.delete(planId);
+  const request = readInvite(planId, fresh).then((result) => {
     // A departure or rotation retires the read, even if the response arrives later.
     if (inFlight.get(planId) !== request) return null;
-    publish(planId, result);
-    return result.token;
+    publish(planId, { state: result.state, token: result.token });
+    return result;
   }).finally(() => {
     if (inFlight.get(planId) === request) inFlight.delete(planId);
   });
   inFlight.set(planId, request);
   return request;
+}
+
+// A subscriber can replace the link while publish notifies the share controls.
+function stillCurrent(planId: string, read: InviteRead | null): read is InviteRead & { token: string } {
+  return !!read?.token && live.get(planId)?.token === read.token;
+}
+
+export async function refreshPlanInviteToken(planId: string, fresh = true): Promise<string | null> {
+  const read = await refreshInvite(planId, fresh);
+  return stillCurrent(planId, read) ? read.token : null;
+}
+
+export async function refreshRepeatInvite(planId: string, expected: { venueIds: string[]; startTime: string }) {
+  const read = await refreshInvite(planId);
+  const night = read?.night;
+  if (!stillCurrent(planId, read) || !night || !matchesRepeat(night, planId, expected)) return null;
+  return { token: read.token, night };
 }
 
 /**
@@ -233,5 +251,6 @@ export function ensurePlanInviteToken(planId: string): Promise<string | null> {
   if (held && held.state !== "unknown" && held.state !== "unavailable") {
     return Promise.resolve(held.token);
   }
-  return refreshPlanInviteToken(planId);
+  // The page's own read carries the token, unless the link was rotated after it.
+  return refreshPlanInviteToken(planId, rotated.has(planId));
 }

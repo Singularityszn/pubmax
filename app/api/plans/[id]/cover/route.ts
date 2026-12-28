@@ -15,6 +15,7 @@ import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { UPLOAD_FIELDS_ALLOWANCE_BYTES, UPLOAD_PHOTO_MAX_BYTES, UPLOAD_PHOTO_MAX_LABEL } from "@/lib/uploadBodyLimit";
+import { withPlanRequestReads } from "@/lib/planRequestReads.server";
 
 assertServerEnv();
 
@@ -46,7 +47,7 @@ async function limited(request: Request, id: string): Promise<boolean> {
   return isLimited(key, key);
 }
 
-export async function GET(request: Request, context: Context): Promise<Response> {
+export const GET = withPlanRequestReads(async (request: Request, context: Context): Promise<Response> => {
   const { id } = await context.params;
   const query = new URL(request.url).searchParams;
   const seat = await planSeatToken(request, id, undefined, { read: true });
@@ -59,7 +60,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
   const headers = { "Cache-Control": "private, no-cache", ETag: etag, "X-Content-Type-Options": "nosniff" };
   if (request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
   return new Response(new Uint8Array(cover.bytes), { headers: { ...headers, "Content-Type": "image/jpeg" } });
-}
+});
 
 export async function POST(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;

@@ -60,6 +60,17 @@ describe("trackEvent", () => {
     expect(payload).not.toContain(token);
   });
 
+  it("keeps the previous Plan id out of the repeat night creation event", async () => {
+    const id = "45130541-3c65-4823-a4fb-71cf403c3d6d";
+    setWindow({}, `/plan/${id}`);
+    setAnalyticsConsent(true);
+    trackEvent("plan_created", { count: 3 });
+    const beacon = vi.mocked(navigator.sendBeacon);
+    const payload = await (beacon.mock.calls[0]?.[1] as Blob).text();
+    expect(JSON.parse(payload)).toMatchObject({ name: "plan_created", path: "/plan/[id]" });
+    expect(payload).not.toContain(id);
+  });
+
   it("creates no persistent id before consent and clears it after revocation", () => {
     setWindow();
     const fetchMock = vi.fn().mockResolvedValue(new Response(null));

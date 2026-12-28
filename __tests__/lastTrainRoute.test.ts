@@ -218,6 +218,44 @@ describe("GET /api/last-train when trains are not running", () => {
     expect((await read()).trains).toMatchObject([{ clock: "00:10" }]);
   });
 
+  it("reads a Daily timetable only when TfL built it for this service day", async () => {
+    vi.useFakeTimers();
+    let urls: string[] = [];
+    // TfL's cache says how old its answer is. A "Daily" answer holds the day it was built.
+    const trainsAt = async (instant: string, age: string | null, ageAtDayAddress = age, name = "Daily") => {
+      __resetStableValueCache();
+      urls = [];
+      vi.setSystemTime(new Date(instant));
+      mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys: [{ hour: "23", minute: "52" }] }], name);
+      const upstream = global.fetch;
+      global.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const res = await upstream(input, init);
+        const url = String(input);
+        if (!url.includes("/Timetable/")) return res;
+        urls.push(url);
+        const sent = url.includes("day=2026-12-27") ? ageAtDayAddress : age;
+        return new Response(await res.text(), { headers: sent === null ? {} : { age: sent } });
+      }) as unknown as typeof fetch;
+      return (await read()).trains;
+    };
+    // Sunday 27 December 2026, 20:00. Built at 19:00 today: one read, at the shared address.
+    expect(await trainsAt("2026-12-27T20:00:00.000Z", "3600")).toMatchObject([{ clock: "23:52" }]);
+    expect(urls).toHaveLength(1);
+    expect(urls[0]).not.toContain("day=");
+    // A named-day timetable never needs the day's own address, whatever its age.
+    expect(await trainsAt("2026-12-27T20:00:00.000Z", "86000", "86000", "Sunday")).toMatchObject([{ clock: "23:52" }]);
+    expect(urls).toHaveLength(1);
+    // Built on Saturday evening: the app asks at the day's own address.
+    expect(await trainsAt("2026-12-27T20:00:00.000Z", "86000", "5")).toMatchObject([{ clock: "23:52" }]);
+    expect(urls).toHaveLength(2);
+    // Saturday's last train must not show on Sunday.
+    expect(await trainsAt("2026-12-27T20:00:00.000Z", "86000")).toEqual([]);
+    expect(await trainsAt("2026-12-27T20:00:00.000Z", null)).toEqual([]);
+    // 01:00 on Monday is still Sunday's service. An answer built after midnight can be Monday's.
+    expect(await trainsAt("2026-12-28T01:00:00.000Z", "7200")).toMatchObject([{ clock: "23:52" }]);
+    expect(await trainsAt("2026-12-28T01:00:00.000Z", "600")).toEqual([]);
+  });
+
   it("does not list a predicted train on a closed line", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-12T18:00:00.000Z"));
@@ -227,6 +265,31 @@ describe("GET /api/last-train when trains are not running", () => {
       ? Promise.resolve(Response.json([{ lineId: "victoria", expectedArrival: "2026-07-12T18:05:00.000Z", timeToStation: 300 }]))
       : upstream(input, init)) as unknown as typeof fetch;
     expect((await read()).departures).toEqual([]);
+  });
+
+  it.each(["", "&scope=stable"])("reads a planned closure against tonight's last train%s", async (scope) => {
+    vi.useFakeTimers();
+    // Sunday 10:00. TfL closed the Suffragette line on this day from 04:30 until 12:30.
+    vi.setSystemTime(new Date("2027-01-17T10:00:00.000Z"));
+    mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Sunday");
+    const upstream = global.fetch;
+    let toDate = "2027-01-17T12:30:00Z";
+    global.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/Arrivals")) return Response.json([{ lineId: "victoria", expectedArrival: "2027-01-17T10:05:00.000Z" }]);
+      if (!url.includes("/Status")) return upstream(input, init);
+      const validityPeriods = [{ fromDate: "2027-01-17T04:30:00Z", toDate, isNow: false }];
+      return Response.json([{ id: "victoria", name: "Victoria", lineStatuses: [{ statusSeverityDescription: "Planned Closure", validityPeriods }] }]);
+    };
+    const morning = await read(scope);
+    expect(morning).toMatchObject({ trains: [{ clock: "00:10" }], departures: [] });
+    if (!scope) expect(morning.decision).toMatchObject({ decision: "order_one_more", disruptionSummary: null });
+
+    __resetStableValueCache();
+    for (toDate of ["2027-01-18T01:29:00Z", "2027-01-17T04:30:00Z"]) {
+      expect((await read(scope)).trains).toEqual([]);
+      __resetStableValueCache();
+    }
   });
 
   it("discards unusable statuses but shares a closure among malformed rows", async () => {

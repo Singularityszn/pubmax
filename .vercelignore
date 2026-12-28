@@ -57,6 +57,7 @@
 /data/generated/street_rounds.json
 /data/generated/uk_price_index.bin
 /data/generated/uk_base_shard_hints.bin
+/public/data/offers/
 /coverage/
 /__tests__/
 /e2e/

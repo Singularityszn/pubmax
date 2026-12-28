@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { Route } from "next";
 import { useVisiblePriceEntry } from "@/components/map/useVisiblePriceEntry";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -68,6 +68,7 @@ type VenuePriceEntryPanelProps = {
   onMissionFulfilled?: (mission: PriceEvidenceMission) => void;
   /** Refresh Pint Drops for this venue after a successful Log it. */
   onLogged?: (venueId: string) => void;
+  afterPrice?: ReactNode;
 };
 
 function usePriceEntryImpression({
@@ -113,6 +114,7 @@ export default function VenuePriceEntryPanel({
   onDismissMission,
   onMissionFulfilled,
   onLogged,
+  afterPrice,
 }: VenuePriceEntryPanelProps) {
   const priceHandoff = usePriceEditorHandoff();
   const { user } = useAuth();
@@ -174,6 +176,7 @@ export default function VenuePriceEntryPanel({
           : null
       }
       missionPending={missionPending}
+      afterPrice={afterPrice}
       onLogged={(loggedVenueId) => {
         // The mission asked for THIS pub's price and now has it, so the card
         // above the receipt goes: leaving it there asks again for what the

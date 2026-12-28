@@ -618,6 +618,44 @@
   display: grid;
 }
 
+/* A phone keeps the map and the planner in reach, and the one-tap night scrolls with the page.
+   A wider screen has room for all three in the strip. */
+.pubPage__doors {
+  display: contents;
+}
+
+.pubPage__said {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+@media (min-width: 641px) {
+  .pubPage__doors {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+    background: var(--paper);
+  }
+
+  .pubPage__doors > .pubPage__visit {
+    position: static;
+    flex: 2 1 20rem;
+  }
+
+  .pubPage__doors > .pubPage__action {
+    flex: 1 1 9rem;
+    margin-block: var(--space-2);
+  }
+
+  .pubPage__doors > .pubPage__said {
+    flex-basis: 100%;
+    padding-bottom: var(--space-2);
+  }
+}
+
 .pubPage__mapNamed,
 .pubPage__inner--venue:has(.pubPage__drinks li:target) .pubPage__mapDefault {
   display: none;
@@ -687,12 +725,13 @@
 }
 
 /* Guide links can scroll to a fragment without setting :target. */
-.pubPage__visit ~ * .pubPage__action[id],
+.pubPage__doors ~ * .pubPage__action[id],
 .pubPage__rest > .pubPage__section[id],
 :is(.pubPage__lead, .pubPage__rest) > .pubPage__section h2[id],
 .pubPage__rest > .pubPage__drinks :is(.pubPage__pints, .pubPage__drinkGroup)[id],
 .pubPage__group .pubPage__section[id],
-.pubPage__visit ~ * :focus-visible {
+.pubPage__visit ~ :focus-visible,
+.pubPage__doors ~ * :focus-visible {
   scroll-margin-top: calc(9rem + env(safe-area-inset-top, 0px));
 }
 

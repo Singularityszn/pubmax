@@ -6,6 +6,12 @@ import { refineRoutedAskQuery, routeAskDeterministically, unsupportedPriceCompar
 import { parseConciergeIntent } from "@/lib/concierge/intent";
 
 describe("routeAskDeterministically", () => {
+  it.each(["Find cheap quiet Guinness pints in Soho", "Where can I get a pint of Guinness under £5 near Soho?"])(
+    "uses pub discovery for a named pint in an area: %s", (query) => {
+      expect(routeAskDeterministically(query).map((call) => call.name)).toEqual(["search_venues"]);
+    },
+  );
+
   it.each(["Cheapest Negroni near Soho", "Cheapest burger near Soho", "Cheapest wine near Soho"].flatMap(priceMapMetadataRequests))(
     "keeps unsupported comparisons refused beside map price metadata: %s", (query) => {
       expect(unsupportedPriceComparison(query)).not.toBeNull();
@@ -156,7 +162,7 @@ describe("routeAskDeterministically: Pub Pal V0.1 concierge tools", () => {
     "Plan a night with cheap wine and a lively route",
     "Plan a night with cheap pints and cocktails in Soho",
     "Find cheap quiet pub lunches in Soho",
-    "Find cheap quiet Guinness pints in Soho",
+    "Find cheap quiet Guinness bottles in Soho",
     "Plan a night with cheap food and a lively route",
     "Plan me 3 cheap pubs in Soho for four people with wine",
     "Somewhere cheap near Elephant and Castle and wine",

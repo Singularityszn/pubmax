@@ -85,7 +85,6 @@ import {
   planCapabilityEvent,
   readPlanCapabilitySnapshot,
   restorePlanCapability,
-  fetchPlanSeat,
 } from "@/lib/planSessionCapability";
 import { stopChangeTarget } from "@/lib/nightStopChange";
 import { planStopsAhead } from "@/lib/planStopsAhead";
@@ -451,8 +450,8 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
   useEffect(() => {
     if (!activeNow || copy) return;
     let active = true;
-    fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
+    void readPlanMemberResult(planId)
+      .then((result) => result.state === "received" ? result.body as PlanState | PlanPrivacyPreviewDTO : null)
       .then((body: PlanState | PlanPrivacyPreviewDTO | null) => {
         if (!active) return;
         if (isPlanPreviewProjection(body)) {

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // A Plan seat an account claimed acts only for that account. Every route under
-// /api/plans/[id] that takes a seat capability is walked with four callers:
-// the seat's own account, another signed-in account holding the stale cookie,
-// the cookie with nobody signed in, and an unclaimed seat by cookie alone. Each
+// /api/plans/[id] that takes a seat capability is walked with five callers:
+// the seat's own account, another signed-in account holding the stale cookies,
+// a revoked account holding them, a signed-out holder, and a seat with no account. Each
 // answer is compared with the same request carrying a seat token that names no
 // seat, so a refused seat answers exactly like a wrong one and is never an
 // existence oracle.
@@ -96,7 +96,7 @@ const STOPS = [
 ];
 
 type Seat = "host" | "guest";
-type Caller = "own" | "other" | "signedOut" | "unclaimed";
+type Caller = "own" | "other" | "revoked" | "signedOut" | "unclaimed";
 type Fixture = { planId: string; host: string; guest: string; inviteToken: string; recap: PendingPlanRecap | null };
 type Call = (fixture: Fixture, headers: Record<string, string>) => Promise<Response>;
 type Row = {
@@ -122,6 +122,9 @@ function send(method: string, planId: string, path: string, headers: Record<stri
     ...(body === undefined ? {} : { body: json(body) }),
   });
 }
+
+/** `ACCOUNTLESS_SEAT_ROUTES`, by this file's route names. */
+const NO_ACCOUNT_ROUTES = ["GET /api/plans/[id]", "PATCH /api/plans/[id]", "GET getin", "POST invite-rotate", "GET presentation", "GET session", "POST session"];
 
 const ROWS: Row[] = [
   { route: "GET /api/plans/[id]", seat: "guest", kind: "read", call: (f, h) => planRoute.GET(send("GET", f.planId, "", h), ctx(f.planId)) },
@@ -214,17 +217,19 @@ const readCredential = (handle: string) => `${AUTH_READ_COOKIE}=${encodeURICompo
 /** The account a caller speaks for, and where the route reads it from. */
 function headersFor(row: Row, fixture: Fixture, caller: Caller, token: string): Record<string, string> {
   const owner = row.seat === "host" ? HOST : GUEST;
-  const account = caller === "own" ? owner : caller === "signedOut" ? null : OTHER;
+  const liveAccount = caller === "own" ? owner : caller === "other" ? OTHER : null;
   const seatCookie = `${planMemberCookieName(fixture.planId)}=${encodeURIComponent(token)}`;
+  if (caller === "unclaimed" && row.bearer) return { cookie: seatCookie, "x-test-account": userOf(OTHER) };
+  if (caller === "unclaimed" || caller === "signedOut") return { cookie: seatCookie };
+  const cookie = `${seatCookie}; ${readCredential(owner)}`;
   if (row.bearer) {
-    return { cookie: seatCookie, ...(account ? { "x-test-account": userOf(account) } : {}) };
+    return { cookie, ...(liveAccount ? { "x-test-account": userOf(liveAccount) } : {}) };
   }
-  if (!account || caller === "unclaimed") return { cookie: seatCookie };
-  const cookie = `${seatCookie}; ${readCredential(account)}`;
-  if (row.kind === "read" || row.route === "POST session") {
-    return { cookie, "x-plan-seat": PLAN_HTTP_ONLY_SESSION, "x-test-account": userOf(account) };
-  }
-  return { cookie };
+  return {
+    cookie,
+    "x-plan-seat": PLAN_HTTP_ONLY_SESSION,
+    ...(liveAccount ? { "x-test-account": userOf(liveAccount) } : {}),
+  };
 }
 
 async function signature(response: Response): Promise<string> {
@@ -255,10 +260,13 @@ describe.each(ROWS)("$route", (row) => {
     expect(seat).not.toMatch(/^(401|503) /);
   });
 
-  it("serves an unclaimed seat by its cookie alone", async () => {
+  it("gives a seat with no account the reads and writes named for it, and nothing else", async () => {
     const { seat, wrongSeat } = await answer(row, "unclaimed");
-    expect(seat).not.toBe(wrongSeat);
-    expect(seat).not.toMatch(/^(401|503) /);
+    if (NO_ACCOUNT_ROUTES.includes(row.route)) {
+      expect(seat).not.toBe(wrongSeat);
+      expect(seat).not.toMatch(/^(401|503) /);
+    } else if (row.kind === "read" || row.route.endsWith("invite-rsvp")) expect(seat).toBe(wrongSeat);
+    else expect(seat).toMatch(/^401 PLAN_ACCOUNT_REQUIRED /);
   });
 
   it("grants another signed-in account nothing, answering as a wrong seat", async () => {
@@ -269,6 +277,12 @@ describe.each(ROWS)("$route", (row) => {
   it("grants a signed-out cookie holder nothing", async () => {
     const { seat, wrongSeat } = await answer(row, "signedOut");
     if (row.kind === "write" && !row.bearer) expect(seat).toMatch(/^401 PLAN_SIGN_IN_REQUIRED /);
+    else expect(seat).toBe(wrongSeat);
+  });
+
+  it("grants a revoked account with both stale cookies nothing", async () => {
+    const { seat, wrongSeat } = await answer(row, "revoked");
+    if (row.kind === "write" && !row.bearer) expect(seat).toMatch(/^401 /);
     else expect(seat).toBe(wrongSeat);
   });
 });
@@ -307,12 +321,12 @@ describe.each(ROWS.filter(row => row.kind === "read"))("$route while account ver
   });
 });
 
-it("lets a sign-out that the server has not confirmed stop the location, and nothing else", async () => {
+it("refuses every live-location write after the account session is revoked", async () => {
   const current = await fixture(true, false);
-  const cookie = `${planMemberCookieName(current.planId)}=${current.guest}; ${readCredential(GUEST)}; pubmax_signed_out=1`;
+  const cookie = `${planMemberCookieName(current.planId)}=${current.guest}; ${readCredential(GUEST)}`;
   const status = (route: string) => ROWS.find((row) => row.route === route)!.call(current, { cookie }).then((response) => response.status);
   expect(await status("PUT live-location")).toBe(401);
-  expect(await status("DELETE live-location")).toBe(200);
+  expect(await status("DELETE live-location")).toBe(401);
 });
 
 describe("GET vibe-votes", () => {

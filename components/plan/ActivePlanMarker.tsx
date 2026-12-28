@@ -10,6 +10,8 @@ import {
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { compositeActionSignal } from "@/lib/authedFetch";
 import { markActivePlan, setActivePlanRole } from "@/lib/activePlan";
+import { GUEST_PLAN_ASK_STATUS } from "@/lib/guestPlan";
+import { keepsGuestPlan, rememberGuestPlan } from "@/lib/guestPlanDevice";
 import {
   INITIAL_PLAN_ACCOUNT_CLAIM,
   PLAN_ACCOUNT_CLAIM_DEADLINE_MS,
@@ -65,7 +67,8 @@ export function PlanAccountClaim({ id }: { id: string }) {
 
   useEffect(() => {
     const auth = captureAccountAuth(user?.id ?? null, session);
-    if (!auth || (role !== "host" && role !== "guest")) {
+    // A Plan this browser saved with no account goes to an account only when its person asks.
+    if (!auth || (role !== "host" && role !== "guest") || keepsGuestPlan(id)) {
       return;
     }
     let state = INITIAL_PLAN_ACCOUNT_CLAIM;
@@ -101,6 +104,8 @@ export function PlanAccountClaim({ id }: { id: string }) {
         (response) => {
           const outcome = planAccountClaimOutcome(response);
           discardBody(response);
+          // This browser lost its list of the Plans it saved with no account. The server took nothing, so the page asks.
+          if (response.status === GUEST_PLAN_ASK_STATUS) rememberGuestPlan(id);
           answered(outcome);
         },
         () => answered(planAccountClaimOutcome(null)),

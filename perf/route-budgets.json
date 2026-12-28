@@ -40,6 +40,14 @@
       "lcpMs": 250
     }
   },
+  "publicEvent": {
+    "readySelector": "#listing-title",
+    "why": "An approved event from this build's sitemap. After the last date expires there is no public listing to measure. Use the same ceilings as Tonight.",
+    "serverRenderMs": 150,
+    "jsDecodedKB": 1080,
+    "requests": 56,
+    "lcpMs": 900
+  },
   "routes": [
     {
       "path": "/guinness-index",

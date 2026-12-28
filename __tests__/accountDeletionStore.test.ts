@@ -84,6 +84,7 @@ function fakeDeps(): Fake {
     evidenceThrows: false,
     planCoverKeysHeld: [],
     planCoversCleared: [],
+    async outingPhotoKeys() { return []; },
     async planCoverKeys() {
       return fake.planCoverKeysHeld;
     },
@@ -265,7 +266,10 @@ describe("deleteOwnAccount", () => {
     const planCover = "plan-covers/10000000-0000-4000-8000-000000000001/20000000-0000-4000-8000-000000000002.jpg";
     fake.bucket.add(planCover);
     fake.planCoverKeysHeld = [planCover];
-    const owned = [...seedPhotos(fake), planCover];
+    const albumPhoto = "outing-albums/20000000-0000-4000-8000-000000000002.jpg";
+    fake.bucket.add(albumPhoto);
+    fake.outingPhotoKeys = async () => [albumPhoto];
+    const owned = [...seedPhotos(fake), planCover, albumPhoto];
     const removeObjects = fake.removeObjects;
     fake.removeObjects = async (keys) => {
       expect(fake.authDeleted).toEqual([]);

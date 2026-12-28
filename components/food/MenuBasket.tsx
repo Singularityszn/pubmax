@@ -11,7 +11,7 @@ import type { PriceCurrency } from "@/lib/formatGbp";
 
 import "./menuBasket.css";
 
-const money = (pence: number, currency: PriceCurrency = "GBP") => new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(pence / 100);
+const money = (pence: number, currency: PriceCurrency) => new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(pence / 100);
 
 export default function MenuBasket({ venueId, food, drinks, currency = "GBP" }: { venueId: string; food: readonly FoodItem[]; drinks: readonly Drink[]; currency?: PriceCurrency }) {
   const labelId = useId();
@@ -66,7 +66,7 @@ export default function MenuBasket({ venueId, food, drinks, currency = "GBP" }: 
         </div>
         <div role="status" aria-live="polite" aria-atomic="true" className="menuBasketResult">
           {selected.length ? <>
-            <p>Menu subtotal: <strong>{subtotal === null ? "Incomplete" : money(subtotal)}</strong></p>
+            <p>Menu subtotal: <strong>{subtotal === null ? "Incomplete" : money(subtotal, currency)}</strong></p>
             {pending ? <p>Enter a whole quantity from 0 to 100 for each item.</p> : null}
             {menuNote && <p className="menuBasketNotice">{menuNote}</p>}
             <p>Full cost unknown. Required fees, tax, deposits and availability need checking.</p>

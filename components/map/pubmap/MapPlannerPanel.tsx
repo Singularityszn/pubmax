@@ -10,7 +10,7 @@ import { MobileWalkEntries } from "@/components/plan/MobilePlanEntry";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import type { NightAreaSlug } from "@/lib/nightAreas";
-import { phonePlannerOrder, plannerDefaultDrinkSelection } from "@/lib/pubMap";
+import { plannerDefaultDrinkSelection } from "@/lib/pubMap";
 import { applyDrinkLane } from "@/lib/drinkLanes";
 import { planDrinkCategoryForAltStyle } from "@/lib/mapPlanDrinkPresentation";
 import type { Filters, Venue } from "@/lib/venues";
@@ -77,7 +77,7 @@ export default function MapPlannerPanel({
   const plannerDrinkSelection = experienceLens === "all" ? filters : undefined;
   const { crawls, onLoadCrawl, ...form } = phone;
   // Generation moves this form below the route. Preserve the request and its answer.
-  const phoneDescribeForm = mobileViewport && isLondon ? (
+  const phoneDescribeForm = mobileViewport && isLondon && panel.cityDisplayName !== null ? (
     <Fragment key={form.cityId}>
       <MobileWalkEntries crawls={crawls} onLoadCrawl={onLoadCrawl} />
       <MobilePlanActivation
@@ -92,12 +92,9 @@ export default function MapPlannerPanel({
       />
     </Fragment>
   ) : null;
-  const builtCrawlLeads = phonePlannerOrder({
-    mobileViewport, mode: panel.mode, builtCount: panel.builtIds.length,
-  }) === "build-first";
-  const [plannerHead, plannerFoot] = builtCrawlLeads
-    ? [null, phoneDescribeForm]
-    : [phoneDescribeForm, null];
+  const builtCrawlLeads = !column && panel.mode === "build" && panel.builtIds.length > 0;
+  const rail = !mobileViewport && !column && panel.cityDisplayName !== null ? <ControlRail {...controls} /> : null;
+  const planner = rail ?? phoneDescribeForm;
   const onAltStyleChange = (style: ComponentProps<typeof RoutePanel>["altStyle"]) => {
     panel.onAltStyleChange(style);
     const category = planDrinkCategoryForAltStyle(style);
@@ -106,16 +103,13 @@ export default function MapPlannerPanel({
 
   return (
     <>
-      {plannerHead}
       {!mobileViewport && !column ? (
-        <>
-          <button type="button" className="plannerMapButton" onClick={onExit}>
-            <MapPinned size={16} aria-hidden="true" />
-            View {mapDisplayName} map
-          </button>
-          <ControlRail {...controls} />
-        </>
+        <button type="button" className="plannerMapButton" onClick={onExit}>
+          <MapPinned size={16} aria-hidden="true" />
+          View {mapDisplayName} map
+        </button>
       ) : null}
+      {builtCrawlLeads ? null : planner}
       {areaPending && panel.mode === "suggest" && panel.route.length === 0 ? (
         <p className="description muted" role="status">Finding pubs for your route…</p>
       ) : <RoutePanel
@@ -128,13 +122,14 @@ export default function MapPlannerPanel({
         crawlId={activeCrawl?.id}
         stopsFirst={builtCrawlLeads}
         column={column && {
-          ...column, crawl: activeCrawl, zoneIndex: panel.zoneIndex, cityId: controls.cityId ?? DEFAULT_CITY_ID,
+          ...column, onShowRoutes: panel.cityDisplayName === null ? undefined : column.onShowRoutes,
+          crawl: activeCrawl, zoneIndex: panel.zoneIndex, cityId: controls.cityId ?? DEFAULT_CITY_ID,
           nearby: { onPlan: controls.onNearbyCrawl, loading: controls.nearbyLoading, error: controls.nearbyError },
         }}
       >
         {children}
       </RoutePanel>}
-      {plannerFoot}
+      {builtCrawlLeads ? planner : null}
     </>
   );
 }

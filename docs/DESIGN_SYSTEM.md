@@ -574,6 +574,13 @@ than a tablist.
 - **Focus.** The shared outline uses `--color-focus` for contrast. Keep it visible
   on selected controls. Use `outline-offset: -2px` inside a bordered group.
   A pill restates its own radius under `:focus-visible`.
+- **A page's sections.** `<Tabs variant="sections">` is the row that switches
+  the sections of a page, as on `/business`. Each tab is a `--control-height`
+  target. At `36rem` of available width or less, the tabs share the full row.
+  At `19.5rem` or less, they form two rows of two. At `10rem` or less, each
+  tab gets a full row so that widely spaced letters fit. A count that does
+  not fit beside its label wraps below it. Do not restate these rules on a
+  tab or on the row.
 
 **The phone tab bar is a glass rail.** The dock is liquid glass with one
 hairline and one soft drop, and the page you are on is a lit PILL raised off

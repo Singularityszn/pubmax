@@ -57,3 +57,18 @@ describe("UK base generation compatibility", () => {
     expect(match(`/data/uk_base/packs/${generation}/53.25_-4.00.json/../x`)).toBe(false);
   });
 });
+
+it("keeps source rows off the public file server while leaving map inputs alone", async () => {
+  const rules = await nextConfig.rewrites!();
+  if (Array.isArray(rules)) throw new Error("Missing beforeFiles rules");
+  const hidden = (file: string) => rules.beforeFiles?.some((rule) =>
+    rule.destination === "/_unrouted" && !rule.has && getPathMatch(rule.source)(`/data/${file}`),
+  );
+  for (const file of [
+    "pint_prices_app_dataset.json", "uk_prices/rows.json", "ie_prices/rows.json", "spoonme/rows.json",
+    "food_price_updates/latest.json", "drink_price_updates/prices_20261013.json",
+  ]) expect(hidden(file), file).toBe(true);
+  for (const file of [
+    "venues_slim.json", "map-search-index.json", "uk_prices/listed_coverage.json", "spoonme/map.json",
+  ]) expect(hidden(file), file).toBe(false);
+});

@@ -28,7 +28,7 @@ import type { PubListNightDraft } from "@/lib/pubListImport";
 // pubs it added, the linked socials and the Night Profile through theirs, Memories and Moments through
 // `nightMemoryStore`,
 // prices through the community price store's per-actor read, Pint Drops
-// through `pintDropsStore().listVisible` with the caller as author AND viewer
+// through the owner contribution history across all cities
 // (so their own anonymous and friends-only drops are theirs to export, while a
 // hidden drop stays under moderation), and messages through the messages
 // store's participant-gated thread read, keeping the caller's OWN messages
@@ -157,6 +157,10 @@ type AccountExportProfileRow = {
   updatedAt?: string;
 };
 
+type ExportableDrop = Pick<PintDropDTO,
+  "id" | "venueId" | "drink" | "priceGbp" | "passedDownNote" | "era" | "visibility" | "createdAt" | "confirmation"
+>;
+
 /**
  * Everything the export reaches for, as one seam. The default is the stores;
  * a test hands in fakes and asserts the document.
@@ -225,7 +229,7 @@ export type AccountExportDeps = {
     limit: number,
   ): Promise<{ observations: CommunityPriceObservation[]; degraded: boolean }>;
   deals(userId: string, limit: number): Promise<OwnedDealPrice[]>;
-  pintDrops(handle: string): Promise<PintDropDTO[]>;
+  pintDrops(handle: string): Promise<ExportableDrop[]>;
   conversations(handle: string): Promise<InboxRead>;
   /** Null when the caller is not a participant, which for their own inbox row is a read that failed. */
   messages(conversationId: string, handle: string): Promise<MessageDTO[] | null>;
@@ -314,8 +318,7 @@ function storeDeps(): AccountExportDeps {
     priceAlert: (userId) => priceAlertStore().get(userId),
     prices: (actor, limit) => listCommunityPriceObservationsForActor(actor, limit),
     deals: (userId, limit) => dealPriceStore().listForAccount(userId, limit),
-    pintDrops: (handle) =>
-      pintDropsStore().listVisible(undefined, { handle }, handle, null),
+    pintDrops: (handle) => pintDropsStore().listOwnContributions(handle),
     conversations: (handle) => messagesStore().listConversations(handle),
     messages: (conversationId, handle) => messagesStore().listMessages(conversationId, handle),
     // The keyless process-memory backend keeps no alias ledger a reader can
@@ -457,7 +460,7 @@ function exportPrice(row: CommunityPriceObservation): AccountExportPrice {
   };
 }
 
-function exportPintDrop(drop: PintDropDTO): AccountExportPintDrop {
+function exportPintDrop(drop: ExportableDrop): AccountExportPintDrop {
   return {
     id: drop.id,
     venueId: drop.venueId,
@@ -577,6 +580,7 @@ export async function buildAccountExport(
       async (handle) => ({ degraded: false, items: await deps.pintDrops(handle) }),
       (drop) => drop.id,
     );
+    read.items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return { degraded: read.degraded, items: read.items.map(exportPintDrop) };
   });
 

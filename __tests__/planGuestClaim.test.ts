@@ -80,8 +80,9 @@ import { planMemberCookieName } from "@/lib/planMemberCapability";
 const PLAN_URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
-// A Plan saved through POST /api/plans is born with its host seat claimed. A
-// guest Plan to claim is one saved before that, so it is made in the store.
+// A Plan saved through POST /api/plans with an account is born with its host
+// seat claimed. A Plan with no account is made in the store here, and its
+// claim names it, as the app does when its person asks to keep it.
 async function createGuestPlan() {
   auth.status = "absent";
   const created = await memoryPlanStore.create({
@@ -104,7 +105,7 @@ async function createGuestPlan() {
   };
 }
 
-async function claim(planId: string, cookie: string): Promise<Response> {
+async function claim(planId: string, cookie: string, keep: string | null = planId): Promise<Response> {
   const handler = (sessionRoute as typeof sessionRoute & {
     PUT?: (request: Request, context: ReturnType<typeof ctx>) => Promise<Response>;
   }).PUT;
@@ -120,6 +121,7 @@ async function claim(planId: string, cookie: string): Promise<Response> {
       authorization: "Bearer verified-auth-session",
       cookie,
     },
+    body: keep ? JSON.stringify({ keep }) : undefined,
   }), ctx(planId));
 }
 
@@ -209,6 +211,7 @@ describe("guest Plan account claim", () => {
       headers: { cookie, "content-type": "application/json", "idempotency-key": key },
       body: JSON.stringify({}),
     }), ctx(guest.id));
+    auth.status = "absent";
     expect((await createInvite(lapsed, "lapsed-invite")).status).toBe(401);
     await expect((await sessionRoute.GET(
       new Request(`${PLAN_URL}/${guest.id}/session`, { headers: { cookie: lapsed } }),
@@ -216,6 +219,7 @@ describe("guest Plan account claim", () => {
     )).json()).resolves.toEqual({ active: false });
 
     // The session lane answers inactive, so the signed-in client spends its one recovery write.
+    auth.status = "verified";
     const recovered = await recover(guest.id, "lapsed-read-credential-recovery");
     expect(recovered.status).toBe(200);
     const jar = new Map(lapsed.split("; ").map((pair) => [pair.split("=")[0], pair] as const));
@@ -409,7 +413,8 @@ describe("guest Plan account claim", () => {
     database.rpc.mockResolvedValue({ data: "claimed", error: null });
     auth.status = "verified";
 
-    const response = await claim(planId, `pubmax_plan_member_${planId}=guest-token`);
+    // A guest's seat carries no Plan with it, so the app claims it with no name.
+    const response = await claim(planId, `pubmax_plan_member_${planId}=guest-token`, null);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ claimed: true, role: "guest" });

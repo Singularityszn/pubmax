@@ -391,19 +391,15 @@ export function defaultLondonStartInput(now = new Date()): string {
   return londonInput(quarter.hour < 17 ? { ...quarter, hour: 18, minute: 0 } : quarter);
 }
 
-/**
- * Tonight's next sensible slot, for the reader the late default stepped over:
- * the same quarter-hour rounding the default uses outside the late window.
- * Null whenever there is no such slot - outside the window, where the default
- * already IS tonight; past 04:30, where the rounding has walked off the end of
- * this night onto the next; and in the spring-forward gap, where the slot is a
- * London time the lock would refuse. `londonNightsAhead` answers all three,
- * because it reads the night AND the lock, so the words on the door and the
- * start it writes can never disagree with the rest of the plan.
- */
+/** The late route warning uses the same finish as the Tonight shortcut. */
+export const LATE_PLAN_FINISH_HOUR = 2;
+
+/** Offer a start before the late finish. Explicit times remain the host's choice. */
 export function tonightLondonStartInput(now = new Date()): string | null {
   if (!inLondonLateWindow(now)) return null;
-  const value = londonInput(nextLondonQuarter(now));
+  const quarter = nextLondonQuarter(now);
+  if (quarter.hour >= LATE_PLAN_FINISH_HOUR && quarter.hour < 5) return null;
+  const value = londonInput(quarter);
   const ahead = londonNightsAhead(value, now);
   return ahead && ahead.nights === 0 && !ahead.past ? value : null;
 }

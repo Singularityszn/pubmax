@@ -175,8 +175,8 @@ describe("tab-local private state across account events", () => {
     const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).includes("/live-location")) {
         const headers = new Headers(init?.headers);
-        if (init?.method === "GET") expect(headers.get("x-plan-seat")).toBe(created.memberToken);
-        else expect(headers.get("authorization")).toBe(`Bearer ${created.memberToken}`);
+        expect(headers.get("x-plan-seat")).toBe(created.memberToken);
+        expect(headers.get("authorization")).toBe(`Bearer ${original.access_token}`);
         expect(h.session?.user.id).toBe(original.user.id);
         expect(ownerSignal.aborted).toBe(false);
         const result = await operatePlanLiveLocation(id, authority, init?.method === "DELETE" ? "stop" : init?.method === "GET" ? "read" : "share", init?.body ? JSON.parse(String(init.body)) : {});

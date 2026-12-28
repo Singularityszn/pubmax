@@ -32,6 +32,7 @@ import {
   type TableRequestOutcome,
 } from "@/lib/tableRequests";
 import { londonDayKey } from "@/lib/londonHour";
+import { earliestHoldDay, keepsArea } from "@/lib/tableHolds";
 import {
   admin,
   createDualBackendStore,
@@ -39,12 +40,15 @@ import {
   whereVenueIdIn,
 } from "@/lib/storeBackend";
 import { storedVenueIds } from "@/lib/venueAliases";
+import { memoryAreaVenue } from "@/lib/venueAreasStore";
 
 const TABLE = "table_requests";
 const STORE_TAG = "table-requests";
 
-/** Bounded reads: the operator panel lists at most this many requests. */
+/** The newest requests, plus any older groups still keeping an area. */
 const MAX_TABLE_REQUEST_ROWS = 50;
+/** The older requests a pub has not answered, at most. Past it the read fails: a short list would hide one. */
+const MAX_WAITING_ROWS = 500;
 /** The account export's read of the requester's own rows, at most. */
 const MAX_OWNER_ROWS = 200;
 
@@ -62,6 +66,11 @@ export type TableRequestsStore = {
   discard(id: string): Promise<boolean>;
   /** Record a pub's answer to a request it was sent. Null when the pub, the state or the day refuses it. THROWS on a hard failure. */
   answer(id: string, venueId: string, from: TableRequestOutcome | null, to: TableRequestOutcome, now?: number): Promise<TableRequest | null>;
+  /**
+   * Keep one of the pub's areas for a request it said yes to, or let it go with null. Null when the pub, the
+   * answer, the area or the area the tapper saw refuses it. THROWS on a hard failure.
+   */
+  hold(id: string, venueId: string, from: string | null, areaId: string | null): Promise<TableRequest | null>;
   /** Emailed requests for one pub under any of its ids, newest first. Fail-soft (degraded, []). */
   listEmailedForVenue(venueId: string): Promise<TableRequestsRead>;
   /** The requester's own stored requests, newest first (the account export). Fail-soft (degraded, []). */
@@ -75,10 +84,14 @@ function byNewest(left: TableRequest, right: TableRequest): number {
 // ── Memory ───────────────────────────────────────────────────────────────────
 const byId = new Map<string, TableRequest>();
 
+function currentArea(request: TableRequest): string | null {
+  return request.areaId && memoryAreaVenue(request.areaId) ? request.areaId : null;
+}
+
 export const memoryTableRequestsStore: TableRequestsStore = {
   async findForRequester(id, requesterUserId) {
     const request = byId.get(id);
-    return request?.requesterUserId === requesterUserId ? { ...request } : null;
+    return request?.requesterUserId === requesterUserId ? { ...request, areaId: currentArea(request) } : null;
   },
 
   async create(fields, now = Date.now(), id = randomUUID(), initial = "pending") {
@@ -88,6 +101,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
       ...fields,
       id,
       outcome: null,
+      areaId: null,
       delivery: initial,
       revision: 0,
       createdAt: new Date(now).toISOString(),
@@ -121,18 +135,32 @@ export const memoryTableRequestsStore: TableRequestsStore = {
     if (!held || held.delivery !== "emailed" || held.outcome !== from) return null;
     if (!(await storedVenueIds(venueId)).includes(held.venueId)) return null;
     if (!canAnswerTableRequest(from, to, held.date, londonDayKey(now))) return null;
-    const updated = { ...held, outcome: to };
+    if (byId.get(id) !== held) return null;
+    const updated = { ...held, areaId: currentArea(held), outcome: to };
+    byId.set(id, updated);
+    return { ...updated };
+  },
+
+  async hold(id, venueId, from, areaId) {
+    const venues = await storedVenueIds(venueId);
+    const held = byId.get(id);
+    if (!held || held.delivery !== "emailed" || !keepsArea(held.outcome) || areaId === from) return null;
+    if (!venues.includes(held.venueId) || currentArea(held) !== from) return null;
+    if (areaId !== null && !venues.includes(memoryAreaVenue(areaId) ?? "")) return null;
+    const updated = { ...held, areaId };
     byId.set(id, updated);
     return { ...updated };
   },
 
   async listEmailedForVenue(venueId) {
     const venueIds = await storedVenueIds(venueId);
+    const since = earliestHoldDay(Date.now());
     const requests = [...byId.values()]
       .filter((request) => venueIds.includes(request.venueId) && request.delivery === "emailed")
       .sort(byNewest)
-      .slice(0, MAX_TABLE_REQUEST_ROWS)
-      .map((request) => ({ ...request }));
+      .filter((row, index) => index < MAX_TABLE_REQUEST_ROWS
+        || (row.date >= since && (row.outcome === null || (currentArea(row) && keepsArea(row.outcome)))))
+      .map((request) => ({ ...request, areaId: currentArea(request) }));
     return { status: "ready", requests };
   },
 
@@ -141,7 +169,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
       .filter((request) => request.requesterUserId === requesterUserId)
       .sort(byNewest)
       .slice(0, Math.max(1, Math.floor(limit)))
-      .map((request) => ({ ...request }));
+      .map((request) => ({ ...request, areaId: currentArea(request) }));
     return { status: "ready", requests };
   },
 };
@@ -204,6 +232,8 @@ function fromRow(row: Record<string, unknown>): TableRequest | null {
     contactKind,
     contactValue,
     outcome: readOutcome(row.outcome),
+    // The column arrives with 0339. A row read before then has none.
+    ...("area_id" in row ? { areaId: readText(row.area_id) } : {}),
     createdAt,
     revision: revision as number,
     ...(delivery === "emailed" ? { delivery, deliveredAt: deliveredAt! } : { delivery, deliveredAt: null }),
@@ -327,24 +357,53 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
     });
   },
 
+  async hold(id, venueId, from, areaId) {
+    return guard({
+      context: "hold",
+      run: async () => {
+        const { data, error } = await admin().rpc("hold_table_request", {
+          p_id: id,
+          p_venue_ids: await storedVenueIds(venueId),
+          p_from: from,
+          p_area_id: areaId,
+        });
+        if (error) throw new Error(error.message);
+        return data?.length ? fromRow(data[0] as Record<string, unknown>) : null;
+      },
+    });
+  },
+
   async listEmailedForVenue(venueId) {
     return guard<TableRequestsRead>({
       context: "list-venue",
       onError: async () => ({ status: "degraded" as const, requests: [] }),
       message: "venue read failed",
       run: async () => {
-        const { data, error } = await whereVenueIdIn(
-          admin().from(TABLE).select("*"),
-          await storedVenueIds(venueId),
-        )
-          .eq("delivery", "emailed")
-          .order("created_at", { ascending: false })
-          .limit(MAX_TABLE_REQUEST_ROWS);
+        const ids = await storedVenueIds(venueId);
+        const emailed = () => whereVenueIdIn(admin().from(TABLE).select("*"), ids).eq("delivery", "emailed");
+        const { data, error } = await emailed().order("created_at", { ascending: false }).limit(MAX_TABLE_REQUEST_ROWS);
         if (error) throw new Error(error.message);
-        const requests = (Array.isArray(data) ? data : [])
-          .map((row) => fromRow(row as Record<string, unknown>))
+        const rows = data ?? [];
+        if (rows.length === MAX_TABLE_REQUEST_ROWS) {
+          const since = earliestHoldDay(Date.now());
+          // A request the pub has not answered and a table it keeps an area for stay on the list behind any
+          // number of newer requests. Before 0339 there is no area column to query and no hold to miss.
+          const [waiting, held] = await Promise.all([
+            emailed().is("outcome", null).gte("requested_date", since).limit(MAX_WAITING_ROWS + 1),
+            "area_id" in rows[0]!
+              ? emailed().not("area_id", "is", null).in("outcome", ["accepted", "came"]).gte("requested_date", since).limit(MAX_TABLE_REQUEST_ROWS + 1)
+              : { data: [], error: null },
+          ]);
+          if (waiting.error ?? held.error) throw new Error((waiting.error ?? held.error)!.message);
+          if (!waiting.data || waiting.data.length > MAX_WAITING_ROWS) throw new Error("Incomplete waiting requests");
+          if (!held.data || held.data.length > MAX_TABLE_REQUEST_ROWS) throw new Error("Incomplete area holds");
+          const seen = new Set(rows.map(row => row.id));
+          rows.push(...[...waiting.data, ...held.data].filter(row => !seen.has(row.id)));
+        }
+        const requests = rows.map(row => fromRow(row as Record<string, unknown>))
           .filter((request): request is TableRequest => request !== null && request.delivery === "emailed")
           .sort(byNewest);
+        if (rows.some(row => row.area_id && !requests.some(request => request.id === row.id))) throw new Error("Incomplete area holds");
         return { status: "ready" as const, requests };
       },
     });

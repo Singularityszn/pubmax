@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { buildLeagueTable, indexSummary } from "@/lib/pintIndex";
 import { pintIndexMonthLabel } from "@/lib/pintIndexArchive";
@@ -24,7 +24,7 @@ export default async function Image({ params }: { params: Promise<{ month: strin
   const label = pintIndexMonthLabel(month);
   const { averageGbp, pubCount, boroughCount } = indexSummary(buildLeagueTable(edition));
 
-  return new ImageResponse(
+  return sharePicture(
     <CardShell>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
         <Wordmark />

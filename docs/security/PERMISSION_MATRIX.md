@@ -11,6 +11,65 @@ the table. Message-alert checks live in `__tests__/messageNotificationRoute.test
 `__tests__/messageNotifications.test.ts`.
 Change a policy and change this file in the same commit.
 
+## Hosted outings
+
+Only the service role can call `outing_store`. The route verifies the caller. Each date has its own guest IDs.
+
+| Operation | Owner | Confirmed guest | Other accounts | Signed out |
+| --- | --- | --- | --- | --- |
+| Read or write private tables or call the store directly | Denied | Denied | Denied | Denied |
+| Read the meeting point | Yes | Own date | Denied | Denied |
+| Request places | Already on list | Own party | Public or current invitation | Denied |
+| Manage parties | Yes | Co-host only | Denied | Denied |
+| Grant or revoke roles | Yes | Denied | Denied | Denied |
+| Check people in | Yes | Co-host or door staff | Denied | Denied |
+| Read calendar feed | Public dates | Public dates | Public dates | Public dates |
+| Read club page and public history | Public dates | Public dates | Public dates | Public dates |
+| Invite or remove another publisher | Own calendar | Denied | Denied | Denied |
+| Share dates on another calendar | By invitation | By invitation | Denied | Denied |
+| Schedule or cancel an in-app notice | Yes | Co-host only | Denied | Denied |
+| Open or close an album | Yes | Denied | Denied | Denied |
+| Add and read private photos | Open album | Open album on own date | Denied | Denied |
+| Show a photo on an invitation | Only with the contributor's consent | Denied | Denied | Denied |
+| Read a published photo | Yes | Yes | Public date or current invitation | Denied |
+| Withdraw permission to share | Own photos | Own photos | Denied | Denied |
+| Remove a photo | Any on own date | Own photos | Denied | Denied |
+| Preview, import or export subscribers | Current owner only | Denied | Denied | Denied |
+| Confirm a newsletter | Approved owner only | Denied | Denied | Denied |
+| Stop newsletters | Recipient link only | Recipient link only | Recipient link only | Recipient link only |
+
+The server returns the permitted JPEGs in a non-cacheable event response. It never returns a Storage URL.
+Closing the album, cancelling the date or losing a confirmed place removes the affected photos.
+Making a private date public clears sharing permission. Each date holds up to eight photos.
+Only the service role can access `outing_album_files`. Cleanup retries detached files and abandoned uploads through the Storage API.
+
+Only the service role can call `organiser_audience`. An opt-out removes the address, name and source. A hash blocks future imports for this organiser.
+An event registration, a calendar subscription and a co-host role give no mailing permission.
+
+An invitation to publish grants no roster access. Only the invited account can share its public dates.
+Removing that permission removes the dates from the club feed. Deleting the source registration or expiring the date removes the permission.
+The server checks Social blocks in both directions before forming or restoring a group. No reply contains the block list.
+An in-app reminder applies once per date revision. Only confirmed parties who still opt in receive it.
+The existing cleanup worker writes the reminder and clears the schedule in one transaction. A failed write leaves it due.
+
+The account owns its answers, preferences and attendance. A guest can erase their record even after check-in.
+An erased guest's occupied seats count anonymously until the date expires. Deleting a host removes their dates and follows.
+The server stops serving a date 30 days after its finish or earlier cancellation. The social cleanup job removes expired dates.
+Following a calendar lasts until unfollow, account removal or cleanup of the last date.
+
+## Pub areas and tonight's Plans
+
+| Operation | That pub's verified operator | Any other account | Anonymous | Service role |
+| --- | --- | --- | --- | --- |
+| Read a pub's areas | Own pub, by route | Denied | Sign-in required | Allowed |
+| Name or remove an area | Own pub, by route | Denied | Sign-in required | `add_venue_area`, delete |
+| Set an area free, held or full | Own pub, by route, from the state and revision seen | Denied | Sign-in required | `set_venue_area_state` only |
+| Read tonight's Plans with a stop at a pub | Own pub: a head count, a start time and the stop number | Denied | Sign-in required | Allowed |
+| Keep an area for a table request, or let it go | Own pub, by route, on a request it expects and from the area seen | Denied | Sign-in required | `hold_table_request` |
+| Read or write `venue_areas` directly | Denied | Denied | Denied | Select and delete |
+
+Migration 0336 gives browser roles no grant on `venue_areas` or its two functions. An account with a claim nobody has approved is any other account. The Plan read carries no name, handle, Plan id, link or other stop. `helpers/venueAreaPermissionCases.ts` extends the effective matrix at the route and database doors. `venueAreasMigrationEffective.test.ts` checks the transition, the races, the limit and the rollback. Migration 0339 adds the area a pub keeps for a table request. Browser roles hold no grant on `hold_table_request`, and `tableRequestsMigrationEffective.test.ts` checks its rule, its race and its rollback.
+
 ## Account activity days
 
 | Operation | Owner | Other signed-in account | Anonymous | Service role |
@@ -45,6 +104,70 @@ A row holds a pub, a London day, a signal and a total (migration 0325). It holds
 | Add or remove a reward | Denied | Own pub, by route | Denied | Allowed |
 
 Migration 0327 gives browser roles no grant on its four tables. The operator never sees who a guest is. Visits, codes and rewards given leave with the account. `pubRewardsMigrationEffective.test.ts` checks the rules, the races and the rollback.
+
+## Plan meeting times
+
+| Action | Host seat | Signed-in invite holder with a handle | Signed-out invite holder | Invalid link |
+| --- | --- | --- | --- | --- |
+| Read times and counts | Yes | Yes, plus own choice | Yes | No |
+| Open or confirm a vote | Yes | No | No | No |
+| Cancel an unchanged future repeat with no guests, replies, chat shares or polls | Yes, for an account-bound seat | No | No | No |
+| Add, change or remove a choice | No | Own choice only | No | No |
+| Read another account’s choice or query the tables directly | No | No | No | No |
+
+The service role alone can call the vote function. A vote never counts as an RSVP.
+Confirmation removes all individual choices. Replacing the link, changing the route or time, or ending the Plan retires the poll.
+Account deletion removes the account’s ballot. Unconfirmed votes expire at the final proposed time or after seven days, whichever comes first.
+Reads refuse expired votes immediately. An hourly cleanup removes unused records.
+
+## Pub costs
+
+| Operation | That pub's verified operator | Any other account or anonymous | Service role |
+| --- | --- | --- | --- |
+| Read the pub's costs and the profit on each drink | Own pub, by route | Denied | Allowed |
+| Have an invoice photo read | Own pub, by route. Nothing is saved | Denied | Not applicable |
+| Save a confirmed line, link a drink, set a drink's ingredients or set the draught waste | Own pub, by route | Denied | Allowed |
+| Remove a line | Own pub, by route | Denied | Allowed |
+| Bring cost lines in from the pub's own sheet (`POST /api/business/import`) | Own pub, by route, with every answer in the request | Denied | Not applicable |
+| Download the pub's cost lines as a file (`GET /api/business/export`) | Own pub, by route | Denied | Not applicable |
+| Read or write the cost tables directly | Denied | Denied | Allowed |
+
+Migration 0332 gives browser roles no grant on its three tables, and migration 0343 gives none on the table of ingredients. Each row records the operator account that wrote it and names no other person. A pub reads a row only while that account is one of its verified operators, so a later operator of the same pub reads none of an earlier operator's costs or ingredients, and a revoke deletes nothing. `written_by` keys to the auth user with ON DELETE CASCADE, so the rows an account wrote leave with that account. A cost never reaches the map, a public page, a public export, analytics or another pub's screen. The pub's verified operator alone can download the pub's own cost lines, and that file holds no account id or name. `businessImportRoutes.test.ts` checks that the export answers everyone else alike and gives a rival nothing. `businessCostsRoutes.test.ts` checks the route answers. `pubCostsMigrationEffective.test.ts` checks the grants, the account deletion and the rollback. The permission matrix checks the change of operator through the route.
+
+## Pub stock
+
+| Operation | That pub's verified operator | Any other account or anonymous | Service role |
+| --- | --- | --- | --- |
+| Read the pub's stock list and counts | Own pub, by route | Denied | Allowed |
+| Add, change or remove a line | Own pub, by route | Denied | Allowed |
+| Save a count | Own pub, by route | Denied | Allowed |
+| Record a delivery or waste for a line | Own pub, by route | Denied | Allowed |
+| Read a line's newest moves | Own pub, by route | Denied | Allowed |
+| Bring stock lines and their first counts in from the pub's own sheet (`POST /api/business/import`) | Own pub, by route. A preview saves nothing | Denied | Not applicable |
+| Download the stock list or the stock history as a file (`GET /api/business/export`) | Own pub, by route | Denied | Not applicable |
+| Read or write the stock table directly | Denied | Denied | Allowed |
+| Read the moves table directly | Denied | Denied | Allowed |
+| Insert, change or delete a move directly | Denied | Denied | Denied |
+
+Migration 0333 gives browser roles no grant on its table. Each row records the operator account that wrote it, names no other person and holds no supplier contact. A pub reads a row only while that account is one of its verified operators, so a later operator of the same pub reads none of an earlier operator's stock. `written_by` keys to the auth user with ON DELETE CASCADE, so the lines an account wrote leave with that account. The server role cannot insert a row directly: `add_pub_stock_lines` adds lines under one lock for each pub, so two requests at once cannot pass the limit of 150 lines. The service role uses `edit_pub_stock_line` under the same lock to prevent duplicate renames. Count writes match both the row ID and the product and pack key. The app drafts an order and the pub sends it: no route contacts a supplier. `businessStockRoutes.test.ts` checks the route answers. `pubStockMigrationEffective.test.ts` checks the grants and the rollback. The permission matrix checks the change of operator and the limit through the route.
+
+Migration 0344 adds the record of every stock change, `pub_stock_moves`, and gives browser roles no grant on it. A move names a line, the staff account that recorded it and no drinker. The server role reads moves and cannot insert, change or delete one directly: `count_pub_stock_line` saves a count and its move together, once for each attempt key, and `append_pub_stock_moves` adds every other move, only for a line the pub reads.
+
+A move belongs to its line, not to its writer. A pub reads a move while it reads the line, and the line keeps the 0333 rule: the pub reads a line while the account that keeps it is one of its verified operators. So the pub's current staff read the whole record of each stock line that one of them keeps, whoever wrote an entry: each count, delivery and waste, with its note. That includes the entries of a person who no longer runs the pub. A new operator reads none of a line's record only when no keeper of that line still runs the pub. No read gives a screen the account that wrote a move: the route answers a move's kind, amount, order, note and time. A move leaves with its line (ON DELETE CASCADE on `line_id`), and when an edit makes the line another product or pack: a trigger removes the old product's moves in the same transaction, so the record never lists them under the new name. A person who stops running the pub leaves their counts, deliveries and waste in place. A person who deletes their account is taken off each move (`written_by` goes null, ON DELETE SET NULL), and no figure changes. The lines that person keeps leave with the account, with the moves on them.
+
+What a line holds is its last count plus the moves after that count: `onHandTenths` in `lib/pubStock.ts` owns the rule, and the migration proof holds `pub_stock_moved` equal to it. The line holds its own anchor (`counted_seq`), so the figure does not depend on who wrote the count. A move carries a key that names its attempt, and a line books one move for a key, so a delivery sent twice is booked once. A key that starts `order:` is the delivery of that order alone (a table CHECK), and a move typed by hand never takes an `order:` or `tab:` key. A count that names the newest move its screen read is refused when a later move that is not a sale exists, so a tap on an old figure cannot drop a delivery, and a drink on a tab never refuses a manual count. A sheet can only set the first count on a line with no moves, including sales. A sale may be either sign: one above zero is a returned sale. No route books a sale. Every function that adds a move locks the line's row first, so that holds for any list of the pub's ids. A count is saved only with its place in the record: a trigger on `pub_stock_lines` raises on a direct update of a count, so code from before 0344 gets an error and never a wrong figure.
+
+## Pub supplier orders
+
+| Operation | That pub's verified operator | Any other account or anonymous | Service role |
+| --- | --- | --- | --- |
+| Read the pub's open orders and its newest closed ones | Own pub, by route | Denied | Allowed |
+| Save a draft order | Own pub, by route | Denied | Allowed, by function |
+| Mark an order sent or cancelled | Own pub, by route | Denied | Allowed, by function |
+| Receive an order | Own pub, by route | Denied | Allowed, by function |
+| Insert, change or delete an order directly | Denied | Denied | Denied |
+
+Migration 0346 gives browser roles no grant on `pub_supplier_orders`. An order names products, a supplier's name and the operator account that wrote it. It holds no supplier contact and names no drinker, and no route contacts a supplier. A pub reads an order only while its writer is one of its verified operators, and an order leaves with the account that wrote it (ON DELETE CASCADE). The deliveries it added to the stock record belong to their stock lines (0344): a delivery stays while another account keeps its stock line, and leaves with a stock line that the deleted account kept itself. The server role reads orders and cannot write one directly. `pub_orders_for_stock` reads all visible open orders and the newest 20 closed orders in one snapshot. `add_pub_supplier_order` saves a draft under a lock on every id the pub has had, taken in one order, and refuses new drafts with 20 or more visible open orders by default. It refuses an account that is not in the list of the pub's operators, also when that list is null. Each save carries a key for its attempt: the same key sent again answers the same order and saves nothing, also when the stock list has changed since, because the route looks the attempt up before it reads the stock list. The table checks every line of an order (`pub_supplier_order_lines_ok`): its five fields, their lengths and whole packs, so no order holds any other field. `move_pub_supplier_order` is the one way a status changes: it checks the status and the revision the caller read under a row lock, by the same table as `canMoveOrder` in `lib/pubOrders.ts`. Receiving sets `received` and adds one `delivery` move for each line in the same transaction, so an order is received once. It locks the row of each stock line first. When two lines the pub reads hold one product, the delivery goes to the line counted last, and an order that names both lines is refused as one product twice. A change sent again after its own success answers that success and changes nothing. A receive with other amounts answers 409. `businessOrdersRoutes.test.ts` checks the route answers. `pubStockMigrationEffective.test.ts` checks the grants, the guards, the line checks, the table of moves and the rollback. The permission matrix checks the change of operator, one save sent twice at once and two receives at once through the route.
 
 ## Mutual add links
 
@@ -149,6 +272,7 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | --- | --- | --- | --- | --- |
 | Public venue evidence (`/api/venue/[id]`, visible drops and prices) | allowed | allowed | allowed | n/a |
 | Listing answers (`GET`, `PUT /api/listing-rsvps`) | 401 | own status, total going count, and mutual unblocked mates going only | same | denied |
+| Listing night (`GET /api/listing-rsvps?night=…`) | 401 | own Plan replies and visible Crew decisions only, with own arrival for active members | same | denied |
 | Listing answers at the table (`listing_rsvps`) | denied | denied | denied | denied |
 | Listing database RPCs (`listing_going_counts`, `read_listing_rsvps`) | denied | denied | denied | denied |
 | Read A's Plan (`GET /api/plans/[id]`, getin, recap) | preview only | preview only | preview only with a bare account bearer | host or guest member token: member state |

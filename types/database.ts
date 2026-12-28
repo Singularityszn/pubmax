@@ -2324,6 +2324,32 @@ export type Database = {
         };
         Relationships: [];
       };
+      outing_album_files: {
+        Row: {
+          id: string;
+          owner_id: string | null;
+          delete_after: string | null;
+        };
+        Insert: {
+          id: string;
+          owner_id?: string | null;
+          delete_after?: string | null;
+        };
+        Update: {
+          id?: string;
+          owner_id?: string | null;
+          delete_after?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "outing_album_files_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       payday_pint_pending: {
         Row: {
           confirmation_hash: string;
@@ -4900,6 +4926,152 @@ export type Database = {
           },
         ];
       };
+      pub_cost_lines: {
+        Row: {
+          id: string;
+          venue_id: string;
+          written_by: string;
+          supplier: string;
+          product: string;
+          pack: string;
+          product_key: string;
+          quantity: number;
+          cost_pence: number;
+          invoice_date: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          venue_id: string;
+          written_by: string;
+          supplier: string;
+          product: string;
+          pack: string;
+          product_key: string;
+          quantity: number;
+          cost_pence: number;
+          invoice_date: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          venue_id?: string;
+          written_by?: string;
+          supplier?: string;
+          product?: string;
+          pack?: string;
+          product_key?: string;
+          quantity?: number;
+          cost_pence?: number;
+          invoice_date?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_cost_lines_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pub_cost_settings: {
+        Row: {
+          venue_id: string;
+          written_by: string;
+          draught_loss_percent: number | null;
+          spirit_measure_ml: number | null;
+          written_at: string;
+        };
+        Insert: {
+          venue_id: string;
+          written_by: string;
+          draught_loss_percent?: number | null;
+          spirit_measure_ml?: number | null;
+          written_at?: string;
+        };
+        Update: {
+          venue_id?: string;
+          written_by?: string;
+          draught_loss_percent?: number | null;
+          spirit_measure_ml?: number | null;
+          written_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_cost_settings_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pub_drink_costs: {
+        Row: {
+          venue_id: string;
+          field: string;
+          written_by: string;
+          product_key: string;
+          written_at: string;
+        };
+        Insert: {
+          venue_id: string;
+          field: string;
+          written_by: string;
+          product_key: string;
+          written_at?: string;
+        };
+        Update: {
+          venue_id?: string;
+          field?: string;
+          written_by?: string;
+          product_key?: string;
+          written_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_drink_costs_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pub_drink_specs: {
+        Row: {
+          venue_id: string;
+          field: string;
+          parts: Json;
+          written_by: string;
+          updated_at: string;
+        };
+        Insert: {
+          venue_id: string;
+          field: string;
+          parts: Json;
+          written_by: string;
+          updated_at?: string;
+        };
+        Update: {
+          venue_id?: string;
+          field?: string;
+          parts?: Json;
+          written_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_drink_specs_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pub_heritage: {
         Row: {
           id: number;
@@ -5300,6 +5472,166 @@ export type Database = {
           ended_at?: string | null;
         };
         Relationships: [];
+      };
+      pub_stock_lines: {
+        Row: {
+          id: string;
+          venue_id: string;
+          written_by: string;
+          name: string;
+          supplier: string;
+          pack: string;
+          line_key: string;
+          par_tenths: number;
+          tied: boolean;
+          count_tenths: number | null;
+          counted_at: string | null;
+          created_at: string;
+          counted_seq: number | null;
+        };
+        Insert: {
+          id?: string;
+          venue_id: string;
+          written_by: string;
+          name: string;
+          supplier: string;
+          pack: string;
+          line_key: string;
+          par_tenths: number;
+          tied?: boolean;
+          count_tenths?: number | null;
+          counted_at?: string | null;
+          created_at?: string;
+          counted_seq?: number | null;
+        };
+        Update: {
+          id?: string;
+          venue_id?: string;
+          written_by?: string;
+          name?: string;
+          supplier?: string;
+          pack?: string;
+          line_key?: string;
+          par_tenths?: number;
+          tied?: boolean;
+          count_tenths?: number | null;
+          counted_at?: string | null;
+          created_at?: string;
+          counted_seq?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_stock_lines_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pub_stock_moves: {
+        Row: {
+          id: string;
+          seq: number;
+          line_id: string;
+          written_by: string | null;
+          kind: string;
+          tenths: number;
+          order_id: string | null;
+          note: string | null;
+          key: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          seq?: number;
+          line_id: string;
+          written_by?: string | null;
+          kind: string;
+          tenths: number;
+          order_id?: string | null;
+          note?: string | null;
+          key?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          seq?: number;
+          line_id?: string;
+          written_by?: string | null;
+          kind?: string;
+          tenths?: number;
+          order_id?: string | null;
+          note?: string | null;
+          key?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_stock_moves_line_id_fkey";
+            columns: ["line_id"];
+            isOneToOne: false;
+            referencedRelation: "pub_stock_lines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pub_stock_moves_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pub_supplier_orders: {
+        Row: {
+          id: string;
+          venue_id: string;
+          written_by: string;
+          supplier: string | null;
+          status: string;
+          lines: Json;
+          key: string;
+          revision: number;
+          created_at: string;
+          sent_at: string | null;
+          closed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          venue_id: string;
+          written_by: string;
+          supplier?: string | null;
+          status?: string;
+          lines: Json;
+          key: string;
+          revision?: number;
+          created_at?: string;
+          sent_at?: string | null;
+          closed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          venue_id?: string;
+          written_by?: string;
+          supplier?: string | null;
+          status?: string;
+          lines?: Json;
+          key?: string;
+          revision?: number;
+          created_at?: string;
+          sent_at?: string | null;
+          closed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_supplier_orders_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       pub_visit_codes: {
         Row: {
@@ -8272,6 +8604,7 @@ export type Database = {
           revision: number;
           outcome: string | null;
           outcome_at: string | null;
+          area_id: string | null;
         };
         Insert: {
           id?: string;
@@ -8290,6 +8623,7 @@ export type Database = {
           revision?: number;
           outcome?: string | null;
           outcome_at?: string | null;
+          area_id?: string | null;
         };
         Update: {
           id?: string;
@@ -8308,8 +8642,16 @@ export type Database = {
           revision?: number;
           outcome?: string | null;
           outcome_at?: string | null;
+          area_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "table_requests_area_id_fkey";
+            columns: ["area_id"];
+            isOneToOne: false;
+            referencedRelation: "venue_areas";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "table_requests_requester_user_id_fkey";
             columns: ["requester_user_id"];
@@ -8318,6 +8660,39 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      venue_areas: {
+        Row: {
+          id: string;
+          venue_id: string;
+          name: string;
+          seats: number | null;
+          state: string;
+          revision: number;
+          state_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          venue_id: string;
+          name: string;
+          seats?: number | null;
+          state?: string;
+          revision?: number;
+          state_at?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          venue_id?: string;
+          name?: string;
+          seats?: number | null;
+          state?: string;
+          revision?: number;
+          state_at?: string;
+          created_at?: string;
+        };
+        Relationships: [];
       };
       venue_corrections: {
         Row: {
@@ -9549,6 +9924,51 @@ export type Database = {
         };
         Returns: Json;
       };
+      add_pub_stock_lines: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_lines: Json;
+          p_max: number | null;
+        };
+        Returns: Database["public"]["Tables"]["pub_stock_lines"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "pub_stock_lines";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      add_pub_supplier_order: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_supplier: string | null;
+          p_lines: Json;
+          p_key: string | null;
+          p_max_open?: number | null;
+        };
+        Returns: string;
+      };
+      add_venue_area: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_name: string | null;
+          p_seats: number | null;
+        };
+        Returns: Database["public"]["Tables"]["venue_areas"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "venue_areas";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       advance_nudge_job: {
         Args: {
           p_job: string | null;
@@ -9609,6 +10029,16 @@ export type Database = {
           p_reason?: string | null;
         };
         Returns: boolean;
+      };
+      append_pub_stock_moves: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_moves: Json;
+        };
+        Returns: number;
       };
       append_social_feature_update: {
         Args: {
@@ -9698,6 +10128,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      authorize_account_password_change: {
+        Args: {
+          p_user_id: string | null;
+          p_session_id: string | null;
+          p_purpose: string | null;
+          p_mutation_id: string | null;
+        };
+        Returns: Json;
+      };
       bind_price_alert_snapshot: {
         Args: {
           p_user_id: string | null;
@@ -9707,6 +10146,18 @@ export type Database = {
           p_snapshot: string | null;
         };
         Returns: undefined;
+      };
+      cancel_repeat_plan: {
+        Args: {
+          p_plan_id: string | null;
+          p_host_id: string | null;
+          p_token_hash: string | null;
+          p_title: string | null;
+          p_start: string | null;
+          p_venues: string[] | null;
+          p_invite_token: string | null;
+        };
+        Returns: string;
       };
       cancel_social_crew_occurrence_admin: {
         Args: {
@@ -10078,6 +10529,21 @@ export type Database = {
           p_reason: string | null;
         };
         Returns: Json;
+      };
+      count_pub_stock_line: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_line_id: string | null;
+          p_line_key: string | null;
+          p_tenths: number | null;
+          p_seen?: number | null;
+          p_only_uncounted?: boolean | null;
+          p_key?: string | null;
+        };
+        Returns: number;
       };
       create_league: {
         Args: {
@@ -10515,6 +10981,15 @@ export type Database = {
         };
         Returns: boolean;
       };
+      edit_pub_stock_line: {
+        Args: {
+          p_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_line: Json;
+        };
+        Returns: string;
+      };
       edit_social_post: {
         Args: {
           p_post_id: string | null;
@@ -10673,6 +11148,21 @@ export type Database = {
           p_created_at: string | null;
         };
         Returns: Json;
+      };
+      hold_table_request: {
+        Args: {
+          p_id: string | null;
+          p_venue_ids: string[] | null;
+          p_from: string | null;
+          p_area_id: string | null;
+        };
+        Returns: Database["public"]["Tables"]["table_requests"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "table_requests";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       invite_social_crew_member_atomic: {
         Args: {
@@ -10991,6 +11481,19 @@ export type Database = {
         };
         Returns: boolean;
       };
+      move_pub_supplier_order: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_order_id: string | null;
+          p_to: string | null;
+          p_revision: number | null;
+          p_received: Json;
+        };
+        Returns: string;
+      };
       mutate_plan_shortlist_atomic: {
         Args: {
           p_plan_id: string | null;
@@ -11081,6 +11584,31 @@ export type Database = {
           p_payload_digest: string | null;
           p_tags: string[] | null;
           p_new_faces_welcome: boolean | null;
+        };
+        Returns: Json;
+      };
+      organiser_audience: {
+        Args: {
+          p_op: string | null;
+          p_user: string | null;
+          p_data: Json;
+        };
+        Returns: Json;
+      };
+      outing_store: {
+        Args: {
+          p_op: string | null;
+          p_user?: string | null;
+          p_data?: Json;
+        };
+        Returns: Json;
+      };
+      outing_table: {
+        Args: {
+          p_op: string | null;
+          p_user: string | null;
+          p_venues: string[] | null;
+          p_data: Json;
         };
         Returns: Json;
       };
@@ -11195,6 +11723,20 @@ export type Database = {
           p_note?: string | null;
           p_expected_route_revision?: number | null;
           p_expected_arrival_id?: string | null;
+        };
+        Returns: Json;
+      };
+      plan_time_vote_atomic: {
+        Args: {
+          p_plan_id: string | null;
+          p_host_id: string | null;
+          p_host_hash: string | null;
+          p_invite_token: string | null;
+          p_account_id: string | null;
+          p_action: string | null;
+          p_starts: string[] | null;
+          p_index: number | null;
+          p_choice: string | null;
         };
         Returns: Json;
       };
@@ -11340,6 +11882,51 @@ export type Database = {
       prune_expired_rate_limits: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      pub_order_packs: {
+        Args: {
+          p_value: Json;
+          p_min: number | null;
+        };
+        Returns: number;
+      };
+      pub_orders_for_stock: {
+        Args: {
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_closed: number | null;
+        };
+        Returns: Database["public"]["Tables"]["pub_supplier_orders"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "pub_supplier_orders";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      pub_stock_moved: {
+        Args: {
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+        };
+        Returns: {
+          line_id: string;
+          count_tenths: number;
+          counted_at: string;
+          moved: number;
+          last_move: number;
+          name: string;
+          supplier: string;
+          pack: string;
+          par_tenths: number;
+          tied: boolean;
+        }[];
+      };
+      pub_supplier_order_lines_ok: {
+        Args: {
+          p_lines: Json;
+        };
+        Returns: boolean;
       };
       public_contributor_leaderboard: {
         Args: Record<PropertyKey, never>;
@@ -12586,6 +13173,18 @@ export type Database = {
         };
         Returns: Json;
       };
+      save_pub_drink_spec: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_field: string | null;
+          p_parts: Json;
+          p_max: number | null;
+        };
+        Returns: boolean;
+      };
       set_crew_status: {
         Args: {
           p_plan_id: string | null;
@@ -12678,6 +13277,22 @@ export type Database = {
           p_active: boolean | null;
         };
         Returns: boolean;
+      };
+      set_venue_area_state: {
+        Args: {
+          p_id: string | null;
+          p_venue_ids: string[] | null;
+          p_from: string | null;
+          p_revision: number | null;
+          p_to: string | null;
+        };
+        Returns: Database["public"]["Tables"]["venue_areas"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "venue_areas";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       settle_night_signal_broadcast: {
         Args: {

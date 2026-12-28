@@ -7,6 +7,7 @@ import { decemberOffers, holidays } from "@/lib/decemberOffers";
 import { decemberRegionalOffers } from "@/lib/decemberRegionalOffers";
 import { pubAndBarSpecials } from "@/lib/pubAndBarSpecials";
 import { weeklyPubOffers } from "@/lib/weeklyPubOffers";
+import { localMenuOffers } from "@/lib/localMenuOffers";
 import { simmonsOffers } from "@/lib/simmonsOffers";
 import { weekdayAndDailyOffers } from "@/lib/weekdayAndDailyOffers";
 import { winterBranchOffers } from "@/lib/winterBranchOffers";
@@ -33,6 +34,8 @@ import { winterBranchMeals } from "@/lib/winterBranchMeals";
 import { winterMidlandsOffers } from "@/lib/winterMidlandsOffers";
 import { winterNorthEastAndScotland } from "@/lib/winterNorthEastAndScotland";
 import { reviewedOfferLocation } from "@/lib/reviewedOfferLocations";
+import { localWinterOffers } from "@/lib/localWinterOffers";
+import { winterTownOffers } from "@/lib/winterTownOffers";
 import { winterOperatorHours } from "@/lib/winterOperatorHours";
 import { winterChainOffers } from "@/lib/winterChainOffers";
 import { winterOperatorDeals } from "@/lib/winterOperatorDeals";
@@ -398,6 +401,7 @@ const publishedSchedules: PubOffer[] = [
   ...weekdayAndDailyOffers,
   ...pubAndBarSpecials,
   ...weeklyPubOffers,
+  ...localMenuOffers,
   ...winterDayOffers,
   ...winterNorthWestOffers,
   ...winterYorkshireOffers,
@@ -409,6 +413,8 @@ const publishedSchedules: PubOffer[] = [
   ...winterMenuDeals,
   ...winterNorthEastAndScotland,
   ...winterOperatorHours,
+  ...localWinterOffers,
+  ...winterTownOffers,
   ...winterChainOffers,
   ...cornerstoneOffers,
   ...decemberDrinksOffers,

@@ -57,6 +57,20 @@ describe("acceptMapVenue", () => {
     storage = memoryStorage();
   });
 
+  it.each([
+    ["?sel=venue-abc&meet=19%3A45", "2026-07-24T18:45:00.000Z"],
+    ["?sel=venue-abc&meet=18%3A30", "2026-07-25T17:30:00.000Z"],
+    ["?sel=venue-other&meet=19%3A45", null],
+    ["?sel=venue-abc&meet=29%3A15", null],
+  ])("carries only this pub's valid London meeting time from %s", (search, startsAt) => {
+    const result = acceptMapVenue(
+      { cityId: "london", acceptedVenueId: ACCEPTED_VENUE, search },
+      { storage, now: NOW },
+    );
+    expect(storedIntent(storage)?.startsAt).toBe(startsAt);
+    expect(result.telemetry?.hasDate).toBe(startsAt !== null);
+  });
+
   it("returns Plan destination and exact acceptance telemetry only after persistence", () => {
     const result = acceptMapVenue(
       {
