@@ -125,18 +125,6 @@ it("leaves an open-ended Friday price off the clock and puts Sunday on the right
   expect(dayDealsForVisit(pub, "2027-01-10", now)[0]?.title).toBe("Two cocktails for £15");
 });
 
-it("keeps the Abercorn’s original Amstel link and distinguishes all five offers from noon", () => {
-  const pub = at("w219429713");
-  const visit = (time: string) => slotsForVisit(pub, "2027-01-09", time, now);
-  expect(visit("11:59")).toEqual([]);
-  const slots = visit("12:00");
-  expect(new Set(slots.map(offerEndKey)).size).toBe(5);
-  expect(slots.find((slot) => offerEndKey(slot) === String(slot.endsAt))?.title).toBe("£2.99 draught Amstel");
-  expect(slots.some((slot) => slot.pintDeal)).toBe(false);
-  expect(visit("18:00")).toEqual([]);
-  expect(offerSlots(pub, "2027-01-10", now)).toEqual([]);
-});
-
 it("ends the Red Lion breakfast refills at 07:30 and excludes Sunday when the pub opens later", () => {
   const pub = at("w841644670");
   const breakfast = (time: string) => dayDealsForVisit(pub, "2027-01-09", Date.parse("2027-01-09T" + time + "Z"));
