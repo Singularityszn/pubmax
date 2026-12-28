@@ -422,7 +422,7 @@ export default function ActivityClient(): React.JSX.Element {
       void clearingBell(authedActionFetch("/api/notifications", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ handle: h }),
+        body: JSON.stringify({ handle: h, returnInbox: false }),
         signal: controller.signal,
       }, { requiresIdentity: true })).catch(() => {});
     } catch {

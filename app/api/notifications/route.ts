@@ -102,6 +102,8 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const id = readString(body.id);
-  const inbox = await notificationsStore().markRead(handle, id).catch(inboxUnavailable);
+  const mode = body.id === undefined && body.returnInbox === false ? "minimal" : "inbox";
+  const inbox = await notificationsStore().markRead(handle, id, mode).catch(inboxUnavailable);
+  if (inbox === null) return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   return inbox instanceof Response ? inbox : jsonNoStore(inbox, { status: 200 });
 }
