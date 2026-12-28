@@ -18,6 +18,43 @@ const base: UkPriceBundleRow = {
 };
 const second = { ...base, priceColumn: 2, priceGbp: 8.25 };
 
+describe("PinPint menu servings", () => {
+  const listing: UkPriceBundleRow = {
+    ...base, lane: "listing-site", publisher: "PinPint", menuOnly: true, priceColumn: undefined,
+    venueId: "venue-uk-w104112035", servingSize: "Not stated", category: "beer", drinkLabel: "Guinness",
+    sourceUrl: "https://pinpint.io/pint-prices/pub/slatterys-freehouse-london-osmw104112035/",
+  };
+
+  it.each([["beer", "Guinness"], ["other", "Thatchers Blood Orange"]])(
+    "marks the default pint on both menus for %s %s and keeps the source measure", (category, drinkLabel) => {
+      const row = { ...listing, category, drinkLabel };
+      const drinks = venueDisplayMenuUpdates([row]).map((update) => drinkFromPriceUpdate(update));
+      const menu = renderToStaticMarkup(createElement(DrinkMenu, {
+        venueId: row.venueId, venueName: row.name, venueKind: "pub", drinks,
+      }));
+      const page = renderToStaticMarkup(createElement(DrinkPricesSection, { prices: { status: "ready", rows: [row] } }));
+      for (const html of [page, menu]) {
+        expect(html).toContain(drinkLabel);
+        expect(html).toContain(">Pint (assumed)<");
+      }
+      expect(row.servingSize).toBe("Not stated");
+      expect(namedBundleMenuUpdates([row])).toEqual([]);
+    },
+  );
+
+  it("keeps other servings and publishers outside the PinPint default", () => {
+    for (const change of [
+      { drinkLabel: "Guinness 330ml" }, { drinkLabel: "Guinness half pint" }, { drinkLabel: "Half Guinness" },
+      { drinkLabel: "Guinness can" }, { servingSize: "Bottle" }, { servingSize: "Pint" }, { publisher: "Another" },
+      { drinkLabel: "Thatchers Gold bottle", category: "other" }, { drinkLabel: "Rioja", category: "wine" },
+    ]) {
+      const row = { ...listing, ...change };
+      const page = renderToStaticMarkup(createElement(DrinkPricesSection, { prices: { status: "ready", rows: [row] } }));
+      expect(page).not.toContain("(assumed)");
+    }
+  });
+});
+
 describe("operator menus recorded before the menu-only flag", () => {
   it("restores related amounts together without exporting them to comparisons", () => {
     expect(namedBundleMenuUpdates([base, second])).toEqual([]);

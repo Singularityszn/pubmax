@@ -1,4 +1,4 @@
-import { effectiveBeerServing } from "@/lib/beerPintServing";
+import { beerPintServing, effectiveBeerServing, isCiderLabel } from "@/lib/beerPintServing";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import type { ListedPriceInput } from "@/lib/priceTier";
 
@@ -26,10 +26,15 @@ export function listedPintIsAssumed(listed: ListedPriceInput, menu?: readonly Dr
   return inferred;
 }
 
-/** A Pint Prices table heading describes the table, not the size of each drink. */
+/** Keep the source measure intact when the menu shows an assumed pint. */
 export function menuServingLabel(
   category: string, serving: string | null, name: string | null | undefined, publisher: string | null,
 ): string | null {
+  if (publisher === "PinPint" && serving === "Not stated" && name &&
+      (category === "beer" || (category === "other" && isCiderLabel(name))) &&
+      !/\b(?:half|halves|thirds?)\b|[½⅓⅔]/i.test(name) && beerPintServing("beer", null, name)) {
+    return "Pint (assumed)";
+  }
   const size = effectiveBeerServing(category, serving, name);
   if (size === "pint" && unstatedPint(serving, publisher)) {
     return serving === null ? "Pint (assumed)" : "pint (assumed)";
