@@ -2,8 +2,11 @@ import "server-only";
 
 import { readBusinessPrices } from "@/lib/businessPrices.server";
 import { currencyForVenueId } from "@/lib/formatGbp";
+import { SPIRIT_MEASURE_ML } from "@/lib/pubCosts";
+import { costsNotReady, pubCostsStore } from "@/lib/pubCostsStore";
 import { changeTab, nightTotals, roundPrices, tabTotalPence, tradingNightStart, type BusinessTabs, type RoundPrice, type Tab, type TabChange } from "@/lib/pubTabs";
 import { pubTabsStore, tabsNotReady } from "@/lib/pubTabsStore";
+import { tabLineChanges, tabPours, type PubRecipes } from "@/lib/tabSales";
 
 type TabWithTotal = BusinessTabs["open"][number];
 type TabOutcome =
@@ -13,6 +16,16 @@ type TabOutcome =
   | { outcome: "priced"; prices: RoundPrice[] };
 
 export const withTotal = (tab: Tab): TabWithTotal => ({ ...tab, totalPence: tabTotalPence(tab.lines) });
+
+/** How the pub pours its drinks. Null before the cost tables (0332) or the ingredients table (0343) exist: a round then books no stock. */
+async function pubRecipes(venueId: string): Promise<PubRecipes | null> {
+  const costs = await pubCostsStore().read(venueId).catch((error: unknown) => {
+    if (costsNotReady(error)) return null;
+    throw error;
+  });
+  if (!costs || costs.specs === null) return null;
+  return { links: costs.links, specs: costs.specs, spiritMeasureMl: costs.spiritMeasureMl ?? SPIRIT_MEASURE_ML[currencyForVenueId(venueId)] };
+}
 
 /** The pub's open tabs and what it sold tonight. THROWS when they cannot be read, except before migration 0345, which reads as not ready. */
 export async function readBusinessTabs(venueId: string, now: Date = new Date()): Promise<BusinessTabs> {
@@ -35,23 +48,28 @@ export async function readBusinessTabs(venueId: string, now: Date = new Date()):
 }
 
 /**
- * One change to one tab, for the caller that read it at `revision`. `key` names the attempt. The answers are the store's,
- * and `priced` is ours: THE PUB'S PRICE LIST PRICES A ROUND, at the moment it goes on. A phone can hold an older price, so
- * a round at any other price is not written at either one. The answer carries the price now, for the person to agree to.
- * THROWS when the price list cannot be read.
+ * One change to one tab, by the member of staff `accountId`, for the caller that read it at `revision`. `key` names the
+ * attempt. The answers are the store's, and `priced` is ours: THE PUB'S PRICE LIST PRICES A ROUND, at the moment it goes
+ * on. A phone can hold an older price, so a round at any other price is not written at either one. The answer carries
+ * the price now, for the person to agree to.
+ *
+ * STOCK LEAVES WITH THE ROUND. The drinks a change adds take their pour from the pub's stock by its recipes as they are
+ * now, in the same write as the tab (lib/tabSales.ts). A drink that comes off puts back what it booked: the store reads
+ * that from the stock record, never from a recipe.
+ * THROWS when the price list or the recipes cannot be read.
  */
-export async function changeBusinessTab(venueId: string, id: string, revision: number, key: string, change: TabChange): Promise<TabOutcome> {
+export async function changeBusinessTab(venueId: string, accountId: string, id: string, revision: number, key: string, change: TabChange): Promise<TabOutcome> {
   const round = change.type === "add" ? change.lines : null;
-  const listed = round && new Map((await readBusinessPrices(venueId)).drinks.map((drink) => [drink.field, Math.round(drink.price * 100)]));
+  const [listed, recipes] = round ? await Promise.all([readBusinessPrices(venueId), pubRecipes(venueId)]) : [null, null];
+  const pence = listed && new Map(listed.drinks.map((drink) => [drink.field, Math.round(drink.price * 100)]));
   let prices: RoundPrice[] = [];
   // The price is checked when the tab takes the change, so an attempt that was saved before a price moved still answers `repeated`.
-  const answer = await pubTabsStore().change(venueId, id, revision, key, (tab) => {
-    prices = round && listed ? roundPrices(round, listed) : [];
-    return prices.length > 0 ? tab : changeTab(tab, change);
+  const answer = await pubTabsStore().change(venueId, accountId, id, revision, key, (tab) => {
+    prices = round && pence ? roundPrices(round, pence) : [];
+    if (prices.length > 0) return tab;
+    const next = changeTab(tab, change);
+    return next === tab || !recipes ? next : { ...next, pours: tabPours(tabLineChanges(tab.lines, next.lines), recipes) };
   });
   if (answer.outcome === "refused" && prices.length > 0) return { outcome: "priced", prices };
-  // THE STOCK SEAM. `saved` with a closed tab happens once for each tab, and a retry answers `repeated`.
-  // Here the stock ledger's `appendStockMoves(venueId, accountId, moves)` will take the `sale` moves for
-  // `drinksSold([answer.tab])`, one for each ingredient in the pub's recipes. Not wired yet.
   return "tab" in answer ? { outcome: answer.outcome, tab: withTotal(answer.tab) } : answer;
 }

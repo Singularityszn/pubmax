@@ -8,7 +8,7 @@
 // page, an export, analytics or another pub's screen.
 
 import type { PriceCurrency } from "@/lib/formatGbp";
-import { ingredientCostPence, packFromWords, servingCostPence, servingFromField, type Pack, type Serving, type SpiritMeasureMl } from "@/lib/packMaths";
+import { ingredientCostPence, packFromWords, packShare, servingCostPence, servingFromField, type Serving, type SpiritMeasureMl } from "@/lib/packMaths";
 import { cleanText } from "@/lib/textClean";
 
 /** VAT inside a selling price. An invoice cost has none. */
@@ -200,20 +200,18 @@ export function drinkRecipe(field: string, links: readonly DrinkCostLink[], spec
 }
 
 /**
- * The share of one pack that one drink takes from each product, with the draught loss the profit uses. The cost of a
- * pack that costs 1 is that share, so the pack arithmetic stays in lib/packMaths.ts. A product is left out when its
- * pack names no size or cannot give the pour, and a drink with no recipe takes nothing.
+ * The share of one pack that one drink takes out of each product's stock, with no draught loss (lib/packMaths.ts
+ * `packShare`). A product is left out when its pack names no size or cannot give the pour, and a drink with no recipe
+ * takes nothing.
  */
-export function packsPoured(recipe: DrinkRecipe, draughtLossPercent: number): { productKey: string; packs: number }[] {
-  const poured = (key: string, share: (pack: Pack) => number | null) => {
+export function packsPoured(recipe: DrinkRecipe): { productKey: string; packs: number }[] {
+  const poured = (key: string, pour: Serving | number) => {
     // A product key ends with its pack, as `productKey` writes it.
-    const pack = packFromWords(key.slice(key.lastIndexOf("|") + 1));
-    const packs = pack ? share(pack) : null;
+    const packs = packShare(key.slice(key.lastIndexOf("|") + 1), pour);
     return packs === null ? [] : [{ productKey: key, packs }];
   };
-  if (recipe.parts) return recipe.parts.flatMap((part) => poured(part.productKey, (pack) => ingredientCostPence(1, pack, part.ml, draughtLossPercent)));
-  const { serving, productKey: key } = recipe;
-  return serving && key ? poured(key, (pack) => servingCostPence(1, pack, serving, draughtLossPercent)) : [];
+  if (recipe.parts) return recipe.parts.flatMap((part) => poured(part.productKey, part.ml));
+  return recipe.serving && recipe.productKey ? poured(recipe.productKey, recipe.serving) : [];
 }
 
 /** Every drink the pub sells with its cost and profit: weakest GP first, then drinks with no cost, then servings we cannot cost. */
