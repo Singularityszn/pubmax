@@ -230,6 +230,7 @@ describe("the words of the record", () => {
     expect(say("waste", -3, { note: "Line clean" })).toBe("Waste, 0.3, Line clean");
     expect(say("sale", -0.113636)).toBe("Sold, 0.01");
     expect(say("sale", -0.01)).toBe("Sold, under 0.01");
+    expect(say("sale", 0.113636)).toBe("Sale returned, 0.01");
     expect(say("correction", -5)).toBe("Taken off, 0.5");
   });
 

@@ -254,11 +254,11 @@ function amountWords(tenths: number): string {
   return packs < 0.01 ? "under 0.01" : String(packs);
 }
 
-/** One entry of a line's record in plain words: "Counted 2.5", "Delivery, 2 packs, order of 21 Dec", "Waste, 0.3, Line clean". */
+/** One entry of a line's record in plain words: "Counted 2.5", "Delivery, 2 packs, order of 21 Dec", "Waste, 0.3, Line clean". A sale above zero is a returned sale. */
 export function moveWords(move: Pick<StockMoveRecord, "kind" | "tenths" | "orderId" | "note">, orders: readonly Pick<SupplierOrder, "id" | "createdAt">[]): string {
   if (move.kind === "count") return `Counted ${formatTenths(Math.round(move.tenths))}`;
   const order = move.orderId ? orders.find((row) => row.id === move.orderId) : undefined;
-  const what = { delivery: "Delivery", waste: "Waste", sale: "Sold", correction: move.tenths < 0 ? "Taken off" : "Added" }[move.kind];
+  const what = { delivery: "Delivery", waste: "Waste", sale: move.tenths > 0 ? "Sale returned" : "Sold", correction: move.tenths < 0 ? "Taken off" : "Added" }[move.kind];
   return [what, amountWords(move.tenths), move.orderId ? (order ? `order of ${dayWords(order.createdAt)}` : "from an order") : null, move.note]
     .filter(Boolean).join(", ");
 }
