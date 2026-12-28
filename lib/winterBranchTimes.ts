@@ -1,6 +1,19 @@
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
+const fizz = {
+  windows: [{ days: [4, 5, 6], start: "17:00", end: "20:00" }],
+  terms: "Choose a bottle of L’Evento Prosecco or L’Evento Prosecco Rosé.",
+};
+const everyDay = [0, 1, 2, 3, 4, 5, 6];
+const cocktailPair = { days: everyDay, terms: "Choose any two cocktails from the menu during opening hours. Excludes Venom." };
+const bombPair = { days: everyDay, terms: "Choose any two bombs from the menu during opening hours." };
+const doubleUp = {
+  days: everyDay,
+  title: "Double a selected drink from £2 extra",
+  terms: "Upgrade from 25ml to 50ml for £2 extra, or £2.50 extra for selected premium drinks. Available during opening hours.",
+};
+
 export const winterBranchTimes: PubOffer[] = [
   {
     venueId: "venue-uk-w487057955", name: "The Old Oak",
@@ -225,5 +238,38 @@ export const winterBranchTimes: PubOffer[] = [
       { days: [0, 1, 2, 3, 4, 5, 6], title: "10% off drinks with a discount card", terms: "Local residents and workers, key workers, hospitality staff and members of participating local gyms qualify. Ask at the bar and complete the form when collecting the card. Check participating gyms before ordering." },
     ],
     exceptions: { ...holidays, "2026-12-27": [] },
+  },
+  {
+    venueId: "venue-uk-w341463498", name: "The Plough & Harrow",
+    area: "Catshill", town: "Bromsgrove",
+    address: "419 Stourbridge Road, Bromsgrove, B61 9LG",
+    lat: 52.36476, lng: -2.06524,
+    checkedAt: "2026-12-26T05:41:13.694Z",
+    source: "https://www.theploughandharrow.uk/offers",
+    title: "L’Evento Prosecco or Rosé for £17 a bottle",
+    ...fizz,
+    dayDeals: [
+      { ...cocktailPair, title: "Two cocktails for £9.80" },
+      { ...bombPair, title: "Two bombs for £6.85" },
+      doubleUp,
+    ],
+    exceptions: holidays,
+  },
+  {
+    venueId: "venue-uk-w1044504339", name: "The Cherry Tree",
+    area: "Witham", town: "Witham",
+    address: "Cressing Road, Witham, CM8 2NW",
+    lat: 51.81479, lng: 0.63217,
+    checkedAt: "2026-12-26T05:55:11.946Z",
+    source: "https://www.cherrytreewitham.co.uk/offers",
+    title: "L’Evento Prosecco or Rosé for £19 a bottle",
+    ...fizz,
+    dayDeals: [
+      { ...cocktailPair, title: "Two cocktails for £10.90" },
+      { days: everyDay, title: "Two pitchers for £13.50", terms: "Choose any two pitchers from the menu during opening hours." },
+      { ...bombPair, title: "Two bombs for £7.85" },
+      doubleUp,
+    ],
+    exceptions: holidays,
   },
 ];

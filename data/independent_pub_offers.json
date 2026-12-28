@@ -3301,7 +3301,15 @@
         {"title": "Five drinks for £24.95", "terms": "The Bierkeller section lists Corona, Desperados, Budweiser, Peroni and Rekorderlig. The Lodge has a separate menu."},
         {"title": "Beer or cider boot for £25", "terms": "Das Boot includes a two-pint glass boot to take home."},
         {"title": "Five shots from £10", "terms": "Five Good Enough shots cost £10. Five Good Stuff shots cost £20."},
-        {"title": "Spirit and stein upgrades", "terms": "Add £3 to double a house spirit or £2 to upgrade an alcohol-free cocktail to a stein. The drink costs extra."}
+        {"title": "Spirit and stein upgrades", "terms": "Add £3 to double a house spirit or £2 to upgrade an alcohol-free cocktail to a stein. The drink costs extra."},
+        {"title": "Two selected classic cocktails for £15", "terms": "Only in the Lodge and Shooters. Choose from the Classic cocktails on that room’s menu. One costs £9.50.", "url": "https://thebierkeller.com/manchester/food-drink/", "checkedAt": "2026-12-26T07:42:56.997Z"}
+      ]
+    },
+    "venue-uk-n4937380551": {
+      "name": "Beyond The Pale", "address": "2 The Smithfield Centre, Leek, Staffordshire, ST13 5JW",
+      "source": "https://www.beyondthepale.pub/offers", "checkedAt": "2026-12-27T00:06:22.752Z",
+      "offers": [
+        {"title": "Double a spirit for £1 extra", "terms": "A premium double may cost £1.50 extra. Offers can change. Ask which spirits qualify and when the offer applies."}
       ]
     },
     "venue-uk-n12857687368": {
