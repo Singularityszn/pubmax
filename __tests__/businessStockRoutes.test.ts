@@ -252,11 +252,16 @@ describe("a pub's stock list", () => {
     const id = (await pubStockStore().read(PUB))[0]!.id;
     const first = await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 14, seen: 0 });
     expect(first.status).toBe(200);
-    const { lastMove } = await first.json() as { lastMove: number };
-    expect((await pubStockStore().read(PUB))[0]).toMatchObject({ onHandTenths: 14, lastMove });
+    // A saved count answers the line as it is now, and so does a saved delivery. The screen shows that line.
+    const { line: counted } = await first.json() as { line: { lastMove: number } };
+    expect(counted).toEqual((await pubStockStore().read(PUB))[0]);
+    expect(counted).toMatchObject({ id, countTenths: 14, onHandTenths: 14 });
+    const { lastMove } = counted;
 
     // This phone shows 1.4. Another phone takes in two packs.
-    await send(POST, "POST", { venueId: PUB, id, key: KEY, move: { kind: "delivery", tenths: 20, key: key() } });
+    const delivered = await send(POST, "POST", { venueId: PUB, id, key: KEY, move: { kind: "delivery", tenths: 20, key: key() } });
+    expect(await delivered.json()).toEqual({ line: (await pubStockStore().read(PUB))[0] });
+    expect((await pubStockStore().read(PUB))[0]).toMatchObject({ countTenths: 14, onHandTenths: 34 });
     const stale = await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 15, seen: lastMove });
     expect(stale.status).toBe(409);
     const answer = await stale.json() as { code: string; details: { line: { onHandTenths: number; lastMove: number } } };

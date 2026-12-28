@@ -3,8 +3,8 @@
 //   GET    ?venueId=&line=                    -> 200 { ready, moves }   one line's newest moves
 //   POST   { venueId, line }                  -> 201 { added }   one line
 //   POST   { venueId, fromInvoices: true }    -> 201 { added }   the pub's confirmed invoice products
-//   POST   { venueId, id, key, move }         -> 201 {}          a delivery or waste: { kind, tenths, note?, key }
-//   PATCH  { venueId, id, key, countTenths, seen? } -> 200 { lastMove }   a count, saved as the operator goes
+//   POST   { venueId, id, key, move }         -> 201 { line }    a delivery or waste: { kind, tenths, note?, key }
+//   PATCH  { venueId, id, key, countTenths, seen? } -> 200 { line }   a count, saved as the operator goes
 //   PATCH  { venueId, id, line }              -> 200 {}
 //   DELETE { venueId, id }                    -> 200 { removed }
 // We draft the order. The pub sends it: no route here contacts a supplier.
@@ -12,6 +12,7 @@
 // `key` beside `id` is the line's product and pack as the screen showed it. A count or a move for a line that is
 // another product or pack now answers 400 and saves nothing.
 // `move.key` names the attempt. The same key sent again answers 201 and books nothing more.
+// A saved count and a saved move answer `line`: the line as it is now, read after the write. The screen shows it as it is.
 // `seen` is the line's `lastMove` as the screen read it. When the line has moved since, the count is not saved and
 // the answer is 409 STOCK_CHANGED with the line as it is now in `details.line`.
 // Before migration 0344 the list and its counts work, a line's moves read `ready: false` and a move answers 503 STOCK_NOT_READY.
@@ -91,7 +92,7 @@ export async function POST(request: Request): Promise<Response> {
     if (body.move !== undefined) {
       if (typeof body.id !== "string" || !LINE_ID.test(body.id) || !isLineKey(body.key)) return NO_LINE();
       const outcome = await recordStockMove(venueId, accountId, body.id, body.key, body.move);
-      return outcome === "saved" ? jsonNoStore({}, { status: 201 }) : outcome === "missing" ? NO_LINE() : INVALID_MOVE();
+      return outcome === "missing" ? NO_LINE() : outcome === "invalid" ? INVALID_MOVE() : jsonNoStore(outcome, { status: 201 });
     }
     const line = cleanStockLine(body.line);
     if (!line) return INVALID_LINE();
