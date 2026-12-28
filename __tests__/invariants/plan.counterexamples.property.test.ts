@@ -115,7 +115,7 @@ describe("TRAIN: last train times on days with no ordinary service", () => {
   ];
 
   // Minimal: sptSubway.computeLastRide({ lat: 55.8609, lng: -4.2514, now: 2027-12-25T20:00Z }) shows a 23:00 last train.
-  // computeLastRide (lib/staticLastRide.ts:136) picks typicalLast by weekday alone. app/api/last-subway, last-tram and
+  // computeLastRide (lib/staticLastRide.ts:138) picks typicalLast by weekday alone. app/api/last-subway, last-tram and
   // last-merseyrail serve it through lib/lastRideRoute.ts with no holiday check. PR #5873 guarded only the TfL path.
   it("REACHABLE on 25 December and every bank holiday: Glasgow, Manchester and Liverpool show no last train time", () => {
     const shown: string[] = [];
@@ -152,8 +152,8 @@ describe("TRAIN: last train times on days with no ordinary service", () => {
 });
 
 describe("PLAN: stops, city and the 24 hour draft", () => {
-  // Minimal: a draft written at t is read back at t + 24 h. writePlanDraftEnvelope (lib/planDraft.ts:393) writes an
-  // undated copy beside the dated one, and parsePlanDraftEnvelope (lib/planDraft.ts:347) falls back to it.
+  // Minimal: a draft written at t is read back at t + 24 h. writePlanDraftEnvelope (lib/planDraft.ts:394) writes an
+  // undated copy beside the dated one, and parsePlanDraftEnvelope (lib/planDraft.ts:355) falls back to it.
   it("REACHABLE in a tab left open for a day: a guest draft is gone 24 hours after its last edit", async () => {
     await check(fc.property(fc.integer({ min: Date.UTC(2026, 11, 28), max: Date.UTC(2028, 0, 1) }), fc.integer({ min: 0, max: 30 * DAY_MS }), (now, late) => {
       sessionStorage.clear();
@@ -164,7 +164,7 @@ describe("PLAN: stops, city and the 24 hour draft", () => {
   });
 
   // Minimal: one national base pub in Manchester (its id names no city), then a Leeds pub.
-  // planDraftCityId (lib/planDraft.ts:66) is null, so lib/planDraft.ts:281 takes the new pub's city as the plan's.
+  // planDraftCityId (lib/planDraft.ts:62) is null, so lib/planDraft.ts:282 takes the new pub's city as the plan's.
   // startPlanDraft writes no cityId (components/map/inspector/SummonMatesDialog.tsx:274 starts a draft from any map pub).
   it("REACHABLE from a pub with a national id: a Plan that holds a Manchester pub does not take a Leeds pub", () => {
     const [pack] = listPublicData("uk_base", "packs");
@@ -184,7 +184,7 @@ describe("PLAN: stops, city and the 24 hour draft", () => {
       .toEqual({ appended: 1, carried: "asks", cities: ["manchester", "leeds"] });
   });
 
-  // Minimal: 11 stops. parseStoredPlanDraft (lib/planDraft.ts:207) refuses more than 12, not more than 10.
+  // Minimal: 11 stops. parseStoredPlanDraft (lib/planDraft.ts:211) refuses more than 12, not more than 10.
   // Every real caller passes 3 stops at most or checks the count first (components/map/route/MapPlanHandoff.tsx:34),
   // and cleanCreatePlan (lib/plan.ts:228) refuses the save.
   it("NOT REACHABLE by a current caller: a draft never holds more than 10 stops, by restore, start or replace", async () => {
@@ -201,7 +201,7 @@ describe("PLAN: stops, city and the 24 hour draft", () => {
     }), 2);
   });
 
-  // Minimal: /map?mode=build&pubs=a,a. decodeCrawl (lib/crawlUrl.ts:357) keeps every id.
+  // Minimal: /map?mode=build&pubs=a,a. decodeCrawl (lib/crawlUrl.ts:356) keeps every id.
   // More than 10 stops cannot become a Plan (components/map/route/MapPlanHandoff.tsx:34 and :46). A repeated id is not traced further.
   it("GUARDED at the hand-off for the cap: a shared link gives 10 stops at most and no pub twice", async () => {
     await check(fc.property(fc.array(fc.constantFrom("venue-zz9a", "venue-zz9b", "venue-zz9c"), { minLength: 2, maxLength: 14 }), (ids) => {
@@ -219,7 +219,7 @@ describe("PLAN: stops, city and the 24 hour draft", () => {
 });
 
 describe("SORT: the event chip on a Plan stop", () => {
-  // Minimal: three quiz rows for one pub, one with an end and no start. The comparator at lib/planWhatsOn.ts:114
+  // Minimal: three quiz rows for one pub, one with an end and no start. The comparator at lib/planWhatsOn.ts:117
   // subtracts Date.parse("") and returns NaN, so the row order from /api/whats-on picks the chip.
   // Not confirmed on live rows: this session has no network. Caller: components/plan/PlanRoute.tsx:134.
   it("REACHABLE in principle: the chip is the earliest event of the top kind, in any order of rows", () => {
