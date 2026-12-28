@@ -1486,23 +1486,60 @@ async function visibleConversationRows(
   me: string,
 ): Promise<InboxLane> {
   if (rows.length === 0) return { rows, degraded: false };
-  const deletions = await readInboxDeletions(rows.map((row) => String(row.id)), me);
+  const ids = rows.map((row) => String(row.id));
+  const deletions = await readInboxDeletions(ids, me);
   if (deletions.degraded) throw new MessageReadUnavailableError();
+  const marked = ids.filter((id) => deletions.byConversation.has(id));
+  if (marked.length === 0) return { rows, degraded: false };
+
+  type Latest = { created_at: string; visibility_sequence_text?: string | null };
+  const columns = (withSequence: boolean) => withSequence ? "created_at, visibility_sequence_text" : "created_at";
+  const latestById = new Map<string, Latest | null>();
+  if (marked.length > 1) {
+    try {
+      const { data, error } = await withVisibilityFallback(withSequence => admin()
+        .from(CONVERSATIONS)
+        .select(`id, messages!messages_conversation_id_fkey(${columns(withSequence)})`)
+        .in("id", marked)
+        .order(withSequence ? "visibility_sequence" : "created_at", { ascending: false, referencedTable: "messages" })
+        .limit(1, { referencedTable: "messages" }));
+      if (error) throw new Error(error.message);
+      for (const { id, messages } of data ?? []) {
+        // An empty embed proves absence. Missing or incomplete results need the individual read below.
+        if (!Array.isArray(messages)) continue;
+        if (messages.length === 0) {
+          latestById.set(id, null);
+          continue;
+        }
+        const latest: Latest | undefined = messages[0];
+        if (messages.length !== 1 || typeof latest?.created_at !== "string") continue;
+        const legacy = deletions.byConversation.get(id)?.startsWith("t:");
+        if (!legacy && typeof latest.visibility_sequence_text !== "string") continue;
+        latestById.set(id, latest);
+      }
+    } catch (err) {
+      console.warn("[messages] inbox restored-chat batch failed:", errorMessage(err));
+    }
+  }
+
   let degraded = false;
   const judged = await Promise.all(rows.map(async (row) => {
     const id = String(row.id);
     const mark = deletions.byConversation.get(id);
     if (!mark) return row;
     try {
-      const { data, error } = await withVisibilityFallback(withSequence => admin()
-        .from(MESSAGES)
-        .select(withSequence ? "created_at, visibility_sequence_text" : "created_at")
-        .eq("conversation_id", id)
-        .order(withSequence ? "visibility_sequence" : "created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle());
-      if (error) throw new Error(error.message);
-      const latest = data as unknown as Record<string, unknown> | null;
+      let latest = latestById.get(id);
+      if (latest === undefined) {
+        const { data, error } = await withVisibilityFallback(withSequence => admin()
+          .from(MESSAGES)
+          .select(columns(withSequence))
+          .eq("conversation_id", id)
+          .order(withSequence ? "visibility_sequence" : "created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle());
+        if (error) throw new Error(error.message);
+        latest = data as unknown as Latest | null;
+      }
       if (latest === null || !afterVisibility(latest.visibility_sequence_text, mark, latest.created_at)) return null;
       return { ...row, last_message_at: latest.created_at };
     } catch (err) {

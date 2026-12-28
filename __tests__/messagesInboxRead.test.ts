@@ -451,6 +451,7 @@ describe("removal privacy on durable reads", () => {
     marks: ReadonlyMap<string, string>,
     newestFor: (row: InboxRow) => string,
     failLatestFor?: string,
+    scenario?: "single" | "missing" | "failed",
   ) {
     const newestIn = (row: InboxRow) => ({
       conversation_id: row.id,
@@ -469,6 +470,11 @@ describe("removal privacy on durable reads", () => {
       }
       if (q.table === "conversations") {
         const ids = filterValue(q, "in")?.[1] as string[] | undefined;
+        if (ids && isLastMessageRead(q) && !String(filterValue(q, "select")?.[0]).includes("body")) {
+          if (scenario === "failed") return { data: null, error: { message: "connection reset" } };
+          const found = rows.filter((row) => ids.includes(row.id) && !(scenario === "missing" && row.id === failLatestFor));
+          return { data: found.toReversed().map((row) => ({ id: row.id, messages: [newestIn(row)] })), error: null };
+        }
         if (ids) return { data: rows.filter((row) => ids.includes(row.id)).map((row) => ({ ...row, messages: [newestIn(row)] })), error: null };
         if (kind === "group") return { data: [], error: null };
         const [start, end] = filterValue(q, "range") as number[];
@@ -499,6 +505,15 @@ describe("removal privacy on durable reads", () => {
     );
     const inbox = await supabaseMessagesStore.listConversations("ken");
     expect(inbox.status).toBe("ready");
+    const embeds = state.queries.filter(isLastMessageRead);
+    expect(embeds).toHaveLength(2);
+    const visibility = defined(embeds[0]);
+    expect(visibility.limit).toBe(1);
+    expect(filterValue(visibility, "select")).toEqual([
+      "id, messages!messages_conversation_id_fkey(created_at, visibility_sequence_text)",
+    ]);
+    expect(filterValue(visibility, "in")).toEqual(["id", [...marks.keys()]]);
+    expect(state.queries.filter((q) => q.table === "messages" && q.single)).toHaveLength(0);
     expect(inbox.conversations.map((row) => row.id)).toEqual(
       restored
         ? ["chat-0", ...rows.slice(100, 199).map((row) => row.id)]
@@ -526,15 +541,23 @@ describe("removal privacy on durable reads", () => {
     ]);
   });
 
-  it.each(["direct", "group"] as const)(
-    "keeps every other %s chat when one deleted chat's latest-message read fails",
-    async (kind) => {
-      const rows = inboxRows(3, kind);
-      // chat-1's only message predates the delete, so it is deleted history.
-      answerInbox(rows, kind, new Map([["chat-1", "2027-01-01T00:00:00Z"]]), (row) => row.last_message_at, "chat-1");
+  it.each([
+    ["direct", "single"], ["group", "single"],
+    ["direct", "missing"], ["group", "missing"], ["direct", "failed"], ["group", "failed"],
+  ] as const)(
+    "keeps healthy %s chats and hides deleted previews when one lookup fails (%s)",
+    async (kind, scenario) => {
+      const rows = inboxRows(scenario === "single" ? 3 : 4, kind);
+      const marks = new Map([["chat-1", "2027-01-01T00:00:00Z"]]);
+      if (scenario !== "single") marks.set("chat-3", "2027-01-01T00:00:00Z");
+      answerInbox(rows, kind, marks, (row) => row.last_message_at, "chat-1", scenario);
 
       const inbox = await supabaseMessagesStore.listConversations("ken");
 
+      const singles = state.queries.filter((q) => q.table === "messages" && q.single);
+      expect(singles.map((q) => filterValue(q, "eq")?.[1])).toEqual(
+        scenario === "failed" ? ["chat-1", "chat-3"] : ["chat-1"],
+      );
       expect(inbox.status).toBe("degraded");
       expect(inbox.conversations.map((row) => row.id)).toEqual(["chat-0", "chat-1", "chat-2"]);
       expect(inbox.conversations.map((row) => row.lastBody)).toEqual([
