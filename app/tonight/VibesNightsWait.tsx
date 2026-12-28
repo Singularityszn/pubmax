@@ -48,7 +48,7 @@ export function useNightsWait(view: string, status: string, shown: number, list:
     return () => observer.disconnect();
   }, [view, status, shown, list]);
   const count = typeof wait?.count === "number" && Number.isInteger(wait.count) && wait.count > 0 ? wait.count : 0;
-  return { count, height: count && typeof wait?.height === "number" ? wait.height : 0 };
+  return { count, knownEmpty: wait?.count === 0, height: count && typeof wait?.height === "number" ? wait.height : 0 };
 }
 
 export default function VibesNightsWait({ count, height, emptyLine, past }: { past: boolean; count: number; height: number; emptyLine: string }) {

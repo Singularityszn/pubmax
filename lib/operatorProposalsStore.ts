@@ -7,6 +7,7 @@ import type { OperatorFact } from "@/lib/operatorFacts";
 import { memoryOperatorFactsStore, operatorFactFromRow } from "@/lib/operatorFactsStore";
 import { storedVenueIds } from "@/lib/venueAliases";
 import {
+  PUB_PUBLISHED_NOTE,
   toOperatorProposalDTO,
   type OperatorProposal,
   type OperatorProposalDTO,
@@ -35,6 +36,7 @@ export type OperatorProposalStore = {
   create(fields: OperatorProposalFields, now?: number): Promise<OperatorProposalDTO>;
   /** Moderator review queue: proposals in a status, newest-first. Fail-soft ([]). */
   listForReview(status: OperatorProposalStatus): Promise<OperatorProposal[]>;
+  listPublishedDeals(serviceDay: string): Promise<OperatorProposal[]>;
   /** Accepted proposals for a venue (what a surface would fold into fact
    *  resolution). Throws if the full selection cannot be read. */
   listAcceptedForVenue(venueId: string, screeningsSince?: string): Promise<OperatorProposal[]>;
@@ -80,6 +82,13 @@ export const memoryOperatorProposalStore: OperatorProposalStore = {
       .filter((p) => p.status === status)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, MAX_PROPOSAL_ROWS);
+  },
+
+  async listPublishedDeals(serviceDay) {
+    return Array.from(byId.values())
+      .filter((p) => p.type === "offer" && p.status === "accepted"
+        && p.reviewerNote === PUB_PUBLISHED_NOTE && (p.payload.onDate ?? "") >= serviceDay)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 
   async listAcceptedForVenue(venueId, screeningsSince) {
@@ -281,6 +290,21 @@ export const supabaseOperatorProposalStore: OperatorProposalStore = {
         return (data ?? []).map((r) => fromRow(r as Record<string, unknown>));
       },
     });
+  },
+
+  async listPublishedDeals(serviceDay) {
+    const deals: OperatorProposal[] = [];
+    for (let offset = 0; ; offset += MAX_PROPOSAL_ROWS) {
+      const { data, error } = await admin().from(TABLE).select("*")
+        .eq("type", "offer").eq("status", "accepted").eq("reviewer_note", PUB_PUBLISHED_NOTE)
+        .gte("payload->>onDate", serviceDay)
+        .order("created_at", { ascending: false }).order("id", { ascending: true })
+        .range(offset, offset + MAX_PROPOSAL_ROWS - 1);
+      if (error) throw new Error(error.message);
+      const page = data ?? [];
+      deals.push(...page.map((row) => fromRow(row as Record<string, unknown>)));
+      if (page.length < MAX_PROPOSAL_ROWS) return deals;
+    }
   },
 
   async listAcceptedCorrections() {

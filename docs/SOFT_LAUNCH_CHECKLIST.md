@@ -58,17 +58,16 @@ keeps preview hosts private, so open them signed in to the Vercel team.
 | 1.2.7 | Sign-in completes | Captain | A magic link from the preview lands signed in. The captain holds the mailbox. | `<preview-url>/login` |
 | 1.2.8 | The admin door refuses a stranger | Fleet | `GET /admin` answers 401 with the token form alone. | `<preview-url>/admin` in a private window |
 
-### 1.3 The Tonight lede test
+### 1.3 The first screen on Vibes
 
-`/tonight` once led with a JD Wetherspoon Curry Club deal. Check the first screen
-against the [Tonight feature guide](../README.md#features) and the
-[lede contract](rules/app-proxy-csp-caching-and-file-tracing.md).
+Check the [server listings rule](rules/app-proxy-csp-caching-and-file-tracing.md#tonight-is-one-column-in-the-prototypes-order).
+The automated checks cover the opening walk and the age of listings. Check the first offer by hand.
 
 | # | Step | Owner | Proof | Command or page |
 |---|---|---|---|---|
-| 1.3.1 | The lede contract holds | Fleet | The contract test passes. It fails on a `deal-jdw-` id, a JD Wetherspoon source host or a Ticketmaster `kind: "event"` row in the first screen. | `npx vitest run __tests__/tonightLedeContract.test.ts` |
-| 1.3.2 | The rendered night agrees | Fleet | The browser spec passes. | `npm run test:e2e -- e2e/tonight.spec.ts` |
-| 1.3.3 | Read the real night | Captain | Open the page at a London evening hour. Check the lede and empty-event wording against the linked guides. | `<preview-url>/tonight` |
+| 1.3.1 | Check the initial page and listing dates | Fleet | The London walk appears before the session resolves. Stale listings drop out. | `npx vitest run __tests__/tonightServerListings.test.tsx __tests__/tonightListingCheckAge.test.ts` |
+| 1.3.2 | Check the rendered night | Fleet | A signed-out visitor can start a Plan. An invited person can retry a failed reply. | `npm run test:e2e -- e2e/tonight.spec.ts` |
+| 1.3.3 | Read the real night | Captain | Open the page on a London evening. Check that a Wetherspoon deal or Ticketmaster event does not lead the page. Check the wording when no events appear. | `<preview-url>/tonight` |
 
 ### 1.4 Price standings are honest
 
@@ -128,7 +127,7 @@ Nothing in section 2 starts until the captain says so. The order is the point.
 | 2.7 | Production smoke | Fleet | Every row of the runbook smoke grid passes on the production host. | Runbook section 2 |
 | 2.8 | The title markers answer | Fleet | Both greps match. | `curl --fail --silent --location https://pubmaxxing.com/map \| grep -F '<title>Map · PUBMAXXING</title>'` |
 | 2.9 | Freshness on production | Fleet | `summary` carries no `stale` and no `unknown`; `communityPrices.degraded` is `false`. | `curl -sS https://pubmaxxing.com/api/freshness` |
-| 2.10 | The Tonight lede on production | Captain | The first screen follows the [Tonight feature guide](../README.md#features) and the [lede contract](rules/app-proxy-csp-caching-and-file-tracing.md). | https://pubmaxxing.com/tonight |
+| 2.10 | The Tonight lede on production | Captain | Repeat the first-screen check in section 1.3.3. | https://pubmaxxing.com/tonight |
 | 2.11 | Analytics reaches PostHog | Fleet | A first visit without a tap, with statistics enabled and Do Not Track off, produces `discovery_viewed` with `surface = 'landing'` in the live events view within a minute. | https://eu.posthog.com/project/219466 |
 | 2.12 | The weekly dashboard exists | Captain | Six insights created from `docs/analytics/weekly-dashboard.json`. This needs a personal API key; the deployment token is write-only and cannot create one. Method: [`docs/analytics/TRACKING_PLAN.md`](analytics/TRACKING_PLAN.md) 3.1. | https://eu.posthog.com/project/219466 |
 | 2.13 | Invite the first cohort | Captain | The WhatsApp message goes to 15 to 40 London drinkers already known to the captain. One map link, one plan invite for a real night, one line of ask. Copy: [`docs/growth/HORIZON0_OPS_CHECKLIST.md`](growth/HORIZON0_OPS_CHECKLIST.md). | WhatsApp |

@@ -64,8 +64,12 @@ function begin(planId: string, refresh: boolean, scope: Scope): Read {
   };
   read.request = send(planId, read).then((result) => {
     const current = reads.get(planId);
-    if (!current || (current !== read && current.result && current.result.state !== "unavailable")) {
-      return { state: "unavailable" } as const;
+    if (!current) return { state: "unavailable" } as const;
+    if (current !== read && current.result && current.result.state !== "unavailable") {
+      // A later read answered first. Its answer is the newer one, and only the same page, viewer and seat may take it.
+      const same = !read.viewer.aborted && current.page === read.page && current.viewer === read.viewer
+        && current.capability === read.capability && current.seatEvents === read.seatEvents;
+      return same ? current.result : ({ state: "unavailable" } as const);
     }
     read.result = result;
     const watched = watchers.get(planId);
