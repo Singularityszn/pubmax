@@ -47,7 +47,7 @@ export async function projectWorkspaceMoments(input: {
   moments: NightMoment[];
   consents: MomentConsent[];
   members: Member[];
-  memory: NightMemory | null;
+  readMemory: (memoryId: string) => Promise<NightMemory | null>;
 }): Promise<WorkspaceMoment[]> {
   const { actorId, story } = input;
   const accepted = new Map(input.members.flatMap(({ member, handle }) =>
@@ -61,7 +61,7 @@ export async function projectWorkspaceMoments(input: {
     );
     return disclosed ? [{ moment, ownedByCaller, consent }] : [];
   });
-  const unproven = await unprovenPlanMoments(story.memoryId, input.memory, visible.map(({ moment }) => moment));
+  const unproven = await unprovenPlanMoments(story.memoryId, input.readMemory, visible.map(({ moment }) => moment));
   return Promise.all(visible.map(async ({ moment, ownedByCaller, consent }) => ({
     id: moment.id,
     kind: moment.kind,
