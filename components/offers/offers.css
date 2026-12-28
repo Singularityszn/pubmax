@@ -73,6 +73,7 @@
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }
+.pubOfferTerms { white-space: pre-line; }
 .pubOfferNote { color: var(--muted); }
 .pubOfferTime { font-variant-numeric: tabular-nums; }
 .pubOfferTime strong {
