@@ -61,9 +61,10 @@ export async function scanListedPriceAlerts(requestStartedAt: number = Date.now(
     while (Date.now() < deadline) {
       const page = await store.retryPage(retryUser, retryEvent, RECIPIENT_BATCH);
       if (page.length === 0) {
-        retryUser = null;
-        retryEvent = null;
-        await snapshots.advanceRetry(version, lease, null, null);
+        // Keep the lease check before dispatch. A complete snapshot goes straight to release, which also checks the lease.
+        if (phase !== "complete" || retryUser !== null || retryEvent !== null) {
+          await snapshots.advanceRetry(version, lease, null, null);
+        }
         return true;
       }
       for (const item of page) {
