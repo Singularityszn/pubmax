@@ -455,3 +455,101 @@ it("leaves the sizes of Noel’s second beer prices open and never ranks them as
 it("describes No 14’s sample wines without inferring a current promotion", () => {
   expect(venueMenuNote("venue-lds-pvpq9q")).toContain("does not name a month");
 });
+
+const basingstokeMenu = "https://www.duckandtipple.co.uk/drink";
+const oldHunstantonWines = "https://www.theancientmarinerinn.co.uk/wp-content/uploads/sites/3/2026/12/The-Ancient-Mariner-Wine-List.pdf";
+
+it.each([
+  reading("venue-uk-w61523348", "https://blacksmithsloughborough.co.uk/wp-content/uploads/2024/06/LCP-The-Blacksmiths-Drinks-Menu-A4-1.pdf",
+    "wine", "WADDLING DUCK SAUVIGNON BLANC", 6.45, "175ml"),
+  reading("venue-bri-bgtmn1", "https://thestaranddove.com/file/2022/06/Sample-Wine-Menu-June-2022.pdf",
+    "wine", "2018, Pecorino, Abruzzo, Amodo", 6, "175ml"),
+  reading("venue-mcr-9o4nh4", "https://www.carltonclubprestwich.co.uk/bar-tariff.php",
+    "wine", "Wine", 5, "187ml"),
+  reading("venue-uk-n4317791414", "https://www.thecliffbarandkitchen.co.uk/images/winelist.jpg",
+    "wine", "Red wine", 3.3, "185ml bottle"),
+  reading("venue-uk-w305528110", oldHunstantonWines,
+    "wine", "Brume di Monte Pinot Grigio, Pavia, Lombardy, Italy", 19, "500ml Carafe"),
+  reading("venue-uk-w305528110", oldHunstantonWines,
+    "wine", "\"Julia Florista\" Tinto, Vidigal, Lisboa, Portugal", 29, "Bottle"),
+  reading("venue-uk-w305528110", oldHunstantonWines,
+    "wine", "\"Julia Florista\" Tinto, Vidigal, Lisboa, Portugal", 6.85, "175ml"),
+  reading("venue-uk-w305528110", oldHunstantonWines,
+    "wine", "\"Julia Florista\" Tinto, Vidigal, Lisboa, Portugal", 19.85, "500ml Carafe"),
+])("keeps the printed $servingSize price for $drinkLabel with its operator", (row) => {
+  expect(isValidUkPriceBundleRow(row)).toBe(true);
+  expect(venueDisplayMenuUpdates([row])).toMatchObject([{ drinkName: row.drinkLabel, servingSize: row.servingSize }]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+  expect(isValidUkPriceBundleRow({ ...row, menuOnly: undefined })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, venueId: "another-pub" })).toBe(false);
+});
+
+it.each([
+  reading("venue-uk-w915475128", "https://www.thebellkennett.co.uk/_files/ugd/3cbf82_17912893f21340f7acee522fa9e47f47.pdf",
+    "coffee", "Cappucchino", 4, "Not stated"),
+  reading("venue-uk-n1392836247", "https://www.thefivebellseastry.com/_files/ugd/4c9ec6_2f38ac99d0534f38b1f02b2c4d7cdb45.pdf",
+    "coffee", "Rombouts Coffee", 3.5, "Not stated"),
+  reading("venue-uk-w110258865", "https://www.angel-inn.co.uk/_files/ugd/6deb9e_ec6b222e356f43979637027bb14b1045.pdf",
+    "coffee", "Cappucuino", 3.35, "Not stated"),
+  reading("venue-uk-n314849260", "https://theswanseajack.com/menus/",
+    "alcohol-free", "Hawaiian Rum Punch Mocktail", 6, "Not stated"),
+  reading("venue-uk-n14170132810", "https://www.daisygreenfood.com/bondi/menu/",
+    "coffee", "Miso Caramel Mont Blanc", 6.6, "Not stated"),
+  reading("venue-uk-n14170132810", "https://www.daisygreenfood.com/bondi/menu/",
+    "coffee", "Iced Apple Crumble Latte", 5.5, "Not stated"),
+  reading("venue-uk-n14170132810", "https://www.daisygreenfood.com/bondi/menu/",
+    "coffee", "Apple Crumble Latte", 5.3, "Not stated"),
+])("recognises $drinkLabel in this menu section only", (row) => {
+  expect(venueDisplayMenuUpdates([row])).toMatchObject([{ drinkName: row.drinkLabel }]);
+  expect(venueDisplayMenuUpdates([{ ...row, venueId: "another-pub" }])).toEqual([]);
+  expect(venueDisplayMenuUpdates([{ ...row, sourceUrl: row.sourceUrl + "?other" }])).toEqual([]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+});
+
+it.each([
+  reading("venue-uk-n12161126168", basingstokeMenu,
+    "beer", "Tipple Tap", 4.6, "Pint"),
+  reading("venue-uk-n12161126168", basingstokeMenu,
+    "other", "Orchard Thieves", 4.6, "Pint"),
+  reading("venue-uk-n12161126168", basingstokeMenu,
+    "soft-drink", "Lime and soda", 1.5, "Pint"),
+  reading("venue-uk-n12161126168", basingstokeMenu,
+    "soft-drink", "Coke", 2.3, "Regular"),
+])("shows $drinkLabel without counting it as a comparable beer pint", (row) => {
+  expect(isValidUkPriceBundleRow(row)).toBe(true);
+  expect(venueDisplayMenuUpdates([row])).toMatchObject([{ drinkName: row.drinkLabel }]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+  expect(isRecordedPintPrice(row)).toBe(false);
+  expect(listedBeerPintRow(row)).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, menuOnly: undefined })).toBe(false);
+});
+
+it("retains the two identified Siren pints from the same Basingstoke list", () => {
+  for (const [label, price] of [["Siren Pastel Pils", 5.1], ["Siren Lumina", 5]] as const) {
+    const { menuOnly, ...pint } = reading("venue-uk-n12161126168", basingstokeMenu, "beer", label, price, "Pint");
+    expect(menuOnly).toBe(true);
+    expect(isValidUkPriceBundleRow(pint)).toBe(true);
+    expect(isRecordedPintPrice(pint)).toBe(true);
+    expect(listedBeerPintRow(pint)).toBe(true);
+  }
+});
+
+it.each([
+  ["venue-uk-w1060881739", "per person"],
+  ["venue-uk-w61523348", "proof"],
+  ["venue-bri-bgtmn1", "dessert"],
+  ["venue-mcr-9o4nh4", "membership"],
+  ["venue-uk-n4317791414", "185ml"],
+  ["venue-bri-133fo9t", "preorders"],
+  ["venue-uk-w915475128", "10%"],
+  ["venue-uk-w678022502", "breakfast"],
+  ["venue-uk-n14170132810", "£1"],
+  ["venue-uk-n2689449566", "Christmas"],
+  ["venue-uk-w298212218", "festive"],
+  ["venue-uk-n3357929212", "£23"],
+  ["venue-uk-n14486188067", "13.5%"],
+  ["venue-uk-n12161126168", "Tipple Tap"],
+  ["venue-uk-w305528110", "500ml"],
+])("keeps the conditions for %s on the venue menu", (id, text) => {
+  expect(venueMenuNote(id)?.toLowerCase()).toContain(text.toLowerCase());
+});
