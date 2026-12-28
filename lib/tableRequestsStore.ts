@@ -47,6 +47,8 @@ const STORE_TAG = "table-requests";
 
 /** The newest requests, plus any older groups still keeping an area. */
 const MAX_TABLE_REQUEST_ROWS = 50;
+/** One day's requests and the unanswered ones still to come, at most. Past it the day's read fails: it never counts part of the rows. */
+const DAY_REQUESTS_MAX = 500;
 /** The older requests a pub has not answered, at most. Past it the read fails: a short list would hide one. */
 const MAX_WAITING_ROWS = 500;
 /** The account export's read of the requester's own rows, at most. */
@@ -73,6 +75,11 @@ export type TableRequestsStore = {
   hold(id: string, venueId: string, from: string | null, areaId: string | null): Promise<TableRequest | null>;
   /** Emailed requests for one pub under any of its ids, newest first. Fail-soft (degraded, []). */
   listEmailedForVenue(venueId: string): Promise<TableRequestsRead>;
+  /**
+   * Every emailed request of one pub that asks for one of `dates`, and, with `openFrom`, every unanswered one that
+   * asks for that date or a later one. For a count: THROWS when it cannot be read, or holds more than DAY_REQUESTS_MAX rows.
+   */
+  listEmailedForDay(venueId: string, dates: readonly string[], openFrom: string | null): Promise<TableRequest[]>;
   /** The requester's own stored requests, newest first (the account export). Fail-soft (degraded, []). */
   listForRequester(requesterUserId: string, limit?: number): Promise<TableRequestsRead>;
 };
@@ -162,6 +169,14 @@ export const memoryTableRequestsStore: TableRequestsStore = {
         || (row.date >= since && (row.outcome === null || (currentArea(row) && keepsArea(row.outcome)))))
       .map((request) => ({ ...request, areaId: currentArea(request) }));
     return { status: "ready", requests };
+  },
+
+  async listEmailedForDay(venueId, dates, openFrom) {
+    const venueIds = await storedVenueIds(venueId);
+    const found = [...byId.values()].filter((request) => venueIds.includes(request.venueId) && request.delivery === "emailed"
+      && (dates.includes(request.date) || (openFrom !== null && request.outcome === null && request.date >= openFrom)));
+    if (found.length > DAY_REQUESTS_MAX) throw new Error(`More than ${DAY_REQUESTS_MAX} rows`);
+    return found.map((request) => ({ ...request, areaId: currentArea(request) }));
   },
 
   async listForRequester(requesterUserId, limit = MAX_OWNER_ROWS) {
@@ -407,6 +422,16 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
         return { status: "ready" as const, requests };
       },
     });
+  },
+
+  // One bounded query. Not fail-soft: a day's count over rows that were not read would be a wrong count.
+  async listEmailedForDay(venueId, dates, openFrom) {
+    const asked = `requested_date.in.(${dates.join(",")})`;
+    const { data, error } = await whereVenueIdIn(admin().from(TABLE).select("*"), await storedVenueIds(venueId)).eq("delivery", "emailed")
+      .or(openFrom ? `${asked},and(outcome.is.null,requested_date.gte.${openFrom})` : asked).limit(DAY_REQUESTS_MAX + 1);
+    if (error) throw new Error(error.message);
+    if (data.length > DAY_REQUESTS_MAX) throw new Error(`More than ${DAY_REQUESTS_MAX} rows`);
+    return data.map(row => fromRow(row as Record<string, unknown>)).filter((request): request is TableRequest => request?.delivery === "emailed");
   },
 
   async listForRequester(requesterUserId, limit = MAX_OWNER_ROWS) {

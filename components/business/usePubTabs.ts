@@ -26,8 +26,8 @@ const without = <T,>(held: Record<string, T>, id: string): Record<string, T> =>
   Object.fromEntries(Object.entries(held).filter(([key]) => key !== id));
 
 /** A pub's tabs for the bar: read again on a timer and when the page shows, while `shown`, and changed one tap at a time. */
-export function usePubTabs(venueId: string, shown: boolean) {
-  // The screen shows the open tabs and the night's count, so it asks for no closed tab.
+export function usePubTabs(venueId: string, shown: boolean, onChanged: () => void) {
+  // The screen shows the open tabs, so it asks for no closed tab.
   const { data, began, refresh } = useBusinessRead<BusinessTabs>(`/api/business/tabs?venueId=${encodeURIComponent(venueId)}&tabs=open`, REFRESH_MS, false, !shown);
   const [mine, setMine] = useState<Record<string, OwnTab>>({});
   const [troubles, setTroubles] = useState<Record<string, TabTrouble>>({});
@@ -36,9 +36,10 @@ export function usePubTabs(venueId: string, shown: boolean) {
 
   const took = useCallback((tab: ShownTab) => {
     setMine((held) => ((held[tab.id]?.tab.revision ?? -1) > tab.revision ? held : { ...held, [tab.id]: { tab, at: moment() } }));
-    // A tab that closed or was voided moves the night's count.
+    // A tab that closed or was voided has left the open tabs.
     if (tab.status !== "open") refresh();
-  }, [refresh]);
+    onChanged();
+  }, [refresh, onChanged]);
   const [changes] = useState(() => tabChanges({
     send: ({ key, id, revision, change }, stop) => sendTab(venueId, "PATCH", { key, id, revision, change }, stop),
     onTab: took,

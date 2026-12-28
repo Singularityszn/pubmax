@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import { openTabs, tabChanges, tabOpening, type ShownTab, type TabAnswer, type TabAttempt, type TabTrouble } from "@/components/business/tabChanges";
-import { changeTab, cleanTabChange, cleanTabKey, cleanTabLabel, drinksSold, nightTotals, tabTotalPence, tradingNightStart, TAB_LINES_MAX, type TabChange, type TabLine } from "@/lib/pubTabs";
+import { changeTab, cleanTabChange, cleanTabKey, cleanTabLabel, drinksSold, tabTotalPence, tradingNightStart, TAB_LINES_MAX, type TabChange, type TabLine } from "@/lib/pubTabs";
 import { tabLineChanges, tabPours, type PubRecipes } from "@/lib/tabSales";
 
 const GUINNESS: TabLine = { field: "Guinness, pint", name: "Guinness", quantity: 2, unitPence: 620 };
@@ -83,25 +83,13 @@ describe("what a tab comes to and what the pub sold", () => {
     expect(tabTotalPence([GUINNESS, HALF, { ...WINE, quantity: 3 }])).toBe(2 * 620 + 320 + 3 * 750);
   });
 
-  it("totals a night from its closed tabs only, one row for each drink and serving", () => {
-    const night = nightTotals([
-      { status: "closed", lines: [GUINNESS, WINE] },
-      { status: "closed", lines: [{ ...GUINNESS, quantity: 3, unitPence: 650 }, HALF] },
-      { status: "closed", lines: [] },
-      { status: "open", lines: [{ ...WINE, quantity: 9 }] },
-      { status: "void", lines: [{ ...GUINNESS, quantity: 50 }] },
+  it("adds up what tabs sold, one row for each drink and serving, most sold first", () => {
+    expect(drinksSold([{ lines: [GUINNESS, WINE] }, { lines: [{ ...GUINNESS, quantity: 3, unitPence: 650 }, HALF] }, { lines: [] }])).toEqual([
+      { field: "Guinness, pint", name: "Guinness", quantity: 5, pence: 2 * 620 + 3 * 650 },
+      { field: "Guinness, half", name: "Guinness", quantity: 1, pence: 320 },
+      { field: "House red, 175 ml", name: "House red", quantity: 1, pence: 750 },
     ]);
-    expect(night).toEqual({
-      tabs: 3,
-      drinks: [
-        { field: "Guinness, pint", name: "Guinness", quantity: 5, pence: 2 * 620 + 3 * 650 },
-        { field: "Guinness, half", name: "Guinness", quantity: 1, pence: 320 },
-        { field: "House red, 175 ml", name: "House red", quantity: 1, pence: 750 },
-      ],
-      takingsPence: 2 * 620 + 3 * 650 + 320 + 750,
-    });
-    expect(nightTotals([])).toEqual({ tabs: 0, drinks: [], takingsPence: 0 });
-    expect(drinksSold([{ lines: [HALF] }])).toEqual([{ field: "Guinness, half", name: "Guinness", quantity: 1, pence: 320 }]);
+    expect(drinksSold([])).toEqual([]);
   });
 
   it("starts a trading night at 05:00 on the London clock, in winter and in summer", () => {

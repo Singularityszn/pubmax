@@ -1,10 +1,9 @@
-/* Tabs: what each table and the bar has ordered, and what the pub sold tonight. Launch tokens only. One column on a phone. */
+/* Tabs: what each table and the bar has ordered. Launch tokens only. One column on a phone. */
 
 .businessTabs,
 .businessTab,
 .businessTabOpen,
-.businessTabDrinks,
-.businessTabsNight {
+.businessTabDrinks {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
@@ -35,7 +34,7 @@
   border-bottom: 1px solid var(--color-border-soft);
 }
 
-.businessTabs :is(small, .businessTabsNight li) {
+.businessTabs small {
   color: var(--color-text-soft);
   font-size: var(--text-sm);
 }
@@ -161,21 +160,4 @@
 
 .businessTabAsk > p:focus {
   outline: none;
-}
-
-.businessTabsNight {
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-
-.businessTabsNight li {
-  display: grid;
-  grid-template-columns: 4ch minmax(0, 1fr) auto;
-  gap: var(--space-2);
-  padding-block: var(--space-2);
-  font-variant-numeric: tabular-nums;
-}
-
-.businessTabsNight li > span:first-of-type {
-  overflow-wrap: anywhere;
 }

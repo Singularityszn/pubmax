@@ -1252,6 +1252,12 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Auth stance:** the account comes from the session. `operatedPub` refuses
   everyone but the pub's verified operator with one 403. A tab id from another
   pub answers 404, like an id that names nothing.
+- **The day book is a read:** `GET app/api/business/day` answers one trading
+  day of the pub in totals, from the tabs, the stock record, the table
+  requests and what the pub sent. It is read-only and is not counted. It
+  writes no row, adds no table and names no person. `operatedPub` refuses
+  everyone but the pub's verified operator, and `isLimited` allows 60 reads a
+  minute for each account.
 
 ### `app/api/table-requests` - a crew asks a pub for a table
 

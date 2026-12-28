@@ -249,15 +249,15 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       expect((await read(actors.BEARER_ALICE)).orders).toMatchObject([{ id, status: "received", revision: 3, lines: [{ ordered: 2, received: 2 }] }]);
     });
 
-    it("shows the later operator none of the earlier operator's tabs, keeps one of two rounds sent at once and hands the other the tab, writes an attempt sent twice once, takes a round out of the pub's stock as her own move, and holds the open tabs at their limit", async () => {
+    it("shows the later operator none of the earlier operator's tabs, keeps one of two rounds sent at once and hands the other the tab, writes an attempt sent twice once, takes a round out of the pub's stock as her own move, holds the open tabs at their limit, and keeps her day's money from him", async () => {
       const { GET, POST, PATCH } = await import("@/app/api/business/tabs/route");
       const tabs = "/api/business/tabs";
       type Tab = { id: string; revision: number; lines: { field: string; quantity: number }[] };
-      const read = async (bearer: string) => {
-        const response = await GET(request(`${tabs}?venueId=${PUB}`, { bearer }));
+      const read = async (bearer: string, only = "") => {
+        const response = await GET(request(`${tabs}?venueId=${PUB}${only}`, { bearer }));
         expect(response.status).toBe(200);
         const text = await response.text();
-        return { text, ...(JSON.parse(text) as { open: Tab[]; night: { tabs: number; takingsPence: number } }) };
+        return { text, ...(JSON.parse(text) as { open: Tab[]; closed: { totalPence: number }[] }) };
       };
       const open = (bearer: string, label: string, key: string = crypto.randomUUID()) =>
         POST(request(tabs, { bearer, method: "POST", body: { venueId: PUB, key, label } }));
@@ -351,7 +351,10 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       for (const attempt of [1, 2]) expect((await change(actors.BEARER_ALICE, four, { type: "close" }, closing)).status, `close ${attempt}`).toBe(200);
       expect(truth(`select revision || ':' || status from public.pub_tabs where id = '${hers.id}'`)).toBe("5:closed");
       expect(poured()).toBe(`sale:-1.13636:${ALICE},sale:0.681816:${ALICE}`);
-      expect((await read(actors.BEARER_ALICE)).night).toMatchObject({ tabs: 1, takingsPence: 2 * listed[0]!.unitPence + listed[1]!.unitPence + 4 * pint.unitPence });
+      expect((await read(actors.BEARER_ALICE)).closed.map((tab) => tab.totalPence)).toEqual([2 * listed[0]!.unitPence + listed[1]!.unitPence + 4 * pint.unitPence]);
+      // The bar's screen asks for the open tabs only: the same open tabs, and no closed one.
+      const screen = await read(actors.BEARER_ALICE, "&tabs=open");
+      expect([screen.open.map((tab) => tab.id), screen.closed]).toEqual([(await read(actors.BEARER_ALICE)).open.map((tab) => tab.id), []]);
       // A round at a price the list does not hold writes nothing and says the price now.
       const other = await open(actors.BEARER_ALICE, "Zed bar");
       const dear = await change(actors.BEARER_ALICE, ((await other.json()) as { tab: Tab }).tab, { type: "add", lines: [{ ...listed[0]!, quantity: 1, unitPence: listed[0]!.unitPence + 1 }] });
@@ -391,6 +394,48 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       applied();
       expect(await send({ type: "remove", line: 0 })).toBe("sale:-0.113636,sale:-0.113636,sale:0.227272");
       expect(await pour()).toBe("sale:-0.113636,sale:-0.113636,sale:0.227272,sale:-0.113636");
+
+      // Her day book reads the same day: the money of the one closed tab, the open tab apart, and what the tabs poured.
+      const { GET: dayBook } = await import("@/app/api/business/day/route");
+      type Day = { from: string; to: string; tabs: { takingsPence: number; closed: number; open: { count: number; pence: number } | null; drinks: { total: number } }; stock: { soldTenths: number }; tables: unknown };
+      const day = async (bearer: string, on = "") => {
+        const response = await dayBook(request(`/api/business/day?venueId=${PUB}${on && `&day=${on}`}`, { bearer }));
+        expect(response.status).toBe(200);
+        const text = await response.text();
+        return { text, ...(JSON.parse(text) as { book: Day }).book };
+      };
+      const poursOf = (account: string, { from, to }: Day) => Number(truth(`select coalesce(round(-sum(m.tenths), 2), 0) from public.pub_stock_moves m
+        join public.pub_stock_lines l on l.id = m.line_id where l.venue_id = '${PUB}' and l.written_by = '${account}'
+        and m.created_at >= '${from}' and m.created_at < '${to}' and m.kind = 'sale'`));
+      // Two days ago she closed the same tab once more and poured three tenths of the keg. Neither is in today's figures.
+      truth(`insert into public.pub_tabs (venue_id, written_by, label, status, lines, open_key, opened_at, closed_at)
+        select venue_id, written_by, 'Zed old', 'closed', lines, gen_random_uuid(), now() - interval '49 hours', now() - interval '48 hours'
+        from public.pub_tabs where id = '${hers.id}'`);
+      truth(`insert into public.pub_stock_moves (line_id, written_by, kind, tenths, key, created_at)
+        values ('${line}', '${ALICE}', 'sale', -3, 'tab:zed-old', now() - interval '48 hours')`);
+      // A group of 8 she said yes to on that day, and a group of 6 for tomorrow with no answer yet.
+      truth(`insert into public.table_requests (requester_user_id, venue_id, requester_name, party_size, requested_date, requested_time,
+          contact_kind, contact_value, delivery, delivered_at, outcome, outcome_at)
+        values ('${ALICE}', '${PUB}', 'Zed guest', 8, ((now() - interval '53 hours') at time zone 'Europe/London')::date, '20:00', 'email', 'zed@example.com', 'emailed', now(), 'accepted', now()),
+          ('${ALICE}', '${PUB}', 'Zed guest', 6, ((now() + interval '24 hours') at time zone 'Europe/London')::date, '20:00', 'email', 'zed@example.com', 'emailed', now(), null, null)`);
+      const taken = 2 * listed[0]!.unitPence + listed[1]!.unitPence + 4 * pint.unitPence;
+      const herDay = await day(actors.BEARER_ALICE);
+      expect(herDay.tables).toEqual({ ready: true, waiting: 1, expected: { groups: 0, people: 0, held: 0 } });
+      expect(herDay.tabs).toMatchObject({ takingsPence: taken, closed: 1, voided: 0, open: { count: 1, pence: pint.unitPence, earlier: 0 }, drinks: { total: 7 } });
+      expect(poursOf(ALICE, herDay)).toBeGreaterThan(0);
+      expect(herDay.stock).toMatchObject({ ready: true, soldTenths: poursOf(ALICE, herDay) });
+      expect(herDay.text).not.toMatch(new RegExp(`${ALICE}|${BOB}|Zed table|Zed bar|Zed old|Zed guest|zed@`, "i"));
+      // The day she asks for by its date holds that tab and that pour, and no open tab.
+      const before = await day(actors.BEARER_ALICE, truth(`select ((now() - interval '53 hours') at time zone 'Europe/London')::date`));
+      expect(before.tabs).toMatchObject({ takingsPence: taken, closed: 1, open: null, drinks: { total: 7 } });
+      expect(before.stock).toMatchObject({ ready: true, soldTenths: 3 });
+      expect(before.tables).toEqual({ ready: true, waiting: null, expected: { groups: 1, people: 8, held: 0 } });
+      // The operator after her reads a day with none of her money, her drinks or her pours in it.
+      runs(ALICE, "revoked");
+      runs(BOB, "verified");
+      const hisDay = await day(actors.BEARER_BOB);
+      expect(hisDay.tabs).toMatchObject({ takingsPence: 0, closed: 0, open: { count: 80, pence: 0 }, drinks: { total: 0, top: [] } });
+      expect(hisDay.stock).toMatchObject({ ready: true, soldTenths: 0, lines: [] });
     });
 
     it("clears its rows", () => {

@@ -106,7 +106,7 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
   if (wait === "" && !loop.ordersFailed && shown.length === 0 && earlier.length === 0) return null;
   return (
     <section className="businessOrders" aria-labelledby="business-orders">
-      <h2 id="business-orders">To order</h2>
+      <h2 id="business-orders" tabIndex={-1}>To order</h2>
       {loop.ordersFailed ? (
         <div className="businessRetry" role="status">
           <p>We could not load your orders just now.</p>

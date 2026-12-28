@@ -85,13 +85,16 @@ export function DidTheyCome({ pub, inbox, answers, areas }: Listed) {
   ) : null;
 }
 
-export default function TableRequests({ pub, inbox, answers, areas }: Listed) {
+export default function TableRequests({ pub, inbox, answers, areas, heading }: Listed & {
+  /** The day book sends the person here. */
+  heading: React.Ref<HTMLHeadingElement>;
+}) {
   const { data, failed, refresh, requests } = inbox;
   const ready = data?.status === "ready";
   const coming = requests.filter((request) => !request.due);
   return (
     <section className="businessRequests" aria-labelledby="business-requests">
-      <h2 id="business-requests">Table requests</h2>
+      <h2 id="business-requests" ref={heading} tabIndex={-1}>Table requests</h2>
       {coming.length > 0 ? (
         <ul>{coming.map((request) => <RequestRow key={request.id} pub={pub} request={request} answers={answers} areas={areas} now={inbox.at} />)}</ul>
       ) : ready ? (

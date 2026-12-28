@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, Minus, Plus, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 
 import type { ShownTab, TabTrouble } from "@/components/business/tabChanges";
 import type { BusinessRead } from "@/components/business/useBusinessRead";
@@ -11,13 +11,16 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import type { BusinessPrices } from "@/lib/businessPrices";
 import { formatMoneyPence, type PriceCurrency } from "@/lib/formatGbp";
-import { TAB_LABEL_MAX, type NightTotals, type TabLine } from "@/lib/pubTabs";
+import { TAB_LABEL_MAX, type TabLine } from "@/lib/pubTabs";
 
 import "./pubTabs.css";
 
 /** A longer price list gets a box to find a drink in. */
 const FIND_FROM = 9;
 const QUANTITY_MAX = 999;
+
+/** Shows one open tab, or the list when the id names none, and takes focus there. */
+export type TabsHandle = { go: (id: string | null) => void };
 
 type Board = ReturnType<typeof usePubTabs>;
 type Drink = BusinessPrices["drinks"][number];
@@ -55,19 +58,23 @@ function useKeptFocus(within: React.RefObject<HTMLElement | null>, fallback: Rea
   });
 }
 
-/** What each table and the bar has ordered, and what the pub sold tonight. Only the pub's operator ever sees this. */
-export default function PubTabs({ venueId, shown, onPrices }: {
+/** What each table and the bar has ordered. Only the pub's operator ever sees this. */
+export default function PubTabs({ venueId, shown, onPrices, handle, onChanged }: {
   venueId: string;
   /** False while another section of the page is open. Nothing is read then. */
   shown: boolean;
   onPrices: () => void;
+  /** The day book sends the person to a tab, or to the list. */
+  handle: React.Ref<TabsHandle>;
+  /** A change to a tab was saved. */
+  onChanged: () => void;
 }) {
-  const board = usePubTabs(venueId, shown);
+  const board = usePubTabs(venueId, shown, onChanged);
   // A pub with no tabs table yet has no tabs to show, and neither has a first read that is still out.
-  return board.tabs ? <TabsBoard board={board} tabs={board.tabs} shown={shown} onPrices={onPrices} /> : null;
+  return board.tabs ? <TabsBoard board={board} tabs={board.tabs} shown={shown} onPrices={onPrices} handle={handle} /> : null;
 }
 
-function TabsBoard({ board, tabs, shown, onPrices }: { board: Board; tabs: NonNullable<Board["tabs"]>; shown: boolean; onPrices: () => void }) {
+function TabsBoard({ board, tabs, shown, onPrices, handle }: { board: Board; tabs: NonNullable<Board["tabs"]>; shown: boolean; onPrices: () => void; handle: React.Ref<TabsHandle> }) {
   const prices = usePubPrices(shown);
   const [opened, setOpened] = useState<{ id: string; label: string } | null>(null);
   /** What the list says about a tab the person closed or voided. */
@@ -107,6 +114,14 @@ function TabsBoard({ board, tabs, shown, onPrices }: { board: Board; tabs: NonNu
     setSaid(`${ended.status === "void" ? "Voided" : "Closed"} ${ended.label}${ended.status === "void" ? "" : `, ${money(ended.totalPence)}`}.`);
     setOpened((now) => (now?.id === ended.id ? null : now));
   };
+  useImperativeHandle(handle, () => ({
+    go(id) {
+      const asked = tabs.open.find((row) => row.id === id) ?? null;
+      // A view that changes takes focus by itself. The one already on screen is given it.
+      if ((asked?.id ?? null) === shownId) heading.current?.focus();
+      else show(asked);
+    },
+  }));
   const checking = prices.data?.sent.filter((row) => row.status === "pending").length ?? 0;
   const noDrinks = prices.data?.drinks.length === 0 ? (
     <p>
@@ -161,7 +176,6 @@ function TabsBoard({ board, tabs, shown, onPrices }: { board: Board; tabs: NonNu
               ))}
             </ul>
           ) : null}
-          {tabs.night.tabs > 0 ? <NightCount night={tabs.night} money={money} /> : null}
         </>
       )}
       {/* A change that did not save is said where the person is looking, at the foot of the screen, and takes no focus from them. */}
@@ -378,23 +392,5 @@ function TabDrinks({ prices, checking, currency, lines, onAdd }: {
       )}
       {checking > 0 ? <p>We’re checking {checking === 1 ? "1 price" : `${checking} prices`} you sent. A tab uses a new price once it’s confirmed.</p> : null}
     </>
-  );
-}
-
-function NightCount({ night, money }: { night: NightTotals; money: (pence: number) => string }) {
-  return (
-    <section className="businessTabsNight" aria-labelledby="business-tabs-night">
-      <h3 id="business-tabs-night">Sold tonight</h3>
-      <p><strong>{money(night.takingsPence)}</strong> from {night.tabs === 1 ? "1 closed tab" : `${night.tabs} closed tabs`}</p>
-      <ol>
-        {night.drinks.map((drink) => (
-          <li key={drink.field}>
-            <strong>{drink.quantity}</strong>
-            <span>{drink.field}</span>
-            <span>{money(drink.pence)}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }
