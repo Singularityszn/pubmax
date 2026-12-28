@@ -29,8 +29,9 @@ function alertPint(row: UkPriceBundleRow): boolean {
 }
 
 export function fingerprintedListedPriceRows(rows: readonly UkPriceBundleRow[]): UkPriceBundleRow[] {
-  return authoritativeBundleRows(rows).filter((row) => {
-    if (row.category !== "beer" || row.standing !== "listed" || row.lane === "estimate" || !row.sourceUrl || !alertPint(row)) return false;
+  const beerRows = rows.filter((row) => row.category === "beer");
+  return authoritativeBundleRows(beerRows).filter((row) => {
+    if (row.standing !== "listed" || row.lane === "estimate" || !row.sourceUrl || !alertPint(row)) return false;
     let source = row.publisher?.trim();
     if (!source) {
       try { source = new URL(row.sourceUrl ?? "").hostname.replace(/^www\./, ""); } catch { return false; }
