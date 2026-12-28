@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowLeft, MapPin, Search } from "lucide-react";
 import {
   useCallback,
@@ -227,7 +228,7 @@ function CityList({
                     className="placesCityLink"
                   >
                     <span className="placesCityMark" aria-hidden="true">
-                      <MapPin size={20} />
+                      <MapPin size={ICON_SIZE.inline} />
                     </span>
                     <span className="placesCityCopy">
                       <span className="placesCityNameRow">
@@ -296,7 +297,7 @@ function GuideList({ id, title, guides }: { id: string; title: string; guides: r
           <li key={guide.href} className="placesCityItem">
             <Link<string> prefetch={false} href={guide.href} className="placesCityLink">
               <span className="placesCityMark" aria-hidden="true">
-                <MapPin size={20} />
+                <MapPin size={ICON_SIZE.inline} />
               </span>
               <span className="placesCityCopy">
                 <span className="placesCityName">{guide.name}</span>

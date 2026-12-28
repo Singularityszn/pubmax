@@ -56,3 +56,11 @@
     visibility: hidden;
   }
 }
+
+/* The More button shows its label from 1280px up. */
+@media (min-width: 1280px) {
+  .siteNavMoreChevron {
+    width: 16px;
+    height: 16px;
+  }
+}

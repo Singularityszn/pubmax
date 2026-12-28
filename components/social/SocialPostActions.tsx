@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Bookmark, Flag, Heart, MessageCircle, Share2 } from "lucide-react";
 import { useEffect, useId, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 
@@ -192,7 +193,7 @@ export default function SocialPostActions({
           disabled={!summary || reactionPending}
           onClick={() => void setReaction("cheer", !summary?.cheered)}
         >
-          <Heart size={20} aria-hidden="true" />
+          <Heart size={ICON_SIZE.inline} aria-hidden="true" />
           <span className="socialPostAction__name">Cheers</span>
           {cheerCount > 0 ? <span>{` ${cheerCount}`}</span> : null}
         </button>
@@ -204,7 +205,7 @@ export default function SocialPostActions({
           aria-expanded={commentsOpen}
           onClick={(event) => openComments(event.currentTarget)}
         >
-          <MessageCircle size={20} aria-hidden="true" />
+          <MessageCircle size={ICON_SIZE.inline} aria-hidden="true" />
           <span>Comment</span>
         </button>
         {shareable ? (

@@ -1,3 +1,4 @@
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowLeft, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -96,7 +97,7 @@ export default function ShareBadge({ item, mates, handle, owner, onCancel }: Pro
       {error && <p role="alert">{error}</p>}
       {recipient ? (
         <Button type="button" shape="pill" disabled={busy} onClick={() => void send()}>
-          <Send size={18} /> {busy ? "Sending…" : `Send to @${recipient}`}
+          <Send size={ICON_SIZE.inline} /> {busy ? "Sending…" : `Send to @${recipient}`}
         </Button>
       ) : (
         <div className="badgeRecipients" aria-label="Choose a mate" role="group">
@@ -108,7 +109,7 @@ export default function ShareBadge({ item, mates, handle, owner, onCancel }: Pro
       )}
       <Button type="button" variant="ghost" shape="pill" disabled={busy}
         onClick={() => { setError(""); if (recipient) setRecipient(undefined); else onCancel(); }}>
-        <ArrowLeft size={18} /> {recipient ? "Choose another mate" : "Back to badge"}
+        <ArrowLeft size={ICON_SIZE.inline} /> {recipient ? "Choose another mate" : "Back to badge"}
       </Button>
     </div>
   );

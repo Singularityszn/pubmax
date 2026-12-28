@@ -3,6 +3,7 @@
 import type { Route } from "next";
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Check, Footprints } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -59,7 +60,7 @@ export default function CrawlProgressSection({
     <div className="crawlProgressRow" data-testid="crawl-progress">
       {!crawlProgress ? (
         <button type="button" className="addStopBtn" onClick={handleStartCrawl}>
-          <Footprints size={14} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
+          <Footprints size={ICON_SIZE.inline} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
           Start this crawl
         </button>
       ) : crawlDone ? (
@@ -72,7 +73,7 @@ export default function CrawlProgressSection({
             {paceLabel} · {crawlProgress.visited.length}/{crawlProgress.stopIds.length} stops
           </p>
           <button type="button" className="addStopBtn" onClick={handleMarkComplete}>
-            <Check size={14} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
+            <Check size={ICON_SIZE.inline} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
             Mark complete
           </button>
         </>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
@@ -40,7 +41,7 @@ export default function SocialCommentsSheet({ open, opener, onClose, children }:
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="socialCommentsSheet__panel">
         <header>
-          <button ref={back} type="button" aria-label="Close comments" onClick={onClose}><ArrowLeft size={22} aria-hidden="true" /></button>
+          <button ref={back} type="button" aria-label="Close comments" onClick={onClose}><ArrowLeft size={ICON_SIZE.control} aria-hidden="true" /></button>
           <h2 id={titleId}>Comments</h2>
         </header>
         {children}

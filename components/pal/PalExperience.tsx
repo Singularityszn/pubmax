@@ -1,9 +1,9 @@
 "use client";
-
 import MapDoorLink from "@/components/nav/MapDoorLink";
 import { useClientReady } from "@/lib/useClientReady";
 
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import {
   Download,
   Eye,
@@ -129,7 +129,7 @@ function PalTasteToggle({
 }) {
   return (
     <button type="button" disabled={disabled} onClick={() => onToggle(!on)} aria-pressed={on}>
-      <Sparkles />
+      <Sparkles size={ICON_SIZE.inline} />
       <span>
         <strong>Taste read {on ? "on" : "off"}</strong>
         <small>{on ? "Your favourite drink, diary, drops and saves shape picks" : "Pal won't read your favourite drink, diary, drops or saves"}</small>
@@ -291,30 +291,30 @@ function PalHomeScreen({
         </div>
         <div className="palControlGrid">
           <button type="button" disabled={controlSaving || saving} onClick={() => void updateControl({ muted: !pal.muted })} aria-pressed={pal.muted}>
-            {pal.muted ? <VolumeX /> : <Volume2 />}
+            {pal.muted ? <VolumeX size={ICON_SIZE.inline} /> : <Volume2 size={ICON_SIZE.inline} />}
             <span><strong>{pal.muted ? "Muted" : "Voice allowed"}</strong><small>{pal.muted ? "Tap to allow voice" : "Tap to mute everywhere"}</small></span>
           </button>
           <button type="button" disabled={controlSaving || saving} onClick={() => void updateControl({ hidden: !pal.hidden })} aria-pressed={pal.hidden}>
-            {pal.hidden ? <EyeOff /> : <Eye />}
+            {pal.hidden ? <EyeOff size={ICON_SIZE.inline} /> : <Eye size={ICON_SIZE.inline} />}
             <span><strong>{pal.hidden ? "Hidden" : "Visible"}</strong><small>{pal.hidden ? "Pal shortcuts are off" : "Pal can appear in shortcuts"}</small></span>
           </button>
           {/* Pals walk together (lib/crewPals.ts): off until the person turns it
               on, and only crew members of the same plan ever see it. */}
           <button type="button" disabled={controlSaving || saving} onClick={() => void updateControl({ crewVisible: pal.crewVisible !== true })} aria-pressed={pal.crewVisible === true}>
-            <UsersRound />
+            <UsersRound size={ICON_SIZE.inline} />
             <span><strong>{pal.crewVisible ? "Shown to your crew" : "Private to you"}</strong><small>{pal.crewVisible ? "Your crew sees it walk on a plan's map" : "Tap to let your crew see it walk on a plan's map"}</small></span>
           </button>
           <button type="button" disabled={controlSaving || saving} onClick={() => void updateProposalPreference("memories", !proposalPreferences.memories)} aria-pressed={proposalPreferences.memories}>
-            <ShieldCheck />
+            <ShieldCheck size={ICON_SIZE.inline} />
             <span><strong>Memory proposals {proposalPreferences.memories ? "on" : "off"}</strong><small>{proposalPreferences.memories ? "Every suggestion still needs your approval" : "Pal won't suggest facts to remember"}</small></span>
           </button>
           <button type="button" disabled={controlSaving || saving} onClick={() => void updateProposalPreference("routes", !proposalPreferences.routes)} aria-pressed={proposalPreferences.routes}>
-            <MapPinned />
+            <MapPinned size={ICON_SIZE.inline} />
             <span><strong>Route proposals {proposalPreferences.routes ? "on" : "off"}</strong><small>{proposalPreferences.routes ? "Only suggests. You confirm every change" : "Pal won't suggest route changes"}</small></span>
           </button>
           <PalTasteToggle on={palTasteAllowed(proposalPreferences)} disabled={controlSaving || saving} onToggle={(next) => void updateProposalPreference("taste", next)} />
           <button className="palDanger" type="button" disabled={controlSaving || saving} onClick={() => void removePal()}>
-            <Trash2 />
+            <Trash2 size={ICON_SIZE.inline} />
             <span><strong>Delete {pal.name}</strong><small>Deletes the Pal and every confirmed memory</small></span>
           </button>
         </div>
