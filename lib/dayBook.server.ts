@@ -30,8 +30,8 @@ async function part<T>(name: string, read: () => Promise<T>, notReady: (error: u
  * WHAT IT COSTS: the tabs are one query (the open ones, and those closed or voided in the day, DAY_TABS_MAX at most).
  * The stock is the pub's lines (STOCK_LINES_MAX at most), their figures now, and the day's moves (DAY_MOVES_MAX at
  * most, a thousand to a page). The table requests are one query for the day's two dates and the unanswered ones still
- * to come (DAY_REQUESTS_MAX at most). What the pub sent is one bounded query (500 rows at most, and past that the part fails: it never says that nothing is on). No query runs for
- * each row.
+ * to come (DAY_REQUESTS_MAX at most). What the pub sent is one query of 500 rows at most. Past that the part fails:
+ * it never says that nothing is on. No query runs for each row.
  */
 export async function readDayBook(venueId: string, day: TradingDay, now: Date = new Date()): Promise<DayBook> {
   const today = day.day === tradingDayAt(now).day;
