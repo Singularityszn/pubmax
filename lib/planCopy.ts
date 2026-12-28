@@ -32,3 +32,9 @@ export const PLAN_STEP_BY_STEP_LABEL = "Step by step";
  */
 export const PLAN_TIME_NONE_LINE = "Opening hours are only checked at some pubs here, so we can't plan by time yet.";
 export const PLAN_TIME_SOME_LINE = "Opening hours are only checked at some pubs here, so some times can't be planned yet.";
+
+/**
+ * What the held Stop 1 card prints while its name is unresolved. The venue may
+ * not be a pub at all (the index only lists pubs), so the card does not say so.
+ */
+export const UNRESOLVED_ACCEPTED_STOP_LABEL = "Your chosen place";

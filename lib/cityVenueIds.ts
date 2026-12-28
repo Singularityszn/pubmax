@@ -25,10 +25,12 @@ const CITY_VENUE_ID_SUFFIX = "[a-z0-9]{1,12}$";
 const CITY_PREFIXED_VENUE_ID_RE = new RegExp(`^venue-([a-z]{3})-${CITY_VENUE_ID_SUFFIX}`);
 
 /**
- * The id prefix the UK-wide OSM base layer stamps. It lives here, beside the
- * city prefixes, because this module is what a reader asks "where does this id
- * say it is?" - and the honest answer for a base id is "nowhere in particular".
- * `lib/ukBasePubs.ts` re-exports it so the layer's own callers are unchanged.
+ * The id prefix the UK-wide OSM base layer stamps. It is salted so it can never
+ * collide with a curated `venue-…` id (the convention data/cities/README.md sets
+ * for city packs). It lives here, beside the city prefixes, because this module
+ * is what a reader asks "where does this id say it is?" - and the honest answer
+ * for a base id is "nowhere in particular". A reader that needs only the prefix
+ * imports it from here, so it does not load the base layer with it.
  */
 export const UK_BASE_ID_PREFIX = "venue-uk-";
 export const IE_BASE_ID_PREFIX = "venue-ie-";

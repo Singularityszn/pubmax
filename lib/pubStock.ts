@@ -90,6 +90,13 @@ export function cleanStockLine(raw: unknown): StockLineInput | null {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ATTEMPT_KEY = /^[A-Za-z0-9:._-]{8,120}$/;
+/** A count's key starts `count:`, and no other move's does, as the table says. */
+const COUNT_KEY = /^count:[A-Za-z0-9._-]{8,114}$/;
+
+/** The key of one attempt to save a count, or null when it is not one. A line books a count once for each key. */
+export function cleanCountAttempt(value: unknown): string | null {
+  return typeof value === "string" && COUNT_KEY.test(value) ? value : null;
+}
 /** A move holds six decimals of a tenth, as `pub_stock_moves.tenths` does. */
 const MOVE_PLACES = 1_000_000;
 
@@ -112,8 +119,9 @@ export function cleanStockMove(raw: StockMove): StockMove | null {
   if (!Number.isFinite(tenths) || Math.abs(tenths) > STOCK_TENTHS_MAX || !SIGN_OF[raw.kind]?.(tenths)) return null;
   if (raw.orderId !== undefined && (raw.kind !== "delivery" || !UUID.test(raw.orderId))) return null;
   if (cleanAttemptKey(raw.key) === null || (raw.lineId !== undefined && !UUID.test(raw.lineId))) return null;
-  // An `order:` key is the delivery of that order and of no other move, as the table says.
+  // An `order:` key is the delivery of that order and of no other move, as the table says. A `count:` key is a count's.
   if (raw.orderId === undefined ? raw.key.startsWith("order:") : raw.key !== `order:${raw.orderId}`) return null;
+  if (raw.key.startsWith("count:")) return null;
   return {
     lineKey: raw.lineKey, kind: raw.kind, tenths, key: raw.key,
     ...(raw.lineId ? { lineId: raw.lineId } : {}), ...(raw.orderId ? { orderId: raw.orderId } : {}), ...(note ? { note } : {}),
@@ -122,14 +130,14 @@ export function cleanStockMove(raw: StockMove): StockMove | null {
 
 /**
  * A delivery or waste the pub records by hand: `tenths` is the whole tenths that arrived or were lost, and `key` names
- * the attempt. A key that starts `order:` or `tab:` belongs to an order's delivery or a tab's sale, so a hand move
- * never takes one: it would stop that delivery or that sale from being booked.
+ * the attempt. A key that starts `order:`, `tab:` or `count:` belongs to an order's delivery, a tab's sale or a count,
+ * so a hand move never takes one: it would stop that delivery, that sale or that count from being booked.
  */
 export function handStockMove(line: { id: string; lineKey: string }, raw: unknown): StockMove | null {
   const { kind, tenths, note, key } = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const amount = cleanStockTenths(tenths, 1);
   if ((kind !== "delivery" && kind !== "waste") || amount === null || (note !== undefined && typeof note !== "string")) return null;
-  if (typeof key !== "string" || /^(order|tab):/.test(key)) return null;
+  if (typeof key !== "string" || /^(order|tab|count):/.test(key)) return null;
   return cleanStockMove({ lineKey: line.lineKey, lineId: line.id, kind, tenths: kind === "waste" ? -amount : amount, key, ...(note ? { note } : {}) });
 }
 

@@ -291,6 +291,41 @@ describe("a pub's stock list", () => {
     }
   });
 
+  it("books a count once for each attempt, so a count sent again is saved whatever moved since and a 409 is never a saved count", async () => {
+    state.caller = "alice";
+    await send(POST, "POST", { venueId: PUB, line: LINE });
+    const id = (await pubStockStore().read(PUB))[0]!.id;
+    const count = { venueId: PUB, id, key: KEY, countTenths: 31, seen: 0, attempt: "count:0b6f6c1e-0001" };
+    expect((await send(PATCH, "PATCH", count)).status).toBe(200);
+    // The answer was lost. Five pints sell and a keg comes in before the person presses "Retry".
+    await appendStockMoves(PUB, "alice", Array.from({ length: 5 }, (_, pint) => ({ lineKey: KEY, kind: "sale" as const, tenths: -0.113636, key: `tab:0012:${pint}` })));
+    expect((await send(POST, "POST", { venueId: PUB, id, key: KEY, move: { kind: "delivery", tenths: 10, key: key() } })).status).toBe(201);
+    // The same attempt again saves nothing and answers 200 with the line as it is now. It is not stale, though a delivery came after the move it names.
+    const again = await send(PATCH, "PATCH", count);
+    expect(again.status).toBe(200);
+    const [line] = await pubStockStore().read(PUB);
+    expect(await again.json()).toEqual({ line });
+    expect(line).toMatchObject({ countTenths: 31, onHandTenths: 40 });
+    expect((await pubStockStore().moves(id, 50)).map((move) => move.kind)).toEqual(["delivery", "sale", "sale", "sale", "sale", "sale", "count"]);
+    // A new attempt on the old move is refused, and so is the same count with no key: 409 means nothing was saved.
+    for (const attempt of ["count:0b6f6c1e-0002", undefined]) {
+      expect((await send(PATCH, "PATCH", { ...count, attempt })).status).toBe(409);
+    }
+    expect(await pubStockStore().moves(id, 50)).toHaveLength(7);
+    // A key that is not a count's is no key. No hand move takes a count's key.
+    for (const attempt of ["0b6f6c1e-0001", "count:short", "count:two words here", "order:b3400000-0000-4000-8000-000000000001", `count:${"k".repeat(115)}`, 7, null]) {
+      expect((await send(PATCH, "PATCH", { ...count, seen: line!.lastMove, attempt })).status).toBe(400);
+    }
+    const byHand = await send(POST, "POST", { venueId: PUB, id, key: KEY, move: { kind: "delivery", tenths: 10, key: count.attempt } });
+    expect(byHand.status).toBe(400);
+    expect(await byHand.json()).toMatchObject({ code: "INVALID_STOCK_MOVE" });
+    await expect(appendStockMoves(PUB, "alice", [{ lineKey: KEY, kind: "sale", tenths: -1, key: "count:0b6f6c1e-0003" }])).rejects.toThrow(RangeError);
+    // A first count from a sheet names no attempt and still works as before. With a key, the attempt it already holds answers as saved.
+    expect(await pubStockStore().count(PUB, "alice", id, KEY, 20, { ifNeverCounted: true })).toBe("counted");
+    expect(await pubStockStore().count(PUB, "alice", id, KEY, 31, { ifNeverCounted: true, attempt: count.attempt })).toEqual({ lastMove: line!.lastMove });
+    expect(await pubStockStore().moves(id, 50)).toHaveLength(7);
+  });
+
   it("saves a first count only when asked, and says when the line already had one", async () => {
     state.caller = "alice";
     await send(POST, "POST", { venueId: PUB, line: LINE });

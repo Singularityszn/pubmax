@@ -178,9 +178,9 @@ import {
   memoryPrivateIdentityStore,
 } from "@/lib/privateIdentityStore";
 import { getUkBaseIdIndex } from "@/lib/ukBaseIndex";
+import { UK_BASE_ID_PREFIX } from "@/lib/cityVenueIds";
 import {
   MAX_BASE_VENUE_IDS_PER_REQUEST,
-  UK_BASE_ID_PREFIX,
 } from "@/lib/ukBasePubs";
 import { getVenueIndex } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
