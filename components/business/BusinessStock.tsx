@@ -1,7 +1,7 @@
 "use client";
 
 import { Minus, Plus } from "lucide-react";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import StockList from "@/components/business/StockList";
 import { changeStock } from "@/components/business/stockChange";
@@ -19,8 +19,10 @@ const SAVE_AFTER_MS = 500;
 
 /** The pub's stock: count it, see what to order, keep the list. Only the pub's operator ever sees this. */
 export default function BusinessStock({ venueId, pubName }: { venueId: string; pubName: string }) {
-  const { data, failed, refresh, change } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
-  const [reloading, setReloading] = useState<Stock | null>(null);
+  const { data, failed, refresh, change, at } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
+  const [reloadAt, setReloadAt] = useState<number | null>(null);
+  const reading = useRef(false);
+  useLayoutEffect(() => { reading.current = false; }, [at]);
   if (failed) {
     return (
       <div className="businessRetry" role="status">
@@ -32,11 +34,12 @@ export default function BusinessStock({ venueId, pubName }: { venueId: string; p
   if (!data) return <p role="status">Loading your stock…</p>;
   if (!data.ready) return <p role="status">Stock is not ready yet.</p>;
   const reload = () => {
-    setReloading(data);
+    reading.current = true;
+    setReloadAt(at);
     refresh();
   };
   const counted = (id: string, key: string, countTenths: number) => {
-    if (reloading === data) {
+    if (reading.current) {
       refresh();
       return;
     }
@@ -47,9 +50,9 @@ export default function BusinessStock({ venueId, pubName }: { venueId: string; p
   };
   return (
     <div className="businessStock">
-      {reloading === data ? <p role="status">Updating stock…</p> : null}
+      {reloadAt === at ? <p role="status">Updating stock…</p> : null}
       {data.lines.length > 0 ? (
-        <StockCount key={venueId} venueId={venueId} lines={data.lines} onCount={counted} pubName={pubName} refresh={reload} reloading={reloading === data} />
+        <StockCount key={venueId} venueId={venueId} lines={data.lines} onCount={counted} pubName={pubName} refresh={reload} reloading={reloadAt === at} />
       ) : null}
       <StockList venueId={venueId} stock={data} onChanged={reload} />
     </div>
