@@ -5,6 +5,7 @@ import { liveLocationRequest, liveShareSnapshot, reconcileLiveLocationShare, sto
 
 const signedInActionFetch = vi.hoisted(() => vi.fn(async (): Promise<Response | null> => null));
 vi.mock("@/lib/authedFetch", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/authedFetch")>(), signedInActionFetch }));
+vi.mock("@/lib/authClient", () => ({ getAccessToken: vi.fn(async () => "access-d") }));
 
 const SEAT = { planId: "22222222-2222-4222-8222-222222222222", via: "plan" as const };
 const ROUTE = `/api/plans/${SEAT.planId}/live-location`;
@@ -74,10 +75,12 @@ describe("a Plan seat's live location after the sign-in lapsed", () => {
     setProviderAuthState("supabase", "authenticated");
     setProviderIdentity("supabase", "departing-owner");
     const calls: string[] = [];
+    let stopHeaders = new Headers();
     let finishSave!: (response: Response) => void;
     vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
       calls.push(`${init?.method ?? "GET"} ${String(input)}`);
       if (String(input) === "/api/auth/session") return new Promise<Response>((resolve) => { finishSave = resolve; });
+      stopHeaders = new Headers(init?.headers);
       return Promise.resolve(Response.json(STOPPED));
     }));
     void browserResumePersistence.persist({ access_token: "access-d", refresh_token: "refresh-d", user: { id: "departing-owner" } }, localStorage as unknown as Storage);
@@ -88,6 +91,8 @@ describe("a Plan seat's live location after the sign-in lapsed", () => {
 
     try {
       expect(calls).toEqual(["POST /api/auth/session", `DELETE ${ROUTE}`]);
+      expect(stopHeaders.get("authorization")).toBe("Bearer access-d");
+      expect(stopHeaders.get("x-plan-seat")).toBe("__pubmax_http_only_plan_session__");
       await departed;
       expect(liveShareSnapshot(SEAT.planId).status).toBe("off");
     } finally {

@@ -113,17 +113,16 @@ export default function SiteNavMore({
   const hasPhotos = usePublicWallContent(open, openGeneration);
   const [coords, setCoords] = useState<MenuCoords | null>(null);
 
-  // A native toggle can finish before React attaches its listener.
-  const syncPopover = useCallback((menu: HTMLDivElement) => {
-    const visible = menu.matches(":popover-open");
+  const syncPopover = useCallback((visible: boolean) => {
     if (visible) setOpenGeneration((value) => value + 1);
     else pendingFocusRef.current = null;
     setOpen(visible);
   }, []);
 
+  // A native toggle can finish before React attaches its listener.
   useLayoutEffect(() => {
     const menu = menuRef.current;
-    if (native && menu && typeof menu.showPopover === "function" && menu.matches(":popover-open")) syncPopover(menu);
+    if (native && menu && typeof menu.showPopover === "function" && menu.matches(":popover-open")) syncPopover(true);
   }, [native, syncPopover]);
 
   const close = useCallback(() => {
@@ -152,8 +151,10 @@ export default function SiteNavMore({
     if (open && !anchored) measure();
   }, [open, anchored, measure]);
 
-  useLayoutEffect(() => {
-    if (!open || (!anchored && !coords) || !pendingFocusRef.current) return;
+  const focusPendingItem = useCallback(() => {
+    if (!pendingFocusRef.current) return;
+    // `beforetoggle` opens the state before the browser shows the menu.
+    if (native && !menuRef.current?.matches(":popover-open")) return;
     const focusableItems = itemRefs.current.filter(Boolean) as HTMLElement[];
     const target =
       pendingFocusRef.current === "last"
@@ -161,7 +162,11 @@ export default function SiteNavMore({
         : focusableItems[0];
     pendingFocusRef.current = null;
     target?.focus();
-  }, [anchored, coords, open]);
+  }, [native]);
+
+  useLayoutEffect(() => {
+    if (open && (anchored || coords)) focusPendingItem();
+  }, [anchored, coords, focusPendingItem, open]);
 
   useEffect(() => {
     if (!open || anchored) return;
@@ -258,7 +263,13 @@ export default function SiteNavMore({
       ref={menuRef}
       className="siteNavMoreMenu"
       popover={native ? "auto" : undefined}
-      onToggle={native ? (event) => syncPopover(event.currentTarget) : undefined}
+      // `toggle` arrives a task late, and Escape in that gap closed the pub beneath.
+      onBeforeToggle={native ? (event) => syncPopover(event.newState === "open") : undefined}
+      onToggle={native ? (event) => {
+        const visible = event.currentTarget.matches(":popover-open");
+        setOpen(visible);
+        if (visible) focusPendingItem();
+      } : undefined}
       id={menuId}
       role="menu"
       aria-label={ariaLabel}

@@ -108,7 +108,7 @@ function isOptionalPriceBand(band: unknown): boolean {
 
 // Light runtime guard: a row must have a non-empty id + name, finite coords, a
 // borough string, and a cheapestPrice that is either a finite number or null.
-function isValidSlimVenue(value: unknown): value is SlimVenue {
+export function isValidSlimVenue(value: unknown): value is SlimVenue {
   if (typeof value !== "object" || value === null) return false;
   const row = value as Record<string, unknown>;
   if (typeof row.id !== "string" || row.id.length === 0) return false;

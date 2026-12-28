@@ -2,7 +2,7 @@
 //   GET    ?venueId=                          -> 200 BusinessStock
 //   POST   { venueId, line }                  -> 201 { added }   one line
 //   POST   { venueId, fromInvoices: true }    -> 201 { added }   the pub's confirmed invoice products
-//   PATCH  { venueId, id, countTenths }       -> 200 {}          a count, saved as the operator goes
+//   PATCH  { venueId, id, key, countTenths }       -> 200 {}          a count, saved as the operator goes
 //   PATCH  { venueId, id, line }              -> 200 {}
 //   DELETE { venueId, id }                    -> 200 { removed }
 // We draft the order. The pub sends it: no route here contacts a supplier.
@@ -81,12 +81,12 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function PATCH(request: Request): Promise<Response> {
-  return change(request, async (venueId, { id, countTenths, line }) => {
+  return change(request, async (venueId, { id, key, countTenths, line }) => {
     if (typeof id !== "string" || !LINE_ID.test(id)) return NO_LINE();
     if (line === undefined) {
       const count = cleanStockTenths(countTenths, 0);
-      if (count === null) return publicApiError("Send the count.", "INVALID_REQUEST", 400);
-      return (await pubStockStore().count(venueId, id, count)) ? jsonNoStore({}) : NO_LINE();
+      if (count === null || typeof key !== "string" || !key || key.length > 170) return publicApiError("Send the count.", "INVALID_REQUEST", 400);
+      return (await pubStockStore().count(venueId, id, key, count)) ? jsonNoStore({}) : NO_LINE();
     }
     const clean = cleanStockLine(line);
     if (!clean) return INVALID_LINE();

@@ -19,10 +19,15 @@ export type InviteStop = {
   imageUrl?: string | null;
 };
 
-/** One pint at every open pub ahead, or null when any of them has no price. */
+/** Keep past stops in both the route count and the bill. Omit closures ahead. */
+export function inviteRouteStops(state: PlanState, stops: readonly InviteStop[]) {
+  return planStopsAhead(state, stops).filter((stop) => !stop.closure);
+}
+
+/** One pint at every stop on the route, or null when any price is missing. */
 function inviteCost(state: PlanState, stops: readonly InviteStop[]) {
   if (!planUsesPintPrices(savedPlanDrink(state)) || !stops.length) return null;
-  const priced = planStopsAhead(state, stops).filter((stop) => !stop.closure);
+  const priced = inviteRouteStops(state, stops);
   const currency = planCurrency(priced);
   if (!priced.length || !currency) return null;
   let pence = 0;

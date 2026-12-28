@@ -60,11 +60,17 @@ export function usePlanActionSignIn(
     if (invitingMates) url.searchParams.set(INVITE_MATES_RETURN_PARAM, "1");
     return preparePlanActionReturn(safeLocalStorage(), safeSessionStorage(), url);
   }, [action, invitingMates]);
+  const reportFailure = useCallback(() => {
+    if (action === "save") trackEvent("plan_step", { step: "sign_in_failed" });
+  }, [action]);
   const openLogin = useCallback(() => {
     const next = signInReturn();
     if (next) openPlanSignIn(`/login?from=${encodeURIComponent(next)}`);
-    else onBlocked("Your browser could not keep this Plan for sign-in.");
-  }, [onBlocked, signInReturn]);
+    else {
+      reportFailure();
+      onBlocked("Your browser could not keep this Plan for sign-in.");
+    }
+  }, [onBlocked, reportFailure, signInReturn]);
   const prompt = useCallback(() => {
     if (socialProviders.apple || socialProviders.google || socialProvidersResolved === false) {
       setError("");
@@ -79,6 +85,7 @@ export function usePlanActionSignIn(
     if (starting.current) return;
     const next = signInReturn();
     if (!next) {
+      reportFailure();
       setError("Your browser could not keep this Plan for sign-in.");
       return;
     }
@@ -92,15 +99,19 @@ export function usePlanActionSignIn(
       const result = await (provider === "apple" ? signInWithApple : signInWithGoogle)(next);
       navigating = result.navigating === true;
       if (operation.current !== attempt || navigating) return;
+      if (result.error) reportFailure();
       setError(result.error ?? "");
     } catch {
-      if (operation.current === attempt) setError("Could not start sign-in. Try again.");
+      if (operation.current !== attempt) return;
+      reportFailure();
+      setError("Could not start sign-in. Try again.");
     } finally {
       if (operation.current === attempt && !navigating) resetProvider();
     }
   };
 
   function close() {
+    if (action === "save") trackEvent("plan_step", { step: "sign_in_closed" });
     cancelAuthAttempt({ keepEmailLink: true });
     resetProvider();
     setOpen(false);
@@ -123,7 +134,7 @@ export function usePlanActionSignIn(
         />
         <button type="button" className="authSignIn" disabled={busy} onClick={openLogin}>More sign-in options</button>
         {error ? <p role="alert" className="authError">{error}</p> : null}
-        <button type="button" className="planSignIn__later" onClick={close}>Keep planning</button>
+        <button type="button" className="planSignIn__later" onClick={close}>{action === "save" ? "Back to your draft" : "Keep planning"}</button>
       </div>
     </PlanTuneSheet>
   ) : null;

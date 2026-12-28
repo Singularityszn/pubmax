@@ -30,7 +30,7 @@ vi.mock("@/app/admin/VenuePhotoModeration", () => ({
 }));
 
 import AdminClient from "@/app/admin/AdminClient";
-import { PINT_DATASET as venueDataset } from "./helpers/bundledData";
+import searchIndex from "@/public/data/map-search-index.json";
 
 type CommunityPriceRow = {
   id: string;
@@ -130,8 +130,8 @@ function responseFor(input: string, init?: RequestInit): Response | Promise<Resp
     return jsonResponse({ prices: communityPrices });
   }
 
-  if (path === "/data/pint_prices_app_dataset.json") {
-    return jsonResponse([venueDataset[0]]);
+  if (path.startsWith("/data/map-search-index.json")) {
+    return jsonResponse(searchIndex);
   }
 
   if (path.startsWith("/api/pint-drops")) {
@@ -261,10 +261,12 @@ describe("admin moderation queues", () => {
   });
 
   it("renders reported and hidden observations from the shared queue", async () => {
-    communityPrices = [reportedPrice, hiddenSignal];
+    const venue = searchIndex.venues[0]!;
+    communityPrices = [{ ...reportedPrice, venueId: venue.id }, hiddenSignal];
     await renderAdmin();
     await click(findButton("Load reported drops"));
 
+    expect(communityCard(reportedPrice.id).textContent).toContain(venue.name);
     expect(host.textContent).toContain("Reported Community Prices");
     expect(host.textContent).toContain("£5.50");
     expect(host.textContent).toContain("Wrong price on the menu");

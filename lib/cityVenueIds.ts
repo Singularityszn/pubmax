@@ -78,12 +78,19 @@ export function cityVenueIdPattern(cityId: CityId): { pattern: string; negate: b
   return prefix ? { pattern: `^venue-${prefix}-${CITY_VENUE_ID_SUFFIX}`, negate: false } : null;
 }
 
-/** Friendly label when a venue id cannot be resolved from the slim index. */
+/**
+ * Friendly label when no source can name a venue id. It names a city only when
+ * the id itself states one. A national id states none.
+ */
 export function unresolvedVenueLabel(venueId?: string | null): string {
   const cityId = venueId ? cityIdFromVenueId(venueId) : null;
   switch (cityId) {
     case "manchester":
       return "A Manchester pub";
+    case "birmingham":
+      return "A Birmingham pub";
+    case "leeds":
+      return "A Leeds pub";
     case "liverpool":
       return "A Liverpool pub";
     case "oxford":
@@ -101,6 +108,6 @@ export function unresolvedVenueLabel(venueId?: string | null): string {
     case "llandudno":
       return "A Llandudno pub";
     default:
-      return "A London pub";
+      return venueId && !isNationalBaseVenueId(venueId) && !venueCityPrefix(venueId) ? "A London pub" : "A pub";
   }
 }

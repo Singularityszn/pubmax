@@ -88,6 +88,12 @@ async function comparisonPrices(venueId: string) {
   return { status, rowsFor: (id: string) => byVenue.get(id) ?? [] };
 }
 
+export async function comparisonMenus(ids: string[]) {
+  const pubs = (await comparisonPubs(ids)).filter(isComparisonPub);
+  const unique = [...new Map(pubs.map(pub => [pub.canonicalId, pub])).values()];
+  return readComparisonVenues(unique.map(pub => pub.canonicalId), unique);
+}
+
 async function readComparisonVenues(ids: readonly string[], suppliedLookups?: readonly ComparisonLookup[]): Promise<LocatedVenue[]> {
   if (!ids.length) return [];
   const lookups = distinctPubs(suppliedLookups ?? await comparisonPubs(ids));

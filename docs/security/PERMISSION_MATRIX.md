@@ -46,6 +46,19 @@ A row holds a pub, a London day, a signal and a total (migration 0325). It holds
 
 Migration 0327 gives browser roles no grant on its four tables. The operator never sees who a guest is. Visits, codes and rewards given leave with the account. `pubRewardsMigrationEffective.test.ts` checks the rules, the races and the rollback.
 
+## Pub areas and tonight's Plans
+
+| Operation | That pub's verified operator | Any other account | Anonymous | Service role |
+| --- | --- | --- | --- | --- |
+| Read a pub's areas | Own pub, by route | Denied | Sign-in required | Allowed |
+| Name or remove an area | Own pub, by route | Denied | Sign-in required | `add_venue_area`, delete |
+| Set an area free, held or full | Own pub, by route, from the state and revision seen | Denied | Sign-in required | `set_venue_area_state` only |
+| Read tonight's Plans with a stop at a pub | Own pub: a head count, a start time and the stop number | Denied | Sign-in required | Allowed |
+| Keep an area for a table request, or let it go | Own pub, by route, on a request it expects and from the area seen | Denied | Sign-in required | `hold_table_request` |
+| Read or write `venue_areas` directly | Denied | Denied | Denied | Select and delete |
+
+Migration 0336 gives browser roles no grant on `venue_areas` or its two functions. An account with a claim nobody has approved is any other account. The Plan read carries no name, handle, Plan id, link or other stop. `helpers/venueAreaPermissionCases.ts` extends the effective matrix at the route and database doors. `venueAreasMigrationEffective.test.ts` checks the transition, the races, the limit and the rollback. Migration 0339 adds the area a pub keeps for a table request. Browser roles hold no grant on `hold_table_request`, and `tableRequestsMigrationEffective.test.ts` checks its rule, its race and its rollback.
+
 ## Pub costs
 
 | Operation | That pub's verified operator | Any other account or anonymous | Service role |
@@ -67,7 +80,7 @@ Migration 0332 gives browser roles no grant on its three tables, and migration 0
 | Save a count | Own pub, by route | Denied | Allowed |
 | Read or write the stock table directly | Denied | Denied | Allowed |
 
-Migration 0333 gives browser roles no grant on its table. Each row records the operator account that wrote it, names no other person and holds no supplier contact. A pub reads a row only while that account is one of its verified operators, so a later operator of the same pub reads none of an earlier operator's stock. `written_by` keys to the auth user with ON DELETE CASCADE, so the lines an account wrote leave with that account. The server role cannot insert a row directly: `add_pub_stock_lines` adds lines under one lock for each pub, so two requests at once cannot pass the limit of 150 lines. The app drafts an order and the pub sends it: no route contacts a supplier. `businessStockRoutes.test.ts` checks the route answers. `pubStockMigrationEffective.test.ts` checks the grants and the rollback. The permission matrix checks the change of operator and the limit through the route.
+Migration 0333 gives browser roles no grant on its table. Each row records the operator account that wrote it, names no other person and holds no supplier contact. A pub reads a row only while that account is one of its verified operators, so a later operator of the same pub reads none of an earlier operator's stock. `written_by` keys to the auth user with ON DELETE CASCADE, so the lines an account wrote leave with that account. The server role cannot insert a row directly: `add_pub_stock_lines` adds lines under one lock for each pub, so two requests at once cannot pass the limit of 150 lines. The service role uses `edit_pub_stock_line` under the same lock to prevent duplicate renames. Count writes match both the row ID and the product and pack key. The app drafts an order and the pub sends it: no route contacts a supplier. `businessStockRoutes.test.ts` checks the route answers. `pubStockMigrationEffective.test.ts` checks the grants and the rollback. The permission matrix checks the change of operator and the limit through the route.
 
 ## Mutual add links
 

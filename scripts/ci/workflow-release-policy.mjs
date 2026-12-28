@@ -12,6 +12,10 @@ const REQUIRED_CHECKS = {
   "ci.yml / check": "CI check", "ci.yml / rls-session": "RLS session check",
   "ci.yml / security": "Security CI check", "ci.yml / freshness": "Freshness check",
 };
+// The step that cancels a merge queue run when its job fails (docs/CI_RUNBOOK.md,
+// "A failed merge queue job cancels its run").
+export const STOP_QUEUE_RUN = "Stop the merge queue run after a failure";
+const SUMMARY = "Fail when a needed job failed or was cancelled";
 const needsOf = (job) => job.needs === undefined ? [] : Array.isArray(job.needs) ? job.needs : [job.needs];
 const step = (job, name) => {
   const found = job.steps?.find((entry) => entry.name === name);
@@ -39,6 +43,21 @@ export function releasePolicy(workflows, check) {
         assert.equal(step(build, name).if, "steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'pull_request'");
       }
       assert(!ci["lint-and-types"].steps.some((entry) => entry.name === "Typecheck (TypeScript 6)"));
+    });
+    check("ci.yml / production-build", "the TypeScript 6 check runs beside the build in its own copy, and a failure of either fails the job", () => {
+      const job = ci["production-build"];
+      const [copy, typegen, typecheck, build] = ["Copy the checkout for the type check", "Generate the route types", "Typecheck (TypeScript 6)", "Build"].map((name) => step(job, name));
+      const wait = job.steps.findIndex((entry) => "wait-all" in entry);
+      // The build rewrites .next/types and data packs that the type check reads, so the type check reads a copy.
+      assert.deepEqual(copy.run.trim().split("\n"), ["git worktree add --detach ../typecheck HEAD", 'ln -s "$GITHUB_WORKSPACE/node_modules" ../typecheck/node_modules']);
+      assert.equal(copy.if, typecheck.if);
+      assert.deepEqual(job.steps.slice(job.steps.indexOf(copy), wait), [copy, typegen, typecheck, build]);
+      for (const entry of [copy, build]) assert.equal(entry["working-directory"], undefined, entry.name);
+      for (const entry of [typegen, typecheck]) assert.equal(entry["working-directory"], "../typecheck", entry.name);
+      for (const entry of job.steps.slice(0, wait)) assert.equal(entry.background, [typecheck, build].includes(entry) ? true : undefined, entry.name);
+      // The job stays red when a background step fails: nothing may continue past the wait.
+      assert.deepEqual(Object.keys(job.steps[wait]).sort(), ["name", "wait-all"]);
+      for (const entry of [typecheck, build]) assert.equal(entry["continue-on-error"], undefined, entry.name);
     });
     check("ci.yml / lint-and-types", "the checks run side by side, one failure hides no other, and a proved main push keeps the cached lint", () => {
       const job = ci["lint-and-types"];
@@ -83,7 +102,8 @@ export function releasePolicy(workflows, check) {
       const restore = step(job, "Restore the Next.js build cache");
       const save = step(job, "Save the Next.js build cache");
       assert(job.steps.indexOf(restore) < job.steps.indexOf(step(job, "Install dependencies")));
-      assert(job.steps.indexOf(save) > job.steps.indexOf(step(job, "Build")));
+      // Only a build that ended is saved.
+      assert(job.steps.indexOf(save) > job.steps.findIndex((entry) => "wait-all" in entry));
       // A proved main push installs and builds only while today's cache is missing. Nothing else may skip the build.
       const cacheMissing = "(needs.queue-proof.outputs.passed != 'true' || steps.build-cache.outputs.cache-hit != 'true')";
       assert.equal(restore.id, "build-cache");
@@ -214,6 +234,34 @@ export function releasePolicy(workflows, check) {
       endsWithSummary(job);
     });
   }
+  check("ci.yml", "a failed merge queue job stops its run and no other event does", () => {
+    // queue-proof and related-tests never run in the queue, and check only reads results.
+    // security hands its token to zizmor, so that token stays read-only.
+    const queued = Object.keys(ci).filter((id) => !["check", "queue-proof", "related-tests", "security"].includes(id));
+    assert.equal(ci.security.permissions, undefined);
+    assert.deepEqual(Object.keys(ci).filter((id) => ci[id].steps.some((entry) => entry.name === STOP_QUEUE_RUN)), queued);
+    for (const id of queued) {
+      const job = ci[id];
+      const stop = step(job, STOP_QUEUE_RUN);
+      assert.deepEqual(job.permissions, { contents: "read", actions: "write" }, id);
+      // One step, the same in every job. A refused cancel only warns: the job has
+      // failed already and the run finishes as before.
+      assert.deepEqual(stop, {
+        name: STOP_QUEUE_RUN,
+        if: "${{ failure() && github.event_name == 'merge_group' }}",
+        "timeout-minutes": 2,
+        env: { GH_TOKEN: "${{ github.token }}" },
+        run: [
+          'echo "::error title=Failed and cancelled the merge queue run::The job $GITHUB_JOB failed. Read its red step. GitHub shows this job as cancelled."',
+          'gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel" --silent ||',
+          '  echo "::warning::GitHub refused the cancel. Every job will finish."', "",
+        ].join("\n"),
+      }, id);
+      // Failure evidence uploads first. Only the summary of a required check may follow.
+      const later = job.steps.slice(job.steps.indexOf(stop) + 1).map((entry) => entry.name);
+      assert.deepEqual(later, job.steps.some((entry) => entry.name === SUMMARY) ? [SUMMARY] : [], id);
+    }
+  });
   check("ci.yml", "only PRs behind a protected main can defer checks and only pushes can reuse a green run", () => {
     const proof = all["ci.yml"].jobs["queue-proof"];
     assert.equal(proof.if, "github.event_name == 'push'");

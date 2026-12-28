@@ -17,6 +17,7 @@ export const POSTGRES_BACKED_SUITES = Object.freeze([
   "__tests__/accountActiveDaysMigrationEffective.test.ts",
   "__tests__/accountDeletionStoryRedactionEffective.test.ts",
   "__tests__/accountHasPasswordEffective.test.ts",
+  "__tests__/accountPasswordChangeProofEffective.test.ts",
   "__tests__/browserRoleGrantFence.test.ts",
   "__tests__/communityPriceReportEffective.test.ts",
   "__tests__/crawlJoinRequestsMigrationEffective.test.ts",
@@ -55,6 +56,7 @@ export const POSTGRES_BACKED_SUITES = Object.freeze([
   "__tests__/socialCrewLegacyRoutesRls.test.ts",
   "__tests__/socialDirectPublicationMigrationEffective.test.ts",
   "__tests__/socialDirectPublicationTagEditsEffective.test.ts",
+  "__tests__/socialFeedOnePageMigrationEffective.test.ts",
   "__tests__/socialGalleryFeedsEffective.test.ts",
   "__tests__/socialLotFriendsEffective.test.ts",
   "__tests__/socialLotPubRankingMigrationEffective.test.ts",
@@ -69,6 +71,7 @@ export const POSTGRES_BACKED_SUITES = Object.freeze([
   "__tests__/socialVenueMediaMigrationEffective.test.ts",
   "__tests__/statusTimestampPairsMigrationEffective.test.ts",
   "__tests__/tableRequestsMigrationEffective.test.ts",
+  "__tests__/venueAreasMigrationEffective.test.ts",
   "__tests__/venueDailyCountsMigrationEffective.test.ts",
   "__tests__/venueSubmissionsMigrationEffective.test.ts",
 ]);

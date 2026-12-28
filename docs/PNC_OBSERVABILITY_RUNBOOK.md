@@ -118,11 +118,14 @@ exemption, the single alert and the recovery. `__tests__/alertSink.test.ts` hold
 event="rate_limit.fail_open"
 ```
 
-Alert: page on ANY sustained `rate_limit.fail_open` volume — it means the abuse
-floor is degraded. Pair it with the underlying `[rate-limit] durable limiter
-unavailable` line (from `checkRateLimitDurableDetailed`, which reports *why* the
-RPC broke) for root cause. Fail-CLOSED paths (`failClosed` callers, or
-`RATE_LIMIT_STRICT=1`) do NOT emit this event — they refuse rather than open.
+Page on sustained `rate_limit.fail_open` volume. Check `reason`, `timedOut` and
+`durationMs` on the same event. The caller records one decision and omits the
+raw transport message. A timeout means the caller reached its 2.5 second
+deadline. The database may still have counted the request.
+
+When the caller refuses the request under `failClosed` or `RATE_LIMIT_STRICT=1`,
+it records `rate_limit.fail_closed` with the same timing fields and sends no
+fallback alert. A caller that requests silent refusal skips this log.
 
 ## Dashboard certification
 

@@ -93,14 +93,14 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       runs(ALICE, "verified");
       expect((await change(actors.BEARER_ALICE, "POST", { line: line("Zed stout") })).status).toBe(201);
       const hers = (await read(actors.BEARER_ALICE)).lines;
-      expect((await change(actors.BEARER_ALICE, "PATCH", { id: hers[0]!.id, countTenths: 14 })).status).toBe(200);
+      expect((await change(actors.BEARER_ALICE, "PATCH", { id: hers[0]!.id, key: "zed stout|11 gal keg", countTenths: 14 })).status).toBe(200);
 
       runs(ALICE, "revoked");
       runs(BOB, "verified");
       const his = await read(actors.BEARER_BOB);
       expect(his.text).not.toMatch(/zed/i);
       expect(his.lines).toEqual([]);
-      expect((await change(actors.BEARER_BOB, "PATCH", { id: hers[0]!.id, countTenths: 0 })).status).toBe(400);
+      expect((await change(actors.BEARER_BOB, "PATCH", { id: hers[0]!.id, key: "zed stout|11 gal keg", countTenths: 0 })).status).toBe(400);
       expect(await (await change(actors.BEARER_BOB, "DELETE", { id: hers[0]!.id })).json()).toEqual({ removed: false });
       // The same product is his own line. It does not answer as one the pub already holds.
       expect((await change(actors.BEARER_BOB, "POST", { line: line("Zed stout") })).status).toBe(201);

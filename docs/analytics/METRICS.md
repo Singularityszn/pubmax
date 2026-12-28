@@ -117,6 +117,16 @@ Report separate weekly counts of server-verified `crew_committed` and
 `plan_completed` events. Report `plan_completed` with `crewNight = true` as crew
 completions. These are grouped event totals, not unique crews or repeat rates.
 
+### Check whether group nights reach PostHog
+
+Run [group-night-delivery.sql](group-night-delivery.sql) in PostHog with test accounts excluded and a date range covering complete days. The query counts events in regular production traffic. A day with no recorded events has no row. A zero means no matching event arrived under these filters. It cannot distinguish missing instrumentation from inactivity.
+
+1. Check the release and page views first. A day before `plan_step` shipped cannot answer a question about manual steps.
+2. Compare deliberate steps with automatic requests. Use [Plan arrivals](plan-arrivals.sql) for same-day visitor estimates. A pub loaded from a link is not evidence of a deliberate edit.
+3. Read saves, share actions, copies and RSVP submissions separately. The RSVP count includes updates to Going or Maybe and excludes declines. These are independent totals across people, devices and nights. Do not divide adjacent columns to claim conversion.
+4. Compare verified joins and endings against a known, consented pilot night. A group ending needs `crewNight=true`. Do not combine a missing flag with an explicit solo ending.
+5. If a confirmed outcome is absent, run `npx --no-install vitest run __tests__/eventsRoute.test.ts __tests__/crewNightCommitted.test.ts __tests__/planCrewNightBeacon.test.tsx`. Compare the local provider payload with the production event names and filters. A passing local check cannot confirm production delivery.
+
 ### 2.2 The one gap, closed
 
 `plan_completed` used not to say whether the night it ended had a crew: a solo night
@@ -204,12 +214,12 @@ Ask the first five real pilot groups whether they chose a pub and actually went.
 
 Share actions count `plan_invite_sent` rows whose `channel` is not `copy`.
 Clipboard actions count `plan_invite_link_copied` and `plan_invite_sent` with `channel=copy`.
-`components/share/ShareBar.tsx` still emits the latter. These events do not prove delivery.
+Older builds recorded copies with the latter event. Neither event proves delivery.
 
 | Measure | Numerator | Denominator | Limits |
 |---|---|---|---|
 | Invite redemption ratio | `invite_redeemed` count | `invite_created` count | Same reporting window. Redemptions can include invitations created before that window |
-| Public invite RSVP ratio | `invite_rsvp_submitted` count | `invite_page_viewed` count | Response events per view, not unique guests or crew joins |
+| Public invite RSVP ratio | `invite_rsvp_submitted` count | `invite_page_viewed` count | Going and Maybe submissions per view, including updates. Excludes declines. This does not count unique guests or crew joins. |
 | Public invite map-open ratio | `invite_map_opened` count | `invite_page_viewed` count | Map-open events per view, not unique guests |
 
 The historical `k_factor` label incorrectly names invitation response ratios.
@@ -326,6 +336,24 @@ a reservation. The query also reports visitor-days with a price list tap
 overlap. Neither tap changes the definition of `useful_days`. Check that
 each emitter is live before interpreting zeros.
 
+The action report also includes the public crawl directory (`/crawls`) and
+referrals that land on `/plan`. Exclude both rows when comparing with tile 8.
+A linked pub can load and join a draft automatically. Neither event counts
+towards `plan_action_days`. That column counts a Plan tap on a pub, guide, map
+pin or creator list, a handoff from the map to Plan, a one-tap request,
+**Add both pubs**, or a manual start, generate or save request. Multiple
+actions on the same visitor-day count once.
+
+Individual additions count only when the planner sends `stop_added` with
+`surface=plan`. A build that sends this event only from the map cannot
+measure individual Plan additions.
+
+Read save submissions, validation blocks, failures, creations on `/plan` and
+successful saves separately. A visitor can retry or resume a save. The same
+visitor-day can appear in several columns. These are independent counts after
+landing. Check which emitters shipped before interpreting zeros. A missing
+event cannot prove that a visitor abandoned a Plan.
+
 Both reports include local drink guides, city pages, named crawls and public
 price tools. Earlier builds dropped some of these page views. Compare the
 same entry templates across releases before attributing a rise to search.
@@ -364,3 +392,22 @@ PostHog reads the same days from the warehouse view `analytics_export.account_ac
 `venue_daily_counts` (migration 0325) holds one total for each pub, London day and signal: `opened`, `directions`, `menu`, `booking` and `shared`. They count the pub's own map card, sheet and page, its card in the pub list and the meeting invite. Directions from a Plan, crew, guide or Near list are not counted. These are actions, never people. One page load adds at most one to each signal of a pub, so a reload counts again. The pub's own staff count too. A script can inflate a total up to the event route's rate limit, so never charge a pub by these figures.
 
 The first `count_day` in the table is the day counting began. Never report an earlier day as zero. Off choices, Do Not Track, blockers and known bots add nothing. Plans, saves and table requests have their own tables, so they are not counted here. Rows are kept for 25 months.
+
+### Did someone act on a linked pub?
+
+Use [Plan arrivals](plan-arrivals.sql) as a PostHog SQL insight on Plans & invitations.
+Select complete UTC days and exclude test accounts. Each anonymous visitor-day with
+both a `$pageview` and `plan_pub_added` counts once. The app can add a linked pub without a tap.
+
+- **Recorded Plan action** counts a pub or map handoff in the 30 minutes before the
+  first add, or a manual start, route request, stop edit, **Add both pubs**, one-tap request or
+  save action in the 30 minutes after it. Count creations only on `/plan`. A generated route alone can come
+  from an automatic handoff. Step events and Plan stop additions count only after their respective emitters ship.
+- **Search link only, possible automation** isolates a single Plan page view from
+  the listed Google or Bing domains and a linked pub load. Only automatic adds
+  and web vitals can accompany it. A person can also leave this way.
+- **Unconfirmed arrival** keeps the remaining adds visible.
+
+This diagnostic covers PostHog Regular traffic. Keep all three rows in the report.
+Use recorded actions to study intent. A missing event cannot prove abandonment.
+Daily identifiers reset at midnight, so the windows end at the day boundary.

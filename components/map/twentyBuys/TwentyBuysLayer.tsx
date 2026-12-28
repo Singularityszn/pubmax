@@ -1,6 +1,6 @@
 "use client";
 
-// The £20 lens on the canvas. Each priced pin's tag reads how many drinks £20
+// Each priced pin shows how many drinks £20 or €20 in its local currency
 // buys there ("6 pints"), and a priced cluster reads "up to" its best count.
 // It rewrites only the tag text of the pin and cluster layers, from the figure
 // the tag already prints (`figureGbp`, `minPrice`), so a pub with no price
@@ -11,7 +11,7 @@ import type * as maplibregl from "maplibre-gl";
 
 import { CLUSTER_FIGURE_EXPR } from "@/components/map/canvas/filters";
 import type { DrinkCategory } from "@/lib/drinks";
-import { TWENTY_BUYS_BUDGET_PENCE, takeTwentyBuysCountUp, twentyBuysUnits } from "@/lib/twentyBuys";
+import { TWENTY_BUYS_BUDGET_MINOR, takeTwentyBuysCountUp, twentyBuysUnits } from "@/lib/twentyBuys";
 
 const PIN_LAYERS = ["pubs-point", "pubs-point-selected", "pubs-price-pill", "pubs-price-pill-selected", "uk-base-point", "uk-base-unnamed-point", "uk-base-pill-selected", "coffee-pilot-point"] as const;
 const CLUSTER_LAYER = "cluster-count";
@@ -24,7 +24,7 @@ const PRICE_LABEL = JSON.stringify(["get", "priceLabel"]);
 const CLUSTER_FIGURE = JSON.stringify(CLUSTER_FIGURE_EXPR);
 
 function countLabel(price: Expr, [one, many]: readonly [Expr, Expr], share: number): Expr {
-  const whole = ["floor", ["/", TWENTY_BUYS_BUDGET_PENCE, ["round", ["*", price, 100]]]];
+  const whole = ["floor", ["/", TWENTY_BUYS_BUDGET_MINOR, ["round", ["*", price, 100]]]];
   const count = share >= 1 ? whole : ["floor", ["*", whole, share]];
   return ["concat", ["to-string", count], " ", ["case", ["==", count, 1], one, many]];
 }
@@ -37,7 +37,10 @@ function rewrite(expression: Expr, drink: DrinkCategory, share: number): Expr {
     const json = JSON.stringify(node);
     if (node[0] === "get" && node[1] === "estimateLabel") return ["case", ["has", "unnamed"], ["get", "name"], ""];
     if (node[0] === "get" && node[1] === "listedPriceLabel") {
-      return ["case", ["has", "listedPriceGbp"], countLabel(["get", "listedPriceGbp"], twentyBuysUnits("beer"), share), ""];
+      return ["case",
+        ["has", "listedPriceEur"], countLabel(["get", "listedPriceEur"], twentyBuysUnits("beer"), share),
+        ["has", "listedPriceGbp"], countLabel(["get", "listedPriceGbp"], twentyBuysUnits("beer"), share),
+        ""];
     }
     if (node[0] === "get" && node[1] === "label" && drink === "coffee") {
       return countLabel(["get", "figureGbp"], [["get", "drink"], ["concat", ["get", "drink"], "s"]], share);
