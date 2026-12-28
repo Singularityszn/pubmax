@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { evaluateOpenState } from "@/lib/busyness";
-import { listingOccurrence } from "@/lib/listingRsvp";
+import { listingOccurrence } from "@/lib/listingRsvpSchema";
 import { hasRecordedHarvestPermission, isPublicHttpUrl } from "@/lib/harvest/sourcePolicy";
 import { outCardSource, outRowSourceCredit } from "@/lib/out/attribution";
 import { haversineKm } from "@/lib/haversine";

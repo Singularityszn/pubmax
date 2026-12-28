@@ -10,7 +10,7 @@ import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
 import { outRowSourceCredit } from "@/lib/out/attribution";
 import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
-import { listingOccurrence } from "@/lib/listingRsvp";
+import { listingOccurrence } from "@/lib/listingRsvpSchema";
 import { canAnswerListing } from "@/lib/listingRsvpStore";
 import { loadTodayOutAnswer } from "@/lib/todayListings.server";
 import { mergeTonightListingRows } from "@/lib/tonightOutListings";

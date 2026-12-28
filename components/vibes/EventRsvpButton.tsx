@@ -1,13 +1,15 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useId } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { useEventRsvp } from "@/components/vibes/useEventRsvp";
-import ListingNight from "@/components/vibes/ListingNight";
 import { listingReplyLine, type ListingOccurrence } from "@/lib/listingRsvp";
 import "./event-rsvp.css";
+
+const ListingNight = dynamic(() => import("@/components/vibes/ListingNight"));
 
 export function EventRsvpButton({ occurrence, onSignIn }: { occurrence: ListingOccurrence; onSignIn: () => void }) {
   const { state, setStatus, signedIn } = useEventRsvp(occurrence);

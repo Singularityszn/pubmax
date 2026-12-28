@@ -4,7 +4,7 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { verifyCallerAuth } from "@/lib/authServer";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { isCrossSiteRequest } from "@/lib/crossSiteRequest";
-import { listingOccurrenceSchema, listingRsvpStatusSchema } from "@/lib/listingRsvp";
+import { listingOccurrenceSchema, listingRsvpStatusSchema } from "@/lib/listingRsvpSchema";
 import { readListingNight } from "@/lib/listingNight.server";
 import { canAnswerListing, readListingRsvps, setListingRsvp } from "@/lib/listingRsvpStore";
 import { isLimited } from "@/lib/pintDrops";
