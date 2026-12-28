@@ -301,31 +301,38 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
 
       // Her day book reads the same day: the money of the one closed tab, the open tab apart, and what the tabs poured.
       const { GET: dayBook } = await import("@/app/api/business/day/route");
-      type Day = { tabs: { takingsPence: number; closed: number; open: { count: number; pence: number }; drinks: { total: number } }; stock: { soldTenths: number; counted: number } };
-      const day = async (bearer: string) => {
-        const response = await dayBook(request(`/api/business/day?venueId=${PUB}`, { bearer }));
+      type Day = { from: string; to: string; tabs: { takingsPence: number; closed: number; open: { count: number; pence: number } | null; drinks: { total: number } }; stock: { soldTenths: number } };
+      const day = async (bearer: string, on = "") => {
+        const response = await dayBook(request(`/api/business/day?venueId=${PUB}${on && `&day=${on}`}`, { bearer }));
         expect(response.status).toBe(200);
         const text = await response.text();
         return { text, ...(JSON.parse(text) as { book: Day }).book };
       };
-      const poursOf = (account: string) => Number(truth(`select coalesce(round(-sum(m.tenths), 2), 0) from public.pub_stock_moves m
+      const poursOf = (account: string, { from, to }: Day) => Number(truth(`select coalesce(round(-sum(m.tenths), 2), 0) from public.pub_stock_moves m
         join public.pub_stock_lines l on l.id = m.line_id where l.venue_id = '${PUB}' and l.written_by = '${account}'
-        and (m.kind = 'sale' or (m.kind = 'correction' and m.key like 'tab:%'))`));
+        and m.created_at >= '${from}' and m.created_at < '${to}' and (m.kind = 'sale' or (m.kind = 'correction' and m.key like 'tab:%'))`));
+      // Two days ago she closed the same tab once more and poured three tenths of the keg. Neither is in today's figures.
+      truth(`insert into public.pub_tabs (venue_id, written_by, label, status, lines, open_key, opened_at, closed_at)
+        select venue_id, written_by, 'Zed old', 'closed', lines, gen_random_uuid(), now() - interval '49 hours', now() - interval '48 hours'
+        from public.pub_tabs where id = '${hers.id}'`);
+      truth(`insert into public.pub_stock_moves (line_id, written_by, kind, tenths, key, created_at)
+        values ('${line}', '${ALICE}', 'sale', -3, 'tab:zed-old', now() - interval '48 hours')`);
+      const taken = 2 * listed[0]!.unitPence + listed[1]!.unitPence + 4 * pint.unitPence;
       const herDay = await day(actors.BEARER_ALICE);
-      expect(herDay.tabs).toMatchObject({
-        takingsPence: 2 * listed[0]!.unitPence + listed[1]!.unitPence + 4 * pint.unitPence, closed: 1, voided: 0,
-        open: { count: 1, pence: 3 * pint.unitPence, earlier: 0 }, drinks: { total: 7 },
-      });
-      expect(poursOf(ALICE)).toBeGreaterThan(0);
-      expect(herDay.stock).toMatchObject({ ready: true, soldTenths: poursOf(ALICE) });
-      expect(herDay.text).not.toMatch(new RegExp(`${ALICE}|${BOB}|Zed table|Zed bar`, "i"));
+      expect(herDay.tabs).toMatchObject({ takingsPence: taken, closed: 1, voided: 0, open: { count: 1, pence: 3 * pint.unitPence, earlier: 0 }, drinks: { total: 7 } });
+      expect(poursOf(ALICE, herDay)).toBeGreaterThan(0);
+      expect(herDay.stock).toMatchObject({ ready: true, soldTenths: poursOf(ALICE, herDay) });
+      expect(herDay.text).not.toMatch(new RegExp(`${ALICE}|${BOB}|Zed table|Zed bar|Zed old`, "i"));
+      // The day she asks for by its date holds that tab and that pour, and no open tab.
+      const before = await day(actors.BEARER_ALICE, truth(`select ((now() - interval '53 hours') at time zone 'Europe/London')::date`));
+      expect(before.tabs).toMatchObject({ takingsPence: taken, closed: 1, open: null, drinks: { total: 7 } });
+      expect(before.stock).toMatchObject({ ready: true, soldTenths: 3 });
       // The operator after her reads a day with none of her money, her drinks or her pours in it.
       runs(ALICE, "revoked");
       runs(BOB, "verified");
       const hisDay = await day(actors.BEARER_BOB);
       expect(hisDay.tabs).toMatchObject({ takingsPence: 0, closed: 0, open: { count: 80, pence: 0 }, drinks: { total: 0, top: [] } });
-      expect(hisDay.stock).toMatchObject({ ready: true, soldTenths: poursOf(BOB) });
-      expect(poursOf(BOB)).toBe(0);
+      expect(hisDay.stock).toMatchObject({ ready: true, soldTenths: 0, lines: [] });
     });
 
     it("clears its rows", () => {
