@@ -20,6 +20,23 @@ const pack = {
 };
 
 describe("reviewed branch menus", () => {
+  it("keeps a complete Spooners package with its own branch price and date", () => {
+    const item = { drinkLabel: "BuzzBallz Berry cherry limeade", category: "cocktail", printedPortion: "Standard", servingSize: "Not stated" };
+    const receipt = { ...branch, prices: [0, 500] };
+    const evidence = { label: item.drinkLabel, description: "13.5% ABV 200ml can, 2.7 units", prices: { 3: 500 } };
+    const full = { ...pack, products: [item], branches: [receipt], standardPackages: { 0: evidence } };
+    expect(branchMenuRows(full, id)[0]).toMatchObject({
+      drinkLabel: item.drinkLabel, servingSize: "200ml can", priceGbp: 5, observedAt: branch.observedAt,
+      sourceUrl: "https://chneau.github.io/spooners/?venue=3",
+    });
+    for (const other of [{ ...receipt, venueRef: 4 }, { ...receipt, prices: [0, 510] }]) {
+      expect(branchMenuRows({ ...full, branches: [other] }, id)[0]?.servingSize).toBe("Not stated");
+    }
+    for (const product of [{ ...item, printedPortion: "Half pint", servingSize: "Half pint" }, { ...item, servingSize: "Bottle" }]) {
+      expect(branchMenuRows({ ...full, products: [product] }, id)[0]?.servingSize).toBe(product.servingSize);
+    }
+  });
+
   it("binds a price in pence to the original outlet and snapshot", () => {
     const [fact] = branchMenuRows(pack, id);
     expect(fact).toMatchObject({
