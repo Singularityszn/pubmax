@@ -156,6 +156,35 @@ describe("the tabs screen", () => {
     await pass(60_000);
     await tap(/^Add Estrella, pint/);
     expect((await heldTab("Table 4"))!.lines).toEqual([{ field: "Estrella, pint", name: "Estrella, pint", quantity: 1, unitPence: 695 }]);
+    // A second one of the same drink is new words, so a screen reader says it too.
+    expect(said()).toContain("Added Estrella, pint. 1 on this tab.");
+    await tap(/^Add Estrella, pint/);
+    expect(said()).toContain("Added Estrella, pint. 2 on this tab.");
+  });
+
+  it("an answer that began before the one on screen never replaces it", async () => {
+    await mount();
+    await openTab("Table 4");
+    await tap("All tabs");
+    // The timer's read is answered with the empty tab, and its answer is slow to land.
+    const slow = gate();
+    let reads = 0;
+    state.fetch = async (url, init) => {
+      const answer = await server(url, init);
+      if (url.startsWith("/api/business/tabs") && (init.method ?? "GET") === "GET" && (reads += 1) === 1) await slow.opened;
+      return answer;
+    };
+    await pass(20_000);
+    expect(reads).toBe(1);
+    // Another phone adds a round, and this phone comes back to the front. That read began later and lands first.
+    await otherPhone("Table 4", round(ESTRELLA));
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    await pass();
+    expect(reads).toBe(2);
+    expect(button(/^Table 4/)!.textContent).toContain("£6.65");
+    slow.open();
+    await pass();
+    expect(button(/^Table 4/)!.textContent).toContain("£6.65");
   });
 
   it("asks before a round goes on at a price that moved, and says when its prices may be old", async () => {

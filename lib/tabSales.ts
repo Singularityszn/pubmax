@@ -3,7 +3,15 @@
 // STOCK LEAVES WHEN THE DRINK GOES ON THE TAB, in the same database transaction
 // as the tab change (migration 0347). This file works out the figures for the
 // drinks one change ADDS. What comes back when a drink leaves a tab is never
-// worked out from a recipe: it is read from what that tab line booked.
+// worked out from a recipe: it is read from what its own round booked.
+//
+// A DRINK THAT COMES OFF IS THE NEWEST ONE ON ITS TAB LINE. The drinks of a tab
+// line are numbered from the oldest, 1 upward. A sale says in its key which of
+// them its round put on ("11-13"), and a put-back says how many the line held
+// after it ("10"). So a drink gives back what its own round took, a round that
+// booked nothing gives nothing back, and a line that leaves gives back exactly
+// what is still out. `tabPutBack` is the rule, and migration 0347 holds the
+// same rule in SQL.
 //
 // A SALE IS NEVER GUESSED. A drink takes stock only through what the pub wrote
 // down: its ingredients, or the one product it is poured from. A drink with
@@ -63,4 +71,37 @@ export function tabPours(changes: readonly TabLineChange[], recipes: PubRecipes)
       const micro = Math.round(packs * MICRO_IN_A_PACK) * (now - was);
       return micro > 0 ? [{ field, unitPence, product: productKey, micro }] : [];
     }));
+}
+
+/** A stock move one tab line booked on one stock line. `micro` is millionths of a tenth of a pack: below zero for a sale, above for a put-back. */
+export type TabStockMove = { seq: number; micro: number; key: string };
+
+/** The key of a sale: `tab:<tab>:<tab line>:<first drink>-<last drink>:<attempt>`. */
+export const tabSaleKey = (tabId: string, line: string, first: number, last: number, attempt: string) => `tab:${tabId}:${line}:${first}-${last}:${attempt}`;
+/** The key of a put-back, which is a sale above zero: `tab:<tab>:<tab line>:<drinks the line holds after it>:<attempt>`. */
+export const tabPutBackKey = (tabId: string, line: string, now: number, attempt: string) => `tab:${tabId}:${line}:${now}:${attempt}`;
+
+/**
+ * What goes back to one stock line when a tab line comes down to `now` drinks, in millionths of a tenth. `moves` are
+ * the moves that tab line booked on the stock line SINCE ITS LAST COUNT: a pour from before a count is inside the count.
+ * Each round gives back its share for each of its drinks above `now` that no later put-back has given back.
+ */
+export function tabPutBack(moves: readonly TabStockMove[], now: number): number {
+  const place = (key: string) => key.split(":")[3] ?? "";
+  const rounds = new Map<string, { first: number; last: number; micro: number; seq: number }>();
+  for (const move of moves.filter((row) => row.micro < 0)) {
+    // A large round is booked in parts: `<key>`, `<key>.1` and so on. They are one round.
+    const round = move.key.split(".")[0]!;
+    const [first, last] = place(move.key).split("-").map(Number) as [number, number];
+    const held = rounds.get(round);
+    rounds.set(round, { first, last, micro: move.micro + (held?.micro ?? 0), seq: Math.max(move.seq, held?.seq ?? 0) });
+  }
+  const backs = moves.filter((row) => row.micro > 0).map((row) => ({ seq: row.seq, now: Number(place(row.key)) }));
+  let back = 0;
+  for (const round of rounds.values()) {
+    const kept = Math.min(round.last, ...backs.filter((row) => row.seq > round.seq).map((row) => row.now));
+    const drinks = Math.max(0, kept - Math.max(round.first, now + 1) + 1);
+    back += (-round.micro * drinks) / (round.last - round.first + 1);
+  }
+  return Math.round(back);
 }

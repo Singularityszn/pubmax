@@ -261,14 +261,14 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       // Six of them come off, and six pints go back. Her stock list reads the keg less four pints.
       const fewer = await change(actors.BEARER_ALICE, full, { type: "quantity", line: full.lines.findIndex((row) => row.field === pint.field), quantity: 4 });
       expect(fewer.status).toBe(200);
-      expect(poured()).toBe(`sale:-1.13636:${ALICE},correction:0.681816:${ALICE}`);
+      expect(poured()).toBe(`sale:-1.13636:${ALICE},sale:0.681816:${ALICE}`);
       expect(truth(`select count_tenths + moved from public.pub_stock_moved(array['${PUB}'], array['${ALICE}']::uuid[]) where line_id = '${line}'`)).toBe("49.545456");
       // A close that is sent twice closes the tab once, books no stock, and the night counts it once.
       const closing = crypto.randomUUID();
       const four = ((await fewer.json()) as { tab: Tab }).tab;
       for (const attempt of [1, 2]) expect((await change(actors.BEARER_ALICE, four, { type: "close" }, closing)).status, `close ${attempt}`).toBe(200);
       expect(truth(`select revision || ':' || status from public.pub_tabs where id = '${hers.id}'`)).toBe("5:closed");
-      expect(poured()).toBe(`sale:-1.13636:${ALICE},correction:0.681816:${ALICE}`);
+      expect(poured()).toBe(`sale:-1.13636:${ALICE},sale:0.681816:${ALICE}`);
       expect((await read(actors.BEARER_ALICE)).night).toMatchObject({ tabs: 1, takingsPence: 2 * listed[0]!.unitPence + listed[1]!.unitPence + 4 * pint.unitPence });
       // A round at a price the list does not hold writes nothing and says the price now.
       const other = await open(actors.BEARER_ALICE, "Zed bar");
@@ -280,24 +280,35 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       // Before migration 0347 the database has no `change_pub_tab_stock`. A round is then saved by the function of 0345 and books no stock.
       const stockFunction = "change_pub_tab_stock(text[],uuid[],uuid,uuid,integer,text,jsonb,uuid,jsonb)";
       const bar = { id: truth(`select id from public.pub_tabs where label = 'Zed bar'`), revision: 0 };
-      const booked = () => truth(`select count(*) from public.pub_stock_moves where key like 'tab:${bar.id}:%'`);
-      const pour = async () => {
-        expect((await change(actors.BEARER_ALICE, bar, { type: "add", lines: [{ ...pint, quantity: 1 }] })).status).toBe(200);
+      const booked = () => truth(`select coalesce(string_agg(kind || ':' || trim_scale(tenths), ',' order by seq), '') from public.pub_stock_moves where key like 'tab:${bar.id}:%'`);
+      const send = async (asked: Record<string, unknown>) => {
+        expect((await change(actors.BEARER_ALICE, bar, asked)).status).toBe(200);
         bar.revision += 1;
         return booked();
       };
-      truth(`alter function public.${stockFunction} rename to change_pub_tab_stock_later`);
-      expect(await pour()).toBe("0");
+      const pour = () => send({ type: "add", lines: [{ ...pint, quantity: 1 }] });
+      const gone = () => truth(`alter function public.${stockFunction} rename to change_pub_tab_stock_later`);
+      const applied = () => truth(`alter function public.change_pub_tab_stock_later(text[],uuid[],uuid,uuid,integer,text,jsonb,uuid,jsonb) rename to change_pub_tab_stock`);
+      expect(await pour()).toBe("sale:-0.113636");
+      gone();
+      expect(await pour()).toBe("sale:-0.113636");
       // The migration is applied. The server asks for the function again after a minute, and from then a round leaves the stock.
-      truth(`alter function public.change_pub_tab_stock_later(text[],uuid[],uuid,uuid,integer,text,jsonb,uuid,jsonb) rename to change_pub_tab_stock`);
-      expect(await pour()).toBe("0");
+      applied();
+      expect(await pour()).toBe("sale:-0.113636");
       const later = Date.now() + 61_000;
       const clock = vi.spyOn(Date, "now").mockReturnValue(later);
       try {
-        expect(await pour()).toBe("1");
+        expect(await pour()).toBe("sale:-0.113636,sale:-0.113636");
       } finally {
         clock.mockRestore();
       }
+      // This server remembers again that the function is not there, and it is there by now. A drink that comes off asks
+      // for it all the same, so the two pints that another server could have booked go back. The round after it books at once.
+      gone();
+      expect(await pour()).toBe("sale:-0.113636,sale:-0.113636");
+      applied();
+      expect(await send({ type: "remove", line: 0 })).toBe("sale:-0.113636,sale:-0.113636,sale:0.227272");
+      expect(await pour()).toBe("sale:-0.113636,sale:-0.113636,sale:0.227272,sale:-0.113636");
 
       // Her day book reads the same day: the money of the one closed tab, the open tab apart, and what the tabs poured.
       const { GET: dayBook } = await import("@/app/api/business/day/route");
@@ -310,7 +321,7 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       };
       const poursOf = (account: string, { from, to }: Day) => Number(truth(`select coalesce(round(-sum(m.tenths), 2), 0) from public.pub_stock_moves m
         join public.pub_stock_lines l on l.id = m.line_id where l.venue_id = '${PUB}' and l.written_by = '${account}'
-        and m.created_at >= '${from}' and m.created_at < '${to}' and (m.kind = 'sale' or (m.kind = 'correction' and m.key like 'tab:%'))`));
+        and m.created_at >= '${from}' and m.created_at < '${to}' and m.kind = 'sale'`));
       // Two days ago she closed the same tab once more and poured three tenths of the keg. Neither is in today's figures.
       truth(`insert into public.pub_tabs (venue_id, written_by, label, status, lines, open_key, opened_at, closed_at)
         select venue_id, written_by, 'Zed old', 'closed', lines, gen_random_uuid(), now() - interval '49 hours', now() - interval '48 hours'
@@ -319,7 +330,7 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
         values ('${line}', '${ALICE}', 'sale', -3, 'tab:zed-old', now() - interval '48 hours')`);
       const taken = 2 * listed[0]!.unitPence + listed[1]!.unitPence + 4 * pint.unitPence;
       const herDay = await day(actors.BEARER_ALICE);
-      expect(herDay.tabs).toMatchObject({ takingsPence: taken, closed: 1, voided: 0, open: { count: 1, pence: 3 * pint.unitPence, earlier: 0 }, drinks: { total: 7 } });
+      expect(herDay.tabs).toMatchObject({ takingsPence: taken, closed: 1, voided: 0, open: { count: 1, pence: pint.unitPence, earlier: 0 }, drinks: { total: 7 } });
       expect(poursOf(ALICE, herDay)).toBeGreaterThan(0);
       expect(herDay.stock).toMatchObject({ ready: true, soldTenths: poursOf(ALICE, herDay) });
       expect(herDay.text).not.toMatch(new RegExp(`${ALICE}|${BOB}|Zed table|Zed bar|Zed old`, "i"));

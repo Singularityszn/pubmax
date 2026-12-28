@@ -6,10 +6,11 @@ import {
   askHeldPageReplaced,
   DEPLOYMENT_SKEW_CHECK_EVENT,
   fetchCurrentDeploymentId,
+  finishMapDeploymentCheck,
   getClientDeploymentId,
   getSessionStorage,
   hasUnsavedUserInput,
-  recoverDeploymentSkew,
+  recoverHeldDeploymentSkew,
   watchForFirstAct,
   watchForTypedText,
 } from "@/lib/deploymentSkewRecovery";
@@ -28,15 +29,15 @@ export default function DeploymentSkewRecovery(): null {
     checkingRef.current = true;
     // The fetch never rejects. The flag clears in the same step as the answer
     // is used, so an ask that arrives next to it is either seen or runs again.
-    void fetchCurrentDeploymentId().then((currentDeploymentId) => {
+    void fetchCurrentDeploymentId().then((currentDeploymentId) => recoverHeldDeploymentSkew({
+      clientDeploymentId,
+      currentDeploymentId,
+      storage: getSessionStorage(),
+      isDirty,
+      reload: () => window.location.reload(),
+    })).then((result) => {
       checkingRef.current = false;
-      recoverDeploymentSkew({
-        clientDeploymentId,
-        currentDeploymentId,
-        storage: getSessionStorage(),
-        isDirty,
-        reload: () => window.location.reload(),
-      });
+      finishMapDeploymentCheck(result);
     });
   }, []);
   const checkDeployment = useCallback(() => check(() => hasUnsavedUserInput(document)), [check]);

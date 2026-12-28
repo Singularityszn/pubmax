@@ -5,9 +5,11 @@
 -- These rows are one pub's private figures. No browser role, export view or
 -- public page reads them.
 --
--- A TAB NAMES A PLACE, NEVER A DRINKER. `label` is where the tab is in the pub
--- ("Table 4", "Bar", "Garden"), 24 characters at most. No row holds a guest's
--- name, phone, email or account, and no row holds a payment or a card.
+-- A TAB IS FOR A PLACE IN THE PUB. `label` is where the tab is ("Table 4",
+-- "Bar", "Garden"). It is free text of 24 characters at most: the screen asks
+-- for a table or a place, and no check here or in the app reads the words. The
+-- table has no column for a guest's name, phone, email or account, and no row
+-- holds a payment or a card.
 --
 -- `written_by` is the account of the operator who opened the tab, and it is the
 -- only person a row names. The app reads a row only while that account is a
@@ -25,7 +27,7 @@ begin;
 -- name shown: 1 to 60 characters each. `quantity` is whole, 1 to 999.
 -- `unitPence` is the price in whole pence when the line was added, 0 to 50,000,
 -- so a later price change never rewrites a tab. Any other key is refused, so
--- no writer can put a drinker's details on a line.
+-- a line has no key for a drinker's details.
 create function public.pub_tab_lines_valid(p_lines jsonb) returns boolean
 language plpgsql immutable set search_path = '' as $$
 declare

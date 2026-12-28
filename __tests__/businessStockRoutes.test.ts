@@ -143,12 +143,15 @@ describe("a pub's stock list", () => {
     expect(await held()).toMatchObject({ countTenths: 14, onHandTenths: 14 });
     expect((await move({ kind: "delivery", tenths: 20, note: "Thursday drop" })).status).toBe(201);
     expect((await move({ kind: "waste", tenths: 5 })).status).toBe(201);
-    // A closed tab takes its drinks away. A product the list does not hold is left out.
+    // A closed tab takes its drinks away, to six decimals of a tenth. A product the list does not hold is left out.
+    // What the line holds is still a whole tenth: 14 + 20 - 5 - 3.409091 is 26 on the screen.
     expect(await appendStockMoves(PUB, "alice", [
-      { lineKey: "guinness|11 gal keg", kind: "sale", tenths: -3.4, key: "tab:0007:1" }, { lineKey: "mild|9 gal firkin", kind: "sale", tenths: -1, key: "tab:0007:2" },
+      { lineKey: "guinness|11 gal keg", kind: "sale", tenths: -3.409091, key: "tab:0007:1" }, { lineKey: "mild|9 gal firkin", kind: "sale", tenths: -1, key: "tab:0007:2" },
     ])).toBe(1);
     expect(await held()).toMatchObject({ countTenths: 14, onHandTenths: 26 });
-    await expect(appendStockMoves(PUB, "alice", [{ lineKey: "guinness|11 gal keg", kind: "sale", tenths: 3, key: key() }])).rejects.toThrow(RangeError);
+    // Waste never adds, and a sale of nothing is no sale.
+    await expect(appendStockMoves(PUB, "alice", [{ lineKey: "guinness|11 gal keg", kind: "waste", tenths: 3, key: key() }])).rejects.toThrow(RangeError);
+    await expect(appendStockMoves(PUB, "alice", [{ lineKey: "guinness|11 gal keg", kind: "sale", tenths: 0, key: key() }])).rejects.toThrow(RangeError);
 
     for (const bad of [{ kind: "sale", tenths: 5 }, { kind: "count", tenths: 5 }, { kind: "delivery", tenths: 0 }, { kind: "waste", tenths: 2.5 }, {},
       // A move with no key, or a key that is not one, is refused: nothing could tell a repeat from a second delivery.
@@ -160,7 +163,7 @@ describe("a pub's stock list", () => {
     const listed = await moves();
     expect(listed.ready).toBe(true);
     expect(listed.moves.map((row) => `${String(row.kind)}:${String(row.tenths)}:${String(row.note)}`))
-      .toEqual(["sale:-3.4:null", "waste:-5:null", "delivery:20:Thursday drop", "count:14:null", "delivery:10:null"]);
+      .toEqual(["sale:-3.409091:null", "waste:-5:null", "delivery:20:Thursday drop", "count:14:null", "delivery:10:null"]);
     expect(JSON.stringify(listed)).not.toMatch(/alice|writtenBy|written_by/);
 
     // A new count starts again from what was counted.
@@ -252,11 +255,26 @@ describe("a pub's stock list", () => {
     const id = (await pubStockStore().read(PUB))[0]!.id;
     const first = await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 14, seen: 0 });
     expect(first.status).toBe(200);
-    const { lastMove } = await first.json() as { lastMove: number };
-    expect((await pubStockStore().read(PUB))[0]).toMatchObject({ onHandTenths: 14, lastMove });
+    // A saved count answers the line as it is now, and so does a saved delivery. The screen shows that line.
+    const { line: counted } = await first.json() as { line: { lastMove: number } };
+    expect(counted).toEqual((await pubStockStore().read(PUB))[0]);
+    expect(counted).toMatchObject({ id, countTenths: 14, onHandTenths: 14 });
+    let { lastMove } = counted;
+
+    // A pint goes on a tab, and comes off it again as a returned sale: two sales after the move this phone read.
+    // A sale never refuses a count, so a count during service saves. It books over the sales before it.
+    expect(await appendStockMoves(PUB, "alice", [
+      { lineKey: KEY, kind: "sale", tenths: -0.113636, key: "tab:0011:1:on" }, { lineKey: KEY, kind: "sale", tenths: 0.113636, key: "tab:0011:1:off" },
+    ])).toBe(2);
+    expect((await pubStockStore().read(PUB))[0]!.lastMove).toBe(lastMove + 2);
+    const inService = await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 14, seen: lastMove });
+    expect(inService.status).toBe(200);
+    ({ lastMove } = (await inService.json() as { line: { lastMove: number } }).line);
 
     // This phone shows 1.4. Another phone takes in two packs.
-    await send(POST, "POST", { venueId: PUB, id, key: KEY, move: { kind: "delivery", tenths: 20, key: key() } });
+    const delivered = await send(POST, "POST", { venueId: PUB, id, key: KEY, move: { kind: "delivery", tenths: 20, key: key() } });
+    expect(await delivered.json()).toEqual({ line: (await pubStockStore().read(PUB))[0] });
+    expect((await pubStockStore().read(PUB))[0]).toMatchObject({ countTenths: 14, onHandTenths: 34 });
     const stale = await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 15, seen: lastMove });
     expect(stale.status).toBe(409);
     const answer = await stale.json() as { code: string; details: { line: { onHandTenths: number; lastMove: number } } };

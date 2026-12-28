@@ -1068,11 +1068,17 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   names the attempt. A line books one move for a key, so the same request
   sent twice answers 201 twice and is booked once. A count may carry `seen`,
   the line's newest move as the screen read it. When the line has a later
-  move the count is not saved and the answer is 409 `STOCK_CHANGED` with the
-  line as it is now. A count, a delivery and waste each carry the line's
+  move that is not a sale, the count is not saved and the answer is 409
+  `STOCK_CHANGED` with the line as it is now. A sale never refuses a count:
+  a busy line takes one after each drink, and a count books over the sales
+  before it. A sale above zero is a returned sale, a drink that came off a
+  tab. No route books a sale: the hand move is a delivery or waste. A count, a delivery and waste each carry the line's
   product and pack as the screen showed it. When the line is another product
   or pack now, the answer is 400 and nothing is saved: the function matches
-  the key under the line's lock. Each function that adds a move locks the line's row
+  the key under the line's lock. A saved count, a refused count and a saved
+  move each answer the line as it is now, read after the write. The screen
+  shows that line, works out no figure itself, and sends a count again only
+  when the person asks. Each function that adds a move locks the line's row
   first. A count is saved only by `count_pub_stock_line`: a trigger raises on
   a direct update of a count, and a server that cannot find the function
   answers 503 `STOCK_NOT_READY`.
@@ -1095,19 +1101,23 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Route / methods:** `POST app/api/business/tabs` opens a tab for a place in
   the pub. `PATCH` adds a round, changes a quantity, removes a line, closes
   the tab or voids it.
-- **What they write:** one pub's private tab rows (0345). A tab names a place
-  ("Table 4", "Bar"), never a drinker: no row holds a guest's name, phone,
-  email or account. No row holds a payment or a card, and no route takes
-  money. Each row records the operator account that opened it and names no
+- **What they write:** one pub's private tab rows (0345). A tab's label is
+  free text of 24 characters for a place ("Table 4", "Bar"). The screen asks
+  for a table or a place and nothing checks the words. The table has no
+  column for a guest's name, phone, email or account. No row holds a payment
+  or a card, and no route takes money. Each row records the operator account that opened it and names no
   other person. A pub reads a row only while that account is one of its
   verified operators (`lib/pubRows.server.ts`). The tabs an account opened
   leave with that account (ON DELETE CASCADE).
 - **Stock:** a drink leaves the pub's stock when it goes on a tab (0347).
   `change_pub_tab_stock` is `change_pub_tab` and the stock moves of that
-  change in one transaction, under the tab's row lock: a `sale` for each drink
-  that goes on, by the pub's recipes at that moment, and a put-back of what
-  that tab line booked for each drink that comes off or is voided. The
-  put-back is read from the booked moves, never from a recipe. A move names a
+  change in one transaction, under the tab's row lock: a `sale` for each round
+  that goes on, by the pub's recipes at that moment, and a returned sale (a
+  `sale` above zero) of what its own round booked for each drink that comes
+  off or is voided, newest round first. The put-back is read from the booked
+  moves, never from a recipe. SERVING WINS: a tab change whose stock cannot
+  be booked, or whose stock line stays locked for more than one second, is
+  saved with no stock move, and a repeat changes nothing. A move names a
   product, the staff account that made the change and the tab by its id. It
   names no drinker and no payment. A close and a read book nothing. A sale is
   the pour alone, with no draught loss. Before 0347 a tab changes through
