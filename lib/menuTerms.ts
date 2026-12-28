@@ -48,7 +48,13 @@ const brooklyn = "venue-uk-n5002591274";
 const lindisfarne = "venue-uk-w239371830";
 const meatAndBarrel = "venue-uk-n1982094449";
 const paddleMenu = "https://www.meatandbarrel.net/uploads/b/90c013d0-b6f7-11ea-9246-29edf3205ab4/M&B%20SMALL%20Menu%20NOV%2020%20v3.pdf";
+const nibley = "venue-uk-w100988434";
 const sampleLists = new Map<string, SampleList>([
+  [nibley, {
+    url: "https://theswanatnibley.co.uk/wp-content/uploads/SWWinter2026.pdf",
+    note: "The Swan’s winter 2026 menu includes Chapel Down, mulled wine and Tarquin’s gin with tonic. Ask which are available. The 10% charge for table service is optional.",
+    wine: ["125ml", "250ml", "750ml"],
+  }],
   ["venue-uk-n12248019901", {
     url: "https://londoncocktailexchange.com/wp-content/uploads/2025/12/RCE-Menu-2025.pdf",
     note: "These prices come from the Royal Cocktail Exchange’s 2025 menu. The same bar now trades as London Cocktail Exchange. Check today’s menu before you go.",
@@ -196,8 +202,8 @@ export function venueMenuNote(venueId: string | undefined): string | null {
   if (venueId === "venue-uk-w849476803") return "These prices are from The Rostrevor Inn, home of Crawford’s Bar at 33–35 Bridge Street.";
   if (venueId === napoleons) return "Napoleons is for visitors aged 18 and over. Register at reception. Bring photo ID if you look under 25. Ask about entry charges.";
   if (venueId === johnnys) return "These prices are from July 2022. Johnny’s opens for events and private hire. Check opening times and ticket requirements before visiting.";
-  if (venueId === noels) return "These restaurant bar prices are from July 2026. Check availability with Noel’s.";
-  if (venueId === northLane) return "No 14 publishes a sample wine list. Check prices and availability with the restaurant.";
+  if (venueId === noels) return "The July 2026 menu lists Madri and Pravha at £4 for a half pint. It gives no size for the £6.50 prices. Check the measure with Noel’s.";
+  if (venueId === northLane) return "No 14 publishes a sample wine list. Its Wines of the Month panel does not name a month. Check today’s selection and prices with the restaurant.";
   if (venueId === cavells) return "Cavells serves these breakfast drinks from 9am to 11.30am Monday to Saturday and from 10am to noon on Sundays.";
   if (venueId === "venue-uk-w80119792") return "The wine list dates from May 2019 and the dessert menu from February 2024. Check today’s prices with The Waterside.";
   if (venueId === "venue-uk-n771112360") return "The Wheatsheaf dated its price list 17 October 2022. The wine columns do not specify glass sizes.";
@@ -289,6 +295,7 @@ export function hasRestrictedMenuColumn(venueId: string, url: string, category: 
 export function hasRestrictedMenuMeasure(venueId: string, category: unknown, size: unknown): boolean {
   if (typeof size !== "string") return false;
   if (venueId === meatAndBarrel) return category === "beer" && size === "3 x 1/3 pint";
+  if (venueId === nibley && category === "gin") return size === "25ml" || size === "50ml";
   if (venueId === brooklyn) return size === "70cl" &&
     (category === "vodka" || category === "rum" || category === "whisky" || category === "other");
   if (venueId === lindisfarne && category === "other") return size === "Spritz" || size === "50ml";

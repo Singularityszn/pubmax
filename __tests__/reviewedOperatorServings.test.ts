@@ -403,3 +403,55 @@ it.each([
   expect(venueMenuNote(venueId)).toContain(terms);
   expect(venueMenuNote(venueId)).toContain(year);
 });
+
+const swanWinter = "https://theswanatnibley.co.uk/wp-content/uploads/SWWinter2026.pdf";
+const swan = "venue-uk-w100988434";
+const festiveGin = "Tarquin’s “Spirit of Christmas” Gin with Fever-Tree Indian Tonic";
+
+it.each([
+  reading(swan, swanWinter, "wine", "Chapel Down Brut", 12, "125ml"),
+  reading(swan, swanWinter, "wine", "Chapel Down Brut", 65, "750ml"),
+  reading(swan, swanWinter, "wine", "Mulled Wine", 7.95, "250ml"),
+  reading(swan, swanWinter, "gin", festiveGin, 6.95, "25ml"),
+  reading(swan, swanWinter, "gin", festiveGin, 9.5, "50ml"),
+])("shows the Swan’s winter $drinkLabel ($servingSize) only as a seasonal serving", (row) => {
+  expect(isValidUkPriceBundleRow(row)).toBe(true);
+  expect(venueDisplayMenuUpdates([row])).toMatchObject([{ drinkName: row.drinkLabel, servingSize: row.servingSize }]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+  expect(isValidUkPriceBundleRow({ ...row, menuOnly: undefined })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, venueId: "another-swan" })).toBe(false);
+});
+
+it("keeps the seasonal gin with its tonic and the optional charge at the correct Swan", () => {
+  const gin = reading(swan, swanWinter, "gin", festiveGin, 6.95, "25ml");
+  expect(isValidUkPriceBundleRow({ ...gin, sourceUrl: swanWinter + "?other" })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...gin, category: "vodka" })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...gin, servingSize: "125ml" })).toBe(false);
+  const note = venueMenuNote(swan);
+  expect(note).toContain("winter 2026");
+  expect(note).toContain("gin with tonic");
+  expect(note).toContain("10% charge for table service is optional");
+});
+
+it("preserves the printed coffee name only on the Wheatsheaf’s Atherstone menu", () => {
+  const coffee = reading("venue-uk-n771112360",
+    "https://www.thesheaf.co.uk/wp-content/uploads/2023/06/Price-List-June-2023.pdf", "coffee", "Cappuchino", 2);
+  expect(venueDisplayMenuUpdates([coffee])).toMatchObject([{ drinkName: "Cappuchino" }]);
+  expect(venueDisplayMenuUpdates([{ ...coffee, venueId: swan }])).toEqual([]);
+  expect(venueDisplayMenuUpdates([{ ...coffee, sourceUrl: swanWinter }])).toEqual([]);
+  expect(namedBundleMenuUpdates([coffee])).toEqual([]);
+});
+
+it("leaves the sizes of Noel’s second beer prices open and never ranks them as pints", () => {
+  const menu = "https://noelsbar.co.uk/wp-content/uploads/2026/07/Noels-Cocktail-2026-web_compressed.pdf";
+  const beer = reading("venue-bhm-1cnswoa", menu, "beer", "Pravha", 6.5);
+  expect(venueMenuNote(beer.venueId)).toContain("£6.50");
+  expect(isValidUkPriceBundleRow(beer)).toBe(true);
+  expect(isRecordedPintPrice(beer)).toBe(false);
+  expect(namedBundleMenuUpdates([beer])).toEqual([]);
+  expect(isValidUkPriceBundleRow({ ...beer, servingSize: "Pint" })).toBe(false);
+});
+
+it("describes No 14’s sample wines without inferring a current promotion", () => {
+  expect(venueMenuNote("venue-lds-pvpq9q")).toContain("does not name a month");
+});
