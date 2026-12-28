@@ -175,10 +175,20 @@ export function latestVisitedAt(now: Date = new Date()): string {
  * MAX_VISIT_AGE_DAYS ago is the last day that still counts. Pure.
  */
 export function earliestVisitedAt(now: Date = new Date()): string {
+  return visitCutoff(now, MAX_VISIT_AGE_DAYS);
+}
+
+function visitCutoff(now: Date, days: number): string {
   const today = latestVisitedAt(now);
   const ms = Date.parse(`${today}T00:00:00Z`);
   if (!Number.isFinite(ms)) return "";
-  return new Date(ms - MAX_VISIT_AGE_DAYS * DAY_MS).toISOString().slice(0, 10);
+  return new Date(ms - days * DAY_MS).toISOString().slice(0, 10);
+}
+
+export function recentPalVisits<T extends Pick<VisitReportDTO, "visitedAt" | "noise" | "seating">>(reports: readonly T[], now: Date) {
+  const since = visitCutoff(now, 30);
+  const today = latestVisitedAt(now);
+  return reports.slice(0, 2).filter(r => r.visitedAt >= since && r.visitedAt <= today && (r.noise || r.seating));
 }
 
 /**

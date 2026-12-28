@@ -1,5 +1,6 @@
 "use client";
 
+import { trackPlanCreation, type PlanCreationResponse } from "@/lib/planAnalytics";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -90,7 +91,7 @@ export default function HostOnDate({
         body: sent,
       }, { requiresIdentity: true });
       const created = (await response.json().catch(() => null)) as
-        | { plan?: { plan?: { id?: unknown } }; memberToken?: unknown }
+        | PlanCreationResponse
         | null;
       const planId = created?.plan?.plan?.id;
       if (!response.ok || typeof planId !== "string") {
@@ -98,6 +99,7 @@ export default function HostOnDate({
         setWorking(false);
         return;
       }
+      trackPlanCreation(created?.created, created?.plan?.stops);
       if (typeof created?.memberToken === "string") {
         writePlanCapability(planId, { token: created.memberToken, collaborationAuthorized: true, role: "host" });
       }

@@ -100,7 +100,7 @@
     background: none;
   }
 
-  /* One row: the coral door, then More as a round button beside it. */
+  /* Keep the invitation beside the Plan and More controls. */
   .mobileSharedSheetFooter .venueActionCard:has(.venueActionMoreToggle, .venueActionCardPendingActions) {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
@@ -120,8 +120,20 @@
     display: contents;
   }
 
-  .mobileSharedSheetFooter .venueActionCardActions > .venueActionMoreToggle {
+  .mobileSharedSheetFooter .venueActionCard:has([data-venue-summon]) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
+  .mobileSharedSheetFooter .venueActionCardActions > [data-venue-summon] {
     grid-column: 2;
+    grid-row: 2;
+    min-height: 52px;
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  .mobileSharedSheetFooter .venueActionCardActions > .venueActionMoreToggle {
+    grid-column: -2;
     grid-row: 2;
     width: 52px;
     min-height: 52px;

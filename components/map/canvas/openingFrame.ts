@@ -78,8 +78,7 @@ export function holdOpeningFrame(map: maplibregl.Map, view: View, cityView: View
   const constructedPadding = paddingOf();
   const onOpeningMove = () => {
     if (performance.getEntriesByName(MAP_OPENING_PREVIEW_DONE_MARK).length > 0) {
-      map.off("move", onOpeningMove);
-      phone.removeEventListener?.("change", onBreakpoint);
+      stopWatching();
       return;
     }
     const pose = poseOf();
@@ -100,13 +99,19 @@ export function holdOpeningFrame(map: maplibregl.Map, view: View, cityView: View
     standDown();
     releaseOpeningFrame(map);
   };
-  const standDown = () => {
+  const stopWatching = () => {
     map.off("move", onOpeningMove);
+    map.off("remove", stopWatching);
     phone.removeEventListener?.("change", onBreakpoint);
+  };
+  const standDown = () => {
+    stopWatching();
     if (performance.getEntriesByName(MAP_OPENING_PREVIEW_DONE_MARK).length > 0) return;
     window.dispatchEvent(new Event(MAP_OPENING_PREVIEW_RETRACT_EVENT));
   };
   map.on("move", onOpeningMove);
+  // The browser keeps a media query that has a listener, and this one holds the map.
+  map.on("remove", stopWatching);
   phone.addEventListener?.("change", onBreakpoint);
 }
 

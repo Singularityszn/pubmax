@@ -1,3 +1,4 @@
+import { cleanEventSchedule, type EventSchedule } from "@/lib/planEventSchedule";
 import { planBeerById, planServing, type PlanDrink } from "@/lib/planDrinkServing";
 import { planPriceLimits, withoutPlanBeerNames } from "@/lib/planPriceLimits";
 import { formatGbp } from "@/lib/formatGbp";
@@ -50,6 +51,7 @@ export function cleanPlanEditDetails(value: unknown): PlanEditDetails | null {
 }
 
 export type NightContext = PlanDrink & {
+  eventSchedule?: EventSchedule;
   nightArea: NightAreaSlug | null;
   /** The place the reader named inside `nightArea`, such as Soho. Missing or null means the whole area. */
   areaFocus?: NightAreaFocus | null;
@@ -369,7 +371,9 @@ export function cleanNightContext(value: unknown): NightContext | null {
   const beer = planBeerById(row.beerId);
   if (row.beerId != null && !beer) return null;
   const areaFocus = focusForArea(row.nightArea, row.areaFocus);
+  const eventSchedule = cleanEventSchedule(row.eventSchedule);
   return {
+    ...(eventSchedule && { eventSchedule }),
     nightArea: row.nightArea,
     ...(areaFocus ? { areaFocus } : {}),
     daypart: row.daypart as Daypart,

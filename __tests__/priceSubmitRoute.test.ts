@@ -1312,6 +1312,20 @@ describe("GET /api/price-submit", () => {
     (_, index) => `venueId=venue-uk-n${index}`,
   ).join("&");
 
+  it("limits repeated price reads across venues without locking out another reader", async () => {
+    const read = (address: string, id: string) => {
+      const request = get(`?venueId=${id}`);
+      request.headers.set("x-vercel-forwarded-for", address);
+      return GET(request);
+    };
+    for (let i = 0; i < 120; i++) expect((await read("192.0.2.12", "venue-xjf3n0")).status).toBe(200);
+    const limited = await read("192.0.2.12", "venue-60y3sa");
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("Retry-After")).toBe("60");
+    expect(limited.headers.get("Cache-Control")).toBe("no-store");
+    expect((await read("192.0.2.13", "venue-60y3sa")).status).toBe(200);
+  });
+
   it("tells the map when it can check an estimate again without increasing the read budget", async () => {
     const query = "?scope=base-price-presence&venueId=venue-uk-n25";
     for (let i = 0; i < 60; i++) expect((await GET(get(query))).status).toBe(200);
@@ -1370,7 +1384,6 @@ describe("GET /api/price-submit", () => {
     };
     scan.mockResolvedValueOnce({ prices: [], truncated: false, degraded: true });
     expect(await read()).toEqual({ status: 200, body: { venueIds: [], degraded: true } });
-    // Nothing budgets this branch, so the held scan is all that shields the store.
     for (let index = 0; index < 60; index += 1) {
       expect(await read(), `read ${index + 1}`).toEqual({ status: 200, body: { venueIds: [] } });
     }

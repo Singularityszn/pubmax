@@ -100,14 +100,15 @@ npm run test:e2e:plan-auth -- --shortlist
 ```
 
 This mode requires Playwright WebKit and Chromium already installed.
-It runs `e2e/plan-shortlist.spec.ts` and `e2e/plan-shortlist-disposable.spec.ts` instead of the default recovery and logging cases.
+It runs `e2e/plan-shortlist-journey-disposable.spec.ts` at phone sizes instead of the default recovery and logging cases.
+The merge queue runs the same file on desktop Chromium in the Plan journeys job (`--plan-production`).
 The `webkit-shortlist` project emulates an iPhone 13 at 390 × 844. The `chromium-shortlist` project emulates a Pixel 7.
 Each browser uses its own disposable Supabase project and application server, so their rate limits stay independent.
 Playwright writes shortlist results to a separate subdirectory of `test-results/` for each browser.
 These are local browser emulations. They do not establish remote staging or physical-device results.
 
-Coverage includes organiser creation, signed-out voting and changes, confirmation at the same URL, directions, revoked and expired links, and late-vote refusal.
-The disposable cases also cover layout and theme variants, large text, aging prices, stale refreshes, no-vote confirmation and organiser capability recovery.
+Coverage includes organiser creation, sharing, a guest account's vote and change of vote, confirmation at the same URL, directions and late-vote refusal.
+Unit tests cover expired links, stale refreshes and organiser capability recovery.
 Set `PW_SHORTLIST_EVIDENCE` to an existing evidence directory to save screenshots and browser-error logs.
 The [shortlist measurement rules](../analytics/METRICS.md#32-invitation-response-measures) govern pilot attendance evidence.
 

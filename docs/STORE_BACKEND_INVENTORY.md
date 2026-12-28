@@ -85,7 +85,7 @@ when updating this inventory.
 | profileStore | factory-ready | Public profile projection and account-owned profile rows. |
 | pubPalStore | legacy-exception | Multiple inline Supabase configuration checks around private Pub Pal state. |
 | pubCostsStore | factory-ready | A pub's confirmed supplier costs, the drink each belongs to, its draught waste (0332) and the ingredients of its mixed drinks (0343). |
-| pubStockStore | factory-ready | A pub's stock list, its par levels and its latest counts (0333), and the record of every stock change (0340). |
+| pubStockStore | factory-ready | A pub's stock list, its par levels and its latest counts (0333), and the record of every stock change (0344). |
 | pubTabsStore | factory-ready | A pub's tabs: the rounds on each table and what it sold tonight (0345). |
 | pubRewardsStore | factory-ready | Visits a pub confirmed, its rewards and short-lived guest codes (0327). |
 | pubPalToolTurnStore | factory-ready | Ephemeral ElevenLabs tool-turn correlation rows (service role only). |
@@ -108,6 +108,7 @@ when updating this inventory.
 | socialSafetyModerationStore | not dual-backend | Service-role RPCs for moderator report queues, reported-content and flagged-message evidence, reviews and audited suspension decisions. No memory implementation. |
 | stepOutNudgeStore | factory-ready | Nudge preference and send-stamp rows with shared backend selection. |
 | tableRequestsStore | factory-ready | Group table requests. See the [table request rules](rules/lib-shared-seams-stores-http-freshness-brand.md#a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent) for delivery, retries and visibility. |
+| venueAreasStore | factory-ready | The parts of a pub that the pub names, each free, held or full (0336). The read answers `unready` until the table exists. |
 | venueCorrectionsStore | factory-ready | "That's wrong" notes about a pub (shut, hours, other) and the moderator's resolve or dismiss. |
 | venueOperatorsStore | factory-eligible, policy-heavy | Venue claim ownership and operator moderation policy. |
 | venuePhotoStore | factory-eligible, policy-heavy | Photo cap, author projection, reports, and moderation policy. |
@@ -300,7 +301,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
 The current branch has `createDualBackendStore` in
 `billCheckStore`, `diaryStore`,
 `harvestOverlayStore`, `kitchenReportsStore`, `leagueStore`, `occupancyStore`, `operatorFactsStore`, `priceTrustEventStore`,
-`pubCostsStore`, `pubPalToolTurnStore`, `pubRewardsStore`, `pubStockStore`, `pubTabsStore`, `regularNightReportsStore`, `stepOutNudgeStore`, `tableRequestsStore`, `venueCorrectionsStore`, `venueSubmissionStore`,
+`pubCostsStore`, `pubPalToolTurnStore`, `pubRewardsStore`, `pubStockStore`, `pubTabsStore`, `regularNightReportsStore`, `stepOutNudgeStore`, `tableRequestsStore`, `venueAreasStore`, `venueCorrectionsStore`, `venueSubmissionStore`,
 `walkRouteStore` and `wantedStore`. This inventory records that current state; it does not require
 other stores to migrate.
 

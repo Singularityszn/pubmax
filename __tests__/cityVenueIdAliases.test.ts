@@ -12,9 +12,10 @@ import type { PintDrop } from "@/lib/pintDropShared";
 import { memoryPintDropStore } from "@/lib/pintDropsStore";
 import { canonicalizeSaved, type SavedPub } from "@/lib/savedPubs";
 import { __resetMemorySavedPubs, memorySavedPubsStore, type SavedPubsStore } from "@/lib/savedPubsStore";
+import { resolveStoredVenueForDisplay } from "@/lib/storedVenue.server";
 import { resetVenueAliasesForTests, setVenueAliasesPathForTests } from "@/lib/venueAliases";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
-import { lookupCanonicalVenue, resolveStoredVenue, resolveVenue } from "@/lib/venueIndex";
+import { lookupCanonicalVenue, resolveVenue } from "@/lib/venueIndex";
 import {
   mergeCityVenueIdAliases,
   recordCityVenueIdAliases,
@@ -258,7 +259,7 @@ describe("a pub that left OpenStreetMap is retired, never orphaned", () => {
     // Only a renderer of stored references opts in: drink-wall, heritage and
     // every other live reader get no venue for it.
     expect(await resolveVenue(HENMAN_AND_COOPER)).toBeNull();
-    const venue = await resolveStoredVenue(HENMAN_AND_COOPER);
+    const venue = await resolveStoredVenueForDisplay(HENMAN_AND_COOPER);
     expect(venue).toMatchObject({
       id: HENMAN_AND_COOPER,
       name: "Henman & Cooper",

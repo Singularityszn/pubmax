@@ -3,6 +3,9 @@ import { headers } from "next/headers";
 import { unauthorized } from "next/navigation";
 
 import { canOpenAdminDocument } from "@/lib/adminAuth";
+import { getCity } from "@/lib/cities";
+import { readCityVenueIndex } from "@/lib/venueIndex";
+import { isVerifiedClosedCuratedVenue } from "@/lib/verifiedClosedPubs";
 
 import AdminClient from "./AdminClient";
 import { accountActivityMetrics } from "@/lib/accountActivity.server";
@@ -21,5 +24,14 @@ export default async function AdminPage() {
   if (!canOpenAdminDocument(headerList)) {
     unauthorized();
   }
-  return <AdminClient activityMetrics={await accountActivityMetrics()} />;
+  // Map search omits closed pubs. Historical London reports still need their names.
+  const [activityMetrics, london] = await Promise.all([
+    accountActivityMetrics(),
+    readCityVenueIndex(getCity("london")),
+  ]);
+  const closedVenueNames: [string, string][] = [];
+  for (const [id, { venue }] of london ?? []) {
+    if (isVerifiedClosedCuratedVenue(id)) closedVenueNames.push([id, venue.name]);
+  }
+  return <AdminClient activityMetrics={activityMetrics} closedVenueNames={closedVenueNames} />;
 }

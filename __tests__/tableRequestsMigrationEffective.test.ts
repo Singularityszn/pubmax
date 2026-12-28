@@ -3,7 +3,10 @@
 // contact of a known kind, the delivery stamp beside its state), the refusal of
 // every browser read and write, and the erasure when an account is deleted.
 
+import { join } from "path";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { keepsArea } from "@/lib/tableHolds";
 import {
   TABLE_REQUEST_DELIVERIES,
   TABLE_REQUEST_OUTCOMES,
@@ -239,5 +242,57 @@ describe.skipIf(skipReason !== null)("0219 table requests", () => {
       const refused = await db().attempt(asBrowserRole(role, ALICE_USER, answer(id, "accepted", "declined")));
       expect(refused.said).toMatch(/permission denied/);
     }
+  });
+
+  it("0339 keeps one of the pub's own areas for a request it expects, from the area the tapper saw", async () => {
+    const quote = (value: string | null) => value === null ? "null" : `'${value}'`;
+    const hold = (id: string, from: string | null, to: string | null, venue = VENUE) => `select count(*) from
+      public.hold_table_request('${id}', array['${venue}'], ${quote(from)}, ${quote(to)})`;
+    const area = (venue: string, name: string) => db().sql(asServiceRole(
+      `select id from public.add_venue_area('${venue}', array['${venue}'], '${name}', null)`));
+    const add = (outcome: string | null, delivery = "emailed") => {
+      const id = db().sql(asServiceRole(insert(ALICE_USER, { delivery, delivered: delivery === "emailed" }) + " returning id"));
+      db().sql(`update public.table_requests set outcome = ${quote(outcome)}, outcome_at = ${outcome ? "now()" : "null"} where id = '${id}'`);
+      return id;
+    };
+    const kept = (id: string) => db().sql(`select coalesce(area_id::text, '') from public.table_requests where id = '${id}'`);
+    const [snug, garden, theirs] = [area(VENUE, "The snug"), area(VENUE, "Garden"), area("venue-elsewhere", "Back room")];
+
+    for (const outcome of [null, ...TABLE_REQUEST_OUTCOMES]) {
+      expect(db().sql(asServiceRole(hold(add(outcome), null, snug))), String(outcome)).toBe(keepsArea(outcome) ? "1" : "0");
+    }
+    expect(db().sql(asServiceRole(hold(add("accepted", "pending"), null, snug)))).toBe("0");
+
+    const id = add("accepted");
+    // Another pub's area, another pub's request, and a tap that changes nothing.
+    expect(db().sql(asServiceRole(hold(id, null, theirs)))).toBe("0");
+    expect(db().sql(asServiceRole(hold(id, null, theirs, "venue-elsewhere")))).toBe("0");
+    expect(db().sql(asServiceRole(hold(id, null, null)))).toBe("0");
+    const both = await db().concurrentResults([asServiceRole(hold(id, null, snug)), asServiceRole(hold(id, null, garden))]);
+    expect(both.sort()).toEqual(["0", "1"]);
+    const won = kept(id);
+    expect([snug, garden]).toContain(won);
+    // A screen that still shows no area cannot move it. The screen that saw it can, and can let it go.
+    expect(db().sql(asServiceRole(hold(id, null, won === snug ? garden : snug)))).toBe("0");
+    expect(db().sql(asServiceRole(hold(id, won, won === snug ? garden : snug)))).toBe("1");
+    expect(db().sql(asServiceRole(hold(id, kept(id), null)))).toBe("1");
+    expect(kept(id)).toBe("");
+
+    for (const role of ["anon", "authenticated"] as const) {
+      const refused = await db().attempt(asBrowserRole(role, ALICE_USER, hold(id, null, snug)));
+      expect(refused.said).toMatch(/permission denied/);
+    }
+    // Removing an area lets its groups go and keeps their requests.
+    expect(db().sql(asServiceRole(hold(id, null, snug)))).toBe("1");
+    db().sql(asServiceRole(`delete from public.venue_areas where id = '${snug}'`));
+    expect(kept(id)).toBe("");
+
+    const file = "20261227185000_0339_table_request_holds";
+    db().applyFile(join(process.cwd(), `supabase/migrations/rollback/${file}_rollback.sql`));
+    expect(db().sql(`select count(*) from information_schema.columns where table_name = 'table_requests' and column_name = 'area_id'`)).toBe("0");
+    expect(db().sql("select count(*) from pg_proc where proname = 'hold_table_request'")).toBe("0");
+    expect(db().sql(`select count(*) from public.table_requests where id = '${id}'`)).toBe("1");
+    db().applyFile(join(process.cwd(), `supabase/migrations/${file}.sql`));
+    expect(db().sql(asServiceRole(hold(id, null, garden)))).toBe("1");
   });
 });

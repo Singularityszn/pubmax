@@ -525,3 +525,38 @@ describe("messages auth ownership — linked handle wins over body handle", () =
     expect(res.status).toBe(401);
   });
 });
+
+it("offers only current chats with the Plan card and refuses a stale individual selection", async () => {
+  const planId = "11111111-1111-4111-8111-111111111111";
+  const groups = [];
+  for (const title of ["Friday", "Saturday", "Other"]) {
+    const chat = await memoryMessagesStore.openGroupConversation("ken", ["ken", "sam", "max"], title);
+    if (chat.status !== "opened") throw new Error("chat");
+    groups.push({ id: chat.conversationId, title });
+    if (title !== "Other") await memoryMessagesStore.send(chat.conversationId, "ken", "private", { kind: "event", planId });
+  }
+  const next = "11111111-1111-4111-8111-111111111112";
+  const chats = async (id = planId) => (await (await getInbox(`handle=sam&planId=${id}`)).json()).chats;
+  asUser("user-jen");
+  expect((await getInbox(`handle=sam&planId=${planId}`)).ok).toBe(false);
+  expect((await (await getInbox(`handle=jen&planId=${planId}`)).json()).chats).toEqual([]);
+  asUser("user-sam");
+  expect(await chats()).toEqual(expect.arrayContaining(groups.slice(0, 2)));
+  expect(await chats()).toHaveLength(2);
+  expect((await postThread(groups[1]!.id, { action: "send", handle: "ken", body: "invite", planId: next })).status).toBe(403);
+  expect((await postInbox({ action: "send", handle: "ken", other: "max", body: "invite", sourceGroup: groups[1]!.id })).status).toBe(403);
+  expect(await chats(next)).toEqual([]);
+  await memoryMessagesStore.leaveGroupConversation(groups[0]!.id, "sam");
+  expect(await chats()).toEqual([groups[1]]);
+  for (const group of groups.slice(0, 2)) {
+    await memoryMessagesStore.send(group.id, "ken", "next night", { kind: "event", planId: next });
+  }
+  expect(await chats(next)).toEqual([groups[1]]);
+  expect((await getThread(groups[0]!.id, "handle=sam")).status).toBe(404);
+  expect((await getThread(groups[1]!.id, "handle=sam")).status).toBe(200);
+  expect(await chats()).toEqual([groups[1]]);
+  asUser("user-ken");
+  const invite = { action: "send", handle: "ken", other: "sam", body: "invite", sourceGroup: groups[0]!.id };
+  expect((await postInbox(invite)).status).toBe(403);
+  expect(await memoryMessagesStore.findConversation("ken", "sam")).toBeNull();
+});
