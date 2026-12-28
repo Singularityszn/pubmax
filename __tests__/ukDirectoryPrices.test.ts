@@ -35,7 +35,7 @@ describe("UK directory prices", () => {
     const { byVenue } = await ukPriceBundleRowsByVenue();
     expect(currentBaseListedPint(byVenue.get(id) ?? [])).toMatchObject({
       drinkLabel: "Bud Light", priceGbp: 1.99, servingSize: "Pint", publisher: "Pintchecker",
-      observedAt: "2026-12-26", sourceUrl: "https://pintchecker.co.uk/venue/5713",
+      observedAt: "2026-12-27", sourceUrl: "https://pintchecker.co.uk/venue/5713",
     });
     const updates = await curatedVenuePriceUpdatesFor({ id, prices: [] });
     expect(updates?.drink).toContainEqual(expect.objectContaining({
