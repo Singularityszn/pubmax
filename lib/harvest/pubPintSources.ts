@@ -35,11 +35,13 @@ export const pubPintSources: readonly HarvestSource[] = [
   {
     ...publicReport, id: "guinness-map-uk", label: "The Guinness Map",
     url: "https://www.theguinnessmap.com/", publicListingPath: /^\/guinness-reviews\/[a-z0-9-]+$/,
+    discoveryPath: /^\/sitemap\.xml$/,
     notes: "Only a named UK branch with the same GBP pint price on its page and dated individual Guinness report.",
   },
   {
     ...publicReport, id: "getpint-ni", label: "GetPint",
     url: "https://www.getpint.ie/", publicListingPath: /^\/pub\/the-wild-duck$/,
+    discoveryPath: /^\/(?:sitemap\.xml|city\/belfast|county\/(?:antrim|armagh|derry|down|fermanagh|tyrone))$/,
     notes: "Use the approved Harp report at Portglenone only. Require the same GBP price and date on the pub page.",
   },
   {

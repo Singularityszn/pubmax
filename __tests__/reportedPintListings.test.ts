@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { directoryPriceRows } from "@/lib/harvest/directoryListings";
-import { openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
+import { isHarvestableDrinkUpdateUrl, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 
 const sourceId = "guinness-map-uk";
 const source = "The Guinness Map";
@@ -14,6 +14,24 @@ const report = {
   receiptSha256: "51b58223dda4d3ce912a21452df74f17a774828e113e98f49773c085e1a66bc3",
   evidence: { display: "£5.50 a pint", price: 5.50, at: observedAt, zero: false },
 };
+
+it("allows discovery of UK pub links without treating the indexes as pint reports", () => {
+  for (const [id, path] of [
+    [sourceId, "/sitemap.xml"], ["getpint-ni", "/sitemap.xml"],
+    ["getpint-ni", "/county/derry"], ["getpint-ni", "/city/belfast"],
+  ] as const) {
+    const url = openDataSourceUrl(id, path, "discovery");
+    expect(url.pathname).toBe(path);
+    expect(() => openDataSourceUrl(id, path)).toThrow();
+    expect(isHarvestableDrinkUpdateUrl(url.href)).toBe(false);
+    expect(() => openDataSourceUrl(id, path + "?edit", "discovery")).toThrow();
+  }
+  for (const id of [sourceId, "getpint-ni"]) {
+    for (const path of ["/county/kerry", "/city/dublin", "/profile", "/reviews", "/app/sitemap.xml"]) {
+      expect(() => openDataSourceUrl(id, path, "discovery")).toThrow();
+    }
+  }
+});
 
 it("requires the individual Guinness report and the GBP pint on the same reviewed branch page", () => {
   const rows = [
