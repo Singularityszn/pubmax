@@ -10,11 +10,14 @@ import { discardBody } from "@/lib/responseBody";
 /** A count is sent once the tapping pauses, so ten taps are one save. */
 const SAVE_AFTER_MS = 500;
 
+/** The key of one attempt to save a count. "Retry" sends it again, and the server books a count once for each key. */
+const newAttempt = (): string => `count:${crypto.randomUUID()}`;
+
 /** What the server said about a count, as an event for the line. */
 async function countAnswer(response: Response | null): Promise<CountEvent> {
   if (response?.ok || response?.status === 409) {
     const body = await response.json().catch(() => null) as { line?: StockLine | null; details?: { line?: StockLine | null } } | null;
-    return response.ok ? { type: "saved", line: body?.line ?? null } : { type: "refused", line: body?.details?.line ?? null };
+    return response.ok ? { type: "saved", line: body?.line ?? null, at: Date.now() } : { type: "refused", line: body?.details?.line ?? null, at: Date.now() };
   }
   if (response) discardBody(response);
   return response?.status === 400 ? { type: "gone" } : { type: "lost" };
@@ -24,11 +27,11 @@ async function countAnswer(response: Response | null): Promise<CountEvent> {
  * The counts of one pub's Stock screen. It holds what `countStep` answers for each line and does what that asks: it
  * sends a count, starts the pause, reads the list again. Every decision is in `countStep`.
  *
- * `lines` is the newest read of the list that succeeded, a new list for each read. A read that fails keeps the last
- * one, so it changes nothing here. `readAgain` reads the list quietly.
+ * `lines` is the newest read of the list that succeeded, a new list for each read, and `began` is when that read was
+ * asked for. A read that fails keeps the last one, so it changes nothing here. `readAgain` reads the list quietly.
  * Give the component a `key` of the pub, so another pub starts clean.
  */
-export function useStockCounts(venueId: string, lines: readonly StockLine[] | null, readAgain: () => void) {
+export function useStockCounts(venueId: string, lines: readonly StockLine[] | null, began: number, readAgain: () => void) {
   const held = useRef(new Map<string, LineCount>());
   const pauses = useRef(new Map<string, number>());
   const [shown, setShown] = useState<ReadonlyMap<string, LineCount>>(new Map());
@@ -38,7 +41,7 @@ export function useStockCounts(venueId: string, lines: readonly StockLine[] | nu
     act.current = (id, event) => {
       const now = held.current.get(id);
       if (!now) return;
-      const step = countStep(now, event);
+      const step = countStep(now, event, newAttempt);
       held.current.set(id, step.state);
       setShown(new Map(held.current));
       if (step.wait) {
@@ -56,11 +59,11 @@ export function useStockCounts(venueId: string, lines: readonly StockLine[] | nu
     const listed = new Set(lines.map((line) => line.id));
     for (const id of [...held.current.keys()]) if (!listed.has(id)) held.current.delete(id);
     for (const line of lines) {
-      if (held.current.has(line.id)) act.current(line.id, { type: "read", line });
-      else held.current.set(line.id, startCount(line));
+      if (held.current.has(line.id)) act.current(line.id, { type: "read", line, began, at: Date.now() });
+      else held.current.set(line.id, startCount(line, Date.now()));
     }
     setShown(new Map(held.current));
-  }, [lines]);
+  }, [lines, began]);
 
   useEffect(() => {
     const counts = held.current;
@@ -78,6 +81,6 @@ export function useStockCounts(venueId: string, lines: readonly StockLine[] | nu
     tap: useCallback((id: string, by: number) => act.current(id, { type: "tap", by }), []),
     retry: useCallback((id: string) => act.current(id, { type: "retry" }), []),
     /** The answer to a delivery or waste brought the line as it is now. */
-    line: useCallback((line: StockLine) => act.current(line.id, { type: "line", line }), []),
+    line: useCallback((line: StockLine) => act.current(line.id, { type: "line", line, at: Date.now() }), []),
   };
 }

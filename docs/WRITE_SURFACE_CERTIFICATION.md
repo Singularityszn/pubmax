@@ -1076,8 +1076,12 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   the key under the line's lock. A saved count, a refused count and a saved
   move each answer the line as it is now, read after the write. The screen
   shows that line, works out no figure itself, and sends a count again only
-  when the person asks. Each function that adds a move locks the line's row
-  first. A count is saved only by `count_pub_stock_line`: a trigger raises on
+  when the person asks. A count carries `attempt`, a key for the attempt, and
+  a line books a count once for each key: the same key sent again saves
+  nothing and answers 200 with the line as it is now, before the stale check.
+  So 409 always means that nothing was saved. Before 0344 no key is held, and
+  a count sent again is saved again. Each function that adds a move locks the
+  line's row first. A count is saved only by `count_pub_stock_line`: a trigger raises on
   a direct update of a count, and a server that cannot find the function
   answers 503 `STOCK_NOT_READY`.
 - **Validation:** `lib/pubStock.ts` owns the limits. `cleanStockLine` refuses
@@ -1086,8 +1090,10 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   150 lines: `add_pub_stock_lines` (0333) counts and inserts under one lock
   for each pub, so two requests at once cannot pass the limit. `handStockMove`
   takes a delivery or waste in whole tenths with a key, and refuses every
-  other kind and a key that starts `order:` or `tab:`.
-  The table CHECK holds the sign of each kind.
+  other kind and a key that starts `order:`, `tab:` or `count:`.
+  `cleanCountAttempt` takes a count's key: `count:` and 8 or more letters,
+  digits and `._-`. The table CHECK holds the sign of each kind, and that a
+  `count:` key is a count's and no other move's.
 - **Rate limit (boundary):** `isLimited` per account: 120 changes a minute,
   because a count saves once for each pause in the tapping.
 - **Auth stance:** the account comes from the session. `operatedPub` refuses
