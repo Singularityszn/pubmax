@@ -24,7 +24,8 @@ import { PRICE_PULSE_EDITION_FILES } from "@/lib/pricePulseEditions";
 import { EXPLAINER_REVIEWED_ON } from "@/lib/pricePulseExplainer";
 import { PUBLIC_UPDATES } from "@/lib/publicUpdates";
 import priceHistory from "@/public/data/price_history/london.json";
-import { drinkBrandPlaceRoute, listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
+import { drinkBrandPlaceRoute } from "@/lib/drinkBrandPlaceLanding";
+import { loadDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding.server";
 import { cityDrinkLandingRoute, cityLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { loadTownPages } from "@/lib/ukTownPints.server";
@@ -121,6 +122,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     pintIndexEditions,
     drinkBrandLandings,
     drinkBrandAreaLandings,
+    boroughBeers,
+    stationBeers,
     spoonsValueRead,
     regions,
     cityPages,
@@ -134,6 +137,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     loadPintIndexArchive(),
     loadDrinkBrandLandings(),
     loadDrinkBrandAreaLandings(),
+    loadDrinkBrandPlaceLandings("borough"),
+    loadDrinkBrandPlaceLandings("station"),
     readSpoonsValue(),
     loadRegionalPubPints(),
     loadCityPages(),
@@ -331,7 +336,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // One beer in one borough, or near one station, above the place floor. The
   // same builder the routes prerender from, so the lists cannot disagree.
-  for (const landing of [...listDrinkBrandPlaceLandings("borough", venues), ...listDrinkBrandPlaceLandings("station", venues)]) {
+  for (const landing of [...boroughBeers, ...stationBeers]) {
     entries.push({
       url: `${SITE_URL}${drinkBrandPlaceRoute(landing)}`,
       lastModified: newestReadDate(landing.rows.map(({ observedAt }) => observedAt)),
