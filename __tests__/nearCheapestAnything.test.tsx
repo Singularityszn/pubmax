@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import NearCheapestAnything from "@/components/nearme/NearCheapestAnything";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
@@ -15,8 +15,12 @@ import {
 import {
   buildNearDrinkLanes,
   isCoffeeLabel,
+  loadListedAlcoholFreeRows,
 } from "@/lib/nearCheapestAnything.server";
+import * as landing from "@/lib/pintPriceLandingDataset.server";
+import * as updates from "@/lib/priceUpdates.server";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import * as prices from "@/lib/ukPriceBundle.server";
 import type { Venue, VenuePrice } from "@/lib/venues";
 
 // Cheapest anything (launch plan section 3): one chip per drink, each the
@@ -139,6 +143,24 @@ describe("buildNearDrinkLanes (the server half)", () => {
       ...row,
     };
   }
+
+  it("retries a failed Dry round read instead of keeping missing or partial coverage", async () => {
+    const listed = bundle({ category: "alcohol-free", drinkLabel: "Lucky Saint", servingSize: "bottle" });
+    try {
+      vi.spyOn(landing, "loadPintPriceLandingVenues").mockResolvedValueOnce([]).mockResolvedValue([venue]);
+      vi.spyOn(updates, "readAllDrinkPriceUpdates").mockResolvedValueOnce([]).mockResolvedValueOnce(null).mockResolvedValue([]);
+      vi.spyOn(prices, "ukPriceBundleRowsByVenue").mockResolvedValue({
+        status: "ready", byVenue: new Map([[venue.id, [listed]]]),
+      });
+      expect(await loadListedAlcoholFreeRows()).toBeNull();
+      expect(await loadListedAlcoholFreeRows()).toBeNull();
+      expect(await loadListedAlcoholFreeRows()).toEqual([
+        [venue.id, 6, "2026-10-17", "thecrown.co.uk", "Lucky Saint", "bottle"],
+      ]);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
 
   it("keeps the cheapest listed row per measure, with its publisher, day and stated size", () => {
     const lanes = buildNearDrinkLanes([venue], [], new Map([["venue-crown", [
