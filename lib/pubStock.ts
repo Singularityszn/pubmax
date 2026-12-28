@@ -36,7 +36,7 @@ export type StockMoveKind = "count" | "delivery" | "waste" | "sale" | "correctio
  * a delivery adds, waste takes away, and a correction does either. A sale
  * takes away, and A SALE ABOVE ZERO IS A RETURNED SALE: a drink that came off
  * a tab. A sale may be a part of a tenth, to six places, as the table holds
- * it. A SALE NEVER MAKES A COUNT STALE (`count` in lib/pubStockStore.ts), so
+ * it. A SALE NEVER MAKES A MANUAL COUNT STALE (`count` in lib/pubStockStore.ts), so
  * book a tab's drinks, and its put-backs, as sales and as nothing else.
  *
  * `key` NAMES THE ATTEMPT: 8 to 120 letters, digits and `:._-`. A line books

@@ -400,6 +400,9 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     const line = pg.sql(asServiceRole("select id from public.pub_stock_lines where name = 'Mild'"));
     const mild = () => pg.sql(asServiceRole(`select coalesce(count_tenths::text, 'none') || ':' || trim_scale(moved) || ':' || (last_move = (select max(seq) from public.pub_stock_moves where line_id = '${line}'))
       from public.pub_stock_moved(array['${PUB}'], array['${STAFF}']::uuid[]) where line_id = '${line}'`));
+    // A sheet can only initialise an untouched line. A sale still allows a manual count.
+    expect(pg.sql(append([{ line_id: line, line_key: "mild|11 gal keg", kind: "sale", tenths: -0.5 }]))).toBe("1");
+    expect(pg.sql(count(line, 15, STAFF, [STAFF], 0, true))).toBe("0");
     // Two kegs arrive before the first count. The line has no figure, so nothing is summed. Its newest move still reads.
     expect(pg.sql(append([{ line_id: line, line_key: "mild|11 gal keg", kind: "delivery", tenths: 20 }]))).toBe("1");
     expect(mild()).toBe("none:0:true");
