@@ -224,7 +224,7 @@ describe.skipIf(postgresSkipReason())("the stock of a pub's tabs (0347)", () => 
     expect(pg.sql(`select count(*) || ':' || sum(tenths) from public.pub_stock_moves where key like 'tab:${big.id}:%'`)).toBe("6:0.000000");
   });
 
-  it("lets two tabs pour from the same kegs at one instant, and never makes a close wait for a stock line", async () => {
+  it("lets two tabs pour from the same kegs at one instant, never makes a close wait for a stock line, and makes a put-back wait for a count", async () => {
     const keg = pg.sql("select id from public.pub_stock_lines where name = 'Stout'");
     const mild = keep("Mild");
     count(keg, 100);
@@ -254,6 +254,20 @@ describe.skipIf(postgresSkipReason())("the stock of a pub's tabs (0347)", () => 
     }
     expect(await adding).toBe("saved:2");
     expect(onHand(keg)).toBe(tenths(110 - 8 * PINT));
+
+    // The cellar counts the keg, and the count is saved and not yet committed. A pint that comes off a tab waits for it.
+    const counting = await hold(`select public.count_pub_stock_line('${PUB}', array['${PUB}'], ${writers([USER, STAFF])}, '${STAFF}', '${keg}', 'stout|11 gal keg', 90)`, "service_role", "commit", pg);
+    const removing = pg.sqlAsync(`set application_name = 'tab_put_back_waits'; ${tabs[2]!.statement([drink("Mild, pint", 1)])}`);
+    void removing.catch(() => {});
+    try {
+      await postgresPoll(() => pg.sqlAsync(`select exists(select 1 from pg_stat_activity
+        where application_name = 'tab_put_back_waits' and wait_event_type = 'Lock' and cardinality(pg_blocking_pids(pid)) > 0)`)).toBe("t");
+    } finally {
+      await counting.finish();
+    }
+    // The count holds that pint, so nothing goes back on top of it.
+    expect(await removing).toBe("saved:2");
+    expect(onHand(keg)).toBe(90);
   });
 
   it("changes the tab and its stock together or not at all, and still closes a tab when the stock record fails", async () => {
