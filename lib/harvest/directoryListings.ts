@@ -194,6 +194,24 @@ function chesterMeasureMatches(row: DirectoryPrice, printed: string) {
   });
 }
 
+// Watergates groups bottles, mixed drinks and measures under one heading.
+// Keep the extra choices out of comparisons, including the zero-proof spirits.
+const watergatesMeasures = new Map<string, readonly string[]>([
+  ["wine", ["175ml", "200ml", "250ml", "Bottle"]],
+  ["alcohol-free", ["25ml", "50ml", "Bottle", "Not stated"]],
+  ["cocktail", ["Not stated"]],
+  ...["gin", "rum", "vodka", "whisky", "other"].map((kind) => [kind, ["25ml", "50ml"]] as const),
+]);
+
+function chesterSectionMatches(row: DirectoryPrice, section?: string) {
+  if (row.sourceUrl === "https://outinchester.com/venues/watergates-bar") {
+    return section === "drinks" && row.additional === true &&
+      isNonAlcoholicDrink(row.drinkLabel) === (row.category === "alcohol-free") &&
+      watergatesMeasures.get(row.category)?.includes(row.servingSize) === true;
+  }
+  return !!section && Object.hasOwn(chesterSections, section) && chesterSections[section]!.includes(row.category);
+}
+
 function chesterMenuMatches(row: DirectoryPrice) {
   const owner = chesterPages.get(row.sourceUrl);
   const proof = row.evidence;
@@ -204,7 +222,7 @@ function chesterMenuMatches(row: DirectoryPrice) {
   const matches = (receipt: { readAt: string; receiptSha256: string }) =>
     row.readAt === receipt.readAt && row.receiptSha256 === receipt.receiptSha256;
   if (!matches(owner) && !(row.additional && "otherReceipts" in owner && owner.otherReceipts.some(matches))) return false;
-  if (!proof.section || !Object.hasOwn(chesterSections, proof.section) || !chesterSections[proof.section]!.includes(row.category)) return false;
+  if (!chesterSectionMatches(row, proof.section)) return false;
   if (row.category === "beer" && (isCiderLabel(row.drinkLabel) || isNonAlcoholicDrink(row.drinkLabel))) return false;
   const amount = " £ " + row.priceGbp.toFixed(2);
   return row.currency === "GBP" && Number(row.priceGbp.toFixed(2)) === row.priceGbp &&
