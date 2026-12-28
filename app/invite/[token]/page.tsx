@@ -183,7 +183,12 @@ export default async function PlanInvitePage({ params }: PageProps) {
 
   const lookup = await readInviteToken(token);
   if (!lookup.ok) return <InviteUnavailable />;
-  if (!lookup.planId) return <ClosedInvite />;
+  // A Plan that no account took closes a few days after its night (lib/guestPlan.ts). Its link says so.
+  if (!lookup.planId) {
+    return lookup.expired
+      ? <ClosedInvite title="This invite link has expired" message="The night has been and gone. Ask the person who sent it for a new plan." />
+      : <ClosedInvite />;
+  }
 
   const stateResult = await readInvitePlan(lookup.planId);
   if (!stateResult.ok) return <InviteUnavailable />;

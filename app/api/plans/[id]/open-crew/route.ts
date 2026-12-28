@@ -75,7 +75,8 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
   if (!state.plan) return socialCrewNotFoundResponse();
 
   const seat = await planSeatToken(request, planId, undefined, { token: memberToken, account: access.ok ? access.authUserId : null });
-  if ("response" in seat) return socialCrewUnavailableResponse();
+  // A seat with no account is refused in its own words. Any other answer here means the seat could not be read.
+  if ("response" in seat) return seat.response.status === 401 ? seat.response : socialCrewUnavailableResponse();
   if (seat.identity?.role !== "host") return socialCrewNotFoundResponse();
 
   const checked = validateOpenCrawlInput(input.body, state.plan.stops);

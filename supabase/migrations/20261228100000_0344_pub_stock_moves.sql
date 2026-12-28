@@ -199,17 +199,17 @@ begin
     return 0;
   end if;
   -- Each line a move may go to, locked in one order, so two requests never wait on each other.
-  perform 1 from public.pub_stock_lines s
+  with locked as materialized (
+    select s.id, s.line_key, s.counted_at, s.created_at from public.pub_stock_lines s
     where s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
       and exists (select 1 from jsonb_array_elements(p_moves) as m(move)
         where s.line_key = m.move->>'line_key' and (m.move->>'line_id' is null or s.id::text = m.move->>'line_id'))
-    order by s.id for update;
-  with wanted as materialized (
+    order by s.id for update
+  ), wanted as materialized (
     select distinct on (m.place) s.id as line_id, m.move, m.place
     from jsonb_array_elements(p_moves) with ordinality as m(move, place)
-    join public.pub_stock_lines s
-      on s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
-      and s.line_key = m.move->>'line_key' and (m.move->>'line_id' is null or s.id::text = m.move->>'line_id')
+    join locked s
+      on s.line_key = m.move->>'line_key' and (m.move->>'line_id' is null or s.id::text = m.move->>'line_id')
     where m.move->>'kind' <> 'count'
     order by m.place, s.counted_at desc nulls last, s.created_at, s.id
   ), booked as (
@@ -231,12 +231,14 @@ end $$;
 -- for it. Each drink on a tab is a move, so a sum for such a line would walk
 -- its whole record on every read of the list and then be dropped.
 create function public.pub_stock_moved(p_venue_ids text[], p_writers uuid[])
-returns table (line_id uuid, count_tenths integer, counted_at timestamptz, moved numeric, last_move bigint)
+returns table (line_id uuid, count_tenths integer, counted_at timestamptz, moved numeric, last_move bigint,
+  name text, supplier text, pack text, par_tenths integer, tied boolean)
 language sql stable set search_path = '' as $$
   select s.id, s.count_tenths, s.counted_at,
     case when s.count_tenths is null then 0 else coalesce((select sum(m.tenths) from public.pub_stock_moves m
       where m.line_id = s.id and m.kind <> 'count' and m.seq > coalesce(s.counted_seq, 0)), 0) end,
-    coalesce((select max(m.seq) from public.pub_stock_moves m where m.line_id = s.id), 0)
+    coalesce((select max(m.seq) from public.pub_stock_moves m where m.line_id = s.id), 0),
+    s.name, s.supplier, s.pack, s.par_tenths, s.tied
   from public.pub_stock_lines s
   where s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
 $$;

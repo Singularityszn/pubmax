@@ -187,7 +187,7 @@ describe("Lock owns the composer while it runs", () => {
         return Response.json([{ id: "venue-new", name: "New Pub" }]);
       });
       await act(async () => lockButton().click());
-      await vi.waitFor(() => expect(document.querySelector("#plan-composer-error")?.textContent).toContain("Response lost"));
+      await vi.waitFor(() => expect(document.querySelector("#plan-composer-error")?.textContent).toBe("The plan could not be saved. Try again."));
       const firstKey = new Headers(creations()[0]![1]?.headers).get("idempotency-key");
       expect(firstKey).toEqual(expect.any(String));
       await remountComposer();

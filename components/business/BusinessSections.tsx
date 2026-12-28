@@ -69,10 +69,10 @@ export default function BusinessSections({ pub, pubs, scanned, onChoose }: {
           </label>
         ) : null}
       </header>
-      <Tabs value={section} onValueChange={open} className="businessSections">
+      <Tabs variant="sections" value={section} onValueChange={open} className="businessSections">
         <TabsList aria-label={`${pub.name} sections`}>
           {SHOWN.map((key) => (
-            <TabsTrigger key={key} value={key} className="min-h-[var(--control-height)]!" onPointerEnter={() => void PRELOAD[key]?.().catch(() => {})}>
+            <TabsTrigger key={key} value={key} onPointerEnter={() => void PRELOAD[key]?.().catch(() => {})}>
               {BUSINESS_SECTION_LABELS[key]}
               {key === "tonight" && inbox.waiting > 0 ? (
                 <>

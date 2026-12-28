@@ -5,7 +5,7 @@ import { useState } from "react";
 import { changeStock } from "@/components/business/stockChange";
 import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
-import { formatTenths, readTypedTenths, type BusinessStock, type StockLine } from "@/lib/pubStock";
+import { formatTenths, readTypedTenths, stockLineKey, type BusinessStock, type StockLine } from "@/lib/pubStock";
 import { discardBody } from "@/lib/responseBody";
 
 const NOT_SAVED = "That did not save. Try again.";
@@ -32,7 +32,7 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
 
   /** A line with a record of counts, deliveries, waste or sales loses it for good, so the pub says yes once first. */
   async function remove(line: StockLine): Promise<boolean> {
-    if (line.lastMove > 0 && !window.confirm(`Remove ${line.name}? Its counts, deliveries, waste and sales go too. Cancel to keep it.`)) return false;
+    if (!window.confirm(`Remove ${line.name}? Its counts, deliveries, waste and sales go too. Cancel to keep it.`)) return false;
     return send("DELETE", { id: line.id });
   }
 
@@ -82,7 +82,10 @@ function StockLineForm({ line, busy, error, onSave, onRemove, onCancel }: {
   const [tied, setTied] = useState(line?.tied ?? false);
   const parTenths = readTypedTenths(par);
   return (
-    <form className="businessStockForm" onSubmit={(event) => { event.preventDefault(); if (parTenths) void onSave({ name, supplier, pack, parTenths, tied }); }}>
+    <form className="businessStockForm" onSubmit={(event) => { event.preventDefault(); if (!parTenths) return;
+      if (line && stockLineKey(line.name, line.pack) !== stockLineKey(name.trim(), pack.trim())
+        && !window.confirm(`Change ${line.name}? This clears its counts, deliveries, waste and sales. Cancel to keep them.`)) return;
+      void onSave({ name, supplier, pack, parTenths, tied }); }}>
       <label className="businessField">
         Name
         <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={120} autoFocus />

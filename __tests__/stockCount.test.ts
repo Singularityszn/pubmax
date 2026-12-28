@@ -73,6 +73,16 @@ type Row = {
 };
 
 const rows: Row[] = [
+  {
+    name: "a read from before a save on a database without moves cannot undo the answer",
+    from: line(30, 0), events: [tap(), pause, saved(line(31, 0)), read(line(30, 0))],
+    sends: [[31, 0]], shows: 31, move: 0,
+  },
+  {
+    name: "adding a pack after a large delivery cannot save a smaller count",
+    from: line(10050, 6), events: [tap(10), pause],
+    sends: [], shows: 10050, move: 6,
+  },
   // ── The four findings of the second review ──────────────────────────────────
   {
     name: "finding 1: a count that saved with its answer lost is a saved count after Retry, with no alert: the same key answers 200",

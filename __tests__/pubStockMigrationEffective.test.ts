@@ -412,6 +412,26 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(pg.sql("select count(*) from public.pub_stock_moves")).toBe(others);
   });
 
+  it("books only lines locked when the delivery began", async () => {
+    pg.sql(add(["First"], STAFF, [STAFF]));
+    const first = await hold("select id from public.pub_stock_lines where name = 'First' for update", "service_role", "commit", pg);
+    const delivery = pg.sqlAsync(`set application_name = 'delivery_waits'; ${append([
+      { line_key: "first|11 gal keg", kind: "delivery", tenths: 10 },
+      { line_key: "second|11 gal keg", kind: "delivery", tenths: 10 },
+    ])}`);
+    void delivery.catch(() => {});
+    try {
+      await postgresPoll(() => pg.sqlAsync(`select exists(select 1 from pg_stat_activity
+        where application_name = 'delivery_waits' and wait_event_type = 'Lock' and cardinality(pg_blocking_pids(pid)) > 0)`)).toBe("t");
+      expect(pg.sql(add(["Second"], STAFF, [STAFF]))).toBe("1");
+    } finally {
+      await first.finish();
+    }
+    const booked = await delivery;
+    pg.sql("delete from public.pub_stock_lines where name in ('First', 'Second')");
+    expect(booked).toBe("1");
+  });
+
   it("rolls back to a database the store reads as not ready, and applies again", async () => {
     const { stockNotReady } = await import("@/lib/pubStockStore");
     // 0344 goes first. The list keeps its last count, and a count still saves the way it did before the moves.
