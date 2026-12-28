@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { moment } from "@/components/business/moment";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { discardBody } from "@/lib/responseBody";
 
@@ -10,7 +11,7 @@ export type BusinessRead<T> = {
   data: T | null;
   /** When the last read ended. Zero before the first. Each read that ends gives a later time, also two in one millisecond. */
   at: number;
-  /** When the read that gave `data` was asked for. Zero before the first. A change saved before this moment is in `data`. */
+  /** The `moment` the read that gave `data` was asked for. Zero before the first. A change saved before it is in `data`. */
   began: number;
   failed: boolean;
   /** Read again now. */
@@ -30,7 +31,7 @@ export function useBusinessRead<T>(path: string, everyMs: number | null, behindO
   useEffect(() => {
     const controller = new AbortController();
     const read = async () => {
-      const began = Date.now();
+      const began = moment();
       let data: T | null = null;
       try {
         const response = await authedActionFetch(path, { signal: controller.signal }, { requiresIdentity: true });

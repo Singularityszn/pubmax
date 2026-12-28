@@ -116,7 +116,7 @@ it("sends a count with no answer again only on Retry, with the same key, and nev
   expect(sent("PATCH")).toHaveLength(3);
 });
 
-it("shows the line the server answered, and keeps a newer line when an older answer or an older read lands after it", async () => {
+it("shows the line the server answered, keeps a newer line when an older answer or an older read lands after it, and shows a line named away and back", async () => {
   await tap("A tenth more Guinness");
   await pause();
   await show();
@@ -134,6 +134,12 @@ it("shows the line the server answered, and keeps a newer line when an older ans
   expect(figure()).toBe("4.2");
   await answer(sent("GET")[2]!, list(held(41, 7), STOUT));
   expect(figure()).toBe("4.2");
+  // Another phone names the line away and back, so it has no count and no moves. That read was asked for after the
+  // line on screen arrived, so it shows, though its newest move is lower.
+  await show();
+  await answer(sent("GET")[3]!, list({ ...LINE, countTenths: null, countedAt: null, onHandTenths: null, lastMove: 0 }, STOUT));
+  expect(figure()).toBe("0.0");
+  expect(node.textContent).toContain("Not counted");
 });
 
 it("keeps the screen, each count that is not saved and each Retry when a read fails after the first one", async () => {
