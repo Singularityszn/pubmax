@@ -72,6 +72,7 @@ function datasetJsonLd(edition: ArchivedPintIndexSnapshot, description: string) 
   return {
     "@context": "https://schema.org",
     "@type": "Dataset",
+    "@id": `${SITE_URL}/pint-index/${month}#dataset`,
     name: `The London Pint Index, ${label}`,
     description,
     url: `${SITE_URL}/pint-index/${month}`,
@@ -165,6 +166,17 @@ export default async function PintIndexEditionPage({ params }: EditionPageProps)
             </ol>
           </section>
         ) : null}
+
+        {summary.averageGbp !== null && (
+          <section className="pintIndexSection" id="citation" aria-labelledby="citationHeading">
+            <h2 id="citationHeading" className="pintIndexSectionTitle">Cite this edition</h2>
+            <p className="pintIndexSectionDek">
+              PUBMAXX. <cite>London Pint Index, {label}</cite>, revision {revision}.
+              {" "}{description}{" "}
+              <a className="listingLink" href={jsonLd.url}>{jsonLd.url}</a>
+            </p>
+          </section>
+        )}
 
         <section className="pintIndexSection" aria-labelledby="leagueHeading">
           <h2 id="leagueHeading" className="pintIndexSectionTitle">Borough league table</h2>

@@ -2,9 +2,10 @@
 
 import { NIGHT_AREAS } from "@/lib/nightAreas";
 import { NIGHT_SERVICE_START_HOUR } from "@/lib/nightServiceHours";
-import { LONDON_NIGHT_ENDS_HOUR, londonDateTimeInputFromIso, londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
+import type { StoredPlanDraft } from "@/lib/planDraft";
+import { LONDON_NIGHT_ENDS_HOUR, londonDateTimeInputFromIso, londonDateTimeInputToIso, londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
+import { MINUTES_AT_EACH_PUB, scheduleForStops, lastStopFinish } from "@/lib/planEventSchedule";
 
-const MINUTES_AT_EACH_PUB = 25;
 const DAY_CHOICES = 4;
 const TIME_CHOICES = ["18:00", "19:00", "20:00", "21:00"] as const;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
@@ -51,10 +52,29 @@ export function planStartLabel(startInput: string, now = new Date()): string | n
   return `${day}, ${clock(parts.hour, parts.minute)}`;
 }
 
-/** The end the route gives: about 25 minutes at each pub plus the walk. Null with no pub on the route. */
-export function planEndLabel(startInput: string, stopCount: number, walkMinutes: number | null): string | null {
+export function matchingEvent(draft: StoredPlanDraft | null | undefined, start: string, stops: readonly { venueId: string }[]) {
+  if (!draft?.eventSchedule || draft.startTime !== start) return;
+  return scheduleForStops(draft.eventSchedule, londonDateTimeInputToIso(start) ?? "", stops);
+}
+
+export function matchingEventEnd(draft: StoredPlanDraft | null | undefined, start: string, stops: readonly { venueId: string }[]) {
+  const event = matchingEvent(draft, start, stops);
+  if (!event) return;
+  const end = lastStopFinish(event);
+  return end === null ? null : new Date(end).toISOString();
+}
+
+export function planEndLabel(startInput: string, stopCount: number, walkMinutes: number | null, eventEnd?: string | null): string | null {
   const parts = parseLondonInput(startInput);
   if (!parts || stopCount < 1) return null;
+  if (eventEnd === null) return "Finish not listed";
+  if (eventEnd !== undefined) {
+    const finish = londonToday(new Date(eventEnd));
+    if (!finish) return null;
+    const day = finish.year !== parts.year || finish.month !== parts.month || finish.day !== parts.day
+      ? ", " + dayWords(finish.year, finish.month, finish.day) : "";
+    return "About " + clock(finish.hour, finish.minute) + day;
+  }
   const end = parts.hour * 60 + parts.minute + stopCount * MINUTES_AT_EACH_PUB + (walkMinutes ?? 0);
   const rounded = Math.ceil(end / 5) * 5;
   const time = clock(Math.floor(rounded / 60) % 24, rounded % 60);

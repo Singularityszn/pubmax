@@ -146,7 +146,13 @@ and automatic sheet opens do not count. Directory menu links use
 `pub_menu_clicked` separately.
 
 The `pub_plan_clicked` event counts a tap on **Plan a night** on a pub page and
-on **Plan a night** on a borough or station guide. The page path tells them apart.
+on **Plan a night** on an area, borough or station guide. The page path tells them apart.
+
+The `pub_meet_clicked` event counts a tap on **Meet here tonight** on a pub page. It counts
+every tap, including one that goes to sign-in and one that the listed hours refuse. It carries no
+properties. Compare it with `pub_plan_clicked` on pub pages. A link that left from that sheet is
+`content_shared` with `surface = 'meet_here'`. The sheet also sends `plan_invite_link_copied` or
+`plan_invite_sent`, as every invite sheet does.
 
 Pub pages count five link actions separately. Each event has no custom properties.
 
@@ -459,13 +465,18 @@ vocabularies. The column here is the question the event exists to answer.
 | `plan_step` at save | Count `save` once per submit and `save_resumed` separately on return. Compare with `plan_sign_in_shown`, inline `sign_in_closed` or `sign_in_failed`, validation `save_blocked`, `save_failed` and `plan_saved`. Failure can follow creation if the details could not be saved. A missing return is inconclusive. |
 | `plan_started` | A generation request produced a route the reader can review, and whether the planner was a guest or signed in. |
 | `plan_one_tap` | An empty-field action on `/plan` requested generation for a remembered area, located area or the starter, or could not select an area from location. It does not confirm generation success. |
-| `stop_added` | A pub joined the crawl being built, and on which surface. |
+| `stop_added` | An edit added a pub on the map or increased the number of distinct pubs in the planner. Count one action per edit. Blank slots, swaps and reordering do not count. |
+| `plan_pub_loaded` | The planner loaded a linked pub. |
+| `plan_pub_load_failed` | The planner could not load the linked pub. |
+| `plan_pub_added` | The planner saved the incoming pub in a local draft. This can happen automatically on arrival. |
+| `plan_night_added` | The visitor added the suggested group of pubs to a draft. This action can also count as one `stop_added` edit. |
+| `plan_sign_in_shown` | The Plan sign-in prompt appeared. A visitor already signed in can skip this step. |
 | `route_opened` | A route of two or more stops was drawn on the Map, and from which surface. |
 | `crawl_locked` | A plan was locked, with its stop count. Unsigned, so it counts plans `plan_accepted` cannot. |
 | `plan_draft_saved` | An anchored one-stop draft was kept. |
 | `plan_accepted` | A grounded, route-ready three-stop plan was verified server-side. |
-| `plan_saved` | The plan and its route finished saving, and whether the save ran on the return from sign-in. |
-| `plan_created` | A plan was created, with its stop count. |
+| `plan_saved` | The composer finished saving the Plan and route details. A retry can finish a save without creating a new Plan. `resumed` indicates a return from sign-in. |
+| `plan_created` | The server confirmed a new Plan in the composer, Fair Pint, a hosted crawl, Meet here tonight, a repeat night or a successful crew setup. Count the stops. Replayed requests and shortlist votes do not count. |
 | `plan_completed` | The night ended, how it ended, and whether it had a crew. The crew answer is the server's, minted on the completion receipt: see METRICS.md 2.2. |
 | `late_food_viewed` | The food ending's shortlist was shown. See 5.10. |
 | `late_food_added` | A food ending was taken. See 5.10. |
@@ -494,13 +505,13 @@ vocabularies. The column here is the question the event exists to answer.
 | `plan_shortlist_invite_opened` | A browser opened a group night invite without recognised host capability. Reloads can emit again. This measures opens, not unique friends or attendance. |
 | `plan_shortlist_vote_submitted` | A guest saved or changed their choice of pub. |
 | `plan_shortlist_confirmed` | An organiser confirmed a pub and time. This does not establish attendance. |
-| `plan_invite_sent` | A share or copy action occurred. Apply the [invitation measurement definitions](METRICS.md#32-invitation-response-measures) to its channel. |
+| `plan_invite_sent` | A share action occurred. Older builds also reported copies here. Apply the [invitation measurement definitions](METRICS.md#32-invitation-response-measures) to its channel. |
 | `content_shared` | Something left through a share channel, and which surface it came from. |
 | `plan_invite_opened` | An invite was opened by someone other than the host. The host's own landing after Lock is not counted. |
 | `plan_invite_link_copied` | The link was copied. |
 | `plan_invite_link_rotated` | The link was rotated. |
 | `invite_page_viewed` | The public invite page was seen, and whether it already had replies. |
-| `invite_rsvp_submitted` | Somebody replied, whether it changed an earlier reply, and whether they used a first name or an account. |
+| `invite_rsvp_submitted` | Someone submitted Going or Maybe. Includes updates and distinguishes a first name from an account. Declines are excluded. |
 | `invite_map_opened` | The invite sent somebody to the Map. |
 | `open_crawl_opened` | A host opened a locked plan up to strangers. |
 | `crew_join_requested` | Somebody requested a crawl place from a public preview or a preview with a host handle, including an unlisted share. |

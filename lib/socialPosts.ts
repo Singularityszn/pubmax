@@ -92,7 +92,7 @@ export type SocialPostDTO = Omit<
   venueName: string | null;
   venueProjected: boolean;
   pintPrice?: VenuePintDisplay;
-  /** The author's own score for the pub, shown only beside a projected venue. */
+  /** The author's post score. In Your circle a public score can appear without a venue. */
   review?: SocialPostReview | null;
   /** One video, published immediately within the post audience. */
   video?: SocialPostVideo | null;

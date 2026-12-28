@@ -43,7 +43,9 @@ import {
   messageMatesRefusal,
   messageNewPairMatesRefusal,
 } from "@/lib/messageSafety.server";
-import { messagesStore } from "@/lib/messagesStore";
+import { messagesStore, visiblePlanChats } from "@/lib/messagesStore";
+import { groupNightView } from "@/lib/groupNightView";
+import { isPlanId } from "@/lib/planId";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
 import { normalizeHandle } from "@/lib/profiles";
@@ -89,6 +91,16 @@ export async function GET(request: Request): Promise<Response> {
   }
   // A read that COULD NOT RUN is not an empty inbox. The rows and how well they
   // were read travel together, and the surface words the difference.
+  const planId = new URL(request.url).searchParams.get("planId");
+  if (planId !== null) {
+    if (asserted && normalizeHandle(asserted) !== handle) return publicApiError("Check your account.", "FORBIDDEN", 403);
+    if (!isPlanId(planId)) return publicApiError("Choose a Plan.", "INVALID_REQUEST", 400);
+    try {
+      return jsonNoStore({ chats: await visiblePlanChats(handle, planId) });
+    } catch {
+      return publicApiError("Couldn’t check your chats.", "UNAVAILABLE", 503, { retryable: true });
+    }
+  }
   const inbox = await messagesStore().listConversations(handle);
   return jsonNoStore(
     {
@@ -217,6 +229,14 @@ async function sendDirectMessage(request: Request, body: Record<string, unknown>
     const refusal = await storyReplyRefusal(request, body.storyId, handle, other);
     if (refusal) return refusal;
     messageBody = `Reply to your story: ${text}`;
+  }
+  if (body.sourceGroup !== undefined) {
+    if (normalizeHandle(readString(body.handle) ?? "") !== handle) return publicApiError("Check your account.", "FORBIDDEN", 403);
+    const id = readString(body.sourceGroup);
+    const group = id && /^[a-zA-Z0-9_-]{1,128}$/.test(id) ? await store.membership(id) : null;
+    if (!group || !id || !groupNightView({ ...group, id }, handle, [other])?.invitees.length) {
+      return publicApiError("Check who’s still in the group.", "FORBIDDEN", 403);
+    }
   }
   const conversationId = await store.openConversation(handle, other);
   if (!conversationId) return publicApiError("Couldn't open that conversation.", "UNAVAILABLE", 503, { retryable: true });

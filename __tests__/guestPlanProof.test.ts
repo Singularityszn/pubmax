@@ -464,12 +464,14 @@ describe("a guest's Plan in this tab", () => {
       const { local, session } = guestTab(false);
       keepGuestPlanForSignIn(local, session);
       let other = sweepableStorage();
+      // Read before the request. A clock tick after the request would make a later reading the request's own time.
+      const beforeRequest = Date.now() - 1;
       if (which === "a reset from before this request") await resetIn(local, "guest@example.test", "user-a");
       if (which === "a reset that the tab of a failed link asks for") {
         await noteResetAsked(local, await openLink(local, askForLink(local, session), null), "other@example.test");
       } else await noteResetAsked(local, session, "guest@example.test");
       const theirs = which === "a reset from before this request" || which === "a reset whose page opened before this request";
-      if (which === "a reset whose page opened before this request") other = await resetIn(local, "guest@example.test", "user-a", undefined, Date.now() - 1);
+      if (which === "a reset whose page opened before this request") other = await resetIn(local, "guest@example.test", "user-a", undefined, beforeRequest);
       else if (!theirs) other = await resetIn(local, "other@example.test", "user-b");
       for (const tab of [other, session]) bindDeviceAccountOwner(theirs ? "user-a" : "user-b", local, tab);
       expect([other.getItem(REQUEST), session.getItem(REQUEST), local.getItem(ROUTE)]).toEqual([null, null, null]);
@@ -516,8 +518,9 @@ describe("the open price form of a guest", () => {
 
   it.each(["link", "address"])("is somebody else's when a reset page that opened before this tab asked saves a new password (attempt: %s)", (attempt) => {
     const { local, session } = guestTab();
+    const beforeRequest = Date.now() - 1;
     noteTabAttempt(session, attempt, Date.now() + hour, "address");
-    noteLinkSignIn(local, "address", token("user-a"), "address", Date.now() - 1);
+    noteLinkSignIn(local, "address", token("user-a"), "address", beforeRequest);
     expect(guestPlanIsSomebodyElses(local, session, "user-a")).toBe(true);
     expect(guestProvedToBe(local, session, "user-a")).toBe(false);
   });

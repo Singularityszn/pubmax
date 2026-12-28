@@ -65,3 +65,7 @@ Project: `https://eu.posthog.com/project/219466`.
 
 Optional only after the digital cohort works. Spec:
 [`docs/growth/POSTER_SPEC.md`](POSTER_SPEC.md) into `/near?utm=…`.
+
+## London organisers
+
+Use the [ten-organiser pilot](LONDON_ORGANISERS.md) for introductions, the host checklist and a second-week follow-up.

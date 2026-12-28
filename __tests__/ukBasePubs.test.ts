@@ -122,6 +122,16 @@ describe("parseUkBaseShard", () => {
 describe("ukBasePubsToGeoJSON", () => {
   const pubs = parseUkBaseShard(BODIES["/data/uk_base/a.json"]);
 
+  it("shows only the named pint on a pin and restores the usual figure when cleared", () => {
+    const targets = pubs.map((pub) => ({ ...pub, listedPint: [199, "2026-11-18"] as [number, string] }));
+    const selected = new Map([[defined(targets[0]).id, 399]]);
+    const render = (prices?: ReadonlyMap<string, number>) =>
+      ukBasePubsToGeoJSON(targets, null, null, null, prices).features.map(({ properties }) => properties?.listedPriceLabel);
+    expect(render(selected)).toEqual(["£3.99", undefined]);
+    expect(render(new Map())).toEqual([undefined, undefined]);
+    expect(render()).toEqual(["£1.99", "£1.99"]);
+  });
+
   it("carries the whole record and NOTHING the price system could read", () => {
     const [feature] = ukBasePubsToGeoJSON(pubs).features;
     expect(defined(feature).properties).toEqual({

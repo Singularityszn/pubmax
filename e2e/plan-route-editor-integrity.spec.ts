@@ -1,7 +1,7 @@
 import { type APIRequestContext, type Page } from "@playwright/test";
 import { expect, test as base } from "./helpers/ownClientIp";
 
-import { completeRealPlanHostOnboarding, createReadyPlan, planReadHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, createReadyPlan, planReadHeaders, planWriteHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
 
 const test = base.extend<{ planHost: Awaited<ReturnType<typeof seedRealPlanHost>> }>({
   planHost: async ({ page }, provide) => {
@@ -177,8 +177,8 @@ test("a draft older than the stored route never opens the editor and is cleared"
   const { planId, memberToken } = await createPlan(page, ownClientIp, planHost.accessToken);
   // Another tab moves the route to revision 2.
   const moved = await api.patch(`/api/plans/${planId}`, {
-    headers: { "x-real-ip": ownClientIp },
-    data: { memberToken, stops: [ARNOS, BOHEMIA, GEORGE], expectedRouteRevision: 1 },
+    headers: planWriteHeaders(planHost.accessToken, memberToken, ownClientIp),
+    data: { stops: [ARNOS, BOHEMIA, GEORGE], expectedRouteRevision: 1 },
   });
   expect(moved.ok()).toBeTruthy();
 
@@ -221,8 +221,8 @@ test("a stale save re-seeds the editor from the stored route and prints one line
 
   // Another tab saves first.
   const moved = await api.patch(`/api/plans/${planId}`, {
-    headers: { "x-real-ip": ownClientIp },
-    data: { memberToken, stops: [ARNOS, BOHEMIA, HAZINE], expectedRouteRevision: 1 },
+    headers: planWriteHeaders(planHost.accessToken, memberToken, ownClientIp),
+    data: { stops: [ARNOS, BOHEMIA, HAZINE], expectedRouteRevision: 1 },
   });
   expect(moved.ok()).toBeTruthy();
 

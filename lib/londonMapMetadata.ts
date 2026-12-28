@@ -8,7 +8,7 @@
 
 import type { Metadata } from "next";
 
-import { LONDON_MAP_TITLE } from "@/lib/mapDisplayName";
+import { MAP_TITLE } from "@/lib/mapDisplayName";
 
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import {
@@ -21,7 +21,7 @@ import {
 } from "@/lib/cityShare";
 
 const LONDON_MAP_DESCRIPTION =
-  "Find pubs near you on the London pub map. Compare pint prices, save your favourites and plan a pub crawl with friends.";
+  "Find the cheapest drink in the UK on the PUBMAXX pub map. Compare listed prices for pints, coffee, tea and soft drinks, and plan a pub crawl with friends.";
 
 export function londonMapMetadata(
   options: CityMapShareOptions = {},
@@ -30,7 +30,7 @@ export function londonMapMetadata(
   // this document - the prerendered shell and the per-request twin alike -
   // carries the brand description, so the two routes never disagree.
   const specific = cityMapShareSelectsDescription("london", options);
-  const title = specific ? cityMapOgTitle("london", options) : LONDON_MAP_TITLE;
+  const title = specific ? cityMapOgTitle("london", options) : MAP_TITLE;
   const description = specific
     ? cityMapOgDescription("london", options)
     : LONDON_MAP_DESCRIPTION;
@@ -38,7 +38,7 @@ export function londonMapMetadata(
   const image = cityMapOgImageUrl("london", options);
   const alt = specific
     ? cityMapOgAlt("london", options)
-    : `PUBMAXX ${LONDON_MAP_TITLE}`;
+    : "PUBMAXX UK pub map with drink prices";
 
   return {
     title,

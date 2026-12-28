@@ -13,7 +13,7 @@ vi.mock("@/lib/venueIndex", () => ({
 }));
 
 import { __resetDiary, diaryStore } from "@/lib/diaryStore";
-import { palNoveltyForAsk, readPalTaste, readPalVisitedVenues } from "@/lib/palTaste.server";
+import { palNoveltyForAsk, palTasteFitForAsk, readPalTaste, readPalVisitedVenues } from "@/lib/palTaste.server";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 import * as pubPalStore from "@/lib/pubPalStore";
 import type { RatingValue } from "@/lib/ratings";
@@ -90,6 +90,22 @@ describe("readPalTaste", () => {
     const signedOut = await palNoveltyForAsk("Surprise me", async () => null);
     expect(signedOut.excludeVenueIds).toBeUndefined();
     expect(signedOut.tell(body).answer).toBe("I don't know where you've been yet. Four picks.");
+  });
+
+  it("reads the asker's pubs for a pub pick only, and never once the taste read is off", async () => {
+    await logVisit("owner-fit", "2026-10-02", 1);
+    const ownerId = vi.fn(async () => "owner-fit");
+    expect(await palTasteFitForAsk("How do I get home from Soho to Brixton?", ownerId)).toBeNull();
+    expect(ownerId).not.toHaveBeenCalled();
+
+    const fit = await palTasteFitForAsk("Find four pubs in Soho", ownerId);
+    expect(fit).toMatchObject({ notKeen: new Set(["venue-crown"]), visited: new Set(["venue-crown"]) });
+    expect(await palTasteFitForAsk("Find four pubs in Soho", async () => null)).toBeNull();
+    expect(await palTasteFitForAsk("Find four pubs in Soho", async () => { throw new Error("session unavailable"); })).toBeNull();
+
+    expect((await pubPalStore.createPubPalResult("owner-fit", { ...DEFAULT_PAL_DRAFT, name: "Moss" })).ok).toBe(true);
+    expect((await pubPalStore.updatePubPalResult("owner-fit", { proposalPreferences: { taste: false } })).ok).toBe(true);
+    expect(await palTasteFitForAsk("Find four pubs in Soho", ownerId)).toBeNull();
   });
 
   it("reads nothing for an owner who turned the taste read off, even past a cached read", async () => {

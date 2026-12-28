@@ -20,7 +20,7 @@
 
 import { loadEnvConfig } from "@next/env";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -432,10 +432,29 @@ async function seed(admin: Admin): Promise<void> {
     if (!data.user?.id) fail("Supabase created no E2E QA user.");
     userId = data.user.id;
   }
+  const currentUser = await admin.auth.admin.getUserById(userId);
+  assertRequest("reading the E2E QA user", currentUser.error);
+  if (!currentUser.data.user) fail("Supabase returned no E2E QA user.");
+  const mutationId = randomUUID();
+  const authority = await admin.rpc("authorize_account_password_change", {
+    p_user_id: userId,
+    p_session_id: null,
+    p_purpose: "operator",
+    p_mutation_id: mutationId,
+  });
+  assertRequest("authorizing the E2E QA password", authority.error);
+  const marker = authority.data;
+  if (!marker || typeof marker !== "object" || Array.isArray(marker)) {
+    fail("Supabase returned no E2E QA password authority.");
+  }
   const { error: passwordError } = await admin.auth.admin.updateUserById(userId, {
     password,
     email_confirm: true,
     user_metadata: { full_name: E2E_QA_DISPLAY_NAME, name: E2E_QA_DISPLAY_NAME },
+    app_metadata: {
+      ...currentUser.data.user.app_metadata,
+      pubmax_password_change: marker,
+    },
   });
   assertRequest("setting the E2E QA password", passwordError);
 

@@ -5,7 +5,7 @@ import {
   type CityId,
 } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
-import { cityIdFromVenueId } from "@/lib/cityVenueIds";
+import { cityIdFromVenueId, isNationalPubLinkId } from "@/lib/cityVenueIds";
 import {
   MAP_SELECTION_NOTICE_PARAM,
   UNKNOWN_MAP_SELECTION_NOTE,
@@ -56,7 +56,8 @@ export function resolvePalVenueOpenTarget(
     };
   }
 
-  if (knownIds && !knownIds.has(trimmed)) {
+  // The local slim index omits national pubs. The map resolves their IDs on arrival.
+  if (knownIds && !knownIds.has(trimmed) && !isNationalPubLinkId(trimmed)) {
     return {
       kind: "fallback",
       href: palMapBrowseHref(cityIdFromVenueId(trimmed)),
