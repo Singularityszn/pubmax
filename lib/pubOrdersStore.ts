@@ -145,7 +145,9 @@ const durableStore: PubOrdersStore = {
     const result = await admin().rpc("pub_orders_for_stock", {
       p_venue_ids: ids, p_writers: writers, p_closed: SUPPLIER_ORDERS_CLOSED_SHOWN,
     }).select(COLUMNS);
-    return rows(result).map((row) => order(row as Row));
+    if (result.error) throw Object.assign(new Error(result.error.message), { code: result.error.code });
+    if (!Array.isArray(result.data)) throw new Error("Expected a list of supplier orders.");
+    return result.data.map((row) => order(row as Row));
   },
   async saved(venueId, key) {
     return rows<{ id: string }>(await visible(admin().from("pub_supplier_orders").select("id").eq("key", key), await pubRows(venueId)).limit(1))[0]?.id ?? null;

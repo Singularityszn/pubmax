@@ -90,7 +90,7 @@ export function cleanReceived(raw: unknown): Record<string, number> | null {
 }
 
 /** True when `received` names every line of the order and nothing else. */
-export function receivesEveryLine(order: Pick<SupplierOrder, "lines">, received: Record<string, number>): boolean {
+function receivesEveryLine(order: Pick<SupplierOrder, "lines">, received: Record<string, number>): boolean {
   return Object.keys(received).length === order.lines.length && order.lines.every((line) => Object.hasOwn(received, line.lineKey));
 }
 
