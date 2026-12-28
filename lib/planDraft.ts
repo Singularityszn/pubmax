@@ -316,7 +316,7 @@ export function parsePlanDraft(raw: string | null, now = Date.now()): StoredPlan
 function parsePlanDraftV2(
   raw: string | null,
   now = Date.now(),
-): ParsedPlanDraft | null {
+): ParsedPlanDraft | "expired" | null {
   if (!raw || !Number.isFinite(now) || byteLength(raw) > PLAN_DRAFT_MAX_RAW_BYTES) return null;
   try {
     const value: unknown = JSON.parse(raw);
@@ -327,7 +327,8 @@ function parsePlanDraftV2(
     const expiresAt = canonicalTimestamp(value.expiresAt);
     if (!savedAt || !expiresAt) return null;
     if (savedAt.time > now + PLAN_DRAFT_MAX_FUTURE_SKEW_MS) return null;
-    if (expiresAt.time !== savedAt.time + PLAN_DRAFT_TTL_MS || now >= expiresAt.time) return null;
+    if (expiresAt.time !== savedAt.time + PLAN_DRAFT_TTL_MS) return null;
+    if (now >= expiresAt.time) return "expired";
     const parsedDraft = parseStoredPlanDraft(value.draft, true, now);
     const draft = parsedDraft ? withoutExpiredAcceptedAnchor(parsedDraft, now) : null;
     if (!draft || (draft.provisionalSavedAt !== undefined && draft.provisionalSavedAt !== savedAt.value)) return null;
@@ -344,25 +345,34 @@ function parsePlanDraftV2(
   }
 }
 
-/** Prefer a valid V2 envelope; legacy work keeps only provenance written in its own draft. */
+/** The composer compares both copies. The rollback copy expires with its envelope. */
+export function parsePlanDraftCopies(
+  rawV2: string | null | undefined,
+  rawV1: string | null | undefined,
+  now = Date.now(),
+) {
+  const v2 = parsePlanDraftV2(rawV2 ?? null, now);
+  const legacyDraftMissing = rawV1 === null;
+  if (v2 === "expired") return { plan: null, legacyDraft: null, legacyDraftMissing };
+  const legacyDraft = parsePlanDraft(rawV1 ?? null, now);
+  if (rawV1 === undefined || rawV2 === undefined) return { plan: null, legacyDraft, legacyDraftMissing };
+  const plan: ParsedPlanDraft | null = v2 ?? (legacyDraft && {
+    storageVersion: 1,
+    savedAt: null,
+    expiresAt: null,
+    origin: "manual",
+    draft: legacyDraft,
+    legacy: true,
+  });
+  return { plan, legacyDraft, legacyDraftMissing };
+}
+
 export function parsePlanDraftEnvelope(
   rawV2: string | null,
   rawV1: string | null,
   now = Date.now(),
 ): ParsedPlanDraft | null {
-  const v2 = parsePlanDraftV2(rawV2, now);
-  if (v2) return v2;
-  const draft = parsePlanDraft(rawV1, now);
-  return draft
-    ? {
-        storageVersion: 1,
-        savedAt: null,
-        expiresAt: null,
-        origin: "manual",
-        draft,
-        legacy: true,
-      }
-    : null;
+  return parsePlanDraftCopies(rawV2, rawV1, now).plan;
 }
 
 export function readPlanDraftEnvelope(
