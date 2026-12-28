@@ -23,8 +23,8 @@ describe("one change to a tab", () => {
       [[GUINNESS, WINE], { type: "quantity", line: 1, quantity: 4 }, open(GUINNESS, { ...WINE, quantity: 4 })],
       [[GUINNESS, WINE], { type: "remove", line: 0 }, open(WINE)],
       [[GUINNESS], { type: "close" }, { status: "closed", lines: [GUINNESS] }],
-      [[], { type: "close" }, { status: "closed", lines: [] }],
       [[GUINNESS], { type: "void" }, { status: "void", lines: [GUINNESS] }],
+      [[], { type: "void" }, { status: "void", lines: [] }],
     ];
     for (const [lines, change, after] of cases) expect(changeTab(open(...lines), change)).toEqual(after);
   });
@@ -36,6 +36,9 @@ describe("one change to a tab", () => {
     expect(changeTab(tab, { type: "remove", line: 1 })).toBe(tab);
     expect(changeTab(tab, { type: "add", lines: [{ ...GUINNESS, quantity: 998 }] })).toBe(tab);
     expect(changeTab(full, { type: "add", lines: [GUINNESS] })).toBe(full);
+    // A tab with no drinks sold nothing. It is voided, never closed.
+    const empty = open();
+    expect(changeTab(empty, { type: "close" })).toBe(empty);
     expect(changeTab(full, { type: "add", lines: [{ ...WINE, field: "Wine 3" }] })).not.toBe(full);
     changeTab(tab, { type: "add", lines: [GUINNESS] });
     expect(tab).toEqual(open(GUINNESS));

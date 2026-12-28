@@ -86,7 +86,7 @@ when updating this inventory.
 | pubPalStore | legacy-exception | Multiple inline Supabase configuration checks around private Pub Pal state. |
 | pubCostsStore | factory-ready | A pub's confirmed supplier costs, the drink each belongs to, its draught waste (0332) and the ingredients of its mixed drinks (0343). |
 | pubStockStore | factory-ready | A pub's stock list, its par levels and its latest counts (0333), and the record of every stock change (0340). |
-| pubTabsStore | factory-ready | A pub's tabs: the rounds on each table and what it sold tonight (0341). |
+| pubTabsStore | factory-ready | A pub's tabs: the rounds on each table and what it sold tonight (0345). |
 | pubRewardsStore | factory-ready | Visits a pub confirmed, its rewards and short-lived guest codes (0327). |
 | pubPalToolTurnStore | factory-ready | Ephemeral ElevenLabs tool-turn correlation rows (service role only). |
 | pushTokenStore | factory-ready | Device push registration rows. |

@@ -1,4 +1,4 @@
-// Migration 0341 on real PostgreSQL: only the service role reads a pub's tabs,
+// Migration 0345 on real PostgreSQL: only the service role reads a pub's tabs,
 // a tab opens only through the function that holds the limit and changes only
 // through the function that checks its state and its revision, two changes at
 // once never both win, an attempt sent twice is written once, a line holds a
@@ -39,12 +39,12 @@ const held = (id: string) => pg.sql(asServiceRole(`select revision || ':' || sta
 
 beforeAll(async () => {
   if (postgresSkipReason()) return;
-  pg = await startMigratedPostgres({ label: "pub-tabs-0341", database: "pubmax_pub_tabs_0341" });
+  pg = await startMigratedPostgres({ label: "pub-tabs-0345", database: "pubmax_pub_tabs_0345" });
   pg.sql(`insert into auth.users (id) values ('${USER}'), ('${STAFF}'), ('${LATER}')`);
 }, 300_000);
 afterAll(async () => { await pg?.stop(); });
 
-describe.skipIf(postgresSkipReason())("a pub's tabs (0341)", () => {
+describe.skipIf(postgresSkipReason())("a pub's tabs (0345)", () => {
   it("opens a tab, takes rounds at the revision the caller read, and hands a stale caller the tab as it stands", () => {
     const id = pg.sql(open("Table 4"));
     expect(pg.sql(asServiceRole("select label || ':' || status || ':' || source || ':' || revision || ':' || lines::text || ':' || (closed_at is null) from public.pub_tabs")))
@@ -70,7 +70,7 @@ describe.skipIf(postgresSkipReason())("a pub's tabs (0341)", () => {
         const id = pg.sql(open(`${from} to ${to}`));
         if (from !== "open") expect(pg.sql(change(id, 0, from))).toBe(`saved:1:${from}`);
         const revision = from === "open" ? 0 : 1;
-        const tab = { status: from, lines: [] };
+        const tab = { status: from, lines: ROUND };
         const moves = changeTab(tab, event[to]) !== tab;
         expect(pg.sql(change(id, revision, to))).toBe(moves ? `saved:${revision + 1}:${to}` : `conflict:${revision}:${from}`);
       }
@@ -214,9 +214,9 @@ describe.skipIf(postgresSkipReason())("a pub's tabs (0341)", () => {
 
   it("rolls back to a database the store reads as not ready, and applies again", async () => {
     const { tabsNotReady } = await import("@/lib/pubTabsStore");
-    pg.applyFile(resolve(MIGRATIONS, "rollback/20261227200000_0341_pub_tabs_rollback.sql"));
+    pg.applyFile(resolve(MIGRATIONS, "rollback/20261228101000_0345_pub_tabs_rollback.sql"));
     expect(tabsNotReady(new Error(pg.expectRefusal(asServiceRole("select * from public.pub_tabs"))))).toBe(true);
-    pg.applyFile(resolve(MIGRATIONS, "20261227200000_0341_pub_tabs.sql"));
+    pg.applyFile(resolve(MIGRATIONS, "20261228101000_0345_pub_tabs.sql"));
     expect(pg.sql(asServiceRole("select count(*) from public.pub_tabs"))).toBe("0");
   });
 });

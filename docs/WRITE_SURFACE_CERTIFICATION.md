@@ -1039,7 +1039,7 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Route / methods:** `POST app/api/business/tabs` opens a tab for a place in
   the pub. `PATCH` adds a round, changes a quantity, removes a line, closes
   the tab or voids it.
-- **What they write:** one pub's private tab rows (0341). A tab names a place
+- **What they write:** one pub's private tab rows (0345). A tab names a place
   ("Table 4", "Bar"), never a drinker: no row holds a guest's name, phone,
   email or account. No row holds a payment or a card, and no route takes
   money. Each row records the operator account that opened it and names no
@@ -1050,8 +1050,8 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   A label is 24 characters or fewer. A line is a drink, a quantity from 1 to
   999 and a unit price in whole pence, kept as it was when the line was added.
   A tab holds at most 60 lines. A pub keeps at most 80 tabs open:
-  `open_pub_tab` (0341) counts and inserts under one lock for each pub. The
-  server role cannot write the table. `change_pub_tab` (0341) is the one way a
+  `open_pub_tab` (0345) counts and inserts under one lock for each pub. The
+  server role cannot write the table. `change_pub_tab` (0345) is the one way a
   tab changes: it checks the tab is open at the revision the caller read. A
   caller with an old revision gets 409 `TAB_CHANGED` and the tab as it stands.
   `closed` and `void` are final. The table checks each line again

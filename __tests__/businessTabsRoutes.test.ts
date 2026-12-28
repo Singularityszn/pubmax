@@ -205,13 +205,15 @@ describe("a pub's tabs", () => {
     expect(await tabs()).toMatchObject({ open: [], closed: [closed] });
   });
 
-  it("refuses a tab with no place, a change it cannot read and a tab past the limit", async () => {
+  it("refuses a tab with no place, a change it cannot read, the close of a tab with no drinks and a tab past the limit", async () => {
     state.caller = "alice";
     for (const label of ["", "   ", 4, undefined]) expect(await (await send(POST, "POST", { venueId: PUB, label })).json()).toMatchObject({ code: "INVALID_TAB_LABEL" });
     const tab = await open("Table 4, by the window and the fire");
     expect(tab.label).toBe("Table 4, by the window a");
     for (const body of [{ revision: 0, change: { type: "reopen" } }, { change: { type: "close" } }, { revision: -1, change: { type: "close" } },
-      { revision: 0, change: { type: "add", lines: [{ ...GUINNESS, unitPence: 6.2 }] } }, { revision: 0, change: { type: "remove", line: 0 } }]) {
+      { revision: 0, change: { type: "add", lines: [{ ...GUINNESS, unitPence: 6.2 }] } }, { revision: 0, change: { type: "remove", line: 0 } },
+      // A tab with no drinks does not close, whatever the screen sent.
+      { revision: 0, change: { type: "close" } }]) {
       expect(await (await send(PATCH, "PATCH", { venueId: PUB, id: tab.id, ...body })).json()).toMatchObject({ code: "INVALID_TAB_CHANGE" });
     }
     expect((await send(PATCH, "PATCH", { venueId: PUB, id: "table-4", revision: 0, change: { type: "close" } })).status).toBe(404);
@@ -220,7 +222,7 @@ describe("a pub's tabs", () => {
     for (let at = 1; at < TABS_OPEN_MAX; at += 1) await pubTabsStore().open(PUB, "alice", `Table ${at}`, randomUUID());
     expect(await (await send(POST, "POST", { venueId: PUB, label: "One more" })).json()).toMatchObject({ code: "TABS_FULL" });
     // A closed tab leaves room for the next one.
-    await changed(tab, { type: "close" });
+    await changed(await changed(tab, { type: "add", lines: [GUINNESS] }), { type: "close" });
     expect((await send(POST, "POST", { venueId: PUB, label: "One more" })).status).toBe(201);
     expect((await tabs()).open).toHaveLength(TABS_OPEN_MAX);
   });

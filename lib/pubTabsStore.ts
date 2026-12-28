@@ -1,4 +1,4 @@
-// A pub's tabs - dual backend (process memory + Supabase, migration 0341).
+// A pub's tabs - dual backend (process memory + Supabase, migration 0345).
 // Browser roles hold no grant, so every read and write comes through a route
 // that has checked the caller runs the pub.
 //
@@ -28,7 +28,7 @@ import type { Database, Json } from "@/types/database";
 
 type TabState = Pick<Tab, "status" | "lines">;
 type TabChanged = { outcome: "saved" | "repeated" | "conflict"; tab: Tab } | { outcome: "missing" | "refused" };
-/** A tab remembers the keys of this many of its latest changes. Migration 0341 keeps the same number. */
+/** A tab remembers the keys of this many of its latest changes. Migration 0345 keeps the same number. */
 const KEYS_KEPT = 32;
 
 export type PubTabsStore = {
@@ -46,7 +46,7 @@ export type PubTabsStore = {
 };
 
 const missingTable = missingTables("pub_tabs");
-/** True when a store error means migration 0341 is not applied yet. */
+/** True when a store error means migration 0345 is not applied yet. */
 export const tabsNotReady = (error: unknown): boolean => missingTable(error) || isMissingDatabaseFunction(error);
 
 // ── Memory ───────────────────────────────────────────────────────────────────
