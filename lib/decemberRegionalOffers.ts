@@ -1,6 +1,8 @@
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
+const abercornHours = { days: [1, 2, 3, 4, 5, 6], start: "12:00", end: "18:00" };
+
 const rondoCocktails = {
   dealId: "club",
   title: "Two of the same cocktail for £13.25",
@@ -195,18 +197,19 @@ export const decemberRegionalOffers: PubOffer[] = [
     exceptions: holidays,
   },
   {
-    venueId: "venue-uk-w219429713",
-    name: "The Abercorn Arms",
-    address: "76-78 Church Road, Teddington TW11 8EY",
-    area: "Teddington",
-    town: "Teddington",
-    lat: 51.4286462,
-    lng: -0.338227,
-    checkedAt: "2026-12-17T20:03:26.887Z",
+    venueId: "venue-uk-w219429713", name: "The Abercorn Arms",
+    area: "Teddington", town: "Teddington", address: "76-78 Church Road, Teddington TW11 8EY",
+    lat: 51.4286462, lng: -0.338227, checkedAt: "2026-12-26T05:16:28.965Z",
     source: "https://www.theabercornarms.co.uk/whatson",
     title: "£2.99 draught Amstel",
-    terms: "Guinness costs £3.99. The pub does not specify beer measures. A pint of Coke, Diet Coke, lemonade or juice costs £1.50. The offer is advertised from 11:00, but the pub opens at noon.",
-    windows: [{ days: [1, 2, 3, 4, 5, 6], start: "12:00", end: "18:00" }],
+    terms: "Draught Amstel and Inch’s cost £2.99. Moretti £3.69, Red Stripe and Budvar £3.59, Cruzcampo £3.49, Asahi and Guinness £3.99. Cask Harvey’s £3.39 and Bass £2.99. The pub gives no beer measures. The offer starts at 11am. The pub opens at noon.",
+    windows: [
+      abercornHours,
+      { ...abercornHours, dealId: "abercorn-bottles", title: "Bottles for £1.99 each", terms: "Choose Corona, Peroni or Budweiser." },
+      { ...abercornHours, dealId: "abercorn-soft", title: "A pint of soft drink for £1.50", terms: "Choose Coke, Diet Coke, lemonade or juice." },
+      { ...abercornHours, dealId: "abercorn-spirits", title: "Selected spirits for £1.99 each", terms: "Smirnoff, Morgan’s Spiced, Gordon’s, Gordon’s Pink, Jack Daniel’s or Bell’s. Ask about measures and mixers." },
+      { ...abercornHours, dealId: "abercorn-wine", title: "Medium glasses of wine for £2.99", terms: "Marcel Hubert white or red and Pinot Grigio Blush cost £4.75 for a large glass or £13.99 a bottle. Patterson’s Grove Sauvignon Blanc costs £4.99 for a large glass or £14.99 a bottle." },
+    ],
     exceptions: holidays,
   },
   {
