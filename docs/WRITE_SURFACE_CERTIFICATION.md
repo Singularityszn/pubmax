@@ -1096,7 +1096,7 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   above, through `pubStockStore`, so the limit, the one line for each product
   and the account that wrote a row hold as they do there. A count from the
   sheet is saved by `pubStockStore().count` as a first count only, with its
-  `count` move (0340), and only on a line nothing has moved on. A line the pub
+  `count` move (0344), and only on a line nothing has moved on. A line the pub
   holds is never changed. Only the fields in `lib/pubImport.ts` leave the
   sheet. A column with no field, such as customer names, is dropped before
   any store is called, and the sheet's text is not kept or logged. It writes

@@ -41,12 +41,12 @@ async function saveStock(
       .map(({ row, name }) => ({ row, name, reason: `A list holds ${STOCK_LINES_MAX} lines. Remove one first.` }));
     const counts = lines.flatMap((line) => {
       const stored = now.get(key(line))!;
-      return line.countTenths !== null && takesFirstCount(stored) ? [{ id: stored.id, countTenths: line.countTenths }] : [];
+      return line.countTenths !== null && takesFirstCount(stored) ? [{ id: stored.id, lineKey: key(line), countTenths: line.countTenths }] : [];
     });
     // The store saves a first count only, and only on a line nothing has moved on: a count or a delivery made a moment ago stays.
     for (let at = 0; at < counts.length; at += COUNTS_AT_ONCE) {
       await Promise.all(counts.slice(at, at + COUNTS_AT_ONCE)
-        .map(({ id, countTenths }) => store.count(venueId, accountId, id, countTenths, { seen: 0, ifNeverCounted: true })));
+        .map(({ id, lineKey, countTenths }) => store.count(venueId, accountId, id, lineKey, countTenths, { seen: 0, ifNeverCounted: true })));
     }
     const problems = [...read.problems, ...full].sort((a, b) => a.row - b.row);
     return { lines, problems, saved: { added, alreadyThere: lines.length - added, refused: problems.length, unfinished: false } };
