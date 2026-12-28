@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 import { browserJobCondition } from "./githubExpressions.ts";
+import { STOP_QUEUE_RUN } from "./workflow-release-policy.mjs";
 
 const needsOf = (job) => job.needs === undefined ? [] : Array.isArray(job.needs) ? job.needs : [job.needs];
 const scopeCondition = (condition, scope, shard = 1, { failed = false, event = "push" } = {}) => Boolean(runInNewContext(`(${String(condition ?? true).trim().replace(/^\$\{\{([\s\S]*)\}\}$/, "$1").replace(/(needs|steps)\.([\w-]+)/g, '$1["$2"]')})`, {
@@ -70,13 +71,15 @@ export function scopePolicy(workflows, check) {
           if (where === "e2e.yml / change-scope" || index <= classifier) expected = true;
           // A required check's summary step reports for every scope.
           else if (entry.name === "Fail when a needed job failed or was cancelled") expected = true;
+          // Only a failed job of a merge group stops its run.
+          else if (entry.name === STOP_QUEUE_RUN) expected = false;
           // Every scope installs to validate data; lint and both type checks read code and data packs.
           else if (where === "ci.yml / lint-and-types" && entry.name === "Save the ESLint cache") expected = false;
           else if (where === "ci.yml / lint-and-types") expected = ["Restore the ESLint cache", "Lint", "Lint the pages without the cache", "Run the source gates", "Typecheck"].includes(entry.name) ? types : true;
           else if (["ci.yml / reliability-smoke", "ci.yml / plan-auth"].includes(where)) expected = types;
           else if (where === "ci.yml / production-build" && ["Run related tests", "Report test growth"].includes(entry.name)) expected = false;
-          else if (where === "ci.yml / production-build" && ["Restore job-local caches", "Setup Node", "Fetch the full history for the review scope", "Check changed-file scope"].includes(entry.name)) expected = true;
-          else if (where === "ci.yml / production-build" && ["Install dependencies", "Generate the route types", "Typecheck (TypeScript 6)"].includes(entry.name)) expected = types;
+          else if (where === "ci.yml / production-build" && ["Restore job-local caches", "Setup Node", "Fetch the full history for the review scope", "Check changed-file scope", "Wait for the type check and the build"].includes(entry.name)) expected = true;
+          else if (where === "ci.yml / production-build" && ["Install dependencies", "Copy the checkout for the type check", "Generate the route types", "Typecheck (TypeScript 6)"].includes(entry.name)) expected = types;
           else if (where === "ci.yml / unit-tests") {
             if (["Setup Node", "Install dependencies"].includes(entry.name)) expected = heavy || shard === 1;
             else if (entry.name === "Build slim venue artifacts") expected = shard === 1;
@@ -110,7 +113,7 @@ export function scopePolicy(workflows, check) {
       const steps = build.steps.filter((entry) => scopeCondition(entry.if, scope, 1, { event: "pull_request" })).map((entry) => entry.name);
       assert.deepEqual(steps, ["Checkout", "Classify the change", "Restore job-local caches", "Setup Node",
         "Fetch the full history for the review scope", "Check changed-file scope", "Report test growth",
-        "Install dependencies", "Run related tests"]);
+        "Install dependencies", "Run related tests", "Wait for the type check and the build"]);
     }
   });
   // RLS and Security CI report on every push: their last step fails the check

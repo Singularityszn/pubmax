@@ -1,3 +1,4 @@
+import { dogPolicy } from "@/lib/dogPolicy";
 import type { FairPintEvidence } from "@/lib/fairPint";
 import { priceDateWord } from "@/lib/priceDateWord";
 import { mapSearchNameTier } from "@/lib/mapSearchNameMatch";
@@ -9,7 +10,7 @@ import {
 } from "@/lib/communityPrice";
 import { PRICE_ASK_WINDOW_MS } from "@/lib/priceAskWindow";
 import { observationOrderOf } from "@/lib/priceObservationDate";
-import { newestVenuePints } from "@/lib/newestBeerPrice";
+import { newestVenuePints } from "@/lib/beerPintServing";
 import { getVenueCuration, type Provenance, type VenueCuration } from "@/lib/curation";
 import { cleanVenueName, reviewedVenueAddress } from "@/lib/curatedVenueName.mjs";
 import { verifiedVenuePoint } from "@/lib/verifiedVenuePoint.mjs";
@@ -21,7 +22,7 @@ import {
   pintPriceSplitOf,
   type PintPriceSplit,
 } from "@/lib/pintDropAgreement";
-import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
+import type { DrinkMeasure } from "@/lib/drinkMeasure";
 import { isUncheckedPrice, type PriceEvidence } from "@/lib/pintDropReceipt";
 import { heldFigureEvidenced } from "@/lib/heldPriceEvidence";
 import { formatMoney, type PriceCurrency } from "@/lib/formatGbp";
@@ -30,13 +31,16 @@ import { haversineKm } from "@/lib/haversine";
 import { WALK_KMH } from "@/lib/routeLegs";
 import { firstHttp } from "@/lib/httpUrl";
 import { directVenueImageUrl } from "@/lib/venueImages";
+import type { DrinkCategory } from "@/lib/drinks";
 import {
+  type DrinkBrand,
   findBrand,
   haystackMatchesBrand,
   haystackMatchesCategory,
   parseDrinkCategoryParam,
 } from "@/lib/drinkBrands";
 import {
+  type DrinkSubtype,
   drinkSubtypeMembers,
   haystackIsTopShelf,
   haystackMatchesSubtype,
@@ -54,7 +58,7 @@ import {
   isLivePriceRow,
   type PriceSuperseded,
 } from "@/lib/priceRowEligibility.mjs";
-import { isCiderLabel } from "@/lib/beerPintServing";
+import { isPintPricedDrop } from "@/lib/pintDropPrice";
 import { getVenueAccessibility } from "@/lib/venueAccessibilitySeeds";
 import {
   matchesAccessibilityFilters,
@@ -820,27 +824,6 @@ export function formatSourceReadAge(iso: string | null | undefined, now: Date = 
 //   submissions.
 // Returns null when nothing on offer has earned the map. Ties keep the earlier
 // (newest-first) drop, matching the store's ordering.
-// THE ONE QUESTION every lane below asks first, and the whole of what
-// battle-test D04 added to them.
-//
-// A drop whose measure is not `pint`, or whose drink is a cider, is a real,
-// dated, public observation, and the pub's own drop list still prints it.
-// What it is NOT is evidence about what a pint costs here, so it reaches no
-// band, no cheapest bucket, no confirmation and no Index citation. It is held
-// out rather than scaled in, deliberately: a half of lager is not half the
-// price of a pint of it, and doubling a figure would publish a price nobody
-// paid under the word of the drinker who paid the other one.
-function isPintPricedDrop(drop: SummaryDrop): boolean {
-  return (
-    !drop.optimistic &&
-    drop.provenance !== "demo" &&
-    typeof drop.priceGbp === "number" &&
-    Number.isFinite(drop.priceGbp) &&
-    measureIsPint(drop.measure) &&
-    !isCiderLabel(drop.drink)
-  );
-}
-
 export function corroboratedPriceDrop<D extends SummaryDrop>(
   drops: readonly D[],
   now: number = Date.now(),
@@ -1151,13 +1134,7 @@ function matchesRecordedExtras(venue: Venue, filters: Filters): boolean {
     if (venue.osmFacts?.liveSport !== "yes"
       && !positiveFeatureObservation(source, "liveSports")) return false;
   }
-  if (filters.requireDogFriendly) {
-    const policy = venue.siteFacts?.dogs?.policy;
-    const source = venue.filterHints?.dogsWelcome;
-    if (policy === "not-allowed" || source?.[0] === false) return false;
-    if (policy !== "welcome" && venue.osmFacts?.dog !== "yes" && venue.osmFacts?.dog !== "leashed"
-      && !positiveFeatureObservation(source, "dogsWelcome")) return false;
-  }
+  if (filters.requireDogFriendly && !dogPolicy(venue).matches) return false;
   for (const [required, key] of [[filters.requireDarts, "darts"], [filters.requirePool, "pool"]] as const) {
     if (required && (venueAmenityStatus(venue)[key] === "known-false"
       || (!venue.amenities[key] && venue.filterHints?.amenities[key] !== true))) return false;
@@ -1239,18 +1216,12 @@ function venueDrinkHaystack(venue: Venue): string {
 }
 
 function venueDrinkNamesHaystack(venue: Venue): string {
-  const slimDrinkText = venue.filterHints?.drinkText?.trim();
-  return [
-    slimDrinkText ?? "",
-    venue.cheapestPint,
-    ...venue.prices.map((price) => price.pint_name),
-  ].join(" ");
+  const names = `${venue.filterHints?.drinkText?.trim() ?? ""} ${venue.cheapestPint ?? ""}`;
+  if (venue.prices.length === 0) return names;
+  return `${names} ${venue.prices.map((price) => price.pint_name).join(" ")}`;
 }
 
-function matchesDrinkCategory(venue: Venue, drinkCategory: string): boolean {
-  const category = parseDrinkCategoryParam(drinkCategory);
-  if (!category) return true;
-
+function matchesDrinkCategory(venue: Venue, category: DrinkCategory): boolean {
   const hinted = venue.filterHints?.drinkCategories;
   if (Array.isArray(hinted) && hinted.some((c) => c === category)) return true;
 
@@ -1265,49 +1236,44 @@ function matchesDrinkCategory(venue: Venue, drinkCategory: string): boolean {
   return haystackMatchesCategory(venueDrinkHaystack(venue), category);
 }
 
-function matchesDrinkBrand(venue: Venue, drinkBrand: string): boolean {
-  const needle = drinkBrand.trim();
-  if (!needle) return true;
-  const hit = findBrand(needle);
-  // Unknown brand ids must not no-op — treat as no match.
-  if (!hit) return false;
-
+function matchesDrinkBrand(venue: Venue, brand: DrinkBrand): boolean {
   const hinted = venue.filterHints?.drinkBrands;
-  if (Array.isArray(hinted) && hinted.includes(hit.brand.id)) return true;
+  if (Array.isArray(hinted) && hinted.includes(brand.id)) return true;
 
-  return haystackMatchesBrand(venueDrinkHaystack(venue), hit.brand);
+  return haystackMatchesBrand(venueDrinkHaystack(venue), brand);
 }
 
-function matchesDrinkSubtype(
-  venue: Venue,
-  drinkSubtype: string,
-  drinkCategory: string,
-): boolean {
-  const needle = drinkSubtype.trim();
-  if (!needle) return true;
-  // Unknown subtype ids must not no-op — treat as no match (same as brand).
-  const subtype = parseDrinkSubtypeParam(needle);
-  if (!subtype) return false;
-  // A subtype only refines its own family. When the active category disagrees
-  // (a stale chip, a hand-edited URL), the refinement is dropped rather than
-  // silently filtering against the wrong parent.
-  const category = parseDrinkCategoryParam(drinkCategory);
-  if (category && category !== subtype.category) return true;
+// Pins and results split the same rows into fresh cohorts. Keep only the last
+// subtype for those rows, and let it go when the map replaces them.
+const MAX_CACHED_MENUS = 1024;
+const MAX_CACHED_MENU_LENGTH = 512;
+const subtypeMatchers = new WeakMap<readonly Venue[], {
+  subtype: DrinkSubtype;
+  matches: (venue: Venue) => boolean;
+}>();
+
+function drinkSubtypeMatcher(rows: readonly Venue[], subtype: DrinkSubtype) {
+  const previous = subtypeMatchers.get(rows);
+  if (previous?.subtype === subtype) return previous.matches;
+
+  const byName = new Map<string, boolean>();
   const members = drinkSubtypeMembers(subtype);
+  const matches = (venue: Venue) => {
+    const hinted = venue.filterHints?.drinkSubtypes;
+    if (Array.isArray(hinted) && members.some((member) => hinted.includes(member.id))) return true;
 
-  const hinted = venue.filterHints?.drinkSubtypes;
-  if (Array.isArray(hinted) && members.some((member) => hinted.includes(member.id))) return true;
-
-  // A subtype describes a drink product, not venue prose. Product names avoid
-  // treating copy such as "dark timber" or "Japanese-inspired room" as menu
-  // evidence while still covering both slim cheapest-pint and hydrated rows.
-  const haystack = venueDrinkNamesHaystack(venue);
-  if (members.some((member) => haystackMatchesSubtype(haystack, member))) return true;
-  // Brand knowledge closes the gap the text can't: "GUINNESS" is a stout
-  // without ever saying so. Check every stocked brand rather than returning
-  // the first recognized one, so a Guinness + Amstel pub matches both stout
-  // and lager refinements.
-  return members.some((member) => haystackMatchesSubtypeBrand(haystack, member));
+    // Keep menu separators intact. A changed pint label or hydrated menu must
+    // use its own answer even when the venue id and price stay the same.
+    const names = venueDrinkNamesHaystack(venue);
+    const cached = byName.get(names);
+    if (cached !== undefined) return cached;
+    const result = members.some((member) => haystackMatchesSubtype(names, member))
+      || members.some((member) => haystackMatchesSubtypeBrand(names, member));
+    if (byName.size < MAX_CACHED_MENUS && names.length <= MAX_CACHED_MENU_LENGTH) byName.set(names, result);
+    return result;
+  };
+  subtypeMatchers.set(rows, { subtype, matches });
+  return matches;
 }
 
 function matchesTopShelf(venue: Venue, topShelfOnly: boolean): boolean {
@@ -1329,20 +1295,25 @@ export function filterVenues(
   openNowState: (venueId: string) => boolean | "unknown" = () => "unknown",
   pintSignals: PintCapSignals | null = null,
   allowVenueContributor = true,
+  sourceVenues: readonly Venue[] = venues,
 ): Venue[] {
   const query = filters.query.trim().toLowerCase();
-  const drinkCategory = filters.drinkCategory?.trim() ?? "";
   const drinkBrand = filters.drinkBrand?.trim() ?? "";
   const drinkSubtype = filters.drinkSubtype?.trim() ?? "";
   const topShelfOnly = filters.topShelfOnly === true;
-  const selectedCategory = parseDrinkCategoryParam(drinkCategory);
+  const selectedBrand = drinkBrand ? findBrand(drinkBrand)?.brand : null;
+  const selectedCategory = parseDrinkCategoryParam(filters.drinkCategory);
   const selectedSubtype = parseDrinkSubtypeParam(drinkSubtype);
-  const subtypeRefinesCategory =
-    selectedCategory !== null &&
-    selectedSubtype?.category === selectedCategory;
+  if ((drinkSubtype && !selectedSubtype) || (drinkBrand && !selectedBrand)) return [];
+  // Drop a stale refinement from a different family. A valid refinement
+  // already proves its parent, even when only a brand implies the subtype.
+  const matchesSubtype = selectedSubtype && (!selectedCategory || selectedSubtype.category === selectedCategory)
+    ? drinkSubtypeMatcher(sourceVenues, selectedSubtype)
+    : null;
   // "" / "all" → every zone; a concrete zone narrows to that fare zone only.
   const zoneSelection = parseZoneParam(filters.zone);
   return venues.filter((venue) => {
+    if (matchesSubtype && !matchesSubtype(venue)) return false;
     // maxPrice is explicitly the maximum pint-price control. Cocktail and food
     // anchors use their own type-relative bands and must not be compared with
     // a pub pint's absolute price cap.
@@ -1363,18 +1334,6 @@ export function filterVenues(
       accessibleToilet: filters.requireAccessibleToilet,
       seatedService: filters.requireSeatedService,
     });
-    const matchesSubtype = matchesDrinkSubtype(
-      venue,
-      drinkSubtype,
-      drinkCategory,
-    );
-    // Matching a valid subtype is stronger evidence for its own parent than a
-    // broad category keyword. "GUINNESS" can prove stout even though its name
-    // contains neither "beer" nor "stout".
-    const matchesCategory =
-      matchesDrinkCategory(venue, drinkCategory) ||
-      (subtypeRefinesCategory && matchesSubtype);
-
     return (
       matchesVenueQuery(venue, query) &&
       matchesPrice &&
@@ -1384,9 +1343,8 @@ export function filterVenues(
       matchesPintDrops &&
       matchesOpenNow &&
       matchesAccessibility &&
-      matchesCategory &&
-      matchesDrinkBrand(venue, drinkBrand) &&
-      matchesSubtype &&
+      (!selectedCategory || matchesSubtype !== null || matchesDrinkCategory(venue, selectedCategory)) &&
+      (!selectedBrand || matchesDrinkBrand(venue, selectedBrand)) &&
       matchesTopShelf(venue, topShelfOnly) &&
       venueMatchesZone(venue.zone, zoneSelection)
     );

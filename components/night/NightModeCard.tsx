@@ -809,7 +809,6 @@ function NightModeSheet({
           method: "POST",
           headers: {
             "content-type": "application/json",
-            authorization: `Bearer ${memberToken}`,
           },
           body: JSON.stringify(
             completePlanPayload(
@@ -819,7 +818,7 @@ function NightModeSheet({
               endingSelection,
             ),
           ),
-        });
+        }, { seat: memberToken });
         const body = await response.json().catch(() => null);
         if (!response.ok) {
           throw new Error(

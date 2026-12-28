@@ -162,7 +162,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   const seat = await planSeatToken(request, id, body.memberToken);
   if ("response" in seat) return seat.response;
   let current: PlanState | null = null;
-  if (hasStops || editDetails) {
+  if (hasStops || editDetails || nightContext) {
     const read = await planStateResult(id);
     if (!read.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
     if (!read.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
@@ -190,10 +190,13 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   // route only with a valid V2 proof over the exact new order.
   const upgrade = checkAnchoredUpgrade(stops, body.groundingProof, body.operationKey);
   if ("done" in upgrade) return upgrade.done;
+  // A route write replaces night_context. Only an explicit details edit can change its note.
+  const note = editDetails?.note === undefined ? current?.plan.note : editDetails.note;
+  const savedContext = nightContext && note !== undefined ? { ...nightContext, note } : nightContext;
   const result = await planStore().update(id, seat.token, {
     ...(status ? { status } : {}),
-    ...(nightContext ? { context: nightContext } : {}),
-    ...(editDetails ? { editDetails } : {}),
+    ...(savedContext ? { context: savedContext } : {}),
+    ...(editDetails ? { editDetails: { ...editDetails, note } } : {}),
     ...(stops ? { stops, expectedRouteRevision, groundedUpgrade: upgrade.groundedUpgrade || Boolean(savedAnchor && stops[0]?.venueId === savedAnchor) } : {}),
   });
   if (!result.ok) return planUpdateError(result.error);

@@ -72,6 +72,23 @@ describe("GET /api/image-proxy", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  it("recovers a transient gateway error within the original request deadline", async () => {
+    const fetchPhoto = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(null, { status: 502 }))
+      .mockResolvedValueOnce(upstream(await photograph(8, 8)));
+    const res = await GET(req("https://example.com/p.jpg"));
+    expect(res.status).toBe(200);
+    expect(fetchPhoto).toHaveBeenCalledTimes(2);
+    expect(fetchPhoto.mock.calls[1]?.[1]?.signal).toBe(fetchPhoto.mock.calls[0]?.[1]?.signal);
+  });
+
+  it("respects a provider asking the proxy to retry later", async () => {
+    const fetchPhoto = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      new Response(null, { status: 503, headers: { "retry-after": "120" } }));
+    expect((await GET(req("https://example.com/p.jpg"))).status).toBe(502);
+    expect(fetchPhoto).toHaveBeenCalledTimes(1);
+  });
+
   it("refuses SVG — executable content must never be served same-origin", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response("<svg onload=alert(1)></svg>", {

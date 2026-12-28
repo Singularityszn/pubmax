@@ -18,17 +18,18 @@ export async function noteResetAsked(local: TabStorage | null, session: TabStora
 }
 
 /**
- * The person is on this tab, so the guest here is them, and so is the guest whose tab asked for this link.
+ * The person is on this tab, so the guest here is them, and so is the guest whose tab asked for this link
+ * before `openedAt`, when the link opened this page. A request made since then is somebody else's.
  * Written before the session is installed. Returns the way back, for a session that was not.
  */
 export async function noteResetSignIn(
   local: TabStorage | null, session: TabStorage | null,
-  signedIn: { access_token: string; user: { email?: string | null } },
+  signedIn: { access_token: string; user: { email?: string | null } }, openedAt: number | null,
 ): Promise<() => void> {
   const token = signedIn.access_token;
   const address = await addressHash(signedIn.user.email);
   if (address) notePlanLinkOpened(local, session, { id: address, address });
-  const takeBackLink = noteLinkSignIn(local, address ?? null, token, address);
+  const takeBackLink = noteLinkSignIn(local, address ?? null, token, address, openedAt ?? null);
   noteTabSignIn(session, token, address);
   const takeBackPlan = holdGuestPlanForTabSignIn(local, session, token, address);
   return () => { takeBackPlan(); takeBackLink(); };

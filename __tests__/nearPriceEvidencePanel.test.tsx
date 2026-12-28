@@ -12,6 +12,11 @@ import type { NearMeCard } from "@/lib/nearMeAnswer";
 
 const auth = vi.hoisted(() => ({ identityResolved: true, user: { id: "owner-one" } as { id: string } | null }));
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => auth }));
+vi.mock("@/components/map/VenuePriceSubmit", () => ({
+  default: ({ venueId, onLogged }: { venueId: string; onLogged: (id: string) => void }) => (
+    <button type="button" className="submitPrice" onClick={() => onLogged(venueId)}>{venueId}</button>
+  ),
+}));
 beforeEach(() => { auth.identityResolved = true; auth.user = { id: "owner-one" }; });
 
 type MissionProps = { cards: readonly NearMeCard[]; enabled: boolean };
@@ -257,6 +262,30 @@ async function retryWithPendingMissionRead() {
     failRender: () => { failRender = true; },
   };
 }
+
+it("keeps the open form at the answered pub until the next pub is opened explicitly", async () => {
+  sessionStorage.clear();
+  const { default: Mission } = await import("@/components/nearme/NearPriceEvidenceMission");
+  const read = vi.spyOn(missionRequests, "authedActionFetch").mockImplementation(async (url) => {
+    const venueId = new URL(String(url), "http://localhost").searchParams.get("venueId");
+    return Response.json({ status: "ready", mission: { venueId, reason: "missing" } });
+  });
+  host = document.createElement("div");
+  document.body.appendChild(host);
+  root = createRoot(host);
+  await act(async () => root!.render(<Mission cards={[...cards, ...laterCards]} enabled />));
+  const click = async (selector: string) => act(async () => host!.querySelector<HTMLButtonElement>(selector)!.click());
+  await click(".pemOpen");
+  await click(".submitPrice");
+  expect(host.querySelector(".submitPrice")?.textContent).toBe("pub-one");
+  expect(host.querySelector(".pemHeading")?.textContent).toContain("The First Pub");
+  await click(".pemSkip");
+  expect(host.querySelector(".submitPrice")).toBeNull();
+  expect(host.querySelector(".pemHeading")?.textContent).toContain("The Second Pub");
+  await click(".pemOpen");
+  expect(host.querySelector(".submitPrice")?.textContent).toBe("pub-two");
+  expect(read).toHaveBeenCalledTimes(2);
+});
 
 it("retains the named retry position when real mission controls arrive after their data read", async () => {
   const pending = await retryWithPendingMissionRead();

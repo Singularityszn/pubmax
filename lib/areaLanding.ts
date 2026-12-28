@@ -11,7 +11,7 @@ import { LONDON_BOROUGHS, slugifyBorough } from "@/lib/boroughs";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { comparePriceRows } from "@/lib/drinkBrandLanding";
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource, oldestPintRead } from "@/lib/drinks";
-import { newestVenuePints } from "@/lib/newestBeerPrice";
+import { newestVenuePints } from "@/lib/beerPintServing";
 import { getNightAreasForCity, type NightArea, type NightAreaSlug } from "@/lib/nightAreas";
 import {
   assignVenueToNightArea,

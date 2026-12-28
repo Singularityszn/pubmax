@@ -142,6 +142,23 @@ describe("a map whose packs disagree with the baked revision", () => {
     ]);
   });
 
+  it("recovers a stale cell cache entry without accepting rows from the wrong pack", async () => {
+    const { createSlimShardLoader, drain } = await productionLoader();
+    const bodies = londonPacks({ manifest: BAKED, core: BAKED, cell: BAKED });
+    const manifest = bodies["/data/venues_slim.manifest.json"] as { shards: { hash?: string }[] };
+    const hash = "b9f953e3f0fa1234";
+    defined(manifest.shards[1]).hash = hash;
+    const path = "/data/venues_slim.cell.e.json";
+    bodies[path] = { hash, rows: [row("current", 51.48, 0.05)] };
+    bodies[`${path}?h=${hash}`] = { hash: "705c3aa5de211234", rows: [row("old", 51.48, 0.05)] };
+    serve({ bodies });
+    const loader = createSlimShardLoader("london");
+    await loader.initialResult(OPENING);
+    expect((await loader.inBounds(OUTER)).map((venue) => venue.id)).toEqual(["current"]);
+    expect(requests.filter((url) => url.startsWith(path))).toHaveLength(2);
+    expect(drain()).toEqual([]);
+  });
+
   it("still refuses a shard that disagrees with its own manifest, and says so", async () => {
     const { createSlimShardLoader, drain } = await productionLoader();
     serve({ bodies: londonPacks({ manifest: BAKED, core: "previous", cell: BAKED }) });
@@ -152,6 +169,28 @@ describe("a map whose packs disagree with the baked revision", () => {
     expect(drain()).toEqual([
       `map shard revision skew: expected ${BAKED}, served previous, refused`,
     ]);
+  });
+
+  // A refused pack leaves pins off the map until the page reloads. On a
+  // document from a replaced build only the deployment check can do that.
+  it.each([
+    ["refused", 1],
+    ["adopted", 0],
+    ["unread", 0],
+  ] as const)("asks for the deployment check when packs are %s: %i time", async (outcome, asks) => {
+    const page = new EventTarget();
+    vi.stubGlobal("window", page);
+    const { reportMapDataRevisionSkew } = await import("@/lib/mapDataRevision");
+    const { DEPLOYMENT_SKEW_CHECK_EVENT } = await import("@/lib/deploymentSkewRecovery");
+    const onCheck = vi.fn();
+    page.addEventListener(DEPLOYMENT_SKEW_CHECK_EVENT, onCheck);
+
+    // Two cells of one pan: one ask for the page view, not one for each cell.
+    for (const served of ["cell-a", "cell-b"]) {
+      reportMapDataRevisionSkew({ asset: "shard", outcome, expected: BAKED, served });
+    }
+
+    expect(onCheck).toHaveBeenCalledTimes(asks);
   });
 
   it("re-reads the core under the adopted revision after a baked-revision guess painted", async () => {

@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   latestJourneyForDay,
-  mergeTimetableSchedules,
   nextFromSchedulesAfter,
   serviceFrameNowMinutes,
   stableCacheControl,
   summarizeLineStatuses,
 } from "@/lib/lastTrain.server";
+import { mergeTimetableSchedules } from "@/lib/tflTimetableRead.server";
 
 describe("last-train server seams", () => {
   it("selects latest matching journey and keeps after-midnight service latest", () => {
@@ -78,12 +78,17 @@ describe("last-train server seams", () => {
     );
   });
 
-  it("aggregates disrupted lines and ignores good service", () => {
-    const result = summarizeLineStatuses([
+  it("aggregates disrupted lines, and ignores good service and the overnight Service Closed only", () => {
+    const statuses = [
       {
         id: "victoria",
         name: "Victoria",
         lineStatuses: [{ statusSeverityDescription: "Good Service" }],
+      },
+      {
+        id: "jubilee",
+        name: "Jubilee",
+        lineStatuses: [{ statusSeverityDescription: "Service Closed" }],
       },
       {
         id: "central",
@@ -95,9 +100,13 @@ describe("last-train server seams", () => {
         name: "District",
         lineStatuses: [{ statusSeverityDescription: "Part Closure" }],
       },
-    ]);
+    ];
+    const result = summarizeLineStatuses(statuses, new Date("2026-07-12T01:30:00.000Z"));
 
     expect(result.summary).toBe("Central: Severe Delays · District: Part Closure");
     expect([...result.affectedLineIds]).toEqual(["central", "district"]);
+
+    const evening = summarizeLineStatuses(statuses, new Date("2026-07-12T19:00:00.000Z"));
+    expect(evening.summary).toBe("Jubilee: Service Closed · Central: Severe Delays · District: Part Closure");
   });
 });

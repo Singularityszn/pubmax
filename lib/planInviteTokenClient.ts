@@ -29,7 +29,9 @@ export type PlanInviteTokenSnapshot = {
 };
 
 const live = new Map<string, PlanInviteTokenSnapshot>();
-const inFlight = new Map<string, Promise<string | null>>();
+type RepeatStop = { venueId: string; startTime: string };
+type InviteRead = PlanInviteTokenSnapshot & { singleStop?: RepeatStop };
+const inFlight = new Map<string, Promise<InviteRead | null>>();
 
 let watchedViewer: AbortSignal | undefined;
 
@@ -181,18 +183,22 @@ export function watchInviteRotations(planId: string, onChange: () => void) {
   };
 }
 
-async function readInvite(planId: string): Promise<PlanInviteTokenSnapshot> {
+async function readInvite(planId: string): Promise<InviteRead> {
   try {
     const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" });
     if (!response.ok) {
       discardBody(response);
       return { state: "unavailable", token: null };
     }
-    const body = await response.json() as { inviteToken?: unknown } | null;
+    const body = await response.json() as {
+      inviteToken?: unknown; plan?: { startTime?: unknown }; stops?: { venueId?: unknown }[];
+    } | null;
     const token = body?.inviteToken;
-    return typeof token === "string" && token
-      ? { state: "ready", token }
-      : { state: "missing", token: null };
+    if (typeof token !== "string" || !token) return { state: "missing", token: null };
+    const startTime = body?.plan?.startTime;
+    const venueId = Array.isArray(body?.stops) && body.stops.length === 1 ? body.stops[0]?.venueId : null;
+    const singleStop = typeof venueId === "string" && typeof startTime === "string" ? { venueId, startTime } : undefined;
+    return { state: "ready", token, singleStop };
   } catch {
     return { state: "unavailable", token: null };
   }
@@ -204,20 +210,30 @@ async function readInvite(planId: string): Promise<PlanInviteTokenSnapshot> {
  * Concurrent callers share one request, so several share surfaces on one page
  * cost one read between them.
  */
-export function refreshPlanInviteToken(planId: string): Promise<string | null> {
+function refreshInvite(planId: string): Promise<InviteRead | null> {
   watchViewer();
   const pending = inFlight.get(planId);
   if (pending) return pending;
-  const request: Promise<string | null> = readInvite(planId).then((result) => {
+  const request = readInvite(planId).then((result) => {
     // A departure or rotation retires the read, even if the response arrives later.
     if (inFlight.get(planId) !== request) return null;
-    publish(planId, result);
-    return result.token;
+    publish(planId, { state: result.state, token: result.token });
+    return result;
   }).finally(() => {
     if (inFlight.get(planId) === request) inFlight.delete(planId);
   });
   inFlight.set(planId, request);
   return request;
+}
+
+// A returning host may have edited the saved Plan on another device. Compare
+// each caller's draft with the same response that supplied the invite link.
+export async function refreshPlanInviteToken(planId: string, expected?: RepeatStop): Promise<string | null> {
+  const result = await refreshInvite(planId);
+  if (!result?.token || live.get(planId)?.token !== result.token) return null;
+  if (expected && (result.singleStop?.venueId !== expected.venueId ||
+      Date.parse(result.singleStop.startTime) !== Date.parse(expected.startTime))) return null;
+  return result.token;
 }
 
 /**

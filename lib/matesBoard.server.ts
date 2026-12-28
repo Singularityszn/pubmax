@@ -4,7 +4,8 @@ import "server-only";
 // points from lib/points.server.ts.
 //
 // A mate here is a live mutual follow with no block or mute either way, asked
-// through the one check (isUnmutedMate in lib/socialMutual.server.ts). A
+// through the one check for a list (unmutedMatesAmong in
+// lib/socialMutual.server.ts), so the checks do not add reads for each mate. A
 // private account lets its mates read the rest of its profile, and the board
 // reaches mates alone, so a private mate stays on it. A handle moderation
 // withdrew from public view never shows. A relationship or withdrawal read that
@@ -23,15 +24,15 @@ import type { BoardPricePoints, PointsStanding } from "@/lib/points";
 import { readPointsStanding } from "@/lib/points.server";
 import { profileStore, type ProfileRecord } from "@/lib/profileStore";
 import { createSocialCrewStore } from "@/lib/socialCrewStore";
-import { isUnmutedMate, type MateViewer } from "@/lib/socialMutual.server";
+import { unmutedMatesAmong, type MateViewer } from "@/lib/socialMutual.server";
 
 /** How many people's points are read at once. */
 const STANDING_READS_AT_ONCE = 6;
 
 export type MatesBoardDependencies = {
   listMutuals(handle: string): Promise<string[]>;
-  /** Live mutual, no block and no mute either way. Throws when it cannot tell. */
-  isMate(viewer: MateViewer, handle: string): Promise<boolean>;
+  /** The handles that are live mutuals with no block and no mute either way, with their profiles. Throws when it cannot tell. */
+  mates(viewer: MateViewer, handles: readonly string[]): Promise<ReadonlyMap<string, ProfileRecord>>;
   /** The handles moderation withdrew from public view. Throws when it cannot tell. */
   withdrawn(handles: readonly string[]): Promise<ReadonlySet<string>>;
   profile(handle: string): Promise<ProfileRecord | null>;
@@ -40,7 +41,7 @@ export type MatesBoardDependencies = {
 
 const defaultDependencies = (now = Date.now()): MatesBoardDependencies => ({
   listMutuals: (handle) => followStore().listMutuals(handle),
-  isMate: (viewer, handle) => isUnmutedMate(viewer, handle),
+  mates: unmutedMatesAmong,
   withdrawn: withdrawnHandles,
   profile: (handle) => profileStore().getByHandle(handle),
   standing: (owner, scope) => readPointsStanding(owner, undefined, scope, now),
@@ -73,7 +74,7 @@ export async function readMateNames(
   dependencies: Partial<MatesBoardDependencies> = {},
 ): Promise<MateNamesAnswer> {
   const { self, mates } = await readVisibleMates(viewer, { ...defaultDependencies(), ...dependencies });
-  return { rows: [{ handle: self, self: true }, ...mates.map((handle) => ({ handle, self: false }))] };
+  return { rows: [{ handle: self, self: true }, ...mates.map(({ handle }) => ({ handle, self: false }))] };
 }
 
 type CrewRoster = { kind: "preview" } | { kind: "member"; title: string; members: readonly { handle: string }[] };
@@ -95,19 +96,19 @@ export async function readCrewMatesBoard(
 /** The reader and the mates they may see, after every mate, block, mute and withdrawal check. */
 async function readVisibleMates(
   viewer: MateViewer,
-  deps: Pick<MatesBoardDependencies, "listMutuals" | "isMate" | "withdrawn">,
+  deps: Pick<MatesBoardDependencies, "listMutuals" | "mates" | "withdrawn">,
   roster?: ReadonlySet<string>,
-): Promise<{ self: string; mates: string[]; capped: boolean }> {
+): Promise<{ self: string; mates: { handle: string; profile: ProfileRecord }[]; capped: boolean }> {
   const self = normalizeViewerHandle(viewer.handle);
 
   const candidates = [...new Set((await deps.listMutuals(viewer.handle)).map(normalizeViewerHandle))]
     .filter((handle) => handle && handle !== self && (!roster || roster.has(handle)))
     .sort();
   const checked = candidates.slice(0, MATES_BOARD_MAX_MATES);
-  const allowed = await Promise.all(checked.map((handle) => deps.isMate(viewer, handle)));
-  const mutual = checked.filter((_, index) => allowed[index]);
+  const allowed = checked.length ? await deps.mates(viewer, checked) : new Map<string, ProfileRecord>();
+  const mutual = checked.filter((handle) => allowed.has(handle));
   const hidden = mutual.length ? await deps.withdrawn(mutual) : new Set<string>();
-  const mates = mutual.filter((handle) => !hidden.has(handle));
+  const mates = mutual.filter((handle) => !hidden.has(handle)).map((handle) => ({ handle, profile: allowed.get(handle)! }));
   return { self, mates, capped: candidates.length > checked.length };
 }
 
@@ -118,8 +119,8 @@ async function readBoard(
 ): Promise<MatesBoardAnswer> {
   const { self, mates, capped } = await readVisibleMates(viewer, deps, roster);
 
-  const people = (await Promise.all([self, ...mates].map((handle) => deps.profile(handle))))
-    .filter((profile): profile is ProfileRecord => profile !== null);
+  const own = await deps.profile(self);
+  const people = [...(own ? [own] : []), ...mates.map(({ profile }) => profile)];
   const standings = await inTurns(people, (profile) => deps.standing(profile, profile.id === viewer.profileId ? "self" : "mutual"));
 
   const rows: MatesBoardRow[] = people.map((profile, index) => {

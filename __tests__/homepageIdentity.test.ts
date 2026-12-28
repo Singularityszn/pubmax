@@ -49,8 +49,9 @@ describe("homepage identity", () => {
       "text/html",
     );
     const scripts = document.querySelectorAll('script[type="application/ld+json"]');
-    expect(scripts).toHaveLength(1);
-    const graph = JSON.parse(scripts.item(0).textContent ?? "");
+    expect(scripts).toHaveLength(2);
+    const graph = Array.from(scripts, (script) => JSON.parse(script.textContent ?? ""));
+    for (const node of graph) expect(node["@context"]).toBe("https://schema.org");
     const application = graph.find((node: Record<string, unknown>) => node["@type"] === "WebApplication");
     const page = graph.find((node: Record<string, unknown>) => node["@type"] === "WebPage");
     expect(application).toMatchObject({

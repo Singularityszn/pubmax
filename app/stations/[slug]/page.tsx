@@ -1,3 +1,4 @@
+import { stationDisplayName } from "@/lib/stationSearch";
 import { median } from "@/lib/zones";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
@@ -24,6 +25,8 @@ import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset
 import { FEW_LISTED_PINTS, nearbyStationPlaces, STATION_RADIUS_METRES, stationFromSlug, stations, stationSlug } from "@/lib/stationPages";
 import { slugifyBorough } from "@/lib/boroughs";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { landmarks } from "@/lib/landmarks";
+import { nearestLandmarksIn } from "@/lib/landmarkVenueProximity";
 import { londonBoroughAt } from "@/lib/londonBasePubs.server";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -85,22 +88,22 @@ const stationGuide = cache(async (slug: string) => {
   const hasBars = places.some(({ venue }) => venue.kind === "bar");
   const hasPubs = places.some(({ venue }) => venue.kind !== "bar");
   const kind = !first && hasBars ? (hasPubs ? "Pubs and bars" : "Bars") : "Pubs";
-  const plainTitle = `${kind} near ${station.name} station`;
+  const plainTitle = `${kind} near ${stationDisplayName(station.name)}`;
   const title = first ? `${plainTitle}, cheapest pints first` : plainTitle;
   const { cheapest, stale } = stationPintAnswer(station, first);
   const searchTitle = first?.evidence?.observedAt && !stale ? pricedTitle(plainTitle, first.price) : plainTitle;
   const answer = cheapest
     ? `${cheapest.text}${stale ? " Check this older price at the bar." : ""}`
-    : `We have no listed pint prices within 1 km of ${station.name} station yet.`;
+    : `We have no listed pint prices within 1 km of ${stationDisplayName(station.name)} yet.`;
   const typical = median(pubs.map((row) => row.price));
   const faq = cheapest ? [
-    { question: `What is the cheapest pint near ${station.name} station?`, answer: cheapest.text },
+    { question: `What is the cheapest pint near ${stationDisplayName(station.name)}?`, answer: cheapest.text },
     {
-      question: `How many pubs near ${station.name} station list a pint price?`,
-      answer: `${pubs.length} ${pubs.length === 1 ? "pub" : "pubs"} within 1 km of ${station.name} station ${pubs.length === 1 ? "has" : "have"} a listed pint price on PUBMAXX.`,
+      question: `How many pubs near ${stationDisplayName(station.name)} list a pint price?`,
+      answer: `${pubs.length} ${pubs.length === 1 ? "pub" : "pubs"} within 1 km of ${stationDisplayName(station.name)} ${pubs.length === 1 ? "has" : "have"} a listed pint price on PUBMAXX.`,
     },
     ...(typical === null || pubs.length < 3 ? [] : [{
-      question: `How much is a pint near ${station.name} station?`,
+      question: `How much is a pint near ${stationDisplayName(station.name)}?`,
       answer: `The middle price is ${formatPrice(typical)}, from the cheapest listed pint at each of ${pubs.length} pubs within 1 km.`,
     }]),
   ] : [];
@@ -120,16 +123,20 @@ const stationGuide = cache(async (slug: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const { searchTitle, answer, pubs, places } = await stationGuide(slug);
+  const { searchTitle, answer, pubs, places, further, nextStations, borough } = await stationGuide(slug);
   const first = pubs[0];
   const distance = first
     ? ` ${stationDistance(first.distanceMetres)} ${first.street ? "estimated walk" : "in a straight line"}.`
     : "";
-  return infoPageMetadata(
-    `/stations/${slug}`,
-    searchTitle,
-    !first && places[0] ? `${answer} Find ${places[0].venue.name} on the map.` : `${answer}${distance}`,
-  );
+  const nearby = places[0];
+  const beyond = further[0];
+  const next = nextStations[0];
+  const alternative = nearby ? `Find ${nearby.venue.name} on the map.`
+    : beyond ? `See listed pints further out at ${beyond.venue.name}.`
+    : next ? `Compare listed pints near ${next.station.name} station.`
+    : borough ? `Explore pub prices across ${borough}.`
+    : "Compare pint prices across London.";
+  return infoPageMetadata(`/stations/${slug}`, searchTitle, first ? `${answer}${distance}` : `${answer} ${alternative}`);
 }
 
 function stationDistance(metres: number) {
@@ -143,6 +150,7 @@ function stationDistance(metres: number) {
 export default async function StationPage({ params }: Props) {
   const { slug } = await params;
   const { station, pubs, quiet, places, further, nextStations, borough, beers, title, answer, cheapest, stale, faq, mapHref } = await stationGuide(slug);
+  const sights = nearestLandmarksIn([station.lng, station.lat], 3, 1, landmarks);
   const nightHref = await londonNightHref(pubs.map(({ venue }) => venue.id));
   const placeHeading = !quiet ? "Nearby bars" : pubs.length ? "Also near the station" : "Nearby on the map";
   return <main id="main" className="boroughPage listingShell">
@@ -152,7 +160,7 @@ export default async function StationPage({ params }: Props) {
         { name: "London stations", path: "/stations" },
         { name: title, path: `/stations/${slug}` },
       ],
-      listName: `Listed pint prices near ${station.name} station`,
+      listName: `Listed pint prices near ${stationDisplayName(station.name)}`,
       rows: pubs.map(({ venue, evidence }, index) => ({
         rank: index + 1,
         venueId: venue.id,
@@ -203,7 +211,7 @@ export default async function StationPage({ params }: Props) {
       </section>}
       {further.length > 0 && <section className="boroughSection" aria-labelledby="further-out">
         <h2 id="further-out">Listed pints further out</h2>
-        <p>These pubs are more than 1 km from {station.name} station.</p>
+        <p>These pubs are more than 1 km from {stationDisplayName(station.name)}.</p>
         <RowList label="Listed pints further out" className="boroughRows listingRead">
           {further.map(({ venue, price, distanceMetres, evidence }) => <RowListItem key={venue.id}
             href={`/pubs/${encodeURIComponent(venue.id)}` as Route} title={venue.name}
@@ -213,11 +221,19 @@ export default async function StationPage({ params }: Props) {
         </RowList>
       </section>}
       <PlaceBeerLinks landings={beers} />
+      {sights.length > 0 && <section className="boroughSection" aria-labelledby="nearby-landmarks">
+        <h2 id="nearby-landmarks">Landmarks near {station.name} station</h2>
+        <RowList label="Nearby landmarks" className="boroughRows listingRead">
+          {sights.map(({ landmark, km }) => <RowListItem key={landmark.id}
+            href={`/landmark/${landmark.id}` as Route} title={landmark.name}
+            meta={`${stationDistance(Math.round(km * 1000))} straight line`} />)}
+        </RowList>
+      </section>}
       {nextStations.length > 0 && <section className="boroughSection" aria-labelledby="next-stations">
         <h2 id="next-stations">Stations nearby</h2>
         <RowList label="Stations nearby" className="boroughRows listingRead">
           {nextStations.map(({ station: next, distanceMetres, pubCount }) => <RowListItem key={next.name}
-            href={`/stations/${stationSlug(next.name)}` as Route} title={`Pubs near ${next.name} station`}
+            href={`/stations/${stationSlug(next.name)}` as Route} title={`Pubs near ${stationDisplayName(next.name)}`}
             meta={`${stationDistance(distanceMetres)} straight line · ${pubCount} ${pubCount === 1 ? "pub" : "pubs"} with a listed pint`} />)}
         </RowList>
       </section>}

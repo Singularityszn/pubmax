@@ -1,5 +1,6 @@
 import "server-only";
 
+import { stationDisplayName } from "@/lib/stationSearch";
 import { cheapestAnswer } from "@/lib/answerFirst";
 import { priceConfidence } from "@/lib/priceConfidence";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
@@ -59,7 +60,7 @@ export function stationPintAnswer(station: Station, first: Awaited<ReturnType<ty
   const stale = Boolean(evidence?.observedAt && priceConfidence({
     priceObservedAt: Date.parse(evidence.observedAt),
   }, Date.now()).state === "stale");
-  const cheapest = first ? cheapestAnswer(`pint within 1 km of ${station.name} station`, {
+  const cheapest = first ? cheapestAnswer(`pint within 1 km of ${stationDisplayName(station.name)}`, {
     priceGbp: first.price,
     venueName: first.venue.name,
     drink: evidence?.drinkLabel,

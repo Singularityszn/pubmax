@@ -9,12 +9,11 @@
  */
 
 import {
-  existsSync,
   mkdirSync,
   readFileSync,
-  writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { readMenuPrices, writeMenuPrices } from "./lib/menuPriceFile.mjs";
 import { fileURLToPath } from "node:url";
 import {
   buildVenueIndexes,
@@ -35,6 +34,7 @@ import {
   writeMenuPageCache,
 } from "./lib/harvestMenuCache.mjs";
 import { mapMbplcSectionToCategory } from "./lib/menuSectionCategory.mjs";
+import { menuOwnerVerdict, menuPageKey, readMenuPageOwners } from "./lib/menuPageOwners.mjs";
 import { isHarvestableChainMenuUrl } from "../lib/harvest/sourcePolicy.ts";
 import { createRobotsChecker } from "../lib/harvest/robots.ts";
 
@@ -44,7 +44,6 @@ const OUT_DIR = join(ROOT, "public", "data", "drink_price_updates");
 const MENU_CACHE = join(ROOT, ".firecrawl", "menus", "nicholsons");
 const DEFAULT_URLS = join(ROOT, "data", "nicholsons_london_drink_urls.txt");
 const DATASET_PATH = join(ROOT, "public", "data", "pint_prices_app_dataset.json");
-const LATEST_PATH = join(OUT_DIR, "latest.json");
 const SOURCE_ID = "mitchells-butlers-menu-prices";
 
 const SOURCE = {
@@ -212,6 +211,8 @@ function hintsFromNicholsonsSlug(slug) {
   return [...new Set(chunks)].slice(0, 6);
 }
 
+// A name or a slug is not a location. main() keeps a key only when a pub that
+// states the page as its own website stands beside that venue.
 function resolveNicholsonsVenueKey(url, markdown, indexes) {
   const pubName = pubNameFromMbplcMarkdown(markdown);
   const byName = resolveVenueKeyFromPubName(pubName, indexes);
@@ -248,7 +249,7 @@ function isNicholsonsOwnedUpdate(update) {
   }
 }
 
-async function retainPermittedExistingUpdates(existing, robotsChecker) {
+async function retainPermittedExistingUpdates(existing, robotsChecker, owners) {
   const decisions = new Map();
   const retained = [];
   for (const update of existing) {
@@ -257,6 +258,7 @@ async function retainPermittedExistingUpdates(existing, robotsChecker) {
       continue;
     }
     const url = update?.source?.url;
+    if (menuOwnerVerdict(url, update.venueKey, owners).verdict !== "same-pub") continue;
     if (!decisions.has(url)) {
       decisions.set(
         url,
@@ -284,8 +286,7 @@ async function scrapeMenu(url, outPath, harvester, robotsChecker) {
   if (cached) return cached;
   mkdirSync(dirname(outPath), { recursive: true });
   const page = await harvester.fetchMenuPage(url);
-  writeMenuPageCache({ requestedUrl: url, markdownPath: outPath, page });
-  return page;
+  return writeMenuPageCache({ requestedUrl: url, markdownPath: outPath, page });
 }
 
 function parseArgs(argv) {
@@ -301,20 +302,10 @@ function parseArgs(argv) {
   return { limit, urlsFile };
 }
 
-function loadExistingUpdates() {
-  if (!existsSync(LATEST_PATH)) return [];
-  try {
-    const raw = JSON.parse(readFileSync(LATEST_PATH, "utf8"));
-    return Array.isArray(raw) ? raw : (raw.updates ?? []);
-  } catch {
-    return [];
-  }
-}
-
 async function main() {
   const { limit, urlsFile } = parseArgs(process.argv);
   const transport = parseMenuTransportArg();
-  const observedAt = new Date().toISOString();
+  const previous = readMenuPrices(OUT_DIR);
   assertTransportCredentials(transport);
   const robotsChecker = createRobotsChecker();
   const harvester = createMenuPageHarvester({
@@ -353,7 +344,8 @@ async function main() {
 
   const dataset = JSON.parse(readFileSync(DATASET_PATH, "utf8"));
   const indexes = buildVenueIndexes(dataset);
-  const existing = await retainPermittedExistingUpdates(loadExistingUpdates(), robotsChecker);
+  const owners = readMenuPageOwners(ROOT);
+  const existing = await retainPermittedExistingUpdates(previous.updates, robotsChecker, owners);
 
   const updates = [];
   const refusedVenueKeys = new Set();
@@ -361,12 +353,48 @@ async function main() {
   let scraped = 0;
   let matched = 0;
   let unmatched = 0;
-
+  let wrongPub = 0;
+  let noOwner = 0;
+  let noVenue = 0;
   let refused = 0;
+  const reportWrongPub = (pageUrl, venueKey, owner) => {
+    const venue = `${venueKey.slice(0, 45)}…`;
+    if (owner.verdict === "other-pub") {
+      wrongPub += 1;
+      console.warn(
+        `WRONG_PUB ${pageUrl} belongs to ${owner.owner.name}, ${owner.metres} m from ${venue}`,
+      );
+    } else {
+      noOwner += 1;
+      console.warn(
+        `NO_OWNER ${pageUrl}: no pub states this page as its website, so ${venue} is a match by name alone`,
+      );
+    }
+  };
+  const venueKeys = [...indexes.rowsByKey.keys()];
   for (const url of urls) {
     const slug = slugFromMbplcDrinksUrl(url) ?? "unknown";
     const cachePath = join(MENU_CACHE, `${slug}.md`);
     const targetVenueKey = resolveNicholsonsVenueKey(url, "", indexes);
+    // A page whose owner has no venue beside it can price none, so it is not fetched.
+    if (
+      owners.has(menuPageKey(url)) &&
+      !venueKeys.some((key) => menuOwnerVerdict(url, key, owners).verdict === "same-pub")
+    ) {
+      noVenue += 1;
+      console.warn(`NO_VENUE ${url}: no venue stands beside the pub that owns this page`);
+      continue;
+    }
+    // Asked twice: of the page requested, before any fetch, and of the page a
+    // live or cached fetch landed on, because a redirect can carry the request
+    // to another pub's menu on the same host.
+    const requestedOwner = targetVenueKey
+      ? menuOwnerVerdict(url, targetVenueKey, owners)
+      : { verdict: "owner-unknown" };
+    if (requestedOwner.verdict === "other-pub") {
+      reportWrongPub(url, targetVenueKey, requestedOwner);
+      continue;
+    }
     let page;
     try {
       page = await scrapeMenu(url, cachePath, harvester, robotsChecker);
@@ -390,6 +418,13 @@ async function main() {
       console.warn(`UNMATCHED ${pubName ?? slug} for ${url}`);
       continue;
     }
+    const landedOwner = menuOwnerVerdict(finalUrl, venueKey, owners);
+    if (landedOwner.verdict !== "same-pub") {
+      reportWrongPub(finalUrl, venueKey, landedOwner);
+      // The requested page now leads elsewhere, so no row can cite it for this pub.
+      if (!sameMenuUrl(finalUrl, url)) refusedRequestedUrls.add(url);
+      continue;
+    }
     matched += 1;
 
     const drinks = parseMbplcMenuMarkdown(markdown);
@@ -404,7 +439,7 @@ async function main() {
           ...SOURCE,
           url: finalUrl,
         },
-        observedAt,
+        observedAt: page.observedAt,
       });
     }
     const pubName = pubNameFromMbplcMarkdown(markdown) ?? slug;
@@ -420,17 +455,11 @@ async function main() {
       ),
   );
   const merged = mergeDrinkUpdates(retainedExisting, updates);
-  mkdirSync(OUT_DIR, { recursive: true });
-  const stamp = observedAt.slice(0, 10).replace(/-/g, "");
-  const payload = { version: 1, generatedAt: observedAt, updates: merged };
-  const dated = join(OUT_DIR, `prices_${stamp}.json`);
-  writeFileSync(dated, `${JSON.stringify(payload, null, 2)}\n`);
-  writeFileSync(LATEST_PATH, `${JSON.stringify(payload, null, 2)}\n`);
+  writeMenuPrices(OUT_DIR, previous, merged);
 
   console.log(
-    `\nDone: transport=${transport} scraped=${scraped} matched=${matched} unmatched=${unmatched} refused=${refused} newRows=${updates.length} totalRows=${merged.length}`,
+    `\nDone: transport=${transport} scraped=${scraped} matched=${matched} unmatched=${unmatched} wrongPub=${wrongPub} noOwner=${noOwner} noVenue=${noVenue} refused=${refused} newRows=${updates.length} totalRows=${merged.length}`,
   );
-  console.log(`Wrote ${dated} and latest.json (merged with existing)`);
 }
 
 main().catch((err) => {

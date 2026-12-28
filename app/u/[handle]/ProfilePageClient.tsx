@@ -131,7 +131,7 @@ type PublicDrop = ProfileDrop & {
   venueId: string;
   // Enriched server-side by /api/pint-drops (withVenueNames): the human pub name
   // + a "/map?sel=…" url. Optional here because the local PublicDrop shape is
-  // kept loose, but the API always sets both (name falls back to "A London pub").
+  // kept loose, but the API always sets both (name falls back to `unresolvedVenueLabel`).
   venueName?: string;
   venueMapUrl?: string;
   priceGbp?: number | null;

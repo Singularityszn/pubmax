@@ -37,9 +37,8 @@
 // module re-exports every one of those names, so it stays the one a reader
 // reaches for and no importer had to move.
 
-import type { Provenance } from "@/lib/curation";
 import { observationOrderOf } from "@/lib/priceObservationDate";
-import { measureIsPint } from "@/lib/drinkMeasure";
+import { isPintPricedDrop } from "@/lib/pintDropPrice";
 import { pintDropsAgree } from "@/lib/pintDropAgreement";
 import {
   confirmationIsLive,
@@ -66,25 +65,6 @@ export type ConfirmableDrop = SummaryDrop & {
   id: string;
   confirmation?: PintDropConfirmation | null;
 };
-
-/**
- * Is this row a first-party priced PINT observation rather than a seed, a note
- * or another measure?
- *
- * The measure clause is battle-test D04. A confirmation can paint a pin, so a half may neither be confirmed nor confirm
- * anything: the production row this was found over was a "Half of lager" at
- * £2.60 that a second drinker's agreeing report turned into a confirmed £2.60
- * pint. `measureIsPint` reads an absent measure as `pint`, so every row written
- * before migration 0147 keeps the lane it already had.
- */
-function isPricedObservation(drop: ConfirmableDrop): boolean {
-  return (
-    (drop.provenance as Provenance) !== "demo" &&
-    typeof drop.priceGbp === "number" &&
-    Number.isFinite(drop.priceGbp) &&
-    measureIsPint(drop.measure)
-  );
-}
 
 /**
  * The pair a second independent reporter has just completed, or null.
@@ -133,7 +113,7 @@ function agreeingPair(
   let peer: ConfirmableDrop | null = null;
   for (const drop of drops) {
     if (drop.id === confirmed.id) continue;
-    if (!isPricedObservation(drop)) continue;
+    if (!isPintPricedDrop(drop)) continue;
     const key = drop.authorityKey?.trim();
     if (!key || key === confirmedKey) continue;
     // EXACT, AND ABOUT ONE DRINK (captain 7 Sept 2026). This asked
@@ -182,7 +162,7 @@ export function readSecondReporter(
   // said only when the caller's own drop agrees with the confirmed drop.
   const confirmed = confirmedPriceDrop(drops, now);
   const callerDrop = callerDropId ? drops.find((drop) => drop.id === callerDropId) : undefined;
-  if (confirmed?.confirmation && callerDrop && pintDropsAgree(callerDrop, confirmed)) {
+  if (confirmed?.confirmation && callerDrop && isPintPricedDrop(callerDrop) && pintDropsAgree(callerDrop, confirmed)) {
     return { kind: "already_confirmed", confirmation: confirmed.confirmation };
   }
 
@@ -191,7 +171,7 @@ export function readSecondReporter(
 
   const keyed = drops.filter(
     (drop) =>
-      isPricedObservation(drop) &&
+      isPintPricedDrop(drop) &&
       Boolean(drop.authorityKey?.trim()),
   );
   // The answer compares the caller's submitted drop with their earlier report.
