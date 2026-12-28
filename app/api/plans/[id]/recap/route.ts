@@ -39,7 +39,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
   // 503 rather than the 404 that tells a crew their own night is over.
   const read = await planStore().read(id);
   if (read.status === "unavailable") return planStoreUnavailable();
-  if (read.status === "absent") return error("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (read.status !== "found") return error("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const state = read.state;
   const projection = await resolvePlanProjection({ request, planId: id, state });
   if ("response" in projection) return projection.response;

@@ -56,6 +56,12 @@ describe("fact prices keep their own evidence and population", () => {
     expect(bbar).toMatchObject({ cheapestPint: "Lager", measure: "pint" });
     expect(listedDrinkCoverage([bbar], [])).toMatchObject({ total: 1, pricedPubs: 1, counts: { beer: 1 } });
     const stats = pintFactStats(pubs, "London", "london");
+    expect(pubs.find((row) => row.id === "venue-mtvaah")).toMatchObject({
+      name: "Bermondsey Bar & Kitchen", cheapestPint: "PRAVHA, 4%", cheapestPrice: 7.20, measure: "pint",
+    });
+    expect(pubs.find((row) => row.id === "venue-1o6anff")).toMatchObject({
+      name: "The Fox Inn, Hanwell", cheapestPint: "Guinness", cheapestPrice: 6.50, measure: "pint",
+    });
     expect(stats.totalPubCount).toBe(expected.length);
     expect(stats.pubCount).toBeGreaterThan(0);
     expect(stats.undatedCount).toBe(0);

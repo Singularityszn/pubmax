@@ -8,7 +8,6 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 
 import { useAuth } from "@/components/auth/authContext";
 import { InviteFace, repliesLine } from "@/components/plan/InviteReplySummary";
-import { usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { NightFact, NightSheet } from "@/components/plan/nightScreen";
 import { canonicalStateFromBody } from "@/components/plan/PlanSummary";
 import { useTimeVote } from "@/components/plan/PlanTimeVote";
@@ -54,25 +53,16 @@ export default function PlanInviteMates({ state, inviteToken, link, open, voting
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [blocked, setBlocked] = useState("");
   // Kept here, so closing the sheet never invites the same mate twice.
   const [invited, setInvited] = useState<ReadonlySet<string>>(() => new Set());
-  const night = invitedNight(state);
-  const { requireAccount, dialog } = usePlanActionSignIn("send", setBlocked, false, { title: night.title, detail: `${night.when}. ${night.where}` });
   const { user } = useAuth();
 
-  const start = () => {
-    setBlocked("");
-    if (requireAccount()) onOpenChange(true);
-  };
-  const startFromCard = useEffectEvent(start);
+  const startFromCard = useEffectEvent(() => onOpenChange(true));
   useEffect(() => onAskToInviteMates(state.plan.id, () => startFromCard()), [state.plan.id]);
 
   return (
     <>
-      {dialog}
-      <Button type="button" variant="secondary" size="large" onClick={start}>Invite mates</Button>
-      {blocked ? <p className="planInviteNext__error" role="status">{blocked}</p> : null}
+      <Button type="button" variant="secondary" size="large" onClick={() => onOpenChange(true)}>Invite mates</Button>
       {open && user ? (
         <InviteSheet
           state={state} inviteToken={inviteToken} link={link} invited={invited} voting={voting}

@@ -3,6 +3,13 @@ import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { offerReviewEndsAt } from "@/lib/operatorOffers";
 import type { UntimedBranchOffers, UntimedDeal } from "@/lib/branchSpecialOffers";
 
+function MultiBuy({ title, choices }: { title: string; choices: readonly string[] }) {
+  return <details className="pubOfferChoices">
+    <summary>{title} · {choices.length} {choices.length === 1 ? "choice" : "choices"}</summary>
+    <ul>{choices.map(choice => <li key={choice}>{choice}</li>)}</ul>
+  </details>;
+}
+
 function Deal({ item }: { item: UntimedDeal }) {
   return <>
     <strong className="pubOfferTitle">{item.title}</strong>
@@ -23,7 +30,9 @@ export function UntimedBranchDeals({ branch }: { branch: UntimedBranchOffers }) 
   const reviews = branch.deals.flatMap((item) => {
     const date = item.checkedAt ?? branch.checkedAt;
     const checked = Date.parse(date);
-    const expires = offerReviewEndsAt(checked);
+    // A seasonal menu can end before the normal review deadline.
+    const reviewEnd = offerReviewEndsAt(checked);
+    const expires = item.endsAt === undefined ? reviewEnd : Math.min(reviewEnd, Date.parse(item.endsAt));
     const end = new Date(expires);
     if (!Number.isFinite(end.getTime())) return [];
     return [{ item, checked, expires, startsAt: base < checked ? date : undefined, endsAt: end.toISOString() }];
@@ -42,6 +51,18 @@ export function UntimedBranchDeals({ branch }: { branch: UntimedBranchOffers }) 
   const chain = branch.chainTerms;
   const heading = chain ? "Drink deals" : "Special offers";
   const count = `${more.length} more ${more.length === 1 ? "deal" : "deals"}`;
+  if (branch.venueName || first.choices) return <section className="pubOfferBlock" aria-label={heading}>
+    <h3>{heading}</h3>
+    <p className="pubOfferNote">{branch.notice}</p>
+    {[first, ...more].map(item => item.choices
+      ? <MultiBuy key={item.title} title={item.title} choices={item.choices} />
+      : <div className="pubOfferDay" key={item.title}><Deal item={item} /></div>)}
+    <div className="pubOfferActions">
+      <a href={branch.source} target="_blank" rel="noopener noreferrer">
+        {branch.venueName ? `Check offers with ${branch.venueName}` : "Check the offer list"}
+      </a>
+    </div>
+  </section>;
   return <section className="pubOfferBlock" aria-label={heading}>
     <h3>{heading}</h3>
     <p className="pubOfferNote">{branch.notice}</p>
@@ -59,7 +80,7 @@ export function UntimedBranchDeals({ branch }: { branch: UntimedBranchOffers }) 
       </>}
     </details>}
     {!chain && !separateLinks && <div className="pubOfferActions">
-      <a href={branch.source} target="_blank" rel="noopener noreferrer">Check {more.length ? "offers" : "offer"} with the pub</a>
+      <a href={branch.source} target="_blank" rel="noopener noreferrer">Check {more.length ? "offers" : "offer"} with the venue</a>
     </div>}
   </section>;
 }

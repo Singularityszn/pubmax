@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 
-import { createElement, type ComponentProps } from "react";
+import { act, createElement, type ComponentProps } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import TonightClient from "@/app/tonight/TonightClient";
+import VibesWalks from "@/app/tonight/VibesWalks";
+import { AuthContext, useAuth, type AuthContextValue } from "@/components/auth/authContext";
 import { fetchThingsToDo } from "@/lib/citymcp/client";
 import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
@@ -172,6 +175,54 @@ describe("Tonight's server listing composition", () => {
 });
 
 describe("Tonight's completed server document", () => {
+  it("opens on the walk and its picture before the session answers, and says nothing about the viewer", () => {
+    const walk = {
+      id: "strand", tab: "A walk", name: "The Strand stroll", area: "Covent Garden", walkMinutes: 6,
+      stops: [{ id: "venue-walk-one", name: "The Walk Arms", drink: null, priceGbp: 5.2, imageUrl: "https://example.com/walk-arms.jpg" }],
+    };
+    let defaults!: AuthContextValue;
+    renderToStaticMarkup(createElement(function ReadDefaults() { defaults = useAuth(); return null; }));
+    const nights = (providerAuthState: AuthContextValue["providerAuthState"], props: ComponentProps<typeof TonightClient> = {}) => {
+      const host = document.createElement("div");
+      host.innerHTML = renderToStaticMarkup(createElement(AuthContext.Provider, { value: { ...defaults, providerAuthState } },
+        createElement(TonightClient, { initialListings: { whatsOn, out, renderedAt: NOW }, walks: [walk], ...props })));
+      return host.querySelector(".vibesNights")!;
+    };
+
+    const first = nights("unresolved");
+    expect(first.querySelector(".vibesWalkWords h3")?.textContent).toBe("The Strand stroll");
+    const picture = first.querySelector(".vibesWalkPoster img");
+    expect(picture?.getAttribute("src")).toContain(encodeURIComponent("https://example.com/walk-arms.jpg"));
+    // A saved city can hide the London walk before hydration. Do not preload its hidden photo.
+    expect(picture?.getAttribute("loading")).toBe("lazy");
+    expect(nights("authenticated").querySelector(".vibesWalkPoster")).toBeNull();
+    expect(first.textContent).not.toMatch(/sign in/i);
+    expect(first.querySelector('[role="tablist"]')).toBeNull();
+    expect(nights("signed-out").textContent).toContain("Sign in to see your nights.");
+    // A place with its own start has no walk, in the server document as in the settled page.
+    expect(nights("unresolved", { city: "manchester" }).querySelector(".vibesWalkPoster")).toBeNull();
+  });
+
+  it.each([true, false])("keeps the plan link a person holds when the session answers (primary %s)", async (primary) => {
+    const walks = [{
+      id: "strand", tab: "A walk", name: "The Strand stroll", area: "Covent Garden", walkMinutes: 6,
+      stops: [{ id: "venue-walk-one", name: "The Walk Arms", drink: null, priceGbp: 5.2, imageUrl: null }],
+    }];
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(VibesWalks, { walks, primary: true, early: true })));
+    const held = host.querySelector<HTMLAnchorElement>(primary ? "a.vibesWalkLead" : "a.vibesWalkHeld")!;
+    held.focus();
+
+    await act(async () => root.render(createElement(VibesWalks, { walks, primary, early: false })));
+
+    expect(host.querySelectorAll("a[href*='mode=build'], a[href='/plan']")).toHaveLength(1);
+    expect(document.activeElement).toBe(held);
+    expect(held.isConnected).toBe(true);
+    await act(async () => root.unmount());
+    host.remove();
+  });
+
   it("credits only the football-data.org fixture among the lane rows", () => {
     const render = (id: string, label: string, url: string) => renderToStaticMarkup(createElement(TonightClient, {
       initialListings: {

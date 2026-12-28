@@ -1,3 +1,5 @@
+import { isBranchBeerMenu, isTapBoardCategory } from "@/lib/branchPriceSource";
+import { observationOrderOf } from "@/lib/priceObservationDate";
 import { isValidUkPriceBundleRow, isCategoryQuarantined, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 
@@ -30,14 +32,58 @@ export function operatorColumnsForDisplay(rows: readonly UkPriceBundleRow[]): re
 
 type Quote = UkPriceBundleRow | DrinkPriceUpdate;
 
+function branchReading(row: Quote, now: number) {
+  if (!isTapBoardCategory(row.category) || row.priceColumn !== undefined ||
+      !row.servingSize || /^(unknown|not stated)$/i.test(row.servingSize)) return null;
+  const update = "drinkName" in row;
+  const name = update ? row.drinkName : row.drinkLabel;
+  const publisher = update ? row.source.label : row.publisher;
+  const url = update ? row.source.url : row.sourceUrl;
+  if (!name?.trim() || !url || (update ? row.lane !== "publisher" : row.standing !== "listed")) return null;
+  const board = publisher === "realalefinder.com" && /^https:\/\/www\.realalefinder\.com\/beerboard\/\?[a-z0-9-]+$/.test(url);
+  if (!board && (publisher !== "Pintchecker" || !isBranchBeerMenu(url, publisher))) return null;
+  if (!update && row.lane !== (board ? "site-harvest" : "listing-site")) return null;
+  const time = observationOrderOf(row.observedAt, now);
+  if (!Number.isFinite(time)) return null;
+  const key = JSON.stringify([update ? row.venueKey : row.venueId, row.category, name.trim().toLowerCase(), row.servingSize.toLowerCase()]);
+  return { key, time, board };
+}
+
+// Keep both receipts in the source bundle. A branch menu can replace the
+// same drink on an earlier tap board, never a different size or a pub report.
+export function currentBranchServings<T extends Quote>(rows: readonly T[], now = Date.now()): readonly T[] {
+  if (!rows.some(row => ("drinkName" in row ? row.source.label : row.publisher) === "Pintchecker")) return rows;
+  const boards = new Map<string, number>();
+  const menus = new Map<string, number>();
+  const readings = new Map<T, NonNullable<ReturnType<typeof branchReading>>>();
+  for (const row of rows) {
+    const reading = branchReading(row, now);
+    if (!reading) continue;
+    readings.set(row, reading);
+    const { key, time, board } = reading;
+    if (!board && row.menuOnly) continue;
+    const latest = board ? boards : menus;
+    latest.set(key, Math.max(latest.get(key) ?? -Infinity, time));
+  }
+  if (!boards.size) return rows;
+  return rows.filter(row => {
+    const reading = readings.get(row);
+    if (!reading) return true;
+    if (reading.board) return (menus.get(reading.key) ?? -Infinity) <= reading.time;
+    const board = boards.get(reading.key);
+    return board === undefined || (!row.menuOnly && reading.time > board);
+  });
+}
+
 function sameAmountKey(row: Quote): string {
   const [name, url] = "drinkName" in row ? [row.drinkName, row.source.url] : [row.drinkLabel, row.sourceUrl];
   return JSON.stringify(["venueId" in row ? row.venueId : null, row.category, name, url, row.priceGbp]);
 }
 
 // A first column can repeat a previous menu's only recorded amount.
-// Never remove another measure or a price from a different venue or source.
-export function withoutEarlierMenuCopies(rows: readonly UkPriceBundleRow[]): readonly UkPriceBundleRow[] {
+// A numbered column can only replace a copy from the same venue and source.
+export function withoutEarlierMenuCopies(prices: readonly UkPriceBundleRow[]): readonly UkPriceBundleRow[] {
+  const rows = currentBranchServings(prices);
   if (!rows.some((row) => row.priceColumn === 1)) return rows;
   const first = new Map<string, number>();
   for (const row of completeOperatorColumns(rows)) {

@@ -5,7 +5,8 @@
 // the operator corrects each one, and only `cleanCostLine` output is stored.
 //
 // A COST IS THE PUB'S PRIVATE FIGURE. Nothing here is read by the map, a public
-// page, an export, analytics or another pub's screen.
+// page, a public export, analytics or another pub's screen. The pub's operator
+// alone can download the pub's own lines (lib/businessExport.server.ts).
 
 import type { PriceCurrency } from "@/lib/formatGbp";
 import { ingredientCostPence, packFromWords, servingCostPence, servingFromField, type SpiritMeasureMl } from "@/lib/packMaths";
@@ -42,6 +43,9 @@ const PRODUCT_KEY_MAX = 170;
 export function productKey(product: string, pack: string): string {
   return `${product.trim().toLowerCase().replace(/\s+/g, " ")}|${pack.trim().toLowerCase().replace(/\s+/g, " ")}`;
 }
+
+/** One invoice line: one day, one cost and one quantity of one product. The same line sent twice is one line. */
+export const costLineKey = (line: CostLineInput): string => `${line.invoiceDate}|${line.costPence}|${line.quantity}|${productKey(line.product, line.pack)}`;
 
 function wholeNumber(value: unknown, max: number): number | null {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= max ? value : null;

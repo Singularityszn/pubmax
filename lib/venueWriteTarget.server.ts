@@ -29,6 +29,7 @@ import { lookupLondonFoodPlace } from "@/lib/londonFoodIndex.server";
 import { foodPlacePriceRefusal } from "@/lib/londonFoodPlaces";
 import { isLondonVenueId } from "@/lib/londonVenueShards";
 import { currentUkBaseId, getUkBaseIdIndex } from "@/lib/ukBaseIndex";
+import { reviewedBaseClub } from "@/lib/ukBaseClubs";
 import { isUkBaseId } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -51,6 +52,9 @@ export async function resolveWritableVenueId(
     return { ok: false, status: 503, error: VENUES_UNAVAILABLE };
   }
   if (isVerifiedClosedPub(currentId) || isVerifiedClosedCuratedVenue(currentId)) {
+    return { ok: false, status: 400, error: UNKNOWN_VENUE };
+  }
+  if (opts?.pubsOnly && reviewedBaseClub(currentId)) {
     return { ok: false, status: 400, error: UNKNOWN_VENUE };
   }
   if (isUkBaseId(currentId)) {

@@ -35,3 +35,46 @@
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+
+/* The row cannot scroll sideways on touch. The breakpoints follow the user's text size. */
+.tabs--sections {
+  container-type: inline-size;
+}
+
+.tabs--sections > [role="tablist"] {
+  justify-self: start;
+  max-width: 100%;
+}
+
+.tabs--sections > [role="tablist"] > [role="tab"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: var(--space-2);
+  min-height: var(--control-height);
+}
+
+@container (max-width: 36rem) {
+  .tabs--sections > [role="tablist"] {
+    inline-size: 100%;
+  }
+
+  .tabs--sections > [role="tablist"] > [role="tab"] {
+    flex: 1 1 auto;
+    padding-inline: var(--space-1);
+  }
+}
+
+@container (max-width: 19.5rem) {
+  .tabs--sections > [role="tablist"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 10rem) {
+  .tabs--sections > [role="tablist"] {
+    grid-template-columns: 1fr;
+  }
+}

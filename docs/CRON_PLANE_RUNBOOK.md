@@ -1,8 +1,7 @@
 # Production cron plane - owner runbook
 
 Vercel Cron keeps live data fresh and removes expired Social media.
-Freshness jobs cover weather, all bounded What's-On lanes, and a rotating UK
-city pub-enrichment sweep. No job fabricates data or reports false success.
+Freshness jobs cover weather and all bounded What's-On lanes. No job fabricates data or reports false success.
 
 Area news is a committed research snapshot, not a Vercel cron lane. The
 [area-news refresh runbook](./AREA_NEWS_REFRESH_RUNBOOK.md) owns its local

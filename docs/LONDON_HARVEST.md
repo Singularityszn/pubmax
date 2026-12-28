@@ -128,5 +128,4 @@ crawlers and still refuse it.
 `__tests__/contextDev.server.test.ts` and `__tests__/contextDevGate.test.ts`
 (Context.dev wrapper),
 `__tests__/harvestRows.test.ts` (what earns a row, provenance),
-`__tests__/harvestSourcePolicy.test.ts` (the source table and the report),
-`__tests__/cronHarvestRefreshRoute.test.ts` (auth, keyless run, budget ceiling).
+`__tests__/harvestSourcePolicy.test.ts` (the source table and the report).

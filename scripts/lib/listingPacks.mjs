@@ -6,7 +6,7 @@ import { CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
 import { BRANCH_LISTINGS, branchMenuRows } from "@/lib/harvest/branchMenuListings";
 import { DIRECTORY_LISTINGS, directoryPriceRows } from "@/lib/harvest/directoryListings";
 import { PINT_PAGES, pintPageListings } from "@/lib/harvest/pintPageListings";
-import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
+import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID, guinndexFacts } from "@/lib/harvest/guinndex";
 import { pubWatchListingRows } from "./pubWatchListing.mjs";
 import { listingPackRows } from "@/lib/harvest/listingPackRows";
 import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
@@ -42,6 +42,10 @@ export function readListingPacks() {
   const watchPages = existsSync(revisits) ? read(revisits) : null;
   return LISTING_PACKS.filter(({ file }) => existsSync(file)).map(({ file, listing, supplement, directory, branchMenu }) => {
     const pack = read(file);
+    if (listing.sourceId === GUINNDEX_SOURCE_ID) {
+      const pages = path.join(ROOT, "data/uk_prices/guinndex_revisits.json");
+      if (existsSync(pages)) pack.rows = guinndexFacts(pack, read(pages)).map(({ fact }) => fact);
+    }
     if (listing === PINT_PAGES) return { listing, rows: pintPageListings(pack) };
     if (branchMenu) return { listing, rows: branchMenuRows(pack, listing.sourceId) };
     if (directory) return { listing, rows: directoryPriceRows(pack, listing.sourceId) };

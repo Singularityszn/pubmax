@@ -312,6 +312,7 @@ export default function MapVenueList({
   const baseStart = Math.max(0, start - model.rows.length);
   const baseEnd = Math.max(0, start + PAGE_SIZE - model.rows.length);
   const baseRows = visibleUkBaseModel.rows.slice(baseStart, baseEnd);
+  const baseHeading = baseRows.some((row) => row.pub.kind === "club") ? "Other venues" : "Other pubs and bars";
   const restaurantStart = Math.max(0, start - model.rows.length - visibleUkBaseModel.rows.length);
   const restaurantEnd = Math.max(0, start + PAGE_SIZE - model.rows.length - visibleUkBaseModel.rows.length);
   const restaurantRows = visibleRestaurantModel.rows.slice(restaurantStart, restaurantEnd);
@@ -583,9 +584,9 @@ export default function MapVenueList({
                 </section>
               ))}
               {baseRows.length > 0 ? (
-                <section className="mapVenueListGroup mapVenueListGroup--unverified" aria-label="Other pubs and bars">
-                  <h3 className="mapVenueListGroupTitle">Other pubs and bars</h3>
-                  <ul className="mapVenueListItems" aria-label="Other pubs and bars">
+                <section className="mapVenueListGroup mapVenueListGroup--unverified" aria-label={baseHeading}>
+                  <h3 className="mapVenueListGroupTitle">{baseHeading}</h3>
+                  <ul className="mapVenueListItems" aria-label={baseHeading}>
                     {baseRows.map((row) => (
                       <li key={row.id}>
                         <button

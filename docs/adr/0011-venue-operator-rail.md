@@ -35,7 +35,9 @@ and what must not be built yet (payments theatre, city splash).
 **Still out of scope for Horizon 0–1:**
 
 - Automatic ownership verification (owner / moderator review remains the gate)
-- Proposals overwriting trusted venue facts without admin review
+- Proposals overwriting trusted venue facts without admin review. The one
+  thing a pub publishes without review is its own deal for one day (see the
+  amendment below), and that is not a venue fact we hold
 - Merchant checkout, tabs-as-debt, or Stripe Connect
 - Marketing non-London packs off operator claims
 
@@ -51,3 +53,41 @@ and what must not be built yet (payments theatre, city splash).
 - Wayfinder §3.5 should be updated by captains to “partial / shipped core”
 - Anti-goals in `AGENTS.md` and `docs/plans/PLG_STRATEGY.md` forbid payments
   theatre before venue trust density
+
+## Amendment, 27 December 2026: a pub's own deal for one day shows at once
+
+**Status:** Accepted on 28 December 2026.
+
+**Why.** A deal for tonight is worth nothing tomorrow. Review before
+publication means a person must open the admin console before the night
+starts, and nothing tells that person a deal is waiting. A deal sent at 16:00
+for 17:00 can miss its own night.
+
+**What changes.** When a verified operator sends an offer that carries the one
+day it is on, the create request accepts it with the same decision a moderator
+makes (`publishesAtOnce` in `lib/operatorProposals.ts`). The deal shows at
+once under "From the pub", with its day, in the pub's own words. Moderation
+moves after the fact: the admin queue lists every such deal that is on now or
+to come, and a moderator takes one down with a reason the pub reads. The pub
+ends its own deal at once on its page.
+
+**What does not change.**
+
+- A price, a correction, a response, an event, a table or room opening and a deal with no day keep
+  review before publication.
+- The deal is words. It writes no price row, so it cannot overwrite a price we
+  observed, set a pin, or enter the price or cheapest-pint ranking. The ESLint
+  fences in `lib/operatorFactsLint.mjs` stay as they are.
+- Only a verified operator of that pub can send it. The claim review is still
+  the gate on who may speak for a pub.
+- The deal leaves by itself when its night is over.
+
+**What we accept.** Free text from a verified pub reaches drinkers before
+anyone at PubMaxx reads it. Until now, no free text reached a guest unread.
+The limits are the operator check, the rate limit, the 120 and 500 character
+caps, the one-day life of the deal, and the take-down.
+
+**Alternatives considered.** Tell the moderator when a deal waits: it still
+needs a person awake before the night, and it adds a message channel. Publish
+every proposal at once: a price or a correction changes what we say about a
+pub for good, so those keep review.

@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-19T16:52:29.843Z",
+  "readAt": "2026-12-26T06:52:57.690Z",
   "counts": {
     "pagesRead": 143,
     "pricedPages": 119,
     "droppedUnnamed": 0,
-    "rows": 352
+    "rows": 362
   },
   "rows": [
     {
@@ -3341,6 +3341,105 @@
       "category": "beer",
       "drinkLabel": "Guinness",
       "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w1112471698",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-dunstable--the-old-red-lion--w1112471698",
+      "category": "wine",
+      "drinkLabel": "Marqués del Puente Nuevo Tempranillo Garnacha",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w168295140",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-norwich--the-angel-inn-loddon--w168295140",
+      "category": "wine",
+      "drinkLabel": "Schwarzer Geier (house red)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w228897335",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-southwold--the-anchor--w228897335",
+      "category": "wine",
+      "drinkLabel": "Vin de Pays du Gers Jean des Vignes Blanc Sec",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w615640212",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-huntingdon--the-cock--w615640212",
+      "category": "wine",
+      "drinkLabel": "House White",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w615640212",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-huntingdon--the-cock--w615640212",
+      "category": "wine",
+      "drinkLabel": "House Red",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4281630497",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-king-s-lynn--the-white-horse--n4281630497",
+      "category": "wine",
+      "drinkLabel": "Chablis, Jean-Marc Brocard 2024",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 12.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4281630497",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-king-s-lynn--the-white-horse--n4281630497",
+      "category": "wine",
+      "drinkLabel": "Ruberpan Valpolicella Superiore, Pieropan 2023",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 11,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8576333863",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-ipswich--the-three-wise-monkeys--n8576333863",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio (Dea Del Mare, Italy)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8576333863",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-ipswich--the-three-wise-monkeys--n8576333863",
+      "category": "wine",
+      "drinkLabel": "Shiraz (The Accomplice, Australia)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w182572134",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-east-of-england--the-fox-and-goose--w182572134",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.95,
+      "observedAt": "2026-09-16"
     }
   ]
 }

@@ -21,3 +21,13 @@ describe("comparable pint evidence", () => {
     expect(comparablePint({ ...pint, cheapestPint })).toBeNull();
   });
 });
+
+it.each(["Ossett Lab Rat: Fizzy Cherry Cola Bottle", "Crafty Devil Puns Brings Cans"])(
+  "requires an explicit pint for the keg beer named %s", (cheapestPint) => {
+    const price = { cheapestPrice: 6.30, priceSource: "Tap board", cheapestPint };
+    expect(comparablePint({ ...price, measure: "pint" })).toBe(6.30);
+    expect(comparablePint(price)).toBeNull();
+    expect(comparablePint({ ...price, measure: "bottle" })).toBeNull();
+    expect(comparablePint({ ...price, cheapestPint: cheapestPint + " 330ml", measure: "pint" })).toBeNull();
+  },
+);

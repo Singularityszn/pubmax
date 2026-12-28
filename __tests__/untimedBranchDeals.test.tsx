@@ -3,6 +3,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { PubHappyHour } from "@/components/offers/PubHappyHour";
+import { UntimedBranchDeals } from "@/components/offers/UntimedBranchDeals";
+import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { publishedOffers } from "@/lib/publishedOffers";
 import { offerPacks } from "@/lib/publishedOfferPacks";
 
@@ -11,6 +13,23 @@ import { offerPacks } from "@/lib/publishedOfferPacks";
 // The sheet reads the packs the build publishes.
 const packs = offerPacks();
 vi.stubGlobal("fetch", async (url: string) => Response.json(packs[Number(/offers\/(\d+)\.json/.exec(url)?.[1])]));
+it("presents restaurant offers without describing the restaurant as a pub", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2027-01-07T17:00:00Z"));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<PubHappyHour venueId="venue-bhm-1cnswoa" />));
+    await act(async () => { vi.advanceTimersByTime(1); });
+    expect(host.textContent).toContain("40% off selected wines");
+    expect(host.textContent).toContain("Shots & Giggles for £45.50");
+    expect(host.textContent).not.toContain("with the pub");
+    expect(host.querySelector("button")).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    vi.useRealTimers();
+  }
+});
 
 it("shows only branch-specific terms and never promises a time or a calendar event", async () => {
   vi.useFakeTimers();
@@ -45,6 +64,63 @@ it("shows only branch-specific terms and never promises a time or a calendar eve
     expect(host.textContent).not.toContain("Two bottled ciders for £7");
     expect(host.textContent).not.toContain("more");
     await view("The Crown");
+    expect(host.textContent).toBe("");
+  } finally {
+    await act(async () => root.unmount());
+    vi.useRealTimers();
+  }
+});
+
+it("does not miss an offer expiry if midnight arrives while scheduling the first update", async () => {
+  vi.useFakeTimers();
+  const endsAt = "2027-01-01T00:00:00Z";
+  const midnight = Date.parse(endsAt);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  function Listing() {
+    const now = useListingBoundaryClock([{ endsAt }], midnight - 1);
+    return now < midnight ? "December menu" : "Closed";
+  }
+  const clock = vi.spyOn(Date, "now").mockReturnValueOnce(midnight - 1).mockReturnValue(midnight);
+  try {
+    await act(async () => root.render(<Listing />));
+    await act(async () => { vi.advanceTimersByTime(1); });
+    expect(host.textContent).toBe("Closed");
+  } finally {
+    clock.mockRestore();
+    await act(async () => root.unmount());
+    vi.useRealTimers();
+  }
+});
+
+it("retires a December menu at midnight without hiding the next deal or extending its review", async () => {
+  vi.useFakeTimers();
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const branch = {
+    notice: "Check days and times with the pub",
+    checkedAt: "2026-12-27T12:00:00Z",
+    deals: [
+      { title: "Tea and a mini pudding", terms: "December menu", endsAt: "2027-01-01T00:00:00Z" },
+      { title: "Two spritzes", terms: "Choose two", endsAt: "2027-03-01T00:00:00Z" },
+      { title: "Unclear end", terms: "Check", endsAt: "invalid" },
+    ],
+  };
+  try {
+    vi.setSystemTime(Date.parse("2026-12-29T12:00:00Z"));
+    await act(async () => root.render(<UntimedBranchDeals branch={branch} />));
+    await act(async () => { vi.advanceTimersByTime(1); });
+    expect(host.textContent).toContain("Tea and a mini pudding");
+    expect(host.textContent).not.toContain("Unclear end");
+    vi.setSystemTime(Date.parse("2027-01-01T00:00:00Z") - 1000);
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    await act(async () => { vi.advanceTimersByTime(999); });
+    expect(host.textContent).toContain("Tea and a mini pudding");
+    await act(async () => { vi.advanceTimersByTime(1); });
+    expect(host.textContent).not.toContain("Tea and a mini pudding");
+    expect(host.textContent).toContain("Two spritzes");
+    vi.setSystemTime(Date.parse(branch.checkedAt) + 30 * 86400000);
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
     expect(host.textContent).toBe("");
   } finally {
     await act(async () => root.unmount());
