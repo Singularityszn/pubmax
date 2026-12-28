@@ -58,11 +58,6 @@
   gap: var(--space-1) var(--space-4);
 }
 
-.businessMoveForm:focus,
-.businessArrival:focus {
-  outline: none;
-}
-
 .businessLinkRow,
 .businessTrouble {
   display: flex;

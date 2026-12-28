@@ -367,3 +367,50 @@ it("does not send a pending count as the next operator on the same device", asyn
     setProviderIdentity("supabase", null);
   }
 });
+
+it("never orders received packs again when the reply is lost and the stock read fails", async () => {
+  await show();
+  await answer(sent("GET").at(-1)!, list(held(10, 5), STOUT));
+  await press("It arrived");
+  await press("Add to stock");
+  await answer(sent("PATCH", "/api/business/orders")[0]!, null);
+  await answer(sent("GET").at(-1)!, null);
+  const received = { ...ORDER, status: "received", revision: 3, lines: [{ ...ORDER.lines[0], received: 2 }] };
+  await answer(sent("GET", "/api/business/orders").at(-1)!, json(200, { ready: true, orders: [received] }));
+  expect(node.textContent).toContain("Arrived");
+  expect(drafts()).toEqual([["2Stout, 11 gal keg"]]);
+  await answer(sent("GET").at(-1)!, list(held(30, 6), STOUT));
+  expect(figure()).toBe("3.0");
+});
+
+it("leaves a draft unsent when Copy fails", async () => {
+  const draft = [...node.querySelectorAll(".businessOrders article")].find((article) => article.textContent!.includes("Save this order"))!;
+  const writeText = vi.fn().mockRejectedValue(new Error("denied"));
+  vi.stubGlobal("navigator", { clipboard: { writeText } });
+  try {
+    await act(async () => { [...draft.querySelectorAll("button")].find((button) => button.textContent === "Copy")!.click(); });
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(sent("POST", "/api/business/orders")).toHaveLength(0);
+    expect(draft.querySelector('[role="alert"]')).not.toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("drops a delivery form when another phone changes the product in place", async () => {
+  await press("Log");
+  await press("Add a delivery");
+  await tap("One more Guinness delivered");
+  await show();
+  await answer(sent("GET").at(-1)!, list({ ...LINE, name: "Cider" }, STOUT));
+  expect(node.textContent).toContain("Cider");
+  expect(node.querySelector(".businessMoveForm")).toBeNull();
+});
+
+it("never offers to retry an older quantity under a changed draft", async () => {
+  await press("Save this order");
+  await answer(sent("POST", "/api/business/orders")[0]!, null);
+  await answer(sent("GET").at(-1)!, list(LINE, { ...STOUT, countTenths: 20, onHandTenths: 20, lastMove: 6 }));
+  expect(drafts()).toEqual([["1Stout, 11 gal keg"]]);
+  expect(node.querySelector(".businessOrders")!.textContent).not.toContain("Try again");
+});

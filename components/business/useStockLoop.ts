@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useReducer, useState } from "react";
 
-import { saveGate, stockReads, stockSaves, withOrdersRead, type Answer, type SaveRequest } from "@/components/business/stockLoop";
+import { moment } from "@/components/business/moment";
+import { saveGate, stockReads, stockSaves, withOrdersRead, type Answer, type Arrival, type SaveRequest } from "@/components/business/stockLoop";
+import { captureProviderAccount } from "@/lib/authProviderRevision";
 import { authedActionFetch } from "@/lib/authedFetch";
 import type { BusinessOrders } from "@/lib/pubOrders";
 import { discardBody } from "@/lib/responseBody";
@@ -44,19 +46,38 @@ async function send({ path, method, body }: SaveRequest): Promise<Answer> {
  * `readStock` reads it again, quietly, and must keep one identity. A read that fails changes nothing on the screen.
  * Give the component a `key` of the pub, so another pub starts clean.
  */
-export function useStockLoop(venueId: string, readStock: () => void) {
+export function useStockLoop(venueId: string, readStock: () => void, stockBegan: number) {
   const [orders, setOrders] = useState<BusinessOrders | null>(null);
+  const [receipts, setReceipts] = useState<Arrival[]>([]);
+  if (receipts.some(({ at }) => at < stockBegan)) setReceipts(receipts.filter(({ at }) => at > stockBegan));
   const [failed, setFailed] = useState(false);
   const [, draw] = useReducer((turn: number) => turn + 1, 0);
   const [{ read, reads, saves }] = useState(() => {
     const path = `/api/business/orders?venueId=${encodeURIComponent(venueId)}`;
     const gate = saveGate();
-    const reads = stockReads({ gate, get: () => get<BusinessOrders>(path), onRead: (next) => { setFailed(!next); if (next) setOrders((held) => withOrdersRead(held, next)); } });
+    const owner = captureProviderAccount();
+    let known = new Set<string>();
+    const reads = stockReads({ gate, get: () => get<BusinessOrders>(path), onRead: (next) => {
+      if (!owner.same()) return;
+      setFailed(!next);
+      if (!next) return;
+      // A phone can learn of a receipt from a read alone, including after a lost save response.
+      const received = next.orders.filter((order) => order.status === "received");
+      const keys = received.filter((order) => !known.has(order.id))
+        .flatMap((order) => order.lines.filter((line) => line.received).map((line) => line.lineKey));
+      known = new Set(received.map((order) => order.id));
+      if (keys.length) {
+        const at = moment();
+        setReceipts((held) => [...held, { keys, at }]);
+        readStock();
+      }
+      setOrders((held) => withOrdersRead(held, next));
+    } });
     const read = () => {
       if (gate.idle()) readStock();
       return reads.read();
     };
-    return { read, reads, saves: stockSaves({ send, gate, onChange: draw, read: () => void read() }) };
+    return { read, reads, saves: stockSaves({ send: (request) => owner.same() ? send(request) : Promise.resolve(null), gate, onChange: draw, read: () => void read() }) };
   });
 
   useEffect(() => {
@@ -75,7 +96,7 @@ export function useStockLoop(venueId: string, readStock: () => void) {
 
   return {
     /** Null until the first read. Until then nobody knows what is already ordered. */
-    orders,
+    orders, receipts,
     /** True when the orders never loaded and their last read failed. */
     ordersFailed: orders === null && failed,
     /** Reads the stock and the orders again, for a person who asked. */

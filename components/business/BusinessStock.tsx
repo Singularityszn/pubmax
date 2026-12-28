@@ -31,7 +31,7 @@ function StockSection({ venueId, pubName }: { venueId: string; pubName: string }
   const { counts, tap, retry, line: showLine } = useStockCounts(venueId, data?.lines ?? null, began, refresh);
   const lines = useMemo(() => counts.map((count) => count.line), [counts]);
   // Another phone may have counted or taken a delivery, or a save here has landed: the loop reads the stock with the orders.
-  const loop = useStockLoop(venueId, refresh);
+  const loop = useStockLoop(venueId, refresh, began);
   const area = useFocusHome();
   const reload = () => {
     setOwn((held) => ({ ...held, asked: true }));
@@ -61,7 +61,7 @@ function StockSection({ venueId, pubName }: { venueId: string; pubName: string }
       ) : null}
       {counts.length > 0 ? (
         <StockCount counts={counts} onTap={tap} onRetry={retry} reloading={reloading} orders={orders}
-          around={data.record ? (line, body) => <StockLineMoves venueId={venueId} line={line} loop={loop} onLine={showLine}>{body}</StockLineMoves> : null} />
+          around={data.record ? (line, body) => <StockLineMoves key={stockLineKey(line.name, line.pack)} venueId={venueId} line={line} loop={loop} onLine={showLine}>{body}</StockLineMoves> : null} />
       ) : (loop.orders?.orders.length ?? 0) > 0 ? orders(reloading ? "" : null) : null}
       <StockList venueId={venueId} stock={{ ...data, lines }} onChanged={reload} />
     </div>

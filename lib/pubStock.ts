@@ -188,6 +188,10 @@ export type OrderDraft = {
   message: string;
 };
 
+export function orderMessage(pubName: string, items: readonly { packs: number; name: string; pack: string }[]): string {
+  return [`Order from ${pubName}`, "", ...items.map((item) => `${item.packs} x ${item.name}, ${item.pack}`)].join("\n");
+}
+
 /**
  * One draft for each supplier with a line under par, in supplier order, then
  * one for the landlord's lines. A tied line never joins a supplier's draft.
@@ -207,7 +211,7 @@ export function orderDrafts(lines: readonly StockLine[], pubName: string): Order
     .map(([, { supplier, items }]) => ({
       supplier,
       items,
-      message: [`Order from ${pubName}`, "", ...items.map((item) => `${item.packs} x ${item.name}, ${item.pack}`)].join("\n"),
+      message: orderMessage(pubName, items),
     }));
 }
 

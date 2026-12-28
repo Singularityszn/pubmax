@@ -255,3 +255,10 @@ describe("the words of the record", () => {
     expect(orderStateWords({ status: "cancelled", sentAt: null, closedAt: "2026-06-30T23:30:00Z" })).toBe("Cancelled 1 Jul");
   });
 });
+
+it("keeps every supplier draft within the order limit without losing products", () => {
+  const lines = Array.from({ length: 121 }, (_, n) => line(String(n), "Product " + n, "Brewery", 0));
+  const { entries } = orderEntries(lines, [], "The Anchor", new Set());
+  expect(entries.map((entry) => entry.kind === "draft" && entry.items.length)).toEqual([60, 60, 1]);
+  expect(new Set(entries.map((entry) => entry.id)).size).toBe(3);
+});

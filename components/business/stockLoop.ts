@@ -3,8 +3,8 @@
 // screen, and the words for a line's record.
 
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
-import { isOpenOrder, type BusinessOrders, type OrderLine, type SupplierOrder } from "@/lib/pubOrders";
-import { formatTenths, orderDrafts, stockLineKey, type OrderDraft, type StockLine, type StockMoveRecord } from "@/lib/pubStock";
+import { isOpenOrder, ORDER_LINES_MAX, orderTransition, type BusinessOrders, type OrderLine, type SupplierOrder } from "@/lib/pubOrders";
+import { formatTenths, orderDrafts, orderMessage, stockLineKey, type OrderDraft, type StockLine, type StockMoveRecord } from "@/lib/pubStock";
 
 /** What the server said, or null when no answer came in time. */
 export type Answer = { status: number; body: unknown } | null;
@@ -176,9 +176,14 @@ export function orderEntries(
       kind: "order" as const, id: order.id, supplier: order.supplier, order,
       message: orderMessage(pubName, order.lines.map((line) => ({ packs: line.ordered, name: line.name, pack: line.pack }))),
     })),
-    ...orderDrafts(uncovered, pubName).map((draft) => ({
-      kind: "draft" as const, id: `draft:${supplierKey(draft.supplier)}`, supplier: draft.supplier, items: draft.items, message: draft.message,
-    })),
+    ...orderDrafts(uncovered, pubName).flatMap((draft) => {
+      const id = `draft:${supplierKey(draft.supplier)}`;
+      if (draft.items.length <= ORDER_LINES_MAX) return [{ kind: "draft" as const, id, ...draft }];
+      return Array.from({ length: Math.ceil(draft.items.length / ORDER_LINES_MAX) }, (_, index) => {
+        const items = draft.items.slice(index * ORDER_LINES_MAX, (index + 1) * ORDER_LINES_MAX);
+        return { kind: "draft" as const, id: `batch:${index}:${id}`, supplier: draft.supplier, items, message: orderMessage(pubName, items) };
+      });
+    }),
   ];
   // Within a supplier: its orders, oldest first, then what is still to order.
   const within = (entry: OrderEntry) => (entry.kind === "order" ? `0${entry.order.createdAt}` : "1");
@@ -202,10 +207,6 @@ export function arrivalsWaiting(arrivals: readonly Arrival[], stockBegan: number
   return new Set(arrivals.filter((arrival) => arrival.at > stockBegan).flatMap((arrival) => arrival.keys));
 }
 
-function orderMessage(pubName: string, items: readonly { packs: number; name: string; pack: string }[]): string {
-  return [`Order from ${pubName}`, "", ...items.map((item) => `${item.packs} x ${item.name}, ${item.pack}`)].join("\n");
-}
-
 /** The order a saved draft becomes, as the server holds it, so it shows before the next read. */
 export function savedOrder(id: string, supplier: string | null, items: OrderDraft["items"], now: string): SupplierOrder {
   return {
@@ -216,11 +217,9 @@ export function savedOrder(id: string, supplier: string | null, items: OrderDraf
 
 /** The order after a change this screen saved. `received` is by line key. */
 export function movedOrder(order: SupplierOrder, to: "sent" | "cancelled" | "received", now: string, received?: Readonly<Record<string, number>>): SupplierOrder {
-  return {
-    ...order, status: to, revision: order.revision + 1,
-    sentAt: to === "sent" ? now : order.sentAt, closedAt: to === "sent" ? null : now,
-    lines: received ? order.lines.map((line) => ({ ...line, received: received[line.lineKey] ?? 0 })) : order.lines,
-  };
+  const packs = received && Object.fromEntries(order.lines.map(({ lineKey }) => [lineKey, received[lineKey] ?? 0]));
+  const result = orderTransition(order, to, order.revision, packs, now);
+  return result.kind === "change" ? result.next : order;
 }
 
 /**

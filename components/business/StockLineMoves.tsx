@@ -31,7 +31,7 @@ export default function StockLineMoves({ venueId, line, loop, onLine, children }
   const control = useRef<HTMLButtonElement>(null);
   const part = useRef<HTMLDivElement>(null);
   const openers = useRef<Partial<Record<Kind, HTMLButtonElement | null>>>({});
-  const item = `move:${line.id}`;
+  const item = `move:${line.id}:${stockLineKey(line.name, line.pack)}`;
   const saving = loop.saves.of(item);
   const held = isHeld(saving);
   const partId = `business-line-log-${line.id}`;
@@ -95,12 +95,12 @@ function MoveForm({ kind, name, busy, held, onSave, onCancel }: {
       onSubmit={(event) => { event.preventDefault(); if (!held) onSave(tenths, note); }}>
       <span>{kind === "delivery" ? "Packs that arrived" : "Packs lost"}</span>
       <StockStepper label="Full" value={String(Math.floor(tenths / 10))} fewer={`One fewer ${name} ${what}`} more={`One more ${name} ${what}`}
-        atFloor={tenths <= 10} atCeiling={tenths + 10 > STOCK_TENTHS_MAX} onStep={(by) => step(by * 10)} />
+        atFloor={held || tenths <= 10} atCeiling={held || tenths + 10 > STOCK_TENTHS_MAX} onStep={(by) => step(by * 10)} />
       <StockStepper label="Tenths" value={`.${tenths % 10}`} fewer={`A tenth less ${name} ${what}`} more={`A tenth more ${name} ${what}`}
-        atFloor={tenths <= 1} atCeiling={tenths >= STOCK_TENTHS_MAX} onStep={step} />
+        atFloor={held || tenths <= 1} atCeiling={held || tenths >= STOCK_TENTHS_MAX} onStep={step} />
       <label className="businessField">
         Note, if you want one
-        <input value={note} onChange={(event) => setNote(event.target.value)} maxLength={120} />
+        <input disabled={held} value={note} onChange={(event) => setNote(event.target.value)} maxLength={120} />
       </label>
       <div className="businessActions">
         <Button shape="pill" type="submit" variant="secondary" size="large" disabled={held}>
@@ -124,7 +124,7 @@ function LineRecord({ venueId, line, orders }: { venueId: string; line: StockLin
     refresh();
   }, [line.lastMove, refresh]);
 
-  if (!data) {
+  if (!data || failed) {
     return failed ? (
       <div className="businessRetry" role="status">
         <p>We could not load the record.</p>

@@ -12,13 +12,14 @@ import {
 import type { StockLoop } from "@/components/business/useStockLoop";
 import { Button } from "@/components/ui/button";
 import { isOpenOrder, ORDER_PACKS_MAX, type SupplierOrder } from "@/lib/pubOrders";
-import type { StockLine } from "@/lib/pubStock";
+import { stockLineKey, type StockLine } from "@/lib/pubStock";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 
 import "./stockLoop.css";
 
 const ORDERS = "/api/business/orders";
 const LANDLORD = "From your landlord";
+const saveId = (entry: OrderEntry) => entry.kind === "draft" ? `draft:${JSON.stringify([entry.supplier, entry.items])}` : entry.id;
 const articleId = (orderId: string) => `business-order-${orderId}`;
 
 /**
@@ -37,16 +38,16 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
   const [stay, setStay] = useState<ReadonlySet<string>>(new Set());
   const [receiving, setReceiving] = useState<string | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
+  const [copy, setCopy] = useState<{ id: string; ok: boolean } | null>(null);
   const focusNext = useRef<string | null>(null);
   const [arrivals, setArrivals] = useState<readonly Arrival[]>([]);
-  const waiting = arrivalsWaiting(arrivals, stockBegan);
+  const waiting = arrivalsWaiting([...arrivals, ...loop.receipts], stockBegan);
   const ready = loop.orders?.ready === true;
   const { entries, earlier } = orderEntries(lines, ready ? loop.orders!.orders : [], pubName, stay, waiting);
   const uncounted = lines.filter((line) => line.countTenths === null).length;
   const { saves } = loop;
 
-  const drafts = entries.filter((entry) => entry.kind === "draft").map((entry) => entry.id).join("\n");
+  const drafts = entries.filter((entry) => entry.kind === "draft").map(saveId).join("\n");
   useEffect(() => saves.only("draft:", new Set(drafts.split("\n"))), [saves, drafts]);
   // A draft that is saved becomes its order, in the same place. Focus goes with it, and a step back returns to its opener.
   useLayoutEffect(() => {
@@ -64,8 +65,8 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
    * `then` runs with the order when it is saved, also by "Try again".
    */
   function save(entry: Extract<OrderEntry, { kind: "draft" }>, then?: (order: SupplierOrder) => void) {
-    const body = { venueId, supplier: entry.supplier, lines: entry.items.map((item) => ({ id: item.id, packs: item.packs })), key: attemptKey() };
-    void saves.start(entry.id, { path: ORDERS, method: "POST", body }, (answer) => {
+    const body = { venueId, supplier: entry.supplier, lines: entry.items.map((item) => ({ id: item.id, packs: item.packs, lineKey: stockLineKey(item.name, item.pack) })), key: attemptKey() };
+    void saves.start(saveId(entry), { path: ORDERS, method: "POST", body }, (answer) => {
       const id = (answer as { id?: unknown } | null)?.id;
       if (typeof id !== "string") return;
       const order = savedOrder(id, entry.supplier, entry.items, now());
@@ -121,7 +122,8 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
         const to = entry.supplier ?? LANDLORD;
         const order = entry.kind === "order" ? entry.order : null;
         const open = !order || isOpenOrder(order.status);
-        const saving = saves.of(entry.id);
+        const item = saveId(entry);
+        const saving = saves.of(item);
         const held = isHeld(saving);
         return (
           <article key={entry.id} id={order ? articleId(order.id) : undefined} aria-label={order ? `${to}, ${orderStateWords(order)}` : to} data-home tabIndex={-1}>
@@ -147,10 +149,16 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
                 )}
                 email={<a className="businessLink" href={`mailto:?subject=${encodeURIComponent(`Order from ${pubName}`)}&body=${encodeURIComponent(entry.message)}`}
                   onClick={() => sending(entry)}>Email</a>}
-                copy={<button type="button" className="businessLink" onClick={() => {
-                  void navigator.clipboard.writeText(entry.message).then(() => setCopied(entry.id), () => setCopied(null));
+                copy={<button type="button" className="businessLink" disabled={held} onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(entry.message);
+                  } catch {
+                    setCopy({ id: item, ok: false });
+                    return;
+                  }
+                  setCopy({ id: item, ok: true });
                   sending(entry);
-                }}>{copied === entry.id ? "Copied" : "Copy"}</button>}
+                }}>{copy?.id === item && copy.ok ? "Copied" : "Copy"}</button>}
                 save={!order && ready ? () => save(entry as Extract<OrderEntry, { kind: "draft" }>) : null} saving={saving.out} held={held}
                 arrived={order ? { id: `${articleId(order.id)}-arrived`, onClick: () => { setAsking(null); setReceiving(order.id); } } : null}
                 cancel={!order ? null : asking === order.id ? (
@@ -161,7 +169,8 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
                   </div>
                 ) : <button type="button" className="businessLink" id={`${articleId(order.id)}-cancel`} disabled={held} onClick={() => setAsking(order.id)}>Cancel order</button>} />
             ) : null}
-            <SaveTrouble saving={saving} onAgain={() => void saves.again(entry.id)} onLeave={() => saves.leave(entry.id)} />
+            {copy?.id === item && !copy.ok ? <p role="alert">We could not copy the order. Try again or use Email.</p> : null}
+            <SaveTrouble saving={saving} onAgain={() => void saves.again(item)} onLeave={() => saves.leave(item)} />
           </article>
         );
       })}
@@ -237,7 +246,7 @@ function ArrivalForm({ order, to, lines, busy, held, onConfirm, onBack }: {
           <div key={line.lineKey} className="businessArrivalLine">
             <span>{line.name}, {line.pack}</span>
             <StockStepper label={`${line.ordered} ordered`} value={String(count)} fewer={`One fewer ${line.name} arrived`} more={`One more ${line.name} arrived`}
-              atFloor={count === 0} atCeiling={count >= ORDER_PACKS_MAX}
+              atFloor={held || count === 0} atCeiling={held || count >= ORDER_PACKS_MAX}
               onStep={(by) => setPacks((now) => ({ ...now, [line.lineKey]: Math.min(ORDER_PACKS_MAX, Math.max(0, (now[line.lineKey] ?? 0) + by)) }))} />
             {onStockList(line, lines) ? null : <small>Not on your stock list now, so no stock is added.</small>}
           </div>
