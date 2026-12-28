@@ -15,9 +15,9 @@ const NOT_SAVED = "That did not save. Try again.";
 
 /**
  * The lines the pub keeps in stock: add one, start from its invoices, change or remove one.
- * `readAt` is when the list on screen was read, or null when the last read failed.
+ * `readAt` is when the list on screen was read.
  */
-export default function StockList({ venueId, stock, readAt, onChanged }: { venueId: string; stock: BusinessStock; readAt: number | null; onChanged: () => void }) {
+export default function StockList({ venueId, stock, readAt, onChanged }: { venueId: string; stock: BusinessStock; readAt: number; onChanged: () => void }) {
   const [open, setOpen] = useState<string | null>(null);
   /** When a sheet closed that may have saved a count onto a line. */
   const [sheetClosedAt, setSheetClosedAt] = useState<number | null>(null);

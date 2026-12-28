@@ -32,6 +32,7 @@ import {
 import ExtraPhotosEditor, {
   ComposerFields, type ExtraPhotoDraft, type ExtraPhotoUpload, inExtraSlots, type UnsentPostPhotos, withExtraPhotos,
 } from "@/components/social/ExtraPhotosEditor";
+import type { Contribution } from "@/components/social/ContributionLink";
 import ReviewStars from "@/components/social/ReviewStars";
 
 import { changedTagHandles, postTagHandles } from "./composerTags";
@@ -391,7 +392,7 @@ function AudienceField({ draft, nameHidden, onDraft }: { draft: Draft; nameHidde
       </label>
       <p id={hintId}>
         {nameHidden || draft.visibility === "public"
-          ? "Anyone on Social can see your words and photos. Only mutual friends can see the pub you tag."
+          ? "Anyone on Social can see your words and photos. Your circle can see your score. Only mutual friends can see the pub you tag."
           : draft.visibility === "friends"
             ? "Only people you follow who follow you back can see this."
             : "Only you can see this."}
@@ -416,12 +417,14 @@ export default function SocialComposer({
   post,
   draftScope,
   onSaved,
+  contribution,
   triggerLabel,
   triggerClassName = "socialButton socialComposeOpen",
 }: {
   post?: SocialPostDTO;
   draftScope: string;
   onSaved: (post?: SocialPostDTO) => void;
+  contribution?: { seed: Contribution; dismiss: () => void };
   triggerLabel?: string;
   /** The look of the compose door, where the host is not the Screen's primary slot. */
   triggerClassName?: string;
@@ -430,8 +433,8 @@ export default function SocialComposer({
   const draftKey = `pubmaxx:social-composer:v1:${draftScope}:${post?.id ?? "new"}`;
   const initialPostRef = useRef(post);
   const [basePost, setBasePost] = useState(post);
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(() => initialDraft(post));
+  const [open, setOpen] = useState(Boolean(contribution));
+  const [draft, setDraft] = useState(() => ({ ...initialDraft(post), ...contribution?.seed }));
   // Chosen once, at posting: an edit reads it off the post and cannot move it.
   const nameHidden = editing ? post?.nameHidden === true : draft.nameHidden === true;
   const [photo, setPhoto] = useState<File | null>(null);
@@ -442,7 +445,8 @@ export default function SocialComposer({
   const [videoDuration, setVideoDuration] = useState<number | null>(null);
   const [extraPhotos, setExtraPhotos] = useState<ExtraPhotoDraft[]>([]);
   const [unsentPhotos, setUnsentPhotos] = useState<UnsentPostPhotos | null>(null);
-  const [draftReady, setDraftReady] = useState(false);
+  const temporary = Boolean(contribution);
+  const [draftReady, setDraftReady] = useState(temporary);
   // The pending debounced write of the draft. Clear draft cancels it first,
   // or a write scheduled before the clear lands after it and restores the text.
   const draftSaveTimerRef = useRef<number | null>(null);
@@ -469,6 +473,8 @@ export default function SocialComposer({
   const previousPhoto = useRef<File | null>(null);
 
   function closeComposer() {
+    if (temporary && busy) return;
+    contribution?.dismiss();
     setOpen(false);
   }
 
@@ -508,6 +514,7 @@ export default function SocialComposer({
   }
 
   function forgetStoredDraft() {
+    if (temporary) return;
     if (draftSaveTimerRef.current !== null) window.clearTimeout(draftSaveTimerRef.current);
     draftSaveTimerRef.current = null;
     previousPhoto.current = null;
@@ -546,6 +553,7 @@ export default function SocialComposer({
   useFocusTrap(open, dialogRef, "strict-modal", triggerRef);
 
   useEffect(() => {
+    if (temporary) return;
     let active = true;
     const restore = async () => {
       const { draft: nextDraft, conflict: restoredConflict } = restoreDraft(draftKey, initialPostRef.current);
@@ -563,10 +571,10 @@ export default function SocialComposer({
     return () => {
       active = false;
     };
-  }, [draftKey]);
+  }, [draftKey, temporary]);
 
   useEffect(() => {
-    if (!draftReady || (editing && draft === restoredDraft.current && photo === previousPhoto.current)) return;
+    if (temporary || !draftReady || (editing && draft === restoredDraft.current && photo === previousPhoto.current)) return;
     if (editing && !hasDraftChanges && !conflict) {
       safeStorageRemove(safeLocalStorage(), draftKey);
       return;
@@ -590,14 +598,14 @@ export default function SocialComposer({
       window.clearTimeout(timer);
       if (draftSaveTimerRef.current === timer) draftSaveTimerRef.current = null;
     };
-  }, [draft, draftKey, draftReady, editing, mutationVersion, hasDraftChanges, conflict, photo]);
+  }, [draft, draftKey, draftReady, temporary, editing, mutationVersion, hasDraftChanges, conflict, photo]);
 
   useEffect(() => {
-    if (draftReady && photo !== previousPhoto.current) {
+    if (!temporary && draftReady && photo !== previousPhoto.current) {
       previousPhoto.current = photo;
       void saveSocialDraftPhoto(draftKey, photo).catch(() => undefined);
     }
-  }, [draftKey, draftReady, photo]);
+  }, [draftKey, draftReady, photo, temporary]);
 
   useEffect(() => {
     const url = photo ? URL.createObjectURL(photo) : null;
@@ -653,7 +661,7 @@ export default function SocialComposer({
   }, [feedback, feedbackIsStatus, open]);
 
   useEffect(() => {
-    if (!open || typeof BroadcastChannel === "undefined") return;
+    if (temporary || !open || typeof BroadcastChannel === "undefined") return;
     const channel = new BroadcastChannel(`pubmaxx-social-draft-${draftScope}`);
     channel.onmessage = (event: MessageEvent<DraftChannelMessage>) => {
       if (event.data?.key !== draftKey) return;
@@ -666,7 +674,7 @@ export default function SocialComposer({
     };
     channel.postMessage({ key: draftKey, type: "hello" });
     return () => channel.close();
-  }, [draftKey, draftScope, open]);
+  }, [draftKey, draftScope, open, temporary]);
 
   useEffect(() => {
     const query = draft.venueName.trim();
@@ -805,10 +813,7 @@ export default function SocialComposer({
       stagedVideoRef.current = null;
       setExtraPhotos([]);
       setRemovePhoto(false);
-      setUnsentPhotos(finished.unsent);
-      // Closed or not while it sent, the composer is where a failed photo is sent again.
-      setOpen(Boolean(finished.unsent));
-      onSaved(finished.post);
+      finishPost(finished);
     } catch (cause) {
       if (isAbortError(cause)) return;
       setFeedback(
@@ -827,12 +832,22 @@ export default function SocialComposer({
     setBusy(true);
     const finished = await withExtraPhotos(sentTo, photos);
     setBusy(false);
+    finishPost(finished);
+  }
+
+  function finishPost(finished: Awaited<ReturnType<typeof withExtraPhotos>>) {
     setUnsentPhotos(finished.unsent);
     setOpen(Boolean(finished.unsent));
+    if (!finished.unsent) contribution?.dismiss();
     onSaved(finished.post);
   }
 
   const { attachedPhoto, editingVideo, needsBody } = composerMedia(draft, photo, video, basePost, removePhoto);
+  function cannotPost() {
+    return busy || Boolean(conflict) || Boolean(unsentPhotos) ||
+      (needsBody && !draft.body.trim()) || Boolean(attachedPhoto && !draft.altText.trim());
+  }
+
   const previewSource = photoPreviewUrl ??
     (basePost?.photo && !removePhoto
       ? `/api/social/media/${basePost.photo.mediaId}`
@@ -868,17 +883,13 @@ export default function SocialComposer({
             aria-labelledby={composerId}
           >
             <header>
-              <button type="button" onClick={closeComposer}>
+              <button type="button" disabled={temporary && busy} onClick={closeComposer}>
                 Cancel
               </button>
               <h2 id={composerId}>{editing ? "Edit post" : "New post"}</h2>
               <button
                 type="button"
-                disabled={
-                  busy || Boolean(conflict) || Boolean(unsentPhotos) ||
-                  (needsBody && !draft.body.trim()) ||
-                  Boolean(attachedPhoto && !draft.altText.trim())
-                }
+                disabled={cannotPost()}
                 onClick={() => void submit()}
               >
                 {busy ? "Saving…" : editing ? "Save" : "Post"}
@@ -915,6 +926,7 @@ export default function SocialComposer({
                 </button>
               ) : null}
 
+              {temporary ? <p>Cancel discards this copy. Your original contribution stays saved.</p> : null}
               <AudienceField draft={draft} nameHidden={nameHidden} onDraft={setDraft} />
 
               <label className="socialComposerBody">

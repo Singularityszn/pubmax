@@ -5,10 +5,12 @@ import { expect, it, vi } from "vitest";
 import InviteMeetingChange from "@/components/plan/InviteMeetingChange";
 
 it.each([
+  ["venue-a", "2026-12-05T19:00:00+00:00", undefined],
+  ["venue-b", "2026-12-05T20:00:00+01:00", "The meeting point changed."],
   ["venue-b", "2026-12-05T19:00:00.000Z", "The meeting point changed."],
   ["venue-a", "2026-12-05T20:00:00.000Z", "The meeting time changed."],
   ["venue-b", "2026-12-05T20:00:00.000Z", "The meeting point and time changed."],
-])("alerts a returning guest to meeting changes", async (venueId, startTime, expected) => {
+])("shows only actual changes for a guest returning to %s at %s", async (venueId, startTime, expected) => {
   const container = document.createElement("div");
   const first = createRoot(container);
   const time = "2026-12-05T19:00:00.000Z";

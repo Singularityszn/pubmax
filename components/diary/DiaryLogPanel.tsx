@@ -23,11 +23,8 @@ import {
 } from "@/lib/accountBoundFetch";
 import {
   DIARY_EARLIEST_VISITED_ON,
-  MAX_DIARY_REVIEW,
   MAX_DIARY_USUAL_DRINK,
-  clampDiaryReviewInput,
   clampDiaryUsualDrinkInput,
-  diaryReviewLength,
   diaryVisitedOnLabel,
   latestDiaryVisitedOn,
 } from "@/lib/diary";
@@ -35,12 +32,15 @@ import type { RatingValue } from "@/lib/ratings";
 
 import { postDiaryEntry } from "./diaryClient";
 
+import { DiaryNote } from "./DiaryNote";
+
 import "@/components/visits/visitReports.css";
 import "./diary.css";
 
 export type DiaryLogPanelProps = {
   venueId: string;
   venueName: string;
+  restaurant?: boolean;
 };
 
 type DiaryDraft = {
@@ -55,11 +55,11 @@ type DiaryDraft = {
 
 // A panel belongs to ONE pub: keying the mount drops the previous pub's
 // half-typed draft and any in-flight write when the map sheet switches pins.
-export default function DiaryLogPanel({ venueId, venueName }: DiaryLogPanelProps) {
-  return <VenueDiaryLog key={venueId} venueId={venueId} venueName={venueName} />;
+export default function DiaryLogPanel({ venueId, venueName, restaurant }: DiaryLogPanelProps) {
+  return <VenueDiaryLog key={venueId} venueId={venueId} venueName={venueName} restaurant={restaurant} />;
 }
 
-function VenueDiaryLog({ venueId, venueName }: DiaryLogPanelProps) {
+function VenueDiaryLog({ venueId, venueName, restaurant }: DiaryLogPanelProps) {
   const latest = latestDiaryVisitedOn();
   const { user, session, rejectedContributionAuth } = useAuth();
   const viewerSession = useViewerSession();
@@ -113,7 +113,7 @@ function VenueDiaryLog({ venueId, venueName }: DiaryLogPanelProps) {
             review: review.trim(),
             usualDrink: usualDrink.trim(),
             ...(withWho.trim() ? { withWho: withWho.trim() } : {}),
-            ...(tellYourLot ? { shareToLot: true } : {}),
+            ...(!restaurant && tellYourLot ? { shareToLot: true } : {}),
           },
           auth,
         );
@@ -126,7 +126,7 @@ function VenueDiaryLog({ venueId, venueName }: DiaryLogPanelProps) {
         }
         clearDraft();
         setOpenAuth((current) => (sameAccountAuth(current, auth) ? null : current));
-        const lotLine = !tellYourLot
+        const lotLine = restaurant || !tellYourLot
           ? ""
           : result.shared
             ? " Your lot will see you were here."
@@ -244,24 +244,9 @@ function VenueDiaryLog({ venueId, venueName }: DiaryLogPanelProps) {
             </div>
           </div>
 
-          <label className="visitReportNoteWrap">
-            <span>One short line</span>
-            <textarea
-              className="visitReportNote"
-              value={review}
-              onChange={(event) =>
-                setDraft((current) => ({
-                  ...current,
-                  review: clampDiaryReviewInput(event.target.value),
-                }))
-              }
-              rows={3}
-              placeholder="What do you want to remember about it?"
-            />
-            <small>{MAX_DIARY_REVIEW - diaryReviewLength(review)} characters left</small>
-          </label>
+          <DiaryNote value={review} onChange={(next) => setDraft((current) => ({ ...current, review: next }))} />
 
-          <label className="visitReportNoteWrap">
+          {!restaurant && <label className="visitReportNoteWrap">
             <span>Your usual here</span>
             <input
               className="diaryUsualInput"
@@ -278,8 +263,9 @@ function VenueDiaryLog({ venueId, venueName }: DiaryLogPanelProps) {
               placeholder="A drink name, if you have one"
               autoComplete="off"
             />
-          </label>
+          </label>}
 
+          {!restaurant && <>
           <WithTagField
             value={withWho}
             onChange={(next) => setDraft((current) => ({ ...current, withWho: next }))}
@@ -302,6 +288,7 @@ function VenueDiaryLog({ venueId, venueName }: DiaryLogPanelProps) {
               </small>
             </span>
           </label>
+          </>}
 
           <button
             type="button"
@@ -328,7 +315,7 @@ function VenueDiaryLog({ venueId, venueName }: DiaryLogPanelProps) {
         </p>
       ) : null}
       {/* Rank at the moment: below the receipt line, never in front of it. */}
-      {logged ? <RankAfterVisitCard visits={[{ venueId, venueName }]} /> : null}
+      {logged && !restaurant ? <RankAfterVisitCard visits={[{ venueId, venueName }]} /> : null}
       {contributionGateDialog}
     </section>
   );

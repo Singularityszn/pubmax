@@ -15,7 +15,7 @@ import { randomUUID } from "crypto";
 import { DEFAULT_DRAUGHT_LOSS_PERCENT, isSpiritMeasureMl, type SpiritMeasureMl } from "@/lib/packMaths";
 import { cleanSpecParts, productKey, type CostLine, type CostLineInput, type DrinkCostLink, type DrinkSpec, type SpecPart } from "@/lib/pubCosts";
 import { everyRow, pubRows, visible, type PubRows } from "@/lib/pubRows.server";
-import { admin, createDualBackendStore, missingTables } from "@/lib/storeBackend";
+import { admin, createDualBackendStore, isMissingDatabaseFunction, missingTables } from "@/lib/storeBackend";
 
 /** The most confirmed lines a pub holds: about three years of a weekly invoice. A full list refuses a new line, so a read never leaves an old one out. */
 export const COST_LINES_HELD_MAX = 3000;
@@ -49,7 +49,8 @@ export type PubCostsStore = {
 /** True when a store error means migration 0332 is not applied yet. */
 export const costsNotReady = missingTables("pub_cost_lines", "pub_drink_costs", "pub_cost_settings");
 /** True when a store error means migration 0343 is not applied yet. */
-export const specsNotReady = missingTables("pub_drink_specs");
+const missingSpecs = missingTables("pub_drink_specs");
+export const specsNotReady = (error: unknown) => missingSpecs(error) || isMissingDatabaseFunction(error);
 
 // ── Memory ───────────────────────────────────────────────────────────────────
 type Held = { venueId: string; writtenBy: string; at: number };
@@ -182,7 +183,8 @@ const durableStore: PubCostsStore = {
     const mixed = new Map<string, SpecPart[]>();
     for (const row of currentFirst(specs ?? [])) {
       const parts = cleanSpecParts(row.parts);
-      if (parts && !mixed.has(row.field)) mixed.set(row.field, parts);
+      if (!parts) throw new Error("Invalid drink ingredients");
+      if (!mixed.has(row.field)) mixed.set(row.field, parts);
     }
     const linked = new Map<string, string>();
     for (const row of currentFirst(links)) if (!linked.has(row.field)) linked.set(row.field, row.product_key);
@@ -234,17 +236,13 @@ const durableStore: PubCostsStore = {
       done(await visible(admin().from("pub_drink_specs").delete().eq("field", field), pub));
       return true;
     }
-    const fields = new Set((await everyRow((from, to) => visible(admin().from("pub_drink_specs").select("field,venue_id,written_by"), pub)
-      .order("venue_id").order("field").order("written_by").range(from, to))).map((row) => row.field));
-    if (!fields.has(field) && fields.size >= DRINK_SPECS_MAX) return false;
-    done(await admin().from("pub_drink_specs").upsert(
-      {
-        venue_id: venueId, written_by: accountId, field, updated_at: new Date().toISOString(),
-        parts: parts.map((part) => ({ productKey: part.productKey, ml: part.ml })),
-      },
-      { onConflict: "venue_id,field,written_by" },
-    ));
-    return true;
+    const { data, error } = await admin().rpc("save_pub_drink_spec", {
+      p_venue_id: venueId, p_venue_ids: pub.ids, p_writers: pub.writers, p_written_by: accountId,
+      p_field: field, p_parts: parts.map(({ productKey, ml }) => ({ productKey, ml })), p_max: DRINK_SPECS_MAX,
+    });
+    if (error) throw Object.assign(new Error(error.message), { code: error.code });
+    if (typeof data !== "boolean") throw new Error("Missing recipe save result");
+    return data;
   },
 };
 

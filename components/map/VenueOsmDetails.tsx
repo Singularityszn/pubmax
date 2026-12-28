@@ -18,15 +18,15 @@ function clockLabel(time: string): string {
 
 /**
  * What OpenStreetMap states about the pub: hours, access, sport, seating, ale,
- * dogs, the menu and social links, and who runs it. Each group carries its
+ * the menu and social links, and who runs it. Each group carries its
  * source and day, and the block carries the ODbL credit. It sits beside the
  * Google Places and pub website blocks and never merges with them, so a pub
  * with two answers shows both, each under its own name. A day the OSM hours do
  * not state reads as not stated, and hours that do not read cleanly are printed
  * as OSM writes them.
  */
-export default function VenueOsmDetails({ facts }: { facts: OsmPubFacts | null | undefined }) {
-  const view = osmPubFactsView(facts);
+export default function VenueOsmDetails({ facts, dogInHeader = false }: { facts: OsmPubFacts | null | undefined; dogInHeader?: boolean }) {
+  const view = osmPubFactsView(dogInHeader && facts ? { ...facts, dog: undefined } : facts);
   if (!view) return null;
   const hasFacts = view.chips.length > 0 || view.ownership.length > 0 || view.links.length > 0;
   return (

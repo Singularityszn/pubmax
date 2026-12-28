@@ -23,8 +23,11 @@ import { discardBody } from "@/lib/responseBody";
 import { takeEarlyWarmJson } from "@/lib/mapEarlyWarm";
 import { getCity, type CityId, DEFAULT_CITY_ID } from "@/lib/cities";
 import { offlineCache } from "@/lib/offlineCache";
-import { loadSlimVenuesFromPathResult, type SlimVenue } from "@/lib/venuesSlim";
+import { loadSlimGridPack, loadSlimVenuesFromPathResult, mirrorSlimRows, type SlimVenue } from "@/lib/venuesSlim";
 import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
+import { normalizeRows } from "@/lib/normalizeSlimVenues";
+import { omitClosedCuratedVenues } from "@/lib/verifiedClosedPubs";
+import { transitionSlimGridRead, type SlimGridRead } from "@/lib/slimGridRead";
 import {
   EXPECTED_MAP_DATA_REVISION,
   guessedCoreShardUrl,
@@ -161,6 +164,9 @@ function sharedAfterRetry(read: SharedSpatialRead): boolean {
 // --- stateful per-city loader ------------------------------------------------
 
 const MANIFEST_OFFLINE_PREFIX = "venues_slim_manifest:v2";
+// A 390px London zoom to 11 needs 60 new cells. At 10, 152 cells cost
+// 284 KB on the wire against 187 KB for the complete index.
+const WIDE_VIEW_CELLS = 100;
 
 function manifestRequestPath(path: string): string {
   if (MAP_DATA_REVISION === "local") return path;
@@ -512,13 +518,12 @@ export function createSlimShardLoader(
   const queuedShardReads: Array<{ key: string; start: () => void }> = [];
   const queuedForegroundShardReads: typeof queuedShardReads = [];
 
-  async function readShardWithSlot(
-    path: string,
-    readOptions: Parameters<typeof loadSlimVenuesFromPathResult>[1],
+  async function withShardSlot<T>(
     foreground: boolean,
     key: string,
-    slot: ShardSlot = {},
-  ): Promise<SlimShardLoadResult> {
+    slot: ShardSlot,
+    read: () => Promise<T>,
+  ): Promise<T> {
     let started = 0;
     await new Promise<void>((resolve) => {
       const start = () => {
@@ -530,7 +535,7 @@ export function createSlimShardLoader(
       else (foreground ? queuedForegroundShardReads : queuedShardReads).push({ key, start });
     });
     try {
-      return await loadSlimVenuesFromPathResult(path, readOptions);
+      return await read();
     } finally {
       activeShardReads.delete(started);
       (queuedForegroundShardReads.shift() ?? queuedShardReads.shift())?.start();
@@ -676,6 +681,29 @@ export function createSlimShardLoader(
     return loadWholeIndexResult().then((result) => result.rows);
   }
 
+  let grid: SlimGridRead = { phase: "idle" };
+
+  function primeGrid(m: ShardManifest, needed: ShardEntry[], foreground: boolean) {
+    if (grid.phase === "loading") return grid.pending;
+    if (grid.phase === "ready" || !foreground) return;
+    if (m.version !== SPATIAL_SHARD_MANIFEST_VERSION || !m.grid || !m.revision || !m.priceDatasetDigest ||
+        m.shards.some((shard) => !shard.core && shard.partition !== "grid")) return;
+    const shared = spatialReads.get(fetch);
+    const missing = needed.filter(({ url }) => {
+      const key = shardKey(url);
+      const read = shared?.get(key);
+      return !shardPromises.has(key) && !(read && sharedAfterRetry(read));
+    });
+    if (missing.length < WIDE_VIEW_CELLS) return;
+    const path = shardRequestPath(slimVenuesPath, m.revision);
+    // A missing or mismatched pack leaves the normal cell and offline reads intact.
+    const pending = withShardSlot(true, path, {}, () => loadSlimGridPack(path, m))
+      .catch(() => null)
+      .then((cells) => { grid = transitionSlimGridRead(grid, { type: "finish", cells }); });
+    grid = transitionSlimGridRead(grid, { type: "start", pending });
+    return pending;
+  }
+
   // Fetch one shard body once; a failure (no offline mirror) is NOT memoized as
   // loaded, so a later call retries it. A SPECULATIVE read (the core guessed
   // before the manifest answered) never reports a refusal: the manifest may
@@ -718,8 +746,16 @@ export function createSlimShardLoader(
       let read = expectedPriceDatasetDigest ? joinable(shared.get(key))?.result : undefined;
       if (!read) {
         const slot: ShardSlot = {};
-        const fresh = () => readShardWithSlot(requestPath, shardOptions, foreground, key, slot)
-          .catch(() => ({ rows: [], status: "unavailable" as const }));
+        const fresh = (): Promise<SlimShardLoadResult> => {
+          const cell = grid.phase === "ready" ? grid.cells.get(url) : undefined;
+          if (cell && expectedPriceDatasetDigest) {
+            const rows = omitClosedCuratedVenues(normalizeRows(cell));
+            if (rows.length) mirrorSlimRows(requestPath, rows, settledManifest?.revision, expectedPriceDatasetDigest);
+            return Promise.resolve({ rows, status: "ready", priceDatasetDigest: expectedPriceDatasetDigest });
+          }
+          return withShardSlot(foreground, key, slot, () => loadSlimVenuesFromPathResult(requestPath, shardOptions))
+            .catch(() => ({ rows: [], status: "unavailable" as const }));
+        };
         // The core guessed before the manifest named its price snapshot is the
         // same file. Its answer stands for that snapshot when it carries it.
         const guessed = expectedPriceDatasetDigest ? joinable(shared.get(requestPath)) : undefined;
@@ -835,6 +871,10 @@ export function createSlimShardLoader(
         (s) => !deliveredShardKeys.has(shardKey(s.url)),
       );
       if (needed.length === 0) return [];
+      if (needed.length >= WIDE_VIEW_CELLS) {
+        const pending = primeGrid(m, needed, ring === VIEWPORT_SHARD_RING);
+        if (pending) await pending;
+      }
       const results = await Promise.all(
         needed.map((s) => loadShard(s.url, false, ring === VIEWPORT_SHARD_RING)),
       );

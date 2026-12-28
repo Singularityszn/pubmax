@@ -11,7 +11,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
-import { useNowHref } from "@/lib/useNowHref";
+import { useNowHref, useVibesMapReturn } from "@/lib/useNowHref";
 
 import WildNightPreviewGate, { MobileWildNightPreviewGate } from "@/components/wild/WildNightPreviewGate";
 import IntentLink from "@/components/nav/IntentLink";
@@ -228,8 +228,9 @@ export default function SiteNav({
     readPreferredCity,
     () => null,
   );
+  const vibesMap = useVibesMapReturn();
   const heldRoute = useHeldMapRoute() as Route | null;
-  const mapHref = usePlanMapHref(heldRoute ?? (preferredCity ? preferredCityMapHref() : "/map"));
+  const mapHref = usePlanMapHref(heldRoute ?? vibesMap ?? (preferredCity ? preferredCityMapHref() : "/map"));
   const links = LINKS;
   const nowHref = useNowHref();
 

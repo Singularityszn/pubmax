@@ -105,7 +105,7 @@ describe("a pub's sheet, in and out", () => {
     expect(JSON.stringify(held)).not.toMatch(/Dave|Sue/);
 
     // The same sheet again adds nothing and changes no count a person made since.
-    await pubStockStore().count(PUB, "alice", held[0]!.id, 5);
+    await pubStockStore().count(PUB, "alice", held[0]!.id, stockLineKey(held[0]!.name, held[0]!.pack), 5);
     // A line never counted that has had a delivery is not a line nothing has happened to.
     await pubStockStore().add(PUB, "alice", [{ name: "Tonic", supplier: "Matthew Clark", pack: "24 x 200 ml", parTenths: 20, tied: false }]);
     const tonic = (await pubStockStore().read(PUB)).find((line) => line.name === "Tonic")!;
@@ -210,7 +210,7 @@ describe("a pub's sheet, in and out", () => {
       { ...move, kind: "delivery", tenths: 20, key: `order:${order}`, orderId: order, note: "Tuesday drop" },
       { ...move, kind: "waste", tenths: -3, key: "waste-guinness-0001" },
     ]);
-    await pubStockStore().count(PUB, "alice", guinness.id, 30);
+    await pubStockStore().count(PUB, "alice", guinness.id, move.lineKey, 30);
     await pubStockStore().move(PUB, "alice", [{ ...move, kind: "sale", tenths: -0.568, key: "tab:t1:l1" }]);
 
     const file = await take(PUB, "stock");

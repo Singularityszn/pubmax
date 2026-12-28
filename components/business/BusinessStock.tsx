@@ -1,14 +1,14 @@
 "use client";
 
 import { Minus, Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import StockList from "@/components/business/StockList";
 import { changeStock } from "@/components/business/stockChange";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { formatTenths, orderDrafts, STOCK_TENTHS_MAX, type BusinessStock as Stock, type StockLine } from "@/lib/pubStock";
+import { formatTenths, orderDrafts, stockLineKey, STOCK_LINES_MAX, STOCK_TENTHS_MAX, type BusinessStock as Stock, type StockLine } from "@/lib/pubStock";
 import { discardBody } from "@/lib/responseBody";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 
@@ -19,72 +19,111 @@ const SAVE_AFTER_MS = 500;
 
 /** The pub's stock: count it, see what to order, keep the list. Only the pub's operator ever sees this. */
 export default function BusinessStock({ venueId, pubName }: { venueId: string; pubName: string }) {
-  const { data, at, failed, refresh, change } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
+  const { data, failed, refresh, change, at } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
+  const [reloadAt, setReloadAt] = useState<number | null>(null);
+  const reading = useRef(false);
+  useLayoutEffect(() => { reading.current = false; }, [at]);
   useEffect(() => {
-    // Another phone may have counted or taken a delivery while this page was out of sight.
-    const onShow = () => { if (!document.hidden) refresh(); };
+    // Another phone may have counted or taken a delivery while this page was out of sight. A count that saves during this read reads again.
+    const onShow = () => {
+      if (document.hidden) return;
+      reading.current = true;
+      refresh();
+    };
     document.addEventListener("visibilitychange", onShow);
     return () => document.removeEventListener("visibilitychange", onShow);
   }, [refresh]);
-  // A read that fails says so, and offers the read again, with or without an older list on screen.
-  const notRead = failed ? (
-    <div className="businessRetry" role="status">
-      <p>{data ? "We could not load your stock just now. This list may be out of date." : "We could not load your stock just now."}</p>
-      <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
-    </div>
-  ) : null;
-  if (!data) return notRead ?? <p role="status">Loading your stock…</p>;
+  if (failed) {
+    return (
+      <div className="businessRetry" role="status">
+        <p>We could not load your stock just now.</p>
+        <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
+      </div>
+    );
+  }
+  if (!data) return <p role="status">Loading your stock…</p>;
   if (!data.ready) return <p role="status">Stock is not ready yet.</p>;
-  const counted = (id: string, countTenths: number) => change((held) => ({
-    ...held, lines: held.lines.map((line) => (line.id === id ? { ...line, countTenths, onHandTenths: countTenths, countedAt: new Date().toISOString() } : line)),
-  }));
+  const reload = () => {
+    reading.current = true;
+    setReloadAt(at);
+    refresh();
+  };
+  const counted = (id: string, key: string, countTenths: number) => {
+    if (reading.current) {
+      refresh();
+      return;
+    }
+    change((held) => ({
+      ...held, lines: held.lines.map((line) => (line.id === id && stockLineKey(line.name, line.pack) === key
+        ? { ...line, countTenths, onHandTenths: countTenths, countedAt: new Date().toISOString() } : line)),
+    }));
+  };
   return (
     <div className="businessStock">
-      {notRead}
+      {reloadAt === at ? <p role="status">Updating stock…</p> : null}
       {data.lines.length > 0 ? (
-        <>
-          <StockCount venueId={venueId} lines={data.lines} onCount={counted}
-            onLine={(now) => change((held) => ({ ...held, lines: held.lines.map((line) => (line.id === now.id ? now : line)) }))} />
-          <StockOrders lines={data.lines} pubName={pubName} />
-        </>
+        <StockCount key={venueId} venueId={venueId} lines={data.lines} onCount={counted} pubName={pubName} refresh={reload} reloading={reloadAt === at}
+          onLine={(now) => change((held) => ({ ...held, lines: held.lines.map((line) => (line.id === now.id ? now : line)) }))} />
       ) : null}
-      <StockList venueId={venueId} stock={data} readAt={failed ? null : at} onChanged={refresh} />
+      <StockList venueId={venueId} stock={data} readAt={at} onChanged={reload} />
     </div>
   );
 }
 
-function StockCount({ venueId, lines, onCount, onLine }: {
-  venueId: string; lines: StockLine[]; onCount: (id: string, countTenths: number) => void; onLine: (line: StockLine) => void;
+type Pending = { key: string; countTenths: number; failed: boolean };
+
+function StockCount({ venueId, lines, onCount, onLine, pubName, refresh, reloading }: {
+  venueId: string; lines: StockLine[]; onCount: (id: string, key: string, countTenths: number) => void; onLine: (line: StockLine) => void;
+  pubName: string; refresh: () => void; reloading: boolean;
 }) {
   const waiting = useRef(new Map<string, number>());
-  // One save runs for each line. A count made while it runs goes next, so an older save never lands on a newer one.
-  const unsaved = useRef(new Map<string, number>());
+  const unsaved = useRef(new Map<string, Pending>());
   const sending = useRef(new Set<string>());
   // The newest move this screen knows for each line. A count names it, so the server refuses a count made on an old figure.
   const seen = useRef(new Map<string, number>());
-  const [failedId, setFailedId] = useState<string | null>(null);
-
+  const [pending, setPending] = useState(new Map<string, Pending>());
+  /** The line whose taps were dropped because it moved on another phone. */
+  const [movedId, setMovedId] = useState<string | null>(null);
+  function update(id: string, value?: Pending) {
+    if (value) unsaved.current.set(id, value);
+    else unsaved.current.delete(id);
+    setPending(new Map(unsaved.current));
+  }
   async function save(id: string) {
+    window.clearTimeout(waiting.current.get(id));
+    waiting.current.delete(id);
     if (sending.current.has(id)) return;
     sending.current.add(id);
-    for (let sent = unsaved.current.get(id); sent !== undefined; sent = unsaved.current.get(id)) {
-      const response = await changeStock(venueId, "PATCH", { id, countTenths: sent, seen: seen.current.get(id) });
+    for (let sent = unsaved.current.get(id); sent; sent = unsaved.current.get(id)) {
+      const { key, countTenths } = sent;
+      const response = await changeStock(venueId, "PATCH", { id, key, countTenths, seen: seen.current.get(id) });
       const answer = response?.ok || response?.status === 409
         ? await response.json().catch(() => null) as { lastMove?: number; details?: { line?: StockLine | null } } | null : null;
       if (response && !response.ok && response.status !== 409) discardBody(response);
-      setFailedId((held) => (response?.ok ? (held === id ? null : held) : id));
-      if (response?.ok) {
-        if (typeof answer?.lastMove === "number") seen.current.set(id, answer.lastMove);
-        onCount(id, sent);
-      }
+      if (response?.ok && typeof answer?.lastMove === "number") seen.current.set(id, answer.lastMove);
       // The line moved on another phone. Show what it holds now, and drop the taps made on the old figure.
       const now = response?.status === 409 ? answer?.details?.line : null;
       if (now) {
         seen.current.set(id, now.lastMove);
-        unsaved.current.delete(id);
+        window.clearTimeout(waiting.current.get(id));
+        waiting.current.delete(id);
+        update(id);
         onLine(now);
+        setMovedId(id);
+        break;
       }
-      if (unsaved.current.get(id) === sent) unsaved.current.delete(id);
+      if (unsaved.current.get(id) !== sent) {
+        window.clearTimeout(waiting.current.get(id));
+        waiting.current.delete(id);
+        continue;
+      }
+      if (!response?.ok) {
+        update(id, { ...sent, failed: true });
+        if (response?.status === 400 || response?.status === 409) refresh();
+        break;
+      }
+      onCount(id, key, countTenths);
+      update(id);
     }
     sending.current.delete(id);
   }
@@ -92,17 +131,23 @@ function StockCount({ venueId, lines, onCount, onLine }: {
     // A tap counts from what the line holds now, so a delivery since the last count is not lost.
     const next = Math.min(STOCK_TENTHS_MAX, Math.max(0, (line.onHandTenths ?? line.countTenths ?? 0) + byTenths));
     seen.current.set(line.id, Math.max(seen.current.get(line.id) ?? 0, line.lastMove ?? 0));
-    onCount(line.id, next);
-    unsaved.current.set(line.id, next);
+    setMovedId((held) => (held === line.id ? null : held));
+    update(line.id, { key: stockLineKey(line.name, line.pack), countTenths: next, failed: false });
     window.clearTimeout(waiting.current.get(line.id));
     waiting.current.set(line.id, window.setTimeout(() => void save(line.id), SAVE_AFTER_MS));
   }
 
+  const conflicted = lines.length > STOCK_LINES_MAX || new Set(lines.map(line => stockLineKey(line.name, line.pack))).size !== lines.length;
+  const outstanding = lines.some(line => pending.get(line.id)?.key === stockLineKey(line.name, line.pack));
   return (
+    <>
     <section className="businessStockCount" aria-labelledby="business-stock-count">
       <h2 id="business-stock-count">Count</h2>
       <ul>
-        {lines.map((line) => {
+        {lines.map((saved) => {
+          const draft = pending.get(saved.id);
+          const active = draft?.key === stockLineKey(saved.name, saved.pack) ? draft : undefined;
+          const line = active ? { ...saved, countTenths: active.countTenths, onHandTenths: active.countTenths } : saved;
           const count = line.onHandTenths ?? line.countTenths ?? 0;
           return (
             <li key={line.id}>
@@ -112,12 +157,18 @@ function StockCount({ venueId, lines, onCount, onLine }: {
                 atFloor={count < 10} onStep={(by) => step(line, by * 10)} />
               <Stepper label="Tenths" value={`.${count % 10}`} fewer={`A tenth less ${line.name}`} more={`A tenth more ${line.name}`}
                 atFloor={count === 0 && line.countTenths !== null} onStep={(by) => step(line, by)} />
-              {failedId === line.id ? <p role="alert">That count did not save. Tap again.</p> : null}
+              {active?.failed ? <p role="alert">That count did not save. <button type="button" className="businessLink" onClick={() => {
+                update(line.id, { ...active, failed: false });
+                void save(line.id);
+              }}>Retry</button></p> : movedId === line.id ? <p role="alert">That count did not save. Tap again.</p> : null}
             </li>
           );
         })}
       </ul>
     </section>
+    {reloading ? null : conflicted ? <p role="status">Remove duplicate lines or reduce the list to {STOCK_LINES_MAX} lines before ordering.</p>
+      : outstanding ? <p role="status">Save all counts before ordering.</p> : <StockOrders lines={lines} pubName={pubName} />}
+    </>
   );
 }
 

@@ -4,9 +4,8 @@ import { builtStopsAskedAfter, builtStopsNeedingHydration } from "@/lib/pubMap";
 import { warmVenueDetail, type VenueDetailLookupResult } from "@/lib/warmVenueDetail";
 import type { Venue } from "@/lib/venues";
 
-import { poundFigureFor } from "@/lib/formatGbp";
+import { nationalRouteVenue } from "@/components/map/route/nationalRouteVenue";
 import { isUkBaseId } from "@/lib/ukBasePubs";
-import { slimVenueToPin } from "@/lib/slimPins";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { fetchUkBasePubById } from "@/lib/ukBasePubById";
 
@@ -15,13 +14,7 @@ async function restoreStop(id: string): Promise<VenueDetailLookupResult> {
   const { pub, failure } = await fetchUkBasePubById(id);
   if (failure === "unavailable") return { status: "failed" };
   if (!pub || pub.id !== id || pub.unnamed || !isPublicRankablePub(pub)) return { status: "missing" };
-  const venue = slimVenueToPin({
-    id, name: pub.name, lat: pub.lat, lng: pub.lng, kind: pub.kind, borough: "",
-    // A route sums pounds. An Irish stop joins it with no price.
-    cheapestPrice: pub.listedPint ? poundFigureFor(id, pub.listedPint[0] / 100) : null,
-    priceObservedAt: pub.listedPint?.[1],
-  });
-  return { status: "found", venue: { ...venue, address: pub.address } };
+  return { status: "found", venue: nationalRouteVenue(pub) };
 }
 
 export function useBuiltRouteHydration({

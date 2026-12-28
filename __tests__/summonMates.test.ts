@@ -8,10 +8,18 @@ import {
   summonTimeFromSearch,
   venueSummonUrl,
 } from "@/lib/summonMates";
+import { summonPlanStart } from "@/lib/summonPlan";
 import { selectSummonPrice } from "@/lib/summonPrice";
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
 
 describe("summon time", () => {
+  it("dates a meeting on London time across midnight and both clock changes", () => {
+    expect(summonPlanStart("00:15", new Date("2026-12-31T23:40Z"))).toBe("2027-01-01T00:15");
+    expect(summonPlanStart("00:45", new Date("2026-06-30T23:05Z"))).toBe("2026-07-01T00:45");
+    expect(summonPlanStart("01:30", new Date("2026-03-28T23:45Z"))).toBeNull();
+    expect(summonPlanStart("01:30", new Date("2026-10-25T00:45Z"))).toBe("2026-10-25T01:30");
+  });
+
   it("accepts a 24-hour HH:MM and nothing else", () => {
     expect(parseSummonTime("20:30")).toBe("20:30");
     expect(parseSummonTime(" 07:05 ")).toBe("07:05");

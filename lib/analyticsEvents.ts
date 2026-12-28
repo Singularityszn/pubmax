@@ -45,7 +45,7 @@ export const ANALYTICS_EVENTS = {
   pub_cheaper_clicked: [],
   pub_guide_clicked: [],
   pub_directions_clicked: [],
-  pub_plan_clicked: [],
+  pub_plan_clicked: [], pub_meet_clicked: [],
   map_pin_plan_shown: [],
   map_pin_plan_selected: [],
   plan_sign_in_shown: [],
@@ -118,6 +118,7 @@ export const ANALYTICS_EVENTS = {
   pub_save_confirmed: [],
   pub_save_failed: [],
   plan_started: ["account"],
+  plan_step: ["step"],
   plan_one_tap: ["outcome"],
   stop_added: ["surface"],
   crawl_locked: ["stops"],
@@ -459,6 +460,10 @@ export type LandingCtaTarget = (typeof LANDING_CTA_TARGETS)[number];
 const VENUE_SHEET_LAYERS = ["curated", "uk_base"] as const;
 export type VenueSheetLayer = (typeof VENUE_SHEET_LAYERS)[number];
 
+const PLAN_STEPS = [
+  "generate", "handoff_generate", "generation_blocked", "generation_failed", "no_matches", "anchor_conflict",
+  "manual", "save", "save_blocked", "save_resumed", "save_failed", "sign_in_closed", "sign_in_failed",
+] as const;
 const STOP_ADDED_SURFACES = ["map", "plan", "round"] as const;
 const ROUTE_OPENED_SURFACES = ["map", "plan"] as const;
 /**
@@ -472,7 +477,7 @@ const CONTENT_SHARE_CHANNELS = ["copy", "native", "whatsapp", "x", "sms", "insta
 export type ContentShareChannel = (typeof CONTENT_SHARE_CHANNELS)[number];
 const CONTENT_SHARE_SURFACES = [
   "plan", "recap", "poster", "tonight", "pint", "receipt", "been", "year", "other",
-  "summon", "venue", "noise", "guide", "crew", "add_link", "bingo", "round",
+  "summon", "venue", "noise", "guide", "crew", "add_link", "bingo", "round", "meet_here",
 ] as const;
 export type ContentShareSurface = (typeof CONTENT_SHARE_SURFACES)[number];
 const ERROR_SHOWN_SURFACES = [
@@ -640,6 +645,7 @@ const SAFE_STRING_VALUES = new Set([
   // Journey events: the closed surfaces, reasons, channels and error kinds.
   ...STOP_ADDED_SURFACES,
   ...ROUTE_OPENED_SURFACES,
+  ...PLAN_STEPS,
   ...PLAN_ONE_TAP_OUTCOMES,
   ...VOICE_END_REASONS,
   ...TABLE_REQUEST_SOURCES,
@@ -714,6 +720,7 @@ const TRUSTED_HANDOFF_REQUIRED_KEYS = {
   voice_ended: ["reason"],
   content_shared: ["channel", "surface"],
   error_shown: ["surface", "kind"],
+  plan_step: ["step"],
   plan_one_tap: ["outcome"],
 } as const satisfies Partial<Record<AnalyticsEventName, readonly string[]>>;
 
@@ -983,6 +990,7 @@ function isAllowedJourneyProp(
   if (name === "route_opened" && key === "surface") {
     return includesValue(ROUTE_OPENED_SURFACES, value);
   }
+  if (name === "plan_step" && key === "step") return includesValue(PLAN_STEPS, value);
   if (name === "plan_one_tap" && key === "outcome") {
     return includesValue(PLAN_ONE_TAP_OUTCOMES, value);
   }

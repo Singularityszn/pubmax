@@ -139,6 +139,7 @@ vi.mock("@/lib/socialPostStore", async (importOriginal) => {
 });
 import { GET as list, POST } from "@/app/api/social/posts/route";
 import { GET as read, PATCH } from "@/app/api/social/posts/[postId]/route";
+import { socialPostReviewStore } from "@/lib/socialPostReviewStore";
 import { SocialPostStoreError } from "@/lib/socialPostStore";
 import { socialPhotoMediaId, socialPostRequestDigest } from "@/lib/socialPostIdempotency.server";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
@@ -691,6 +692,21 @@ describe("/api/social/posts reviews and videos", () => {
     }));
     expect(response.status).toBe(201);
     expect((await response.json()).post.review).toEqual({ rating: 4.5 });
+  });
+
+  it("shows a public score without a pub only in the circle, never on hidden-name posts", async () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    await socialPostReviewStore().attach(actor, { id, venueId: "venue-a" }, 4);
+    const post = {
+      id, body: "Proper pint", author: { handle: "alice" }, visibility: "public", moderationState: "approved",
+      venueProjected: false, venueId: null, venueName: null, nameHidden: false,
+    };
+    const readLane = async (lane: string) => (await (await list(request(`/api/social/posts?lane=${lane}`))).json()).posts[0];
+    state.feedPage = { posts: [post], nextCursor: null };
+    expect(await readLane("following")).toMatchObject({ review: { rating: 4 }, venueId: null, venueName: null });
+    expect(await readLane("discover")).not.toHaveProperty("review");
+    state.feedPage = { posts: [{ ...post, nameHidden: true, author: { handle: null } }], nextCursor: null };
+    expect(await readLane("following")).not.toHaveProperty("review");
   });
 
   it("refuses a score off the scale before anything is stored", async () => {

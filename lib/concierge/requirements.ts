@@ -274,6 +274,7 @@ export type QuizListing = { source: string; observedAt: string };
 export type PricedDrink = { name: string; source: string; observedAt: string };
 
 export type RequirementContext = {
+  quizWhen?: string;
   now: number;
   quizListings: ReadonlyMap<string, QuizListing> | null;
   pricedDrinks: ReadonlyMap<string, readonly PricedDrink[]> | null;
@@ -494,6 +495,7 @@ function listed(labels: readonly string[]): string {
 
 /** The line when fewer pubs meet the requirements than were asked for, or some could not be checked. */
 export function requirementScarcityLine(input: {
+  quizWhen?: string;
   requirements: readonly VenueRequirement[];
   found: number;
   area?: string;
@@ -510,7 +512,9 @@ export function requirementScarcityLine(input: {
     ? ` ${unverified}${input.found ? " more" : ""} listed ${unverified === 1 ? "pub has" : "pubs have"} an unchecked tag for it, which is not proof either way.`
     : "";
   if (gaps.length) return `${gaps.map(coverageGapReason).join(". ")}, so I won't name a pub as confirmed.${tagged}`;
-  const named = listed(input.requirements.map(requirementLabel));
+  const named = listed(input.requirements.map(item =>
+    item.kind === "quiz" && input.quizWhen ? requirementLabel(item) + input.quizWhen : requirementLabel(item),
+  ));
   const area = input.area?.trim();
   const where = input.within ? ` ${input.within}` : area && area.toLocaleLowerCase("en-GB") !== "london" ? ` in ${area}` : "";
   const record = unverified ? `a dated record of ${named}` : `${named} on record`;

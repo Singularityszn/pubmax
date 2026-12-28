@@ -1,3 +1,4 @@
+import { groupSpaces } from "@/lib/groupSpaces";
 import Link from "next/link";
 
 import { GUIDE_ZERO_DRINKS, loadGuideLinks } from "@/lib/guideLinks.server";
@@ -53,14 +54,7 @@ const occasions: Occasion[] = [
   {
     slug: "group-bookings", title: "Group bookings and private rooms", action: "View spaces",
     advice: "Send the pub your date, time and headcount. Ask about deposits and minimum spend.",
-    pubs: [
-      { id: "venue-11lxzu", postcode: "SE10 9PD", area: "Greenwich",
-        reason: "Ask about the Crows Nest for a private gathering on Ballast Quay.",
-        source: "https://www.cuttysarkse10.co.uk/private-hire" },
-      { id: "venue-jxen6y", postcode: "N1 9HF", area: "Angel",
-        reason: "Compare rooftop drinks with a sit-down dinner on Pentonville Road.",
-        source: "https://www.thecastleislington.co.uk/parties-and-events" },
-    ],
+    pubs: groupSpaces,
   },
   {
     slug: "live-sport", title: "Live sport", action: "Check with the pub",

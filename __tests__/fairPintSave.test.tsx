@@ -2,6 +2,7 @@
 import { act, createElement, Fragment } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import * as analytics from "@/lib/analytics";
 import * as authClient from "@/lib/authClient";
 import { publishAuthActionState } from "@/lib/authedFetch";
 import { planInviteTokenEvent, readPlanInviteTokenSnapshot } from "@/lib/planInviteTokenClient";
@@ -39,6 +40,7 @@ afterEach(() => {
 const last: FairPintDrawn = { pence: 550, start: "2026-11-18T18:00", startIso: "2026-11-18T18:00:00.000Z", generated: { operationKey: "fair-pint-create-operation", groundingProof: "fixture-proof", inferredContext: inferNightContext("three stops in Camden").context, planningConfidence: { level: "low", score: 0, routeReady: false, missingEvidence: [], warnings: [], provenance: [] }, stops: [1, 2, 3].map((id) => ({ venueId: `venue-${id}`, venueName: `Pub ${id}` })) } };
 it("retries an uncertain create once, prepares a join URL, and shares without another fetch", async () => {
   const id = "11111111-1111-4111-8111-111111111111", token = "a".repeat(32);
+  const track = vi.spyOn(analytics, "trackEvent").mockImplementation(() => {});
   const saved = new Map<string, unknown>(); let uncertain = true;
   const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
     if (url === "/api/plans") {
@@ -46,7 +48,7 @@ it("retries an uncertain create once, prepares a join URL, and shares without an
       const payload = JSON.parse(String(options?.body));
       if (saved.has(key)) expect(payload).toEqual(saved.get(key)); else saved.set(key, payload);
       if (uncertain) { uncertain = false; throw new TypeError("Connection lost after create"); }
-      return Response.json({ plan: { plan: { id } }, memberToken: "test-member" });
+      return Response.json({ created: false, plan: { plan: { id }, stops: last.generated.stops }, memberToken: "test-member" });
     }
     expect(url).toBe(`/api/plans/${id}`);
     return Response.json({ inviteToken: token });
@@ -60,6 +62,7 @@ it("retries an uncertain create once, prepares a join URL, and shares without an
   expect(hook!.state.phase).toBe("editing");
   expect(hook!.nameLocked).toBe(true);
   await act(async () => { await hook.save("Changed after uncertain create", "london"); });
+  expect(track).not.toHaveBeenCalledWith("plan_created", expect.anything());
   expect(saved.size).toBe(1);
   expect(saved.get(last.generated.operationKey)).toMatchObject({ creatorName: "Alex", groundingProof: last.generated.groundingProof, context: last.generated.inferredContext });
   expect(hook!.state.phase).toBe("locked");
@@ -112,13 +115,15 @@ it("retires a copied link while checking its replacement under the current seat"
 
 it("keeps a saved plan locked when its invite cannot be read", async () => {
   const id = "22222222-2222-4222-8222-222222222222";
-  vi.stubGlobal("fetch", vi.fn(async (url: string) => url === "/api/plans" ? Response.json({ plan: { plan: { id } } }) : Response.json({ inviteToken: null })));
+  const track = vi.spyOn(analytics, "trackEvent").mockImplementation(() => {});
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => url === "/api/plans" ? Response.json({ created: true, plan: { plan: { id }, stops: last.generated.stops } }) : Response.json({ inviteToken: null })));
   let hook: ReturnType<typeof useFairPintSave>;
   function Host() { hook = useFairPintSave(last); return null; }
   const root = createRoot(document.createElement("div"));
   act(() => root.render(createElement(Host)));
   await act(async () => { await hook.save("Alex", "london"); });
   expect(hook!.state).toMatchObject({ phase: "locked", planId: id, link: { phase: "failed" } });
+  expect(track.mock.calls.filter(([name]) => name === "plan_created")).toEqual([["plan_created", { count: 3 }]]);
   expect(hook!.url).toBeNull();
   act(() => root.unmount());
 });

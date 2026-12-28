@@ -15,6 +15,7 @@
 // hop and dies with the tab, so the greeting lands exactly once on the page the
 // person actually arrives at.
 
+import { safeVibesListingReturnTo, VIBES_LISTING_PREFIX } from "@/lib/vibesHref";
 import { safeAuthNext } from "@/lib/authRedirect";
 import type { Route } from "next";
 
@@ -240,6 +241,7 @@ export function arrivalDestination(
 ): string {
   if (intent === "signup") return accountPath;
   const candidate = (from ?? "").trim();
+  if (candidate.startsWith(VIBES_LISTING_PREFIX)) return safeVibesListingReturnTo(candidate) ?? accountPath;
   if (!candidate.startsWith("/") || candidate.startsWith("//") || candidate.includes("\\")) {
     return accountPath;
   }
