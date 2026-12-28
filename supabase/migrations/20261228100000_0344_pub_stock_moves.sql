@@ -136,7 +136,9 @@ create trigger pub_stock_lines_key_changed after update on public.pub_stock_line
 -- on the next try, whatever moved since. So an answer of 0 always means that
 -- nothing was saved. A line that became another product lost its moves and
 -- their keys: a key sent again after that is a new count.
--- A SALE DOES NOT MAKE A COUNT STALE. Every drink on a tab is a sale on its
+-- A first count from a sheet (p_only_uncounted and p_seen = 0) requires
+-- an untouched line, including sales. Check this while holding the line lock.
+-- A SALE DOES NOT MAKE A MANUAL COUNT STALE. Every drink on a tab is a sale on its
 -- line, so on a busy line a move lands after each drink, and a count that a
 -- sale refused could never be saved during service. A count is what the
 -- person saw in the cellar: it books over the sales before it, as any count
@@ -168,7 +170,7 @@ begin
   if p_only_uncounted and v_counted then
     return -1;
   end if;
-  if p_seen is not null and exists (select 1 from public.pub_stock_moves m where m.line_id = p_line_id and m.seq > p_seen and m.kind <> 'sale') then
+  if p_seen is not null and exists (select 1 from public.pub_stock_moves m where m.line_id = p_line_id and m.seq > p_seen and (p_only_uncounted or m.kind <> 'sale')) then
     return 0;
   end if;
   insert into public.pub_stock_moves (line_id, written_by, kind, tenths, key)
