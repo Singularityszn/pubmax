@@ -95,7 +95,9 @@ export function openDataSourceUrl(id: string, pathAndQuery: string, purpose: "li
   }
   // A town table can lead to a pub without becoming evidence for that pub's price.
   const allowed = purpose === "discovery" ? source.discoveryPath : source.publicListingPath;
-  if (purpose === "discovery" && !allowed) throw new Error(`sourcePolicy: no discovery paths for ${source.id}`);
+  if (purpose === "discovery" && (!allowed || /[?#]/.test(url.href))) {
+    throw new Error(`sourcePolicy: expected a permitted discovery path without a query or fragment for ${source.id}`);
+  }
   if (allowed && (/[?#]/.test(path) || !allowed.test(path + url.search + url.hash))) {
     throw new Error(`sourcePolicy: outside ${source.id}'s public price listings`);
   }
