@@ -10,6 +10,36 @@ type PrintedNames = {
 // The original section establishes drink type for these house names and unusual spellings.
 // Match the exact source, venue and serving so the exception cannot transfer to a different list.
 const names = new Map<string, PrintedNames>([
+  ["venue-uk-w915475128", {
+    source: "https://www.thebellkennett.co.uk/_files/ugd/3cbf82_17912893f21340f7acee522fa9e47f47.pdf",
+    category: "coffee", sizes: ["Not stated"],
+    names: ["Cappucchino"],
+  }],
+  ["venue-uk-n1392836247", {
+    source: "https://www.thefivebellseastry.com/_files/ugd/4c9ec6_2f38ac99d0534f38b1f02b2c4d7cdb45.pdf",
+    category: "coffee", sizes: ["Not stated"],
+    names: ["Rombouts Coffee"],
+  }],
+  ["venue-uk-w110258865", {
+    source: "https://www.angel-inn.co.uk/_files/ugd/6deb9e_ec6b222e356f43979637027bb14b1045.pdf",
+    category: "coffee", sizes: ["Not stated"],
+    names: ["Cappucuino"],
+  }],
+  ["venue-uk-n314849260", {
+    source: "https://theswanseajack.com/menus/",
+    category: "alcohol-free", sizes: ["Not stated"],
+    names: ["Hawaiian Rum Punch Mocktail"],
+  }],
+  ["venue-uk-n14170132810", {
+    source: "https://www.daisygreenfood.com/bondi/menu/",
+    category: "coffee", sizes: ["Not stated"],
+    names: ["Miso Caramel Mont Blanc", "Iced Apple Crumble Latte", "Apple Crumble Latte"],
+  }],
+  ["venue-uk-w305528110", {
+    source: "https://www.theancientmarinerinn.co.uk/wp-content/uploads/sites/3/2026/12/The-Ancient-Mariner-Wine-List.pdf",
+    category: "wine", sizes: ["175ml", "500ml Carafe", "Bottle"],
+    names: ["\"Julia Florista\" Tinto, Vidigal, Lisboa, Portugal"],
+  }],
   ["venue-uk-n771112360", {
     source: "https://www.thesheaf.co.uk/wp-content/uploads/2023/06/Price-List-June-2023.pdf",
     category: "coffee", sizes: ["Not stated"],
