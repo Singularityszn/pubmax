@@ -6,6 +6,8 @@ import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
 import { normalizeBeer } from "@/lib/beers";
 import { isBranchBeerMenu } from "@/lib/branchPriceSource";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
+import { isValidObservedOn } from "@/lib/priceHistory";
+import { isValidObservedAt } from "@/lib/priceUpdateRowShape";
 import { londonDayKey } from "@/lib/londonHour";
 import type { PubPintRow } from "@/lib/pubPintRows";
 import { effectiveBeerServing, isBeerPintBundleRow, isRecordedPintPrice } from "@/lib/beerPintServing";
@@ -46,7 +48,8 @@ function menuRows(prices: readonly UkPriceBundleRow[], currency: PriceCurrency =
     const pint = !row.menuOnly && isBeerPintBundleRow(row);
     const measured = row.drinkLabel && serving && row.servingSize?.trim() &&
       !/^(unknown|not stated)$/i.test(row.servingSize.trim()) && row.priceColumn === undefined;
-    const observedAt = measured ? row.observedAt : undefined;
+    const observedAt = measured && isValidObservedAt(row.observedAt, Date.now()) &&
+      isValidObservedOn(row.observedAt.slice(0, 10), Infinity) ? row.observedAt : undefined;
     return [{ name, serving, price, category, observedAt, pintPrice: pint ? row.priceGbp : null }];
   });
 }
