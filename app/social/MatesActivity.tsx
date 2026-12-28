@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/ui/empty-state";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import { authedActionFetch } from "@/lib/authedFetch";
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 import { CHALLENGE_COPY } from "@/lib/challenges";
 import {
   parseMatesActivity,
@@ -39,7 +39,7 @@ function PintRow({ item }: { item: MatesActivityPint }) {
           @{item.handle}{item.verifiedContributor ? <> <VerifiedContributorMark /></> : null} · {matesPriceDrink(item)}
         </>
       }
-      trailing={item.priceGbp !== null ? <PriceBadge variant="neutral">{formatGbp(item.priceGbp)}</PriceBadge> : undefined}
+      trailing={item.priceGbp !== null ? <PriceBadge variant="neutral">{formatMoney(item.priceGbp, currencyForVenueId(item.venueId))}</PriceBadge> : undefined}
     />
   );
 }
