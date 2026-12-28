@@ -13,8 +13,9 @@
 // another product or pack now answers 400 and saves nothing.
 // `move.key` names the attempt. The same key sent again answers 201 and books nothing more.
 // A saved count and a saved move answer `line`: the line as it is now, read after the write. The screen shows it as it is.
-// `seen` is the line's `lastMove` as the screen read it. When the line has moved since, the count is not saved and
-// the answer is 409 STOCK_CHANGED with the line as it is now in `details.line`.
+// `seen` is the line's `lastMove` as the screen read it. When the line has moved since by anything but a sale, the
+// count is not saved and the answer is 409 STOCK_CHANGED with the line as it is now in `details.line`. A sale never
+// refuses a count: during service a drink goes on a tab between a read and a count.
 // Before migration 0344 the list and its counts work, a line's moves read `ready: false` and a move answers 503 STOCK_NOT_READY.
 
 import { publicApiError } from "@/lib/apiError";

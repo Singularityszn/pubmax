@@ -44,7 +44,9 @@ describe("what a line holds now", () => {
     expect(cleanStockMove(move({ ...delivered, note: " Two kegs  short " }))).toEqual(move({ ...delivered, note: "Two kegs short" }));
     expect(cleanStockMove(move({ kind: "sale", tenths: -0.1136364 }))).toEqual(move({ kind: "sale", tenths: -0.113636 }));
     expect(cleanStockMove(move({ kind: "correction", tenths: -3 }))).toEqual(move({ kind: "correction", tenths: -3 }));
-    for (const bad of [move({ tenths: 0 }), move({ tenths: -1 }), move({ kind: "waste", tenths: 5 }), move({ kind: "sale", tenths: 1 }),
+    // A sale above zero is a returned sale: a drink that came off a tab goes back on its line.
+    expect(cleanStockMove(move({ kind: "sale", tenths: 0.113636 }))).toEqual(move({ kind: "sale", tenths: 0.113636 }));
+    for (const bad of [move({ tenths: 0 }), move({ tenths: -1 }), move({ kind: "waste", tenths: 5 }), move({ kind: "sale", tenths: 0 }),
       move({ kind: "correction", tenths: 0 }), move({ tenths: 9991 }), move({ tenths: Number.NaN }), move({ lineKey: "" }),
       move({ kind: "waste", tenths: -5, ...delivered }), move({ orderId: "order-1" }), move({ kind: "count" as StockMove["kind"], tenths: 5 }),
       // An `order:` key is the delivery of that order and of no other move.
