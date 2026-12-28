@@ -1,3 +1,4 @@
+import { appendDecemberVenueOffers, decemberVenueOffers } from "@/lib/decemberVenueOffers";
 import { localPubHours } from "@/lib/localPubHours";
 import { localPubDays } from "@/lib/localPubDays";
 import { pubMenuHours } from "@/lib/pubMenuHours";
@@ -64,6 +65,7 @@ import { decemberBranchOffers } from "@/lib/decemberBranchOffers";
 
 // Published offers. Never include these amounts in ordinary prices or area estimates.
 const publishedSchedules: PubOffer[] = [
+  ...decemberVenueOffers,
   {
     venueId: "venue-uk-w863500628",
     name: "The Three Compasses",
@@ -467,7 +469,7 @@ const publishedSchedules: PubOffer[] = [
 export const publishedOffers: PubOffer[] = publishedSchedules.flatMap((entry) => {
   const location = reviewedOfferLocation(entry.venueId, entry.source);
   if (location === null) return [];
-  const pub = location ? { ...entry, ...location } : entry;
+  const pub = appendDecemberVenueOffers(location ? { ...entry, ...location } : entry);
   const checked = pub.exceptions || pub.endDate || pub.checkedAt >= "2026-12-24" ? pub : { ...pub, endDate: "2026-12-23" };
   return { ...checked, exceptions: { ...holidays, ...checked.exceptions } };
 });

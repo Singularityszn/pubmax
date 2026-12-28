@@ -1,6 +1,442 @@
 {
   "notice": "Check eligibility, days and times with the venue",
   "branches": {
+    "venue-bri-9c4bsj": {
+      "name": "Slug & Lettuce Bristol Harbourside", "address": "Explore Lane, Bristol, Bristol, BS1 5TY, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/bristol-harbourside/menus",
+      "checkedAt": "2026-12-28T11:48:35.623Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-mn77vs": {
+      "name": "Slug & Lettuce O2", "address": "1-34 Entertainment Avenue, Greenwich, Greater London, SE10 0DY, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/o2-arena-london/menus",
+      "checkedAt": "2026-12-28T11:31:35.458Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n1102606982": {
+      "name": "Slug & Lettuce Cardiff", "address": "The Friary Centre, Cardiff, Cardiff, CF10 3FA, Wales",
+      "source": "https://www.slugandlettuce.co.uk/bars/cardiff-the-friary/menus",
+      "checkedAt": "2026-12-27T01:15:48.686Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n1200101378": {
+      "name": "Walkabout Lincoln", "address": "233-237 High Street, Lincoln, Lincolnshire, LN2 1AT, England",
+      "source": "https://www.walkaboutbars.co.uk/bars/lincoln/menus",
+      "checkedAt": "2026-12-28T11:43:37.686Z",
+      "offers": [
+        {"title": "Four shots for £14", "terms": "Ask which drinks qualify and whether you can mix them. Menu dated 22 April 2025."},
+        {"title": "Two bombs for £7", "terms": "Ask which drinks qualify and whether you can mix them. Menu dated 22 April 2025."}
+      ]
+    },
+    "venue-uk-n12318859104": {
+      "name": "Slug & Lettuce Milton Keynes The Hub", "address": "Manhattan House, Milton Keynes, Buckinghamshire, MK9 2BQ, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/hub-milton-keynes/menus",
+      "checkedAt": "2026-12-28T11:29:48.777Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n1297627024": {
+      "name": "Slug & Lettuce Portsmouth", "address": "R07 Gunwharf Quays, Portsmouth, Hampshire, PO1 3TR, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/portsmouth/menus",
+      "checkedAt": "2026-12-28T11:31:56.708Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n13860435210": {
+      "name": "Popworld Leeds", "address": "43-51 Cookridge Street, Leeds, West Yorkshire, LS2 3AW, England",
+      "source": "https://www.popworldparty.co.uk/clubs/leeds",
+      "checkedAt": "2026-12-27T06:42:01.795Z",
+      "offers": [
+        {"title": "Two shots for £5", "terms": "Listed choices include TEQUILA ROSE, FIREBALL, JÄGERMEISTER. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Four shooters for £11", "terms": "Listed choices include BABY GUINNESS, QUICKIE, WKD VIBES. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Two bombs for £5.50", "terms": "Listed choices include POP BOMB, WATER BOMB, CRAIG DAVID. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."}
+      ]
+    },
+    "venue-uk-n14346321735": {
+      "name": "Station Master Marylebone", "address": "Melcombe Place, Camden, Greater London, NW1 6JJ, England",
+      "source": "https://www.socialpubandkitchen.co.uk/pubs/station-master-marylebone/menus",
+      "checkedAt": "2026-12-28T11:51:56.478Z",
+      "offers": [
+        {"title": "Two shot-tails for £6", "terms": "Subject to availability. The bar may withdraw or change the offer. Ask which drinks qualify and whether you can mix them. Menu dated 10 March 2026."},
+        {"title": "Six shot-tails for £15", "terms": "Subject to availability. The bar may withdraw or change the offer. Ask which drinks qualify and whether you can mix them. Menu dated 10 March 2026."},
+        {"title": "Twelve shot-tails for £24", "terms": "Subject to availability. The bar may withdraw or change the offer. Ask which drinks qualify and whether you can mix them. Menu dated 10 March 2026."},
+        {"title": "Two shots or bombs for £7", "terms": "Subject to availability. The bar may withdraw or change the offer. Ask which drinks qualify and whether you can mix them. Menu dated 10 March 2026."},
+        {"title": "Six shots or bombs for £15", "terms": "Subject to availability. The bar may withdraw or change the offer. Ask which drinks qualify and whether you can mix them. Menu dated 10 March 2026."}
+      ]
+    },
+    "venue-uk-n1734633727": {
+      "name": "Slug & Lettuce Spinningfields", "address": "Unit 5 Block A Irwell Square, Salford, Greater Manchester, M3 3AN, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/manchester-spinningfields/menus",
+      "checkedAt": "2026-12-28T11:30:52.996Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n210885932": {
+      "name": "Slug & Lettuce Nottingham Market Sq", "address": "49 Long Row, Nottingham, Nottinghamshire, NG1 6JB, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/market-square-nottingham/menus",
+      "checkedAt": "2026-12-28T11:31:06.897Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n2204450688": {
+      "name": "Slug & Lettuce Nottingham Cornerhouse", "address": "The Cornerhouse Forman Street, Nottingham, Nottinghamshire, NG1 4DB, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/cornerhouse-nottingham/menus",
+      "checkedAt": "2026-12-28T11:28:34.329Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n253847604": {
+      "name": "Popworld Guildford", "address": "2-3 Armour Buildings, Bridge Street, Guildford, Surrey, GU1 4SB, England",
+      "source": "https://www.popworldparty.co.uk/clubs/guildford",
+      "checkedAt": "2026-12-27T06:40:44.212Z",
+      "offers": [
+        {"title": "Two shots for £6", "terms": "Listed choices include TEQUILA ROSE, FIREBALL, JÄGERMEISTER. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Four shooters for £13", "terms": "Listed choices include BABY GUINNESS, QUICKIE, WKD VIBES. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Two bombs for £6.50", "terms": "Listed choices include POP BOMB, WATER BOMB, CRAIG DAVID. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."}
+      ]
+    },
+    "venue-uk-n259248888": {
+      "name": "Tank and Paddle Minster", "address": "3, Mincing Lane, London, EC3R 7AA",
+      "source": "https://www.tankandpaddle.co.uk/bars/minster-court/menus",
+      "checkedAt": "2026-12-27T01:28:03.868Z",
+      "offers": [
+        {"title": "Two shots or bombs for £8.50", "terms": "Subject to availability. The bar may withdraw or change the offer. Ask which drinks qualify and whether you can mix them. Menu dated 29 May 2026."}
+      ]
+    },
+    "venue-uk-n268980212": {
+      "name": "Slug & Lettuce Didsbury", "address": "651 Wilmslow Road, Manchester, Greater Manchester, M20 6QZ, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/didsbury/menus",
+      "checkedAt": "2026-12-28T11:29:08.932Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n2941137351": {
+      "name": "Slug & Lettuce Riverside Reading", "address": "Unit 12, Riverside Level, The Oracle Centre, Reading, Berkshire, RG1 2AG, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/riverside-reading/menus",
+      "checkedAt": "2026-12-28T11:32:25.704Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n320648765": {
+      "name": "Slug & Lettuce Oxford", "address": "1 Oxford Castle, Oxford, Oxfordshire, OX1 1AY, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/oxford/menus",
+      "checkedAt": "2026-12-27T01:15:43.370Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n339923503": {
+      "name": "Slug & Lettuce Leeds", "address": "14 Park Row, Leeds, West Yorkshire, LS1 5HU, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/leeds-park-row/menus",
+      "checkedAt": "2026-12-28T11:30:22.578Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n343642162": {
+      "name": "Slug & Lettuce Solihull", "address": "22 Mill Lane Arcade, Solihull, West Midlands, B91 3HT, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/solihull/menus",
+      "checkedAt": "2026-12-28T11:48:09.794Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n352650635": {
+      "name": "Slug & Lettuce Birmingham", "address": "The Waters Edge, Brindley Place, Birmingham, West Midlands, B1 2HL, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/birmingham/menus",
+      "checkedAt": "2026-12-28T11:27:09.395Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n369119286": {
+      "name": "Slug & Lettuce St Mary Axe", "address": "25 St Mary Axe, London, City of London, EC3A 8AA, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/st-mary-axe/menus",
+      "checkedAt": "2026-12-28T11:32:55.953Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n376042680": {
+      "name": "Slug & Lettuce York Riverside", "address": "1 1a Low Ousegate, York, North Yorkshire, YO1 9QU, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/york-riverside/menus",
+      "checkedAt": "2026-12-28T11:33:45.404Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n4428277809": {
+      "name": "Popworld Newcastle Upon Tyne", "address": "14 Bigg Market, Newcastle Upon Tyne, Tyne And Wear, NE1 1UW, England",
+      "source": "https://www.popworldparty.co.uk/clubs/newcastle/menus",
+      "checkedAt": "2026-12-28T11:41:29.244Z",
+      "offers": [
+        {"title": "Two shots for £5", "terms": "Listed choices include TEQUILA ROSE, FIREBALL, JÄGERMEISTER. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Four shooters for £11", "terms": "Listed choices include BABY GUINNESS, QUICKIE, WKD VIBES. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Two bombs for £5.50", "terms": "Listed choices include POP BOMB, WATER BOMB, CRAIG DAVID. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."}
+      ]
+    },
+    "venue-uk-n4699417875": {
+      "name": "Slug & Lettuce Preston", "address": "144-146 Church Street, Preston, Lancashire, PR1 3AB, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/preston/menus",
+      "checkedAt": "2026-12-28T11:32:05.225Z",
+      "offers": [
+        {"title": "Three shots for £10", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £11", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n5189330308": {
+      "name": "Slug & Lettuce Manchester Piccadilly", "address": "Westminster House, 11 Portland Street, Manchester, Greater Manchester, M1 3HU, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/manchester-piccadilly/menus",
+      "checkedAt": "2026-12-27T01:17:28.226Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n5562950662": {
+      "name": "Rosies Birmingham", "address": "259-262 Broad Street, Birmingham, West Midlands, B1 2HF, England",
+      "source": "https://www.rosiesclubs.co.uk/clubs/birmingham/menus",
+      "checkedAt": "2026-12-27T06:41:18.288Z",
+      "offers": [
+        {"title": "Four shots for £10", "terms": "Listed choices include Jose Cuervo Silver Tequila, La Mosca Sambuca, Tequila Rose. Subject to availability. Management may withdraw or change the offer. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "12-shot tower for £27", "terms": "Subject to availability. Management may withdraw or change the offer. Check which shots are included. Menu dated 13 January 2025."},
+        {"title": "Two bombs for £6", "terms": "Listed choices include Jäger Bomb, Cherry Bomb, Water Bomb. Subject to availability. Management may withdraw or change the offer. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."}
+      ]
+    },
+    "venue-uk-n6403547772": {
+      "name": "Slug & Lettuce Chester", "address": "44 Bridge Street, Chester, Cheshire, CH1 1NQ, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/chester/menus",
+      "checkedAt": "2026-12-28T11:28:00.434Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-n6535979845": {
+      "name": "Popworld Cardiff", "address": "96 St. Mary Street, Cardiff, Cardiff, CF10 1DX, Wales",
+      "source": "https://www.popworldparty.co.uk/clubs/cardiff",
+      "checkedAt": "2026-12-27T06:41:55.504Z",
+      "offers": [
+        {"title": "Two shots for £6", "terms": "Listed choices include TEQUILA ROSE, FIREBALL, JÄGERMEISTER. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Four shooters for £13", "terms": "Listed choices include BABY GUINNESS, QUICKIE, WKD VIBES. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Two bombs for £6.50", "terms": "Listed choices include POP BOMB, WATER BOMB, CRAIG DAVID. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."}
+      ]
+    },
+    "venue-uk-n6584073300": {
+      "name": "Popworld Wigan", "address": "1-3 King Street Wigan, Wigan, Greater Manchester, WN1 1DY, England",
+      "source": "https://www.popworldparty.co.uk/clubs/wigan",
+      "checkedAt": "2026-12-27T06:42:09.845Z",
+      "offers": [
+        {"title": "Two shots for £5", "terms": "Listed choices include TEQUILA ROSE, FIREBALL, JÄGERMEISTER. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Four shooters for £11", "terms": "Listed choices include BABY GUINNESS, QUICKIE, WKD VIBES. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Two bombs for £5.50", "terms": "Listed choices include POP BOMB, WATER BOMB, CRAIG DAVID. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."}
+      ]
+    },
+    "venue-uk-n9247222295": {
+      "name": "Slug & Lettuce Plymouth", "address": "19 Princess Street, Plymouth, Devon, PL1 2EU, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/plymouth/menus",
+      "checkedAt": "2026-12-28T11:47:52.659Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-w1056111786": {
+      "name": "Slug & Lettuce Sheffield", "address": "18 Holly Street, Sheffield, South Yorkshire, S1 2GT, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/sheffield/menus",
+      "checkedAt": "2026-12-28T11:32:38.650Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-w118215170": {
+      "name": "Popworld Sheffield", "address": "2-8 Carver Street, Sheffield, South Yorkshire, S1 4FS, England",
+      "source": "https://www.popworldparty.co.uk/clubs/sheffield",
+      "checkedAt": "2026-12-27T06:40:56.987Z",
+      "offers": [
+        {"title": "Two shots for £5", "terms": "Listed choices include TEQUILA ROSE, FIREBALL, JÄGERMEISTER. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Four shooters for £11", "terms": "Listed choices include BABY GUINNESS, QUICKIE, WKD VIBES. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Two bombs for £5.50", "terms": "Listed choices include POP BOMB, WATER BOMB, CRAIG DAVID. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."}
+      ]
+    },
+    "venue-uk-w118488985": {
+      "name": "Slug & Lettuce Wolverhampton", "address": "34 Queens Square, Wolverhampton, West Midlands, WV1 1TL, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/wolverhampton/menus",
+      "checkedAt": "2026-12-28T11:33:25.352Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-w120290879": {
+      "name": "Popworld Milton Keynes", "address": "499 Lower 12th Street, Milton Keynes, Buckinghamshire, MK9 3PY, England",
+      "source": "https://www.popworldparty.co.uk/clubs/milton-keynes/drinks",
+      "checkedAt": "2026-12-27T06:40:37.716Z",
+      "offers": [
+        {"title": "Two shots for £5", "terms": "Listed choices include TEQUILA ROSE, FIREBALL, JÄGERMEISTER. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Four shooters for £11", "terms": "Listed choices include BABY GUINNESS, QUICKIE, WKD VIBES. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Two bombs for £5.50", "terms": "Listed choices include POP BOMB, WATER BOMB, CRAIG DAVID. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."}
+      ]
+    },
+    "venue-uk-w120680604": {
+      "name": "Popworld Norwich", "address": "63-67 Prince Of Wales Road, Wroxham, Norwich, Norfolk, NR1 1DG, England",
+      "source": "https://www.popworldparty.co.uk/clubs/norwich",
+      "checkedAt": "2026-12-27T06:41:06.463Z",
+      "offers": [
+        {"title": "Two shots for £5", "terms": "Listed choices include TEQUILA ROSE, FIREBALL, JÄGERMEISTER. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Four shooters for £11", "terms": "Listed choices include BABY GUINNESS, QUICKIE, WKD VIBES. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Two bombs for £5.50", "terms": "Listed choices include POP BOMB, WATER BOMB, CRAIG DAVID. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."}
+      ]
+    },
+    "venue-uk-w127564023": {
+      "name": "Slug & Lettuce Derby", "address": "11 Irongate, Derby, Derbyshire, DE1 3FJ, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/derby/menus",
+      "checkedAt": "2026-12-28T11:28:56.012Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-w165349803": {
+      "name": "Slug & Lettuce Newcastle Central", "address": "30 Grainger Street, Newcastle Upon Tyne, Tyne And Wear, NE1 5JG, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/central-newcastle/menus",
+      "checkedAt": "2026-12-28T11:48:39.905Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-w168803972": {
+      "name": "Popworld Southampton", "address": "Lower Banister Street, Southampton, Hampshire, SO15 2EH, England",
+      "source": "https://www.popworldparty.co.uk/clubs/southampton",
+      "checkedAt": "2026-12-27T06:41:48.976Z",
+      "offers": [
+        {"title": "Two shots for £5", "terms": "Listed choices include TEQUILA ROSE, FIREBALL, JÄGERMEISTER. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Four shooters for £11", "terms": "Listed choices include BABY GUINNESS, QUICKIE, WKD VIBES. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Two bombs for £5.50", "terms": "Listed choices include POP BOMB, WATER BOMB, CRAIG DAVID. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."}
+      ]
+    },
+    "venue-uk-w183474167": {
+      "name": "Slug & Lettuce Bath", "address": "5-6 Edgar Buildings George Street, Bath, Somerset, BA1 2EE, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/bath/menus",
+      "checkedAt": "2026-12-28T11:26:27.981Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-w253676694": {
+      "name": "Slug & Lettuce Durham", "address": "Unit 7 Walkergate, Durham, County Durham, DH1 1SQ, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/durham/menus",
+      "checkedAt": "2026-12-28T11:29:27.957Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-w302819547": {
+      "name": "Slug & Lettuce Newbury", "address": "1-3 Wharf Street, Newbury, Berkshire, RG14 5AN, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/newbury/menus",
+      "checkedAt": "2026-12-28T11:31:22.629Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-w32005713": {
+      "name": "Popworld Birmingham", "address": "55 Broad Street, Birmingham, West Midlands, B1 2HJ, England",
+      "source": "https://www.popworldparty.co.uk/clubs/birmingham",
+      "checkedAt": "2026-12-27T06:40:33.735Z",
+      "offers": [
+        {"title": "Two shots for £6", "terms": "Listed choices include TEQUILA ROSE, FIREBALL, JÄGERMEISTER. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Four shooters for £13", "terms": "Listed choices include BABY GUINNESS, QUICKIE, WKD VIBES. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."},
+        {"title": "Two bombs for £6.50", "terms": "Listed choices include POP BOMB, WATER BOMB, CRAIG DAVID. Ask which drinks qualify and whether you can mix them. Menu dated 13 January 2025."}
+      ]
+    },
+    "venue-uk-w332254759": {
+      "name": "Slug & Lettuce Colchester", "address": "111 High Street, Colchester, Essex, CO1 1TB, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/colchester/menus",
+      "checkedAt": "2026-12-28T11:28:20.698Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-w337860727": {
+      "name": "Slug & Lettuce Leeds Boar Lane", "address": "24-28 Boar Lane, Leeds, West Yorkshire, LS1 5DA, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/leeds-boar-lane/menus",
+      "checkedAt": "2026-12-28T11:30:07.132Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-w358516297": {
+      "name": "Slug & Lettuce Southampton", "address": "103-105 Above Bar Street, Southampton, Hampshire, SO14 7FG, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/southampton/menus",
+      "checkedAt": "2026-12-27T01:15:59.856Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-w741697109": {
+      "name": "Slug & Lettuce Lincoln", "address": "274-277 High Street, Lincoln, Lincolnshire, LN2 1JG, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/lincoln/menus",
+      "checkedAt": "2026-12-28T11:30:38.170Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-uk-w90494407": {
+      "name": "Slug & Lettuce Chelmsford", "address": "1-5 Annonay Walk Chelmsford, Chelmsford, Essex, CM2 6FL, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/chelmsford/menus",
+      "checkedAt": "2026-12-28T11:27:39.279Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
+    "venue-yl1de7": {
+      "name": "Slug & Lettuce Tower Bridge", "address": "Unit 1 Tower Bridge House St. Katharine's Docks, Tower Hamlets, Greater London, E1W 1DD, England",
+      "source": "https://www.slugandlettuce.co.uk/bars/tower-bridge/menus",
+      "checkedAt": "2026-12-28T11:43:02.192Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Choose from the shots list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."},
+        {"title": "Three bombs for £12", "terms": "Choose from the bombs list. Ask which drinks qualify and whether you can mix them. Menu dated 13 July 2026."}
+      ]
+    },
     "venue-uk-n2127679448": {
       "name": "The Boozy Cow", "address": "17, Frederick Street, Edinburgh, EH2 2EY",
       "source": "https://www.boozycow.com/downloads/BOOZY_DRINKS_web_Sep26.pdf",
