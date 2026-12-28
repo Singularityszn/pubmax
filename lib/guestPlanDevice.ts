@@ -1,3 +1,4 @@
+import { GUEST_PLAN_DEVICE_LIMIT, GUEST_PLAN_DEVICE_WINDOW_MS } from "@/lib/guestPlan";
 import { safeLocalStorage } from "@/lib/safeStorage";
 
 // What this browser remembers about the Plans it saved with no account: their
@@ -7,9 +8,14 @@ import { safeLocalStorage } from "@/lib/safeStorage";
 
 const KEY = "pubmax:guest-plans:v1";
 const CHANGED = "pubmax:guest-plans-changed";
-const KEEP = 12;
 /** As long as the member cookie lasts. After that this browser holds no key to claim with. */
 const MAX_AGE_MS = 30 * 24 * 60 * 60_000;
+/**
+ * Every Plan one browser can save while its cookies last: 5 a day for 30 days.
+ * A Plan must not fall off this list while its key still works, or the next
+ * account to sign in here would take it without being asked.
+ */
+const KEEP = (GUEST_PLAN_DEVICE_LIMIT * MAX_AGE_MS) / GUEST_PLAN_DEVICE_WINDOW_MS;
 /** A sign-in that starts from a Plan's own line takes that Plan when it ends within this time. */
 const ASK_FRESH_MS = 15 * 60_000;
 
