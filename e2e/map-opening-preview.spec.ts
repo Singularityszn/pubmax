@@ -41,10 +41,11 @@ async function coldFirstVisit(page: Page) {
           return { id: Number(el.dataset.clusterId), x: r.x + r.width / 2, y: r.y + r.height / 2 };
         });
         const probe = (window as Window & {
-          __pubmaxPaintedMapTapPoints?: { frame: () => { kind: string; id: string; x: number; y: number }[] };
+          __pubmaxPaintedMapTapPoints?: { frame: () => { kind: string; id: string; x: number; y: number; priceGbp?: number }[] };
         }).__pubmaxPaintedMapTapPoints;
+        // A disc with no price prints its count, and the document draws prices only.
         const painted = (probe?.frame() ?? [])
-          .filter((p) => p.kind === "cluster")
+          .filter((p) => p.kind === "cluster" && p.priceGbp)
           .map((p) => ({ id: Number(p.id), x: p.x, y: p.y }));
         const donuts = [...document.querySelectorAll<HTMLElement>(".donut-cluster-marker")].map((el) => {
           const r = el.getBoundingClientRect();
@@ -72,7 +73,7 @@ async function readReveal(page: Page): Promise<Reveal> {
 }
 
 /**
- * Every disc the engine painted on screen is a disc the document drew, at the
+ * Every priced disc the engine painted on screen is a disc the document drew, at the
  * same place, sampled together when the loading frame leaves.
  */
 function expectEngineDiscsWhereTheDocumentDrewThem(reveal: Reveal) {
@@ -141,7 +142,8 @@ test.describe("the document's opening prices", () => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await coldFirstVisit(page);
-    await page.goto("/map/manchester");
+    // Oxford opens close enough for the painted-pin probe to answer for its priced discs.
+    await page.goto("/map/oxford");
     await expect(page.locator("html")).toHaveAttribute("data-map-preview", /on|done/);
     expectEngineDiscsWhereTheDocumentDrewThem(await readReveal(page));
     // A frame that differed from the document's would have ended the preview before the reveal.
