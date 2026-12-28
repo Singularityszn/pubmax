@@ -504,12 +504,6 @@
   display: grid;
   gap: 0.75rem;
   margin-top: 1.1rem;
-  /* A save lands here. The "Share plan" heading above stays on screen, and the first button is clear of the top edge. */
-  scroll-margin-top: calc(var(--space-12) + var(--space-6));
-}
-/* The block's own top stays the scroll anchor while its tools load. A tool that loads late must not push the block off screen. */
-.planInviteNext > * {
-  overflow-anchor: none;
 }
 .planChatSend,
 .planChatSend__chats {
@@ -564,33 +558,6 @@
   margin-top: 0;
   padding-top: 0;
   border-top: none;
-}
-.planInviteNext__ask {
-  display: grid;
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-}
-.planInviteNext__ask > span:last-child {
-  display: flex;
-  gap: var(--space-4);
-}
-.planInviteNext__ask :is(a, button) {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-weight: 650;
-  text-underline-offset: 0.18em;
-  cursor: pointer;
-}
-.planInviteNext__ask a + button {
-  color: var(--muted);
 }
 .planInviteNext__more {
   display: inline-flex;

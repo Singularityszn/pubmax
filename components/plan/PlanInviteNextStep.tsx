@@ -26,6 +26,7 @@ import { usePlanActionRecovery } from "@/components/plan/usePlanActionAccount";
 import GuestPlanInvitation, { GuestPlanKeyLost } from "@/components/plan/GuestPlanInvitation";
 import { useGuestPlans } from "@/components/plan/useGuestPlans";
 import PlanTimeVote, { useTimeVote } from "@/components/plan/PlanTimeVote";
+import "./planInviteNext.css";
 import PlanChatSend from "@/components/plan/PlanChatSend";
 import PlanInviteMates from "@/components/plan/PlanInviteMates";
 import PlanHostInviteLink, {
@@ -33,7 +34,7 @@ import PlanHostInviteLink, {
 } from "@/components/plan/PlanHostInviteLink";
 import { PlanInviteShareBar } from "@/components/plan/PlanVibe";
 import { trackEvent } from "@/lib/analytics";
-import { guestPlanExpiresAt, isGuestHost } from "@/lib/guestPlan";
+import { guestPlanExpiresAt, isAccountHost, isGuestHost } from "@/lib/guestPlan";
 import { describeGuestPlan } from "@/lib/guestPlanDevice";
 import { openExternalTab } from "@/lib/openExternalTab";
 import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
@@ -132,7 +133,7 @@ export default function PlanInviteNextStep({
   const { token: memberToken, role } = parsePlanCapabilitySnapshot(capabilitySnapshot);
   const kept = useGuestPlans().some((plan) => plan.id === planId);
   const guestHost = isGuestHost({ signedOut, kept, role });
-  const accountHost = signedIn && role === "host" && !kept;
+  const accountHost = isAccountHost({ signedIn, kept, role });
   const { requireAccount, dialog } = usePlanActionSignIn("send", setShareError, false, role === "host");
   const memberPlan = useMemberPlanForShare(planId, memberToken, `${user?.id ?? "guest"}:${accountRevision ?? 0}`);
   const canInvite = !closed && accountHost && inviteToken && memberPlan;

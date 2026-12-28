@@ -55,3 +55,8 @@ export function guestPlanExpiresAt(plan: { createdAt: string; startTime: string 
 export function isGuestHost(viewer: { signedOut: boolean; kept: boolean; role: "host" | "guest" | null }): boolean {
   return viewer.role === "host" && (viewer.signedOut || viewer.kept);
 }
+
+/** Whether this viewer hosts the Plan with their account, so the tools that need an account are theirs. */
+export function isAccountHost(viewer: { signedIn: boolean; kept: boolean; role: "host" | "guest" | null }): boolean {
+  return viewer.role === "host" && viewer.signedIn && !viewer.kept;
+}
