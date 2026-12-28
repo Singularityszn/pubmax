@@ -10,6 +10,17 @@ function at(id: string) {
   return pubs[0]!;
 }
 
+it("keeps the George Street discount off the clock and out of Friday prices", () => {
+  const pub = at("n2100296385");
+  const thursday = "2027-01-07";
+  expect(offerSlots(pub, thursday, now)).toEqual([]);
+  const deals = dayDealsForVisit(pub, thursday, now);
+  expect(deals.map((deal) => deal.title)).toEqual(["A pint for £4.45", "A glass of wine for £4.75", "A bottle of Corona for £3.45"]);
+  expect(deals.every((deal) => deal.source.includes("/edinburgh-george-street/"))).toBe(true);
+  expect(deals[1]!.terms).toContain("glass size");
+  expect(dayDealsForVisit(pub, "2027-01-08", now)).toEqual([]);
+});
+
 it("ends the pint offer while the wine supplement at Biffy's is still available", () => {
   const pub = at("w474929437");
   const wednesday = (time: string) => slotsForVisit(pub, "2027-01-06", time, now);

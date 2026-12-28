@@ -32,6 +32,27 @@ const classicAndSpritzOffers = {
 
 export const localMenuOffers: PubOffer[] = [
   {
+    venueId: "venue-uk-n2100296385", name: "The Slug and Lettuce",
+    area: "George Street", town: "Edinburgh", address: "113–115 George Street, Edinburgh, EH2 4JN",
+    lat: 55.9525837, lng: -3.2041424, checkedAt: "2026-12-27T01:15:39.871Z",
+    source: "https://www.slugandlettuce.co.uk/bars/edinburgh-george-street/offers/beer-and-wine-offers",
+    title: "A pint for £4.45",
+    terms: "All day Monday to Thursday at the George Street bar. Ask which beer is included.",
+    windows: [],
+    dayDeals: [
+      { days: [1, 2, 3, 4] },
+      {
+        days: [1, 2, 3, 4], title: "A glass of wine for £4.75",
+        terms: "All day Monday to Thursday at the George Street bar. Check the wine and glass size before ordering.",
+      },
+      {
+        days: [1, 2, 3, 4], title: "A bottle of Corona for £3.45",
+        terms: "All day Monday to Thursday at the George Street bar. The bottle size is not stated.",
+      },
+    ],
+    exceptions: holidayExceptions,
+  },
+  {
     venueId: "venue-uk-n11287949495", name: "Fairham’s Bar",
     area: "Penwortham", town: "Penwortham", address: "14 Liverpool Road, Penwortham, Preston PR1 0AD",
     lat: 53.750187, lng: -2.7292042, checkedAt: "2026-12-27T17:08:48.619Z",
