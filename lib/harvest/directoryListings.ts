@@ -40,7 +40,7 @@ type DirectoryPrice = {
     display: string; section?: string;
     price?: number; at?: string; zero?: boolean;
     currency?: string; status?: string; validFrom?: string;
-    fhrsId?: string; heading?: string; menuDate?: string;
+    fhrsId?: string; heading?: string; menuDate?: string; reportDate?: string; rank?: number;
   };
   currency?: string;
   receiptSha256?: string;
@@ -64,13 +64,17 @@ const londonMenuReplacements = new Map([
   ["/pub/the-slug-and-lettuce-way202193348/", "venue-uk-n14178896101"], // 19-20 Hanover Street
 ]);
 
-function londonMenuMatches(row: DirectoryPrice, path: string) {
+function londonBranchMatches(row: DirectoryPrice, path: string) {
   const osm = /^(node|way|relation)\/([1-9]\d*)$/.exec(row.osmId ?? "");
   if (!osm || !path.endsWith("-" + osm[1] + osm[2] + "/")) return false;
   const ref = osm[1]![0]! + osm[2]!;
   const replacement = londonMenuReplacements.get(path);
-  if (replacement && row.venueId !== replacement) return false;
-  if (!replacement && row.venueId.startsWith("venue-uk-") && row.venueId !== "venue-uk-" + ref) return false;
+  if (replacement) return row.venueId === replacement;
+  return !row.venueId.startsWith("venue-uk-") || row.venueId === "venue-uk-" + ref;
+}
+
+function londonMenuMatches(row: DirectoryPrice, path: string) {
+  if (!londonBranchMatches(row, path)) return false;
   if (row.currency !== "GBP" || !/^[a-f0-9]{64}$/.test(row.receiptSha256 ?? "") ||
       Math.round(row.priceGbp * 100) / 100 !== row.priceGbp) return false;
   if (!/^(?:Pint|Glass|Bottle|Flight|Paddle|Cocktail|Not stated|(?:200|250|275|330|355|440|500|538|550)ml)$/.test(row.servingSize)) return false;
@@ -115,6 +119,10 @@ function pintIndexMatches(row: DirectoryPrice, path: string, packReadAt: number)
     return row.observedAt === day.toISOString().slice(0, 10) && fact.printed.startsWith("Last submitted " +
       day.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) + ", ");
   }
+  return matchesPintIndexWeek(row, card);
+}
+
+function matchesPintIndexWeek(row: DirectoryPrice, card: NonNullable<DirectoryPrice["card"]>) {
   const weeks = /^Updated ([1-9]\d?) weeks? ago$/.exec(row.checkedAge);
   if (!weeks || card.submittedAsPrinted !== undefined || row.dateBasis !== "earliest-week-bound" ||
       card.price !== "£ " + row.priceGbp.toFixed(2)) return false;
@@ -186,6 +194,24 @@ function chesterMeasureMatches(row: DirectoryPrice, printed: string) {
   });
 }
 
+// Watergates groups bottles, mixed drinks and measures under one heading.
+// Keep the extra choices out of comparisons, including the zero-proof spirits.
+const watergatesMeasures = new Map<string, readonly string[]>([
+  ["wine", ["175ml", "200ml", "250ml", "Bottle"]],
+  ["alcohol-free", ["25ml", "50ml", "Bottle", "Not stated"]],
+  ["cocktail", ["Not stated"]],
+  ...["gin", "rum", "vodka", "whisky", "other"].map((kind) => [kind, ["25ml", "50ml"]] as const),
+]);
+
+function chesterSectionMatches(row: DirectoryPrice, section?: string) {
+  if (row.sourceUrl === "https://outinchester.com/venues/watergates-bar") {
+    return section === "drinks" && row.additional === true &&
+      isNonAlcoholicDrink(row.drinkLabel) === (row.category === "alcohol-free") &&
+      watergatesMeasures.get(row.category)?.includes(row.servingSize) === true;
+  }
+  return !!section && Object.hasOwn(chesterSections, section) && chesterSections[section]!.includes(row.category);
+}
+
 function chesterMenuMatches(row: DirectoryPrice) {
   const owner = chesterPages.get(row.sourceUrl);
   const proof = row.evidence;
@@ -196,7 +222,7 @@ function chesterMenuMatches(row: DirectoryPrice) {
   const matches = (receipt: { readAt: string; receiptSha256: string }) =>
     row.readAt === receipt.readAt && row.receiptSha256 === receipt.receiptSha256;
   if (!matches(owner) && !(row.additional && "otherReceipts" in owner && owner.otherReceipts.some(matches))) return false;
-  if (!proof.section || !Object.hasOwn(chesterSections, proof.section) || !chesterSections[proof.section]!.includes(row.category)) return false;
+  if (!chesterSectionMatches(row, proof.section)) return false;
   if (row.category === "beer" && (isCiderLabel(row.drinkLabel) || isNonAlcoholicDrink(row.drinkLabel))) return false;
   const amount = " £ " + row.priceGbp.toFixed(2);
   return row.currency === "GBP" && Number(row.priceGbp.toFixed(2)) === row.priceGbp &&
@@ -204,6 +230,17 @@ function chesterMenuMatches(row: DirectoryPrice) {
 }
 
 const reportPages = new Map(Object.entries(owners["reported-pint-pages"]));
+
+// The Poole table includes a numbered report and an avatar before the pub name.
+// Its other rows use different branches or only give a month.
+function matchesPoolePint(row: DirectoryPrice, publisherName: string, amount: string) {
+  const proof = row.evidence;
+  if (!proof || proof.fhrsId !== "1353073" || proof.heading !== "Cheapest verified pints" ||
+      proof.reportDate !== "2026-12-28" || row.observedAt !== proof.reportDate ||
+      row.checkedAge !== "Reported " + proof.reportDate || row.category !== "beer") return false;
+  return proof.rank !== undefined && [3, 4, 9, 10, 12].includes(proof.rank) &&
+    proof.display === proof.rank + "BC" + publisherName + row.drinkLabel + "28 Dec 2026" + amount;
+}
 
 function matchesPintReport(row: DirectoryPrice, sourceId: string) {
   const branch = reportPages.get(row.sourceUrl);
@@ -214,6 +251,7 @@ function matchesPintReport(row: DirectoryPrice, sourceId: string) {
       row.priceGbp !== Number(row.priceGbp.toFixed(2))) return false;
   const amount = "£" + row.priceGbp.toFixed(2);
   if (sourceId === "pubscene-uk") {
+    if (row.sourceUrl === "https://pubscene.co.uk/towns/poole") return matchesPoolePint(row, branch.publisherName, amount);
     const category = isCiderLabel(row.drinkLabel) ? "other" : row.drinkLabel.includes("alcohol-free") ? "alcohol-free" : "beer";
     return row.category === category && proof.fhrsId === "219989" && proof.heading === "Cheapest verified pints" &&
       proof.menuDate === "2026-09-09" && row.observedAt === proof.menuDate && row.checkedAge === "Menu dated " + proof.menuDate &&
