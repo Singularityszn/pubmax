@@ -561,6 +561,22 @@ export const localMenuOffers: PubOffer[] = [
     dayDeals: [{ days: [3] }],
   },
   {
+    venueId: "venue-uk-w137389399", name: "Bar Revenge",
+    area: "Kemptown", town: "Brighton", address: "7 Marine Parade, Brighton, BN2 1TA",
+    lat: 50.8201, lng: -0.13589, checkedAt: "2026-12-27T02:09:58.492Z",
+    source: "https://revenge.co.uk/r-bar-drinks-menu/",
+    title: "40% off marked drinks until 8pm",
+    terms: "Every day from opening until 8pm at R-Bar. Only servings marked with an asterisk qualify. Wine is by the glass only.",
+    windows: [],
+    dayDeals: [
+      { days: daily, until: "20:00" },
+      {
+        days: daily, title: "Two signature cocktails for £16",
+        terms: "All day, every day at R-Bar. A personalised topper costs 50p extra on That’s That Me Espresso (Martini), Brighton Pornstar or Total Slag.",
+      },
+    ],
+  },
+  {
     venueId: "venue-uk-n311626674", name: "The Bull Inn",
     area: "Barming", town: "Maidstone", address: "5 Tonbridge Road, Maidstone ME16 9HB",
     lat: 51.26326, lng: 0.47017, checkedAt: "2026-12-27T20:00:52.167Z",
