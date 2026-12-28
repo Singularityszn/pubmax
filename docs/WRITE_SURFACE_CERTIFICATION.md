@@ -40,6 +40,9 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/business/code`
 - `PATCH app/api/business/holds`
 - `DELETE app/api/business/nights`
+- `DELETE app/api/business/stock`
+- `PATCH app/api/business/stock`
+- `POST app/api/business/stock`
 - `DELETE app/api/business/rewards`
 - `POST app/api/business/rewards`
 - `DELETE app/api/check-ins`
@@ -1028,6 +1031,29 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Auth stance:** the account comes from the session. `operatedPub` refuses
   everyone but the pub's verified operator with one 403, for a real pub and
   for an id that names nothing.
+
+### `app/api/business/stock` - what a pub keeps in stock
+
+- **Route / methods:** `POST app/api/business/stock` adds one line, or starts
+  the list from the pub's confirmed invoice products. `PATCH` saves a count or
+  changes a line. `DELETE` removes one line.
+- **What they write:** one pub's private stock rows (0333). Each row records
+  the operator account that wrote it, names no other person and holds no
+  supplier's contact. A pub reads a row only while that account is one of its
+  verified operators (`lib/pubRows.server.ts`). The lines an account wrote
+  leave with that account (ON DELETE CASCADE). The app drafts an order in
+  the browser and the pub sends it. No route contacts a supplier or takes
+  money.
+- **Validation:** `lib/pubStock.ts` owns the limits. `cleanStockLine` refuses
+  a line with a missing part. A par and a count are whole tenths of a pack. A
+  second line for the same product and pack answers 409. A pub holds at most
+  150 lines: `add_pub_stock_lines` (0333) counts and inserts under one lock
+  for each pub, so two requests at once cannot pass the limit.
+- **Rate limit (boundary):** `isLimited` per account: 120 changes a minute,
+  because a count saves once for each pause in the tapping.
+- **Auth stance:** the account comes from the session. `operatedPub` refuses
+  everyone but the pub's verified operator with one 403. A line id from
+  another pub changes nothing.
 
 ### `app/api/table-requests` - a crew asks a pub for a table
 

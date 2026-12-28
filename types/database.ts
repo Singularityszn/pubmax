@@ -5415,6 +5415,59 @@ export type Database = {
         };
         Relationships: [];
       };
+      pub_stock_lines: {
+        Row: {
+          id: string;
+          venue_id: string;
+          written_by: string;
+          name: string;
+          supplier: string;
+          pack: string;
+          line_key: string;
+          par_tenths: number;
+          tied: boolean;
+          count_tenths: number | null;
+          counted_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          venue_id: string;
+          written_by: string;
+          name: string;
+          supplier: string;
+          pack: string;
+          line_key: string;
+          par_tenths: number;
+          tied?: boolean;
+          count_tenths?: number | null;
+          counted_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          venue_id?: string;
+          written_by?: string;
+          name?: string;
+          supplier?: string;
+          pack?: string;
+          line_key?: string;
+          par_tenths?: number;
+          tied?: boolean;
+          count_tenths?: number | null;
+          counted_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_stock_lines_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pub_visit_codes: {
         Row: {
           user_id: string;
@@ -9706,6 +9759,23 @@ export type Database = {
         };
         Returns: Json;
       };
+      add_pub_stock_lines: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_lines: Json;
+          p_max: number | null;
+        };
+        Returns: Database["public"]["Tables"]["pub_stock_lines"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "pub_stock_lines";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       add_venue_area: {
         Args: {
           p_venue_id: string | null;
@@ -10695,6 +10765,15 @@ export type Database = {
           p_event_id: string | null;
         };
         Returns: boolean;
+      };
+      edit_pub_stock_line: {
+        Args: {
+          p_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_line: Json;
+        };
+        Returns: string;
       };
       edit_social_post: {
         Args: {
