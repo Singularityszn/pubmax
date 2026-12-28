@@ -236,6 +236,7 @@ describe("inbox read is honest about what it could not do", () => {
     { batch: "failed", retry: [C1, C2], first: RE_ASKED_COUNT },
     { batch: "missing count", retry: [C1], first: undefined },
   ])("counts unread overflow with a $batch batch", async ({ batch, retry, first }) => {
+    const quiet = "00000000-0000-4000-8000-000000000000";
     const restored = "33333333-3333-4333-8333-333333333333";
     const mark = "9007199254740993";
     const latest = { visibility_sequence_text: "9007199254740994", created_at: "2026-09-05T11:00:00Z" };
@@ -252,7 +253,8 @@ describe("inbox read is honest about what it could not do", () => {
       }
       if (q.table === "conversations") {
         const chat = { ...conversationRows.data[1], id: restored, messages: [latest] };
-        return { data: [...conversationRows.data, chat], error: null };
+        const empty = { id: quiet, handle_a: "ken", handle_b: "ted", last_message_at: "2026-09-05T08:00:00Z", messages: [] };
+        return { data: [...conversationRows.data, chat, empty], error: null };
       }
       if (q.table !== "messages") return { data: [], error: null };
       if (q.single) return { data: latest, error: null };
@@ -271,7 +273,7 @@ describe("inbox read is honest about what it could not do", () => {
     expect(ids).toEqual([restored, ...retry]);
     expect(filterValue(defined(singles[0]), "gt")).toEqual(["visibility_sequence", mark]);
     expect(result.status).toBe(first === undefined ? "degraded" : "ready");
-    expect(result.conversations.map((c) => [c.id, c.unread])).toEqual([[restored, 1], [C1, first], [C2, 2]]);
+    expect(result.conversations.map((c) => [c.id, c.unread])).toEqual([[restored, 1], [C1, first], [C2, 2], [quiet, 0]]);
   });
 
   it("keeps the conversations when the unread scan fails, and SAYS the read is degraded", async () => {

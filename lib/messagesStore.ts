@@ -637,6 +637,12 @@ async function readInboxUnread(
   }
   // A missing chat or count is not evidence of zero unread messages.
   await Promise.all([...individual, ...Array.from(pending, recount)]);
+  if (degraded) {
+    // The ordered scan proved a zero for every earlier chat it skipped.
+    for (const id of ids) {
+      if (id < lastSeen && !byConversation.has(id)) byConversation.set(id, 0);
+    }
+  }
   return { byConversation, degraded };
 }
 
