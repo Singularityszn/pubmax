@@ -16,7 +16,10 @@
 // open, the answer is 409 TAB_CHANGED with the tab as it stands in `details.tab`, and nothing is written.
 // The phone then sends the same change with the same key at the revision it was handed.
 // A tab's label is free text for a place in the pub, and a tab has no field for a drinker. No route here takes a payment.
+// STOCK LEAVES WITH THE DRINK. A round that is saved takes its pour from the pub's stock in the same write, and a
+// drink that comes off or a void puts back what it booked (lib/businessTabs.server.ts). A close and a read book nothing.
 // Before migration 0345 is applied a read answers `ready: false` and a write answers 503 TABS_NOT_READY.
+// Before migration 0347 is applied a tab works as above and books no stock.
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
@@ -92,13 +95,13 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function PATCH(request: Request): Promise<Response> {
-  return change(request, async (venueId, key, { id, revision, change: asked }) => {
+  return change(request, async (venueId, key, { id, revision, change: asked }, accountId) => {
     if (typeof id !== "string" || !TAB_ID.test(id)) return NO_TAB();
     const wanted = cleanTabChange(asked);
     if (!wanted || typeof revision !== "number" || !Number.isInteger(revision) || revision < 0 || revision > REVISION_MAX) {
       return publicApiError("Send the change and the revision of the tab you read.", "INVALID_TAB_CHANGE", 400);
     }
-    const answer = await changeBusinessTab(venueId, id, revision, key, wanted);
+    const answer = await changeBusinessTab(venueId, accountId, id, revision, key, wanted);
     switch (answer.outcome) {
       case "saved":
       case "repeated":

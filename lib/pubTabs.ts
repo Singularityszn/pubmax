@@ -160,13 +160,7 @@ export function tabTotalPence(lines: readonly TabLine[]): number {
   return lines.reduce((sum, line) => sum + line.quantity * line.unitPence, 0);
 }
 
-/**
- * What these tabs sold, one row for each drink, most sold first.
- *
- * THE STOCK SEAM. A closed tab is a sale, and `field` is the key of the pub's
- * recipes (pub_drink_specs). The stock ledger will turn each row of one closed
- * tab into `sale` moves through those recipes. Nothing moves stock today.
- */
+/** What these tabs sold, one row for each drink, most sold first. `field` is the key of the pub's recipes (lib/tabSales.ts). */
 export function drinksSold(tabs: readonly Pick<Tab, "lines">[]): SoldDrink[] {
   const sold = new Map<string, SoldDrink>();
   for (const line of tabs.flatMap((tab) => tab.lines)) {

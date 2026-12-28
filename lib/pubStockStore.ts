@@ -104,6 +104,20 @@ function hold(lineId: string, move: Pick<StockMove, "kind" | "tenths" | "orderId
   return lastSeq;
 }
 
+/**
+ * MEMORY ONLY: what migration 0347 reads in SQL. For each line the pub reads, the moves after its last count whose
+ * key starts with `prefix`, oldest first. A line that became another product, or was deleted, holds none.
+ */
+export async function heldMovesSinceCount(venueId: string, prefix: string): Promise<{ lineId: string; lineKey: string; moves: { seq: number; tenths: number; key: string }[] }[]> {
+  return (await seenLines(venueId)).map((row) => {
+    const counted = row.countTenths === null ? 0 : movesOf(row.id).findLast((move) => move.kind === "count")?.seq ?? 0;
+    return {
+      lineId: row.id, lineKey: stockLineKey(row.name, row.pack),
+      moves: movesOf(row.id).flatMap(({ seq, tenths, key }) => (seq > counted && key?.startsWith(prefix) ? [{ seq, tenths, key }] : [])),
+    };
+  });
+}
+
 const memoryStore: PubStockStore = {
   async read(venueId) {
     return (await seenLines(venueId))

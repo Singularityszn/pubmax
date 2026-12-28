@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 type Actors = { ALICE: string; BOB: string; BEARER_ALICE: string; BEARER_BOB: string };
 type Dependencies = {
@@ -249,7 +249,7 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       expect((await read(actors.BEARER_ALICE)).orders).toMatchObject([{ id, status: "received", revision: 3, lines: [{ ordered: 2, received: 2 }] }]);
     });
 
-    it("shows the later operator none of the earlier operator's tabs, keeps one of two rounds sent at once and hands the other the tab, writes an attempt sent twice once, and holds the open tabs at their limit", async () => {
+    it("shows the later operator none of the earlier operator's tabs, keeps one of two rounds sent at once and hands the other the tab, writes an attempt sent twice once, takes a round out of the pub's stock as her own move, and holds the open tabs at their limit", async () => {
       const { GET, POST, PATCH } = await import("@/app/api/business/tabs/route");
       const tabs = "/api/business/tabs";
       type Tab = { id: string; revision: number; lines: { field: string; quantity: number }[] };
@@ -265,8 +265,13 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
         PATCH(request(tabs, { bearer, method: "PATCH", body: { venueId: PUB, key, id: tab.id, revision: tab.revision, change: asked } }));
       // The pub's own price list prices a round, so each round is a drink the list holds at the price it holds.
       const { readBusinessPrices } = await import("@/lib/businessPrices.server");
-      const listed = (await readBusinessPrices(PUB)).drinks.filter((drink) => drink.field.length <= 60).slice(0, 2)
+      const priced = (await readBusinessPrices(PUB)).drinks.filter((drink) => drink.field.length <= 60)
         .map((drink) => ({ field: drink.field, name: drink.field, unitPence: Math.round(drink.price * 100) }));
+      // One pint on the list will pour from a keg on Alice's stock list. The other rounds are drinks with no recipe, so they move no stock.
+      const wired = JSON.parse(truth(`select coalesce(json_agg(field), '[]') from (select field from public.pub_drink_costs where venue_id = '${PUB}'
+        union select field from public.pub_drink_specs where venue_id = '${PUB}') recipe`)) as string[];
+      const pint = priced.find((drink) => drink.field.endsWith(", pint"))!;
+      const listed = priced.filter((drink) => drink !== pint && !wired.includes(drink.field)).slice(0, 2);
       const round = (drink: number, quantity: number) => ({ type: "add", lines: [{ ...listed[drink]!, quantity }] });
 
       runs(BOB, "revoked");
@@ -320,17 +325,72 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       runs(ALICE, "verified");
       const back = await read(actors.BEARER_ALICE);
       expect(back.open).toMatchObject([now]);
-      // A close that is sent twice closes the tab once, and the night counts it once.
+
+      // Ten pints go on her tab. They leave her keg in the same write, as a sale that names her and the tab.
+      const { pubCostsStore } = await import("@/lib/pubCostsStore");
+      const { pubStockStore } = await import("@/lib/pubStockStore");
+      const keg = "zed stout|11 gal keg";
+      await pubCostsStore().linkDrink(PUB, ALICE, pint.field, keg);
+      await pubStockStore().add(PUB, ALICE, [{ name: "Zed stout", supplier: "Zed & Hart", pack: "11 gal keg", parTenths: 20, tied: false }]);
+      const line = truth(`select id from public.pub_stock_lines where venue_id = '${PUB}' and written_by = '${ALICE}' and line_key = '${keg}'`);
+      expect(await pubStockStore().count(PUB, ALICE, line, keg, 50)).toMatchObject({ lastMove: expect.any(Number) });
+      const poured = () => truth(`select coalesce(string_agg(kind || ':' || trim_scale(tenths) || ':' || written_by, ',' order by seq), '') from public.pub_stock_moves
+        where line_id = '${line}' and key like 'tab:${hers.id}:%'`);
+      const pints = await change(actors.BEARER_ALICE, now, { type: "add", lines: [{ ...pint, quantity: 10 }] });
+      expect(pints.status).toBe(200);
+      const full = ((await pints.json()) as { tab: Tab }).tab;
+      expect(poured()).toBe(`sale:-1.13636:${ALICE}`);
+      // Six of them come off, and six pints go back. Her stock list reads the keg less four pints.
+      const fewer = await change(actors.BEARER_ALICE, full, { type: "quantity", line: full.lines.findIndex((row) => row.field === pint.field), quantity: 4 });
+      expect(fewer.status).toBe(200);
+      expect(poured()).toBe(`sale:-1.13636:${ALICE},sale:0.681816:${ALICE}`);
+      expect(truth(`select count_tenths + moved from public.pub_stock_moved(array['${PUB}'], array['${ALICE}']::uuid[]) where line_id = '${line}'`)).toBe("49.545456");
+      // A close that is sent twice closes the tab once, books no stock, and the night counts it once.
       const closing = crypto.randomUUID();
-      for (const attempt of [1, 2]) expect((await change(actors.BEARER_ALICE, now, { type: "close" }, closing)).status, `close ${attempt}`).toBe(200);
-      expect(truth(`select revision || ':' || status from public.pub_tabs where id = '${hers.id}'`)).toBe("3:closed");
-      expect((await read(actors.BEARER_ALICE)).night).toMatchObject({ tabs: 1, takingsPence: 2 * listed[0]!.unitPence + listed[1]!.unitPence });
+      const four = ((await fewer.json()) as { tab: Tab }).tab;
+      for (const attempt of [1, 2]) expect((await change(actors.BEARER_ALICE, four, { type: "close" }, closing)).status, `close ${attempt}`).toBe(200);
+      expect(truth(`select revision || ':' || status from public.pub_tabs where id = '${hers.id}'`)).toBe("5:closed");
+      expect(poured()).toBe(`sale:-1.13636:${ALICE},sale:0.681816:${ALICE}`);
+      expect((await read(actors.BEARER_ALICE)).night).toMatchObject({ tabs: 1, takingsPence: 2 * listed[0]!.unitPence + listed[1]!.unitPence + 4 * pint.unitPence });
       // A round at a price the list does not hold writes nothing and says the price now.
       const other = await open(actors.BEARER_ALICE, "Zed bar");
       const dear = await change(actors.BEARER_ALICE, ((await other.json()) as { tab: Tab }).tab, { type: "add", lines: [{ ...listed[0]!, quantity: 1, unitPence: listed[0]!.unitPence + 1 }] });
       expect(dear.status).toBe(409);
       expect(await dear.json()).toMatchObject({ code: "PRICE_CHANGED", details: { prices: [{ field: listed[0]!.field, unitPence: listed[0]!.unitPence }] } });
       expect(truth(`select revision || ':' || lines::text from public.pub_tabs where label = 'Zed bar'`)).toBe("0:[]");
+
+      // Before migration 0347 the database has no `change_pub_tab_stock`. A round is then saved by the function of 0345 and books no stock.
+      const stockFunction = "change_pub_tab_stock(text[],uuid[],uuid,uuid,integer,text,jsonb,uuid,jsonb)";
+      const bar = { id: truth(`select id from public.pub_tabs where label = 'Zed bar'`), revision: 0 };
+      const booked = () => truth(`select coalesce(string_agg(kind || ':' || trim_scale(tenths), ',' order by seq), '') from public.pub_stock_moves where key like 'tab:${bar.id}:%'`);
+      const send = async (asked: Record<string, unknown>) => {
+        expect((await change(actors.BEARER_ALICE, bar, asked)).status).toBe(200);
+        bar.revision += 1;
+        return booked();
+      };
+      const pour = () => send({ type: "add", lines: [{ ...pint, quantity: 1 }] });
+      const gone = () => truth(`alter function public.${stockFunction} rename to change_pub_tab_stock_later`);
+      const applied = () => truth(`alter function public.change_pub_tab_stock_later(text[],uuid[],uuid,uuid,integer,text,jsonb,uuid,jsonb) rename to change_pub_tab_stock`);
+      expect(await pour()).toBe("sale:-0.113636");
+      gone();
+      expect(await pour()).toBe("sale:-0.113636");
+      // The migration is applied. The server asks for the function again after a minute, and from then a round leaves the stock.
+      applied();
+      expect(await pour()).toBe("sale:-0.113636");
+      const later = Date.now() + 61_000;
+      const clock = vi.spyOn(Date, "now").mockReturnValue(later);
+      try {
+        expect(await pour()).toBe("sale:-0.113636,sale:-0.113636");
+      } finally {
+        clock.mockRestore();
+      }
+      // This server remembers again that the function is not there, and it is there by now. A drink that comes off asks
+      // for it all the same, so the two pints that another server could have booked go back. The round after it books at once.
+      gone();
+      expect(await pour()).toBe("sale:-0.113636,sale:-0.113636");
+      applied();
+      expect(await send({ type: "remove", line: 0 })).toBe("sale:-0.113636,sale:-0.113636,sale:0.227272");
+      expect(await pour()).toBe("sale:-0.113636,sale:-0.113636,sale:0.227272,sale:-0.113636");
     });
 
     it("clears its rows", () => {

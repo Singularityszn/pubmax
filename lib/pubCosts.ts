@@ -9,7 +9,7 @@
 // alone can download the pub's own lines (lib/businessExport.server.ts).
 
 import type { PriceCurrency } from "@/lib/formatGbp";
-import { ingredientCostPence, packFromWords, servingCostPence, servingFromField, type SpiritMeasureMl } from "@/lib/packMaths";
+import { ingredientCostPence, packFromWords, packShare, servingCostPence, servingFromField, type Serving, type SpiritMeasureMl } from "@/lib/packMaths";
 import { cleanText } from "@/lib/textClean";
 
 /** VAT inside a selling price. An invoice cost has none. */
@@ -193,6 +193,31 @@ export type BusinessCosts = {
   drinks: CostedDrink[];
 };
 
+/** What one drink is poured from, as the pub wrote it down: its ingredients, or the serving it is sold in and the one product linked to it. */
+export type DrinkRecipe = { parts: SpecPart[] } | { parts: null; serving: Serving | null; productKey: string | null };
+
+/** The pub's recipe for one drink. Its ingredients come first. The profit and the stock record both read the drink through this. */
+export function drinkRecipe(field: string, links: readonly DrinkCostLink[], specs: readonly DrinkSpec[], spiritMeasureMl: SpiritMeasureMl): DrinkRecipe {
+  const spec = specs.find((row) => row.field === field);
+  if (spec) return { parts: spec.parts };
+  return { parts: null, serving: servingFromField(field, spiritMeasureMl), productKey: links.find((link) => link.field === field)?.productKey ?? null };
+}
+
+/**
+ * The share of one pack that one drink takes out of each product's stock, with no draught loss (lib/packMaths.ts
+ * `packShare`). A product is left out when its pack names no size or cannot give the pour, and a drink with no recipe
+ * takes nothing.
+ */
+export function packsPoured(recipe: DrinkRecipe): { productKey: string; packs: number }[] {
+  const poured = (key: string, pour: Serving | number) => {
+    // A product key ends with its pack, as `productKey` writes it.
+    const packs = packShare(key.slice(key.lastIndexOf("|") + 1), pour);
+    return packs === null ? [] : [{ productKey: key, packs }];
+  };
+  if (recipe.parts) return recipe.parts.flatMap((part) => poured(part.productKey, part.ml));
+  return recipe.serving && recipe.productKey ? poured(recipe.productKey, recipe.serving) : [];
+}
+
 /** Every drink the pub sells with its cost and profit: weakest GP first, then drinks with no cost, then servings we cannot cost. */
 export function costedDrinks(
   drinks: readonly { field: string; price: number }[],
@@ -205,22 +230,22 @@ export function costedDrinks(
 ): CostedDrink[] {
   const rows = drinks.map(({ field, price }): CostedDrink => {
     const none = { field, price, product: null, parts: null, draught: false, margin: null };
-    const spec = specs.find((row) => row.field === field);
-    if (spec) {
+    const recipe = drinkRecipe(field, links, specs, spiritMeasureMl);
+    if (recipe.parts) {
       // Every ingredient is costed at its newest invoice, so the drink follows each one.
       let cost: number | null = 0;
-      for (const part of spec.parts) {
+      for (const part of recipe.parts) {
         const from = products.find((row) => row.key === part.productKey);
         const pack = from ? packFromWords(from.pack) : null;
         const one = from && pack ? ingredientCostPence(from.packCostPence, pack, part.ml, draughtLossPercent) : null;
         cost = cost === null || one === null ? null : cost + one;
       }
       const margin = cost === null ? null : marginOf(Math.round(price * 100), cost, VAT_PERCENT[currency]);
-      return { ...none, parts: spec.parts, margin, gap: margin ? null : "part_gone" };
+      return { ...none, parts: recipe.parts, margin, gap: margin ? null : "part_gone" };
     }
-    const serving = servingFromField(field, spiritMeasureMl);
+    const { serving } = recipe;
     if (!serving) return { ...none, gap: "no_size" };
-    const product = products.find((row) => row.key === links.find((link) => link.field === field)?.productKey);
+    const product = products.find((row) => row.key === recipe.productKey);
     const pack = product ? packFromWords(product.pack) : null;
     if (!product || !pack) return { ...none, gap: "no_cost" };
     const cost = servingCostPence(product.packCostPence, pack, serving, draughtLossPercent);

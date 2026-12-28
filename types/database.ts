@@ -10234,6 +10234,20 @@ export type Database = {
         };
         Returns: Json;
       };
+      change_pub_tab_stock: {
+        Args: {
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_id: string | null;
+          p_revision: number | null;
+          p_status: string | null;
+          p_lines: Json;
+          p_key: string | null;
+          p_pours: Json;
+        };
+        Returns: Json;
+      };
       charge_round_price_line: {
         Args: {
           p_actor: string | null;
