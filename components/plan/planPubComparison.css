@@ -32,7 +32,7 @@
 .pubToolsPage input, .pubToolsPage select, .pubToolsPage textarea, .pubComparisonDrinkSelect {
   width: 100%; min-height: var(--control-height); padding: var(--space-3);
   font: inherit; font-size: var(--text-base); color: var(--ink); background: var(--paper);
-  border: 1px solid var(--line); border-radius: var(--control-radius); box-sizing: border-box;
+  border: var(--field-border); border-radius: var(--control-radius); box-sizing: border-box;
 }
 .pubToolsPage input[type="number"] { max-width: 8rem; }
 .pubToolsPage select { text-overflow: ellipsis; }

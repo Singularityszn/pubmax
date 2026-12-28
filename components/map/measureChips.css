@@ -84,9 +84,9 @@
 }
 
 .measureLabelField input {
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
+  min-height: var(--control-height);
+  padding: var(--field-padding);
+  border: var(--field-border);
   border-radius: var(--radius);
   background: var(--panel-raised);
   color: var(--ink);
