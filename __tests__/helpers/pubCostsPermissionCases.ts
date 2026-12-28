@@ -312,7 +312,7 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
 
       // Her day book reads the same day: the money of the one closed tab, the open tab apart, and what the tabs poured.
       const { GET: dayBook } = await import("@/app/api/business/day/route");
-      type Day = { from: string; to: string; tabs: { takingsPence: number; closed: number; open: { count: number; pence: number } | null; drinks: { total: number } }; stock: { soldTenths: number } };
+      type Day = { from: string; to: string; tabs: { takingsPence: number; closed: number; open: { count: number; pence: number } | null; drinks: { total: number } }; stock: { soldTenths: number }; tables: unknown };
       const day = async (bearer: string, on = "") => {
         const response = await dayBook(request(`/api/business/day?venueId=${PUB}${on && `&day=${on}`}`, { bearer }));
         expect(response.status).toBe(200);
@@ -328,16 +328,23 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
         from public.pub_tabs where id = '${hers.id}'`);
       truth(`insert into public.pub_stock_moves (line_id, written_by, kind, tenths, key, created_at)
         values ('${line}', '${ALICE}', 'sale', -3, 'tab:zed-old', now() - interval '48 hours')`);
+      // A group of 8 she said yes to on that day, and a group of 6 for tomorrow with no answer yet.
+      truth(`insert into public.table_requests (requester_user_id, venue_id, requester_name, party_size, requested_date, requested_time,
+          contact_kind, contact_value, delivery, delivered_at, outcome, outcome_at)
+        values ('${ALICE}', '${PUB}', 'Zed guest', 8, ((now() - interval '53 hours') at time zone 'Europe/London')::date, '20:00', 'email', 'zed@example.com', 'emailed', now(), 'accepted', now()),
+          ('${ALICE}', '${PUB}', 'Zed guest', 6, ((now() + interval '24 hours') at time zone 'Europe/London')::date, '20:00', 'email', 'zed@example.com', 'emailed', now(), null, null)`);
       const taken = 2 * listed[0]!.unitPence + listed[1]!.unitPence + 4 * pint.unitPence;
       const herDay = await day(actors.BEARER_ALICE);
+      expect(herDay.tables).toEqual({ ready: true, waiting: 1, expected: { groups: 0, people: 0, held: 0 } });
       expect(herDay.tabs).toMatchObject({ takingsPence: taken, closed: 1, voided: 0, open: { count: 1, pence: pint.unitPence, earlier: 0 }, drinks: { total: 7 } });
       expect(poursOf(ALICE, herDay)).toBeGreaterThan(0);
       expect(herDay.stock).toMatchObject({ ready: true, soldTenths: poursOf(ALICE, herDay) });
-      expect(herDay.text).not.toMatch(new RegExp(`${ALICE}|${BOB}|Zed table|Zed bar|Zed old`, "i"));
+      expect(herDay.text).not.toMatch(new RegExp(`${ALICE}|${BOB}|Zed table|Zed bar|Zed old|Zed guest|zed@`, "i"));
       // The day she asks for by its date holds that tab and that pour, and no open tab.
       const before = await day(actors.BEARER_ALICE, truth(`select ((now() - interval '53 hours') at time zone 'Europe/London')::date`));
       expect(before.tabs).toMatchObject({ takingsPence: taken, closed: 1, open: null, drinks: { total: 7 } });
       expect(before.stock).toMatchObject({ ready: true, soldTenths: 3 });
+      expect(before.tables).toEqual({ ready: true, waiting: null, expected: { groups: 1, people: 8, held: 0 } });
       // The operator after her reads a day with none of her money, her drinks or her pours in it.
       runs(ALICE, "revoked");
       runs(BOB, "verified");

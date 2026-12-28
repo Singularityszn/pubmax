@@ -74,10 +74,10 @@ function sentNight(proposal: OperatorProposal, serviceDay: string, now: number):
   };
 }
 
-/** What the pub sent, newest first: every row it can still end, then the last few that closed. */
-export function sentNights(proposals: readonly OperatorProposal[], serviceDay: string, now: number): SentNight[] {
+/** What the pub sent, newest first: every row it can still end, then the last `closedShown` that closed. */
+export function sentNights(proposals: readonly OperatorProposal[], serviceDay: string, now: number, closedShown = CLOSED_ROWS_SHOWN): SentNight[] {
   const nights = proposals.map((proposal) => sentNight(proposal, serviceDay, now)).filter((night) => night !== null);
-  const closed = nights.filter((night) => !isOpenSentNight(night)).slice(0, CLOSED_ROWS_SHOWN);
+  const closed = nights.filter((night) => !isOpenSentNight(night)).slice(0, closedShown);
   return nights.filter((night) => isOpenSentNight(night) || closed.includes(night));
 }
 

@@ -168,7 +168,14 @@ describe("a pub's tabs", () => {
     const both = await changed(first, { type: "add", lines: [WINE] });
     expect(both.lines).toEqual([GUINNESS, WINE]);
 
-    const closed = await changed(both, { type: "close" });
+    // Two phones send on one revision at the same instant: one round is written and the other phone is told.
+    const [quick, slow] = await Promise.all([change(both, { type: "add", lines: [GUINNESS] }), change(both, { type: "add", lines: [WINE] })]);
+    expect([quick.status, slow.status].sort()).toEqual([200, 409]);
+    const kept = (await tabs()).open[0]!;
+    const round = quick.status === 200 ? GUINNESS : WINE;
+    expect(kept).toMatchObject({ revision: both.revision + 1, totalPence: both.totalPence + round.unitPence * round.quantity });
+
+    const closed = await changed(kept, { type: "close" });
     for (const asked of [{ type: "add", lines: [WINE] }, { type: "void" }, { type: "close" }]) {
       const response = await change(closed, asked);
       expect(response.status).toBe(409);

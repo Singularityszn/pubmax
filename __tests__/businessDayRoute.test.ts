@@ -58,11 +58,17 @@ const request = async (date: string, time: string, partySize: number, outcome: "
   await store.markEmailed(id);
   if (outcome) expect(await store.answer(id, PUB, null, outcome)).not.toBeNull();
 };
+const night = async (title: string, onDate: string, answer: "accepted" | "declined") => {
+  const sent = await operatorProposalsStore().create({ venueId: PUB, accountId: "alice", type: "event", payload: { title, startsAt: "8pm", onDate } });
+  expect((await operatorProposalsStore().decide(sent.id, answer)).outcome).toBe(answer);
+};
 /** Monday's trading: one tab left open from Sunday, then a day of tabs, stock, a table and a quiz. */
 async function monday() {
   vi.setSystemTime(new Date("2026-12-27T22:00:00Z"));
   const left = await tab("alice", "Mr Drinker", { type: "add", lines: [RED] });
   await tab("alice", "Sunday", { type: "add", lines: [STOUT] }, { type: "close" });
+  await request("2026-12-27", "23:00", 4, "accepted");
+  await night("Sunday roast", "2026-12-27", "accepted");
   vi.setSystemTime(new Date("2026-12-28T20:00:00Z"));
   await tab("alice", "Table 4", { type: "add", lines: [STOUT, RED] }, { type: "close" });
   await tab("staff", "Bar", { type: "add", lines: [STOUT] }, { type: "close" });
@@ -78,8 +84,7 @@ async function monday() {
   ])).toBe(3);
   await request("2026-12-28", "21:30", 6, null);
   await request("2026-12-28", "21:00", 8, "accepted");
-  const quiz = await operatorProposalsStore().create({ venueId: PUB, accountId: "alice", type: "event", payload: { title: "Quiz night", startsAt: "8pm", onDate: "2026-12-28" } });
-  expect((await operatorProposalsStore().decide(quiz.id, "accepted")).outcome).toBe("accepted");
+  await night("Quiz night", "2026-12-28", "accepted");
   return { left, keg: keg!.id };
 }
 
@@ -146,8 +151,18 @@ describe("a pub's day book", () => {
     // Sunday, read on Monday: its own money, and none of the facts that are only true now.
     expect(await book("2026-12-27")).toMatchObject({
       day: "2026-12-27", today: false, tabs: { takingsPence: 4 * 620, closed: 1, voided: 0, open: null }, stock: { soldTenths: 0, counted: 0, belowPar: null },
-      tables: { waiting: null, expected: { groups: 0 } }, nights: { nights: [] }, needs: [],
+      tables: { waiting: null, expected: { groups: 1, people: 4 } }, nights: { nights: [{ title: "Sunday roast" }] }, needs: [],
     });
+
+    // A busy pub since: 60 newer requests for a later day and four newer nights we said no to. No day loses a row to them.
+    vi.setSystemTime(new Date("2026-12-28T20:05:00Z"));
+    for (let sent = 0; sent < 60; sent += 1) await request("2027-01-05", "19:00", 2, "accepted");
+    for (let sent = 0; sent < 4; sent += 1) await night("Darts", "2027-01-05", "declined");
+    // A table after midnight is still Monday's trade, and a request for next week with no answer waits today.
+    await request("2026-12-29", "00:30", 7, "accepted");
+    await request("2027-01-06", "19:00", 6, null);
+    expect(await book("2026-12-27")).toMatchObject({ tables: { expected: { groups: 1, people: 4 } }, nights: { nights: [{ title: "Sunday roast" }] } });
+    expect(await book()).toMatchObject({ tables: { waiting: 2, expected: { groups: 2, people: 15 } }, nights: { nights: [{ title: "Quiz night" }] } });
   });
 
   it("answers the other parts when one cannot be read, and says which is not there yet and which failed", async () => {
@@ -165,7 +180,7 @@ describe("a pub's day book", () => {
       expect(await book()).toMatchObject({ tabs: { ready: true, closed: 2 }, stock: { ready: false, failed }, needs: [{ kind: "table-requests" }, { kind: "tabs-left-open" }] });
       vi.restoreAllMocks();
     }
-    vi.spyOn(tableRequestsStore(), "listEmailedForVenue").mockResolvedValue({ status: "degraded", requests: [] });
+    vi.spyOn(tableRequestsStore(), "listEmailedForDay").mockRejectedValue(new Error("connection reset"));
     vi.spyOn(operatorProposalsStore(), "listNightsForVenue").mockRejectedValue(new Error("connection reset"));
     vi.spyOn(venueOperatorsStore(), "verifiedOperatorAccountIds").mockRejectedValue(new Error("connection reset"));
     // Every part is down, and the answer is still 200 with no figure in it.
