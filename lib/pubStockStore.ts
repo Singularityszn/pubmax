@@ -25,7 +25,7 @@ export type PubStockStore = {
   add(venueId: string, accountId: string, lines: readonly StockLineInput[]): Promise<number>;
   edit(venueId: string, id: string, line: StockLineInput): Promise<StockChange>;
   /** False when this pub holds no such line. */
-  count(venueId: string, id: string, countTenths: number): Promise<boolean>;
+  count(venueId: string, id: string, key: string, countTenths: number): Promise<boolean>;
   remove(venueId: string, id: string): Promise<boolean>;
 };
 
@@ -76,10 +76,11 @@ const memoryStore: PubStockStore = {
     Object.assign(row, line, stockLineKey(row.name, row.pack) === key ? {} : { countTenths: null, countedAt: null });
     return "saved";
   },
-  async count(venueId, id, countTenths) {
+  async count(venueId, id, key, countTenths) {
     const row = await heldLine(venueId, id);
-    if (row) Object.assign(row, { countTenths, countedAt: new Date().toISOString() });
-    return Boolean(row);
+    if (!row || stockLineKey(row.name, row.pack) !== key) return false;
+    Object.assign(row, { countTenths, countedAt: new Date().toISOString() });
+    return true;
   },
   async remove(venueId, id) {
     const row = await heldLine(venueId, id);
@@ -122,21 +123,20 @@ const durableStore: PubStockStore = {
     return Array.isArray(data) ? data.length : 0;
   },
   async edit(venueId, id, line) {
-    const pub = await pubRows(venueId);
-    const key = stockLineKey(line.name, line.pack);
-    const changed = { name: line.name, supplier: line.supplier, pack: line.pack, line_key: key, par_tenths: line.parTenths, tied: line.tied };
-    // Another member of staff may hold the product under their own account, where the unique key does not reach.
-    if (rows(await visible(admin().from("pub_stock_lines").select("id").eq("line_key", key).neq("id", id), pub).limit(1)).length > 0) return "duplicate";
-    // A count of the old product or pack says nothing about the new one, so the first statement clears it. Each statement is whole on its own.
-    const renamed = await visible(admin().from("pub_stock_lines").update({ ...changed, count_tenths: null, counted_at: null })
-      .eq("id", id).neq("line_key", key), pub).select("id");
-    if (renamed.error?.code === UNIQUE_VIOLATION) return "duplicate";
-    if (rows(renamed).length > 0) return "saved";
-    return rows(await visible(admin().from("pub_stock_lines").update(changed).eq("id", id), pub).select("id")).length > 0 ? "saved" : "missing";
+    const { ids, writers } = await pubRows(venueId);
+    const { data, error } = await admin().rpc("edit_pub_stock_line", {
+      p_id: id, p_venue_ids: ids, p_writers: writers,
+      p_line: { name: line.name, supplier: line.supplier, pack: line.pack, line_key: stockLineKey(line.name, line.pack),
+        par_tenths: line.parTenths, tied: line.tied },
+    });
+    if (error?.code === UNIQUE_VIOLATION) return "duplicate";
+    if (error) throw new Error(error.message);
+    if (data === "saved" || data === "duplicate" || data === "missing") return data;
+    throw new Error("Unexpected stock edit result");
   },
-  async count(venueId, id, countTenths) {
+  async count(venueId, id, key, countTenths) {
     return rows(await visible(
-      admin().from("pub_stock_lines").update({ count_tenths: countTenths, counted_at: new Date().toISOString() }).eq("id", id),
+      admin().from("pub_stock_lines").update({ count_tenths: countTenths, counted_at: new Date().toISOString() }).eq("id", id).eq("line_key", key),
       await pubRows(venueId),
     ).select("id")).length > 0;
   },

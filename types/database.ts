@@ -10766,6 +10766,15 @@ export type Database = {
         };
         Returns: boolean;
       };
+      edit_pub_stock_line: {
+        Args: {
+          p_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_line: Json;
+        };
+        Returns: string;
+      };
       edit_social_post: {
         Args: {
           p_post_id: string | null;

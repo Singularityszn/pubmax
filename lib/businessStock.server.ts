@@ -11,7 +11,7 @@ async function linesFromInvoices(venueId: string, held: readonly StockLine[]): P
     if (costsNotReady(error)) return null;
     throw error;
   });
-  return costs ? stockLinesFromCosts(costProducts(costs.lines), held).slice(0, STOCK_LINES_MAX - held.length) : [];
+  return costs && held.length < STOCK_LINES_MAX ? stockLinesFromCosts(costProducts(costs.lines), held).slice(0, STOCK_LINES_MAX - held.length) : [];
 }
 
 /** The pub's stock list. THROWS when it cannot be read, except before migration 0333, which reads as not ready. */

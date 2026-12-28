@@ -61,10 +61,23 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     pg.sql(asServiceRole(`delete from public.pub_stock_lines where written_by <> '${USER}'`));
   });
 
+  it("rejects a rename to another operator’s product and clears the count on a pack change", () => {
+    expect(pg.sql(add(["Porter"], STAFF))).toBe("1");
+    const edit = (name: string, pack: string) => asServiceRole(
+      `select public.edit_pub_stock_line(id, array['${PUB}'], array['${USER}', '${STAFF}']::uuid[],
+        '${JSON.stringify({name, pack, supplier: "Test", line_key: name.toLowerCase() + "|" + pack, par_tenths: 20, tied: false})}'::jsonb)
+        from public.pub_stock_lines where written_by = '${USER}'`);
+    expect(pg.sql(edit("Porter", "11 gal keg"))).toBe("duplicate");
+    expect(pg.sql(edit("Guinness", "5 gal keg"))).toBe("saved");
+    expect(pg.sql("select count(*) from public.pub_stock_lines where count_tenths is not null")).toBe("0");
+    pg.sql(asServiceRole(`delete from public.pub_stock_lines where written_by = '${STAFF}'`));
+  });
+
   it("gives a browser role nothing", async () => {
     for (const [role, sub] of [["anon", null], ["authenticated", USER]] as const) {
       for (const statement of ["select * from public.pub_stock_lines", "delete from public.pub_stock_lines",
         "update public.pub_stock_lines set count_tenths = 0, counted_at = now()", insert("Mild"),
+        `select public.edit_pub_stock_line(null, array['${PUB}'], array['${USER}']::uuid[], '{}'::jsonb)`,
         `select * from public.add_pub_stock_lines('${PUB}', array['${PUB}'], array['${USER}']::uuid[], '${USER}', '[]'::jsonb, 150)`]) {
         expect((await pg.attempt(asBrowserRole(role, sub, statement))).ok).toBe(false);
       }
