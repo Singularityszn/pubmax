@@ -7,8 +7,8 @@ import { completeRealPlanHostOnboarding, seedRealPlanHost, signInRealAccount } f
 // The map only opens the pub here, and software WebGL blocks the page for seconds while it paints.
 test.use({ bypassCSP: true, launchOptions: { args: ["--disable-webgl", "--disable-webgl2"] } });
 
-// Locking the Plan needs an account the server verifies, so the journey signs
-// in a genuine disposable account at the Sign in step.
+// This guest locks the Plan as an account the server verifies, so the journey
+// signs in a genuine disposable account at the Sign in step.
 const accounts: Array<Awaited<ReturnType<typeof seedRealPlanHost>>> = [];
 test.afterEach(async () => {
   for (const account of accounts.splice(0)) await account.cleanup();
