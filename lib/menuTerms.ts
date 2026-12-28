@@ -4,8 +4,22 @@ const boteco = "venue-uk-n1591177495";
 const crucible = "venue-uk-n6286763837";
 const karaoke = "venue-uk-n2689449566";
 const rivoli = "venue-uk-n3357929212";
+const angelHouse = "venue-uk-w217467900";
+const enstone = "venue-uk-n15417682";
+const woodstock = "venue-uk-n5349615442";
+const ewhurst = "venue-uk-w525169089";
+const whiteHart = "venue-uk-w177671707";
+const whiteHorse = "venue-uk-w116932213";
+const woodstockDrinks = "https://thecrownwoodstock.com/menus/drinks.pdf";
 
 export function venueMenuNote(venueId: string | undefined): string | null {
+  if (venueId === angelHouse) return "The café prices are from the Angel House sample menu. It opens Wednesday to Saturday, 9am to 4pm.";
+  if (venueId === enstone) return "The Crown Inn publishes a sample wine list. The 12.5% service charge is optional.";
+  if (venueId === woodstock) return "The Crown publishes sample menus. Check prices and availability with the pub.";
+  if (venueId === ewhurst) return "The drinks list includes a sample menu from October 2026 and older prices from May 2024. Local Ale changes. A 50ml spirit costs £4 extra.";
+  if (venueId === whiteHart) return "The White Hart lists hot drinks and half pints of fruit juice on its breakfast menu.";
+  if (venueId === whiteHorse) return "New London Light prices exclude the mixer. The children’s menu lists the Cawston Press pouches and glass of milk.";
+  if (venueId === "venue-uk-w696102275") return "The Cat & Custard Pot adds an optional 12.5% service charge.";
   if (venueId === boteco) return "Boteco do Brasil in Glasgow adds a 10% service charge to the bill.";
   if (venueId === crucible) return "The Crucible is for over 18s. Non-members need a £5 guest pass per person per visit. Table hire costs extra.";
   if (venueId === "venue-uk-n806171946") return "Three Jolly Sailors adds an optional 12% service charge for tables of eight or more.";
@@ -24,6 +38,13 @@ export function venueMenuNote(venueId: string | undefined): string | null {
 
 // These sources supply menu prices only. An optional service charge on its own does not restrict a regular price.
 const menus = new Map([
+  ["https://www.crowninn.net/wp-content/uploads/sites/2/2026/12/Angel-House-Menu-1.pdf", angelHouse],
+  ["https://static1.squarespace.com/static/69c57f508e01400c187a7c2a/t/6a33cc42c3d9655bb3439c09/1781779522787/Crown-Wine-List-2026+%281%29.pdf", enstone],
+  [woodstockDrinks, woodstock],
+  ["https://thecrownwoodstock.com/menus/wine.pdf", woodstock],
+  ["https://bullsheadinn.com/wp-content/uploads/Menus/Bulls-Head-Inn-Drinks_Menu.pdf", ewhurst],
+  ["https://bullsheadinn.com/wp-content/uploads/2024/05/DRINKS-MENU-Bulls-Head-Inn-_May-2024_FINAL.pdf", ewhurst],
+  ["https://whitehartstaustell.co.uk/wp-content/uploads/2026/06/WhiteHart-Non_Residents_Breakfast_Menu_2026_TBC.pdf", whiteHart],
   ["https://www.botecodobrasil.com/_files/ugd/e882b5_bed43cc5b63041ed84bf6c84183eaf70.pdf", boteco],
   ["https://www.botecodobrasil.com/_files/ugd/e882b5_b130eb73439c4875a36575d58db8db59.pdf", boteco],
   ["https://cruciblesports.co.uk/newbury/wp-content/uploads/2026/05/Newbury-Drinks-Menu.jpeg", crucible],
@@ -36,16 +57,41 @@ const menus = new Map([
   ["https://www.theritzlondon.com/content/uploads/2026/06/The-Rivoli-Bar-Secret-Garden-Menu-Drinks.pdf", rivoli],
 ]);
 
-export function menuOnlyVenue(sourceUrl: unknown): string | undefined {
+export function menuOnlyVenue(sourceUrl: unknown, drinkLabel: unknown): string | undefined {
+  if (sourceUrl === "https://www.idealcollection.co.uk/app/uploads/2019/01/WH-Drinks-List-2.pdf" &&
+      typeof drinkLabel === "string" && (drinkLabel === "Glass of Milk" || drinkLabel.startsWith("Cawston Press ") ||
+      drinkLabel.startsWith("New London Light 0% "))) return whiteHorse;
   return typeof sourceUrl === "string" ? menus.get(sourceUrl) : undefined;
+}
+
+function isSpirit(category: unknown): boolean {
+  return category === "gin" || category === "rum" || category === "vodka" || category === "whisky";
+}
+
+/** These menus print prices in columns but omit some or all measures. */
+export function hasRestrictedMenuColumn(venueId: string, url: string, category: unknown, column: unknown): boolean {
+  if (venueId === enstone) return category === "wine" && (column === 2 || column === 3);
+  if (column !== 1 && column !== 2) return false;
+  if (venueId === angelHouse) return category === "coffee";
+  return venueId === woodstock && url === woodstockDrinks && isSpirit(category);
 }
 
 /** Keep measured drinks at these venues out of comparisons when extra terms apply. */
 export function hasRestrictedMenuMeasure(venueId: string, category: unknown, size: unknown): boolean {
   if (typeof size !== "string") return false;
+  if (venueId === angelHouse) return category === "other" && size === "Mug";
+  if (venueId === enstone) return category === "wine" && ["125ml", "175ml", "Carafe"].includes(size);
+  if (venueId === woodstock) return category === "wine" && ["175ml", "250ml", "500ml"].includes(size);
+  if (venueId === whiteHart) return category === "coffee" && (size === "Regular" || size === "Large");
+  if (venueId === whiteHorse) return (category === "soft-drink" && size === "Pouch") || (category === "other" && size === "Glass");
+  if (venueId === ewhurst) {
+    if (isSpirit(category)) return size === "25ml";
+    if (category === "wine") return ["70ml", "125ml", "175ml", "250ml", "50cl bottle"].includes(size);
+    return (category === "beer" || category === "other") && size === "Pint";
+  }
   if (venueId === boteco) return category === "wine" && (size === "175ml" || size === "250ml");
   if (venueId === littleMill) return category === "wine" && ["50ml", "175ml", "250ml", "20cl"].includes(size);
-  const spirit = category === "gin" || category === "rum" || category === "vodka" || category === "whisky";
+  const spirit = isSpirit(category);
   if (venueId === karaoke) {
     if (spirit) return size === "700ml bottle" || (category === "whisky" && size === "4.5L");
     if (category === "wine") return size === "125ml" || size === "175ml";

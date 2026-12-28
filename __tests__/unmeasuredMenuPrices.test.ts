@@ -63,6 +63,10 @@ it("keeps measured drinks from samples or menus with required charges off compar
       sourceUrl: "https://www.botecodobrasil.com/_files/ugd/e882b5_bed43cc5b63041ed84bf6c84183eaf70.pdf",
       notice: "adds a 10% service charge",
     },
+    {
+      venueId: "venue-uk-n5349615442", publisher: "thecrownwoodstock.com", servingSize: "500ml",
+      sourceUrl: "https://thecrownwoodstock.com/menus/wine.pdf", notice: "sample menus",
+    },
   ];
   for (const { notice, ...menu } of cases) {
     const line: UkPriceBundleRow = { ...first, ...menu, priceColumn: undefined };
@@ -89,6 +93,47 @@ it("keeps measured drinks from samples or menus with required charges off compar
       { sourceUrl: "https://example.org/wine" }, { servingSize: "Pint", category: "beer" },
     ]) expect(parseUkPriceBundleRows([{ ...line, ...change }])).toHaveLength(0);
   }
+});
+
+it("shows sample and archived pints at the Bulls Head without replacing the recorded pint", () => {
+  const sample = {
+    ...first, venueId: "venue-uk-w525169089", publisher: "bullsheadinn.com", priceColumn: undefined,
+    category: "beer", servingSize: "Pint", drinkLabel: "Cruzcampo", priceGbp: 6.7, observedAt: "2026-10-28",
+    sourceUrl: "https://bullsheadinn.com/wp-content/uploads/Menus/Bulls-Head-Inn-Drinks_Menu.pdf",
+  };
+  const archive = {
+    ...sample, drinkLabel: "Asahi", observedAt: "2024-05-13",
+    sourceUrl: "https://bullsheadinn.com/wp-content/uploads/2024/05/DRINKS-MENU-Bulls-Head-Inn-_May-2024_FINAL.pdf",
+  };
+  const recorded = {
+    ...first, venueId: sample.venueId, category: "beer", drinkLabel: "Guinness", name: null,
+    servingSize: "Pint", priceColumn: undefined, priceGbp: 6.7, menuOnly: undefined,
+    sourceUrl: "https://pubwatchuk.co.uk/south-east/venue/rural-ewhurst-cranleigh--bulls-head--w525169089",
+    publisher: "PubWatch UK", lane: "listing-site", observedAt: "2026-12-15",
+  };
+  const rows = parseUkPriceBundleRows([sample, archive, recorded]);
+  expect(venueDisplayMenuUpdates(rows).map((drink) => drink.drinkName)).toEqual(["Cruzcampo", "Asahi", "Guinness"]);
+  expect(rows.filter(isRecordedPintPrice).map((row) => row.drinkLabel)).toEqual(["Guinness"]);
+  expect(rows.filter(listedBeerPintRow)).toEqual([rows[2]]);
+  expect(namedBundleMenuUpdates(rows).map((drink) => drink.drinkName)).toEqual(["Guinness"]);
+  for (const row of [sample, archive]) {
+    expect(parseUkPriceBundleRows([{ ...row, menuOnly: undefined }, { ...row, venueId }])).toEqual([]);
+  }
+});
+
+it("keeps the two café columns tied to the right sample menu", () => {
+  const coffee = {
+    ...first, venueId: "venue-uk-w217467900", publisher: "crowninn.net", category: "coffee",
+    sourceUrl: "https://www.crowninn.net/wp-content/uploads/sites/2/2026/12/Angel-House-Menu-1.pdf",
+    drinkLabel: "Espresso", priceGbp: 2.7,
+  };
+  const rows = parseUkPriceBundleRows([coffee, { ...coffee, priceColumn: 2, priceGbp: 3.1 }]);
+  expect(venueDisplayMenuUpdates(rows).map((drink) => drink.priceColumn)).toEqual([1, 2]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(parseUkPriceBundleRows([
+    { ...coffee, category: "beer" }, { ...coffee, priceColumn: 3 }, { ...coffee, servingSize: "Single" },
+    { ...coffee, venueId }, { ...coffee, publisher: "example.org" }, { ...coffee, menuOnly: undefined },
+  ])).toEqual([]);
 });
 
 it("keeps wine flights, paired pours and large format bottles off price comparisons", () => {
