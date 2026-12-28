@@ -10,7 +10,7 @@ import type { OutOpenPlanMeetingPoint } from "@/lib/out";
 import type { OpenCrawlDetails, StillTruePublicFacts } from "@/lib/openCrawl";
 import type { OpenCrawlShareArea, OpenCrawlShareSpendBand } from "@/lib/openCrawlShareCard";
 import type { OpenCrawlTag } from "@/lib/openCrawlTags";
-import { PLAN_STOP_MAX } from "@/lib/plan";
+import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import type { CrewChat } from "@/lib/crewChatLink";
 import type { CrewMeetingNote } from "@/lib/crewMeetingNote";
 import { isRecord } from "@/lib/isRecord";
@@ -399,7 +399,7 @@ export function parseSocialCrewShareCardSource(
   if (
     !Array.isArray(stops) ||
     stops.length === 0 ||
-    stops.length > PLAN_STOP_MAX ||
+    stops.length > MAX_PLAN_STOP_COUNT ||
     !stops.every(nonEmptyString)
   ) {
     return null;
