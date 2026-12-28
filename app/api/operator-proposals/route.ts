@@ -215,7 +215,7 @@ export async function GET(request: Request): Promise<Response> {
   }
   try {
     const nameOf = venueNameReader();
-    const proposals = await Promise.all((await reviewProposals(status))
+    const proposals = await Promise.all((await reviewProposals(status, operatorServiceDay(Date.now())))
       .map(async (proposal) => ({ ...proposal, venueName: await nameOf(proposal.venueId) })));
     return jsonNoStore({ proposals }, { status: 200 });
   } catch (err) {

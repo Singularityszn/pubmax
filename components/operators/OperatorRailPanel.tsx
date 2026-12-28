@@ -23,8 +23,8 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { BUSINESS_PATH } from "@/lib/businessRoute";
-import { operatorServiceDay } from "@/lib/operatorFacts";
-import { refreshOperatorFacts } from "./useOperatorFacts";
+import { londonDayKey } from "@/lib/londonHour";
+import { publishedDeal } from "./publishedDeal";
 import {
   OPERATOR_EVIDENCE_KINDS,
   type OperatorClaimDTO,
@@ -187,7 +187,7 @@ function VenuePanel({ venueId, venueName, venueNoun }: OperatorRailPanelProps) {
       }
       resetProposalForm();
       const published = data.proposal?.status === "accepted";
-      if (published) refreshOperatorFacts(venueId);
+      if (published) publishedDeal.dispatchEvent(new CustomEvent("publish", { detail: venueId }));
       setProposalFeedback({ kind: "ok", text: published ? "Deal published." : "Sent for review." });
     } catch {
       setProposalFeedback({ kind: "error", text: "Could not reach the server." });
@@ -250,7 +250,7 @@ function VenuePanel({ venueId, venueName, venueNoun }: OperatorRailPanelProps) {
                     setProposalFeedback(null);
                     setProposalType(next);
                     resetProposalForm();
-                    if (next === "deal") setOnDate(operatorServiceDay(Date.now()));
+                    if (next === "deal") setOnDate(londonDayKey(Date.now()));
                   }}
                 >
                   <option value="deal">Add a deal of the day</option>
@@ -293,7 +293,6 @@ function VenuePanel({ venueId, venueName, venueNoun }: OperatorRailPanelProps) {
                   <span>{proposalType === "deal" ? "Date (London)" : "Date, if it’s one night only"}</span>
                   <input
                     type="date"
-                    min={datedDeal ? operatorServiceDay(Date.now()) : undefined}
                     value={onDate}
                     onChange={(e) => setOnDate(e.target.value)}
                   />

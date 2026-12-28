@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { publishedDeal } from "./publishedDeal";
 
 import type { PublicOperatorFact } from "@/lib/operatorFacts";
 import { OPENING_PREFIX, publishedOpening } from "@/lib/pubOpenings";
@@ -13,12 +14,9 @@ const NONE: readonly PublicOperatorFact[] = [];
 // Nothing is kept after it answers: a deal the pub ended is gone on the next open.
 const onTheWire = new Map<string, Promise<readonly PublicOperatorFact[] | null>>();
 
-const refreshes = new EventTarget();
-
-export function refreshOperatorFacts(venueId: string) {
-  onTheWire.delete(venueId);
-  refreshes.dispatchEvent(new Event(venueId));
-}
+publishedDeal.addEventListener("publish", (event) => {
+  onTheWire.delete((event as CustomEvent<string>).detail);
+});
 
 function readOperatorFacts(venueId: string): Promise<readonly PublicOperatorFact[] | null> {
   const shared = onTheWire.get(venueId);
@@ -59,10 +57,13 @@ export function useOperatorFacts(venueId: string): readonly PublicOperatorFact[]
       });
     };
     load();
-    refreshes.addEventListener(venueId, load);
+    const refresh = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === venueId) load();
+    };
+    publishedDeal.addEventListener("publish", refresh);
     return () => {
       revision++;
-      refreshes.removeEventListener(venueId, load);
+      publishedDeal.removeEventListener("publish", refresh);
     };
   }, [ready, venueId]);
 

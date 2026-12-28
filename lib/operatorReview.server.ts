@@ -1,7 +1,6 @@
 import "server-only";
 
 import { log } from "@/lib/log";
-import { operatorServiceDay } from "@/lib/operatorFacts";
 import { PUB_PUBLISHED_NOTE, toOperatorProposalDTO, type OperatorProposalDTO, type OperatorProposalFields, type OperatorProposalStatus } from "@/lib/operatorProposals";
 import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
 
@@ -25,10 +24,10 @@ export async function createOperatorProposal(fields: OperatorProposalFields, pub
   return proposal;
 }
 
-export async function reviewProposals(status: OperatorProposalStatus) {
+export async function reviewProposals(status: OperatorProposalStatus, serviceDay: string) {
   const store = operatorProposalsStore();
   const [live, queue] = await Promise.all([
-    status === "pending" ? store.listPublishedDeals(operatorServiceDay(Date.now())) : [],
+    status === "pending" ? store.listPublishedDeals(serviceDay) : [],
     store.listForReview(status),
   ]);
   return [...live, ...queue];
