@@ -9647,6 +9647,15 @@
       "publishedName": "Ye Olde Kings Head",
       "address": "48-50 Lower Bridge Street, Chester, CH1 1RS",
       "readAt": "2026-12-28T12:45:34.690Z"
+    },
+    "https://outinchester.com/venues/watergates-bar": {
+      "venueId": "venue-uk-n5581329427",
+      "venueName": "Watergates Bar",
+      "osmId": "node/5581329427",
+      "receiptSha256": "647301cbf9bcfb315d8dfab2eb060a3e7cf509a4a7ce06252770dfcb36672e90",
+      "publishedName": "The Watergates Bar",
+      "address": "11-13 Watergate Street, Chester, CH1 2LB",
+      "readAt": "2026-12-28T12:46:08.694Z"
     }
   }
 }
