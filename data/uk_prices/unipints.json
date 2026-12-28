@@ -5798,6 +5798,18 @@
       "observedAt": "2026-08-16",
       "checkedAge": "3 months ago",
       "readAt": "2026-12-19T08:57:04.355Z"
+    },
+    {
+      "venueId": "venue-uk-n339923503",
+      "venueName": "The Slug & Lettuce",
+      "sourceUrl": "https://www.unipints.com/pints/guinness",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-11-06",
+      "checkedAge": "5 weeks ago",
+      "readAt": "2026-12-18T14:39:51.366Z"
     }
   ]
 }
