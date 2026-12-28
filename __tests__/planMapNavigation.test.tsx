@@ -9,7 +9,7 @@ import type { PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
 import PlanSummary from "@/components/plan/PlanSummary";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
-import { clearPlanMemberProjectionRead } from "@/components/plan/usePlanMemberRead";
+import { resetPlanMemberReadsForTests } from "@/lib/planMemberRead";
 
 const viewer = vi.hoisted(() => ({ pathname: "/plan/saved", auth: { identityResolved: true, providerAuthState: "signed-out", user: null as { id: string } | null } }));
 vi.mock("next/navigation", () => ({ usePathname: () => viewer.pathname }));
@@ -36,7 +36,7 @@ async function render({ show = true, scope, ids }: { show?: boolean; scope?: str
 }
 const href = () => host.querySelector('[data-testid="map-link"]')?.getAttribute("href");
 beforeEach(() => {
-  clearPlanMemberProjectionRead("saved");
+  resetPlanMemberReadsForTests();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   viewer.pathname = "/plan/saved";
   viewer.auth = { identityResolved: true, providerAuthState: "signed-out", user: null };
@@ -50,7 +50,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   clearPlanCapability("saved");
-  clearPlanMemberProjectionRead("saved");
+  resetPlanMemberReadsForTests();
   vi.unstubAllGlobals();
 });
 

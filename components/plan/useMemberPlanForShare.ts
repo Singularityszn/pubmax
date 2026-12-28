@@ -1,12 +1,13 @@
 "use client";
 
-import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/authContext";
 import { readSupabaseSessionSignal, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 import type { PlanMemberRole, PlanState } from "@/lib/plan";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
-import { fetchPlanSeat, parsePlanCapabilitySnapshot, PLAN_SESSION_RESTORE_TIMEOUT_MS, planCapabilityEvent, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
-import { discardBody } from "@/lib/responseBody";
+import { writePlanInviteToken } from "@/lib/planInviteTokenClient";
+import { readPlanMember, rereadPlanMember, watchPlanMember, type PlanMemberResult } from "@/lib/planMemberRead";
+import { parsePlanCapabilitySnapshot, PLAN_SESSION_RESTORE_TIMEOUT_MS, planCapabilityEvent, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 
 /** "unreached": no answer came. "refused": one came, and it did not open the plan. "gone": it says this person is not in the plan. */
@@ -44,34 +45,40 @@ export function MemberPlanProvider({ planId, children }: { planId: string; child
   const retry = useCallback(() => { setRead(null); setAttempt(value => value + 1); }, []);
   children = createElement(MemberPlanReadStatusContext.Provider, { value: status }, children);
   children = createElement(MemberPlanReachContext.Provider, { value: useMemo(() => ({ reach, retry }), [reach, retry]) }, children);
+  const asked = useRef(attempt);
   useEffect(() => {
     if (!token) return;
-    const controller = new AbortController();
-    // Each send gets the restore deadline, so a read that never answers settles as transient.
-    let deadline: ReturnType<typeof setTimeout> | undefined;
-    const arm = () => {
-      clearTimeout(deadline);
-      deadline = setTimeout(() => { controller.abort(); setRead({ key, viewer, status: "transient" }); }, PLAN_SESSION_RESTORE_TIMEOUT_MS);
+    let live = true;
+    const settle = (result: { status: "ready"; plan: PlanState } | { status: "transient" | "refused"; gone?: boolean }) => {
+      if (live && !viewer.aborted && parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId)).token === token) setRead({ key, viewer, ...result });
     };
-    void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store", signal: controller.signal }, { seat: token, onStep: arm })
-      .then(async response => {
-        if (!response.ok) {
-          discardBody(response);
-          return { status: response.status === 429 || response.status >= 500 ? "transient" : "refused", gone: planIsGone(response.status) } as const;
-        }
-        const body: unknown = await response.json();
-        // A read sent before the session settled answers the preview, so a token holder may ask again.
-        if (isPlanPreviewProjection(body)) return { status: "transient", gone: true } as const;
-        const plan = body as PlanState | null;
-        return plan?.plan?.id === planId && Array.isArray(plan.stops)
-          ? { status: "ready", plan } as const : { status: "transient" } as const;
-      }).then(result => {
-        if (!controller.signal.aborted && !viewer.aborted && parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId)).token === token) {
-          setRead({ key, viewer, ...result });
-        }
-      }).catch(() => { if (!controller.signal.aborted && !viewer.aborted) setRead({ key, viewer, status: "transient" }); })
-      .finally(() => clearTimeout(deadline));
-    return () => { clearTimeout(deadline); controller.abort(); };
+    // A read that never answers settles as transient. A late answer still lands.
+    const deadline = setTimeout(() => settle({ status: "transient" }), PLAN_SESSION_RESTORE_TIMEOUT_MS);
+    // The page's one read (lib/planMemberRead.ts). Only a retry asks again.
+    const retried = asked.current !== attempt;
+    asked.current = attempt;
+    const receive = (result: PlanMemberResult) => {
+      if (!live || viewer.aborted || parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId)).token !== token) return;
+      clearTimeout(deadline);
+      if (result.state === "unavailable") return settle({ status: "transient" });
+      if (result.state === "refused") return settle({ status: "refused", gone: planIsGone(result.status) });
+      // A read sent before the session settled answers the preview, so a token holder may ask again.
+      if (isPlanPreviewProjection(result.body)) {
+        writePlanInviteToken(planId, null);
+        return settle({ status: "transient", gone: true });
+      }
+      const plan = result.body as PlanState | null;
+      settle(plan?.plan?.id === planId && Array.isArray(plan.stops) ? { status: "ready", plan } : { status: "transient" });
+    };
+    let refreshed = false;
+    const stop = watchPlanMember(planId, result => {
+      refreshed = true;
+      receive(result);
+    });
+    void (retried ? rereadPlanMember(planId) : readPlanMember(planId)).then(result => {
+      if (!refreshed) receive(result);
+    });
+    return () => { live = false; clearTimeout(deadline); stop(); };
   }, [planId, token, key, attempt, viewer]);
   useEffect(() => {
     if (current?.status !== "transient") return;
