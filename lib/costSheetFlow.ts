@@ -6,15 +6,17 @@
 // or blank, `answersFrom` names it, and no request goes out until every answer
 // is there.
 //
-// AN ANSWER IS ABOUT THE COLUMNS IT WAS GIVEN FOR. When the cost, the pack, the
-// number in a pack or the number of packs moves to another column, `withRole`
-// takes back what the cost is for and whether VAT is in it, and the person
-// answers again.
+// AN ANSWER IS ABOUT THE PARTS IT WAS GIVEN FOR, and it goes when one of them
+// changes. What the cost is for and whether VAT is in it are about the cost,
+// the pack (its column, or the one pack typed for every row), the number in a
+// pack and the number of packs. What a comma is is about the cost and the
+// number of packs. Every change to the draft goes through `withRole` or
+// `withAnswer`, which take those answers back, and the person answers again.
 //
 // THE KEY BELONGS TO THE ATTEMPT. It is made when a save first goes out and
 // goes on every retry. A changed answer is a new attempt and drops the key.
 
-import { costPack, FIGURES_NEEDED, holdsCommaFigure, packWord, QUANTITY_NEEDED, type CostRole, type CostSheetAnswers, type CostSheetSeparator } from "@/lib/costSheet";
+import { costPack, FIGURES_NEEDED, holdsCommaFigure, packWord, QUANTITY_NEEDED, VAT_RATE_NEEDED, vatRate, type CostRole, type CostSheetAnswers, type CostSheetSeparator } from "@/lib/costSheet";
 import { formatMoneyPence, type PriceCurrency } from "@/lib/formatGbp";
 import { packFromWords } from "@/lib/packMaths";
 import { PACK_HINT, type CostLineInput } from "@/lib/pubCosts";
@@ -49,7 +51,7 @@ export const asksFigures = (draft: CostSheetDraft, rows: readonly SheetRow[]): b
 /** The explicit answers a request carries, or what the person still has to say, in the order of the screen. `rows` are the cells of the sheet. */
 export function answersFrom(draft: CostSheetDraft, rows: readonly SheetRow[]): CostSheetAnswers | { needs: string[] } {
   const [product, pack, inPack, cost, supplier, quantity, date] = [columnOf(draft, "product"), columnOf(draft, "pack"), columnOf(draft, "inPack"), columnOf(draft, "cost"), columnOf(draft, "supplier"), columnOf(draft, "quantity"), columnOf(draft, "date")];
-  const rate = /^\d{1,2}(\.\d)?$/.test(draft.vatPercent.trim()) ? Number(draft.vatPercent) : null;
+  const rate = vatRate(draft.vatPercent);
   const typedPack = costPack(draft.pack);
   const figures = asksFigures(draft, rows) ? draft.figures : null;
   const needs = [
@@ -62,7 +64,7 @@ export function answersFrom(draft: CostSheetDraft, rows: readonly SheetRow[]): C
     draft.costFor === null && "Say what the cost is for.",
     draft.costFor === "row" && quantity === null && QUANTITY_NEEDED,
     draft.vat === null && "Say whether VAT is in these costs.",
-    draft.vat === "in" && !rate && "Give the VAT rate.",
+    draft.vat === "in" && !rate && VAT_RATE_NEEDED,
     figures === null && asksFigures(draft, rows) && FIGURES_NEEDED,
   ].filter((line) => typeof line === "string" && line !== "");
   if (needs.length > 0 || product === null || cost === null || draft.costFor === null || draft.vat === null) return { needs: needs as string[] };
@@ -73,17 +75,26 @@ export function answersFrom(draft: CostSheetDraft, rows: readonly SheetRow[]): C
   };
 }
 
-/** The parts an answer is about. A cost answered as "without VAT, for one pack" says so of one cost column, one pack and one number of packs. */
-const ANSWERED_FOR = ["cost", "pack", "inPack", "quantity"] as const;
+/** The parts "this cost is for" and "VAT" are about. A cost answered as "without VAT, for one pack" says so of one cost column, one pack and one number of packs. */
+const BOUGHT = ["cost", "pack", "inPack", "quantity"] as const;
+/** The parts whose figures the comma answer is about. */
+const WRITTEN = ["cost", "quantity"] as const;
 
-/**
- * The draft with one column's part changed. A part sits in one column, so it leaves the column that held it.
- * When a part the two questions are about moves, both answers go and the person gives them again.
- */
+/** `next` with each answer taken back whose parts differ from `draft`. */
+function settled(draft: CostSheetDraft, next: CostSheetDraft): CostSheetDraft {
+  const moved = (part: CostRole) => next.roles.indexOf(part) !== draft.roles.indexOf(part);
+  const bought = BOUGHT.some(moved) || next.pack.trim() !== draft.pack.trim();
+  return { ...next, ...(bought ? { costFor: null, vat: null } : {}), ...(WRITTEN.some(moved) ? { figures: null } : {}) };
+}
+
+/** The draft with one column's part changed. A part sits in one column, so it leaves the column that held it. */
 export function withRole(draft: CostSheetDraft, column: number, role: CostRole | null): CostSheetDraft {
-  const roles = draft.roles.map((held, at) => (at === column ? role : held === role ? null : held));
-  const moved = ANSWERED_FOR.some((part) => roles.indexOf(part) !== draft.roles.indexOf(part));
-  return { ...draft, roles, ...(moved ? { costFor: null, vat: null } : {}) };
+  return settled(draft, { ...draft, roles: draft.roles.map((held, at) => (at === column ? role : held === role ? null : held)) });
+}
+
+/** The draft with a typed part or an answer changed. Another pack for every row is another thing the cost is for. */
+export function withAnswer(draft: CostSheetDraft, change: Partial<Omit<CostSheetDraft, "roles" | "separator">>): CostSheetDraft {
+  return settled(draft, { ...draft, ...change });
 }
 
 export type CostSheetFlow =

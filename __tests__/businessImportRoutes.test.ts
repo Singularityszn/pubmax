@@ -15,7 +15,7 @@ vi.mock("@/lib/venueAliases", async (importOriginal) => ({
 
 import { POST as typeCosts } from "@/app/api/business/costs/route";
 import { GET } from "@/app/api/business/export/route";
-import { POST } from "@/app/api/business/import/route";
+import { maxDuration, POST } from "@/app/api/business/import/route";
 import { londonDayKey } from "@/lib/londonHour";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
@@ -292,7 +292,8 @@ describe("a pub's sheet of supplier costs", () => {
       // A figure with a comma reads two ways, so the request says which: 1,200.50 or 1.200,50.
       [{ text: COSTS.replace("171.00", '"171,00"') }, "Say how your sheet writes one thousand two hundred and a half: 1,200.50 or 1.200,50."],
       [{ vat: undefined }, "Say whether VAT is in these costs."],
-      [{ vatPercent: undefined }, "Give the VAT rate that is in these costs."],
+      [{ vatPercent: undefined }, "Give the VAT rate: a number up to 30, such as 20."],
+      [{ vatPercent: 31 }, "Give the VAT rate: a number up to 30, such as 20."],
       [{ key: undefined }, "Send a key for this attempt."],
       [{ shown: undefined }, "Send how many lines the screen showed, and their sum."],
     ] as const) {
@@ -323,7 +324,8 @@ describe("a pub's sheet of supplier costs", () => {
 
     // The same attempt sent again writes nothing: a double tap or a retry after a lost answer.
     const again = await costs();
-    expect([again.status, (await again.json()).code]).toEqual([409, "ATTEMPT_SEEN"]);
+    // The answer is true whether the first send stored its lines or died before it did.
+    expect([again.status, await again.json()]).toEqual([409, expect.objectContaining({ code: "ATTEMPT_SEEN", error: "That sheet may already be in. Look at your costs before you bring it in again." })]);
     // The same sheet as a new attempt adds nothing the pub holds.
     expect((await (await costs({ key: "attempt-0002" })).json()).saved).toEqual({ added: 0, alreadyThere: 2, refused: 1, unfinished: false });
     expect((await held()).sort()).toEqual(lines);
@@ -360,6 +362,32 @@ describe("a pub's sheet of supplier costs", () => {
     const waited = both[0]!.status === 409 ? "attempt-000a" : "attempt-000b";
     expect((await (await costs({ key: waited })).json()).saved).toMatchObject({ added: 0, alreadyThere: 2 });
     expect(await held()).toHaveLength(2);
+  });
+
+  it("holds a pub's turn for as long as the route can run", async () => {
+    state.caller = "alice";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const store = pubCostsStore();
+      const real = store.addLines.bind(store);
+      const [started, slow] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+      vi.spyOn(store, "addLines").mockImplementationOnce(async (...args) => {
+        started.resolve();
+        await slow.promise;
+        return real(...args);
+      });
+      const first = costs({ key: "attempt-00s1" });
+      await started.promise;
+      // The write is still out at the last moment the route may run.
+      vi.advanceTimersByTime(maxDuration * 1000);
+      const second = await costs({ key: "attempt-00s2" });
+      expect([second.status, (await second.json()).code]).toEqual([409, "IMPORT_BUSY"]);
+      slow.resolve();
+      expect((await first).status).toBe(201);
+      expect(await held()).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps the same product from two suppliers as two costs, and leaves a typed cost as it was", async () => {

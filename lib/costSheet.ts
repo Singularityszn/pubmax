@@ -15,8 +15,9 @@
 // Only the six parts of a line leave this module, so a sheet's column of
 // customer names never reaches a store.
 //
-// A DAY IS READ DAY FIRST, as the UK writes it, or year first. That is a fixed
-// rule, not a reading of the sheet.
+// A DAY IS READ DAY FIRST, as the UK writes it, or year first with the year in
+// four digits. That is a fixed rule, not a reading of the sheet. A year in two
+// digits that could lead or end the day is refused, not read.
 
 import { packFromWords } from "@/lib/packMaths";
 import { cleanCostLine, costLineKey, PACK_HINT, type CostLineInput } from "@/lib/pubCosts";
@@ -69,12 +70,19 @@ export type CostSheetRead = { rowCount: number; lines: CostSheetLine[]; problems
 export type CostSheetShown = { lines: number; pence: number };
 
 export const FIGURES_NEEDED = "Say how your sheet writes one thousand two hundred and a half: 1,200.50 or 1.200,50.";
+/** The screen and the server say this of a rate that `isRate` does not take. */
+export const VAT_RATE_NEEDED = `Give the VAT rate: a number up to ${VAT_PERCENT_MAX}, such as 20.`;
 export const QUANTITY_NEEDED = "Choose the column that says how many packs, or say the cost is for one pack.";
 
 const isColumn = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value < COLUMN_MAX;
 const isDay = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
-/** A rate to one decimal place, up to VAT_PERCENT_MAX. */
+/** A rate to one decimal place, up to VAT_PERCENT_MAX. THE ONE LIMIT: the screen reads its box through `vatRate`, which asks this. */
 const isRate = (value: unknown): value is number => typeof value === "number" && value > 0 && value <= VAT_PERCENT_MAX && Number.isInteger(Math.round(value * 1000) / 100);
+/** The rate a person typed, or null when a request with it would be refused. */
+export function vatRate(typed: string): number | null {
+  const rate = /^\d{1,2}(\.\d)?$/.test(typed.trim()) ? Number(typed) : null;
+  return isRate(rate) ? rate : null;
+}
 const NO_COLUMN: Record<Exclude<CostRole, "product" | "cost">, string> = { pack: "pack", inPack: "number in a pack", supplier: "supplier", quantity: "number of packs", date: "date" };
 
 /**
@@ -117,7 +125,7 @@ export function cleanCostSheetAnswers(raw: unknown): CostSheetAnswers | string {
   if (asked.costFor === "row" && columns.quantity === null) return QUANTITY_NEEDED;
   if (asked.vat !== "out" && asked.vat !== "in") return "Say whether VAT is in these costs.";
   const rate = asked.vatPercent;
-  if (asked.vat === "in" && !isRate(rate)) return "Give the VAT rate that is in these costs.";
+  if (asked.vat === "in" && !isRate(rate)) return VAT_RATE_NEEDED;
   const figures = asked.figures ?? null;
   if (figures !== null && figures !== "point" && figures !== "comma") return FIGURES_NEEDED;
   return {
@@ -134,6 +142,8 @@ export function holdsCommaFigure(rows: readonly SheetRow[], skip: number, column
 
 /** Thousands in groups of three. No such figure starts with 0: "0,875" is not eight hundred and seventy-five. */
 const GROUPED = { ",": /^[1-9]\d{0,2}(,\d{3})+$/, ".": /^[1-9]\d{0,2}(\.\d{3})+$/ };
+/** A gap reads only between groups of thousands: "1 200". Any other gap in a figure is two figures, and "25 20" does not read. */
+const GAPPED = /^[1-9]\d{0,2}(\s\d{3})+$/;
 
 /**
  * A figure such as "25.20", "£1,420.50", ".50" or "1.0417" in ten-thousandths of a pound, or null.
@@ -142,8 +152,8 @@ const GROUPED = { ",": /^[1-9]\d{0,2}(,\d{3})+$/, ".": /^[1-9]\d{0,2}(\.\d{3})+$
  */
 function readFigure(typed: string, figures: CostSheetAnswers["figures"]): number | null {
   const [group, point] = figures === "comma" ? [".", ","] as const : [",", "."] as const;
-  const [whole = "", parts, more] = typed.replace(/[£€\s]/g, "").split(point);
-  const pounds = figures !== null && GROUPED[group].test(whole) ? whole.split(group).join("") : whole;
+  const [whole = "", parts, more] = typed.trim().replace(/^[£€]\s*|\s*[£€]$/g, "").split(point);
+  const pounds = GAPPED.test(whole) ? whole.replace(/\s/g, "") : figures !== null && GROUPED[group].test(whole) ? whole.split(group).join("") : whole;
   if (more !== undefined || !/^\d{0,6}$/.test(pounds) || !/^\d{1,4}$/.test(parts ?? "0") || !(pounds || parts)) return null;
   return Number(pounds) * FIGURE_PLACES + Number((parts ?? "").padEnd(4, "0"));
 }
@@ -170,14 +180,26 @@ function realDay(year: number, month: number, day: number): string | null {
   return made.getUTCFullYear() === year && made.getUTCMonth() === month - 1 && made.getUTCDate() === day ? `${year}-${two(month)}-${two(day)}` : null;
 }
 
-/** A day as a sheet writes it, as YYYY-MM-DD: "2026-12-03", "2026/12/03", "03/12/2026", "3.12.26", "01-12-26", "3 Dec 2026" or "Dec 3 2026". Numbers are day first unless the year leads. */
-function readDay(typed: string): string | null {
+/** The oldest day an invoice a pub costs from can have. */
+const oldestDay = (today: string) => `${Number(today.slice(0, 4)) - YEARS_BACK}${today.slice(4)}`;
+/** A day written with a year in two digits that is an invoice day read day first and read year first: "20-12-25". */
+const TWO_DAYS = "two days";
+
+/**
+ * A day as a sheet writes it, as YYYY-MM-DD: "2026-12-03", "2026/12/03", "03/12/2026", "3.12.26", "01-12-26", "3 Dec 2026" or "Dec 3 2026".
+ * Numbers are day first unless a year in four digits leads. A YEAR IN TWO DIGITS IS NOT GUESSED: when the first two digits
+ * could be the year of an invoice day too, the answer is TWO_DAYS and the row is left out. "01-12-26" reads, because 2001 is no such year.
+ */
+function readDay(typed: string, today: string): string | null {
   const text = typed.trim().replace(/[ T]\d{1,2}:\d{2}(:\d{2})?$/, "");
   const year = (written: string) => Number(written.length === 2 ? `20${written}` : written);
   const yearFirst = /^(\d{4})([/.-])(\d{1,2})\2(\d{1,2})$/.exec(text);
   if (yearFirst) return realDay(Number(yearFirst[1]), Number(yearFirst[3]), Number(yearFirst[4]));
   const numbers = /^(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})$/.exec(text);
-  if (numbers) return realDay(year(numbers[4]!), Number(numbers[3]), Number(numbers[1]));
+  if (numbers) {
+    const led = numbers[1]!.length === 2 && numbers[4]!.length === 2 ? realDay(year(numbers[1]!), Number(numbers[3]), Number(numbers[4])) : null;
+    return led && led <= today && led >= oldestDay(today) ? TWO_DAYS : realDay(year(numbers[4]!), Number(numbers[3]), Number(numbers[1]));
+  }
   const dayFirst = /^(\d{1,2})[ -]([a-z]{3,9})[ -](\d{4}|\d{2})$/i.exec(text);
   if (dayFirst) return realDay(year(dayFirst[3]!), monthOf(dayFirst[2]!), Number(dayFirst[1]));
   const monthFirst = /^([a-z]{3,9}) (\d{1,2}),? (\d{4})$/i.exec(text);
@@ -216,7 +238,7 @@ function readCostRow(cells: readonly string[], answers: CostSheetAnswers, today:
   const pack = readRowPack(columns.pack === null ? answers.pack ?? "" : cell(columns.pack), cell(columns.inPack), columns.inPack !== null);
   const figure = readFigure(cell(columns.cost), answers.figures);
   const quantity = columns.quantity === null ? 1 : readWhole(cell(columns.quantity), answers.figures);
-  const day = columns.date === null ? answers.date : readDay(cell(columns.date));
+  const day = columns.date === null ? answers.date : readDay(cell(columns.date), today);
   if (!cell(columns.product)) return "This row has no product.";
   if (typeof pack === "string") return pack;
   if (answers.costFor === "unit" && pack.inPack === null) return "This row does not say how many are in a pack. Write the pack like 24 x 330ml, or choose the column that holds the number in a pack.";
@@ -227,8 +249,9 @@ function readCostRow(cells: readonly string[], answers: CostSheetAnswers, today:
   if (quantity === null) return notA(cell(columns.quantity), "a whole number of packs", "2");
   if (columns.date !== null && !cell(columns.date)) return "This row has no date.";
   if (!day) return notA(cell(columns.date), "a day we can read", "25/12/2026");
+  if (day === TWO_DAYS) return `"${cleanText(cell(columns.date), SHOWN_MAX)}" could be two days. Write the year in four digits, like 25/12/2026.`;
   if (day > today) return "This day is after today.";
-  if (day < `${Number(today.slice(0, 4)) - YEARS_BACK}${today.slice(4)}`) return `This day is more than ${YEARS_BACK} years ago.`;
+  if (day < oldestDay(today)) return `This day is more than ${YEARS_BACK} years ago.`;
   if (!(cell(columns.supplier) || answers.supplier)) return "This row has no supplier.";
   // Arithmetic only. A figure for all the packs on the row is the cost of the line. Any other figure is times the number in the pack when it buys one single bottle or can, times how many packs. Then the VAT inside it comes off.
   const whole = answers.costFor === "row" ? figure : figure * (answers.costFor === "unit" ? pack.inPack! : 1) * quantity;

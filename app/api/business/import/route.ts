@@ -13,6 +13,7 @@
 //   `key` names the attempt: the same key writes once (409 ATTEMPT_SEEN on a repeat). `shown` is { lines, pence } as the screen showed them:
 //   when the server works out other lines it stores nothing (409 IMPORT_CHANGED). The screen shows the lines from the same function, lib/costSheet.ts.
 //   One sheet is written at a time for a pub: a second one at the same moment answers 409 IMPORT_BUSY, stores nothing and may go again with its key.
+//   `maxDuration` is the longest a write can run. A pub's turn is held for longer (TURN_HELD_MS in lib/businessImport.server.ts), so raise both together.
 // The sheet is read again on confirm, so only lines lib/pubImport.ts or lib/costSheet.ts read are written. No part of the sheet is kept.
 
 import { publicApiError } from "@/lib/apiError";
@@ -28,6 +29,8 @@ import { assertServerEnv } from "@/lib/serverEnv";
 
 assertServerEnv();
 
+export const maxDuration = 60;
+
 /** Room for the longest text when every character takes three bytes, and the rest of the body. */
 const BODY_MAX_BYTES = 3 * IMPORT_TEXT_MAX + 8 * 1024;
 /** The text limit is not the row limit: a sheet of few rows and long cells is told which one it met. */
@@ -37,7 +40,7 @@ const REFUSALS = {
   not_a_sheet: () => publicApiError(NOT_A_SHEET, "NOT_A_SHEET", 400),
   nothing_to_save: () => publicApiError("No row on that sheet can be saved yet.", "NOTHING_TO_IMPORT", 400),
   reads_differently: () => publicApiError("Your sheet reads differently now. Check the lines again.", "IMPORT_CHANGED", 409),
-  attempt_seen: () => publicApiError("That sheet is already on its way in, or it came in a moment ago. Look at your costs.", "ATTEMPT_SEEN", 409),
+  attempt_seen: () => publicApiError("That sheet may already be in. Look at your costs before you bring it in again.", "ATTEMPT_SEEN", 409),
   cost_list_full: () => publicApiError(`We keep ${COST_LINES_HELD_MAX} cost lines for a pub. Remove some first.`, "COST_LIST_FULL", 400),
   busy: () => publicApiError("Another sheet is coming in for this pub. Try again in a moment.", "IMPORT_BUSY", 409, { retryable: true }),
 };

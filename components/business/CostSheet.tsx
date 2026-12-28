@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { COST_ROLES, COST_SHEET_SEPARATORS, COST_SHEET_SKIP_MAX, readCostSheet, shownOf, type CostRole, type CostSheetAnswers, type CostSheetRead, type CostSheetSeparator } from "@/lib/costSheet";
-import { answersFrom, asksFigures, COST_SHEET_OPEN, costLineWords, costsMayHaveChanged, transitionCostSheet, withRole, type CostSheetDraft } from "@/lib/costSheetFlow";
-import { suggestCostSheet } from "@/lib/costSheetSuggest";
+import { answersFrom, asksFigures, COST_SHEET_OPEN, costLineWords, costsMayHaveChanged, transitionCostSheet, withAnswer, withRole, type CostSheetDraft } from "@/lib/costSheetFlow";
+import { resplitCostSheet, suggestCostSheet } from "@/lib/costSheetSuggest";
 import type { PriceCurrency } from "@/lib/formatGbp";
 import { londonDayKey } from "@/lib/londonHour";
 import { packFromWords } from "@/lib/packMaths";
@@ -24,13 +24,15 @@ const SPLIT: Record<CostSheetSeparator, string> = { "\t": "Tabs", ",": "Commas",
 /** Rows of costs shown under the headings: enough to see what each column holds. */
 const PEEK = 3;
 const HEADING_MAX = 40;
+/** A list longer than this has "Bring in" above it too, so the control is not screens below the questions. */
+const LONG_LIST = 20;
 
 const count = (many: number, one: string) => `${many} ${one}${many === 1 ? "" : "s"}`;
 
-type Answer = (patch: Partial<CostSheetDraft>) => void;
+type Answer = (change: Parameters<typeof withAnswer>[1]) => void;
 
 /** The first rows of the sheet as the pub wrote them, with what each column holds above it. */
-function Columns({ rows, draft, saving, answer, onSplit }: { rows: SheetRow[]; draft: CostSheetDraft; saving: boolean; answer: Answer; onSplit: (separator: CostSheetSeparator) => void }) {
+function Columns({ rows, draft, saving, answer, onRole, onSplit }: { rows: SheetRow[]; draft: CostSheetDraft; saving: boolean; answer: Answer; onRole: (column: number, role: CostRole | null) => void; onSplit: (separator: CostSheetSeparator) => void }) {
   /** The heading a column has on the sheet: the cell in the row above the first cost. */
   const heading = (column: number) => (rows[draft.skip - 1]?.cells[column] ?? "").slice(0, HEADING_MAX);
   return (
@@ -43,7 +45,7 @@ function Columns({ rows, draft, saving, answer, onSplit }: { rows: SheetRow[]; d
               {draft.roles.map((role, column) => (
                 <th key={column} scope="col">
                   <select aria-label={`Column ${column + 1}${heading(column) ? `, ${heading(column)},` : ""} holds`} value={role ?? ""} disabled={saving} data-used={role !== null}
-                    onChange={(event) => answer(withRole(draft, column, COST_ROLES.find((part) => part === event.target.value) ?? null))}>
+                    onChange={(event) => onRole(column, COST_ROLES.find((part) => part === event.target.value) ?? null)}>
                     <option value="">Not used</option>
                     {COST_ROLES.map((part) => <option key={part} value={part}>{ROLE[part]}</option>)}
                   </select>
@@ -288,7 +290,8 @@ export default function CostSheet({ venueId, currency, onClose }: { venueId: str
 
   const { rows, answers, read } = worked;
   const saving = flow.phase === "saving";
-  const answer: Answer = (patch) => send({ type: "answered", draft: { ...draft, ...patch } });
+  // Every change goes through the flow, which takes back each answer the change is about.
+  const answer: Answer = (change) => send({ type: "answered", draft: withAnswer(draft, change) });
   const packColumn = draft.roles.indexOf("pack");
   const costColumn = draft.roles.indexOf("cost");
   const inPackColumn = draft.roles.indexOf("inPack");
@@ -306,25 +309,29 @@ export default function CostSheet({ venueId, currency, onClose }: { venueId: str
     : !shown ? `Bring in up to ${IMPORT_ROWS_MAX} rows at a time. This sheet has ${read?.rowCount}.`
       : shown.lines.length === 0 ? `No row on that sheet reads yet. ${leftOut}` : `${count(shown.lines.length, "cost")} ready. ${leftOut}`;
   const error = flow.phase === "checked" ? flow.error : null;
+  const bringIn = shown && shown.lines.length > 0 ? (
+    <Button shape="pill" type="button" variant="secondary" size="large" disabled={saving} onClick={() => void save()}>
+      {saving ? "Bringing in…" : `Bring in ${count(shown.lines.length, "cost")}`}
+    </Button>
+  ) : null;
   return (
     <div className="businessCostSheet">
       <h3 ref={head} tabIndex={-1}>What each column holds</h3>
       {/* Other cells are other columns, so the starting values are read again. What was typed stays. */}
       <Columns rows={rows} draft={draft} saving={saving} answer={answer}
-        onSplit={(separator) => answer({ ...suggestCostSheet(flow.text, VAT_PERCENT[currency], separator), pack: draft.pack, supplier: draft.supplier, date: draft.date })} />
+        onRole={(column, role) => send({ type: "answered", draft: withRole(draft, column, role) })}
+        onSplit={(separator) => send({ type: "answered", draft: resplitCostSheet(flow.text, VAT_PERCENT[currency], separator, draft) })} />
       <Questions draft={draft} example={packs.find((pack) => (packFromWords(pack)?.units ?? 1) > 1) ?? packs[0]} today={today} saving={saving} commas={asksFigures(draft, rows)} answer={answer} />
       <p role="status">{summary}</p>
+      {/* The same control as under the list. */}
+      {shown && shown.lines.length > LONG_LIST ? <div className="businessActions">{bringIn}</div> : null}
       {"needs" in answers ? (
         <ul className="businessCostSheetNeeds" aria-label="Still to answer">
           {answers.needs.map((need) => <li key={need}>{need}</li>)}
         </ul>
       ) : shown ? <Lines read={shown} answers={answers} written={(row) => written.get(row) ?? ""} currency={currency} /> : null}
       <div className="businessActions">
-        {shown && shown.lines.length > 0 ? (
-          <Button shape="pill" type="button" variant="secondary" size="large" disabled={saving} onClick={() => void save()}>
-            {saving ? "Bringing in…" : `Bring in ${count(shown.lines.length, "cost")}`}
-          </Button>
-        ) : null}
+        {bringIn}
         <button type="button" className="businessLink" disabled={saving} onClick={() => onClose(costsMayHaveChanged(flow))}>
           {flow.phase === "checked" && flow.saveTried ? "Close" : "Cancel"}
         </button>

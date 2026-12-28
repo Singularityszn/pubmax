@@ -92,8 +92,22 @@ export async function importSheet(
 /** One attempt writes once. The key is held this long, and after that a line the pub holds is still not added again. */
 const ATTEMPT_HELD_MS = 10 * 60_000;
 const ATTEMPT_KEY = /^[A-Za-z0-9:._-]{8,120}$/;
-/** The longest a write holds its turn when the function dies before it gives the turn back. */
-const TURN_HELD_MS = 30_000;
+/**
+ * A write holds its pub's turn for longer than the route can run (`maxDuration`, 60 seconds), so no second sheet
+ * starts under a slow one. A function that dies gives the turn back after this long.
+ */
+const TURN_HELD_MS = 90_000;
+
+/**
+ * A key held for `ms`, or null when another request holds it.
+ * A HOLD IS GIVEN BACK ONLY WHILE IT IS STILL OURS. The limiter refunds the newest hit of a key, not a named one.
+ * Inside our own window that hit is ours, because the limit is one. After it, the newest hit is another request's, so nothing is given back.
+ */
+async function hold(key: string, ms: number) {
+  const from = Date.now();
+  const held = await reserveRateLimit(key, 1, ms);
+  return held && { commit: held.commit, release: async () => Date.now() - from < ms && held.release() };
+}
 
 export type CostsImported = CostSheetRead & { kind: "costs"; saved: ImportSaved };
 /** `needs` names the answer the request lacks. */
@@ -119,9 +133,9 @@ export async function importCostSheet(venueId: string, accountId: string, text: 
   if (read.lines.length === 0) return "nothing_to_save";
   const mine = shownOf(read.lines);
   if (mine.lines !== shown.lines || mine.pence !== shown.pence) return "reads_differently";
-  const attempt = await reserveRateLimit(`business-cost-sheet:${venueId}:${asked.key}`, 1, ATTEMPT_HELD_MS);
+  const attempt = await hold(`business-cost-sheet:${venueId}:${asked.key}`, ATTEMPT_HELD_MS);
   if (!attempt) return "attempt_seen";
-  const turn = await reserveRateLimit(`business-cost-sheet-turn:${venueId}`, 1, TURN_HELD_MS);
+  const turn = await hold(`business-cost-sheet-turn:${venueId}`, TURN_HELD_MS);
   if (!turn) {
     await attempt.release();
     return "busy";

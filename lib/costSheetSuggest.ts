@@ -70,3 +70,8 @@ export function suggestCostSheet(text: string, vatPercent: number, split?: CostS
   if (inPack !== -1 && !rows.slice(skip, skip + 20).every((row) => /^\d{0,3}$/.test(row.cells[inPack] ?? ""))) roles[inPack] = roles.includes("pack") ? null : "pack";
   return { separator, skip, roles, pack: "", supplier: "", date: "", costFor: null, vat: null, vatPercent: String(vatPercent), figures: null };
 }
+
+/** The sheet split another way. Other cells are other columns, so every starting value is read again and every answer goes. What was typed stays. */
+export function resplitCostSheet(text: string, vatPercent: number, split: CostSheetSeparator, draft: CostSheetDraft): CostSheetDraft {
+  return { ...suggestCostSheet(text, vatPercent, split), pack: draft.pack, supplier: draft.supplier, date: draft.date };
+}

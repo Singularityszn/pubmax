@@ -4,9 +4,9 @@
 
 import { describe, expect, it } from "vitest";
 
-import { cleanCostSheetAnswers, packWord, readCostSheet, shownOf, type CostSheetAnswers, type CostSheetRead } from "@/lib/costSheet";
-import { answersFrom, asksFigures, COST_SHEET_OPEN, costLineWords, costsMayHaveChanged, transitionCostSheet, withRole, type CostSheetDraft, type CostSheetEvent, type CostSheetFlow } from "@/lib/costSheetFlow";
-import { suggestCostSheet } from "@/lib/costSheetSuggest";
+import { cleanCostSheetAnswers, packWord, readCostSheet, shownOf, VAT_RATE_NEEDED, type CostSheetAnswers, type CostSheetRead } from "@/lib/costSheet";
+import { answersFrom, asksFigures, COST_SHEET_OPEN, costLineWords, costsMayHaveChanged, transitionCostSheet, withAnswer, withRole, type CostSheetDraft, type CostSheetEvent, type CostSheetFlow } from "@/lib/costSheetFlow";
+import { resplitCostSheet, suggestCostSheet } from "@/lib/costSheetSuggest";
 import { readSheetRows, sheetCsv } from "@/lib/sheetText";
 
 import { OWN_STOCK_SHEET, REAL_COST_SHEETS, type CostSheetStep } from "./helpers/costSheetFixtures";
@@ -28,7 +28,7 @@ const stored = (text: string, over: Partial<CostSheetAnswers> = {}) => read(text
 const reasons = (text: string, over: Partial<CostSheetAnswers> = {}) => read(text, over).problems.map((problem) => `${problem.row}: ${problem.reason}`);
 const invoice = { product: 0, supplier: 1, pack: 2, quantity: 3, cost: 5, date: 6, inPack: null };
 const answersOf = (draft: CostSheetDraft, text: string) => answersFrom(draft, readSheetRows(text, draft.separator));
-const apply = (draft: CostSheetDraft, step: CostSheetStep): CostSheetDraft => ("column" in step ? withRole(draft, step.column, step.role) : { ...draft, ...step });
+const apply = (draft: CostSheetDraft, step: CostSheetStep): CostSheetDraft => ("column" in step ? withRole(draft, step.column, step.role) : withAnswer(draft, step));
 
 describe("the answers decide every figure, and no heading does", () => {
   const WORDINGS = [["Gross", "Net"], ["Inc", "Ex"], ["Gross", "Nett"], ["with VAT", "without VAT"], ["VAT inc", "VAT ex"], ["Incl.", "Excl."], ["inc VAT", "net"], ["Brutto", "Netto"]];
@@ -232,10 +232,10 @@ describe("a request that lacks an answer", () => {
     ["what the cost is for", { costFor: undefined }, "Say what the cost is for: one pack, one single bottle or can, or all the packs on the row."],
     ["how many packs, for a cost for all of them", { costFor: "row" }, "Choose the column that says how many packs, or say the cost is for one pack."],
     ["whether VAT is in", { vat: undefined }, "Say whether VAT is in these costs."],
-    ["the rate", { vat: "in", vatPercent: null }, "Give the VAT rate that is in these costs."],
-    ["a rate of nothing", { vat: "in", vatPercent: 0 }, "Give the VAT rate that is in these costs."],
-    ["a rate over 30", { vat: "in", vatPercent: 31 }, "Give the VAT rate that is in these costs."],
-    ["a rate of two decimal places", { vat: "in", vatPercent: 12.34 }, "Give the VAT rate that is in these costs."],
+    ["the rate", { vat: "in", vatPercent: null }, VAT_RATE_NEEDED],
+    ["a rate of nothing", { vat: "in", vatPercent: 0 }, VAT_RATE_NEEDED],
+    ["a rate over 30", { vat: "in", vatPercent: 31 }, VAT_RATE_NEEDED],
+    ["a rate of two decimal places", { vat: "in", vatPercent: 12.34 }, VAT_RATE_NEEDED],
     ["what a comma is, in words we do not know", { figures: "dots" }, FIGURES],
   ])("is refused with a line that names it: %s", (_name, over, line) => {
     expect(cleanCostSheetAnswers({ ...whole, ...over })).toBe(line);
@@ -277,9 +277,20 @@ describe("a row that does not read", () => {
     // A month is its whole name or its first three letters.
     ["Guinness,11 gal keg,2,142.50,1 Decaf 2026", '"1 Decaf 2026" is not a day we can read. Write it like 25/12/2026.'],
     ["Guinness,11 gal keg,2,142.50,31/12/2026", "This day is after today."],
-    // No invoice a pub costs from is this old: a spreadsheet's empty date, and 26-12-03 read day first.
+    // No invoice a pub costs from is this old: a spreadsheet's empty date.
     ["Guinness,11 gal keg,2,142.50,01/01/1900", "This day is more than 10 years ago."],
-    ["Guinness,11 gal keg,2,142.50,26-12-03", "This day is more than 10 years ago."],
+    ["Guinness,11 gal keg,2,142.50,03-12-15", "This day is more than 10 years ago."],
+    // A year in two digits that reads as an invoice day with the year first too: 20 Dec 2025 or 25 Dec 2020.
+    ["Guinness,11 gal keg,2,142.50,20-12-25", '"20-12-25" could be two days. Write the year in four digits, like 25/12/2026.'],
+    ["Guinness,11 gal keg,2,142.50,26-11-20", '"26-11-20" could be two days. Write the year in four digits, like 25/12/2026.'],
+    ["Guinness,11 gal keg,2,142.50,26-12-03", '"26-12-03" could be two days. Write the year in four digits, like 25/12/2026.'],
+    ["Guinness,11 gal keg,2,142.50,20/12/25", '"20/12/25" could be two days. Write the year in four digits, like 25/12/2026.'],
+    // Only a gap of thousands reads in a figure: 25 20 is not twenty-five pounds twenty, and not 2520.
+    ["Guinness,11 gal keg,2,25 20,03/12/2026", '"25 20" is not a cost. Write it like 25.20.'],
+    ["Guinness,11 gal keg,2,1 20.50,03/12/2026", '"1 20.50" is not a cost. Write it like 25.20.'],
+    ["Guinness,11 gal keg,2,25. 20,03/12/2026", '"25. 20" is not a cost. Write it like 25.20.'],
+    ["Guinness,11 gal keg,2,142.50 each,03/12/2026", '"142.50 each" is not a cost. Write it like 25.20.'],
+    ["Guinness,11 gal keg,1 0,142.50,03/12/2026", '"1 0" is not a whole number of packs. Write it like 2.'],
     ["Guinness,11 gal keg,999,99999.00,03/12/2026", "This cost is too large to keep."],
     [`Guinness ${"x".repeat(200)},11 gal keg,2,142.50,03/12/2026`, "A cell on this row is too long to read."],
   ])("%s is left out with its reason", (cells, reason) => {
@@ -292,6 +303,18 @@ describe("a row that does not read", () => {
     const sheet = `Product,Pack,Qty,Cost,Date\n${days.map((day, at) => `Ale ${at},firkin,1,80.00,"${day}"`).join("\n")}`;
     expect(read(sheet, { columns }).lines.map((line) => line.invoiceDate)).toEqual(days.map(() => "2026-12-03"));
     expect(read("Product,Pack,Qty,Cost,Date\nAle,firkin,1,80.00,1 Sept 2026\nMild,firkin,1,80.00,28/12/2016", { columns }).lines.map((line) => line.invoiceDate)).toEqual(["2026-09-01", "2016-12-28"]);
+    // A year in two digits is read day first when the year cannot lead: 2001, 2015 and 2029 are no invoice years today, and there is no 31st month.
+    const short = ["01-12-26", "15.12.26", "29/11/26", "26-11-20 ", "3-12-26", "20/31/25"];
+    const dated = read(`Product,Pack,Qty,Cost,Date\n${short.map((day, at) => `Ale ${at},firkin,1,80.00,${day}`).join("\n")}`, { columns });
+    expect(dated.lines.map((line) => line.invoiceDate)).toEqual(["2026-12-01", "2026-12-15", "2026-11-29", "2026-12-03"]);
+    expect(dated.problems.map((problem) => problem.reason)).toEqual(['"26-11-20" could be two days. Write the year in four digits, like 25/12/2026.', '"20/31/25" is not a day we can read. Write it like 25/12/2026.']);
+  });
+
+  it("reads a gap in a figure only as a gap of thousands", () => {
+    const figures = ["1 200.50", "\u00a3 25.20", "25.20 \u00a3", " 25.20 ", "12 345", "1\u00a0200.50"];
+    expect(stored(`Product,Pack,Cost\n${figures.map((figure, at) => `Ale ${at},firkin,${figure}`).join("\n")}`).map((line) => line.split(" = ")[1])).toEqual(["120050", "2520", "2520", "2520", "1234500", "120050"]);
+    // With a comma for the decimal point the gap is still thousands.
+    expect(stored("Product;Pack;Cost\nAle;firkin;1 200,50", { separator: ";", figures: "comma" })).toEqual(["1 x Ale, firkin = 120050"]);
   });
 
   it("reads a pack that has one meaning, in the words the costs list holds", () => {
@@ -365,6 +388,62 @@ describe("the screen's starting values and the answers a person gives", () => {
     }
   });
 
+  // Every control of the screen against every answer. An answer goes when what it is about changes, and stays otherwise.
+  const ASKED = "Product,Pack,Net,Inc,Cases,In a case,From,On\nPeroni,24 x 330ml,\"25,20\",\"30,24\",2,24,Booker,03/12/2026\nCorona,24 x 330ml,\"26,00\",\"31,20\",1,24,Booker,03/12/2026";
+  const NO_PACK = "Product,Net,Inc\nGuinness,\"142,50\",\"171,00\"";
+  const given = (sheet: string): CostSheetDraft => ({
+    separator: ",", skip: 1, roles: sheet === ASKED ? ["product", "pack", "cost", null, "quantity", "inPack", null, null] : ["product", "cost", null],
+    pack: "11 gal keg", supplier: "Booker", date: "2026-12-03", costFor: "unit", vat: "in", vatPercent: "20", figures: "comma",
+  });
+  const KEPT = { costFor: "unit", vat: "in", figures: "comma" };
+  const BOUGHT = { costFor: null, vat: null, figures: "comma" };
+  const ALL = { costFor: null, vat: null, figures: null };
+  it.each<[string, (draft: CostSheetDraft) => CostSheetDraft, string, Record<string, unknown>]>([
+    ["the cost column moves", (draft) => withRole(draft, 3, "cost"), ASKED, ALL],
+    ["the cost column is not used", (draft) => withRole(draft, 2, null), ASKED, ALL],
+    ["the How many column moves", (draft) => withRole(draft, 5, "quantity"), ASKED, ALL],
+    ["the How many column is not used", (draft) => withRole(draft, 4, null), ASKED, ALL],
+    ["the pack column moves", (draft) => withRole(draft, 6, "pack"), ASKED, BOUGHT],
+    ["the pack column is not used", (draft) => withRole(draft, 1, null), ASKED, BOUGHT],
+    ["the number in a pack moves", (draft) => withRole(draft, 6, "inPack"), ASKED, BOUGHT],
+    ["the number in a pack column is not used", (draft) => withRole(draft, 5, null), ASKED, BOUGHT],
+    ["one pack for every row is typed again", (draft) => withAnswer(draft, { pack: "24 x 330ml" }), NO_PACK, BOUGHT],
+    ["one pack for every row is cleared", (draft) => withAnswer(draft, { pack: "" }), NO_PACK, BOUGHT],
+    ["the cells are split another way", (draft) => resplitCostSheet(ASKED, 20, ";", draft), ASKED, ALL],
+    ["the product column moves", (draft) => withRole(draft, 7, "product"), ASKED, KEPT],
+    ["the supplier gets a column", (draft) => withRole(draft, 6, "supplier"), ASKED, KEPT],
+    ["the date gets a column", (draft) => withRole(draft, 7, "date"), ASKED, KEPT],
+    ["a column that held nothing is not used", (draft) => withRole(draft, 7, null), ASKED, KEPT],
+    ["the same column is chosen again", (draft) => withRole(draft, 2, "cost"), ASKED, KEPT],
+    ["the first cost moves to another row", (draft) => withAnswer(draft, { skip: 2 }), ASKED, KEPT],
+    ["the same pack is typed with a space after it", (draft) => withAnswer(draft, { pack: "11 gal keg " }), NO_PACK, KEPT],
+    ["the supplier is typed", (draft) => withAnswer(draft, { supplier: "Matthew Clark" }), ASKED, KEPT],
+    ["the date is given", (draft) => withAnswer(draft, { date: "2026-12-04" }), ASKED, KEPT],
+    ["the VAT rate is typed", (draft) => withAnswer(draft, { vatPercent: "5" }), ASKED, KEPT],
+    ["the cost is said to be for something else", (draft) => withAnswer(draft, { costFor: "pack" }), ASKED, { ...KEPT, costFor: "pack" }],
+    ["VAT is said to be out", (draft) => withAnswer(draft, { vat: "out" }), ASKED, { ...KEPT, vat: "out" }],
+    ["the comma is said to be thousands", (draft) => withAnswer(draft, { figures: "point" }), ASKED, { ...KEPT, figures: "point" }],
+  ])("when %s", (_control, change, sheet, answers) => {
+    const before = given(sheet);
+    const after = change(before);
+    expect({ costFor: after.costFor, vat: after.vat, figures: after.figures }).toEqual(answers);
+    // What was typed stays in every case but its own.
+    expect(after.supplier === before.supplier || after.supplier === "Matthew Clark").toBe(true);
+    expect(after.pack.trim() === before.pack || sheet === NO_PACK).toBe(true);
+  });
+
+  it("holds one VAT rate limit for the screen and the server, and shows no line for a rate over it", () => {
+    const sheet = "Product,Pack,Cost\nPeroni,24 x 330ml,30.24";
+    const draft = { ...suggestCostSheet(sheet, 20), supplier: "Booker", date: "2026-12-03", costFor: "pack" as const, vat: "in" as const };
+    for (const typed of ["0", "0.1", "5", "20", "30", "30.1", "31", "99.9", "20.55", "abc", ""]) {
+      const screen = answersOf({ ...draft, vatPercent: typed }, sheet);
+      const server = cleanCostSheetAnswers({ ...BASE, vat: "in", vatPercent: Number(typed) });
+      expect(["needs" in screen ? screen.needs : "rate", typed]).toEqual([typeof server === "string" ? [VAT_RATE_NEEDED] : "rate", typed]);
+    }
+    expect(answersOf({ ...draft, vatPercent: "30" }, sheet)).toMatchObject({ vatPercent: 30 });
+    expect(VAT_RATE_NEEDED).toBe("Give the VAT rate: a number up to 30, such as 20.");
+  });
+
   it("says what is still needed, in the order of the screen, and stores nothing from a stock sheet", () => {
     expect(answersOf(suggestCostSheet(OWN_STOCK_SHEET, 20), OWN_STOCK_SHEET)).toEqual({ needs: [
       "Choose the column that holds the cost.", "Choose the date column, or give the date of these costs.", "Say what the cost is for.", "Say whether VAT is in these costs.",
@@ -372,7 +451,7 @@ describe("the screen's starting values and the answers a person gives", () => {
     const blank: CostSheetDraft = { separator: ",", skip: 0, roles: [null, null, null], pack: "", supplier: "", date: "", costFor: null, vat: "in", vatPercent: "", figures: null };
     expect(answersFrom(blank, [])).toEqual({ needs: [
       "Choose the column that holds the product.", "Choose the pack column, or type one pack for every row.", "Choose the column that holds the cost.",
-      "Choose the supplier column, or type the supplier.", "Choose the date column, or give the date of these costs.", "Say what the cost is for.", "Give the VAT rate.",
+      "Choose the supplier column, or type the supplier.", "Choose the date column, or give the date of these costs.", "Say what the cost is for.", VAT_RATE_NEEDED,
     ] });
     // A part sits in one column: giving it to another column takes it from the first.
     expect(withRole({ ...blank, roles: ["product", "pack", null] }, 2, "product").roles).toEqual([null, "pack", "product"]);
