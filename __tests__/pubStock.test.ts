@@ -51,6 +51,8 @@ describe("what a line holds now", () => {
       move({ kind: "waste", tenths: -5, ...delivered }), move({ orderId: "order-1" }), move({ kind: "count" as StockMove["kind"], tenths: 5 }),
       // An `order:` key is the delivery of that order and of no other move.
       move({ orderId: order }), move({ key: `order:${order}` }), move({ orderId: order, key: "order:b3400000-0000-4000-8000-000000000002" }),
+      // A `count:` key is a count's, and a count is not a move this cleans.
+      move({ key: "count:0b6f6c1e-0001" }), move({ kind: "sale", tenths: -1, key: "count:0b6f6c1e-0001" }),
       // A key names one attempt: no key, a short one or one with a space is not a key.
       move({ key: undefined as unknown as string }), move({ key: "short" }), move({ key: "two words here" }), move({ key: "k".repeat(121) })]) {
       expect(cleanStockMove(bad)).toBeNull();
@@ -65,7 +67,7 @@ describe("what a line holds now", () => {
       .toEqual({ lineKey: "guinness|11 gal keg", lineId: LINE.id, kind: "waste", tenths: -5, note: "Fobbing", key });
     expect(handStockMove(LINE, { kind: "delivery", tenths: 20 })).toBeNull();
     // A key of an order's delivery or a tab's sale is never typed by hand: it would stop that delivery or sale from being booked.
-    for (const taken of ["order:b3400000-0000-4000-8000-000000000001", "order:anything", "tab:0007:1"]) expect(handStockMove(LINE, { kind: "delivery", tenths: 20, key: taken })).toBeNull();
+    for (const taken of ["order:b3400000-0000-4000-8000-000000000001", "order:anything", "tab:0007:1", "count:0b6f6c1e-0001"]) expect(handStockMove(LINE, { kind: "delivery", tenths: 20, key: taken })).toBeNull();
     for (const bad of [{ kind: "sale", tenths: 5 }, { kind: "count", tenths: 5 }, { kind: "correction", tenths: 5 }, { kind: "waste", tenths: -5 },
       { kind: "delivery", tenths: 0 }, { kind: "delivery", tenths: 2.5 }, { kind: "delivery", tenths: "20" }, { kind: "delivery", tenths: 20, note: 7 }, null]) {
       expect(handStockMove(LINE, bad)).toBeNull();
