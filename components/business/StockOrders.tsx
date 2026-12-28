@@ -122,6 +122,7 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
         const to = entry.supplier ?? LANDLORD;
         const order = entry.kind === "order" ? entry.order : null;
         const open = !order || isOpenOrder(order.status);
+        const showActions = open && receiving !== order?.id;
         const item = saveId(entry);
         const saving = saves.of(item);
         const held = isHeld(saving);
@@ -142,7 +143,7 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
                 )) : entry.kind === "draft" ? entry.items.map((item) => <li key={item.id}><strong>{item.packs}</strong><span>{item.name}, {item.pack}</span></li>) : null}
               </ul>
             )}
-            {open && receiving !== order?.id ? (
+            {showActions ? (
               <OrderActions unsent={order?.status === "draft"}
                 whatsapp={(className, words) => (
                   <a className={className} href={whatsappShareHref(entry.message)} target="_blank" rel="noopener noreferrer" onClick={() => sending(entry)}>{words}</a>
@@ -169,7 +170,7 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
                   </div>
                 ) : <button type="button" className="businessLink" id={`${articleId(order.id)}-cancel`} disabled={held} onClick={() => setAsking(order.id)}>Cancel order</button>} />
             ) : null}
-            {copy?.id === item && !copy.ok ? <p role="alert">We could not copy the order. Try again or use Email.</p> : null}
+            {showActions && copy?.id === item && !copy.ok ? <p role="alert">We could not copy the order. Try again or use Email.</p> : null}
             <SaveTrouble saving={saving} onAgain={() => void saves.again(item)} onLeave={() => saves.leave(item)} />
           </article>
         );
