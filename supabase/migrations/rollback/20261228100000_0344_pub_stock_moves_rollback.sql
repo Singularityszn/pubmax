@@ -1,16 +1,16 @@
--- Rollback for 0340. This removes every pub's record of deliveries, waste,
+-- Rollback for 0344. This removes every pub's record of deliveries, waste,
 -- sales and corrections. Each line keeps its last count in `pub_stock_lines`,
 -- so a pub then holds what it last counted.
 --
--- ROLL BACK 0342 FIRST. Its `move_pub_supplier_order` writes to this table,
--- so with 0340 rolled back alone every receive would raise "relation does not
+-- ROLL BACK 0346 FIRST. Its `move_pub_supplier_order` writes to this table,
+-- so with 0344 rolled back alone every receive would raise "relation does not
 -- exist". This file raises and changes nothing while the orders table is there.
 begin;
 
 do $$
 begin
   if to_regclass('public.pub_supplier_orders') is not null then
-    raise exception 'Roll back 0342 first: supplier orders still write to the stock record.';
+    raise exception 'Roll back 0346 first: supplier orders still write to the stock record.';
   end if;
 end $$;
 

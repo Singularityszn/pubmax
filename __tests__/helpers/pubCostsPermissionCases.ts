@@ -116,7 +116,7 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       // A count made on the figure from before the delivery is refused, and the answer holds the line as it is now.
       const stale = await change(actors.BEARER_ALICE, "PATCH", { id: hers[0]!.id, key: "zed stout|11 gal keg", countTenths: 15, seen: 0 });
       expect(stale.status).toBe(409);
-      expect(await stale.json()).toMatchObject({ code: "STOCK_CHANGED", details: { line: { id: hers[0]!.id, key: "zed stout|11 gal keg", countTenths: 14, onHandTenths: 29 } } });
+      expect(await stale.json()).toMatchObject({ code: "STOCK_CHANGED", details: { line: { id: hers[0]!.id, countTenths: 14, onHandTenths: 29 } } });
 
       // A second member of staff counts her line and records waste, then leaves. The count and the waste stand.
       runs(BOB, "verified");

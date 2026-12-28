@@ -4,7 +4,7 @@
 // needs its time, a line leaves with the account that wrote it, and the
 // rollback leaves a database the store reads as "not ready".
 //
-// Migration 0340: a move is only ever added, and only through the two
+// Migration 0344: a move is only ever added, and only through the two
 // functions. A move belongs to its line: a count or a delivery stands when the
 // person who wrote it leaves, and a later operator reads none of it. The same
 // attempt sent twice is booked once. A count made on an old figure is refused,
@@ -122,7 +122,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(pg.sql("select string_agg(name || ':' || written_by, ',') from public.pub_stock_lines")).toBe(`Stout:${STAFF}`);
   });
 
-  it("adds a move only through its functions, only for a line the pub reads, once for each key, and never changes one (0340)", async () => {
+  it("adds a move only through its functions, only for a line the pub reads, once for each key, and never changes one (0344)", async () => {
     const line = pg.sql(asServiceRole("select id from public.pub_stock_lines where name = 'Stout'"));
     const first = pg.sql(count(line, 14));
     expect(Number(first)).toBeGreaterThan(0);
@@ -169,7 +169,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
       .toBe("count:14.000,delivery:20.000,waste:-5.000,sale:-0.114,correction:2.000");
   });
 
-  it("sums what a line has moved since its last count as lib/pubStock.ts does (0340)", async () => {
+  it("sums what a line has moved since its last count as lib/pubStock.ts does (0344)", async () => {
     const { movedSinceCount, onHandTenths } = await import("@/lib/pubStock");
     const line = pg.sql(asServiceRole("select id from public.pub_stock_lines where name = 'Stout'"));
     const agrees = () => {
@@ -191,7 +191,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(agrees()).toBe(14);
   });
 
-  it("refuses a count made on a figure that has since moved (0340)", () => {
+  it("refuses a count made on a figure that has since moved (0344)", () => {
     const line = pg.sql(asServiceRole("select id from public.pub_stock_lines where name = 'Stout'"));
     const last = Number(pg.sql(`select max(seq) from public.pub_stock_moves where line_id = '${line}'`));
     // The screen read the line before the last delivery. Its tap would save 6.1 and drop the delivery.
@@ -204,7 +204,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(Number(pg.sql(count(line, 10)))).toBeGreaterThan(last);
   });
 
-  it("makes a count wait for a delivery on the same line, whatever order the pub's ids come in (0340)", async () => {
+  it("makes a count wait for a delivery on the same line, whatever order the pub's ids come in (0344)", async () => {
     const line = pg.sql(asServiceRole("select id from public.pub_stock_lines where name = 'Stout'"));
     const last = Number(pg.sql(`select max(seq) from public.pub_stock_moves where line_id = '${line}'`));
     // One server saves a delivery and has not committed it. It names the pub's ids in one order.
@@ -225,7 +225,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(Number(pg.sql(count(line, 10)))).toBeGreaterThan(last);
   });
 
-  it("keeps a leaver's count and a leaver's delivery, and shows a later operator none of it (0340)", () => {
+  it("keeps a leaver's count and a leaver's delivery, and shows a later operator none of it (0344)", () => {
     const line = pg.sql(asServiceRole("select id from public.pub_stock_lines where name = 'Stout'"));
     const both = [STAFF, LATER];
     // The landlord counted 1.0 above and now takes in two packs. A second member of staff counts 3.0, loses half a pack and takes in one.
@@ -261,7 +261,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(stout([STAFF])).toBe("30:5.000");
   });
 
-  it("shows the pub's staff the whole record of a line one of them keeps, and books a product on the line the pub uses (0340)", () => {
+  it("shows the pub's staff the whole record of a line one of them keeps, and books a product on the line the pub uses (0344)", () => {
     const line = pg.sql(asServiceRole(`select id from public.pub_stock_lines where name = 'Stout' and written_by = '${STAFF}'`));
     const theirs = pg.sql(asServiceRole(`select id from public.pub_stock_lines where written_by = '${NEXT}'`));
     const record = (writers: string[]) => pg.sql(asServiceRole(`select count(*) || ':' || count(*) filter (where m.written_by is null) from public.pub_stock_moves m
@@ -283,7 +283,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(pg.sql(`select count(*) from public.pub_stock_moves where line_id = '${theirs}' and kind = 'sale'`)).toBe("2");
   });
 
-  it("saves a count only with its place in the record, so code from before the record gets an error and never a wrong figure (0340)", async () => {
+  it("saves a count only with its place in the record, so code from before the record gets an error and never a wrong figure (0344)", async () => {
     const line = pg.sql(asServiceRole(`select id from public.pub_stock_lines where name = 'Stout' and written_by = '${STAFF}'`));
     expect(pg.sql(append([{ kind: "delivery", tenths: 20 }]))).toBe("1");
     expect(stout([STAFF])).toBe("30:19.000");
@@ -306,7 +306,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(stout([STAFF])).toBe("12:0");
   });
 
-  it("gives a browser role none of the moves, and a move leaves only with its line (0340)", async () => {
+  it("gives a browser role none of the moves, and a move leaves only with its line (0344)", async () => {
     const line = pg.sql(asServiceRole("select id from public.pub_stock_lines where name = 'Stout' and written_by = '" + STAFF + "'"));
     for (const [role, sub] of [["anon", null], ["authenticated", STAFF]] as const) {
       for (const statement of ["select * from public.pub_stock_moves", "delete from public.pub_stock_moves", "update public.pub_stock_moves set tenths = 1",
@@ -326,16 +326,16 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
 
   it("rolls back to a database the store reads as not ready, and applies again", async () => {
     const { stockNotReady } = await import("@/lib/pubStockStore");
-    // 0340 goes first. The list keeps its last count, and a count still saves the way it did before the moves.
-    pg.applyFile(resolve(MIGRATIONS, "rollback/20261227190000_0340_pub_stock_moves_rollback.sql"));
+    // 0344 goes first. The list keeps its last count, and a count still saves the way it did before the moves.
+    pg.applyFile(resolve(MIGRATIONS, "rollback/20261228100000_0344_pub_stock_moves_rollback.sql"));
     expect(stockNotReady(new Error(pg.expectRefusal(asServiceRole("select * from public.pub_stock_moves"))))).toBe(true);
     expect(pg.expectRefusal(append([{ kind: "delivery", tenths: 10 }]))).toMatch(/append_pub_stock_moves.* does not exist/);
     expect(pg.expectRefusal(asServiceRole("select counted_seq from public.pub_stock_lines"))).toMatch(/counted_seq.* does not exist/);
     pg.sql(asServiceRole("update public.pub_stock_lines set count_tenths = 9, counted_at = now()"));
     expect(pg.sql(asServiceRole("select distinct count_tenths from public.pub_stock_lines"))).toBe("9");
-    pg.applyFile(resolve(MIGRATIONS, "20261227190000_0340_pub_stock_moves.sql"));
+    pg.applyFile(resolve(MIGRATIONS, "20261228100000_0344_pub_stock_moves.sql"));
     expect(pg.sql(asServiceRole("select count(*) from public.pub_stock_moves"))).toBe("0");
-    pg.applyFile(resolve(MIGRATIONS, "rollback/20261227190000_0340_pub_stock_moves_rollback.sql"));
+    pg.applyFile(resolve(MIGRATIONS, "rollback/20261228100000_0344_pub_stock_moves_rollback.sql"));
     pg.applyFile(resolve(MIGRATIONS, "rollback/20261227130000_0333_pub_stock_lines_rollback.sql"));
     expect(stockNotReady(new Error(pg.expectRefusal(asServiceRole("select * from public.pub_stock_lines"))))).toBe(true);
     pg.applyFile(resolve(MIGRATIONS, "20261227130000_0333_pub_stock_lines.sql"));

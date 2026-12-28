@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 type Attempt = (role: "anon" | "authenticated", sub: string | null, statement: string) => { ok: boolean };
 
 export function accountActivityPermissionCases(attempt: Attempt, alice: string, bob: string) {
-  describe("account activity days (0319) pub daily counts (0325), pub visits (0327), pub costs (0332, 0343) and pub stock (0333, 0340)", () => {
+  describe("account activity days (0319) pub daily counts (0325), pub visits (0327), pub costs (0332, 0343) and pub stock (0333, 0344)", () => {
     it("denies browser roles the private rows and service functions", () => {
       for (const [role, sub] of [["anon", null], ["authenticated", alice], ["authenticated", bob]] as const) {
         expect(attempt(role, sub, "select * from public.account_active_days").ok).toBe(false);

@@ -12,7 +12,7 @@
 // `move.key` names the attempt. The same key sent again answers 201 and books nothing more.
 // `seen` is the line's `lastMove` as the screen read it. When the line has moved since, the count is not saved and
 // the answer is 409 STOCK_CHANGED with the line as it is now in `details.line`.
-// Before migration 0340 the list and its counts work, a line's moves read `ready: false` and a move answers 503 STOCK_NOT_READY.
+// Before migration 0344 the list and its counts work, a line's moves read `ready: false` and a move answers 503 STOCK_NOT_READY.
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";

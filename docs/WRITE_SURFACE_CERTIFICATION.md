@@ -1043,7 +1043,7 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   waste for one line. `PATCH` saves a count or changes a line. `DELETE`
   removes one line.
 - **What they write:** one pub's private stock rows (0333) and the record of
-  its stock changes (0340). A move is only ever added: the server role holds
+  its stock changes (0344). A move is only ever added: the server role holds
   no insert, update or delete grant on `pub_stock_moves`, a count and its
   move save in one function, and a move is added only for a line the pub
   reads. A move names a line and no drinker. Each line records

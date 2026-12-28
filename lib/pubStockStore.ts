@@ -1,5 +1,5 @@
 // A pub's stock list and the record of every change to it - dual backend
-// (process memory + Supabase, migrations 0333 and 0340). Browser roles hold no
+// (process memory + Supabase, migrations 0333 and 0344). Browser roles hold no
 // grant, so every read and write comes through a route that has checked the
 // caller runs the pub.
 //
@@ -13,7 +13,7 @@
 // Every method THROWS on a hard failure, so a fault never reads as a pub with
 // no stock list. `stockNotReady` says when the throw means a table or function
 // is not there yet. With only 0333 applied the list and its counts still work:
-// a line then holds what it last counted, and a move is refused. With 0340
+// a line then holds what it last counted, and a move is refused. With 0344
 // applied a count is saved only by its function: when PostgREST cannot find
 // it the count is "not ready", never a direct update.
 
@@ -61,7 +61,7 @@ export type PubStockStore = {
 };
 
 const missingTable = missingTables("pub_stock_lines", "pub_stock_moves");
-/** True when a store error means migration 0333 or 0340 is not applied yet. */
+/** True when a store error means migration 0333 or 0344 is not applied yet. */
 export const stockNotReady = (error: unknown): boolean => missingTable(error) || isMissingDatabaseFunction(error);
 
 const inOrder = (a: StockLine, b: StockLine) => a.supplier.localeCompare(b.supplier) || a.name.localeCompare(b.name);
@@ -166,7 +166,7 @@ const memoryStore: PubStockStore = {
 
 // ── Supabase ─────────────────────────────────────────────────────────────────
 const UNIQUE_VIOLATION = "23505";
-/** The table refused a count that came without its place in the record of moves (0340). */
+/** The table refused a count that came without its place in the record of moves (0344). */
 const COUNT_NEEDS_ITS_MOVE = "55000";
 type Failure = { message: string; code?: string } | null;
 
@@ -182,7 +182,7 @@ const durableStore: PubStockStore = {
       admin().from("pub_stock_lines").select("id,name,supplier,pack,par_tenths,tied,count_tenths,counted_at"), pub,
     ).order("id").range(from, to));
     // One statement reads each count with the moves after it, so a count saved between two reads cannot split them.
-    // Before 0340 nothing has moved, so a line holds what it last counted.
+    // Before 0344 nothing has moved, so a line holds what it last counted.
     const moved = await admin().rpc("pub_stock_moved", { p_venue_ids: pub.ids, p_writers: pub.writers });
     if (moved.error && !isMissingDatabaseFunction(moved.error)) throw new Error(moved.error.message);
     type Now = { line_id: string; count_tenths: number | null; counted_at: string | null; moved: number; last_move: number };

@@ -51,7 +51,7 @@ export async function addStockFromInvoices(venueId: string, accountId: string): 
  * the same stock product, send one move with their sum under one key. Two
  * moves with one key for one stock line book only the first.
  *
- * THROWS on a move that is not valid, and before migration 0340 with an error
+ * THROWS on a move that is not valid, and before migration 0344 with an error
  * that `stockNotReady` knows.
  */
 export async function appendStockMoves(venueId: string, accountId: string, moves: readonly StockMove[]): Promise<number> {
@@ -86,7 +86,7 @@ export async function countStockLine(
   return outcome === "stale" ? { stale: (await lineOf(venueId, lineId)) ?? null } : outcome;
 }
 
-/** One line's newest moves, or null when the pub holds no such line. Before migration 0340 they read as not ready. */
+/** One line's newest moves, or null when the pub holds no such line. Before migration 0344 they read as not ready. */
 export async function readStockMoves(venueId: string, lineId: string): Promise<{ ready: boolean; moves: StockMoveRecord[] } | null> {
   if (!(await lineOf(venueId, lineId))) return null;
   try {
