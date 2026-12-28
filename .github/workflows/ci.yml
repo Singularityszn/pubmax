@@ -1197,9 +1197,9 @@ jobs:
       # the step limit. When an end still cannot be fetched, the step fails with
       # an error. It never falls back to the whole history: that scan does
       # not finish inside the step limit, and the range must stay base..head.
-      # When the shallow edge falls inside the range, it fetches 200 more
-      # commits, and the whole history only if the edge is still inside. Each
-      # gets three tries of at most 240 seconds. A base of all zeros (a new
+      # If a shallow edge is inside the range, request depth 300 from both
+      # ends. A bare "origin" on the final fetch would download unrelated
+      # branches too. Each fetch gets three tries. A base of all zeros (a new
       # branch) scans everything the head reaches. The weekly and manual runs
       # read every ref, so a secret on any branch is still found.
       - name: gitleaks
@@ -1240,10 +1240,14 @@ jobs:
                 ends+=("$BASE_SHA")
               fi
               if edge_in_range; then
-                fetch_retried "200 more commits" 240 --deepen=200 origin "${ends[@]}"
+                fetch_retried "depth 300 from the range ends" 240 --depth=300 origin "${ends[@]}"
               fi
               if edge_in_range; then
-                fetch_retried "the full history" 240 --unshallow origin
+                fetch_retried "the history of the range ends" 240 --unshallow origin "${ends[@]}"
+              fi
+              if edge_in_range; then
+                echo "::error::The gitleaks range still has missing history. No commits were scanned."
+                exit 1
               fi
               ;;
             *)

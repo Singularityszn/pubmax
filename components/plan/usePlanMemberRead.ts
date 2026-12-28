@@ -21,13 +21,10 @@
 // surfaces that own a session lane and gate it on `identityResolved`, because
 // asking before identity has resolved cannot spend the recovery write.
 //
-// THE REQUEST IS SHARED (F-34). Three surfaces ask this one endpoint about one
-// Plan - the route, the crew and the Night Mode card - and each one used to
-// hold its own request, so a plan page issued the same heavy GET two or three
-// times at mount and again on every capability change. `readPlanMemberResult`
-// is the per-plan `inFlight` promise the invite token got in the same commit
-// (`lib/planInviteTokenClient.ts`), and it is the ONE place that fetch is
-// written down.
+// THE REQUEST IS SHARED (F-34). Every surface that shows a Plan asks
+// `lib/planMemberRead.ts`, the ONE place that fetch is written down, and one
+// view of the page sends it once. A surface that must have the latest answer
+// (a realtime event, the poll, the moment after a write) asks with "refresh".
 
 import { useCallback, useEffect, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 
@@ -35,63 +32,31 @@ import {
   parsePlanCapabilitySnapshot,
   planCapabilityEvent,
   readPlanCapabilitySnapshot,
-  fetchPlanSeat,
 } from "@/lib/planSessionCapability";
 import {
   readProviderAnsweredAccountSignal,
+  readProviderAuthState,
   readSupabaseSessionSignal,
   subscribeProviderIdentityRevision,
 } from "@/lib/authProviderRevision";
-import { discardBody } from "@/lib/responseBody";
+import { hasStoredBrowserSession } from "@/lib/authClient";
+import { browserLocalStorage } from "@/components/auth/browserAuthAttempt";
+import { PLAN_READ_CHANGED, readPlanMember, rereadPlanMember, watchPlanMember, type PlanMemberResult } from "@/lib/planMemberRead";
 
-type MemberResult = { state: "received"; body: unknown } | { state: "unavailable" | "refused" };
-const inFlight = new Map<string, { viewer: AbortSignal; capability: string; request: Promise<MemberResult> }>();
-
-async function requestMember(planId: string, viewer: AbortSignal): Promise<MemberResult> {
-  try {
-    const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" });
-    if (!response.ok) {
-      discardBody(response);
-      const temporary = response.status >= 500 || response.status === 408 || response.status === 429;
-      return { state: temporary ? "unavailable" : "refused" };
-    }
-    const body: unknown = await response.json();
-    return viewer.aborted ? { state: "unavailable" } : { state: "received", body };
-  } catch {
-    return { state: "unavailable" };
-  }
+/** This view's answer, or with "refresh" a new one for a caller that heard of a change. */
+export function readPlanMemberResult(planId: string, mode: "shared" | "refresh" = "shared"): Promise<PlanMemberResult> {
+  return mode === "refresh" ? rereadPlanMember(planId) : readPlanMember(planId);
 }
 
-/** Share the initial member read. A realtime notification needs a fresh answer. */
-export function readPlanMemberResult(planId: string, mode: "shared" | "refresh" = "shared"): Promise<MemberResult> {
-  const viewer = readSupabaseSessionSignal();
-  if (mode === "refresh") return requestMember(planId, viewer);
-  const capability = readPlanCapabilitySnapshot(planId);
-  const pending = inFlight.get(planId);
-  if (pending?.viewer === viewer && pending.capability === capability) return pending.request;
-  const request = requestMember(planId, viewer).finally(() => {
-    if (inFlight.get(planId)?.request === request) inFlight.delete(planId);
-  });
-  inFlight.set(planId, { viewer, capability, request });
-  return request;
-}
-
-export async function readPlanMemberProjection(planId: string): Promise<unknown> {
-  const result = await readPlanMemberResult(planId);
+export async function readPlanMemberProjection(planId: string, mode?: "refresh"): Promise<unknown> {
+  const result = await readPlanMemberResult(planId, mode);
   return result.state === "received" ? result.body : null;
 }
 
-/** Forget one Plan's shared read, so the next caller issues a fresh one. */
-export function clearPlanMemberProjectionRead(planId: string): void {
-  inFlight.delete(planId);
-}
-
-const ROUTE_CHANGED_EVENT = "pubmax:plan-route-changed";
-
 /** The route changed on this page, so every surface that shows this Plan reads it again. */
 export function announcePlanRouteChanged(planId: string): void {
-  clearPlanMemberProjectionRead(planId);
-  window.dispatchEvent(new CustomEvent(ROUTE_CHANGED_EVENT, { detail: { planId } }));
+  void rereadPlanMember(planId);
+  window.dispatchEvent(new CustomEvent(PLAN_READ_CHANGED, { detail: { planId } }));
 }
 
 /** The live capability token for one Plan, or "" while there is none. */
@@ -110,6 +75,11 @@ function usePlanCapabilityToken(planId: string): string {
   return parsePlanCapabilitySnapshot(snapshot).token;
 }
 
+/** A stored session with no word from the provider yet: the account is on its way. */
+function accountOnItsWay(): boolean {
+  return readProviderAuthState("supabase") === "unresolved" && hasStoredBrowserSession(browserLocalStorage());
+}
+
 /**
  * Run `read` at mount, and again whenever the capability changes under it or
  * this page changes the route.
@@ -124,19 +94,24 @@ export function usePlanMemberRead(
 ): void {
   const capabilityToken = usePlanCapabilityToken(planId);
   const viewer = useSyncExternalStore(subscribeProviderIdentityRevision, readSupabaseSessionSignal, readSupabaseSessionSignal);
+  const waiting = useSyncExternalStore(subscribeProviderIdentityRevision, accountOnItsWay, () => true);
+  useEffect(() => watchPlanMember(planId), [planId]);
   useEffect(() => {
+    // A read sent before the account arrives names no account, so a claimed
+    // seat reads as a stranger and the answer is thrown away. Wait for the account.
+    if (waiting) return;
     let active = true;
     const run = () => read(() => active && !viewer.aborted);
     const onRouteChanged = (event: Event) => {
       if ((event as CustomEvent<{ planId?: string }>).detail?.planId === planId) run();
     };
     run();
-    window.addEventListener(ROUTE_CHANGED_EVENT, onRouteChanged);
+    window.addEventListener(PLAN_READ_CHANGED, onRouteChanged);
     return () => {
       active = false;
-      window.removeEventListener(ROUTE_CHANGED_EVENT, onRouteChanged);
+      window.removeEventListener(PLAN_READ_CHANGED, onRouteChanged);
     };
-  }, [capabilityToken, planId, read, viewer]);
+  }, [capabilityToken, planId, read, viewer, waiting]);
 }
 
 /**

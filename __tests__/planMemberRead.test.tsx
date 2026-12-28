@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 const fixture = vi.hoisted(() => ({ token: "member", owner: "owner", read: vi.fn(), claim: vi.fn(), mark: vi.fn() }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: { id: fixture.owner }, accountRevision: 1 }) }));
 vi.mock("@/lib/planSessionCapability", () => ({
+  PLAN_SESSION_RESTORE_TIMEOUT_MS: 5_000,
   fetchPlanSeat: fixture.read,
   planCapabilityEvent: () => "capability",
   readPlanCapabilitySnapshot: () => `${fixture.token}|1|host`,
@@ -18,6 +19,7 @@ vi.mock("@/components/plan/ActivePlanMarker", () => ({
 }));
 import PlanMemberNight from "@/components/plan/PlanMemberNight";
 import { MemberPlanProvider, useMemberPlanForShare } from "@/components/plan/useMemberPlanForShare";
+import { readPlanMember, rereadPlanMember, resetPlanMemberReadsForTests, watchPlanMember } from "@/lib/planMemberRead";
 import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 
@@ -48,6 +50,33 @@ it.each([
   expect(host.textContent).toContain(plan.plan.startTime);
 });
 
+it("withdraws the shared night when a crew poll returns the public preview", async () => {
+  fixture.read.mockResolvedValueOnce(Response.json(plan))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ visibility: "preview" }));
+  const host = await mount();
+  await act(async () => { await rereadPlanMember("plan"); });
+  expect(host.textContent).toContain(plan.plan.startTime);
+  await act(async () => { await rereadPlanMember("plan"); });
+  expect(host.textContent).toBe("waiting");
+  expect(fixture.read).toHaveBeenCalledTimes(3);
+});
+
+it("gives the surfaces of an overtaken first read the newer answer", async () => {
+  const newer = { ...plan, plan: { ...plan.plan, title: "Newer" } };
+  let first!: (response: Response) => void;
+  fixture.read.mockImplementationOnce(() => new Promise<Response>(resolve => { first = resolve; }))
+    .mockResolvedValueOnce(Response.json(newer));
+  const stop = watchPlanMember("plan");
+  cleanup = async () => { stop(); resetPlanMemberReadsForTests(); };
+  const shared = readPlanMember("plan");
+  await Promise.resolve();
+  expect(await rereadPlanMember("plan")).toEqual({ state: "received", body: newer });
+  first(Response.json(plan));
+  expect(await shared).toEqual({ state: "received", body: newer });
+  expect(fixture.read).toHaveBeenCalledTimes(2);
+});
+
 it("never reads or marks a Plan for an anonymous visitor", async () => {
   fixture.token = "";
   await mount();
@@ -63,8 +92,9 @@ it("does not show a late read after the account changes", async () => {
   cleanup = async () => { await act(async () => root.unmount()); host.remove(); };
   const render = () => createElement(MemberPlanProvider, { planId: "plan" }, createElement(ShareProbe));
   await act(async () => root.render(render()));
+  // The app changes the account at the provider boundary before any surface renders the next one.
   fixture.owner = "other";
-  await act(async () => root.render(render()));
+  await act(async () => { setProviderIdentity("supabase", "other"); root.render(render()); });
   await act(async () => first(Response.json(plan)));
   expect(host.textContent).toBe("waiting");
   expect(fixture.read).toHaveBeenCalledTimes(2);
