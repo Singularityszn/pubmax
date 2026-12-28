@@ -5,13 +5,18 @@ import { promises as fs } from "fs";
 import path from "path";
 
 import { haversineKm } from "@/lib/haversine";
+import type { LastRideProviderId } from "@/lib/lastRide";
 import { isLastRideLimited } from "@/lib/lastRideRateLimit";
+import { londonWallClockDate } from "@/lib/londonWallTime";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
+import type { NearestPub } from "@/lib/tfl";
+import { staticTimetableApplies } from "@/lib/tflTimetableDays";
 import { displayVenueName } from "@/lib/venueDisplay";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
-import type { NearestPub } from "@/lib/tfl";
 
 const NEAREST_PUB_COUNT = 3;
+const MAX_AGE_S = 300;
+const STALE_S = 3600;
 
 type SlimVenueRow = {
   id?: string;
@@ -34,7 +39,7 @@ export type LastRideRouteConfig<TResult extends Record<string, unknown>> = {
     nearestPubs: NearestPub[];
   }) => TResult;
   provenance: unknown;
-  provider: string;
+  provider: LastRideProviderId;
   modeLabel: string;
   stationErrorFallback: string;
   catchErrorMessage: string;
@@ -99,7 +104,7 @@ function json(body: unknown, opts: { status?: number; cache?: boolean } = {}): R
     headers: {
       "content-type": "application/json; charset=utf-8",
       "cache-control": cache
-        ? "public, s-maxage=300, stale-while-revalidate=3600"
+        ? `public, s-maxage=${MAX_AGE_S}, stale-while-revalidate=${STALE_S}`
         : "no-store",
     },
   });
@@ -166,7 +171,10 @@ export async function runLastRideRoute<TResult extends Record<string, unknown>>(
     };
 
     const trains = body.trains as unknown[] | undefined;
-    return json(body, { cache: (trains?.length ?? 0) > 0 });
+    // A cached ordinary time must not survive the 04:00 start of a holiday service day.
+    const expires = new Date(Date.now() + (MAX_AGE_S + STALE_S) * 1000);
+    const cache = (trains?.length ?? 0) > 0 && staticTimetableApplies(londonWallClockDate(expires), provider);
+    return json(body, { cache });
   } catch {
     return json(
       {
