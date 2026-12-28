@@ -88,6 +88,8 @@ const cheapestPintPages = new Map<string, { ref?: string; pathname: string; full
   ["venue-pl5dbu", { ref: "venue-uk-w416068944", pathname: "/pub/the-gatehouse,-london,-england-n6-6db,-uk" }],
   ["bar-cahoots", { pathname: "/pub/cahoots,-13-kingly-ct,-london,-england-w1b-5pw,-uk" }],
   ["venue-mmdx19", { pathname: "/pub/northcote-arms,-110-grove-green-rd,-london,-england-e10-6pl,-uk" }],
+  ["venue-rt46p2", { pathname: "/pub/the-county-arms,-trinity-road,-london,-sw18-3sh" }],
+  ["venue-yl1a48", { pathname: "/pub/friend-at-hand,-herbrand-street,-london,-wc1n-1hx" }],
 ]);
 
 // Only these individually reviewed pub pages can supply a Guinness menu entry.

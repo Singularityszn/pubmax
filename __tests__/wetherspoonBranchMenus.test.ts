@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { readHarvestOverlayPrices } from "@/lib/harvestOverlayPrices.server";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { addListingSiteRows } from "../scripts/build_uk_price_bundle.mjs";
+import { beerBoardServings, ownReadingDays } from "../scripts/lib/ownReadings.mjs";
 
 describe("published Wetherspoon branch menus", () => {
   it("keeps the Forum's £1.39 full pint on the branch menu and map", async () => {
@@ -9,7 +12,7 @@ describe("published Wetherspoon branch menus", () => {
     const pint = rows.find(row => row.drinkLabel === "Greene King Ruddles Best" && row.servingSize === "Pint");
     expect(pint).toMatchObject({
       priceGbp: 1.39, publisher: "Pintchecker", sourceUrl: "https://pintchecker.co.uk/venue/834",
-      observedAt: "2026-12-26",
+      observedAt: "2026-12-27",
     });
     const price = runtimeBundlePricesForCategory(rows, "beer").listed;
     expect(price).toMatchObject({ drinkLabel: "Greene King Ruddles Best", priceGbp: 1.39, servingSize: "Pint" });
@@ -42,16 +45,33 @@ describe("published Wetherspoon branch menus", () => {
   it("keeps separate servings missing from a rotating cask board off the map price", async () => {
     const id = "venue-bhm-fmsi4m";
     const { rows } = await ukPriceBundleRowsFor(id);
-    const stout = rows.filter(r => r.drinkLabel === "Guinness");
+    const current = rows.filter(r => r.drinkLabel === "Guinness");
+    expect(current).toHaveLength(2);
+    expect(runtimeBundlePricesForCategory(current, "beer").listed?.priceGbp).toBe(5.17);
+    expect(runtimeBundlePricesForCategory(rows, "beer").listed).toMatchObject({
+      drinkLabel: "Greene King Ruddles Best", priceGbp: 2.20, servingSize: "Pint",
+    });
+
+    // Replay the branch before its full menu overtook the 26 December board.
+    const board = rows.filter(r => r.category === "beer" && r.publisher === "realalefinder.com");
+    const stout: UkPriceBundleRow[] = [];
+    addListingSiteRows([{
+      listing: { sourceId: "pintchecker-uk", publisher: "Pintchecker" },
+      rows: current.map(row => ({ ...row, observedAt: "2026-12-25" })),
+    }], {
+      owners: new Map(), servedRefs: new Set(), baselineDays: ownReadingDays(board, new Map()),
+      beerBoards: beerBoardServings(board, new Map()),
+      report: { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 },
+      push: row => stout.push(row),
+    });
     expect(stout).toHaveLength(2);
     expect(stout).toEqual(expect.arrayContaining([
       expect.objectContaining({ servingSize: "Pint", publisher: "Pintchecker", priceGbp: 5.17, menuOnly: true }),
       expect.objectContaining({ servingSize: "Half pint", publisher: "Pintchecker", priceGbp: 2.59, menuOnly: true }),
     ]));
-    const board = rows.filter(r => r.standing === "listed" && r.category === "beer" && !r.menuOnly);
     expect(board.length).toBeGreaterThan(0);
-    expect(board.every(r => r.publisher === "realalefinder.com")).toBe(true);
-    expect(runtimeBundlePricesForCategory(rows, "beer").listed).toMatchObject({
+    expect(board.every(r => r.standing === "listed" && !r.menuOnly)).toBe(true);
+    expect(runtimeBundlePricesForCategory([...board, ...stout], "beer").listed).toMatchObject({
       drinkLabel: "Sharp's Doom Bar", priceGbp: 2.72, servingSize: "Pint",
     });
     expect(runtimeBundlePricesForCategory(stout, "beer").listed).toBeNull();

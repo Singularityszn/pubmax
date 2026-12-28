@@ -10,7 +10,7 @@ import { publishedOffers } from "@/lib/publishedOffers";
 
 it("keeps the quantity price with the participating drinks and closes it at the review boundary", async () => {
   const id = "venue-1dyrfr0";
-  const checked = Date.parse("2026-12-27T00:23:58.869Z");
+  const checked = Date.parse("2026-12-28T13:13:17.964Z");
   vi.useFakeTimers();
   vi.setSystemTime(checked + 30 * 86_400_000 - 1000);
   const host = document.createElement("div");
@@ -34,6 +34,22 @@ it("keeps the quantity price with the participating drinks and closes it at the 
   } finally {
     await act(async () => root.unmount());
     vi.useRealTimers();
+  }
+});
+
+it("keeps new combinations at the checked branch and removes withdrawn offers", () => {
+  const central = untimedBranchOffers("venue-uk-n383979033");
+  expect(central?.source).toBe("https://pintchecker.co.uk/venue/2245");
+  const pair = central?.deals.find((offer) => offer.title === "Any 2 for £6.60");
+  expect(pair?.choices).toContain("Angry Orchard · 500ml");
+  const shenstone = untimedBranchOffers("venue-uk-w235008006");
+  const four = shenstone?.deals.find((offer) => offer.title === "Any 4 for £5");
+  expect(four?.choices).toContain("SOURZ Cherry · Single");
+  const blaize = untimedBranchOffers("venue-mcr-1i5dod4")?.deals.flatMap((offer) => offer.choices ?? []);
+  expect(blaize).toContain("Fireballbomb · Single");
+  expect(blaize).not.toContain("Fireball cinnamon whisky liqueur · Single");
+  for (const id of ["venue-uk-n3841493266", "venue-uk-n1227482082", "venue-bhm-v9r2gz"]) {
+    expect(untimedBranchOffers(id)?.deals.filter((offer) => offer.choices) ?? []).toEqual([]);
   }
 });
 

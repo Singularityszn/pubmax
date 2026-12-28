@@ -40,6 +40,8 @@ export type BranchMenuPack = {
   sourceSha256: string;
   products: Product[];
   branches: Outlet[];
+  /** Later Pintchecker receipts for individual additions or price changes. */
+  revisits?: Outlet[];
 };
 
 type BranchPrice = Product & {
@@ -90,30 +92,73 @@ function checkOutlet(
   refs.add(venueRef);
 }
 
+// The same-day case needs two printed times. A later download alone is insufficient.
+function laterMenu(previous: Outlet, next: Outlet) {
+  if (previous.observedAt !== next.observedAt) return next.observedAt > previous.observedAt;
+  const clock = /, (\d\d:\d\d)$/;
+  const from = clock.exec(previous.printedDate ?? "")?.[1];
+  const to = clock.exec(next.printedDate ?? "")?.[1];
+  return !!from && !!to && to > from;
+}
+
+function pintcheckerRevisits(pack: BranchMenuPack, checker: boolean, readAt: number) {
+  const revisits = new Map<number, Outlet>();
+  if (pack.revisits === undefined) return revisits;
+  requireFact(checker && Array.isArray(pack.revisits), "unexpected revisits");
+  const branches = new Map(pack.branches.map((branch) => [branch.venueRef, branch]));
+  const venues = new Set<string>();
+  const refs = new Set<number>();
+  for (const entry of pack.revisits) {
+    checkOutlet(entry, refs, venues, readAt, true);
+    const previous = branches.get(entry.venueRef);
+    requireFact(previous && previous.venueId === entry.venueId && previous.venueName === entry.venueName &&
+      previous.publisherName === entry.publisherName && previous.postcode === entry.postcode &&
+      previous.pageSha256 !== entry.pageSha256 && Date.parse(previous.checkedAt!) < Date.parse(entry.checkedAt!) &&
+      laterMenu(previous, entry), "revisit at branch " + entry.venueRef);
+    revisits.set(entry.venueRef, entry);
+  }
+  return revisits;
+}
+
+// A product index includes the printed portion and volume. Only that exact
+// product can replace an older reading. Leave every other drink on its own date.
+function readPrices(branch: Outlet, products: Product[], into: Map<number, { pence: number; observedAt: string }>) {
+  const { prices, observedAt } = branch;
+  requireFact(Array.isArray(prices) && prices.length > 0 && prices.length % 2 === 0, "incomplete menu");
+  const seen = new Set<number>();
+  for (let i = 0; i < prices.length; i += 2) {
+    const product = prices[i]!;
+    const pence = prices[i + 1]!;
+    const item = products[product];
+    requireFact(Number.isSafeInteger(product) && !seen.has(product) && item && item.drinkLabel?.trim() &&
+      item.servingSize?.trim() && item.category?.trim() && Number.isSafeInteger(pence) && pence > 0,
+      "price at branch " + branch.venueRef);
+    seen.add(product);
+    into.set(product, { pence, observedAt });
+  }
+}
+
 /** Each publisher uses the same operator reference. The index has no branch links. */
 export function branchMenuRows(pack: BranchMenuPack, sourceId: string, curatedOnly = false): BranchPrice[] {
   const { index, checker, readAt } = checkSource(pack, sourceId);
+  const revisits = pintcheckerRevisits(pack, checker, readAt);
   // Index snapshots are simultaneous. The full menus date each outlet independently.
   const latest = index ? pack.branches.reduce((time, branch) => Math.max(time, Date.parse(branch.observedAt)), 0) : 0;
   const venues = new Set<string>();
   const refs = new Set<number>();
   const rows: BranchPrice[] = [];
   for (const branch of pack.branches) {
-    const { venueRef, venueId, venueName, observedAt, prices } = branch;
+    const { venueRef, venueId, venueName } = branch;
     checkOutlet(branch, refs, venues, readAt, checker);
     if (curatedOnly && venueId.startsWith("venue-uk-")) continue;
     const path = checker ? "/venue/" + venueRef : "?venue=" + venueRef;
     const sourceUrl = openDataSourceUrl(sourceId, index ? "/" : path).href;
-    requireFact(Array.isArray(prices) && prices.length > 0 && prices.length % 2 === 0, "incomplete menu");
-    const seen = new Set<number>();
-    for (let i = 0; i < prices.length; i += 2) {
-      const product = prices[i]!;
-      const pence = prices[i + 1]!;
-      const item = pack.products[product];
-      requireFact(Number.isSafeInteger(product) && !seen.has(product) && item && item.drinkLabel?.trim() &&
-        item.servingSize?.trim() && item.category?.trim() && Number.isSafeInteger(pence) && pence > 0,
-        "price at branch " + venueRef);
-      seen.add(product);
+    const menu = new Map<number, { pence: number; observedAt: string }>();
+    readPrices(branch, pack.products, menu);
+    const revisit = revisits.get(venueRef);
+    if (revisit) readPrices(revisit, pack.products, menu);
+    for (const [product, { pence, observedAt }] of menu) {
+      const item = pack.products[product]!;
       rows.push({
         venueId, venueName, observedAt, sourceUrl, priceGbp: pence / 100,
         ...(checker && item.additional ? { additional: true } : {}),

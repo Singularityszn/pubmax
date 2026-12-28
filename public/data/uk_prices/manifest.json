@@ -1,17 +1,17 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-28T13:50:34.000Z",
-  "sourceDateEpoch": 1798465834,
+  "generatedAt": "2026-12-28T15:09:41.000Z",
+  "sourceDateEpoch": 1798470581,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 764950,
-    "venues": 40334,
+    "rows": 765221,
+    "venues": 40339,
     "byStanding": {
-      "listed": 726451,
+      "listed": 726722,
       "estimate": 38499
     },
     "byLane": {
-      "listing-site": 349097,
+      "listing-site": 349368,
       "site-harvest": 376188,
       "estimate": 38499,
       "drink-price-update": 1166
@@ -23,7 +23,7 @@
     "drink-price-update: 1169 row(s) considered",
     "listing-site: 476 Pint Prices row(s) considered",
     "listing-site: 297354 Spooners row(s) considered",
-    "listing-site: 223152 Pintchecker row(s) considered",
+    "listing-site: 223935 Pintchecker row(s) considered",
     "listing-site: 776 Guinness Index row(s) considered",
     "listing-site: 1529 Out In Chester row(s) considered",
     "listing-site: 269 The Guinness Map row(s) considered",
@@ -45,9 +45,9 @@
     "listing-site: 1899 PubWatch UK row(s) considered",
     "listing-site: 5345 PubWatch UK row(s) considered",
     "listing-site: 658 The Pub Exchange row(s) considered",
-    "listing-site: 1072 Cheapest Pint row(s) considered",
+    "listing-site: 1088 Cheapest Pint row(s) considered",
     "listing-site: 39 Pint Prices row(s) considered",
     "estimate: 38511 UK pub(s) offered to the engine, 0 with no basis",
-    "dropped: 0 on a host refused on permission, 33 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 235 with no resolvable venue, 0 failing the row shape, 1171 evidenced category contradiction(s), 3346 listing(s) older than the price on record, 4 listing(s) from before an operator change, 1168 read-dated listing(s) on a pub already priced, 5 read-dated listing(s) with a crowdsourced or unnamed price source"
+    "dropped: 0 on a host refused on permission, 33 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 235 with no resolvable venue, 0 failing the row shape, 1171 evidenced category contradiction(s), 3343 listing(s) older than the price on record, 4 listing(s) from before an operator change, 1168 read-dated listing(s) on a pub already priced, 5 read-dated listing(s) with a crowdsourced or unnamed price source"
   ]
 }
