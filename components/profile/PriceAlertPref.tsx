@@ -7,6 +7,7 @@ import SignInButton from "@/components/auth/SignInButton";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import ContributionGateDoor from "@/components/identity/ContributionGateDoor";
 import { Button } from "@/components/ui/button";
+import { signInPageHref } from "@/lib/arrivalWelcome";
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { providerOwnsSession, readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { readContributionDoor, type ContributionDoorStatus } from "@/lib/contributionGateStatus";
@@ -139,7 +140,9 @@ function GuestPriceAlert({
       {next ? (
         <>
           <p>Sign in or create an account to return to {venueName} with {AREAS.find((item) => item.slug === area)?.name} selected. The alert stays off until you choose Turn alert on.</p>
-          <div className="priceAlertActions"><SignInButton next={next} /></div>
+          <div className="priceAlertActions">
+            {venueId === null ? <Button asChild><a href={signInPageHref(next)}>Sign in</a></Button> : <SignInButton next={next} />}
+          </div>
         </>
       ) : null}
     </div>

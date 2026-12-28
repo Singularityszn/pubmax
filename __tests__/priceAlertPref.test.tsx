@@ -122,7 +122,8 @@ it.each([
 
     const area = container.querySelector("select")!;
     await act(async () => { area.value = "camden"; area.dispatchEvent(new Event("change", { bubbles: true })); });
-    expect(fixture.next).toBe(next);
+    if (venueId) expect(fixture.next).toBe(next);
+    else expect(new URL(container.querySelector("a")!.href).searchParams.get("from")).toBe(next);
     expect(container.textContent).toContain(`return to ${venueName} with Camden selected`);
     expect(container.textContent).toContain("alert stays off until you choose Turn alert on");
     expect(fixture.register).not.toHaveBeenCalled();

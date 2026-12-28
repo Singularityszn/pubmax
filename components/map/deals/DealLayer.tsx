@@ -46,6 +46,7 @@ function DealRow({ deal, now }: { deal: OfferSlot; now: number }) {
 export default function DealLayer({ map, london, open, active, close, area }: {
   map: PubMap | null; london: boolean; open: boolean; active: boolean; close: (pins: boolean) => void; area: string | null;
 }) {
+  const [showAll, setShowAll] = useState(false);
   const [alerts, setAlerts] = useState(Boolean(area));
   const [pubs, setPubs] = useState<PubOffer[] | null>();
   const [attempt, setAttempt] = useState(0);
@@ -70,10 +71,15 @@ export default function DealLayer({ map, london, open, active, close, area }: {
   }, [attempt]);
 
   const visible = useMemo(() => {
-    if (!view || !pubs) return [];
+    if (!map || !view || !pubs) return [];
     const distance = (pub: PubOffer) => haversineKm(view.center, [pub.lng, pub.lat]);
-    return pubs.filter((pub) => view.bounds.contains([pub.lng, pub.lat])).sort((a, b) => distance(a) - distance(b));
-  }, [view, pubs]);
+    const { clientWidth, clientHeight } = map.getContainer();
+    return pubs.filter((pub) => {
+      if (!view.bounds.contains([pub.lng, pub.lat])) return false;
+      const { x, y } = map.project([pub.lng, pub.lat]);
+      return x >= 0 && x <= clientWidth && y >= 0 && y <= clientHeight;
+    }).sort((a, b) => distance(a) - distance(b));
+  }, [map, view, pubs]);
   const tick = useLiveClock(60_000)?.getTime() ?? 0;
   const slots = useMemo(() => mapDrinkDeals(visible, tick), [visible, tick]);
   const now = useListingBoundaryClock([...slots.live, ...slots.upcoming].map((slot) => ({
@@ -84,6 +90,7 @@ export default function DealLayer({ map, london, open, active, close, area }: {
   const suggestion = nearest && view && haversineKm(view.center, [nearest.centre.lng, nearest.centre.lat]) <= nearest.radiusKm
     ? nearest : null;
   const dismiss = () => { setAlerts(false); close(active); };
+  const rows = live.length ? live : upcoming;
   const ready = Boolean(map && view && tick && pubs);
   return <>
     {active && map && ready && <DealMarkers map={map} live={live} />}
@@ -103,9 +110,12 @@ export default function DealLayer({ map, london, open, active, close, area }: {
         </> : !ready ? <p role="status">{map ? "Checking deals…" : "Waiting for the map…"}</p> : <>
           <h3 aria-live="polite">{live.length ? `${live.length} live ${live.length === 1 ? "deal" : "deals"} in view` : "No live deals in view"}</h3>
           {live.length === 0 && <p>{upcoming.length ? "Coming up nearby" : "Move the map or zoom out to check another area."}</p>}
-          {(live.length ? live : upcoming).slice(0, 5).map((deal) =>
+          {rows.slice(0, showAll ? rows.length : 5).map((deal) =>
             <DealRow key={deal.pub.venueId + offerSlotKey(deal)} deal={deal} now={now} />)}
-          {(live.length || upcoming.length) > 0 && <p>Nearest to the map centre. Times follow the pub’s schedule. Open a deal for terms.</p>}
+          {rows.length > 5 && <Button variant="ghost" onClick={() => setShowAll(!showAll)}>
+            {showAll ? "Show fewer deals" : `See all ${rows.length} deals`}
+          </Button>}
+          {rows.length > 0 && <p>Times follow the pub’s schedule. Open a deal for terms.</p>}
         </>}
         {(active || ready) && <Button variant={active ? "secondary" : "primary"} onClick={() => close(!active)}>
           {active ? "Hide deal markers" : "Show live deals on map"}
