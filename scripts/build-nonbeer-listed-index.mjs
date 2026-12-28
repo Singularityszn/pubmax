@@ -10,6 +10,7 @@ import { formatDrinkTagName } from "../lib/drinkTagName.ts";
 import { cheapestDrinkOfNewestReading } from "../lib/priceObservationDate.ts";
 import { recentCheapestPintPrice } from "../lib/cheapestPintFreshness.ts";
 import { authoritativeBundleRows, bundleRowSupersedes, parseUkPriceBundleRows } from "../lib/ukPriceBundle.ts";
+import { expandUkPriceBundleRows, UK_PRICE_BUNDLE_VERSION } from "../lib/ukPriceBundleStorage.ts";
 
 const root = process.cwd();
 const readJson = async (file) => JSON.parse(await readFile(resolve(root, file), "utf8"));
@@ -19,7 +20,11 @@ const [slim, rawBundle] = await Promise.all([
 ]);
 const venues = new Map((slim.rows ?? []).map((venue) => [venue.id, venue]));
 const recent = recentCheapestPintPrice(new Date().toISOString().slice(0, 10));
-const rows = authoritativeBundleRows(parseUkPriceBundleRows(rawBundle));
+// Expand the whole pack first so a broken reference outside London still fails the build.
+const localBundle = Array.isArray(rawBundle) || rawBundle?.version === UK_PRICE_BUNDLE_VERSION
+  ? expandUkPriceBundleRows(rawBundle).filter((row) => venues.has(row?.venueId))
+  : rawBundle;
+const rows = authoritativeBundleRows(parseUkPriceBundleRows(localBundle));
 const prices = selectListedPourObservations(rows, venues, recent);
 
 // Keep the named servings separate so a cheaper cola cannot set the water price.
