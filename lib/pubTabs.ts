@@ -111,6 +111,7 @@ export function cleanTabChange(raw: unknown): TabChange | null {
  * The tab after one change. Only an open tab changes, and `closed` and `void`
  * are final. A change the tab cannot take answers the same object.
  * A round of a drink the tab holds at the same price raises that line.
+ * A tab with no drinks sold nothing, so it does not close: it is voided.
  */
 export function changeTab<T extends TabState>(tab: T, change: TabChange): T | TabState {
   if (tab.status !== "open") return tab;
@@ -131,7 +132,7 @@ export function changeTab<T extends TabState>(tab: T, change: TabChange): T | Ta
     case "remove":
       return change.line < tab.lines.length ? { status: "open", lines: tab.lines.filter((_, at) => at !== change.line) } : tab;
     case "close":
-      return { status: "closed", lines: tab.lines };
+      return tab.lines.length ? { status: "closed", lines: tab.lines } : tab;
     case "void":
       return { status: "void", lines: tab.lines };
     default: {
