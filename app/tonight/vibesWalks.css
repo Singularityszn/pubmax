@@ -31,6 +31,9 @@
 .vibesWalkActions { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
 .vibesOwnPlan { display: grid; justify-items: center; gap: var(--space-2); margin-top: var(--space-3); }
 .vibesOwnPlan .vibesSignIn { min-height: 1lh; margin: 0; color: var(--ink-soft); font-size: var(--text-sm); text-align: center; }
+/* A Plan's name can be one long word. Under the centred sign-in line this line is centred too. */
+.vibesGuestPlans { overflow-wrap: anywhere; }
+.vibesOwnPlan + .vibesGuestPlans { text-align: center; }
 /* The adjacent script only affects this server-rendered walk until the session answers. */
 .vibesNights[data-early] > .vibesNightsHold { display: none; }
 .vibesNights[data-early] > .vibesWalks { margin-top: 0; }

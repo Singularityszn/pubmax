@@ -40,7 +40,7 @@ export function memoryInviteTokenPlan(token: string): InviteTokenPlan {
 }
 
 /** Whether no account owns the Plan. Throws when the owner cannot be read, so the read is unavailable, never a guess. */
-async function hasNoOwner(planId: string): Promise<boolean> {
+export async function hasNoOwner(planId: string): Promise<boolean> {
   if (!isSupabaseConfigured()) return !memoryPlans.get(planId)?.ownerUserId;
   const { data, error } = await requireSupabaseAdmin().from("plans").select("owner_user_id").eq("id", planId).maybeSingle();
   if (error) throw new Error(error.message);

@@ -8,13 +8,14 @@ import "server-only";
 
 import { publicApiError } from "@/lib/apiError";
 import { verifyCallerAuth } from "@/lib/authServer";
+import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { isCrossSiteRequest } from "@/lib/crossSiteRequest";
 import { isUnderGuestPlanRule } from "@/lib/guestPlan";
 import { PLAN_SEAT_HEADER } from "@/lib/planSessionCapability";
 import { planMemberCapability } from "@/lib/planMemberCapability";
 import { planMemberSeatResult, planStateResult, type PlanMemberIdentity } from "@/lib/planStore";
 
-function planSignInRequiredResponse(): Response {
+export function planSignInRequiredResponse(): Response {
   return publicApiError("Sign in again to use this Plan.", "PLAN_SIGN_IN_REQUIRED", 401);
 }
 
@@ -103,14 +104,19 @@ export async function planSeatToken(
  * host seat of a Plan saved with no account carries the Plan with it, so it
  * goes to an account only when the request names that Plan as the one to keep,
  * and the app names it only at its person's own ask. Null: the check could not run.
+ * "too-large": the request body is past the size limit, so it was not read.
  */
-export async function planClaimAsked(request: Request, planId: string, token: string): Promise<boolean | null> {
+export async function planClaimAsked(request: Request, planId: string, token: string): Promise<boolean | "too-large" | null> {
   const lookup = await planMemberSeatResult(planId, token);
   if (!lookup.ok) return null;
   if (!lookup.seat || lookup.seat.userId || lookup.seat.identity.role !== "host") return true;
   const read = await planStateResult(planId);
   if (!read.ok) return null;
   if (!read.plan || !isUnderGuestPlanRule(read.plan.plan)) return true;
-  const body = await request.json().catch(() => null) as { keep?: unknown } | null;
-  return body?.keep === planId;
+  try {
+    return (await boundedJson(request) as { keep?: unknown } | null)?.keep === planId;
+  } catch (error) {
+    // A body that is not JSON names no Plan.
+    return error instanceof RequestBodyTooLargeError ? "too-large" : false;
+  }
 }
