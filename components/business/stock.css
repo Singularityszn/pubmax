@@ -62,6 +62,11 @@
   color: var(--color-negative);
 }
 
+/* A word about the read of the list sits above both columns, so the Count keeps its column. */
+.businessStockRead {
+  grid-column: 1 / -1;
+}
+
 /* One line for each row: its name, its pack and par, then full packs and tenths side by side. */
 .businessStockCount li {
   grid-template-columns: repeat(2, minmax(0, 1fr));

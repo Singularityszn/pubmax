@@ -1,4 +1,4 @@
-import { requestDeploymentSkewCheck } from "@/lib/deploymentSkewRecovery";
+import { requestDeploymentSkewCheckOnce } from "@/lib/deploymentSkewRecovery";
 
 /** Deploy revision used to cache-bust map venue packs (`?v=` on `/data/*`). */
 export const MAP_DATA_REVISION =
@@ -76,7 +76,6 @@ function mapDataRevisionSkewMessage(skew: MapDataRevisionSkew): string {
 }
 
 const reportedSkews = new Set<string>();
-let deploymentCheckAsked = false;
 // Held until the reporter drains them, so a skew found before the reporter's
 // effect attached is still reported rather than dropped.
 let pendingSkewMessages: string[] = [];
@@ -86,16 +85,13 @@ let pendingSkewMessages: string[] = [];
  * because every shard of one skewed deploy says the same thing.
  *
  * A refused pack leaves its pins off the map, and the likeliest cause is a
- * document from a build the host has replaced. So the first refusal of a page
- * view asks for the deployment check (lib/deploymentSkewRecovery.ts), which
- * reloads only onto another deployment. One ask, because a pan refuses a cell
- * at a time and every later cell would say the same thing.
+ * document from a build the host has replaced. So a refusal asks for the
+ * deployment check (lib/deploymentSkewRecovery.ts), which reloads only onto
+ * another deployment. The ask is one for a page view, because a pan refuses a
+ * cell at a time and every later cell would say the same thing.
  */
 export function reportMapDataRevisionSkew(skew: MapDataRevisionSkew): void {
-  if (skew.outcome === "refused" && !deploymentCheckAsked) {
-    deploymentCheckAsked = true;
-    requestDeploymentSkewCheck();
-  }
+  if (skew.outcome === "refused") requestDeploymentSkewCheckOnce();
   const message = mapDataRevisionSkewMessage(skew);
   if (reportedSkews.has(message)) return;
   reportedSkews.add(message);
