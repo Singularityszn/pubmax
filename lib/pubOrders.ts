@@ -9,8 +9,8 @@ import { cleanText } from "@/lib/textClean";
 export const SUPPLIER_ORDERS_OPEN_MAX = 20;
 /** How many received or cancelled orders a pub reads, newest first. */
 export const SUPPLIER_ORDERS_CLOSED_SHOWN = 20;
-const ORDER_LINES_MAX = 60;
-const ORDER_PACKS_MAX = 999;
+export const ORDER_LINES_MAX = 60;
+export const ORDER_PACKS_MAX = 999;
 const SUPPLIER_MAX = 80;
 
 export type OrderStatus = "draft" | "sent" | "received" | "cancelled";
@@ -63,15 +63,16 @@ export function cleanOrderSupplier(raw: unknown): string | null | undefined {
   return cleanText(raw, SUPPLIER_MAX) || undefined;
 }
 
-/** The lines a new order asks for, as { id, packs } with a stock line's id, each line once. Null when a part is wrong. */
-export function cleanOrderRequest(raw: unknown): { id: string; packs: number }[] | null {
+/** The lines a new order asks for, as { id, packs, lineKey? } with a stock line's id, each line once. Null when a part is wrong. */
+export function cleanOrderRequest(raw: unknown): { id: string; packs: number; lineKey?: string }[] | null {
   if (!Array.isArray(raw) || raw.length < 1 || raw.length > ORDER_LINES_MAX) return null;
-  const asked: { id: string; packs: number }[] = [];
+  const asked: { id: string; packs: number; lineKey?: string }[] = [];
   for (const row of raw) {
-    const { id, packs } = (row && typeof row === "object" ? row : {}) as Record<string, unknown>;
+    const { id, packs, lineKey } = (row && typeof row === "object" ? row : {}) as Record<string, unknown>;
     const whole = wholePacks(packs, 1);
     if (typeof id !== "string" || whole === null || asked.some((line) => line.id === id)) return null;
-    asked.push({ id, packs: whole });
+    if (lineKey !== undefined && (typeof lineKey !== "string" || !lineKey)) return null;
+    asked.push({ id, packs: whole, lineKey });
   }
   return asked;
 }

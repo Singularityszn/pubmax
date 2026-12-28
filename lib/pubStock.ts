@@ -58,6 +58,8 @@ export type StockMoveRecord = { id: string; kind: StockMoveKind; tenths: number;
 export type BusinessStock = {
   /** False until the stock table exists. */
   ready: boolean;
+  /** False until the record of deliveries, waste and sales exists (migration 0344). The list and its counts work without it. */
+  record: boolean;
   lines: StockLine[];
   /** Products on the pub's confirmed invoices that its list does not hold yet. */
   fromInvoices: number;
@@ -186,6 +188,10 @@ export type OrderDraft = {
   message: string;
 };
 
+export function orderMessage(pubName: string, items: readonly { packs: number; name: string; pack: string }[]): string {
+  return [`Order from ${pubName}`, "", ...items.map((item) => `${item.packs} x ${item.name}, ${item.pack}`)].join("\n");
+}
+
 /**
  * One draft for each supplier with a line under par, in supplier order, then
  * one for the landlord's lines. A tied line never joins a supplier's draft.
@@ -205,7 +211,7 @@ export function orderDrafts(lines: readonly StockLine[], pubName: string): Order
     .map(([, { supplier, items }]) => ({
       supplier,
       items,
-      message: [`Order from ${pubName}`, "", ...items.map((item) => `${item.packs} x ${item.name}, ${item.pack}`)].join("\n"),
+      message: orderMessage(pubName, items),
     }));
 }
 
