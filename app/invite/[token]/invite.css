@@ -241,6 +241,11 @@
   border-top: 1px solid var(--line);
 }
 
+.invite__more > a.inviteRsvp__textButton {
+  display: flex;
+  overflow-wrap: anywhere;
+}
+
 .invite__more summary {
   display: flex;
   align-items: center;

@@ -5,11 +5,13 @@
  * docs/rules/scripts-ci-gates-and-audits.md#the-no-mistakes-test-step-runs-change-scoped-checks-and-ci-runs-the-full-suite
  */
 import { spawn, spawnSync, execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CITY_VENUE_PACKS } from "../lib/cityVenuePacks.mjs";
+import { fileState } from "./lib/fileState.mjs";
 import { measuredTime } from "./ci/vitestShardBalance.mjs";
 import { POSTGRES_BACKED_SUITES } from "./rls/postgresSuites.mjs";
 
@@ -117,7 +119,7 @@ export function importGraphs(files, readText, resolverCandidates = []) {
 const EVERY_TEST_INPUTS = [
   "vitest.config.mts",
   "vitest.setup.ts",
-  "__tests__/helpers/buildOnce.ts",
+  "scripts/lib/buildOnce.ts",
   "__tests__/helpers/preparePlacesEnrichment.ts",
   "__tests__/helpers/prepareVenueDetailIndex.ts",
 ];
@@ -248,9 +250,10 @@ function relatedTests(tests, { prTests = false, candidates = null, shard = null 
 /**
  * The quick checks a plan runs. runTogether starts them, and slowSteps run after them.
  * @param {ReturnType<typeof planChecks>} plan
+ * @param {string[]} [deadcodeOptions]
  * @returns {{ label: string, command: string, args: string[], after?: string, env?: Record<string, string> }[]}
  */
-export function checkSteps(plan) {
+export function checkSteps(plan, deadcodeOptions = []) {
   const steps = [];
   if (plan.lint.length > 0) {
     steps.push({
@@ -279,7 +282,7 @@ export function checkSteps(plan) {
   if (plan.e2eWaits) steps.push({ label: "gate:e2e-waits", command: "npm", args: ["run", "gate:e2e-waits"] });
   steps.push({ label: "gate:unique-migrations", command: "npm", args: ["run", "gate:unique-migrations"] });
   steps.push({ label: "gate:css-hygiene", command: "npm", args: ["run", "gate:css-hygiene"] });
-  steps.push({ label: "deadcode", command: "npm", args: ["run", "deadcode"] });
+  steps.push({ label: "deadcode", command: "npm", args: ["run", "deadcode", ...deadcodeOptions] });
   steps.push({ label: "gate:no-python-network", command: "npm", args: ["run", "gate:no-python-network"] });
   // A new advisory needs no diff. Keep the local audit alongside Security CI.
   steps.push({ label: "dependency audit", command: "node", args: ["scripts/resilient-audit.mjs"] });
@@ -424,6 +427,23 @@ async function runTogether(steps) {
   return failed;
 }
 
+// Knip compares only size and mtime. A same-size edit that restores mtime can hide an unused export.
+// Give each local tree state its own graph and keep only the current one.
+function localDeadcodeOptions(files) {
+  if (process.env.CI || process.env.GITHUB_ACTIONS || process.platform === "win32") return [];
+  const root = join(REPO_ROOT, TSCONFIG_DIR, "knip");
+  const hash = createHash("sha256").update(process.version);
+  for (const file of [...files, "node_modules/.package-lock.json"]) {
+    hash.update(JSON.stringify([file, fileState(join(REPO_ROOT, file))]));
+  }
+  const key = hash.digest("hex");
+  mkdirSync(root, { recursive: true });
+  for (const previous of readdirSync(root)) {
+    if (previous !== key && /^[a-f0-9]{64}$/.test(previous)) rmSync(join(root, previous), { recursive: true, force: true });
+  }
+  return ["--", "--cache", "--cache-location", join(root, key)];
+}
+
 async function main() {
   // "--pr-tests 1/3" runs one runner's share. "--pr-tests-split" says whether the other runners have a share.
   const splitOnly = process.argv[2] === "--pr-tests-split";
@@ -440,9 +460,9 @@ async function main() {
   }
 
   const changed = changedSince(base, prTests);
-  const sources = execFileSync("git", ["ls-files", "-z", prTests ? "-c" : "-co", "--exclude-standard"], { cwd: REPO_ROOT, encoding: "utf8" })
-    .split("\0")
-    .filter((path) => SOURCE.test(path) && !path.startsWith("node_modules/"));
+  const files = execFileSync("git", ["ls-files", "-z", prTests ? "-c" : "-co", "--exclude-standard"], { cwd: REPO_ROOT, encoding: "utf8" })
+    .split("\0").filter(Boolean);
+  const sources = files.filter((path) => SOURCE.test(path) && !path.startsWith("node_modules/"));
   const readText = (path) => readFileSync(join(REPO_ROOT, path), "utf8");
   const { importers, runtimeImporters } = importGraphs(sources, readText, changed.map((file) => file.path));
   const plan = planChecks({
@@ -478,7 +498,7 @@ async function main() {
   // Every quick check reports before the slow tests start, so one run shows all of their failures.
   const runAll = (steps) => steps.filter((step) => !run(step)).map((step) => step.label);
   const slow = slowSteps(plan, candidates);
-  const failed = await runTogether(checkSteps(plan));
+  const failed = await runTogether(checkSteps(plan, localDeadcodeOptions(files)));
   if (failed.length === 0) failed.push(...runAll(slow));
   else if (slow.length > 0) {
     console.error(`\n[verify:changed] Not run: ${slow.map((step) => step.label).join(", ")}. Fix the failed checks first.`);

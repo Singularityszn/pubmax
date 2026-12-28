@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 
 import { useSocialSurfaceName } from "@/lib/useSocialFriendsLaunch";
 import { leaveMapRoute, MAP_ROUTE_ENTRY, mapDoorWithRoute, stayOnMapRoute } from "@/lib/mapRouteDoor";
+import { readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { toggleThemeChoice } from "@/lib/useThemeChoice";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { usePublicWallContent } from "@/lib/usePublicWallContent";
@@ -110,7 +111,18 @@ export default function CommandPalette({
           // fix. Native history publishes the query to useSearchParams without
           // making a route request that can replace the map's document.
           if (door === "/map?log=1" && window.location.pathname === href.split("?")[0]) {
-            window.history.pushState(href !== door ? { [MAP_ROUTE_ENTRY]: true } : null, "", href);
+            const owned = href !== door ? { [MAP_ROUTE_ENTRY]: true } : null;
+            // The map takes the request on the entry it is on. The map still writes that
+            // address, so Back from the request lands where the address and the map agree.
+            if (readMapSurfaceHistory(window.history.state) !== null) {
+              const held = { ...window.history.state, ...owned };
+              // Next reads __NA as its own write and would not publish the request.
+              delete held.__NA;
+              // The live address also holds the town and the pub, which the map cannot write back.
+              window.history.replaceState(held, "", mapDoorWithRoute(door, window.location.pathname + window.location.search));
+            } else {
+              window.history.pushState(owned, "", href);
+            }
             return;
           }
           router.push<string>(href);

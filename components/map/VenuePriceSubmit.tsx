@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, Tag } from "lucide-react";
 
 import {
@@ -33,6 +33,8 @@ import { formatPriceGbp, QUICK_ADD_PRICES_EUR, QUICK_ADD_PRICES_GBP } from "@/li
 import { mergePriceChips } from "@/lib/spillPreview";
 import type { DrinkCategory } from "@/lib/drinks";
 import { currencySymbol, type PriceCurrency } from "@/lib/formatGbp";
+import ContributionLink from "@/components/social/ContributionLink";
+import { readProviderAccountRevision } from "@/lib/authProviderRevision";
 import { formatPrice } from "@/lib/venues";
 import { submittedMeasureFor, submittedReachNote, stampReach } from "./venuePriceSubmitLogic";
 import VenuePriceField from "./VenuePriceField";
@@ -131,6 +133,7 @@ type VenuePriceSubmitProps = {
   missionPending?: boolean;
   /** Refresh this venue's Pint Drops after a successful Log it. */
   onLogged?: (venueId: string) => void;
+  afterPrice?: ReactNode;
   onDraftChange?: () => void;
 };
 
@@ -186,6 +189,7 @@ export default function VenuePriceSubmit({
   mission = null,
   missionPending = false,
   onLogged,
+  afterPrice,
   onDraftChange,
 }: VenuePriceSubmitProps) {
   const titleId = `vpsubTitle-${venueId}`;
@@ -289,6 +293,7 @@ export default function VenuePriceSubmit({
   const [logged, setLogged] = useState<{
     category: DrinkCategory;
     attribution: CommunityPriceAttribution;
+    contribution: { body: string; revision: number };
     pointsEarned?: number;
     missionReceipt?: MissionReceipt;
     /**
@@ -429,6 +434,7 @@ export default function VenuePriceSubmit({
       await requestContribution(async (auth) => {
         trackEvent("pub_price_attempted");
         unsure = true;
+        const revision = readProviderAccountRevision();
         const result = await submit({
           venueId,
           drinkCategory: category,
@@ -494,6 +500,11 @@ export default function VenuePriceSubmit({
         setLogged({
           category,
           attribution: result.attribution,
+          contribution: {
+            revision,
+            body: [submitCategoryLabel(category), asksMeasure && drinkMeasureName(submittedMeasure, measureLabel),
+              formatPrice(priceValidation.value.priceGbp, currency)].filter(Boolean).join(" · "),
+          },
           pointsEarned: result.pointsEarned,
           missionReceipt,
           outcomeLine: confirmationOutcomeLine(
@@ -676,6 +687,26 @@ export default function VenuePriceSubmit({
   }
 
   const receipt = stampBlock();
+
+  function renderConfirmation() {
+    if (!logged || logged.category !== category) return null;
+    return (
+      <>
+        {logged.pointsEarned ? (
+          <p className="vpsubPointsToast" role="status">
+            +{logged.pointsEarned} {logged.pointsEarned === 1 ? "point" : "points"}
+          </p>
+        ) : null}
+        {receipt}
+        <ContributionLink
+          revision={logged.contribution.revision}
+          seed={{ venueId, venueName, body: logged.contribution.body }}
+        />
+        {afterPrice}
+      </>
+    );
+  }
+
   return (
     <section
       id={`venue-price-submit-${venueId}`}
@@ -737,12 +768,7 @@ export default function VenuePriceSubmit({
       {farAskShown ? (
         <VenuePriceFarAsk lastPriceGbp={lastPriceGbp} priceGbp={priceValidation.value.priceGbp} currency={currency} onConfirm={() => void logPrice(true)} onFix={() => { setFarAsked(false); refocusPrice(priceInputRef.current); }} />
       ) : null}
-      {logged?.category === category && logged.pointsEarned ? (
-        <p className="vpsubPointsToast" role="status">
-          +{logged.pointsEarned} {logged.pointsEarned === 1 ? "point" : "points"}
-        </p>
-      ) : null}
-      {receipt}
+      {renderConfirmation()}
 
       {missionLocksCategory ? null : (
         <div className="vpsubQuickBlock">

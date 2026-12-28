@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { writeFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
 import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
@@ -23,7 +23,7 @@ test.afterEach(async () => {
   host = undefined;
 });
 
-test("organiser and guest agree on one pub using the same invite link", async ({ page, browser }, testInfo) => {
+test("organiser and guest agree on one pub using the same invite link", { tag: "@disposable-plan-auth" }, async ({ page, browser, ownClientIp }, testInfo) => {
   const events: Record<string, unknown>[] = [];
   const accepted: number[] = [];
   async function observeBeacons(target: import("@playwright/test").Page) {
@@ -86,7 +86,10 @@ test("organiser and guest agree on one pub using the same invite link", async ({
   const votePath = `/api/invite/${token}/vote`;
   const meeting = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
-  const guestContext = await browser.newContext({ ...testInfo.project.use });
+  const guestContext = await browser.newContext({
+    ...testInfo.project.use,
+    extraHTTPHeaders: { ...testInfo.project.use.extraHTTPHeaders, "x-real-ip": ownClientIp },
+  });
   try {
     const guest = await guestContext.newPage();
     await observeBeacons(guest);
@@ -94,8 +97,10 @@ test("organiser and guest agree on one pub using the same invite link", async ({
     try {
     await completeRealPlanHostOnboarding(guest);
     await guest.goto(inviteUrl);
-    const names = await guest.getByRole("heading", { level: 2 }).allTextContents();
-    expect(names).toHaveLength(2);
+    // Each option heading starts with its letter, so the names come from the vote buttons.
+    const voteButtons = guest.getByRole("button", { name: /^Vote for / });
+    await expect(voteButtons).toHaveCount(2);
+    const names = (await voteButtons.allTextContents()).map((label) => label.replace(/^Vote for /, ""));
     const logPrice = guest.getByRole("link", { name: "Log what you paid" });
     await expect(logPrice).toHaveCount(0);
     await expect(guest.getByText(/Whole outing budget/)).toHaveCount(0);

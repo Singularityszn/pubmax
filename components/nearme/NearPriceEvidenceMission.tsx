@@ -40,14 +40,6 @@ export default function NearPriceEvidenceMission({
     [cards],
   );
   const communityPrices = useCommunityPrices();
-  const { mission, dismiss, complete } = usePriceEvidenceMission({
-    venueIds,
-    enabled,
-    surface: "near",
-  });
-  // A logged price answers the mission, and the read then stops offering this
-  // pub, but the RECEIPT is inside the slot. So the answered mission is held
-  // here and keeps its own slot on screen; the slot drops the ask itself.
   // The Pal's price quest (lib/palQuest.ts): with the person's own Pal, the
   // first mission of a London day is the Pal's quest, and answering it lands
   // the day's stamp. A day already stamped shows the plain mission, still welcome.
@@ -57,8 +49,14 @@ export default function NearPriceEvidenceMission({
   const { getCurrentUserId } = useAuth();
   const owner = pal ? `${pal.ownerId}:${pal.id}` : "";
   const [answeredBy, setAnswered] = useState<{ owner: string; mission: PriceEvidenceMission } | null>(null);
-  const answered = answeredBy && answeredBy.owner === owner ? answeredBy.mission : null;
-  const shown = mission ?? answered;
+  // Keep the receipt and any follow-up price on the same pub until the person chooses Done.
+  const answered = answeredBy?.owner === owner && byId.has(answeredBy.mission.venueId) ? answeredBy.mission : null;
+  const { mission, dismiss, complete } = usePriceEvidenceMission({
+    venueIds,
+    enabled: enabled && !answered,
+    surface: "near",
+  });
+  const shown = answered ?? mission;
 
   const [quest, setQuest] = useState<{
     owner: string;
@@ -115,12 +113,17 @@ export default function NearPriceEvidenceMission({
         />
       ) : null}
       <PriceEvidenceMissionSlot
+        key={shown.venueId}
         mission={shown}
+        answered={Boolean(answered)}
         venueName={venueName}
         surface="near"
         communityPrices={communityPrices}
         replaceEstimate={card ? canReplaceEstimate(card, null) : false}
-        onDismiss={dismiss}
+        onDismiss={answered ? () => {
+          setAnswered(null);
+          setQuest((held) => ({ ...held, now: null }));
+        } : dismiss}
         onFulfilled={(answer) => {
           setAnswered({ owner, mission: answer });
           complete(answer);

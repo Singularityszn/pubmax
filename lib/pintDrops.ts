@@ -55,6 +55,7 @@ import { londonDayKey } from "@/lib/pintContributions";
 import { applyE2ERateLimitAllowance } from "@/lib/e2eRateLimitAllowance";
 import {
   checkRateLimitDurableDetailed,
+  type RateLimitDurableDetailed,
   isSupabaseConfigured,
 } from "@/lib/supabase";
 import { log } from "@/lib/log";
@@ -316,8 +317,7 @@ export const RATE_LIMIT_RPC_TIMEOUT_MS = 2_500;
  *     RATE_LIMIT_STRICT=1 → treat as limited (429) instead of opening wider
  *
  * No Supabase → in-memory at the normal limit (demo unchanged). A real boolean
- * durable verdict is used as-is. `checkRateLimitDurableDetailed` logs the
- * downgrade loudly.
+ * durable verdict is used as-is. A refusal caused by an outage is "unavailable".
  */
 async function takeRateLimit(
   localKey: string,
@@ -326,7 +326,7 @@ async function takeRateLimit(
   windowMs = RATE_WINDOW_MS,
   opts?: { failClosed?: boolean; silent?: boolean; read?: boolean },
   admitted?: (refund: () => Promise<boolean>) => void,
-): Promise<boolean> {
+): Promise<boolean | "unavailable"> {
   limit = applyE2ERateLimitAllowance(limit);
   const local = (cap: number) => {
     const chargedAt = Date.now();
@@ -337,44 +337,43 @@ async function takeRateLimit(
     });
     return limited;
   };
-  if (!isSupabaseConfigured()) {
-    // Pure local dev (no Supabase at all): in-memory result even for
-    // fail-closed callers, so local dev keeps working.
-    return local(limit);
-  }
+  if (!isSupabaseConfigured()) return local(limit);
 
-  const { verdict, reason } = await checkRateLimitDurableDetailed(
-    durableKey,
-    limit,
-    windowMs,
-    AbortSignal.timeout(RATE_LIMIT_RPC_TIMEOUT_MS), { silent: opts?.failClosed === true && opts.silent === true },
-  );
-  if (typeof verdict === "boolean") {
+  const start = performance.now();
+  const signal = AbortSignal.timeout(RATE_LIMIT_RPC_TIMEOUT_MS);
+  // The transport can ignore cancellation. Stop waiting even then, without replaying the charge.
+  const deadline = Promise.withResolvers<RateLimitDurableDetailed>();
+  const expire = () => deadline.resolve({ verdict: null, reason: "error" });
+  signal.addEventListener("abort", expire, { once: true });
+  const { verdict, reason: rpcReason } = await Promise.race([
+    checkRateLimitDurableDetailed(durableKey, limit, windowMs, signal, { silent: true }),
+    deadline.promise,
+  ]).finally(() => signal.removeEventListener("abort", expire));
+  // A busy event loop can deliver the answer before the overdue abort callback.
+  const elapsed = performance.now() - start;
+  const timedOut = signal.aborted || elapsed >= RATE_LIMIT_RPC_TIMEOUT_MS;
+  if (!timedOut && typeof verdict === "boolean") {
     if (!verdict) admitted?.(() => refundRateLimitHit(durableKey));
     return verdict;
   }
 
-  // Supabase IS configured but the durable check could not answer. For
-  // cost-sensitive callers (paid LLM spend) fail CLOSED rather than falling
-  // back to a scriptable per-instance budget during a misconfig/outage.
-  if (opts?.failClosed) return true;
-
-  // Transient outage or missing RPC — tighten (or refuse under STRICT).
-  if (reason === "error" || reason === "missing-rpc") {
-    if (process.env.RATE_LIMIT_STRICT === "1") return true;
-    // Fail-open (degraded): the durable limiter is unreachable, so we drop to a
-    // per-instance in-memory budget, tightened to DEGRADED_RATE_LIMIT unless the
-    // caller is a read (a shared read key would lock out every client). This is an alertable event — on Vercel each cold-start
-    // instance gets a fresh budget, so the effective cap is looser than intended
-    // exactly during an outage. No PII: only the reason, mode, and numeric caps.
-    const cap = opts?.read ? limit : Math.min(limit, DEGRADED_RATE_LIMIT);
-    warnRateLimitFailOpen(reason, "degraded", cap, windowMs);
-    return local(cap);
+  const reason = timedOut ? "error" : rpcReason;
+  const degraded = reason === "error" || reason === "missing-rpc";
+  const details = {
+    reason: reason ?? "unknown", timedOut,
+    durationMs: Math.round(elapsed), windowMs,
+  };
+  if (opts?.failClosed || (degraded && process.env.RATE_LIMIT_STRICT === "1")) {
+    if (!(opts?.failClosed && opts.silent)) log("warn", "rate_limit.fail_closed", details);
+    return "unavailable";
   }
 
-  // no-client / unknown → full in-memory budget (fail-open wide).
-  warnRateLimitFailOpen(reason ?? "unknown", "full", limit, windowMs);
-  return local(limit);
+  // A shared read key would lock every reader out at the degraded write cap.
+  const tighten = degraded && !opts?.read;
+  const cap = tighten ? Math.min(limit, DEGRADED_RATE_LIMIT) : limit;
+  log("warn", "rate_limit.fail_open", { ...details, mode: tighten ? "degraded" : "full", effectiveLimit: cap });
+  const refused = local(cap);
+  return refused && tighten ? "unavailable" : refused;
 }
 
 export async function isLimited(
@@ -384,7 +383,12 @@ export async function isLimited(
   windowMs = RATE_WINDOW_MS,
   opts?: { failClosed?: boolean; silent?: boolean; read?: boolean },
 ): Promise<boolean> {
-  return takeRateLimit(localKey, durableKey, limit, windowMs, opts);
+  return (await takeRateLimit(localKey, durableKey, limit, windowMs, opts)) !== false;
+}
+
+/** Only a confirmed refusal tells a caller that the full window is spent. */
+export function checkRateLimitWindow(key: string, limit: number, windowMs: number) {
+  return takeRateLimit(key, key, limit, windowMs);
 }
 
 export type RateLimitReservation = {
@@ -421,24 +425,6 @@ export async function reserveRateLimit(
       return false;
     },
   };
-}
-
-/**
- * Emit ONE structured WARN whenever the durable limiter fails open to the
- * in-memory budget. Distinct from the `console.error` in
- * `checkRateLimitDurableDetailed` (which reports *why* the RPC broke): this line
- * records the *decision* — that we opened the budget and to what mode — so an
- * operator can alert on `event:"rate_limit.fail_open"` in the Vercel runtime log
- * drain (ADR 0007: Vercel owns runtime-log evidence). No key, IP, or handle is
- * logged — the shared logger would redact them anyway, but they never reach it.
- */
-function warnRateLimitFailOpen(
-  reason: string,
-  mode: "degraded" | "full",
-  effectiveLimit: number,
-  windowMs: number,
-): void {
-  log("warn", "rate_limit.fail_open", { reason, mode, effectiveLimit, windowMs });
 }
 
 export function addPintDrop(drop: PintDrop): void {

@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarPlus } from "lucide-react";
+import { CalendarPlus, Star } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { Fragment, useRef, type ReactNode, type Ref } from "react";
@@ -92,16 +92,18 @@ function PostTags({ hashtags }: { hashtags: string[] }) {
 }
 
 /** The row under a post: a reader's cheers and comments. */
-function PostActionRow({ post, interactive, reactionRef }: {
+function PostActionRow({ post, interactive, reactionRef, previewComment, caption }: {
+  caption: ReactNode;
+  previewComment: boolean;
   post: SocialPostCardPost;
   interactive: boolean;
   reactionRef: Ref<SocialPostReactionActions>;
 }) {
   return interactive ? (
-    <SocialPostActions postId={post.id} reactionRef={reactionRef} commentsLocked={post.commentPolicy === "locked"}
+    <SocialPostActions caption={caption} previewComment={previewComment} postId={post.id} reactionRef={reactionRef} commentsLocked={post.commentPolicy === "locked"}
       shareable={post.visibility !== "private" && (!post.moderationState || post.moderationState === "approved")}
       thread={<SocialPostThreadLead post={post} />} />
-  ) : null;
+  ) : caption;
 }
 
 /** Who posted, about which pub and with whom, then when, where and who can see it. */
@@ -183,23 +185,24 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
   const area = tryGetNightArea(post.area);
   const exactVenueId = post.venueProjected ? post.venueId ?? null : null;
   const venueName = exactVenueId ? post.venueName ?? null : null;
-  const review = exactVenueId && post.review ? post.review : null;
+  const publicScore = lane === "following" && post.visibility === "public" && post.moderationState === "approved" && !post.nameHidden;
+  const review = exactVenueId || publicScore ? post.review : null;
   const hasMedia = socialPostHasMedia(post);
   const planHref = exactVenueId && !isNationalBaseVenueId(exactVenueId)
     ? cityAwareMapPath(cityIdFromVenueId(exactVenueId), new URLSearchParams({ mode: "build", plan: "1", pubs: exactVenueId })) : null;
   const score = review ? (
     <span className="socialPostScore" role="img" aria-label={`${post.author.handle ? `@${post.author.handle}` : HIDDEN_NAME_AUTHOR_LABEL} scored ${venueName ?? "this pub"} ${formatSocialReviewRating(review.rating)} out of 5`}>
-      {formatSocialReviewRating(review.rating)}
+      {lane ? <Star size={15} fill="currentColor" aria-hidden="true" /> : null}{formatSocialReviewRating(review.rating)}
     </span>
   ) : null;
   const ticket = exactVenueId && venueName ? <SocialPubTicket post={post} onMedia={hasMedia} /> : null;
   const words = (
     <>
-      {post.body ? <p className="socialPostBody">{review ? <><b>Notes:</b> {post.body}</> : post.body}</p> : null}
+      {post.body ? <p className="socialPostBody">{post.body}</p> : null}
       <PostTags hashtags={post.hashtags} />
     </>
   );
-  const actions = <PostActionRow post={post} interactive={interactive} reactionRef={reactionRef} />;
+  const actions = <PostActionRow caption={hasMedia ? words : null} previewComment={Boolean(lane)} post={post} interactive={interactive} reactionRef={reactionRef} />;
   return (
     <article className="socialPostCard" data-has-media={hasMedia ? "true" : undefined}>
       <PostHeader post={post} area={area} venueId={exactVenueId} venueName={venueName} score={hasMedia ? null : score} />
@@ -208,7 +211,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
       ) : null}
       <SocialPostMedia post={post} score={score} ticket={ticket} onOpenVideo={onOpenVideo} onPhotoCheer={interactive ? () => reactionRef.current?.cheer() : undefined} />
       {post.video && post.moderationState !== undefined && post.moderationState !== "approved" ? <SocialMediaReview kind="Video" /> : null}
-      {hasMedia ? <>{actions}{words}</> : <>{words}{ticket}{actions}</>}
+      {hasMedia ? actions : <>{words}{ticket}{actions}</>}
       {interactive ? (
         <div className="socialPostOnward">
           <button type="button" aria-haspopup="dialog" onClick={(event) => reactionRef.current?.openComments(event.currentTarget)}>View comments</button>

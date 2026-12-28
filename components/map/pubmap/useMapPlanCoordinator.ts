@@ -10,6 +10,8 @@ import { ownsCrawlUrlEntry } from "@/components/map/useCrawlUrl";
 import { readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import type { AltCrawlStyle, UnpricedPlan } from "@/lib/crawlUrl";
 import { buildMapSeed } from "@/lib/pubMap";
+import { DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
+import { isPintLogRequest } from "@/lib/mapUrlIntent";
 import { mapSeedNeedsCuratedCrawlLookup } from "@/lib/mapSeedCrawlPolicy";
 import { buildRouteLegs, type TimedStop } from "@/lib/routeLegs";
 import { legKey, plannedLegMinutes, type MeasuredLegMinutes, type TimedPlanStop } from "@/lib/planRouteView";
@@ -86,6 +88,13 @@ export function useMapPlanCoordinator(
     });
     setPlan((current) => current.unpricedPlan ? { ...current, unpricedPlan: false } : current);
   }, []);
+  // The plan half of a pint request (useMapLogRequest owns the filter half). The stops stay.
+  const pintRequested = isPintLogRequest(search);
+  const [pintAnswered, setPintAnswered] = useState(pintRequested);
+  if (pintAnswered !== pintRequested) {
+    setPintAnswered(pintRequested);
+    if (pintRequested) selectMapDrink(DEFAULT_DRINK_LANE);
+  }
   const setRouteMapped = useCallback((value: SetStateAction<boolean>) => {
     setPlan((current) => ({ ...current, routeMapped: typeof value === "function" ? value(current.routeMapped) : value }));
   }, []);

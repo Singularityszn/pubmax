@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { readTopTenCard } from "@/lib/passportTopTenCard.server";
 import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
@@ -35,7 +35,7 @@ export default async function Image({ params }: ImageProps) {
   const rows = card?.rows ?? [];
   const columns = [rows.slice(0, 5), rows.slice(5, 10)].filter((column) => column.length);
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <CardShell padding={56}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>

@@ -1,6 +1,8 @@
 // IS PRODUCTION UP? ASKED EVERY FIVE MINUTES, AND ASKED TWICE BEFORE THE ANSWER IS NO.
 //
-// `.github/workflows/uptime.yml` runs this on a schedule. It reads two public
+// `.github/workflows/uptime.yml` runs this with `--watch`: one run checks every
+// UPTIME_CHECK_INTERVAL_MS for UPTIME_WATCH_MS and then starts the next run,
+// because GitHub starts a scheduled run hours late. It reads two public
 // routes on the canonical origin, which `lib/siteUrlConfig.mjs` owns, so the
 // monitor and the app can never name two different sites:
 //
@@ -14,8 +16,8 @@
 // A probe that fails is asked once more after UPTIME_RETRY_DELAY_MS, which is
 // longer than the 15 seconds the health route holds its answer, so the second
 // ask is a fresh read. A probe that fails BOTH times is DOWN, and a DOWN probe
-// exits 1. That fails the scheduled run, and
-// `.github/workflows/alert-on-failure.yml` posts a failed scheduled run to the
+// exits 1. That ends the watch and fails the run, and
+// `.github/workflows/alert-on-failure.yml` posts that failed run to the
 // alert webhook. A probe that failed once and then answered is a FLAP: it
 // prints a warning and the run stays green, because one dropped request is
 // not an outage and an alert nobody can act on teaches people to mute alerts.
@@ -38,6 +40,12 @@ export const UPTIME_RETRY_DELAY_MS = 30_000;
 
 /** How long one ask may take, body included. The health route gives its database 4 s. */
 export const UPTIME_REQUEST_TIMEOUT_MS = 15_000;
+
+/** How long one run of the workflow keeps checking. A GitHub job may run six hours. */
+export const UPTIME_WATCH_MS = 5 * 60 * 60 * 1000;
+
+/** The wait between two checks in one watch. */
+export const UPTIME_CHECK_INTERVAL_MS = 5 * 60 * 1000;
 
 /** Names the monitor in the Vercel request log, so its traffic is easy to tell apart. */
 export const UPTIME_USER_AGENT = "pubmaxx-uptime-check (+https://github.com/Singularityszn/pubmax)";
@@ -235,6 +243,28 @@ export async function runUptimeCheck({ log = console.log, ...deps } = {}) {
   return exitCode;
 }
 
+/**
+ * Check now and then at each interval. The watch ends with the first check
+ * that says down, or when the next check would start after the watch is over.
+ */
+export async function runUptimeWatch({
+  watchMs = UPTIME_WATCH_MS,
+  intervalMs = UPTIME_CHECK_INTERVAL_MS,
+  log = console.log,
+  ...deps
+} = {}) {
+  const sleep = deps.sleep ?? defaultSleep;
+  const now = deps.now ?? Date.now;
+  const endsAt = now() + watchMs;
+  for (;;) {
+    log(`Check at ${new Date(now()).toISOString()}.`);
+    const exitCode = await runUptimeCheck({ log, ...deps });
+    if (exitCode !== 0) return exitCode;
+    if (now() + intervalMs > endsAt) return 0;
+    await sleep(intervalMs);
+  }
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  process.exitCode = await runUptimeCheck();
+  process.exitCode = await (process.argv.includes("--watch") ? runUptimeWatch() : runUptimeCheck());
 }

@@ -90,6 +90,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   if (root) act(() => root?.unmount());
   root = null;
   host?.remove();
@@ -98,6 +99,52 @@ afterEach(() => {
 });
 
 describe("Social composer comment policy", () => {
+  it("does not store a copy of a post just because the edit button was shown", async () => {
+    vi.useFakeTimers();
+    await mount({ post: POST });
+    await act(async () => vi.advanceTimersByTimeAsync(500));
+    expect(localStorage.getItem(`pubmaxx:social-composer:v1:account-a:${POST.id}`)).toBeNull();
+  });
+
+  it("keeps a rapid conflicting edit with its original version across a reload", async () => {
+    vi.useFakeTimers();
+    await mount({ post: POST });
+    await act(async () => button(host, "Edit post").click());
+    const text = document.body.querySelector("textarea")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(text, "Unsent words");
+      text.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    transport.authedActionJson.mockResolvedValue({
+      response: Response.json({}, { status: 409 }), body: { code: "EDIT_CONFLICT" },
+    });
+    await act(async () => button(host, "Save").click());
+    expect(button(host, "Save").disabled).toBe(true);
+    act(() => root!.unmount());
+    root = createRoot(host);
+    await mount({ post: { ...POST, body: "More recent", revision: 2, mutationVersion: 2 } });
+    await act(async () => button(host, "Edit post").click());
+    expect(document.body.querySelector("textarea")?.value).toBe("Unsent words");
+    expect(button(host, "Save").disabled).toBe(true);
+    expect(transport.authedActionJson).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an older draft available to copy without letting it overwrite a newer post", async () => {
+    const key = `pubmaxx:social-composer:v1:account-a:${POST.id}`;
+    const current = { ...POST, body: "Newer wording", revision: 2, mutationVersion: 2 };
+    localStorage.setItem(key, JSON.stringify({ body: "My old draft", baseMutationVersion: 1 }));
+    await mount({ post: current });
+    await act(async () => button(host, "Edit post").click());
+    expect(document.body.querySelector("textarea")?.value).toBe("My old draft");
+    expect(button(host, "Save").disabled).toBe(true);
+    expect(transport.authedActionJson).not.toHaveBeenCalled();
+    transport.authedActionJson.mockResolvedValue({ response: Response.json({ post: current }), body: { post: current } });
+    await act(async () => button(host, "Load latest").click());
+    expect(document.body.querySelector("textarea")?.value).toBe(current.body);
+    expect(button(host, "Save").disabled).toBe(false);
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
   it("keeps an unsent caption private when another editor narrows the audience", async () => {
     localStorage.setItem(`pubmaxx:social-composer:v1:account-a:${POST.id}`, JSON.stringify({
       body: "Unsent caption", visibility: "public", baseMutationVersion: 1,

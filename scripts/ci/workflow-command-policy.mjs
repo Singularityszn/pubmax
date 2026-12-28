@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { STOP_QUEUE_RUN } from "./workflow-release-policy.mjs";
 
 function downloadPolicy(workflows, check) {
   for (const id of ["security", "rls-session"]) check(`ci.yml / ${id}`, "active pinned installers use verified sources and content-addressed caches", () => {
@@ -48,10 +49,24 @@ export function commandPolicy(workflows, check) {
     assert.equal(fetch.if, "github.event_name == 'merge_group'");
     assert.deepEqual(fetch.env, { ...range, GH_TOKEN: "${{ github.token }}" });
     assert.equal(detection.needs, undefined);
-    const gated = detection.steps.slice(detection.steps.indexOf(classify) + 1);
+    const gated = detection.steps.slice(detection.steps.indexOf(classify) + 1).filter((entry) => entry.name !== STOP_QUEUE_RUN);
     assert.deepEqual(gated.map((entry) => entry.name), ["Setup Node", "Check every tracked feed"]);
     for (const entry of gated) assert.equal(entry.if, "steps.scope.outputs.run == 'true'");
     assert.deepEqual(detection.steps.filter((entry) => entry.uses).map((entry) => entry.uses.split("@")[0]), ["actions/checkout", "actions/setup-node"]);
+  });
+  check("ci.yml / freshness", "each merge group cancels the runs of replaced groups and cannot fail on it", () => {
+    const job = all["ci.yml"].jobs.freshness;
+    const cancel = job.steps.find((entry) => entry.name === "Cancel the runs of replaced merge groups");
+    // The script arrives with the checkout, and the job waits for no other job.
+    assert.equal(job.steps.indexOf(cancel), 1);
+    assert.equal(job.needs, undefined);
+    assert.deepEqual(job.permissions, { contents: "read", actions: "write" });
+    assert.equal(cancel.if, "github.event_name == 'merge_group'");
+    // The required check never fails because the cancel failed or hung.
+    assert.equal(cancel["continue-on-error"], true);
+    assert.equal(cancel["timeout-minutes"], 3);
+    assert.deepEqual(cancel.env, { GH_TOKEN: "${{ github.token }}" });
+    assert.equal(cancel.run, "scripts/ci/cancel-replaced-queue-runs.sh");
   });
   check("ci.yml / security", "gitleaks receives the event and the exact range of each event", () => {
     const step = all["ci.yml"].jobs.security.steps.find((entry) => entry.name === "gitleaks");

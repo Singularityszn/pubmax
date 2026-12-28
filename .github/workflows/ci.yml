@@ -1,11 +1,11 @@
 name: CI
 
-# Hosted Ubuntu with a self-hosted option for the merge queue. CI check is the
-# one aggregate: it needs every job here, the RLS session tests, Security CI,
-# the freshness gate and the browser law pins included. The layout pins and
-# the nightly full suite live in e2e.yml; performance.yml and prod-smoke.yml
-# hold the other Playwright jobs. Job timeout-minutes are the ceilings
-# already measured for these jobs; see docs/CI_RUNBOOK.md.
+# Hosted Ubuntu runs the merge queue. CI check is the one aggregate: it needs
+# every job here, the RLS session tests, Security CI, the freshness gate and
+# the browser law pins included. The layout pins and the nightly full suite
+# live in e2e.yml; performance.yml and prod-smoke.yml hold the other
+# Playwright jobs. Job timeout-minutes are the ceilings already measured for
+# these jobs; see docs/CI_RUNBOOK.md.
 
 on:
   pull_request:
@@ -74,10 +74,13 @@ jobs:
     # cache that pull requests restore.
     needs: [queue-proof]
     if: ${{ !cancelled() && github.event_name != 'schedule' }}
-    # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
-    # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
+    # GitHub-hosted for every event: the type check needs more memory than the
+    # Mac pool provides. See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
     timeout-minutes: 41
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -208,16 +211,31 @@ jobs:
           path: node_modules/.cache/eslint
           key: eslint-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eslint.config.mjs', 'lib/**/*.mjs', '.env.example') }}-${{ github.sha }}
 
+      # docs/CI_RUNBOOK.md, "A failed merge queue job cancels its run".
+      - &stop-failed-queue-run
+        name: Stop the merge queue run after a failure
+        if: ${{ failure() && github.event_name == 'merge_group' }}
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "::error title=Failed and cancelled the merge queue run::The job $GITHUB_JOB failed. Read its red step. GitHub shows this job as cancelled."
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel" --silent ||
+            echo "::warning::GitHub refused the cancel. Every job will finish."
+
   # Review the diff and run related tests on one runner. The merge queue
   # runs the bridge compiler and builds the commit that will land.
   production-build:
     name: ${{ github.event_name == 'pull_request' && 'Review and related tests' || 'Production build' }}
     needs: [queue-proof]
     if: ${{ !cancelled() && github.event_name != 'schedule' }}
-    # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
-    # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
+    # GitHub-hosted for every event: the build needs more memory than the Mac
+    # pool provides. See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
     timeout-minutes: 44
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -338,12 +356,27 @@ jobs:
       # types it reads. `npx tsc` is TypeScript 7. A data pack can be imported
       # by TypeScript, so a data change runs it too. A main push that a green
       # merge queue run proved skips it.
+      #
+      # SIDE BY SIDE (docs/CI_RUNBOOK.md, "Build cache and type check"). The
+      # build deletes and rewrites .next/types and rewrites data packs, and the
+      # type check reads both. So the type check runs in its own copy of the
+      # commit, with its own route types, and the two share only node_modules,
+      # which neither writes.
+      - name: Copy the checkout for the type check
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'pull_request'
+        run: |
+          git worktree add --detach ../typecheck HEAD
+          ln -s "$GITHUB_WORKSPACE/node_modules" ../typecheck/node_modules
+
       - name: Generate the route types
         if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'pull_request'
+        working-directory: ../typecheck
         run: npx next typegen
 
       - name: Typecheck (TypeScript 6)
         if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'pull_request'
+        background: true
+        working-directory: ../typecheck
         env:
           NODE_OPTIONS: "--max-old-space-size=8192"
         run: node node_modules/typescript/bin/tsc --noEmit
@@ -354,9 +387,14 @@ jobs:
       # (docs/CI_RUNBOOK.md, "Build cache and type check").
       - name: Build
         if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request' && (needs.queue-proof.outputs.passed != 'true' || steps.build-cache.outputs.cache-hit != 'true')
+        background: true
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
         run: npm run build
+
+      # A wait step takes no `if`, so it also runs when neither step started.
+      - name: Wait for the type check and the build
+        wait-all: true
 
       - name: Save the Next.js build cache
         if: steps.scope.outputs.scope == 'code' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build-cache.outputs.cache-hit != 'true'
@@ -364,6 +402,8 @@ jobs:
         with:
           path: .next/cache
           key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ steps.cache-day.outputs.day }}
+
+      - *stop-failed-queue-run
 
   # The other two shares of a pull request's related tests. A change that
   # reaches little test time runs in "Review and related tests" alone, and
@@ -424,14 +464,15 @@ jobs:
     name: Unit tests (${{ matrix.shard }}/3)
     needs: [queue-proof]
     if: &full-checks ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'pull_request' && github.event_name != 'schedule' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 22
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3]
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -544,6 +585,8 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      - *stop-failed-queue-run
+
   reliability-smoke:
     name: Local Supabase dogfood ${{ matrix.phase }}
     needs: [queue-proof]
@@ -564,6 +607,9 @@ jobs:
       DOCKER_HOST: unix:///var/run/docker.sock
       CI: "1"
       UI_UX_BROWSER_CHANNEL: chrome
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -626,6 +672,7 @@ jobs:
             test-results/reliability
             test-results/plan-auth/onboarding
           retention-days: 7
+      - *stop-failed-queue-run
 
   plan-auth:
     name: Local Supabase Plan journeys (${{ matrix.shard }}/2)
@@ -641,6 +688,9 @@ jobs:
       DOCKER_HOST: unix:///var/run/docker.sock
       CI: "1"
       UI_UX_BROWSER_CHANNEL: chrome
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -701,6 +751,7 @@ jobs:
           name: plan-auth-${{ matrix.shard }}-${{ github.run_id }}
           path: test-results/plan-auth
           retention-days: 7
+      - *stop-failed-queue-run
 
   # THE BROWSER LAW PINS, part of CI check (owner decision, 5 Dec 2026): a red
   # pin fails the merge. They run in every merge group and on a main push
@@ -718,6 +769,9 @@ jobs:
     # Each hosted runner is its own machine, so browser jobs are not queued
     # behind one another. One worker stays: four killed the single production
     # server, and that cap is what the law pins were proved with.
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -838,6 +892,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - *stop-failed-queue-run
+
   # EFFECTIVE RLS against real PostgreSQL 16 and PostgREST 14, under its old
   # required check name so the ruleset keeps matching it (docs/CI_RUNBOOK.md,
   # "The required checks and the merge queue"). A failed queue proof fails this job.
@@ -848,11 +904,14 @@ jobs:
     needs: [queue-proof]
     if: &report-active ${{ (github.event_name != 'pull_request' || !cancelled()) && github.event_name != 'schedule' }}
     # ubuntu-26.04 has no postgresql-16 package. GitHub-hosted for every
-    # event: on the pubmax-linux Mac runner the job passes its 30 minute
-    # limit. The workflow runner lint owns the pin. See docs/CI_RUNBOOK.md.
+    # event: under x64 emulation the job passes its 30 minute limit. The
+    # workflow runner lint owns the pin. See docs/CI_RUNBOOK.md.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
@@ -962,6 +1021,8 @@ jobs:
           # with postgresql-16 on PATH they must all run and pass.
           CI: true
 
+      - *stop-failed-queue-run
+
       - name: Fail when a needed job failed or was cancelled
         if: ${{ always() }}
         env:
@@ -988,8 +1049,8 @@ jobs:
     name: Security CI check
     needs: [queue-proof]
     if: ${{ (github.event_name != 'pull_request' || !cancelled()) && (github.event_name != 'schedule' || github.event.schedule == '23 6 * * 1') }}
-    # GitHub-hosted for every event: semgrep-core fails under x64 emulation on
-    # the pubmax-linux Mac runner. See docs/CI_RUNBOOK.md, "Runners".
+    # GitHub-hosted for every event: semgrep-core fails under x64 emulation.
+    # See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
     # The weekly and manual runs read every commit of every ref, so they get more time.
     timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 90 || 45 }}
@@ -1246,16 +1307,25 @@ jobs:
   freshness:
     name: Freshness check
     if: ${{ github.event_name != 'push' && (github.event_name != 'schedule' || github.event.schedule == '47 7 * * *') }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2
+      # docs/CI_RUNBOOK.md, "A replaced merge group stops its run".
+      - name: Cancel the runs of replaced merge groups
+        if: github.event_name == 'merge_group'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci/cancel-replaced-queue-runs.sh
       - name: Fetch the queue range
         if: github.event_name == 'merge_group'
         env:
@@ -1298,6 +1368,7 @@ jobs:
         run: |
           node scripts/check_freshness.mjs --artifacts-only
           node scripts/check-production-store-freshness.mjs
+      - *stop-failed-queue-run
 
   # COVERAGE. Each unit shard collects coverage for its share of the suite into
   # a blob report. This job merges the blobs and enforces the thresholds in
@@ -1307,11 +1378,12 @@ jobs:
     name: Coverage
     needs: [unit-tests]
     if: ${{ !cancelled() && needs.unit-tests.result == 'success' }}
-    # The same machine as the shards, so the blobs name the same paths.
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    # The same hosted image as the shards, so the blobs name the same paths.
+    runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1377,6 +1449,8 @@ jobs:
           NODE_OPTIONS: "--max-old-space-size=6144"
         run: npx vitest --merge-reports=blob-reports --coverage
 
+      - *stop-failed-queue-run
+
   # THE AGGREGATE CHECK (docs/CI_RUNBOOK.md, "The required checks and the
   # merge queue"). Once the ruleset requires only this check, a job can be
   # added, split or resharded with no settings change. It needs
@@ -1388,9 +1462,7 @@ jobs:
     name: CI check
     if: *report-active
     needs: [queue-proof, lint-and-types, production-build, related-tests, unit-tests, coverage, reliability-smoke, plan-auth, law-pins, rls-session, security, freshness]
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       # A pull request leaves the heavy checks to the merge queue, so main must

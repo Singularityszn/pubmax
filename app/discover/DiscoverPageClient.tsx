@@ -4,6 +4,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { statedDrinkMeasure } from "@/lib/drinkMeasure";
 import { discardBody } from "@/lib/responseBody";
 import {
   DISCOVER_BOARD_PATH,
@@ -146,12 +147,6 @@ const GUIDES_CARD: EditorialCardData = {
   cta: "Open the guides",
 };
 
-// Narrow the public /api/pint-drops payload to the drop shape our compute
-// helpers read. The returned TonightDrop carries {venueId, priceGbp, createdAt}
-// (all computeThenVsNow needs) PLUS the optional {handle, venueName} the tonight
-// board shows — the same list feeds both sections (one fetch, two computes).
-// Defensive: any malformed body yields an empty list so the sections simply
-// don't render (never crashes the page).
 function pickDrops(raw: unknown): TonightDrop[] {
   if (!raw || typeof raw !== "object") return [];
   const list = (raw as { drops?: unknown }).drops;
@@ -161,8 +156,15 @@ function pickDrops(raw: unknown): TonightDrop[] {
     if (!item || typeof item !== "object") continue;
     const d = item as Record<string, unknown>;
     if (typeof d.venueId !== "string" || !d.venueId) continue;
+    if (d.provenance !== "contributor" || typeof d.drink !== "string" || typeof d.era !== "string") continue;
+    const measure = d.measure == null ? "pint" : statedDrinkMeasure(d.measure);
+    if (!measure) continue;
     out.push({
       venueId: d.venueId,
+      drink: d.drink,
+      measure,
+      era: d.era,
+      provenance: d.provenance,
       priceGbp:
         typeof d.priceGbp === "number" && Number.isFinite(d.priceGbp) ? d.priceGbp : null,
       createdAt: typeof d.createdAt === "string" ? d.createdAt : "",

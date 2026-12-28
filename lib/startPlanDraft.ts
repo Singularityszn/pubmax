@@ -1,5 +1,10 @@
+import type { EventSchedule } from "@/lib/planEventSchedule";
+import { currencyForVenueId } from "@/lib/formatGbp";
+import { planNightTitle } from "@/lib/planNight";
+import { NIGHT_AREAS } from "@/lib/nightAreas";
 import type { CityId } from "@/lib/cities";
 import type { DrinkCategory } from "@/lib/drinks";
+import { planBeerById } from "@/lib/planDrinkServing";
 import { planDraftCityId, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftStorage";
 import { readPlanIntakeDraftWithMetadata, type PlanIntakeDraft } from "@/lib/planIntake";
@@ -20,20 +25,26 @@ function clearOlderPlanHalves(session: Storage | null): void {
   session?.removeItem(PLANNING_INTENT_STORAGE_KEY);
 }
 
-/** Puts these London pubs in the planner, in order. A plan already started is replaced only when the reader agrees.
+/** Puts these pubs in the planner, in order. A plan already started is replaced only when the reader agrees.
  * "withheld": a signed-out owner's plan could not be moved, so nothing is written and /plan says why. */
-export function startPlanDraft(stops: readonly PlanDraftStop[], confirmReplace: () => boolean): "started" | "kept" | "unsaved" | "withheld" {
+export function startPlanDraft(
+  stops: readonly PlanDraftStop[],
+  confirmReplace: () => boolean,
+  { startTime = "", title, eventSchedule }: { startTime?: string; title?: string; eventSchedule?: EventSchedule } = {},
+): "started" | "kept" | "unsaved" | "withheld" {
   if (readPlanOwnerHold().withheld) return "withheld";
   const session = safeSessionStorage();
-  if (planInProgress()) {
-    if (!confirmReplace()) return "kept";
-    clearPersistedPlanDrafts({ planDraft: session });
-    clearOlderPlanHalves(session);
-  }
-  return writePlanDraftEnvelope({
-    title: "", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
+  const replacing = planInProgress();
+  if (replacing && !confirmReplace()) return "kept";
+  const written = writePlanDraftEnvelope({
+    title: title?.slice(0, 80).trim() || planNightTitle(startTime, null, stops[0]?.name) || "",
+    creatorName: "", startTime, conciergeQuery: "", entryMode: "manual",
+    eventSchedule,
     stops: stops.map((stop, index) => ({ key: index + 1, venueId: stop.id, venueName: stop.name })),
-  }, "manual", session).v2 ? "started" : "unsaved";
+  }, "manual", session);
+  if (!written.v2) return "unsaved";
+  if (replacing) clearOlderPlanHalves(session);
+  return "started";
 }
 
 /** The latest answers this device holds. The tab's own copy is missing in a new tab. */
@@ -60,7 +71,9 @@ export type MapPlanCarry =
  */
 export function carryMapPlan(
   stops: readonly PlanDraftStop[],
-  { cityId, drinkCategory, answer }: { cityId: CityId; drinkCategory?: DrinkCategory | null; answer?: "add" | "replace" },
+  { cityId, drinkCategory, beerId, answer }: {
+    cityId: CityId; drinkCategory?: DrinkCategory | null; beerId?: string; answer?: "add" | "replace";
+  },
 ): MapPlanCarry {
   if (readPlanOwnerHold().withheld) return { status: "withheld" };
   const session = safeSessionStorage();
@@ -73,17 +86,30 @@ export function carryMapPlan(
   const others = (heldPlan?.stops ?? []).flatMap(({ venueId, venueName }) =>
     venueId && venueName && !picked.has(venueId) ? [{ id: venueId, name: venueName }] : []);
   const heldCity = planDraftCityId(heldPlan);
-  const sameCity = !heldCity || heldCity === cityId;
+  const currency = currencyForVenueId(stops[0]?.id ?? "");
+  const sameCity = (!heldCity || heldCity === cityId) &&
+    others.every(({ id }) => currencyForVenueId(id) === currency);
   const canAdd = sameCity && others.length + stops.length <= MAX_PLAN_STOP_COUNT;
   if (others.length && !answer) return { status: "asks", others, canAdd };
-  const carried = answer === "add" && canAdd ? [...others, ...stops] : stops;
-  const explicitNightContext = {
-    ...(sameCity ? answers.explicitNightContext : {}),
-    ...(drinkCategory ? { drinkCategory } : {}),
-  };
+  if (answer === "add" && !canAdd) return { status: "asks", others, canAdd };
+  const carried = answer === "add" ? [...others, ...stops] : stops;
+  const explicitNightContext = { ...(sameCity ? answers.explicitNightContext : {}) };
+  if (drinkCategory) {
+    const beer = drinkCategory === "beer" ? planBeerById(beerId) : undefined;
+    if (beer || explicitNightContext.drinkCategory !== drinkCategory) delete explicitNightContext.drinkServing;
+    explicitNightContext.drinkCategory = drinkCategory;
+    explicitNightContext.zeroProof = drinkCategory === "alcohol-free";
+    if (beer) explicitNightContext.beerId = beer.id;
+    else delete explicitNightContext.beerId;
+  }
+  const oldTitle = held?.title ?? "";
+  const suggested = held && answer === "replace" && oldTitle && (
+    oldTitle === planNightTitle(held.startTime, null, held.stops[0]?.venueName) ||
+    NIGHT_AREAS.some(({ slug, name }) => oldTitle.endsWith(name) && oldTitle === planNightTitle(held.startTime, slug, undefined))
+  );
   const draft = {
     cityId,
-    title: held?.title ?? "", creatorName: held?.creatorName ?? "", startTime: held?.startTime ?? "", conciergeQuery: "",
+    title: suggested ? "" : oldTitle, creatorName: held?.creatorName ?? "", startTime: held?.startTime ?? "", conciergeQuery: "",
     entryMode: "manual" as const,
     ...(answers.requestIntake ? { requestIntake: sameCity ? answers.requestIntake : withoutArea(answers.requestIntake) } : {}),
     ...(Object.keys(explicitNightContext).length ? { explicitNightContext } : {}),

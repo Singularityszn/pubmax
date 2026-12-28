@@ -1,3 +1,6 @@
+import { menuSearch } from "@/lib/ask/menuDiscovery";
+import { SEAT_TERMS } from "@/lib/concierge/quietTerms";
+import { roundAmount } from "@/lib/concierge/roundBudget";
 import "server-only";
 
 import { extractExplicitBudget } from "@/lib/concierge/intentPolicy";
@@ -16,7 +19,7 @@ import {
 import { PAL_RECORDS_UNREAD, palNoRecordLookup, palNoRecordReply, palProposalReply } from "@/lib/palRecordReply";
 import { palSessionSummaryTurn, windowPalSessionTurns } from "@/lib/palSessionSummary";
 import { asksForSomewhereNew, palTastePreamble, type PalTaste } from "@/lib/palTaste";
-import { palOnlyNewScope, readPalTaste } from "@/lib/palTaste.server";
+import { palOnlyNewScope, palTasteFitForAsk, readPalTaste } from "@/lib/palTaste.server";
 import { fetchPalSignedConversation, type PalSignedConversation } from "@/lib/palElevenLabsSignedUrl.server";
 import { log } from "@/lib/log";
 import { isPubPalConversationId, newPalLocalThreadId } from "@/lib/pubPalConversationId";
@@ -229,14 +232,18 @@ export async function preparePalElevenLabsChatTurn(
 export function palChatRecordQuery(query: string, turns: readonly PubPalFenceTurn[] = []): string | null {
   const priorAsks = turns.filter((turn) => turn.role === "user").map((turn) => turn.content);
   const routedQuery = refineRoutedAskQuery(query, priorAsks.at(-1), priorAsks);
+  if (menuSearch(query)) return query;
   if (unsupportedPriceComparison(routedQuery) || recordedDrinkComparison(routedQuery)
     || needsReaderPlace(routedQuery)) return routedQuery;
   const intent = resolveAskPriceIntent(routedQuery);
   const calls = routeAskDeterministically(routedQuery);
   // Listed pint discovery is local. Keep mixed requests and other tools on
   // their own paths rather than dropping a sibling request to gain speed.
-  const pintBudget = /\bpints?\b/i.test(routedQuery) && extractExplicitBudget(routedQuery) !== undefined;
-  return (intent.kind === "pint" || (intent.kind === "none" && pintBudget)) && calls.length > 0
+  if (calls.length === 1 && calls[0]?.name === "whats_on" && /\b(?:deals?|offers?|happy hour)\b/i.test(routedQuery)
+      && /\b(?:now|at \d)/i.test(routedQuery)) return routedQuery;
+  const pintBudget = SEAT_TERMS.test(routedQuery)
+    || roundAmount(routedQuery) !== undefined || /\bpints?\b/i.test(routedQuery) && extractExplicitBudget(routedQuery) !== undefined;
+  return (intent.kind === "pint" || intent.kind === "drink-venues" || (intent.kind === "none" && pintBudget)) && calls.length > 0
     && calls.every((call) => call.name === "search_venues" || call.name === "cheapest_pint_near")
     ? routedQuery : null;
 }
@@ -364,8 +371,9 @@ export async function preparePalChatProviderTurn(
 }
 
 async function palRecordAsk(query: string, cityId: ReturnType<typeof resolveAskCityId>, ownerId: string, near?: LatLngPoint | null) {
+  const tasteFit = palTasteFitForAsk(query, async () => ownerId);
   const scope = asksForSomewhereNew(query) ? await palOnlyNewScope(ownerId) : null;
-  const answer = await runAsk({ query, cityId, near, skipModel: true, excludeVenueIds: scope?.exclude });
+  const answer = await runAsk({ query, cityId, near, skipModel: true, excludeVenueIds: scope?.exclude, tasteFit });
   return scope?.hint ? { ...answer, answer: `${scope.hint} ${answer.answer}` } : answer;
 }
 

@@ -15,6 +15,8 @@ import {
 } from "@/lib/planMutationOutbox";
 import { PLAN_MUTATION_OUTBOX_KEY } from "@/lib/planHeldCheckIns";
 
+vi.mock("@/lib/authClient", async original => ({ ...await original<typeof import("@/lib/authClient")>(), getAccessToken: async () => "current-session" }));
+
 const stop = { venueId: "venue-1", venueName: "The Bull", position: 0 };
 
 describe("planMutationOutbox", () => {
@@ -75,9 +77,10 @@ describe("planMutationOutbox", () => {
       "/api/plans/plan-1/actions",
       expect.objectContaining({
         method: "POST",
-        headers: expect.objectContaining({ "idempotency-key": "key-1" }),
+        headers: expect.any(Headers),
       }),
     );
+    expect(new Headers(vi.mocked(fetch).mock.calls[0]?.[1]?.headers).get("idempotency-key")).toBe("key-1");
   });
 
   it("keeps pending entries on network failure", async () => {
@@ -123,7 +126,9 @@ describe("planMutationOutbox", () => {
       await vi.advanceTimersByTimeAsync(60_000);
       expect(send).toHaveBeenCalledTimes(2);
       expect(listPlanMutationOutbox()).toEqual([]);
-      expect(send.mock.calls[1]?.[1]?.body).toBe(send.mock.calls[0]?.[1]?.body);
+      const [first, retry] = send.mock.calls.map((call) => JSON.parse(String(call[1]?.body)));
+      expect(retry).toEqual({ ...first, tapAgeMs: 10_000 });
+      expect(first.tapAgeMs).toBe(0);
       expect(new Headers(send.mock.calls[1]?.[1]?.headers).get("idempotency-key")).toBe("key-1");
     } finally {
       unsubscribe();

@@ -65,7 +65,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
   if (!idempotencyKey) return publicApiError(PLAN_IDEMPOTENCY_ERROR.error, PLAN_IDEMPOTENCY_ERROR.code, 400);
   const seat = await planSeatToken(request, id, body.memberToken);
   if ("response" in seat) return seat.response;
-  const result = await planStore().addAction(id, seat.token, { type, stopPosition, idempotencyKey, ...binding });
+  const result = await planStore().addAction(id, seat.token, { type, stopPosition, idempotencyKey, ...binding, tapAgeMs: body.tapAgeMs });
   if (!result.ok) {
     if (result.error === "conflict" && bound && await routeChangedSince(id, stopPosition, binding)) {
       return publicApiError(PLAN_ROUTE_CHANGED_MESSAGE, "PLAN_ROUTE_CHANGED", 409, { retryable: false });

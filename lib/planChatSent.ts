@@ -89,3 +89,9 @@ export function rememberPlanChatSent(
 export function planChatHref(conversationId: string, planId: string): Route {
   return `/messages/${encodeURIComponent(conversationId)}?from=${encodeURIComponent(`/plan/${planId}`)}` as Route;
 }
+
+/** Bound the number of old Plan reads. A send is a candidate, never proof of a night. */
+export function recentChatPlans(storage: StorageLike | null, ownerId: string, groupId: string, current: string) {
+  const others = readRecord(storage, ownerId).sent.filter(([, chat]) => chat === groupId).map(([id]) => id);
+  return [...new Set([current, ...others.reverse()])].slice(0, 8);
+}

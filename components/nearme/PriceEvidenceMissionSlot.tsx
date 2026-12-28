@@ -13,6 +13,7 @@ import "./priceEvidenceMission.css";
 
 export type PriceEvidenceMissionSlotProps = {
   mission: PriceEvidenceMission;
+  answered?: boolean;
   venueName: string;
   surface: MissionSurface;
   communityPrices: CommunityPricesState;
@@ -26,6 +27,7 @@ export type PriceEvidenceMissionSlotProps = {
 
 export default function PriceEvidenceMissionSlot({
   mission,
+  answered = false,
   venueName,
   surface,
   communityPrices,
@@ -35,10 +37,6 @@ export default function PriceEvidenceMissionSlot({
   embedComposer = false,
 }: PriceEvidenceMissionSlotProps) {
   const [opened, setOpened] = useState(embedComposer);
-  // Once this pub's price is logged the ASK is answered, so the heading and
-  // its skip go. The composer stays exactly where it is, because the receipt
-  // it just printed lives inside this slot.
-  const [answered, setAnswered] = useState(false);
   const heading = missionHeading({
     reason: mission.reason,
     venueName,
@@ -53,27 +51,25 @@ export default function PriceEvidenceMissionSlot({
 
   return (
     <section className="pemSlot" aria-labelledby={headingId} data-surface={surface}>
-      {answered ? null : (
-        <div className="pemHead">
-          <h3 id={headingId} className="pemHeading">
-            {heading}
-          </h3>
-          <div className="pemActions">
-            {!opened ? (
-              <button type="button" className="pemOpen" onClick={open}>
-                Log it
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="pemSkip"
-              onClick={() => onDismiss(mission)}
-            >
-              Not now
+      <div className="pemHead">
+        <h3 id={headingId} className="pemHeading">
+          {answered ? venueName : heading}
+        </h3>
+        <div className="pemActions">
+          {!opened ? (
+            <button type="button" className="pemOpen" onClick={open}>
+              Log it
             </button>
-          </div>
+          ) : null}
+          <button
+            type="button"
+            className="pemSkip"
+            onClick={() => onDismiss(mission)}
+          >
+            {answered ? "Done" : "Not now"}
+          </button>
         </div>
-      )}
+      </div>
       {opened ? (
         <VenuePriceSubmit
           venueId={mission.venueId}
@@ -87,7 +83,6 @@ export default function PriceEvidenceMissionSlot({
           }}
           onLogged={(venueId) => {
             if (venueId !== mission.venueId) return;
-            setAnswered(true);
             onFulfilled?.(mission);
           }}
         />

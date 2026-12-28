@@ -12,15 +12,14 @@ vi.mock("@/lib/venueMenuEnrichment", () => ({ loadVenueMenuEnrichmentIndex: asyn
 vi.mock("@/app/today/todayDaytime.server", () => ({
   loadTodayCoffeePilot: async () => [], loadTodayDeskPack: async () => ({ status: "empty" }),
 }));
-vi.mock("@/lib/tflDisruption", () => ({ fetchLineStatuses: async () => [], disruptionForPatch: () => null }));
 vi.mock("@/app/today/TodayClient", () => ({ default: () => null }));
-
 
 import TodayPage from "@/app/today/page";
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
   vi.setSystemTime(new Date("2026-11-03T10:00:00Z"));
+  vi.stubGlobal("fetch", async () => new Response(null, { status: 503 }));
   data.venues = [
     { id: "a-half", cheapestPrice: 3.4, cheapestPint: "Half-pint lager" },
     { id: "b-dear", cheapestPrice: 6 },
@@ -33,7 +32,26 @@ beforeEach(() => {
     facts: [{ source: "wikipedia", fact: "A cited historic pub.", sourceRef: "https://en.wikipedia.org/wiki/Example" }],
   }));
 });
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+it("Today stops waiting for a hung Tube read within the render budget and keeps a prompt notice", async () => {
+  const transport = vi.fn<typeof fetch>()
+    .mockImplementationOnce(() => new Promise<Response>(() => {}))
+    .mockResolvedValueOnce(Response.json(
+      [{ id: "central", name: "Central", lineStatuses: [{ statusSeverity: 2 }] }],
+      { headers: { Date: new Date().toUTCString() } },
+    ));
+  vi.stubGlobal("fetch", transport);
+  const page = TodayPage();
+  await vi.advanceTimersByTimeAsync(150);
+  const rendered = await Promise.race([page, Promise.resolve(null)]);
+  expect(rendered?.props.initialDisruption).toBeNull();
+  expect(transport.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+  expect((await TodayPage()).props.initialDisruption).toMatchObject({ lineId: "central", kind: "suspended" });
+});
 
 describe("the quiet-pub prices passed to the public pages", () => {
   const todayClient = async () => await TodayPage();

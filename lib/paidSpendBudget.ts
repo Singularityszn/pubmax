@@ -67,6 +67,7 @@ export const PAID_SPEND_LANES = [
   "pub-list-import",
   "board-read",
   "bill-read",
+  "invoice-read",
   "typesafe",
 ] as const;
 
@@ -102,6 +103,8 @@ export const PAID_SPEND_DEFAULT_DAILY_BUDGET: Record<PaidSpendLane, number> = {
   // lane, so a busy night of bills cannot switch the board reader off, and a
   // spent day leaves each new price unchecked rather than refusing it.
   "bill-read": 500,
+  // One photo of a supplier invoice, read for a pub's verified operator only.
+  "invoice-read": 200,
   typesafe: 5_000,
 };
 

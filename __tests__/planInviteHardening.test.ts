@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const isLimitedMock = vi.hoisted(() => vi.fn(async () => false));
@@ -92,7 +92,7 @@ it("reads replies only through a live invite", async () => {
   expect(await response.json()).toMatchObject({ summary: { counts: { going: 1 } } });
     const rotated = await ROTATE(new Request(`${PLANS_URL}/${id}/invite-rotate`, {
       method: "POST",
-      headers: { cookie: await readCredentialCookie("test-host") },
+      headers: { "x-plan-seat": host.memberToken, ...signedInAs("test-host"), cookie: await readCredentialCookie("test-host") },
       body: JSON.stringify({ memberToken: host.memberToken }),
     }), ctx(id));
     expect(rotated.status).toBe(200);
@@ -215,7 +215,7 @@ describe("POST /api/plans/[id]/invite-rotate", () => {
     const response = await ROTATE(
       new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rotate`, {
         method: "POST",
-        headers: { cookie: await readCredentialCookie("test-host") },
+        headers: { "x-plan-seat": host.memberToken, ...signedInAs("test-host"), cookie: await readCredentialCookie("test-host") },
         body: JSON.stringify({ memberToken: host.memberToken }),
       }),
       ctx(host.plan.plan.id),
@@ -242,7 +242,8 @@ describe("POST /api/plans/[id]/invite-rotate", () => {
       new Request(`${PLANS_URL}/${host.plan.plan.id}/invites`, {
         method: "POST",
         headers: {
-          authorization: `Bearer ${host.memberToken}`,
+          "x-plan-seat": host.memberToken,
+          ...signedInAs("test-host"),
           cookie: await readCredentialCookie("test-host"),
           "idempotency-key": "invite-hardening-guest-invite",
         },
@@ -266,7 +267,7 @@ describe("POST /api/plans/[id]/invite-rotate", () => {
     const response = await ROTATE(
       new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rotate`, {
         method: "POST",
-        headers: { cookie: await readCredentialCookie("user-guest") },
+        headers: { "x-plan-seat": guest.memberToken, ...signedInAs("user-guest"), cookie: await readCredentialCookie("user-guest") },
         body: JSON.stringify({ memberToken: guest.memberToken }),
       }),
       ctx(host.plan.plan.id),

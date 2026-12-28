@@ -10,6 +10,15 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-nonce": "
 vi.mock("@/lib/pintPriceLandingDataset.server", () => ({
   loadPintPriceLandingVenues: async () => dataset.venues,
 }));
+vi.mock("@/lib/listedBeerPrices.server", () => ({
+  loadBeerPricedVenues: async () => dataset.venues.map((venue) => ({
+    ...venue,
+    beerPints: [{
+      name: "Peroni", priceGbp: 5.25, observedAt: "2026-02-18T12:00:00Z",
+      publisher: { label: "Pub menu", url: "https://first.example/menu" },
+    }],
+  })),
+}));
 vi.mock("@/lib/historic", () => ({ loadHistoricPubs: async () => [] }));
 vi.mock("@/lib/areaNews.server", () => ({ loadAreaNews: async () => ({ status: "ready", entries: [] }) }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
@@ -61,8 +70,24 @@ describe("borough price evidence", () => {
     expect(links.map(a => a.getAttribute("href")).sort()).toEqual(dataset.venues.map(v => `/pubs/${v.id}`).sort());
     expect(links.at(0)?.textContent).toContain("The Albert");
     expect(links.at(0)?.textContent).toContain("SW1V 1AA");
-    expect(document.querySelector('script[type="application/ld+json"]')?.textContent).toContain("1 Albert Street, London SW1V 1AA");
+    const schemas = document.querySelectorAll('script[type="application/ld+json"]');
+    expect(Array.from(schemas, (script) => script.textContent)).toContainEqual(
+      expect.stringContaining("1 Albert Street, London SW1V 1AA"),
+    );
     expect(directory?.textContent).not.toContain("£");
+  });
+
+  it("quotes the drink guide's menu price instead of the general pint price", async () => {
+    dataset.venues = Array.from({ length: 21 }, (_, i) => ({
+      ...dataset.venues[0]!, id: `pub-${i}`, name: `Venue ${i}`,
+    }));
+    const page = await BoroughPage({ params: Promise.resolve({ slug: "westminster" }) });
+    const document = new JSDOM(renderToStaticMarkup(page)).window.document;
+    const row = document.querySelector('a[href="/borough/westminster/drink/peroni"]')?.closest("li");
+    expect(row?.querySelector(".rowListTrailing")?.textContent).toBe("£5.25");
+    expect(row?.querySelector(".rowListMeta")?.textContent).toBe("Venue 0");
+    expect(row?.textContent).toContain("Median £5.25 across 21 pubs");
+    expect(row?.querySelector("time")).toBeNull();
   });
 
   it("serializes only the borough row display contract, including selected evidence", () => {
