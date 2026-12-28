@@ -20,12 +20,6 @@
 // cannot answer says `degraded` with no facts, never an empty pub. One pub's
 // read spends no rate limit. The day read looks up many pubs, so it does.
 
-import { enabledCityContainingPoint } from "@/lib/cities";
-import { publishedOpening, type PubOpening } from "@/lib/pubOpenings";
-import { getVenueDetail } from "@/lib/venueDetailIndex";
-import { resolveBookingAction } from "@/lib/venueExternalActions";
-import { isPublicRankablePub } from "@/lib/venueKindFilters";
-import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { deriveCommunityPriceActor } from "@/lib/communityPriceActor";
@@ -34,7 +28,7 @@ import { operatorFactsStore } from "@/lib/operatorFactsStore";
 import { offerDays } from "@/lib/operatorOffers";
 import { isLimited } from "@/lib/pintDrops";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
-import { readPubDayFacts } from "@/lib/pubDayFacts.server";
+import { readPubDayFacts, readPubOpenings } from "@/lib/pubDayFacts.server";
 import { resolveCanonicalVenueId } from "@/lib/venueAliases";
 
 export const runtime = "nodejs";
@@ -54,24 +48,7 @@ async function openings(request: Request, day: string, now: number) {
   try {
     const limited = await limitDayRead(request);
     if (limited) return limited;
-    const read = await operatorFactsStore().listPublishedForDay(day, ["offer"]);
-    const slots: PubOpening[] = [];
-    const seen = new Set<string>();
-    for (const fact of read.facts) {
-      if (fact.onDate !== day || fact.withdrawnAt !== null || isVerifiedClosedVenue(fact.venueId)) continue;
-      const slot = publishedOpening(toPublicOperatorFact(fact), now);
-      if (!slot) continue;
-      const key = [fact.venueId, slot.space, slot.time, slot.seats].join("/");
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const venue = await getVenueDetail(fact.venueId);
-      if (!venue || venue.id !== fact.venueId || !isPublicRankablePub(venue)) continue;
-      const link = resolveBookingAction({ name: venue.name, bookingUrl: venue.bookingLink, websiteUrl: venue.website, areaHint: venue.address });
-      const town = enabledCityContainingPoint(venue.latitude, venue.longitude)?.displayName ?? venue.primaryBorough;
-      slots.push({ ...slot, town, venueId: venue.id, name: venue.name, area: venue.primaryBorough, lat: venue.latitude,
-        lng: venue.longitude, href: link.tier === "search" ? "" : link.href, direct: link.tier === "direct" });
-    }
-    return jsonNoStore({ status: read.status, slots });
+    return jsonNoStore(await readPubOpenings(day, now));
   } catch {
     return jsonNoStore({ status: "degraded", slots: [] });
   }

@@ -37,6 +37,7 @@ export function PalOpenings({ query, answer }: { query: string; answer: PalAnswe
   const size = query.match(/\b(?:for|group of|party of)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b(?!:|\s*(?:am|pm)\b)|\b(\d+)\s+(?:of us|people|guests)\b/i);
   const token = (size?.[1] ?? size?.[2])?.toLowerCase();
   const seats = token ? Number(token) || counts.indexOf(token) : null;
+  if (/\bnow\b/i.test(query)) return <p>Pubs report future start times. Ask for a later time or check with the pub now.</p>;
   const time = clockTime(query, now) ?? clockTime(query.replace(/\b(\d{1,2}(?::\d\d)?\s*(?:am|pm)|\d{1,2}:\d\d)\b/i, "at $1"), now);
   if (!date || !days.includes(date) || (!time && /\bat \d|\d\s*(?:am|pm)\b/i.test(query)) ||
       (seats !== null && seats < 1) || /\b(?:next week|weekend|yesterday|no deposit|no minimum|without a deposit)\b/i.test(query)) {

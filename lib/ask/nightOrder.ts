@@ -36,7 +36,8 @@ const items = new RegExp(
 
 // Leave any unrecognised part of the order unpriced, even before or after a place.
 function hasUnpricedWords(rest: string) {
-  return /\p{L}/u.test(rest
+  return /[\p{L}\d%]/u.test(rest
+    .replace(/£\s*\d+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?\s*(?:quid|pounds?)\b/gi, " ")
     .replace(/\b(?:near|around|in|at)(?:\s+(?!(?:and|plus|with|or|without|for|under|below|up|on)\b)[\p{L}’'-]+){1,5}/giu, " ")
     .replace(/\b(?:can|could|i|we|me|us|our|have|get|want|find|where|how|much|does|would|will|costs?|prices?|is|are|the|a|an|my|please|give|show|buy|order|of|rounds?|for|and|plus|with|under|below|within|less|than|no|more|up|to|pounds?|quid|total|budget|cheapest|cheap|pubs?|bars?|serves?|serving|drinks?|do|you|what|today|tonight|tomorrow|now|each|per|head|person)\b/gi, " "));
 }
@@ -45,7 +46,7 @@ export function orderRequest(text: string) {
   if (/\b(?:cheapest pub|cheapest bar|somewhere cheap|pubs? with|what.*on tap)\b/i.test(text)) return null;
   const query = text
     .replace(/\bguinnesses\b/gi, "Guinness")
-    .replace(/\bguinness (?:zero|0%|alcohol.free)\b/gi, "Guinness 0.0")
+    .replace(/\bguinness\s+(?:zero\b|0(?:[.,]0+)?\s*%|alcohol[ -]?free\b)/gi, "Guinness 0.0")
     .replace(/\bcoca[ -]cola\b/gi, "coke")
     .replace(/\blime & soda\b/gi, "lime and soda");
   const lines = Array.from(query.matchAll(items), (match) => {
@@ -63,15 +64,20 @@ export function orderRequest(text: string) {
   return { kind: "order", lines, unclear } as const;
 }
 
-export function partySize(text: string) {
-  const size =
+function partyMatch(text: string) {
+  return (
     text.match(new RegExp(String.raw`\b${quantity}\s+(?:people|of us|guests|friends|mates|adults)\b`, "i")) ??
     text.match(
       new RegExp(
         String.raw`\b(?:for|party of|group of|there are|we are|we're)\s+${quantity}\b(?!\s*(?:quid|pounds?|am|pm)\b|:)`,
         "i",
       ),
-    );
+    )
+  );
+}
+
+export function partySize(text: string) {
+  const size = partyMatch(text);
   return size ? count(size[1]!) : null;
 }
 
@@ -82,13 +88,15 @@ export function eveningRequest(text: string) {
     !/\b(?:dinner|food|meals?|burgers?|pizzas?|roasts?|lunch|night out|whole night|each|per person|of us)\b/i.test(text)
   )
     return null;
-  const people = partySize(text);
+  const party = partyMatch(text);
+  const people = party ? count(party[1]!) : null;
   const drinks = [...text.matchAll(items)];
   const beer = BEERS.find(b => b.label.toLowerCase() === drinks[0]?.[3]?.toLowerCase());
-  const rest = text.replace(items, "#")
-    .replace(new RegExp(String.raw`\b${quantity}\b`, "gi"), " ")
+  const rest = text.replace(items, "#").replace(rounds[0], " ")
+    .replace(party?.[0] ?? "", " ")
+    .replace(/\bat\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?\b/i, " ")
     .replace(/\b(?:people|guests?|friends?|mates?|adults?|party|group|there|pints?|beers?|food|burgers?|pizzas?|roasts?|meals?|lunch|dinner|night|out|whole|on|monday|tuesday|wednesday|thursday|friday|saturday|sunday|am|pm)\b/gi, " ");
-  const unclear = drinks.length > 1 || (drinks.length === 1 && (!beer || Boolean(drinks[0]?.[1]) ||
+  const unclear = /\bat\s+\p{L}/iu.test(rest) || drinks.length > 1 || (drinks.length === 1 && (!beer || Boolean(drinks[0]?.[1]) ||
     Boolean(drinks[0]?.[2] && drinks[0]?.[2]?.toLowerCase() !== "pint"))) || hasUnpricedWords(rest);
   return {
     kind: "evening",

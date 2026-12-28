@@ -31,13 +31,7 @@ export default function PubOpenings({ date, time, space, seats, matches }: {
       const now = Date.now();
       const fresh = slots?.filter(slot => slot.expiresAt > now) ?? null;
       setRead({ day: date, slots: fresh, now });
-      if (fresh?.length) {
-        timer = setTimeout(() => {
-          const at = Date.now();
-          setRead(previous => previous && { ...previous, slots: previous.slots?.filter(slot => slot.expiresAt > at) ?? null });
-          void refresh();
-        }, Math.min(60_000, ...fresh.map(slot => slot.expiresAt - now)));
-      }
+      timer = setTimeout(refresh, 60_000);
     }
     const resume = () => {
       if (!document.hidden) { setRead(undefined); void refresh(); }
@@ -46,6 +40,15 @@ export default function PubOpenings({ date, time, space, seats, matches }: {
     document.addEventListener("visibilitychange", resume);
     return () => { controller?.abort(); clearTimeout(timer); document.removeEventListener("visibilitychange", resume); };
   }, [date]);
+  useEffect(() => {
+    if (!read?.slots?.length) return;
+    const expiry = Math.min(...read.slots.map(slot => slot.expiresAt));
+    const timer = setTimeout(() => {
+      const now = Date.now();
+      setRead(previous => previous && { ...previous, now, slots: previous.slots?.filter(slot => slot.expiresAt > now) ?? null });
+    }, Math.max(0, expiry - Date.now()));
+    return () => clearTimeout(timer);
+  }, [read]);
   if (read?.day !== date) return <p role="status">Checking with the pubs…</p>;
   if (!read.slots) return <p role="status">I couldn’t check availability just now. Please contact the pub.</p>;
   const slots = read.slots.filter(slot => slot.space === space && (!time || slot.time === time)

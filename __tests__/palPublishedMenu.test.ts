@@ -371,3 +371,18 @@ it.each([
   expect(result.cards).toEqual([]);
   expect(result.answer).toMatch(explanation);
 });
+
+it("keeps Guinness 0% separate from an alcoholic pint in a mixed order", () => {
+  expect(menuSearch("Two Guinness 0% and two lemonades in Camden")).toMatchObject({
+    kind: "order", unclear: false, lines: [{ name: "guinness 0.0", quantity: 2 }, { name: "lemonade", quantity: 2 }],
+  });
+});
+
+it.each([
+  "Four people, two rounds of Peroni 0.0 each in Camden under £100",
+  "Four people, two rounds of Peroni and two rounds of beer each in Camden",
+  "Four people, two rounds of Peroni each at The Eagle in Camden",
+  "Two Peroni 0% and two lemonades in Camden",
+])("refuses to drop a drink constraint from %s", (query) => {
+  expect(menuSearch(query)).toMatchObject({ unclear: true });
+});
