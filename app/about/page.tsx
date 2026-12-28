@@ -5,6 +5,7 @@ import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import PriceBadge from "@/components/PriceBadge";
 import JsonLd from "@/components/seo/JsonLd";
 import SiteNav from "@/components/nav/SiteNav";
+import HeavyBreak from "./HeavyBreak";
 import Screen from "@/components/ui/screen";
 import { BRAND_NAME } from "@/lib/brandNaming";
 import { loadAboutFigures } from "@/lib/aboutFigures.server";
@@ -137,7 +138,7 @@ export default async function AboutPage() {
       <JsonLd data={jsonLd} nonce={nonce} />
 
       {/* Wordmark + way out: same SiteNav shell as /pint-index and /plan. */}
-      <SiteNav />
+      <SiteNav /><HeavyBreak />
 
       {/* The launch head (docs/design/LAUNCH_SCREENS.md): kicker, the founder
           line, one lede and ONE primary. The story sections ride under it. */}
