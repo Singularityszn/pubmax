@@ -303,7 +303,7 @@ const durableStore: PubStockStore = {
       .order("seq", { ascending: false }).limit(limit))
       .map((row) => ({ id: row.id, kind: row.kind as StockMoveKind, tenths: Number(row.tenths), orderId: row.order_id, note: row.note, at: row.created_at }));
   },
-  // A pub keeps at most STOCK_LINES_MAX lines, so their ids fit one filter. The index on a line and its place serves each line.
+  // A pub keeps at most STOCK_LINES_MAX lines, so their ids fit one filter. The index on a line and its time serves each line.
   async movedBetween(lineIds, from, to) {
     if (lineIds.length === 0) return [];
     const found = await everyRow((start, end) => admin().from("pub_stock_moves").select("line_id,kind,tenths,order_id")
