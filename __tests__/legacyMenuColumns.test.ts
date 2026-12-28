@@ -31,7 +31,7 @@ describe("PinPint menu servings", () => {
       const row = { ...listing, category, drinkLabel };
       const drinks = venueDisplayMenuUpdates([row]).map((update) => drinkFromPriceUpdate(update));
       const menu = renderToStaticMarkup(createElement(DrinkMenu, {
-        venueId: row.venueId, venueName: row.name, venueKind: "pub", drinks,
+        venueId: row.venueId, venueName: "Slattery's Freehouse", venueKind: "pub", drinks,
       }));
       const page = renderToStaticMarkup(createElement(DrinkPricesSection, { prices: { status: "ready", rows: [row] } }));
       for (const html of [page, menu]) {
