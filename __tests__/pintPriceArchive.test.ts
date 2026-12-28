@@ -5,6 +5,7 @@ import { permittedPintPricesSource } from "../scripts/refresh_pint_price_observa
 import { addListingSiteRows } from "../scripts/build_uk_price_bundle.mjs";
 import { ownReadingKey } from "../scripts/lib/ownReadings.mjs";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 
 const pub = { osmId: "way/240043312", name: "Anglesey Arms", postcode: "LL55 1SG", lat: 53.1396835, lng: -4.2783703 };
 
@@ -31,6 +32,48 @@ describe("reviewed individual pint archive", () => {
     expect(() => openDataSourceUrl(PINT_PRICE_ARCHIVE.sourceId, "/")).toThrow();
     expect(hasRecordedHarvestPermission(live.url)).toBe(true);
     expect(hasRecordedHarvestPermission(live.url + "add-your-local")).toBe(false);
+  });
+
+  it("keeps the Old George's other named beer on the menu when only Guinness has a report date", () => {
+    const id = "venue-uk-n3200310812";
+    const rows = archiveListings([{
+      osmId: "node/3200310812", name: "The Old George", postcode: "NE1 1EZ", lat: 54.9713633, lng: -1.6128381,
+    }]);
+    const dated = {
+      listing: { sourceId: "guinness-map-uk", publisher: "The Guinness Map" },
+      rows: [{
+        venueId: id, venueName: "The Old George", drinkLabel: "Guinness", category: "beer", servingSize: "Pint",
+        priceGbp: 3, observedAt: "2026-05-28T17:38:28.879Z",
+        sourceUrl: "https://www.theguinnessmap.com/guinness-reviews/old-george-inn-newcastle-upon-tyne",
+      }],
+    };
+    const publish = (pinnedKeys: Set<string>, archive = rows, packs = [dated]) => {
+      const result: UkPriceBundleRow[] = [];
+      addListingSiteRows([{ listing: PINT_PRICE_ARCHIVE, rows: archive }, ...packs], {
+        owners: new Map(), servedRefs: new Set(["n3200310812"]), pinnedKeys,
+        report: { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 },
+        push: row => result.push(row),
+      });
+      return result;
+    };
+    const menu = publish(new Set());
+    expect(menu).toMatchObject([
+      { publisher: "The Guinness Map", drinkLabel: "Guinness", priceGbp: 3 },
+      { publisher: "Pint Prices", drinkLabel: "MORETTI", priceGbp: 2.5, menuOnly: true, observedAt: "2026-07-03T23:10:47+00:00" },
+    ]);
+    expect(menu[1]?.servingSize).toBeUndefined();
+    expect(currentBaseListedPint(menu)?.priceGbp).toBe(3);
+    expect(publish(new Set([ownReadingKey(id, "beer")]))).toHaveLength(1);
+    expect(publish(new Set(), rows.map((row) => ({ ...row })))).toHaveLength(1);
+
+    const other = {
+      listing: { sourceId: "pint-tracker-ni", publisher: "Pint Tracker" },
+      rows: dated.rows.map((row) => ({ ...row, sourceUrl: "https://www.pinttracker.com/pubs/belfast" })),
+    };
+    for (const packs of [[dated, other], [other, dated], [dated, other, dated]]) {
+      const result = publish(new Set(), rows, packs);
+      expect(result.map((row) => row.publisher)).toEqual(packs.map((pack) => pack.listing.publisher));
+    }
   });
 
   it("uses a read-dated entry only when no pint has priority", () => {
