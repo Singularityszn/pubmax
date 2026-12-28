@@ -19,10 +19,6 @@
 // engine, and `authoritativeBundleRows` holds it here. A caller that wants a
 // figure it may treat as a fact asks for that; a caller that wants to say what
 // we hold asks for the whole set and prints the standing beside every row.
-//
-// This module imports the standing vocabulary and the pint-row rule and
-// nothing else, so a surface that needs to read the bundle does not pull the
-// venue index in behind it.
 
 import { isClubMenuPrice, isClubMenuSource, reviewedBaseClub } from "@/lib/ukBaseClubs";
 import { hasRestrictedMenuColumn, hasRestrictedMenuMeasure, menuOnlyVenue } from "@/lib/menuTerms";
@@ -623,8 +619,7 @@ function hasValidLondonBasePlace(row: Record<string, unknown>): boolean {
   );
 }
 
-/** Only listed rows can omit the two null estimate placeholders on disk.
- * Compare ledger and region identities in this same representation. */
+/** Compare ledger and region rows with null estimate placeholders omitted only for listed prices. */
 export function ukPriceBundleStorageRow(row: UkPriceBundleRow) {
   if (row.standing !== "listed") return row;
   const { basis, sampleSize, ...rest } = row;
@@ -635,10 +630,9 @@ export function ukPriceBundleStorageRow(row: UkPriceBundleRow) {
   };
 }
 
-export function parseUkPriceBundleRows(raw: unknown): UkPriceBundleRow[] {
-  if (!Array.isArray(raw) && (!raw || typeof raw !== "object" || !("version" in raw))) return [];
+export function createUkPriceBundleRowParser() {
   const last = { url: undefined };
-  return expandUkPriceBundleRows(raw).flatMap((row) => {
+  return (row: unknown): UkPriceBundleRow | null => {
     if (isHeldUkPriceBundleRow(row, last)) {
       const normalized = { ...row, observedAt: typeof row.observedAt === "string" ? row.observedAt : "" };
       if (normalized.standing === "listed") {
@@ -648,8 +642,14 @@ export function parseUkPriceBundleRows(raw: unknown): UkPriceBundleRow[] {
       if (!isCategoryQuarantined(normalized)) return normalized;
     }
     last.url = undefined;
-    return [];
-  });
+    return null;
+  };
+}
+
+export function parseUkPriceBundleRows(raw: unknown): UkPriceBundleRow[] {
+  if (!Array.isArray(raw) && (!raw || typeof raw !== "object" || !("version" in raw))) return [];
+  const parseRow = createUkPriceBundleRowParser();
+  return expandUkPriceBundleRows(raw).flatMap((row) => parseRow(row) ?? []);
 }
 
 export function isAuthoritativeBundleRow(row: UkPriceBundleRow): boolean {
