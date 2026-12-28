@@ -20,6 +20,7 @@
 import "server-only";
 
 import { randomUUID } from "crypto";
+import type { Database } from "@/types/database";
 
 import {
   movedSinceCount, onHandTenths, stockLineKey, STOCK_LINES_MAX,
@@ -204,23 +205,26 @@ function rows<T>({ data, error }: { data: T[] | null; error: Failure }): T[] {
 const durableStore: PubStockStore = {
   async read(venueId) {
     const pub = await pubRows(venueId);
-    const found = await everyRow((from, to) => visible(
-      admin().from("pub_stock_lines").select("id,name,supplier,pack,par_tenths,tied,count_tenths,counted_at"), pub,
-    ).order("id").range(from, to));
-    // One statement reads each count with the moves after it, so a count saved between two reads cannot split them.
-    // Before 0344 nothing has moved, so a line holds what it last counted.
+    // Read product, count and moves in one snapshot. A rename clears the record.
     const moved = await admin().rpc("pub_stock_moved", { p_venue_ids: pub.ids, p_writers: pub.writers });
-    if (moved.error && !isMissingDatabaseFunction(moved.error)) throw new Error(moved.error.message);
-    type Now = { line_id: string; count_tenths: number | null; counted_at: string | null; moved: number; last_move: number };
-    const held = new Map(((moved.data ?? []) as Now[]).map((row) => [row.line_id, row]));
-    return found.map((row) => {
-      const now = held.get(row.id) ?? { count_tenths: row.count_tenths, counted_at: row.counted_at, moved: 0, last_move: 0 };
-      return {
-        id: row.id, name: row.name, supplier: row.supplier, pack: row.pack, parTenths: row.par_tenths, tied: row.tied,
-        countTenths: now.count_tenths, countedAt: now.counted_at, onHandTenths: onHandTenths(now.count_tenths, Number(now.moved)),
-        lastMove: Number(now.last_move),
-      };
-    }).sort(inOrder);
+    if (!moved.error) {
+      type Balance = Database["public"]["Functions"]["pub_stock_moved"]["Returns"][number];
+      return ((moved.data ?? []) as Balance[]).map((row) => ({
+        id: row.line_id, name: row.name, supplier: row.supplier, pack: row.pack, parTenths: row.par_tenths, tied: row.tied,
+        countTenths: row.count_tenths, countedAt: row.counted_at, onHandTenths: onHandTenths(row.count_tenths, Number(row.moved)),
+        lastMove: Number(row.last_move),
+      })).sort(inOrder);
+    }
+    if (!isMissingDatabaseFunction(moved.error)) throw new Error(moved.error.message);
+    // Only a database before 0344 can serve the count alone. A stale RPC cache must not hide moves.
+    const found = await everyRow((from, to) => visible(
+      admin().from("pub_stock_lines").select("*"), pub,
+    ).order("id").range(from, to));
+    if (found.some((row) => Object.hasOwn(row, "counted_seq"))) throw moved.error;
+    return found.map((row) => ({
+      id: row.id, name: row.name, supplier: row.supplier, pack: row.pack, parTenths: row.par_tenths, tied: row.tied,
+      countTenths: row.count_tenths, countedAt: row.counted_at, onHandTenths: row.count_tenths, lastMove: 0,
+    })).sort(inOrder);
   },
   // The database adds the lines under one lock for the pub, so two requests at once cannot pass the limit or add one product twice.
   async add(venueId, accountId, lines) {

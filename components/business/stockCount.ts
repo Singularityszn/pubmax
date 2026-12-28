@@ -109,7 +109,7 @@ export function countStep(state: LineCount, event: CountEvent, attempt: () => st
 
   switch (event.type) {
     case "tap": {
-      if (state.closed) return { state };
+      if (state.closed || countShown(state) > STOCK_TENTHS_MAX) return { state };
       const countTenths = Math.min(STOCK_TENTHS_MAX, Math.max(0, countShown(state) + event.by));
       // A count begins on the figure the line shows and keeps that move until it saves, whatever a read brings since.
       // A new figure is a new attempt, so it has no key yet.
@@ -126,7 +126,8 @@ export function countStep(state: LineCount, event: CountEvent, attempt: () => st
       return { state: { ...state, closed: false } };
     case "read": {
       // A read asked for after the line on screen arrived is newer, whatever its moves say.
-      if (state.closed || (event.began <= state.at && !notOlder(line, event.line))) return { state };
+      if (state.closed || (event.began <= state.at && (!notOlder(line, event.line)
+        || (line.lastMove === 0 && event.line.lastMove === 0 && keyOf(line) === keyOf(event.line))))) return { state };
       const next = { ...state, line: event.line, at: event.at };
       // The line is another product or pack now: a count of the old one says nothing about it.
       return keyOf(line) !== keyOf(event.line) ? { state: { ...next, draft: null, failed: false, moved: draft !== null } } : { state: next };
@@ -134,7 +135,10 @@ export function countStep(state: LineCount, event: CountEvent, attempt: () => st
     case "line":
       // An answer speaks for the product it was sent for. Only a read says that a line became another product.
       return state.closed || keyOf(line) !== keyOf(event.line) || !notOlder(line, event.line) ? { state } : { state: { ...state, line: event.line, at: event.at } };
-    default:
+    case "saved":
+    case "refused":
+    case "lost":
+    case "gone":
       return out === null ? { state } : answered(state, out, event, attempt);
   }
 }

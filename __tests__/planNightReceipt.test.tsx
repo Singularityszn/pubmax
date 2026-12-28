@@ -159,6 +159,8 @@ describe("the private Night Receipt on the Plan page", () => {
   it("reads the real completed Plan after its real host account claim finishes", async () => {
     __resetMemoryPlans();
     // A Plan saved before sign-in was required: its host seat waits for this claim.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-10T12:00:00.000Z"));
     const host = await planStore().create({ title: "Claimed receipt night", creatorName: "Fixture host",
       startTime: new Date(Date.now() + 3_600_000).toISOString(),
       stops: [{ venueId: "venue-7tarkc", venueName: "First stop" }, { venueId: "venue-122cuu1", venueName: "Second stop" }],

@@ -1404,6 +1404,15 @@ commit.
   It declines a `pending` or `accepted` proposal, so a moderator can undo acceptance.
   Other transitions return 409 `CONFLICT` without changing the proposal or its fact.
   A missing proposal returns 404 `NOT_FOUND`.
+- **A pub's own dated deal shows at once:** a deal with `onDate`
+  is accepted in the create request, by the same `decide` a moderator calls,
+  with the note `pub:published` (`publishesAtOnce` in `lib/operatorProposals.ts`;
+  ADR 0011, 27 December 2026 amendment). It publishes one operator fact and
+  nothing else: no price row, no pin, no ranking. A price, a correction, a
+  response, an event, a table or room opening and a deal with no day still wait for review. If the
+  publication fails, the proposal stays `pending`. The pending queue also lists
+  each such deal that is on now or to come, and a moderator's decline takes it
+  down. The pub takes it down itself through `DELETE app/api/business/nights`.
 - **Approved price:** a decision on a drink price also saves or hides the pub's
   own row in the community price store (`lib/savePubPint.server.ts`). That write
   follows the decision and is not in its transaction. If it fails, the route
@@ -1430,7 +1439,7 @@ commit.
   Published facts live in `public.operator_facts` (0217).
   [The permission matrix](security/PERMISSION_MATRIX.md) owns browser and service-role access.
   A keyless process uses memory. With Supabase configured, a failed creation or
-  durable decision returns retryable 503 `STORE_UNAVAILABLE`.
+  moderator decision returns retryable 503 `STORE_UNAVAILABLE`. If the automatic decision fails after creation, the route returns 201 with the pending proposal.
   The 0235 rollback removes only the function and preserves proposals and facts.
   Moderation then remains unavailable until the function returns or compatible code is deployed.
   The 0217 rollback drops the fact table and preserves proposal review statuses.

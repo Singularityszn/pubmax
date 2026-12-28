@@ -58,7 +58,7 @@ export default function PubPrices({ venueId, shown }: { venueId: string; shown: 
       {failed && !data ? (
         <div className="businessRetry" role="status">
           <p>We could not load your prices just now.</p>
-          <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
+          <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
         </div>
       ) : !data ? <p role="status">Loading your prices…</p> : null}
       {rows.length > 0 ? (
