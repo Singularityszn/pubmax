@@ -51,8 +51,8 @@ import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import {
   buildWhatsOnAnswer,
   detectWhatsOnIntent,
-  filterRowsByArea,
-  filterRowsByWeekday,
+  rowsForWhatsOnQuery,
+  whatsOnListingDayLabel,
 } from "@/lib/concierge/whatsOn";
 import {
   CityMcpError,
@@ -268,7 +268,7 @@ async function toolSearchVenues(
       proposals,
       answerHint: named ? (cards.length ? `Listed pints of ${named.beer.label}.` : `I couldn’t match a listed pint of ${named.beer.label} to those choices. Try a wider area or a higher limit.`) :
         requirements.length && (cards.length < limit || coverageGaps.length)
-          ? requirementScarcityLine({ requirements, found: cards.length, area: intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps, unverified: unverified.length, outdoorSeatingOnly })
+          ? requirementScarcityLine({ requirements, quizWhen: context.quizWhen, found: cards.length, area: intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps, unverified: unverified.length, outdoorSeatingOnly })
           : cards.length > 0
             ? [
               round ? "One listed pint each." : "",
@@ -323,30 +323,27 @@ async function toolWhatsOn(
   try {
     const timed = timedOffers(query, detected, ctx);
     if (timed) return timed;
+    const now = ctx.now ?? Date.now();
     const { rows, asOf, readStatus } = await loadWhatsOn(
       {
         ...(detected.kind ? { kind: detected.kind } : {}),
         ...(detected.window === "tonight" ? { window: "tonight" as const } : {}),
       },
       {
-        ...(ctx.now !== undefined ? { now: ctx.now } : {}),
+        now,
         ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}),
       },
     );
     // A bundled read that could not run answers nothing. Refusing honestly is
     // the whole contract here; "no matches" would be an invented empty market.
     if (readStatus === "degraded") return unavailable();
-    let matched = detected.area ? filterRowsByArea(rows, detected.area) : rows;
-    if (detected.window === "weekday" && detected.weekday !== undefined) {
-      matched = filterRowsByWeekday(matched, detected.weekday);
-    }
-    const answer = buildWhatsOnAnswer(detected, matched);
+    const answer = buildWhatsOnAnswer(detected, rowsForWhatsOnQuery(rows, detected, now), now);
     const cards: AskCard[] = answer.listings.map((item, index) => ({
       key: item.id || `wo-${index}`,
       venueId: item.venueId ?? "",
       title: item.title,
       place: item.venue ?? "",
-      note: item.detail ?? "",
+      note: [whatsOnListingDayLabel(item), item.detail].filter(Boolean).join(" · "),
       price: typeof item.priceGbp === "number" ? item.priceGbp : null,
       provenance: {
         label: item.source?.label || "What's On",
@@ -886,7 +883,7 @@ async function toolProposePlan(
         proposals: [],
         answerHint: named && cap !== null && pool.length < stopCount && !coverageGaps.length
           ? `I can’t confirm ${stopCount} pubs with ${named.beer.label} at ${formatGbp(cap)} a pint or less. Try a higher limit or another beer.`
-          : requirements.length && (pool.length < stopCount || coverageGaps.length) ? requirementScarcityLine({ requirements, found: pool.length, area: intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps })
+          : requirements.length && (pool.length < stopCount || coverageGaps.length) ? requirementScarcityLine({ requirements, quizWhen: context.quizWhen, found: pool.length, area: intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps })
           : pool.length < stopCount
             ? `No ${stopCount}-stop route meets that ask with the information available.`
             : "These pubs are too far apart to walk as one crawl. Pick one to start, or name a smaller area.",
@@ -1084,7 +1081,7 @@ export function askToolDefinitions(): Array<{
       function: {
         name: "whats_on",
         description:
-          "Look up sourced What's On listings (quiz, sport, deals) for tonight or a weekday.",
+          "Look up sourced What's On listings (quiz, sport, deals) for tonight, today, tomorrow, a weekday or the weekend.",
         parameters: {
           type: "object",
           properties: { query: { type: "string" } },
