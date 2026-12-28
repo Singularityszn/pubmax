@@ -164,6 +164,9 @@ export const winterNorthWestOffers: PubOffer[] = [
     windows: [
       { days: [1, 2, 3, 4, 5], start: "16:00", end: "21:00" },
     ],
+    dayDeals: [
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Two-for-one cocktails all day", terms: "Choose from the marked cocktails and alcohol-free cocktails. Sharing serves are excluded.", source: "https://24-social.com/stonegate/0VzKJgPbwtrMiQJ8zPdj/domains/62/menus/18691/920665_580_6030_s-l_drinks_menu_web_v5.pdf", checkedAt: "2026-12-27T01:17:31.453Z" },
+    ],
     exceptions: holidays,
   },
   {

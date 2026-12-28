@@ -361,6 +361,9 @@ export const decemberLondonOffers: PubOffer[] = [
       { days: [4, 5], start: "16:00", end: "20:00",
         title: "£6 Tommy’s margaritas", terms: "Tommy’s margaritas only." },
     ],
+    dayDeals: [
+      { days: [0, 1], title: "Local Legends get 30% off food and drinks", terms: "From 6pm. Sign up first. For workers in Blackhorse and Beer Mile and local teaching staff.", checkedAt: "2026-12-26T07:15:24.558Z" },
+    ],
     exceptions: holidays,
   },
   {
@@ -377,6 +380,7 @@ export const decemberLondonOffers: PubOffer[] = [
     terms: "Fake Marg and Phony Negroni cost £4. Real Hugo, Limoncello Spritz, Summer Bonanto, Khoosh & Ginger and Bonanto Bubbles cost £5. The other ten listed drinks cost £6.",
     windows: [
       { days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00" },
+      { days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00", dealId: "5-pints-or-glasses-of-house-wine", pintDeal: true, title: "£5 pints or glasses of house wine", terms: "Choose a pint of Amstel or Inch’s Cider or a glass of house red, white or rosé. Wine measures are unspecified.", source: "https://thecambrialondon.co.uk/whats-on/", checkedAt: "2026-12-27T01:03:59.256Z" },
     ],
     exceptions: holidays,
   },

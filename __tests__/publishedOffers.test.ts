@@ -45,3 +45,23 @@ it("keeps all three King's Cross drinks inside the same January happy hour", () 
     } else expect(slots).toEqual([]);
   }
 });
+
+it("limits the fixed brunch booking and Friday fizz to their advertised times", () => {
+  const at = Date.parse("2026-12-27T09:00:00Z");
+  const brunch = pub("n26953352");
+  const fizz = pub("w58301389");
+  expect(brunch).toBeDefined();
+  expect(fizz).toBeDefined();
+  // A noon booking cannot be advertised as a walk-in happy hour at 1pm.
+  expect(offerSlots(brunch, "2026-12-27", at)).toEqual([]);
+  expect(dayDealsForVisit(brunch, "2026-12-27", at)).toMatchObject([
+    { title: expect.stringContaining("£30"), terms: expect.stringContaining("book") },
+  ]);
+  expect(dayDealsForVisit(brunch, "2026-12-27", Date.parse("2026-12-27T12:00:00Z"))).toEqual([]);
+  expect(dayDealsForVisit(brunch, "2026-12-29", at)).toEqual([]);
+  expect(offerSlots(fizz, "2027-01-01", at)).toEqual([]);
+  expect(offerSlots(fizz, "2027-01-08", at)).toMatchObject([
+    { start: "18:00", end: "20:00", title: expect.stringContaining("bottle") },
+  ]);
+  expect(offerSlots(fizz, "2027-01-09", at)).toEqual([]);
+});

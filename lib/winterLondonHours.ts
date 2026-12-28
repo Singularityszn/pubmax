@@ -441,6 +441,10 @@ export const winterLondonHours: PubOffer[] = [
     terms: "Spirit and mixer £2.50, beer bottle or glass of wine £3, lager pint £4, bottle of wine £12, cocktail teapot £18 or prosecco bottle £20.",
     windows: [
       { days: [0, 1, 2, 3, 4, 5], start: "16:00", end: "21:00" },
+      { days: [6], start: "16:00", end: "21:00", dealId: "two-for-one-saturday-cocktails", title: "Two-for-one Saturday cocktails", terms: "All cocktails qualify. Cocktail teapots cost £18.", source: "https://www.simmonsbar.co.uk/venues/old-street-cocktail-bar/", checkedAt: "2026-12-27T01:16:43.816Z" },
+    ],
+    dayDeals: [
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "£4 Guinness pints", terms: "The Guinness Hatch serves the offer all day, every day.", source: "https://www.simmonsbar.co.uk/venues/old-street-cocktail-bar/", checkedAt: "2026-12-27T01:16:43.816Z" },
     ],
     exceptions: holidays,
   },

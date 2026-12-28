@@ -255,7 +255,10 @@ export const localMidlandsDays: PubOffer[] = [
     source: "https://www.keyworthtavern.com/drink/",
     title: local.classicPair10.title, terms: local.classicPair10.terms,
     windows: [],
-    dayDeals: [local.classicPair10],
+    dayDeals: [
+      local.classicPair10,
+      { days: [5], title: "Rest of the wine bottle free", terms: "Buy two 250ml glasses of red, white or rosé wine and get the rest of the bottle free.", source: "https://www.keyworthtavern.com/drink", checkedAt: "2026-12-26T01:32:28.413Z" },
+    ],
     exceptions: holidays,
   },
   {

@@ -192,6 +192,9 @@ export const winterMidlandsOffers: PubOffer[] = [
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
     ],
+    dayDeals: [
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Two cocktails for £9.90", terms: "Choose any two cocktails from the menu all day, every day.", source: "https://www.thebankpubderby.co.uk/drinks", checkedAt: "2026-12-27T01:21:00.618Z" },
+    ],
     exceptions: holidays,
   },
   {
