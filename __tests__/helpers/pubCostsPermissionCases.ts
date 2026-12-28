@@ -105,11 +105,11 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       const hers = (await read(actors.BEARER_ALICE)).lines;
       expect((await change(actors.BEARER_ALICE, "PATCH", { id: hers[0]!.id, key: "zed stout|11 gal keg", countTenths: 14 })).status).toBe(200);
       // A delivery and waste change what her line holds, and each is one row that nobody changes after.
-      const drop = { id: hers[0]!.id, move: { kind: "delivery", tenths: 20, note: "Zed drop", key: "zed-drop-0001" } };
+      const drop = { id: hers[0]!.id, key: "zed stout|11 gal keg", move: { kind: "delivery", tenths: 20, note: "Zed drop", key: "zed-drop-0001" } };
       expect((await change(actors.BEARER_ALICE, "POST", drop)).status).toBe(201);
       // The same attempt sent again answers the same and is booked once.
       expect((await change(actors.BEARER_ALICE, "POST", drop)).status).toBe(201);
-      expect((await change(actors.BEARER_ALICE, "POST", { id: hers[0]!.id, move: { kind: "waste", tenths: 5, key: "zed-waste-0001" } })).status).toBe(201);
+      expect((await change(actors.BEARER_ALICE, "POST", { id: hers[0]!.id, key: "zed stout|11 gal keg", move: { kind: "waste", tenths: 5, key: "zed-waste-0001" } })).status).toBe(201);
       expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([{ countTenths: 14, onHandTenths: 29 }]);
       expect(((await (await moves(actors.BEARER_ALICE, hers[0]!.id)).json()) as { moves: { kind: string; tenths: number }[] }).moves
         .map((move) => `${move.kind}:${move.tenths}`)).toEqual(["waste:-5", "delivery:20", "count:14"]);
@@ -121,7 +121,7 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       // A second member of staff counts her line and records waste, then leaves. The count and the waste stand.
       runs(BOB, "verified");
       expect((await change(actors.BEARER_BOB, "PATCH", { id: hers[0]!.id, key: "zed stout|11 gal keg", countTenths: 30 })).status).toBe(200);
-      expect((await change(actors.BEARER_BOB, "POST", { id: hers[0]!.id, move: { kind: "waste", tenths: 5, key: "zed-waste-0002" } })).status).toBe(201);
+      expect((await change(actors.BEARER_BOB, "POST", { id: hers[0]!.id, key: "zed stout|11 gal keg", move: { kind: "waste", tenths: 5, key: "zed-waste-0002" } })).status).toBe(201);
       runs(BOB, "revoked");
       expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([{ countTenths: 30, onHandTenths: 25 }]);
       // She keeps the line, so she reads its whole record with his entries. No entry says who recorded it.
@@ -137,7 +137,7 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       expect(his.lines).toEqual([]);
       expect((await change(actors.BEARER_BOB, "PATCH", { id: hers[0]!.id, key: "zed stout|11 gal keg", countTenths: 0 })).status).toBe(400);
       expect(await (await change(actors.BEARER_BOB, "DELETE", { id: hers[0]!.id })).json()).toEqual({ removed: false });
-      expect((await change(actors.BEARER_BOB, "POST", { id: hers[0]!.id, move: { kind: "delivery", tenths: 20, key: "zed-drop-0002" } })).status).toBe(400);
+      expect((await change(actors.BEARER_BOB, "POST", { id: hers[0]!.id, key: "zed stout|11 gal keg", move: { kind: "delivery", tenths: 20, key: "zed-drop-0002" } })).status).toBe(400);
       expect((await moves(actors.BEARER_BOB, hers[0]!.id)).status).toBe(400);
       // The same product is his own line. It does not answer as one the pub already holds.
       expect((await change(actors.BEARER_BOB, "POST", { line: line("Zed stout") })).status).toBe(201);

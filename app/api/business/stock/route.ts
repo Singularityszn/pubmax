@@ -3,12 +3,14 @@
 //   GET    ?venueId=&line=                    -> 200 { ready, moves }   one line's newest moves
 //   POST   { venueId, line }                  -> 201 { added }   one line
 //   POST   { venueId, fromInvoices: true }    -> 201 { added }   the pub's confirmed invoice products
-//   POST   { venueId, id, move }              -> 201 {}          a delivery or waste: { kind, tenths, note?, key }
+//   POST   { venueId, id, key, move }         -> 201 {}          a delivery or waste: { kind, tenths, note?, key }
 //   PATCH  { venueId, id, key, countTenths, seen? } -> 200 { lastMove }   a count, saved as the operator goes
 //   PATCH  { venueId, id, line }              -> 200 {}
 //   DELETE { venueId, id }                    -> 200 { removed }
 // We draft the order. The pub sends it: no route here contacts a supplier.
 // Before migration 0333 is applied a read answers `ready: false` and a write answers 503 STOCK_NOT_READY.
+// `key` beside `id` is the line's product and pack as the screen showed it. A count or a move for a line that is
+// another product or pack now answers 400 and saves nothing.
 // `move.key` names the attempt. The same key sent again answers 201 and books nothing more.
 // `seen` is the line's `lastMove` as the screen read it. When the line has moved since, the count is not saved and
 // the answer is 409 STOCK_CHANGED with the line as it is now in `details.line`.
@@ -38,6 +40,8 @@ const DUPLICATE = () => publicApiError("That is already on your list.", "DUPLICA
 const FULL = () => publicApiError(`A list holds ${STOCK_LINES_MAX} lines. Remove one first.`, "STOCK_LIST_FULL", 400);
 const INVALID_MOVE = () => publicApiError("Send a delivery or waste, how many packs, and a key for the attempt.", "INVALID_STOCK_MOVE", 400);
 const NO_LINE = () => publicApiError("Choose a line.", "INVALID_REQUEST", 400);
+
+const isLineKey = (key: unknown): key is string => typeof key === "string" && key.length > 0 && key.length <= 170;
 
 function failed(error: unknown, line: string): Response {
   if (stockNotReady(error)) return publicApiError("Stock is not ready yet.", "STOCK_NOT_READY", 503);
@@ -85,8 +89,8 @@ export async function POST(request: Request): Promise<Response> {
   return change(request, async (venueId, body, accountId) => {
     if (body.fromInvoices === true) return jsonNoStore({ added: await addStockFromInvoices(venueId, accountId) }, { status: 201 });
     if (body.move !== undefined) {
-      if (typeof body.id !== "string" || !LINE_ID.test(body.id)) return NO_LINE();
-      const outcome = await recordStockMove(venueId, accountId, body.id, body.move);
+      if (typeof body.id !== "string" || !LINE_ID.test(body.id) || !isLineKey(body.key)) return NO_LINE();
+      const outcome = await recordStockMove(venueId, accountId, body.id, body.key, body.move);
       return outcome === "saved" ? jsonNoStore({}, { status: 201 }) : outcome === "missing" ? NO_LINE() : INVALID_MOVE();
     }
     const line = cleanStockLine(body.line);
@@ -104,7 +108,7 @@ export async function PATCH(request: Request): Promise<Response> {
     if (line === undefined) {
       const count = cleanStockTenths(countTenths, 0);
       const last = seen === undefined ? undefined : cleanSeenMove(seen);
-      if (count === null || last === null || typeof key !== "string" || !key || key.length > 170) return publicApiError("Send the count.", "INVALID_REQUEST", 400);
+      if (count === null || last === null || !isLineKey(key)) return publicApiError("Send the count.", "INVALID_REQUEST", 400);
       const outcome = await countStockLine(venueId, accountId, id, key, count, last);
       if (outcome === "missing") return NO_LINE();
       return "stale" in outcome

@@ -146,9 +146,11 @@ begin
 end $$;
 
 -- The one way to add any other move. `p_moves` is a list of
--- { line_id, line_key, kind, tenths, order_id, note, key }. A move names its
--- line by `line_id`, or by `line_key` alone when the caller knows only the
--- product: then it goes to the line of that product the pub uses, which is
+-- { line_id, line_key, kind, tenths, order_id, note, key }. `line_key` is the
+-- product and pack the caller means, and a move goes only to a line that is
+-- that product and pack now: a move sent for a line that was renamed since is
+-- not booked, as a count is not. With `line_id` it goes to that line. With
+-- `line_key` alone it goes to the line of that product the pub uses, which is
 -- the one counted last, and the oldest when none is counted. A move is
 -- booked only for a line the pub reads now, and never a `count`. A move whose
 -- key the line already holds is the same attempt sent again and is not booked
@@ -168,14 +170,14 @@ begin
   perform 1 from public.pub_stock_lines s
     where s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
       and exists (select 1 from jsonb_array_elements(p_moves) as m(move)
-        where case when m.move->>'line_id' is null then s.line_key = m.move->>'line_key' else s.id::text = m.move->>'line_id' end)
+        where s.line_key = m.move->>'line_key' and (m.move->>'line_id' is null or s.id::text = m.move->>'line_id'))
     order by s.id for update;
   with wanted as materialized (
     select distinct on (m.place) s.id as line_id, m.move, m.place
     from jsonb_array_elements(p_moves) with ordinality as m(move, place)
     join public.pub_stock_lines s
       on s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
-      and case when m.move->>'line_id' is null then s.line_key = m.move->>'line_key' else s.id::text = m.move->>'line_id' end
+      and s.line_key = m.move->>'line_key' and (m.move->>'line_id' is null or s.id::text = m.move->>'line_id')
     where m.move->>'kind' <> 'count'
     order by m.place, s.counted_at desc nulls last, s.created_at, s.id
   ), booked as (
