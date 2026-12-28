@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 
 import { openOverviewFold } from "../helpers/overviewFolds";
 import { describeFirstQuery, describeFirstSubmit, openPlanSuggestions } from "../helpers/planDescribeFirst";
@@ -17,6 +17,8 @@ const PASSWORD = process.env.SMOKE_USER_PASSWORD ?? "";
 const SAVE_VENUE = { id: "venue-xjf3n0", name: "Arnos Arms" };
 const SAVE_LIST = "Want to Visit";
 
+type SmokePlan = { id: string; memberToken: string; creation: Request };
+
 test.describe.configure({ mode: "serial" });
 
 test.describe("signed-in journeys", () => {
@@ -26,7 +28,7 @@ test.describe("signed-in journeys", () => {
   let assertNoPageErrors: () => void;
   let firewall: ReturnType<typeof watchFirewall>;
   // What this run created, so afterAll can undo it even when a journey fails.
-  const created: { plan?: { id: string; memberToken: string }; saved?: boolean } = {};
+  const created: { plan?: SmokePlan; saved?: boolean } = {};
 
   test.beforeAll(async ({ browser }) => {
     const context = await browser.newContext();
@@ -119,7 +121,7 @@ test.describe("signed-in journeys", () => {
     ]);
     expect(response.status()).toBe(201);
     const body = (await response.json()) as { plan: { plan: { id: string } }; memberToken: string };
-    created.plan = { id: body.plan.plan.id, memberToken: body.memberToken };
+    created.plan = { id: body.plan.plan.id, memberToken: body.memberToken, creation: response.request() };
     await expect(page).toHaveURL(new RegExp(`/plan/${created.plan.id}(?:#share)?$`));
     await expect(page.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
     await expect(page.getByText(`@${HANDLE}`, { exact: true }).first()).toBeVisible();
@@ -285,22 +287,16 @@ test.describe("signed-in journeys", () => {
 });
 
 /** Plans have no delete: abandoning is the end state a host can choose. */
-async function abandonPlan(page: Page, plan: { id: string; memberToken: string }) {
+async function abandonPlan(page: Page, plan: SmokePlan) {
+  const authorization = await plan.creation.headerValue("authorization");
+  if (!authorization) throw new Error("The smoke Plan was created without its host account.");
   const answer = await untilNot429(
-    () =>
-      page.evaluate(async ({ id, memberToken }) => {
-        const response = await fetch(`/api/plans/${id}`, {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ status: "abandoned", memberToken }),
-        });
-        return {
-          status: response.status,
-          headers: Object.fromEntries(response.headers.entries()),
-          url: response.url,
-        };
-      }, plan),
-    (value) => value,
+    () => page.request.patch(`/api/plans/${plan.id}`, {
+      headers: { authorization, "x-plan-seat": plan.memberToken },
+      data: { status: "abandoned" },
+      maxRedirects: 0,
+    }),
+    (response) => ({ status: response.status(), headers: response.headers(), url: response.url() }),
   );
-  expect(answer.status, `abandon Plan ${plan.id}`).toBe(200);
+  expect(answer.status(), `abandon Plan ${plan.id}`).toBe(200);
 }

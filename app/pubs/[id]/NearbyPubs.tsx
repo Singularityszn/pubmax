@@ -11,7 +11,7 @@ import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { haversineKm } from "@/lib/haversine";
 import { STATION_RADIUS_METRES } from "@/lib/stationPages";
 import { stations } from "@/lib/stationPageStations";
-import { stationSlug } from "@/lib/stationSearch";
+import { stationDisplayName, stationSlug } from "@/lib/stationSearch";
 import { lookupCanonicalVenue, readCityVenueIndex } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
@@ -158,7 +158,7 @@ export default function NearbyPubs({ nearest, priced, finished, station, cheaper
       ) : null}
       {station ? (
         <ul className="pubPage__nearby">
-          <li><Link<string> href={`/stations/${stationSlug(station.name)}` as Route} prefetch={false}>Pubs near {station.name} station</Link></li>
+          <li><Link<string> href={`/stations/${stationSlug(station.name)}` as Route} prefetch={false}>Pubs near {stationDisplayName(station.name)}</Link></li>
         </ul>
       ) : null}
     </section>

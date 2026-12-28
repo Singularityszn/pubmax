@@ -1,6 +1,7 @@
 // Operator proposals (Wayfinder 3.5) — the propose + review seam.
 //
 //   POST { venueId, type, payload }                    → 201 { proposal } (verified operator)
+//        a price the pub sent and we have not decided → 409 PRICE_BEING_CHECKED
 //        A deal the pub dated for one day is published at once and comes back `accepted`
 //        (ADR 0011, 27 December 2026 amendment). Everything else comes back `pending`.
 //   POST { action: "accept", id, note? }               → 200 { ok, materialized, fact } (moderator)
@@ -19,9 +20,8 @@
 // require the admin token (isModerator — moderator class). A hard durable write
 // failure answers 503.
 //
-// TRUSTED DATA IS UNTOUCHED. A proposal NEVER writes a venue fact. Only the
-// moderator ACCEPT branch — this file, the admin acceptance seam — materialises an
-// accepted payload into a served fact, and even then only as a `FactSource` of
+// Only dated deals bypass review. Openings wait for a moderator.
+// An accepted proposal becomes a served fact only as a `FactSource` of
 // authority `operator` (rank 0, factClaims.acceptedProposalFactSource): additive,
 // attributed evidence that surfaces as a conflict, never a silent overwrite.
 // An accepted drink price also becomes the pub's own report in the community
@@ -35,16 +35,16 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { publicApiError } from "@/lib/apiError";
 import { callerAuthIdentity } from "@/lib/authServer";
-import { correctionPrice } from "@/lib/businessPrices";
+import { correctionPrice, priceIsBeingChecked } from "@/lib/businessPrices";
 import { acceptedProposalFactSource } from "@/lib/factClaims";
 import { log } from "@/lib/log";
+import { OPENING_PREFIX, openingPayload } from "@/lib/pubOpenings";
 import { operatorServiceDay, toPublicOperatorFact } from "@/lib/operatorFacts";
 import {
   isOperatorProposalStatus,
   proposalServedValue,
   PUB_PUBLISHED_NOTE,
   publishesAtOnce,
-  pubPublishedDeals,
   toOperatorProposalDTO,
   validateOperatorProposal,
   type OperatorProposalDTO,
@@ -146,6 +146,10 @@ export async function POST(request: Request): Promise<Response> {
     }
   }
 
+  return submitProposal(request, body);
+}
+
+async function submitProposal(request: Request, body: Record<string, unknown>): Promise<Response> {
   // ── Create a proposal (verified operator only) ──────────────────────────────
   const identity = await callerAuthIdentity(request);
   if (!identity) {
@@ -183,11 +187,23 @@ export async function POST(request: Request): Promise<Response> {
       fixture = (await matchFixtures()).find((item) => item.key === body.screening);
       if (!fixture) return publicApiError("Choose an upcoming fixture.", "INVALID_PROPOSAL", 400);
     }
-    const input = fixture ? { venueId, type: "event", payload: screeningEvent(fixture) } : body;
+    const opening = body.opening && typeof body.opening === "object" ? openingPayload(body.opening, Date.now()) : null;
+    if ("opening" in body && (!opening || fixture)) {
+      return publicApiError("Choose a future time in the next seven days, seats and any room fee.", "INVALID_PROPOSAL", 400);
+    }
+    const input = opening ? { venueId, type: "offer", payload: opening } : fixture ? { venueId, type: "event", payload: screeningEvent(fixture) } : body;
     const result = validateOperatorProposal(input, identity.id);
     if (!result.ok) return publicApiError(result.error, "INVALID_PROPOSAL", 400);
+    if (!opening && result.fields.payload.body?.startsWith(OPENING_PREFIX)) {
+      return publicApiError("Use the table or private room form to confirm an opening.", "INVALID_PROPOSAL", 400);
+    }
     if (fixture) result.fields.payload.screening = fixture.key;
-    return jsonNoStore({ proposal: await fileProposal(result.fields) }, { status: 201 });
+    // A second send of a price we are still checking would give the moderator two cards for one price.
+    if (result.fields.type === "correction"
+      && priceIsBeingChecked(await operatorProposalsStore().listCorrectionsForVenue(venueId), result.fields.payload, venueId)) {
+      return publicApiError("We’re already checking that price.", "PRICE_BEING_CHECKED", 409);
+    }
+    return jsonNoStore({ proposal: opening ? await operatorProposalsStore().create(result.fields) : await fileProposal(result.fields) }, { status: 201 });
   } catch (err) {
     log("error", "operator_proposals.create_failed", {
       route: "POST /api/operator-proposals",
@@ -212,8 +228,11 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const nameOf = venueNameReader();
     const store = operatorProposalsStore();
-    const live = status === "pending" ? pubPublishedDeals(await store.listForReview("accepted"), operatorServiceDay(Date.now())) : [];
-    const proposals = await Promise.all([...live, ...await store.listForReview(status)]
+    const [live, queue] = await Promise.all([
+      status === "pending" ? store.listPublishedDeals(operatorServiceDay(Date.now())) : [],
+      store.listForReview(status),
+    ]);
+    const proposals = await Promise.all([...live, ...queue]
       .map(async (proposal) => ({ ...proposal, venueName: await nameOf(proposal.venueId) })));
     return jsonNoStore({ proposals }, { status: 200 });
   } catch (err) {

@@ -45,6 +45,7 @@
 // Reads and reader reports remain keyless. New contributions require configured
 // authentication plus a completed account profile.
 
+import { publicPriceReadLimit } from "@/lib/publicPriceReadLimit";
 import { submitMenuCheck } from "@/lib/menuCheck.server";
 import { communityWriteIsLimited } from "@/lib/communityWriteLimit.server";
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
@@ -625,6 +626,9 @@ export async function GET(request: Request): Promise<Response> {
       }
       return jsonNoStore({ presence: await readPublicPricePresence(venueIds) });
     }
+    const refusal = publicPriceReadLimit(request);
+    if (refusal) return refusal;
+
     if (searchParams.get("scope") === "provisional-base") {
       const venueIds = [...new Set(searchParams.getAll("venueId"))];
       if (
@@ -634,8 +638,6 @@ export async function GET(request: Request): Promise<Response> {
       ) {
         return publicApiError("Pick pubs from the visible map.", "INVALID_REQUEST", 400);
       }
-      // No budget: this answers from the same held index as `?drinkCategory=beer`
-      // below, so any number of reads costs the store one scan a minute.
       const result = await readProvisionalCommunityPriceVenueIds(venueIds);
       return jsonNoStore(
         result.degraded

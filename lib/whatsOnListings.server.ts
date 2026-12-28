@@ -45,6 +45,7 @@ export type LoadServedWhatsOnListingsOpts = {
 
 export type ServedWhatsOnListings = {
   rows: WhatsOnRow[];
+  publication?: WhatsOnRow["publication"];
   providerObservedAt: string | null;
   readStatus: "ready" | "degraded";
 };
@@ -93,7 +94,7 @@ function freshestObservedAt(rows: WhatsOnRow[]): string | null {
 function bundledNamesEventTonight(bundled: WhatsOnRow[], now: number): boolean {
   const tonight = tonightServiceWindow(now);
   return bundled.some(
-    (row) => eventIdentityKey(row) !== null && isOnTonight(row, now, tonight) && !isPastDated(row, now),
+    (row) => (row.publication || eventIdentityKey(row) !== null) && isOnTonight(row, now, tonight) && !isPastDated(row, now),
   );
 }
 
@@ -125,8 +126,10 @@ export async function loadServedWhatsOnListingsWithFreshness(
   const activeDurable = filterNotPast(durable, opts.now);
   const observedDurable =
     opts.window === "tonight" ? filterTonight(activeDurable, opts.now) : activeDurable;
+  const publication = opts.listingId ? (durable[0] ?? bundled[0])?.publication : undefined;
   return {
-    rows: preferDurableWhatsOn(durable, bundled, opts.now),
+    ...(publication && { publication }),
+    rows: preferDurableWhatsOn(durable, snap.failed ? bundled.filter(row => !row.publication) : bundled, opts.now),
     providerObservedAt: freshestObservedAt(observedDurable),
     readStatus: snap.failed ? "degraded" : "ready",
   };

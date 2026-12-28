@@ -40,18 +40,19 @@ function Editor({ children, onDone }: { children: ReactNode; onDone: () => void 
 function TimeEditor({ value, onSave }: { value: string; onSave: (value: string) => void }) {
   const [draft, setDraft] = useState(value);
   const [refused, setRefused] = useState(false);
-  const tonight = tonightLondonStartInput();
+  const now = new Date();
+  const tonight = tonightLondonStartInput(now);
   const pick = (next: string) => { setDraft(next); setRefused(false); };
   return (
     <Editor onDone={() => londonDateTimeInputToIso(draft, new Date()) ? onSave(draft) : setRefused(true)}>
       <div className="planNight__chips" role="group" aria-label="Day">
-        {tonight ? <Chip aria-pressed={draft === tonight} onClick={() => pick(tonight)}>{planNightWhen(tonight)}</Chip> : null}
-        {planDayChoices(draft).filter((choice) => !tonight || choice.label !== "Tonight").map((choice) => (
-          <Chip key={choice.value} aria-pressed={choice.chosen && draft !== tonight} onClick={() => pick(choice.value)}>{choice.label}</Chip>
+        {tonight ? <Chip aria-pressed={draft === tonight} onClick={() => pick(tonight)}>{planNightWhen(tonight, now)}</Chip> : null}
+        {planDayChoices(draft, now, tonight).map((choice) => (
+          <Chip key={choice.value} aria-pressed={choice.chosen} onClick={() => pick(choice.value)}>{choice.label}</Chip>
         ))}
       </div>
       <div className="planNight__chips planNight__chips--times" role="group" aria-label="Time">
-        {planTimeChoices(draft).map((choice) => (
+        {planTimeChoices(draft, now).map((choice) => (
           <Chip key={choice.value} aria-pressed={choice.chosen} disabled={choice.past} onClick={() => pick(choice.value)}>{choice.label}</Chip>
         ))}
       </div>
@@ -267,7 +268,7 @@ export default function PlanNightForm({
         </div>
         <div className="planNight__actions" hidden={editing !== null}>
           {message}
-          <Button type="button" shape="pill" size="large" data-night-row="start" aria-busy={busy || undefined} disabled={live && busy} onClick={() => start ? onFind() : open("start")}>{busy ? "Finding pubs…" : "Find pubs"}</Button>
+          <Button type="button" shape="pill" size="large" data-night-row="start" aria-busy={busy || undefined} disabled={live && busy} onClick={() => start ? onFind() : open("start")}>{busy ? "Finding pubs…" : pub ? "Build a crawl from this pub" : "Find pubs"}</Button>
           <Button type="button" variant="ghost" shape="pill" data-night-row="own" disabled={live && busy} onClick={onPickOwn}>Pick your own pubs</Button>
         </div>
       </section>
@@ -275,7 +276,7 @@ export default function PlanNightForm({
   );
 }
 
-/** Under More options once there is a start. Find pubs sends the words with the rest. */
+/** Under More options once there is a start. The main button sends the words with the rest. */
 export function PlanNightDescription({ value, disabled, onChange, onSubmit }: {
   value: string; disabled: boolean; onChange: (value: string) => void; onSubmit: () => void;
 }) {

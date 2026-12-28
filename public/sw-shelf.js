@@ -7,11 +7,15 @@
  * rule. If it fails to load, every navigation is network-first and the offline
  * ladder in sw.js still answers when the network is down.
  *
- * A shelved shell answers early only while it is no older than its page's own
- * revalidate window (SHELL_FRESH_FOR_MS). Within one deploy the CDN may hand
- * out a copy that old. Across a deploy the shelf is older than the network:
- * the first return visit in that window shows the previous deploy's document
- * and its build-time prices, and its network answer refreshes the shelf.
+ * A shelved shell answers early only while this browser has held it for no
+ * longer than its page's own revalidate window (SHELL_FRESH_FOR_MS), the time
+ * the CDN may hand one copy out. Across a deploy the shelf is older than the
+ * network: the first return visit in that window shows the previous deploy's
+ * document and its build-time prices, and its network answer refreshes the shelf.
+ * A reload that the browser marks gets the shelf only after a stall. Safari
+ * does not mark a reload that a script starts, so a page that reloads onto
+ * another deployment first takes the save time off its shell (expireShelf),
+ * and a page load bypasses the shelf until that ends.
  *
  *  - The static /app-entry document needs no other files. Reuse it for at
  *    most an hour. Its inline script reads the current city on every launch.
@@ -21,8 +25,8 @@
  *    HTTP cache lost is asked of the new deploy, and a failed lazy chunk takes
  *    the one-shot reload in lib/deploymentSkewRecovery.ts. The document
  *    renders per deploy, not per visitor (app/map/page.tsx).
- *  - "/" answers only after the network stalls. "/" redirects
- *    some queries in proxy.ts, and the shelf keys it by path alone.
+ *  - Bare "/" can use the same shortcut for this build's public home page.
+ *    Its own script decides where to go. Queries can redirect in proxy.ts.
  *  - A /map document twin (a town, a share card) renders per request, so no
  *    CDN copy bounds its shelf's age. It always waits for the network.
  */
@@ -38,6 +42,29 @@
     "/": 60 * 60 * 1000,
     "/map": 60 * 60 * 1000,
   };
+
+  // When this browser saved a shelved shell. The host's Date header cannot
+  // say: on a page the CDN holds it is the time of the render, hours earlier.
+  const SAVED_AT = "x-pubmax-entry-saved";
+
+  // The copy to shelve, marked with the time of this save. A redirected answer
+  // stays as it is, with no mark: a browser refuses one for a page load, and a
+  // rebuilt copy would hide that it was redirected.
+  function stamped(response) {
+    if (response.status !== 200 || response.redirected) return response;
+    const headers = new Headers(response.headers);
+    headers.set(SAVED_AT, String(Date.now()));
+    return new Response(response.body, { headers });
+  }
+
+  // How long this browser has held a shelved shell. A copy with no readable
+  // save time (an earlier worker saved it), or one saved after `now` (the clock
+  // went back), has no known age and counts as expired.
+  function heldForMs(response, now) {
+    const savedAt = response.headers.get(SAVED_AT) ?? "";
+    const held = /^\d+$/.test(savedAt) ? now - Number(savedAt) : -1;
+    return held >= 0 ? held : Infinity;
+  }
 
   // The build files a document loads by itself: the hashed scripts and
   // stylesheets in its own tags, under their exact URLs. A noModule script
@@ -59,10 +86,37 @@
   const MAX_BUILD_FILES = 200;
   const MAX_MAP_FILES = 24;
 
+  // A page answered from the shelf asks with this, and gets true when the
+  // network answer its own load saved names other build files than its own.
+  const REPLACED_ASK = "pubmax:held-page-replaced";
+  const MAX_WATCHED_PAGES = 20;
+  // A page says this before it reloads onto another deployment
+  // (lib/deploymentSkewRecovery.ts), and reloads when the worker has answered.
+  const STALE_SAY = "pubmax:held-page-stale";
+
   const AREA_CACHE = "pubmax-offline-areas-v1";
   const AREA_SCRIPT = "/offline-area.js?v=1";
+  // The campaign keys read by lib/posthogClient.ts. Other queries may need a
+  // server redirect (notably src=poster in proxy.ts) or a sign-in callback.
+  const CAMPAIGN_KEYS = new Set(["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]);
 
   function create(deps) {
+    async function freshHome(url) {
+      const version = new URL(scope.location.href).searchParams.get("v");
+      if (!version || scope.registration.waiting || scope.registration.installing) return;
+      const response = await freshShelf(url);
+      if (!response || response.status !== 200 || response.redirected) return;
+      if (response.url && response.url !== url.href) return;
+      const policy = response.headers.get("cache-control") || "";
+      if (!/^text\/html(?:;|$)/i.test(response.headers.get("content-type") || "") ||
+          !/(?:^|,)\s*(?:public|s-maxage=3600)\s*(?:,|$)/i.test(policy) ||
+          /no-cache/i.test(policy)) return;
+      // Activation can carry a complete page and its files over from an older build.
+      const html = await response.clone().text();
+      if (/<html\b[^>]*\sdata-dpl-id="([^"]+)"/i.exec(html)?.[1] === version &&
+          html.trimEnd().endsWith("</html>")) return response;
+    }
+
     async function missingAssetUrls(named) {
       const held = new Set();
       for (const name of await deps.assetCacheNames()) {
@@ -80,10 +134,42 @@
         : undefined;
       if (!freshForMs) return Promise.resolve(undefined);
       return deps.matchShelf(url.href).then((shelved) =>
-        shelved?.ok && deps.ageMs(shelved, Date.now()) <= freshForMs ? shelved : undefined);
+        shelved?.ok && heldForMs(shelved, Date.now()) <= freshForMs ? shelved : undefined);
     }
 
-    async function afterStall(network) {
+    // Takes the save time off every shell that can answer early, so none of
+    // them answers the reload of a page that leaves its build. Kept in the
+    // cache, not in memory: a restarted worker must still see it. The copy
+    // still opens when there is no network.
+    async function expireShelf() {
+      for (const path of Object.keys(SHELL_FRESH_FOR_MS)) {
+        const shelved = await freshShelf(new URL(path, scope.location.origin));
+        if (!shelved) continue;
+        const headers = new Headers(shelved.headers);
+        headers.delete(SAVED_AT);
+        await (await deps.caches.open(deps.shellCache)).put(path, new Response(shelved.body, { headers }));
+      }
+    }
+
+    // Never hold a ready network response behind a slow cache write. If expiry
+    // fails, keep bypassing early answers for the lifetime of this worker.
+    let expiry;
+
+    // By client id. Kept in memory: a restarted worker answers no, and that
+    // page stays as it is until its next wake check.
+    const replaced = new Map();
+
+    function watched(shelved, named, url, page) {
+      if (!page?.clientId || !page.saved) return shelved;
+      if (replaced.size >= MAX_WATCHED_PAGES) replaced.delete(replaced.keys().next().value);
+      replaced.set(page.clientId, page.saved.then(async () => {
+        const now = shellAssetUrls(await (await deps.matchShelf(url.href)).clone().text());
+        return now.size !== named.size || [...now].some((file) => !named.has(file));
+      }).catch(() => false));
+      return shelved;
+    }
+
+    async function waitForStall(network) {
       let timer;
       const timedOut = await Promise.race([
         network.then(() => false, () => false),
@@ -160,27 +246,61 @@
         }
       },
 
+      onMessage(event) {
+        const port = event.ports?.[0];
+        if (!port) return;
+        if (event.data?.type === STALE_SAY) {
+          expiry ??= expireShelf().then(() => { expiry = undefined; }, () => {});
+          event.waitUntil(expiry.then(() => port.postMessage(true)));
+        }
+        if (event.data?.type !== REPLACED_ASK) return;
+        const answer = replaced.get(event.source?.id) ?? Promise.resolve(false);
+        event.waitUntil(answer.then((yes) => port.postMessage(yes)));
+      },
+
       // The shelved shell that may answer this navigation now, or undefined
-      // when it must wait for the network.
-      async earlyAnswer(url, network) {
+      // when it must wait for the network. `page` is the client this load
+      // makes, the promise of its network answer being saved, and whether the
+      // load is a reload. A reload asks for the page as the host has it now,
+      // so the shelf answers it only after a stall.
+      async earlyAnswer(url, network, page) {
         if (url.pathname === "/offline.html" && url.search === "?areas=1") return this.offlineArea(url);
-        if (scope.navigator?.onLine === false) return;
+        if (scope.navigator?.onLine === false || expiry) return;
+        const early = !page?.reload;
+        if (url.pathname === "/" && url.search &&
+            (!url.searchParams.size || ![...url.searchParams.keys()].every((key) => CAMPAIGN_KEYS.has(key)))) return;
+        // Both the build-file check and the ordinary fallback use one deadline.
+        let deadline;
+        const afterStall = (request) => deadline ??= waitForStall(request);
         let failed = false;
         void network.catch(() => { failed = true; });
         if (url.origin === scope.location.origin && url.pathname === "/app-entry" && !url.search) {
           const entry = await deps.matchShelf(url.href).catch(() => undefined);
-          const age = Date.now() - Number(entry?.headers.get("x-pubmax-entry-saved"));
-          if (entry?.ok && age >= 0 && age <= SHELL_FRESH_FOR_MS["/map"]) return entry;
+          if (early && entry?.ok && heldForMs(entry, Date.now()) <= SHELL_FRESH_FOR_MS["/map"]) return entry;
           if (await afterStall(network)) return Response.redirect(new URL("/", url).href, 302);
           return undefined;
         }
-        if (url.pathname === "/map") {
-          const shelved = await freshShelf(url);
+        const home = url.href === scope.location.origin + "/";
+        async function completeShell() {
+          const shelved = home ? await freshHome(url) : await freshShelf(url);
           const named = shelved ? shellAssetUrls(await shelved.clone().text()) : new Set();
-          if (named.size > 0 && (await missingAssetUrls(named)).length === 0 && !failed) return shelved;
+          if (named.size > 0 && (await missingAssetUrls(named)).length === 0 && !failed) {
+            return watched(shelved, named, url, page);
+          }
+        }
+        if (home) {
+          const stalled = afterStall(network);
+          const quick = early && await Promise.race([completeShell().catch(() => undefined), stalled.then(() => undefined)]);
+          if (quick) return quick;
+          failed = true;
+          if (!(await stalled)) return;
+        } else if (url.pathname === "/map") {
+          const quick = early && await completeShell();
+          if (quick) return quick;
         }
         if (!(await freshShelf(url)) || !(await afterStall(network))) return undefined;
-        return freshShelf(url);
+        const late = await freshShelf(url);
+        return late && watched(late, shellAssetUrls(await late.clone().text()), url, page);
       },
     };
   }
@@ -205,5 +325,5 @@
     if (type === "text/javascript" || type === "application/javascript") return held;
   }
 
-  scope.shelf = { create, sharedAsset };
+  scope.shelf = { create, sharedAsset, stamped };
 })(self);

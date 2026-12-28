@@ -21,7 +21,7 @@ function answer(result: PlanPresentationResult): Response {
 
 export async function GET(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
-  const seat = await planSeatToken(request, id, undefined, { read: true });
+  const seat = await planSeatToken(request, id, undefined, { read: true, accountless: "presentation-read" });
   if ("response" in seat) return seat.response;
   return answer(await planPresentationStore.read(id, seat.token));
 }

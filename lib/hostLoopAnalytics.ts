@@ -16,7 +16,7 @@ export type HostLoopStep = "open" | "request" | "decide";
 export function trackHostLoopStep(
   step: HostLoopStep,
   outcome: CrewMutationOutcome | null,
-  crew?: SocialCrewReadDTO | SocialCrewPublicPreviewDTO | null,
+  crew?: SocialCrewReadDTO | Pick<SocialCrewPublicPreviewDTO, "kind"> | null,
 ): void {
   if (!outcome || outcome.replayed) return;
   if (step === "open" && outcome.code === "created" && outcome.crewId) trackEvent("open_crawl_opened");

@@ -22,6 +22,10 @@ const LIGHTHOUSE = "lighthouse@13.9.1";
 // PageSpeed has no GPU either: software WebGL gives /map the score it reports.
 const CHROME_FLAGS = "--headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --disable-gpu";
 const PAGES = { home: "/", map: "/map", plan: "/plan", pub: "/pubs/venue-eltcmh" };
+// Every response sends Cross-Origin-Opener-Policy: same-origin. A load that starts on about:blank
+// moves to a new renderer, and Chrome can commit the page there before the trace reaches it
+// (NO_NAVSTART). A load that starts on the same origin stays in the renderer the trace follows.
+const START_PAGE = "/robots.txt";
 const FORMS = ["mobile", "desktop"];
 const RUNS = 3;
 // The largest change between two scores of one commit (docs/PERFORMANCE_BUDGETS.md, "The speed score").
@@ -50,6 +54,7 @@ function load(url, form) {
     execFileSync(lighthouseBin, [
       url, "--quiet", "--output=json", `--output-path=${file}`,
       "--only-categories=performance", "--no-enable-error-reporting", `--chrome-flags=${CHROME_FLAGS}`,
+      `--blank-page=${new URL(START_PAGE, url)}`,
       ...(form === "desktop" ? ["--preset=desktop"] : []),
     ], { cwd: dir, stdio: ["ignore", "ignore", "inherit"], timeout: 180_000 });
     const { categories, audits, runtimeError } = JSON.parse(readFileSync(file, "utf8"));
@@ -67,7 +72,7 @@ function load(url, form) {
   }
 }
 
-/** Lighthouse sometimes records no trace (NO_NAVSTART). Only a load that gave no score is repeated. */
+/** Only a load that gave no score is repeated. It has no figure to judge, and its repeat is judged like any other load. */
 function lighthouse(url, form) {
   for (let attempt = 1; ; attempt += 1) {
     try {

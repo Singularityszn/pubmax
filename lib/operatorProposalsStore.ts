@@ -7,6 +7,7 @@ import type { OperatorFact } from "@/lib/operatorFacts";
 import { memoryOperatorFactsStore, operatorFactFromRow } from "@/lib/operatorFactsStore";
 import { storedVenueIds } from "@/lib/venueAliases";
 import {
+  PUB_PUBLISHED_NOTE,
   toOperatorProposalDTO,
   type OperatorProposal,
   type OperatorProposalDTO,
@@ -35,9 +36,10 @@ export type OperatorProposalStore = {
   create(fields: OperatorProposalFields, now?: number): Promise<OperatorProposalDTO>;
   /** Moderator review queue: proposals in a status, newest-first. Fail-soft ([]). */
   listForReview(status: OperatorProposalStatus): Promise<OperatorProposal[]>;
+  listPublishedDeals(serviceDay: string): Promise<OperatorProposal[]>;
   /** Accepted proposals for a venue (what a surface would fold into fact
-   *  resolution). Fail-soft ([]). */
-  listAcceptedForVenue(venueId: string): Promise<OperatorProposal[]>;
+   *  resolution). Throws if the full selection cannot be read. */
+  listAcceptedForVenue(venueId: string, screeningsSince?: string): Promise<OperatorProposal[]>;
   /** One pub's newest corrections, whatever we said to them. THROWS on a failed read. */
   listCorrectionsForVenue(venueId: string): Promise<OperatorProposal[]>;
   /** One pub's newest events and offers, whatever we said to them. THROWS on a failed read. */
@@ -79,12 +81,21 @@ export const memoryOperatorProposalStore: OperatorProposalStore = {
       .slice(0, MAX_PROPOSAL_ROWS);
   },
 
-  async listAcceptedForVenue(venueId) {
-    const venueIds = await storedVenueIds(venueId);
+  async listPublishedDeals(serviceDay) {
     return Array.from(byId.values())
-      .filter((p) => venueIds.includes(p.venueId) && p.status === "accepted")
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, MAX_PROPOSAL_ROWS);
+      .filter((p) => p.type === "offer" && p.status === "accepted"
+        && p.reviewerNote === PUB_PUBLISHED_NOTE && (p.payload.onDate ?? "") >= serviceDay)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+
+  async listAcceptedForVenue(venueId, screeningsSince) {
+    const venueIds = await storedVenueIds(venueId);
+    const selected = Array.from(byId.values())
+      .filter((p) => venueIds.includes(p.venueId) && p.status === "accepted"
+        && (!screeningsSince || (p.type === "event" && p.payload.screening && (p.payload.onDate ?? "") >= screeningsSince)))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    if (selected.length > MAX_PROPOSAL_ROWS) throw new Error("Incomplete accepted proposals");
+    return selected;
   },
 
   async listCorrectionsForVenue(venueId) {
@@ -226,20 +237,17 @@ export const supabaseOperatorProposalStore: OperatorProposalStore = {
     });
   },
 
-  async listAcceptedForVenue(venueId) {
+  async listAcceptedForVenue(venueId, screeningsSince) {
     return guard<OperatorProposal[]>({
       context: "listAcceptedForVenue",
-      message: "listAcceptedForVenue failed — returning none",
-      onError: () => [],
       run: async () => {
-        const { data, error } = await whereVenueIdIn(
-          admin().from(TABLE).select("*"),
-          await storedVenueIds(venueId),
-        )
-          .eq("status", "accepted")
-          .order("created_at", { ascending: false })
-          .limit(MAX_PROPOSAL_ROWS);
+        const query = whereVenueIdIn(admin().from(TABLE).select("*"), await storedVenueIds(venueId))
+          .eq("status", "accepted");
+        if (screeningsSince) query.eq("type", "event").not("payload->>screening", "is", null)
+          .gte("payload->>onDate", screeningsSince);
+        const { data, error } = await query.order("created_at", { ascending: false }).limit(MAX_PROPOSAL_ROWS + 1);
         if (error) throw new Error(error.message);
+        if (!data || data.length > MAX_PROPOSAL_ROWS) throw new Error("Incomplete accepted proposals");
         return (data ?? []).map((r) => fromRow(r as Record<string, unknown>));
       },
     });
@@ -277,6 +285,21 @@ export const supabaseOperatorProposalStore: OperatorProposalStore = {
         return (data ?? []).map((r) => fromRow(r as Record<string, unknown>));
       },
     });
+  },
+
+  async listPublishedDeals(serviceDay) {
+    const deals: OperatorProposal[] = [];
+    for (let offset = 0; ; offset += MAX_PROPOSAL_ROWS) {
+      const { data, error } = await admin().from(TABLE).select("*")
+        .eq("type", "offer").eq("status", "accepted").eq("reviewer_note", PUB_PUBLISHED_NOTE)
+        .gte("payload->>onDate", serviceDay)
+        .order("created_at", { ascending: false }).order("id", { ascending: true })
+        .range(offset, offset + MAX_PROPOSAL_ROWS - 1);
+      if (error) throw new Error(error.message);
+      const page = data ?? [];
+      deals.push(...page.map((row) => fromRow(row as Record<string, unknown>)));
+      if (page.length < MAX_PROPOSAL_ROWS) return deals;
+    }
   },
 
   async listAcceptedCorrections() {

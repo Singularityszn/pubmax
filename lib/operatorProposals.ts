@@ -115,12 +115,6 @@ export function publishesAtOnce({ type, payload }: Pick<OperatorProposalFields, 
   return type === "offer" && Boolean(payload.onDate);
 }
 
-/** Deals that pubs published themselves and that are on now or to come: what a moderator reads after the fact. */
-export function pubPublishedDeals(proposals: readonly OperatorProposal[], serviceDay: string): OperatorProposal[] {
-  return proposals.filter(({ status, reviewerNote, payload }) =>
-    status === "accepted" && reviewerNote === PUB_PUBLISHED_NOTE && (payload.onDate ?? "") >= serviceDay);
-}
-
 function isOperatorProposalType(v: unknown): v is OperatorProposalType {
   return typeof v === "string" && (OPERATOR_PROPOSAL_TYPES as readonly string[]).includes(v);
 }

@@ -1,5 +1,6 @@
+import { trackPlanCreation } from "@/lib/planAnalytics";
 import { laneSourceFromSearch, trackEvent, trackMeaningfulCoreAction } from "@/lib/analytics";
-import { recordPlanNudgeTrigger } from "@/lib/identityNudge";
+import { offlineOrMessage } from "@/lib/apiErrorMessage";
 import type { GeneratedPlanAnchor } from "@/components/plan/PlanComposer";
 import type { PlanningIntentSource } from "@/lib/planningIntent";
 
@@ -7,6 +8,12 @@ export type ServerPlanCreationAttribution = {
   created: boolean;
   grounded: boolean;
 };
+
+/** What the person reads when the save fails. A request that never got an answer throws a TypeError whose own text is the browser's, not ours. */
+export function planLockFailureText(caught: unknown): string {
+  if (caught instanceof TypeError) return offlineOrMessage("The plan could not be saved. Try again.");
+  return caught instanceof Error ? caught.message : "The plan could not be created.";
+}
 
 /** Validate attribution returned by POST /api/plans; never source it from draft storage. */
 export function serverPlanCreationAttribution(value: unknown): ServerPlanCreationAttribution | null {
@@ -76,7 +83,6 @@ function responseEventToken(
 export function trackPlanLockEvents(
   body: Parameters<typeof planAcceptanceTelemetry>[0],
   attribution: NonNullable<ReturnType<typeof serverPlanCreationAttribution>>,
-  planId: string,
   planAnchor: Parameters<typeof planDraftSavedTelemetry>[1],
   completeStops: Parameters<typeof planDraftSavedTelemetry>[2],
 ): void {
@@ -106,9 +112,5 @@ export function trackPlanLockEvents(
   if (attribution.created && laneSource) {
     trackEvent("lane_to_plan", { source: laneSource, stops: completeStops.length });
   }
-  if (attribution.created) trackEvent("plan_created", { count: completeStops.length });
-  // First high-intent action → arm the signed-out account nudge (self-gates
-  // on auth/cooldown; browsing was never gated). In the native shell this
-  // wins over the push prompt, which defers via isIdentityNudgePending().
-  if (attribution.created) recordPlanNudgeTrigger(planId);
+  trackPlanCreation(attribution.created, completeStops);
 }

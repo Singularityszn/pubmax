@@ -11,7 +11,7 @@
  * suite's cluster and lose its database when that suite stopped.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { constants, cpSync, mkdtempSync, writeFileSync } from "node:fs";
+import { closeSync, constants, cpSync, mkdtempSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -31,6 +31,7 @@ import {
 
 const BOOT_ATTEMPTS = 5;
 const LOG_TAIL_LINES = 30;
+const LOG_TAIL_BYTES = 8_000;
 
 /** A port the kernel had free a moment ago. Another process may take it before you bind. */
 export async function pickPort() {
@@ -58,19 +59,26 @@ async function bootPostmaster({ postgres, psql, dataDir, settings }) {
       join(dataDir, "postgresql.auto.conf"),
       [`port = ${port}`, ...settings].join("\n") + "\n",
     );
+    // The server log goes to a file, never a pipe. A pipe drains only when this
+    // process's event loop turns, and a proof that calls psql synchronously does
+    // not turn it. Each refused statement is a log line, so a long run of them
+    // filled the pipe (64 KB on Linux), the next backend blocked on its own log
+    // line outside every timeout, and the suite never ended.
+    const logPath = join(dataDir, "harness-server.log");
+    const logFile = openSync(logPath, "w");
     const server = spawn(
       postgres,
       ["-D", dataDir, "-k", dataDir, "-p", String(port), "-h", "127.0.0.1"],
-      { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, LC_ALL: "C" } },
+      { stdio: ["ignore", logFile, logFile], env: { ...process.env, LC_ALL: "C" } },
     );
-    let log = "";
-    const keep = (chunk) => {
-      log = (log + String(chunk)).slice(-8_000);
+    closeSync(logFile);
+    const log = () => {
+      try {
+        return readFileSync(logPath, "utf8").slice(-LOG_TAIL_BYTES);
+      } catch {
+        return "";
+      }
     };
-    server.stdout?.on("data", keep);
-    server.stderr?.on("data", keep);
-    // The exit code can land before the pipes hand over their last lines;
-    // "close" waits for both, so the log is whole before it is read.
     const closed = new Promise((resolve) => server.once("close", () => resolve()));
 
     const probe = ["-h", dataDir, "-p", String(port), "-U", "postgres", "-d", "postgres", "-c", "select 1"];
@@ -78,7 +86,7 @@ async function bootPostmaster({ postgres, psql, dataDir, settings }) {
       if (server.exitCode !== null || server.signalCode !== null) break;
       try {
         execFileSync(psql, probe, { stdio: "pipe" });
-        return { server, port, log: () => log, closed };
+        return { server, port, log, closed };
       } catch {
         await sleep(100);
       }
@@ -86,12 +94,12 @@ async function bootPostmaster({ postgres, psql, dataDir, settings }) {
     if (server.exitCode === null && server.signalCode === null) {
       server.kill("SIGKILL");
       await closed;
-      throw new Error(`PostgreSQL failed to start:\n${log.trim()}`);
+      throw new Error(`PostgreSQL failed to start:\n${log().trim()}`);
     }
     await Promise.race([closed, sleep(2_000)]);
-    if (boot + 1 < BOOT_ATTEMPTS && /Address already in use/.test(log)) continue;
+    if (boot + 1 < BOOT_ATTEMPTS && /Address already in use/.test(log())) continue;
     throw new Error(
-      `PostgreSQL exited with code ${server.exitCode ?? server.signalCode} before accepting connections.\n${log.trim()}`,
+      `PostgreSQL exited with code ${server.exitCode ?? server.signalCode} before accepting connections.\n${log().trim()}`,
     );
   }
 }

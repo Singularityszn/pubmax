@@ -48,10 +48,12 @@ const MatchFixturePicker = lazyPanel(
 export type OperatorRailPanelProps = {
   venueId: string;
   venueName: string;
+  /** What the door calls the venue: "pub" or "bar". */
+  venueNoun: string;
 };
 
 const EVIDENCE_LABELS: Record<OperatorEvidenceKind, string> = {
-  "email-domain": "An email on the pub's website domain",
+  "email-domain": "An email on your website domain",
   phone: "A phone answered behind the bar",
   document: "A document (licence, lease, or letterhead)",
 };
@@ -71,7 +73,7 @@ export default function OperatorRailPanel(props: OperatorRailPanelProps) {
   return <VenuePanel key={`${props.venueId}:${session?.user.id}:${accountRevision}`} {...props} />;
 }
 
-function VenuePanel({ venueId, venueName }: OperatorRailPanelProps) {
+function VenuePanel({ venueId, venueName, venueNoun }: OperatorRailPanelProps) {
   const { session, loading, configured } = useAuth();
   const signedIn = Boolean(session);
 
@@ -196,7 +198,7 @@ function VenuePanel({ venueId, venueName }: OperatorRailPanelProps) {
   if (loading || !signedIn) {
     return (
       <section className="operatorRail" aria-label={`Run ${venueName}`}>
-        <Link<string> className="operatorRailTrigger" prefetch={false} href={BUSINESS_PATH}>Run this pub?</Link>
+        <Link<string> className="operatorRailTrigger" prefetch={false} href={BUSINESS_PATH}>Run this {venueNoun}?</Link>
       </section>
     );
   }
@@ -208,7 +210,7 @@ function VenuePanel({ venueId, venueName }: OperatorRailPanelProps) {
     <section className="operatorRail" aria-label={`Run ${venueName}`}>
       {!open ? (
         <button type="button" className="operatorRailTrigger" onClick={() => setOpen(true)}>
-          Run this pub?
+          Run this {venueNoun}?
         </button>
       ) : (
         <div className="operatorRailCard">

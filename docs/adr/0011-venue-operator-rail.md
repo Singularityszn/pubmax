@@ -56,7 +56,7 @@ and what must not be built yet (payments theatre, city splash).
 
 ## Amendment, 27 December 2026: a pub's own deal for one day shows at once
 
-**Status:** Proposed. It waits for the captain's decision.
+**Status:** Accepted on 28 December 2026.
 
 **Why.** A deal for tonight is worth nothing tomorrow. Review before
 publication means a person must open the admin console before the night
@@ -73,7 +73,7 @@ ends its own deal at once on its page.
 
 **What does not change.**
 
-- A price, a correction, a response, an event and a deal with no day keep
+- A price, a correction, a response, an event, a table or room opening and a deal with no day keep
   review before publication.
 - The deal is words. It writes no price row, so it cannot overwrite a price we
   observed, set a pin, or enter the price or cheapest-pint ranking. The ESLint

@@ -7,7 +7,7 @@
 
 import { presentableNightOutPlaceDescription as presentableDescription } from "@/lib/nightOutPlaceContract.mjs";
 import { cleanText } from "@/lib/textClean";
-import { UK_BASE_ID_PREFIX } from "@/lib/ukBasePubs";
+import { UK_BASE_ID_PREFIX } from "@/lib/cityVenueIds";
 
 export const MAX_WANTED_NOTE = 140;
 export const MAX_WANTED_RAW_PASTE = 500;

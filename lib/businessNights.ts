@@ -1,4 +1,5 @@
 import type { OperatorProposal } from "@/lib/operatorProposals";
+import { OPENING_PREFIX, publishedOpening } from "@/lib/pubOpenings";
 
 /** Why a pub took down its own word. The key is kept with the decision and the words are shown. */
 export const PUB_END_REASONS = {
@@ -25,15 +26,15 @@ export function pubEndNote(reason: PubEndReason): string {
 }
 
 /**
- * Where one thing the pub sent stands. `missed` is a day that passed before we checked it.
+ * Where one thing the pub sent stands. `missed` is a listing that expired before we checked it.
  * `declined` is our no, and `withdrawn` is the pub's own.
  */
 type SentNightState = "waiting" | "live" | "ended" | "missed" | "declined" | "withdrawn";
 
-/** A quiz, a match or a deal as the pub that sent it reads it. */
+/** A quiz, a match, an opening or a deal as the pub that sent it reads it. */
 export type SentNight = {
   id: string;
-  kind: "event" | "deal";
+  kind: "event" | "deal" | "opening";
   title: string;
   /** The pub's own words for when, or a deal's times and conditions. */
   detail: string | null;
@@ -50,18 +51,21 @@ export function isOpenSentNight(night: Pick<SentNight, "state">): boolean {
   return night.state === "waiting" || night.state === "live";
 }
 
-function sentNight(proposal: OperatorProposal, serviceDay: string): SentNight | null {
+function sentNight(proposal: OperatorProposal, serviceDay: string, now: number): SentNight | null {
   const { title, body, startsAt, onDate } = proposal.payload;
   if ((proposal.type !== "event" && proposal.type !== "offer") || !title) return null;
   const note = proposal.reviewerNote ?? null;
   const pubReason = note?.startsWith(PUB_NOTE) ? note.slice(PUB_NOTE.length) : null;
-  const over = onDate !== undefined && onDate < serviceDay;
+  const opening = proposal.type === "offer" && body?.startsWith(OPENING_PREFIX);
+  const over = opening
+    ? !publishedOpening({ kind: proposal.type, title, body: body ?? null, onDate: onDate ?? null, publishedAt: proposal.reviewedAt ?? proposal.createdAt }, now)
+    : onDate !== undefined && onDate < serviceDay;
   const state: SentNightState = proposal.status === "declined" ? (isPubEndReason(pubReason) ? "withdrawn" : "declined")
     : proposal.status === "pending" ? (over ? "missed" : "waiting")
     : over ? "ended" : "live";
   return {
     id: proposal.id,
-    kind: proposal.type === "offer" ? "deal" : "event",
+    kind: opening ? "opening" : proposal.type === "offer" ? "deal" : "event",
     title,
     detail: (proposal.type === "offer" ? body : startsAt) ?? null,
     onDate: onDate ?? null,
@@ -72,8 +76,8 @@ function sentNight(proposal: OperatorProposal, serviceDay: string): SentNight | 
 }
 
 /** What the pub sent, newest first: every row it can still end, then the last few that closed. */
-export function sentNights(proposals: readonly OperatorProposal[], serviceDay: string): SentNight[] {
-  const nights = proposals.map((proposal) => sentNight(proposal, serviceDay)).filter((night) => night !== null);
+export function sentNights(proposals: readonly OperatorProposal[], serviceDay: string, now: number): SentNight[] {
+  const nights = proposals.map((proposal) => sentNight(proposal, serviceDay, now)).filter((night) => night !== null);
   const closed = nights.filter((night) => !isOpenSentNight(night)).slice(0, CLOSED_ROWS_SHOWN);
   return nights.filter((night) => isOpenSentNight(night) || closed.includes(night));
 }

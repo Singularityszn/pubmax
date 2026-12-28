@@ -142,7 +142,8 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
     setPending(true);
     try {
       await restorePlanCapability(planId);
-      const response = await fetch(endpoint, {
+      if (!isCurrent()) return;
+      const response = await fetchPlanSeat(endpoint, {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ venueId: data.get("venueId"), startTime }),
       });

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test as base } from "./helpers/ownClientIp";
-import { completeRealPlanHostOnboarding, planReadHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, planReadHeaders, planWriteHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
 
 const test = base.extend<{ realHost: Awaited<ReturnType<typeof seedRealPlanHost>> }>({
   realHost: async ({ page }, provide) => {
@@ -32,7 +32,7 @@ test("host settings, guest reveals, table finding and stranger refusal", { tag: 
   const host = await created.json();
   const id: string = host.plan.plan.id;
   const arrival = await page.request.post(`/api/plans/${id}/actions`, {
-    headers: { "idempotency-key": randomUUID(), authorization: `Bearer ${host.memberToken}`, "x-real-ip": ownClientIp },
+    headers: { "idempotency-key": randomUUID(), ...planWriteHeaders(realHost.accessToken, host.memberToken, ownClientIp) },
     data: {
       type: "arrived",
       stopPosition: 0,

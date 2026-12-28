@@ -1,3 +1,4 @@
+import { trackPlanCreation, type PlanCreationResponse } from "@/lib/planAnalytics";
 import type { CityId } from "@/lib/cities";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { transitionFairPintSave } from "@/lib/fairPintTransitions";
@@ -22,13 +23,6 @@ import { isClassicPlanInviteToken, planInviteShareUrl } from "@/lib/planCrewInvi
 import { writePlanCapability } from "@/lib/planSessionCapability";
 import { dismissMapFirstVisitArrival } from "@/lib/mapFirstVisitArrival";
 import { recordShare, shareNightObject } from "@/lib/shareSheet";
-
-type CreatedPlan = {
-  plan?: { plan?: { id?: unknown; inviteToken?: unknown }; inviteToken?: unknown };
-  memberToken?: unknown;
-  error?: unknown;
-  created?: boolean;
-};
 
 export function useFairPintSave(last: FairPintDrawn) {
   const { user, accountRevision } = useAuth();
@@ -99,7 +93,7 @@ export function useFairPintSave(last: FairPintDrawn) {
             });
       attempted.current = { scope, payload };
       setAttemptedScope(scope);
-      const { response, body } = await authedActionJson<CreatedPlan | null>("/api/plans", {
+      const { response, body } = await authedActionJson<PlanCreationResponse | null>("/api/plans", {
         method: "POST",
         signal: controller.signal,
         headers: { "content-type": "application/json", "idempotency-key": last.generated.operationKey },
@@ -113,6 +107,7 @@ export function useFairPintSave(last: FairPintDrawn) {
       }
       const id = body?.plan?.plan?.id;
       if (!response.ok || !isPlanId(id)) throw new Error("Save failed");
+      trackPlanCreation(body?.created, body?.plan?.stops);
       if (typeof body?.memberToken === "string")
         writePlanCapability(id, { token: body.memberToken, collaborationAuthorized: true, role: "host" });
       const token = body?.plan?.inviteToken ?? body?.plan?.plan?.inviteToken;

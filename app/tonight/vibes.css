@@ -10,6 +10,7 @@
   padding: 0 var(--space-4);
 }
 .vibesNights, .vibesPicks { min-width: 0; }
+.vibesHostedLink { grid-column: 1 / -1; margin-block: var(--space-3); }
 .vibesNights { grid-column: 1 / -1; }
 .vibesFirstNight, .vibesNext .vibesNightCard {
   display: grid;

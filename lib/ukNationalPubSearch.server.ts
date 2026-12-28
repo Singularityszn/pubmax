@@ -30,15 +30,11 @@ export type UkNationalPubHit = {
   lng: number;
 };
 
-type IndexRow = {
-  id: string;
-  osmRef: string;
-  name: string;
+export type NationalPubRow = Readonly<UkNationalPubHit & { osmRef: string }>;
+
+type IndexRow = NationalPubRow & {
   search: string;
   formerSearch?: string;
-  address: string;
-  lat: number;
-  lng: number;
 };
 
 let rows: IndexRow[] | null = null;
@@ -136,7 +132,11 @@ function getRows(): IndexRow[] | null {
   }
 }
 
-/** Imports need all candidates, including closed pubs, before resolving a name. */
+/** Shared source rows. Importers apply display names and current closures when selecting candidates. */
+export function getUkNationalPubRows(): readonly NationalPubRow[] | null {
+  return getRows();
+}
+
 export function getUkNationalPubCatalog(): {
   status: "ready" | "degraded";
   pubs: (UkNationalPubHit & { closed: boolean })[];

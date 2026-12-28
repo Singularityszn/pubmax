@@ -19,6 +19,7 @@ import { importFenceRule } from "./lib/importFenceLint.mjs";
 import { DEAL_HONESTY_FENCE_CONFIG, dealSurfaceFiles } from "./lib/dealHonestyLint.mjs";
 import { ROUTER_CACHE_FENCE_CONFIG } from "./lib/routerCacheFence.mjs";
 import { namedFiles, STATUS_WRITER_FENCE_CONFIG } from "./lib/statusWriterFence.mjs";
+import { TIMEZONE_SUITE_FENCE_CONFIG } from "./lib/timezoneSuiteFence.mjs";
 
 const goneAvatarSurfaces = avatarExclusionFiles.filter((file) => !existsSync(new URL(file, import.meta.url)));
 if (goneAvatarSurfaces.length > 0) {
@@ -264,6 +265,31 @@ const eslintConfig = [
     rules: { "lib-layer/imports": "error" },
   },
   {
+    // Each file needs one constant or one check. The module refused here owns it together with a
+    // layer of data or code, and put 20 to 79 KB of script on a page's first load.
+    files: ["lib/{wanted,loggedPints,openCrawl,socialCrew,addLink}.ts", "components/plan/PlanStopList.tsx"],
+    plugins: {
+      "first-load": {
+        rules: {
+          imports: importFenceRule(
+            [
+              [/^@\/lib\/ukBasePubs$/, ["lib/wanted.ts", "lib/loggedPints.ts"], "@/lib/cityVenueIds"],
+              [/^@\/lib\/plan$/, ["lib/openCrawl.ts", "lib/socialCrew.ts"], "@/lib/planStopCount"],
+              [/^@\/lib\/profiles$/, ["lib/addLink.ts"], "@/lib/profileHandle"],
+              [/^@\/lib\/planComposerHandoff$/, ["components/plan/PlanStopList.tsx"], "@/lib/planCopy"],
+            ].map(([pattern, onlyIn, leaf]) => ({
+              pattern,
+              onlyIn,
+              valueOnly: true,
+              message: `This import puts a whole layer on a page's first load. Read the value from ${leaf}.`,
+            })),
+          ),
+        },
+      },
+    },
+    rules: { "first-load/imports": "error" },
+  },
+  {
     // Schema-generated output grows with migrations, not hand-written module complexity.
     files: ["types/database.ts"],
     rules: { "max-lines": "off" },
@@ -283,6 +309,7 @@ const eslintConfig = [
   ...OPERATOR_FACTS_FENCE_CONFIG,
   ...PINT_DROP_FENCE_CONFIG,
   ...DEAL_HONESTY_FENCE_CONFIG,
+  ...TIMEZONE_SUITE_FENCE_CONFIG,
 ];
 
 export default eslintConfig;

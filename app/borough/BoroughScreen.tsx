@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import GuidePubClicks from "@/components/guides/GuidePubClicks";
+import StartPlanLink from "@/components/plan/StartPlanLink";
 import Screen from "@/components/ui/screen";
 
 // The head both borough surfaces share (docs/design/LAUNCH_SCREENS.md): the
@@ -20,6 +21,7 @@ export default function BoroughScreen({
   mapLabel,
   stationLink = false,
   nightHref = null,
+  singlePub = null,
   children,
 }: {
   kicker: ReactNode;
@@ -31,6 +33,7 @@ export default function BoroughScreen({
   stationLink?: boolean;
   /** The planner with a first pub from this page. Not together with `stationLink`: the quiet row holds two doors. */
   nightHref?: Route | null;
+  singlePub?: { id: string; name: string } | null;
   children?: ReactNode;
 }) {
   return (
@@ -44,6 +47,11 @@ export default function BoroughScreen({
       primary={<Link<string> prefetch={false} href={mapHref}>{mapLabel}</Link>}
       secondary={<>
         {nightHref ? <Link<string> prefetch={false} href={nightHref} data-guide-plan>Plan a night</Link> : null}
+        {singlePub && !nightHref ? (
+          <StartPlanLink stops={[singlePub]} draftTitle={`Meet at ${singlePub.name}`} data-guide-plan>
+            Meet at {singlePub.name}
+          </StartPlanLink>
+        ) : null}
         <Link prefetch={false} href="/near">Find my pint</Link>
         {stationLink ? <Link prefetch={false} href="/stations">Browse pubs by station</Link> : null}
       </>}

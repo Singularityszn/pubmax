@@ -1,5 +1,6 @@
 "use client";
 
+import type { ResidentBasePubs } from "./useUkBaseStreaming";
 import { useMapPinVenues } from "@/components/map/pubmap/useMapPinVenues";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { provisionalPintDropVenueIds } from "@/lib/venues";
@@ -299,7 +300,7 @@ export function useLiveMapPins(
   const [ukBaseStatus, setUkBaseStatus] =
     useState<UkBaseStreamStatus>("loading");
   /** Resident streamed base pubs (padded viewport), for map-search name match. */
-  const [residentUkBasePubs, setResidentUkBasePubs] = useState<UkBasePub[]>([]);
+  const [{ pubs: residentUkBasePubs, loggedPints }, setResidentUkBasePubs] = useState<ResidentBasePubs>(() => ({ pubs: [], loggedPints: new Map() }));
   const mapListBaseStatus = listBaseStatus(ukBaseStatus, (coffeeInView ?? cityVenuesInView).length, (coffeeRowsInView ?? mapVenueListVenues).length);
   // An area states its lowest listed pint. It cannot say which of its pubs pass any other filter.
   const priceAreasApply = !savedOnly && !namedBeer && !effectiveMapFilters.openNow && !priceBanded.narrowed && !mapFiltersNeedVenueFacts(effectiveMapFilters);
@@ -349,6 +350,6 @@ export function useLiveMapPins(
     openNowStateById, nearbyMapResultForView, nearMeFilters, nearMeCount, setNearMeListed, kindVisibleMapVenues, baseKindFilter, hiddenOverview, priceBanded, canvasVenues,
     pinPriceStandings, experienceLensPrices, activeLensPrices, activeLensNoun, mapVenueListVenues,
     mapVenueListInput, explorePin, setExplorePin, renderedBasePubs, setRenderedBasePubs, ukBaseStatus, mapListBaseStatus, priceAreasApply,
-    setUkBaseStatus, residentUkBasePubs, setResidentUkBasePubs,
+    setUkBaseStatus, residentUkBasePubs, setResidentUkBasePubs, loggedPints,
   };
 }

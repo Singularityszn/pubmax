@@ -78,6 +78,19 @@ afterEach(() => vi.restoreAllMocks());
 
 const TODAY = () => londonDayKey(new Date());
 
+it("keeps dishes on separate private visits to an indexed restaurant without a drink", async () => {
+  const restaurant = [...(await getVenueIndex()).values()].find((venue) => venue.kind === "restaurant");
+  expect(restaurant).toBeDefined();
+  for (const [visitedOn, review] of [["2025-02-02", "Dish: Pie #lunch"], ["2025-02-03", "Dish: Soup #lunch"]]) {
+    const res = await POST(post({ venueId: restaurant!.id, visitedOn, review }));
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ shared: false, entry: { visitedOn, review, visibility: "private" } });
+  }
+  expect((await (await GET(get())).json()).entries).toHaveLength(2);
+  signIn(BOB, "bob");
+  expect((await (await GET(get())).json()).entries).toEqual([]);
+});
+
 describe("monthly Wrapped on the owner's Diary read", () => {
   const wrapped = (headers?: HeadersInit) => GET(new Request(
     "http://localhost/api/diary?wrapped=2025-01&handle=alice", { headers },

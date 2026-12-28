@@ -24,7 +24,8 @@ import { clearPersistentPlanMutationKey, persistentPlanMutationKey } from "@/lib
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { discardBody } from "@/lib/responseBody";
-import { clearPlanMemberProjectionRead, readPlanMemberResult, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import { readPlanMemberResult, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import { useAccountlessSeat } from "@/components/plan/useGuestPlans";
 import { planInviteIsMalformed, usePlanInviteToken } from "@/components/plan/usePlanInviteToken";
 
 /** The server refused this invite for good: not the account, and not a moment to retry. */
@@ -92,6 +93,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
   const userId = user?.id ?? null;
   const accountIdRef = useRef(userId);
   const session = useViewerSession();
+  const accountlessSeat = useAccountlessSeat(planId);
   // A seat goes out under the handle the server read for this account, so the
   // device's stored handle never stands in for it here.
   const account = planAccountGate({
@@ -204,9 +206,8 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
     return () => {
       activeScope.current = null;
       discardCrewReads();
-      clearPlanMemberProjectionRead(planId);
     };
-  }, [crewScope, discardCrewReads, planId]);
+  }, [crewScope, discardCrewReads]);
 
   const sessionReady = Boolean(memberToken) || sessionCheckedPlanId === planId;
   const restoreAttempt = useRef({ planId, identityResolved, sessionAttempt, attempted: false });
@@ -262,9 +263,9 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
     fetchPlanSeat(`/api/plans/${planId}/invites/redeem`, {
       method: "POST",
       signal: controller.signal,
-      headers: { "content-type": "application/json", authorization: `Bearer ${memberToken}` },
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ inviteToken }),
-    })
+    }, { seat: memberToken })
       .then(async (response) => ({ response, body: await response.json().catch(() => null) }))
       .then(({ response, body }) => {
         if (!response.ok) {
@@ -519,7 +520,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
             {account === "sign-in" ? "Sign in to join" : account === "claim" ? "Choose a handle to join" : "I’m in"}
           </button>
         </form>
-      ) : (
+      ) : accountlessSeat ? null : (
         <div className="planCrew__presence" role="group" aria-label="Update your status">
           {(Object.keys(STATUS_LABELS) as CrewPresenceStatus[]).map((status) => (
             <button

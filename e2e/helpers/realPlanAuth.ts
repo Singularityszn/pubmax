@@ -8,6 +8,10 @@ export function planReadHeaders(accessToken: string, seat = "__pubmax_http_only_
   return { authorization: `Bearer ${accessToken}`, "x-plan-seat": seat };
 }
 
+export function planWriteHeaders(accessToken: string, seat: string, ownClientIp: string) {
+  return { ...planReadHeaders(accessToken, seat), "x-real-ip": ownClientIp };
+}
+
 /**
  * The Plan session read a signed-in page makes as its account. A read sent before
  * Supabase answers carries no account and can finish first, or be cancelled.
@@ -184,9 +188,8 @@ export async function createReadyPlan(
   const body = (await created.json()) as { memberToken: string; plan: { plan: { id: string } } };
   const planId = body.plan.plan.id;
   const ready = await api.patch(`/api/plans/${planId}`, {
-    headers: { "x-real-ip": ownClientIp },
+    headers: planWriteHeaders(accessToken, body.memberToken, ownClientIp),
     data: {
-      memberToken: body.memberToken,
       status: "ready",
       context: {
         nightArea: "clapham",

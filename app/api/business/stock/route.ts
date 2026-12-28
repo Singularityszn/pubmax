@@ -1,0 +1,102 @@
+// A pub's short stock list, its counts and what to order, for its verified operator only.
+//   GET    ?venueId=                          -> 200 BusinessStock
+//   POST   { venueId, line }                  -> 201 { added }   one line
+//   POST   { venueId, fromInvoices: true }    -> 201 { added }   the pub's confirmed invoice products
+//   PATCH  { venueId, id, key, countTenths }       -> 200 {}          a count, saved as the operator goes
+//   PATCH  { venueId, id, line }              -> 200 {}
+//   DELETE { venueId, id }                    -> 200 { removed }
+// We draft the order. The pub sends it: no route here contacts a supplier.
+// Before migration 0333 is applied a read answers `ready: false` and a write answers 503 STOCK_NOT_READY.
+
+import { publicApiError } from "@/lib/apiError";
+import { jsonNoStore } from "@/lib/apiResponses";
+import { boundedJson } from "@/lib/boundedRequest.server";
+import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
+import { addStockFromInvoices, readBusinessStock } from "@/lib/businessStock.server";
+import { log } from "@/lib/log";
+import { cleanStockLine, cleanStockTenths, STOCK_LINES_MAX } from "@/lib/pubStock";
+import { pubStockStore, stockNotReady } from "@/lib/pubStockStore";
+import { assertServerEnv } from "@/lib/serverEnv";
+
+assertServerEnv();
+
+const LINE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const BODY_MAX_BYTES = 4 * 1024;
+/** A count sends one change for each pause in the tapping. */
+const CHANGES_A_MINUTE = 120;
+
+type Body = Record<string, unknown>;
+
+const INVALID_LINE = () => publicApiError("Give the line a name, a supplier, a pack and a par.", "INVALID_STOCK_LINE", 400);
+const DUPLICATE = () => publicApiError("That is already on your list.", "DUPLICATE_STOCK_LINE", 409);
+const FULL = () => publicApiError(`A list holds ${STOCK_LINES_MAX} lines. Remove one first.`, "STOCK_LIST_FULL", 400);
+const NO_LINE = () => publicApiError("Choose a line.", "INVALID_REQUEST", 400);
+
+function failed(error: unknown, line: string): Response {
+  if (stockNotReady(error)) return publicApiError("Stock is not ready yet.", "STOCK_NOT_READY", 503);
+  log("error", "business.stock_failed", { error: error instanceof Error ? error.message : String(error) });
+  return publicApiError(line, "STORE_UNAVAILABLE", 503, { retryable: true });
+}
+
+export async function GET(request: Request): Promise<Response> {
+  const caller = await businessCaller(request, "business-stock", 30, { read: true });
+  if (!caller.ok) return caller.response;
+  const pub = await operatedPub(caller.accountId, new URL(request.url).searchParams.get("venueId"));
+  if (!pub.ok) return pub.response;
+  try {
+    return jsonNoStore(await readBusinessStock(pub.venueId));
+  } catch (error) {
+    return failed(error, "We could not load your stock just now.");
+  }
+}
+
+async function change(request: Request, act: (venueId: string, body: Body, accountId: string) => Promise<Response>): Promise<Response> {
+  const caller = await businessCaller(request, "business-stock-change", CHANGES_A_MINUTE);
+  if (!caller.ok) return caller.response;
+  let body: Body;
+  try {
+    body = (await boundedJson(request, BODY_MAX_BYTES) ?? {}) as Body;
+  } catch {
+    return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
+  }
+  const pub = await operatedPub(caller.accountId, body.venueId);
+  if (!pub.ok) return pub.response;
+  try {
+    return await act(pub.venueId, body, caller.accountId);
+  } catch (error) {
+    return failed(error, "That did not save. Try again.");
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  return change(request, async (venueId, body, accountId) => {
+    if (body.fromInvoices === true) return jsonNoStore({ added: await addStockFromInvoices(venueId, accountId) }, { status: 201 });
+    const line = cleanStockLine(body.line);
+    if (!line) return INVALID_LINE();
+    // The store holds the limit. These reads only say which of the two reasons stopped the line.
+    if ((await pubStockStore().read(venueId)).length >= STOCK_LINES_MAX) return FULL();
+    if ((await pubStockStore().add(venueId, accountId, [line])) === 1) return jsonNoStore({ added: 1 }, { status: 201 });
+    return (await pubStockStore().read(venueId)).length >= STOCK_LINES_MAX ? FULL() : DUPLICATE();
+  });
+}
+
+export async function PATCH(request: Request): Promise<Response> {
+  return change(request, async (venueId, { id, key, countTenths, line }) => {
+    if (typeof id !== "string" || !LINE_ID.test(id)) return NO_LINE();
+    if (line === undefined) {
+      const count = cleanStockTenths(countTenths, 0);
+      if (count === null || typeof key !== "string" || !key || key.length > 170) return publicApiError("Send the count.", "INVALID_REQUEST", 400);
+      return (await pubStockStore().count(venueId, id, key, count)) ? jsonNoStore({}) : NO_LINE();
+    }
+    const clean = cleanStockLine(line);
+    if (!clean) return INVALID_LINE();
+    const outcome = await pubStockStore().edit(venueId, id, clean);
+    return outcome === "saved" ? jsonNoStore({}) : outcome === "duplicate" ? DUPLICATE() : NO_LINE();
+  });
+}
+
+export async function DELETE(request: Request): Promise<Response> {
+  return change(request, async (venueId, { id }) => typeof id === "string" && LINE_ID.test(id)
+    ? jsonNoStore({ removed: await pubStockStore().remove(venueId, id) })
+    : NO_LINE());
+}

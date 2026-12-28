@@ -25,10 +25,12 @@ const CITY_VENUE_ID_SUFFIX = "[a-z0-9]{1,12}$";
 const CITY_PREFIXED_VENUE_ID_RE = new RegExp(`^venue-([a-z]{3})-${CITY_VENUE_ID_SUFFIX}`);
 
 /**
- * The id prefix the UK-wide OSM base layer stamps. It lives here, beside the
- * city prefixes, because this module is what a reader asks "where does this id
- * say it is?" - and the honest answer for a base id is "nowhere in particular".
- * `lib/ukBasePubs.ts` re-exports it so the layer's own callers are unchanged.
+ * The id prefix the UK-wide OSM base layer stamps. It is salted so it can never
+ * collide with a curated `venue-…` id (the convention data/cities/README.md sets
+ * for city packs). It lives here, beside the city prefixes, because this module
+ * is what a reader asks "where does this id say it is?" - and the honest answer
+ * for a base id is "nowhere in particular". A reader that needs only the prefix
+ * imports it from here, so it does not load the base layer with it.
  */
 export const UK_BASE_ID_PREFIX = "venue-uk-";
 export const IE_BASE_ID_PREFIX = "venue-ie-";
@@ -78,12 +80,19 @@ export function cityVenueIdPattern(cityId: CityId): { pattern: string; negate: b
   return prefix ? { pattern: `^venue-${prefix}-${CITY_VENUE_ID_SUFFIX}`, negate: false } : null;
 }
 
-/** Friendly label when a venue id cannot be resolved from the slim index. */
+/**
+ * Friendly label when no source can name a venue id. It names a city only when
+ * the id itself states one. A national id states none.
+ */
 export function unresolvedVenueLabel(venueId?: string | null): string {
   const cityId = venueId ? cityIdFromVenueId(venueId) : null;
   switch (cityId) {
     case "manchester":
       return "A Manchester pub";
+    case "birmingham":
+      return "A Birmingham pub";
+    case "leeds":
+      return "A Leeds pub";
     case "liverpool":
       return "A Liverpool pub";
     case "oxford":
@@ -101,6 +110,6 @@ export function unresolvedVenueLabel(venueId?: string | null): string {
     case "llandudno":
       return "A Llandudno pub";
     default:
-      return "A London pub";
+      return venueId && !isNationalBaseVenueId(venueId) && !venueCityPrefix(venueId) ? "A London pub" : "A pub";
   }
 }

@@ -16,14 +16,15 @@ import PlanCoverPicker from "@/components/plan/PlanCoverPicker";
 import PlanCoverArtwork from "@/components/plan/PlanCoverArtwork";
 import { canonicalStateFromBody } from "@/components/plan/PlanSummary";
 import PlanRoundForecast from "@/components/plan/PlanRoundForecast";
-import { readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import { AccountTools } from "@/components/plan/useGuestPlans";
+import { readPlanMemberProjection, readPlanMemberResult, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { Button } from "@/components/ui/button";
 import { isPlanActiveNow, subscribeActivePlan } from "@/lib/activePlan";
 import { NIGHT_CRAWL_ENGAGE_EVENT, NIGHT_CRAWL_STOP_CONFIRMED_EVENT } from "@/lib/nightCrawlEngage";
 import { askToInviteMates } from "@/lib/inviteMates";
 import type { PlanState } from "@/lib/plan";
 import { planChatHref } from "@/lib/planChatSent";
-import { planVisitedRevealPositions } from "@/lib/planPresentation";
+import { planNewYearHoursNote, planVisitedRevealPositions } from "@/lib/planPresentation";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import { planStopsAhead } from "@/lib/planStopsAhead";
 import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
@@ -205,12 +206,14 @@ function PlanCardCover({
           priority
         />
       ) : artworkFallback}
-      <PlanCoverPicker
-        planId={planId}
-        alt={`Cover photo for ${title}`}
-        sizes="(max-width: 640px) 100vw, 560px"
-        onCoverChange={(hasCover) => onCoverChange(planId, hasCover)}
-      />
+      <AccountTools planId={planId}>
+        <PlanCoverPicker
+          planId={planId}
+          alt={`Cover photo for ${title}`}
+          sizes="(max-width: 640px) 100vw, 560px"
+          onCoverChange={(hasCover) => onCoverChange(planId, hasCover)}
+        />
+      </AccountTools>
       {openStop ? (
         <figcaption className="planCard__firstStop">
           {hasVisited ? "Next up" : "First up"}: {openStop.venueName}{openStop.closure ? ` · ${openStop.closure}` : null}
@@ -229,6 +232,26 @@ function pendingAction(slot: "planCard__primary" | "planCard__secondary"): strin
   return buttonVariants({ variant: "secondary", size: "large", className: slot });
 }
 
+function PlanCardHeading({ state }: { state: PlanState }) {
+  const hoursNote = planNewYearHoursNote(state.plan.startTime);
+  const when = planStartInWords(state.plan.startTime);
+  const crew = state.crew.slice().sort((a, b) => a.joinedAt.localeCompare(b.joinedAt));
+  return (
+    <>
+      {when ? <p className="planCard__when">{when}</p> : null}
+      <h1 id="plan-card-title" className="planCard__title" tabIndex={-1}>{state.plan.title}</h1>
+      {hoursNote ? <p className="planCard__when">{hoursNote}</p> : null}
+      {crew.length ? (
+        <ul className="planCard__crew" aria-label="The crew">
+          {crew.map((member) => (
+            <li key={member.id} className="planCard__handle">{member.name}</li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+}
+
 export default function PlanCard({ planId, completed = false }: { planId: string; completed?: boolean }) {
   const [state, setState] = useAccountScopedState<PlanState>();
   const readPlan = useCallback((isActive: () => boolean) => {
@@ -243,7 +266,9 @@ export default function PlanCard({ planId, completed = false }: { planId: string
   useEffect(() => {
     let active = true;
     const onConfirmed = (event: Event) => {
-      if ((event as CustomEvent<{ planId?: string }>).detail?.planId === planId) readPlan(() => active);
+      if ((event as CustomEvent<{ planId?: string }>).detail?.planId !== planId) return;
+      void readPlanMemberResult(planId, "refresh");
+      readPlan(() => active);
     };
     window.addEventListener(NIGHT_CRAWL_STOP_CONFIRMED_EVENT, onConfirmed);
     return () => {
@@ -271,8 +296,6 @@ export default function PlanCard({ planId, completed = false }: { planId: string
 
   if (!state || completed || state.plan.status === "completed" || state.ending) return null;
 
-  const when = planStartInWords(state.plan.startTime);
-  const crew = state.crew.slice().sort((a, b) => a.joinedAt.localeCompare(b.joinedAt));
   const engageNightMode = () => {
     window.dispatchEvent(new CustomEvent(NIGHT_CRAWL_ENGAGE_EVENT, { detail: { planId } }));
   };
@@ -290,15 +313,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
         onCoverChange={(id, hasCover) => setHostCover({ planId: id, hasCover })}
       />
       <div className="planCard__body">
-        {when ? <p className="planCard__when">{when}</p> : null}
-        <h1 id="plan-card-title" className="planCard__title" tabIndex={-1}>{state.plan.title}</h1>
-        {crew.length ? (
-          <ul className="planCard__crew" aria-label="The crew">
-            {crew.map((member) => (
-              <li key={member.id} className="planCard__handle">{member.name}</li>
-            ))}
-          </ul>
-        ) : null}
+        <PlanCardHeading state={state} />
         <div className="planCard__actions">
           {/* One coral: while the night is on, going out is the next thing to
               do, so Night mode leads and the invite steps back to ink. */}
@@ -340,7 +355,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
           ) : null}
         </div>
         <SparePlacesDoor planId={planId} />
-        <PlanRoundForecast planId={planId} stops={orderedStops} crew={state.crew} onPlan={setState} />
+        <AccountTools planId={planId}><PlanRoundForecast planId={planId} stops={orderedStops} crew={state.crew} onPlan={setState} /></AccountTools>
       </div>
     </section>
   );

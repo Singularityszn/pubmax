@@ -194,14 +194,17 @@ describe("GET /api/operator-proposals", () => {
     const send = async (body: object) => (await (await POST(req({ venueId: "v1", ...body }))).json()).proposal;
     const shown = async () => (await memoryOperatorFactsStore.listPublishedForVenue("v1")).facts.map((fact) => fact.proposalId);
     const deal = await send({ type: "offer", payload: { title: "£4 pints of bitter", body: "5pm to 7pm", onDate, oneDay: true } });
+    const tomorrow = londonDayKey(Date.now() + 86_400_000);
     const held = [
+      await send({ opening: { space: "table", seats: "4", onDate: tomorrow, time: "19:00" } }),
+      await send({ opening: { space: "room", seats: "8", fee: "20", onDate: tomorrow, time: "19:00" } }),
       await send({ type: "offer", payload: { title: "2 for 1 cocktails", body: "Every Friday" } }),
       await send({ type: "event", payload: { title: "Quiz night", startsAt: "8pm", onDate } }),
       await send({ type: "correction", payload: { field: "Guinness, pint", body: "£4.00" } }),
       await send({ type: "response", payload: { body: "Thanks for coming in." } }),
     ];
     expect(deal.status).toBe("accepted");
-    expect(held.map((proposal) => proposal.status)).toEqual(["pending", "pending", "pending", "pending"]);
+    for (const proposal of held) expect(proposal.status).toBe("pending");
     expect(await shown()).toEqual([deal.id]);
 
     const queue = await (await GET(withAdmin(get("?status=pending")))).json();
