@@ -23,14 +23,14 @@ const menuSizes = new Map<string, readonly string[]>([
     "20cl", "37.5cl", "50cl", "75cl", "75ml", "100ml", "1 litre",
     "3 x 100ml, one category per person",
   ]],
-  ["alcohol-free", ["Each", "S", "D", "Gin & tonic"]],
+  ["alcohol-free", ["Each", "S", "D", "Gin & tonic", "Mocktail"]],
   ["gin", [...spiritMeasures, "Gin & tonic"]],
   ["whisky", spiritMeasures],
   ["rum", spiritMeasures],
   ["vodka", [...spiritMeasures, "1.5L", "1.75l", "3L", "Magnum"]],
   ["soft-drink", [
     "Can", "Mixer", "Half pint", "Pint", "Can or bottle", "Glass", "Small", "Medium", "Large", "Bottle",
-    "8oz", "16oz", "22oz", "Splash",
+    "8oz", "16oz", "22oz", "Splash", "Dash",
   ]],
 ]);
 

@@ -11,8 +11,24 @@ const ewhurst = "venue-uk-w525169089";
 const whiteHart = "venue-uk-w177671707";
 const whiteHorse = "venue-uk-w116932213";
 const woodstockDrinks = "https://thecrownwoodstock.com/menus/drinks.pdf";
+const johnnys = "venue-uk-w971213611";
+const noels = "venue-bhm-1cnswoa";
+const northLane = "venue-lds-pvpq9q";
+const napoleons = "venue-lds-fmcfis";
+const cavells = "venue-uk-w103835230";
+const leedsBar = "https://napoleons-casinos.co.uk/the-casinos/leeds/food-and-drink/drinks-menu/";
+const ciderAndShandy = new Set(["ASPALL CYDER", "CARLING BLACK FRUITS", "CARLING SHANDY", "WORTHINGTONS SHANDY"]);
 
 export function venueMenuNote(venueId: string | undefined): string | null {
+  if (venueId === "venue-uk-w849476803") return "These prices are from The Rostrevor Inn, home of Crawford’s Bar at 33–35 Bridge Street.";
+  if (venueId === napoleons) return "Napoleons is for visitors aged 18 and over. Register at reception. Bring photo ID if you look under 25. Ask about entry charges.";
+  if (venueId === johnnys) return "These prices are from July 2022. Johnny’s opens for events and private hire. Check opening times and ticket requirements before visiting.";
+  if (venueId === noels) return "These restaurant bar prices are from July 2026. Check availability with Noel’s.";
+  if (venueId === northLane) return "No 14 publishes a sample wine list. Check prices and availability with the restaurant.";
+  if (venueId === cavells) return "Cavells serves these breakfast drinks from 9am to 11.30am Monday to Saturday and from 10am to noon on Sundays.";
+  if (venueId === "venue-uk-w80119792") return "The wine list dates from May 2019 and the dessert menu from February 2024. Check today’s prices with The Waterside.";
+  if (venueId === "venue-uk-n771112360") return "The Wheatsheaf dated its price list 17 October 2022. The wine columns do not specify glass sizes.";
+  if (venueId === "venue-uk-w729328385") return "The Kings Arms lists wine prices without serving sizes. Check the measures with the pub.";
   if (venueId === angelHouse) return "The café prices are from the Angel House sample menu. It opens Wednesday to Saturday, 9am to 4pm.";
   if (venueId === enstone) return "The Crown Inn publishes a sample wine list. The 12.5% service charge is optional.";
   if (venueId === woodstock) return "The Crown publishes sample menus. Check prices and availability with the pub.";
@@ -38,6 +54,11 @@ export function venueMenuNote(venueId: string | undefined): string | null {
 
 // These sources supply menu prices only. An optional service charge on its own does not restrict a regular price.
 const menus = new Map([
+  ["https://johnnys-morecambe.com/wp-content/uploads/2022/07/WEB_JNY006_drink_V2.pdf", johnnys],
+  ["https://noelsbar.co.uk/wp-content/uploads/2026/07/Noels-Cocktail-2026-Final-web_compressed.pdf", noels],
+  ["https://noelsbar.co.uk/wp-content/uploads/2026/07/Noels-Cocktail-2026-web_compressed.pdf", noels],
+  ["https://no14northlane.co.uk/wp-content/uploads/2026/03/Wine-List-new-2026.pdf", northLane],
+  ["https://www.cavellscafebar.com/menu-1", cavells],
   ["https://www.crowninn.net/wp-content/uploads/sites/2/2026/12/Angel-House-Menu-1.pdf", angelHouse],
   ["https://static1.squarespace.com/static/69c57f508e01400c187a7c2a/t/6a33cc42c3d9655bb3439c09/1781779522787/Crown-Wine-List-2026+%281%29.pdf", enstone],
   [woodstockDrinks, woodstock],
@@ -58,6 +79,7 @@ const menus = new Map([
 ]);
 
 export function menuOnlyVenue(sourceUrl: unknown, drinkLabel: unknown): string | undefined {
+  if (sourceUrl === leedsBar && typeof drinkLabel === "string" && ciderAndShandy.has(drinkLabel)) return napoleons;
   if (sourceUrl === "https://www.idealcollection.co.uk/app/uploads/2019/01/WH-Drinks-List-2.pdf" &&
       typeof drinkLabel === "string" && (drinkLabel === "Glass of Milk" || drinkLabel.startsWith("Cawston Press ") ||
       drinkLabel.startsWith("New London Light 0% "))) return whiteHorse;
@@ -79,6 +101,23 @@ export function hasRestrictedMenuColumn(venueId: string, url: string, category: 
 /** Keep measured drinks at these venues out of comparisons when extra terms apply. */
 export function hasRestrictedMenuMeasure(venueId: string, category: unknown, size: unknown): boolean {
   if (typeof size !== "string") return false;
+  if (venueId === napoleons) return category === "other" && size === "Pint";
+  if (venueId === northLane) return category === "wine" && ["125ml", "175ml", "200ml"].includes(size);
+  if (venueId === noels) {
+    if (category === "wine") return ["50ml", "125ml", "175ml", "250ml", "375ml bottle", "500ml bottle"].includes(size);
+    return (category === "vodka" || category === "whisky") && (size === "25ml" || size === "50ml");
+  }
+  if (venueId === johnnys) {
+    if (category === "wine") return ["125ml", "175ml", "250ml"].includes(size);
+    if (category === "other") return size === "Pint" || size === "4 Pint Jug";
+    if (category === "soft-drink") return size === "330ml bottle";
+    if (category === "shot") return size === "Bomb";
+    return category === "beer" && size === "Pint";
+  }
+  if (venueId === cavells) {
+    if (category === "coffee") return size === "small" || size === "2oz";
+    return (category === "soft-drink" && size === "small") || (category === "other" && size === "for one");
+  }
   if (venueId === angelHouse) return category === "other" && size === "Mug";
   if (venueId === enstone) return category === "wine" && ["125ml", "175ml", "Carafe"].includes(size);
   if (venueId === woodstock) return category === "wine" && ["175ml", "250ml", "500ml"].includes(size);
