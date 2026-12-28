@@ -151,7 +151,7 @@ const memoryStore: PubStockStore = {
     if (!writers.includes(accountId)) return 0;
     const seen = await seenLines(venueId);
     const kept = moves.flatMap((move) => {
-      const line = move.lineId ? seen.find((row) => row.id === move.lineId) : lineInUse(seen, move.lineKey);
+      const line = move.lineId ? seen.find((row) => row.id === move.lineId && stockLineKey(row.name, row.pack) === move.lineKey) : lineInUse(seen, move.lineKey);
       return line ? [{ move, lineId: line.id }] : [];
     });
     // An `order:` key is the delivery of that order and of no other move, as the CHECK says in the database. Nothing is booked when one move breaks it.

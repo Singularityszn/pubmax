@@ -1069,7 +1069,10 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   sent twice answers 201 twice and is booked once. A count may carry `seen`,
   the line's newest move as the screen read it. When the line has a later
   move the count is not saved and the answer is 409 `STOCK_CHANGED` with the
-  line as it is now. Each function that adds a move locks the line's row
+  line as it is now. A count, a delivery and waste each carry the line's
+  product and pack as the screen showed it. When the line is another product
+  or pack now, the answer is 400 and nothing is saved: the function matches
+  the key under the line's lock. Each function that adds a move locks the line's row
   first. A count is saved only by `count_pub_stock_line`: a trigger raises on
   a direct update of a count, and a server that cannot find the function
   answers 503 `STOCK_NOT_READY`.
