@@ -2,8 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import type { BusinessImport } from "@/lib/pubImport";
-import type { StockLineRead } from "@/lib/pubImport";
+import { transitionDownload, type DownloadState } from "@/lib/pubDownloadFlow";
+import type { BusinessImport, StockLineRead } from "@/lib/pubImport";
 import { foldLines, IMPORT_OPEN, isImportAnswer, listMayHaveChanged, recolumned, remapped, transitionImport, whatToChoose, type ImportFlow, type ImportFlowEvent, type ImportRequest } from "@/lib/pubImportFlow";
 
 const answer = (saved: BusinessImport["saved"] = null) =>
@@ -25,6 +25,7 @@ describe("the steps of bringing a sheet in", () => {
   it.each<[string, ImportFlow, ImportFlowEvent, ImportFlow]>([
     ["a file that cannot be read is refused at the paste box", IMPORT_OPEN, { type: "refused", message: "no" }, { phase: "open", error: "no" }],
     ["the first check goes out", IMPORT_OPEN, { type: "asked", ask: 1, request: first }, asking],
+    ["a newer check supersedes the first", asking, { type: "asked", ask: 2, request: changed }, { ...asking, ask: 2, request: changed }],
     ["its answer is shown beside its request", asking, { type: "answered", ask: 1, read: preview }, checked],
     ["a first check that fails returns to the paste box", asking, { type: "failed", ask: 1, message: "no" }, { phase: "open", error: "no" }],
     ["a column change goes out and the last answer stays on screen", checked, { type: "asked", ask: 2, request: changed }, changing],
@@ -61,6 +62,10 @@ describe("the steps of bringing a sheet in", () => {
 
   it("takes only an answer of the import as an answer", () => {
     expect(isImportAnswer(preview)).toBe(true);
+    expect(isImportAnswer({ ...preview, columns: undefined })).toBe(false);
+    expect(isImportAnswer({ ...preview, lines: [null] })).toBe(false);
+    expect(isImportAnswer(preview, true)).toBe(false);
+    expect(isImportAnswer(written, true)).toBe(true);
     for (const body of [{}, null, "ok", [], { lines: [] }, { lines: [], problems: [], missing: "name" }, { lines: [], problems: [], missing: [] }, { ...preview, list: null }]) expect(isImportAnswer(body), JSON.stringify(body)).toBe(false);
   });
 
@@ -102,5 +107,25 @@ describe("the steps of bringing a sheet in", () => {
     expect(folded.more.map((entry) => entry.line.row)).toEqual([5]);
     // With room for every line, the fold holds only lines that land as the sheet says or stay as they are.
     expect(foldLines(lines, 5, 3).always.map((entry) => entry.line.row)).toEqual([6]);
+  });
+});
+
+describe("downloading a pub list", () => {
+  const sheets = [{ name: "stock", title: "Stock list" }];
+  const ready: DownloadState = { phase: "ready", sheets };
+  const asking: DownloadState = { phase: "asking", sheets, attempt: 2 };
+  const failed: DownloadState = { phase: "failed", sheets };
+  it.each([
+    [ready, { type: "ask", attempt: 2 }, asking],
+    [failed, { type: "ask", attempt: 2 }, asking],
+    [{ ...asking, sheets: null }, { type: "done", attempt: 2, sheets }, ready],
+    [asking, { type: "done", attempt: 2 }, ready],
+    [asking, { type: "failed", attempt: 2 }, failed],
+    [asking, { type: "done", attempt: 1 }, asking],
+    [asking, { type: "ask", attempt: 3 }, asking],
+  ] as const)("keeps the list through %j and %j", (state, event, next) => {
+    const result = transitionDownload(state, event);
+    if (state === next) expect(result).toBe(state);
+    else expect(result).toEqual(next);
   });
 });

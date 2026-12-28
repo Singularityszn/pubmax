@@ -1,48 +1,58 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useReducer, useRef } from "react";
 
 import { authedActionFetch } from "@/lib/authedFetch";
+import { transitionDownload, type ExportSheet } from "@/lib/pubDownloadFlow";
 import { discardBody } from "@/lib/responseBody";
 import { downloadBlob } from "@/lib/routePanelIcs";
 
-type Sheet = { name: string; title: string };
-
 /** Everything the pub holds with us, one CSV file for each list. */
 export default function ListDownload({ venueId }: { venueId: string }) {
-  const [sheets, setSheets] = useState<Sheet[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [state, send] = useReducer(transitionDownload, { phase: "ready", sheets: null });
+  const current = useRef(0);
+  useEffect(() => () => { current.current += 1; }, []);
+  const busy = state.phase === "asking";
 
-  async function get<T>(sheet: string, take: (response: Response) => Promise<T>): Promise<T | null> {
-    setBusy(true);
-    let got: T | null = null;
+  async function get(sheet?: string) {
+    if (busy) return;
+    const attempt = ++current.current;
+    send({ type: "ask", attempt });
     try {
-      const response = await authedActionFetch(`/api/business/export?venueId=${encodeURIComponent(venueId)}${sheet}`, {}, { requiresIdentity: true });
-      if (response.ok) got = await take(response);
-      else discardBody(response);
+      const query = new URLSearchParams({ venueId });
+      if (sheet) query.set("sheet", sheet);
+      const response = await authedActionFetch(`/api/business/export?${query}`, {}, { requiresIdentity: true });
+      if (!response.ok || (sheet && !response.headers.get("content-type")?.startsWith("text/csv"))) {
+        discardBody(response);
+        return send({ type: "failed", attempt });
+      }
+      if (sheet) {
+        const file = await response.blob();
+        if (attempt !== current.current) return;
+        downloadBlob(`pubmaxx-${sheet}.csv`, file);
+        send({ type: "done", attempt });
+      } else {
+        const { sheets } = await response.json() as { sheets: ExportSheet[] };
+        if (!Array.isArray(sheets) || !sheets.length || !sheets.every((item) => item && typeof item.title === "string" && typeof item.name === "string" && item.name)) {
+          return send({ type: "failed", attempt });
+        }
+        send({ type: "done", attempt, sheets });
+      }
     } catch {
-      // The line below says so.
+      send({ type: "failed", attempt });
     }
-    setFailed(got === null);
-    setBusy(false);
-    return got;
   }
 
   return (
     <>
-      {sheets ? sheets.map(({ name, title }) => (
-        <button key={name} type="button" className="businessLink" disabled={busy} aria-label={`Download ${title}`}
-          onClick={() => void get(`&sheet=${encodeURIComponent(name)}`, (response) => response.blob()).then((file) => { if (file) downloadBlob(`pubmaxx-${name}.csv`, file); })}>
+      {state.sheets ? state.sheets.map(({ name, title }) => (
+        <button key={name} type="button" className="businessLink" disabled={busy} aria-label={`Download ${title}`} onClick={() => void get(name)}>
           {title}
         </button>
       )) : (
-        <button type="button" className="businessLink" disabled={busy}
-          onClick={() => void get("", async (response) => (await response.json() as { sheets: Sheet[] }).sheets).then(setSheets)}>
-          Download
-        </button>
+        <button type="button" className="businessLink" disabled={busy} onClick={() => void get()}>Download</button>
       )}
-      {failed ? <p role="alert">That did not download. Try again.</p> : null}
+      {state.phase === "failed" ? <p role="alert">That did not download. Try again.</p> : null}
     </>
   );
 }

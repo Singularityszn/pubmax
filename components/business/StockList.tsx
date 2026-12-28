@@ -4,11 +4,19 @@ import { useEffect, useRef, useState } from "react";
 
 import ListDownload from "@/components/business/ListDownload";
 import { changeStock } from "@/components/business/stockChange";
-import StockSheet from "@/components/business/StockSheet";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { formatTenths, readTypedTenths, stockLineKey, type BusinessStock, type StockLine } from "@/lib/pubStock";
 import { discardBody } from "@/lib/responseBody";
+
+const StockSheet = lazyPanel(() => import("@/components/business/StockSheet"), (props, retry) => (
+  <div className="businessActions">
+    <p role="alert">Your sheet did not load.</p>
+    <button type="button" className="businessLink" onClick={retry}>Try again</button>
+    <button type="button" className="businessLink" onClick={() => props.onClose(false)}>Cancel</button>
+  </div>
+), <p role="status">Opening your sheet…</p>);
 
 const NOT_SAVED = "That did not save. Try again.";
 
@@ -62,7 +70,7 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
           {stock.lines.map((line) => (open === line.id ? <li key={line.id}>{form(line)}</li> : (
             <li key={line.id}>
               <span>{line.name}</span>
-              <button type="button" className="businessLink" aria-label={`Change ${line.name}`} disabled={open === "sheet"}
+              <button type="button" className="businessLink" aria-label={`Change ${line.name}`} disabled={busy || open === "sheet"}
                 onClick={() => { setError(null); setOpen(line.id); }}>Change</button>
               <p>{line.supplier} · {line.pack} · Par {formatTenths(line.parTenths)}{line.tied ? " · From your landlord" : ""}</p>
             </li>
@@ -81,8 +89,8 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
               Add {stock.fromInvoices} from your invoices
             </Button>
           ) : null}
-          <button type="button" className="businessLink" onClick={() => { setError(null); setOpen("new"); }}>Add a line</button>
-          <button ref={bringIn} type="button" className="businessLink" onClick={() => { setError(null); setOpen("sheet"); }}>Bring in your list</button>
+          <button type="button" className="businessLink" disabled={busy} onClick={() => { setError(null); setOpen("new"); }}>Add a line</button>
+          <button ref={bringIn} type="button" className="businessLink" disabled={busy} onClick={() => { setError(null); setOpen("sheet"); }}>Bring in your list</button>
           {stock.lines.length > 0 || stock.fromInvoices > 0 ? <ListDownload venueId={venueId} /> : null}
           {error && open === null ? <p role="alert">{error}</p> : null}
         </div>
