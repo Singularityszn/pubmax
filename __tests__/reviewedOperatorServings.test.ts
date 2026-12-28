@@ -617,3 +617,142 @@ it.each([
 ])("states the menu restrictions at %s", (id, term) => {
   expect(venueMenuNote(id)?.toLowerCase()).toContain(term.toLowerCase());
 });
+
+const hounslowDrinks = "https://table11.co.uk/table11-shisha-lounge-menu/";
+const radioCocktails = "https://radiorooftop.com/radiomenus/";
+
+it.each([
+  reading("venue-55zk1k", hounslowDrinks, "coffee", "Espresso", 3),
+  reading("venue-55zk1k", hounslowDrinks, "soft-drink", "Teapot Small (For 2)", 5.5),
+  reading("venue-55zk1k", hounslowDrinks, "soft-drink", "Teapot Large (For 4)", 9.5),
+  reading("venue-55zk1k", hounslowDrinks, "alcohol-free", "Pina Colada (mocktail)", 5.5),
+  reading("venue-uk-n2916237763", radioCocktails, "cocktail", "Ume Boulevardier", 19),
+])("preserves the operator's total for $drinkLabel without assuming a standard serving", (row) => {
+  expect(isValidUkPriceBundleRow(row)).toBe(true);
+  expect(venueDisplayMenuUpdates([row])).toMatchObject([{ drinkName: row.drinkLabel, servingSize: "Not stated" }]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+  expect(isValidUkPriceBundleRow({ ...row, menuOnly: undefined })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, venueId: "venue-uk-n6386762785" })).toBe(false);
+});
+
+it("keeps the £10 minimum per guest at Table 11 only", () => {
+  expect(venueMenuNote("venue-55zk1k")).toContain("£10 per person");
+  expect(venueMenuNote("venue-55zk1k")).toContain("whole pot");
+  expect(venueMenuNote("venue-uk-n2916237763")).toContain("13.5%");
+  expect(venueMenuNote("venue-uk-n6386762785")).toBeNull();
+});
+
+const sideHustleDinner = "https://assets.hiltonstatic.com/images/v1718959221/dx/wp/lonnmnd-nomad-london/media-library/Side-Hustle-Dining-Menu/Side-Hustle-Dining-Menu.pdf";
+const rothwellDrinks = "https://theredlionrothwell.co.uk/menus?menu=drinks";
+const cortonBreakfast = "https://thequeensarms.com/dine/menus";
+
+it.each([
+  reading("venue-uk-w244088488", "https://www.tiltedwigwarwick.co.uk/_files/ugd/6d9fab_f3788e3679ba4ec4894fdc09bd2be505.pdf",
+    "soft-drink", "Pot of Tea", 3, "Pot"),
+  reading("bar-side-hustle", sideHustleDinner, "cocktail", "Seasonal Margarita (Mango, Guava & Almond)", 18),
+  reading("venue-uk-n4528462826", "https://petitcafe.uk/wp-content/uploads/2026/11/PetitCafeDrinksAW2026-27.pdf",
+    "coffee", "Pistachio Latte", 5),
+  reading("venue-uk-n257167103", "https://www.foxandgoat.co.uk/wp-content/uploads/2025/05/Copy-of-Menu-may-25.pdf",
+    "soft-drink", "Lemon & Ginger Tea (Pot)", 3),
+  reading("venue-uk-w186310152", roomBar, "cocktail", "Twilight (passion fruit)", 36, "1L"),
+  reading("venue-uk-n7728004959", cortonBreakfast, "coffee", "Mozzo flat white", 3.5),
+  reading("venue-uk-n7728004959", cortonBreakfast, "coffee", "Mozzo cappuccino", 3.5),
+  reading("venue-uk-n7728004959", cortonBreakfast, "coffee", "Mozzo americano", 3.5),
+  reading("venue-uk-n678290897", rothwellDrinks, "alcohol-free", "Nojito", 6.5),
+])("keeps $drinkLabel on its own dated menu and out of rankings", (row) => {
+  expect(isValidUkPriceBundleRow(row)).toBe(true);
+  expect(venueDisplayMenuUpdates([row])).toMatchObject([{ drinkName: row.drinkLabel, servingSize: row.servingSize }]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+  expect(isValidUkPriceBundleRow({ ...row, menuOnly: undefined })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, venueId: "another-pub" })).toBe(false);
+});
+
+it("does not restrict the entire Rothwell and Side Hustle drinks lists", () => {
+  for (const row of [
+    reading("bar-side-hustle", sideHustleDinner, "beer", "Mexican Lager (Pacifico)", 6, "330ml"),
+    reading("venue-uk-n678290897", rothwellDrinks, "beer", "Corona", 4, "Bottle"),
+  ]) expect(isValidUkPriceBundleRow({ ...row, menuOnly: undefined })).toBe(true);
+  expect(venueDisplayMenuUpdates([reading("venue-uk-n678290897", roomBar, "alcohol-free", "Nojito", 6.5)])).toEqual([]);
+  expect(venueDisplayMenuUpdates([reading("venue-uk-n7728004959", rothwellDrinks, "coffee", "Mozzo flat white", 3.5)])).toEqual([]);
+});
+
+it.each([
+  ["venue-uk-w244088488", "April 2024"],
+  ["bar-side-hustle", "15%"],
+  ["venue-uk-n4528462826", "Berry Street"],
+  ["venue-uk-n257167103", "9am to 11am"],
+  ["venue-uk-w186310152", "1L"],
+  ["venue-uk-n7728004959", "breakfast"],
+])("states when or where the limited menu applies at %s", (id, term) => {
+  expect(venueMenuNote(id)).toContain(term);
+});
+
+it("shows the Shoeburyness fizz without guessing a pour from another wine", () => {
+  const source = "https://angelinnpub.co.uk/wp-content/uploads/2026/09/Wine-List-September-2026.pdf";
+  const fizz = reading("venue-uk-w1534692609", source, "wine", "de Bernard Prosecco Extra Dry DOC (Italy)", 34);
+  expect(venueDisplayMenuUpdates([fizz])).toMatchObject([{ drinkName: fizz.drinkLabel, servingSize: "Not stated" }]);
+  expect(namedBundleMenuUpdates([fizz])).toEqual([]);
+  expect(venueDisplayMenuUpdates([{ ...fizz, venueId: "venue-uk-n4547173993" }])).toEqual([]);
+  expect(isValidUkPriceBundleRow({ ...fizz, menuOnly: undefined })).toBe(false);
+  const glass = reading(fizz.venueId, source, "wine", "Dudley Stone Chenin Blanc (South Africa 2024)", 5.6, "175ml");
+  expect(isValidUkPriceBundleRow({ ...glass, menuOnly: undefined })).toBe(true);
+  expect(venueMenuNote(fizz.venueId)).toContain("Parsons Corner");
+});
+
+it("keeps seasonal drinks with the December Angel Inn menu", () => {
+  const wine = reading("venue-uk-w1534692609", "https://angelinnpub.co.uk/wp-content/uploads/2026/12/Venue-Menu-Single-Page-Dec-2026-WEB.pdf",
+    "wine", "Mulled Wine", 8);
+  expect(isValidUkPriceBundleRow(wine)).toBe(true);
+  expect(isValidUkPriceBundleRow({ ...wine, venueId: "venue-uk-n4547173993" })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...wine, menuOnly: undefined })).toBe(false);
+  expect(namedBundleMenuUpdates([wine])).toEqual([]);
+});
+
+it.each([
+  ["other", "Take Pineapple Tequila", 6.9, 8.9],
+  ["alcohol-free", "Three Spirit Livener", 5.8, 7.8],
+] as const)("keeps both prices for %s in print order without assigning volumes", (category, label, first, second) => {
+  const source = reading("venue-uk-w137389399", revengeBar, category, label, first, "unknown");
+  const rows = [first, second].map((priceGbp, i) => ({ ...source, priceGbp, priceColumn: i + 1 }));
+  for (const row of rows) {
+    expect(isValidUkPriceBundleRow(row)).toBe(true);
+    expect(isValidUkPriceBundleRow({ ...row, drinkLabel: "Something else" })).toBe(false);
+    expect(isValidUkPriceBundleRow({ ...row, venueId: "venue-uk-w137389409" })).toBe(false);
+    expect(isValidUkPriceBundleRow({ ...row, priceColumn: 3 })).toBe(false);
+    expect(isValidUkPriceBundleRow({ ...row, servingSize: "50ml" })).toBe(false);
+  }
+  const displays = venueDisplayMenuUpdates(rows).map((u) => [u.servingSize, u.priceGbp]);
+  expect(displays).toEqual([["Price 1 · size not stated", first], ["Price 2 · size not stated", second]]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+});
+
+it("allows only the printed Baileys shot size and explains incomplete measures", () => {
+  const drink = reading("venue-uk-w137389399", revengeBar, "shot", "Baileys", 5, "50ml");
+  expect(isValidUkPriceBundleRow(drink)).toBe(true);
+  expect(isValidUkPriceBundleRow({ ...drink, servingSize: "25ml" })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...drink, drinkLabel: "Other shot" })).toBe(false);
+  expect(namedBundleMenuUpdates([drink])).toEqual([]);
+  expect(venueMenuNote(drink.venueId)).toContain("Livener");
+  expect(venueMenuNote("venue-uk-n12239831101")).toContain("100ml");
+});
+
+it("preserves the two unmeasured Pier 36 coffee prices in menu order", () => {
+  const id = "venue-uk-n1002846996";
+  const row = reading(id, "https://www.pier36.co.uk/eat-1-1", "coffee", "Latte", 3.9, "unknown");
+  const pair = [{ ...row, priceColumn: 1 }, { ...row, priceColumn: 2, priceGbp: 4.4 }];
+  expect(venueDisplayMenuUpdates(pair).map((v) => v.priceGbp)).toEqual([3.9, 4.4]);
+  expect(namedBundleMenuUpdates(pair)).toEqual([]);
+  expect(isValidUkPriceBundleRow({ ...row, priceColumn: 3 })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, priceColumn: 1, category: "beer" })).toBe(false);
+  expect(venueMenuNote(id)).toContain("coffee sizes");
+});
+
+it("keeps the Manston tea and coffee amounts on the January sample only", () => {
+  const row = reading("venue-uk-n509085593",
+    "https://ploughmanston.com/wp-content/uploads/2026/01/plough-manston-menu-07-01-2026.pdf", "coffee", "Coffee", 3.5);
+  expect(venueMenuNote(row.venueId)).toContain("Manston");
+  expect(isValidUkPriceBundleRow(row)).toBe(true);
+  expect(isValidUkPriceBundleRow({ ...row, menuOnly: undefined })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, venueId: "another-plough" })).toBe(false);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+});
