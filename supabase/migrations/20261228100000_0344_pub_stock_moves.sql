@@ -90,6 +90,9 @@ create table public.pub_stock_moves (
 create unique index pub_stock_moves_line_idx on public.pub_stock_moves (line_id, seq);
 create index pub_stock_moves_written_by_idx on public.pub_stock_moves (written_by);
 create unique index pub_stock_moves_key_idx on public.pub_stock_moves (line_id, key) where key is not null;
+-- A day's moves are read by line and time. Each drink on a tab is a move, so a line's record grows by hundreds a
+-- day, and a read of one day must not walk the whole record of each line.
+create index pub_stock_moves_line_time_idx on public.pub_stock_moves (line_id, created_at);
 
 alter table public.pub_stock_moves enable row level security;
 create policy pub_stock_moves_client_deny on public.pub_stock_moves
@@ -224,12 +227,15 @@ end $$;
 -- moves after that count to six decimals, and its newest move. One statement reads them, so a
 -- count saved at the same moment cannot split them. lib/pubStock.ts
 -- `movedSinceCount` is the same rule, and the migration proof holds the two equal.
+-- A LINE WITH NO COUNT HAS NO FIGURE, SO ITS MOVES ARE NOT READ: `moved` is 0
+-- for it. Each drink on a tab is a move, so a sum for such a line would walk
+-- its whole record on every read of the list and then be dropped.
 create function public.pub_stock_moved(p_venue_ids text[], p_writers uuid[])
 returns table (line_id uuid, count_tenths integer, counted_at timestamptz, moved numeric, last_move bigint)
 language sql stable set search_path = '' as $$
   select s.id, s.count_tenths, s.counted_at,
-    coalesce((select sum(m.tenths) from public.pub_stock_moves m
-      where m.line_id = s.id and m.kind <> 'count' and m.seq > coalesce(s.counted_seq, 0)), 0),
+    case when s.count_tenths is null then 0 else coalesce((select sum(m.tenths) from public.pub_stock_moves m
+      where m.line_id = s.id and m.kind <> 'count' and m.seq > coalesce(s.counted_seq, 0)), 0) end,
     coalesce((select max(m.seq) from public.pub_stock_moves m where m.line_id = s.id), 0)
   from public.pub_stock_lines s
   where s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
