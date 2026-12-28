@@ -179,3 +179,48 @@ it("shows both d’A bottles only from the reviewed Corner House wine list", () 
     expect(namedBundleMenuUpdates([wine])).toEqual([]);
   }
 });
+
+const letchworth = "https://chezburtonwaitingroom.com/wine-list/";
+const swordDesserts = "https://www.theswordinnhand.co.uk/assets/img/dessert-menu-october-2026.png";
+
+it.each([
+  reading("venue-uk-w884349986", letchworth, "wine", "PROSECCO BRUT, RUGGERI, ITALY", 10.5, "200ml"),
+  reading("venue-uk-w1272117720", "https://grouseandale.com/wp-content/uploads/GA-wine-list.pdf",
+    "wine", "Pinot Grigio, Floria, Venezie, Italy", 6.15, "175ml"),
+  reading("venue-uk-w1076489846", "https://www.thebushinnmorwenstow.com/menu",
+    "wine", "Pure Prosecco Extra Brut, Italy", 8.5, "20cl mini"),
+  reading("venue-uk-w675202280", "https://www.redlioncheveley.com/menu", "coffee", "Liqueur Coffee", 9),
+  reading("venue-uk-w533356969", "https://www.walnuttreeworlington.co.uk/assets/walnut-breaky-for-pdf-postld-2024.pdf",
+    "coffee", "Decaff", 3.25),
+  reading("venue-uk-n400789627", swordDesserts, "coffee", "The Sword Inn Hand Irish Coffee", 12),
+  reading("venue-uk-n400789627", swordDesserts, "coffee", "Liqueur Coffee", 9),
+  reading("venue-uk-w1080938531", "https://www.thepilotfolkestone.co.uk/pdfs/thepilot_menu_drinks-hot.pdf",
+    "coffee", "Cortardo", 3.25),
+  reading("venue-uk-n4693974643", "https://notsarestaurants.co.uk/wp-content/uploads/2026/11/Notsa-Christmas-Cocktails-2026-Web.pdf",
+    "cocktail", "Jack Frost", 9.95, "Each"),
+])("shows $drinkLabel with the original serving only on the reviewed menu", (row) => {
+  expect(isValidUkPriceBundleRow(row)).toBe(true);
+  expect(venueDisplayMenuUpdates([row])).toMatchObject([{ drinkName: row.drinkLabel, servingSize: row.servingSize }]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+  expect(isValidUkPriceBundleRow({ ...row, menuOnly: undefined })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, venueId: "venue-uk-n11658441" })).toBe(false);
+});
+
+it("keeps a measured house wine on the same Letchworth list available for comparison", () => {
+  const glass = reading("venue-uk-w884349986", letchworth, "wine", "SHIRAZ, CABLE CROSSING, AUSTRALIA", 6.8, "175ml");
+  expect(namedBundleMenuUpdates([{ ...glass, menuOnly: undefined }])).toMatchObject([{ priceGbp: 6.8 }]);
+  expect(isValidUkPriceBundleRow({ ...glass, servingSize: "200ml" })).toBe(false);
+});
+
+it.each([
+  reading("venue-uk-w1078778803", "https://theroyaloaktetbury.co.uk/drinks-menu", "beer", "Asahi 5.0%", 6.5, "unknown"),
+  reading("venue-uk-n400789627", swordDesserts, "coffee", "Espresso", 2.8, "unknown"),
+])("leaves both $drinkLabel sizes unspecified even when one amount is twice the other", (row) => {
+  const pair = [{ ...row, priceColumn: 1 }, { ...row, priceColumn: 2, priceGbp: row.category === "beer" ? 3.25 : 3.2 }];
+  expect(pair.every(isValidUkPriceBundleRow)).toBe(true);
+  expect(venueDisplayMenuUpdates(pair).map((item) => item.priceColumn)).toEqual([1, 2]);
+  expect(namedBundleMenuUpdates(pair)).toEqual([]);
+  expect(pair.some(isRecordedPintPrice)).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, priceColumn: 3 })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, servingSize: "Pint", menuOnly: undefined })).toBe(false);
+});

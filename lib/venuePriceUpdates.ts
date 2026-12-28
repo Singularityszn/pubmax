@@ -1,6 +1,7 @@
 import { isClubMenuPrice, musicHall, reviewedBaseClub, roxy } from "@/lib/ukBaseClubs";
 import { operatorColumnsForDisplay } from "@/lib/menuPriceColumns";
 import { columnPriceLabel } from "@/lib/menuServingLabel";
+import { isSampleCoffee } from "@/lib/menuTerms";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
 import { isDrinkCategory } from "@/lib/drinks";
 import { contradictsLowNo, isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
@@ -80,6 +81,7 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
     if (label === "Coffee & Cream") return row.menuOnly === true && row.servingSize === "small" &&
       row.venueId === "venue-uk-w103835230" && row.sourceUrl === "https://www.cavellscafebar.com/menu-1";
     if (row.menuOnly && row.servingSize === "Not stated") {
+      if (isSampleCoffee(row.venueId, row.sourceUrl, label)) return true;
       if (label === "Latte / Cappuccino") return row.venueId === "venue-bhm-1cnswoa" &&
         row.sourceUrl === "https://noelsbar.co.uk/wp-content/uploads/2026/07/Noels-Cocktail-2026-web_compressed.pdf";
       if (label === "Baby Chino") return row.venueId === "venue-uk-w525169089" &&
