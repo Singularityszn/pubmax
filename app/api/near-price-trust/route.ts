@@ -1,3 +1,4 @@
+import { publicPriceReadLimit } from "@/lib/publicPriceReadLimit";
 import { NextResponse } from "next/server";
 
 import { publicApiError } from "@/lib/apiError";
@@ -32,6 +33,9 @@ function badRequest(): Response {
 }
 
 export async function GET(request: Request): Promise<Response> {
+  const refusal = publicPriceReadLimit(request);
+  if (refusal) return refusal;
+
   const params = new URL(request.url).searchParams;
   // Drinkers' prices change between deploys, so this answer is never held at the edge.
   if (params.has("logged")) {

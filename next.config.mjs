@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants.js";
 
+import { crawlerAccessRules } from "./lib/crawlerAccess.mjs";
 import { analyticsBuildEnv } from "./lib/analyticsAttribution.mjs";
 import { LEGACY_VENUE_ROUTES, LEGACY_VENUE_SECTION_PARAM } from "./lib/legacyVenueRoutes.mjs";
 import { resolveBuildStamp } from "./lib/buildInfo.mjs";
@@ -22,6 +23,17 @@ import { UK_OSM_PUBS_FILE } from "./lib/ukOsmPubsFile.mjs";
 import { VENUE_ALIAS_FILES, flattenVenueAliasChains } from "./lib/venueAliasesFile.mjs";
 import { HTML_LIMITED_BOTS } from "./lib/htmlLimitedBots.mjs";
 import { writeMapLibreWorkerModules } from "./scripts/lib/maplibreWorkerModules.mjs";
+
+// Build scripts and server readers open these files on disk. Keep the slim
+// map inputs and listed coverage public, but never serve the original rows.
+const privatePriceSources = [
+  "/data/pint_prices_app_dataset.json",
+  "/data/uk_prices/rows.json",
+  "/data/ie_prices/rows.json",
+  "/data/spoonme/rows.json",
+  "/data/food_price_updates/:file*",
+  "/data/drink_price_updates/:file*",
+];
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const distDir = process.env.NEXT_DIST_DIR ?? ".next";
@@ -365,6 +377,8 @@ const nextConfig = {
     // asked for.
     return {
       beforeFiles: [
+        // Include static map packs without sending normal asset traffic through the proxy.
+        ...crawlerAccessRules,
         ...Object.entries(LEGACY_VENUE_ROUTES).map(([route, section]) => ({
           source: `/${route}/:id`,
           destination: `/pubs/:id?${LEGACY_VENUE_SECTION_PARAM}=${section}`,
@@ -373,6 +387,7 @@ const nextConfig = {
               source: `/data/uk_base/packs/${generation}/:shard(\\d+\\.\\d+_-?\\d+\\.\\d+\\.json)`,
               destination: `/data/uk_base/packs/${ukBaseGeneration}/:shard`,
             })) : []),
+        ...privatePriceSources.map((source) => ({ source, destination: "/_unrouted" })),
       ],
       afterFiles: [],
       fallback: [],
@@ -618,8 +633,13 @@ const nextConfig = {
       // Declared AFTER the asset rules on purpose: a later matching rule wins,
       // so a worker can never inherit the year-long edge window above.
       cacheRule("/:worker(sw\\.js|sw-plan-cache\\.js|sw-shelf\\.js|sw-crawl-pack\\.js)", WORKER_CACHE_CONTROL),
+      ...privatePriceSources.map((source) => cacheRule(source, "no-store")),
       cacheRule("/offline.html", WORKER_CACHE_CONTROL),
       cacheRule("/offline-area.js", WORKER_CACHE_CONTROL),
+      // Headers match the original asset path, even when it rewrites to a 403.
+      ...crawlerAccessRules.map(({ source, has }) => ({
+        source, has, headers: [{ key: "Cache-Control", value: "no-store" }],
+      })),
     ];
   },
 };

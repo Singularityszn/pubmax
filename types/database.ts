@@ -8433,6 +8433,39 @@ export type Database = {
           },
         ];
       };
+      venue_areas: {
+        Row: {
+          id: string;
+          venue_id: string;
+          name: string;
+          seats: number | null;
+          state: string;
+          revision: number;
+          state_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          venue_id: string;
+          name: string;
+          seats?: number | null;
+          state?: string;
+          revision?: number;
+          state_at?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          venue_id?: string;
+          name?: string;
+          seats?: number | null;
+          state?: string;
+          revision?: number;
+          state_at?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       venue_corrections: {
         Row: {
           id: string;
@@ -9662,6 +9695,21 @@ export type Database = {
           p_created_at: string | null;
         };
         Returns: Json;
+      };
+      add_venue_area: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_name: string | null;
+          p_seats: number | null;
+        };
+        Returns: Database["public"]["Tables"]["venue_areas"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "venue_areas";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       advance_nudge_job: {
         Args: {
@@ -12801,6 +12849,22 @@ export type Database = {
           p_active: boolean | null;
         };
         Returns: boolean;
+      };
+      set_venue_area_state: {
+        Args: {
+          p_id: string | null;
+          p_venue_ids: string[] | null;
+          p_from: string | null;
+          p_revision: number | null;
+          p_to: string | null;
+        };
+        Returns: Database["public"]["Tables"]["venue_areas"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "venue_areas";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       settle_night_signal_broadcast: {
         Args: {

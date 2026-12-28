@@ -82,3 +82,11 @@ export function londonWallTimeToUtcMs(
   instant = wallAsUtc - londonOffsetMs(new Date(instant));
   return instant;
 }
+
+/** A London day (YYYY-MM-DD) and clock time (HH:MM) as an instant. Null when either is not usable. */
+export function londonClockInstant(date: string, time: string): number | null {
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const clock = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
+  if (!day || !clock) return null;
+  return londonWallTimeToUtcMs(Number(day[1]), Number(day[2]), Number(day[3]), Number(clock[1])) + Number(clock[2]) * 60_000;
+}

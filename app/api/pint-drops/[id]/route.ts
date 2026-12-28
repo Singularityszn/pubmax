@@ -1,3 +1,4 @@
+import { publicPriceReadLimit } from "@/lib/publicPriceReadLimit";
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { getPintDropById } from "@/lib/pintDropLookup";
@@ -17,6 +18,9 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const refusal = publicPriceReadLimit(request);
+  if (refusal) return refusal;
+
   const { id } = await params;
   const viewer = await resolveViewerContextFromRequest(
     request,

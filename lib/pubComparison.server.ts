@@ -1,7 +1,7 @@
 import "server-only";
 
 import {
-  comparisonMapHref, comparisonPubs, isComparisonPub, loadComparisonAddresses, nearbyComparisonPubs, type ComparisonLookup,
+  COMPARISON_NEARBY_KM, comparisonMapHref, comparisonPubs, isComparisonPub, loadComparisonAddresses, nearbyComparisonPubs, type ComparisonLookup,
 } from "@/lib/comparisonPubs.server";
 import { usesLondonPriceIndex } from "@/lib/cityVenueIds";
 import { measureNamedInDrinkText } from "@/lib/drinkMeasure";
@@ -12,8 +12,8 @@ import { landmarks } from "@/lib/landmarks";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { isLivePintPriceRow, isLivePriceRow } from "@/lib/priceRowEligibility.mjs";
 import {
-  comparisonCatalogueDrinks, comparisonDrinkKey, comparisonEvidenceEligible, comparisonLabelKey, comparePubOrders,
-  type NearbyPubComparisonRequest, type NearbyPubComparisonResult, type PubComparisonCatalogue, type PubComparisonEvidence, type PubComparisonRequest,
+  comparisonCatalogueDrinks, comparisonDrinkKey, comparisonEvidenceEligible, comparisonLabelKey, comparePubOrders, nearbyDrinkPrices,
+  type NearbyDrinkPrice, type NearbyPubComparisonRequest, type NearbyPubComparisonResult, type PubComparisonCatalogue, type PubComparisonEvidence, type PubComparisonRequest,
   type PubComparisonResponse, type PubComparisonSeed, type PubComparisonSeedResult, type PubComparisonVenueInput, type PubComparisonWalk,
 } from "@/lib/pubComparison";
 import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
@@ -157,6 +157,19 @@ export async function loadNearbyPubComparisons(input: NearbyPubComparisonRequest
     return (input.sort === "distance" ? distance || price : price || distance) || a.id.localeCompare(b.id);
   });
   return { origin: original, venues: candidates.slice(0, 10) };
+}
+
+/**
+ * What the pubs near one pub list for its own drinks, like with like. It reads the same public
+ * listed prices the comparison page reads: no estimate, and nothing a pub keeps private.
+ */
+export async function loadNearbyDrinkPrices(venueId: string, fields: readonly string[]): Promise<{ withinKm: number; nearby: NearbyDrinkPrice[] }> {
+  const [origin] = distinctPubs(await comparisonPubs([venueId]));
+  const around = origin && await nearbyComparisonPubs({ id: origin.canonicalId, point: [origin.venue.lng, origin.venue.lat] }, new Set([venueId, origin.canonicalId]));
+  if (!around) throw new PubComparisonReadError(503, "Nearby pubs could not be read.");
+  const venues = await readComparisonVenues(around.map(({ lookup }) => lookup.canonicalId), around.map(({ lookup }) => lookup));
+  if (venues.some((venue) => venue.readUnavailable)) throw new PubComparisonReadError(503, "Nearby pub prices could not be read.");
+  return { withinKm: COMPARISON_NEARBY_KM, nearby: nearbyDrinkPrices(fields, venues) };
 }
 
 export async function loadPubComparisonCatalogue(ids: readonly string[]): Promise<PubComparisonCatalogue> {

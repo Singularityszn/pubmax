@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
 
 import PriceBadge from "@/components/PriceBadge";
@@ -852,6 +853,7 @@ export default function VenueOverviewTab({
   onLogTonightPrice,
   onConfirmPrice,
   onOpenVisitReports,
+  onOpenDrinks,
   priceEntryAllowed,
   priceSignInRequested,
   priceAuthLoading,
@@ -918,6 +920,7 @@ export default function VenueOverviewTab({
   onConfirmPrice?: (priceGbp: number) => void;
   /** Opens Lore, where the full Visit Report composer and list live. */
   onOpenVisitReports: () => void;
+  onOpenDrinks?: () => void;
   priceEntryAllowed: boolean;
   priceSignInRequested: boolean;
   priceAuthLoading: boolean;
@@ -1092,6 +1095,12 @@ export default function VenueOverviewTab({
       missionPending={mission.pending}
       onDismissMission={mission.dismiss}
       onMissionFulfilled={mission.complete}
+      afterPrice={
+        <div className="vpsubQuick">
+          <Button type="button" variant="ghost" onClick={onOpenVisitReports}>Noise and seating</Button>
+          {onOpenDrinks ? <Button type="button" variant="ghost" onClick={onOpenDrinks}>Rate a drink</Button> : null}
+        </div>
+      }
       onLogged={(loggedId) => {
         markPriceLogged(loggedId);
         onLogged?.(loggedId);

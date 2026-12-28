@@ -1,6 +1,6 @@
 /**
- * The sliding-window budget the `/ingest` PostHog proxy spends, and nothing
- * else.
+ * The default window belongs to the PostHog proxy. The crawler refusal
+ * route supplies its own window so it cannot affect telemetry.
  *
  * WHY IT EXISTS: `/ingest` was an unauthenticated PostHog proxy with no budget
  * at all, so a scripted loop could post 1 MB a request into the billed EU
@@ -43,11 +43,8 @@ function sweepExpiredKeys(store: LimiterWindows, now: number, windowMs: number):
 
 /**
  * True when `key` has already spent `limit` hits inside `windowMs`. `store`
- * defaults to the per-instance window every caller shares, and every caller
- * uses that default; a caller may pass its own window instead. The seam exists
- * because dropping an expired key is a memory property with no return value to
- * observe, and the alternative was exporting an introspection surface that only
- * a test would ever call.
+ * defaults to the proxy's per-instance window. Use a separate store for
+ * each independent budget so expiry sweeps only see one window length.
  */
 export function ingestRateLimited(
   key: string,
