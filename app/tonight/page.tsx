@@ -10,6 +10,7 @@ import type { WhatsOnRow } from "@/lib/whatsOn";
 import { WHATS_ON_LIVE_RENDER_DEADLINE_MS } from "@/lib/whatsOnStore";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import TonightClient from "./TonightClient";
+import { HostedNights, ListingImport, Unsubscribe } from "./HostedScreens";
 import { initialTonightOutAnswer } from "./initialOutAnswer";
 import { canRunHostedOutings } from "@/lib/hostedAvailability.server";
 import { isSupabaseConfigured } from "@/lib/supabase";
@@ -28,12 +29,10 @@ export const runtime = "nodejs";
 export default async function TonightPage(props: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const search = await props?.searchParams;
   if (search?.unsubscribe === "1") {
-    const { default: Unsubscribe } = await import("./Unsubscribe");
     return <Unsubscribe />;
   }
   const hostEnabled = canRunHostedOutings();
   if (hostEnabled && typeof search?.gather === "string") {
-    const { default: HostedNights } = await import("./HostedNights");
     const partners = search.gather === "new"
       ? await (await import("@/lib/outingTables.server")).tablePartners().catch(() => []) : [];
     return <HostedNights partners={partners} key={JSON.stringify([search.gather, search.club, search.registration])}
@@ -42,9 +41,7 @@ export default async function TonightPage(props: { searchParams?: Promise<Record
   }
   const now = new Date().getTime();
   if (search?.import === "1") {
-    const [{ default: ListingImport }, { publicVibesDates }] = await Promise.all([
-      import("./listing/[listingId]/ListingImport"), import("@/lib/publicVibesDates.server"),
-    ]);
+    const { publicVibesDates } = await import("@/lib/publicVibesDates.server");
     return <main id="main" className="listingPage">
       <ListingImport dates={await publicVibesDates(now)} />
       <Link href="/tonight" prefetch={false}>Back to Vibes</Link>

@@ -1,5 +1,4 @@
 import type { Route } from "next";
-import { regexes } from "zod/v4/core";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN, ONE_USE_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 
 export const VIBES_LISTING_PREFIX = "/tonight/listing/";
@@ -9,10 +8,15 @@ export function isVibesListingId(id: string) {
     !CLASSIC_PLAN_INVITE_TOKEN_PATTERN.test(id) && !ONE_USE_PLAN_INVITE_TOKEN_PATTERN.test(id);
 }
 
-const listingTime = regexes.datetime({ offset: true });
+function isListingDay(value: string) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
 
 export function isVibesListingTime(value: unknown): value is string {
-  return typeof value === "string" && listingTime.test(value);
+  if (typeof value !== "string" || !isListingDay(value.slice(0, 10))) return false;
+  return /^T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(value.slice(10));
 }
 
 /** A link may choose one occurrence. It cannot carry a reply, credential or import. */
@@ -26,7 +30,7 @@ export function safeVibesListingReturnTo(raw: string | null | undefined): Route 
   const at = params.get("at");
   const on = params.get("on");
   if (at && isVibesListingTime(at)) return vibesListingHref({ listingId, startsAt: at });
-  if (on && regexes.date.test(on)) return vibesListingHref({ listingId, startsDate: on });
+  if (on && isListingDay(on)) return vibesListingHref({ listingId, startsDate: on });
   return null;
 }
 
