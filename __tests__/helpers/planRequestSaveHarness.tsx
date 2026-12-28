@@ -58,11 +58,7 @@ export async function mountComposer(): Promise<void> {
   });
   await settle();
   await openPlanSuggestions(host);
-  if (document.querySelector(".planStops__placeholder")) {
-    await act(async () => {
-      await vi.waitFor(() => expect(document.querySelector(".planStops__placeholder")).toBeNull(), { timeout: 4000 });
-    });
-  }
+  await act(async () => { await vi.dynamicImportSettled(); });
 }
 
 export async function remountComposer(): Promise<void> {

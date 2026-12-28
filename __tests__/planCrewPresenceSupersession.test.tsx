@@ -18,6 +18,7 @@ vi.mock("@/components/auth/AuthProvider", () => ({
   }),
 }));
 vi.mock("@/lib/authClient", () => ({ getAccessToken: async () => "fixture-account-token", hasStoredBrowserSession: () => false }));
+vi.mock("@/components/auth/useViewerSession", () => ({ useViewerSession: () => ({ signedIn: Boolean(viewer.id), signedOut: !viewer.id }) }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn(), trackMeaningfulCoreAction: vi.fn() }));
 vi.mock("@/lib/authRedirect", () => ({ subscribeToAuthFragmentRestored: () => () => {} }));
 vi.mock("@/lib/crewRealtime", () => ({ subscribeToPlanCrew: (_id: string, reload: () => Promise<void>) => { viewer.reload = reload; return () => {}; } }));

@@ -37,19 +37,26 @@ async function saveStock(
   try {
     const now = new Map((await store.read(venueId)).map((line) => [key(line), line]));
     const lines = read.lines.filter((line) => now.has(key(line)));
-    const full = read.lines.filter((line) => !now.has(key(line)))
-      .map(({ row, name }) => ({ row, name, reason: `A list holds ${STOCK_LINES_MAX} lines. Remove one first.` }));
-    const counts = lines.flatMap((line) => {
-      const stored = now.get(key(line))!;
-      return line.countTenths !== null && takesFirstCount(stored) ? [{ id: stored.id, lineKey: key(line), countTenths: line.countTenths }] : [];
-    });
-    // The store saves a first count only, and only on a line nothing has moved on: a count or a delivery made a moment ago stays.
+    const missing = read.lines.filter((line) => !now.has(key(line)));
+    const problems = [...read.problems, ...missing.map(({ row, name }) => ({
+      row, name, reason: now.size >= STOCK_LINES_MAX ? `A list holds ${STOCK_LINES_MAX} lines. Remove one first.` : "Your list changed. Check this line again.",
+    }))].sort((a, b) => a.row - b.row);
+    let unfinished = missing.length > 0 && now.size < STOCK_LINES_MAX;
+    const counts = lines.filter((line) => line.countLands);
+    // Only a first count on an untouched line can land. The locked write has the final say.
     for (let at = 0; at < counts.length; at += COUNTS_AT_ONCE) {
-      await Promise.all(counts.slice(at, at + COUNTS_AT_ONCE)
-        .map(({ id, lineKey, countTenths }) => store.count(venueId, accountId, id, lineKey, countTenths, { seen: 0, ifNeverCounted: true })));
+      await Promise.all(counts.slice(at, at + COUNTS_AT_ONCE).map(async (line) => {
+        const stored = now.get(key(line))!;
+        const counted = takesFirstCount(stored) && line.countTenths !== null
+          ? await store.count(venueId, accountId, stored.id, key(line), line.countTenths, { seen: 0, ifNeverCounted: true })
+          : null;
+        if (!counted || typeof counted === "string") {
+          line.countLands = false;
+          unfinished = true;
+        }
+      }));
     }
-    const problems = [...read.problems, ...full].sort((a, b) => a.row - b.row);
-    return { lines, problems, saved: { added, alreadyThere: lines.length - added, refused: problems.length, unfinished: false } };
+    return { lines, problems, saved: { added, alreadyThere: Math.max(0, lines.length - added), refused: problems.length, unfinished } };
   } catch (error) {
     // The lines are in the list. An answer of "that did not save" would be false, and would send the pub to save them again.
     log("error", "business.import_unfinished", { error: error instanceof Error ? error.message : String(error) });

@@ -43,7 +43,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
 
-  const seat = await planSeatToken(request, planId, body.memberToken);
+  const seat = await planSeatToken(request, planId, body.memberToken, { accountless: "invite-rotate" });
   if ("response" in seat) return seat.response;
   if (seat.identity?.role !== "host") {
     return publicApiError("Only the host can make a new link.", "PLAN_INVITE_ROTATE_FORBIDDEN", 403);

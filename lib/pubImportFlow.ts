@@ -112,7 +112,3 @@ export function foldLines<Line extends Pick<StockLineRead, "onList" | "countLand
   const rest = marked.filter((entry) => !always.includes(entry));
   return { always, first: rest.slice(0, shown), more: rest.slice(shown) };
 }
-
-/** True from the close of a sheet that may have saved until a read of the list ends after it: a line may hold a count this screen has not read. */
-export const listIsBehind = (sheetClosedAt: number | null, listReadAt: number | null): boolean =>
-  sheetClosedAt !== null && (listReadAt === null || listReadAt <= sheetClosedAt);

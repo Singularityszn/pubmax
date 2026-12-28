@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { moment } from "@/components/business/moment";
 import { changeStock } from "@/components/business/stockChange";
 import { countStep, startCount, type CountEvent, type LineCount } from "@/components/business/stockCount";
+import { captureProviderAccount } from "@/lib/authProviderRevision";
 import type { StockLine } from "@/lib/pubStock";
 import { discardBody } from "@/lib/responseBody";
 
@@ -33,6 +34,7 @@ async function countAnswer(response: Response | null): Promise<CountEvent> {
  * Give the component a `key` of the pub, so another pub starts clean.
  */
 export function useStockCounts(venueId: string, lines: readonly StockLine[] | null, began: number, readAgain: () => void) {
+  const [owner] = useState(captureProviderAccount);
   const held = useRef(new Map<string, LineCount>());
   const pauses = useRef(new Map<string, number>());
   const [shown, setShown] = useState<ReadonlyMap<string, LineCount>>(new Map());
@@ -41,7 +43,7 @@ export function useStockCounts(venueId: string, lines: readonly StockLine[] | nu
   useLayoutEffect(() => {
     act.current = (id, event) => {
       const now = held.current.get(id);
-      if (!now) return;
+      if (!now || !owner.same()) return;
       const step = countStep(now, event, newAttempt);
       held.current.set(id, step.state);
       setShown(new Map(held.current));
@@ -52,7 +54,7 @@ export function useStockCounts(venueId: string, lines: readonly StockLine[] | nu
       if (step.send) void changeStock(venueId, "PATCH", { id, ...step.send }).then(countAnswer).then((answer) => act.current(id, answer));
       if (step.read) readAgain();
     };
-  }, [venueId, readAgain]);
+  }, [venueId, readAgain, owner]);
 
   // Each read that succeeded goes to its lines as one event. A line the list no longer holds leaves with its count.
   useLayoutEffect(() => {

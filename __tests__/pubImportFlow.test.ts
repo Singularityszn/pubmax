@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { BusinessImport } from "@/lib/pubImport";
 import type { StockLineRead } from "@/lib/pubImport";
-import { foldLines, IMPORT_OPEN, isImportAnswer, listIsBehind, listMayHaveChanged, recolumned, remapped, transitionImport, whatToChoose, type ImportFlow, type ImportFlowEvent, type ImportRequest } from "@/lib/pubImportFlow";
+import { foldLines, IMPORT_OPEN, isImportAnswer, listMayHaveChanged, recolumned, remapped, transitionImport, whatToChoose, type ImportFlow, type ImportFlowEvent, type ImportRequest } from "@/lib/pubImportFlow";
 
 const answer = (saved: BusinessImport["saved"] = null) =>
   ({ kind: "stock", headed: true, columns: [], mapping: {}, missing: [], unread: [], rowCount: 1, lines: [], problems: [], list: { fresh: 0, held: 0, counts: 0, fits: 0 }, saved }) satisfies BusinessImport;
@@ -90,12 +90,6 @@ describe("the steps of bringing a sheet in", () => {
     // "Not on my sheet" keeps the typed answer, and so does a change to another part.
     expect(recolumned(read, typed, "pack", null)).toEqual({ ...typed, mapping: { name: 0, pack: null } });
     expect(recolumned(read, typed, "par", 3)).toEqual({ ...typed, mapping: { name: 0, par: 3 } });
-  });
-
-  it("asks before every removal from the close of a sheet that may have saved until the list is read again", () => {
-    expect(listIsBehind(null, 50)).toBe(false);
-    expect([listIsBehind(100, 50), listIsBehind(100, 100), listIsBehind(100, null)]).toEqual([true, true, true]);
-    expect(listIsBehind(100, 101)).toBe(false);
   });
 
   it("never folds away a held line that takes a count or a new line the list has no room for", () => {
