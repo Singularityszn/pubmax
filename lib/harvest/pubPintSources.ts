@@ -14,6 +14,14 @@ const trackerTowns = [
   "templepatrick", "toome", "whitehead",
 ].join("|");
 
+// UK towns with priced pubs in PinPint’s 27 December index. Town amounts are aggregates.
+const pinPintTowns = [
+  "belfast", "bournemouth", "cardiff", "carrickfergus", "clady-co-derry", "edinburgh", "enniskillen",
+  "exeter", "garrison", "grays", "great-tew", "hilltown", "hornchurch", "huddersfield", "larne",
+  "leicester", "loanhead", "london", "magherafelt", "middle-barton", "oswestry", "peebles", "penicuik",
+  "portrush", "portstewart", "rugby", "uttoxeter", "warrenpoint", "wigston",
+].join("|");
+
 const publicReport = {
   kind: "price-listing", firstParty: false,
   nonFirstPartyException: "The owner confirmed automated collection and commercial reuse of public UK pub price facts.",
@@ -89,6 +97,7 @@ export const pubPintSources: readonly HarvestSource[] = [
     label: "PinPint",
     url: "https://pinpint.io/pint-prices/",
     publicListingPath: /^\/pint-prices\/(?:pub\/[a-z0-9-]+-osm[nwr]\d+\/)?$/,
+    discoveryPath: new RegExp(`^/pint-prices/(?:${pinPintTowns})/$`),
     kind: "price-listing",
     firstParty: false,
     nonFirstPartyException:

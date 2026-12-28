@@ -72,7 +72,7 @@ const BUILDER_READ_KINDS: ReadonlySet<HarvestSourceKind> = new Set([
  * the host they land on is the host this returned. A path under one of the
  * row's `disallowedPaths` is refused too, so robots.txt binds in code.
  */
-export function openDataSourceUrl(id: string, pathAndQuery: string): URL {
+export function openDataSourceUrl(id: string, pathAndQuery: string, purpose: "listing" | "discovery" = "listing"): URL {
   const source = harvestSource(id);
   if (!source || !BUILDER_READ_KINDS.has(source.kind)) {
     throw new Error(`sourcePolicy: no open-data source "${id}"`);
@@ -93,7 +93,10 @@ export function openDataSourceUrl(id: string, pathAndQuery: string): URL {
   if (disallowed) {
     throw new Error(`sourcePolicy: ${source.id}'s robots.txt disallows ${disallowed}`);
   }
-  if (source.publicListingPath && (/[?#]/.test(path) || !source.publicListingPath.test(path + url.search + url.hash))) {
+  // A town table can lead to a pub without becoming evidence for that pub's price.
+  const allowed = purpose === "discovery" ? source.discoveryPath : source.publicListingPath;
+  if (purpose === "discovery" && !allowed) throw new Error(`sourcePolicy: no discovery paths for ${source.id}`);
+  if (allowed && (/[?#]/.test(path) || !allowed.test(path + url.search + url.hash))) {
     throw new Error(`sourcePolicy: outside ${source.id}'s public price listings`);
   }
   return url;
