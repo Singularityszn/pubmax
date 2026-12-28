@@ -125,6 +125,20 @@ describe("operator fact reading rules", () => {
 describe("the memory operator facts store", () => {
   beforeEach(() => __resetOperatorFacts());
 
+  it("keeps short-lived room availability out of all-day offers on Tonight and Plan stops", async () => {
+    const { readPubDayFacts } = await import("@/lib/pubDayFacts.server");
+    const { openingPayload } = await import("@/lib/pubOpenings");
+    const venueId = "venue-17u2i1w";
+    const room = openingPayload({ space: "room", time: "21:00", seats: "12", onDate: TONIGHT, fee: "60" }, NOW)!;
+    const deal = { title: "Pie night", body: "Selected pies", onDate: TONIGHT, oneDay: true };
+    for (let index = 0; index < 50; index++) {
+      await memoryOperatorFactsStore.publish(proposal({ id: "room-" + index, venueId, type: "offer", payload: room }), NOW + index + 1);
+    }
+    await memoryOperatorFactsStore.publish(proposal({ id: "deal", venueId, type: "offer", payload: deal }), NOW);
+    const read = await readPubDayFacts(TONIGHT, "offer", [venueId]);
+    expect(read.facts.map((row) => row.title)).toEqual([deal.title]);
+  });
+
   it("withdraws a published fact so no read returns it", async () => {
     await memoryOperatorFactsStore.publish(proposal({ payload: { title: "Quiz", startsAt: "8pm", onDate: TONIGHT } }), NOW);
     expect((await memoryOperatorFactsStore.listPublishedForDay(TONIGHT)).facts).toHaveLength(1);
@@ -217,4 +231,20 @@ describe("accepting, declining and reading operator facts", () => {
     expect((await sheet("v1")).facts).toEqual([]);
     expect(await memoryOperatorProposalStore.listAcceptedForVenue("v1")).toEqual([]);
   });
+});
+
+it("only shows the pub's exact opening until the earlier of its time and the freshness limit", async () => {
+  const { openingPayload, publishedOpening } = await import("@/lib/pubOpenings");
+  const now = Date.parse("2026-07-11T16:00:00Z");
+  const input = { space: "room", seats: "12", time: "17:15", onDate: "2026-07-11", fee: "60" };
+  const payload = openingPayload(input, now)!;
+  const fact = { ...payload, kind: "offer", publishedAt: new Date(now).toISOString() };
+  expect(publishedOpening(fact, now)).toMatchObject({ space: "room", seats: 12, time: "17:15", fee: 6000 });
+  expect(publishedOpening(fact, now + 15 * 60_000)).toBeNull();
+  expect(publishedOpening({ ...fact, body: "No rooms left" }, now)).toBeNull();
+  expect(openingPayload({ ...input, fee: "" }, now)).toBeNull();
+  expect(openingPayload({ ...input, seats: "0" }, now)).toBeNull();
+  const later = openingPayload({ ...input, space: "table", time: "19:30", fee: "" }, now)!;
+  expect(publishedOpening({ ...fact, ...later }, now + 30 * 60_000)).toBeNull();
+  expect(publishedOpening({ ...fact, ...later, publishedAt: new Date(now + 31 * 60_000).toISOString() }, now + 31 * 60_000)).toBeNull();
 });

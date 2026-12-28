@@ -1,3 +1,4 @@
+import { menuSearch } from "@/lib/ask/menuDiscovery";
 import { withoutReaderDistance } from "@/lib/ask/nearReader";
 import type { AskMenuEvidence, AskProposal, AskTurn } from "@/lib/ask/types";
 import { asRecord } from "@/lib/isRecord";
@@ -88,6 +89,7 @@ function restoreAnswer(entry: Record<string, unknown>, id: string, query: string
       provenance: { label: text(provenance?.label, 500), kind: provenance?.kind, ...(url ? { url } : {}) },
       ...(evidence ? { menuEvidence: evidence } : {}),
       workSpot: card?.workSpot,
+      ...(card?.mapOnly === true ? { mapOnly: true } : {}),
       ...(card?.priceContext === true ? { priceContext: true } : {}),
       ...(typeof card?.when === "string" ? { when: card.when } : {}),
       ...(typeof card?.confidence === "string" ? { confidence: card.confidence } : {}),
@@ -102,7 +104,7 @@ function restoreAnswer(entry: Record<string, unknown>, id: string, query: string
   const recall = asRecord(entry.recall);
   const originalScope = asRecord(entry.locality)?.scope;
   const heldLocality = resolvePalLocality("", remembered);
-  const locality: PalLocality | null = heldLocality.grounded && (originalScope === "query" || originalScope === "remembered") ? { ...heldLocality, scope: originalScope } : routedQuery ? resolvePalLocality(routedQuery, null, result.toolsUsed ?? [], result.cards.length) : null;
+  const locality: PalLocality | null = menuSearch(query ?? "") ? null : heldLocality.grounded && (originalScope === "query" || originalScope === "remembered") ? { ...heldLocality, scope: originalScope } : routedQuery ? resolvePalLocality(routedQuery, null, result.toolsUsed ?? [], result.cards.length) : null;
   return { kind: "answer", id, answer: { ...result, routedQuery }, locality, proposals: result.proposals,
     recall: typeof recall?.line === "string" && typeof recall.topic === "string" ? { line: text(recall.line, 1000), topic: text(recall.topic, 200) } : null };
 }

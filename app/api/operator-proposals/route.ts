@@ -36,6 +36,7 @@ import { callerAuthIdentity } from "@/lib/authServer";
 import { correctionPrice, priceIsBeingChecked } from "@/lib/businessPrices";
 import { acceptedProposalFactSource } from "@/lib/factClaims";
 import { log } from "@/lib/log";
+import { OPENING_PREFIX, openingPayload } from "@/lib/pubOpenings";
 import { toPublicOperatorFact } from "@/lib/operatorFacts";
 import {
   isOperatorProposalStatus,
@@ -118,6 +119,10 @@ export async function POST(request: Request): Promise<Response> {
     }
   }
 
+  return submitProposal(request, body);
+}
+
+async function submitProposal(request: Request, body: Record<string, unknown>): Promise<Response> {
   // ── Create a proposal (verified operator only) ──────────────────────────────
   const identity = await callerAuthIdentity(request);
   if (!identity) {
@@ -155,9 +160,16 @@ export async function POST(request: Request): Promise<Response> {
       fixture = (await matchFixtures()).find((item) => item.key === body.screening);
       if (!fixture) return publicApiError("Choose an upcoming fixture.", "INVALID_PROPOSAL", 400);
     }
-    const input = fixture ? { venueId, type: "event", payload: screeningEvent(fixture) } : body;
+    const opening = body.opening && typeof body.opening === "object" ? openingPayload(body.opening, Date.now()) : null;
+    if ("opening" in body && (!opening || fixture)) {
+      return publicApiError("Choose a future time in the next seven days, seats and any room fee.", "INVALID_PROPOSAL", 400);
+    }
+    const input = opening ? { venueId, type: "offer", payload: opening } : fixture ? { venueId, type: "event", payload: screeningEvent(fixture) } : body;
     const result = validateOperatorProposal(input, identity.id);
     if (!result.ok) return publicApiError(result.error, "INVALID_PROPOSAL", 400);
+    if (!opening && result.fields.payload.body?.startsWith(OPENING_PREFIX)) {
+      return publicApiError("Use the table or private room form to confirm an opening.", "INVALID_PROPOSAL", 400);
+    }
     if (fixture) result.fields.payload.screening = fixture.key;
     // A second send of a price we are still checking would give the moderator two cards for one price.
     if (result.fields.type === "correction"
