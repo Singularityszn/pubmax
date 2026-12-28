@@ -1,17 +1,17 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-28T12:24:52.000Z",
-  "sourceDateEpoch": 1798460692,
+  "generatedAt": "2026-12-28T12:56:28.000Z",
+  "sourceDateEpoch": 1798462588,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 764179,
+    "rows": 764233,
     "venues": 40332,
     "byStanding": {
-      "listed": 725680,
+      "listed": 725734,
       "estimate": 38499
     },
     "byLane": {
-      "listing-site": 348326,
+      "listing-site": 348380,
       "site-harvest": 376188,
       "estimate": 38499,
       "drink-price-update": 1166
@@ -32,7 +32,7 @@
     "listing-site: 9 PintIndex row(s) considered",
     "listing-site: 6998 London Pint Finder row(s) considered",
     "listing-site: 130 Pint Tracker row(s) considered",
-    "listing-site: 91 PinPint row(s) considered",
+    "listing-site: 149 PinPint row(s) considered",
     "listing-site: 483 UniPints row(s) considered",
     "listing-site: 1361 WhoozGot row(s) considered",
     "listing-site: 6424 Guinndex row(s) considered",
@@ -48,6 +48,6 @@
     "listing-site: 1072 Cheapest Pint row(s) considered",
     "listing-site: 39 Pint Prices row(s) considered",
     "estimate: 38511 UK pub(s) offered to the engine, 0 with no basis",
-    "dropped: 0 on a host refused on permission, 33 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 235 with no resolvable venue, 0 failing the row shape, 1171 evidenced category contradiction(s), 3346 listing(s) older than the price on record, 4 listing(s) from before an operator change, 1164 read-dated listing(s) on a pub already priced, 5 read-dated listing(s) with a crowdsourced or unnamed price source"
+    "dropped: 0 on a host refused on permission, 33 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 235 with no resolvable venue, 0 failing the row shape, 1171 evidenced category contradiction(s), 3346 listing(s) older than the price on record, 4 listing(s) from before an operator change, 1168 read-dated listing(s) on a pub already priced, 5 read-dated listing(s) with a crowdsourced or unnamed price source"
   ]
 }
