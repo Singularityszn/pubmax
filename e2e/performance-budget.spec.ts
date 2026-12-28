@@ -88,11 +88,18 @@ test("every budgeted route stays inside its performance budget", async ({ page, 
   test.setTimeout(SWEEP_TIMEOUT_MS);
 
   const origin = new URL(baseURL ?? "http://localhost:3100").origin;
+  // Approved dates expire. Measure the furthest date in the build instead of pinning a dead URL.
+  const sitemap = await page.request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBe(true);
+  const events = (await sitemap.text()).match(/\/tonight\/listing\/[^<]+(?=<\/loc>)/g);
+  await sitemap.dispose();
+  const path = events?.at(-1);
+  const routes = path ? [...budgets.routes, { ...budgets.publicEvent, path }] : budgets.routes;
   await preparePerfPage(page, origin, budgets.method);
 
   const measured = new Map<string, RouteMeasurement>();
   const samplesByPath = new Map<string, SampleRow[]>();
-  for (const route of budgets.routes) {
+  for (const route of routes) {
     // A route that ANSWERS A REDIRECT is measured as one. `page.goto` follows a
     // 3xx, so measuring it as a page reports the cost of whatever it lands on
     // under a ceiling written for the page it used to be, and neither reading
@@ -126,7 +133,7 @@ test("every budgeted route stays inside its performance budget", async ({ page, 
     );
   }
 
-  console.log(`[perf-budget]\n${formatMeasurementTable(budgets.routes, measured)}`);
+  console.log(`[perf-budget]\n${formatMeasurementTable(routes, measured)}`);
 
   // Every sample beside its median. A red run is only actionable if an author
   // can see whether the route moved or the runner did (#1314).
@@ -157,7 +164,7 @@ test("every budgeted route stays inside its performance budget", async ({ page, 
   // more than half the spread. It is judged on its median otherwise, and only a
   // clock is ever excused (CLOCK_METRICS). The module carries the reasoning.
   const { breaches, unmeasured } = judgeBudgets(
-    budgets.routes,
+    routes,
     measured,
     samplesByPath,
     budgets.method,
@@ -170,7 +177,7 @@ test("every budgeted route stays inside its performance budget", async ({ page, 
   // undecided ceiling is left out of it: a run may not refuse to trust a median
   // and offer its slack in the same log.
   const ratchet = bankableRatchetCandidates(
-    findRatchetCandidates(budgets.routes, measured),
+    findRatchetCandidates(routes, measured),
     unmeasured,
   );
   if (ratchet.length > 0) {
@@ -205,7 +212,7 @@ test("every budgeted route stays inside its performance budget", async ({ page, 
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
-      formatBudgetHeadroomMarkdown(budgets.routes, measured),
+      formatBudgetHeadroomMarkdown(routes, measured),
     );
   }
 

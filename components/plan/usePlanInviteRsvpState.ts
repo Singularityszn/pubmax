@@ -49,7 +49,7 @@ export function useInviteReplay(token: string, accountReady: boolean, startTime?
     () => "",
   );
   const replayTapped = accountReady && hasPendingPlanInviteRsvp(inviteSearch)
-    ? peekPendingPlanInviteRsvp(inviteSearch, token, safeLocalStorage(), Date.now(), startTime)
+    ? peekPendingPlanInviteRsvp(inviteSearch, token, safeLocalStorage(), undefined, startTime)
     : null;
   const replayMissing = accountReady && hasPendingPlanInviteRsvp(inviteSearch) && !replayTapped;
   const [missingReplayNotice, setMissingReplayNotice] = useState(false);

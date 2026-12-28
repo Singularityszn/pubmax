@@ -232,11 +232,11 @@ async function correctOwnEntry(
 
   try {
     let entry: DiaryEntryDTO;
-    const existing = !result || tagChange.add.length ? await diaryStore().get(id) : null;
-    if ((!result || tagChange.add.length) && existing?.ownerUserId !== ownerUserId) {
-      return publicApiError("Diary entry not found.", "NOT_FOUND", 404);
-    }
-    if (existing && tagChange.add.length) {
+    const existing = tagChange.add.length ? await diaryStore().get(id) : null;
+    if (tagChange.add.length) {
+      if (!existing || existing.ownerUserId !== ownerUserId) {
+        return publicApiError("Diary entry not found.", "NOT_FOUND", 404);
+      }
       const lookup = await lookupCanonicalVenue(existing.venueId);
       if (lookup.status !== "found") {
         return publicApiError("Could not check this place. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
@@ -258,10 +258,12 @@ async function correctOwnEntry(
         );
       }
       entry = updated.entry;
-    } else if (existing) {
-      entry = existing;
     } else {
-      return publicApiError("Diary entry not found.", "NOT_FOUND", 404);
+      const found = existing ?? await diaryStore().get(id);
+      if (!found || found.ownerUserId !== ownerUserId) {
+        return publicApiError("Diary entry not found.", "NOT_FOUND", 404);
+      }
+      entry = found;
     }
     if (!changesTags) return jsonNoStore({ entry }, { status: 200 });
     const tagsSent = await editTags(request, owner, id, tagChange);
