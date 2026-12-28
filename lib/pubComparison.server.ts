@@ -9,7 +9,6 @@ import { isDrinkCategory, legacyPintPriceObservedAt, namedLegacyPintPriceSource 
 import { currencyForVenueId } from "@/lib/formatGbp";
 import { iePriceBundleReader } from "@/lib/iePriceBundle.server";
 import { landmarks } from "@/lib/landmarks";
-import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { isLivePintPriceRow, isLivePriceRow } from "@/lib/priceRowEligibility.mjs";
 import {
   comparisonCatalogueDrinks, comparisonDrinkKey, comparisonEvidenceEligible, comparisonLabelKey, comparePubOrders, nearbyDrinkPrices,
@@ -18,6 +17,7 @@ import {
 } from "@/lib/pubComparison";
 import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
+import { getPricedVenues } from "@/lib/venuePriceIndex";
 import { hasPintPriceSemantics } from "@/lib/venues";
 import { legCacheKey, polylineDistanceKm, type LngLat } from "@/lib/walkRoute";
 import { reserveOrsBudget } from "@/lib/walkRouteBudget";
@@ -97,12 +97,13 @@ export async function comparisonMenus(ids: string[]) {
 async function readComparisonVenues(ids: readonly string[], suppliedLookups?: readonly ComparisonLookup[]): Promise<LocatedVenue[]> {
   if (!ids.length) return [];
   const lookups = distinctPubs(suppliedLookups ?? await comparisonPubs(ids));
+  const needsLondonPrices = lookups.some((row) => usesLondonPriceIndex(row.canonicalId));
   const [priced, bundle, branches] = await Promise.all([
-    lookups.some((row) => usesLondonPriceIndex(row.canonicalId))
-      ? loadPintPriceLandingVenuesOrThrow() : [],
+    needsLondonPrices ? getPricedVenues() : [],
     comparisonPrices(lookups[0]!.canonicalId),
     loadComparisonAddresses(),
   ]);
+  if (needsLondonPrices && !priced.length) throw new Error("The London price index is empty.");
   const pricedById = new Map(priced.map((venue) => [venue.id, venue]));
   return lookups.map((lookup) => {
     const venue = pricedById.get(lookup.canonicalId);
