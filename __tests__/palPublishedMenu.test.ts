@@ -388,3 +388,10 @@ it.each([
 ])("refuses to drop a round or a named pub from %s", (query) => {
   expect(menuSearch(query)).toMatchObject({ unclear: true });
 });
+
+it("distinguishes a free drink offer from an alcohol-free drink", () => {
+  expect(menuSearch("Any free drinks in London tomorrow?")).toMatchObject({ filters: ["freeDrink"] });
+  expect(menuSearch("Free pint with a burger")).toMatchObject({ filters: ["freeDrink"], meal: "burger", drink: "pint" });
+  expect(menuSearch("Two-for-one cocktails in London")).toMatchObject({ filters: ["twoForOne"] });
+  expect(menuSearch("Alcohol-free drinks in London")).toBeNull();
+});

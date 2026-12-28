@@ -105,6 +105,9 @@ async function offerSearch(ctx: AskToolContext, request: Extract<MenuSearch, { k
   if (/\b(?:vegan|veggie|vegetarian|plant[ -]based|halal|kosher|dietary|coeliac|celiac|(?:gluten|dairy|nut|lactose|egg|soy|wheat)[ -]free|free from)\b/i.test(query)) {
     return answer("whats_on", "I couldn’t confirm that dietary requirement from the published offer terms. Check with the pub.");
   }
+  if (search.filters.includes("freeDrink") && /\b(?:no (?:purchase|spend|strings)|without|unconditional|completely free|totally free)\b/i.test(query)) {
+    return answer("whats_on", "I couldn’t confirm a free drink without conditions.");
+  }
   if (search.meal && (namesZeroBeer(query) || venueRequirementsInText(query).some(
     item => item.kind === "drink" && item.match.by === "brand",
   ))) return answer("whats_on", "I couldn’t confirm that specific drink with the meal.");
