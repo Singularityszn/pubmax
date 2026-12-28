@@ -209,7 +209,7 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
   it("shows the same published full pint on the Great Harry card and its drinks menu", async () => {
     const { body } = await detail("venue-1mgvg3y");
     const sourceUrl = "https://pintchecker.co.uk/venue/1139";
-    const observedAt = "2026-12-26";
+    const observedAt = "2026-12-27";
     expect(body.venue).toMatchObject({ bundlePrices: { listed: {
       drinkLabel: "Bud Light", servingSize: "Pint", priceGbp: 1.99, publisher: "Pintchecker", observedAt, sourceUrl,
     } } });
