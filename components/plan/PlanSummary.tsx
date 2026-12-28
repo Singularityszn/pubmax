@@ -61,7 +61,7 @@ import type { EditableStop, PendingRoute, RouteEditorNotice, RouteRevision } fro
 
 import { clearPendingRoute, cleanStops, parsePendingRoute, pendingRouteKey, readPendingRoute, routeRevisionFromPlanState, writePendingRoute } from "@/components/plan/planSummaryRouteStorage";
 export { PLAN_PENDING_ROUTE_PREFIX,  } from "@/components/plan/planSummaryRouteStorage";
-
+import { AccountTools } from "@/components/plan/useGuestPlans";
 
 
 function planCityId(state: PlanState): CityId | null {
@@ -726,7 +726,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       copyOf={{ night: currentPlanState, answer: state }}
     />
   );
-  const liveLocation = <PlanLiveLocation stopOnly={finished} seat={{ planId, via: "plan", memberToken: memberToken ?? undefined }} ownerKey={ownerKey} />;
+  const liveLocation = <AccountTools planId={planId}><PlanLiveLocation stopOnly={finished} seat={{ planId, via: "plan", memberToken: memberToken ?? undefined }} ownerKey={ownerKey} /></AccountTools>;
 
   function renderRouteHeading() {
     const event = eventTimings(currentPlanState, planStopsAhead(currentPlanState, canonicalRouteStops));
@@ -772,10 +772,10 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       {renderNotice()}
       {!editing && !pending ? (
         <>
-          {canonicalRouteStops.length > 1 ? <PlanMysteryControls host={isHost} /> : null}
+          {canonicalRouteStops.length > 1 ? <AccountTools planId={planId}><PlanMysteryControls host={isHost} /></AccountTools> : null}
           {route}
           <PlanNightClues planId={planId} ownerKey={ownerKey} stops={canonicalRouteStops} />
-          <PlanTableBeacon planId={planId} memberToken={memberToken} ownerKey={ownerKey} refreshKey={planNightRefreshKey(currentPlanState)} />
+          <AccountTools planId={planId}><PlanTableBeacon planId={planId} memberToken={memberToken} ownerKey={ownerKey} refreshKey={planNightRefreshKey(currentPlanState)} /></AccountTools>
           {liveLocation}
           {memberToken ? (
             /* Round has no Plan-constraint fields, so this bridge carries only title and ordered venue identity. */
@@ -790,7 +790,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         </>
       ) : null}
       {memberToken && canCollaborate ? (
-        <PlanCollaborationPanel
+        <AccountTools planId={planId}><PlanCollaborationPanel
           planState={currentPlanState}
           ownerKey={ownerKey}
           planId={planId}
@@ -809,7 +809,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
             setEditing(false);
             announce("Proposal sent. We cleared your private draft. The plan's route stays as it is until the host accepts.");
           }}
-        />
+        /></AccountTools>
       ) : null}
     </>;
   }

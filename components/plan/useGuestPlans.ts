@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { type ReactNode, useSyncExternalStore } from "react";
 
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { type KeptGuestPlan, parseGuestPlans, readGuestPlansSnapshot, subscribeGuestPlans } from "@/lib/guestPlanDevice";
@@ -19,4 +19,12 @@ export function useAccountlessSeat(planId: string): boolean {
   const { signedOut } = useViewerSession();
   const kept = useGuestPlans().some((plan) => plan.id === planId);
   return signedOut || kept;
+}
+
+/**
+ * The Plan tools that need an account. The server refuses each of them to a
+ * seat with no account, so that seat does not see them.
+ */
+export function AccountTools({ planId, children }: { planId: string; children: ReactNode }): ReactNode {
+  return useAccountlessSeat(planId) ? null : children;
 }

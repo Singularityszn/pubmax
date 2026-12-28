@@ -16,6 +16,7 @@ import PlanCoverPicker from "@/components/plan/PlanCoverPicker";
 import PlanCoverArtwork from "@/components/plan/PlanCoverArtwork";
 import { canonicalStateFromBody } from "@/components/plan/PlanSummary";
 import PlanRoundForecast from "@/components/plan/PlanRoundForecast";
+import { AccountTools } from "@/components/plan/useGuestPlans";
 import { readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { Button } from "@/components/ui/button";
 import { isPlanActiveNow, subscribeActivePlan } from "@/lib/activePlan";
@@ -205,12 +206,14 @@ function PlanCardCover({
           priority
         />
       ) : artworkFallback}
-      <PlanCoverPicker
-        planId={planId}
-        alt={`Cover photo for ${title}`}
-        sizes="(max-width: 640px) 100vw, 560px"
-        onCoverChange={(hasCover) => onCoverChange(planId, hasCover)}
-      />
+      <AccountTools planId={planId}>
+        <PlanCoverPicker
+          planId={planId}
+          alt={`Cover photo for ${title}`}
+          sizes="(max-width: 640px) 100vw, 560px"
+          onCoverChange={(hasCover) => onCoverChange(planId, hasCover)}
+        />
+      </AccountTools>
       {openStop ? (
         <figcaption className="planCard__firstStop">
           {hasVisited ? "Next up" : "First up"}: {openStop.venueName}{openStop.closure ? ` · ${openStop.closure}` : null}
@@ -350,7 +353,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
           ) : null}
         </div>
         <SparePlacesDoor planId={planId} />
-        <PlanRoundForecast planId={planId} stops={orderedStops} crew={state.crew} onPlan={setState} />
+        <AccountTools planId={planId}><PlanRoundForecast planId={planId} stops={orderedStops} crew={state.crew} onPlan={setState} /></AccountTools>
       </div>
     </section>
   );
