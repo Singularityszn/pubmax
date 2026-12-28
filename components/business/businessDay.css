@@ -10,10 +10,12 @@
   min-width: 0;
 }
 
-/* The section holds the room of its figures while its read is out, so less moves under it when the answer lands. */
+/* The section holds the room of its figures while its read is out, so less moves under it when the answer lands.
+   In one column it is as wide as the column under it (businessTonight.css). */
 .businessDay {
   grid-column: 1 / -1;
   gap: var(--space-4);
+  max-width: 40rem;
   min-height: 8.5rem;
 }
 
@@ -142,6 +144,7 @@
   .businessDay {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: var(--space-12);
+    max-width: none;
   }
 
   .businessDay > * {
