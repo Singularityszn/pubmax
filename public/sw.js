@@ -772,7 +772,7 @@ async function handleNavigation(event, request, url) {
     .catch(() => undefined);
   event.waitUntil(shelving);
   try {
-    const page = { clientId: event.resultingClientId, saved: shelving };
+    const page = { clientId: event.resultingClientId, saved: shelving, reload: /^(reload|no-cache|no-store)$/.test(request.cache) };
     const shelved = await shelf?.earlyAnswer(url, network, page).catch(() => undefined);
     if (shelved) return shelved;
     return await network;

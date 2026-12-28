@@ -5,11 +5,13 @@ import { useCallback, useEffect, useRef } from "react";
 import {
   askHeldPageReplaced,
   DEPLOYMENT_SKEW_CHECK_EVENT,
+  expireHeldPage,
   fetchCurrentDeploymentId,
   getClientDeploymentId,
   getSessionStorage,
   hasUnsavedUserInput,
   recoverDeploymentSkew,
+  returnDeploymentSkewAsk,
   watchForFirstAct,
   watchForTypedText,
 } from "@/lib/deploymentSkewRecovery";
@@ -30,13 +32,15 @@ export default function DeploymentSkewRecovery(): null {
     // is used, so an ask that arrives next to it is either seen or runs again.
     void fetchCurrentDeploymentId().then((currentDeploymentId) => {
       checkingRef.current = false;
-      recoverDeploymentSkew({
+      const result = recoverDeploymentSkew({
         clientDeploymentId,
         currentDeploymentId,
         storage: getSessionStorage(),
         isDirty,
-        reload: () => window.location.reload(),
+        // The worker's held copy of this page is of the build it leaves.
+        reload: () => void expireHeldPage().then(() => window.location.reload()),
       });
+      if (result === "unavailable" || result === "deferred") returnDeploymentSkewAsk();
     });
   }, []);
   const checkDeployment = useCallback(() => check(() => hasUnsavedUserInput(document)), [check]);

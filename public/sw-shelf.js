@@ -12,6 +12,8 @@
  * the CDN may hand one copy out. Across a deploy the shelf is older than the
  * network: the first return visit in that window shows the previous deploy's
  * document and its build-time prices, and its network answer refreshes the shelf.
+ * A reload never gets the shelf early, and a page that reloads onto another
+ * deployment first takes the save time off its shell (expireShelf).
  *
  *  - The static /app-entry document needs no other files. Reuse it for at
  *    most an hour. Its inline script reads the current city on every launch.
@@ -86,6 +88,9 @@
   // network answer its own load saved names other build files than its own.
   const REPLACED_ASK = "pubmax:held-page-replaced";
   const MAX_WATCHED_PAGES = 20;
+  // A page says this before it reloads onto another deployment
+  // (lib/deploymentSkewRecovery.ts), and reloads when the worker has answered.
+  const STALE_SAY = "pubmax:held-page-stale";
 
   const AREA_CACHE = "pubmax-offline-areas-v1";
   const AREA_SCRIPT = "/offline-area.js?v=1";
@@ -109,6 +114,20 @@
       if (!freshForMs) return Promise.resolve(undefined);
       return deps.matchShelf(url.href).then((shelved) =>
         shelved?.ok && heldForMs(shelved, Date.now()) <= freshForMs ? shelved : undefined);
+    }
+
+    // Takes the save time off every shell that can answer early, so none of
+    // them answers the reload of a page that leaves its build. Kept in the
+    // cache, not in memory: a restarted worker must still see it. The copy
+    // still opens when there is no network.
+    async function expireShelf() {
+      for (const path of Object.keys(SHELL_FRESH_FOR_MS)) {
+        const shelved = await freshShelf(new URL(path, scope.location.origin));
+        if (!shelved) continue;
+        const headers = new Headers(shelved.headers);
+        headers.delete(SAVED_AT);
+        await (await deps.caches.open(deps.shellCache)).put(path, new Response(shelved.body, { headers }));
+      }
     }
 
     // By client id. Kept in memory: a restarted worker answers no, and that
@@ -203,17 +222,23 @@
       },
 
       onMessage(event) {
-        if (event.data?.type !== REPLACED_ASK || !event.ports?.[0]) return;
+        const port = event.ports?.[0];
+        if (!port) return;
+        if (event.data?.type === STALE_SAY) {
+          event.waitUntil(expireShelf().catch(() => undefined).then(() => port.postMessage(true)));
+        }
+        if (event.data?.type !== REPLACED_ASK) return;
         const answer = replaced.get(event.source?.id) ?? Promise.resolve(false);
-        event.waitUntil(answer.then((yes) => event.ports[0].postMessage(yes)));
+        event.waitUntil(answer.then((yes) => port.postMessage(yes)));
       },
 
       // The shelved shell that may answer this navigation now, or undefined
       // when it must wait for the network. `page` is the client this load
-      // makes and the promise of its network answer being saved.
+      // makes, the promise of its network answer being saved, and whether the
+      // load is a reload. A reload asks for the page as the host has it now.
       async earlyAnswer(url, network, page) {
         if (url.pathname === "/offline.html" && url.search === "?areas=1") return this.offlineArea(url);
-        if (scope.navigator?.onLine === false) return;
+        if (scope.navigator?.onLine === false || page?.reload) return;
         let failed = false;
         void network.catch(() => { failed = true; });
         if (url.origin === scope.location.origin && url.pathname === "/app-entry" && !url.search) {

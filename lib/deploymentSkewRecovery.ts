@@ -14,7 +14,58 @@ export function requestDeploymentSkewCheck(): void {
   window.dispatchEvent(new Event(DEPLOYMENT_SKEW_CHECK_EVENT));
 }
 
+// How soon a source that asks once may ask again after a check that could not
+// decide. A pan refuses one map cell after another, and each must not start a
+// version request.
+const ASK_AGAIN_AFTER_MS = 10_000;
+// 0: may ask. Infinity: the ask is spent.
+let nextAskAt = 0;
+
+/**
+ * The same ask, from a source that repeats: one for a page view. The recovery
+ * component gives the ask back when its check could not decide.
+ */
+export function requestDeploymentSkewCheckOnce(now = Date.now()): void {
+  if (now < nextAskAt) return;
+  nextAskAt = Infinity;
+  requestDeploymentSkewCheck();
+}
+
+/** The check could not decide: the spent ask may be made again, after a wait. */
+export function returnDeploymentSkewAsk(now = Date.now()): void {
+  if (nextAskAt === Infinity) nextAskAt = now + ASK_AGAIN_AFTER_MS;
+}
+
 const HELD_PAGE_REPLACED_ASK = "pubmax:held-page-replaced";
+const HELD_PAGE_STALE_SAY = "pubmax:held-page-stale";
+const STALE_ANSWER_WAIT_MS = 1000;
+
+/**
+ * Before a reload onto another deployment: tell the service worker that its
+ * held copy of this page must not answer that reload (public/sw-shelf.js).
+ * Without this the reload opens the build it leaves, and the one reload for
+ * the deployment is used up. Resolves on the worker's answer, or after a short
+ * wait, so a worker that does not answer cannot block the reload.
+ */
+export function expireHeldPage(waitMs = STALE_ANSWER_WAIT_MS): Promise<void> {
+  const worker = typeof navigator === "undefined" ? null : navigator.serviceWorker?.controller;
+  if (!worker || typeof MessageChannel === "undefined") return Promise.resolve();
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    const timer = setTimeout(done, waitMs);
+    function done() {
+      clearTimeout(timer);
+      port1.close();
+      resolve();
+    }
+    port1.onmessage = done;
+    try {
+      worker.postMessage({ type: HELD_PAGE_STALE_SAY }, [port2]);
+    } catch {
+      done();
+    }
+  });
+}
 
 /**
  * Ask the service worker whether this document, which it may have answered
@@ -134,7 +185,9 @@ export function hasUnsavedUserInput(documentTarget: DirtyDocument): boolean {
       }
       if (type === "file") return Boolean(control.files?.length);
       // A slider or a colour always holds a value, so only its change counts.
-      if (type === "range" || type === "color") return control.value !== control.defaultValue;
+      // A search stays in its field after it has run, and the map keeps it in
+      // the address, so a reload does not lose it.
+      if (type === "range" || type === "color" || type === "search") return control.value !== control.defaultValue;
       return control.value !== control.defaultValue || holdsTypedText(control);
     }
     if (tagName === "textarea") {
