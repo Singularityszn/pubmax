@@ -89,8 +89,10 @@ import PlanInviteNextStep from "@/components/plan/PlanInviteNextStep";
 import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import { trackEvent } from "@/lib/analytics";
 import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { bindGuestPlanAsk } from "@/lib/guestPlanAsk";
 import { keepGuestPlanAskedFor } from "@/lib/guestPlanClaim";
 import { markGuestPlanShared, parseGuestPlans, readGuestPlansSnapshot, rememberGuestPlan } from "@/lib/guestPlanDevice";
+import { noteLinkSignIn } from "@/lib/guestPlanProof";
 import { openExternalTab } from "@/lib/openExternalTab";
 import { usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { addLinkAwareDestination } from "@/lib/addLink";
@@ -206,6 +208,10 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     }
     await renderShare();
     await act(async () => container.querySelector<HTMLAnchorElement>(".planInviteNext__ask a")!.click());
+    // The person asks for an emailed link on the login that the line opened, and comes back through it.
+    window.history.replaceState({}, "", `/login?from=${encodeURIComponent(`/plan/${PLAN}`)}`);
+    bindGuestPlanAsk("their-link");
+    noteLinkSignIn(localStorage, "their-link", `e30.${btoa(JSON.stringify({ sub: "host" }))}.signature`);
     const claims: string[] = [];
     vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
       if (init?.method === "PUT") claims.push(input);
@@ -213,7 +219,7 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     }));
     viewer.user = { id: "host" };
     viewer.state = "authenticated";
-    await keepGuestPlanAskedFor();
+    await keepGuestPlanAskedFor("host");
     expect(claims).toEqual([`/api/plans/${PLAN}/session`]);
     expect(parseGuestPlans(readGuestPlansSnapshot()).map((plan) => plan.id)).toEqual([OTHER_PLAN]);
 

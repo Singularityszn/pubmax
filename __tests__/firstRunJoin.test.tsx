@@ -24,8 +24,10 @@ vi.mock("next/navigation", () => ({
 import DeferredShellExtras from "@/components/DeferredShellExtras";
 import FirstRunOnboarding from "@/components/onboarding/FirstRunOnboarding";
 import GuestPlanInvitation from "@/components/plan/GuestPlanInvitation";
+import { beginAuthAttempt } from "@/lib/authRedirect";
 import { hasSeenTour } from "@/lib/firstRunTour";
 import { markGuestPlanShared, rememberGuestPlan } from "@/lib/guestPlanDevice";
+import { noteLinkSignIn } from "@/lib/guestPlanProof";
 
 const PLAN = "11111111-1111-4111-8111-111111111111";
 const PLAN_LOGIN = `/login?from=${encodeURIComponent(`/plan/${PLAN}`)}`;
@@ -58,8 +60,19 @@ async function tapSignInOnThePlanLine() {
   await openPage(createElement(DeferredShellExtras), PLAN_LOGIN);
 }
 
-/** An account signs in on this browser and its identity is ready. Every claim that can start has started. */
-async function signIn(userId: string, url: string) {
+/** The token that the auth server gives that account. */
+const tokenOf = (userId: string) => `e30.${btoa(JSON.stringify({ sub: userId }))}.signature`;
+
+/** The person on the page asks for an emailed link, or picks a provider. Returns the attempt that their return will carry. */
+function startSignInOnThisPage(): string {
+  const attempt = beginAuthAttempt(location.href, undefined, { persistentStorage: localStorage, tabStorage: sessionStorage, cryptoProvider: crypto });
+  if (!attempt.ok) throw new Error(attempt.message);
+  return attempt.id;
+}
+
+/** That account opens the link, or the provider sends it back: a new document, signed in, with its identity ready. Every claim that can start has started. */
+async function arriveThrough(attempt: string, userId: string, url: string) {
+  noteLinkSignIn(localStorage, attempt, tokenOf(userId));
   auth.user = { id: userId };
   auth.identityResolved = true;
   await loadAfresh(url);
@@ -70,6 +83,7 @@ beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   window.scrollTo = vi.fn();
   localStorage.clear();
+  sessionStorage.clear();
   auth.user = null;
   auth.identityResolved = false;
   claims.length = 0;
@@ -94,8 +108,9 @@ it("ends the first run when Join free comes back signed in on another page", asy
   await vi.waitFor(() => expect(hasSeenTour()).toBe(true));
 });
 
-it("keeps the Plan whose line opened the login when the account's identity is ready, not before", async () => {
+it("keeps the Plan for the account that comes back through the sign-in its login started, when the identity is ready, not before", async () => {
   await tapSignInOnThePlanLine();
+  noteLinkSignIn(localStorage, startSignInOnThisPage(), tokenOf("new-account"));
   auth.user = { id: "new-account" };
   const shell = await loadAfresh(`/plan/${PLAN}`);
   await vi.dynamicImportSettled();
@@ -117,6 +132,17 @@ it.each([
   await tapSignInOnThePlanLine();
   // The login ends with nobody signed in.
   await leave();
-  await signIn("somebody-else", PLAN_LOGIN);
+  await arriveThrough(startSignInOnThisPage(), "somebody-else", PLAN_LOGIN);
+  expect(claims).toEqual([]);
+});
+
+// The login is still open, so the mark is alive. Any tab of this browser can sign an account in meanwhile.
+it.each([
+  ["left that login open", () => undefined],
+  ["asked for an emailed link on that login and left", () => void startSignInOnThisPage()],
+])("gives the Plan to nobody when the person who tapped Sign in %s and somebody else arrives signed in another way", async (_name, wait) => {
+  await tapSignInOnThePlanLine();
+  wait();
+  await arriveThrough("their-own-attempt", "somebody-else", "/near");
   expect(claims).toEqual([]);
 });
