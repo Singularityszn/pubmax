@@ -5,6 +5,7 @@ import { DrinkPricesSection, pintsOutsideMenu } from "@/app/pubs/[id]/DrinkPrice
 import DrinkMenu from "@/components/drinks/DrinkMenu";
 import type { PubPintRow } from "@/lib/pubPintRows";
 import { drinkFromPriceUpdate } from "@/lib/drinkPriceUpdates";
+import { menuBasketItems } from "@/lib/menuBasket";
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
 import { allDrinkPriceUpdates, venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
@@ -37,6 +38,9 @@ describe("PinPint menu servings", () => {
         expect(html).toContain(drinkLabel);
         expect(html).toContain(">Pint (assumed)<");
       }
+      expect(menuBasketItems(row.venueId, [], drinks)).toMatchObject([
+        { serving: "Pint, assumed", unitPence: 600 },
+      ]);
       expect(row.servingSize).toBe("Not stated");
       expect(namedBundleMenuUpdates([row])).toEqual([]);
     },
