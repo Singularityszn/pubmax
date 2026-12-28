@@ -1,10 +1,10 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 
 import { expect, test, type Browser } from "@playwright/test";
 
 import { PERFORMANCE_BUDGETS, type BudgetMethod } from "../lib/performanceBudgets";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
-import { loadPerfRoute, preparePerfPage, readPageCosts, waitForQuietNetwork, type PerfRoute } from "./helpers/perfMeasurement";
+import { loadPerfRoute, measurePerfRedirect, preparePerfPage, readPageCosts, waitForQuietNetwork, type PerfRoute } from "./helpers/perfMeasurement";
 
 // The page weight check (docs/PERFORMANCE_BUDGETS.md, "The page weight check").
 // It counts all the script a page downloads for itself: its own code and the
@@ -22,9 +22,11 @@ const LOOSE_KB = 20;
 // Thirteen at once took 24 s of the 30 s test limit with the processor eight times slower.
 const AT_ONCE = 7;
 const BUDGET_FILE = "perf/route-budgets.json";
+const RECORD = "PAGE_WEIGHT_RECORD=1 npx playwright test e2e/page-weight.spec.ts --project=chromium";
 
 type Row = PerfRoute & { jsDecodedKB: number; weighedKB?: number; redirectsTo?: string; pinReady?: unknown };
 const PAGES = (PERFORMANCE_BUDGETS.routes as Row[]).filter((route) => !route.redirectsTo);
+const REDIRECTS = (PERFORMANCE_BUDGETS.routes as Row[]).filter((route): route is Row & { redirectsTo: string } => Boolean(route.redirectsTo));
 // The map draws with the processor in this browser, and a busy one delays its pins. It is weighed alone.
 const GROUPS = PAGES.filter((route) => route.pinReady).map((route) => [route]);
 const TOGETHER = PAGES.filter((route) => !route.pinReady);
@@ -81,16 +83,23 @@ for (const group of GROUPS) {
   });
 }
 
-test("no page is over its script limit and no limit is loose", async ({ request }) => {
-  const sitemap = await (await request.get("/sitemap.xml")).text();
-  const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
+test("no page is over its script limit and no limit is loose", async ({ page }) => {
+  const response = await page.request.get("/sitemap.xml");
+  const listed = [...(await response.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
   const budgeted = new Set(PERFORMANCE_BUDGETS.routes.map((route) => familyOf(route.path)));
   const unbudgeted = [...new Set(listed.map(familyOf))].filter((family) => !budgeted.has(family));
+  // A redirect row is not weighed, so the row must be true: a page marked as one would leave the check.
+  const notRedirects: string[] = [];
+  for (const route of REDIRECTS) {
+    await measurePerfRedirect(page, route).catch(() => notRedirects.push(`NOT A REDIRECT ${route.path}: its row says it redirects to ${route.redirectsTo}, so it is not weighed.`));
+  }
   const rows = PAGES.map((route) => {
     const measured = weighed.get(route.path)?.kb ?? Number.NaN;
-    const over = measured - (route.weighedKB ?? route.jsDecodedKB);
+    const limit = route.weighedKB ?? route.jsDecodedKB;
+    const over = measured - limit;
     const verdict = !(over <= 0) ? "OVER" : over < -LOOSE_KB ? "LOOSE" : "";
-    return { path: route.path, ceiling: route.jsDecodedKB, recorded: route.weighedKB ?? "", measured, over, verdict };
+    const was = `${route.weighedKB === undefined ? "ceiling" : "recorded"} ${limit} KB, now ${measured} KB (${over > 0 ? "+" : ""}${over})`;
+    return { path: route.path, ceiling: route.jsDecodedKB, recorded: route.weighedKB ?? "", measured, over, verdict, was };
   });
   const cell = (value: string | number, width: number) => String(value).padEnd(width);
   const line = (row: (typeof rows)[number]) =>
@@ -109,11 +118,17 @@ test("no page is over its script limit and no limit is loose", async ({ request 
   }
 
   const failed = rows.filter((row) => row.verdict);
+  const findings = [
+    ...failed.map((row) => row.verdict === "OVER"
+      ? `OVER ${row.path}: ${row.was}. Make the page lighter. A raise needs the captain's word.`
+      : `LOOSE ${row.path}: ${row.was}. Lower the record in the same change: ${RECORD}`),
+    ...unbudgeted.map((family) => `NO ROW ${family}: the sitemap lists this family and ${BUDGET_FILE} has no row for it.`),
+    ...notRedirects,
+    ...(response.ok() && listed.length > 0 ? [] : [`NO SITEMAP: /sitemap.xml answered ${response.status()} and listed ${listed.length} pages, so no family was checked.`]),
+  ];
+  // A pull request shows these lines on its checks page.
+  if (process.env.GITHUB_ACTIONS) for (const finding of findings) console.log(`::error title=Page weight::${finding}`);
+  if (process.env.GITHUB_STEP_SUMMARY && findings.length > 0) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Page weight\n\n${findings.map((finding) => `- ${finding}`).join("\n")}\n\n`);
   const files = failed.map((row) => `${row.path} downloads (KB, file): ${weighed.get(row.path)?.files.join(", ")}`);
-  expect(
-    [...failed.map((row) => `${row.verdict} ${row.path}`), ...unbudgeted.map((family) => `NO ROW ${family}`)],
-    `OVER: the page downloads more script than its limit. The limit is "recorded" (weighedKB) or, without one, the ceiling. Make the page lighter. ` +
-      `LOOSE: the limit is more than ${LOOSE_KB} KB above the page. PAGE_WEIGHT_RECORD=1 writes the measured figure to ${BUDGET_FILE}. ` +
-      `NO ROW: the sitemap lists a family that has no row there.\n\n${head}\n${failed.map(line).join("\n")}\n\n${files.join("\n")}`,
-  ).toEqual([]);
+  expect(findings, `${findings.join("\n")}\n\n${head}\n${failed.map(line).join("\n")}\n\n${files.join("\n")}`).toEqual([]);
 });

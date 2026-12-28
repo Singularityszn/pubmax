@@ -25,11 +25,17 @@ CI refuses a change that goes past it.
 
 ## The page weight check
 
-`e2e/page-weight.spec.ts` weighs every budgeted page. It runs with the browser
-law pins, so it is part of `CI check`: every merge group runs it, and a red
-result stops the merge. A pull request makes no production build, so the check
-does not run there. To see the figures before the queue, dispatch `ci.yml` on
-the branch, or run it locally:
+`e2e/page-weight.spec.ts` weighs every budgeted page. It runs in two places:
+
+- **The gate.** With the browser law pins, so it is part of `CI check`: every
+  merge group runs it, and a red result stops the merge.
+- **The early warning.** In `speed-score.yml`, on a pull request that changes
+  what a browser downloads. It weighs the build that workflow already makes,
+  so a heavier page is red on the pull request before anyone queues it. That
+  workflow is path-filtered, so it is not a required check.
+
+To see the figures on another branch, dispatch `ci.yml` on it, or run the check
+locally:
 
 ```
 npx playwright test e2e/page-weight.spec.ts --project=chromium
@@ -71,21 +77,33 @@ npx playwright test e2e/page-weight.spec.ts --project=chromium
   after it: analytics on every page, and the map engine on some. By the
   check's count every page is over its ceiling.
 - **Over the limit fails.** Make the page lighter. `weighedKB` only goes down.
-  `npm run gate:budget-ratchet` refuses one that rises, and one added to a page
-  that had none, without a `ceilingRaises` record and the captain's word.
+- **What the machine enforces, and what people enforce.** The machine: a page
+  over its limit fails the check. A `weighedKB` or ceiling that rises, or a
+  `weighedKB` added to a page that had none, fails `npm run gate:budget-ratchet`
+  unless the row carries a `ceilingRaises` record. A raise with a record
+  passes. The gate then prints it as a warning on the run and under "A budget
+  was raised" in the job summary, on the pull request and in the merge queue.
+  People: a raise needs the captain's word. The gate cannot tell who wrote a
+  record, so the reviewer of a run with that warning checks that he gave it.
 - **A loose limit fails.** A limit more than 20 KB above its page is lowered in
   the same change. `PAGE_WEIGHT_RECORD=1` in front of the command above writes
   the measured figures to the file. The 20 KB is not for noise. It lets a small
   saving land without an edit to the budget file, and it is the most a page
   can grow back unseen.
-- **A sitemap family with no row fails.** The family is the first path segment.
+- **A sitemap family with no row fails.** The family is the first path segment,
+  so `/plan/[id]` passes because `/plan` has a row. A sitemap that does not
+  answer, or lists no page, fails too.
+- **A redirect row must redirect.** A row with `redirectsTo` is not weighed.
+  The check asks for it without following redirects and fails unless it
+  answers a redirect to that place.
 - **The script tags of the HTML are not the figure.** They miss what a page
   imports while it starts, and they include the `nomodule` polyfills that no
   current browser downloads.
 
-A failed run prints each route, its ceiling, the recorded and measured figures
-and the excess. Under the table it lists the script files of each failed page,
-largest first. It cannot name the modules that grew: the job has no build of
+A failed run prints one line for each finding: the page, its recorded weight,
+its weight now, and what to do. On GitHub the lines are also error annotations
+and a "Page weight" section of the job summary. Then it prints the table and
+the script files of each failed page, largest first. It cannot name the modules that grew: the job has no build of
 the base, and chunk names are content hashes.
 
 ### The full sweep is off
@@ -704,9 +722,11 @@ raise needs a `ceilingRaises` entry on the route:
 ]
 ```
 
-The `from` is checked against the base branch's actual ceiling, so it cannot be
-written from memory. A raise with a record still prints in the job log under
-"ceiling(s) went UP with a record", because allowed is not the same as
+A raise needs the captain's word. The gate cannot check that: it checks that
+the record exists and is true to the file. The `from` is checked against the
+base branch's actual ceiling, so it cannot be written from memory. A raise with
+a record still prints in the job log, as a warning on the run and in the job
+summary under "A budget was raised", because allowed is not the same as
 unremarked. The record stays in the file afterwards, which is what makes the
 next reader able to ask whether the debt was ever paid.
 

@@ -22,7 +22,7 @@
 // Usage: node scripts/check-budget-ratchet.mjs [baseRef]
 
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 
 const BUDGET_FILE = "perf/route-budgets.json";
 // `weighedKB` is the page weight check's own record of a page
@@ -86,9 +86,9 @@ function checkRoute(path, before, after, failures, accepted, firstRecording) {
     if (!raise) {
       failures.push(
         `${path} ${metric}: ceiling raised from ${from} to ${to} with no record. ` +
-          `A budget raised to make a red build green is not a budget ` +
-          `(docs/PERFORMANCE_BUDGETS.md). Fix the route, or add a ceilingRaises ` +
-          `entry naming the metric, from, to, measured and why.`,
+          `A budget raised to make a red build green is not a budget. Make the ` +
+          `route lighter. A raise needs the captain's word ` +
+          `(docs/PERFORMANCE_BUDGETS.md, "Changing a number").`,
       );
       continue;
     }
@@ -174,9 +174,21 @@ function main() {
 
   if (accepted.length > 0) {
     console.log(
-      `\n[budget-ratchet] ${accepted.length} ceiling(s) went UP with a record, which is ` +
-        `allowed and is meant to be read:\n${accepted.map((entry) => `  - ${entry}`).join("\n")}\n`,
+      `\n[budget-ratchet] ${accepted.length} ceiling(s) went UP with a record. A raise needs ` +
+        `the captain's word, and this gate cannot tell who wrote the record:\n` +
+        `${accepted.map((entry) => `  - ${entry}`).join("\n")}\n`,
     );
+    // The run passes, so the raise is put where a reviewer of the run must see it.
+    if (process.env.GITHUB_ACTIONS) {
+      for (const entry of accepted) console.log(`::warning title=A budget was raised::${entry}`);
+    }
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      appendFileSync(
+        process.env.GITHUB_STEP_SUMMARY,
+        `### A budget was raised\n\nA raise needs the captain's word. Check that he gave it.\n\n` +
+          `${accepted.map((entry) => `- ${entry}`).join("\n")}\n\n`,
+      );
+    }
   }
 
   if (failures.length > 0) {
