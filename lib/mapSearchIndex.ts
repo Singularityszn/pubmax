@@ -107,6 +107,15 @@ function mapVenueNames(venue: MapSearchVenue): string[] {
   return [...labels, address.local, `${address.local} ${address.street}`, `${address.local} ${address.postcode}`];
 }
 
+/** "the crown hillingdon": a complete name, then the start of a word in its area. */
+function namesVenueInArea(splits: ReadonlyMap<string, string>, names: readonly string[], area: string): boolean {
+  for (const name of names) {
+    const rest = splits.get(name);
+    if (rest !== undefined && (area.startsWith(rest) || area.includes(` ${rest}`))) return true;
+  }
+  return false;
+}
+
 /** Lower score wins. */
 function matchScore(query: MapSearchQuery, names: readonly string[], area = "", prepared = false): number | null {
   const nameTier = prepared ? mapSearchPreparedNameTier(names, query) : mapSearchNameTierForQuery(names, query);
@@ -118,6 +127,8 @@ function matchScore(query: MapSearchQuery, names: readonly string[], area = "", 
     if (normalisedArea.startsWith(query.text)) return 6;
     if (query.wordPrefix !== null && normalisedArea.includes(query.wordPrefix)) return 7;
     if (normalisedArea.includes(query.text)) return 8;
+    // Many pubs share one name. The area is what tells them apart in the list.
+    if (query.nameThenRest && namesVenueInArea(query.nameThenRest, prepared ? names : prepareMapSearchNames(names), normalisedArea)) return 3;
   }
   return null;
 }

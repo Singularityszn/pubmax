@@ -99,6 +99,21 @@ describe("map search index", () => {
     }
   });
 
+  it("finds one of several same-name pubs by its name and the start of its area", () => {
+    const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
+      { id: "crown-hillingdon", name: "The Crown", area: "Hillingdon" },
+      { id: "crown-soho", name: "The Crown", area: "Soho" },
+      { id: "crown-court", name: "Crown Court Tavern", area: "Camden" },
+    ] }]);
+    for (const view of [index, prepareMapSearchIndex(index)]) {
+      const ids = (query: string) => searchMapSearchIndex(view, query).map((hit) => hit.id);
+      expect(ids("The Crown Hillingdon")).toEqual(["crown-hillingdon"]);
+      expect(ids("crown hill")).toEqual(["crown-hillingdon"]);
+      expect(ids("the crown so")).toEqual(["crown-soho"]);
+      expect(ids("crown court")).toEqual(["crown-court"]);
+    }
+  });
+
   it("ranks an exact name prefix ahead of a fuzzy venue match", () => {
     const index = buildMapSearchIndex(cities, packs);
 

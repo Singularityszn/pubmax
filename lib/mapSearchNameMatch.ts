@@ -38,7 +38,21 @@ export type MapSearchQuery = {
   wholeWords: string;
   wordPrefix: string | null;
   compact: string;
+  /** Each way to read the query as a complete name and then more words: name, with and without "the", to the rest. */
+  nameThenRest: ReadonlyMap<string, string> | null;
 };
+
+function nameThenRest(text: string): Map<string, string> | null {
+  const bare = text.replace(/^the /, "");
+  if (!bare.includes(" ")) return null;
+  const splits = new Map<string, string>();
+  for (let space = bare.indexOf(" "); space !== -1; space = bare.indexOf(" ", space + 1)) {
+    const name = bare.slice(0, space);
+    const rest = bare.slice(space + 1);
+    splits.set(name, rest).set(`the ${name}`, rest);
+  }
+  return splits;
+}
 
 export function prepareMapSearchQuery(rawQuery: string): MapSearchQuery | null {
   const text = normaliseMapSearchText(rawQuery);
@@ -48,6 +62,7 @@ export function prepareMapSearchQuery(rawQuery: string): MapSearchQuery | null {
     wholeWords: ` ${text} `,
     wordPrefix: text.includes(" ") ? null : ` ${text}`,
     compact: compactName(text),
+    nameThenRest: nameThenRest(text),
   };
 }
 
