@@ -7,6 +7,7 @@ import { useBusinessRead, type BusinessRead } from "@/components/business/useBus
 import { Button } from "@/components/ui/button";
 import type { DayBook as Book, DayNeed, DayStock, DayTabs } from "@/lib/dayBook";
 import { formatMoneyPence } from "@/lib/formatGbp";
+import { TABLE_REQUESTS_LIVE } from "@/lib/tableRequests";
 
 import "./businessDay.css";
 
@@ -82,9 +83,11 @@ function Day({ book, onGo }: { book: Book; onGo: (need: DayNeed) => void }) {
     tables.ready || !tables.failed ? null : "your table requests",
     stock.ready || !stock.failed ? null : "your stock",
   ].filter((part): part is string => part !== null);
+  // Until a drinker can ask for a table, a pub with none waiting has no figure to read.
+  const waiting = tables.ready && tables.waiting !== null && (TABLE_REQUESTS_LIVE || tables.waiting > 0) ? tables.waiting : null;
   return (
     <>
-      {tabs.ready || (tables.ready && tables.waiting !== null) ? (
+      {tabs.ready || waiting !== null ? (
         <dl className="businessDayFigures">
           {tabs.ready ? <div><dt>Takings</dt><dd>{money(tabs.takingsPence)}</dd></div> : null}
           {tabs.ready && tabs.open ? (
@@ -93,7 +96,7 @@ function Day({ book, onGo }: { book: Book; onGo: (need: DayNeed) => void }) {
               <dd>{tabs.open.count}{tabs.open.count > 0 ? <small>{money(tabs.open.pence)}</small> : null}</dd>
             </div>
           ) : null}
-          {tables.ready && tables.waiting !== null ? <div><dt>Tables waiting</dt><dd>{tables.waiting}</dd></div> : null}
+          {waiting !== null ? <div><dt>Tables waiting</dt><dd>{waiting}</dd></div> : null}
         </dl>
       ) : null}
       {lost.length > 0 ? <p role="status">We could not load {listed.format(lost)} just now.</p> : null}
@@ -167,7 +170,7 @@ function Moved({ stock }: { stock: DayStock }) {
     <section aria-labelledby="business-day-stock">
       <h3 id="business-day-stock">Stock</h3>
       {stock.lines.length > 0 ? (
-        <ul>
+        <ul className="businessDayStock">
           {stock.lines.map((line) => (
             <li key={`${line.name}|${line.pack}`}>
               <span>{line.name}, {line.pack}</span>

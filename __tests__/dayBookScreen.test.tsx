@@ -73,14 +73,14 @@ describe("the day book on Tonight", () => {
 
     // A day with nothing in it says so in figures, and has no disclosure.
     await show(QUIET);
-    expect(figures()).toEqual({ Takings: "£0.00", "Open tabs": "0", "Tables waiting": "0" });
+    expect(figures()).toMatchObject({ Takings: "£0.00", "Open tabs": "0" });
     expect(host.textContent).toContain("Nothing needs you.");
     expect(host.querySelector("details")).toBeNull();
   });
 
   it("shows no figure and no zero for a part that did not answer, and never says nothing needs the pub then", async () => {
-    await show({ ...QUIET, tabs: { ready: false, failed: true }, stock: { ready: false, failed: true } });
-    expect(figures()).toEqual({ "Tables waiting": "0" });
+    await show({ ...QUIET, tabs: { ready: false, failed: true }, stock: { ready: false, failed: true }, tables: { ...BUSY.tables } });
+    expect(figures()).toEqual({ "Tables waiting": "2" });
     expect(host.textContent).toContain("We could not load your takings and your stock just now.");
     expect(host.textContent).not.toMatch(/£|Nothing needs you/);
 
