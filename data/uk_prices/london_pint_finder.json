@@ -1,7 +1,7 @@
 {
  "sourceId": "london-pint-finder",
  "source": "London Pint Finder",
- "readAt": "2026-12-27T01:40:25.863Z",
+ "readAt": "2026-12-28T15:22:15.506Z",
  "rows": [
   {
    "venueId": "venue-yl1de7",
@@ -126124,6 +126124,44 @@
    "readAt": "2026-12-27T01:39:24.965Z",
    "receiptSha256": "b43e4bb2a253466cf5a20ddb2c050693dd9fcece4adafab7f429580fb69e8d1e",
    "menuRow": 12
+  },
+  {
+   "venueId": "venue-uk-w1267662909",
+   "venueName": "The Waverley Arms",
+   "osmId": "way/1267662909",
+   "sourceUrl": "https://londonpintfinder.com/pub/the-waverley-arms-way1267662909/",
+   "priceGbp": 9.5,
+   "currency": "GBP",
+   "category": "wine",
+   "drinkLabel": "House wine",
+   "servingSize": "Glass",
+   "basis": "other-drinks",
+   "headlineStatus": "exact",
+   "observedAt": "2026-12-28T15:22:15.506Z",
+   "checkedAge": "Page read",
+   "readAt": "2026-12-28T15:22:15.506Z",
+   "receiptSha256": "fc19ff0753fccae0267d2f58e03723a4095a5825dc9844738a64d91a3c2f412d",
+   "dateBasis": "read",
+   "menuRow": 1
+  },
+  {
+   "venueId": "venue-uk-w1267662909",
+   "venueName": "The Waverley Arms",
+   "osmId": "way/1267662909",
+   "sourceUrl": "https://londonpintfinder.com/pub/the-waverley-arms-way1267662909/",
+   "priceGbp": 9.5,
+   "currency": "GBP",
+   "category": "soft-drink",
+   "drinkLabel": "Soft drink",
+   "servingSize": "Glass",
+   "basis": "other-drinks",
+   "headlineStatus": "exact",
+   "observedAt": "2026-12-28T15:22:15.506Z",
+   "checkedAge": "Page read",
+   "readAt": "2026-12-28T15:22:15.506Z",
+   "receiptSha256": "fc19ff0753fccae0267d2f58e03723a4095a5825dc9844738a64d91a3c2f412d",
+   "dateBasis": "read",
+   "menuRow": 2
   }
  ]
 }

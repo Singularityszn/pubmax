@@ -2,16 +2,17 @@ import type { HarvestSource } from "./sourceRegistry";
 
 // Pint Tracker covers two currencies. These are its Northern Ireland town tables.
 const trackerTowns = [
-  "aghacommon", "aldergrove", "antrim", "ardglass", "armagh", "arney", "ballinamallard",
-  "ballycastle", "ballykinler", "ballymena", "ballynahinch", "banbridge", "bangor", "belfast",
-  "bellaghy", "broughshane", "carnlough", "carrickfergus", "carrickmore", "carryduff", "claudy",
-  "cloughoge", "comber", "cookstown", "craigavon", "crawfordsburn", "culmore", "derry",
-  "donaghadee", "dromore", "drumbeg", "dundonald", "dungannon", "dunmurry", "enniskillen",
-  "fintona", "fivemiletown", "glengormley", "hillsborough", "holywood", "irvinestown", "keady",
-  "larne", "limavady", "lisburn", "lisnarrick", "lurgan", "magherafelt", "moira",
-  "newcastle", "newry", "newtownabbey", "newtownards", "newtownbutler", "omagh", "pettigo",
-  "portadown", "portrush", "randalstown", "rostrevor", "saintfield", "saul", "strabane",
-  "templepatrick", "toome", "whitehead",
+  "aghacommon", "aldergrove", "antrim", "ardglass", "armagh", "armoy", "arney",
+  "ballinamallard", "ballycastle", "ballykinler", "ballymena", "ballynahinch", "balnamore", "banbridge",
+  "bangor", "belfast", "bellaghy", "broughshane", "bushmills", "carnlough", "carrickfergus",
+  "carrickmore", "carryduff", "castlewellan", "church-bay", "claudy", "cloughoge", "coleraine",
+  "comber", "cookstown", "craigavon", "crawfordsburn", "culmore", "derry", "donaghadee",
+  "downpatrick", "dromore", "drumbeg", "dundonald", "dungannon", "dunmurry", "enniskillen",
+  "fintona", "fivemiletown", "glenavy", "glengormley", "hillsborough", "holywood", "irvinestown",
+  "keady", "larne", "limavady", "lisburn", "lisnarrick", "lurgan", "magherafelt",
+  "moira", "newcastle", "newry", "newtownabbey", "newtownards", "newtownbutler", "omagh",
+  "pettigo", "portadown", "portrush", "portstewart", "randalstown", "rostrevor", "saintfield",
+  "saul", "strabane", "templepatrick", "toome", "whitehead",
 ].join("|");
 
 // UK towns with priced pubs in PinPint’s 27 December index. Town amounts are aggregates.
@@ -179,6 +180,8 @@ export const pubPintSources: readonly HarvestSource[] = [
     label: "Pint Tracker",
     url: "https://www.pinttracker.com/pubs/northern-ireland",
     publicListingPath: new RegExp("^/(?:pubs/(?:northern-ireland|" + trackerTowns + ")|cheapest-pint/belfast)$"),
+    // County averages and the national index can lead to towns, but cannot price a pub.
+    discoveryPath: /^\/(?:pubs\/county\/(?:antrim|armagh|derry|down|fermanagh|tyrone)|cheapest-pint\/northern-ireland)$/,
     kind: "price-listing",
     firstParty: false,
     nonFirstPartyException:
