@@ -169,16 +169,16 @@ export async function planHostUserId(planId: string): Promise<string | null> {
 }
 
 /**
- * Whether a member seat may act for a signed-in account. A seat another account
- * claimed grants that account nothing, so a stale member cookie on a shared
- * device stays with its owner. An unclaimed seat serves whoever holds it. Null
- * means the seats cannot be read.
+ * Whether a member seat may act for a signed-in account. Only the account that
+ * claimed a seat is served, so a stale member cookie on a shared device stays
+ * with its owner, and a seat with no account waits for its claim. Null means
+ * the seats cannot be read.
  */
 export async function planSeatServesAccount(planId: string, memberId: string, userId: string): Promise<boolean | null> {
   const seats = await planCrewUserIds(planId);
   if (!seats.ok) return null;
   const owner = seats.value.find((seat) => seat.memberId === memberId)?.userId;
-  return !owner || owner === userId;
+  return owner === userId;
 }
 
 /**

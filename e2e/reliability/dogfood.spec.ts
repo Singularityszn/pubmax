@@ -234,7 +234,15 @@ test("public journey routes preserve refusal status and error shape", async ({ r
   const error = { error: expect.any(String), code: expect.any(String), retryable: expect.any(Boolean) };
   await contract(await request.get("/api/plans/not-a-plan"), 404, error);
   await contract(await request.post("/api/invite/not-an-invite/rsvp", { data: { status: "going" } }), 401, { ...error, code: "UNAUTHENTICATED" });
-  await contract(await request.post("/api/plans", { data: {} }), 401, { ...error, code: "UNAUTHENTICATED" });
+  // A Plan is saved with no account, so its save is refused for its own faults: no request key, or another site as the sender.
+  await contract(await request.post("/api/plans", { data: {} }), 400, { ...error, code: "PLAN_IDEMPOTENCY_KEY_REQUIRED" });
+  await contract(await request.post("/api/plans", { headers: { origin: "https://elsewhere.example" }, data: {} }), 403, { ...error, code: "FORBIDDEN" });
+  // The seat of that Plan changes only what lib/planSeatAccount.server.ts names. A crew choice is not there.
+  const saved = await contract(await request.post("/api/plans", {
+    headers: { "idempotency-key": randomUUID() },
+    data: { title: "No account night", startTime: new Date(Date.now() + 3 * 3_600_000).toISOString(), stops: [{ venueId: "venue-xjf3n0", venueName: "Arnos Arms" }] },
+  }), 201, { plan: { plan: { id: uuid } }, role: "host", created: true });
+  await contract(await request.post(`/api/plans/${saved.plan.plan.id}/usual-drink`, { data: { usualDrink: "beer" } }), 401, { ...error, code: "PLAN_ACCOUNT_REQUIRED" });
   await contract(await request.post(`/api/plans/${randomUUID()}/open-crew`, {
     headers: { "idempotency-key": randomUUID() }, data: {},
   }), 401, error);

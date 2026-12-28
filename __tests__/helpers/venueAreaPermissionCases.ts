@@ -25,6 +25,7 @@ const AREA = "a3310000-0000-4000-8000-000000000001";
 const THEIR_AREA = "a3310000-0000-4000-8000-000000000002";
 const TABLE = "f3310000-0000-4000-8000-000000000001";
 const LUNCH_TABLE = "f3310000-0000-4000-8000-000000000002";
+const WAITING_TABLE = "f3310000-0000-4000-8000-000000000003";
 
 /** Alice runs the pub. Bob has asked to and nobody has said yes. Carol is any other account. */
 export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request, reloadSchema }: Dependencies): void {
@@ -172,6 +173,16 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
       }
       expect((await hold(actors.BEARER_ALICE, { from: AREA, to: null })).status).toBe(200);
       expect(kept()).toBe("");
+
+      // A table the pub has not answered stays on the list behind any number of newer requests.
+      truth(`insert into public.table_requests (id, requester_user_id, venue_id, requester_name, party_size, requested_date,
+        requested_time, contact_kind, contact_value, delivery, delivered_at, created_at) values
+        ('${WAITING_TABLE}', '${CAROL}', '${PUB}', 'Zed, waiting', 6, '${today}', '21:00', 'email', 'zed@example.test', 'emailed', now(), now() - interval '2 days')`);
+      truth(`insert into public.table_requests (requester_user_id, venue_id, requester_name, party_size, requested_date,
+        requested_time, contact_kind, contact_value, delivery, delivered_at, outcome, outcome_at)
+        select '${CAROL}', '${PUB}', 'Zed, answered', 6, '${today}', '18:00', 'email', 'zed@example.test', 'emailed', now(), 'declined', now()
+        from generate_series(1, 60)`);
+      expect(await listed(WAITING_TABLE)).toMatchObject({ name: "Zed, waiting", outcome: null });
     });
 
     it("requires an independent operator and rechecks the table on guest and host reloads", async () => {

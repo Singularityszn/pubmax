@@ -32,19 +32,25 @@ function guestSubmitterHash(planId: string, guestId: string): string {
   return hashActor(`guest:${planId}:${guestId}`);
 }
 
-export function guestReplier(request: Request, planId: string): { submitterHash: string; remember: (response: Response) => Response } {
-  const guestId = readGuestId(request) ?? crypto.randomUUID().replaceAll("-", "");
+/** This browser's random id, and the way to keep it. A save with no account is tied to it too. */
+export function guestBrowser(request: Request): { id: string; remember: (response: Response) => Response } {
+  const id = readGuestId(request) ?? crypto.randomUUID().replaceAll("-", "");
   return {
-    submitterHash: guestSubmitterHash(planId, guestId),
+    id,
     remember(response) {
       const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
       response.headers.append(
         "Set-Cookie",
-        `${GUEST_COOKIE}=${guestId}; Path=/api; HttpOnly; SameSite=Lax; Max-Age=${PLAN_MEMBER_SESSION_MAX_AGE_SECONDS}${secure}`,
+        `${GUEST_COOKIE}=${id}; Path=/api; HttpOnly; SameSite=Lax; Max-Age=${PLAN_MEMBER_SESSION_MAX_AGE_SECONDS}${secure}`,
       );
       return response;
     },
   };
+}
+
+export function guestReplier(request: Request, planId: string): { submitterHash: string; remember: (response: Response) => Response } {
+  const browser = guestBrowser(request);
+  return { submitterHash: guestSubmitterHash(planId, browser.id), remember: browser.remember };
 }
 
 /**

@@ -11818,6 +11818,11 @@ export type Database = {
           counted_at: string;
           moved: number;
           last_move: number;
+          name: string;
+          supplier: string;
+          pack: string;
+          par_tenths: number;
+          tied: boolean;
         }[];
       };
       public_contributor_leaderboard: {
