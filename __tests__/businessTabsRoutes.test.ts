@@ -28,6 +28,8 @@ vi.mock("@/lib/venueAliases", async (importOriginal) => ({
 
 import { GET, PATCH, POST } from "@/app/api/business/tabs/route";
 import { __resetPintDrops } from "@/lib/pintDrops";
+import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
+import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
 import { TABS_OPEN_MAX, type BusinessTabs } from "@/lib/pubTabs";
 import { __resetPubTabs, pubTabsStore } from "@/lib/pubTabsStore";
 import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
@@ -68,6 +70,8 @@ beforeEach(async () => {
   __resetPintDrops();
   __resetVenueOperators();
   __resetPubTabs();
+  __resetPubCosts();
+  __resetPubStock();
   await verify("alice", PUB);
   await verify("bob", RIVAL);
 });
@@ -269,6 +273,45 @@ describe("a pub's tabs", () => {
     await changed(await changed(tab, { type: "add", lines: [GUINNESS] }), { type: "close" });
     expect((await send(POST, "POST", { venueId: PUB, label: "One more" })).status).toBe(201);
     expect((await tabs()).open).toHaveLength(TABS_OPEN_MAX);
+  });
+
+  it("takes a round out of the pub's stock when it goes on, puts back what comes off, and books nothing on a close, a repeat or a refusal", async () => {
+    state.caller = "alice";
+    const keg = "guinness|11 gal keg";
+    await pubStockStore().add(PUB, "alice", [{ name: "Guinness", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 20, tied: false }]);
+    const line = (await pubStockStore().read(PUB))[0]!.id;
+    await pubStockStore().count(PUB, "alice", line, keg, 100);
+    await pubCostsStore().linkDrink(PUB, "alice", GUINNESS.field, keg);
+    /** The line's moves since its count, oldest first. One pint is 0.113636 tenths of the keg: no draught loss is in a sale. */
+    const moves = async () => (await pubStockStore().moves(line, 50)).filter((move) => move.kind !== "count").map((move) => `${move.kind}:${move.tenths}`).reverse();
+
+    const round = randomUUID();
+    const tab = await changed(await open("Table 4"), { type: "add", lines: [{ ...GUINNESS, quantity: 20 }, WINE] }, round);
+    expect(await moves()).toEqual(["sale:-2.27272"]);
+    expect((await pubStockStore().read(PUB))[0]).toMatchObject({ countTenths: 100, onHandTenths: 98 });
+    // The reply was lost and the phone sends the round again. A round at a price the list does not hold is refused. Neither books a drink.
+    expect((await change({ id: tab.id, revision: 0 }, { type: "add", lines: [{ ...GUINNESS, quantity: 20 }, WINE] }, PUB, round)).status).toBe(200);
+    expect((await change(tab, { type: "add", lines: [{ ...GUINNESS, unitPence: 600 }] })).status).toBe(409);
+    expect(await moves()).toEqual(["sale:-2.27272"]);
+    // Six of the twenty come off: six pints go back. Then the wine, which no stock line holds, comes off and moves nothing.
+    const fewer = await changed(tab, { type: "quantity", line: 0, quantity: 14 });
+    expect(await moves()).toEqual(["sale:-2.27272", "correction:0.681816"]);
+    const beer = await changed(fewer, { type: "remove", line: 1 });
+    // The close books nothing: its drinks left the stock when they went on.
+    await changed(beer, { type: "close" });
+    expect(await moves()).toEqual(["sale:-2.27272", "correction:0.681816"]);
+
+    // A void puts back every drink of the tab.
+    const bar = await changed(await open("Bar"), { type: "add", lines: [GUINNESS] });
+    const more = await changed(bar, { type: "add", lines: [{ ...GUINNESS, quantity: 3 }] });
+    await changed(more, { type: "void" });
+    expect((await moves()).slice(2)).toEqual(["sale:-0.227272", "sale:-0.340908", "correction:0.56818"]);
+    // Before the pub's recipes can be read (migration 0343), a round goes on the tab and books nothing.
+    const costs = await pubCostsStore().read(PUB);
+    vi.spyOn(pubCostsStore(), "read").mockResolvedValue({ ...costs, specs: null });
+    const dry = await changed(await open("Garden"), { type: "add", lines: [GUINNESS] });
+    await changed(dry, { type: "void" });
+    expect(await moves()).toHaveLength(5);
   });
 
   it("counts a tab in the night it closed, which runs past midnight to 05:00", async () => {

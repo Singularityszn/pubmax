@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { packFromWords, servingCostPence, servingFromField, servingsFromPack, type SpiritMeasureMl } from "@/lib/packMaths";
+import { packFromWords, packShare, servingCostPence, servingFromField, servingsFromPack, type SpiritMeasureMl } from "@/lib/packMaths";
 import { cleanCostLine, cleanSpecParts, costedDrinks, costProducts, marginOf, parseInvoiceReadAnswer, productKey, readTypedCostPence, type CostLine } from "@/lib/pubCosts";
 
 const pack = (words: string) => packFromWords(words)!;
@@ -67,6 +67,36 @@ describe("pack maths", () => {
       expect(servingCostPence(9000, pack("Firkin"), serving(field), 5)).toBeNull();
     }
     for (const field of ["Negroni, cocktail", "House red, glass", "Guinness", "Lager, not stated"]) expect(servingFromField(field, 25)).toBeNull();
+  });
+
+  it("takes one pour out of a pack's stock with no draught loss, for each serving a pub sells", () => {
+    /** How many of this drink one pack pours, or null when the pack cannot give it. */
+    const poursFrom = (words: string, field: string, single: SpiritMeasureMl = 25) => {
+      const sold = servingFromField(field, single);
+      const share = sold && packShare(words, sold);
+      return share ? Number((1 / share).toFixed(4)) : null;
+    };
+    const gives: [string, string, number | null, SpiritMeasureMl?][] = [
+      // A keg or a cask gives the four measures of draught beer, and the whole of it: no loss is taken off.
+      ["11 gal keg", "Stout, third", 264], ["11 gal keg", "Stout, half", 176], ["11 gal keg", "Stout, two-thirds", 132], ["11 gal keg", "Stout, schooner", 132],
+      ["11 gal keg", "Stout, pint", 88], ["Firkin", "Bitter, pint", 72], ["Firkin", "Bitter, third pint", 216],
+      // A bottle of spirit gives a measure in millilitres, a single and a double.
+      ["70 cl bottle", "Gin, 25 ml", 28], ["70 cl bottle", "Gin, 35ml", 20], ["70 cl bottle", "Gin, 50 ml", 14], ["70 cl bottle", "Gin, single", 28],
+      ["70 cl bottle", "Gin, double", 14], ["70 cl bottle", "Gin, double", 10, 35],
+      // Wine by the glass and by the bottle, from a bottle or a bag in box.
+      ["75 cl bottle", "House red, 125 ml", 6], ["75 cl bottle", "House red, 175 ml", 4.2857], ["75 cl bottle", "House red, 250ml", 3], ["75 cl bottle", "House red, bottle", 1],
+      ["10 L bag in box", "House red, 125 ml", 80], ["10 L bag in box", "House red, 175 ml", 57.1429], ["3 l BIB", "House red, 250 ml", 12],
+      // A can or a bottle from a case.
+      ["24 x 330 ml", "Peroni, bottle", 24], ["24 x 330 ml", "Cola, can", 24],
+      // A pack that cannot give the serving takes nothing. A box gives no pint, half or bottle: a pint from a box is a syrup and water.
+      ["10 L bag in box", "Cola, pint", null], ["10 L bag in box", "Cola, half", null], ["10 L bag in box", "House red, bottle", null],
+      ["11 gal keg", "House red, 175 ml", null], ["11 gal keg", "Stout, bottle", null], ["24 x 330 ml", "Peroni, pint", null], ["24 x 330 ml", "Peroni, third", null],
+      ["70 cl bottle", "Gin, 800 ml", null], ["keg", "Stout, pint", null], ["11 gal keg", "Stout, large", null],
+    ];
+    for (const [words, field, count, single] of gives) expect(poursFrom(words, field, single), `${field} from ${words}`).toBe(count);
+    // An ingredient is the millilitres the pub wrote down, from any pack that holds them.
+    expect([packShare("11 gal keg", 284), packShare("70 cl bottle", 25), packShare("10 L bag in box", 25), packShare("70 cl bottle", 800), packShare("case", 25)])
+      .toEqual([284 / 49_984, 25 / 700, 25 / 10_000, null, null]);
   });
 });
 

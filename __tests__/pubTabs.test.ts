@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { openTabs, tabChanges, tabOpening, type ShownTab, type TabAnswer, type TabAttempt, type TabTrouble } from "@/components/business/tabChanges";
 import { changeTab, cleanTabChange, cleanTabKey, cleanTabLabel, drinksSold, nightTotals, tabTotalPence, tradingNightStart, TAB_LINES_MAX, type TabChange, type TabLine } from "@/lib/pubTabs";
+import { tabLineChanges, tabPours, type PubRecipes } from "@/lib/tabSales";
 
 const GUINNESS: TabLine = { field: "Guinness, pint", name: "Guinness", quantity: 2, unitPence: 620 };
 const HALF: TabLine = { field: "Guinness, half", name: "Guinness", quantity: 1, unitPence: 320 };
@@ -125,6 +126,47 @@ describe("what a tab comes to and what the pub sold", () => {
   it("reads the key of an attempt only when it is a uuid", () => {
     expect(cleanTabKey("A3410000-0000-4000-8000-00000000000F")).toBe("a3410000-0000-4000-8000-00000000000f");
     for (const value of ["", "table-4", " a3410000-0000-4000-8000-00000000000f", 7, null, undefined, {}]) expect(cleanTabKey(value)).toBeNull();
+  });
+});
+
+describe("what a round takes out of the pub's stock", () => {
+  const KEG = "guinness|11 gal keg";
+  const RECIPES: PubRecipes = {
+    links: [{ field: GUINNESS.field, productKey: KEG }, { field: HALF.field, productKey: KEG }, { field: "Peroni, pint", productKey: "peroni|24 x 330 ml" }],
+    specs: [{ field: "Black velvet", parts: [{ productKey: KEG, ml: 142 }, { productKey: "fizz|75 cl bottle", ml: 125 }, { productKey: "syrup|case", ml: 5 }] }],
+    spiritMeasureMl: 25,
+  };
+  /** One pint is 1/88 of an 11 gallon keg, in millionths of a tenth. No draught loss is in it. */
+  const PINT = 113_636;
+
+  it("tells a tab's lines apart by the drink and its price, and says which hold more or fewer drinks", () => {
+    const dearer = { ...GUINNESS, quantity: 1, unitPence: 650 };
+    expect(tabLineChanges([GUINNESS, WINE, HALF], [{ ...GUINNESS, quantity: 5 }, dearer, HALF])).toEqual([
+      { field: GUINNESS.field, unitPence: 620, was: 2, now: 5 },
+      { field: WINE.field, unitPence: 750, was: 1, now: 0 },
+      { field: GUINNESS.field, unitPence: 650, was: 0, now: 1 },
+    ]);
+    expect(tabLineChanges([GUINNESS, WINE], [WINE, GUINNESS])).toEqual([]);
+  });
+
+  it("pours only the drinks a change adds, each by what the pub wrote down, and nothing it would have to guess", () => {
+    const pours = (before: TabLine[], after: TabLine[]) => tabPours(tabLineChanges(before, after), RECIPES);
+    expect(pours([], [GUINNESS, HALF])).toEqual([
+      { field: GUINNESS.field, unitPence: 620, product: KEG, micro: 2 * PINT },
+      { field: HALF.field, unitPence: 320, product: KEG, micro: PINT / 2 },
+    ]);
+    // Three more on a line that held two pour three. Drinks that come off, and a tab that only changes order, pour nothing.
+    expect(pours([GUINNESS], [{ ...GUINNESS, quantity: 5 }])).toEqual([{ field: GUINNESS.field, unitPence: 620, product: KEG, micro: 3 * PINT }]);
+    expect(pours([{ ...GUINNESS, quantity: 5 }, WINE], [GUINNESS])).toEqual([]);
+    // A mixed drink pours each ingredient whose pack names a size. A drink with no recipe, and a pint from a case of bottles, pour nothing.
+    const velvet = { field: "Black velvet", name: "Black velvet", quantity: 2, unitPence: 900 };
+    expect(pours([], [velvet, WINE, { field: "Peroni, pint", name: "Peroni", quantity: 1, unitPence: 650 }])).toEqual([
+      { field: "Black velvet", unitPence: 900, product: KEG, micro: 2 * 28_409 },
+      { field: "Black velvet", unitPence: 900, product: "fizz|75 cl bottle", micro: 2 * 1_666_667 },
+    ]);
+    // One drink's share is rounded once, so 200 rounds of one pint take what one round of 200 pints takes.
+    const single = pours([], [{ ...GUINNESS, quantity: 1 }])[0]!.micro;
+    expect(pours([], [{ ...GUINNESS, quantity: 200 }])[0]!.micro).toBe(200 * single);
   });
 });
 

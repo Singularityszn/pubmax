@@ -1096,7 +1096,17 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   money. Each row records the operator account that opened it and names no
   other person. A pub reads a row only while that account is one of its
   verified operators (`lib/pubRows.server.ts`). The tabs an account opened
-  leave with that account (ON DELETE CASCADE). A closed tab moves no stock yet.
+  leave with that account (ON DELETE CASCADE).
+- **Stock:** a drink leaves the pub's stock when it goes on a tab (0347).
+  `change_pub_tab_stock` is `change_pub_tab` and the stock moves of that
+  change in one transaction, under the tab's row lock: a `sale` for each drink
+  that goes on, by the pub's recipes at that moment, and a put-back of what
+  that tab line booked for each drink that comes off or is voided. The
+  put-back is read from the booked moves, never from a recipe. A move names a
+  product, the staff account that made the change and the tab by its id. It
+  names no drinker and no payment. A close and a read book nothing. A sale is
+  the pour alone, with no draught loss. Before 0347 a tab changes through
+  `change_pub_tab` and books no stock.
 - **Validation:** `lib/pubTabs.ts` owns the limits and the one transition.
   A label is 24 characters or fewer. A line is a drink, a quantity from 1 to
   999 and a unit price in whole pence, kept as it was when the line was added.
@@ -1113,7 +1123,9 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   key that opened it and the keys of its latest 32 changes. A key the pub
   already took answers the tab as it stands and writes nothing, also when
   another phone changed the tab between the two sends. A request with no key
-  answers 400 `INVALID_TAB_KEY`.
+  answers 400 `INVALID_TAB_KEY`. Each stock move of a change carries the tab,
+  the tab line and the key of the attempt, and a stock line books one move for
+  a key, so an attempt that arrives twice books its stock once.
 - **Rate limit (boundary):** `isLimited` per account: 120 changes a minute,
   because several staff can share one account on a busy night.
 - **Auth stance:** the account comes from the session. `operatedPub` refuses

@@ -30,9 +30,9 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
     return Boolean(response?.ok);
   }
 
-  /** A line with a record of counts, deliveries or waste loses it for good, so the pub says yes once first. */
+  /** A line with a record of counts, deliveries, waste or sales loses it for good, so the pub says yes once first. */
   async function remove(line: StockLine): Promise<boolean> {
-    if (line.lastMove > 0 && !window.confirm(`Remove ${line.name}? Its counts, deliveries and waste go too. Cancel to keep it.`)) return false;
+    if (line.lastMove > 0 && !window.confirm(`Remove ${line.name}? Its counts, deliveries, waste and sales go too. Cancel to keep it.`)) return false;
     return send("DELETE", { id: line.id });
   }
 

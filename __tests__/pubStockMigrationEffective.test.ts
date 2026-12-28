@@ -54,7 +54,7 @@ const appendCall = (moves: Move[], by = STAFF, writers: string[] | null = [STAFF
 const append = (...call: Parameters<typeof appendCall>) => asServiceRole(appendCall(...call));
 /** What the pub reads for its Stout line, as the accounts in `writers` run it. */
 const stout = (writers = [STAFF]) => pg.sql(asServiceRole(
-  `select h.count_tenths || ':' || h.moved from public.pub_stock_moved(array['${PUB}'], ${writersOf(writers)}) h
+  `select h.count_tenths || ':' || (case when scale(h.moved) > 3 then round(h.moved, 3) else h.moved end) from public.pub_stock_moved(array['${PUB}'], ${writersOf(writers)}) h
     join public.pub_stock_lines s on s.id = h.line_id where s.name = 'Stout'`));
 
 beforeAll(async () => {
@@ -165,7 +165,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
       asServiceRole("update public.pub_stock_moves set tenths = 1"), asServiceRole("delete from public.pub_stock_moves")]) {
       expect((await pg.attempt(refused)).ok).toBe(false);
     }
-    expect(pg.sql(asServiceRole("select string_agg(kind || ':' || tenths, ',' order by seq) from public.pub_stock_moves")))
+    expect(pg.sql(asServiceRole("select string_agg(kind || ':' || round(tenths, 3), ',' order by seq) from public.pub_stock_moves")))
       .toBe("count:14.000,delivery:20.000,waste:-5.000,sale:-0.114,correction:2.000");
   });
 

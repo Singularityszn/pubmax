@@ -34,7 +34,8 @@ export type StockMoveKind = "count" | "delivery" | "waste" | "sale" | "correctio
 /**
  * A change to what a line holds, other than a count. `tenths` is the change:
  * a delivery adds, waste and a sale take away, a correction does either. A
- * sale may be a part of a tenth, to three places.
+ * sale may be a part of a tenth: three places here, and six for a drink on a
+ * tab, which migration 0347 books inside the tab change.
  *
  * `key` NAMES THE ATTEMPT: 8 to 120 letters, digits and `:._-`. A line books
  * one move for a key, so the same key goes on every retry and a move sent

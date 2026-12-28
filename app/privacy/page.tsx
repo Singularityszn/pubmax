@@ -892,7 +892,7 @@ export default function PrivacyPage() {
               We discard the photo after the read. We keep only the cost lines you check and save.
               Only the people who run that pub see them.
               The cost lines, stock lines, ingredients and tabs you saved are deleted with your account, and so are the stock changes on those lines.
-              The people who run a pub read every count, delivery and waste on a stock line that one of them keeps, with its note, whoever recorded it.
+              The people who run a pub read every count, delivery, waste and sale on a stock line that one of them keeps, with its note, whoever recorded it.
               So what you recorded on a line that someone else at the pub keeps stays with the pub after you leave it.
               The screen does not show who recorded it, and deleting your account removes your account from it.
             </dd>

@@ -1,0 +1,340 @@
+// Migration 0347 on real PostgreSQL: a drink leaves the pub's stock when it
+// goes on a tab, in one transaction with the tab change. A count between the
+// pour and the close stands. An attempt sent twice books once, whatever the
+// recipes say the second time. A drink that comes off puts back what that tab
+// line booked, on the stock line it was booked on. A close books nothing and
+// waits for no stock line. The rollbacks leave nothing behind in either order.
+
+import { createHash } from "node:crypto";
+import { resolve } from "node:path";
+
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+import type { TabLine } from "@/lib/pubTabs";
+import { tabLineChanges, tabPours, type PubRecipes, type TabPour } from "@/lib/tabSales";
+
+import { hold } from "./helpers/crewAdmissionHarness";
+import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresPoll } from "./helpers/postgresPoll";
+
+vi.mock("server-only", () => ({}));
+
+const USER = "a3470000-0000-4000-8000-000000000001";
+const STAFF = "a3470000-0000-4000-8000-000000000002";
+const LATER = "a3470000-0000-4000-8000-000000000003";
+const PUB = "venue-crown";
+const MIGRATIONS = resolve(process.cwd(), "supabase/migrations");
+const CHANGE = "public.change_pub_tab_stock(text[],uuid[],uuid,uuid,integer,text,jsonb,uuid,jsonb)";
+const APPEND = "public.append_pub_stock_moves(text,text[],uuid[],uuid,jsonb)";
+/** One pint is 1/88 of an 11 gallon keg: 0.113636 tenths, with no draught loss. */
+const PINT = 0.113636;
+/** A figure as the record holds it: six decimals of a tenth. */
+const tenths = (value: number) => Number(value.toFixed(6));
+const RECIPES: PubRecipes = {
+  links: [{ field: "Stout, pint", productKey: "stout|11 gal keg" }, { field: "Mild, pint", productKey: "mild|11 gal keg" }],
+  specs: [{ field: "Black and tan", parts: [{ productKey: "stout|11 gal keg", ml: 284 }, { productKey: "mild|11 gal keg", ml: 284 }] }],
+  spiritMeasureMl: 25,
+};
+const drink = (field: string, quantity: number, unitPence = 620): TabLine => ({ field, name: field.split(",")[0]!, quantity, unitPence });
+const stout = (quantity: number, unitPence = 620) => [drink("Stout, pint", quantity, unitPence)];
+
+let pg: PostgresSession;
+const writers = (accounts: string[]) => `array['${accounts.join("','")}']::uuid[]`;
+let made = 0;
+const key = () => `a3470000-0000-4000-9000-${String(made += 1).padStart(12, "0")}`;
+/** A stock line the pub keeps, by its id. */
+const keep = (name: string, pack = "11 gal keg", by = USER) => pg.sql(`insert into public.pub_stock_lines
+  (venue_id, written_by, name, supplier, pack, line_key, par_tenths) values ('${PUB}', '${by}', '${name}', 'Fennel & Hart', '${pack}', lower('${name}') || '|${pack}', 20) returning id`);
+const count = (line: string, tenths: number) => pg.sql(asServiceRole(`select public.count_pub_stock_line('${PUB}', array['${PUB}'], ${writers([USER, STAFF])}, '${STAFF}',
+  '${line}', (select line_key from public.pub_stock_lines where id = '${line}'), ${tenths})`));
+/** What the pub reads for a line: its last count and its moves since. */
+const onHand = (line: string) => Number(pg.sql(asServiceRole(
+  `select h.count_tenths + h.moved from public.pub_stock_moved(array['${PUB}'], ${writers([USER, STAFF])}) h where h.line_id = '${line}'`)));
+/** A line's moves that a tab booked, oldest first: "<kind>:<tenths>". */
+const booked = (line: string) => pg.sql(`select coalesce(string_agg(kind || ':' || trim_scale(tenths), ',' order by seq), '') from public.pub_stock_moves
+  where line_id = '${line}' and key like 'tab:%'`);
+/** The moves one tab booked on any line, oldest first: "<kind>:<tenths>". */
+const bookedBy = (tab: string) => pg.sql(`select coalesce(string_agg(kind || ':' || trim_scale(tenths), ',' order by seq), '') from public.pub_stock_moves where key like 'tab:${tab}:%'`);
+const open = (label: string) => pg.sql(asServiceRole(
+  `select id from public.open_pub_tab('${PUB}', array['${PUB}'], ${writers([USER, STAFF])}, '${USER}', '${label}', 80, gen_random_uuid())`));
+/** "<outcome>:<revision>", or "" when the pub holds no such tab or the caller does not run it. */
+const call = (id: string, revision: number, status: string, lines: readonly TabLine[], pours: readonly TabPour[] = [], attempt = key(), by = STAFF, runs = [USER, STAFF]) =>
+  `select (c->>'outcome') || ':' || (c->'tab'->>'revision') from public.change_pub_tab_stock(array['${PUB}'], ${writers(runs)}, '${by}', '${id}', ${revision}, '${status}',
+    '${JSON.stringify(lines)}'::jsonb, '${attempt}', '${JSON.stringify(pours)}'::jsonb) c`;
+const change = (...sent: Parameters<typeof call>) => asServiceRole(call(...sent));
+
+/**
+ * A tab as one phone holds it. `put` sends the lines the tab should hold, with what the added drinks pour by the
+ * recipes of that moment, as the server works them out.
+ */
+function tabOf(label: string) {
+  const id = open(label);
+  let revision = 0;
+  let lines: readonly TabLine[] = [];
+  const pours = (next: readonly TabLine[], recipes: PubRecipes) => tabPours(tabLineChanges(lines, next), recipes);
+  const took = (said: string, next: readonly TabLine[], status: string) => {
+    if (said.startsWith("saved")) {
+      revision += 1;
+      if (status === "open") lines = next;
+    }
+    return said;
+  };
+  return {
+    id,
+    statement: (next: readonly TabLine[], attempt = key(), recipes = RECIPES) => change(id, revision, "open", next, pours(next, recipes), attempt),
+    put: (next: readonly TabLine[], recipes = RECIPES, attempt = key()) => took(pg.sql(change(id, revision, "open", next, pours(next, recipes), attempt)), next, "open"),
+    end: (status: "closed" | "void", attempt = key()) => took(pg.sql(change(id, revision, status, [], [], attempt)), [], status),
+    took,
+  };
+}
+
+beforeAll(async () => {
+  if (postgresSkipReason()) return;
+  pg = await startMigratedPostgres({ label: "pub-tab-stock-0347", database: "pubmax_pub_tab_stock_0347" });
+  pg.sql(`insert into auth.users (id) values ('${USER}'), ('${STAFF}'), ('${LATER}')`);
+}, 300_000);
+afterAll(async () => { await pg?.stop(); });
+
+describe.skipIf(postgresSkipReason())("the stock of a pub's tabs (0347)", () => {
+  it("takes a drink out of stock when it goes on the tab, so a count before the close stands and the close books nothing", () => {
+    const keg = keep("Stout");
+    count(keg, 100);
+    const tab = tabOf("Table 4");
+    const round = key();
+    expect(tab.put(stout(20), RECIPES, round)).toBe("saved:1");
+    expect(onHand(keg)).toBe(tenths(100 - 20 * PINT));
+    // The move names the member of staff who made the change, and the tab line by its drink and price, as the app's own key does.
+    expect(pg.sql(`select kind || '|' || written_by || '|' || key from public.pub_stock_moves where line_id = '${keg}' and kind <> 'count'`))
+      .toBe(`sale|${STAFF}|tab:${tab.id}:${createHash("md5").update("Stout, pint\u001f620").digest("hex")}:${round}`);
+    // The cellar is counted while the tab is open. The pour is already in the count.
+    count(keg, 98);
+    expect(tab.end("closed")).toBe("saved:2");
+    expect(onHand(keg)).toBe(98);
+    expect(booked(keg)).toBe("sale:-2.27272");
+  });
+
+  it("books an attempt that is sent twice once, also when the drink is linked to another product by then, and gives the sale to one stock line", async () => {
+    const keg = pg.sql("select id from public.pub_stock_lines where name = 'Stout'");
+    const mild = keep("Mild");
+    // A second member of staff keeps a line of the same keg. A sale goes to the line the pub counted last, and to no other.
+    const second = keep("Stout", "11 gal keg", STAFF);
+    count(keg, 100);
+    count(mild, 100);
+    const tab = tabOf("Bar");
+    const round = key();
+    expect(tab.put(stout(2), RECIPES, round)).toBe("saved:1");
+    // The reply is lost. Before the phone sends the round again, the pub links the pint to another keg.
+    const moved: PubRecipes = { ...RECIPES, links: [{ field: "Stout, pint", productKey: "mild|11 gal keg" }] };
+    for (const revision of [0, 1]) expect(pg.sql(change(tab.id, revision, "open", stout(2), tabPours(tabLineChanges([], stout(2)), moved), round))).toBe("repeated:1");
+    expect([onHand(keg), onHand(mild), booked(second)]).toEqual([tenths(100 - 2 * PINT), 100, ""]);
+    // The same attempt from two connections at once is one change and one sale.
+    const twice = key();
+    const answers = await pg.concurrentResults([1, 2].map(() => tab.statement(stout(5), twice)));
+    expect(answers.sort()).toEqual(["repeated:2", "saved:2"]);
+    expect(onHand(keg)).toBe(tenths(100 - 5 * PINT));
+    // Two phones send a round on the same revision: one is kept, and only its drinks leave the stock.
+    const racing = await pg.concurrentResults([stout(6), stout(9)].map((next) => change(tab.id, 2, "open", next, tabPours(tabLineChanges(stout(5), next), RECIPES))));
+    expect(racing.sort()).toEqual(["conflict:3", "saved:3"]);
+    const held = Number(pg.sql(`select lines->0->>'quantity' from public.pub_tabs where id = '${tab.id}'`));
+    expect(onHand(keg)).toBe(tenths(100 - held * PINT));
+    pg.sql(`delete from public.pub_stock_lines where id = '${second}'`);
+  });
+
+  it("puts back what a tab line booked when drinks come off, on the stock line it was booked on", () => {
+    const [keg, mild] = ["Stout", "Mild"].map((name) => pg.sql(`select id from public.pub_stock_lines where name = '${name}'`));
+    count(keg!, 100);
+    count(mild!, 100);
+    const tab = tabOf("Garden");
+    tab.put([...stout(6), drink("Black and tan", 2, 700)]);
+    expect(onHand(keg!)).toBe(tenths(100 - 6 * PINT - 2 * 0.056818));
+    expect(onHand(mild!)).toBe(tenths(100 - 2 * 0.056818));
+    // Two of six pints come off: a third of what the line took goes back.
+    tab.put([...stout(4), drink("Black and tan", 2, 700)]);
+    expect(onHand(keg!)).toBe(tenths(100 - 4 * PINT - 2 * 0.056818));
+    // The pub links its pint to the other keg. Two more pints pour from that keg. The four from before stay where they were booked.
+    const moved: PubRecipes = { ...RECIPES, links: [{ field: "Stout, pint", productKey: "mild|11 gal keg" }] };
+    tab.put([...stout(6), drink("Black and tan", 2, 700)], moved);
+    expect([onHand(keg!), onHand(mild!)]).toEqual([tenths(100 - 4 * PINT - 2 * 0.056818), tenths(100 - 2 * PINT - 2 * 0.056818)]);
+    // The line leaves the tab. Each keg gets back what this line took from it, whatever the recipe says now.
+    tab.put([drink("Black and tan", 2, 700)], moved);
+    expect([onHand(keg!), onHand(mild!)]).toEqual([tenths(100 - 2 * 0.056818), tenths(100 - 2 * 0.056818)]);
+    // A void puts back every line.
+    expect(tab.end("void")).toBe("saved:5");
+    expect([onHand(keg!), onHand(mild!)]).toEqual([100, 100]);
+    expect(pg.sql(`select count(*) filter (where kind = 'sale' and tenths < 0) || ':' || count(*) filter (where kind = 'correction' and tenths > 0) || ':' || sum(tenths)
+      from public.pub_stock_moves where key like 'tab:${tab.id}:%'`)).toBe("4:5:0.000000");
+  });
+
+  it("puts back only what was poured since the stock line's last count, and nothing for a stock line that is gone", () => {
+    const [keg, mild] = ["Stout", "Mild"].map((name) => pg.sql(`select id from public.pub_stock_lines where name = '${name}'`));
+    const tab = tabOf("Snug");
+    tab.put(stout(10));
+    // The count holds the ten pints. Five more go on, and then the whole line comes off: only the five go back.
+    count(keg!, 50);
+    tab.put(stout(15));
+    expect(onHand(keg!)).toBe(tenths(50 - 5 * PINT));
+    tab.put([]);
+    expect(onHand(keg!)).toBe(50);
+    // The pub removes a stock line while a tab holds drinks from it. The tab still changes, and the other keg gets its own back.
+    tab.put([drink("Black and tan", 4, 700)]);
+    pg.sql(`delete from public.pub_stock_lines where id = '${mild}'`);
+    expect(tab.put([drink("Black and tan", 1, 700)])).toBe("saved:5");
+    expect(onHand(keg!)).toBe(tenths(50 - 0.056818));
+    expect(tab.end("void")).toBe("saved:6");
+    expect(onHand(keg!)).toBe(50);
+    // A drink with no stock line books nothing, and the tab takes it.
+    const other = tabOf("Yard");
+    expect(other.put([drink("Mild, pint", 3)])).toBe("saved:1");
+    expect(other.end("closed")).toBe("saved:2");
+    expect(pg.sql(`select count(*) from public.pub_stock_moves where key like 'tab:${other.id}:%'`)).toBe("0");
+  });
+
+  it("books 200 rounds of one pint as it books one round of 200 pints", () => {
+    const [singles, large] = ["Bitter", "Porter"].map((name) => keep(name));
+    const pint = (name: string) => JSON.stringify(tabPours(tabLineChanges([], [drink(`${name}, pint`, 1)]), { ...RECIPES, links: [{ field: `${name}, pint`, productKey: `${name.toLowerCase()}|11 gal keg` }] }));
+    const one = open("Singles");
+    expect(pg.sql(asServiceRole(`select count(*) filter (where c->>'outcome' = 'saved') from generate_series(1, 200) n,
+      lateral public.change_pub_tab_stock(array['${PUB}'], ${writers([USER, STAFF])}, '${STAFF}', '${one}', n - 1, 'open',
+        jsonb_build_array(jsonb_build_object('field', 'Bitter, pint', 'name', 'Bitter', 'quantity', n, 'unitPence', 620)), gen_random_uuid(), '${pint("Bitter")}'::jsonb) c`))).toBe("200");
+    const tab = tabOf("Party");
+    tab.put([drink("Porter, pint", 200)], { ...RECIPES, links: [{ field: "Porter, pint", productKey: "porter|11 gal keg" }] });
+    const sum = (line: string) => pg.sql(`select count(*) || ':' || sum(tenths) from public.pub_stock_moves where line_id = '${line}'`);
+    expect(sum(singles!)).toBe("200:-22.727200");
+    expect(sum(large!)).toBe("1:-22.727200");
+  });
+
+  it("books a figure the record cannot hold in one move in parts, and puts all of it back", () => {
+    const wine = keep("House red", "75 cl bottle");
+    count(wine, 9990);
+    const bottles = { ...RECIPES, links: [{ field: "House red, bottle", productKey: "house red|75 cl bottle" }] };
+    const tab = tabOf("Wedding");
+    // 999 bottles are 9990 tenths: the most one move holds. One more bottle is its own move.
+    tab.put([drink("House red, bottle", 999, 2400)], bottles);
+    tab.put([drink("House red, bottle", 999, 2400), drink("House red, bottle", 1, 2500)], bottles);
+    expect(booked(wine)).toBe("sale:-9990,sale:-10");
+    expect(tab.end("void")).toBe("saved:3");
+    expect(onHand(wine)).toBe(9990);
+    // A pour larger than one move is split, and every part has its own key.
+    const big = tabOf("Hall");
+    const round = key();
+    expect(pg.sql(change(big.id, 0, "open", [drink("House red, bottle", 999, 2400)], [{ field: "House red, bottle", unitPence: 2400, product: "house red|75 cl bottle", micro: 25_000_000_005 }], round))).toBe("saved:1");
+    expect(pg.sql(`select string_agg(trim_scale(tenths) || right(key, 2), ',' order by seq) from public.pub_stock_moves where key like 'tab:${big.id}:%'`))
+      .toBe(`-9990${round.slice(-2)},-9990.1,-5020.000005.2`);
+    expect(pg.sql(change(big.id, 1, "void", []))).toBe("saved:2");
+    expect(pg.sql(`select count(*) || ':' || sum(tenths) from public.pub_stock_moves where key like 'tab:${big.id}:%'`)).toBe("6:0.000000");
+  });
+
+  it("lets two tabs pour from the same kegs at one instant, and never makes a close wait for a stock line", async () => {
+    const keg = pg.sql("select id from public.pub_stock_lines where name = 'Stout'");
+    const mild = keep("Mild");
+    count(keg, 100);
+    count(mild, 100);
+    // Each round names the two kegs in the other order. Every one is saved, and none waits on another for good.
+    const tabs = Array.from({ length: 6 }, (_, at) => tabOf(`Table ${at}`));
+    const rounds = tabs.map((tab, at) => (at % 2 ? [drink("Mild, pint", 1), ...stout(1)] : [...stout(1), drink("Mild, pint", 1)]));
+    const saved = await pg.concurrentResults(tabs.map((tab, at) => tab.statement(rounds[at]!)));
+    saved.forEach((said, at) => tabs[at]!.took(said, rounds[at]!, "open"));
+    expect(saved).toEqual(tabs.map(() => "saved:1"));
+    expect([onHand(keg), onHand(mild)]).toEqual([tenths(100 - 6 * PINT), tenths(100 - 6 * PINT)]);
+
+    // Another request holds the keg's row: a delivery that is saved and not yet committed.
+    const delivery = await hold(`select public.append_pub_stock_moves('${PUB}', array['${PUB}'], ${writers([USER, STAFF])}, '${STAFF}',
+      '[{"line_key":"stout|11 gal keg","kind":"delivery","tenths":10,"key":"drop-0347-0001"}]'::jsonb)`, "service_role", "commit", pg);
+    const adding = pg.sqlAsync(`set application_name = 'tab_round_waits'; ${tabs[0]!.statement([...stout(3), drink("Mild, pint", 1)])}`);
+    void adding.catch(() => {});
+    try {
+      // A close takes no stock line, so it is saved while the keg is held. The read of the tabs is not held either.
+      expect(pg.sql(`set lock_timeout = '2s'; ${change(tabs[1]!.id, 1, "closed", [])}`)).toBe("saved:2");
+      expect(pg.sql(asServiceRole(`set lock_timeout = '2s'; select count(*) from public.pub_tabs where status = 'open' and label ~ '^Table [0-5]$'`))).toBe("5");
+      // A round on that keg waits for it, and for nothing else.
+      await postgresPoll(() => pg.sqlAsync(`select exists(select 1 from pg_stat_activity
+        where application_name = 'tab_round_waits' and wait_event_type = 'Lock' and cardinality(pg_blocking_pids(pid)) > 0)`)).toBe("t");
+    } finally {
+      await delivery.finish();
+    }
+    expect(await adding).toBe("saved:2");
+    expect(onHand(keg)).toBe(tenths(110 - 8 * PINT));
+  });
+
+  it("changes the tab and its stock together or not at all, and still closes a tab when the stock record fails", async () => {
+    const keg = pg.sql("select id from public.pub_stock_lines where name = 'Stout'");
+    count(keg, 100);
+    const tab = tabOf("Cellar door");
+    tab.put(stout(2));
+    // The stock record fails on every write.
+    pg.sql(`alter function ${APPEND} rename to append_pub_stock_moves_kept`);
+    pg.sql(`create function public.append_pub_stock_moves(p_venue_id text, p_venue_ids text[], p_writers uuid[], p_written_by uuid, p_moves jsonb) returns integer
+      language plpgsql as $$ begin raise exception 'the stock record is down'; end $$`);
+    const round = key();
+    expect((await pg.attempt(tab.statement(stout(5), round))).said).toContain("the stock record is down");
+    expect(pg.sql(`select revision || ':' || (lines->0->>'quantity') || ':' || ('${round}' = any (change_keys)) from public.pub_tabs where id = '${tab.id}'`)).toBe("1:2:false");
+    expect(tab.end("closed")).toBe("saved:2");
+    // With no stock record at all the tab changes and books nothing.
+    pg.sql(`drop function ${APPEND}`);
+    const dry = tabOf("Dry");
+    expect(dry.put(stout(3))).toBe("saved:1");
+    expect(dry.put(stout(1))).toBe("saved:2");
+    expect(dry.end("void")).toBe("saved:3");
+    pg.sql(`alter function public.append_pub_stock_moves_kept(text,text[],uuid[],uuid,jsonb) rename to append_pub_stock_moves`);
+    expect(onHand(keg)).toBe(tenths(100 - 2 * PINT));
+  });
+
+  it("changes nothing for a caller who does not run the pub, and gives a browser role nothing", async () => {
+    const keg = pg.sql("select id from public.pub_stock_lines where name = 'Stout'");
+    const tab = tabOf("Lounge");
+    const before = pg.sql(`select count(*) from public.pub_stock_moves`);
+    const pours = tabPours(tabLineChanges([], stout(2)), RECIPES);
+    // An account that does not run the pub, as the writer or as one of the accounts the call names.
+    expect(pg.sql(change(tab.id, 0, "open", stout(2), pours, key(), LATER))).toBe("");
+    expect(pg.sql(change(tab.id, 0, "open", stout(2), pours, key(), LATER, [LATER]))).toBe("");
+    for (const [role, sub] of [["anon", null], ["authenticated", USER]] as const) {
+      expect((await pg.attempt(asBrowserRole(role, sub, call(tab.id, 0, "open", stout(2), pours)))).ok).toBe(false);
+    }
+    expect(pg.sql(`select revision || ':' || lines::text from public.pub_tabs where id = '${tab.id}'`)).toBe("0:[]");
+    expect(pg.sql(`select count(*) from public.pub_stock_moves`)).toBe(before);
+    // A later operator's tab takes nothing from the earlier operator's keg.
+    const theirs = pg.sql(asServiceRole(`select id from public.open_pub_tab('${PUB}', array['${PUB}'], ${writers([LATER])}, '${LATER}', 'Bar', 80, gen_random_uuid())`));
+    expect(pg.sql(change(theirs, 0, "open", stout(2), pours, key(), LATER, [LATER]))).toBe("saved:1");
+    expect(pg.sql(`select count(*) from public.pub_stock_moves where key like 'tab:${theirs}:%'`)).toBe("0");
+    expect(keg).not.toBe("");
+  });
+
+  it("rolls back and applies again in either order, and leaves nothing behind", async () => {
+    const rollback = (name: string) => pg.applyFile(resolve(MIGRATIONS, `rollback/${name}_rollback.sql`));
+    const apply = (name: string) => pg.applyFile(resolve(MIGRATIONS, `${name}.sql`));
+    const left = () => pg.sql(`select (to_regprocedure('${CHANGE}') is not null) || ':' || coalesce((select numeric_scale::text from information_schema.columns
+      where table_schema = 'public' and table_name = 'pub_stock_moves' and column_name = 'tenths'), 'none')`);
+    const keg = pg.sql("select id from public.pub_stock_lines where name = 'Stout'");
+    count(keg, 100);
+    const tab = tabOf("Last orders");
+    tab.put(stout(1));
+    // A pour too small for three decimals, as a dash from a large box would be.
+    pg.sql(`insert into public.pub_stock_moves (line_id, kind, tenths, key) values ('${keg}', 'sale', -0.0004, 'tab:too-small-for-three-places')`);
+    expect(left()).toBe("true:6");
+
+    // 0347 alone: the function goes, and the record is three decimals again. The tab still changes by the function of 0345.
+    rollback("20261228103000_0347_pub_tab_stock");
+    expect(left()).toBe("false:3");
+    expect(bookedBy(tab.id)).toBe("sale:-0.114");
+    expect(pg.sql(`select count(*) from public.pub_stock_moves where key = 'tab:too-small-for-three-places'`)).toBe("0");
+    expect(pg.sql(asServiceRole(`select c->>'outcome' from public.change_pub_tab(array['${PUB}'], ${writers([USER, STAFF])}, '${tab.id}', 1, 'open', '${JSON.stringify(stout(2))}'::jsonb, gen_random_uuid()) c`))).toBe("saved");
+    apply("20261228103000_0347_pub_tab_stock");
+    expect(left()).toBe("true:6");
+
+    // 0345 first: its rollback takes the function of 0347 with it, and the rollback of 0347 then finds nothing to do but the column.
+    rollback("20261228101000_0345_pub_tabs");
+    expect(left()).toBe("false:6");
+    // The tabs are gone. What they booked on the stock record stays.
+    expect(bookedBy(tab.id)).toBe("sale:-0.114");
+    expect(pg.expectRefusal(`\\i ${resolve(MIGRATIONS, "20261228103000_0347_pub_tab_stock.sql")}`)).toContain("Apply 0344");
+    rollback("20261228103000_0347_pub_tab_stock");
+    expect(left()).toBe("false:3");
+    expect(pg.sql(`select count(*) from pg_proc where proname like '%pub_tab%'`)).toBe("0");
+    apply("20261228101000_0345_pub_tabs");
+    apply("20261228103000_0347_pub_tab_stock");
+    expect(left()).toBe("true:6");
+    const again = tabOf("Open again");
+    expect(again.put(stout(4))).toBe("saved:1");
+    expect(bookedBy(again.id)).toBe("sale:-0.454544");
+  });
+});
