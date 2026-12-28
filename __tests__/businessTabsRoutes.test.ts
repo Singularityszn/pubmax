@@ -295,17 +295,17 @@ describe("a pub's tabs", () => {
     expect(await moves()).toEqual(["sale:-2.27272"]);
     // Six of the twenty come off: six pints go back. Then the wine, which no stock line holds, comes off and moves nothing.
     const fewer = await changed(tab, { type: "quantity", line: 0, quantity: 14 });
-    expect(await moves()).toEqual(["sale:-2.27272", "correction:0.681816"]);
+    expect(await moves()).toEqual(["sale:-2.27272", "sale:0.681816"]);
     const beer = await changed(fewer, { type: "remove", line: 1 });
     // The close books nothing: its drinks left the stock when they went on.
     await changed(beer, { type: "close" });
-    expect(await moves()).toEqual(["sale:-2.27272", "correction:0.681816"]);
+    expect(await moves()).toEqual(["sale:-2.27272", "sale:0.681816"]);
 
     // A void puts back every drink of the tab.
     const bar = await changed(await open("Bar"), { type: "add", lines: [GUINNESS] });
     const more = await changed(bar, { type: "add", lines: [{ ...GUINNESS, quantity: 3 }] });
     await changed(more, { type: "void" });
-    expect((await moves()).slice(2)).toEqual(["sale:-0.227272", "sale:-0.340908", "correction:0.56818"]);
+    expect((await moves()).slice(2)).toEqual(["sale:-0.227272", "sale:-0.340908", "sale:0.56818"]);
     // Before the pub's recipes can be read (migration 0343), a round goes on the tab and books nothing.
     const pours = await pubCostsStore().pours(PUB);
     const recipes = vi.spyOn(pubCostsStore(), "pours").mockResolvedValue({ ...pours, specs: null });
@@ -341,11 +341,11 @@ describe("a pub's tabs", () => {
     await pubStockStore().count(PUB, "alice", line, keg, 50);
     tab = await changed(await changed(tab, pints(1)), { type: "quantity", line: 0, quantity: 10 });
     const sinceCount = async () => (await pubStockStore().moves(line, 2)).map((move) => `${move.kind}:${move.tenths}`).reverse();
-    expect(await sinceCount()).toEqual(["sale:-0.113636", "correction:0.113636"]);
+    expect(await sinceCount()).toEqual(["sale:-0.113636", "sale:0.113636"]);
     // The line leaves the tab. The count holds its ten pints, so nothing more goes back.
     tab = await changed(tab, { type: "remove", line: 0 });
     expect(await onHand()).toBe(50);
-    expect(await sinceCount()).toEqual(["sale:-0.113636", "correction:0.113636"]);
+    expect(await sinceCount()).toEqual(["sale:-0.113636", "sale:0.113636"]);
     // The stock line becomes another product while the tab holds pints from it. They put nothing back on it.
     tab = await changed(tab, pints(4));
     expect(await pubStockStore().edit(PUB, line, { ...guinness, name: "Lager" })).toBe("saved");

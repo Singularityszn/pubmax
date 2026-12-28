@@ -14,9 +14,11 @@
 -- characters of the md5 of the line's drink and price, which is how a tab
 -- tells its lines apart. The drinks of a tab line are numbered from the
 -- oldest, 1 upward, and a drink that comes off is always the newest.
---   A round that goes on is a `sale` (negative) with the key
+-- EVERY MOVE OF A TAB IS A `sale`, as 0344 asks: a sale never makes a count
+-- stale, so a cellar count is not refused because the bar poured.
+--   A round that goes on is a sale below zero with the key
 --     tab:<tab id>:<tab line>:<first drink>-<last drink>:<attempt key>
---   A drink that comes off is a `correction` (positive) with the key
+--   A drink that comes off is a sale above zero, a returned sale, with the key
 --     tab:<tab id>:<tab line>:<drinks the line holds after it>:<attempt key>
 -- So each sale says which drinks it covers, and nothing else is stored to
 -- know it. The ledger keeps one move for a stock line and a key, so an attempt
@@ -37,10 +39,10 @@
 -- move names a product, the member of staff who made the tab change, and the
 -- tab by its id.
 --
--- ROLL THIS FILE BACK BEFORE 0344. This file widens a column of the ledger's
--- table. If 0344 is rolled back alone and applied again, that column is three
--- decimals again and a night of single pints drifts: roll this file back and
--- apply it again.
+-- THIS FILE ADDS ONE FUNCTION and changes no table. The ledger holds six
+-- decimals of a tenth itself (0344), so a pint, 0.113636 tenths of an 11
+-- gallon keg, is booked as it is, and a night of single pours equals one
+-- large round.
 begin;
 
 do $$
@@ -50,12 +52,6 @@ begin
     raise exception 'Apply 0344 (the stock ledger) and 0345 (the tabs) first.';
   end if;
 end $$;
-
--- A pint is 0.113636 tenths of an 11 gallon keg. At three decimals each pint
--- books 0.114, and 200 of them drift by more than half a pint. Six decimals
--- keep a night of single pours equal to one large round. A move by hand is
--- still whole tenths, and a count is still a whole number.
-alter table public.pub_stock_moves alter column tenths type numeric(10, 6);
 
 -- The one way the app changes a tab once this file is applied. It is
 -- `change_pub_tab` (0345) and the stock of that change in one transaction.
@@ -197,8 +193,7 @@ begin
     )
     -- The ledger takes at most 9990 tenths in a move, so a larger figure is booked in parts.
     select jsonb_agg(jsonb_build_object(
-        'line_id', w.line_id, 'line_key', w.line_key,
-        'kind', case when w.tenths < 0 then 'sale' else 'correction' end,
+        'line_id', w.line_id, 'line_key', w.line_key, 'kind', 'sale',
         'tenths', sign(w.tenths) * least(9990, abs(w.tenths) - 9990 * n.part),
         'key', v_prefix || w.line || ':' || w.place || ':' || p_key::text || case when n.part = 0 then '' else '.' || n.part::text end))
       into v_moves

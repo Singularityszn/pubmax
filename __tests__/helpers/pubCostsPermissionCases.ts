@@ -261,14 +261,14 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       // Six of them come off, and six pints go back. Her stock list reads the keg less four pints.
       const fewer = await change(actors.BEARER_ALICE, full, { type: "quantity", line: full.lines.findIndex((row) => row.field === pint.field), quantity: 4 });
       expect(fewer.status).toBe(200);
-      expect(poured()).toBe(`sale:-1.13636:${ALICE},correction:0.681816:${ALICE}`);
+      expect(poured()).toBe(`sale:-1.13636:${ALICE},sale:0.681816:${ALICE}`);
       expect(truth(`select count_tenths + moved from public.pub_stock_moved(array['${PUB}'], array['${ALICE}']::uuid[]) where line_id = '${line}'`)).toBe("49.545456");
       // A close that is sent twice closes the tab once, books no stock, and the night counts it once.
       const closing = crypto.randomUUID();
       const four = ((await fewer.json()) as { tab: Tab }).tab;
       for (const attempt of [1, 2]) expect((await change(actors.BEARER_ALICE, four, { type: "close" }, closing)).status, `close ${attempt}`).toBe(200);
       expect(truth(`select revision || ':' || status from public.pub_tabs where id = '${hers.id}'`)).toBe("5:closed");
-      expect(poured()).toBe(`sale:-1.13636:${ALICE},correction:0.681816:${ALICE}`);
+      expect(poured()).toBe(`sale:-1.13636:${ALICE},sale:0.681816:${ALICE}`);
       expect((await read(actors.BEARER_ALICE)).night).toMatchObject({ tabs: 1, takingsPence: 2 * listed[0]!.unitPence + listed[1]!.unitPence + 4 * pint.unitPence });
       // A round at a price the list does not hold writes nothing and says the price now.
       const other = await open(actors.BEARER_ALICE, "Zed bar");
@@ -307,8 +307,8 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       gone();
       expect(await pour()).toBe("sale:-0.113636,sale:-0.113636");
       applied();
-      expect(await send({ type: "remove", line: 0 })).toBe("sale:-0.113636,sale:-0.113636,correction:0.227272");
-      expect(await pour()).toBe("sale:-0.113636,sale:-0.113636,correction:0.227272,sale:-0.113636");
+      expect(await send({ type: "remove", line: 0 })).toBe("sale:-0.113636,sale:-0.113636,sale:0.227272");
+      expect(await pour()).toBe("sale:-0.113636,sale:-0.113636,sale:0.227272,sale:-0.113636");
     });
 
     it("clears its rows", () => {

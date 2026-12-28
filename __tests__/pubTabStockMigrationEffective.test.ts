@@ -161,7 +161,7 @@ describe.skipIf(postgresSkipReason())("the stock of a pub's tabs (0347)", () => 
     // A void puts back every line.
     expect(tab.end("void")).toBe("saved:5");
     expect([onHand(keg!), onHand(mild!)]).toEqual([100, 100]);
-    expect(pg.sql(`select count(*) filter (where kind = 'sale' and tenths < 0) || ':' || count(*) filter (where kind = 'correction' and tenths > 0) || ':' || sum(tenths)
+    expect(pg.sql(`select count(*) filter (where kind = 'sale' and tenths < 0) || ':' || count(*) filter (where kind = 'sale' and tenths > 0) || ':' || sum(tenths)
       from public.pub_stock_moves where key like 'tab:${tab.id}:%'`)).toBe("4:5:0.000000");
   });
 
@@ -399,21 +399,21 @@ describe.skipIf(postgresSkipReason())("the stock of a pub's tabs (0347)", () => 
   it("rolls back and applies again in either order, and leaves nothing behind", async () => {
     const rollback = (name: string) => pg.applyFile(resolve(MIGRATIONS, `rollback/${name}_rollback.sql`));
     const apply = (name: string) => pg.applyFile(resolve(MIGRATIONS, `${name}.sql`));
+    /** Whether the function is there, and the stock record's column and row count, which this file never changes. */
     const left = () => pg.sql(`select (to_regprocedure('${CHANGE}') is not null) || ':' || coalesce((select numeric_scale::text from information_schema.columns
       where table_schema = 'public' and table_name = 'pub_stock_moves' and column_name = 'tenths'), 'none')`);
     const keg = pg.sql("select id from public.pub_stock_lines where name = 'Stout'");
     count(keg, 100);
     const tab = tabOf("Last orders");
     tab.put(stout(1));
-    // A pour too small for three decimals, as a dash from a large box would be.
-    pg.sql(`insert into public.pub_stock_moves (line_id, kind, tenths, key) values ('${keg}', 'sale', -0.0004, 'tab:too-small-for-three-places')`);
+    const moves = pg.sql("select count(*) || ':' || sum(tenths) from public.pub_stock_moves");
     expect(left()).toBe("true:6");
 
-    // 0347 alone: the function goes, and the record is three decimals again. The tab still changes by the function of 0345.
+    // 0347 alone: the function goes. The record keeps every move as it was, and the tab still changes by the function of 0345.
     rollback("20261228103000_0347_pub_tab_stock");
-    expect(left()).toBe("false:3");
-    expect(bookedBy(tab.id)).toBe("sale:-0.114");
-    expect(pg.sql(`select count(*) from public.pub_stock_moves where key = 'tab:too-small-for-three-places'`)).toBe("0");
+    expect(left()).toBe("false:6");
+    expect(bookedBy(tab.id)).toBe("sale:-0.113636");
+    expect(pg.sql("select count(*) || ':' || sum(tenths) from public.pub_stock_moves")).toBe(moves);
     expect(pg.sql(asServiceRole(`select c->>'outcome' from public.change_pub_tab(array['${PUB}'], ${writers([USER, STAFF])}, '${tab.id}', 1, 'open', '${JSON.stringify(stout(2))}'::jsonb, gen_random_uuid()) c`))).toBe("saved");
     apply("20261228103000_0347_pub_tab_stock");
     expect(left()).toBe("true:6");
@@ -422,10 +422,10 @@ describe.skipIf(postgresSkipReason())("the stock of a pub's tabs (0347)", () => 
     rollback("20261228101000_0345_pub_tabs");
     expect(left()).toBe("false:6");
     // The tabs are gone. What they booked on the stock record stays.
-    expect(bookedBy(tab.id)).toBe("sale:-0.114");
+    expect(bookedBy(tab.id)).toBe("sale:-0.113636");
     expect(pg.expectRefusal(`\\i ${resolve(MIGRATIONS, "20261228103000_0347_pub_tab_stock.sql")}`)).toContain("Apply 0344");
     rollback("20261228103000_0347_pub_tab_stock");
-    expect(left()).toBe("false:3");
+    expect(left()).toBe("false:6");
     expect(pg.sql(`select count(*) from pg_proc where proname like '%pub_tab%'`)).toBe("0");
     apply("20261228101000_0345_pub_tabs");
     apply("20261228103000_0347_pub_tab_stock");

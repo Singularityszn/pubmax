@@ -47,10 +47,9 @@ export async function addStockFromInvoices(venueId: string, accountId: string): 
  * a supplier order uses `order:<order id>` and names that order in `orderId`.
  *
  * A TAB'S STOCK DOES NOT COME THROUGH HERE. Migration 0347 books it inside
- * the tab change (lib/pubTabsStore.ts), under
- * `tab:<tab id>:<tab line>:<attempt key>`: a `sale` for a drink that goes on,
- * and a `correction` above zero for a drink that comes off. So a move whose
- * key starts `tab:` is a tab's, whatever its kind.
+ * the tab change (lib/pubTabsStore.ts), under a key that starts
+ * `tab:<tab id>:<tab line>:`: a `sale` below zero for a round that goes on,
+ * and a `sale` above zero for a drink that comes off.
  *
  * ONE STOCK LINE BOOKS ONE MOVE FOR EACH KEY. Two moves with one key for one
  * stock line book only the first.

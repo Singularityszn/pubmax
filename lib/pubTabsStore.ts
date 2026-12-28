@@ -75,7 +75,7 @@ let held: Held[] = [];
 
 /**
  * The memory half of `change_pub_tab_stock`, by the same rules: a sale for each round that went on, and for each tab
- * line that came down a put-back of what its newest rounds booked since the stock line's last count
+ * line that came down a returned sale of what its newest rounds booked since the stock line's last count
  * (lib/tabSales.ts `tabPutBack`). A fault here never stops the tab change.
  */
 async function bookStock(venueId: string, accountId: string, tabId: string, key: string, before: readonly TabLine[], next: TabState): Promise<void> {
@@ -87,7 +87,7 @@ async function bookStock(venueId: string, accountId: string, tabId: string, key:
     for (const stock of booked) {
       const mine = stock.moves.filter((move) => move.key.startsWith(`tab:${tabId}:${lineOf(line)}:`));
       const micro = tabPutBack(mine.map((move) => ({ seq: move.seq, key: move.key, micro: Math.round(move.tenths * 1_000_000) })), line.now);
-      if (micro > 0) moves.push({ lineId: stock.lineId, lineKey: stock.lineKey, kind: "correction", tenths: micro / 1_000_000, key: tabPutBackKey(tabId, lineOf(line), line.now, key) });
+      if (micro > 0) moves.push({ lineId: stock.lineId, lineKey: stock.lineKey, kind: "sale", tenths: micro / 1_000_000, key: tabPutBackKey(tabId, lineOf(line), line.now, key) });
     }
   }
   for (const pour of next.status === "open" ? next.pours ?? [] : []) {

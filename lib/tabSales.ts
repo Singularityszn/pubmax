@@ -78,7 +78,7 @@ export type TabStockMove = { seq: number; micro: number; key: string };
 
 /** The key of a sale: `tab:<tab>:<tab line>:<first drink>-<last drink>:<attempt>`. */
 export const tabSaleKey = (tabId: string, line: string, first: number, last: number, attempt: string) => `tab:${tabId}:${line}:${first}-${last}:${attempt}`;
-/** The key of a put-back: `tab:<tab>:<tab line>:<drinks the line holds after it>:<attempt>`. */
+/** The key of a put-back, which is a sale above zero: `tab:<tab>:<tab line>:<drinks the line holds after it>:<attempt>`. */
 export const tabPutBackKey = (tabId: string, line: string, now: number, attempt: string) => `tab:${tabId}:${line}:${now}:${attempt}`;
 
 /**

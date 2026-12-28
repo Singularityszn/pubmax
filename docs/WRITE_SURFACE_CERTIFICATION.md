@@ -1111,10 +1111,13 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   leave with that account (ON DELETE CASCADE).
 - **Stock:** a drink leaves the pub's stock when it goes on a tab (0347).
   `change_pub_tab_stock` is `change_pub_tab` and the stock moves of that
-  change in one transaction, under the tab's row lock: a `sale` for each drink
-  that goes on, by the pub's recipes at that moment, and a put-back of what
-  that tab line booked for each drink that comes off or is voided. The
-  put-back is read from the booked moves, never from a recipe. A move names a
+  change in one transaction, under the tab's row lock: a `sale` for each round
+  that goes on, by the pub's recipes at that moment, and a returned sale (a
+  `sale` above zero) of what its own round booked for each drink that comes
+  off or is voided, newest round first. The put-back is read from the booked
+  moves, never from a recipe. SERVING WINS: a tab change whose stock cannot
+  be booked, or whose stock line stays locked for more than one second, is
+  saved with no stock move, and a repeat changes nothing. A move names a
   product, the staff account that made the change and the tab by its id. It
   names no drinker and no payment. A close and a read book nothing. A sale is
   the pour alone, with no draught loss. Before 0347 a tab changes through
