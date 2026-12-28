@@ -73,7 +73,10 @@ export type CountStep = {
 export const startCount = (line: StockLine): LineCount => ({ line, draft: null, out: null, failed: false, moved: false, closed: false });
 
 const keyOf = (line: StockLine): string => stockLineKey(line.name, line.pack);
-/** What a line holds, in tenths. Null when it was never counted. */
+/**
+ * What a line holds, in whole tenths. Null when it was never counted. A sale may move a line by a part of a tenth, and
+ * `onHandTenths` in lib/pubStock.ts rounds before a screen gets the line. So a count is compared with a whole tenth.
+ */
 const holds = (line: StockLine): number | null => line.onHandTenths ?? line.countTenths;
 /** The count the screen shows for the line. */
 export const countShown = (state: LineCount): number => state.draft?.countTenths ?? holds(state.line) ?? 0;
