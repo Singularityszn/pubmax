@@ -71,7 +71,7 @@ import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { readProviderAccountSignal, readProviderAnsweredAccountSignal } from "@/lib/authProviderRevision";
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { haptic } from "@/lib/nativeHaptics";
-import { PLAN_FIELD_LABEL, PLAN_RESUBMIT_LABEL } from "@/lib/planCopy";
+import { PLAN_FIELD_LABEL, PLAN_RESUBMIT_LABEL, UNRESOLVED_ACCEPTED_STOP_LABEL } from "@/lib/planCopy";
 import { planTimeWindowsOff, type PlanAreaTimeFits } from "@/lib/planAreaHours";
 import type { PlanAreaPricedCounts } from "@/lib/planAreaPubs";
 import { moveItem } from "@/lib/planStopReorder";
@@ -170,7 +170,6 @@ import {
   releaseAcceptedPlanContext, releasedAcceptanceStatus, replaceConflictingComposerRecords,
   resolveComposerHydration,
   seedProvisionalStop1,
-  UNRESOLVED_ACCEPTED_STOP_LABEL,
   type ComposerHydration,
 } from "@/lib/planComposerHandoff";
 import {

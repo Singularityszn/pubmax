@@ -8,6 +8,9 @@ import {
 import { browserHoldsSession } from "@/lib/browserSessionStore";
 import { markSignOut, signOutUnconfirmed } from "@/lib/signOutMark";
 
+// Supabase retries a 503 within one 30-second refresh cycle.
+const REFRESH_RETRY_WINDOW_MS = 30_000;
+
 type ResumeSession = {
   access_token: string;
   refresh_token: string;
@@ -15,7 +18,7 @@ type ResumeSession = {
 };
 
 export function createResumePersistence() {
-  type Save = { session: ResumeSession; storage: Storage | null; afterSignOut: boolean };
+  type Save = { session: ResumeSession; storage: Storage | null; afterSignOut: boolean; retryRefreshAt?: number };
   let pending: Save | null = null;
   let inFlight: Promise<PersistResumeOutcome> | null = null;
   let clearing: Promise<boolean> | null = null;
@@ -38,7 +41,7 @@ export function createResumePersistence() {
           return outcome;
         }
         if (!pending) return "stored";
-        if (pending === attempt && outcome === "unauthenticated") return outcome;
+        if (pending === attempt && (outcome === "unauthenticated" || outcome === "limited")) return outcome;
       }
       return "unavailable";
     })().finally(() => { inFlight = null; });
@@ -93,7 +96,12 @@ export function createResumePersistence() {
         if (refreshing) return unavailable();
         refreshing = true;
         try {
+          const attempt = pending;
+          if (!inFlight && attempt?.retryRefreshAt && Date.now() < attempt.retryRefreshAt) return unavailable();
           const outcome = await flush();
+          if (outcome === "limited" && attempt && pending === attempt) {
+            attempt.retryRefreshAt = Date.now() + REFRESH_RETRY_WINDOW_MS;
+          }
           let recovery = false;
           if (activeSession && outcome === "unauthenticated" && pending) {
             const body: unknown = await new Request(input instanceof Request ? input.clone() : input, init).json().catch(() => null);
