@@ -112,6 +112,32 @@ describe("site harvest ledger", () => {
     expect(siteHarvestLedgerDuplicateKeys(out, owners)).toEqual([]);
   });
 
+  it("keeps Knave of Clubs wine sizes separate and excludes low-alcohol beers from pint rankings", () => {
+    const url = "https://www.theknaveofclubs.co.uk/food-and-drink/";
+    const text = readFileSync(join(process.cwd(), "data/uk_prices/operator_menus_2026_12.jsonl"), "utf8");
+    const menu = parseSiteHarvestLedgerText(text.split("\n").filter((line) => line.includes(url)).join("\n"))
+      .filter((row) => row.sourceUrl === url && row.observedAt === "2026-12-28T17:55:18.250Z");
+
+    expect(menu).toHaveLength(60);
+    for (const row of menu) {
+      expect(row).toMatchObject({ venueId: "venue-f98hs4", osmId: "node/375928100", postcode: "E1 6HT" });
+      const item = normalizeSiteHarvestLedgerRow(row);
+      if (!item.category) throw new Error("Missing drink category");
+      expect(isRecordedPintPrice({ ...item, category: item.category, standing: "listed" })).toBe(false);
+    }
+    expect(siteHarvestLedgerDuplicateKeys(menu, owners)).toEqual([]);
+    expect(menu.filter((row) => row.drinkLabel === "Grillo, Allegri, Sicily, Italy")).toMatchObject([
+      { servingSize: "125ml", priceGbp: 7 },
+      { servingSize: "175ml", priceGbp: 10 },
+      { servingSize: "Bottle", priceGbp: 36, menuOnly: true },
+    ]);
+    expect(menu.filter((row) => row.servingSize === "Pint")).toMatchObject([
+      { drinkLabel: "Mulled Cider", category: "other", priceGbp: 6.5, sizeBasis: "user-default-pint" },
+      { drinkLabel: "Guinness 0%", category: "alcohol-free", priceGbp: 6.6, sizeBasis: "user-default-pint" },
+      { drinkLabel: "Lucky Saint", category: "alcohol-free", priceGbp: 6.5, sizeBasis: "user-default-pint" },
+    ]);
+  });
+
   it("committed soft-drink ledger excludes robot-refused pages and known alcoholic mislabels", () => {
     const text = readFileSync(
       join(process.cwd(), "data/uk_prices/site_harvest.jsonl"),
