@@ -30,7 +30,11 @@ describe("what a line holds now", () => {
     expect(onHandTenths(null, movedSinceCount(moves(["delivery", 20])))).toBeNull();
     expect(onHandTenths(5, movedSinceCount(moves(["sale", -9])))).toBe(0);
     // 88 pints leave a keg at about a hundredth of a keg each.
-    expect(onHandTenths(20, movedSinceCount(moves(...Array.from({ length: 88 }, (): [StockMoveKind, number] => ["sale", -0.114]))))).toBe(10);
+    expect(onHandTenths(20, movedSinceCount(moves(...Array.from({ length: 88 }, (): [StockMoveKind, number] => ["sale", -0.113636]))))).toBe(10);
+    // 200 pints are 22.7272 tenths, the sum the table gives, and what the line holds is a whole tenth for the screen.
+    const pints = moves(...Array.from({ length: 200 }, (): [StockMoveKind, number] => ["sale", -0.113636]));
+    expect(movedSinceCount(pints)).toBe(-22.7272);
+    expect(onHandTenths(31, movedSinceCount(pints.slice(0, 1)))).toBe(31);
   });
 
   it("keeps a move only when its amount fits its kind", () => {
@@ -38,7 +42,7 @@ describe("what a line holds now", () => {
     const order = "b3400000-0000-4000-8000-000000000001";
     const delivered = { orderId: order, key: `order:${order}` };
     expect(cleanStockMove(move({ ...delivered, note: " Two kegs  short " }))).toEqual(move({ ...delivered, note: "Two kegs short" }));
-    expect(cleanStockMove(move({ kind: "sale", tenths: -0.11364 }))).toEqual(move({ kind: "sale", tenths: -0.114 }));
+    expect(cleanStockMove(move({ kind: "sale", tenths: -0.1136364 }))).toEqual(move({ kind: "sale", tenths: -0.113636 }));
     expect(cleanStockMove(move({ kind: "correction", tenths: -3 }))).toEqual(move({ kind: "correction", tenths: -3 }));
     for (const bad of [move({ tenths: 0 }), move({ tenths: -1 }), move({ kind: "waste", tenths: 5 }), move({ kind: "sale", tenths: 1 }),
       move({ kind: "correction", tenths: 0 }), move({ tenths: 9991 }), move({ tenths: Number.NaN }), move({ lineKey: "" }),

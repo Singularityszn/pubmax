@@ -228,7 +228,7 @@ describe("the words of the record", () => {
     expect(say("delivery", 10, { orderId: "gone" })).toBe("Delivery, 1 pack, from an order");
     expect(say("delivery", 25, { note: "Cash and carry" })).toBe("Delivery, 2.5 packs, Cash and carry");
     expect(say("waste", -3, { note: "Line clean" })).toBe("Waste, 0.3, Line clean");
-    expect(say("sale", -0.114)).toBe("Sold, 0.01");
+    expect(say("sale", -0.113636)).toBe("Sold, 0.01");
     expect(say("sale", -0.01)).toBe("Sold, under 0.01");
     expect(say("correction", -5)).toBe("Taken off, 0.5");
   });

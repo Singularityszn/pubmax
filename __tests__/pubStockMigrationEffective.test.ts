@@ -60,7 +60,7 @@ const appendCall = (moves: Move[], by = STAFF, writers: string[] | null = [STAFF
 const append = (...call: Parameters<typeof appendCall>) => asServiceRole(appendCall(...call));
 /** What the pub reads for its Stout line, as the accounts in `writers` run it. */
 const stout = (writers = [STAFF]) => pg.sql(asServiceRole(
-  `select h.count_tenths || ':' || h.moved from public.pub_stock_moved(array['${PUB}'], ${writersOf(writers)}) h
+  `select h.count_tenths || ':' || trim_scale(h.moved) from public.pub_stock_moved(array['${PUB}'], ${writersOf(writers)}) h
     join public.pub_stock_lines s on s.id = h.line_id where s.name = 'Stout'`));
 
 const TEAM = [STAFF, CELLAR];
@@ -165,7 +165,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
 
     const order = "b3400000-0000-4000-8000-000000000001";
     const drop: Move[] = [{ kind: "delivery", tenths: 20, order_id: order, note: "Thursday drop", key: `order:${order}` }, { kind: "waste", tenths: -5, key: "waste-0001" },
-      { kind: "sale", tenths: -0.114, key: "tab:0007:1" }, { line_id: line, kind: "correction", tenths: 2, key: "correction-1" },
+      { kind: "sale", tenths: -0.113636, key: "tab:0007:1" }, { line_id: line, kind: "correction", tenths: 2, key: "correction-1" },
       // Never a count, and never a product the list does not hold.
       { kind: "count", tenths: 3, key: "count-0001" }, { line_key: "mild|9 gal firkin", kind: "sale", tenths: -1, key: "tab:0007:2" }];
     expect(pg.sql(append(drop))).toBe("4");
@@ -187,8 +187,10 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
       asServiceRole("update public.pub_stock_moves set tenths = 1"), asServiceRole("delete from public.pub_stock_moves")]) {
       expect((await pg.attempt(refused)).ok).toBe(false);
     }
-    expect(pg.sql(asServiceRole("select string_agg(kind || ':' || tenths, ',' order by seq) from public.pub_stock_moves")))
-      .toBe("count:14.000,delivery:20.000,waste:-5.000,sale:-0.114,correction:2.000");
+    expect(pg.sql(asServiceRole("select string_agg(kind || ':' || trim_scale(tenths), ',' order by seq) from public.pub_stock_moves")))
+      .toBe("count:14,delivery:20,waste:-5,sale:-0.113636,correction:2");
+    // A move holds six decimals and no more: the table rounds a seventh.
+    expect(pg.sql("select numeric_scale::text || ':' || numeric_precision from information_schema.columns where table_name = 'pub_stock_moves' and column_name = 'tenths'")).toBe("6:10");
   });
 
   it("sums what a line has moved since its last count as lib/pubStock.ts does (0344)", async () => {
@@ -200,7 +202,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
       // One statement gives the count, the moves after it and the newest move, so the store never joins a count to another count's moves.
       const now = JSON.parse(pg.sql(asServiceRole(`select to_jsonb(h) from public.pub_stock_moved(array['${PUB}'], array['${STAFF}']::uuid[]) h where line_id = '${line}'`))) as
         { count_tenths: number; moved: number; last_move: number };
-      expect(now.moved).toBeCloseTo(movedSinceCount(held), 3);
+      expect(now.moved).toBe(movedSinceCount(held));
       expect(String(now.count_tenths)).toBe(pg.sql(asServiceRole("select count_tenths from public.pub_stock_lines where name = 'Stout'")));
       expect(String(now.last_move)).toBe(pg.sql(`select max(seq) from public.pub_stock_moves where line_id = '${line}'`));
       return onHandTenths(now.count_tenths, now.moved);
@@ -218,7 +220,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     const last = Number(pg.sql(`select max(seq) from public.pub_stock_moves where line_id = '${line}'`));
     // The screen read the line before the last delivery. Its tap would save 6.1 and drop the delivery.
     expect(pg.sql(count(line, 61, STAFF, [STAFF], last - 1))).toBe("0");
-    expect(stout()).toBe("6:7.500");
+    expect(stout()).toBe("6:7.5");
     expect(pg.sql("select count(*) from public.pub_stock_moves")).toBe("8");
     // A count that names the newest move saves, and so does a full count that names none.
     expect(Number(pg.sql(count(line, 15, STAFF, [STAFF], last)))).toBeGreaterThan(last);
@@ -243,7 +245,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     }
     // The count reads the delivery when it commits, and is refused. Nothing is dropped.
     expect(await counting).toBe("0");
-    expect(stout()).toBe("10:10.000");
+    expect(stout()).toBe("10:10");
     expect(Number(pg.sql(count(line, 10)))).toBeGreaterThan(last);
   });
 
@@ -252,17 +254,17 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     const both = [STAFF, LATER];
     // The landlord counted 1.0 above and now takes in two packs. A second member of staff counts 3.0, loses half a pack and takes in one.
     expect(pg.sql(append([{ kind: "delivery", tenths: 20 }]))).toBe("1");
-    expect(stout(both)).toBe("10:20.000");
+    expect(stout(both)).toBe("10:20");
     expect(Number(pg.sql(count(line, 30, LATER, both)))).toBeGreaterThan(0);
     expect(pg.sql(append([{ kind: "waste", tenths: -5 }, { kind: "delivery", tenths: 10 }], LATER, both))).toBe("2");
-    expect(stout(both)).toBe("30:5.000");
+    expect(stout(both)).toBe("30:5");
     const moves = pg.sql("select count(*) from public.pub_stock_moves");
 
     // That person stops running the pub. The line still reads 3.5: the landlord's earlier delivery is not added again.
-    expect(stout([STAFF])).toBe("30:5.000");
+    expect(stout([STAFF])).toBe("30:5");
     // That person deletes the account. The name leaves the moves and every figure stands.
     pg.sql(`delete from auth.users where id = '${LATER}'`);
-    expect(stout([STAFF])).toBe("30:5.000");
+    expect(stout([STAFF])).toBe("30:5");
     expect(pg.sql("select count(*) || ':' || count(*) filter (where written_by is null) from public.pub_stock_moves")).toBe(`${moves}:3`);
 
     // A later operator of the same pub reads no line, so no move. Their line of the same product starts empty.
@@ -280,7 +282,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(stout([NEXT])).toBe("7:0");
     // A sale named by product goes to the line the caller reads, never to the earlier operator's.
     expect(pg.sql(append([{ kind: "sale", tenths: -1 }], NEXT, [NEXT]))).toBe("1");
-    expect(stout([STAFF])).toBe("30:5.000");
+    expect(stout([STAFF])).toBe("30:5");
   });
 
   it("shows the pub's staff the whole record of a line one of them keeps, and books a product on the line the pub uses (0344)", () => {
@@ -301,21 +303,21 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     // The pub counts the older line again. It is the one in use, and the next sale goes there.
     expect(Number(pg.sql(count(line, 30, STAFF, [STAFF, NEXT])))).toBeGreaterThan(0);
     expect(pg.sql(append([{ kind: "sale", tenths: -1 }], NEXT, [STAFF, NEXT]))).toBe("1");
-    expect(stout([STAFF])).toBe("30:-1.000");
+    expect(stout([STAFF])).toBe("30:-1");
     expect(pg.sql(`select count(*) from public.pub_stock_moves where line_id = '${theirs}' and kind = 'sale'`)).toBe("2");
   });
 
   it("saves a count only with its place in the record, so code from before the record gets an error and never a wrong figure (0344)", async () => {
     const line = pg.sql(asServiceRole(`select id from public.pub_stock_lines where name = 'Stout' and written_by = '${STAFF}'`));
     expect(pg.sql(append([{ kind: "delivery", tenths: 20 }]))).toBe("1");
-    expect(stout([STAFF])).toBe("30:19.000");
+    expect(stout([STAFF])).toBe("30:19");
     // Older code saves a count with a direct update. That would count 1.2 and still add the 1.9 packs since the older count.
     for (const direct of ["count_tenths = 12, counted_at = now()", "count_tenths = 30, counted_at = now()", "count_tenths = 12", "counted_at = now()"]) {
       const refused = await pg.attempt(asServiceRole(`update public.pub_stock_lines set ${direct} where id = '${line}'`));
       expect(`${direct}: ${refused.ok}`).toBe(`${direct}: false`);
       expect(refused.said).toContain("55000");
     }
-    expect(stout([STAFF])).toBe("30:19.000");
+    expect(stout([STAFF])).toBe("30:19");
     // Any other change to the line saves, and so does the count function.
     pg.sql(asServiceRole(`update public.pub_stock_lines set par_tenths = 30 where id = '${line}'`));
     expect(Number(pg.sql(count(line, 12)))).toBeGreaterThan(0);
@@ -361,7 +363,10 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     // The new product takes its own count and delivery. The old product's delivery is not in its figure.
     expect(Number(pg.sql(count(line, 5)))).toBeGreaterThan(0);
     expect(pg.sql(append([{ line_id: line, line_key: "porter|11 gal keg", kind: "delivery", tenths: 10 }]))).toBe("1");
-    expect(pg.sql(asServiceRole(`select h.count_tenths || ':' || h.moved from public.pub_stock_moved(array['${PUB}'], array['${STAFF}']::uuid[]) h where h.line_id = '${line}'`))).toBe("5:10.000");
+    expect(pg.sql(asServiceRole(`select h.count_tenths || ':' || trim_scale(h.moved) from public.pub_stock_moved(array['${PUB}'], array['${STAFF}']::uuid[]) h where h.line_id = '${line}'`))).toBe("5:10");
+    // 200 pints from this keg, each the exact pour of 0.113636 tenths. The sum keeps every one. At three decimals each was 0.114 and the sum 22.8.
+    expect(pg.sql(append(Array.from({ length: 200 }, (_, pint) => ({ line_id: line, line_key: "porter|11 gal keg", kind: "sale", tenths: -0.113636, key: `tab:0044:${pint}` }))))).toBe("200");
+    expect(pg.sql(asServiceRole(`select h.count_tenths || ':' || trim_scale(h.moved) from public.pub_stock_moved(array['${PUB}'], array['${STAFF}']::uuid[]) h where h.line_id = '${line}'`))).toBe("5:-12.7272");
     // Removing a line removes its moves and no other line's.
     pg.sql(asServiceRole(`delete from public.pub_stock_lines where id = '${line}'`));
     expect(pg.sql("select count(*) from public.pub_stock_moves")).toBe(others);
@@ -472,9 +477,9 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(pg.sql(asServiceRole(`select status || ':' || revision || ':' || (closed_at is not null) || ':' || (lines->0->>'received') || ':' || (lines->1->>'received')
       from public.pub_supplier_orders where id = '${id}'`))).toBe("received:3:true:2:1");
     // One delivery on the line the stock list holds, named for the order, recorded by the account that received it. Mild is not on the list.
-    const deliveries = () => pg.sql(asServiceRole(`select string_agg(s.line_key || ':' || m.kind || ':' || m.tenths || ':' || coalesce(m.written_by::text, 'nobody') || ':' || m.key, ',')
+    const deliveries = () => pg.sql(asServiceRole(`select string_agg(s.line_key || ':' || m.kind || ':' || trim_scale(m.tenths) || ':' || coalesce(m.written_by::text, 'nobody') || ':' || m.key, ',')
       from public.pub_stock_moves m join public.pub_stock_lines s on s.id = m.line_id where m.order_id = '${id}'`));
-    expect(deliveries()).toBe(`stout|11 gal keg:delivery:20.000:${CELLAR}:order:${id}`);
+    expect(deliveries()).toBe(`stout|11 gal keg:delivery:20:${CELLAR}:order:${id}`);
     expect(holds()).toBe(before + 20);
 
     // The reply was lost and the same receive comes again: it answers the same, and the stock takes nothing more.
@@ -485,7 +490,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     for (const [revision, to] of [[3, "received"], [3, "sent"], [3, "cancelled"], [2, "cancelled"]] as const) {
       expect(pg.sql(moveOrder(id, to, revision, ALL_IN))).toBe("conflict");
     }
-    expect(deliveries()).toBe(`stout|11 gal keg:delivery:20.000:${CELLAR}:order:${id}`);
+    expect(deliveries()).toBe(`stout|11 gal keg:delivery:20:${CELLAR}:order:${id}`);
     expect(holds()).toBe(before + 20);
   });
 

@@ -34,7 +34,7 @@ export type StockMoveKind = "count" | "delivery" | "waste" | "sale" | "correctio
 /**
  * A change to what a line holds, other than a count. `tenths` is the change:
  * a delivery adds, waste and a sale take away, a correction does either. A
- * sale may be a part of a tenth, to three places.
+ * sale may be a part of a tenth, to six places, as the table holds it.
  *
  * `key` NAMES THE ATTEMPT: 8 to 120 letters, digits and `:._-`. A line books
  * one move for a key, so the same key goes on every retry and a move sent
@@ -89,6 +89,8 @@ export function cleanStockLine(raw: unknown): StockLineInput | null {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ATTEMPT_KEY = /^[A-Za-z0-9:._-]{8,120}$/;
+/** A move holds six decimals of a tenth, as `pub_stock_moves.tenths` does. */
+const MOVE_PLACES = 1_000_000;
 
 /** A key that names one attempt to save something, or null when it is not one. The migrations hold the same shape. */
 export function cleanAttemptKey(value: unknown): string | null {
@@ -103,7 +105,7 @@ const SIGN_OF: Record<StockMove["kind"], (tenths: number) => boolean> = {
 
 /** The one move a store may hold, or null when a part of it is wrong. */
 export function cleanStockMove(raw: StockMove): StockMove | null {
-  const tenths = Math.round(raw.tenths * 1000) / 1000;
+  const tenths = Math.round(raw.tenths * MOVE_PLACES) / MOVE_PLACES;
   const note = raw.note === undefined ? undefined : cleanText(raw.note, NOTE_MAX);
   if (typeof raw.lineKey !== "string" || raw.lineKey.length < 3 || raw.lineKey.length > LINE_KEY_MAX) return null;
   if (!Number.isFinite(tenths) || Math.abs(tenths) > STOCK_TENTHS_MAX || !SIGN_OF[raw.kind]?.(tenths)) return null;
@@ -130,14 +132,18 @@ export function handStockMove(line: { id: string; lineKey: string }, raw: unknow
   return cleanStockMove({ lineKey: line.lineKey, lineId: line.id, kind, tenths: kind === "waste" ? -amount : amount, key, ...(note ? { note } : {}) });
 }
 
-/** The sum of a line's moves after its last count. `moves` are oldest first. */
+/** The sum of a line's moves after its last count, to the six decimals a move holds. `moves` are oldest first. */
 export function movedSinceCount(moves: readonly Pick<StockMoveRecord, "kind" | "tenths">[]): number {
-  return moves.slice(moves.findLastIndex((move) => move.kind === "count") + 1).reduce((sum, move) => sum + move.tenths, 0);
+  const sum = moves.slice(moves.findLastIndex((move) => move.kind === "count") + 1).reduce((total, move) => total + move.tenths, 0);
+  return Math.round(sum * MOVE_PLACES) / MOVE_PLACES;
 }
 
 /**
  * WHAT A LINE HOLDS NOW: its last count plus the moves after that count, in
  * whole tenths and never under zero. A line with no count stays not counted.
+ * THIS IS THE ONE PLACE THAT ROUNDS FOR THE SCREEN. A move may be a part of a
+ * tenth. Every figure a screen gets (`onHandTenths` on a line) is a whole
+ * tenth, so a count, which is whole tenths, is compared with a whole tenth.
  */
 export function onHandTenths(countTenths: number | null, moved: number): number | null {
   return countTenths === null ? null : Math.max(0, Math.round(countTenths + moved));

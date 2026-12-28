@@ -39,6 +39,8 @@ const tap = async (label: string) => { await act(async () => { (node.querySelect
 const press = async (words: string) => { await act(async () => { [...node.querySelectorAll<HTMLElement>("button, a")].find((control) => control.textContent === words)!.click(); }); };
 const pause = async () => { await act(async () => { await vi.advanceTimersByTimeAsync(600); }); };
 const show = async () => { await act(async () => { document.dispatchEvent(new Event("visibilitychange")); }); };
+/** The one line that says a read the person asked for failed, with its "Try again". */
+const told = () => [...node.querySelectorAll('[role="status"]')].some((status) => status.textContent === "We could not load your stock just now.Try again");
 /** The first line's count as the screen shows it: "3.1". */
 const figure = () => [...node.querySelectorAll("output")].slice(0, 2).map((out) => out.textContent).join("");
 
@@ -133,13 +135,15 @@ it("keeps the screen, each count that is not saved and each Retry when a read fa
   await pause();
   await answer(sent("PATCH")[1]!, json(400, { code: "INVALID_REQUEST" }));
   expect(sent("GET")).toHaveLength(2);
-  // That read fails. So does the read when the phone wakes, and the read after a change to the list.
+  // That read fails. So does the read when the phone wakes. Nobody asked for either, so the screen says nothing.
   await answer(sent("GET")[1]!, null);
   await show();
   await answer(sent("GET")[2]!, null);
+  expect(node.textContent).not.toContain("We could not load your stock");
+  // The read after a change to the list fails too. The person made that change, so one line says so. The screen stays.
   await tap("Change the list");
   await answer(sent("GET")[3]!, json(503, {}));
-  expect(node.textContent).not.toContain("We could not load your stock");
+  expect(told()).toBe(true);
   expect(figure()).toBe("3.1");
   expect(alerts()).toEqual(["That count did not save. Retry", "That count did not save. Retry"]);
   // The read that works brings the line as it is now. The count of the old product is dropped, and the other count keeps its Retry.
@@ -149,6 +153,45 @@ it("keeps the screen, each count that is not saved and each Retry when a read fa
   await press("Retry");
   await answer(sent("PATCH")[2]!, json(200, { line: held(31, 6) }));
   expect(alerts()).toEqual(["That count did not save. Tap again."]);
+});
+
+it("says so in one line when the read after the person's own change fails, until a read works, and says nothing for a read nobody asked for", async () => {
+  // The phone wakes with no signal. Nobody asked for that read.
+  await show();
+  await answer(sent("GET")[1]!, null);
+  expect(told()).toBe(false);
+  // The person changes the list and the read after it fails. The list and the Count stay, with one line above them.
+  await tap("Change the list");
+  expect(node.textContent).toContain("Updating stock…");
+  await pause();
+  await answer(sent("GET")[2]!, null);
+  expect(told()).toBe(true);
+  expect(node.textContent).not.toContain("Updating stock…");
+  expect(figure()).toBe("3.0");
+  // A read nobody asked for fails after it. The line stays: the list still may not show the change.
+  await show();
+  await pause();
+  await answer(sent("GET")[3]!, json(503, {}));
+  expect(told()).toBe(true);
+  // "Try again" reads once more. It fails, and the line is back.
+  await press("Try again");
+  expect(told()).toBe(false);
+  expect(node.textContent).toContain("Updating stock…");
+  await pause();
+  await answer(sent("GET")[4]!, null);
+  expect(told()).toBe(true);
+  // The next read that works takes the line away, whoever asked for it.
+  await show();
+  await pause();
+  await answer(sent("GET")[5]!, list(held(40, 6), STOUT));
+  expect(told()).toBe(false);
+  expect(figure()).toBe("4.0");
+  // With the list as it is now on screen, a read nobody asked for fails and says nothing.
+  await show();
+  await pause();
+  await answer(sent("GET")[6]!, null);
+  expect(told()).toBe(false);
+  expect(figure()).toBe("4.0");
 });
 
 it("sends one count for a tap that was not sent when the page closes, and then nothing", async () => {
