@@ -62,7 +62,7 @@ beforeEach(() => {
   replies = { counts: { going: 0, maybe: 0 }, guests: [] };
   patch = async () => json({});
   seat.mockReset().mockImplementation(async (_url: string, init?: RequestInit) => (
-    init?.method === "PATCH" ? patch() : json({ plan: { id: id("plan-1"), title: "Pub night" }, ...plan, inviteToken: "token-plan-1" })
+    init?.method === "PATCH" ? patch() : json({ plan: { id: id("plan-1"), title: "Pub night", startTime }, ...plan, inviteToken: "token-plan-1" })
   ));
   createPlan.mockReset().mockImplementation(async () => json({ plan: { plan: { id: id("plan-2") } } }));
   vi.stubGlobal("fetch", vi.fn(async () => json({ summary: replies })));

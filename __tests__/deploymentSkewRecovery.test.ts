@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   hasUnsavedUserInput,
   recoverDeploymentSkew,
+  watchForFirstAct,
+  watchForTypedText,
 } from "@/lib/deploymentSkewRecovery";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 
@@ -48,6 +50,24 @@ describe("deployment skew recovery", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("reloads a page nobody has touched, and leaves it alone after the first tap", () => {
+    const windowTarget = makeWindow();
+    const person = watchForFirstAct(windowTarget);
+    const reload = vi.fn();
+    const recover = () => recoverDeploymentSkew({
+      clientDeploymentId: "build-a",
+      currentDeploymentId: "build-b",
+      storage: makeStorage(),
+      isDirty: person.acted,
+      reload,
+    });
+
+    expect(recover()).toBe("reloaded");
+    windowTarget.dispatchEvent(new Event("pointerdown"));
+    expect(recover()).toBe("deferred");
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it("reloads exactly once when a visible wake finds a newer deployment", async () => {
@@ -150,5 +170,33 @@ describe("deployment skew recovery", () => {
     };
 
     expect(hasUnsavedUserInput(documentTarget)).toBe(true);
+  });
+
+  // React copies a controlled field's value to its default, so the field the
+  // person typed in looks unchanged. A reload over it would lose the text.
+  it("treats a field the person typed in as dirty though its default now matches, until it is empty", () => {
+    const windowTarget = makeWindow();
+    const search = { tagName: "INPUT", type: "search", value: "", defaultValue: "" };
+    const prefilled = { tagName: "TEXTAREA", value: "Friday crawl", defaultValue: "Friday crawl" };
+    const slider = { tagName: "INPUT", type: "range", value: "550", defaultValue: "550" };
+    const documentTarget = {
+      querySelectorAll: () => [search, prefilled, slider] as unknown as NodeListOf<Element>,
+    };
+    const typeInto = (control: { value: string; defaultValue: string }, text: string) => {
+      control.value = control.defaultValue = text;
+      const event = new Event("input");
+      Object.defineProperty(event, "target", { value: control });
+      windowTarget.dispatchEvent(event);
+    };
+    const stop = watchForTypedText(windowTarget);
+
+    expect(hasUnsavedUserInput(documentTarget)).toBe(false);
+    typeInto(slider, "600");
+    expect(hasUnsavedUserInput(documentTarget)).toBe(false);
+    typeInto(search, "ale");
+    expect(hasUnsavedUserInput(documentTarget)).toBe(true);
+    typeInto(search, "");
+    expect(hasUnsavedUserInput(documentTarget)).toBe(false);
+    stop();
   });
 });

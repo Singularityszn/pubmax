@@ -171,6 +171,28 @@ describe("a map whose packs disagree with the baked revision", () => {
     ]);
   });
 
+  // A refused pack leaves pins off the map until the page reloads. On a
+  // document from a replaced build only the deployment check can do that.
+  it.each([
+    ["refused", 1],
+    ["adopted", 0],
+    ["unread", 0],
+  ] as const)("asks for the deployment check when packs are %s: %i time", async (outcome, asks) => {
+    const page = new EventTarget();
+    vi.stubGlobal("window", page);
+    const { reportMapDataRevisionSkew } = await import("@/lib/mapDataRevision");
+    const { DEPLOYMENT_SKEW_CHECK_EVENT } = await import("@/lib/deploymentSkewRecovery");
+    const onCheck = vi.fn();
+    page.addEventListener(DEPLOYMENT_SKEW_CHECK_EVENT, onCheck);
+
+    // Two cells of one pan: one ask for the page view, not one for each cell.
+    for (const served of ["cell-a", "cell-b"]) {
+      reportMapDataRevisionSkew({ asset: "shard", outcome, expected: BAKED, served });
+    }
+
+    expect(onCheck).toHaveBeenCalledTimes(asks);
+  });
+
   it("re-reads the core under the adopted revision after a baked-revision guess painted", async () => {
     // Old HTML whose baked core still answers from a copy cached under its own
     // `?v=` key, while the server holds the next deploy's whole pack.

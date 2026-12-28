@@ -9,7 +9,7 @@ import { londonServiceDayBounds } from "@/lib/whatsOn";
 export async function readBusinessNights(venueId: string, now = Date.now()): Promise<SentNight[]> {
   // The London night that is on now. It is still yesterday's until 04:00, as a published deal's is.
   const serviceDay = londonDayKey(Date.parse(londonServiceDayBounds(now).start));
-  return sentNights(await operatorProposalsStore().listNightsForVenue(venueId), serviceDay);
+  return sentNights(await operatorProposalsStore().listNightsForVenue(venueId), serviceDay, now);
 }
 
 /**

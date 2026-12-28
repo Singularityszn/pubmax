@@ -1,3 +1,4 @@
+import { trackPlanCreation } from "@/lib/planAnalytics";
 import { laneSourceFromSearch, trackEvent, trackMeaningfulCoreAction } from "@/lib/analytics";
 import { recordPlanNudgeTrigger } from "@/lib/identityNudge";
 import type { GeneratedPlanAnchor } from "@/components/plan/PlanComposer";
@@ -106,7 +107,7 @@ export function trackPlanLockEvents(
   if (attribution.created && laneSource) {
     trackEvent("lane_to_plan", { source: laneSource, stops: completeStops.length });
   }
-  if (attribution.created) trackEvent("plan_created", { count: completeStops.length });
+  trackPlanCreation(attribution.created, completeStops);
   // First high-intent action → arm the signed-out account nudge (self-gates
   // on auth/cooldown; browsing was never gated). In the native shell this
   // wins over the push prompt, which defers via isIdentityNudgePending().

@@ -21,6 +21,7 @@ import {
   type OperatorFact,
   type OperatorFactKind,
 } from "@/lib/operatorFacts";
+import { OPENING_PREFIX } from "@/lib/pubOpenings";
 import type { OperatorProposal } from "@/lib/operatorProposals";
 import {
   admin,
@@ -35,6 +36,7 @@ const STORE_TAG = "operator-facts";
 
 /** Bounded reads: never return more than this many rows for one query. */
 const MAX_FACT_ROWS = 50;
+type DayView = "openings" | "day";
 
 const FACT_KINDS: readonly OperatorFactKind[] = ["correction", "event", "offer", "response"];
 const NIGHT_KINDS: readonly OperatorFactKind[] = ["event", "offer"];
@@ -54,7 +56,7 @@ export type OperatorFactsStore = {
    * Published events and offers dated for one London day, newest first. `kinds` and `venueIds` narrow
    * them before the row limit, so one kind or one busy day cannot crowd out a pub. Fail-soft (degraded, []).
    */
-  listPublishedForDay(serviceDay: string, kinds?: readonly OperatorFactKind[], venueIds?: readonly string[]): Promise<OperatorFactsRead>;
+  listPublishedForDay(serviceDay: string, kinds?: readonly OperatorFactKind[], venueIds?: readonly string[], view?: DayView): Promise<OperatorFactsRead>;
 };
 
 function byNewest(left: OperatorFact, right: OperatorFact): number {
@@ -92,13 +94,14 @@ export const memoryOperatorFactsStore = {
     return { status: "ready", facts };
   },
 
-  async listPublishedForDay(serviceDay: string, kinds = NIGHT_KINDS, venueIds?: readonly string[]) {
+  async listPublishedForDay(serviceDay: string, kinds = NIGHT_KINDS, venueIds?: readonly string[], view?: DayView) {
     const facts = [...byProposalId.values()]
       .filter(
         (fact) =>
           isPublishedOperatorFact(fact) &&
           fact.onDate === serviceDay &&
           kinds.includes(fact.kind) &&
+          (!view || Boolean(fact.kind === "offer" && fact.body?.startsWith(OPENING_PREFIX)) === (view === "openings")) &&
           (!venueIds || venueIds.includes(fact.venueId)),
       )
       .sort(byNewest)
@@ -229,7 +232,7 @@ export const supabaseOperatorFactsStore: OperatorFactsStore = {
     });
   },
 
-  async listPublishedForDay(serviceDay, kinds = NIGHT_KINDS, venueIds) {
+  async listPublishedForDay(serviceDay, kinds = NIGHT_KINDS, venueIds, view) {
     if (venueIds?.length === 0) return { status: "ready", facts: [] };
     return guard<OperatorFactsRead>({
       context: "list-day",
@@ -237,6 +240,8 @@ export const supabaseOperatorFactsStore: OperatorFactsStore = {
       message: "night read failed",
       run: async () => {
         const dated = admin().from(TABLE).select("*");
+        if (view === "openings") dated.eq("kind", "offer").like("body", OPENING_PREFIX + "%");
+        if (view === "day") dated.or(`kind.neq.offer,body.is.null,body.not.like.${OPENING_PREFIX}*`);
         const { data, error } = await (venueIds ? whereVenueIdIn(dated, venueIds) : dated)
           .eq("on_date", serviceDay)
           .in("kind", [...kinds])

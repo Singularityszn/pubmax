@@ -28,6 +28,7 @@ export type ConciergeIntent = {
   groupSize: number;
   area?: string;
   maxPintPrice?: number;
+  round?: import("@/lib/concierge/roundBudget").RoundBudget;
 };
 
 export const QUIET_NOT_CHECKED = "Quietness not checked";

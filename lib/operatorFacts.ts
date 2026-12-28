@@ -17,6 +17,7 @@
 
 import type { OperatorProposal, OperatorProposalType } from "@/lib/operatorProposals";
 import { londonServiceDayBounds } from "@/lib/whatsOn";
+import { OPENING_PREFIX, publishedOpening } from "@/lib/pubOpenings";
 import { londonDayKey } from "@/lib/londonHour";
 
 export type OperatorFactKind = OperatorProposalType;
@@ -169,6 +170,7 @@ export function venueSheetOperatorFacts<T extends OperatorFact>(
   const today = operatorServiceDay(now);
   return facts
     .filter((fact) => isPublishedOperatorFact(fact))
+    .filter((fact) => !fact.body?.startsWith(OPENING_PREFIX) || publishedOpening(fact, now))
     .filter((fact) => fact.onDate === null || fact.onDate >= today)
     .sort(byNewest)
     .filter((fact, at, all) => fact.field === null || all.findIndex((other) => other.field === fact.field) === at)

@@ -56,6 +56,7 @@ import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet
 import PlanManualArrivalNotice from "@/components/plan/PlanManualArrivalNotice";
 import { planNewYearHoursNote } from "@/lib/planPresentation";
 import PlanWhen from "@/components/plan/PlanWhen";
+import { trackPlanStopAddition } from "@/lib/planAnalytics";
 import { serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
 import PlanNightForm, { PlanNightDescription } from "@/components/plan/PlanNightForm";
 import { planNightPlace } from "@/components/plan/planNightPlace";
@@ -2891,6 +2892,7 @@ function PlanComposerForm({
         };
       });
     }
+    trackPlanStopAddition(stops, mutation.stops);
     setStops(mutation.stops);
     setGroundingProof(mutation.groundingProof);
     setCreateOperationKey(mutation.createOperationKey);
@@ -3067,6 +3069,7 @@ function PlanComposerForm({
     startOwnCrawl();
     const city = planDraftCityId({ stops: next });
     if (city && city !== acceptedCityId) choosePlanCity(city);
+    trackPlanStopAddition(stops, next);
     setStops(next);
     setPlanAnchor((anchor) => anchor?.outcome === "anchor-only" && next.length > 1
       ? { ...anchor, outcome: "route" }
