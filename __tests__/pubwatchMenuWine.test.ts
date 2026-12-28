@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
-import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
+import { readFileSync } from "node:fs";
+import { applyDrinkPriceUpdatesToMenu } from "@/lib/drinkPriceUpdates";
+import { namedBundleMenuUpdates, venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { readHarvestOverlayPrices } from "@/lib/harvestOverlayPrices.server";
 import { isPubWatchMenuWine } from "@/lib/harvest/pubwatch";
 import { authoritativeBundleRows, bundlePricesForCategory, parseUkPriceBundleRows, strongestBundleRow } from "@/lib/ukPriceBundle";
@@ -55,7 +57,20 @@ it("requires a real date, an in-band figure and the exact reviewed serving", () 
 });
 
 it("keeps a printed house wine description without inventing a grape or a glass", async () => {
-  const { drinkMenu = [] } = await readHarvestOverlayPrices("venue-uk-w533670749");
+  const venueId = "venue-uk-w533670749";
+  // The survey retired The Lighthouse. Its original observations remain a
+  // real rendering fixture, but must no longer reach the public reader.
+  const archive = JSON.parse(readFileSync("data/uk_prices/pubwatch_menu_wines.json", "utf8")) as {
+    source: string;
+    rows: { venueId: string; sourceUrl: string; priceGbp: number; drinkLabel: string }[];
+  };
+  const records = archive.rows.filter((row) => row.venueId === venueId);
+  expect(records).toHaveLength(2);
+  const rows = parseUkPriceBundleRows(records.map((row) => ({
+    ...row, lane: "listing-site", standing: "listed", publisher: archive.source, menuOnly: true,
+  })));
+  const updates = venueDisplayMenuUpdates(rows);
+  const drinkMenu = applyDrinkPriceUpdatesToMenu(venueId, [], updates, updates.map((update) => update.venueKey));
   for (const colour of ["white", "red"]) {
     const description = `House ${colour} (variety not listed)`;
     const drink = drinkMenu.find((row) => row.name === description);
@@ -63,6 +78,7 @@ it("keeps a printed house wine description without inventing a grape or a glass"
     expect(drink?.servingSize).toBeUndefined();
   }
   expect(venueListedDrinkRows(drinkMenu)).toEqual([]);
+  expect((await readHarvestOverlayPrices(venueId)).drinkMenu).toBeUndefined();
 });
 
 it("accepts a printed description only for the same drink and colour", () => {

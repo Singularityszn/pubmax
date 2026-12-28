@@ -2,6 +2,7 @@ import "server-only";
 
 import pintPages from "@/data/uk_prices/pint_pages.json";
 import spooners from "@/data/uk_prices/spooners.json";
+import pintchecker from "@/data/uk_prices/pintchecker.json";
 import guinnessIndex from "@/data/uk_prices/guinness_index.json";
 import londonPintFinder from "@/data/uk_prices/london_pint_finder.json";
 import pinPint from "@/data/uk_prices/pinpint_uk.json";
@@ -15,6 +16,7 @@ import whoozgot from "@/data/uk_prices/whoozgot.json";
 import { directoryMenuIndex } from "@/lib/harvest/directoryListings";
 import cheapestPint from "@/data/uk_prices/cheapestpint.json";
 import cheapestPintGaps from "@/data/uk_prices/cheapestpint_gaps.json";
+import guinndexRevisits from "@/data/uk_prices/guinndex_revisits.json";
 import guinndexCatalogue from "@/data/uk_prices/guinndex.json";
 import guinndex from "@/data/uk_prices/guinndex_gaps.json";
 import owners from "@/data/uk_prices/curated_listing_owners.json";
@@ -29,13 +31,13 @@ import wales from "@/data/uk_prices/pubwatch_wales_gaps.json";
 import menuWines from "@/data/uk_prices/pubwatch_menu_wines.json";
 import revisits from "@/data/uk_prices/pubwatch_revisits.json";
 import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
-import { GUINNDEX_DRINK_LABEL, GUINNDEX_PUBLISHER, GUINNDEX_SERVING, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
+import { GUINNDEX_DRINK_LABEL, GUINNDEX_PUBLISHER, GUINNDEX_SERVING, GUINNDEX_SOURCE_ID, guinndexFacts } from "@/lib/harvest/guinndex";
 import { harvestSource, isHarvestableDrinkUpdateUrl } from "@/lib/harvest/sourcePolicy";
 import type { ReviewedPub } from "@/lib/reviewedListings.server";
 import { isValidObservedAt } from "@/lib/priceUpdateRowShape";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
-// The rules that decide which published listings a curated pub may show. They read 12 MB of
+// The rules that decide which published listings a curated pub may show. They read the
 // source files and depend on nothing but those files, so the build works every answer out
 // (scripts/build_reviewed_listings.ts) and production opens lib/reviewedListings.server.ts.
 
@@ -43,7 +45,7 @@ import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 // reviewed joins here so opening one menu never loads the UK map shards.
 const directories = directoryMenuIndex(
   [unipints, whoozgot, pinPint, pintIndex, pintTracker, londonPintFinder, getPint, guinnessMap, pubScene],
-  [spooners, guinnessIndex], pintPages,
+  [spooners, pintchecker, guinnessIndex], pintPages,
 );
 const watchPacks = [menuWines, revisits, london, east, northMidlands, scotland, southEast, southWest, wales];
 const watchRefs = new Map(Object.entries(owners["pubwatch-uk"]));
@@ -84,18 +86,20 @@ const cheapestPintPages = new Map<string, { ref?: string; pathname: string; full
   ["venue-1fc93op", { pathname: "/pub/brewdog-canary-wharf,-unit-17,-2-churchill-pl,-london,-uk" }],
   ["venue-1bzpmdx", { pathname: "/pub/epsom-downs-racecourse,-epsom,-uk" }],
   ["venue-pl5dbu", { ref: "venue-uk-w416068944", pathname: "/pub/the-gatehouse,-london,-england-n6-6db,-uk" }],
+  ["bar-cahoots", { pathname: "/pub/cahoots,-13-kingly-ct,-london,-england-w1b-5pw,-uk" }],
+  ["venue-mmdx19", { pathname: "/pub/northcote-arms,-110-grove-green-rd,-london,-england-e10-6pl,-uk" }],
 ]);
 
 // Only these individually reviewed pub pages can supply a Guinness menu entry.
 // A match in the nationwide pack alone does not establish menu ownership.
 const guinnessPages = new Map(Object.entries(owners["guinndex-uk"]));
 const reviewedGuinness = new Map([
-  ...guinndexCatalogue.rows
-    .filter((fact) => {
+  ...guinndexFacts(guinndexCatalogue, guinndexRevisits)
+    .filter(({ fact }) => {
       const path = guinnessPages.get(fact.venueId);
       return path && fact.sourceUrl === `https://guinndex.co.uk${path}`;
     })
-    .map((fact) => [fact.venueId, { fact, pack: guinndexCatalogue }] as const),
+    .map((page) => [page.fact.venueId, page] as const),
   ...guinndex.rows.map((fact) => [fact.venueId, { fact, pack: guinndex }] as const),
 ]);
 

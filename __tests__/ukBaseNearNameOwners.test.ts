@@ -1,3 +1,5 @@
+import { isCurrentVenueRow, isLivePintPriceRow } from "@/lib/priceRowEligibility.mjs";
+import { cleanVenueName } from "@/lib/curatedVenueName.mjs";
 import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -6,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { NEAR_NAME_OWNER_RADIUS_M, nearNameOwnerIndex, outerLondonOwnerForPub } from "@/lib/outerLondonOwnership.mjs";
 import { mergeOsmTwins } from "@/scripts/lib/ukBaseOsmTwins.mjs";
+import { publishedOsmName } from "@/scripts/lib/reviewedOsmNames.mjs";
 
 const ROOT = process.cwd();
 const readJson = (relative: string) => JSON.parse(readFileSync(path.join(ROOT, relative), "utf8"));
@@ -56,6 +59,10 @@ describe("a base pub whose curated twin spells its name another way", () => {
   });
 
   it.each([
+    ["way/108251970", "The Greene Man", "383, Euston Road, London, NW1 3AU", "venue-s68ndf", "Green Man"],
+    ["way/299039550", "The Only Running Footman", "5, Charles Street, London, W1J 5DF", "venue-1b9434y", "The Footman"],
+    ["way/420644092", "Ye Olde Mitre", "1, Ely Court, London, EC1N 6SJ", "venue-68ns7y", "Ye Old Mitre"],
+    ["way/436523538", "Grapes", "39, Fairfield Street, London, SW18 1DX", "venue-1xmac", "The Grapes SW18"],
     ["way/274708128", "The Counting House", "50, Cornhill, London, EC3V 3PD", "venue-25y8c7", "The Counting House, EC3"],
     ["way/142680573", "The Ship", "3, Hart Street, London, EC3R 7NB", "venue-uor2nt", "The Ship EC3"],
     ["way/251032188", "The Beehive", "197, Saint John's Hill, London, SW11 1TH", "venue-1mk5cdp", "The Beehive, Wandsworth"],
@@ -73,6 +80,7 @@ describe("a base pub whose curated twin spells its name another way", () => {
   });
 
   it.each([
+    ["way/265265245", "The Golden Tooth", "79, Green Lanes, London, N16 9BU", "venue-14i0cfc", "The Leconfield"],
     ["node/289996602", "Three Jolly Butchers", "2, Shepherd Market, London, W1J 7QA", "venue-64ymvx", "Kings Arms (Mayfair)"],
     ["node/169384510", "The Pineapple", "25, Wilfred Street, London, SW1E 6PR", "venue-ra82d1", "Colonies (Victoria)"],
   ])("joins the renamed curated venue only to reviewed %s", (osmId, name, address, id, label) => {
@@ -105,9 +113,32 @@ describe("a base pub whose curated twin spells its name another way", () => {
     expect(owner("Rose and Crown", venues)).toBe("venue-near");
   });
 
+  it("keeps the Whitehall price record when correcting the spelling of The Old Shades", () => {
+    expect(cleanVenueName("The Old Spades", "venue-698bu3")).toBe("The Old Shades");
+    expect(cleanVenueName("The Old Spades", "another-pub")).toBe("The Old Spades");
+    expect(cleanVenueName("Another operator", "venue-698bu3")).toBe("Another operator");
+  });
+
+  it("keeps the previous pub's £5.20 Amstel off the Golden Tooth menu and map", () => {
+    const row = { app_price_id: "app_price_001284", pub_name: "The Leconfield", pint_name: "AMSTEL", price_gbp: 5.2 };
+    expect(isLivePintPriceRow(row)).toBe(false);
+    expect(isCurrentVenueRow(row)).toBe(false);
+    expect(cleanVenueName(row.pub_name, "venue-14i0cfc")).toBe("The Golden Tooth");
+    expect(cleanVenueName(row.pub_name, "venue-other")).toBe(row.pub_name);
+    expect(isLivePintPriceRow({ ...row, app_price_id: "other" })).toBe(true);
+    expect(isLivePintPriceRow({ ...row, pub_name: "The Golden Tooth" })).toBe(true);
+  });
+
   it("gives the committed shards one pin for each reviewed pair", () => {
     // Group B of Singularityszn/pubmax#2218: OSM ref -> the curated venue it is.
     const pairs: Record<string, string> = {
+      // These five previous joins survive a fresh London slim index without its old spellings.
+      w108251970: "venue-s68ndf",
+      w299039550: "venue-1b9434y",
+      w420644092: "venue-68ns7y",
+      w436523538: "venue-1xmac",
+      w547522399: "venue-698bu3",
+      w265265245: "venue-14i0cfc",
       n27245287: "venue-i4w5zs",
       w223966958: "venue-z09pc0",
       w279088481: "venue-1tftr0s",
@@ -157,6 +188,39 @@ describe("a base pub whose curated twin spells its name another way", () => {
 });
 
 describe("a pub OpenStreetMap maps twice, as a node and its building's way", () => {
+
+  it("keeps one owner at the reviewed duplicate pins, with the original price IDs", () => {
+    const manifest = readJson("public/data/uk_base/manifest.json") as { urlPrefix: string; shards: { id: string }[] };
+    const pins = new Map<string, string>();
+    for (const shard of manifest.shards) {
+      const pack = readJson(path.join("public", manifest.urlPrefix, `${shard.id}.json`)) as { pubs: unknown[][] };
+      for (const row of pack.pubs) pins.set(String(row[0]), String(row[5]));
+    }
+    for (const [extra, owner] of [
+      ["n14310603531", "n13965587101"], ["n14455787093", "w715434659"],
+      ["w1455853928", "n12021280495"], ["w175423120", "w294936601"], ["w533780746", "n9979619586"],
+    ] as const) {
+      expect(pins.has(extra), extra).toBe(false);
+      expect(pins.get(owner), owner).toBe("");
+    }
+    expect(pins.get("n14315970253")).toBe("venue-lds-18i7pnx");
+    expect(pins.has("n14344888201")).toBe(false);
+    const { aliases } = readJson("public/data/uk_base_venue_id_aliases.json");
+    expect(aliases["venue-uk-w533780746"]).toBe("venue-uk-n9979619586");
+    expect(aliases["venue-uk-w1455853928"]).toBe("venue-uk-n12021280495");
+  });
+
+  it("finds each reviewed unnamed pub once without indexing unreviewed unnamed pins", () => {
+    const { pubs } = readJson("data/generated/uk_pub_search.json") as { pubs: unknown[][] };
+    for (const [ref, name] of [
+      ["n14372547775", "Piccadilly Hall"], ["w1571562710", "The Gatehouse"],
+      ["w148755881", "Brook Green Hotel"], ["w1442617439", "The Bear’s Paw"],
+      ["w849476803", "The Rostrevor Inn"],
+      ["w1534692609", "The Angel Inn"],
+    ]) expect(pubs.filter((pub) => pub[0] === ref).map((pub) => pub[1])).toEqual([name]);
+    expect(pubs.some((pub) => pub[0] === "n2552991019")).toBe(false);
+  });
+
   it("publishes inherited addresses in five-column national search records", () => {
     const { pubs } = readJson("data/generated/uk_pub_search.json") as { pubs: unknown[][] };
     expect(pubs.every((row) => row.length === 5)).toBe(true);
@@ -190,7 +254,7 @@ describe("a pub OpenStreetMap maps twice, as a node and its building's way", () 
     expect([...twins]).toEqual([["w2", "n1"]]);
   });
 
-  it("keeps the reviewed pub nodes and redirects their named buildings", () => {
+  it("keeps one price owner when both shapes exist or only the reviewed building remains", () => {
     const pairs = [
       ["n4713198200", "The Commercial", "w334252380", "The Commerical", 53.417, -2.76589],
       ["n2999937288", "The Bell", "w1411163287", "The Bell Inn", 51.0727, 1.0919],
@@ -207,9 +271,18 @@ describe("a pub OpenStreetMap maps twice, as a node and its building's way", () 
       expect(mergeOsmTwins([pin, ["w42", ...shape.slice(1)]]).twins.size).toBe(0);
       expect(mergeOsmTwins([pin, [way, "Other pub", "", lat, lng, ""]]).twins.size).toBe(0);
       expect(mergeOsmTwins([pin, [way, building, "", lat + 30 * METRE, lng, ""]]).twins.size).toBe(0);
-      expect(aliases["venue-uk-" + way]).toBe("venue-uk-" + node);
-      expect(listed.some(r => r.venueId === "venue-uk-" + node && r.standing === "listed" && r.category === "beer")).toBe(true);
-      expect(listed.some(r => r.venueId === "venue-uk-" + way)).toBe(false);
+      // At Rowberrow the December survey now has only the building. The
+      // former node must redirect to it, including the previous menu.
+      const [active, removed] = node === "n412832664" ? [way, node] : [node, way];
+      const owner = "venue-uk-" + active;
+      const retired = "venue-uk-" + removed;
+      expect(aliases[retired]).toBe(owner);
+      expect(aliases[owner]).toBeUndefined();
+      expect(listed.some(r => r.venueId === owner && r.standing === "listed" && r.category === "beer")).toBe(true);
+      expect(listed.some(r => r.venueId === retired)).toBe(false);
+      if (node === "n412832664") {
+        expect(listed.filter(r => r.venueId === owner && r.standing === "listed" && r.category === "wine")).toHaveLength(2);
+      }
     }
   });
 
@@ -241,4 +314,16 @@ describe("a pub OpenStreetMap maps twice, as a node and its building's way", () 
     expect(aliases["venue-uk-w1499736517"]).toBe("venue-uk-n316951209");
     expect(aliases["venue-uk-w1414645898"]).toBe("venue-uk-n213434643");
   });
+});
+
+it("keeps a corrected trading name only on the reviewed bar and operator", () => {
+  const bar = {
+    osmId: "node/4513906045", name: "Cup & Caric", amenity: "bar",
+    website: "https://www.irishtavernncl.co.uk/", address: "25, Collingwood Street, Newcastle upon Tyne, NE1 1JE",
+  };
+  expect(publishedOsmName(bar)).toBe("Cup & Craic");
+  expect(publishedOsmName({ ...bar, website: "https://new-tenant.example/" })).toBe(bar.name);
+  expect(publishedOsmName({ ...bar, address: "27, Collingwood Street" })).toBe(bar.name);
+  expect(publishedOsmName({ ...bar, name: "New operator" })).toBe("New operator");
+  expect(publishedOsmName({ ...bar, amenity: "pub" })).toBe(bar.name);
 });

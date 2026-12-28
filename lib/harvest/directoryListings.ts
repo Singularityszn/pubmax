@@ -27,7 +27,7 @@ type DirectoryPrice = {
   venueName?: string;
   card?: {
     path: string; venue: string; product: string; price: string; serving: string;
-    age: string; readAt: string; receiptSha256: string;
+    age: string; readAt: string; receiptSha256: string; submittedAsPrinted?: string;
   };
   sourceUrl: string;
   drinkLabel: string;
@@ -56,14 +56,21 @@ type DirectoryPrice = {
 
 type DirectoryPack = { sourceId: string; source: string; readAt: string; rows: DirectoryPrice[] };
 
+// These menus still link to the former OSM objects. Match each page only
+// to the replacement at the same numbered address.
+const londonMenuReplacements = new Map([
+  ["/pub/oneills-way54666911/", "venue-uk-n14178744656"], // 37-38 Great Marlborough Street
+  ["/pub/the-lillie-langtry-way120935754/", "venue-uk-w1547532718"], // 19 Lillie Road
+  ["/pub/the-slug-and-lettuce-way202193348/", "venue-uk-n14178896101"], // 19-20 Hanover Street
+]);
+
 function londonMenuMatches(row: DirectoryPrice, path: string) {
   const osm = /^(node|way|relation)\/([1-9]\d*)$/.exec(row.osmId ?? "");
   if (!osm || !path.endsWith("-" + osm[1] + osm[2] + "/")) return false;
   const ref = osm[1]![0]! + osm[2]!;
-  // O'Neills at 37-38 Great Marlborough Street moved from its building to a
-  // venue node. The reviewed pair is the only exception to the exact OSM ID.
-  const redrawn = path === "/pub/oneills-way54666911/" && row.venueId === "venue-uk-n14178744656";
-  if (row.venueId.startsWith("venue-uk-") && row.venueId !== "venue-uk-" + ref && !redrawn) return false;
+  const replacement = londonMenuReplacements.get(path);
+  if (replacement && row.venueId !== replacement) return false;
+  if (!replacement && row.venueId.startsWith("venue-uk-") && row.venueId !== "venue-uk-" + ref) return false;
   if (row.currency !== "GBP" || !/^[a-f0-9]{64}$/.test(row.receiptSha256 ?? "") ||
       Math.round(row.priceGbp * 100) / 100 !== row.priceGbp) return false;
   if (!/^(?:Pint|Glass|Bottle|Flight|Paddle|Cocktail|Not stated|(?:200|250|275|330|355|440|500|538|550)ml)$/.test(row.servingSize)) return false;
@@ -85,22 +92,32 @@ function londonMenuMatches(row: DirectoryPrice, path: string) {
 // A Black Cat Club in Leeds or Liverpool cannot use the Manchester card.
 const pintIndexBranches = new Map(Object.entries(owners["pintindex-uk"]));
 
-// PintIndex prints a relative week on each card and names the product on the
-// pub page. A week count cannot establish the actual day the price was paid.
+// A submission date belongs to the card. Older captures only give a week interval.
 function pintIndexMatches(row: DirectoryPrice, path: string, packReadAt: number) {
   const card = row.card;
   const branch = pintIndexBranches.get(path);
   if (!branch || row.venueId !== branch.venueId || row.osmId !== branch.osmId ||
       row.venueName !== branch.venueName || row.receiptSha256 !== branch.receiptSha256) return false;
-  const weeks = /^Updated ([1-9]\d?) weeks? ago$/.exec(row.checkedAge);
-  if (!card || !weeks || path !== card.path ||
+  if (!card || path !== card.path ||
       !card.venue?.trim() || card.venue !== row.venueName || card.product !== row.drinkLabel ||
       !namedComparisonDrinkKey(row.drinkLabel) || isCiderLabel(row.drinkLabel)) return false;
   if (row.currency !== "GBP" || row.basis !== "named-pint" || row.category !== "beer" ||
       row.servingSize !== "Pint" || card.serving !== "Pint" || row.priceGbp !== Number(row.priceGbp.toFixed(2)) ||
-      card.price !== "£ " + row.priceGbp.toFixed(2) || card.age !== row.checkedAge ||
-      !/^[a-f0-9]{64}$/.test(row.receiptSha256 ?? "") || !/^[a-f0-9]{64}$/.test(card.receiptSha256) ||
-      !isValidObservedAt(card.readAt, packReadAt) || row.dateBasis !== "earliest-week-bound") return false;
+      card.age !== row.checkedAge || !isValidObservedAt(card.readAt, packReadAt) ||
+      !/^[a-f0-9]{64}$/.test(row.receiptSha256 ?? "") || !/^[a-f0-9]{64}$/.test(card.receiptSha256)) return false;
+  if ("submission" in branch) {
+    const fact = branch.submission;
+    if (row.dateBasis !== "reported-submission-day" || card.submittedAsPrinted !== fact.printed ||
+        card.receiptSha256 !== fact.cardSha256 || card.product !== fact.product || card.age !== fact.age ||
+        row.priceGbp !== fact.priceGbp || card.price !== "£" + row.priceGbp.toFixed(2) ||
+        !isValidObservedAt(row.observedAt, Date.parse(card.readAt))) return false;
+    const day = new Date(row.observedAt);
+    return row.observedAt === day.toISOString().slice(0, 10) && fact.printed.startsWith("Last submitted " +
+      day.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) + ", ");
+  }
+  const weeks = /^Updated ([1-9]\d?) weeks? ago$/.exec(row.checkedAge);
+  if (!weeks || card.submittedAsPrinted !== undefined || row.dateBasis !== "earliest-week-bound" ||
+      card.price !== "£ " + row.priceGbp.toFixed(2)) return false;
   const earliest = new Date(Date.parse(card.readAt) - (Number(weeks[1]) + 1) * 7 * 86_400_000);
   return row.observedAt === earliest.toISOString().slice(0, 10);
 }

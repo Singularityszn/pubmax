@@ -24,12 +24,13 @@
 // nothing else, so a surface that needs to read the bundle does not pull the
 // venue index in behind it.
 
-import { isBranchBeerMenu, isOperatorMenuOnlyServing, isTapBoardCategory, isLondonPintFinderPrice, isNamedDirectoryPint, isUnmeasuredPinPint, isWetherspoonPricePage } from "@/lib/branchPriceSource";
+import { isClubMenuPrice, isClubMenuSource, reviewedBaseClub } from "@/lib/ukBaseClubs";
+import { hasRestrictedMenuColumn, hasRestrictedMenuMeasure, menuOnlyVenue } from "@/lib/menuTerms";
+import { isBranchBeerMenu, isOperatorMenuOnlyServing, hasValidDirectoryRestriction, isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
   bundleRowDedupeDrinkKey,
-  isMenuOnlyWineServing,
   isValidBundleDrinkSubtypeForRow,
 } from "@/lib/bundleDrinkFields";
 import {
@@ -41,7 +42,7 @@ import {
   standingCarriesAuthority,
 } from "@/lib/priceTier";
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
-import { isCocktailRecipe, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
+import { isCocktailRecipe, isNonDrinkBundleRow } from "@/lib/nonDrinkMenuItem.mjs";
 import { isExcludedOperatorReading } from "@/lib/excludedOperatorReadings";
 import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { UNNAMED_BEER_LINES } from "@/lib/unnamedBeerLines";
@@ -488,7 +489,7 @@ export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
     return true;
   }
   return row.lane === "site-harvest" && row.standing === "listed" &&
-    (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "beer" && isCocktailRecipe(row.drinkLabel)) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
+    (isNonDrinkBundleRow(row) || (row.category === "beer" && isCocktailRecipe(row.drinkLabel)) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
     TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") || MENU_FRAGMENT.test(row.drinkLabel ?? "") ||
     isExcludedOperatorReading(row) ||
     (quarantineBySource.get(row.sourceUrl) ?? []).some((item) =>
@@ -524,9 +525,20 @@ function hasValidEstimateArgument(row: Record<string, unknown>): boolean {
 }
 
 function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
-  if (row.menuOnly === undefined) return true;
+  const clubPrice = reviewedBaseClub(row.venueId) || isClubMenuSource(row.sourceUrl);
+  const restrictedVenue = menuOnlyVenue(row);
+  if (row.menuOnly === undefined) return !clubPrice && !restrictedVenue;
   if (row.menuOnly !== true || row.standing !== "listed" ||
       !isNonEmptyString(row.drinkLabel) || !isNonEmptyString(row.observedAt) || !Number.isFinite(Date.parse(row.observedAt))) return false;
+  if (restrictedVenue) {
+    if (row.venueId !== restrictedVenue || row.lane !== "site-harvest") return false;
+    if (typeof row.sourceUrl !== "string" || row.publisher !== new URL(row.sourceUrl).hostname.replace(/^www\./, "")) return false;
+    if (row.priceColumn !== undefined) return hasValidPriceColumn(row) &&
+      hasRestrictedMenuColumn(restrictedVenue, row.sourceUrl, row.category, row.priceColumn, row.drinkLabel);
+    return isOperatorMenuOnlyServing(row.category, row.servingSize) ||
+      hasRestrictedMenuMeasure(restrictedVenue, row.category, row.servingSize, row.drinkLabel);
+  }
+  if (clubPrice) return isClubMenuPrice(row);
   // A reviewed menu can print several prices without naming their sizes.
   // Preserve their positions, but never use them as measured pours.
   if (row.lane === "site-harvest") {
@@ -535,22 +547,7 @@ function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
     return isOperatorMenuOnlyServing(row.category, row.servingSize);
   }
   if (row.lane !== "listing-site") return false;
-  if (isNamedDirectoryPint(row) || isUnmeasuredPinPint(row)) return true;
-  if (isLondonPintFinderPrice(row)) return isNonEmptyString(row.servingSize);
-  if (row.publisher === "Spooners") {
-    return isTapBoardCategory(row.category) && isNonEmptyString(row.servingSize) &&
-      typeof row.sourceUrl === "string" && isBranchBeerMenu(row.sourceUrl);
-  }
-  if (row.publisher === "Guinness Index") {
-    return row.category === "beer" && row.drinkLabel === "Guinness" && row.servingSize === "Pint" &&
-      row.sourceUrl === "https://spoons.jackburgess.co.uk/";
-  }
-  if (row.publisher === "Pint Prices") {
-    const unmeasured = (row.category === "soft-drink" || row.category === "other") && row.servingSize === "Not stated";
-    return (row.category === "beer" || unmeasured) && typeof row.sourceUrl === "string" &&
-      /^https:\/\/www\.pint-prices\.com\/pub\/[^/?#]+\/[^/?#]+\/?$/.test(row.sourceUrl);
-  }
-  return row.publisher === "PubWatch UK" && row.category === "wine" && isMenuOnlyWineServing(row.servingSize);
+  return hasValidDirectoryRestriction(row);
 }
 
 function hasValidPriceColumn(row: Record<string, unknown>): boolean {

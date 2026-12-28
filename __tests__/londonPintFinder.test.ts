@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
+import { isHarvestableDrinkUpdateUrl, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { directoryPriceRows } from "@/lib/harvest/directoryListings";
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
@@ -35,6 +35,19 @@ function listed(rows: (typeof packaged)[], pinnedKeys = new Set<string>(), serve
   });
   return parseUkPriceBundleRows(output);
 }
+
+it("keeps the London offers index and the unmapped Roundabout out of pub prices", () => {
+  for (const path of ["/happy-hour/", "/pub/the-roundabout-manualroundabout-old-street/"]) {
+    const sourceUrl = openDataSourceUrl(sourceId, path, "discovery").href;
+    expect(sourceUrl).toBe("https://londonpintfinder.com" + path);
+    expect(() => openDataSourceUrl(sourceId, path)).toThrow();
+    expect(isHarvestableDrinkUpdateUrl(sourceUrl)).toBe(false);
+    expect(accepted([{ ...pint, sourceUrl }])).toEqual([]);
+  }
+  for (const path of ["/happy-hour/?edit=1", "/account/", "/pub/the-next-manual/", "/happy-hour/owner/"]) {
+    expect(() => openDataSourceUrl(sourceId, path, "discovery")).toThrow();
+  }
+});
 
 it("accepts individual pub pages with matching OSM evidence", () => {
   expect(openDataSourceUrl(sourceId, pint.sourceUrl).href).toBe(pint.sourceUrl);
@@ -80,6 +93,27 @@ it("matches the former Great Marlborough Street building to its reviewed node on
     sourceUrl: "https://londonpintfinder.com/pub/oneills-way54666911/" };
   expect(accepted([branch, { ...branch, venueId: "venue-uk-n14178744655" },
     { ...branch, sourceUrl: "https://londonpintfinder.com/pub/another-way54666911/" }])).toEqual([branch]);
+});
+
+it.each([
+  ["the-lillie-langtry", "120935754", "w1547532718"],
+  ["the-slug-and-lettuce", "202193348", "n14178896101"],
+])("keeps a menu with a missing measure on its reviewed site for %s", (slug, oldWay, ref) => {
+  const branch = {
+    ...packaged, venueId: "venue-uk-" + ref, osmId: "way/" + oldWay,
+    sourceUrl: "https://londonpintfinder.com/pub/" + slug + "-way" + oldWay + "/",
+    category: "beer", drinkLabel: "Amstel", priceGbp: 3.85, servingSize: "Not stated",
+    basis: "draught-menu", headlineStatus: "exact",
+  };
+  const rows = listed([
+    branch,
+    { ...branch, venueId: "venue-uk-n22222222" },
+    { ...branch, venueId: "venue-unrelated" },
+    { ...branch, sourceUrl: branch.sourceUrl.replace(slug, "another-branch") },
+    { ...branch, osmId: "node/" + oldWay },
+  ], new Set(), new Set([ref, "n22222222"]));
+  expect(rows).toMatchObject([{ venueId: branch.venueId, menuOnly: true, servingSize: "Not stated" }]);
+  expect(currentBaseListedPint(rows)).toBeNull();
 });
 
 it("keeps older named beers at All Bar One on the menu without replacing the current Guinness", () => {

@@ -45,9 +45,9 @@ describe("the shipped Discover board", () => {
       id: row.venueId, area: row.borough, price: row.priceGbp,
     })));
     expect(tonight.filter((row) => row.chain === "wetherspoon")).toEqual([
-      expect.objectContaining({ venueId: "venue-c7h9v4", priceGbp: 1.99, name: "Goldengrove" }),
+      expect.objectContaining({ venueId: "venue-uk-w169137575", priceGbp: 1.99, name: "Coombe Lodge" }),
     ]);
-    expect(shipped.cheapest.filter((row) => row.publisher?.label === "Spooners")).toHaveLength(1);
+    expect(shipped.cheapest.filter((row) => ["Spooners", "Pintchecker"].includes(row.publisher?.label ?? ""))).toHaveLength(1);
     expect(shipped.cheapest.some((row) => row.venue.id === "venue-uk-w569138325")).toBe(false);
     expect(shipped.cheapest.some((row) => row.venue.id === "venue-o98nz5")).toBe(false);
     expect(shipped.baselines).toContainEqual(expect.objectContaining({

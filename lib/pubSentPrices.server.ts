@@ -7,6 +7,7 @@ import { beerPintServing, listedBeerPintRow } from "@/lib/beerPintServing";
 import { BUSINESS_SERVINGS, correctionPrice, drinkField } from "@/lib/businessPrices";
 import { COMMUNITY_PRICE_MAX_GBP, COMMUNITY_PRICE_MIN_GBP } from "@/lib/communityPrice";
 import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
+import { reviewedBaseClub } from "@/lib/ukBaseClubs";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
 import { drinkSelectionKey, reviewedDrinkItemId, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -139,6 +140,8 @@ export function withPubSentDrinks(venue: Venue, sent: readonly SentPrice[], upda
 export function withPubSentRows(
   venue: { id: string; name: string }, rows: readonly UkPriceBundleRow[], sent: readonly SentPrice[],
 ): UkPriceBundleRow[] {
+  // A pub operator cannot reprice a club menu or turn it into a comparable pint.
+  if (reviewedBaseClub(venue.id)) return rows.filter((row) => row.venueId === venue.id && row.menuOnly);
   const own = new Map(sent.map((price) => [price.field.toLowerCase(), price]));
   const kept = rows.filter((row) => !own.has(drinkField(pintDisplayName(row.drinkLabel ?? ""), row.servingSize).toLowerCase()));
   return [...[...own.values()].map(({ field, priceGbp, approvedAt }): UkPriceBundleRow => {

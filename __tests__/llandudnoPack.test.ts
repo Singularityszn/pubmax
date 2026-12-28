@@ -78,7 +78,7 @@ const PLACES = parseUkPlaceIndex(
 );
 
 describe("Llandudno curated pack", () => {
-  it("ships dated pints from Guinndex and branch-specific Spooners menus", () => {
+  it("ships dated pints from Guinndex and branch-specific Pintchecker menus", () => {
     const shipped = (JSON.parse(
       readFileSync(join(ROOT, "public", "data", "cities", "llandudno", "venues_slim.json"), "utf8"),
     ) as { rows: SlimRow[] }).rows;
@@ -95,8 +95,8 @@ describe("Llandudno curated pack", () => {
         priceObservedAt: "2026-04-11",
       }),
     );
-    expect(priced).toContainEqual(expect.objectContaining({ name: "The Picture House", id: "venue-lla-z02gvk", cheapestPrice: 1.99, cheapestPint: "Bud Light", priceSource: "Spooners", priceObservedAt: "2026-11-19" }));
-    expect(priced).toContainEqual(expect.objectContaining({ name: "The Palladium", id: "venue-lla-g00u76", cheapestPrice: 1.99, cheapestPint: "Bud Light", priceSource: "Spooners", priceObservedAt: "2026-11-19" }));
+    expect(priced).toContainEqual(expect.objectContaining({ name: "The Picture House", id: "venue-lla-z02gvk", cheapestPrice: 1.99, cheapestPint: "Bud Light", priceSource: "Pintchecker", priceObservedAt: "2026-12-26" }));
+    expect(priced).toContainEqual(expect.objectContaining({ name: "The Palladium", id: "venue-lla-g00u76", cheapestPrice: 1.99, cheapestPint: "Bud Light", priceSource: "Pintchecker", priceObservedAt: "2026-12-26" }));
     for (const row of priced) {
       expect(row).toMatchObject({
         measure: "pint", priceObservedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),

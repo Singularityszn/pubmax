@@ -5,12 +5,23 @@ import { decemberDrinksOffers } from "@/lib/decemberDrinksOffers";
 import { decemberLondonOffers } from "@/lib/decemberLondonOffers";
 import { decemberOffers, holidays } from "@/lib/decemberOffers";
 import { decemberRegionalOffers } from "@/lib/decemberRegionalOffers";
+import { pubAndBarSpecials } from "@/lib/pubAndBarSpecials";
+import { weeklyPubOffers } from "@/lib/weeklyPubOffers";
+import { localMenuOffers } from "@/lib/localMenuOffers";
 import { simmonsOffers } from "@/lib/simmonsOffers";
+import { weekdayAndDailyOffers } from "@/lib/weekdayAndDailyOffers";
 import { winterBranchOffers } from "@/lib/winterBranchOffers";
 import { winterDrinkDeals } from "@/lib/winterDrinkDeals";
 import { winterPubOffers } from "@/lib/winterPubOffers";
 import { winterBarOffers } from "@/lib/winterBarOffers";
+import { clubNightOffers } from "@/lib/clubNightOffers";
+import { northernClubOffers } from "@/lib/northernClubOffers";
+import { holbornHappyHour } from "@/lib/holbornClubOffers";
+import { roxyHappyHour } from "@/lib/roxyOffers";
+import { oculistDeals } from "@/lib/brightonClubOffers";
 import { winterDrinksOffers } from "@/lib/winterDrinksOffers";
+import { regionalMenuOffers } from "@/lib/regionalMenuOffers";
+import { operatorMenuHours } from "@/lib/operatorMenuHours";
 import { winterTimedOffers } from "@/lib/winterTimedOffers";
 import { winterDayOffers } from "@/lib/winterDayOffers";
 import { winterNorthWestOffers } from "@/lib/winterNorthWestOffers";
@@ -22,6 +33,9 @@ import { winterBranchTimes } from "@/lib/winterBranchTimes";
 import { winterBranchMeals } from "@/lib/winterBranchMeals";
 import { winterMidlandsOffers } from "@/lib/winterMidlandsOffers";
 import { winterNorthEastAndScotland } from "@/lib/winterNorthEastAndScotland";
+import { reviewedOfferLocation } from "@/lib/reviewedOfferLocations";
+import { localWinterOffers } from "@/lib/localWinterOffers";
+import { winterTownOffers } from "@/lib/winterTownOffers";
 import { winterOperatorHours } from "@/lib/winterOperatorHours";
 import { winterChainOffers } from "@/lib/winterChainOffers";
 import { winterOperatorDeals } from "@/lib/winterOperatorDeals";
@@ -376,7 +390,18 @@ const publishedSchedules: PubOffer[] = [
   ...winterPubOffers,
   ...winterBarOffers,
   ...winterDrinksOffers,
+  oculistDeals,
+  roxyHappyHour,
+  holbornHappyHour,
+  ...northernClubOffers,
+  ...clubNightOffers,
   ...winterTimedOffers,
+  ...operatorMenuHours,
+  ...regionalMenuOffers,
+  ...weekdayAndDailyOffers,
+  ...pubAndBarSpecials,
+  ...weeklyPubOffers,
+  ...localMenuOffers,
   ...winterDayOffers,
   ...winterNorthWestOffers,
   ...winterYorkshireOffers,
@@ -388,6 +413,8 @@ const publishedSchedules: PubOffer[] = [
   ...winterMenuDeals,
   ...winterNorthEastAndScotland,
   ...winterOperatorHours,
+  ...localWinterOffers,
+  ...winterTownOffers,
   ...winterChainOffers,
   ...cornerstoneOffers,
   ...decemberDrinksOffers,
@@ -396,7 +423,10 @@ const publishedSchedules: PubOffer[] = [
 
 // A schedule checked before Christmas with no holiday dates was checked only to 23 December.
 // A regular weekday is not evidence of festive service. Keep any dated hours the pub supplied.
-export const publishedOffers: PubOffer[] = publishedSchedules.map((pub) => {
+export const publishedOffers: PubOffer[] = publishedSchedules.flatMap((entry) => {
+  const location = reviewedOfferLocation(entry.venueId, entry.source);
+  if (location === null) return [];
+  const pub = location ? { ...entry, ...location } : entry;
   const checked = pub.exceptions || pub.endDate || pub.checkedAt >= "2026-12-24" ? pub : { ...pub, endDate: "2026-12-23" };
   return { ...checked, exceptions: { ...holidays, ...checked.exceptions } };
 });

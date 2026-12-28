@@ -17,11 +17,11 @@ export type PriceSuperseded = {
 
 export const PINT_PRICE_BAND_GBP: Readonly<{ minGbp: 2; maxGbp: 12 }>;
 
-type EligibilityRow = { price_superseded?: unknown; price_gbp?: unknown } | null | undefined;
+type EligibilityRow = { app_price_id?: unknown; pub_name?: unknown; price_superseded?: unknown; price_gbp?: unknown } | null | undefined;
 
 export function isSupersededPriceRow(row: { price_superseded?: unknown } | null | undefined): boolean;
 export function isOutOfBandPriceRow(row: EligibilityRow): boolean;
-export function isCurrentVenueRow(row: { price_superseded?: unknown } | null | undefined): boolean;
+export function isCurrentVenueRow(row: EligibilityRow): boolean;
 export function isLivePriceRow(row: EligibilityRow): boolean;
 export function isLivePintPriceRow(row: EligibilityRow & { pint_name?: unknown; measure?: unknown }): boolean;
 type PublishedPintRow = {

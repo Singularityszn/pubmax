@@ -88,6 +88,8 @@ export const REGENERATED_LANES = [
     output: /^public\/data\/uk_base\/(?!README\.md$).+/,
     inputs: [
       /^scripts\/build_uk_base_shards\.mjs$/,
+      // The UK base builder reads reviewed club locations through reviewedClubRows.
+      /^lib\/ukBaseClubs\.ts$/,
       /^scripts\/build_uk_base_overview\.mjs$/,
       /^scripts\/lib\/ukBaseOverview\.mjs$/,
       /^scripts\/build_uk_place_index\.mjs$/,
@@ -200,7 +202,9 @@ export const REGENERATED_LANES = [
     inputs: [
       /^scripts\/build_uk_pub_search_index\.mjs$/,
       /^scripts\/lib\/ukBaseOsmTwins\.mjs$/,
+      /^scripts\/lib\/reviewedOsmNames\.mjs$/,
       /^data\/osm\/uk\/uk_osm_pubs\.json$/,
+      /^data\/osm\/uk\/uk_osm_unnamed_pubs\.json$/,
     ],
   },
   {

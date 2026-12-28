@@ -59,25 +59,49 @@ function reviewedBarWebsite(bar) {
   return null;
 }
 
-// The drinks snapshot also has bars absent from the pub snapshot. Keep the
-// original pub identity when both snapshots cover the same OSM object.
-export function addBarMenuIdentities(venues, servedRefs, identities) {
+const SLUG_BRANCH = /^https:\/\/www\.slugandlettuce\.co\.uk\/(?:bars\/)?([a-z0-9-]+)\/?$/;
+const SLUG_MENU = /^https:\/\/www\.slugandlettuce\.co\.uk\/bars\/([a-z0-9-]+)\/menus$/;
+
+function nearby(first, second) {
+  return [first.lat, first.lng, second.lat, second.lng].every(Number.isFinite) &&
+    haversineMeters(first.lat, first.lng, second.lat, second.lng) <= REDRAWN_PUB_METERS;
+}
+
+// A Slug & Lettuce pub can use a /bars/ menu when both snapshots identify
+// the same outlet. Keep the pub identity for the rest of its prices.
+export function addBarMenuIdentities(venues, servedRefs, identities, owners) {
   for (const bar of venues) {
-    if (bar.kind !== "bar" || !bar.name || identities.has(bar.osmId)) continue;
-    if (!servedRefs.has(baseRefForPrice(ukBaseVenueId(bar.osmId)))) continue;
+    if (!bar.name || (bar.kind !== "bar" && bar.kind !== "pub")) continue;
+    const ref = baseRefForPrice(ukBaseVenueId(bar.osmId));
+    if (!ref || !servedRefs.has(ref)) continue;
+    const pub = identities.get(bar.osmId);
     const website = bar.website ?? reviewedBarWebsite(bar);
-    if (typeof website !== "string" || !/^https:\/\/[a-z0-9.-]+\/bars\/[a-z0-9-]+\/?$/i.test(website)) continue;
-    identities.set(bar.osmId, { bar: { ...bar, website } });
+    if (typeof website !== "string") continue;
+    const slug = SLUG_BRANCH.exec(website)?.[1];
+    if (bar.kind === "pub") {
+      if (!slug || !pub || pub.name !== bar.name || !nearby(bar, pub) ||
+          SLUG_BRANCH.exec(pub.website)?.[1] !== slug) continue;
+    } else if (pub) continue;
+    if (!slug && !/^https:\/\/[a-z0-9.-]+\/bars\/[a-z0-9-]+\/?$/i.test(website)) continue;
+    const menuOwner = slug ? owners.get(ref) : undefined;
+    identities.set(bar.osmId, { ...pub, bar: { ...bar, website, menuOwner } });
   }
 }
 
-// A sibling branch can share the name, town and host. Admit only the direct
-// drinks menu of the exact bar mapped at the reading's location.
-export function ownBarDrinksMenu(row, bar) {
-  if (!bar || row.name !== bar.name || row.venueId !== ukBaseVenueId(bar.osmId)) return false;
-  if (row.sourceUrl !== bar.website.replace(/\/$/, "") + "/menus/drinks-menu") return false;
-  return [row.lat, row.lng, bar.lat, bar.lng].every(Number.isFinite) &&
-    haversineMeters(row.lat, row.lng, bar.lat, bar.lng) <= REDRAWN_PUB_METERS;
+function sameBar(row, bar) {
+  if (!bar || row.name !== bar.name) return false;
+  const sameId = row.venueId === ukBaseVenueId(bar.osmId) || (bar.menuOwner && row.venueId === bar.menuOwner);
+  return !!sameId && nearby(row, bar);
+}
+
+// Slug & Lettuce added /bars/ to its menu links. A town word alone cannot
+// distinguish Manchester Piccadilly from Manchester Deansgate. Other URLs
+// still go through the usual branch check unless the exact menu matches.
+export function barMenuMatch(row, bar) {
+  const slug = SLUG_MENU.exec(row.sourceUrl)?.[1];
+  if (slug) return sameBar(row, bar) && SLUG_BRANCH.exec(bar.website)?.[1] === slug;
+  if (sameBar(row, bar) && row.sourceUrl === bar.website.replace(/\/$/, "") + "/menus/drinks-menu") return true;
+  return null;
 }
 
 export function addReviewedTwinOwners(owners, servedRefs, snapshotPubs, pubIdentities) {

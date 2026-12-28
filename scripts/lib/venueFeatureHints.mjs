@@ -3,9 +3,11 @@ import { addRedrawnPubKeys } from "../../lib/osmPubFactsFile.mjs";
 import { canonicalOsmId } from "../../lib/harvestFold.ts";
 import { londonOsmOwner } from "../../lib/outerLondonOwnership.mjs";
 import { flattenVenueAliasChains } from "../../lib/venueAliasesFile.mjs";
+import { venueFeatureInstant } from "../../lib/venueFeatureEvidence.ts";
 
 const positiveOutdoor = new Set(["yes", "garden", "sidewalk", "pavement", "terrace"]);
-const validDate = (value) => typeof value === "string" && Number.isFinite(Date.parse(value)) && Date.parse(value) <= Date.now();
+// Fall back to the snapshot day if the tag gives only a month.
+const validDate = (value) => typeof value === "string" && venueFeatureInstant(value) <= Date.now();
 
 /** Ambiguous identities state no feature. */
 export function buildVenueFeatureHints(venues, candidates, facts, places, siteFacts = [], venueAliases = {}) {

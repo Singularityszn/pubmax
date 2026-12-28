@@ -18,3 +18,17 @@ describe("public price listings authorised on 19 December", () => {
     }
   });
 });
+
+it("allows Pintchecker branch menus and refuses account, API and edited paths", () => {
+  const origin = "https://pintchecker.co.uk";
+  const id = "pintchecker-uk";
+  for (const path of ["/", "/sitemap.xml", "/about", "/venue/534"]) {
+    expect(openDataSourceUrl(id, path).href).toBe(origin + path);
+    expect(hasRecordedHarvestPermission(origin + path)).toBe(true);
+  }
+  for (const path of ["/support", "/api/prices", "/venue/0", "/venue/534/edit", "/venue/534?add=true", "/login"]) {
+    expect(() => openDataSourceUrl(id, path)).toThrow();
+    expect(hasRecordedHarvestPermission(origin + path)).toBe(false);
+    expect(isHarvestableDrinkUpdateUrl(origin + path)).toBe(false);
+  }
+});

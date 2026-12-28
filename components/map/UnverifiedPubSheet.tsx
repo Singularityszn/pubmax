@@ -24,6 +24,9 @@ import VenueHygiene from "@/components/map/VenueHygiene";
 import VenueListedBuilding from "@/components/map/VenueListedBuilding";
 import VenueWikidataHistory from "@/components/map/VenueWikidataHistory";
 import VenueSheetPriceEntry from "@/components/map/inspector/VenueSheetPriceEntry";
+import { reviewedBaseClub } from "@/lib/ukBaseClubs";
+import { ClubMenuNote } from "@/components/drinks/ClubMenuNote";
+import { PubHappyHour } from "@/components/offers/MapOfferIndex";
 import VenueDealPrices from "@/components/map/VenueDealPrices";
 import DealPriceComposer from "@/components/map/DealPriceComposer";
 import ListedPriceLine from "@/components/map/inspector/ListedPriceLine";
@@ -387,7 +390,7 @@ function PublishedBaseMenu({ pub, drinks, open, onToggle, currency = "GBP" }: {
         {open ? "Hide drinks menu" : "Drinks menu"}
       </Button>
       <div id="base-pub-drinks">
-        {open ? <BaseMenuBasket key={pub.id} venueId={pub.id} food={[]} drinks={drinks} currency={currency} /> : null}
+        {open && pub.kind !== "club" ? <BaseMenuBasket key={pub.id} venueId={pub.id} food={[]} drinks={drinks} currency={currency} /> : null}
         {open ? <BaseDrinkMenu drinks={drinks} venueKind={pub.kind} venueId={pub.id} place={pub} venueName={pub.name} currency={currency} /> : null}
       </div>
     </div>
@@ -399,7 +402,60 @@ function supportsInvitation(pub: UkBasePub): boolean {
     && isNationalBaseVenueId(pub.id) && isPublicRankablePub(pub);
 }
 
-export default function UnverifiedPubSheet({
+function ClubSheet({ pub, experienceLens = "all", drinkLensCategory = null, onExpand }: UnverifiedPubSheetProps) {
+  const [open, setOpen] = useState(false);
+  const expand = useContext(VenueSheetExpandContext) ?? onExpand;
+  const { menu } = useBaseSheetEvidence(pub.id);
+  const drinks = menuInView(menu, pub.id, experienceLens, drinkLensCategory);
+  const club = reviewedBaseClub(pub.id);
+  const venue = slimVenueToPin({
+    id: pub.id, name: pub.name, kind: "club", lat: pub.lat, lng: pub.lng, borough: "", cheapestPrice: null,
+  });
+  const { currentShareFeedback, shareVenue } = useVenueShare(venue, null, formatSelectionHint(pub.lat, pub.lng));
+  return (
+    <div className="unverifiedPub clubSheet">
+      <div className="unverifiedPubHead">
+        <span className="unverifiedPubTag">{club ? `Club · ${club.city}` : "Club"}</span>
+        <UnverifiedPubName pub={pub} />
+        <p className="unverifiedPubAddress"><MapPin size={14} aria-hidden="true" />{club?.shortAddress ?? pub.address}</p>
+      </div>
+      <div className="unverifiedPubActions" aria-label="Club actions">
+        <Button variant="secondary" asChild>
+          <a href={venueDirectionsUrl(pub, null)} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${pub.name}`}
+            onClick={(event) => {
+              countVenueSignal(pub.id, "directions");
+              walkOnMap(event, venue);
+            }}>
+            <MapPin size={14} aria-hidden="true" /> Directions
+          </a>
+        </Button>
+        <Button variant="secondary" aria-label={`Share ${pub.name}`} onClick={() => { void shareVenue(); }}>
+          <Share2 size={14} aria-hidden="true" /> Share
+        </Button>
+        <Button variant="secondary" asChild>
+          <Link href={`/pubs/${encodeURIComponent(pub.id)}`} prefetch={false}>Club page</Link>
+        </Button>
+      </div>
+      {currentShareFeedback && <p role={currentShareFeedback.tone === "error" ? "alert" : "status"}>{currentShareFeedback.text}</p>}
+      {club && "menu" in club && <p className="unverifiedPubSource"><ClubMenuNote club={club} /></p>}
+      <PublishedBaseMenu pub={pub} drinks={drinks} open={open} onToggle={() => {
+        if (!open) expand?.();
+        setOpen(!open);
+      }} />
+      {experienceLens === "all" && !drinkLensCategory && <PubHappyHour venueId={pub.id} />}
+      <p className="unverifiedPubSource">
+        Club location from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>, ODbL. <DataCreditsLink />
+      </p>
+    </div>
+  );
+}
+
+export default function UnverifiedPubSheet(props: UnverifiedPubSheetProps) {
+  useVenueSheetOpened(props.pub.id, "uk_base");
+  return props.pub.kind === "club" ? <ClubSheet key={props.pub.id} {...props} /> : <PubSheet {...props} />;
+}
+
+function PubSheet({
   pub,
   priceRequested = false,
   onExpand,
@@ -412,9 +468,6 @@ export default function UnverifiedPubSheet({
   drinkLensCategory = null,
 }: UnverifiedPubSheetProps) {
   const { user, loading: authLoading, configured: authConfigured } = useAuth();
-  // The base-layer half of the release funnel's third step, through the one
-  // hook the curated sheet uses.
-  useVenueSheetOpened(pub.id, "uk_base");
   const [dealComposerOpen, setDealComposerOpen] = useState(false);
   const { overlay, places, osm, listed, menu } = useBaseSheetEvidence(pub.id);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);

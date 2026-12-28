@@ -27,6 +27,7 @@ export function normalizeOsmPubElement(
 
 /** An `amenity=pub` with a position and no `name` tag. It never carries a name. */
 export interface UnnamedOsmPub {
+  nameEvidence?: string;
   osmId: string;
   amenity: "pub";
   lat: number;

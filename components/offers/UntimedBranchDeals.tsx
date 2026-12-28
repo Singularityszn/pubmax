@@ -3,6 +3,13 @@ import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { offerReviewEndsAt } from "@/lib/operatorOffers";
 import type { UntimedBranchOffers, UntimedDeal } from "@/lib/branchSpecialOffers";
 
+function MultiBuy({ title, choices }: { title: string; choices: readonly string[] }) {
+  return <details className="pubOfferChoices">
+    <summary>{title} · {choices.length} {choices.length === 1 ? "choice" : "choices"}</summary>
+    <ul>{choices.map(choice => <li key={choice}>{choice}</li>)}</ul>
+  </details>;
+}
+
 function Deal({ item }: { item: UntimedDeal }) {
   return <>
     <strong className="pubOfferTitle">{item.title}</strong>
@@ -18,20 +25,44 @@ function Deal({ item }: { item: UntimedDeal }) {
 // The caller looks the branch up, so this file carries no offer dataset to the browser.
 export function UntimedBranchDeals({ branch }: { branch: UntimedBranchOffers }) {
   const clock = useLiveClock(60_000);
-  const checked = Date.parse(branch.checkedAt);
-  const expires = offerReviewEndsAt(checked);
-  const boundaries = Number.isFinite(expires) ? [{
-    startsAt: (clock?.getTime() ?? 0) < checked ? branch.checkedAt : undefined,
-    endsAt: new Date(expires).toISOString(),
-  }] : [];
-  const now = useListingBoundaryClock(boundaries, clock?.getTime() ?? 0);
-  if (!clock || !Number.isFinite(expires) || now < checked || now >= expires) return null;
-  const [first, ...more] = branch.deals;
+  // A second menu must not extend a discount checked on a different page.
+  const base = clock?.getTime() ?? 0;
+  const reviews = branch.deals.flatMap((item) => {
+    const date = item.checkedAt ?? branch.checkedAt;
+    const checked = Date.parse(date);
+    // A seasonal menu can end before the normal review deadline.
+    const reviewEnd = offerReviewEndsAt(checked);
+    const expires = item.endsAt === undefined ? reviewEnd : Math.min(reviewEnd, Date.parse(item.endsAt));
+    const end = new Date(expires);
+    if (!Number.isFinite(end.getTime())) return [];
+    return [{ item, checked, expires, startsAt: base < checked ? date : undefined, endsAt: end.toISOString() }];
+  });
+  const now = useListingBoundaryClock(reviews, base);
+  if (!clock) return null;
+  const visible = reviews.filter(({ checked, expires }) => checked <= now && now < expires).map(({ item }) => item);
+  // Keep each link with its terms when one pub advertises offers on different pages.
+  const separateLinks = visible.some((item) => item.url);
+  const source = branch.source;
+  const [first, ...more] = separateLinks && source
+    ? visible.map((item) => ({ ...item, url: item.url ?? source }))
+    : visible;
   if (!first) return null;
 
   const chain = branch.chainTerms;
   const heading = chain ? "Drink deals" : "Special offers";
   const count = `${more.length} more ${more.length === 1 ? "deal" : "deals"}`;
+  if (branch.venueName || first.choices) return <section className="pubOfferBlock" aria-label={heading}>
+    <h3>{heading}</h3>
+    <p className="pubOfferNote">{branch.notice}</p>
+    {[first, ...more].map(item => item.choices
+      ? <MultiBuy key={item.title} title={item.title} choices={item.choices} />
+      : <div className="pubOfferDay" key={item.title}><Deal item={item} /></div>)}
+    <div className="pubOfferActions">
+      <a href={branch.source} target="_blank" rel="noopener noreferrer">
+        {branch.venueName ? `Check offers with ${branch.venueName}` : "Check the offer list"}
+      </a>
+    </div>
+  </section>;
   return <section className="pubOfferBlock" aria-label={heading}>
     <h3>{heading}</h3>
     <p className="pubOfferNote">{branch.notice}</p>
@@ -48,8 +79,8 @@ export function UntimedBranchDeals({ branch }: { branch: UntimedBranchOffers }) 
         </div>
       </>}
     </details>}
-    {!chain && <div className="pubOfferActions">
-      <a href={branch.source} target="_blank" rel="noopener noreferrer">Check {more.length ? "offers" : "offer"} with the pub</a>
+    {!chain && !separateLinks && <div className="pubOfferActions">
+      <a href={branch.source} target="_blank" rel="noopener noreferrer">Check {more.length ? "offers" : "offer"} with the venue</a>
     </div>}
   </section>;
 }

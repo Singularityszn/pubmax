@@ -1,3 +1,4 @@
+import { reviewedBaseClub } from "@/lib/ukBaseClubs";
 import type { NearPriceTrustItem } from "@/lib/nearPriceTrustEvidence";
 import { isUkBaseId, type UkBasePub } from "@/lib/ukBasePubs";
 import type { VenueSignal } from "@/lib/venueSignal";
@@ -24,7 +25,7 @@ type BaseLoggedPint = Pick<NearPriceTrustItem, "venueId" | "price" | "observedAt
 /** The logged pints of the UK layer that the open map read with a sheet or with the reader's own log. */
 export function knownBasePints(signals: ReadonlyMap<string, VenueSignal> | null | undefined): BaseLoggedPint[] {
   return [...(signals ?? [])].flatMap(([venueId, signal]): BaseLoggedPint[] => {
-    if (!isUkBaseId(venueId)) return [];
+    if (!isUkBaseId(venueId) || reviewedBaseClub(venueId)) return [];
     const day = (at: number | null | undefined) => (at ? new Date(at).toISOString() : null);
     if (signal.latestContributorPrice !== null) {
       const confirmed = signal.communityCorroborated === false ? {} : { confirmed: true as const };
@@ -40,7 +41,9 @@ const NO_PINTS: ReadonlyMap<string, readonly BaseLoggedPint[]> = new Map();
 export function pintsByBasePub(answer: readonly BaseLoggedPint[], known: readonly BaseLoggedPint[]): ReadonlyMap<string, readonly BaseLoggedPint[]> {
   if (answer.length + known.length === 0) return NO_PINTS;
   const pints = new Map<string, BaseLoggedPint[]>();
-  for (const pint of [...known, ...answer]) pints.set(pint.venueId, [...(pints.get(pint.venueId) ?? []), pint]);
+  for (const pint of [...known, ...answer]) {
+    if (!reviewedBaseClub(pint.venueId)) pints.set(pint.venueId, [...(pints.get(pint.venueId) ?? []), pint]);
+  }
   return pints;
 }
 
@@ -62,5 +65,5 @@ export function basePubsWithLoggedPints(pubs: UkBasePub[], logged: ReadonlyMap<s
 
 /** The recorded pint that a pin and a list row print: the logged one leads the listed one. */
 export function basePubPint(pub: UkBasePub): readonly [pence: number, day: string, ...rest: unknown[]] | undefined {
-  return pub.loggedPint ?? pub.listedPint;
+  return pub.kind === "club" ? undefined : pub.loggedPint ?? pub.listedPint;
 }
