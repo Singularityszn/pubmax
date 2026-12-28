@@ -104,6 +104,25 @@ async function bookStock(venueId: string, accountId: string, tabId: string, key:
   if (moves.length > 0) await pubStockStore().move(venueId, accountId, moves);
 }
 
+/**
+ * One change to a tab at a time, as the row lock in `change_pub_tab_stock` gives: the stock is booked between the
+ * revision check and the write, so a second change must not read the tab in that gap.
+ */
+const turns = new Map<string, Promise<unknown>>();
+async function inTurn<T>(tabId: string, work: () => Promise<T>): Promise<T> {
+  const earlier = turns.get(tabId);
+  const mine = (async () => {
+    await earlier?.catch(() => {});
+    return work();
+  })();
+  turns.set(tabId, mine);
+  try {
+    return await mine;
+  } finally {
+    if (turns.get(tabId) === mine) turns.delete(tabId);
+  }
+}
+
 async function seenTabs(venueId: string): Promise<Held[]> {
   const { ids, writers } = await pubRows(venueId);
   return held.filter((row) => ids.includes(row.venueId) && writers.includes(row.writtenBy));
@@ -134,7 +153,7 @@ const memoryStore: PubTabsStore = {
     held.push(row);
     return shown(row);
   },
-  async change(venueId, accountId, id, revision, key, next) {
+  change: (venueId, accountId, id, revision, key, next) => inTurn(id, async () => {
     const row = (await pubRows(venueId)).writers.includes(accountId) ? (await seenTabs(venueId)).find((other) => other.id === id) : undefined;
     if (!row) return { outcome: "missing" };
     const seen = shown(row);
@@ -153,7 +172,7 @@ const memoryStore: PubTabsStore = {
       closedAt: wanted.status === "open" ? null : new Date().toISOString(),
     });
     return { outcome: "saved", tab: shown(row) };
-  },
+  }),
 };
 
 // ── Supabase ─────────────────────────────────────────────────────────────────
