@@ -96,7 +96,7 @@ export default function DealLayer({ map, london, open, active, close, area }: {
   const ready = Boolean(map && view && tick && pubs);
   return <>
     {active && map && ready && <DealMarkers map={map} live={live} />}
-    {open && <StoryDialog label="Drink deals" className="mapDealsDialog" onClose={dismiss}>
+    {open && <StoryDialog captureEscape label="Drink deals" className="mapDealsDialog" onClose={dismiss}>
       <header>
         <h2>Drink deals</h2>
         <IconButton aria-label="Close deals" variant="ghost" onClick={dismiss}><X size={20} /></IconButton>
