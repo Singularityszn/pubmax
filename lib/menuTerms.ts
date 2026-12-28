@@ -19,7 +19,111 @@ const cavells = "venue-uk-w103835230";
 const leedsBar = "https://napoleons-casinos.co.uk/the-casinos/leeds/food-and-drink/drinks-menu/";
 const ciderAndShandy = new Set(["ASPALL CYDER", "CARLING BLACK FRUITS", "CARLING SHANDY", "WORTHINGTONS SHANDY"]);
 
+const waitingRoom = "venue-uk-w884349986";
+const sparklingWines = new Set([
+  "PROSECCO BRUT, RUGGERI, ITALY", "PROSECCO BRUT ROSE, RUGGERI, ITALY", "SASSOMORO, RED SPARKLING,ITALY",
+]);
+
+type SampleList = {
+  url: string;
+  note: string;
+  wine?: string[];
+  coffee?: string[];
+  columns?: "espresso" | "draught";
+};
+
+const wineGlasses = ["125ml", "175ml", "250ml"];
+const pilot = "venue-uk-w1080938531";
+const notsa = "venue-uk-n4693974643";
+const craswall = "venue-uk-w211193269";
+const georgeStreet = "venue-uk-n2100296385";
+const georgeStreetMenu = "https://www.slugandlettuce.co.uk/bars/edinburgh-george-street/menus";
+const sampleLists = new Map<string, SampleList>([
+  [craswall, {
+    url: "https://static1.squarespace.com/static/60282abe95d3831c8dd4aced/t/6aadbea0ebacdc5f43ce8795/1789771424107/Updated%2BDrinks%2BMenu%2B%281%29.pdf",
+    note: "The Bull’s Head in Craswall published this sample drinks menu in September 2026. Check today’s prices with the pub.",
+    wine: ["500ml", "750ml"],
+  }],
+  ["venue-uk-w1364461483", {
+    url: "https://static1.squarespace.com/static/5c6a86d57fdcb81f0e8e3569/t/688a4c7c271c40687881b072/1753894012819/10.png",
+    note: "The Boxing Hare publishes a sample wine list. Glasses hold 175ml and carafes hold 500ml.",
+    wine: ["175ml", "500ml carafe"],
+  }],
+  [pilot, {
+    url: "https://www.thepilotfolkestone.co.uk/pdfs/thepilot_menu_drinks-hot.pdf",
+    note: "The Pilot’s sample menus include winter drinks. The selection depends on season and availability.",
+    coffee: ["Cortardo", "Butterscotch Latte"],
+  }],
+  [notsa, {
+    url: "https://notsarestaurants.co.uk/wp-content/uploads/2026/11/Notsa-Christmas-Cocktails-2026-Web.pdf",
+    note: "Notsa’s Christmas 2026 menu lists cocktails at £9.95 each or two for £15. Check dates and availability with the bar.",
+  }],
+  ["venue-uk-w1272117720", {
+    url: "https://grouseandale.com/wp-content/uploads/GA-wine-list.pdf",
+    note: "The Grouse & Ale sample wine list dates from May 2025. Prices include VAT.",
+    wine: wineGlasses,
+  }],
+  ["venue-uk-n1746078376", {
+    url: "https://foxandgooseinnexmoor.co.uk/docLib/16/uploads/published/7468/FoxAndGooseInnParracombeSampleWineList-2024-09-24.pdf",
+    note: "The Fox and Goose sample wine list dates from September 2024. Check today’s prices with the pub.",
+    wine: [...wineGlasses, "750ml Bottle", "200ml Bottle"],
+  }],
+  ["venue-uk-w437152055", {
+    url: "https://waggonhalam.co.uk/wp-content/uploads/sites/171/2026/07/The-Waggon-Sample-Wine-List.pdf",
+    note: "The Waggon’s sample wine list dates from July 2026. Check prices and availability with the pub.",
+    wine: wineGlasses,
+  }],
+  ["venue-uk-w91895083", {
+    url: "https://www.thelongsarms.com/menu/wine-menu/",
+    note: "The Longs Arms publishes a sample wine list. Prices and availability can change.",
+    wine: ["125ml", "175ml"],
+  }],
+  ["venue-uk-w675202280", {
+    url: "https://www.redlioncheveley.com/menu",
+    note: "The Red Lion publishes a sample menu. Check prices and availability with the pub.",
+    coffee: ["Liqueur Coffee"],
+  }],
+  ["venue-uk-n1037254664", {
+    url: "https://felinfachgriffin.co.uk/More_about_wine.aspx",
+    note: "The Felin Fach Griffin lists example wines. Ask which measure each price covers.",
+  }],
+  ["venue-uk-w533356969", {
+    url: "https://www.walnuttreeworlington.co.uk/assets/walnut-breaky-for-pdf-postld-2024.pdf",
+    note: "The Walnut Tree’s sample breakfast menu dates from August 2024. It asks for orders before 11am. Check breakfast hours with the pub.",
+    coffee: ["Decaff"],
+  }],
+  ["venue-uk-n400789627", {
+    url: "https://www.theswordinnhand.co.uk/assets/img/dessert-menu-october-2026.png",
+    note: "The Sword Inn Hand lists these drinks on its sample dessert menu. The 10% service charge is optional. Espresso sizes are not stated.",
+    coffee: ["The Sword Inn Hand Irish Coffee", "Liqueur Coffee"],
+    columns: "espresso",
+  }],
+  ["venue-uk-w1078778803", {
+    url: "https://theroyaloaktetbury.co.uk/drinks-menu",
+    note: "The Royal Oak publishes a sample drinks menu. It gives two draught prices without naming the sizes.",
+    wine: wineGlasses,
+    columns: "draught",
+  }],
+  ["venue-uk-w1076489846", {
+    url: "https://www.thebushinnmorwenstow.com/menu",
+    note: "The Bush Inn publishes a sample wine list. Ask which wines are available today.",
+    wine: [...wineGlasses, "20cl mini"],
+  }],
+]);
+
+export function isSampleCoffee(venueId: string, url: string | null, label: string): boolean {
+  const sample = sampleLists.get(venueId);
+  return sample?.url === url && sample.coffee?.includes(label) === true;
+}
+
 export function venueMenuNote(venueId: string | undefined): string | null {
+  if (venueId === georgeStreet) {
+    return "The July 2026 George Street menu advertises 50% off cocktails, including alcohol-free and sharing options. Prices are as printed. Check the discount with the bar.";
+  }
+  if (venueId) {
+    const sample = sampleLists.get(venueId);
+    if (sample) return sample.note;
+  }
   if (venueId === "venue-uk-w849476803") return "These prices are from The Rostrevor Inn, home of Crawford’s Bar at 33–35 Bridge Street.";
   if (venueId === napoleons) return "Napoleons is for visitors aged 18 and over. Register at reception. Bring photo ID if you look under 25. Ask about entry charges.";
   if (venueId === johnnys) return "These prices are from July 2022. Johnny’s opens for events and private hire. Check opening times and ticket requirements before visiting.";
@@ -54,6 +158,8 @@ export function venueMenuNote(venueId: string | undefined): string | null {
 
 // These sources supply menu prices only. An optional service charge on its own does not restrict a regular price.
 const menus = new Map([
+  ["https://www.thepilotfolkestone.co.uk/pdfs/thepilot_menu_cocktails.pdf", pilot],
+  ...Array.from(sampleLists, ([id, sample]) => [sample.url, id] as const),
   ["https://johnnys-morecambe.com/wp-content/uploads/2022/07/WEB_JNY006_drink_V2.pdf", johnnys],
   ["https://noelsbar.co.uk/wp-content/uploads/2026/07/Noels-Cocktail-2026-Final-web_compressed.pdf", noels],
   ["https://noelsbar.co.uk/wp-content/uploads/2026/07/Noels-Cocktail-2026-web_compressed.pdf", noels],
@@ -78,7 +184,11 @@ const menus = new Map([
   ["https://www.theritzlondon.com/content/uploads/2026/06/The-Rivoli-Bar-Secret-Garden-Menu-Drinks.pdf", rivoli],
 ]);
 
-export function menuOnlyVenue(sourceUrl: unknown, drinkLabel: unknown): string | undefined {
+export function menuOnlyVenue({ sourceUrl, drinkLabel, category, servingSize }: Record<string, unknown>): string | undefined {
+  // Only the measured wines and priced bottles on this list have ordinary prices.
+  if (sourceUrl === georgeStreetMenu && (category !== "wine" || servingSize === "Not stated")) return georgeStreet;
+  if (sourceUrl === "https://chezburtonwaitingroom.com/wine-list/" &&
+      typeof drinkLabel === "string" && sparklingWines.has(drinkLabel)) return waitingRoom;
   if (sourceUrl === leedsBar && typeof drinkLabel === "string" && ciderAndShandy.has(drinkLabel)) return napoleons;
   if (sourceUrl === "https://www.idealcollection.co.uk/app/uploads/2019/01/WH-Drinks-List-2.pdf" &&
       typeof drinkLabel === "string" && (drinkLabel === "Glass of Milk" || drinkLabel.startsWith("Cawston Press ") ||
@@ -94,6 +204,9 @@ function isSpirit(category: unknown): boolean {
 export function hasRestrictedMenuColumn(venueId: string, url: string, category: unknown, column: unknown): boolean {
   if (venueId === enstone) return category === "wine" && (column === 2 || column === 3);
   if (column !== 1 && column !== 2) return false;
+  const columns = sampleLists.get(venueId)?.columns;
+  if (columns === "espresso") return category === "coffee";
+  if (columns === "draught") return category === "beer" || category === "other";
   if (venueId === angelHouse) return category === "coffee";
   return venueId === woodstock && url === woodstockDrinks && isSpirit(category);
 }
@@ -101,6 +214,10 @@ export function hasRestrictedMenuColumn(venueId: string, url: string, category: 
 /** Keep measured drinks at these venues out of comparisons when extra terms apply. */
 export function hasRestrictedMenuMeasure(venueId: string, category: unknown, size: unknown): boolean {
   if (typeof size !== "string") return false;
+  if (venueId === waitingRoom) return category === "wine" && size === "200ml";
+  if (venueId === notsa) return category === "cocktail" && size === "Each";
+  if (venueId === craswall && size === "Pint") return category === "beer" || category === "other";
+  if (category === "wine" && sampleLists.get(venueId)?.wine?.includes(size)) return true;
   if (venueId === napoleons) return category === "other" && size === "Pint";
   if (venueId === northLane) return category === "wine" && ["125ml", "175ml", "200ml"].includes(size);
   if (venueId === noels) {
