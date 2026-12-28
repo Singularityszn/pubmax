@@ -31,8 +31,17 @@ function StockSection({ venueId, pubName, ask }: { venueId: string; pubName: str
   const { data, failed, refresh, at, began } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
   // A read the person asked for: they changed the list or pressed "Try again". `asked` is true until a read ends.
   // `stale` says that such a read failed and none has worked since, so the list may not show the person's change.
-  const [own, setOwn] = useState({ endedAt: at, asked: false, stale: false });
-  if (own.endedAt !== at) setOwn({ endedAt: at, asked: false, stale: failed && (own.asked || own.stale) });
+  // The day book sends the person here to act on a figure, and this section stays open behind Tonight through
+  // service. That is a read the person asked for too, so the line they land on is not an old one.
+  const [own, setOwn] = useState({ endedAt: at, asked: false, stale: false, turn: ask.turn });
+  if (own.endedAt !== at) setOwn({ ...own, endedAt: at, asked: false, stale: failed && (own.asked || own.stale) });
+  else if (own.turn !== ask.turn) setOwn({ ...own, turn: ask.turn, asked: true });
+  const read = useRef(ask.turn);
+  useEffect(() => {
+    if (read.current === ask.turn) return;
+    read.current = ask.turn;
+    refresh();
+  }, [ask.turn, refresh]);
   // A read that fails keeps the last list, with each count that is not saved and each "Retry".
   const { counts, tap, retry } = useStockCounts(venueId, data?.lines ?? null, began, refresh);
   const lines = useMemo(() => counts.map((count) => count.line), [counts]);
@@ -46,6 +55,7 @@ function StockSection({ venueId, pubName, ask }: { venueId: string; pubName: str
     setOwn((held) => ({ ...held, asked: true }));
     refresh();
   };
+
   // Only a pub whose list never loaded sees this in place of the screen. A later read that fails keeps the screen:
   // it says so in one line when the person asked for it, and says nothing when they did not.
   if (failed && !data) {
@@ -76,11 +86,12 @@ function StockSection({ venueId, pubName, ask }: { venueId: string; pubName: str
 function StockCount({ counts, onTap, onRetry, pubName, reloading, ask }: {
   counts: LineCount[]; onTap: (id: string, byTenths: number) => void; onRetry: (id: string) => void; pubName: string; reloading: boolean; ask: StockAsk;
 }) {
-  // A request that came before the count was on screen is still answered.
+  // A request that came before the count was on screen is still answered. It waits for the read it asked for, so
+  // focus lands on the figures as they are now, with "To order" back on screen.
   const section = useRef<HTMLElement>(null);
   const answered = useRef(0);
   useEffect(() => {
-    if (answered.current === ask.turn) return;
+    if (answered.current === ask.turn || reloading) return;
     answered.current = ask.turn;
     const place = section.current?.parentElement?.querySelector<HTMLElement>(ask.id ? `[data-line="${ask.id}"]` : "#business-orders") ?? section.current;
     place?.focus();

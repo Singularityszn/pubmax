@@ -220,3 +220,17 @@ it("sends one count for a tap that was not sent when the page closes, and then n
   expect(calls).toHaveLength(2);
   root = createRoot(node);
 });
+
+it("reads the list again when the day book sends the person to a line, and lands on the line as it is now", async () => {
+  // The page stayed open through service: another phone poured the keg down since this list was read.
+  await act(async () => { root.render(<BusinessStock venueId="pub-1" pubName="The Zed" ask={{ id: LINE.id, turn: 1 }} />); });
+  expect(sent("GET")).toHaveLength(2);
+  expect(node.textContent).toContain("Updating stock…");
+  await answer(sent("GET")[1]!, list(held(12, 9), STOUT));
+  expect(figure()).toBe("1.2");
+  expect(document.activeElement).toBe(node.querySelector(`[data-line="${LINE.id}"]`));
+  // The read it asked for fails: the person is told that the figures may be old.
+  await act(async () => { root.render(<BusinessStock venueId="pub-1" pubName="The Zed" ask={{ id: null, turn: 2 }} />); });
+  await answer(sent("GET")[2]!, null);
+  expect([told(), figure(), document.activeElement?.id]).toEqual([true, "1.2", "business-orders"]);
+});
