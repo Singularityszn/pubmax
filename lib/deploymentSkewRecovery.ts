@@ -233,16 +233,16 @@ export function recoverDeploymentSkew({
 /**
  * The recovery for a page that a service worker may hold. The wait for the
  * worker comes before the typed-text check, so the check and the reload are
- * one step and text typed during the wait is kept.
+ * one step and text typed during the wait is kept. The worker is told only
+ * when the recovery would reload.
  */
 export async function recoverHeldDeploymentSkew(
   input: DeploymentSkewRecoveryInput,
   expire: () => Promise<void> = expireHeldPage,
 ): Promise<DeploymentSkewRecoveryResult> {
-  const { clientDeploymentId, currentDeploymentId } = input;
-  if (clientDeploymentId && currentDeploymentId && clientDeploymentId !== currentDeploymentId && !input.isDirty()) {
-    await expire();
-  }
+  const { storage } = input;
+  const unchanged = storage && { getItem: (key: string) => storage.getItem(key), setItem: () => undefined };
+  if (recoverDeploymentSkew({ ...input, storage: unchanged, reload: () => undefined }) === "reloaded") await expire();
   return recoverDeploymentSkew(input);
 }
 

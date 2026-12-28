@@ -12,8 +12,10 @@
  * the CDN may hand one copy out. Across a deploy the shelf is older than the
  * network: the first return visit in that window shows the previous deploy's
  * document and its build-time prices, and its network answer refreshes the shelf.
- * A reload never gets the shelf early, and a page that reloads onto another
- * deployment first takes the save time off its shell (expireShelf).
+ * A reload that the browser marks gets the shelf only after a stall. Safari
+ * does not mark a reload that a script starts, so a page that reloads onto
+ * another deployment first takes the save time off its shell (expireShelf),
+ * and a page load waits for that to end.
  *
  *  - The static /app-entry document needs no other files. Reuse it for at
  *    most an hour. Its inline script reads the current city on every launch.
@@ -149,6 +151,10 @@
       }
     }
 
+    // The expiry in progress, then whether it failed. A page reloads a second
+    // after it asks, so its load can arrive before the cache write ends.
+    let expiring;
+
     // By client id. Kept in memory: a restarted worker answers no, and that
     // page stays as it is until its next wake check.
     const replaced = new Map();
@@ -244,7 +250,8 @@
         const port = event.ports?.[0];
         if (!port) return;
         if (event.data?.type === STALE_SAY) {
-          event.waitUntil(expireShelf().catch(() => undefined).then(() => port.postMessage(true)));
+          expiring = expireShelf().then(() => false, () => true);
+          event.waitUntil(expiring.then(() => port.postMessage(true)));
         }
         if (event.data?.type !== REPLACED_ASK) return;
         const answer = replaced.get(event.source?.id) ?? Promise.resolve(false);
@@ -254,10 +261,12 @@
       // The shelved shell that may answer this navigation now, or undefined
       // when it must wait for the network. `page` is the client this load
       // makes, the promise of its network answer being saved, and whether the
-      // load is a reload. A reload asks for the page as the host has it now.
+      // load is a reload. A reload asks for the page as the host has it now,
+      // so the shelf answers it only after a stall.
       async earlyAnswer(url, network, page) {
         if (url.pathname === "/offline.html" && url.search === "?areas=1") return this.offlineArea(url);
-        if (scope.navigator?.onLine === false || page?.reload) return;
+        if (scope.navigator?.onLine === false || await expiring) return;
+        const early = !page?.reload;
         if (url.pathname === "/" && url.search &&
             (!url.searchParams.size || ![...url.searchParams.keys()].every((key) => CAMPAIGN_KEYS.has(key)))) return;
         // Both the build-file check and the ordinary fallback use one deadline.
@@ -267,7 +276,7 @@
         void network.catch(() => { failed = true; });
         if (url.origin === scope.location.origin && url.pathname === "/app-entry" && !url.search) {
           const entry = await deps.matchShelf(url.href).catch(() => undefined);
-          if (entry?.ok && heldForMs(entry, Date.now()) <= SHELL_FRESH_FOR_MS["/map"]) return entry;
+          if (early && entry?.ok && heldForMs(entry, Date.now()) <= SHELL_FRESH_FOR_MS["/map"]) return entry;
           if (await afterStall(network)) return Response.redirect(new URL("/", url).href, 302);
           return undefined;
         }
@@ -281,12 +290,12 @@
         }
         if (home) {
           const stalled = afterStall(network);
-          const quick = await Promise.race([completeShell().catch(() => undefined), stalled.then(() => undefined)]);
+          const quick = early && await Promise.race([completeShell().catch(() => undefined), stalled.then(() => undefined)]);
           if (quick) return quick;
           failed = true;
           if (!(await stalled)) return;
         } else if (url.pathname === "/map") {
-          const quick = await completeShell();
+          const quick = early && await completeShell();
           if (quick) return quick;
         }
         if (!(await freshShelf(url)) || !(await afterStall(network))) return undefined;

@@ -205,7 +205,7 @@ describe("a return visit to the map", () => {
   // The deployment check reloads a page onto another build. The shelf still
   // holds the build the page leaves, and an answer from it would use up the
   // one reload and leave the page there.
-  it("never answers a reload from the shelf, nor the page load after a page says that it leaves its build", async () => {
+  it("answers a reload only after a stall, and never the page load after a page says that it leaves its build", async () => {
     const network = stalledNetwork();
     const { listeners, records } = rolloutWorkerHarness({
       entries: { [SHELF]: [["/map", shelvedShell(MAP_HTML, MINUTE_MS)]], [ASSETS]: held() },
@@ -218,15 +218,22 @@ describe("a return visit to the map", () => {
       fetchListener,
       { method: "GET", mode: "navigate", cache: "no-cache", url: "https://pubmaxxing.com/map" } as Request,
     );
-    expect(await settledWithin(reload.response!, pastTheStall)).toBe(false);
+    expect(await settledWithin(reload.response!, TIMEOUT_MS - 1)).toBe(false);
+    expect(await settledWithin(reload.response!, 2)).toBe(true);
+    expect(await ((await reload.response) as Response).clone().text()).toBe(MAP_HTML);
 
-    await new Promise((answered) => {
+    // Safari does not mark a reload that a script starts, and the page does
+    // not wait for the answer for more than a second.
+    const answered = new Promise((answer) => {
       listeners.get("message")!({
         data: { type: "pubmax:held-page-stale" },
-        ports: [{ postMessage: answered }],
+        ports: [{ postMessage: answer }],
         waitUntil: () => undefined,
       });
     });
+    const unmarked = navigate(fetchListener, "/map");
+    expect(await settledWithin(unmarked.response!, pastTheStall)).toBe(false);
+    await answered;
     // Still held, for a visit with no network. It has no save time.
     const kept = records.get(SHELF)?.get("https://pubmaxxing.com/map")?.response;
     expect(await kept?.clone().text()).toBe(MAP_HTML);
@@ -236,7 +243,7 @@ describe("a return visit to the map", () => {
     expect(await settledWithin(next.response!, pastTheStall)).toBe(false);
     network.resolve(basic("the next build's map"));
     expect(await ((await next.response) as Response).text()).toBe("the next build's map");
-    await Promise.all([...reload.lifetime, ...next.lifetime]);
+    await Promise.all([...reload.lifetime, ...unmarked.lifetime, ...next.lifetime]);
   });
 
   it("never answers a town map from the shared shelf at once", async () => {

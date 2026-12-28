@@ -158,6 +158,7 @@ describe("deployment skew recovery", () => {
     expire.mockImplementation(async () => {});
     await expect(recoverHeldDeploymentSkew(input, expire)).resolves.toBe("reloaded");
     expect(expire).toHaveBeenCalledTimes(2);
+    await expect(recoverHeldDeploymentSkew(input, expire)).resolves.toBe("guarded");
     await expect(recoverHeldDeploymentSkew({ ...input, currentDeploymentId: "build-a" }, expire)).resolves.toBe("same");
     expect(expire).toHaveBeenCalledTimes(2);
     expect(reload).toHaveBeenCalledTimes(1);
