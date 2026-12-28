@@ -16,8 +16,9 @@
 // customer names never reaches a store.
 //
 // A DAY IS READ DAY FIRST, as the UK writes it, or year first with the year in
-// four digits. That is a fixed rule, not a reading of the sheet. A year in two
-// digits that could lead or end the day is refused, not read.
+// four digits. That is a fixed rule, not a reading of the sheet. Only a day
+// written with dashes and a year in two digits can hold its year first
+// ("20-12-25"), so when it reads both ways it is refused, not read.
 
 import { packFromWords } from "@/lib/packMaths";
 import { cleanCostLine, costLineKey, PACK_HINT, type CostLineInput } from "@/lib/pubCosts";
@@ -182,13 +183,14 @@ function realDay(year: number, month: number, day: number): string | null {
 
 /** The oldest day an invoice a pub costs from can have. */
 const oldestDay = (today: string) => `${Number(today.slice(0, 4)) - YEARS_BACK}${today.slice(4)}`;
-/** A day written with a year in two digits that is an invoice day read day first and read year first: "20-12-25". */
+/** A day written with dashes and a year in two digits that is an invoice day read day first and read year first: "20-12-25". */
 const TWO_DAYS = "two days";
 
 /**
  * A day as a sheet writes it, as YYYY-MM-DD: "2026-12-03", "2026/12/03", "03/12/2026", "3.12.26", "01-12-26", "3 Dec 2026" or "Dec 3 2026".
- * Numbers are day first unless a year in four digits leads. A YEAR IN TWO DIGITS IS NOT GUESSED: when the first two digits
- * could be the year of an invoice day too, the answer is TWO_DAYS and the row is left out. "01-12-26" reads, because 2001 is no such year.
+ * Numbers are day first unless a year in four digits leads. A slash or a dot is always day first: "20/12/25" is 20 Dec 2025.
+ * DASHES WITH A YEAR IN TWO DIGITS ARE NOT GUESSED, because a year-first day takes that form: when the first two digits could be the
+ * year of an invoice day too, the answer is TWO_DAYS and the row is left out. "01-12-26" reads, because 2001 is no such year.
  */
 function readDay(typed: string, today: string): string | null {
   const text = typed.trim().replace(/[ T]\d{1,2}:\d{2}(:\d{2})?$/, "");
@@ -197,7 +199,7 @@ function readDay(typed: string, today: string): string | null {
   if (yearFirst) return realDay(Number(yearFirst[1]), Number(yearFirst[3]), Number(yearFirst[4]));
   const numbers = /^(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})$/.exec(text);
   if (numbers) {
-    const led = numbers[1]!.length === 2 && numbers[4]!.length === 2 ? realDay(year(numbers[1]!), Number(numbers[3]), Number(numbers[4])) : null;
+    const led = numbers[2] === "-" && numbers[1]!.length === 2 && numbers[4]!.length === 2 ? realDay(year(numbers[1]!), Number(numbers[3]), Number(numbers[4])) : null;
     return led && led <= today && led >= oldestDay(today) ? TWO_DAYS : realDay(year(numbers[4]!), Number(numbers[3]), Number(numbers[1]));
   }
   const dayFirst = /^(\d{1,2})[ -]([a-z]{3,9})[ -](\d{4}|\d{2})$/i.exec(text);

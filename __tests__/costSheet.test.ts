@@ -284,7 +284,6 @@ describe("a row that does not read", () => {
     ["Guinness,11 gal keg,2,142.50,20-12-25", '"20-12-25" could be two days. Write the year in four digits, like 25/12/2026.'],
     ["Guinness,11 gal keg,2,142.50,26-11-20", '"26-11-20" could be two days. Write the year in four digits, like 25/12/2026.'],
     ["Guinness,11 gal keg,2,142.50,26-12-03", '"26-12-03" could be two days. Write the year in four digits, like 25/12/2026.'],
-    ["Guinness,11 gal keg,2,142.50,20/12/25", '"20/12/25" could be two days. Write the year in four digits, like 25/12/2026.'],
     // Only a gap of thousands reads in a figure: 25 20 is not twenty-five pounds twenty, and not 2520.
     ["Guinness,11 gal keg,2,25 20,03/12/2026", '"25 20" is not a cost. Write it like 25.20.'],
     ["Guinness,11 gal keg,2,1 20.50,03/12/2026", '"1 20.50" is not a cost. Write it like 25.20.'],
@@ -304,9 +303,10 @@ describe("a row that does not read", () => {
     expect(read(sheet, { columns }).lines.map((line) => line.invoiceDate)).toEqual(days.map(() => "2026-12-03"));
     expect(read("Product,Pack,Qty,Cost,Date\nAle,firkin,1,80.00,1 Sept 2026\nMild,firkin,1,80.00,28/12/2016", { columns }).lines.map((line) => line.invoiceDate)).toEqual(["2026-09-01", "2016-12-28"]);
     // A year in two digits is read day first when the year cannot lead: 2001, 2015 and 2029 are no invoice years today, and there is no 31st month.
-    const short = ["01-12-26", "15.12.26", "29/11/26", "26-11-20 ", "3-12-26", "20/31/25"];
+    // Only dashes can hold a year first. A slash or a dot is the UK's day first, also when its first two digits could be a year.
+    const short = ["01-12-26", "15.12.26", "29/11/26", "26-11-20 ", "3-12-26", "20/31/25", "20/12/25", "20.12.25", "26/11/20"];
     const dated = read(`Product,Pack,Qty,Cost,Date\n${short.map((day, at) => `Ale ${at},firkin,1,80.00,${day}`).join("\n")}`, { columns });
-    expect(dated.lines.map((line) => line.invoiceDate)).toEqual(["2026-12-01", "2026-12-15", "2026-11-29", "2026-12-03"]);
+    expect(dated.lines.map((line) => line.invoiceDate)).toEqual(["2026-12-01", "2026-12-15", "2026-11-29", "2026-12-03", "2025-12-20", "2025-12-20", "2020-11-26"]);
     expect(dated.problems.map((problem) => problem.reason)).toEqual(['"26-11-20" could be two days. Write the year in four digits, like 25/12/2026.', '"20/31/25" is not a day we can read. Write it like 25/12/2026.']);
   });
 
