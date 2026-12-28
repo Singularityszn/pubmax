@@ -179,7 +179,7 @@ export default async function StationPage({ params }: Props) {
       kicker={`London · Zone ${station.zone}`}
       title={title}
       titleId="stationHeading"
-      share={{ title: `Pubs near ${stationDisplayName(station.name)}`, path: `/stations/${slug}` }}
+      share={{ title: `Pubs near ${stationDisplayName(station.name)}`, path: `/stations/${slug}` as Route }}
       lede={cheapest ? <><CheapestAnswerText answer={cheapest} />{stale ? " Check this older price at the bar." : null}</> : answer}
       mapHref={mapHref ?? "/map"}
       mapLabel={!mapHref ? "Open the map" : pubs.length ? "Show this pint on the map" : "Show the closest place"}

@@ -17,11 +17,16 @@ export default function GuideShare({ label, title, path, text, copyOnDesktop }: 
     <Button type="button" variant="secondary" disabled={status === "busy"} onClick={async () => {
       setStatus("busy");
       try {
-        const outcome = copyOnDesktop
-          ? await (await import("@/lib/pintShareAction")).shareLinkOrCopy(
-              { title, text, path, surface: "guide" }, { origin: PRODUCTION_SITE_ORIGIN })
-          : await shareNightObject({ title, text, url, surface: "guide" });
-        setStatus(outcome === "copied" || outcome === "failed" ? outcome : null);
+        if (copyOnDesktop) {
+          const { shareLinkOrCopy } = await import("@/lib/pintShareAction");
+          const outcome = await shareLinkOrCopy(
+            { title, text, path, surface: "guide" }, { origin: PRODUCTION_SITE_ORIGIN },
+          );
+          setStatus(outcome === "copied" || outcome === "failed" ? outcome : null);
+        } else {
+          const outcome = await shareNightObject({ title, text, url, surface: "guide" });
+          setStatus(outcome === "failed" ? outcome : null);
+        }
       } catch {
         setStatus("failed");
       }
