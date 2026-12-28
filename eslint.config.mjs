@@ -290,6 +290,17 @@ const eslintConfig = [
     rules: { "first-load/imports": "error" },
   },
   {
+    // fast-check 5 returns a promise from fc.assert. A call that is neither
+    // awaited nor returned lets a failing property pass its test.
+    files: ["__tests__/**/*.{ts,tsx}", "e2e/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": ["error", {
+        selector: "ExpressionStatement > CallExpression[callee.object.name='fc'][callee.property.name='assert']",
+        message: "Await fc.assert. fast-check 5 returns a promise, so an unawaited property cannot fail its test.",
+      }],
+    },
+  },
+  {
     // Schema-generated output grows with migrations, not hand-written module complexity.
     files: ["types/database.ts"],
     rules: { "max-lines": "off" },
