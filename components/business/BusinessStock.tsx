@@ -79,7 +79,8 @@ function StockSection({ venueId, pubName }: { venueId: string; pubName: string }
   );
 }
 
-type Pending = { key: string; countTenths: number; failed: boolean };
+/** A count that is not saved yet. `from` is what the line held when the count began. */
+type Pending = { key: string; countTenths: number; failed: boolean; from: number };
 
 function StockCount({ venueId, lines, onCount, onLine, refresh, reloading, around, orders }: {
   venueId: string; lines: StockLine[]; onCount: (id: string, key: string, countTenths: number, lastMove: number | undefined) => void; onLine: (line: StockLine) => void;
@@ -118,6 +119,12 @@ function StockCount({ venueId, lines, onCount, onLine, refresh, reloading, aroun
       if (saved !== undefined) seen.current.set(id, saved);
       // The line moved on another phone. Show what it holds now, and drop the taps made on the old figure.
       const now = response?.status === 409 ? answer?.details?.line : null;
+      // The line moved, and it holds what this count began on: the move was this phone's own delivery, or it changed
+      // nothing. The count stands, so it goes again on the newer move. A line that keeps its newest move is not sent again.
+      if (now && (now.onHandTenths ?? now.countTenths ?? 0) === sent.from && now.lastMove > (seen.current.get(id) ?? 0)) {
+        seen.current.set(id, now.lastMove);
+        continue;
+      }
       if (now) {
         seen.current.set(id, now.lastMove);
         window.clearTimeout(waiting.current.get(id));
@@ -146,11 +153,12 @@ function StockCount({ venueId, lines, onCount, onLine, refresh, reloading, aroun
     // A tap counts from what the line holds now, so a delivery since the last count is not lost.
     const next = Math.min(STOCK_TENTHS_MAX, Math.max(0, (line.onHandTenths ?? line.countTenths ?? 0) + byTenths));
     const key = stockLineKey(line.name, line.pack);
+    const begun = unsaved.current.get(line.id);
     // A count begins on the figure the line shows, and keeps that move until it saves. A read may since have brought
     // another phone's delivery: a tap that named it as seen would save the old figure over it.
-    if (unsaved.current.get(line.id)?.key !== key) seen.current.set(line.id, line.lastMove ?? 0);
+    if (begun?.key !== key) seen.current.set(line.id, line.lastMove ?? 0);
     setMovedId((held) => (held === line.id ? null : held));
-    update(line.id, { key, countTenths: next, failed: false });
+    update(line.id, { key, countTenths: next, failed: false, from: begun?.key === key ? begun.from : line.onHandTenths ?? line.countTenths ?? 0 });
     window.clearTimeout(waiting.current.get(line.id));
     waiting.current.set(line.id, window.setTimeout(() => void save(line.id), SAVE_AFTER_MS));
   }

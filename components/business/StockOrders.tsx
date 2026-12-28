@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import SaveTrouble from "@/components/business/SaveTrouble";
 import StockStepper from "@/components/business/StockStepper";
 import {
-  attemptKey, isHeld, movedOrder, newestMoves, onStockList, orderEntries, orderStateWords, savedOrder, withArrival, withOrder,
+  attemptKey, isHeld, movedOrder, onStockList, orderEntries, orderStateWords, savedOrder, withOrder,
   type OrderEntry,
 } from "@/components/business/stockLoop";
 import type { StockLoop } from "@/components/business/useStockLoop";
@@ -76,10 +76,10 @@ export default function StockOrders({ venueId, lines, pubName, loop, hold }: {
   }
   function arrived(order: SupplierOrder, received: Record<string, number>) {
     const body = { venueId, id: order.id, revision: order.revision, received: Object.entries(received).map(([lineKey, packs]) => ({ lineKey, packs })) };
-    const since = newestMoves(lines);
+    // The answer does not say whether this request booked the packs or another phone did first. So the screen adds
+    // nothing itself: the read after the save brings what each line holds.
     return saves.start(order.id, { path: ORDERS, method: "PATCH", body }, () => {
       loop.changeOrders((held) => withOrder(held, movedOrder(order, "received", now(), received)));
-      loop.changeStock((held) => withArrival(held, received, since));
       kept(order.id);
       setReceiving(null);
     });

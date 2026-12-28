@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   attemptKey, isHeld, moveWords, movedOrder, onStockList, orderEntries, orderStateWords, saveGate, savedOrder, stockReads,
-  newestMoves, stockSaves, withArrival, withMove, withOrder, type Answer, type SaveRequest,
+  stockSaves, withMove, withOrder, type Answer, type SaveRequest,
 } from "@/components/business/stockLoop";
 import type { SupplierOrder } from "@/lib/pubOrders";
 import { cleanAttemptKey, stockLineKey, type BusinessStock, type StockLine } from "@/lib/pubStock";
@@ -188,23 +188,16 @@ describe("an arrival", () => {
   const stock: BusinessStock = { ready: true, record: true, fromInvoices: 0, lines: [line("a", "Guinness", "Fennel & Hart", 5), line("b", "Mild", "Arbour", null)] };
   const guinness = stockLineKey("Guinness", "11 gal keg");
 
-  it("adds the packs that arrived to the line, leaves a line with no count not counted, and says which line left the list", () => {
-    const since = newestMoves(stock.lines);
-    const arrival = { [guinness]: 2, [stockLineKey("Mild", "11 gal keg")]: 1, [stockLineKey("Porter", "11 gal keg")]: 4 };
-    const next = withArrival(stock, arrival, since);
-    expect(next.lines.map((row) => row.onHandTenths)).toEqual([25, null]);
-    expect(withMove(stock, "a", -20, since.get("a")!).lines[0]!.onHandTenths).toBe(0);
+  it("adds a delivery made here to its line once, leaves a line with no count not counted, and says which line left the list", () => {
+    const since = stock.lines[0]!.lastMove;
+    expect(withMove(stock, "a", 20, since).lines.map((row) => row.onHandTenths)).toEqual([25, null]);
+    expect(withMove(stock, "b", 20, 0).lines.map((row) => row.onHandTenths)).toEqual([5, null]);
+    expect(withMove(stock, "a", -20, since).lines[0]!.onHandTenths).toBe(0);
     // A read that landed while the save was out already holds the delivery. It is not added a second time.
     const readAgain = { ...stock, lines: stock.lines.map((row) => (row.id === "a" ? { ...row, onHandTenths: 25, lastMove: row.lastMove + 1 } : row)) };
-    expect(withArrival(readAgain, arrival, since)).toEqual(readAgain);
-    expect(withMove(readAgain, "a", 20, since.get("a")!)).toEqual(readAgain);
+    expect(withMove(readAgain, "a", 20, since)).toEqual(readAgain);
     expect(onStockList({ lineKey: guinness }, stock.lines)).toBe(true);
     expect(onStockList({ lineKey: stockLineKey("Porter", "11 gal keg") }, stock.lines)).toBe(false);
-  });
-
-  it("leaves two lines of one product for the server to choose between", () => {
-    const twice = { ...stock, lines: [stock.lines[0]!, { ...stock.lines[0]!, id: "a2" }] };
-    expect(withArrival(twice, { [guinness]: 2 }, newestMoves(twice.lines))).toEqual(twice);
   });
 
   it("records what arrived on the order, short lines too, and reads whole packs only", () => {

@@ -79,6 +79,11 @@
   flex-basis: 100%;
 }
 
+/* OK and Retry are short words: each still gets a full-size target. */
+.businessStock .businessLink {
+  min-width: var(--control-height);
+}
+
 /* The pressed line or order takes focus when its form goes. It is a place, not a control. */
 .businessStock [data-home]:focus {
   outline: none;
