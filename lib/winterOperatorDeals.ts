@@ -25,6 +25,7 @@ export const winterOperatorDeals: PubOffer[] = [
     title: "50p off selected pints and wine",
     terms: "Fridays from 17:00 until closing. Save 50p on a pint of lager, cider or ale, or a medium or large glass of wine.",
     windows: [{ days: [5], start: "17:00", end: "00:00" }],
+    dayDeals: [{ days: [5], title: "Fish and chips with wine for two for £35", terms: "Friday lunch and evening. Two large fish and chips with a bottle of fizz or house red or white.", source: "https://www.royaloakcornwall.com/whats-on/", checkedAt: "2026-12-26T01:42:09.564Z" }, { days: [5], title: "Bottle of fizz for £15.99", terms: "Standard or rosé. Available all day and night on Friday.", source: "https://www.royaloakcornwall.com/whats-on/", checkedAt: "2026-12-26T01:42:09.564Z" }],
     exceptions: holidays,
   },
   {
@@ -89,6 +90,9 @@ export const winterOperatorDeals: PubOffer[] = [
     title: "£3.50 real ale or £5 lager pints",
     terms: "Choose a pint of real ale for £3.50 or Limping Fox Lager for £5. Cocktails are two for one.",
     windows: [{ days: [2, 3, 4, 5], start: "16:00", end: "19:00" }],
+    dayDeals: [
+      { days: [3], title: "Free pint or glass of wine with a burger or pizza", terms: "Order any burger or pizza. Choose a pint of LF Lager or a glass of house wine.", checkedAt: "2026-12-26T01:37:42.749Z" },
+    ],
     exceptions: holidays,
   },
   {
@@ -104,6 +108,7 @@ export const winterOperatorDeals: PubOffer[] = [
     dayDeals: [
       { days: [4, 5] },
       { days: [2], title: "The rest of the wine bottle free", terms: "Buy two large glasses of wine on Tuesday and get the rest of the bottle free." },
+      { days: [3], title: "Cruzcampo for £6", terms: "No size specified.", checkedAt: "2026-12-26T01:37:59.981Z" },
     ],
     exceptions: holidays,
   },
@@ -168,7 +173,11 @@ export const winterOperatorDeals: PubOffer[] = [
     checkedAt: "2026-12-19T10:24:56.842Z",
     title: "£5 HITW Lager pints on jam night",
     terms: "During Tuesday’s live band jam from 20:00. Beavertown cans are three for £10 and rum punch is two for one.",
-    windows: [], dayDeals: [{ days: [2] }],
+    windows: [], dayDeals: [
+      { days: [2] },
+      { days: [2], title: "Beavertown · 3 cans for £10", terms: "Tuesday jam night only, from 8pm. No end time supplied.", checkedAt: "2026-12-26T02:07:41.714Z" },
+      { days: [2], title: "Two for one on rum punch", terms: "Tuesday jam night only, from 8pm. No end time supplied.", checkedAt: "2026-12-26T02:07:41.714Z" },
+    ],
     exceptions: holidays,
   },
   {

@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 
-import { createElement, type ComponentProps } from "react";
+import { act, createElement, type ComponentProps } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import TonightClient from "@/app/tonight/TonightClient";
+import VibesWalks from "@/app/tonight/VibesWalks";
 import { AuthContext, useAuth, type AuthContextValue } from "@/components/auth/authContext";
 import { fetchThingsToDo } from "@/lib/citymcp/client";
 import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
@@ -199,6 +201,26 @@ describe("Tonight's completed server document", () => {
     expect(nights("signed-out").textContent).toContain("Sign in to see your nights.");
     // A place with its own start has no walk, in the server document as in the settled page.
     expect(nights("unresolved", { city: "manchester" }).querySelector(".vibesWalkPoster")).toBeNull();
+  });
+
+  it.each([true, false])("keeps the plan link a person holds when the session answers (primary %s)", async (primary) => {
+    const walks = [{
+      id: "strand", tab: "A walk", name: "The Strand stroll", area: "Covent Garden", walkMinutes: 6,
+      stops: [{ id: "venue-walk-one", name: "The Walk Arms", drink: null, priceGbp: 5.2, imageUrl: null }],
+    }];
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(VibesWalks, { walks, primary: true, early: true })));
+    const held = host.querySelector<HTMLAnchorElement>(primary ? "a.vibesWalkLead" : "a.vibesWalkHeld")!;
+    held.focus();
+
+    await act(async () => root.render(createElement(VibesWalks, { walks, primary, early: false })));
+
+    expect(host.querySelectorAll("a[href*='mode=build'], a[href='/plan']")).toHaveLength(1);
+    expect(document.activeElement).toBe(held);
+    expect(held.isConnected).toBe(true);
+    await act(async () => root.unmount());
+    host.remove();
   });
 
   it("credits only the football-data.org fixture among the lane rows", () => {

@@ -1,3 +1,5 @@
+import * as regional from "@/lib/regionalOfferTerms";
+import * as menu from "@/lib/winterMenuTerms";
 import type { PubOffer } from "@/lib/operatorOffers";
 
 // These branches have no confirmed holiday schedule.
@@ -220,8 +222,8 @@ export const decemberOffers: PubOffer[] = [
     source: "https://barreldropnottingham.co.uk/",
     title: "50p off cask pints and £1 off selected beers",
     terms: "Save £1 on pints of Only Tomorrow pale, Helles lager or London Black porter. Also £1 off spritzes.",
-    windows: [{ days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00" }],
-    dayDeals: [{ days: [0] }],
+    windows: [{ days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00" }, { days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00", dealId: "double-a-house-spirit-for-1-extra", title: "Double a house spirit for £1 extra", terms: "House spirits only. The base drink costs extra.", source: "https://barreldropnottingham.co.uk/", checkedAt: "2026-12-25T23:27:12.462Z" }],
+    dayDeals: [{ days: [0] }, { days: [0], title: "Double a house spirit for £1 extra", terms: "House spirits only. The base drink costs extra.", source: "https://barreldropnottingham.co.uk/", checkedAt: "2026-12-25T23:27:12.462Z" }],
     exceptions: holidays,
   },
   {
@@ -236,7 +238,7 @@ export const decemberOffers: PubOffer[] = [
       { days: [4], start: "16:00", end: "23:00" },
       { days: [5], start: "13:00", end: "19:00", title: "Friday beers and frozen cocktails for £5", terms: "Beers and frozen cocktails cost £5 each. Check the selection and measures at the bar.", source: "https://www.thebarrelproject.co.uk/", checkedAt: "2026-12-19T09:10:25.643Z" },
     ],
-    dayDeals: [{ days: [4], title: "Thursday frozen cocktails for £5", terms: "Available all evening. Flavours change regularly. Ask the bar when the offer starts.", source: "https://www.thebarrelproject.co.uk/", checkedAt: "2026-12-19T09:10:25.643Z" }],
+    dayDeals: regional.barrelProjectDays,
     exceptions: holidays,
   },
   {
@@ -597,27 +599,23 @@ export const decemberOffers: PubOffer[] = [
       { days: [0], start: "19:00", end: "20:00", title: "Two Tiempo tequila cocktails for £16.50",
         terms: "Sunday happy hour.", source: "https://www.thedukewanstead.com/home/sunday-happy-hour/" },
     ],
-    dayDeals: [
-      { days: [1], title: "£5 pints", terms: "Monday Club. Craft and cask ales all day.",
-        source: "https://www.thedukewanstead.com/home/monday-club/" },
-    ],
+    dayDeals: regional.dukeWansteadDays,
     exceptions: holidays,
   },
   {
-    venueId: "venue-uk-n4238430911",
-    name: "The Commercial",
+    venueId: "venue-uk-n4238430911", name: "The Commercial",
     area: "Scarborough", town: "Scarborough",
     address: "83 Falsgrave Road, Scarborough YO12 5EG",
     lat: 54.2772469, lng: -0.4129799,
     checkedAt: "2026-12-17T09:35:06.073Z",
     source: "https://www.commercialscarborough.co.uk/drinks",
-    title: "Two cocktails for £10.90",
-    terms: "Choose two from the cocktail menu. Venom is excluded. Subject to availability.",
+    title: "Two cocktails for £10.90", terms: "Choose two from the cocktail menu. Venom is excluded. Subject to availability.",
     windows: [
       { days: [0, 1, 2, 3, 4, 5, 6], start: "12:00", end: "00:00" },
       { days: [4, 5, 6], start: "17:00", end: "20:00", title: "£19 bottle of prosecco",
         terms: "L’Evento Prosecco or Rosé. Buy two large glasses of wine and get the rest of that bottle free." },
     ],
+    dayDeals: menu.commercialScarboroughDayDeals,
     exceptions: holidays,
   },
   {
@@ -748,18 +746,18 @@ export const decemberOffers: PubOffer[] = [
     ],
   },
   {
-    venueId: "venue-bri-1o203s4",
-    name: "The Gallimaufry",
-    area: "Bristol",
+    venueId: "venue-bri-1o203s4", name: "The Gallimaufry", area: "Bristol",
     town: "Bristol",
     address: "26-28 Gloucester Road, Bristol BS7 8AL",
-    lat: 51.4716714,
-    lng: -2.5926632,
+    lat: 51.4716714, lng: -2.5926632,
     checkedAt: "2026-12-17T15:03:25.193Z",
     source: "https://www.thegallimaufry.co.uk/food-drink/",
     title: "£8 cocktails",
     terms: "Choose any cocktail from the drinks list.",
     windows: [{ days: [1, 2, 3, 4], start: "16:00", end: "20:00" }],
+    dayDeals: [
+      { days: [1, 2, 3, 4, 5], title: "Hot drinks for £2", terms: "Excludes chai, mocha and hot chocolate.", checkedAt: "2026-12-26T06:16:12.726Z" },
+    ],
     exceptions: holidays,
   },
   {
