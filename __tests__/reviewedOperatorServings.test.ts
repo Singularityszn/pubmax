@@ -180,6 +180,36 @@ it("shows both d’A bottles only from the reviewed Corner House wine list", () 
   }
 });
 
+const craswallList = "https://static1.squarespace.com/static/60282abe95d3831c8dd4aced/t/6aadbea0ebacdc5f43ce8795/1789771424107/Updated%2BDrinks%2BMenu%2B%281%29.pdf";
+const boxingHareList = "https://static1.squarespace.com/static/5c6a86d57fdcb81f0e8e3569/t/688a4c7c271c40687881b072/1753894012819/10.png";
+const georgeStreet = "https://www.slugandlettuce.co.uk/bars/edinburgh-george-street/menus";
+const edinburghBar = "venue-uk-n2100296385";
+
+it.each([
+  reading("venue-uk-w211193269", craswallList, "beer", "Butty Bach Wye Valley Brewery, Herefordshire, 4.5%", 5.5, "Pint"),
+  reading("venue-uk-w211193269", craswallList, "other", "Gasping Goose Cider, Medium Dry Newton Court, Leominster, 4.8%", 6, "Pint"),
+  reading("venue-uk-w1364461483", boxingHareList, "wine", "Trebbiano, Ponte Pietra, Veneto, Italy 2024", 19, "500ml carafe"),
+  reading(edinburghBar, georgeStreet, "cocktail", "Mojito", 13.75),
+  reading(edinburghBar, georgeStreet, "alcohol-free", "ELDERFLOWER FIZZ", 7.45),
+  reading(edinburghBar, georgeStreet, "shot", "Lip Sharer (Tequila Rose)", 23, "6 shots"),
+])("retains the printed $drinkLabel amount on its menu without ranking it", (row) => {
+  expect(isValidUkPriceBundleRow(row)).toBe(true);
+  expect(venueDisplayMenuUpdates([row])).toMatchObject([{ drinkName: row.drinkLabel, priceGbp: row.priceGbp }]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+  expect(listedBeerPintRow(row)).toBe(false);
+  expect(isRecordedPintPrice(row)).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, menuOnly: undefined })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, venueId: "venue-uk-w884349986" })).toBe(false);
+});
+
+it("keeps the George Street wine glass separate from the cocktail discount", () => {
+  const wine = reading(edinburghBar, georgeStreet, "wine", "Calaveras Verdejo Viura Blanco", 5.6, "175ml");
+  const glass = { ...wine, menuOnly: undefined };
+  expect(isValidUkPriceBundleRow(glass)).toBe(true);
+  expect(namedBundleMenuUpdates([glass])).toMatchObject([{ priceGbp: 5.6, servingSize: "175ml" }]);
+  expect(isValidUkPriceBundleRow({ ...glass, category: "cocktail" })).toBe(false);
+});
+
 const letchworth = "https://chezburtonwaitingroom.com/wine-list/";
 const swordDesserts = "https://www.theswordinnhand.co.uk/assets/img/dessert-menu-october-2026.png";
 

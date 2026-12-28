@@ -526,7 +526,7 @@ function hasValidEstimateArgument(row: Record<string, unknown>): boolean {
 
 function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
   const clubPrice = reviewedBaseClub(row.venueId) || isClubMenuSource(row.sourceUrl);
-  const restrictedVenue = menuOnlyVenue(row.sourceUrl, row.drinkLabel);
+  const restrictedVenue = menuOnlyVenue(row);
   if (row.menuOnly === undefined) return !clubPrice && !restrictedVenue;
   if (row.menuOnly !== true || row.standing !== "listed" ||
       !isNonEmptyString(row.drinkLabel) || !isNonEmptyString(row.observedAt) || !Number.isFinite(Date.parse(row.observedAt))) return false;
