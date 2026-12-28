@@ -27,7 +27,7 @@ import { boundedJson } from "@/lib/boundedRequest.server";
 import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
 import { addStockFromInvoices, countStockLine, readBusinessStock, readStockMoves, recordStockMove } from "@/lib/businessStock.server";
 import { log } from "@/lib/log";
-import { cleanCountAttempt, cleanSeenMove, cleanStockLine, cleanStockTenths, STOCK_LINES_MAX } from "@/lib/pubStock";
+import { cleanCountAttempt, cleanSeenMove, cleanStockLine, cleanStockTenths, isLineKey, STOCK_LINES_MAX } from "@/lib/pubStock";
 import { pubStockStore, stockNotReady } from "@/lib/pubStockStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 
@@ -46,7 +46,6 @@ const FULL = () => publicApiError(`A list holds ${STOCK_LINES_MAX} lines. Remove
 const INVALID_MOVE = () => publicApiError("Send a delivery or waste, how many packs, and a key for the attempt.", "INVALID_STOCK_MOVE", 400);
 const NO_LINE = () => publicApiError("Choose a line.", "INVALID_REQUEST", 400);
 
-const isLineKey = (key: unknown): key is string => typeof key === "string" && key.length > 0 && key.length <= 170;
 
 function failed(error: unknown, line: string): Response {
   if (stockNotReady(error)) return publicApiError("Stock is not ready yet.", "STOCK_NOT_READY", 503);

@@ -3,13 +3,14 @@ import "server-only";
 // Server-only by construction: it imports planStore, so it can never end up in
 // a client bundle.
 
+import { guestHostAsYou } from "@/lib/guestPlan";
 import type { PlanState } from "@/lib/plan";
 import {
   buildPlanPrivacyPreview,
   memberProjection,
   type PlanVisibilityProjection,
 } from "@/lib/planPrivacy";
-import { planSeatToken } from "@/lib/planSeatAccount.server";
+import { planSeatToken, type ACCOUNTLESS_SEAT_ROUTES } from "@/lib/planSeatAccount.server";
 import { planMemberSeatResult } from "@/lib/planStore";
 import type { VibeTally } from "@/lib/vibeTally";
 
@@ -24,8 +25,9 @@ import type { VibeTally } from "@/lib/vibeTally";
  *
  * It still fails CLOSED. The member projection is returned only when the
  * request carries a capability that resolves to an active host/guest identity;
- * no capability, a missing, expired, revoked or wrong-plan identity, or a
- * claimed seat without its own signed-in account each degrade to the preview
+ * no capability, a missing, expired, revoked or wrong-plan identity, a
+ * claimed seat without its own signed-in account, or a seat with no account on
+ * a route that names no read for it each degrade to the preview
  * (lib/planSeatAccount.server.ts). A seat or account check that could not run
  * answers its retryable 503 with no member data, so a member is not told the
  * Plan is private. The privacy-safe preview therefore has
@@ -40,6 +42,8 @@ export type ResolvePlanProjectionInput = {
   planId: string;
   state: PlanState;
   vibeTally?: VibeTally | null;
+  /** The read this route gives a seat with no account. Default: that seat gets the preview. */
+  accountless?: keyof typeof ACCOUNTLESS_SEAT_ROUTES;
   /** Test seam only; defaults to the real store lookup. */
   seatLookup?: SeatLookup;
 };
@@ -49,14 +53,15 @@ export async function resolvePlanProjection({
   planId,
   state,
   vibeTally = null,
+  accountless,
   seatLookup = planMemberSeatResult,
 }: ResolvePlanProjectionInput): Promise<PlanVisibilityProjection | { response: Response }> {
   const preview = () => buildPlanPrivacyPreview(state, vibeTally);
 
   try {
-    const seat = await planSeatToken(request, planId, undefined, { read: true, seatLookup });
+    const seat = await planSeatToken(request, planId, undefined, { read: true, accountless, seatLookup });
     if ("response" in seat) return seat;
-    return seat.identity ? memberProjection(state) : preview();
+    return seat.identity ? memberProjection(guestHostAsYou(state, seat.identity.memberId)) : preview();
   } catch {
     // Any lookup failure is treated as unauthenticated — never leak on error.
     return preview();

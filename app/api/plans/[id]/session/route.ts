@@ -15,7 +15,8 @@ import {
   attachPlanMemberSession,
   planMemberCookieCapability,
 } from "@/lib/planMemberCapability";
-import { planSeatToken } from "@/lib/planSeatAccount.server";
+import { GUEST_PLAN_ASK_STATUS } from "@/lib/guestPlan";
+import { planClaimAsked, planSeatToken } from "@/lib/planSeatAccount.server";
 import { planMemberIdentityResult } from "@/lib/planStore";
 import { PLAN_IDEMPOTENCY_ERROR, planMutationIdempotencyKey } from "@/lib/planMutationHttp";
 
@@ -27,7 +28,7 @@ const PLAN_ACCOUNT_RECOVERY_PER_IP_LIMIT = 200;
 export async function GET(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404, { details: { active: false } });
-  const seat = await planSeatToken(request, id, undefined, { read: true });
+  const seat = await planSeatToken(request, id, undefined, { read: true, accountless: "session-read" });
   if ("response" in seat) return seat.response;
   if (!seat.identity) return jsonNoStore({ active: false }, { status: 200 });
   return jsonNoStore({
@@ -45,7 +46,7 @@ export async function POST(request: Request, context: Context): Promise<Response
 
   const { id } = await context.params;
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404, { details: { active: false } });
-  const seat = await planSeatToken(request, id, undefined, { read: "exchange" });
+  const seat = await planSeatToken(request, id, undefined, { read: "exchange", accountless: "session-exchange" });
   if ("response" in seat) return seat.response;
   if (!seat.token) return publicApiError("That Plan link is not valid.", "PLAN_SESSION_REQUIRED", 401, { details: { active: false } });
   if (!seat.identity) return publicApiError("That Plan link is no longer active.", "PLAN_SESSION_FORBIDDEN", 401, { details: { active: false } });
@@ -204,7 +205,12 @@ export async function PUT(request: Request, context: Context): Promise<Response>
       403,
     );
   }
-  const outcome = await claimPlanMembership(
+  const asked = await planClaimAsked(request, id, token);
+  if (asked === "too-large") return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
+  if (asked === false) {
+    return publicApiError("Ask to keep this Plan first.", "PLAN_ACCOUNT_CLAIM_ASK", GUEST_PLAN_ASK_STATUS);
+  }
+  const outcome = asked === null ? "error" : await claimPlanMembership(
     id,
     seat.memberId,
     auth.identity.id,

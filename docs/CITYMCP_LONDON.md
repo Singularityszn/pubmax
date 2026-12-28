@@ -129,11 +129,6 @@ leak into the client.
   before calling `get_place`; hides entirely if no confident match, or on
   any upstream error. Uses a generation-token pattern so rapid sheet
   switches never race a stale dossier onto a newly-selected venue.
-- **`components/discovery/TonightNearbyLane.tsx`** — Discover "Tonight
-  nearby" lane that reads `/api/citymcp/things-to-do?window=tonight`. Cards
-  deep-link into the London map when the upstream attached coordinates +
-  place id, else the source URL, else no CTA. Hides the section when the
-  upstream returns no opportunities or errors.
 
 ## What NOT to rebuild
 

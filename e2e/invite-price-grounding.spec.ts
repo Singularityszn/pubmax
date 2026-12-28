@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "./helpers/ownClientIp";
 import { closeAfterApiSettles, closeSettledPages, completeRealPlanHostOnboarding, planReadHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
 
-// Saving a Plan needs an account the server verifies, so a real host makes
+// Each Plan here belongs to an account the server verifies, so a real host makes
 // each plan in its own context on the disposable Plan auth runner.
 const hostContexts: BrowserContext[] = [];
 const hosts: Array<Awaited<ReturnType<typeof seedRealPlanHost>>> = [];

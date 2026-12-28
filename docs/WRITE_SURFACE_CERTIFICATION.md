@@ -45,6 +45,7 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `DELETE app/api/business/stock`
 - `PATCH app/api/business/stock`
 - `POST app/api/business/stock`
+- `POST app/api/business/import`
 - `DELETE app/api/business/rewards`
 - `POST app/api/business/rewards`
 - `DELETE app/api/check-ins`
@@ -1142,6 +1143,63 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   everyone but the pub's verified operator with one 403. An order id from
   another pub changes nothing.
 
+### `app/api/business/import` - a pub brings its stock list or its costs in
+
+- **Route / methods:** `POST app/api/business/import` reads cells pasted from
+  a spreadsheet, or the text of a CSV file, as a stock list or as supplier
+  costs. For stock, without `confirm` it answers what the sheet reads as and
+  writes nothing. With `confirm: true` it reads the sheet again and writes
+  the rows that read. For costs it has one call, described below.
+  `GET app/api/business/export` gives the same operator each list back as a
+  CSV file.
+- **What it writes:** the same private stock rows (0333) as the stock route
+  above, through `pubStockStore`, so the limit, the one line for each product
+  and the account that wrote a row hold as they do there. A count from the
+  sheet is saved by `pubStockStore().count` as a first count only, with its
+  `count` move (0344), and only on a line nothing has moved on. A line the pub
+  holds is never changed. Only the fields in `lib/pubImport.ts` leave the
+  sheet. A column with no field, such as customer names, is dropped before
+  any store is called, and the sheet's text is not kept or logged. It writes
+  no drink price, no sale and no customer.
+- **Costs: a cost is never stored from an inference.** With `kind: "costs"`
+  the request carries every answer, and the route refuses it with
+  `ANSWER_NEEDED` when one is absent: how the cells are split, the first cost
+  row, the column of the product and the cost by position, the column of the
+  pack, the number in a pack, the supplier, the number of packs and the date
+  or `null` for each, the pack, the supplier and the date of every row when
+  there is no such column, what the cost is for (one pack, one single unit,
+  or all the packs on the row, which needs the number of packs), whether VAT
+  is in the figure, with its rate, and what a comma in a figure is when a
+  cost or a number of packs holds one. Every figure on a sheet is read the
+  one way. `lib/costSheet.ts` reads no heading. It works each line out from
+  those answers, and the screen runs the same function to show the lines.
+  The screen starts with no answer chosen for what the cost is for, VAT or
+  the comma, and it takes the first two back when their column changes. The
+  number in a pack comes from its own column, from the count the pack writes
+  or, for a pack that names one keg or bottle, is one. A row that gives none
+  is left out when the cost is for one single unit. The request also carries
+  `shown`, the London day, line count and sum of the preview. The route stores
+  nothing when its own reading differs. `key` names the attempt.
+  `reserveRateLimit` holds it for ten minutes, so the same attempt writes
+  once, and a fault before any line is stored gives the key back. A second
+  reservation lets one sheet write at a time for a pub, so two sheets at one
+  moment cannot both add a line (`IMPORT_BUSY`). When a configured shared
+  reservation is unavailable, the import returns 503 before writing. The lines go through
+  `addCostLines` into the same private cost lines (0332) as the costs route.
+  A line from a sheet is new when the pub holds no line with its day, cost,
+  quantity, product, pack and supplier. Only the six parts of a cost line
+  leave the sheet.
+- **Validation:** `lib/pubImport.ts` returns a row that does not read with
+  its reason and never guesses one. When two columns could be one part of a
+  line, that part goes in `missing` and no row is read until the operator
+  names the column. A line then passes `cleanStockLine`, the stock form's own
+  rule. A sheet holds at most 200,000 characters and 500 rows.
+- **Rate limit (boundary):** `isLimited` per account: 20 a minute, for the
+  previews an operator makes while correcting a column.
+- **Auth stance:** the account comes from the session. `operatedPub` refuses
+  everyone but the pub's verified operator with one 403, on the import and on
+  the export.
+
 ### `app/api/table-requests` - a crew asks a pub for a table
 
 - **Route / method:** The POST checks below apply only when
@@ -1393,6 +1451,15 @@ commit.
   It declines a `pending` or `accepted` proposal, so a moderator can undo acceptance.
   Other transitions return 409 `CONFLICT` without changing the proposal or its fact.
   A missing proposal returns 404 `NOT_FOUND`.
+- **A pub's own dated deal shows at once:** a deal with `onDate`
+  is accepted in the create request, by the same `decide` a moderator calls,
+  with the note `pub:published` (`publishesAtOnce` in `lib/operatorProposals.ts`;
+  ADR 0011, 27 December 2026 amendment). It publishes one operator fact and
+  nothing else: no price row, no pin, no ranking. A price, a correction, a
+  response, an event, a table or room opening and a deal with no day still wait for review. If the
+  publication fails, the proposal stays `pending`. The pending queue also lists
+  each such deal that is on now or to come, and a moderator's decline takes it
+  down. The pub takes it down itself through `DELETE app/api/business/nights`.
 - **Approved price:** a decision on a drink price also saves or hides the pub's
   own row in the community price store (`lib/savePubPint.server.ts`). That write
   follows the decision and is not in its transaction. If it fails, the route
@@ -1419,7 +1486,7 @@ commit.
   Published facts live in `public.operator_facts` (0217).
   [The permission matrix](security/PERMISSION_MATRIX.md) owns browser and service-role access.
   A keyless process uses memory. With Supabase configured, a failed creation or
-  durable decision returns retryable 503 `STORE_UNAVAILABLE`.
+  moderator decision returns retryable 503 `STORE_UNAVAILABLE`. If the automatic decision fails after creation, the route returns 201 with the pending proposal.
   The 0235 rollback removes only the function and preserves proposals and facts.
   Moderation then remains unavailable until the function returns or compatible code is deployed.
   The 0217 rollback drops the fact table and preserves proposal review statuses.

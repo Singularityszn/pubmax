@@ -13,7 +13,7 @@ export const STOCK_TENTHS_MAX = 9990;
 const NAME_MAX = 120;
 const SUPPLIER_MAX = 80;
 const PACK_MAX = 40;
-const LINE_KEY_MAX = 170;
+export const isLineKey = (key: unknown): key is string => typeof key === "string" && key.length >= 3 && key.length <= 170;
 const NOTE_MAX = 120;
 /** How many of a line's newest moves a pub reads. */
 export const STOCK_MOVES_SHOWN = 50;
@@ -36,7 +36,7 @@ export type StockMoveKind = "count" | "delivery" | "waste" | "sale" | "correctio
  * a delivery adds, waste takes away, and a correction does either. A sale
  * takes away, and A SALE ABOVE ZERO IS A RETURNED SALE: a drink that came off
  * a tab. A sale may be a part of a tenth, to six places, as the table holds
- * it. A SALE NEVER MAKES A COUNT STALE (`count` in lib/pubStockStore.ts), so
+ * it. A SALE NEVER MAKES A MANUAL COUNT STALE (`count` in lib/pubStockStore.ts), so
  * book a tab's drinks, and its put-backs, as sales and as nothing else.
  *
  * `key` NAMES THE ATTEMPT: 8 to 120 letters, digits and `:._-`. A line books
@@ -115,7 +115,7 @@ const SIGN_OF: Record<StockMove["kind"], (tenths: number) => boolean> = {
 export function cleanStockMove(raw: StockMove): StockMove | null {
   const tenths = Math.round(raw.tenths * MOVE_PLACES) / MOVE_PLACES;
   const note = raw.note === undefined ? undefined : cleanText(raw.note, NOTE_MAX);
-  if (typeof raw.lineKey !== "string" || raw.lineKey.length < 3 || raw.lineKey.length > LINE_KEY_MAX) return null;
+  if (!isLineKey(raw.lineKey)) return null;
   if (!Number.isFinite(tenths) || Math.abs(tenths) > STOCK_TENTHS_MAX || !SIGN_OF[raw.kind]?.(tenths)) return null;
   if (raw.orderId !== undefined && (raw.kind !== "delivery" || !UUID.test(raw.orderId))) return null;
   if (cleanAttemptKey(raw.key) === null || (raw.lineId !== undefined && !UUID.test(raw.lineId))) return null;
