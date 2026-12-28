@@ -132,7 +132,20 @@ const names = new Map<string, PrintedNames>([
   }],
 ]);
 
+const chesterCoffees = new Map<string, [slug: string, name: string, price: number]>([
+  ["venue-uk-n314177166", ["the-square-bottle", "Lavazza Coffee", 1.89]],
+  ["venue-uk-n344430488", ["the-old-harkers-arms", "Irish Coffee", 7.95]],
+  ["venue-uk-n392690198", ["the-coach-house", "Speciality coffee", 4.1]],
+  ["venue-uk-w278400324", ["architect-bar", "Cafetiere of Coffee", 4.25]],
+]);
+
 export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boolean {
+  if (row.lane === "listing-site" && row.publisher === "Out In Chester" && row.category === "coffee" &&
+      row.menuOnly && row.servingSize === "Not stated" && row.priceColumn === undefined) {
+    const coffee = chesterCoffees.get(row.venueId);
+    return !!coffee && row.sourceUrl === "https://outinchester.com/venues/" + coffee[0] &&
+      label === coffee[1] && row.priceGbp === coffee[2];
+  }
   if (row.lane !== "site-harvest" || !row.servingSize) return false;
   if (row.venueId === "venue-uk-w159256015" && row.sourceUrl === "https://oldcrowngirton.com/menus/drinks-menu.pdf" &&
       row.category === "wine" && (label === "d’A Viognier" || label === "d’A Malbec")) {

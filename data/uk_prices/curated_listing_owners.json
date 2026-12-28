@@ -6442,7 +6442,13 @@
       "receiptSha256": "efd5f79859ec024cc9b18d1b2feeaf6cc6c6188bd840f4078abefa63fbef3795",
       "publishedName": "City Tavern",
       "address": "32 Frodsham Street , CH1 3JL",
-      "readAt": "2026-12-26T03:09:11.593Z"
+      "readAt": "2026-12-26T03:09:11.593Z",
+      "otherReceipts": [
+        {
+          "receiptSha256": "8eb20c0f0e313e67f66db3ea31e30da85fb1b6db2d9ef1b40c75cfb884128532",
+          "readAt": "2026-12-28T12:42:44.728Z"
+        }
+      ]
     },
     "https://outinchester.com/venues/off-the-wall": {
       "venueId": "venue-uk-w1063397197",
@@ -6451,7 +6457,13 @@
       "receiptSha256": "16d31652e3af6f8249b64818ad53e97227b03b2fcb7ba9fb03157ea49bb1ac31",
       "publishedName": "Off The Wall",
       "address": "12 St John Street , CH1 1DA",
-      "readAt": "2026-12-26T03:09:59.440Z"
+      "readAt": "2026-12-26T03:09:59.440Z",
+      "otherReceipts": [
+        {
+          "receiptSha256": "b9cb0180a81130e02388d502f687a73ac19535a85d5ea129b75e93349bfaa36f",
+          "readAt": "2026-12-28T12:42:49.000Z"
+        }
+      ]
     },
     "https://outinchester.com/venues/popcorn-bar": {
       "venueId": "venue-uk-n347323590",
@@ -6460,7 +6472,13 @@
       "receiptSha256": "c40d6c548f23ddb018f359004d92f712a1ac1114cb3d33755f26a277d7acb117",
       "publishedName": "Popcorn Bar",
       "address": "4 The Exchange, St John Street , CH1 1DA",
-      "readAt": "2026-12-26T03:10:07.540Z"
+      "readAt": "2026-12-26T03:10:07.540Z",
+      "otherReceipts": [
+        {
+          "receiptSha256": "eef760e2d4473b98ff842137b29461a1e3b3d9beae5f7e0a06ba8dc0e7b507e9",
+          "readAt": "2026-12-28T12:42:53.245Z"
+        }
+      ]
     },
     "https://outinchester.com/venues/stanley-arms": {
       "venueId": "venue-uk-n393372292",
@@ -6478,7 +6496,13 @@
       "receiptSha256": "e60cc2b2ca291775139e536ffd16d183c93ddde6695d524a16690db5f2f090d4",
       "publishedName": "The Brewery Tap",
       "address": "52-54 Lower Bridge Street , CH1 1RU",
-      "readAt": "2026-12-26T03:09:19.451Z"
+      "readAt": "2026-12-26T03:09:19.451Z",
+      "otherReceipts": [
+        {
+          "receiptSha256": "52b01a6e77b737a0bf904bf3c6b786c0e54787bf1e52172caf4ce8a84321a081",
+          "readAt": "2026-12-28T12:43:01.830Z"
+        }
+      ]
     },
     "https://outinchester.com/venues/the-coach-house": {
       "venueId": "venue-uk-n392690198",
@@ -6496,7 +6520,13 @@
       "receiptSha256": "5d03e5bf50f2ac40c2d1b036cba3d5234c24629ecc80c037f203ab07e7d712e2",
       "publishedName": "The Dublin Packet",
       "address": "27 Northgate Street , CH1 2HA",
-      "readAt": "2026-12-26T03:08:30.370Z"
+      "readAt": "2026-12-26T03:08:30.370Z",
+      "otherReceipts": [
+        {
+          "receiptSha256": "ceeccb9fdb65d9c8358db8cacd5b74a3bfbd7e7e5f74d6018bed2d3535611fe6",
+          "readAt": "2026-12-28T12:43:10.383Z"
+        }
+      ]
     },
     "https://outinchester.com/venues/the-mill-at-upton": {
       "venueId": "venue-uk-w316082587",
@@ -6514,7 +6544,13 @@
       "receiptSha256": "58f1611d6cb309b5ebb0740d7557abb8ff7baff9a1fca2d44dddd104441e13c5",
       "publishedName": "The Mount Inn",
       "address": "11 The Mount, Boughton , CH3 5UD",
-      "readAt": "2026-12-26T03:09:31.499Z"
+      "readAt": "2026-12-26T03:09:31.499Z",
+      "otherReceipts": [
+        {
+          "receiptSha256": "96d8e586e26bd57714dc9aa4dd6031c52b1fe0213693f5bd6f9929734f70d13e",
+          "readAt": "2026-12-28T12:43:18.896Z"
+        }
+      ]
     },
     "https://outinchester.com/venues/the-oak-tree": {
       "venueId": "venue-uk-w1023610034",
@@ -6550,7 +6586,13 @@
       "receiptSha256": "4e89e007efddf99d3e802e70b9e62c050c18ec74e168e255230578fb3b19c60b",
       "publishedName": "The Pied Bull",
       "address": "57 Northgate Street , CH1 2HQ",
-      "readAt": "2026-12-26T03:09:07.493Z"
+      "readAt": "2026-12-26T03:09:07.493Z",
+      "otherReceipts": [
+        {
+          "receiptSha256": "2bf7927bf4c3233052aca1997501bc75987382bce75ac28ca3c705ba27ada4ec",
+          "readAt": "2026-12-28T12:43:35.732Z"
+        }
+      ]
     },
     "https://outinchester.com/venues/the-red-lion": {
       "venueId": "venue-uk-n392690180",
@@ -6568,7 +6610,13 @@
       "receiptSha256": "3f1513b264b049dbebaa2f400a25f68982fba1b54fe876cebac70067d72afc3e",
       "publishedName": "The Saddle Inn",
       "address": "21 Grosvenor Street , CH1 2DD",
-      "readAt": "2026-12-26T03:08:59.549Z"
+      "readAt": "2026-12-26T03:08:59.549Z",
+      "otherReceipts": [
+        {
+          "receiptSha256": "fc58587645c1610c81f88f459f50b94750d4c574de9c874c5a674b439567f6d5",
+          "readAt": "2026-12-28T12:43:44.288Z"
+        }
+      ]
     },
     "https://outinchester.com/venues/the-shropshire-arms": {
       "venueId": "venue-uk-n1782385386",
@@ -6577,7 +6625,13 @@
       "receiptSha256": "df5003c41de59cc76bc8805e15c718deed163e01576dabe7c4edf9f303e8c069",
       "publishedName": "The Shropshire Arms",
       "address": "45 Northgate Street , CH1 2HQ",
-      "readAt": "2026-12-26T03:08:34.431Z"
+      "readAt": "2026-12-26T03:08:34.431Z",
+      "otherReceipts": [
+        {
+          "receiptSha256": "6a4ecef95489e8c2ae1dcd854d489f10da87ce9a087b445b1ec41359b0a1909f",
+          "readAt": "2026-12-28T12:43:48.654Z"
+        }
+      ]
     },
     "https://outinchester.com/venues/town-crier": {
       "venueId": "venue-uk-w294874055",
@@ -6596,6 +6650,69 @@
       "publishedName": "Wonky Tusk",
       "address": "64 Northgate St , CH1 2HT",
       "readAt": "2026-12-26T03:10:23.457Z"
+    },
+    "https://outinchester.com/venues/the-albion": {
+      "venueId": "venue-uk-w1063397339",
+      "venueName": "Albion Inn",
+      "osmId": "way/1063397339",
+      "receiptSha256": "10de6d003cfca4a089d93def3b3d18e96983941876b1e704123dde07d58b76c3",
+      "publishedName": "The Albion Inn",
+      "address": "Park Street, Chester, CH1 1RQ",
+      "readAt": "2026-12-28T12:45:56.054Z"
+    },
+    "https://outinchester.com/venues/the-bull-and-stirrup": {
+      "venueId": "venue-uk-n5530396000",
+      "venueName": "The Bull and Stirrup Hotel",
+      "osmId": "node/5530396000",
+      "receiptSha256": "5d3175daa639cd52dcfb707087f1247f810959ce7a04e6efc488095d63edb173",
+      "publishedName": "The Bull and Stirrup Hotel",
+      "address": "8 Upper Northgate Street, Chester, CH1 4EE",
+      "readAt": "2026-12-28T12:44:05.583Z"
+    },
+    "https://outinchester.com/venues/the-centurion": {
+      "venueId": "venue-uk-w1024850718",
+      "venueName": "The Centurion",
+      "osmId": "way/1024850718",
+      "receiptSha256": "0838837dbf6e50d1b10a54d7775693545ddaf16dd44f42dc008e535669cf5c8f",
+      "publishedName": "The Centurion",
+      "address": "1 Oldfield Drive, Vicars Cross, Chester, CH3 5LN",
+      "readAt": "2026-12-28T12:46:25.506Z"
+    },
+    "https://outinchester.com/venues/the-cheshire-cat": {
+      "venueId": "venue-uk-n225860076",
+      "venueName": "The Cheshire Cat",
+      "osmId": "node/225860076",
+      "receiptSha256": "b627f03a9f578d2dfc8d28fb239873377035d9955690b13a234052a89505b47a",
+      "publishedName": "The Cheshire Cat",
+      "address": "Whitchurch Road, Christleton, Chester, CH3 6AE",
+      "readAt": "2026-12-28T12:45:17.800Z"
+    },
+    "https://outinchester.com/venues/the-square-bottle": {
+      "venueId": "venue-uk-n314177166",
+      "venueName": "The Square Bottle",
+      "osmId": "node/314177166",
+      "receiptSha256": "05e5210798145b73dc104446501fcefe04504b83b1c9e8b8962818a5729acc5c",
+      "publishedName": "The Square Bottle",
+      "address": "78-92 Foregate Street, Chester, CH1 1HB",
+      "readAt": "2026-12-28T12:44:18.187Z"
+    },
+    "https://outinchester.com/venues/the-telford-inn": {
+      "venueId": "venue-uk-w278186855",
+      "venueName": "Telford's Warehouse",
+      "osmId": "way/278186855",
+      "receiptSha256": "1ed4c1bd5a80f05a7ef1c2acd6c0319034032faf67aaaa8ca5d8bf54033d4028",
+      "publishedName": "Telford's Warehouse",
+      "address": "Tower Wharf, Raymond Street, Chester, CH1 4EZ",
+      "readAt": "2026-12-28T12:45:22.132Z"
+    },
+    "https://outinchester.com/venues/ye-olde-kings-head": {
+      "venueId": "venue-uk-w1063397174",
+      "venueName": "Ye Olde King's Head",
+      "osmId": "way/1063397174",
+      "receiptSha256": "7f31428cfb951958a41d55a4e660cf0859a0bc9496b15938c2fe39497079f9f5",
+      "publishedName": "Ye Olde Kings Head",
+      "address": "48-50 Lower Bridge Street, Chester, CH1 1RS",
+      "readAt": "2026-12-28T12:45:34.690Z"
     }
   }
 }
