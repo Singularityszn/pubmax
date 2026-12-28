@@ -109,6 +109,22 @@ describe("POST persist", () => {
     expect(await quota.json()).toMatchObject({ details: { window: "hour" } });
   });
 
+  it("does not mark the hour when an outage refuses a save at the reduced limit", async () => {
+    vi.stubEnv("RATE_LIMIT_STRICT", undefined);
+    vi.stubEnv("PUBMAX_ALERT_WEBHOOK_URL", "");
+    verifyCallerAuth.mockResolvedValue({ status: "unavailable" });
+    const limiter = await import("@/lib/supabase");
+    vi.spyOn(limiter, "isSupabaseConfigured").mockReturnValue(true);
+    vi.spyOn(limiter, "checkRateLimitDurableDetailed").mockImplementation(async (key) =>
+      key.includes(":persist:") ? { verdict: null, reason: "error" } : { verdict: false });
+    const { POST } = await import("@/app/api/auth/session/route");
+    const persist = () => POST(postRequest({ action: "persist", refreshToken: "rt_first_token" }, { authorization: "Bearer jwt" }));
+    for (let save = 0; save < 3; save += 1) expect((await persist()).status).toBe(200);
+    const refused = await persist();
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).not.toHaveProperty("details.window");
+  });
+
   it("stores the refresh token and verified email in a durable HttpOnly Lax cookie", async () => {
     vi.stubEnv("NODE_ENV", "production");
     verifyCallerAuth.mockResolvedValue({
