@@ -4,7 +4,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { useAuth } from "@/components/auth/authContext";
 import { PlanAccountClaim, PlanActiveMark } from "@/components/plan/ActivePlanMarker";
-import { useMemberPlanForShare } from "@/components/plan/useMemberPlanForShare";
+import { useMemberPlanForShare, useMemberPlanReach } from "@/components/plan/useMemberPlanForShare";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
 
 const NightCrawlMode = dynamic(() => import("@/components/plan/NightCrawlMode"));
@@ -17,6 +17,7 @@ export default function PlanMemberNight({ planId, title, completed }: { planId: 
     () => readPlanCapabilitySnapshot(planId), () => "|0|",
   );
   const { token } = parsePlanCapabilitySnapshot(snapshot);
+  const { reach } = useMemberPlanReach();
   const state = useMemberPlanForShare(planId, token, `${user?.id ?? "guest"}:${accountRevision ?? 0}`);
   const initialState = useMemo(() => state
     ? { plan: state.plan, context: state.context, actions: state.actions, ending: state.ending }
@@ -24,6 +25,6 @@ export default function PlanMemberNight({ planId, title, completed }: { planId: 
   return <>
     <PlanAccountClaim id={planId} />
     {state ? <PlanActiveMark id={planId} startTime={state.plan.startTime} /> : null}
-    {!completed ? <NightCrawlMode planId={planId} initialState={initialState} savedStops={state?.stops} /> : null}
+    {!completed && reach !== "gone" ? <NightCrawlMode planId={planId} initialState={initialState} savedStops={state?.stops} /> : null}
   </>;
 }
