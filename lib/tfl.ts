@@ -94,12 +94,19 @@ export function serviceDayTypeForDate(d: Date): DayType {
   return dayTypeForDate(d);
 }
 
+export function isDailyScheduleName(scheduleName: string | undefined): boolean {
+  return scheduleName?.trim().toLowerCase() === "daily";
+}
+
 // Does a TfL schedule name (e.g. "Monday - Thursday", "Saturday (also Good Friday)")
 // match the given day-type? Case-insensitive substring logic on the weekday words —
 // TfL is inconsistent about phrasing, so we look for the day name(s) rather than an
 // exact match. For Mon-Thu we accept any of the four weekday names appearing.
+// A "Daily" timetable holds one day only (lib/tflDailyTimetable.ts). The reader
+// of TfL keeps one only when it is for the service day, so it matches every day.
 export function matchesDayType(scheduleName: string, dt: DayType): boolean {
   const name = scheduleName.toLowerCase();
+  if (isDailyScheduleName(name)) return true;
   switch (dt) {
     case "fri":
       return name.includes("friday");
@@ -170,8 +177,10 @@ export type LastTrainResult = {
   nearestPubs?: NearestPub[];
   /** True when station context came from bundled static data, not live TfL. */
   staticFallback?: boolean;
+  /** The walk to the station, sent when the answer carries no decision. */
+  walkMinutes?: number;
   /**
-   * How `decision.walkMinutesEstimate` was measured: along the streets
+   * How the walk minutes were measured: along the streets
    * (lib/stationWalkAccess, Zone 1 and 1 km around it) or the straight line everywhere else.
    */
   walkBasis?: WalkBasis;

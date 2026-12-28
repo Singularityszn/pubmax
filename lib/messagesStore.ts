@@ -2235,6 +2235,37 @@ export const memoryMessagesStore: MessagesStore = {
   },
 };
 
+export const hasMemoryPlanCard = (id: string) => [...memMessages.values()].some(chat => chat.some(m => m.attachmentPlanId === id));
+
+/** Only event cards the reader still sees. Never load a body or mark a chat read. */
+export async function visiblePlanChats(me: string, planId: string) {
+  const store = messagesStore();
+  const inbox = await store.listConversations(me);
+  if (inbox.status !== "ready") throw new MessageReadUnavailableError();
+  const chats = inbox.conversations.filter(chat => chat.kind === "group" && chat.memberHandles?.includes(me));
+  const ids = chats.map(chat => chat.id);
+  const found = new Set<string>();
+  if (store === memoryMessagesStore) {
+    for (const id of ids) {
+      if (memVisibleMessages(id, me).some(m => !m.flaggedAt && !m.unsentAt && m.attachmentPlanId === planId)) found.add(id);
+    }
+  } else if (ids.length) {
+    const [deletions, cards] = await Promise.all([
+      readInboxDeletions(ids, me),
+      withVisibilityFallback(sequence => admin().from(MESSAGES)
+        .select(`conversation_id, created_at${sequence ? ", visibility_sequence_text" : ""}`)
+        .in("conversation_id", ids).eq("attachment_plan_id", planId).eq("attachment_kind", "event")
+        .is("unsent_at", null).is("flagged_at", null)),
+    ]);
+    if (deletions.degraded || cards.error) throw new MessageReadUnavailableError();
+    for (const row of (cards.data ?? []) as unknown as Array<Record<string, unknown>>) {
+      const id = String(row.conversation_id);
+      if (afterVisibility(row.visibility_sequence_text, deletions.byConversation.get(id), row.created_at)) found.add(id);
+    }
+  }
+  return chats.filter(chat => found.has(chat.id)).map(({ id, title }) => ({ id, title: title ?? null }));
+}
+
 /** The single backend selection point (mirrors the other stores). */
 export function messagesStore(): MessagesStore {
   return selectStore(memoryMessagesStore, supabaseMessagesStore);

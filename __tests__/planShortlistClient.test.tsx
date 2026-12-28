@@ -29,7 +29,7 @@ import PlanShortlistHost from "@/components/plan/PlanShortlistHost";
 import { ConfirmedShortlist } from "@/components/plan/PlanShortlistCard";
 import PassportMutualVote from "@/components/profile/PassportMutualVote";
 import { publishAuthActionState } from "@/lib/authedFetch";
-import { setProviderIdentity } from "@/lib/authProviderRevision";
+import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { ACTIVE_PLAN_KEY, markActivePlan, readActivePlan } from "@/lib/activePlan";
 import { clearPlanCapability, restorePlanCapability } from "@/lib/planSessionCapability";
 import type { ShortlistOption, ShortlistView } from "@/lib/planShortlist";
@@ -78,6 +78,7 @@ afterEach(async () => {
   container.remove();
   clearPlanCapability(id);
   localStorage.removeItem(ACTIVE_PLAN_KEY);
+  setProviderAuthState("supabase", "unresolved");
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -186,6 +187,7 @@ describe("organiser account continuity", () => {
 
   it.each(["account recovery", "anonymous cookie"])("loads and confirms through %s", async (mode) => {
     let cookie = mode === "anonymous cookie";
+    setProviderAuthState("supabase", cookie ? "signed-out" : "authenticated");
     if (cookie) {
       state.user = null;
       state.getAccessToken.mockResolvedValue(null);
@@ -201,6 +203,10 @@ describe("organiser account continuity", () => {
         return cookie ? session() : json({ active: false });
       }
       if (!cookie) return json({ error: "No organiser capability" }, 403);
+      if (init?.method === "POST" && mode === "account recovery" &&
+          new Headers(init.headers).get("authorization") !== "Bearer account-token") {
+        return json({ code: "PLAN_SIGN_IN_REQUIRED" }, 401);
+      }
       return init?.method === "POST"
         ? json({ shortlist: { ...view, confirmed: { venueId: "pub-a", startTime: "2099-01-01T19:00:00Z" } } })
         : json(host());

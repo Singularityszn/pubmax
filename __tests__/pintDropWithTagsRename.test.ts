@@ -59,6 +59,9 @@ async function rename(account: Account, next: string) {
   handles.set(account.profileId, next);
 }
 
+/** A diary entry as the route holds it: read from the store, naming its owner. */
+const held = (id: string) => ({ id, ownerUserId: entries.get(id)!.ownerUserId });
+
 function deps(): WithTagDependencies {
   return {
     rows: memoryWithTagRows,
@@ -143,7 +146,7 @@ describe("editing a diary entry's tags after it was saved", () => {
   it("publishes a newly added handle and takes a removed one off", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.proposeOnDiary(actor(alice), ENTRY, ["sam"]);
-    const [samTag] = (await store.diaryTagList(alice.authUserId, [ENTRY])).get(ENTRY)!;
+    const [samTag] = (await store.diaryTagList(alice.authUserId, [held(ENTRY)])).get(ENTRY)!;
     expect(samTag).toMatchObject({ handle: "sam", state: "approved" });
 
     await store.editDiaryTags(actor(alice), ENTRY, { add: ["priya"], remove: [samTag!.id] });
@@ -152,24 +155,24 @@ describe("editing a diary entry's tags after it was saved", () => {
     const priyaInbox = await store.inbox(actor(priya), { lane: "approved", limit: 10 });
     expect(priyaInbox.proposals.map((item) => item.subject)).toEqual(["diary"]);
     expect((await store.inbox(actor(sam), { lane: "approved", limit: 10 })).proposals).toEqual([]);
-    expect((await store.diarySummaries(alice.authUserId, [ENTRY])).get(ENTRY)).toEqual({ approved: ["priya"], pending: 0 });
+    expect((await store.diarySummaries(alice.authUserId, [held(ENTRY)])).get(ENTRY)).toEqual({ approved: ["priya"], pending: 0 });
   });
 
   it("withdraws an approved tag the owner takes off, so the handle stops printing", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.proposeOnDiary(actor(alice), ENTRY, ["sam"]);
     const [item] = (await store.inbox(actor(sam), { lane: "approved", limit: 10 })).proposals;
-    expect((await store.diarySummaries(alice.authUserId, [ENTRY])).get(ENTRY)).toEqual({ approved: ["sam"], pending: 0 });
+    expect((await store.diarySummaries(alice.authUserId, [held(ENTRY)])).get(ENTRY)).toEqual({ approved: ["sam"], pending: 0 });
 
     await store.editDiaryTags(actor(alice), ENTRY, { add: [], remove: [item!.id] });
-    expect((await store.diarySummaries(alice.authUserId, [ENTRY])).get(ENTRY)).toBeUndefined();
+    expect((await store.diarySummaries(alice.authUserId, [held(ENTRY)])).get(ENTRY)).toBeUndefined();
     expect((await store.inbox(actor(sam), { lane: "approved", limit: 10 })).proposals).toEqual([]);
   });
 
   it("allows a tag again after its author removes it and honours the recipient’s removal", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.proposeOnDiary(actor(alice), ENTRY, ["sam", "priya"]);
-    const list = (await store.diaryTagList(alice.authUserId, [ENTRY])).get(ENTRY)!;
+    const list = (await store.diaryTagList(alice.authUserId, [held(ENTRY)])).get(ENTRY)!;
     const samTag = list.find((tag) => tag.handle === "sam")!;
     await store.editDiaryTags(actor(alice), ENTRY, { add: [], remove: [samTag.id] });
     const [priyaItem] = (await store.inbox(actor(priya), { lane: "approved", limit: 10 })).proposals;
@@ -183,15 +186,15 @@ describe("editing a diary entry's tags after it was saved", () => {
   it("refuses an entry the actor does not own, and leaves another entry's tag alone", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.proposeOnDiary(actor(alice), OTHER_ENTRY, ["sam"]);
-    const [otherTag] = (await store.diaryTagList(alice.authUserId, [OTHER_ENTRY])).get(OTHER_ENTRY)!;
+    const [otherTag] = (await store.diaryTagList(alice.authUserId, [held(OTHER_ENTRY)])).get(OTHER_ENTRY)!;
 
     await expect(
       store.editDiaryTags(actor(sam), ENTRY, { add: ["priya"], remove: [] }),
     ).rejects.toMatchObject({ kind: "not_owner" });
 
     await store.editDiaryTags(actor(alice), ENTRY, { add: [], remove: [otherTag!.id] });
-    expect((await store.diaryTagList(alice.authUserId, [OTHER_ENTRY])).get(OTHER_ENTRY)).toHaveLength(1);
+    expect((await store.diaryTagList(alice.authUserId, [held(OTHER_ENTRY)])).get(OTHER_ENTRY)).toHaveLength(1);
     // Nobody else reads the owner's list.
-    expect((await store.diaryTagList(sam.authUserId, [OTHER_ENTRY])).size).toBe(0);
+    expect((await store.diaryTagList(sam.authUserId, [held(OTHER_ENTRY)])).size).toBe(0);
   });
 });

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import DrinkBrandLandingContent, { drinkBrandAnswer, drinkBrandFaq } from "@/components/drinks/DrinkBrandLandingContent";
+import DrinkCategoryLandingPage, { drinkCategoryMetadata } from "@/components/drinks/DrinkCategoryLandingPage";
 import { checkedTitle } from "@/lib/answerFirst";
 import RegionalDrinkPrices from "@/components/drinks/RegionalDrinkPrices";
 import { loadRegionalPubPints, REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPubPints.server";
@@ -17,10 +18,9 @@ import {
   loadDrinkBrandLandings,
 } from "@/lib/drinkBrandLanding.server";
 import { loadDrinkBrandAreaLandingsForBrand } from "@/lib/drinkBrandAreaLanding.server";
+import { loadDrinkCategoryLanding, loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
 import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
-import {
-  pricedLandingBrandAreaLinks,
-} from "@/lib/pricedLanding";
+import { pricedLandingBrandAreaLinks } from "@/lib/pricedLanding";
 
 import "@/components/drinks/drinkBrandDirectory.css";
 
@@ -40,11 +40,14 @@ export const revalidate = 3600;
 export const dynamicParams = false;
 
 export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
-  return (await loadDrinkBrandLandings()).map(({ slug }) => ({ slug }));
+  const [brands, categories] = await Promise.all([loadDrinkBrandLandings(), loadDrinkCategoryLandings()]);
+  return [...brands.map(({ slug }) => ({ slug })), ...categories.map(({ page }) => ({ slug: page.slug }))];
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
+  const category = await loadDrinkCategoryLanding(slug);
+  if (category) return drinkCategoryMetadata(category);
   const landing = await loadDrinkBrandLanding(slug);
 
   if (!landing) {
@@ -78,6 +81,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function DrinkBrandLandingPage({ params }: PageProps) {
   const { slug } = await params;
+  const category = await loadDrinkCategoryLanding(slug);
+  if (category) return <DrinkCategoryLandingPage landing={category} />;
   const landing = await loadDrinkBrandLanding(slug);
   if (!landing) notFound();
 

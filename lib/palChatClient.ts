@@ -1,3 +1,4 @@
+import type { LatLngPoint } from "@/lib/geo";
 // Pub Pal chat — client ask session over `/api/pub-pal/chat`.
 // Latest-wins, timeout, curated errors. In-thread turns only (ADR 0014);
 // durable Pal memory stays confirm-gated (ADR 0006). Never sends `narrated`.
@@ -39,6 +40,19 @@ type SessionOptions = {
   onConversationId?: (id: string) => void;
   onTurns?: (turns: AskTurn[]) => void;
 };
+
+// Keep the coarse point out of saved chat entries and conversation history.
+const points = new WeakMap<PalAnswer, LatLngPoint>();
+export function currentAnswerPoint(answer: PalAnswer) {
+  return points.get(answer);
+}
+
+function withAnswerContext(result: PalChatResult, routedQuery: string, near: LatLngPoint | null) {
+  if (result.status === "error") return result;
+  const answer = { ...result, routedQuery };
+  if (near && result.toolsUsed?.includes("whats_on")) points.set(answer, near);
+  return answer;
+}
 
 const signedInFetch: typeof fetch = (input, init) =>
   authedActionFetch(input, init ?? {}, { requiresIdentity: true });
@@ -118,6 +132,7 @@ export function palChatResultFromBody(body: unknown): PalChatResult {
         title: typeof item.title === "string" ? item.title : "Result",
         place: typeof item.place === "string" ? item.place : "",
         note: typeof item.note === "string" ? item.note : "",
+        ...(item.mapOnly === true ? { mapOnly: true } : {}),
         ...(item.priceContext === true ? { priceContext: true } : {}),
         ...(item.menuEvidence && typeof item.menuEvidence === "object" ? { menuEvidence: item.menuEvidence as AskMenuEvidence } : {}),
         ...(isWorkSpot(item.workSpot) ? { workSpot: item.workSpot } : {}),
@@ -269,7 +284,7 @@ export function createPalChatSession(options: SessionOptions = {}) {
           threadId = conversationId;
           options.onConversationId?.(threadId);
         }
-        return result.status === "error" ? result : { ...result, routedQuery };
+        return withAnswerContext(result, routedQuery, near);
       } finally {
         clearTimeout(timeoutId!);
         controller.signal.removeEventListener("abort", rejectAborted);

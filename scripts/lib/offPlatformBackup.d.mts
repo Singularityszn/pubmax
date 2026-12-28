@@ -48,3 +48,4 @@ export function objectNeedsDownload(input: {
   recordedVersion: string | null | undefined;
 }): boolean;
 export function safeObjectPath(root: string, objectPath: string): string;
+export function verifyBackupDump(file: string, env: NodeJS.ProcessEnv): number;

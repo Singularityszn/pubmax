@@ -28,6 +28,7 @@ import {
   weekStartLabel,
 } from "@/lib/guides";
 import { loadHistoricPubs, type HistoricPub } from "@/lib/historic";
+import { landmarks } from "@/lib/landmarks";
 import { listedBadge } from "@/lib/historicFilter";
 
 import { signTrails } from "@/lib/signTrails.server";
@@ -243,6 +244,14 @@ export default async function GuidesPage() {
               <Link prefetch={false} href="/pub-crawl-cost">Estimate your crawl cost</Link>
               <Link prefetch={false} href="/price-pulse">London pint price trends</Link>
             </div>
+            <details id="london-landmarks">
+              <summary>London landmarks and nearby pubs</summary>
+              <div className="guidesMore guidesLinks">
+                {landmarks.toSorted((a, b) => a.name.localeCompare(b.name, "en-GB")).map(({ id, name }) => (
+                  <Link key={id} prefetch={false} href={`/landmark/${id}`}>{name}</Link>
+                ))}
+              </div>
+            </details>
             {drinks.length > 0 ? (
               <details>
                 <summary>Compare London pint prices by drink</summary>

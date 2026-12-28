@@ -34,6 +34,7 @@ import {
   type MessageAttachmentWrite,
 } from "@/lib/messageAttachments";
 import { requireLinkedActor } from "@/lib/messageAuth";
+import { normalizeHandle } from "@/lib/profiles";
 import { notifyMessageRecipients } from "@/lib/messageNotifications.server";
 import { changeGroupDetails, readGroupPhoto } from "@/lib/messageGroupDetails.server";
 import { GROUP_LEFT_LINE, isGroupDetailsAction } from "@/lib/messageGroupThread";
@@ -346,6 +347,9 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
   const parsed = readSendAttachment(body);
   if (parsed instanceof Response) return parsed;
   const attachment = parsed;
+  if (attachment?.kind === "event" && body.handle !== undefined && normalizeHandle(readString(body.handle) ?? "") !== handle) {
+    return publicApiError("Check your account.", "FORBIDDEN", 403);
+  }
 
   if (!messageBody && !attachment) {
     return publicApiError("Write a message.", "INVALID_REQUEST", 400);

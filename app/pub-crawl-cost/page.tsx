@@ -5,9 +5,9 @@ import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
 import Kicker from "@/components/ui/kicker";
 import { infoPageMetadata } from "@/lib/infoPageMetadata";
-import { calculateCrawlCost } from "@/lib/crawlCostCalculator";
+import { calculateCrawlCost, parsePriceToPence } from "@/lib/crawlCostCalculator";
 import { formatPence } from "@/lib/formatGbp";
-import { buildLeagueTable, indexSummary } from "@/lib/pintIndex";
+import { buildLeagueTable, formatPintIndexDate, indexSummary } from "@/lib/pintIndex";
 import { pintIndexMeetsAdmissionFloor } from "@/lib/pintIndexArchive";
 import { loadPublicPintIndexSnapshotOrThrow } from "@/lib/pintIndexSnapshot.server";
 import CrawlCostCalculator, { type PriceSuggestion } from "./CrawlCostCalculator";
@@ -26,14 +26,18 @@ const PAGE_DESCRIPTION =
 
 export const metadata = infoPageMetadata("/pub-crawl-cost", PAGE_TITLE, PAGE_DESCRIPTION);
 
-async function priceSuggestion(): Promise<PriceSuggestion | null> {
+type BudgetReference = PriceSuggestion & { edition: string; pubCount: number };
+
+async function priceSuggestion(): Promise<BudgetReference | null> {
   const snapshot = await loadPublicPintIndexSnapshotOrThrow();
   if (!pintIndexMeetsAdmissionFloor(snapshot)) return null;
-  const { averageGbp } = indexSummary(buildLeagueTable(snapshot));
+  const { averageGbp, pubCount } = indexSummary(buildLeagueTable(snapshot));
   if (averageGbp === null) return null;
   return {
     price: averageGbp.toFixed(2),
     label: "Price per drink",
+    edition: formatPintIndexDate(snapshot.generatedAt),
+    pubCount,
   };
 }
 
@@ -50,16 +54,17 @@ const JSON_LD = {
   creator: { "@type": "Organization", name: "PUBMAXX", url: SITE_URL },
 };
 
-// Illustrate the existing price hint without seeding the form or claiming a pub price.
-function BudgetExample() {
-  const input = { people: 4, stops: 4, drinksPerStop: 1, pricePence: 620 };
+function BudgetExample({ reference }: { reference: BudgetReference | null }) {
+  if (!reference) return null;
+  const input = { people: 4, stops: 4, drinksPerStop: 1, pricePence: parsePriceToPence(reference.price) };
   const cost = calculateCrawlCost(input);
   if (!cost.ok) return null;
   return (
     <p className="legalBody">
-      For example, if a drink costs {formatPence(input.pricePence)}, one drink in each of {input.stops} pubs
-      comes to <strong>{formatPence(cost.perPersonPence)} per person</strong>. For {input.people} friends,
-      that’s {formatPence(cost.totalPence)} before food or travel.
+      One pint in each of {input.stops} pubs would cost <strong>{formatPence(cost.perPersonPence)} per person</strong>{" "}
+      or {formatPence(cost.totalPence)} for {input.people} friends, before food or travel.
+      This example uses the London average of {formatPence(input.pricePence)} across {reference.pubCount.toLocaleString("en-GB")} pubs
+      in the <Link href="/pint-index" className="legalLink">{reference.edition} Pint Index</Link>.
     </p>
   );
 }
@@ -89,7 +94,7 @@ export default async function PubCrawlCostPage() {
 
       <section className="legalSection" aria-labelledby="how">
         <h2 id="how" className="legalH2">How much should I budget for a London pub crawl?</h2>
-        <BudgetExample />
+        <BudgetExample reference={suggestion} />
         <p className="legalBody">
           A round buys one drink for everyone. Multiply the number of pubs by the drinks
           each person has at each stop. If those rounds don’t divide evenly between
@@ -99,9 +104,6 @@ export default async function PubCrawlCostPage() {
           The calculator uses your drink price and works in whole pence. Check{" "}
           <Link href="/map" prefetch={false} className="legalLink">listed prices on the map</Link>{" "}
           or <Link href="/borough" className="legalLink">compare London boroughs</Link>.
-          {suggestion && (
-            <> See <Link href="/pint-index" className="legalLink">the Pint Index</Link> for the suggested price.</>
-          )}
         </p>
       </section>
 

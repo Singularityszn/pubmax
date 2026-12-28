@@ -635,12 +635,9 @@ describe("stalled and preloaded navigations", () => {
   const TIMEOUT_MS = 4000;
   const NOW = Date.parse("2026-10-15T21:00:00Z");
 
-  function shelvedShell(body: string, servedAgoMs: number, ageSeconds = 0) {
+  function shelvedShell(body: string, savedAgoMs: number) {
     return new Response(body, {
-      headers: {
-        date: new Date(NOW - servedAgoMs).toUTCString(),
-        age: String(ageSeconds),
-      },
+      headers: { "x-pubmax-entry-saved": String(NOW - savedAgoMs) },
     });
   }
 
@@ -688,7 +685,7 @@ describe("stalled and preloaded navigations", () => {
   });
 
   it("does not serve an old Tonight shelf after a network stall", async () => {
-    const shelf = shelvedShell("shelved tonight", 60_000, 60);
+    const shelf = shelvedShell("shelved tonight", 60_000);
     const network = stalledNetwork();
     const { listeners, records } = rolloutWorkerHarness({
       entries: { "pubmax-sw-shell-v2-target": [["/tonight", shelf]] },
