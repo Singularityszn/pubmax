@@ -4,6 +4,23 @@ import { publishedOffers } from "@/lib/publishedOffers";
 
 const now = Date.parse("2027-01-04T08:00:00Z");
 
+it("offers one pie and a listed drink in Shoeburyness on Tuesday evenings only", () => {
+  const angel = find("w1534692609");
+  expect(angel.name).toBe("The Angel Inn");
+  expect(angel.address).toContain("SS3 8UD");
+  expect(angel.source).toBe("https://angelinnpub.co.uk/wp-content/uploads/2026/09/Pie-Pint-Menu-WEB-September-2026.pdf");
+  const visit = (time: string) => slotsForVisit(angel, "2027-01-05", time, now);
+  expect(visit("16:59")).toEqual([]);
+  expect(visit("17:00")).toHaveLength(1);
+  const slot = visit("20:59")[0]!;
+  expect(slot.title).toBe("Tuesday pie and a drink for £18");
+  expect(slot.terms).toContain("No substitutions");
+  expect(slot.pintDeal).toBeUndefined();
+  expect(visit("21:00")).toEqual([]);
+  expect(offerSlots(angel, "2027-01-06", now)).toEqual([]);
+  expect(offerSlots(angel, "2027-02-02", now)).toEqual([]);
+});
+
 function find(id: string) {
   const matches = publishedOffers.filter((venue) => venue.venueId === "venue-uk-" + id);
   expect(matches, id).toHaveLength(1);

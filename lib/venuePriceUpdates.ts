@@ -2,6 +2,7 @@ import { isClubMenuPrice, musicHall, reviewedBaseClub, roxy } from "@/lib/ukBase
 import { operatorColumnsForDisplay } from "@/lib/menuPriceColumns";
 import { columnPriceLabel } from "@/lib/menuServingLabel";
 import { isSampleCoffee } from "@/lib/menuTerms";
+import { hasReviewedMenuName } from "@/lib/reviewedMenuNames";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
 import { isDrinkCategory } from "@/lib/drinks";
 import { contradictsLowNo, isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
@@ -73,6 +74,7 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
 }
 
 function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
+  if (hasReviewedMenuName(row, label)) return !isNonDrinkBundleRow(row);
   // The operators print these spellings in their coffee sections. Keep each
   // ambiguous label tied to the exact menu and branch that supplied it.
   // Ignore a final (V) only for this check. Keep the printed label on the menu.

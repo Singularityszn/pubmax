@@ -304,5 +304,15 @@
     "postcode": "NG1 2GB",
     "barAddress": "9, Weekday Cross, Nottingham, NG1 2GB",
     "archiveAddress": "9 Weekday Cross, Nottingham NG1 2GB"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/Rescue%20Rooms,%20Masonic%20Pl,%20Goldsmith%20St,%20Nottingham%20NG1%205LB/Rescue%20Rooms",
+    "drinkLabel": "BROOKLYN PILSNER",
+    "priceGbp": 4.9,
+    "osmId": "way/279919994",
+    "venueName": "Rescue Rooms",
+    "postcode": "NG1 5JT",
+    "barAddress": "Masonic Place, Nottingham, NG1 5JT",
+    "archiveAddress": "Rescue Rooms, Masonic Pl, Goldsmith St, Nottingham NG1 5LB"
   }
 ]

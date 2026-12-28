@@ -153,7 +153,7 @@ export function siteHarvestContext(harvestRows, pubs, owners, snapshotPubs, drin
   const pubIdentities = osmPubIdentities(snapshotPubs);
   const servedRefs = new Set(pubs.map((pub) => pub.ref));
   addReviewedTwinOwners(owners, servedRefs, snapshotPubs, pubIdentities);
-  addBarMenuIdentities(drinkVenues, servedRefs, pubIdentities);
+  addBarMenuIdentities(drinkVenues, servedRefs, pubIdentities, owners);
   for (const club of clubMenus) {
     const matches = drinkVenues.filter((venue) => venue.osmId === club.osmId);
     if (matches.length === 1 && sameClubSource(matches[0], club) &&
