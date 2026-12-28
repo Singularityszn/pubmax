@@ -5,10 +5,8 @@
 // builds the exact, minimal envelope and resolves the typed acceptance source,
 // so both are unit-testable with no DOM.
 //
-// Honesty: a Map acceptance carries no accepted area or date yet (the server
-// resolvePlanningAnchor recomputes the canonical Night Area, §4.3), and its
-// evidence is the map directory listing, not a dated price. So area/date are
-// null and evidence is "directory" with no observedAt — never invented.
+// Only an explicit meeting time for the selected pub can date a fresh map choice.
+// The server derives the area and the directory listing supplies no dated price.
 //
 // Server-safe: no window/DOM/React.
 
@@ -27,6 +25,9 @@ import {
   writePlanningIntent,
 } from "@/lib/planningIntent";
 import { browseSelectionUrl, refreshSelectionUrl } from "@/lib/mapSelectionHistory";
+import { londonDateTimeInputToIso } from "@/lib/planIntake";
+import { summonTimeFromSearch } from "@/lib/summonMates";
+import { summonPlanStart } from "@/lib/summonPlan";
 import type { VenueAcceptedTelemetry } from "@/lib/venueAcceptance";
 
 /** Valid PlanningIntent sources that a Map acceptance can legitimately carry. */
@@ -296,6 +297,13 @@ export function acceptMapVenue(
 
   if (arrivalIntent) {
     intentInput = planningIntentInput(arrivalIntent);
+  } else {
+    const time = summonTimeFromSearch(input.search ?? "", input.acceptedVenueId);
+    if (time) {
+      const now = new Date(typeof options.now === "function" ? options.now() : options.now ?? Date.now());
+      const start = summonPlanStart(time, now);
+      if (start) intentInput.startsAt = londonDateTimeInputToIso(start, now);
+    }
   }
   if (intentInput.source === "map-search" && input.drinkCategory && input.drinkCategory !== "beer") {
     intentInput.drinkCategory = input.drinkCategory;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { buildDayGreeting } from "@/lib/dayGreeting";
+import { awaitCachedValueForRequest } from "@/lib/lastTrainStableCache.server";
 import { CENTRAL_PATCH } from "@/lib/nightPatches";
 import { nearestNightPatch } from "@/lib/nearestNightPatch";
 import { disruptionForPatch } from "@/lib/tflDisruption";
@@ -90,6 +91,17 @@ function pricedVenuePriceById(venues: Venue[]): Map<string, number> {
   return built;
 }
 
+const TUBE_RENDER_DEADLINE_MS = 150;
+
+function initialLineStatuses() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TUBE_RENDER_DEADLINE_MS);
+  // Next can queue a cache miss behind another request. Stop waiting even
+  // when the fetch has not started, or a shared direct read is still running.
+  return awaitCachedValueForRequest(fetchLineStatuses(controller.signal), controller.signal, null)
+    .finally(() => clearTimeout(timer));
+}
+
 export default async function TodayPage() {
   const now = new Date();
 
@@ -111,8 +123,8 @@ export default async function TodayPage() {
     loadTodayDeskPack(),
     // The Shoreditch coffee pilot, hand-checked rows.
     loadTodayCoffeePilot(),
-    // Central London's first Tube notice, so it is in the document.
-    fetchLineStatuses(),
+    // The Tube card refreshes after hydration, even if the first notice is late.
+    initialLineStatuses(),
   ]);
 
   // The document starts with the same central-London patch as the client.

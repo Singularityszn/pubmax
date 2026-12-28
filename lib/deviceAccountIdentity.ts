@@ -118,6 +118,7 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
 /** The sessionStorage half of the same set. */
 export const DEVICE_IDENTITY_SESSION_KEYS = [
   TAB_VIEW_KEY,
+  "pubmax:pal-comparison:v1",
   ...PLAN_HANDOFF_SESSION_KEYS,
   PLAN_SIGN_IN_KEY,
   TAB_SIGN_IN_KEY,

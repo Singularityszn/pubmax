@@ -361,6 +361,10 @@
   color: var(--ink);
 }
 
+.admin-card > .admin-field {
+  margin-bottom: 0.75rem;
+}
+
 .admin-field input,
 .admin-field textarea,
 .admin-field select {

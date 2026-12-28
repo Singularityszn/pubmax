@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import type { PublicOperatorFact } from "@/lib/operatorFacts";
+import { OPENING_PREFIX, publishedOpening } from "@/lib/pubOpenings";
 import { discardBody } from "@/lib/responseBody";
 import { useStaggeredRead } from "@/lib/useStaggeredRead";
 
@@ -51,6 +52,22 @@ export function useOperatorFacts(venueId: string): readonly PublicOperatorFact[]
       current = false;
     };
   }, [ready, venueId]);
+
+  useEffect(() => {
+    if (!read || read.venueId !== venueId) return;
+    const now = Date.now();
+    const deadlines = read.facts.filter((fact) => fact.body?.startsWith(OPENING_PREFIX))
+      .map((fact) => publishedOpening(fact, now)?.expiresAt ?? now);
+    if (!deadlines.length) return;
+    const timer = window.setTimeout(() => {
+      const at = Date.now();
+      setRead((current) => current !== read ? current : {
+        venueId,
+        facts: read.facts.filter((fact) => !fact.body?.startsWith(OPENING_PREFIX) || publishedOpening(fact, at)),
+      });
+    }, Math.min(...deadlines) - now);
+    return () => window.clearTimeout(timer);
+  }, [read, venueId]);
 
   return read && read.venueId === venueId ? read.facts : NONE;
 }

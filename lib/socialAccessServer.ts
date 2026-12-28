@@ -374,6 +374,14 @@ export async function requireVerifiedSocialActor(
   };
 }
 
+// Viewing a listing must never provision a Social account.
+export function existingSocialActor(request: Request): Promise<VerifiedSocialActorResolution> {
+  return requireVerifiedSocialActor(request, {
+    ...readDefaultDependencies(),
+    readFriendsLaunchAccess: async (id) => await readExistingAccess(id) ?? { account: null, profile: null },
+  });
+}
+
 export async function socialAccountVerified(
   userId: string,
   dependencies: SocialAccessServerDependencies = readDefaultDependencies(),

@@ -13,6 +13,14 @@ import {
 } from "@/lib/inviteReturnTo";
 
 describe("invite return navigation", () => {
+  it("returns to an outing without passing the private key to login", () => {
+    const target = "/tonight?gather=0ad77b2e-18a5-4594-8789-b535d09fcaf5-2027-03-28";
+    expect(safeSocialReturnTo(target)).toBe(target);
+    expect(safeSocialReturnTo(target + "&registration=1")).toBe(target + "&registration=1");
+    for (const suffix of ["&invitation=private", "#invitation=private", "&gather=all", "&registration=token"]) {
+      expect(safeSocialReturnTo(target + suffix)).toBeNull();
+    }
+  });
   it("preserves valid Tonight selections through sign-in and handle claim", () => {
     const target = "/tonight?day=weekend&occasion=coffee&mode=last-orders";
     expect(safeSocialReturnTo(target)).toBe(target);

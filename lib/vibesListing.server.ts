@@ -5,12 +5,12 @@ import { loadWhatsOn } from "@/lib/whatsOnStore";
 import { isValidIso, type WhatsOnRow } from "@/lib/whatsOn";
 import { listingHasStarted } from "@/lib/listingTiming";
 import { londonNightServiceDate } from "@/lib/nightServiceDay";
-import { attachPintBefore } from "@/lib/out/venueMatch";
+import { attachPintBefore, type OutVenueMatchIndex } from "@/lib/out/venueMatch";
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
 import { outRowSourceCredit } from "@/lib/out/attribution";
 import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
-import { listingOccurrence } from "@/lib/listingRsvp";
+import { listingOccurrence } from "@/lib/listingRsvpSchema";
 import { canAnswerListing } from "@/lib/listingRsvpStore";
 import { loadTodayOutAnswer } from "@/lib/todayListings.server";
 import { mergeTonightListingRows } from "@/lib/tonightOutListings";
@@ -30,8 +30,14 @@ export async function loadVibesListing(
       ? candidate.startsAt && Date.parse(candidate.startsAt) === Date.parse(at)
       : !candidate.startsAt && candidate.startsDate === on);
   const row = answer.rows.find(sameOccurrence) ?? await loadVibesOutRows(at ?? `${on}T12:00:00Z`, now).then((rows) => rows.find(sameOccurrence));
-  if (!row) return null;
+  if (!row || row.publication !== undefined) return null;
   const venue = row.venueId ? await getVenueDetail(row.venueId) : null;
+  return presentVibesListing(row, venue, index, now);
+}
+
+export async function presentVibesListing(
+  row: WhatsOnRow, venue: Awaited<ReturnType<typeof getVenueDetail>>, index: OutVenueMatchIndex | null, now: number,
+) {
   let price = venue ? mapVenueListPriceEvidence(venue, null, null, null)?.priceGbp ?? null : null;
   if (venue && price === null) {
     const [zone, zoneIndex] = await Promise.all([loadVenueZone(venue.id), loadZonePintIndex()]);

@@ -1,0 +1,175 @@
+/* Your page: what's on, rewards and how many people looked. */
+
+.businessYourPage,
+.businessShown {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.businessShown > .businessLink {
+  justify-self: start;
+}
+
+.businessNights,
+.businessNights form,
+.businessNightFields:not([hidden]),
+.businessOffers,
+.businessWeek {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+:is(.businessNights, .businessOffers) > .businessLink {
+  justify-self: start;
+}
+
+.businessNightFields {
+  padding: 0;
+  border: 0;
+}
+
+/* The three choices take one row, or one column when a row cannot hold them. Never two and one. */
+.businessNights form {
+  container-type: inline-size;
+}
+
+@container (max-width: 22.5rem) {
+  .businessNights .businessChoices {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Out of the grid, not hidden: a screen reader must hold the region before its words arrive. */
+.businessNights > [role="status"]:empty {
+  position: absolute;
+}
+
+/* The section, then the list: the page's own list reset loads first and must not win. */
+.businessMain .businessOffers ul {
+  margin-top: calc(-1 * var(--space-2));
+  padding: 0;
+  list-style: none;
+}
+
+.businessOffers li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 58px;
+  padding-block: var(--space-1);
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.businessOffers form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.businessFigures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: var(--space-5) var(--space-4);
+}
+
+.businessFigures > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.businessFigures dt {
+  color: var(--color-text-soft);
+}
+
+.businessFigure {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+}
+
+.businessChange,
+.businessChart figcaption,
+.businessAxis {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.businessChart {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.businessChart ol {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 2px;
+  height: 7rem;
+  padding: 0;
+  border-bottom: 1px solid var(--color-border-soft);
+  list-style: none;
+}
+
+.businessChart li {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.businessChart li > span {
+  width: min(24px, 100%);
+  border-radius: 4px 4px 0 0;
+  background: var(--color-info);
+}
+
+.businessChart li:is(:hover, :focus)::after {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + var(--space-1));
+  left: 50%;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-inverse);
+  color: var(--color-on-inverse);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  content: attr(data-words);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.businessChart li:first-child::after,
+.businessChart li:nth-child(2)::after {
+  left: 0;
+  transform: none;
+}
+
+.businessChart li:last-child::after,
+.businessChart li:nth-last-child(2)::after {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.businessAxis {
+  display: flex;
+  justify-content: space-between;
+}
+
+@media (min-width: 901px) {
+  .businessYourPage {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    column-gap: var(--space-12);
+  }
+}

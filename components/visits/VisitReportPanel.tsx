@@ -7,6 +7,8 @@
 import { NOISE_LABELS } from "@/lib/noiseNote";
 import { Fragment, useEffect, useState } from "react";
 
+import ContributionLink from "@/components/social/ContributionLink";
+import { readProviderAccountRevision } from "@/lib/authProviderRevision";
 import { useAuth } from "@/components/auth/AuthProvider";
 import {
   useAccountScopedDraft,
@@ -21,6 +23,7 @@ import {
   BUSYNESS_VALUES,
   earliestVisitedAt,
   latestVisitedAt,
+  recentPalVisits,
   MAX_VISIT_AGE_DAYS,
   MAX_VISIT_NOTE,
   NOISE_VALUES,
@@ -46,7 +49,7 @@ import "./visitReports.css";
 /** Newest accounts shown on the Overview peek before Lore owns the full lane. */
 const VISIT_REPORT_PEEK_LIMIT = 2;
 
-type VisitReportPanelMode = "full" | "peek";
+type VisitReportPanelMode = "full" | "peek" | "pal";
 
 export type VisitReportPanelProps = {
   venueId: string;
@@ -93,7 +96,8 @@ function visitReadIsEmpty(read: VisitReportVenueRead | null): boolean {
 }
 
 /** Empty-list copy for a finished venue read. Degraded never collapses to "no visits". */
-function visitReportEmptyCopy(status: VisitReportReadStatus): string {
+function visitReportEmptyCopy(status: VisitReportReadStatus, mode: VisitReportPanelMode): string {
+  if (mode === "pal" && status === "ready") return "No recent notes about noise or seating in the last two visits.";
   if (status === "ready") {
     return "No visits have been written up here yet.";
   }
@@ -104,7 +108,9 @@ function visitReportEmptyCopy(status: VisitReportReadStatus): string {
 function visitReportsForPanel(
   reports: VisitReportDTO[],
   mode: VisitReportPanelMode,
+  now: Date,
 ): VisitReportDTO[] {
+  if (mode === "pal") return recentPalVisits(reports, now);
   return mode === "peek" ? reports.slice(0, VISIT_REPORT_PEEK_LIMIT) : reports;
 }
 
@@ -202,7 +208,7 @@ function visitWeekdayLabel(day: string): string {
 const NOISE_SAMPLE_LIMITS =
   "Each is one person's account of that day, not a live reading, and it doesn't say what time they were there.";
 
-function reportDetails(report: VisitReportDTO): string[] {
+function reportDetails(report: Pick<VisitReportDTO, "busyness" | "noise" | "seating" | "serviceWait">): string[] {
   return [
     report.busyness
       ? `Crowd: ${BUSYNESS_LABELS[report.busyness].toLowerCase()}`
@@ -330,7 +336,7 @@ function VenueVisitReports({
   onOpenFull,
   onEmptyChange,
 }: VisitReportPanelProps) {
-  const peek = mode === "peek";
+  const peek = mode !== "full";
   const now = new Date();
   const latest = latestVisitedAt(now);
   // The composer MIRRORS the server's window (lib/visitReports); it never
@@ -357,6 +363,7 @@ function VenueVisitReports({
   const [feedback, setFeedback] = useState<{
     kind: "ok" | "error";
     text: string;
+    visit?: { body: string; revision: number };
   } | null>(null);
   const composerAuth = accountComposerAuth(
     user?.id ?? null,
@@ -414,6 +421,7 @@ function VenueVisitReports({
       if (!sameAccountAuth(auth, composerAuth)) {
         return { status: "sign_in_required" };
       }
+      const revision = readProviderAccountRevision();
       setSaving(true);
       try {
         const result = await postVisitReport(
@@ -442,6 +450,10 @@ function VenueVisitReports({
         setFeedback({
           kind: "ok",
           text: "Saved. Your visit is on this pub's page.",
+          visit: {
+            revision,
+            body: [`Visited ${visitDayLabel(visitedAt)}`, ...reportDetails(composerFields)].join(" · "),
+          },
         });
       } catch (error) {
         setFeedback({
@@ -481,7 +493,7 @@ function VenueVisitReports({
     ? `visitReports-peek-${venueId}`
     : `visitReports-${venueId}`;
   const visibleReports =
-    read === null ? [] : visitReportsForPanel(read.reports, mode);
+    read === null ? [] : visitReportsForPanel(read.reports, mode, now);
   const compactEmpty = visitReadIsEmpty(read) && composerMode !== "open";
   // Only the accounts on screen are counted, so the peek speaks for its own
   // rows and never for the venue's whole lane.
@@ -576,8 +588,8 @@ function VenueVisitReports({
             ))}
           </div>
         </>
-      ) : read.status === "degraded" ? (
-        <p className="visitReportEmpty">{visitReportEmptyCopy(read.status)}</p>
+      ) : read.status === "degraded" || (peek && !onOpenFull) ? (
+        <p className="visitReportEmpty">{visitReportEmptyCopy(read.status, mode)}</p>
       ) : null}
 
       {!peek && composerMode === "open" ? (
@@ -696,6 +708,8 @@ function VenueVisitReports({
           {feedback.text}
         </p>
       ) : null}
+      {feedback?.visit ? <ContributionLink revision={feedback.visit.revision}
+        seed={{ body: feedback.visit.body, venueId, venueName }} /> : null}
       {contributionGateDialog}
     </section>
   );

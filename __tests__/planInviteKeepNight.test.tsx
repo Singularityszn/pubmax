@@ -93,8 +93,10 @@ async function guestReply(name: string, choice: "Going" | "Maybe" | "Can't go") 
     planId: "plan-1",
     initialRsvp: { counts: { going: 0, maybe: 0 }, guests: [] },
     title: "Friday",
+    nextPub: { venueId: "venue-1yd70c7", venueName: "The Lamb" },
     hostHandle: "@alder",
   })));
+  expect(container.querySelector('a[href*="via=repeat"]')).toBeNull();
   await act(async () => namedButton(choice).click());
   const field = container.querySelector<HTMLInputElement>('input[autocomplete="given-name"]')!;
   await act(async () => {
@@ -126,6 +128,11 @@ it("continues as a guest without an account and does not ask a decline to keep t
   expect(container!.querySelector("h1")?.textContent).toBe("You’re going, Priya");
   expect(document.activeElement).toBe(container!.querySelector("h1"));
   expect(doors.signIn).not.toHaveBeenCalled();
+  const next = container!.querySelector('a[href*="via=repeat"]');
+  expect(next?.textContent).toBe("Plan another night at The Lamb");
+  expect(next?.getAttribute("href")).toBe("/plan?build=1&via=repeat&add=venue-1yd70c7&addCity=london");
+  await act(async () => namedButton("Change reply").click());
+  expect(container!.querySelector('a[href*="via=repeat"]')).toBeNull();
 
   localStorage.clear();
   await act(async () => root!.unmount());
@@ -133,5 +140,6 @@ it("continues as a guest without an account and does not ask a decline to keep t
   root = null;
   await guestReply("Tom", "Can't go");
   expect(container!.querySelector("h1")?.textContent).toBe("You can’t go, Tom");
+  expect(container!.querySelector('a[href*="via=repeat"]')).toBeNull();
   expect(container!.querySelector("dialog")).toBeNull();
 });

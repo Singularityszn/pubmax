@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { getHistoricPubBySlug, loadHistoricPubs } from "@/lib/historic";
 import { creditText, hookCredit, listedBadge } from "@/lib/historicFilter";
@@ -92,7 +92,7 @@ export default async function Image({
   });
   if (borough) chips.push(borough);
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <div
         style={{

@@ -1,15 +1,8 @@
 "use client";
 
-import GuestCode from "@/components/business/GuestCode";
-import PubNights from "@/components/business/PubNights";
-import PubOffers from "@/components/business/PubOffers";
-import PubPrices from "@/components/business/PubPrices";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
-import TableRequests from "@/components/business/TableRequests";
 import { Button } from "@/components/ui/button";
-import type { BusinessPub } from "@/lib/businessPubs";
 import type { BusinessFigureKey, BusinessSummary } from "@/lib/businessSummary";
-import type { PubGuestRewards } from "@/lib/pubRewards";
 
 const REFRESH_MS = 60_000;
 
@@ -37,47 +30,20 @@ function change(total: number, previous: number | null): string | null {
   return `${Math.abs(total - previous).toLocaleString("en-GB")} ${total > previous ? "more" : "fewer"} than last week`;
 }
 
-export default function BusinessToday({ pub, pubs, scanned, onChoose }: {
-  pub: BusinessPub;
-  /** A code a phone camera opened this page with, or nothing. */
-  scanned: string;
-  pubs: readonly BusinessPub[];
-  onChoose: (venueId: string) => void;
-}) {
+export default function BusinessWeek({ venueId }: { venueId: string }) {
   const { data, failed, refresh } = useBusinessRead<{ summary: BusinessSummary }>(
-    `/api/business/summary?venueId=${encodeURIComponent(pub.venueId)}`, REFRESH_MS);
-  const offers = useBusinessRead<PubGuestRewards>(`/api/pub-rewards?venueId=${encodeURIComponent(pub.venueId)}`, null);
+    `/api/business/summary?venueId=${encodeURIComponent(venueId)}`, REFRESH_MS);
   return (
-    <div className="businessToday">
-      <header className="businessHead">
-        <h1>{pub.name}</h1>
-        {pubs.length > 1 ? (
-          <label>
-            <span className="sr-only">Choose a pub</span>
-            <select value={pub.venueId} onChange={(event) => onChoose(event.target.value)}>
-              {pubs.map((row) => <option key={row.venueId} value={row.venueId}>{row.name}, {row.area}</option>)}
-            </select>
-          </label>
-        ) : null}
-      </header>
-      {scanned || offers.data?.rewards.length ? <GuestCode scanned={scanned} /> : null}
-      <div className="businessGuests">
-        <TableRequests pub={pub} />
-        <PubNights venueId={pub.venueId} />
-        {offers.data ? <PubOffers venueId={pub.venueId} rewards={offers.data.rewards} onChange={offers.refresh} /> : null}
-        <PubPrices venueId={pub.venueId} />
-      </div>
-      <section className="businessWeek" aria-labelledby="business-week">
-        <h2 id="business-week">Last 7 days</h2>
-        {data ? <Week summary={data.summary} /> : failed ? null : <p role="status">Loading your figures…</p>}
-        {failed ? (
-          <div className="businessRetry" role="status">
-            <p>{data ? "These figures may be out of date." : "We could not load your figures just now."}</p>
-            <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
-          </div>
-        ) : null}
-      </section>
-    </div>
+    <section className="businessWeek" aria-labelledby="business-week">
+      <h2 id="business-week">Last 7 days</h2>
+      {data ? <Week summary={data.summary} /> : failed ? null : <p role="status">Loading your figures…</p>}
+      {failed ? (
+        <div className="businessRetry" role="status">
+          <p>{data ? "These figures may be out of date." : "We could not load your figures just now."}</p>
+          <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
+        </div>
+      ) : null}
+    </section>
   );
 }
 
