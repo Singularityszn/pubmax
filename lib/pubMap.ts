@@ -813,7 +813,7 @@ export function isRecordlessMapSelection(id: string): boolean {
   return isUkBaseId(id) || isLondonVenueId(id);
 }
 
-export { reviewedLondonOwnerFor, ukBaseSelectionSuccessor, type UkBaseSelectionSuccessor } from "@/lib/ukBaseSelection";
+export { reviewedLondonOwnerFor, ukBaseSelectionSuccessor } from "@/lib/ukBaseSelection";
 
 /** How far a London venue-layer source has got with its read. */
 type LondonLayerReadStatus = "idle" | "loading" | "ready" | "failed";

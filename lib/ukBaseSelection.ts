@@ -4,7 +4,7 @@ import type { VenueAliasMaps } from "@/lib/venueAliasMap";
 import type { Venue } from "@/lib/venues";
 import reviewedLondonLinks from "./reviewedLondonLinks.json";
 
-export type UkBaseSelectionSuccessor =
+type UkBaseSelectionSuccessor =
   | { kind: "curated"; venueId: string }
   | { kind: "retired"; name: string };
 
