@@ -111,7 +111,7 @@ export default function TonightAreas({ venueId, read, holds, now }: {
         <ul>
           {areas.map((area) => {
             const kept = holds.filter((hold) => hold.areaId === area.id);
-            const on = kept.find((hold) => hold.from <= now);
+            const on = kept.filter((hold) => hold.from <= now).sort((a, b) => b.until - a.until)[0];
             return (
             <li key={area.id}>
               <p className="businessWho">{area.name}{area.seats ? <span> {area.seats} seats</span> : null}</p>
@@ -124,7 +124,7 @@ export default function TonightAreas({ venueId, read, holds, now }: {
               </div>
               <p className="businessAreaSince">{on ? `Held for ${group(on)} until ${clock(on.until)}` : since(area, at)}</p>
               {kept.filter((hold) => hold !== on).map((hold) => (
-                <p key={hold.requestId} className="businessAreaSince">{group(hold)} from {clock(hold.from)}</p>
+                <p key={hold.requestId} className="businessAreaSince">{hold.from <= now ? `Held for ${group(hold)} until ${clock(hold.until)}` : `${group(hold)} from ${clock(hold.from)}`}</p>
               ))}
               {editing ? (
                 <button type="button" className="businessLink" aria-label={`Remove ${area.name}`} disabled={saving} onClick={() => void send("DELETE", { id: area.id })}>
