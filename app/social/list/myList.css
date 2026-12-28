@@ -293,3 +293,57 @@
 .myListEmptyAction {
   margin-top: var(--space-2);
 }
+
+.myPlacesSection {
+  border-bottom: 1px solid var(--hairline);
+  padding-bottom: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.myPlacesSection > summary {
+  display: list-item;
+  padding-block: var(--space-3);
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.myPlacesLinks,
+.myPlacesSection form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+
+.myPlacesSection form label {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.myPlacesSection select,
+.myPlacesSection input:not([type="checkbox"], [type="search"]) {
+  max-width: 100%;
+  min-height: 44px;
+  padding: var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  color: inherit;
+  background: var(--color-surface);
+  font: inherit;
+}
+
+.myPlacesSection ol {
+  padding-inline-start: var(--space-5);
+}
+
+.myPlacesSection ol li {
+  margin-block: var(--space-3);
+}
+
+/* A stretched row link would otherwise cover the update controls. */
+.myPlacesSection .rowListItem button {
+  position: relative;
+  z-index: 1;
+}

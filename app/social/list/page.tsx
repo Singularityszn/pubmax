@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default async function MyListPage({ searchParams }: PageProps<"/social/list">) {
   const { tab, rank } = await searchParams;
   const ranking = rank === "1";
-  const active: MyListTab = !ranking && isMyListTab(tab) ? tab : "been";
+  const active: MyListTab = ranking ? "been" : isMyListTab(tab) ? tab : "all";
   const zoneIndex = await loadZonePintIndex().catch(() => null);
   return gatedSocialPage(
     ranking ? RANK_TWO_PATH : myListPath(active),

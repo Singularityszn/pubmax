@@ -92,3 +92,11 @@ it("keeps explicit sport and dog absences authoritative after hydration", () => 
     expect(filterMapVenues(hydrated, { ...initialFilters, [filter]: true }, () => false)).toEqual([]);
   }
 });
+
+it("does not recommend a pub with a conflicting or restricted dog policy", () => {
+  const siteFacts = { sourceUrl: "https://example.org", readOn: "2026-01-01", dogs: { policy: "welcome" as const, evidence: "Dogs welcome" } };
+  const pubs = ["yes", "leashed", "outside", "no"].map((dog) =>
+    pin(dog, { siteFacts, osmFacts: { osmId: "node/1", readOn: "2026-01-01", dog } }));
+  expect(filterMapVenues([...pubs, pin("unknown")], { ...initialFilters, requireDogFriendly: true }, () => false)
+    .map(({ id }) => id)).toEqual(["yes", "leashed"]);
+});

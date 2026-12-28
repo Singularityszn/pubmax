@@ -34,10 +34,35 @@ create policy pub_drink_specs_client_deny on public.pub_drink_specs
   as restrictive for all to anon, authenticated using (false) with check (false);
 revoke all on public.pub_drink_specs from public, anon, authenticated, service_role;
 grant select, insert, update, delete on public.pub_drink_specs to service_role;
+-- Count distinct drinks and save under one lock, including the pub's old IDs.
+create function public.save_pub_drink_spec(
+  p_venue_id text, p_venue_ids text[], p_writers uuid[], p_written_by uuid,
+  p_field text, p_parts jsonb, p_max integer
+) returns boolean language plpgsql security invoker set search_path = '' as $$
+begin
+  if (p_venue_id = any(p_venue_ids)) is not true or (p_written_by = any(p_writers)) is not true then
+    raise exception 'Operator or venue unavailable';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_venue_id, 343));
+  if (select count(distinct field) from public.pub_drink_specs
+      where venue_id = any(p_venue_ids) and written_by = any(p_writers) and field <> p_field) >= p_max
+    and not exists (select 1 from public.pub_drink_specs
+      where venue_id = any(p_venue_ids) and written_by = any(p_writers) and field = p_field) then
+    return false;
+  end if;
+  insert into public.pub_drink_specs (venue_id, field, parts, written_by, updated_at)
+    values (p_venue_id, p_field, p_parts, p_written_by, clock_timestamp())
+    on conflict (venue_id, field, written_by) do update
+      set parts = excluded.parts, updated_at = excluded.updated_at;
+  return true;
+end $$;
+revoke all on function public.save_pub_drink_spec(text, text[], uuid[], uuid, text, jsonb, integer) from public, anon, authenticated;
+grant execute on function public.save_pub_drink_spec(text, text[], uuid[], uuid, text, jsonb, integer) to service_role;
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'posthog_reader') then
     revoke all on public.pub_drink_specs from posthog_reader;
+    revoke all on function public.save_pub_drink_spec(text, text[], uuid[], uuid, text, jsonb, integer) from posthog_reader;
   end if;
 end $$;
 

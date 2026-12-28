@@ -14,7 +14,7 @@ async function linesFromInvoices(venueId: string, held: readonly StockLine[]): P
     if (costsNotReady(error)) return null;
     throw error;
   });
-  return costs ? stockLinesFromCosts(costProducts(costs.lines), held).slice(0, STOCK_LINES_MAX - held.length) : [];
+  return costs && held.length < STOCK_LINES_MAX ? stockLinesFromCosts(costProducts(costs.lines), held).slice(0, STOCK_LINES_MAX - held.length) : [];
 }
 
 /** The pub's stock list. THROWS when it cannot be read, except before migration 0333, which reads as not ready. */
@@ -51,7 +51,7 @@ export async function addStockFromInvoices(venueId: string, accountId: string): 
  * the same stock product, send one move with their sum under one key. Two
  * moves with one key for one stock line book only the first.
  *
- * THROWS on a move that is not valid, and before migration 0340 with an error
+ * THROWS on a move that is not valid, and before migration 0344 with an error
  * that `stockNotReady` knows.
  */
 export async function appendStockMoves(venueId: string, accountId: string, moves: readonly StockMove[]): Promise<number> {
@@ -74,18 +74,19 @@ export async function recordStockMove(venueId: string, accountId: string, lineId
 }
 
 /**
- * Saves a count. `seen` is the newest move the screen read for the line: when
- * the line has moved since, nothing is saved and the line as it is now comes back.
+ * Saves a count. `key` is the product and pack the screen counted: a line that is another product or pack now is
+ * "missing". `seen` is the newest move the screen read for the line: when the line has moved since, nothing is
+ * saved and the line as it is now comes back.
  */
 export async function countStockLine(
-  venueId: string, accountId: string, lineId: string, countTenths: number, seen?: number,
+  venueId: string, accountId: string, lineId: string, key: string, countTenths: number, seen?: number,
 ): Promise<{ lastMove: number } | "missing" | { stale: StockLine | null }> {
-  const outcome = await pubStockStore().count(venueId, accountId, lineId, countTenths, { seen });
+  const outcome = await pubStockStore().count(venueId, accountId, lineId, key, countTenths, { seen });
   if (outcome === "counted") throw new Error("A count from the screen is never a first count only.");
   return outcome === "stale" ? { stale: (await lineOf(venueId, lineId)) ?? null } : outcome;
 }
 
-/** One line's newest moves, or null when the pub holds no such line. Before migration 0340 they read as not ready. */
+/** One line's newest moves, or null when the pub holds no such line. Before migration 0344 they read as not ready. */
 export async function readStockMoves(venueId: string, lineId: string): Promise<{ ready: boolean; moves: StockMoveRecord[] } | null> {
   if (!(await lineOf(venueId, lineId))) return null;
   try {

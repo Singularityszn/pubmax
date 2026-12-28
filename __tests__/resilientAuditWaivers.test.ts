@@ -3,8 +3,7 @@ import { describe, expect, it } from "vitest";
 // The audit gate may waive named advisories (see WAIVED_ADVISORIES in the
 // script). These tests pin the blast radius of that mechanism: a waiver
 // covers exactly the advisory named, and a finding that mixes a waived
-// advisory with anything else still fails. Generic classification uses a local
-// map. CLI cases exercise the current configuration.
+// advisory with anything else still fails. Classification uses a local map.
 
 // @ts-expect-error - plain .mjs build script, no type declarations
 import { classifyFindings } from "../scripts/resilient-audit.mjs";
@@ -17,8 +16,6 @@ const EXAMPLE_WAIVERS = new Map([[WAIVED_URL, "high"]]);
 function advisory(url: string, severity = "high") {
   return { source: 1, name: "pkg", dependency: "pkg", title: "t", url, severity };
 }
-
-// The chain that npm reports for plist, with any further advisories on plist.
 
 describe("resilient-audit waivers", () => {
   it("fails a finding that mixes a waived advisory with an unwaived one", () => {

@@ -1,0 +1,12 @@
+.dogPolicy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-block: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.dogPolicy svg { flex: none; }
+.dogPolicy[data-welcome] { color: var(--color-text); font-weight: 650; }

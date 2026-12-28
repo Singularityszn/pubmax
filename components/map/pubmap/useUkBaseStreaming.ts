@@ -50,6 +50,8 @@ type UkBaseRestoreHint = { lat: number; lng: number } | null;
 
 export type { UkBaseRestoreFailure } from "@/lib/ukBasePubById";
 
+export type ResidentBasePubs = { pubs: UkBasePub[]; loggedPints: ReturnType<typeof useLoggedBasePints> };
+
 type Options = {
   mapRef: React.MutableRefObject<maplibregl.Map | null>;
   mapReady: boolean;
@@ -69,6 +71,7 @@ type Options = {
   drinkCategory?: string | null;
   favoritePint?: string | null;
   maxListedPrice?: number | null;
+  beerPrices?: ReadonlyMap<string, number>;
   /** The reader's venue kind switches. Null while every kind is on. */
   kindFilter?: UkBaseKindFilter | null;
   /**
@@ -111,7 +114,7 @@ type Options = {
   onRestoreFailed?: (reason: UkBaseRestoreFailure, requestedId: string) => void;
   /** The latest `searchable`, for a tap that names a pub by its id. */
   searchableRef?: React.MutableRefObject<UkBasePub[]>;
-  onSearchableChange?: (pubs: UkBasePub[]) => void;
+  onSearchableChange?: (resident: ResidentBasePubs) => void;
   onStatusChange?: (status: UkBaseStreamStatus) => void;
 };
 
@@ -211,6 +214,7 @@ export function useUkBaseStreaming({
   drinkCategory = null,
   favoritePint = null,
   maxListedPrice = null,
+  beerPrices,
   kindFilter = null,
   spoonsValue = null,
   suspended = false,
@@ -259,16 +263,18 @@ export function useUkBaseStreaming({
   // The answers behind the estimates on the map now. A republish that left them out would
   // rebuild every pin twice: once with no estimates and once to put them back.
   const drawnPresenceRef = useRef<typeof estimatePresence | null>(null);
+  const drawnBeerRef = useRef(beerPrices);
   useEffect(() => {
     if (published.scopeKey !== scopeKey || suspended) return;
     drawnPresenceRef.current = showEstimates ? estimatePresence : null;
-    const data = ukBasePubsToGeoJSON(published.pubs, provisionalVenueIds, spoonsValue, drawnPresenceRef.current);
+    drawnBeerRef.current = beerPrices;
+    const data = ukBasePubsToGeoJSON(published.pubs, provisionalVenueIds, spoonsValue, drawnPresenceRef.current, beerPrices);
     ukBaseDataRef.current = data;
     onDataChange?.();
     applyToMap("uk-base:data", (map) => {
       writeSourceData(map, "uk-base", data);
     });
-  }, [applyToMap, estimatePresence, onDataChange, published.pubs, published.scopeKey, provisionalVenueIds, scopeKey, showEstimates, spoonsValue, suspended, ukBaseDataRef]);
+  }, [applyToMap, beerPrices, estimatePresence, onDataChange, published.pubs, published.scopeKey, provisionalVenueIds, scopeKey, showEstimates, spoonsValue, suspended, ukBaseDataRef]);
   useUkBaseOverview({
     mapRef,
     mapReady,
@@ -277,7 +283,7 @@ export function useUkBaseStreaming({
     minZoom: UK_BASE_MIN_ZOOM,
     held,
     suspended: suspended || kindFilter?.hidesOverview === true,
-    maxPintGbp: showListedPints ? maxListedPrice ?? Infinity : null,
+    maxPintGbp: showListedPints && !beerPrices ? maxListedPrice ?? Infinity : null,
   });
 
   const publish = useCallback(
@@ -293,7 +299,7 @@ export function useUkBaseStreaming({
         : searchable;
       const data =
         drawablePubs.length > 0
-          ? ukBasePubsToGeoJSON(drawablePubs, provisionalVenueIds, spoonsValue, drawnPresenceRef.current)
+          ? ukBasePubsToGeoJSON(drawablePubs, provisionalVenueIds, spoonsValue, drawnPresenceRef.current, drawnBeerRef.current)
           : EMPTY;
       const map = mapRef.current;
       const visibleIds = new Set<string>();
@@ -476,8 +482,8 @@ export function useUkBaseStreaming({
   }, [published, scopeKey, suspended, showEstimates, estimatePresence, spoonsValue]);
   useEffect(() => {
     if (searchableRef) searchableRef.current = answer.searchable;
-    onSearchableChange?.(answer.searchable);
-  }, [answer.searchable, onSearchableChange, searchableRef]);
+    onSearchableChange?.({ pubs: answer.searchable, loggedPints });
+  }, [answer.searchable, loggedPints, onSearchableChange, searchableRef]);
   useEffect(() => {
     onStatusChange?.(answer.status);
   }, [answer.status, onStatusChange]);

@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useEffect, useId, useState } from "react";
 
+import { LOGIN_ADD_ACCOUNT_PARAM } from "@/lib/arrivalWelcome";
 import { useAuth } from "@/components/auth/AuthProvider";
 import PasswordPolicyHint from "@/components/auth/PasswordPolicyHint";
 import {
@@ -9,6 +11,7 @@ import {
   authedActionFetch,
 } from "@/lib/authedFetch";
 import { ensureSupabaseBrowser } from "@/lib/authClient";
+import { persistSessionForResume } from "@/lib/authSessionResumeClient";
 import { readAuthedIdentity } from "@/lib/currentIdentityRead";
 import {
   CURRENT_PASSWORD_WRONG_CODE,
@@ -17,7 +20,7 @@ import {
   PASSWORD_CURRENT_MISSING_ERROR,
   PASSWORD_CURRENT_WRONG_ERROR,
   checkPassword,
-  passwordUpdateErrorMessage,
+  passwordSavedBeforeFailure,
 } from "@/lib/passwordPolicy";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { Button } from "@/components/ui/button";
@@ -25,14 +28,13 @@ import { Button } from "@/components/ui/button";
 /**
  * Create or change the password on the signed-in account.
  *
- * SIGNED-IN ONLY, and that is the whole security argument: the update is
- * `supabase.auth.updateUser({ password })`, which GoTrue binds to the caller's
- * OWN session. There is deliberately no route of ours in this path. A form that
- * could set a password for a named handle without a session is account
- * takeover, however it is worded.
+ * SIGNED-IN ONLY. The server binds every password mutation to the caller's
+ * verified account and a one-use database proof. An existing password also
+ * requires a fresh password grant, whose session replaces and revokes the
+ * older browser session after the change.
  *
- * The password is Supabase auth's. It is never sent to our server, never
- * stored in our tables and never logged.
+ * The password is Supabase auth's. Our server relays it to GoTrue inside this
+ * operation, but never stores or logs it.
  *
  * `hasPassword` is TRI-STATE (`/api/identity/handle/current`): null means the
  * read could not answer, and then no password surface renders.
@@ -46,6 +48,7 @@ export default function SetAccountPassword(): React.JSX.Element | null {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
+  const [signInFor, setSignInFor] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A first password turns the card into the collapsed change form. It opens
@@ -102,6 +105,29 @@ export default function SetAccountPassword(): React.JSX.Element | null {
   if (!configured || !user || !identityResolved || !handleLoaded) return null;
   if (hasPassword === null) return null;
 
+  if (signInFor === user.id) return (
+    <div className="accountHubPassword">
+      <p role="status">Your password is saved. Sign in with it to continue.</p>
+      <Button asChild variant="secondary">
+        <Link href={`/login?${LOGIN_ADD_ACCOUNT_PARAM}=1`} prefetch={false}>Sign in with your new password</Link>
+      </Button>
+    </div>
+  );
+
+  const userId = user.id;
+  function saved(needsSignIn: boolean) {
+    setCurrentPassword("");
+    setPassword("");
+    setConfirm("");
+    setHasPassword(true);
+    if (needsSignIn) {
+      setSignInFor(userId);
+      return;
+    }
+    setChangeOpen(true);
+    setMessage("Password saved. You can sign in with your handle next time.");
+  }
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -126,57 +152,89 @@ export default function SetAccountPassword(): React.JSX.Element | null {
       return;
     }
 
+    let passwordSaved = false;
     setBusy(true);
     try {
-      const supabase = await ensureSupabaseBrowser();
-      if (!supabase) {
-        setError("Sign-in is not configured on this build.");
-        return;
-      }
-      if (hasPassword === true) {
-        const verification = await authedActionFetch(
-          "/api/auth/change-password/verify",
-          {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ currentPassword }),
-          }, { requiresIdentity: true },
-        );
-        if (!verification.ok) {
-          // Only the route's own wrong-password code names the current password.
-          // A 429 carries its own words; anything else is generic.
-          const body: unknown = await verification.json().catch(() => null);
-          if (
-            verification.status === 401 &&
-            (body as { code?: unknown } | null)?.code === CURRENT_PASSWORD_WRONG_CODE
-          ) {
-            setError(PASSWORD_CURRENT_WRONG_ERROR);
-          } else if (verification.status === 429) {
-            setError(errorMessageFrom(body, PASSWORD_CHANGE_GENERIC_ERROR));
-          } else {
-            setError(PASSWORD_CHANGE_GENERIC_ERROR);
-          }
+      const response = await authedActionFetch(
+        "/api/auth/change-password/verify",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            password,
+            ...(hasPassword === true ? { currentPassword } : {}),
+          }),
+        },
+        { requiresIdentity: true },
+      );
+      const body: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        if (passwordSavedBeforeFailure(body)) {
+          saved(true);
           return;
         }
-        await verification.json().catch(() => null);
-      }
-      const { error: updateError } = await supabase.auth.updateUser({ password });
-      if (updateError) {
-        const named = passwordUpdateErrorMessage(updateError);
-        setError(
-          named !== PASSWORD_CHANGE_GENERIC_ERROR || hasPassword === true
-            ? named
-            : "Could not set your password. Try again.",
-        );
+        // Only the route's own wrong-password code names the current password.
+        // A 429 carries its own words; anything else is generic.
+        if (
+          response.status === 401 &&
+          (body as { code?: unknown } | null)?.code === CURRENT_PASSWORD_WRONG_CODE
+        ) {
+          setError(PASSWORD_CURRENT_WRONG_ERROR);
+        } else if (response.status === 429) {
+          setError(errorMessageFrom(body, PASSWORD_CHANGE_GENERIC_ERROR));
+        } else {
+          setError(
+            hasPassword === true
+              ? PASSWORD_CHANGE_GENERIC_ERROR
+              : errorMessageFrom(body, "Could not set your password. Try again."),
+          );
+        }
         return;
       }
-      setCurrentPassword("");
-      setPassword("");
-      setConfirm("");
-      setChangeOpen(true);
-      setHasPassword(true);
-      setMessage("Password saved. You can sign in with your handle next time.");
+      if (!body || typeof body !== "object" || !("saved" in body) || body.saved !== true) {
+        setError(PASSWORD_CHANGE_GENERIC_ERROR);
+        return;
+      }
+      passwordSaved = true;
+      const session =
+        "session" in body
+          ? (body.session as {
+              access_token?: unknown;
+              refresh_token?: unknown;
+            } | null)
+          : null;
+      if (hasPassword === true) {
+        if (
+          typeof session?.access_token !== "string"
+          || typeof session.refresh_token !== "string"
+        ) {
+          saved(true);
+          return;
+        }
+        const supabase = await ensureSupabaseBrowser();
+        if (!supabase) {
+          saved(true);
+          return;
+        }
+        const installed = await supabase.auth.setSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+        });
+        if (installed.error) {
+          saved(true);
+          return;
+        }
+        void persistSessionForResume({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+        });
+      }
+      saved(false);
     } catch (error) {
+      if (passwordSaved) {
+        saved(true);
+        return;
+      }
       setError(
         error instanceof AuthActionSessionError
           ? error.message

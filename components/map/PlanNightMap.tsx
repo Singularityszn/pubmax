@@ -39,10 +39,15 @@ export default function PlanNightMap({ place }: { place: PlanNightPlace }) {
     credit?.removeAttribute("open");
     // The start sits in the middle of the strip the sheet leaves open.
     const frame = () => {
-      const sheet = document.querySelector(".planNight__sheet")?.getBoundingClientRect();
-      const beside = !sheet || sheet.width < container.clientWidth * 0.9;
-      map.jumpTo({ center: [lng, lat], padding: beside ? { top: 0, right: (sheet?.width ?? 0) + 48, bottom: 0, left: 0 }
-        : { top: 0, right: 0, bottom: Math.max(0, container.clientHeight - sheet.top), left: 0 } });
+      const sheet = container.closest(".planNight")?.querySelector(".planNight__sheet")?.getBoundingClientRect();
+      if (!sheet) return;
+      const bounds = container.getBoundingClientRect();
+      const beside = sheet.width < bounds.width * 0.9;
+      map.jumpTo({ center: [lng, lat], padding: {
+        top: 0, left: 0,
+        right: beside ? Math.max(0, bounds.right - sheet.left) : 0,
+        bottom: beside ? 0 : Math.max(0, bounds.bottom - sheet.top),
+      } });
     };
     frame();
     map.on("resize", frame);

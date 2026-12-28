@@ -9,12 +9,15 @@ import { writeDistTsconfig } from "./lib/buildTsconfig.mjs";
 const projectRoot = process.cwd();
 const distDir = process.env.NEXT_DIST_DIR || ".next";
 const isDefaultDistDir = path.resolve(projectRoot, distDir) === path.resolve(projectRoot, ".next");
-const project = isDefaultDistDir
+const args = process.argv.slice(2);
+const appOnly = args[0] === "--app";
+if (appOnly) args.shift();
+const project = isDefaultDistDir && !appOnly
   ? []
-  : ["-p", writeDistTsconfig(projectRoot, distDir, "tsconfig.json"), "--incremental", "false"];
+  : ["-p", writeDistTsconfig(projectRoot, distDir, appOnly ? "tsconfig.build.json" : "tsconfig.json"), "--incremental", "false"];
 const result = spawnSync(
   process.execPath,
-  ["node_modules/@typescript/native/lib/tsc.js", "--noEmit", ...project, ...process.argv.slice(2)],
+  ["node_modules/@typescript/native/lib/tsc.js", "--noEmit", ...project, ...args],
   { stdio: "inherit" },
 );
 if (result.error) {

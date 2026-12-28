@@ -146,3 +146,10 @@ describe("finishing the tapped reply after sign-in", () => {
     expect(local.getItem("unrelated")).toBe("keep");
   });
 });
+
+it("does not replay a reply for a different meeting time after sign-in", () => {
+  const device = storage();
+  markPlanInviteRsvpDoorTaken(device, TOKEN, "going", NOW, "2027-04-01T19:00:00+01:00");
+  expect(takePendingPlanInviteRsvp("?rsvp=going", TOKEN, device, NOW, "2027-04-01T21:00:00+01:00")).toBeNull();
+  expect(takePendingPlanInviteRsvp("?rsvp=going", TOKEN, device, NOW, "2027-04-01T18:00:00Z")).toBe("going");
+});

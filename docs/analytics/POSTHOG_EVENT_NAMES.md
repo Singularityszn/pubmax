@@ -29,6 +29,7 @@ Authoritative registry and sanitization: `lib/analyticsEvents.ts`. This file is 
 
 | Event | Properties |
 | --- | --- |
+| `plan_step` | `step`, restricted to `PLAN_STEPS` in [the event registry](../../lib/analyticsEvents.ts) |
 | `plan_started` | `account` (`guest`, `signed_in`) |
 | `plan_one_tap` | `outcome`, with allowed values owned by `PLAN_ONE_TAP_OUTCOMES` in [`lib/analyticsEvents.ts`](../../lib/analyticsEvents.ts) |
 | `stop_added` | `surface` (`map`, `plan`, `round`) |

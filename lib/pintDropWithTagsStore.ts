@@ -32,24 +32,26 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { isProfileWithdrawnFromPublic, withdrawnHandles } from "@/lib/accountPublicAccess.server";
+import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
+import type { DiaryEntry } from "@/lib/diary";
 import { diaryStore } from "@/lib/diaryStore";
 import { normalizeHandle } from "@/lib/handleNormalize";
 import { filterPubliclyReadableDropIds } from "@/lib/pintDropLookup";
 import { findPintDropsByIds } from "@/lib/pintDrops";
 import type { PintDropStatus, Visibility } from "@/lib/pintDropShared";
+import { blockedPair, DIARY_TAG_READ_MS, readDiaryTagBlocks } from "@/lib/pintDropWithTagBlocks.server";
+import { claimedProfile, currentHandles } from "@/lib/pintDropWithTagProfiles.server";
+import { readInboxBlocks, readInboxSubjects } from "@/lib/pintDropWithTagInbox.server";
 import { PINT_DROPS_TABLE } from "@/lib/pintDropTable";
 import {
+  MAX_DIARY_TAG_ENTRIES,
   type DiaryWithTag,
   type PintDropWithSummary,
   type WithTagState,
 } from "@/lib/pintDropWithTags";
 import { identityHandleStore } from "@/lib/identityHandleStore";
-import { isProfileTombstoned, profileStore } from "@/lib/profileStore";
-import { socialMemoryBlocked } from "@/lib/socialBlockMemory";
-import { socialRelationshipBetweenProfiles } from "@/lib/socialRelationships.server";
 import { isSupabaseConfigured, requireDynamicSupabaseAdmin } from "@/lib/supabase";
-import { selectStore } from "@/lib/storeBackend";
+import { readInChunks, selectStore } from "@/lib/storeBackend";
 
 const PINT_DROP_WITH_TAGS_TABLE = "pint_drop_with_tags" as const;
 
@@ -139,6 +141,9 @@ export type WithTagDiaryEntry = {
   venueName: string;
 };
 
+/** A diary entry as its reader holds it: the row names its owner. */
+type ReadDiaryEntry = Pick<DiaryEntry, "id" | "ownerUserId">;
+
 export type WithTagDependencies = {
   rows: WithTagRows;
   drop(dropId: string): Promise<WithTagDrop | null>;
@@ -151,6 +156,7 @@ export type WithTagDependencies = {
   claimedProfile(handle: string): Promise<{ id: string; handle: string } | null>;
   /** True when either has blocked the other, AND when that cannot be read. */
   blocked(firstProfileId: string, secondProfileId: string): Promise<boolean>;
+  diaryBlocks?: typeof readDiaryTagBlocks;
   /** The ids a stranger may read, or null when that could not be decided. */
   publicDropIds(ids: readonly string[]): Promise<string[] | null>;
   hiddenHandles(handles: readonly string[]): Promise<ReadonlySet<string>>;
@@ -180,16 +186,16 @@ export type PintDropWithTagsStore = {
     viewer?: WithTagActor | null,
   ): Promise<Map<string, PintDropWithSummary>>;
   /**
-   * The owner's own diary entries' tags. The caller passes only ids it read
-   * from that owner's diary, and each entry is checked against the owner too.
+   * The owner's own diary entries' tags. The caller passes the entries it read
+   * from a diary. An entry that names another owner gets nothing.
    */
-  diarySummaries(ownerUserId: string, entryIds: readonly string[]): Promise<Map<string, PintDropWithSummary>>;
+  diarySummaries(ownerUserId: string, entries: readonly ReadDiaryEntry[]): Promise<Map<string, PintDropWithSummary>>;
   /**
    * The owner's own tags on their diary entries, one row each, for the edit
    * form. An approved tag names the CURRENT handle; a proposal names the
    * handle the owner typed, which tells them nothing they did not write.
    */
-  diaryTagList(ownerUserId: string, entryIds: readonly string[]): Promise<Map<string, DiaryWithTag[]>>;
+  diaryTagList(ownerUserId: string, entries: readonly ReadDiaryEntry[]): Promise<Map<string, DiaryWithTag[]>>;
   /** Change a saved diary entry's tags. A new handle is added as at creation
    *  (rules 2 to 4). A removed tag is the tagger's cancel and may be added again. */
   editDiaryTags(
@@ -201,8 +207,6 @@ export type PintDropWithTagsStore = {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const MAX_SUMMARY_DROPS = 60;
-/** A diary is read whole by its owner, so its cap is higher than one pub's drops. */
-const MAX_DIARY_SUMMARY_ENTRIES = 500;
 const BLOCK_READ_BATCH = 8;
 
 function isWithTagId(value: unknown): value is string {
@@ -322,6 +326,17 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
     return (first: string, second: string) => blocked.has(pairKey(first, second));
   }
 
+  async function diaryRows(ownerUserId: string, entries: readonly ReadDiaryEntry[]) {
+    if (!ownerUserId) return [];
+    const own = entries.filter((entry) => entry.ownerUserId === ownerUserId && isWithTagId(entry.id));
+    const owned = [...new Set(own.map((entry) => entry.id))].slice(0, MAX_DIARY_TAG_ENTRIES);
+    if (owned.length === 0) return [];
+    const rows = await deps.rows.listForDiaryEntries(owned, ["proposed", "approved"]);
+    // Memory profiles have non-UUID ids. A malformed database id must not spoil its neighbours' read.
+    if (!deps.diaryBlocks) return rows;
+    return rows.filter((row) => isWithTagId(row.taggerProfileId) && isWithTagId(row.targetProfileId));
+  }
+
   // Fold rows into one summary per subject. An approved tag prints the
   // person's CURRENT handle, and nothing when it cannot be resolved, is
   // withdrawn from public view, or sits across a block from `readerOf(row)`.
@@ -329,14 +344,16 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
     rows: readonly WithTagRow[],
     keyOf: (row: WithTagRow) => string | null,
     readerOf: (row: WithTagRow) => string | null,
+    readBlocks = blockedAmong,
   ): Promise<Map<string, PintDropWithSummary>> {
     const out = new Map<string, PintDropWithSummary>();
     const approvedIds = rows.filter((row) => row.state === "approved").map((row) => row.targetProfileId);
     const current = await deps.currentHandles([...new Set(approvedIds)]);
     const hidden = await deps.hiddenHandles([...current.values()]);
-    const isBlocked = await blockedAmong(rows.filter(keyOf).flatMap((row) => {
+    const isBlocked = await readBlocks(rows.filter(keyOf).flatMap((row) => {
       const reader = readerOf(row);
-      const readerPair = row.state === "approved" && reader && reader !== row.targetProfileId ? [[reader, row.targetProfileId] as const] : [];
+      const readerPair = row.state === "approved" && reader && reader !== row.taggerProfileId && reader !== row.targetProfileId
+        ? [[reader, row.targetProfileId] as const] : [];
       return [[row.taggerProfileId, row.targetProfileId] as const, ...readerPair];
     }));
     for (const row of rows) {
@@ -410,36 +427,35 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
       const fetched = await deps.rows.listForTarget(actor.profileId, input.lane, cursor, input.limit + 1);
       const page = fetched.slice(0, input.limit);
       const items: WithTagInboxItem[] = [];
-      const taggers = await deps.currentHandles([...new Set(page.map((row) => row.taggerProfileId))]);
-      const hidden = await deps.hiddenHandles([...taggers.values()]);
-      for (const row of page) {
-        // A proposal from somebody the reader has since blocked is not shown.
-        if (await deps.blocked(row.taggerProfileId, row.targetProfileId)) continue;
+      const durable = deps.rows === supabaseWithTagRows;
+      const taggerIds = [...new Set(page.map((row) => row.taggerProfileId))];
+      const [taggers, isBlocked] = await Promise.all([
+        deps.currentHandles(taggerIds),
+        durable
+          ? readInboxBlocks(actor.profileId, taggerIds)
+          : blockedAmong(taggerIds.map((id) => [id, actor.profileId])),
+      ]);
+      const visible = page.flatMap((row) => {
+        if (row.targetProfileId !== actor.profileId || isBlocked(row.taggerProfileId, actor.profileId)) return [];
         const taggerHandle = normalizeHandle(taggers.get(row.taggerProfileId) ?? "");
-        if (!taggerHandle) continue;
-        let venueId: string | null = null;
-        let venueName: string | null = null;
-        if (row.dropId) {
-          const drop = await deps.drop(row.dropId);
-          if (!drop) continue;
-          venueId = drop.venueId || null;
-          venueName = drop.venueId ? await deps.venueName(drop.venueId) : null;
-        } else if (row.diaryEntryId) {
-          const entry = await deps.diaryEntry(row.diaryEntryId);
-          if (!entry) continue;
-          venueId = entry.venueId || null;
-          venueName = entry.venueName || null;
-        } else {
-          continue;
-        }
+        return taggerHandle ? [{ row, taggerHandle }] : [];
+      });
+      const [hidden, subjects] = await Promise.all([
+        deps.hiddenHandles([...taggers.values()]),
+        durable ? readInboxSubjects(visible.map(({ row }) => row)) : deps,
+      ]);
+      for (const { row, taggerHandle } of visible) {
+        const drop = row.dropId ? await subjects.drop(row.dropId) : null;
+        const entry = row.diaryEntryId ? await subjects.diaryEntry(row.diaryEntryId) : null;
+        if (!drop && !entry) continue;
         items.push({
           id: row.id,
           kind: "with",
           subject: row.dropId ? "drop" : "diary",
           dropId: row.dropId,
           taggerHandle: hidden.has(taggerHandle) ? null : taggerHandle,
-          venueId,
-          venueName,
+          venueId: drop?.venueId || entry?.venueId || null,
+          venueName: drop?.venueId ? await deps.venueName(drop.venueId) : entry?.venueName || null,
           state: input.lane,
           createdAt: row.createdAt,
         });
@@ -489,35 +505,22 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
       return summarise(rows, (row) => row.dropId, () => viewer?.profileId ?? null);
     },
 
-    async diarySummaries(ownerUserId, entryIds) {
-      const ids = [...new Set(entryIds.filter(isWithTagId))].slice(0, MAX_DIARY_SUMMARY_ENTRIES);
-      if (!ownerUserId || ids.length === 0) return new Map();
-      const owned: string[] = [];
-      for (const id of ids) {
-        const entry = await deps.diaryEntry(id);
-        if (entry && entry.ownerUserId === ownerUserId) owned.push(id);
-      }
-      if (owned.length === 0) return new Map();
-      const rows = await deps.rows.listForDiaryEntries(owned, ["proposed", "approved"]);
+    async diarySummaries(ownerUserId, entries) {
+      const rows = await diaryRows(ownerUserId, entries);
+      if (!rows.length) return new Map();
       // The owner is the tagger, so a block on either side hides the name.
-      return summarise(rows, (row) => row.diaryEntryId, (row) => row.taggerProfileId);
+      return summarise(rows, (row) => row.diaryEntryId, (row) => row.taggerProfileId, deps.diaryBlocks);
     },
 
-    async diaryTagList(ownerUserId, entryIds) {
+    async diaryTagList(ownerUserId, entries) {
       const out = new Map<string, DiaryWithTag[]>();
-      const ids = [...new Set(entryIds.filter(isWithTagId))].slice(0, MAX_DIARY_SUMMARY_ENTRIES);
-      if (!ownerUserId || ids.length === 0) return out;
-      const owned: string[] = [];
-      for (const id of ids) {
-        const entry = await deps.diaryEntry(id);
-        if (entry && entry.ownerUserId === ownerUserId) owned.push(id);
-      }
-      if (owned.length === 0) return out;
-      const rows = await deps.rows.listForDiaryEntries(owned, ["proposed", "approved"]);
+      const rows = await diaryRows(ownerUserId, entries);
+      if (!rows.length) return out;
       const approvedIds = rows.filter((row) => row.state === "approved").map((row) => row.targetProfileId);
       const current = await deps.currentHandles([...new Set(approvedIds)]);
       const hidden = await deps.hiddenHandles([...current.values()]);
-      const isBlocked = await blockedAmong(rows.map((row) => [row.taggerProfileId, row.targetProfileId] as const));
+      const readBlocks = deps.diaryBlocks ?? blockedAmong;
+      const isBlocked = await readBlocks(rows.map((row) => [row.taggerProfileId, row.targetProfileId] as const));
       for (const row of rows) {
         if (!row.diaryEntryId) continue;
         // The same block rule as the summary: across a block, no name.
@@ -733,17 +736,28 @@ const supabaseWithTagRows: WithTagRows = {
     return (Array.isArray(data) ? data : []).map(rowFrom);
   },
   async listForDiaryEntries(entryIds, states) {
-    if (entryIds.length === 0) return [];
-    const { data, error } = await requireDynamicSupabaseAdmin()
-      .from(PINT_DROP_WITH_TAGS_TABLE)
-      .select(COLUMNS)
-      .in("diary_entry_id", [...entryIds])
-      .in("state", [...states])
-      .order("created_at", { ascending: false });
-    // Before 0207 no diary entry can hold a tag, so a behind database has none.
-    if (isMissingDiaryColumn(error)) return [];
-    if (error) unavailable(error);
-    return (Array.isArray(data) ? data : []).map(rowFrom);
+    const signal = AbortSignal.timeout(DIARY_TAG_READ_MS);
+    // One entry's rows share a chunk, so each entry's rows stay newest first.
+    return readInChunks(entryIds, async (chunk) => {
+      const rows: WithTagRow[] = [];
+      for (;;) {
+        const { data, error, count } = await requireDynamicSupabaseAdmin()
+          .from(PINT_DROP_WITH_TAGS_TABLE)
+          .select(COLUMNS, { count: "exact" })
+          .in("diary_entry_id", chunk)
+          .in("state", [...states])
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(rows.length, rows.length + 999)
+          .abortSignal(signal);
+        // Before 0207 no diary entry can hold a tag, so a behind database has none.
+        if (isMissingDiaryColumn(error)) return [];
+        if (error) unavailable(error);
+        rows.push(...(Array.isArray(data) ? data : []).map(rowFrom));
+        // One request returns at most the server's max-rows, so read on to the exact count.
+        if (!data?.length || rows.length >= (count ?? 0)) return rows;
+      }
+    }, signal);
   },
 };
 
@@ -783,34 +797,6 @@ async function readDiaryEntry(entryId: string): Promise<WithTagDiaryEntry | null
   return entry ? { ownerUserId: entry.ownerUserId, venueId: entry.venueId, venueName: entry.venueName } : null;
 }
 
-async function currentHandles(profileIds: readonly string[]): Promise<ReadonlyMap<string, string>> {
-  const out = new Map<string, string>();
-  const store = profileStore();
-  for (const id of new Set(profileIds)) {
-    if (!id) continue;
-    const profile = await store.getById(id);
-    if (!profile || !profile.userId || isProfileTombstoned(profile)) continue;
-    const handle = normalizeHandle(profile.handle);
-    if (handle) out.set(id, handle);
-  }
-  return out;
-}
-
-async function claimedProfile(handle: string): Promise<{ id: string; handle: string } | null> {
-  const profile = await profileStore().getByHandle(handle);
-  if (!profile || !profile.userId || isProfileTombstoned(profile)) return null;
-  if (normalizeHandle(profile.handle) !== handle) return null;
-  if (await isProfileWithdrawnFromPublic(profile)) return null;
-  return { id: profile.id, handle: profile.handle };
-}
-
-async function blockedPair(first: string, second: string): Promise<boolean> {
-  if (socialMemoryBlocked(first, second)) return true;
-  if (!isSupabaseConfigured()) return false;
-  const relationship = await socialRelationshipBetweenProfiles(first, second);
-  return relationship === "blocked" || relationship === "unavailable";
-}
-
 async function venueName(venueId: string): Promise<string | null> {
   try {
     const { lookupCanonicalVenue } = await import("@/lib/venueIndex");
@@ -829,6 +815,7 @@ export function defaultWithTagDependencies(rows: WithTagRows): WithTagDependenci
     currentHandles,
     claimedProfile,
     blocked: blockedPair,
+    diaryBlocks: isSupabaseConfigured() ? readDiaryTagBlocks : undefined,
     publicDropIds: filterPubliclyReadableDropIds,
     hiddenHandles: withdrawnHandles,
     venueName,

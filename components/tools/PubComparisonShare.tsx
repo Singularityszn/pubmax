@@ -1,5 +1,6 @@
 "use client";
 
+import { ComparisonVoteLink } from "./ComparisonVoteLink";
 import Link from "next/link";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/authContext";
@@ -136,12 +137,6 @@ function PrivatePoll({ venues, handle, either, when, time, attemptId, report, un
     {message ? <p role="status">{message}</p> : null}
     {selected && unconfirmed !== selected ? <Link href={`/messages/${encodeURIComponent(selected)}`}>Open the conversation</Link> : null}
   </div>;
-}
-
-export function ComparisonVoteLink({ ids, children }: { ids: string[]; children: string }) {
-  return <Button asChild variant="secondary">
-    <Link<string> href={`/plan?shortlist=1&comparison=${encodeURIComponent(ids.join(","))}`} prefetch={false}>{children}</Link>
-  </Button>;
 }
 
 function HostedVote({ venues }: { venues: PubChoice[] }) {

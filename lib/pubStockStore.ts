@@ -1,5 +1,5 @@
 // A pub's stock list and the record of every change to it - dual backend
-// (process memory + Supabase, migrations 0333 and 0340). Browser roles hold no
+// (process memory + Supabase, migrations 0333 and 0344). Browser roles hold no
 // grant, so every read and write comes through a route that has checked the
 // caller runs the pub.
 //
@@ -13,7 +13,7 @@
 // Every method THROWS on a hard failure, so a fault never reads as a pub with
 // no stock list. `stockNotReady` says when the throw means a table or function
 // is not there yet. With only 0333 applied the list and its counts still work:
-// a line then holds what it last counted, and a move is refused. With 0340
+// a line then holds what it last counted, and a move is refused. With 0344
 // applied a count is saved only by its function: when PostgREST cannot find
 // it the count is "not ready", never a direct update.
 
@@ -44,8 +44,11 @@ export type PubStockStore = {
   /** Adds the lines the pub does not hold yet, up to STOCK_LINES_MAX in all, and answers how many it added. */
   add(venueId: string, accountId: string, lines: readonly StockLineInput[]): Promise<number>;
   edit(venueId: string, id: string, line: StockLineInput): Promise<StockChange>;
-  /** Saves the count and adds its `count` move together. */
-  count(venueId: string, accountId: string, id: string, countTenths: number, options?: StockCountOptions): Promise<StockCounted>;
+  /**
+   * Saves the count and adds its `count` move together. `key` is the product and pack the caller counted: a line
+   * that is another product or pack now is "missing", so a count never lands on a line that was renamed under it.
+   */
+  count(venueId: string, accountId: string, id: string, key: string, countTenths: number, options?: StockCountOptions): Promise<StockCounted>;
   /** Removes the line and its moves. */
   remove(venueId: string, id: string): Promise<boolean>;
   /**
@@ -58,7 +61,7 @@ export type PubStockStore = {
 };
 
 const missingTable = missingTables("pub_stock_lines", "pub_stock_moves");
-/** True when a store error means migration 0333 or 0340 is not applied yet. */
+/** True when a store error means migration 0333 or 0344 is not applied yet. */
 export const stockNotReady = (error: unknown): boolean => missingTable(error) || isMissingDatabaseFunction(error);
 
 const inOrder = (a: StockLine, b: StockLine) => a.supplier.localeCompare(b.supplier) || a.name.localeCompare(b.name);
@@ -126,9 +129,9 @@ const memoryStore: PubStockStore = {
     Object.assign(row, line, stockLineKey(row.name, row.pack) === key ? {} : { countTenths: null, countedAt: null });
     return "saved";
   },
-  async count(venueId, accountId, id, countTenths, { seen, ifNeverCounted } = {}) {
+  async count(venueId, accountId, id, key, countTenths, { seen, ifNeverCounted } = {}) {
     const row = (await pubRows(venueId)).writers.includes(accountId) ? await heldLine(venueId, id) : undefined;
-    if (!row) return "missing";
+    if (!row || stockLineKey(row.name, row.pack) !== key) return "missing";
     if (ifNeverCounted && row.countTenths !== null) return "counted";
     if (seen !== undefined && movesOf(id).some((move) => move.seq > seen)) return "stale";
     Object.assign(row, { countTenths, countedAt: new Date().toISOString() });
@@ -163,7 +166,7 @@ const memoryStore: PubStockStore = {
 
 // ── Supabase ─────────────────────────────────────────────────────────────────
 const UNIQUE_VIOLATION = "23505";
-/** The table refused a count that came without its place in the record of moves (0340). */
+/** The table refused a count that came without its place in the record of moves (0344). */
 const COUNT_NEEDS_ITS_MOVE = "55000";
 type Failure = { message: string; code?: string } | null;
 
@@ -179,7 +182,7 @@ const durableStore: PubStockStore = {
       admin().from("pub_stock_lines").select("id,name,supplier,pack,par_tenths,tied,count_tenths,counted_at"), pub,
     ).order("id").range(from, to));
     // One statement reads each count with the moves after it, so a count saved between two reads cannot split them.
-    // Before 0340 nothing has moved, so a line holds what it last counted.
+    // Before 0344 nothing has moved, so a line holds what it last counted.
     const moved = await admin().rpc("pub_stock_moved", { p_venue_ids: pub.ids, p_writers: pub.writers });
     if (moved.error && !isMissingDatabaseFunction(moved.error)) throw new Error(moved.error.message);
     type Now = { line_id: string; count_tenths: number | null; counted_at: string | null; moved: number; last_move: number };
@@ -207,34 +210,33 @@ const durableStore: PubStockStore = {
     return Array.isArray(data) ? data.length : 0;
   },
   async edit(venueId, id, line) {
-    const pub = await pubRows(venueId);
-    const key = stockLineKey(line.name, line.pack);
-    const changed = { name: line.name, supplier: line.supplier, pack: line.pack, line_key: key, par_tenths: line.parTenths, tied: line.tied };
-    // Another member of staff may hold the product under their own account, where the unique key does not reach.
-    if (rows(await visible(admin().from("pub_stock_lines").select("id").eq("line_key", key).neq("id", id), pub).limit(1)).length > 0) return "duplicate";
-    // A count of the old product or pack says nothing about the new one, so the first statement clears it. Each statement is whole on its own.
-    const renamed = await visible(admin().from("pub_stock_lines").update({ ...changed, count_tenths: null, counted_at: null })
-      .eq("id", id).neq("line_key", key), pub).select("id");
-    if (renamed.error?.code === UNIQUE_VIOLATION) return "duplicate";
-    if (rows(renamed).length > 0) return "saved";
-    return rows(await visible(admin().from("pub_stock_lines").update(changed).eq("id", id), pub).select("id")).length > 0 ? "saved" : "missing";
+    const { ids, writers } = await pubRows(venueId);
+    const { data, error } = await admin().rpc("edit_pub_stock_line", {
+      p_id: id, p_venue_ids: ids, p_writers: writers,
+      p_line: { name: line.name, supplier: line.supplier, pack: line.pack, line_key: stockLineKey(line.name, line.pack),
+        par_tenths: line.parTenths, tied: line.tied },
+    });
+    if (error?.code === UNIQUE_VIOLATION) return "duplicate";
+    if (error) throw new Error(error.message);
+    if (data === "saved" || data === "duplicate" || data === "missing") return data;
+    throw new Error("Unexpected stock edit result");
   },
-  async count(venueId, accountId, id, countTenths, { seen, ifNeverCounted } = {}) {
+  async count(venueId, accountId, id, key, countTenths, { seen, ifNeverCounted } = {}) {
     const pub = await pubRows(venueId);
     const { data, error } = await admin().rpc("count_pub_stock_line", {
-      p_venue_id: venueId, p_venue_ids: pub.ids, p_writers: pub.writers, p_written_by: accountId, p_line_id: id, p_tenths: countTenths,
+      p_venue_id: venueId, p_venue_ids: pub.ids, p_writers: pub.writers, p_written_by: accountId, p_line_id: id, p_line_key: key, p_tenths: countTenths,
       ...(seen === undefined ? {} : { p_seen: seen }), ...(ifNeverCounted ? { p_only_uncounted: true } : {}),
     });
-    // The new move's place comes back: nothing when the pub reads no such line, 0 when the line moved after `seen`, -1 when it had a count.
+    // The new move's place comes back: nothing when the pub reads no such line of that product and pack, 0 when the line moved after `seen`, -1 when it had a count.
     if (!error) return typeof data !== "number" ? "missing" : data === 0 ? "stale" : data < 0 ? "counted" : { lastMove: data };
     if (!isMissingDatabaseFunction(error)) throw new Error(error.message);
-    // Before 0340 there is no record of moves to add to, and the count still saves. After 0340 the table refuses a
+    // Before 0344 there is no record of moves to add to, and the count still saves. After 0344 the table refuses a
     // count that comes without its move, so a function PostgREST cannot find reads as "not ready" and saves nothing.
-    const line = visible(admin().from("pub_stock_lines").update({ count_tenths: countTenths, counted_at: new Date().toISOString() }).eq("id", id), pub);
+    const line = visible(admin().from("pub_stock_lines").update({ count_tenths: countTenths, counted_at: new Date().toISOString() }).eq("id", id).eq("line_key", key), pub);
     const saved = await (ifNeverCounted ? line.is("count_tenths", null) : line).select("id");
     if (saved.error?.code === COUNT_NEEDS_ITS_MOVE) throw Object.assign(new Error(error.message), { code: error.code });
     if (rows(saved).length > 0) return { lastMove: 0 };
-    return ifNeverCounted && rows(await visible(admin().from("pub_stock_lines").select("id").eq("id", id), pub).limit(1)).length > 0 ? "counted" : "missing";
+    return ifNeverCounted && rows(await visible(admin().from("pub_stock_lines").select("id").eq("id", id).eq("line_key", key), pub).limit(1)).length > 0 ? "counted" : "missing";
   },
   async remove(venueId, id) {
     return rows(await visible(admin().from("pub_stock_lines").delete().eq("id", id), await pubRows(venueId)).select("id")).length > 0;

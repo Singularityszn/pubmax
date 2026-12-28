@@ -26,8 +26,8 @@ vi.mock("@/lib/pintDropWithTagsStore", () => ({
     proposeOnDiary: async (actor: unknown, entryId: string, handles: string[]) => {
       state.proposals.push({ actor, entryId, handles: [...handles] });
     },
-    diarySummaries: async (_owner: string, ids: string[]) =>
-      new Map([...state.summaries].filter(([id]) => ids.includes(id))),
+    diarySummaries: async (_owner: string, entries: { id: string }[]) =>
+      new Map([...state.summaries].filter(([id]) => entries.some((entry) => entry.id === id))),
   }),
 }));
 

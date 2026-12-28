@@ -10,12 +10,14 @@
 //
 // WHAT SHOWS. Only a published fact: a proposal that is pending or declined has
 // none, and a decline after an accept withdraws it. A dated event or offer
-// leaves the venue sheet once its night is over, and only an event or offer
-// dated for tonight's London service day reaches Tonight. `when` stays the
-// operator's own words ("Thursdays, 8pm") and is never parsed into a date.
+// leaves the venue sheet once its night is over. Tonight lists an event dated
+// for tonight's London service day, and a deal on the day it is dated for.
+// `when` stays the operator's own words ("Thursdays, 8pm") and is never parsed
+// into a date or a time.
 
 import type { OperatorProposal, OperatorProposalType } from "@/lib/operatorProposals";
 import { londonServiceDayBounds } from "@/lib/whatsOn";
+import { OPENING_PREFIX, publishedOpening } from "@/lib/pubOpenings";
 import { londonDayKey } from "@/lib/londonHour";
 
 export type OperatorFactKind = OperatorProposalType;
@@ -63,6 +65,29 @@ export const OPERATOR_FACT_KIND_LABEL: Record<OperatorFactKind, string> = {
   correction: "Correction",
   response: "Response",
 };
+
+/**
+ * What a drinker plans a visit around: an event, weekly or for one night, and a
+ * deal for one day. It shows in the open block, so the pub fold leaves it out.
+ */
+export function isPubNight(fact: Pick<PublicOperatorFact, "kind" | "onDate">): boolean {
+  return fact.kind === "event" || (fact.kind === "offer" && fact.onDate !== null);
+}
+
+/** Dated nights in date order, then the weekly ones in the order given. */
+export function pubNightsInOrder<T extends Pick<PublicOperatorFact, "onDate">>(facts: readonly T[]): T[] {
+  const dated = facts.filter((fact) => fact.onDate !== null).sort((left, right) => left.onDate!.localeCompare(right.onDate!));
+  return [...dated, ...facts.filter((fact) => fact.onDate === null)];
+}
+
+/**
+ * A dated event or deal as a list of many pubs shows it, with the pub's name and place.
+ * `detail` is the pub's own words: a deal's terms or an event's time. It is never parsed.
+ */
+export type PubDayFact = { id: string; venueId: string; name: string; lat: number; lng: number; title: string; detail: string | null };
+
+/** The two kinds a day's list holds. */
+export type PubDayKind = "event" | "offer";
 
 /** At most this many facts on one venue sheet, newest first. */
 const OPERATOR_FACTS_SHEET_LIMIT = 5;
@@ -145,6 +170,7 @@ export function venueSheetOperatorFacts<T extends OperatorFact>(
   const today = operatorServiceDay(now);
   return facts
     .filter((fact) => isPublishedOperatorFact(fact))
+    .filter((fact) => !fact.body?.startsWith(OPENING_PREFIX) || publishedOpening(fact, now))
     .filter((fact) => fact.onDate === null || fact.onDate >= today)
     .sort(byNewest)
     .filter((fact, at, all) => fact.field === null || all.findIndex((other) => other.field === fact.field) === at)
@@ -181,7 +207,7 @@ function operatorFactPublishedDay(iso: string): string | null {
 }
 
 /** "Sat 7 Nov": the night a dated event or offer is on. Null for no date. */
-export function operatorFactOnDay(onDate: string | null): string | null {
+function operatorFactOnDay(onDate: string | null): string | null {
   if (!onDate) return null;
   const [year, month, day] = onDate.split("-").map(Number);
   if (!year || !month || !day) return null;
@@ -192,6 +218,11 @@ export function operatorFactOnDay(onDate: string | null): string | null {
     day: "numeric",
     month: "short",
   }).format(new Date(Date.UTC(year, month - 1, day, 12)));
+}
+
+/** "Today" on the day itself, and "Sat 7 Nov" for any other day. */
+export function operatorFactDayLabel(onDate: string, now: number): string {
+  return onDate === londonDayKey(now) ? "Today" : operatorFactOnDay(onDate) ?? onDate;
 }
 
 /** The line under a fact that says who said it and when. */

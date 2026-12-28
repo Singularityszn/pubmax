@@ -101,6 +101,34 @@ See [Security CI is blocking](#security-ci-is-blocking). Playwright runs with
 retry as a failure (captain, 7 Nov 2026), so a retry only ran a failing test a
 second time. Fix a flaky spec rather than re-running it.
 
+### A failed merge queue job cancels its run
+
+A merge group with one failed job cannot merge, so its other jobs only hold
+runners. Each job that the queue runs has the step `Stop the merge queue run
+after a failure`, except `Security CI check` and `CI check`. The step comes
+after the failure evidence uploads. When an earlier step of the job failed in a
+`merge_group` run, it cancels the run. The step runs for no other event: a pull
+request and a manual run report every failed job.
+
+GitHub then cancels the queued and running jobs. `RLS session check` and
+`Security CI check` still run in full if they had not started, because a
+required check reports on a cancelled merge group. `CI check` runs last and
+fails, so the queue removes the pull request.
+
+GitHub shows the job that failed as cancelled, because the cancel reaches it
+before it ends. `gh run view --log-failed` prints nothing for such a run. To
+find the cause, read the annotation `Failed and cancelled the merge queue run`.
+It names the job, and that job has one red step. The run reports the first
+failure only. A second fault in the same pull request shows when the pull
+request enters the queue again.
+
+The cancel call needs `actions: write`, so each job with the step sets
+`contents: read` and `actions: write` for every event. `Security CI check`
+gives its token to zizmor, so it has no stop step and keeps the read-only
+token. When GitHub refuses the cancel, the step warns and the run finishes
+every job. `npm run lint:workflows` holds the step, its place and the
+permissions.
+
 ### The ruleset
 
 The ruleset is a repository setting, not a file. A repository admin creates
@@ -171,6 +199,32 @@ JSON
 Read it back with `gh api repos/Singularityszn/pubmax/rulesets`. A merge then
 goes through the queue: `gh pr merge <number> --squash` adds a green pull
 request to it, or use the "Merge when ready" button.
+
+### A replaced merge group stops its run
+
+The queue deletes the branch of a merge group when it removes or rebuilds the
+group. GitHub does not cancel the run of that group. The run cannot merge, so
+its jobs only hold runners. In each merge group, `Freshness check` runs
+`scripts/ci/cancel-replaced-queue-runs.sh` as its second step. The script
+lists the unfinished `merge_group` runs of `ci.yml`, then lists the
+`gh-readonly-queue/` branches. It force-cancels each older run whose branch is
+gone. A plain cancel would leave the required checks of that run to wait for
+runners and report on a commit that no branch holds.
+
+A branch exists before its run starts, and the script reads the runs first. So
+a branch that is missing from the later list was deleted. The script cancels
+nothing when a call fails, or when the branch list does not hold the branch of
+its own run. It leaves every run that started after its own. The step has
+`continue-on-error` and a time limit, so it cannot fail `Freshness check`.
+
+A person who runs a queue run again after its group left the queue loses that
+run when the next merge group starts. To study a failure, start `ci.yml` by
+hand on a branch.
+
+The cancel call needs `actions: write`, so the job sets `contents: read` and
+`actions: write` for every event. To see what the script would cancel, run it
+with `DRY_RUN=1`, `GITHUB_REPOSITORY`, a `GITHUB_RUN_ID` above the newest run
+and `GITHUB_REF_NAME` set to a live queue branch.
 
 ## Runners
 
@@ -548,6 +602,8 @@ It also includes `x-vercel-id` and `x-vercel-error` when their values pass the c
 The Vercel ID supports correlation when no application request ID is available.
 These headers alone do not establish the cause of the HTTP error.
 
+### Unit test shards
+
 A shard cannot finish before its slowest test file. Vitest gives each file to
 one worker and does not divide the tests in a file. So a test file that grows
 past about 90 seconds on CI is split by topic. The parts share their setup
@@ -569,6 +625,29 @@ the suite: run `npm run coverage -- --without-postgres --reporter=json
 --outputFile=<scratch>/unit.json`, then `npm run ci:shard-durations --
 <scratch>/unit.json`. Only the relative sizes matter, so a local run is enough.
 
+The `unit` project in `vitest.config.mts` runs on worker threads
+(`pool: "threads"`), not on one process per file. About 40% of the suite's time
+is the start-up of each of its 1,925 files, and a thread starts faster than a
+process. Four hosted runners each ran both pools on one shard (probe runs
+52156553853 and 52159066146). Threads cut a shard by 5% to 9%, about 22
+seconds. The test count and the coverage figures did not change. The peak
+memory of a shard rose from about 2 GB to about 4 GB of the runner's 16 GB.
+
+Some suites keep one process per file. They are the `process` project:
+
+- The PostgreSQL suites. Each owns a cluster and its child processes, and they
+  are not proved on threads.
+- The suites in `TIMEZONE_SUITES` (`lib/timezoneSuiteFence.mjs`). A thread
+  holds a copy of `process.env`, so a test that sets `TZ` on a thread keeps the
+  time zone of the host and passes without a check of its subject. The lint
+  rule `timezone-suite/process` refuses that assignment in every other test
+  file.
+
+The two publication suites also stay on processes, the default pool. Three
+other settings were measured and rejected: `--no-isolate` failed 120 files, the
+`vmThreads` pool failed 91, and keeping Vitest's transform cache between runs
+saved about 4% of a shard before its restore cost.
+
 Locally, `npm run verify` runs `npm run coverage -- --without-postgres` and
 then `npm run test:rls`, so each PostgreSQL suite runs once. The suites
 `--without-postgres` excludes are the closed list in
@@ -587,8 +666,8 @@ The lint-and-types job and `npm run verify` both run
 `Typecheck (TypeScript 6)` step of `Production build` (captain, 2 Nov 2026) runs
 `next typegen` and then checks the same full tsconfig with the TypeScript 6
 bridge compiler, `node node_modules/typescript/bin/tsc --noEmit`. It took 2:15
-to 5:38 on hosted runners, so it runs beside lint rather than after it, before
-the build. Next resolves
+to 5:38 on hosted runners, so it runs beside lint rather than after it, and
+beside the build in the same job. Next resolves
 that TypeScript 6 compiler API at build time; see
 [`next.config.mjs`](../next.config.mjs) for why both exist. `npx tsc` resolves
 to TypeScript 7, so call the TypeScript 6 compiler by its path. Because this
@@ -610,7 +689,36 @@ cold. Measured on 26 Dec 2026: 317 s to 220 s with a cold cache and 114 s to
 
 Next.js 16 keeps Turbopack's build work in `.next/cache` (`turbopackFileSystemCacheForBuild`, on by default). A hosted runner starts empty, so before 2 Nov 2026 every `Production build` was cold and wrote a cache that no run read. The job now restores `.next/cache` before `Build` with `actions/cache/restore`, keyed on the runner OS, the `package-lock.json` hash and the UTC date. A pull request restores the newest cache that a push to `main` saved for the same lockfile. Only a push to `main` saves one, with `actions/cache/save` after `Build`, and only when no cache for that day exists yet, so `main` saves at most one a day. A `main` push that the queue proved only asks whether that cache exists, and it skips the install and the build when it does. A cache is about 500 MB, and the repository has 10 GB of cache space, emptied least recently used first; a cache per push (12 to 32 a day) could have pushed out the nightly Tavily cursor that `tavily-london-nightly.yml` reads once a day. A pull request never writes a cache that `main` reads. A lockfile change starts a new cache line, and the first build after it is cold. The measured gain and the next levers are in [`docs/plans/CI_SPEED_PLAN.md`](plans/CI_SPEED_PLAN.md).
 
-Only a Vercel build runs `next build`'s own type check (`tsconfig.build.json`, TypeScript 6). Everywhere else `next.config.mjs` sets `typescript.ignoreBuildErrors`, so a CI build, a browser job and a local build finish without it, and a build that passes does not prove the types. The `Typecheck (TypeScript 6)` step proves them: it checks `tsconfig.json`, which covers every file `tsconfig.build.json` does, with the same compiler options. A type error fails that step and its summary, `CI check`. Before a push, `npm run verify:no-mistakes:changed` checks the changed files and their direct importers, and `npm run typecheck` checks all of `tsconfig.json` with TypeScript 7. A pull request runs that same TypeScript 7 check. The TypeScript 6 step runs in the merge queue. See [The required checks and the merge queue](#the-required-checks-and-the-merge-queue) for merge enforcement.
+Vercel runs `npm run build:vercel`. After `next typegen`, native TypeScript 7
+checks the app and generated routes with `tsconfig.build.json`. Only a successful
+check starts `next build`. A direct Vercel build outside that script keeps the
+built-in TypeScript 6 check.
+
+Local and CI builds leave type checking to separate commands. The changed-file
+verifier checks edited files and direct importers. Pull requests run
+`npm run typecheck` with TypeScript 7. The merge queue runs TypeScript 6 on
+`tsconfig.json`, which includes every app file and uses the same compiler options.
+A type error fails the check and its summary, `CI check`. See
+[The required checks and the merge queue](#the-required-checks-and-the-merge-queue).
+
+`Typecheck (TypeScript 6)` and `Build` start at the same time as background
+steps. `Wait for the type check and the build` holds the job until both end,
+and the job fails when either failed. Each keeps its own log. The two cannot
+share a checkout: `next build` deletes `.next/types` and writes it again, and
+the data builders rewrite packs that TypeScript imports, so the type check could
+read a missing or half-written file. `Copy the checkout for the type check`
+makes a second working tree of the same commit in `../typecheck`, outside the
+workspace, with a link to the installed `node_modules`. `next typegen` and the
+type check run in that copy. The build writes nothing in the copy or in
+`node_modules`. On a runner, the copy and the checkout held the same files
+after `next typegen`, apart from `.next/cache`, which the type check does not read.
+
+The runner has two physical cores, so each step is slower beside the other, but
+the pair ends sooner. Measured on 27 Dec 2026 on three runners, with every
+order on each runner: 285 s one after the other and 229 s side by side. Memory
+peaked at 11.2 GB of the 16 GB, against 7.7 GB before. A third variant gave
+each step one physical core with `taskset` and took 214 s. The job does not use
+it, because it holds the build to one core after the type check ends.
 
 ### ESLint cache
 

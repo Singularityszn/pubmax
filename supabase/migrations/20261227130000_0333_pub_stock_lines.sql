@@ -80,12 +80,37 @@ begin
     returning s.*;
 end $$;
 
+-- Serialize edits with additions across all current operators of a pub.
+create function public.edit_pub_stock_line(p_id uuid, p_venue_ids text[], p_writers uuid[], p_line jsonb)
+returns text language plpgsql security invoker set search_path = '' as $$
+declare
+  new_key text := p_line->>'line_key';
+begin
+  perform pg_advisory_xact_lock(hashtextextended(p_venue_ids[1], 333));
+  if exists (select 1 from public.pub_stock_lines where venue_id = any(p_venue_ids)
+      and written_by = any(p_writers) and id <> p_id and line_key = new_key) then
+    return 'duplicate';
+  end if;
+  update public.pub_stock_lines set
+    name = p_line->>'name', pack = p_line->>'pack', supplier = p_line->>'supplier',
+    par_tenths = (p_line->>'par_tenths')::integer, tied = (p_line->>'tied')::boolean,
+    count_tenths = case when line_key = new_key then count_tenths end,
+    counted_at = case when line_key = new_key then counted_at end,
+    line_key = new_key
+  where id = p_id and venue_id = any(p_venue_ids) and written_by = any(p_writers);
+  if found then return 'saved'; end if;
+  return 'missing';
+end $$;
+
+revoke all on function public.edit_pub_stock_line(uuid, text[], uuid[], jsonb) from public, anon, authenticated;
+grant execute on function public.edit_pub_stock_line(uuid, text[], uuid[], jsonb) to service_role;
 revoke all on function public.add_pub_stock_lines(text, text[], uuid[], uuid, jsonb, integer) from public, anon, authenticated;
 grant execute on function public.add_pub_stock_lines(text, text[], uuid[], uuid, jsonb, integer) to service_role;
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'posthog_reader') then
     revoke all on public.pub_stock_lines from posthog_reader;
+    revoke all on function public.edit_pub_stock_line(uuid, text[], uuid[], jsonb) from posthog_reader;
     revoke all on function public.add_pub_stock_lines(text, text[], uuid[], uuid, jsonb, integer) from posthog_reader;
   end if;
 end $$;

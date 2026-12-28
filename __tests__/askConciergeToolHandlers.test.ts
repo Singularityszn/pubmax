@@ -168,6 +168,51 @@ describe("place-based pub search", () => {
       }
     });
 
+  it("carries a round through a headcount reply and keeps a tighter pint limit", async () => {
+    const { refineRoutedAskQuery } = await import("@/lib/ask/router");
+    const prior = "Quiet pub near Camden, a round for £20 and pints under £4";
+    state.venues = [
+      venue({ id: "fits", name: "Fits", ...CAMDEN_TOWN, cheapestPrice: 3.99 }),
+      venue({ id: "over", name: "Over", ...CAMDEN_TOWN, cheapestPrice: 4.50 }),
+    ];
+    for (const reply of ["Four of us", "4"]) {
+      const query = refineRoutedAskQuery(reply, prior);
+      const result = await runAskTool("search_venues", {}, ctx({ query }));
+      expect(result.cards.map((c) => c.venueId)).toEqual(["fits"]);
+      expect(result.cards[0]?.note).toContain("4 pints £15.96");
+    }
+    expect(refineRoutedAskQuery("Pubs near Bank", prior)).not.toContain("£20");
+  });
+
+  it("prices one listed pint each for the whole round and keeps conversation a preference", async () => {
+    const soho = { area: "Soho", lat: 51.5136, lng: -0.136 };
+    state.venues = [
+      venue({ ...soho, id: "over", name: "Over", cheapestPrice: 5.01 }),
+      venue({ ...soho, id: "unknown", name: "Unknown", cheapestPrice: null }),
+      venue({ ...soho, id: "half", name: "Half", cheapestPrice: 3, measure: "half" }),
+      venue({ ...soho, id: "fits", name: "Fits", cheapestPrice: 5 }),
+    ];
+    const query = "Find somewhere near Soho where four of us can get a round for £20 and actually hear each other.";
+    const result = await runAskTool("search_venues", {}, ctx({ query }));
+    expect(result.cards.map((card) => card.venueId)).toEqual(["fits"]);
+    expect(result.cards[0]?.note).toContain("4 pints £20.00");
+    expect(result.cards[0]?.note).toContain("Quietness not checked");
+    expect(result.cards[0]?.price).toBe(5);
+    expect(result.priceEvidence?.map((item) => item.priceGbp)).toEqual([5]);
+  });
+
+  it("never quotes a default pair or substitutes a cheap pint for a specific order", async () => {
+    state.venues = [venue({ id: "pub", name: "Pub", ...CAMDEN_TOWN })];
+    for (const [query, hint] of [
+      ["A round for 20 quid near Camden", "How many people"],
+      ["A £20 round of cocktails for four in Camden", "compare your order"],
+    ] as const) {
+      const result = await runAskTool("search_venues", {}, ctx({ query }));
+      expect(result.cards).toEqual([]);
+      expect(result.answerHint).toContain(hint);
+    }
+  });
+
   it("ranks Bank results by distance and excludes a distant pub with Bank in its name", async () => {
     state.venues = [
       venue({ id: "far", name: "Old Bank", area: "Sutton", lat: 51.36, lng: -0.19 }),
@@ -516,6 +561,7 @@ describe("search_venues hard requirements", () => {
     ["tonight", "2026-08-15T21:30:00.000Z", "2026-08-22T21:30:00.000Z"],
     ["today", "2026-08-15T21:30:00.000Z", "2026-08-16T00:30:00.000Z"],
     ["this weekend", "2026-08-16T21:30:00.000Z", "2026-08-17T21:30:00.000Z"],
+    ["tomorrow", "2026-08-16T21:30:00.000Z", "2026-08-17T21:30:00.000Z"],
     ["on Monday", "2026-08-17T21:30:00.000Z", "2026-08-18T21:30:00.000Z"],
   ])("requires quiz evidence in the requested time: %s", async (when, matchingStart, otherStart) => {
     state.venues = [
