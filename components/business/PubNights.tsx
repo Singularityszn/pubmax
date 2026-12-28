@@ -11,7 +11,6 @@ import { authedActionFetch } from "@/lib/authedFetch";
 import type { SentNight } from "@/lib/businessNights";
 import { londonDayKey } from "@/lib/londonHour";
 import { offerDays } from "@/lib/operatorOffers";
-import { discardBody } from "@/lib/responseBody";
 import { londonServiceDayBounds } from "@/lib/whatsOn";
 
 const MatchFixturePicker = lazyPanel(
@@ -25,7 +24,6 @@ const FAILED = "That did not send. Try again.";
 const KINDS = { event: "Quiz or event", deal: "Deal", match: "Match", table: "Table", room: "Private room" } as const;
 type Kind = keyof typeof KINDS;
 
-/** A quiz, a deal or a match, sent to the same review as every other word from the pub. */
 export default function PubNights({ venueId }: { venueId: string }) {
   /** The London night the form opened on, or null while it is shut. */
   const [today, setToday] = useState<string | null>(null);
@@ -33,7 +31,8 @@ export default function PubNights({ venueId }: { venueId: string }) {
   const [kind, setKind] = useState<Kind>("event");
   const [fixture, setFixture] = useState("");
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
+  /** What happened to the last thing sent: it is showing, or it waits for us. */
+  const [sent, setSent] = useState<"live" | "waiting" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const sentList = useBusinessRead<{ nights: SentNight[] }>(`/api/business/nights?venueId=${encodeURIComponent(venueId)}`, 60_000);
@@ -70,9 +69,9 @@ export default function PubNights({ venueId }: { venueId: string }) {
         }),
       }, { requiresIdentity: true });
       if (response.ok) {
-        discardBody(response);
+        const filed: { proposal?: { status?: string } } = await response.json().catch(() => ({}));
         setToday(null);
-        setSent(true);
+        setSent(filed.proposal?.status === "accepted" ? "live" : "waiting");
         setFixture("");
         sentList.refresh();
       } else setError(errorMessageFrom(await response.json().catch(() => ({})), FAILED));
@@ -86,7 +85,7 @@ export default function PubNights({ venueId }: { venueId: string }) {
     <section className="businessNights" aria-labelledby="business-nights">
       <h2 id="business-nights">What’s on</h2>
       <p>Share an event, a deal or an opening with people looking for a pub.</p>
-      <p role="status">{sent && !open ? "Sent. We check it before it shows." : null}</p>
+      <p role="status">{!sent || open ? null : sent === "live" ? "Deal published." : "Sent. We check it before it shows."}</p>
       <PubSentNights venueId={venueId} read={sentList} />
       {open ? (
         <form ref={form} onSubmit={(event) => void send(event)}>
@@ -140,7 +139,7 @@ export default function PubNights({ venueId }: { venueId: string }) {
           {error ? <p role="alert">{error}</p> : null}
           <div className="businessActions">
             <Button shape="pill" type="submit" variant="secondary" size="large" disabled={sending || (kind === "match" && !fixture)}>
-              {sending ? "Sending…" : "Send"}
+              {sending ? "Sending…" : kind === "deal" ? "Publish deal" : "Send"}
             </Button>
             <button type="button" className="businessLink" onClick={() => setToday(null)}>Cancel</button>
           </div>
