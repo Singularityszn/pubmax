@@ -4,8 +4,8 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { PubHappyHour } from "@/components/offers/PubHappyHour";
 import { UntimedBranchDeals } from "@/components/offers/UntimedBranchDeals";
-import { publishedOffers } from "@/lib/publishedOffers";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
+import { publishedOffers } from "@/lib/publishedOffers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
