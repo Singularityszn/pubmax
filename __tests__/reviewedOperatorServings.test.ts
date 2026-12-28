@@ -735,3 +735,24 @@ it("allows only the printed Baileys shot size and explains incomplete measures",
   expect(venueMenuNote(drink.venueId)).toContain("Livener");
   expect(venueMenuNote("venue-uk-n12239831101")).toContain("100ml");
 });
+
+it("preserves the two unmeasured Pier 36 coffee prices in menu order", () => {
+  const id = "venue-uk-n1002846996";
+  const row = reading(id, "https://www.pier36.co.uk/eat-1-1", "coffee", "Latte", 3.9, "unknown");
+  const pair = [{ ...row, priceColumn: 1 }, { ...row, priceColumn: 2, priceGbp: 4.4 }];
+  expect(venueDisplayMenuUpdates(pair).map((v) => v.priceGbp)).toEqual([3.9, 4.4]);
+  expect(namedBundleMenuUpdates(pair)).toEqual([]);
+  expect(isValidUkPriceBundleRow({ ...row, priceColumn: 3 })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, priceColumn: 1, category: "beer" })).toBe(false);
+  expect(venueMenuNote(id)).toContain("coffee sizes");
+});
+
+it("keeps the Manston tea and coffee amounts on the January sample only", () => {
+  const row = reading("venue-uk-n509085593",
+    "https://ploughmanston.com/wp-content/uploads/2026/01/plough-manston-menu-07-01-2026.pdf", "coffee", "Coffee", 3.5);
+  expect(venueMenuNote(row.venueId)).toContain("Manston");
+  expect(isValidUkPriceBundleRow(row)).toBe(true);
+  expect(isValidUkPriceBundleRow({ ...row, menuOnly: undefined })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, venueId: "another-plough" })).toBe(false);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+});

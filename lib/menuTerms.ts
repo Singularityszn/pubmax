@@ -150,7 +150,12 @@ const sampleLists = new Map<string, SampleList>([
   }],
   ["venue-uk-n1002846996", {
     url: "https://www.pier36.co.uk/eat-1-1",
-    note: "Pier 36 lists these drinks on a summer sample menu. It gives no year. Check the current list before you visit.",
+    note: "Pier 36 lists two prices for some coffees on a summer sample menu. It gives no year or coffee sizes. Ask which price applies.",
+    columns: "espresso",
+  }],
+  ["venue-uk-n509085593", {
+    url: "https://ploughmanston.com/wp-content/uploads/2026/01/plough-manston-menu-07-01-2026.pdf",
+    note: "The Plough in Manston listed tea and coffee at £3.50 each on its January 2026 sample menu. Check current prices.",
   }],
   ["venue-uk-w1060881739", {
     url: "https://www.theraveninn.net/uploads/1/0/6/2/10623697/raven_latest.pdf",
