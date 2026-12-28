@@ -6,8 +6,8 @@ import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
 import { isRecord } from "@/lib/isRecord";
 import { priceStandingFor } from "@/lib/priceTier";
 import { observationOrderOf } from "@/lib/priceObservationDate";
-import { parseComparisonVenueIds } from "@/lib/pubComparisonVenueIds";
 
+export const PUB_COMPARISON_MAX_VENUES = 3;
 export const PUB_COMPARISON_MAX_LINES = 10;
 export const PUB_COMPARISON_MAX_QUANTITY = 12;
 const DRINK_LABEL_MAX = 160;
@@ -138,6 +138,16 @@ function comparisonTextKey(value: string): string {
 export function comparisonLabelKey(category: PubComparisonOrderLine["category"], label: string): string {
   const key = comparisonTextKey(category === "beer" ? comparisonBeerName(label) : label);
   return category === "beer" && key === "greene king abbot ale" ? "abbot ale" : key;
+}
+
+export function parseComparisonVenueIds(value: unknown, allowEmpty = false): string[] | null {
+  if (!Array.isArray(value) || value.length > PUB_COMPARISON_MAX_VENUES || (!allowEmpty && value.length === 0)) return null;
+  const ids: string[] = [];
+  for (const id of value) {
+    if (typeof id !== "string" || !/^[A-Za-z0-9:_-]{1,128}$/.test(id) || ids.includes(id)) return null;
+    ids.push(id);
+  }
+  return ids;
 }
 
 export function acceptsSecondChoice(category: DrinkCategory): boolean {

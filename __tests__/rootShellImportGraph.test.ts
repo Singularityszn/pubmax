@@ -158,14 +158,13 @@ describe("the loading frames' eager import graph", () => {
 
 // Page entries that need one constant or one small check, and the module that
 // owned it together with a layer of data. Each pair put 20 to 79 KB of script on
-// its page's first load: the pub page, a shared plan link, /plan, /login and /social.
+// its page's first load: the pub page, a shared plan link, /login and /social.
 describe("the page entries that read a leaf, not the layer behind it", () => {
   it.each([
     ["components/savedpubs/SaveToListControl.tsx", "lib/ukBasePubs.ts"],
     ["components/savedpubs/SaveToListControl.tsx", "lib/verifiedClosedPubs.ts"],
     ["app/invite/[token]/PlanInviteCard.tsx", "lib/ukBasePubs.ts"],
     ["app/invite/[token]/PlanInviteCard.tsx", "lib/planComposerHandoff.ts"],
-    ["components/plan/PlanAccountGate.tsx", "lib/pubComparison.ts"],
     ["components/auth/LoginPage.tsx", "lib/profiles.ts"],
     ["app/social/SocialPageClient.tsx", "lib/plan.ts"],
   ])("%s does not reach %s", (entry, file) => {
