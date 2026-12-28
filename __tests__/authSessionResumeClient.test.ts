@@ -160,7 +160,7 @@ describe("persisting the resume cookie", () => {
     vi.useFakeTimers();
     const persistence = createResumePersistence();
     let status = 429;
-    const request = vi.fn(async () => Response.json({ code: "RATE_LIMITED" }, { status }));
+    const request = vi.fn(async () => Response.json({ code: "RATE_LIMITED", details: { window: "hour" } }, { status }));
     vi.stubGlobal("fetch", request);
     const session = { ...SESSION, user: { id: "reader" } };
     const refused = persistence.persist(session, null);
@@ -264,7 +264,8 @@ describe("persisting the resume cookie", () => {
     [403, { code: "FORBIDDEN" }, "unavailable"],
     [503, { code: "ACCOUNT_BANNED" }, "unavailable"],
     [403, null, "unavailable"],
-    [429, { code: "RATE_LIMITED" }, "limited"],
+    [429, { code: "RATE_LIMITED", details: { window: "hour" } }, "limited"],
+    [429, { code: "RATE_LIMITED" }, "unavailable"],
   ] as const)("classifies persist status %s and body %j as %s", async (status, body, outcome) => {
     await expect(persistSessionForResume(SESSION, async () => Response.json(body, { status })))
       .resolves.toBe(outcome);

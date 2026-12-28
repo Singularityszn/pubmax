@@ -144,8 +144,10 @@ async function persist(
   body: Record<string, unknown>,
 ): Promise<Response> {
   if (await limited(request, "persist", PERSIST_LIMIT, LIMIT_WINDOW_MS)) {
+    // The page stops its retries on this window (lib/authSessionResumeClient.ts).
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
       retryable: true,
+      details: { window: "hour" },
     });
   }
   if (!supabaseAuthConfig()) {
