@@ -12,10 +12,18 @@ type Product = {
   drinkLabel: string;
   category: string;
   servingSize: string;
+  printedItem?: string;
   printedPortion?: string;
   printedVolume?: string;
   printedAbv?: string;
   additional?: boolean;
+};
+type StandardPackage = {
+  label: string;
+  /** The complete serving line, excluding tasting notes. */
+  description: string;
+  /** Reviewed operator branch reference to the matching Standard price in pence. */
+  prices: Record<number, number>;
 };
 type Outlet = {
   venueId: string;
@@ -39,6 +47,8 @@ export type BranchMenuPack = {
   sourceUrl: string;
   sourceSha256: string;
   products: Product[];
+  /** Spooners catalogue evidence for a single product, keyed by this pack's product index. */
+  standardPackages?: Record<number, StandardPackage>;
   branches: Outlet[];
   /** Later Pintchecker receipts for individual additions or price changes. */
   revisits?: Outlet[];
@@ -138,6 +148,24 @@ function readPrices(branch: Outlet, products: Product[], into: Map<number, { pen
   }
 }
 
+// A Standard volume can be one ingredient. Only the whole package line
+// with the same label, branch price and (on Pintchecker) strength and volume qualifies.
+const wholePackage = /^(\d{1,2}(?:\.\d+)?)% ABV ([1-9]\d{1,3}ml) (can|bottle|ball), \d+(?:\.\d+)? units?$/;
+const uncertainItem = /[+&/]|\b(?:with|and|mixers?|unknown|unidentified|house selection|\w*bomb)\b|\d\s*(?:[mc]l|[x×])/i;
+
+function packageServing(item: Product, proof: StandardPackage, ref: number, pence: number, checker: boolean) {
+  if (item.additional || item.printedPortion !== "Standard" || item.servingSize !== "Not stated" ||
+      proof.prices?.[ref] !== pence || proof.label !== item.drinkLabel ||
+      (item.printedItem ?? item.drinkLabel) !== proof.label || uncertainItem.test(proof.label)) return item.servingSize;
+  const match = wholePackage.exec(proof.description);
+  if (!match || match[2] === "568ml") return item.servingSize;
+  const [, abv, volume, container] = match;
+  if (checker && (volume !== item.printedVolume || Number(abv) !== Number(item.printedAbv?.slice(0, -1)))) {
+    return item.servingSize;
+  }
+  return volume + " " + container;
+}
+
 /** Each publisher uses the same operator reference. The index has no branch links. */
 export function branchMenuRows(pack: BranchMenuPack, sourceId: string, curatedOnly = false): BranchPrice[] {
   const { index, checker, readAt } = checkSource(pack, sourceId);
@@ -159,11 +187,14 @@ export function branchMenuRows(pack: BranchMenuPack, sourceId: string, curatedOn
     if (revisit) readPrices(revisit, pack.products, menu);
     for (const [product, { pence, observedAt }] of menu) {
       const item = pack.products[product]!;
+      const proof = !index && pack.standardPackages?.[product];
       rows.push({
         venueId, venueName, observedAt, sourceUrl, priceGbp: pence / 100,
         ...(checker && item.additional ? { additional: true } : {}),
         ...(index && Date.parse(observedAt) < latest ? { previousSnapshot: true } : {}),
-        drinkLabel: item.drinkLabel, servingSize: item.servingSize, category: item.category,
+        drinkLabel: item.drinkLabel,
+        servingSize: proof ? packageServing(item, proof, venueRef, pence, checker) : item.servingSize,
+        category: item.category,
       });
     }
   }
