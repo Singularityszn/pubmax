@@ -85,8 +85,12 @@ export async function fetchResumeHint(
   }
 }
 
-/** "ended": a sign-out ended this sign-in before the save could leave. */
-export type PersistResumeOutcome = "stored" | "ended" | "unauthenticated" | "banned" | "unavailable";
+/**
+ * "ended": a sign-out ended this sign-in before the save could leave.
+ * "limited": the hourly limit refused the save (app/api/auth/session/route.ts), so a
+ * retry in seconds is almost always refused too. A shorter limit stays "unavailable".
+ */
+export type PersistResumeOutcome = "stored" | "ended" | "unauthenticated" | "banned" | "limited" | "unavailable";
 
 /**
  * Store the session's refresh token in the durable HttpOnly cookie.
@@ -128,9 +132,12 @@ export async function persistSessionForResume(
     });
     if (!response) return "ended";
     if (response.ok) return "stored";
-    if (response.status === 403) {
+    if (response.status === 403 || response.status === 429) {
       const body: unknown = await response.json().catch(() => null);
-      if (body && typeof body === "object" && "code" in body && body.code === "ACCOUNT_BANNED") return "banned";
+      const answer: { code?: unknown; details?: unknown } = body && typeof body === "object" ? body : {};
+      if (response.status === 403 && answer.code === "ACCOUNT_BANNED") return "banned";
+      const details: { window?: unknown } = answer.details && typeof answer.details === "object" ? answer.details : {};
+      if (response.status === 429 && details.window === "hour") return "limited";
     }
     return response.status === 401 ? "unauthenticated" : "unavailable";
   } catch {

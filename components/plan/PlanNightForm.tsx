@@ -40,18 +40,19 @@ function Editor({ children, onDone }: { children: ReactNode; onDone: () => void 
 function TimeEditor({ value, onSave }: { value: string; onSave: (value: string) => void }) {
   const [draft, setDraft] = useState(value);
   const [refused, setRefused] = useState(false);
-  const tonight = tonightLondonStartInput();
+  const now = new Date();
+  const tonight = tonightLondonStartInput(now);
   const pick = (next: string) => { setDraft(next); setRefused(false); };
   return (
     <Editor onDone={() => londonDateTimeInputToIso(draft, new Date()) ? onSave(draft) : setRefused(true)}>
       <div className="planNight__chips" role="group" aria-label="Day">
-        {tonight ? <Chip aria-pressed={draft === tonight} onClick={() => pick(tonight)}>{planNightWhen(tonight)}</Chip> : null}
-        {planDayChoices(draft).filter((choice) => !tonight || choice.label !== "Tonight").map((choice) => (
-          <Chip key={choice.value} aria-pressed={choice.chosen && draft !== tonight} onClick={() => pick(choice.value)}>{choice.label}</Chip>
+        {tonight ? <Chip aria-pressed={draft === tonight} onClick={() => pick(tonight)}>{planNightWhen(tonight, now)}</Chip> : null}
+        {planDayChoices(draft, now, tonight).map((choice) => (
+          <Chip key={choice.value} aria-pressed={choice.chosen} onClick={() => pick(choice.value)}>{choice.label}</Chip>
         ))}
       </div>
       <div className="planNight__chips planNight__chips--times" role="group" aria-label="Time">
-        {planTimeChoices(draft).map((choice) => (
+        {planTimeChoices(draft, now).map((choice) => (
           <Chip key={choice.value} aria-pressed={choice.chosen} disabled={choice.past} onClick={() => pick(choice.value)}>{choice.label}</Chip>
         ))}
       </div>
