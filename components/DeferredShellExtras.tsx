@@ -20,9 +20,11 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 // lines that render null, so its own chunk would cost more than it saves.
 import CellarNotice from "@/components/CellarNotice";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useViewerSession } from "@/components/auth/useViewerSession";
 import NativeBackGesture from "@/components/native/NativeBackGesture";
 import { isBusinessPath } from "@/lib/businessRoute";
 import { finishFirstRunJoin } from "@/lib/firstRunJoin";
+import { endGuestPlanAskOutsideItsLogin, guestPlanAsked } from "@/lib/guestPlanAsk";
 import { firstRunTourRequested, subscribeFirstRunTourRequest } from "@/lib/firstRunTourRequest";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { nightModeEndingRequested, subscribeNightModeEndingRequest } from "@/lib/nightModeEndingRequest";
@@ -120,8 +122,13 @@ export default function DeferredShellExtras() {
   // The claim needs the account's identity, which a slow connection can deliver seconds after the session.
   const claimReady = signedIn && identityResolved;
   useEffect(() => {
-    if (claimReady) void import("@/lib/guestPlanClaim").then((claim) => claim.keepGuestPlansAskedFor(), () => undefined);
+    if (claimReady && guestPlanAsked()) void import("@/lib/guestPlanClaim").then((claim) => claim.keepGuestPlanAskedFor(), () => undefined);
   }, [claimReady]);
+  // A person who leaves the login that a Plan's line opened takes no Plan, and neither does the next person to sign in here.
+  const { signedOut } = useViewerSession();
+  useEffect(() => {
+    if (signedOut) endGuestPlanAskOutsideItsLogin(window.location);
+  }, [signedOut, pathname]);
 
   const outbox = (
     <>
