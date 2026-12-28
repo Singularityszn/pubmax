@@ -19,7 +19,7 @@
 import { STOCK_TENTHS_MAX, stockLineKey, type StockLine } from "@/lib/pubStock";
 
 /** The body of a count: the product and pack counted, the count, and the line's newest move when the count began. */
-export type CountRequest = { key: string; countTenths: number; seen: number };
+type CountRequest = { key: string; countTenths: number; seen: number };
 
 export type LineCount = {
   /** The line as the server last gave it. */
