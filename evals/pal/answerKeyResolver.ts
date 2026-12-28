@@ -172,7 +172,7 @@ async function firstWhatsOnCard(
     { now, fetchImpl: offlineFetch },
   );
   if (readStatus === "degraded") return null;
-  const answer = buildWhatsOnAnswer(detected, rowsForWhatsOnQuery(rows, detected, now));
+  const answer = buildWhatsOnAnswer(detected, rowsForWhatsOnQuery(rows, detected, now), now);
   const item = answer.listings[0];
   if (!item) return null;
   let venueId = item.venueId;

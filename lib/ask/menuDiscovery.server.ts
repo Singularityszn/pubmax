@@ -3,11 +3,11 @@ import "server-only";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { venueRequirementsInText } from "@/lib/concierge/requirements";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
-import { askedDays, detectWhatsOnIntent } from "@/lib/concierge/whatsOn";
+import { detectWhatsOnIntent } from "@/lib/concierge/whatsOn";
 import { haystackMatchesBrand } from "@/lib/drinkBrands";
 import { namesZeroBeer } from "@/lib/nonAlcoholicDrinks";
 import { matchesOfferFilter, offerFacts } from "@/lib/offerFacts";
-import { dayDealsForVisit, offerDayName, offerDays, offerTimeLabel, slotsForVisit } from "@/lib/operatorOffers";
+import { dayDealsForVisit, offerDayName, offerTimeLabel, slotsForVisit } from "@/lib/operatorOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
 import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
 import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
@@ -15,6 +15,7 @@ import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { isNonPublicVenue } from "@/lib/venueKindFilters";
 import { linkedPlanPubId } from "@/lib/venuePlanDoor";
 import { alcoholFreeFormat, type MenuSearch } from "./menuDiscovery";
+import { offerWindow } from "./timedOffers.server";
 import { clockTime } from "./clockTime";
 import type { AskToolContext } from "./toolContract";
 import type { AskCard } from "./types";
@@ -75,18 +76,6 @@ async function checkPlanActions(cards: AskCard[], cityId: AskToolContext["cityId
   }
 }
 
-function offerWindow(query: string, now: number) {
-  const asked = detectWhatsOnIntent("deals " + query);
-  const weekday = asked?.weekday;
-  const days = offerDays(now);
-  const dates = weekday !== undefined ? days.filter(date => new Date(date).getUTCDay() === weekday)
-    : asked?.window === "weekend" || asked?.window === "next weekend" ? days.filter(date => askedDays(asked, now).includes(date))
-    : /\btomorrow\b/i.test(query) ? days.slice(1, 2)
-    : /\b(?:today|tonight|now|at \d)/i.test(query) ? days.slice(0, 1) : days;
-  const time = clockTime(query, now);
-  return { dates, time };
-}
-
 function offerCriteria(request: Extract<MenuSearch, { kind: "offer" | "evening" }>) {
   if (request.kind === "offer") return { search: request, night: null };
   const meal = ["food", "dinner", "lunch"].includes(request.meal ?? "") ? "meal" : request.meal;
@@ -119,7 +108,8 @@ async function offerSearch(ctx: AskToolContext, request: Extract<MenuSearch, { k
   if (search.meal && (namesZeroBeer(query) || venueRequirementsInText(query).some(
     item => item.kind === "drink" && item.match.by === "brand",
   ))) return answer("whats_on", "I couldn’t confirm that specific drink with the meal.");
-  const { dates, time } = offerWindow(query, now);
+  const time = clockTime(query, now);
+  const { dates, scope } = offerWindow(detectWhatsOnIntent("deals " + query), time, now);
   if (/\b(?:late|midnight|noon|midday|after|before|until|till)\b/i.test(query) ||
       (!time && /\b\d{1,2}(?::\d{2}\s*(?:am|pm)?|\s*(?:am|pm))\b/i.test(query))) {
     return answer("whats_on", "I couldn’t confirm a deal for that time. Try a specific time, such as at 7pm.");
@@ -150,8 +140,6 @@ async function offerSearch(ctx: AskToolContext, request: Extract<MenuSearch, { k
     if (cards.length === 4) break;
   }
   await checkPlanActions(cards, ctx.cityId);
-  const day = offerDayName(dates[0]!, now);
-  const scope = dates.length > 1 ? "over the next seven days" : day === "Today" || day === "Tomorrow" ? day.toLowerCase() : `on ${day}`;
   const note = search.filters.includes("noMinimum") ? " I only count offers that explicitly rule out a minimum spend."
     : search.filters.includes("noDeposit") ? " I only count offers that explicitly rule out a deposit." : "";
   return answer("whats_on", cards.length

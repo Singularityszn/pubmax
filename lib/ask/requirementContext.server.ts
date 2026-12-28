@@ -1,6 +1,5 @@
 import "server-only";
 
-import { semanticAskRequest } from "@/lib/ask/requestPolicy";
 import type { AskToolContext } from "@/lib/ask/toolContract";
 import {
   venuePricedDrinks,
@@ -9,7 +8,7 @@ import {
   type RequirementContext,
   type VenueRequirement,
 } from "@/lib/concierge/requirements";
-import { detectWhatsOnIntent, rowsForWhatsOnQuery } from "@/lib/concierge/whatsOn";
+import { detectWhatsOnIntent, rowsForWhatsOnQuery, whenPhrase, type WhatsOnQuery } from "@/lib/concierge/whatsOn";
 import type { PlanBeer } from "@/lib/planBeer.server";
 import { loadWebsiteAmenitiesByVenue } from "@/lib/pubWebsiteAmenityEvidence.server";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
@@ -17,9 +16,7 @@ import { loadWhatsOn, type FetchLive } from "@/lib/whatsOnStore";
 
 const NO_LIVE_LISTINGS: FetchLive = async () => ({ rows: [], sourceObservedAt: null });
 
-async function quizListings(query: string, now: number) {
-  const request = semanticAskRequest(query, false);
-  const time = detectWhatsOnIntent(request);
+async function quizListings(time: WhatsOnQuery | null, now: number) {
   const { rows, readStatus } = await loadWhatsOn(
     { kind: "quiz", ...(time?.window === "tonight" ? { window: "tonight" as const } : {}) },
     { now, fetchLive: NO_LIVE_LISTINGS },
@@ -47,8 +44,9 @@ export async function requirementContext(
 ): Promise<RequirementContext> {
   const now = ctx.now ?? Date.now();
   const asks = (kind: VenueRequirement["kind"]) => requirements.some((requirement) => requirement.kind === kind);
+  const quizTime = asks("quiz") ? detectWhatsOnIntent(query) : null;
   const [quizEvidence, pricedDrinks, websiteAmenities] = await Promise.all([
-    asks("quiz") ? quizListings(query, now).catch(() => null) : new Map(),
+    asks("quiz") ? quizListings(quizTime, now).catch(() => null) : new Map(),
     asks("drink") && ctx.cityId === "london"
       ? named
         ? listedPlanDrinks(named)
@@ -58,5 +56,5 @@ export async function requirementContext(
       ? loadWebsiteAmenitiesByVenue().catch(() => null)
       : asks("darts") || asks("pool") ? null : new Map(),
   ]);
-  return { now, quizListings: quizEvidence, pricedDrinks, websiteAmenities };
+  return { now, quizWhen: quizTime ? whenPhrase(quizTime, now) : "", quizListings: quizEvidence, pricedDrinks, websiteAmenities };
 }

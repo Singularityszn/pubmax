@@ -54,6 +54,11 @@ describe("rowsForWhatsOnQuery", () => {
   ];
   const thursday = "2026-10-08T12:00:00Z";
   const saturday1am = "2026-10-10T00:00:00Z";
+  it("keeps the small hours with the night that started the weekend", () => {
+    const rows = ["2026-10-09", "2026-10-12"].map(day => row({ id: day, startsAt: day + "T01:00:00+01:00" }));
+    expect(ask("quiz this weekend", rows, thursday)).toEqual(["2026-10-12"]);
+  });
+
   it.each([
     ["quiz tonight", thursday, ["10-08"]],
     ["quiz today", thursday, ["10-08"]],
@@ -74,6 +79,14 @@ describe("rowsForWhatsOnQuery", () => {
 });
 
 describe("timed offers", () => {
+  it("uses the same night as the listings for tomorrow after midnight", () => {
+    const query = "deals tomorrow at 6pm";
+    const now = Date.parse("2026-10-10T00:00:00Z");
+    const result = timedOffers(query, detectWhatsOnIntent(query)!, { cityId: "london", query, now });
+    expect(result?.data).toMatchObject({ dates: ["2026-10-10"] });
+    expect(result?.answerHint).toContain("Sat 10 Oct");
+  });
+
   const wednesday = Date.parse("2026-12-30T12:00:00Z");
   it.each([
     ["deals at 6pm", ["2026-12-30"]],

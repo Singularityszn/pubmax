@@ -2,19 +2,25 @@ import "server-only";
 import { clockTime } from "./clockTime";
 import { offerDays, offerTimeLabel, slotsForVisit } from "@/lib/operatorOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
-import { askedDays, type WhatsOnQuery } from "@/lib/concierge/whatsOn";
+import { askedDays, whenPhrase, type WhatsOnQuery } from "@/lib/concierge/whatsOn";
 import type { AskToolContext, AskToolResult } from "./toolContract";
+
+export function offerWindow(asked: WhatsOnQuery | null, time: string | null, now: number) {
+  const days = offerDays(now);
+  if (!asked?.window) {
+    return time ? { dates: days.slice(0, 1), scope: "today" }
+      : { dates: days, scope: "over the next seven days" };
+  }
+  const requested = askedDays(asked, now);
+  return { dates: days.filter(day => requested.includes(day)), scope: whenPhrase(asked, now).trim() };
+}
 
 export function timedOffers(query: string, detected: WhatsOnQuery, ctx: AskToolContext): AskToolResult | null {
   if (detected.kind !== "deal" || ctx.cityId !== "london") return null;
   const now = ctx.now ?? Date.now();
   const time = clockTime(query, now);
   if (!time) return null;
-  const days = offerDays(now);
-  const date = detected.weekday !== undefined ? days.find((day) => new Date(day).getUTCDay() === detected.weekday)
-    : /\btomorrow\b/i.test(query) ? days[1] : days[0];
-  const weekend = detected.window === "weekend" || detected.window === "next weekend" ? detected.window : null;
-  const dates = weekend ? days.filter((day) => askedDays(detected, now).includes(day)) : date ? [date] : [];
+  const { dates, scope } = offerWindow(detected, time, now);
   const area = detected.area?.toLowerCase();
   const pubs = publishedOffers.filter((pub) => pub.town === "London" && !ctx.excludeVenueIds?.has(pub.venueId)
     && (!area || area === "london" || pub.area.toLowerCase() === area));
@@ -26,10 +32,10 @@ export function timedOffers(query: string, detected: WhatsOnQuery, ctx: AskToolC
     note: [slot.title, offerTimeLabel(slot, now), slot.terms].filter(Boolean).join(" · "),
     provenance: { kind: "whats-on" as const, label: slot.pub.name, url: slot.source },
   }));
-  const when = `in ${detected.area ?? "London"} at ${time} ${weekend === "weekend" ? "this weekend" : weekend ?? `on ${date}`}`;
+  const when = `in ${detected.area ?? "London"} at ${time} ${scope}`;
   return {
     ok: true, tool: "whats_on", cards, proposals: [], provenance: cards.map((card) => card.provenance),
-    data: { date: weekend ? null : date, dates, time, area: detected.area },
+    data: { date: dates.length === 1 ? dates[0] : null, dates, time, area: detected.area },
     answerHint: cards.length ? `Listed offers ${when}. Check which drinks qualify.` : `I couldn't confirm any timed offers ${when}.`,
   };
 }

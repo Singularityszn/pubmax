@@ -11,11 +11,14 @@
 
 import { semanticAskRequest } from "@/lib/ask/requestPolicy";
 import { hasSportsIntent } from "@/lib/concierge/sportsIntent";
+import { isBeforeNightServiceEnd } from "@/lib/nightServiceDay";
+import { NIGHT_SERVICE_END_HOUR } from "@/lib/nightServiceHours";
+import { londonWallTimeToUtcMs } from "@/lib/londonWallTime";
+import { outDayWindow } from "@/lib/out/dayWindow";
 import { londonDayKey } from "@/lib/londonHour";
 import {
   WHATS_ON_KINDS,
   filterTonight,
-  tonightServiceWindow,
   whatsOnBarePriceGbp,
   type WhatsOnKind,
   type WhatsOnRow,
@@ -145,14 +148,13 @@ function dayAfter(day: string, days: number): string {
  */
 export function askedDays(query: WhatsOnQuery, now: number): string[] {
   const today = londonDayKey(now);
-  const night = londonDayKey(tonightServiceWindow(now).startMs);
-  if (query.window === "tomorrow") return [dayAfter(night, 1)];
+  if (query.window === "tomorrow") return [londonDayKey(outDayWindow("tomorrow", now).startMs)];
   if (query.window === "weekday" && query.weekday !== undefined) {
     return [dayAfter(today, (query.weekday - weekdayOf(today) + 7) % 7)];
   }
   if (query.window === "weekend" || query.window === "next weekend") {
-    const weekday = weekdayOf(night);
-    const friday = dayAfter(night, (weekday === 0 ? -2 : 5 - weekday) + (query.window === "weekend" ? 0 : 7));
+    const first = londonDayKey(outDayWindow("weekend", now).startMs);
+    const friday = query.window === "weekend" ? first : dayAfter(first, 7);
     return [friday, dayAfter(friday, 1), dayAfter(friday, 2)];
   }
   return [today];
@@ -162,9 +164,9 @@ function weekdayOf(day: string): number {
   return new Date(`${day}T12:00:00Z`).getUTCDay();
 }
 
-function listingDay(row: Pick<WhatsOnRow, "startsAt" | "startsDate">): string | null {
-  const start = Date.parse(row.startsAt ?? "");
-  return Number.isFinite(start) ? londonDayKey(start) : row.startsDate ?? null;
+function londonBoundary(day: string, hour: number): number {
+  const date = new Date(day);
+  return londonWallTimeToUtcMs(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), hour);
 }
 
 /**
@@ -177,18 +179,26 @@ export function rowsForWhatsOnQuery(rows: WhatsOnRow[], query: WhatsOnQuery, now
   if (!query.window) return inArea;
   if (query.window === "tonight") return filterTonight(inArea, now);
   const days = askedDays(query, now);
+  // Include daytime listings as well as the evening. After midnight an event
+  // still belongs to the previous night, but its card shows the actual date.
+  const hour = query.window === "today" || query.window === "weekday" ? 0 : NIGHT_SERVICE_END_HOUR;
+  const from = londonBoundary(days[0]!, hour);
+  const until = londonBoundary(dayAfter(days[days.length - 1]!, 1), hour);
   return inArea.filter((row) => {
-    const day = listingDay(row);
-    return day !== null && days.includes(day);
+    if (!row.startsAt) return !!row.startsDate && days.includes(row.startsDate);
+    const start = Date.parse(row.startsAt);
+    return start >= from && start < until;
   });
 }
 
+const listingDate = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London",
+});
+
 /** "Fri 9 Oct", so a reader can see which day a listing is for. */
 export function whatsOnListingDayLabel(row: Pick<WhatsOnRow, "startsAt" | "startsDate">): string | null {
-  const day = listingDay(row);
-  return day && new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", {
-    weekday: "short", day: "numeric", month: "short", timeZone: "UTC",
-  }).replace(",", "");
+  const start = Date.parse(row.startsAt ?? row.startsDate ?? "");
+  return Number.isFinite(start) ? listingDate.format(start).replace(",", "") : null;
 }
 
 // Grounded, provenance-carrying listing DTO returned to the client. Mirrors the
@@ -261,7 +271,10 @@ function kindNoun(kind: WhatsOnKind | undefined, plural: boolean): string {
   return map[kind][plural ? 1 : 0];
 }
 
-function whenPhrase(query: WhatsOnQuery): string {
+export function whenPhrase(query: WhatsOnQuery, now: number): string {
+  if (query.window === "tomorrow" && isBeforeNightServiceEnd(new Date(now))) {
+    return " on " + listingDate.format(now).replace(",", "");
+  }
   if (query.window === "weekday" && query.weekday !== undefined) {
     return ` on ${WEEKDAY_LABELS[query.weekday]}`;
   }
@@ -276,12 +289,13 @@ function whenPhrase(query: WhatsOnQuery): string {
 export function buildWhatsOnAnswer(
   query: WhatsOnQuery,
   rows: WhatsOnRow[],
+  now = Date.now(),
 ): WhatsOnAnswer {
   const listings = rows.slice(0, 6).map(toDto);
   const kind = query.kind ?? null;
   const area = query.area?.trim() || null;
   const where = area ? ` in ${area}` : "";
-  const when = whenPhrase(query);
+  const when = whenPhrase(query, now);
 
   let message: string;
   if (listings.length === 0) {
