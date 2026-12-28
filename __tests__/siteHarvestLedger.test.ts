@@ -168,7 +168,7 @@ describe("site harvest ledger", () => {
       { servingSize: "175ml", priceGbp: 10 },
       { servingSize: "Bottle", priceGbp: 36, menuOnly: true },
     ]);
-    expect(menu.filter((row) => row.servingSize === "Pint")).toMatchObject([
+    expect(menu.filter((row) => row.menuOnly && row.servingSize === "Pint (assumed)")).toMatchObject([
       { drinkLabel: "Mulled Cider", category: "other", priceGbp: 6.5, sizeBasis: "user-default-pint" },
       { drinkLabel: "Guinness 0%", category: "alcohol-free", priceGbp: 6.6, sizeBasis: "user-default-pint" },
       { drinkLabel: "Lucky Saint", category: "alcohol-free", priceGbp: 6.5, sizeBasis: "user-default-pint" },

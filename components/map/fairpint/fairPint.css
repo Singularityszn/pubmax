@@ -182,6 +182,22 @@ body:has(#fair-pint-lock-form, .fairPintResultFallback) :is(.mappedRouteChip, .p
   .fairPintCard.fairPintResult {
     max-height: min(70dvh, var(--fair-pint-card-room));
   }
+  /* The map can be narrower than the budget card and route chip together.
+     Give the chip the bottom row and keep the card below the toolbar. */
+  body:has(.fairPintAsk:not([hidden])) .mappedRouteChip {
+    bottom: var(--fair-pint-card-inset);
+  }
+  body:has(.mappedRouteChip) .fairPintAsk {
+    --route-clearance: calc(var(--route-chip-height, 64px) + var(--space-2));
+    bottom: calc(var(--fair-pint-card-inset) + var(--route-clearance));
+    max-height: calc(var(--fair-pint-card-room) - var(--route-clearance));
+  }
+  @media (max-width: 1023px) {
+    /* The venue occupies the card's corner until it moves to the left column. */
+    body:has(.appShell.detail-open) .fairPintAsk {
+      visibility: hidden;
+    }
+  }
   /* The card holds the map's bottom-right corner, so the corner's controls
      step beside it. */
   body:has(.fairPintCard:not([hidden])) :is(.mapLayersControl, .palSummon) {

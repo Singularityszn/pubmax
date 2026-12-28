@@ -69,7 +69,7 @@
 .beaconSelect {
   min-height: 44px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--line);
+  border: var(--field-border);
   border-radius: var(--radius);
   background: var(--panel);
   color: var(--ink);

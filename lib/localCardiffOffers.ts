@@ -1,0 +1,53 @@
+import { holidays } from "@/lib/decemberOffers";
+import type { PubOffer } from "@/lib/operatorOffers";
+
+export const localCardiffOffers: PubOffer[] = [
+  {
+    venueId: "venue-uk-n7874013283", name: "Mocka Lounge",
+    area: "Cardiff", town: "Cardiff",
+    address: "1, Mill Lane, Cardiff, CF10 1FL",
+    lat: 51.47704, lng: -3.17632,
+    checkedAt: "2026-12-26T03:03:11.265Z",
+    source: "https://mockalounge.com/wp-content/uploads/2026/10/Mocka-Lounge-Cocktail-Drinks-Menu-2025-2026.pdf",
+    title: "Madrí £4.50 or Peroni £5 a pint",
+    terms: "One pint of either beer at the listed price. Excludes bank holidays and event days.",
+    windows: [
+      { days: [0, 1, 2, 3, 4, 5], start: "15:00", end: "20:00", dealId: "cardiff-pints", pintDeal: true },
+      { days: [0, 1, 2, 3, 4, 5], start: "15:00", end: "20:00", dealId: "cardiff-cocktails", title: "Selected cocktails for £6 to £8", terms: "£6 for a Woo Woo, Cherry Mocka, A Night of Passion or Bellini. £7 for a Pornstar Martini or Mojito. £8 for an Espresso Martini. Excludes bank holidays and event days." },
+      { days: [0, 1, 2, 3, 4, 5], start: "15:00", end: "20:00", dealId: "cardiff-wine", title: "Prosecco £4 a glass or £22 a bottle", terms: "A large glass of wine costs £5 and a bottle costs £15. Excludes bank holidays and event days." },
+      { days: [0, 1, 2, 3, 4, 5], start: "15:00", end: "20:00", dealId: "cardiff-bottles", title: "Four Peroni bottles for £12", terms: "Buy all four bottles together. Excludes bank holidays and event days." },
+      { days: [0, 1, 2, 3, 4, 5], start: "15:00", end: "20:00", dealId: "cardiff-spirits", title: "Selected doubles with a mixer for £6", terms: "House spirits on the offer list only. A double vodka and Red Bull costs £7.50. Excludes bank holidays and event days." },
+      { days: [0, 1, 2, 3, 4, 5], start: "15:00", end: "20:00", dealId: "cardiff-shooter", title: "Mocka Shooter for £3", terms: "One selected shot. Excludes bank holidays and event days." },
+      { days: [6], start: "12:00", end: "17:00", dealId: "cardiff-pints", pintDeal: true },
+      { days: [6], start: "12:00", end: "17:00", dealId: "cardiff-cocktails", title: "Selected cocktails for £6 to £8", terms: "£6 for a Woo Woo, Cherry Mocka, A Night of Passion or Bellini. £7 for a Pornstar Martini or Mojito. £8 for an Espresso Martini. Excludes bank holidays and event days." },
+      { days: [6], start: "12:00", end: "17:00", dealId: "cardiff-wine", title: "Prosecco £4 a glass or £22 a bottle", terms: "A large glass of wine costs £5 and a bottle costs £15. Excludes bank holidays and event days." },
+      { days: [6], start: "12:00", end: "17:00", dealId: "cardiff-bottles", title: "Four Peroni bottles for £12", terms: "Buy all four bottles together. Excludes bank holidays and event days." },
+      { days: [6], start: "12:00", end: "17:00", dealId: "cardiff-spirits", title: "Selected doubles with a mixer for £6", terms: "House spirits on the offer list only. A double vodka and Red Bull costs £7.50. Excludes bank holidays and event days." },
+      { days: [6], start: "12:00", end: "17:00", dealId: "cardiff-shooter", title: "Mocka Shooter for £3", terms: "One selected shot. Excludes bank holidays and event days." },
+      { days: [0, 1, 2, 3, 4, 5], start: "15:00", end: "20:00", dealId: "mocka-pair", title: "Two selected cocktails for £12", terms: "Choose two drinks from the separate offer menu. Excludes bank holidays and event days.", source: "https://mockalounge.com/deal/2-4-1-cocktails/", checkedAt: "2026-12-26T03:01:22.363Z" },
+    ],
+    exceptions: holidays,
+  },
+  {
+    venueId: "venue-uk-n7874013280", name: "Retro",
+    area: "Cardiff", town: "Cardiff",
+    address: "7, Mill Lane, Cardiff, CF10 1FL",
+    lat: 51.47732, lng: -3.17609,
+    checkedAt: "2026-12-26T03:01:56.627Z",
+    source: "https://www.retrocardiff.co.uk/wp-content/uploads/2026/07/RL-Menu-SS-2026-Web.pdf",
+    title: "£4 pints of Amstel, Heineken, Stella Artois or Inch’s",
+    terms: "Happy hour only. Ask when it starts. The venue may exclude event days.",
+    windows: [],
+    dayDeals: [
+      { days: [0, 1, 2, 3, 4, 5], until: "23:00", terms: "Happy hour until 11pm. Ask when it starts. The venue may exclude event days." },
+      { days: [0, 1, 2, 3, 4, 5], until: "23:00", title: "Two cocktails for the price of one", terms: "Buy two of the same selected cocktail in one transaction. Happy hour until 11pm. Ask when it starts. The venue may exclude event days." },
+      { days: [0, 1, 2, 3, 4, 5], until: "23:00", title: "Two for one on selected drinks", terms: "Budweiser, Coors Light, house wine or VK bottles. Check eligible pairs at the bar. Happy hour until 11pm. Ask when it starts. The venue may exclude event days." },
+      { days: [0, 1, 2, 3, 4, 5], until: "23:00", title: "A selected spirit and mixer for £4.50", terms: "Selected 25ml spirits and draught mixers only. Happy hour until 11pm. Ask when it starts. The venue may exclude event days." },
+      { days: [6], until: "21:00", terms: "Happy hour until 9pm. Ask when it starts. The venue may exclude event days." },
+      { days: [6], until: "21:00", title: "Two cocktails for the price of one", terms: "Buy two of the same selected cocktail in one transaction. Happy hour until 9pm. Ask when it starts. The venue may exclude event days." },
+      { days: [6], until: "21:00", title: "Two for one on selected drinks", terms: "Budweiser, Coors Light, house wine or VK bottles. Check eligible pairs at the bar. Happy hour until 9pm. Ask when it starts. The venue may exclude event days." },
+      { days: [6], until: "21:00", title: "A selected spirit and mixer for £4.50", terms: "Selected 25ml spirits and draught mixers only. Happy hour until 9pm. Ask when it starts. The venue may exclude event days." },
+    ],
+    exceptions: holidays,
+  },
+];

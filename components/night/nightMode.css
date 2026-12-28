@@ -509,7 +509,7 @@ html:has(.nightPill) {
   width: 100%;
   min-height: 44px;
   padding: 9px 10px;
-  border: 1px solid var(--line);
+  border: var(--field-border);
   border-radius: var(--radius);
   background: var(--panel-raised);
   color: var(--ink);
@@ -689,6 +689,16 @@ html:has(.nightPill) {
 @media (max-width: 640px) {
   .nightPill {
     bottom: var(--night-pill-bottom);
+  }
+}
+
+/* On a stacked Plan the invite button spans the page. Keep Tonight in
+   the Plan's bottom padding so both controls scroll together. */
+@media (max-width: 900px) {
+  body:has(.planPage .nightScreen) .nightPill {
+    position: static;
+    display: flex;
+    margin: calc(-1 * var(--night-pill-clearance)) var(--page-gutter) var(--space-4) auto;
   }
 }
 

@@ -34,20 +34,25 @@ export function MappedRouteChip({
   walk?: CuratedWalk;
 }) {
   const chip = useRef<HTMLDivElement>(null);
-  // The phone frames a walk above the bar, so it publishes its height for
-  // the route refit (components/map/canvas/useOwnedRouteRefit.ts) and the
-  // phone controls that stand above it (components/mobile/exploreMapDock.css).
+  // The phone camera reads the stage directly. The desktop budget card
+  // lives outside the stage, so it needs the same measurement on the body.
   useLayoutEffect(() => {
     const node = chip.current;
     const stage = node?.closest<HTMLElement>(".mapStage");
     if (!node || !stage || typeof ResizeObserver === "undefined") return;
-    const measure = () => stage.style.setProperty("--route-chip-height", `${Math.ceil(node.getBoundingClientRect().height)}px`);
+    const body = node.ownerDocument.body;
+    const measure = () => {
+      const height = `${Math.ceil(node.getBoundingClientRect().height)}px`;
+      stage.style.setProperty("--route-chip-height", height);
+      body.style.setProperty("--route-chip-height", height);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => {
       observer.disconnect();
       stage.style.removeProperty("--route-chip-height");
+      body.style.removeProperty("--route-chip-height");
     };
   }, []);
   return (

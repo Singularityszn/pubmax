@@ -30,8 +30,13 @@ export function packUkPriceBundleRows(input: readonly Record<string, unknown>[])
   const values: Record<string, Value[]> = {};
   const shapeIds = new Map<string, number>();
   const indices = new Map<string, Map<Value, number>>();
-  const rows = input.map(row => {
-    const keys = Object.keys(row).filter(key => row[key] !== undefined);
+  let lastId: number | undefined;
+
+  function layoutId(keys: string[]): number {
+    if (lastId !== undefined) {
+      const previous = layouts[lastId]!;
+      if (keys.length === previous.length && keys.every((key, i) => key === previous[i])) return lastId;
+    }
     const shape = JSON.stringify(keys);
     let id = shapeIds.get(shape);
     if (id === undefined) {
@@ -46,7 +51,13 @@ export function packUkPriceBundleRows(input: readonly Record<string, unknown>[])
         }
       }
     }
-    const codes = [id];
+    lastId = id;
+    return id;
+  }
+
+  const rows = input.map(row => {
+    const keys = Object.keys(row).filter(key => row[key] !== undefined);
+    const codes = [layoutId(keys)];
     for (const key of keys) {
       const value = row[key];
       check(scalar(value));

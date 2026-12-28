@@ -49,7 +49,9 @@ export type UntimedBranchOffers = {
   source?: string;
 };
 
-const chainBranches = new Map(Object.entries(craftUnion.branches));
+// A new offer at a known pub must not refresh its earlier deals.
+type CraftBranch = { slug: string; checkedAt: string; offers: number[]; checks?: Record<string, string> };
+const chainBranches = new Map<string, CraftBranch>(Object.entries(craftUnion.branches));
 const independentBranches = new Map(specialOfferEntries);
 
 export function untimedBranchOffers(venueId: string): UntimedBranchOffers | undefined {
@@ -65,7 +67,8 @@ export function untimedBranchOffers(venueId: string): UntimedBranchOffers | unde
         const item = craftUnion.variants[index];
         if (!item) return [];
         const url = `https://www.craftunionpubs.com/pubs/${branch.slug}/offers/${item.pattern}`;
-        return [{ title: item.title, terms: item.terms, url }];
+        const checkedAt = branch.checks?.[item.pattern];
+        return [{ title: item.title, terms: item.terms, url, ...(checkedAt && { checkedAt }) }];
       }),
       chainTerms: { text: craftUnion.terms, source: craftUnion.termsSource },
     };

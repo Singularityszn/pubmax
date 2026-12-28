@@ -178,9 +178,9 @@
 
 .groupDetailsName input {
   width: 100%;
-  min-height: 44px;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid var(--line);
+  min-height: var(--control-height);
+  padding: var(--field-padding);
+  border: var(--field-border);
   border-radius: var(--radius);
   background: var(--panel);
   color: var(--ink);

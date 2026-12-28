@@ -60,8 +60,7 @@
 }
 
 @media (min-width: 641px) {
-  .mapOpeningSearchHint,
-  .mapOpeningBrowse > [data-uk-price-totals] {
+  .mapOpeningSearchHint {
     display: none;
   }
 

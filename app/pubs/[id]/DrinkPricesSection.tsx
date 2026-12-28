@@ -58,7 +58,7 @@ function menuRows(prices: readonly UkPriceBundleRow[], currency: PriceCurrency =
     }
     const pint = !row.menuOnly && isBeerPintBundleRow(row);
     const measured = row.drinkLabel && serving && row.servingSize?.trim() &&
-      !/^(unknown|not stated)$/i.test(row.servingSize.trim()) && row.priceColumn === undefined;
+      !/^(unknown|not stated|pint \(assumed\))$/i.test(row.servingSize.trim()) && row.priceColumn === undefined;
     const observedAt = measured && isValidObservedAt(row.observedAt, Date.now()) &&
       isValidObservedOn(row.observedAt.slice(0, 10), Infinity) ? row.observedAt : undefined;
     return [{ name, serving, price, category, observedAt, pintPrice: pint ? row.priceGbp : null }];

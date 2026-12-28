@@ -38,7 +38,7 @@ async function readTaste(owner: string, handle: string, signal: AbortSignal): Pr
   const { pal } = await read("/api/pub-pal") as { pal: PubPal | null };
   if (pal !== null && (pal?.ownerId !== owner || !pal.proposalPreferences)) return { kind: "unavailable" };
   if (!palTasteAllowed(pal?.proposalPreferences)) return { kind: "off" };
-  const [result, saved] = await Promise.all([read("/api/diary"), fetchSavedForHandle(handle, signal)]);
+  const [result, saved] = await Promise.all([read("/api/diary?tags=0"), fetchSavedForHandle(handle, signal)]);
   const diary: DiaryEntryDTO[] = result.entries;
   if (!saved || result.status !== "ready" || !Array.isArray(diary) || diary.some((entry) => entry.ownerUserId !== owner)) {
     return { kind: "unavailable" };
