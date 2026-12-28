@@ -282,7 +282,7 @@ function YourNights({ nights, full, past, now, mates, destination, walks }: {
           {nights.status === "error" ? "Couldn’t load your nights." : "Couldn’t check your crews."} <Button variant="ghost" onClick={nights.retry}>Try again</Button>
         </p>
       ) : null}
-      {showStart || (!full && !past && (!loading || wait.count > 0)) ? <VibesWalks walks={walks} primary={showStart} /> : null}
+      {showStart || (!full && !past && (!loading || wait.count > 0)) ? <VibesWalks walks={walks} primary={showStart} early={early} /> : null}
       {showStart && walks.length ? <FirstNight destination={destination} signedOut={signedOut} underWalk held={early} /> : null}
       <GuestPlansHere className="vibesEmpty" />
       {full ? <Link<string> className="vibesBack" href={vibesHref} prefetch={false}>Back to Vibes</Link> : null}

@@ -24,9 +24,12 @@ function Photo({ url, name, poster = false }: { url: string | null; name: string
     sizes={poster ? WALK_POSTER.sizes : "56px"} maxWidth={poster ? WALK_POSTER.maxWidth : 384} unavailableFallback={<span />} />;
 }
 
-function Walk({ walk, primary }: { walk: VibesWalk; primary: boolean }) {
+function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; early: boolean }) {
   const first = walk.stops[0];
   if (!first) return null;
+  const plan = (lead: boolean, pick?: string) => <Button asChild size="large" shape="pill" variant={lead ? "primary" : "secondary"} className={pick} data-primary-action={lead ? "" : undefined}>
+    <StartPlanLink stops={walk.stops}><RouteIcon size={18} aria-hidden="true" /> Make this my plan</StartPlanLink>
+  </Button>;
   return <div className="vibesWalk">
     <div className="vibesWalkPoster">
       <Photo url={first.imageUrl} name={first.name} poster />
@@ -47,9 +50,8 @@ function Walk({ walk, primary }: { walk: VibesWalk; primary: boolean }) {
         </Link>
       </li>)}</ol>
       <div className="vibesWalkActions">
-        <Button asChild size="large" shape="pill" variant={primary ? "primary" : "secondary"} data-primary-action={primary ? "" : undefined}>
-          <StartPlanLink stops={walk.stops}><RouteIcon size={18} aria-hidden="true" /> Make this my plan</StartPlanLink>
-        </Button>
+        {/* Before the session answers, the page holds both links and the stylesheet shows the one this person will keep. */}
+        {early ? <>{plan(true, "vibesWalkLead")}{plan(false, "vibesWalkHeld")}</> : plan(primary)}
         <Button asChild variant="ghost"><Link href="/social" prefetch={false}><UsersRound size={18} aria-hidden="true" /> What are my mates up to?</Link></Button>
       </div>
     </div>
@@ -57,7 +59,7 @@ function Walk({ walk, primary }: { walk: VibesWalk; primary: boolean }) {
 }
 
 /** Every walk is in the first HTML. The browser's own radio group picks the one shown, before and after React starts. */
-export default function VibesWalks({ walks, primary }: { walks: VibesWalk[]; primary: boolean }) {
+export default function VibesWalks({ walks, primary, early }: { walks: VibesWalk[]; primary: boolean; early: boolean }) {
   const group = useId();
   const options = walks.filter((walk) => walk.stops.length > 0);
   if (!options.length) return null;
@@ -65,6 +67,6 @@ export default function VibesWalks({ walks, primary }: { walks: VibesWalk[]; pri
     <div className="vibesWalkTabs" role="radiogroup" aria-label="Pick a night">
       {options.map((option, index) => <ChipChoice key={option.id} variant="category" name={group} value={option.id} defaultChecked={index === 0}>{option.tab}</ChipChoice>)}
     </div>
-    {options.map((walk) => <Walk key={walk.id} walk={walk} primary={primary} />)}
+    {options.map((walk) => <Walk key={walk.id} walk={walk} primary={primary} early={early} />)}
   </div>;
 }
