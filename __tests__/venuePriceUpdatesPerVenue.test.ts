@@ -35,8 +35,8 @@ vi.mock("@/data/uk_prices/pubexchange_gaps.json", async (load) => {
 const ROOT = path.resolve(__dirname, "..");
 const DRINK_PATH = path.join(ROOT, "public", "data", "drink_price_updates", "latest.json");
 
-/** A resolvable pub with no overlay rows (not venue-1vle947; chain drink harvest lists The Sir Christopher Hatton). */
-const PUB_WITH_NO_ROWS = "venue-yl1a48";
+/** The Loft has no operator, directory or community updates in these packs. */
+const PUB_WITH_NO_ROWS = "venue-1fvghy7";
 
 function generatedAtOf(raw: unknown): number {
   const stamp = Date.parse(String((raw as { generatedAt?: unknown })?.generatedAt ?? ""));
@@ -363,6 +363,15 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
     // A national pack is a national pack: the scoped answer is a handful of
     // rows about one pub, never the file.
     expect(updates.drink.length).toBeLessThan(drinkRows.length);
+  });
+
+  it("serves the first reviewed price for Friend At Hand", async () => {
+    const { status, body } = await detail("venue-yl1a48");
+    expect(status).toBe(200);
+    expect(body.venue.priceUpdates?.drink).toContainEqual(expect.objectContaining({
+      venueKey: "venue-yl1a48", drinkName: "Guinness", priceGbp: 7.6, servingSize: "Pint", observedAt: "2026-12-06",
+      source: expect.objectContaining({ url: "https://www.cheapestpint.uk/pub/friend-at-hand,-herbrand-street,-london,-wc1n-1hx" }),
+    }));
   });
 
   it("publishes an empty pair for a pub the packs hold no row about", async () => {
