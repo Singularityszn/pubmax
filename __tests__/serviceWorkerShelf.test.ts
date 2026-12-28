@@ -246,6 +246,28 @@ describe("a return visit to the map", () => {
     await Promise.all([...reload.lifetime, ...unmarked.lifetime, ...next.lifetime]);
   });
 
+  it("does not hold a page load for an expiry whose cache write never ends", async () => {
+    const network = stalledNetwork();
+    const { fakeCaches, listeners } = rolloutWorkerHarness({
+      entries: { [SHELF]: [["/map", shelvedShell(MAP_HTML, MINUTE_MS)]], [ASSETS]: held() },
+      pendingResponse: network.pending,
+    });
+    const open = fakeCaches.open.bind(fakeCaches);
+    fakeCaches.open = async (name: string) => ({ ...(await open(name)), put: () => new Promise<never>(() => undefined) });
+    listeners.get("message")!({
+      data: { type: "pubmax:held-page-stale" },
+      ports: [{ postMessage: () => undefined }],
+      waitUntil: () => undefined,
+    });
+
+    const pub = navigate(listeners.get("fetch")!, "/pubs/some-pub");
+    expect(await settledWithin(pub.response!, TIMEOUT_MS * 5)).toBe(false);
+    const live = basic("the pub page");
+    network.resolve(live);
+    expect(await settledWithin(pub.response!, 0)).toBe(true);
+    expect(await pub.response).toBe(live);
+  });
+
   it("never answers a town map from the shared shelf at once", async () => {
     const network = stalledNetwork();
     const { listeners } = rolloutWorkerHarness({
