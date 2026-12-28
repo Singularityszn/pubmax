@@ -30,7 +30,7 @@ export const DAY_TOP_DRINKS = 5;
 /** The most stock lines the day's list names: the ones that moved most. */
 export const DAY_STOCK_LINES = 8;
 /** The most nights and deals the day names. */
-export const DAY_NIGHTS = 5;
+const DAY_NIGHTS = 5;
 
 /** `day` is the London date the trading day starts on. It runs from `from` up to `to`. */
 export type TradingDay = { day: string; from: string; to: string };
@@ -86,7 +86,7 @@ export type DayTabs = {
 
 /** A stock move as the day's totals need it. */
 export type DayStockMove = { lineId: string; kind: StockMoveKind; tenths: number; orderId: string | null };
-export type DayStockLine = { name: string; pack: string; soldTenths: number; inTenths: number; wasteTenths: number };
+type DayStockLine = { name: string; pack: string; soldTenths: number; inTenths: number; wasteTenths: number };
 /** Amounts are tenths of a pack, to two decimals. Packs of different products are summed as packs. */
 export type DayStock = {
   /** What the tabs poured, less what came off them again. */

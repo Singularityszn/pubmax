@@ -66,9 +66,9 @@ export type PubStockStore = {
   movedBetween(lineIds: readonly string[], from: string, to: string): Promise<StockDayMove[]>;
 };
 /** A move as a day's totals need it. It names no person. */
-export type StockDayMove = { lineId: string; kind: StockMoveKind; tenths: number; orderId: string | null };
+type StockDayMove = { lineId: string; kind: StockMoveKind; tenths: number; orderId: string | null };
 /** The most moves one day's read answers. A round books one move for each product it pours. */
-export const DAY_MOVES_MAX = 10_000;
+const DAY_MOVES_MAX = 10_000;
 
 const missingTable = missingTables("pub_stock_lines", "pub_stock_moves");
 /** True when a store error means migration 0333 or 0344 is not applied yet. */

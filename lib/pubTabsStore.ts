@@ -44,7 +44,7 @@ type TabChanged = { outcome: "saved" | "repeated" | "conflict"; tab: Tab } | { o
 /** A tab remembers the keys of this many of its latest changes. Migration 0345 keeps the same number. */
 const KEYS_KEPT = 32;
 /** The most tabs one day's read answers: the open ones, and those closed or voided in the day. */
-export const DAY_TABS_MAX = 3000;
+const DAY_TABS_MAX = 3000;
 
 export type PubTabsStore = {
   /** The open tabs and the tabs closed since `since`, in no order. A void tab is left out. */
