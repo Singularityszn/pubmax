@@ -18,7 +18,7 @@ import { POST } from "@/app/api/business/import/route";
 import { londonDayKey } from "@/lib/londonHour";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
-import { IMPORT_ROWS_MAX, IMPORT_TEXT_MAX } from "@/lib/pubImport";
+import { IMPORT_ROWS_MAX, IMPORT_TEXT_MAX, stockPreview } from "@/lib/pubImport";
 import { STOCK_LINES_MAX, stockLineKey } from "@/lib/pubStock";
 import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
 import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
@@ -165,6 +165,23 @@ describe("a pub's sheet, in and out", () => {
       lines: [{ countLands: false }], saved: { added: 1, unfinished: true },
     });
     expect(await store.read(PUB)).toMatchObject([{ countTenths: null }]);
+  });
+
+  it("does not add a row that had no room in the preview when another operator frees space", async () => {
+    state.caller = "alice";
+    const store = pubStockStore();
+    await store.add(PUB, "alice", Array.from({ length: STOCK_LINES_MAX - 1 }, (_, i) =>
+      ({ name: `Beer ${i}`, supplier: "North", pack: "keg", parTenths: 10, tied: false })));
+    const sheet = { venueId: PUB, kind: "stock", text: "Item,Supplier,Pack\nAle,North,keg\nPorter,North,keg" };
+    const preview = await (await bring(sheet)).json();
+    expect(preview.list.fits).toBe(1);
+    await store.remove(PUB, (await store.read(PUB))[0]!.id);
+    const response = await bring({ ...sheet, confirm: true, preview: stockPreview(preview) });
+    expect(response.status).toBe(409);
+    expect(await store.read(PUB)).toHaveLength(STOCK_LINES_MAX - 2);
+    const updated = await (await bring(sheet)).json();
+    const confirmed = await bring({ ...sheet, confirm: true, preview: stockPreview(updated) });
+    expect((await confirmed.json()).saved.added).toBe(2);
   });
 
   it("refuses the rows past the list's limit and says so, and refuses a sheet that is too long before it reads it", async () => {

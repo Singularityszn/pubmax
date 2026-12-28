@@ -2,12 +2,13 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { useGuestPlans } from "@/components/plan/useGuestPlans";
+import { askToKeepGuestPlan, guestPlanLoginHref, readGuestPlanAskSnapshot, subscribeGuestPlanAsk } from "@/lib/guestPlanAsk";
 import { keepGuestPlan } from "@/lib/guestPlanClaim";
-import { askToKeepGuestPlan, putOffGuestPlanAsk } from "@/lib/guestPlanDevice";
+import { putOffGuestPlanAsk } from "@/lib/guestPlanDevice";
 
 function endDay(ends: number): string {
   return new Date(ends).toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" });
@@ -21,11 +22,12 @@ function endDay(ends: number): string {
 export default function GuestPlanInvitation({ planId }: { planId: string }) {
   const { signedIn, signedOut } = useViewerSession();
   const plan = useGuestPlans().find((kept) => kept.id === planId);
+  const asked = useSyncExternalStore(subscribeGuestPlanAsk, readGuestPlanAskSnapshot, () => "") === planId;
   const [failed, setFailed] = useState(false);
   const [keeping, setKeeping] = useState(false);
   if (!plan) return null;
   // A sign-in that this line started is on its way to take the Plan, so it does not ask again.
-  if (signedIn && plan.asked === undefined) {
+  if (signedIn && !asked) {
     const keep = () => {
       setKeeping(true);
       void keepGuestPlan(planId).then((kept) => {
@@ -47,7 +49,7 @@ export default function GuestPlanInvitation({ planId }: { planId: string }) {
         Only this browser can change this plan{plan.ends ? `, and its link stops working on ${endDay(plan.ends)}` : ""}. Sign in to keep it.
       </span>
       <span>
-        <Link<string> href={`/login?from=${encodeURIComponent(`/plan/${planId}`)}` as Route} prefetch={false} onClick={() => askToKeepGuestPlan(planId)}>Sign in</Link>
+        <Link<string> href={guestPlanLoginHref(planId) as Route} prefetch={false} onClick={() => askToKeepGuestPlan(planId)}>Sign in</Link>
         <button type="button" className="pressable" onClick={() => putOffGuestPlanAsk(planId)}>Not now</button>
       </span>
     </p>

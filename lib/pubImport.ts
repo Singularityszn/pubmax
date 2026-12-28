@@ -46,14 +46,15 @@ const FIELDS = {
   count: ["in stock now", "in stock", "stock", "count", "on hand", "qty on hand", "stock on hand", "soh", "current stock", "closing stock", "stock level"],
   tied: ["tied", "landlord", "from landlord"],
 } as const;
-type Field = keyof typeof FIELDS;
+export type StockImportField = keyof typeof FIELDS;
+type Field = StockImportField;
 const FIELD_NAMES = Object.keys(FIELDS) as Field[];
 
 /** The list a sheet goes into. */
 export const IMPORT_KINDS = ["stock"] as const;
 export type ImportKind = (typeof IMPORT_KINDS)[number];
 /** The column each field is read from, counted from 0, or null when the sheet has none. */
-type ImportMapping = Record<string, number | null>;
+export type ImportMapping = Record<string, number | null>;
 export type ImportProblem = { row: number; name: string; reason: string };
 /** `parTyped` is false when the sheet gives no par and the line starts at one pack. */
 export type StockImportLine = StockLineInput & { countTenths: number | null; parTyped: boolean };
@@ -234,6 +235,11 @@ export function readStockSheet(text: string, answers: ImportAnswers = {}): Sheet
 type HeldLine = Pick<StockLine, "name" | "pack" | "countTenths" | "lastMove">;
 /** A sheet's count lands only on a line nothing has happened to: no count, and no delivery or other move that a count would write over. */
 export const takesFirstCount = (line: Pick<StockLine, "countTenths" | "lastMove">): boolean => line.countTenths === null && line.lastMove === 0;
+
+/** A compact description of the effects the operator saw, in sheet order. The server recomputes it before writing. */
+export function stockPreview({ list, lines }: Pick<BusinessImport, "list" | "lines">): string {
+  return `${list.fits}:${lines.map((line) => !line.onList ? "n" : line.countLands ? "c" : "h").join("")}`;
+}
 
 /** Each line marked against the list the pub holds now. A line it holds keeps its par and what it holds: only a line nothing has happened to takes the sheet's count. */
 export function againstList<Line extends StockImportLine>(lines: readonly Line[], list: readonly HeldLine[]): { lines: (Line & StockLineMark)[]; fit: StockListFit } {

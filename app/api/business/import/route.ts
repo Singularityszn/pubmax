@@ -26,6 +26,7 @@ const TOO_LONG = () => publicApiError(IMPORT_TOO_BIG, "IMPORT_TEXT_TOO_LONG", 41
 const REFUSALS = {
   too_many_rows: () => publicApiError(`Bring in up to ${IMPORT_ROWS_MAX} rows at a time.`, "IMPORT_TOO_LONG", 413),
   not_a_sheet: () => publicApiError(NOT_A_SHEET, "NOT_A_SHEET", 400),
+  stock_changed: () => publicApiError("Your stock list changed. Check your sheet again before saving.", "CONFLICT", 409),
   nothing_to_save: () => publicApiError("No row on that sheet can be saved yet.", "NOTHING_TO_IMPORT", 400),
 };
 
@@ -45,7 +46,7 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof text !== "string" || !text.trim()) return publicApiError("Paste your list or choose a file.", "INVALID_REQUEST", 400);
   if (text.length > IMPORT_TEXT_MAX) return TOO_LONG();
   try {
-    const outcome = await importSheet(pub.venueId, caller.accountId, text, { mapping, supplier, pack }, confirm === true);
+    const outcome = await importSheet(pub.venueId, caller.accountId, text, { mapping, supplier, pack }, confirm === true, body.preview);
     return typeof outcome === "string" ? REFUSALS[outcome]() : jsonNoStore(outcome, { status: outcome.saved ? 201 : 200 });
   } catch (error) {
     if (stockNotReady(error)) return publicApiError("Stock is not ready yet.", "STOCK_NOT_READY", 503);

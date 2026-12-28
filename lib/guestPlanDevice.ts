@@ -16,8 +16,6 @@ const MAX_AGE_MS = 30 * 24 * 60 * 60_000;
  * account to sign in here would take it without being asked.
  */
 const KEEP = (GUEST_PLAN_DEVICE_LIMIT * MAX_AGE_MS) / GUEST_PLAN_DEVICE_WINDOW_MS;
-/** A sign-in that starts from a Plan's own line takes that Plan when it ends within this time. */
-const ASK_FRESH_MS = 15 * 60_000;
 
 export type KeptGuestPlan = {
   id: string;
@@ -29,8 +27,6 @@ export type KeptGuestPlan = {
   shared?: true;
   /** The person answered "Not now" for this Plan. */
   later?: true;
-  /** When the person tapped "Sign in" on this Plan's own line. */
-  asked?: number;
 };
 
 function read(now = Date.now()): KeptGuestPlan[] {
@@ -81,27 +77,8 @@ export function putOffGuestPlanAsk(planId: string): void {
   change(planId, (row) => (row.later ? row : { ...row, later: true }));
 }
 
-/** "Sign in" on one Plan's line. Only this Plan goes to the account that signs in next. */
-export function askToKeepGuestPlan(planId: string): void {
-  change(planId, (row) => ({ ...row, asked: Date.now() }));
-}
-
 export function forgetGuestPlan(planId: string): void {
   change(planId, () => null);
-}
-
-/** The sign-in ended without taking the Plan, so its line offers it again and no later sign-in takes it. */
-export function endGuestPlanAsk(planId: string): void {
-  change(planId, (row) => {
-    const next = { ...row };
-    delete next.asked;
-    return next;
-  });
-}
-
-/** The Plans whose own line started a sign-in. Only a sign-in that ends in time takes one. */
-export function guestPlansAskedToKeep(now = Date.now()): { id: string; inTime: boolean }[] {
-  return read(now).flatMap(({ id, asked }) => (asked === undefined ? [] : [{ id, inTime: now - asked < ASK_FRESH_MS }]));
 }
 
 export function keepsGuestPlan(planId: string): boolean {

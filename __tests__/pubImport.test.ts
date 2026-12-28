@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { againstList, readStockSheet } from "@/lib/pubImport";
-import { isSheetText, readSheetRows, sheetCsv } from "@/lib/sheetText";
+import { decodeSheetBytes, isSheetText, readSheetRows, sheetCsv } from "@/lib/sheetText";
 
 const readSheetText = (text: string, separator?: string) => readSheetRows(text, separator).map((row) => row.cells);
 const tabbed = (rows: string[][]) => rows.map((row) => row.join("\t")).join("\r\n");
@@ -21,6 +21,32 @@ describe("the cells of a sheet", () => {
     ]);
     // A row keeps the number the pub sees beside it, past a blank line and a cell of two lines.
     expect(readSheetRows(pasted).map((row) => [row.row, row.lines])).toEqual([[1, 1], [2, 1], [4, 2], [6, 1]]);
+  });
+
+  it("reads a file's bytes as Excel wrote them: Windows-1252, UTF-16 with its mark, or UTF-8", () => {
+    const sheet = "Item,Supplier,Cost\r\nJägermeister,Fennel & Hart,£18.50\r\nRosé,Añejo & Co,€12\r\n";
+    const utf16le = new Uint8Array([0xff, 0xfe, ...Buffer.from(sheet, "utf16le")]);
+    const utf16be = new Uint8Array([0xfe, 0xff, ...Buffer.from(sheet, "utf16le").swap16()]);
+    // Excel on Windows: "CSV (Comma delimited)". The euro sign is byte 0x80, which Latin-1 does not hold.
+    const windows1252 = new Uint8Array([...Buffer.from(sheet.replace("€", "\u0080"), "latin1")]);
+    expect([...windows1252]).toContain(0xe4);
+    const utf8 = new Uint8Array(Buffer.from(sheet, "utf8"));
+    const utf8Marked = new Uint8Array([0xef, 0xbb, 0xbf, ...utf8]);
+    for (const bytes of [windows1252, utf16le, utf16be, utf8, utf8Marked]) {
+      expect(readSheetText(decodeSheetBytes(bytes))).toEqual(readSheetText(sheet));
+    }
+    expect(readStockSheet(decodeSheetBytes(new Uint8Array([0xff, 0xfe, ...Buffer.from("Item\tSupplier\tPack\r\nGuinness\tFennel & Hart\t11 gal keg", "utf16le")]))).lines
+      .map((line) => line.name)).toEqual(["Guinness"]);
+    // UTF-16 with no mark: every other byte is zero, which no other sheet has.
+    // A short sheet of curly apostrophes has few zero bytes, and they are still all on one side.
+    // A name with a character whose low byte is zero, such as \u0100, puts a zero on the other side.
+    for (const unmarked of ["Item\tSupplier\tPack\r\nJ\u00e4germeister\tMatthew Clark\t70 cl bottle", "Item,Pack\nA\u2019s,k\nB\u2019s,k\nC\u2019s,k\n", "Item,Pack\n\u0100le,11 gal keg\nGuinness,11 gal keg"]) {
+      for (const encoding of ["utf16le", "utf16be"] as const) {
+        const bytes = Buffer.from(unmarked, "utf16le");
+        if (encoding === "utf16be") bytes.swap16();
+        expect(readSheetText(decodeSheetBytes(new Uint8Array(bytes))), encoding).toEqual(readSheetText(unmarked));
+      }
+    }
   });
 
   it("reads a CSV file with a byte-order mark, quoted commas and blank lines, in commas or semicolons", () => {

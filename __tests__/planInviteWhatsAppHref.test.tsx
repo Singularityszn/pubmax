@@ -89,7 +89,7 @@ import PlanInviteNextStep from "@/components/plan/PlanInviteNextStep";
 import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import { trackEvent } from "@/lib/analytics";
 import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
-import { keepGuestPlansAskedFor } from "@/lib/guestPlanClaim";
+import { keepGuestPlanAskedFor } from "@/lib/guestPlanClaim";
 import { markGuestPlanShared, parseGuestPlans, readGuestPlansSnapshot, rememberGuestPlan } from "@/lib/guestPlanDevice";
 import { openExternalTab } from "@/lib/openExternalTab";
 import { usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
@@ -213,7 +213,7 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     }));
     viewer.user = { id: "host" };
     viewer.state = "authenticated";
-    await keepGuestPlansAskedFor();
+    await keepGuestPlanAskedFor();
     expect(claims).toEqual([`/api/plans/${PLAN}/session`]);
     expect(parseGuestPlans(readGuestPlansSnapshot()).map((plan) => plan.id)).toEqual([OTHER_PLAN]);
 
