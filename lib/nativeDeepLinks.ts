@@ -14,6 +14,7 @@ import { isNativeApp } from "@/lib/nativePlatform";
 import { isMessageVenueId } from "@/lib/messageAttachments";
 import { navigateNativeBrowser } from "@/lib/nativeNavigation";
 import { closeSystemBrowser, isOAuthCallbackPath } from "@/lib/nativeOAuth";
+import { safeVibesListingReturnTo, VIBES_LISTING_PREFIX } from "@/lib/vibesHref";
 import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
 
 const APP_ORIGIN = "https://pubmaxxing.com";
@@ -47,6 +48,7 @@ const PUB_PAGE_PREFIX = "/pubs/";
 const ALLOWED_PATH_PREFIXES = [
   "/plan/",
   INVITE_PREFIX,
+  VIBES_LISTING_PREFIX,
   "/rounds/",
   "/social/leagues/join/",
   "/p/",
@@ -130,7 +132,8 @@ function schemeLinkPath(url: URL): string | null {
     return null;
   }
   if (isAuthResponseFragment(url.hash)) return null;
-  return `${pathname}${url.search}${url.hash}`;
+  const path = `${pathname}${url.search}${url.hash}`;
+  return pathname.startsWith(VIBES_LISTING_PREFIX) ? safeVibesListingReturnTo(path) : path;
 }
 
 export type NativeDeepLinkOptions = {
@@ -175,7 +178,9 @@ export function nativeDeepLinkPath(rawUrl: string, options: NativeDeepLinkOption
     if (url.pathname.startsWith(INVITE_PREFIX)) {
       return planInviteSharePath(url.pathname.slice(INVITE_PREFIX.length));
     }
-    return `${url.pathname}${url.search}${url.hash}`;
+    const path = `${url.pathname}${url.search}${url.hash}`;
+    if (url.pathname.startsWith(VIBES_LISTING_PREFIX)) return url.username || url.password ? null : safeVibesListingReturnTo(path);
+    return path;
   } catch {
     return null;
   }

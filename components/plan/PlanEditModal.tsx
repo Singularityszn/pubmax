@@ -11,6 +11,7 @@ import { categoryLabel, DRINK_CATEGORIES } from "@/lib/drinks";
 import type { PendingCoverState } from "@/components/plan/planCoverPreset";
 import { savePendingPlanCover } from "@/components/plan/planCoverPreset";
 import { londonDateTimeInputFromIso, londonDateTimeInputToIso } from "@/lib/planIntake";
+import { scheduleForEdit, laterArrival } from "@/lib/planEventSchedule";
 import { cleanNightContext } from "@/lib/nightPlanning";
 import type { PlanState } from "@/lib/plan";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -24,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import "./planEditModal.css";
 
-type EditDraft = { title: string; startInput: string; note: string; drink: ReturnType<typeof savedPlanDrink> };
+type EditDraft = { title: string; startInput: string; finishInput: string; note: string; drink: ReturnType<typeof savedPlanDrink> };
 const SLOW_SAVE_MS = 30_000;
 
 function sameStops(left: readonly EditableStop[], right: readonly EditableStop[]): boolean {
@@ -78,8 +79,10 @@ function isPlanState(value: unknown): value is PlanState {
 }
 
 function draftFromState(state: PlanState): EditDraft {
+  const finish = cleanNightContext(state.context)?.eventSchedule?.finish;
   return {
     title: state.plan.title,
+    finishInput: finish ? londonDateTimeInputFromIso(new Date(finish).toISOString()) ?? "" : "",
     startInput: londonDateTimeInputFromIso(state.plan.startTime) ?? "",
     note: state.plan.note ?? "",
     drink: savedPlanDrink(state),
@@ -189,12 +192,22 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
     triggerRef.current?.focus();
   }
 
+  const startTime = draft && londonDateTimeInputToIso(draft.startInput);
+  const schedule = startTime ? scheduleForEdit(state?.context?.eventSchedule, startTime, stops) : undefined;
+  const finish = draft?.finishInput ? Date.parse(londonDateTimeInputToIso(draft.finishInput) ?? "") : null;
+  const validFinish = !schedule || (finish === null ? schedule.walk === null : Number.isFinite(finish) && finish > schedule.start);
+  const eventSchedule = schedule && validFinish ? { ...schedule, finish } : undefined;
+  const arrival = eventSchedule && laterArrival(eventSchedule);
+
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!memberToken || !isHost || !state || !draft || planEditSaveInFlight(saveLifecycleRef.current)) return;
-    const startTime = londonDateTimeInputToIso(draft.startInput);
     if (!startTime) {
       setNotice("Choose a valid date and time for the UK or Ireland.");
+      return;
+    }
+    if (!validFinish) {
+      setNotice("Choose a finish after the event starts. Remove the later pub if you don’t know the finish.");
       return;
     }
     const attempt = attemptRef.current;
@@ -207,7 +220,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
     setNotice("Saving plan changes…");
     try {
       const base = cleanNightContext(state.context);
-      const context = base ? { ...base, ...draft.drink, beerId: draft.drink.beerId } : null;
+      const context = base ? { ...base, ...draft.drink, beerId: draft.drink.beerId, eventSchedule } : null;
       const response = await sendPlanEditPatch(planId, memberToken, {
           routeRevision: Number(state.plan.routeRevision ?? 1),
           title: draft.title,
@@ -294,6 +307,15 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
               <label className="planEditModal__field">Start time (UK and Ireland)
                 <input disabled={editingDisabled} type="datetime-local" required value={draft.startInput} onChange={(event) => setDraft({ ...draft, startInput: event.target.value })} />
               </label>
+              {schedule ? <>
+                <label className="planEditModal__field">Event finish (London)
+                  <input disabled={editingDisabled} type="datetime-local" value={draft.finishInput} aria-invalid={!validFinish}
+                    onChange={(event) => setDraft({ ...draft, finishInput: event.target.value })} />
+                </label>
+                {arrival ? <p role="status" className="planEditModal__notice">
+                  {stops.at(-1)?.venueName} about {new Date(arrival).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", hour: "2-digit", minute: "2-digit" })}. Check the opening hours.
+                </p> : null}
+              </> : state.context?.eventSchedule ? <p role="status" className="planEditModal__notice">Changing the start or route removes the event times.</p> : null}
               {cleanNightContext(state.context) ? <label className="planEditModal__field">Note for the crew
                 <textarea disabled={editingDisabled} maxLength={500} value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} />
               </label> : null}

@@ -12,6 +12,7 @@ import {
 import { type AppleRevokeResult, revokeAppleToken } from "@/lib/appleSignInRevocation.server";
 import type { AppleToken } from "@/lib/appleSignInToken";
 import { log } from "@/lib/log";
+import { ownedOutingPhotoKeys } from "@/lib/outingPhotos.server";
 import { pendingPlanRecapStore } from "@/lib/pendingPlanRecapStore";
 import { profileStore } from "@/lib/profileStore";
 import { socialStoryStorageKey } from "@/lib/socialStories";
@@ -112,6 +113,7 @@ export type AccountDeletionDeps = {
   evidenceCoverKeys(profileId: string): Promise<string[]>;
   /** The cover photos of the Plans this account hosts. Empty before migration 0310. Throws on a read it could not run. */
   planCoverKeys(userId: string): Promise<string[]>;
+  outingPhotoKeys(userId: string): Promise<string[]>;
   /** Stops a Plan that outlives its host from naming a removed cover. Throws when refused. */
   clearPlanCovers(userId: string): Promise<void>;
   /** Deletes the Plan recap drafts. No foreign key ties them to the auth row, so no cascade reaches them. Throws when refused. */
@@ -275,6 +277,7 @@ function supabaseDeps(): AccountDeletionDeps {
       const { evidenceCoverKeys } = await import("@/lib/profileCoverCleanup.server");
       return evidenceCoverKeys(profileId);
     },
+    outingPhotoKeys: ownedOutingPhotoKeys,
     async planCoverKeys(userId) {
       const keys: string[] = [];
       let cursor: string | undefined;
@@ -362,7 +365,7 @@ async function collectOwnedObjectKeys(
   deps: AccountDeletionDeps,
   profile: { id: string; handle: string } | null,
 ): Promise<string[]> {
-  const walked: string[] = [];
+  const walked = await deps.outingPhotoKeys(userId);
   for (const folder of ownedObjectFolders({ userId, profileId: profile?.id ?? null })) {
     walked.push(...(await deps.listObjectKeys(folder)));
   }

@@ -173,6 +173,23 @@ describe("filterMapVenues", () => {
       expect(pintCapMatches(shown, 6, signals)).toEqual({ cap: 6, priced: 1, unknown: 1 });
     });
 
+    it("checks the current price and drink label when the same pins stay loaded", () => {
+      const pub = { ...under, cheapestPint: "Amstel" };
+      const pins = [pub];
+      const signals = new Map<string, { latestContributorPrice: number }>();
+      const lager = { ...capped, drinkCategory: "beer", drinkSubtype: "beer-lager" };
+      const shown = () => filterMapVenues(pins, lager, () => false, undefined, signals);
+
+      expect(shown()).toEqual([pub]);
+      signals.set(pub.id, { latestContributorPrice: 7 });
+      expect(shown()).toEqual([]);
+      signals.clear();
+      pub.cheapestPint = "Guinness";
+      expect(shown()).toEqual([]);
+      pub.cheapestPint = "Amstel";
+      expect(shown()).toEqual([pub]);
+    });
+
     it.each([[6.5, "£6.50"], [9.5, "£9.50"], [10, "£10.00"], [4.5, "£4.50"]] as const)("prints the applied £%s cap rather than a nearby preset", (cap, figure) => {
       const matches = defined(pintCapMatches([under, atCap, over, unknown], cap) ?? undefined);
       expect(pintCapMatchLines(matches).priced).toContainEqual({ figure });
@@ -213,9 +230,10 @@ describe("filterMapVenues", () => {
     const genuine = slimSoftDrinkVenue("genuine-diet-pepsi", [
       "Soft drink Pepsi Diet",
     ]);
+    const pins = [composite, separateRows, genuine];
     const matchesSubtype = (drinkSubtype: string) =>
       filterMapVenues(
-        [composite, separateRows, genuine],
+        pins,
         {
           ...initialFilters,
           drinkCategory: "soft-drink",

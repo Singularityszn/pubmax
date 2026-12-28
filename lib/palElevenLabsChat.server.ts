@@ -1,3 +1,6 @@
+import { menuSearch } from "@/lib/ask/menuDiscovery";
+import { SEAT_TERMS } from "@/lib/concierge/quietTerms";
+import { roundAmount } from "@/lib/concierge/roundBudget";
 import "server-only";
 
 import { extractExplicitBudget } from "@/lib/concierge/intentPolicy";
@@ -229,14 +232,18 @@ export async function preparePalElevenLabsChatTurn(
 export function palChatRecordQuery(query: string, turns: readonly PubPalFenceTurn[] = []): string | null {
   const priorAsks = turns.filter((turn) => turn.role === "user").map((turn) => turn.content);
   const routedQuery = refineRoutedAskQuery(query, priorAsks.at(-1), priorAsks);
+  if (menuSearch(query)) return query;
   if (unsupportedPriceComparison(routedQuery) || recordedDrinkComparison(routedQuery)
     || needsReaderPlace(routedQuery)) return routedQuery;
   const intent = resolveAskPriceIntent(routedQuery);
   const calls = routeAskDeterministically(routedQuery);
   // Listed pint discovery is local. Keep mixed requests and other tools on
   // their own paths rather than dropping a sibling request to gain speed.
-  const pintBudget = /\bpints?\b/i.test(routedQuery) && extractExplicitBudget(routedQuery) !== undefined;
-  return (intent.kind === "pint" || (intent.kind === "none" && pintBudget)) && calls.length > 0
+  if (calls.length === 1 && calls[0]?.name === "whats_on" && /\b(?:deals?|offers?|happy hour)\b/i.test(routedQuery)
+      && /\b(?:now|at \d)/i.test(routedQuery)) return routedQuery;
+  const pintBudget = SEAT_TERMS.test(routedQuery)
+    || roundAmount(routedQuery) !== undefined || /\bpints?\b/i.test(routedQuery) && extractExplicitBudget(routedQuery) !== undefined;
+  return (intent.kind === "pint" || intent.kind === "drink-venues" || (intent.kind === "none" && pintBudget)) && calls.length > 0
     && calls.every((call) => call.name === "search_venues" || call.name === "cheapest_pint_near")
     ? routedQuery : null;
 }

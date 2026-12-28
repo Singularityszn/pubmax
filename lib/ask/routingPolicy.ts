@@ -12,6 +12,7 @@ import {
   TRANSIT_INTERROGATIVE_PREFIX,
 } from "@/lib/ask/requestPolicy";
 
+import { namedPintSearch } from "./pintDiscovery";
 import { detectWhatsOnIntent } from "@/lib/concierge/whatsOn";
 import { venueRequirementsInText } from "@/lib/concierge/requirements";
 import type { AskToolName } from "@/lib/ask/types";
@@ -207,6 +208,7 @@ function priceComparisonSubject(query: string): string | null {
 
 /** One semantic price decision, shared by free-text and raw model-tool boundaries. */
 export function resolveAskPriceIntent(query: string): AskPriceIntent {
+  if (namedPintSearch(query)) return { kind: "drink-venues" };
   query = priceQuestion(query);
   const subject = priceComparisonSubject(query);
   const menu = namedMenuRequest(query);

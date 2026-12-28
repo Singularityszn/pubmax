@@ -696,7 +696,9 @@ export function ukBasePubsToGeoJSON(
     features: pubs.map((pub) => {
       const spoons = spoonsValue ? spoonsValuePinFor(spoonsValue, pub.id) : null;
       const estimate = pub.estimate;
-      const listed = spoonsValue ? null : beerPrices ? beerPrices.get(pub.id) : basePubPint(pub)?.[0];
+      const listed = spoonsValue ? null : basePubPint(pub);
+      // A missing match must never fall back to a different beer.
+      const pence = beerPrices && !spoonsValue ? beerPrices.get(pub.id) : listed?.[0];
       const estimateLabel = beerPrices ? null : ukBaseEstimateLabel(pub, spoonsValue, presence);
       return {
         type: "Feature" as const,
@@ -716,12 +718,12 @@ export function ukBasePubsToGeoJSON(
           ...(pub.unnamed ? { unnamed: true } : {}),
           ...(estimate ? { estimatePrice: estimate.priceGbp, estimateBasis: estimate.basis, estimateSample: estimate.sampleSize, estimateDetail: estimate.detail, estimateComputedAt: estimate.computedAt } : {}),
           ...(estimateLabel ? { estimateLabel } : {}),
-          ...(listed ? {
-            listedPriceLabel: formatMoneyPence(listed, pub.currency ?? "GBP"),
+          ...(pence ? {
+            listedPriceLabel: formatMoneyPence(pence, pub.currency ?? "GBP"),
             // A euro figure never feeds a pound band, a pound limit or the £20 count.
             ...(pub.currency === "EUR"
-              ? { listedPriceEur: listed / 100 }
-              : { listedPriceGbp: listed / 100, listedPriceBucket: priceBandBucket(listed / 100, priceBandAreaForVenue(pub.id, pub)) }),
+              ? { listedPriceEur: pence / 100 }
+              : { listedPriceGbp: pence / 100, listedPriceBucket: priceBandBucket(pence / 100, priceBandAreaForVenue(pub.id, pub)) }),
           } : {}),
           ...(spoons && spoons.label
             ? { spoonsBucket: spoons.bucket, spoonsLabel: spoons.label }

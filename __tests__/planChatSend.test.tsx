@@ -25,12 +25,43 @@ vi.mock("@/lib/messagesInboxClient", () => ({ readMessagesInbox: inbox }));
 vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: post }));
 
 import PlanChatSend, { usePlanChatSent } from "@/components/plan/PlanChatSend";
+import PlanInvitationChats from "@/components/plan/PlanInvitationChats";
 import { readPlanChatSent, rememberPlanChatSent } from "@/lib/planChatSent";
 import * as safeStorage from "@/lib/safeStorage";
 
 function SentProbe() {
   return createElement("output", null, usePlanChatSent(PLAN) ?? "unsent");
 }
+
+it("keeps the invitation panel open as identity resolves and clears chats on sign-out", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  auth.identityResolved = false;
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const render = () => act(async () => root.render(createElement(PlanInvitationChats, { planId: PLAN })));
+  try {
+    await render();
+    const panel = host.querySelector("details")!;
+    await act(async () => {
+      const toggled = new Promise(resolve => panel.addEventListener("toggle", resolve, { once: true }));
+      panel.open = true;
+      await toggled;
+    });
+    expect(post).not.toHaveBeenCalled();
+    post.mockResolvedValue(Response.json({ chats: [{ id: "friday", title: "Friday regulars" }] }));
+    auth.identityResolved = true;
+    await render();
+    expect(host.querySelector("details")?.open).toBe(true);
+    expect(host.querySelector("a")?.textContent).toBe("Open Friday regulars");
+    auth.user = null;
+    await render();
+    expect(host.querySelector("a")).toBeNull();
+    expect(host.textContent).not.toContain("Friday regulars");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
 
 afterEach(() => {
   localStorage.clear();
@@ -80,6 +111,27 @@ it("sends the plan to the group chat the host picks, remembers it and opens that
   }
 });
 
+it("checks every current chat for the card before sending the same Plan to another group", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  rememberPlanChatSent(localStorage, "host-account", PLAN, "saturday");
+  inbox.mockResolvedValue({ status: 200, degraded: false, conversations: ["friday", "saturday", "sunday"].map(id => ({
+    id, kind: "group", title: id, memberHandles: ["karan", "sam"],
+  })) });
+  post.mockResolvedValueOnce(Response.json({ chats: [{ id: "friday" }, { id: "saturday" }] }));
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(createElement(PlanChatSend, { planId: PLAN, inviteUrl: INVITE })));
+    await click(host, "Send to another group");
+    expect([...host.querySelectorAll("fieldset button")].map(button => button.textContent)).toEqual(["sunday"]);
+    expect(post).toHaveBeenCalledOnce();
+    expect(post.mock.calls[0]?.[0]).toBe(`/api/messages?handle=karan&planId=${PLAN}`);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
 it("does not expose group sharing to a guest without an account identity", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   auth.user = null;
@@ -113,7 +165,7 @@ it("keeps the plan unsent when the chat refuses it, and a retry reuses its messa
     await act(async () => root.render(createElement(PlanChatSend, { planId: PLAN, inviteUrl: INVITE })));
     // A degraded inbox read is not an empty inbox: the host can ask again.
     await click(host, "Send to the group chat");
-    expect(host.textContent).not.toContain("No group chats yet");
+    expect(host.textContent).not.toContain("No group chats available");
     await click(host, "Send to the group chat");
     await click(host, "Friday lot");
     await click(host, "Friday lot");
@@ -163,6 +215,9 @@ it("does not offer a previous group after the current inbox says the host left i
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   rememberPlanChatSent(localStorage, "host-account", PREVIOUS_PLAN, "chat-departed");
   inbox.mockResolvedValue({ status: 200, degraded: false, conversations: [
+    { id: "chat-departed", kind: "group", title: "Past group", otherHandle: "sam", memberHandles: ["sam", "lee"] },
+    { id: "chat-empty", kind: "group", title: "Only me", otherHandle: "", memberHandles: ["karan"] },
+    { id: "chat-closed", kind: "group", title: "Old group", otherHandle: "x00000000000000000000", memberHandles: ["karan", "x00000000000000000000"] },
     { id: "chat-saturday", kind: "group", title: "Saturday lot", otherHandle: "lee", memberHandles: ["karan", "lee"] },
   ] });
   const host = document.body.appendChild(document.createElement("div"));
@@ -250,6 +305,44 @@ it("does not show an inbox response after the account identity changes", async (
     await click(host, "Send to the group chat");
     expect([...host.querySelectorAll("fieldset button")].map((node) => node.textContent)).toEqual(["New group"]);
     expect(inbox).toHaveBeenLastCalledWith("new-account", "newhandle", expect.any(AbortSignal));
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it("checks two verified dates only with consent, and drops the result when chat access ends", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const analytics = await import("@/lib/analytics");
+  const decision = vi.spyOn(analytics, "analyticsConsentDecision").mockReturnValue("denied");
+  vi.spyOn(analytics, "analyticsCollectionAllowed").mockReturnValue(true);
+  const { default: GroupNightHistory } = await import("@/components/plan/GroupNightHistory");
+  const seat = await import("@/lib/planSessionCapability");
+  const read = vi.spyOn(seat, "fetchPlanSeat").mockImplementation(async url => {
+    const id = url.includes(PREVIOUS_PLAN) ? PREVIOUS_PLAN : PLAN;
+    const startTime = id === PLAN ? "2027-01-09T19:00:00Z" : "2027-01-02T19:00:00Z";
+    return url.endsWith("/complete")
+      ? Response.json({ completion: { planId: id, qualifyingArrival: { actionId: "visit" } } })
+      : Response.json({ plan: { id, status: "completed", startTime, outcome: "route", routeReadyAt: startTime }, crew: [{}, {}], stops: [{}] });
+  });
+  post.mockImplementation(async () => Response.json({ chats: [{ id: "friday" }] }));
+  for (const id of [PREVIOUS_PLAN, PLAN]) rememberPlanChatSent(localStorage, "host-account", id, "friday");
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const render = () => act(async () => root.render(createElement(GroupNightHistory, { planId: PLAN })));
+  try {
+    await render();
+    expect(host.textContent).not.toContain("Count repeat nights");
+    expect(post).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
+    decision.mockReturnValue("granted");
+    await render();
+    await click(host, "Count repeat nights");
+    expect(host.textContent).toContain("Completed group dates: 2. Consecutive week pairs: 1.");
+    post.mockImplementationOnce(async () => Response.json({ chats: [] }));
+    await click(host, "Count repeat nights");
+    expect(host.textContent).toContain("can’t verify");
+    expect(host.textContent).not.toContain("Completed group dates");
   } finally {
     await act(async () => root.unmount());
     host.remove();

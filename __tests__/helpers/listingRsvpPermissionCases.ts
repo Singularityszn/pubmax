@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { __resetMemoryProfileWithdrawals } from "@/lib/accountPublicAccess.server";
 
-type Actors = { ALICE: string; BOB: string; CAROL: string; DAVE: string; BEARER_ALICE: string; BEARER_CAROL: string; BEARER_DAVE: string };
+type Actors = { ALICE: string; BOB: string; CAROL: string; DAVE: string; BEARER_ALICE: string; BEARER_BOB: string; BEARER_CAROL: string; BEARER_DAVE: string };
 type Dependencies = {
   actors: Actors;
   truth(statement: string): string;
@@ -76,6 +76,81 @@ describe("listing RSVPs: the account, the mate and the count", () => {
     expect((await cityReply.json()).summary.status).toBe("going");
     truth(`delete from public.listing_rsvps where user_id='${ALICE}'`);
     truth(`delete from public.listing_rsvps where occurrence_key='${occurrenceKey}'`);
+  });
+
+  it("keeps listing Going and Plan Maybe separate from a live Crew request, arrival and removal", async () => {
+    const { GET, PUT } = await import("@/app/api/listing-rsvps/route");
+    const { requireVerifiedSocialActor } = await import("@/lib/socialAccessServer");
+    const { createSocialCrewStore } = await import("@/lib/socialCrewStore");
+    const { hashPlanMemberToken } = await import("@/lib/planStore");
+    const { inviteRsvpSubmitterHash } = await import("@/lib/planInviteRsvpAccount.server");
+    const { rsvpStore } = await import("@/lib/planInviteRsvpStore");
+    const { whatsOnListingStore } = await import("@/lib/whatsOnListingStore");
+    const bearer = ACTORS.BEARER_BOB;
+    const host = await requireVerifiedSocialActor(request(url, { bearer: ACTORS.BEARER_ALICE }));
+    const guest = await requireVerifiedSocialActor(request(url, { bearer }));
+    if (!host.ok || !guest.ok) throw new Error("Missing Social actors");
+    const startsAt = new Date(Date.now() + 60_000).toISOString();
+    const night = { listingId: "crew-quiz", venueId: "venue-xjf3n0", startsAt };
+    const keyFilter = `user_id='${BOB}' and occurrence_key='${JSON.stringify([night.listingId, night.venueId, startsAt])}'`;
+    const path = `/api/listing-rsvps?night=${encodeURIComponent(JSON.stringify(night))}`;
+    const read = async () => {
+      const response = await GET(request(path, { bearer }));
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      return response.json();
+    };
+    await whatsOnListingStore().replaceKind("quiz", [{
+      id: night.listingId, venueId: night.venueId, startsAt, kind: "quiz", title: "Quiz", placeName: "Venue Two",
+      source: { label: "Test pub", url: "https://example.com/quiz" }, confidence: "listed", observedAt: new Date().toISOString(),
+    }], new Date().toISOString());
+    const planId = crypto.randomUUID();
+    const id = crypto.randomUUID();
+    const key = () => crypto.randomUUID();
+    const hostCapability = key();
+    truth(`insert into public.plans(id,title,start_time,status,owner_user_id) values
+        ('${planId}','Quiz team','${startsAt}','ready','${ALICE}'), ('${id}','Private night','${startsAt}','ready','${ALICE}');
+      insert into public.plan_stops(plan_id,venue_id,venue_name,position) values
+        ('${planId}','${night.venueId}','Venue Two',0), ('${id}','venue-1f5ygjb','Private pub',0);
+      insert into public.plan_crew_members(plan_id,name,token_hash,user_id,status,joined_at,updated_at,can_collaborate)
+        values ('${planId}','Private host','${hashPlanMemberToken(hostCapability)}','${ALICE}','in',now(),now(),true);`);
+    const store = createSocialCrewStore();
+    const { crewId } = await store.openWithPlan(host.actor, {
+      planId, hostCapability, capacity: 6, description: "Quiz team", meetingVenueId: night.venueId, idempotencyKey: key(),
+    });
+    if (!crewId) throw new Error("Crew unavailable");
+    const going = await PUT(request("/api/listing-rsvps", { method: "PUT", bearer, body: { occurrence: night, status: "going" } }));
+    expect((await going.json()).summary.status).toBe("going");
+    const hash = inviteRsvpSubmitterHash(BOB);
+    await rsvpStore().upsert(id, hash, "Private guest", "maybe", undefined, BOB);
+    const plans = [{ id, title: "Private night", startsAt: expect.any(String), status: "maybe" }];
+    const item = { crewId, title: "Quiz team", startsAt: expect.any(String) };
+    expect(await read()).toEqual({ plans, crews: [{ ...item, status: "available" }] });
+    const { requestId } = await store.requestJoin(guest.actor, { crewId, action: "request", idempotencyKey: key() });
+    if (!requestId) throw new Error("Request unavailable");
+    expect(await read()).toEqual({ plans, crews: [{ ...item, status: "pending" }] });
+    const { memberId } = await store.decideJoin(host.actor, { crewId, requestId, decision: "accept", idempotencyKey: key() });
+    if (!memberId) throw new Error("Member unavailable");
+    expect(await read()).toEqual({ plans, crews: [{ ...item, status: "member", arrival: expect.stringMatching(/^(open|closed)$/) }] });
+    expect(await (await GET(request(path, { bearer: ACTORS.BEARER_CAROL }))).json()).toEqual({ plans: [], crews: [] });
+    expect((await GET(request(path))).status).toBe(401);
+    const { POST: arrive } = await import("@/app/api/social/crews/[crewId]/arrival/route");
+    const markHere = () => arrive(request(`/api/social/crews/${crewId}/arrival`, {
+      method: "POST", bearer, body: { here: true },
+    }), { params: Promise.resolve({ crewId }) });
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(startsAt) });
+    try {
+      expect((await markHere()).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await read()).toEqual({ plans, crews: [{ ...item, status: "member", arrival: "here" }] });
+    await store.removeMember(host.actor, { crewId, memberId, idempotencyKey: key() });
+    expect(await read()).toEqual({ plans, crews: [] });
+    expect((await markHere()).status).toBe(404);
+    expect(truth(`select status from public.listing_rsvps where ${keyFilter}`)).toBe("going");
+    truth(`delete from public.listing_rsvps where ${keyFilter};
+      delete from public.plans where id in ('${planId}','${id}');`);
   });
 });
 

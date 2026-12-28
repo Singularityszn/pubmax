@@ -352,7 +352,8 @@
 .dutyPairPrices dd { margin: 0; }
 .dutyPairPrices strong { display: block; font: 650 var(--text-xl) / 1.3 var(--font-data); }
 
-#regional-pints {
+#regional-pints,
+.regionalIndex tr[id] {
   scroll-margin-top: calc(var(--space-12) * 2);
 }
 
@@ -378,4 +379,12 @@
 
 .regionalIndex :is(td, th).pintIndexNum {
   padding-inline: var(--space-1);
+}
+
+#regional-pints summary {
+  padding-block: var(--space-3);
+}
+
+#regional-pints textarea {
+  field-sizing: content;
 }

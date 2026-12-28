@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
 
 import PriceBadge from "@/components/PriceBadge";
@@ -90,6 +91,7 @@ import VenueGettingThere, {
   type LocationRequestStatus,
 } from "@/components/map/VenueGettingThere";
 import VenueOccupancyRow from "@/components/map/VenueOccupancyRow";
+import { canLogDiaryVisit } from "@/lib/diary";
 import DiaryLogPanel from "@/components/diary/DiaryLogPanel";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import PubWhatsOn from "@/components/operators/PubWhatsOn";
@@ -852,6 +854,7 @@ export default function VenueOverviewTab({
   onLogTonightPrice,
   onConfirmPrice,
   onOpenVisitReports,
+  onOpenDrinks,
   priceEntryAllowed,
   priceSignInRequested,
   priceAuthLoading,
@@ -918,6 +921,7 @@ export default function VenueOverviewTab({
   onConfirmPrice?: (priceGbp: number) => void;
   /** Opens Lore, where the full Visit Report composer and list live. */
   onOpenVisitReports: () => void;
+  onOpenDrinks?: () => void;
   priceEntryAllowed: boolean;
   priceSignInRequested: boolean;
   priceAuthLoading: boolean;
@@ -1092,6 +1096,12 @@ export default function VenueOverviewTab({
       missionPending={mission.pending}
       onDismissMission={mission.dismiss}
       onMissionFulfilled={mission.complete}
+      afterPrice={
+        <div className="vpsubQuick">
+          <Button type="button" variant="ghost" onClick={onOpenVisitReports}>Noise and seating</Button>
+          {onOpenDrinks ? <Button type="button" variant="ghost" onClick={onOpenDrinks}>Rate a drink</Button> : null}
+        </div>
+      }
       onLogged={(loggedId) => {
         markPriceLogged(loggedId);
         onLogged?.(loggedId);
@@ -1372,10 +1382,8 @@ export default function VenueOverviewTab({
         />
       </OverviewFold>
       <OverviewFold foldKey="record" compact={phonePrice}>
-        {/* The Diary: one tap to log a visit to this pub. Private to its
-            owner. */}
-        {isPubVenueKind(venue.kind) ? (
-          <DiaryLogPanel venueId={venue.id} venueName={venue.name} />
+        {canLogDiaryVisit(venue.kind) ? (
+          <DiaryLogPanel venueId={venue.id} venueName={venue.name} restaurant={venue.kind === "restaurant"} />
         ) : null}
         {/* Visit Report peek: newest accounts only. The full composer stays on
             Lore (VenueStoryTab), so Overview never grows a second rating

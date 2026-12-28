@@ -90,10 +90,17 @@ export function LoginPageFooter({ from, legalLead }: { from: string | null; lega
     () => false);
   return (
     <footer className="loginPageFoot">
-      <Link<string> href={href} className="loginPageQuietLink" onNavigate={() => {
+      <Link<string> href={href} replace={backToDraft} className="loginPageQuietLink" onNavigate={(event) => {
         cancelPubVisit(safeLocalStorage(), from);
         const token = pubSaveToken(from);
         if (token) clearPubSave(safeLocalStorage(), token);
+        if (!backToDraft) return;
+        // Closing the original draft takes the guest back to the pub.
+        const index = window.navigation?.currentEntry?.index ?? -1;
+        if (index > 0 && window.navigation.entries()[index - 1]?.url === new URL(href, location.origin).href) {
+          event.preventDefault();
+          window.history.back();
+        }
       }}>
         <LogIn size={14} aria-hidden="true" />
         {backToDraft ? "Back to your draft" : "Browse without signing in"}

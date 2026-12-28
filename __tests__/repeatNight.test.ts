@@ -36,3 +36,13 @@ describe("same time next week", () => {
     expect(JSON.stringify(body)).not.toMatch(/crew|note|invite/i);
   });
 });
+
+it("preserves every selected stop and refuses a partial repeat", () => {
+  const pub = { venueId: "venue-yhodj6", name: "The Alexandra", area: "" };
+  const next = { venueId: "venue-e7wfn7", name: "The Coach & Horses", area: "" };
+  const input = { pub, more: [next], startIso: "2027-01-12T20:00:00.000Z", hostName: "Jo" };
+  expect(repeatNightPlanBody(input)?.stops).toEqual([
+    { venueId: pub.venueId, venueName: pub.name }, { venueId: next.venueId, venueName: next.name },
+  ]);
+  expect(repeatNightPlanBody({ ...input, more: [pub] })).toBeNull();
+});

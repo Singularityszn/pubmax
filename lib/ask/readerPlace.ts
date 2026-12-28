@@ -1,6 +1,7 @@
 // "Near me" for Night OS Ask and typed Pub Pal: which asks use the reader's
 // position, and the one shape that position travels in.
 
+import { menuSearch } from "./menuDiscovery";
 import { wantsPubs, withoutNearReader } from "@/lib/ask/nearReader";
 import { FOOD_RE, isVenueHoursQuestion, requestedVenueCount, routeAskDeterministically, type RoutedToolCall } from "@/lib/ask/routingPolicy";
 import type { AskToolName } from "@/lib/ask/types";
@@ -34,6 +35,7 @@ function namesKnownArea(rest: string): boolean {
  */
 export function readerAskCalls(text: string): RoutedToolCall[] | null {
   const rest = withoutNearReader(text);
+  if (rest !== null && menuSearch(text) && !palPlaceInQuery(text) && !namesKnownArea(rest)) return [{ name: "search_venues", args: { query: text } }];
   if (rest === null || !wantsPubs(text) || ONE_PUB_RE.test(text) || NAMED_CENTRE_RE.test(rest)) return null;
   if (NEARBY_THE_RE.test(text) || palPlaceInQuery(text) || namesKnownArea(rest)) return null;
   if (isVenueHoursQuestion(text) || (FOOD_RE.test(text) && LATE_RE.test(text))) return null;

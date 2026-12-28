@@ -11,7 +11,10 @@ vi.mock("@/lib/authProviderRevision", () => ({ readProviderAccountSignal: () => 
 vi.mock("@/lib/planSessionCapability", () => ({
   fetchPlanSeat: seat, restorePlanCapability: async () => null, writePlanCapability: () => undefined,
 }));
-vi.mock("@/lib/planInviteTokenClient", () => ({ refreshPlanInviteToken: async (planId: string) => `token-${planId}` }));
+vi.mock("@/lib/planInviteTokenClient", () => ({
+  clearPlanInviteToken: vi.fn(),
+  refreshRepeatInvite: async (planId: string) => ({ token: `token-${planId}`, night: state(planId) }),
+}));
 vi.mock("@/lib/planCrewInviteUrl", () => ({ planInviteShareUrl: (token: string) => `https://pubmaxxing.test/invite/${token}` }));
 
 type Night = ReturnType<typeof useRepeatNightPlan>;
@@ -30,7 +33,14 @@ let replies: { counts: { going: number; maybe: number }; guests: unknown[] };
 let patch: () => Promise<Response>;
 let run = 0;
 /** A cancelled Plan stays cancelled for the life of the tab, as in the app, so each test has its own Plans. */
-const id = (name: string) => `${name}-${run}`;
+const id = (name: string) => `00000000-0000-4000-8000-${String(run).padStart(11, "0")}${name.slice(-1)}`;
+
+function state(planId: string) {
+  return {
+    plan: { id: planId, title: "Pub night at The Belle Vue", startTime, status: "ready" },
+    ...plan, inviteToken: `token-${planId}`,
+  };
+}
 
 function Probe({ name }: { name: string }): null {
   nights.set(name, useRepeatNightPlan(KEY, { pub, startTime }));
@@ -60,9 +70,9 @@ beforeEach(() => {
   nights.clear();
   plan = { stops: [{ venueId: pub.venueId }], crew: [host] };
   replies = { counts: { going: 0, maybe: 0 }, guests: [] };
-  patch = async () => json({});
+  patch = async () => json({ cancelled: true });
   seat.mockReset().mockImplementation(async (_url: string, init?: RequestInit) => (
-    init?.method === "PATCH" ? patch() : json({ plan: { id: id("plan-1"), title: "Pub night" }, ...plan, inviteToken: "token-plan-1" })
+    init?.method === "PATCH" ? patch() : json(state(id("plan-1")))
   ));
   createPlan.mockReset().mockImplementation(async () => json({ plan: { plan: { id: id("plan-2") } } }));
   vi.stubGlobal("fetch", vi.fn(async () => json({ summary: replies })));
@@ -124,7 +134,7 @@ describe("calling a one-pub night off", () => {
       invited = night("b").invite({ title: "Pub night" });
       await reached;
       expect(createPlan).not.toHaveBeenCalled();
-      answer(json({}, status));
+      answer(json({ cancelled: status === 200 }, status));
       await cancelled;
       await invited;
     });
@@ -154,7 +164,7 @@ describe("calling a one-pub night off", () => {
       const cancelled = night("a").cancel();
       await reached;
       invited = night("b").invite({ title: "Pub night" });
-      answer(json({}, status));
+      answer(json({ cancelled: status === 200 }, status));
       await cancelled;
       await invited;
     });
