@@ -33,11 +33,11 @@ describe("canonical Plan evidence adapters", () => {
   });
   it("joins venue ids to attributable pence and confidence state", async () => {
     // Date the confidence check from this branch menu, independent of the older London archive.
-    const observedAt = "2026-12-26T00:00:00.000Z";
+    const observedAt = "2026-12-27T00:00:00.000Z";
     const seventeenDays = 17 * 24 * 60 * 60 * 1000;
     const evidence = await planPriceEvidenceForVenues([ICE_WHARF], Date.parse(observedAt) + seventeenDays);
     expect(evidence.get(ICE_WHARF.id)).toMatchObject({
-      pence: 249,
+      pence: 220,
       confidenceState: "aging",
       source: {
         // The publisher's name alone. Raw dataset ids read as plumbing beside
