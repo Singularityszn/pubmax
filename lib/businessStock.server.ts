@@ -88,14 +88,14 @@ export async function recordStockMove(venueId: string, accountId: string, lineId
 /**
  * Saves a count. `key` is the product and pack the screen counted: a line that is another product or pack now is
  * "missing". `seen` is the newest move the screen read for the line: when the line has moved since, nothing is
- * saved and the line as it is now comes back.
+ * saved and the line as it is now comes back. The store's "counted" answers only a caller that asks for a first
+ * count, as the sheet import does. It also saved nothing, so it reads here as the line as it is now.
  */
 export async function countStockLine(
   venueId: string, accountId: string, lineId: string, key: string, countTenths: number, seen?: number,
 ): Promise<{ lastMove: number } | "missing" | { stale: StockLine | null }> {
   const outcome = await pubStockStore().count(venueId, accountId, lineId, key, countTenths, { seen });
-  if (outcome === "counted") throw new Error("A count from the screen is never a first count only.");
-  return outcome === "stale" ? { stale: (await lineOf(venueId, lineId)) ?? null } : outcome;
+  return outcome === "stale" || outcome === "counted" ? { stale: (await lineOf(venueId, lineId)) ?? null } : outcome;
 }
 
 /** One line's newest moves, or null when the pub holds no such line. Before migration 0344 they read as not ready. */

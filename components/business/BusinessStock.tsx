@@ -26,45 +26,44 @@ export default function BusinessStock({ venueId, pubName }: { venueId: string; p
 
 function StockSection({ venueId, pubName }: { venueId: string; pubName: string }) {
   const { data, failed, refresh, change, at } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
-  const [reloadAt, setReloadAt] = useState<number | null>(null);
-  // A read that nobody asked for fails quietly. A phone often wakes before its signal does, and the screen keeps its counts.
-  const [quiet, setQuiet] = useState(false);
+  // The first read is asked for. So is each read that starts while `reloadAt` is the time of the last one.
+  const [reloadAt, setReloadAt] = useState<number | null>(0);
+  // A read that nobody asked for fails quietly: a phone often wakes before its signal does, and the screen keeps its
+  // list and each count that is not saved yet. A failed read that was asked for says so until a read succeeds.
+  const [ended, setEnded] = useState({ at: 0, loud: false });
+  if (ended.at !== at) setEnded({ at, loud: failed && (ended.loud || reloadAt === ended.at) });
   const reading = useRef(false);
   useLayoutEffect(() => { reading.current = false; }, [at]);
   // Another phone may have counted or taken a delivery, or a save here has landed. A count that saves during this read reads again.
   const readQuietly = useCallback(() => {
     reading.current = true;
-    setQuiet(true);
     refresh();
   }, [refresh]);
   const loop = useStockLoop(venueId, readQuietly, change);
   const area = useFocusHome();
-  if (failed && !(data && quiet)) {
+  const reload = () => {
+    reading.current = true;
+    setReloadAt(at);
+    refresh();
+  };
+  if (failed && (!data || ended.loud)) {
     return (
       <div className="businessRetry" role="status">
         <p>We could not load your stock just now.</p>
-        <Button shape="pill" type="button" variant="secondary" size="sm" onClick={() => { setQuiet(false); refresh(); }}>Try again</Button>
+        <Button shape="pill" type="button" variant="secondary" size="sm" onClick={reload}>Try again</Button>
       </div>
     );
   }
   if (!data) return <p role="status">Loading your stock…</p>;
   if (!data.ready) return <p role="status">Stock is not ready yet.</p>;
-  const reload = () => {
-    reading.current = true;
-    setQuiet(false);
-    setReloadAt(at);
-    refresh();
+  // What a save answered goes on screen first. A read that began before the answer may hold an older figure, so it starts again.
+  const answered = (next: (line: StockLine) => StockLine | null) => {
+    change((held) => ({ ...held, lines: held.lines.map((line) => next(line) ?? line) }));
+    if (reading.current) refresh();
   };
-  const counted = (id: string, key: string, countTenths: number, lastMove?: number) => {
-    if (reading.current) {
-      refresh();
-      return;
-    }
-    change((held) => ({
-      ...held, lines: held.lines.map((line) => (line.id === id && stockLineKey(line.name, line.pack) === key
-        ? { ...line, countTenths, onHandTenths: countTenths, countedAt: new Date().toISOString(), lastMove: lastMove ?? line.lastMove } : line)),
-    }));
-  };
+  const counted = (id: string, key: string, countTenths: number, lastMove: number | undefined) => answered((line) => (
+    line.id === id && stockLineKey(line.name, line.pack) === key
+      ? { ...line, countTenths, onHandTenths: countTenths, countedAt: new Date().toISOString(), lastMove: lastMove ?? line.lastMove } : null));
   const reloading = reloadAt === at;
   const orders = (hold: string | null) => <StockOrders venueId={venueId} lines={data.lines} pubName={pubName} loop={loop} hold={hold} />;
   return (
@@ -72,7 +71,7 @@ function StockSection({ venueId, pubName }: { venueId: string; pubName: string }
       {reloading ? <p role="status">Updating stock…</p> : null}
       {data.lines.length > 0 ? (
         <StockCount venueId={venueId} lines={data.lines} onCount={counted} refresh={reload} reloading={reloading} orders={orders}
-          onLine={(now) => change((held) => ({ ...held, lines: held.lines.map((line) => (line.id === now.id ? now : line)) }))}
+          onLine={(now) => answered((line) => (line.id === now.id ? now : null))}
           around={data.record ? (line, body) => <StockLineMoves venueId={venueId} line={line} loop={loop}>{body}</StockLineMoves> : null} />
       ) : (loop.orders?.orders.length ?? 0) > 0 ? orders(reloading ? "" : null) : null}
       <StockList venueId={venueId} stock={data} onChanged={reload} />
@@ -83,7 +82,7 @@ function StockSection({ venueId, pubName }: { venueId: string; pubName: string }
 type Pending = { key: string; countTenths: number; failed: boolean };
 
 function StockCount({ venueId, lines, onCount, onLine, refresh, reloading, around, orders }: {
-  venueId: string; lines: StockLine[]; onCount: (id: string, key: string, countTenths: number, lastMove?: number) => void; onLine: (line: StockLine) => void;
+  venueId: string; lines: StockLine[]; onCount: (id: string, key: string, countTenths: number, lastMove: number | undefined) => void; onLine: (line: StockLine) => void;
   refresh: () => void; reloading: boolean;
   /** Puts the line's own controls around its count: one word after the name, and what it opens under the count. */
   around: ((line: StockLine, body: ReactNode) => ReactNode) | null;
@@ -93,7 +92,7 @@ function StockCount({ venueId, lines, onCount, onLine, refresh, reloading, aroun
   const waiting = useRef(new Map<string, number>());
   const unsaved = useRef(new Map<string, Pending>());
   const sending = useRef(new Set<string>());
-  // The newest move this screen knows for each line. A count names it, so the server refuses a count made on an old figure.
+  // The move each line's count began on. A count names it, so the server refuses a count made on an old figure.
   const seen = useRef(new Map<string, number>());
   const [pending, setPending] = useState(new Map<string, Pending>());
   /** The line whose taps were dropped because it moved on another phone. */
@@ -114,8 +113,9 @@ function StockCount({ venueId, lines, onCount, onLine, refresh, reloading, aroun
       const answer = response?.ok || response?.status === 409
         ? await response.json().catch(() => null) as { lastMove?: number; details?: { line?: StockLine | null } } | null : null;
       if (response && !response.ok && response.status !== 409) discardBody(response);
-      const lastMove = response?.ok && typeof answer?.lastMove === "number" ? answer.lastMove : undefined;
-      if (lastMove !== undefined) seen.current.set(id, lastMove);
+      const saved = response?.ok && typeof answer?.lastMove === "number" ? answer.lastMove : undefined;
+      // The next tap counts on from this save.
+      if (saved !== undefined) seen.current.set(id, saved);
       // The line moved on another phone. Show what it holds now, and drop the taps made on the old figure.
       const now = response?.status === 409 ? answer?.details?.line : null;
       if (now) {
@@ -137,7 +137,7 @@ function StockCount({ venueId, lines, onCount, onLine, refresh, reloading, aroun
         if (response?.status === 400 || response?.status === 409) refresh();
         break;
       }
-      onCount(id, key, countTenths, lastMove);
+      onCount(id, key, countTenths, saved);
       update(id);
     }
     sending.current.delete(id);
@@ -145,9 +145,12 @@ function StockCount({ venueId, lines, onCount, onLine, refresh, reloading, aroun
   function step(line: StockLine, byTenths: number) {
     // A tap counts from what the line holds now, so a delivery since the last count is not lost.
     const next = Math.min(STOCK_TENTHS_MAX, Math.max(0, (line.onHandTenths ?? line.countTenths ?? 0) + byTenths));
-    seen.current.set(line.id, Math.max(seen.current.get(line.id) ?? 0, line.lastMove ?? 0));
+    const key = stockLineKey(line.name, line.pack);
+    // A count begins on the figure the line shows, and keeps that move until it saves. A read may since have brought
+    // another phone's delivery: a tap that named it as seen would save the old figure over it.
+    if (unsaved.current.get(line.id)?.key !== key) seen.current.set(line.id, line.lastMove ?? 0);
     setMovedId((held) => (held === line.id ? null : held));
-    update(line.id, { key: stockLineKey(line.name, line.pack), countTenths: next, failed: false });
+    update(line.id, { key, countTenths: next, failed: false });
     window.clearTimeout(waiting.current.get(line.id));
     waiting.current.set(line.id, window.setTimeout(() => void save(line.id), SAVE_AFTER_MS));
   }

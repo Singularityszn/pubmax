@@ -1,6 +1,11 @@
 -- Every change to what a pub holds in stock: a count, a delivery, waste, a
--- sale or a correction. Rows are only ever added.
--- Apply only on the captain's instruction, after 0333.
+-- sale or a correction. A row is never changed. It is removed only with its
+-- line, or when its line becomes another product or pack.
+-- Apply only on the captain's instruction, after 0333, AND ONLY AFTER THE CODE
+-- THAT CAME WITH THIS FILE IS DEPLOYED. Code from before it saves a count
+-- with a direct update. The trigger below refuses that, so with this file
+-- applied first every count would answer 503 until the deploy. The new code
+-- is safe on a database without this file: it reads as before the record.
 --
 -- These rows are one pub's private figures. No browser role, export view or
 -- public page reads them. A row names a product and no drinker.
@@ -12,8 +17,8 @@
 -- OF EACH LINE THAT ONE OF THEM KEEPS, whoever wrote an entry: the counts, the
 -- deliveries, the waste and each note. That includes the entries of a person
 -- who no longer runs the pub. A new operator reads none of a line's record
--- only when no keeper of that line still runs the pub. A move leaves only with
--- its line (ON DELETE CASCADE).
+-- only when no keeper of that line still runs the pub. A move leaves with its
+-- line (ON DELETE CASCADE), or when the line becomes another product or pack.
 --
 -- `written_by` is the staff account that recorded the move. No read gives it
 -- to a screen. When that person stops running the pub the move stays. When
@@ -78,6 +83,22 @@ create policy pub_stock_moves_client_deny on public.pub_stock_moves
   as restrictive for all to anon, authenticated using (false) with check (false);
 revoke all on public.pub_stock_moves from public, anon, authenticated, service_role;
 grant select on public.pub_stock_moves to service_role;
+
+-- A LINE THAT BECOMES ANOTHER PRODUCT OR PACK STARTS ITS RECORD AGAIN. An
+-- edit that changes `line_key` clears the count (0333). The deliveries and
+-- waste of the old product would then read as the new product's, so they are
+-- removed in the same transaction. The update holds the line's row lock, and
+-- every function that adds a move takes that lock first, so no move is added
+-- while they go. The function runs as its owner, because the server role
+-- holds no delete grant on the moves.
+create function public.pub_stock_line_key_changed() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.pub_stock_moves m where m.line_id = new.id;
+  return null;
+end $$;
+create trigger pub_stock_lines_key_changed after update on public.pub_stock_lines
+  for each row when (old.line_key is distinct from new.line_key) execute function public.pub_stock_line_key_changed();
 
 -- The one way to save a count. It adds the `count` move and sets the line's
 -- last count and its anchor together. The new move's `seq` comes back. Null
@@ -184,6 +205,7 @@ language sql stable set search_path = '' as $$
 $$;
 
 revoke all on function public.pub_stock_line_count_guard() from public, anon, authenticated;
+revoke all on function public.pub_stock_line_key_changed() from public, anon, authenticated;
 revoke all on function public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, text, integer, bigint, boolean) from public, anon, authenticated;
 revoke all on function public.append_pub_stock_moves(text, text[], uuid[], uuid, jsonb) from public, anon, authenticated;
 revoke all on function public.pub_stock_moved(text[], uuid[]) from public, anon, authenticated;
@@ -195,6 +217,7 @@ begin
   if exists (select 1 from pg_roles where rolname = 'posthog_reader') then
     revoke all on public.pub_stock_moves from posthog_reader;
     revoke all on function public.pub_stock_line_count_guard() from posthog_reader;
+    revoke all on function public.pub_stock_line_key_changed() from posthog_reader;
     revoke all on function public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, text, integer, bigint, boolean) from posthog_reader;
     revoke all on function public.append_pub_stock_moves(text, text[], uuid[], uuid, jsonb) from posthog_reader;
     revoke all on function public.pub_stock_moved(text[], uuid[]) from posthog_reader;

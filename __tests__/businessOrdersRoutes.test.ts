@@ -161,6 +161,15 @@ describe("a pub's supplier orders", () => {
     }
     expect(await onHand()).toEqual({ Guinness: 24, "Tidewater Best": 15 });
     expect(await pubStockStore().moves(guinnessLine!.id, 5)).toHaveLength(2);
+
+    // The Guinness line becomes another product, so its record starts again and the order's delivery leaves. The order stays received,
+    // and no receive books it a second time: the same one answers as before, and any other is refused.
+    expect(await pubStockStore().edit(PUB, guinnessLine!.id, { name: "Porter", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 30, tied: false })).toBe("saved");
+    expect(await pubStockStore().moves(guinnessLine!.id, 5)).toEqual([]);
+    expect((await patch({ id, revision: 2, received: arrived })).status).toBe(200);
+    expect(await (await patch({ id, revision: 3, received: arrived })).json()).toMatchObject({ code: "ORDER_CHANGED" });
+    expect(await pubStockStore().moves(guinnessLine!.id, 5)).toEqual([]);
+    expect((await read()).orders).toMatchObject([{ status: "received", revision: 3 }]);
   });
 
   it("saves an order sent twice once, and answers a change sent twice the same", async () => {

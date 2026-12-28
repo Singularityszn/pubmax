@@ -4,8 +4,8 @@
 // needs its time, a line leaves with the account that wrote it, and the
 // rollback leaves a database the store reads as "not ready".
 //
-// Migration 0344: a move is only ever added, and only through the two
-// functions. A move belongs to its line: a count or a delivery stands when the
+// Migration 0344: a move is added only through the two functions and never
+// changed. A line that becomes another product starts its record again. A move belongs to its line: a count or a delivery stands when the
 // person who wrote it leaves, and a later operator reads none of it. The same
 // attempt sent twice is booked once. A count made on an old figure is refused,
 // and a count waits for a delivery on the same line. A count saved without its
@@ -328,7 +328,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(stout([STAFF])).toBe("12:0");
   });
 
-  it("gives a browser role none of the moves, and a move leaves only with its line (0344)", async () => {
+  it("gives a browser role none of the moves, and a move leaves with its line (0344)", async () => {
     const line = pg.sql(asServiceRole("select id from public.pub_stock_lines where name = 'Stout' and written_by = '" + STAFF + "'"));
     for (const [role, sub] of [["anon", null], ["authenticated", STAFF]] as const) {
       for (const statement of ["select * from public.pub_stock_moves", "delete from public.pub_stock_moves", "update public.pub_stock_moves set tenths = 1",
@@ -339,9 +339,26 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
         expect((await pg.attempt(asBrowserRole(role, sub, statement))).ok).toBe(false);
       }
     }
-    // Removing a line removes its moves and no other line's.
     const others = pg.sql(`select count(*) from public.pub_stock_moves where line_id <> '${line}'`);
     expect(others).toBe("3");
+    // An edit that keeps the product and pack keeps the record. A line that becomes another product starts its record again, with its count.
+    const edit = (name: string, par: number) => pg.sql(asServiceRole(`select public.edit_pub_stock_line('${line}', array['${PUB}'], array['${STAFF}']::uuid[], '${
+      JSON.stringify({ name, pack: "11 gal keg", supplier: "Fennel & Hart", line_key: `${name.toLowerCase()}|11 gal keg`, par_tenths: par, tied: false })}'::jsonb)`));
+    const held = () => pg.sql(`select (select count(*) from public.pub_stock_moves where line_id = '${line}') || ':' || coalesce(count_tenths::text, 'none') || ':' || (counted_seq is null)
+      from public.pub_stock_lines where id = '${line}'`);
+    expect(pg.sql(append([{ kind: "delivery", tenths: 20 }]))).toBe("1");
+    const whole = held();
+    expect(whole).toMatch(/^[1-9]\d*:12:false$/);
+    expect(edit("Stout", 40)).toBe("saved");
+    expect(held()).toBe(whole);
+    expect(edit("Porter", 40)).toBe("saved");
+    expect(held()).toBe("0:none:true");
+    expect(pg.sql("select count(*) from public.pub_stock_moves")).toBe(others);
+    // The new product takes its own count and delivery. The old product's delivery is not in its figure.
+    expect(Number(pg.sql(count(line, 5)))).toBeGreaterThan(0);
+    expect(pg.sql(append([{ line_id: line, line_key: "porter|11 gal keg", kind: "delivery", tenths: 10 }]))).toBe("1");
+    expect(pg.sql(asServiceRole(`select h.count_tenths || ':' || h.moved from public.pub_stock_moved(array['${PUB}'], array['${STAFF}']::uuid[]) h where h.line_id = '${line}'`))).toBe("5:10.000");
+    // Removing a line removes its moves and no other line's.
     pg.sql(asServiceRole(`delete from public.pub_stock_lines where id = '${line}'`));
     expect(pg.sql("select count(*) from public.pub_stock_moves")).toBe(others);
   });
@@ -492,7 +509,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(holds([STAFF])).toBe(before);
   });
 
-  it("delivers to the line of the product the pub uses, and a delivery leaves only with its stock line (0346)", () => {
+  it("delivers to the line of the product the pub uses, and never books a received order again after its delivery leaves (0346)", () => {
     const both = [STAFF, NEXT];
     const line = (by: string) => pg.sql(asServiceRole(`select id from public.pub_stock_lines where name = 'Stout' and written_by = '${by}'`));
     const landedOn = (id: string) => pg.sql(`select s.written_by from public.pub_stock_moves m join public.pub_stock_lines s on s.id = m.line_id where m.order_id = '${id}'`);
@@ -513,6 +530,21 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(landedOn(second)).toBe("");
     expect(pg.sql(`select status from public.pub_supplier_orders where id = '${second}'`)).toBe("received");
     expect(landedOn(first)).toBe(STAFF);
+
+    // The landlord's line becomes another product, so its record starts again (0344) and the first order's delivery leaves.
+    // The order is still received. No receive books it a second time: not the same one sent again, and not a new one. The same holds when the line takes its old name back.
+    const kept = line(STAFF);
+    for (const name of ["Porter", "Stout"]) {
+      expect(pg.sql(asServiceRole(`select public.edit_pub_stock_line('${kept}', array['${PUB}'], array['${STAFF}']::uuid[], '${
+        JSON.stringify({ name, pack: "11 gal keg", supplier: "Fennel & Hart", line_key: `${name.toLowerCase()}|11 gal keg`, par_tenths: 20, tied: false })}'::jsonb)`))).toBe("saved");
+      expect(pg.sql(moveOrder(first, "received", 1, { "stout|11 gal keg": 2 }, STAFF, [STAFF]))).toBe("saved");
+      expect(pg.sql(moveOrder(first, "received", 2, { "stout|11 gal keg": 2 }, STAFF, [STAFF]))).toBe("conflict");
+      expect(pg.sql(moveOrder(first, "received", 1, { "stout|11 gal keg": 3 }, STAFF, [STAFF]))).toBe("conflict");
+      expect(pg.sql(`select (select status || ':' || revision from public.pub_supplier_orders where id = '${first}') || ':' || (select count(*) from public.pub_stock_moves where line_id = '${kept}')`)).toBe("received:2:0");
+    }
+    // The line takes a new count, and its record starts from there.
+    expect(Number(pg.sql(count(kept, 10)))).toBeGreaterThan(0);
+    expect(holds([STAFF])).toBe(10);
   });
 
   it("rolls back to a database the store reads as not ready, and applies again", async () => {

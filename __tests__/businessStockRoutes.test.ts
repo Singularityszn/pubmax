@@ -167,6 +167,13 @@ describe("a pub's stock list", () => {
     expect((await send(PATCH, "PATCH", { venueId: PUB, id, key: KEY, countTenths: 4 })).status).toBe(200);
     expect(await held()).toMatchObject({ countTenths: 4, onHandTenths: 4 });
     expect((await moves()).moves).toHaveLength(6);
+
+    // A change of par keeps the record. A line that becomes another product starts it again: the old product's deliveries are not the new one's.
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id, line: { ...LINE, parTenths: 30 } })).status).toBe(200);
+    expect((await moves()).moves).toHaveLength(6);
+    expect((await send(PATCH, "PATCH", { venueId: PUB, id, line: { ...LINE, name: "Tidewater Best", parTenths: 30 } })).status).toBe(200);
+    expect(await moves()).toEqual({ ready: true, moves: [] });
+    expect(await held()).toMatchObject({ name: "Tidewater Best", countTenths: null, onHandTenths: null, lastMove: 0 });
   });
 
   it("shows a later operator of the same pub none of the earlier operator's list, and gives it back when the earlier one returns", async () => {
