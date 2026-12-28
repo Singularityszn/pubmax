@@ -52,7 +52,8 @@ job in its workflow.
 
 The browser law pins are part of `CI check`: a red pin fails the merge. They
 run in every merge group and on a main push that no green merge queue run
-proved. They do not run on a pull request.
+proved. They do not run on a pull request. The page weight check runs with
+them (`docs/PERFORMANCE_BUDGETS.md`, "The page weight check").
 
 `Browser tests check` in `e2e.yml` covers the layout pins. It runs only on the
 nightly or on a pull request with the `layout-pins` label, so other pull
@@ -233,7 +234,7 @@ The `MACOS_JOBS` list in `scripts/ci/workflow-runner-policy.mjs` owns the
 macOS exceptions and their reasons. They run on the self-hosted `pubmax-mac` pool
 (see "Self-hosted Mac runners" below):
 
-- The two `performance.yml` jobs. Their route budgets were measured on macOS.
+- The `performance.yml` job. Its route budgets were measured on macOS. The workflow is disabled, and the pool has no runner for it (`docs/PERFORMANCE_BUDGETS.md`, "The full sweep is off").
 - `prod-smoke.yml`. It runs once per production deploy.
 
 The `PINNED_LINUX` list in the same file owns hosted Ubuntu image pins.
@@ -852,7 +853,8 @@ gh api repos/Singularityszn/pubmax/actions/runs/<run-id>/jobs --jq '.jobs[] | [.
 | Weather cache PR | `weather-refresh.yml` |
 | Heritage facts PR, monthly (Wikidata + Historic England + offline historic index rebuild and freshness stamp) | `heritage-refresh.yml` |
 | London Tavily pass PR | `tavily-london-nightly.yml` (see `docs/TAVILY_LONDON_NIGHTLY.md`) |
-| Performance budgets | `performance.yml` |
+| Page weight against the script ceilings, every merge group | `ci.yml` (`Browser law pins`) |
+| Full performance sweep (disabled) | `performance.yml` |
 | Speed score against the base (pull requests) and of the live site (deploys) | `speed-score.yml`, `prod-smoke.yml` |
 | Freshness gate, daily | `ci.yml` (`Freshness check`) |
 | Security CI, Mondays | `ci.yml` (`Security CI check`) |

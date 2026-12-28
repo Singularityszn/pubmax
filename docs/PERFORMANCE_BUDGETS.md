@@ -9,7 +9,8 @@ CI refuses a change that goes past it.
 - The rules and the failure table: [`lib/performanceBudgets.ts`](../lib/performanceBudgets.ts)
 - The measuring: [`e2e/performance-budget.spec.ts`](../e2e/performance-budget.spec.ts)
 - The method every perf spec shares: [`e2e/helpers/perfMeasurement.ts`](../e2e/helpers/perfMeasurement.ts)
-- The gate: the `performance-budget` job in `.github/workflows/performance.yml`, which runs nightly on main and on demand since 15 September 2026 (it ran on every pull request in `ci.yml` before that)
+- The page weight gate: [`e2e/page-weight.spec.ts`](../e2e/page-weight.spec.ts), in the `Browser law pins` job of `ci.yml`. See "The page weight check".
+- The full sweep: the `performance-budget` job in `.github/workflows/performance.yml`. The workflow is disabled. See "The full sweep is off".
 - A failed sweep compares breached routes with the merge base on the same runner. [The disposable runner](../scripts/e2e/run-disposable-plan-auth.mjs) runs [the comparison](../scripts/perf-ab.mjs) before it removes the branch build. The sweep stays red. The comparison skips identical commits and preserves time for the evidence upload. See [the performance rules](../perf/AGENTS.md).
 - The API gate: the `api-latency-budget` job in `.github/workflows/api-performance.yml` probes a successful main deployment
 
@@ -21,6 +22,58 @@ CI refuses a change that goes past it.
 | `jsDecodedKB` | Decoded bytes of every same-origin script the route asked for before it was interactive | Decoded, not transferred, because parse time is what a phone feels. |
 | `requests` | Same-origin requests to the same point, the document included | A route can hold its bytes and still lose the night to a waterfall. |
 | `lcpMs` | The largest contentful paint the SAME run observed, from a buffered `PerformanceObserver` | The three above are levers; this is the one a drinker feels, and a route can hold every lever and still paint late. |
+
+## The page weight check
+
+`e2e/page-weight.spec.ts` weighs every budgeted page against its `jsDecodedKB`
+ceiling. It runs with the browser law pins, so it is part of `CI check`: every
+merge group runs it, and a red result stops the merge. A pull request makes no
+production build, so the check does not run there. To see the figures before
+the queue, dispatch `ci.yml` on the branch, or run it locally:
+
+```
+npx playwright test e2e/page-weight.spec.ts --project=chromium --workers=1
+```
+
+- **What it counts.** Every same-origin script the page asks for until its
+  network is quiet for one second. One load, no throttle, other origins
+  refused. An account page is weighed signed in, with the sign-in doubles of
+  the browser tests.
+- **Why not "before interactive".** The sweep stops its count at the later of
+  the load event and the readiness gate. Every page starts more scripts within
+  about 100 ms of that moment, so the cut is a race: one build gave `/social`
+  1,396 KB on one load and 1,873 KB on the next, and `/map` 3,656 and 3,737.
+  The pub page started its analytics script 2 ms after the cut. A count to the
+  first quiet second has no such edge. It also counts a script that a change
+  moves to just after the load event, which a phone still downloads.
+- **Over the ceiling fails.** Make the page lighter. A higher ceiling needs the
+  measured figure, a `ceilingRaises` record and the captain's word.
+- **A loose ceiling fails.** A ceiling more than 20 KB above its page is
+  lowered to the measured figure in the same change. Two builds of one commit
+  give the same figure for every page, so the 20 KB is not for noise. It lets a
+  small saving land without an edit to the budget file, and it is the most a
+  page can grow back unseen.
+- **A sitemap family with no row fails.** The family is the first path segment.
+- **The script tags of the HTML are not the figure.** They miss what a page
+  imports while it starts, and they include the `nomodule` polyfills that no
+  current browser downloads.
+
+A failed run prints each route, its ceiling, the measured figure and the excess.
+It cannot name the modules that grew: the job has no build of the base, and
+chunk names are content hashes.
+
+### The full sweep is off
+
+`performance.yml` is disabled in the repository settings. Its `pubmax-mac` pool
+has no registered runner. On a hosted `ubuntu-24.04` runner the sweep ran to the
+end in 31 minutes on 13 December 2026 and failed: LCP samples of one page were
+up to 454 per cent apart, and server time passed its 150 ms ceiling on three
+pages. So LCP, request counts and server time have no gate in CI. The speed
+score compares LCP with the base on a pull request ("The speed score").
+
+Before the workflow runs again it needs a runner that repeats LCP, LCP and
+server-time ceilings measured on that runner, and no script count of its own:
+`jsDecodedKB` now holds the page weight figure.
 
 ## Where the ceilings came from
 
@@ -35,7 +88,7 @@ The margin is not one number, because the four metrics do not behave alike.
 
 | metric | seeded from | margin | why |
 | --- | --- | --- | --- |
-| `jsDecodedKB` | p75 of five samples | +15% | Identical across every sample of every route. A build ships what it ships. |
+| `jsDecodedKB` | the page weight check on main | none | The same on every load and every build of one commit. See "The page weight check". |
 | `requests` | p75 of five samples | +15% | Same: stable to the request within a run. |
 | `serverRenderMs` | p75 of five samples | +50%, floor 150 ms | Single-digit milliseconds on most routes, so a percentage alone is meaningless and the floor does the work. |
 | `lcpMs` | the WORST sample any sweep has produced | +25% | See below. It is the noisy one, and it is not close. |
@@ -609,9 +662,9 @@ with the reason and the new figure measured rather than guessed. A budget raised
 to make a red build green is not a budget.
 
 That half of the law used to be enforced by whoever happened to read the diff.
-`scripts/check-budget-ratchet.mjs` is the pawl, and it runs in the
-`performance-budget` job BEFORE the sweep, because it needs no browser and no
-build. The trap it closes is specific: when the gate fails, the fastest way to
+`scripts/check-budget-ratchet.mjs` is the pawl. It needs no browser and no
+build, so it runs with the source gates of `ci.yml` on every pull request
+(`npm run gate:budget-ratchet`). The trap it closes is specific: when the gate fails, the fastest way to
 make the red go away is to raise the ceiling, and #1314 is the record of a gate
 failing on unchanged code and pushing an author toward exactly that move.
 
