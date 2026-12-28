@@ -44,7 +44,7 @@ function StockSection({ venueId, pubName }: { venueId: string; pubName: string }
     return (
       <div className="businessRetry" role="status">
         <p>We could not load your stock just now.</p>
-        <Button shape="pill" type="button" variant="secondary" size="sm" onClick={reload}>Try again</Button>
+        <Button shape="pill" type="button" variant="secondary" onClick={reload}>Try again</Button>
       </div>
     );
   }
