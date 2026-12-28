@@ -1,0 +1,42 @@
+// The area a pub keeps for a table request it said yes to.
+//   PATCH { venueId, id, from, to } -> 200 { areaId }
+// `from` is the area the tapper saw and `to` is the area to keep. Null is no area.
+
+import { publicApiError } from "@/lib/apiError";
+import { jsonNoStore } from "@/lib/apiResponses";
+import { boundedJson } from "@/lib/boundedRequest.server";
+import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
+import { log } from "@/lib/log";
+import { assertServerEnv } from "@/lib/serverEnv";
+import { tableRequestsStore } from "@/lib/tableRequestsStore";
+
+assertServerEnv();
+
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const area = (value: unknown): value is string | null => value === null || (typeof value === "string" && ID.test(value));
+
+export async function PATCH(request: Request): Promise<Response> {
+  const caller = await businessCaller(request, "business-holds", 60);
+  if (!caller.ok) return caller.response;
+  let body: Record<string, unknown>;
+  try {
+    body = (await boundedJson(request, 1024) ?? {}) as Record<string, unknown>;
+  } catch {
+    return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
+  }
+  const pub = await operatedPub(caller.accountId, body.venueId);
+  if (!pub.ok) return pub.response;
+  const { id, from, to } = body;
+  if (typeof id !== "string" || !ID.test(id) || !area(from) || !area(to) || from === to) {
+    return publicApiError("Choose a table request and an area.", "INVALID_REQUEST", 400);
+  }
+  try {
+    const held = await tableRequestsStore().hold(id, pub.venueId, from, to);
+    return held
+      ? jsonNoStore({ areaId: held.areaId ?? null })
+      : publicApiError("This request has changed. Look again.", "TABLE_REQUEST_CHANGED", 409);
+  } catch (error) {
+    log("error", "business.hold_failed", { error: error instanceof Error ? error.message : String(error) });
+    return publicApiError("That did not save. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  }
+}

@@ -1,4 +1,12 @@
 import type { PlanState } from "@/lib/plan";
+import { londonDayKey } from "@/lib/londonHour";
+
+export function planNewYearHoursNote(startTime: string | null): string | null {
+  const start = startTime ? Date.parse(startTime) : NaN;
+  if (!Number.isFinite(start)) return null;
+  const day = londonDayKey(start).slice(5);
+  return day === "12-31" || day === "01-01" ? "Check each pub’s New Year opening hours." : null;
+}
 
 export function formatPlanStartLabel(startTime: string): string {
   const parsed = Date.parse(startTime);

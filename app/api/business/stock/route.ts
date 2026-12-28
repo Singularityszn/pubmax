@@ -4,7 +4,7 @@
 //   POST   { venueId, line }                  -> 201 { added }   one line
 //   POST   { venueId, fromInvoices: true }    -> 201 { added }   the pub's confirmed invoice products
 //   POST   { venueId, id, move }              -> 201 {}          a delivery or waste: { kind, tenths, note?, key }
-//   PATCH  { venueId, id, countTenths, seen? } -> 200 { lastMove }   a count, saved as the operator goes
+//   PATCH  { venueId, id, key, countTenths, seen? } -> 200 { lastMove }   a count, saved as the operator goes
 //   PATCH  { venueId, id, line }              -> 200 {}
 //   DELETE { venueId, id }                    -> 200 { removed }
 // We draft the order. The pub sends it: no route here contacts a supplier.
@@ -99,13 +99,13 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function PATCH(request: Request): Promise<Response> {
-  return change(request, async (venueId, { id, countTenths, seen, line }, accountId) => {
+  return change(request, async (venueId, { id, key, countTenths, seen, line }, accountId) => {
     if (typeof id !== "string" || !LINE_ID.test(id)) return NO_LINE();
     if (line === undefined) {
       const count = cleanStockTenths(countTenths, 0);
       const last = seen === undefined ? undefined : cleanSeenMove(seen);
-      if (count === null || last === null) return publicApiError("Send the count.", "INVALID_REQUEST", 400);
-      const outcome = await countStockLine(venueId, accountId, id, count, last);
+      if (count === null || last === null || typeof key !== "string" || !key || key.length > 170) return publicApiError("Send the count.", "INVALID_REQUEST", 400);
+      const outcome = await countStockLine(venueId, accountId, id, key, count, last);
       if (outcome === "missing") return NO_LINE();
       return "stale" in outcome
         ? publicApiError("That line has changed. Check the new figure.", "STOCK_CHANGED", 409, { details: { line: outcome.stale } })

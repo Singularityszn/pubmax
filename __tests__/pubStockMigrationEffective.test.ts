@@ -41,8 +41,10 @@ const add = (names: string[], by = USER, writers = [USER, STAFF], max = 150, par
 type Move = { line_key?: string; line_id?: string; kind: string; tenths: number; order_id?: string; note?: string; key?: string | null };
 const writersOf = (writers: string[] | null) => (writers ? `array['${writers.join("','")}']::uuid[]` : "null");
 /** The new move's place, "0" when the line moved after `seen`, "-1" when only a first count was wanted and the line had one, "" when the pub reads no such line. */
-const countCall = (line: string, tenths: number, by = STAFF, writers: string[] | null = [STAFF], seen: number | null = null, onlyUncounted = false, ids = [PUB]) =>
-  `select public.count_pub_stock_line('${PUB}', array['${ids.join("','")}'], ${writersOf(writers)}, '${by}', '${line}', ${tenths}, ${seen ?? "null"}, ${onlyUncounted})`;
+/** `key` is the product and pack the caller counted. Without one, the call names the key the line has now. */
+const countCall = (line: string, tenths: number, by = STAFF, writers: string[] | null = [STAFF], seen: number | null = null, onlyUncounted = false, ids = [PUB], key: string | null = null) =>
+  `select public.count_pub_stock_line('${PUB}', array['${ids.join("','")}'], ${writersOf(writers)}, '${by}', '${line}', ${
+    key === null ? `(select line_key from public.pub_stock_lines where id = '${line}')` : `'${key}'`}, ${tenths}, ${seen ?? "null"}, ${onlyUncounted})`;
 const count = (...call: Parameters<typeof countCall>) => asServiceRole(countCall(...call));
 let attempt = 0;
 /** Each move gets its own key, as each attempt does, unless the test names one. */
@@ -90,10 +92,23 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     pg.sql(asServiceRole(`delete from public.pub_stock_lines where written_by <> '${USER}'`));
   });
 
+  it("rejects a rename to another operator’s product and clears the count on a pack change", () => {
+    expect(pg.sql(add(["Porter"], STAFF))).toBe("1");
+    const edit = (name: string, pack: string) => asServiceRole(
+      `select public.edit_pub_stock_line(id, array['${PUB}'], array['${USER}', '${STAFF}']::uuid[],
+        '${JSON.stringify({name, pack, supplier: "Test", line_key: name.toLowerCase() + "|" + pack, par_tenths: 20, tied: false})}'::jsonb)
+        from public.pub_stock_lines where written_by = '${USER}'`);
+    expect(pg.sql(edit("Porter", "11 gal keg"))).toBe("duplicate");
+    expect(pg.sql(edit("Guinness", "5 gal keg"))).toBe("saved");
+    expect(pg.sql("select count(*) from public.pub_stock_lines where count_tenths is not null")).toBe("0");
+    pg.sql(asServiceRole(`delete from public.pub_stock_lines where written_by = '${STAFF}'`));
+  });
+
   it("gives a browser role nothing", async () => {
     for (const [role, sub] of [["anon", null], ["authenticated", USER]] as const) {
       for (const statement of ["select * from public.pub_stock_lines", "delete from public.pub_stock_lines",
         "update public.pub_stock_lines set count_tenths = 0, counted_at = now()", insert("Mild"),
+        `select public.edit_pub_stock_line(null, array['${PUB}'], array['${USER}']::uuid[], '{}'::jsonb)`,
         `select * from public.add_pub_stock_lines('${PUB}', array['${PUB}'], array['${USER}']::uuid[], '${USER}', '[]'::jsonb, 150)`]) {
         expect((await pg.attempt(asBrowserRole(role, sub, statement))).ok).toBe(false);
       }
@@ -118,6 +133,8 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(pg.sql(count(line, 0, LATER, [LATER]))).toBe("");
     expect(pg.sql(count(line, 0, STAFF, null))).toBe("");
     expect(pg.sql(count("a3330000-0000-4000-8000-00000000000f", 0))).toBe("");
+    // A count of another pack, made on a screen from before a rename, is no count of this line.
+    expect(pg.sql(count(line, 0, STAFF, [STAFF], null, false, [PUB], "guinness|9 gal keg"))).toBe("");
     expect((await pg.attempt(count(line, -1))).ok).toBe(false);
     // A first count only: this line has a count, so nothing changes and no move is added. A line the pub does not read is still no line.
     expect(pg.sql(count(line, 99, STAFF, [STAFF], null, true))).toBe("-1");
@@ -294,7 +311,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     for (const [role, sub] of [["anon", null], ["authenticated", STAFF]] as const) {
       for (const statement of ["select * from public.pub_stock_moves", "delete from public.pub_stock_moves", "update public.pub_stock_moves set tenths = 1",
         `insert into public.pub_stock_moves (line_id, written_by, kind, tenths, key) values ('${line}', '${STAFF}', 'delivery', 10, 'browser-insert')`,
-        `select public.count_pub_stock_line('${PUB}', array['${PUB}'], array['${STAFF}']::uuid[], '${STAFF}', gen_random_uuid(), 1)`,
+        `select public.count_pub_stock_line('${PUB}', array['${PUB}'], array['${STAFF}']::uuid[], '${STAFF}', gen_random_uuid(), 'mild|11 gal keg', 1)`,
         `select public.append_pub_stock_moves('${PUB}', array['${PUB}'], array['${STAFF}']::uuid[], '${STAFF}', '[]'::jsonb)`,
         `select * from public.pub_stock_moved(array['${PUB}'], array['${STAFF}']::uuid[])`]) {
         expect((await pg.attempt(asBrowserRole(role, sub, statement))).ok).toBe(false);

@@ -7,6 +7,7 @@
 //        -> 200 { status, requests, brief }      the pub's verified operator alone
 //   PATCH { venueId, id, from, to }
 //        -> 200 { request }                      the pub's verified operator alone
+//   The area a pub keeps for a request is app/api/business/holds/route.ts.
 //
 // WHO MAY ASK: a signed-in account with a claimed handle, through the shared
 // contribution gate (resolveContributionIdentity), exactly as every other social write asks. The
@@ -15,8 +16,7 @@
 // the account's hourly budget fails CLOSED, and one pub has a budget of its
 // own.
 //
-// WHAT IT NEVER DOES. It never charges anything, holds no table and takes no
-// booking: a fee per seated group is a later decision under ADR 0011 and
+// WHAT IT NEVER DOES. It never charges anything and takes no booking: a fee per seated group is a later decision under ADR 0011 and
 // nothing here is built for it. It never echoes a contact: the answer names an
 // outcome and nothing else, so neither the operator's address nor the
 // person's own contact comes back. And it changes no rank, pin colour, price
@@ -30,7 +30,10 @@ import {
   resolveContributionIdentity,
   type ContributionIdentityResolution,
 } from "@/lib/contributionIdentity.server";
+import { londonDayKey } from "@/lib/londonHour";
 import { operatorBrief } from "@/lib/operatorBrief";
+import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
+import { matchAtTable, matchesShown } from "@/lib/tableHolds";
 import { visitReportsStore } from "@/lib/visitReportsStore";
 import { log } from "@/lib/log";
 import { isLimited } from "@/lib/pintDrops";
@@ -40,9 +43,9 @@ import { deliverTableRequest } from "@/lib/tableRequestDelivery.server";
 import { TABLE_REQUEST_OUTCOMES, TABLE_REQUESTS_LIVE, tableRequestKey, toOperatorTableRequest, validateTableRequest } from "@/lib/tableRequests";
 import { tableRequestsStore } from "@/lib/tableRequestsStore";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
-import { comparisonPubs, isComparisonPub } from "@/lib/comparisonPubs.server";
+import { comparisonPubs, isBusinessVenue } from "@/lib/comparisonPubs.server";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
-import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { isBusinessVenueKind } from "@/lib/venueKindFilters";
 import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
 
 assertServerEnv();
@@ -104,8 +107,8 @@ async function requestedPub(
       }),
     };
   }
-  if (lookup.status !== "found" || lookup.venue.retired || !isPubVenueKind(lookup.venue.kind)
-    || (national && !isComparisonPub(lookup))) {
+  if (lookup.status !== "found" || lookup.venue.retired || !isBusinessVenueKind(lookup.venue.kind)
+    || (national && !isBusinessVenue(lookup))) {
     return {
       ok: false,
       response: publicApiError("Pick a pub from the map.", "INVALID_TABLE_REQUEST", 400, {
@@ -215,11 +218,17 @@ export async function GET(request: Request): Promise<Response> {
   const pub = await operatedPub(identity.id, rawVenue);
   if (!pub.ok) return pub.response;
 
-  const [read, visits] = await Promise.all([
+  const [read, visits, published] = await Promise.all([
     tableRequestsStore().listEmailedForVenue(pub.venueId),
     visitReportsStore().readForVenue(pub.venueId).catch(() => null),
+    operatorProposalsStore().listAcceptedForVenue(pub.venueId, londonDayKey(Date.now() - 86_400_000)).catch(() => null),
   ]);
-  const requests = read.status === "ready" ? read.requests.map(toOperatorTableRequest) : [];
+  if (!published && read.requests.some(row => row.areaId !== undefined)) {
+    return jsonNoStore({ status: "degraded", requests: [], brief: null });
+  }
+  const matches = matchesShown(published ?? []);
+  const requests = read.status === "ready"
+    ? read.requests.map((request) => toOperatorTableRequest(request, matchAtTable(request.date, request.time, matches))) : [];
   const brief = operatorBrief(
     read.status === "ready" ? requests : null,
     visits?.status === "ready" ? visits.reports : null,

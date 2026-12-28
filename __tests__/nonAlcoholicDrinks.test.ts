@@ -13,3 +13,14 @@ describe("an alcohol-free pint price", () => {
     expect(isBeerPintBundleRow({ category: "beer", drinkLabel: "Guinness", priceGbp: 7.05 })).toBe(true);
   });
 });
+
+it("requires explicit serving evidence for an alcohol-free drink", async () => {
+  const { alcoholFreeFormat } = await import("@/lib/ask/menuDiscovery");
+  expect(alcoholFreeFormat("Guinness 0.0", "Pint")).toBeNull();
+  expect(alcoholFreeFormat("Guinness 0.0", "440ml")).toBeNull();
+  expect(alcoholFreeFormat("Guinness 0% Micro Draught", "Pint")).toBe("draught");
+  expect(alcoholFreeFormat("Guinness 0.0", "440ml can")).toBe("can");
+  expect(alcoholFreeFormat("Heineken 0.0", "330ml bottle")).toBe("bottle");
+  expect(alcoholFreeFormat("Guinness 0.0", "Bottle or can")).toBeNull();
+  expect(alcoholFreeFormat("Guinness Draught 0.0", "Can")).toBe("can");
+});

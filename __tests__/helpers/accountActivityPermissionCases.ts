@@ -17,7 +17,7 @@ export function accountActivityPermissionCases(attempt: Attempt, alice: string, 
           expect(attempt(role, sub, `delete from public.${table}`).ok).toBe(false);
         }
         expect(attempt(role, sub, "select * from public.use_pub_visit_code('ABCDEF', array['venue-1'], gen_random_uuid())").ok).toBe(false);
-        expect(attempt(role, sub, `select public.count_pub_stock_line('venue-1', array['venue-1'], array['${alice}']::uuid[], '${alice}', gen_random_uuid(), 1)`).ok).toBe(false);
+        expect(attempt(role, sub, `select public.count_pub_stock_line('venue-1', array['venue-1'], array['${alice}']::uuid[], '${alice}', gen_random_uuid(), 'mild|11 gal keg', 1)`).ok).toBe(false);
         expect(attempt(role, sub, `select public.append_pub_stock_moves('venue-1', array['venue-1'], array['${alice}']::uuid[], '${alice}', '[]'::jsonb)`).ok).toBe(false);
         expect(attempt(role, sub, `select * from public.pub_stock_moved(array['venue-1'], array['${alice}']::uuid[])`).ok).toBe(false);
         for (const view of ["account_activity_days", "plans_daily", "pint_drops_daily", "community_prices", "drinks", "pub_heritage"]) {

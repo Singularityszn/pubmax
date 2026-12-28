@@ -78,8 +78,8 @@ vi.mock("@/lib/venueIndex", () => ({
     if (id === "venue-crown") {
       return { status: "found", canonicalId: id, venue: { id, name: "The Crown", borough: "Camden", lat: 51.5, lng: -0.1, kind: "pub" } };
     }
-    if (id === "venue-bar") {
-      return { status: "found", canonicalId: id, venue: { id, name: "Cocktail Bar", borough: "Soho", lat: 51.5, lng: -0.1, kind: "bar" } };
+    if (id === "venue-restaurant") {
+      return { status: "found", canonicalId: id, venue: { id, name: "Supper Room", borough: "Soho", lat: 51.5, lng: -0.1, kind: "restaurant" } };
     }
     return { status: "unknown", canonicalId: id };
   },
@@ -225,9 +225,9 @@ describe("POST /api/table-requests: what a request must say", () => {
     expect(await response.json()).toMatchObject({ code: "INVALID_TABLE_REQUEST", details: { field } });
   });
 
-  it("asks for a pub: an unknown id and a bar are refused, an index that cannot answer is a 503", async () => {
+  it("asks for a pub: an unknown id and a restaurant are refused, an index that cannot answer is a 503", async () => {
     expect((await POST(post(request({ venueId: "venue-nowhere" })))).status).toBe(400);
-    expect((await POST(post(request({ venueId: "venue-bar" })))).status).toBe(400);
+    expect((await POST(post(request({ venueId: "venue-restaurant" })))).status).toBe(400);
     const down = await POST(post(request({ venueId: "venue-down" })));
     expect(down.status).toBe(503);
     expect(await down.json()).toMatchObject({ retryable: true });

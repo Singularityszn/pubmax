@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 import sharp from "sharp";
 import { planStateResult, resolvePlanIdByInviteToken } from "@/lib/planStore";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
@@ -98,7 +98,7 @@ export default async function Image({ params }: { params: Promise<{ token: strin
   const { token } = await params;
   const card = await loadCard(token);
   const preview = card?.preview;
-  return new ImageResponse(
+  return sharePicture(
     <CardShell>
       <Wordmark />
       <div style={{ display: "flex", alignItems: "center", gap: 36 }}>

@@ -304,12 +304,12 @@ export default defineConfig({
     ...(DISPOSABLE_PLAN_SHORTLIST ? [
       {
         name: "webkit-shortlist",
-        testMatch: ["**/plan-shortlist-journey-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts"],
+        testMatch: "**/plan-shortlist-journey-disposable.spec.ts",
         use: { ...devices["iPhone 13"], viewport: { width: 390, height: 844 }, serviceWorkers: "block" as const },
       },
       {
         name: "chromium-shortlist",
-        testMatch: ["**/plan-shortlist-journey-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts"],
+        testMatch: "**/plan-shortlist-journey-disposable.spec.ts",
         use: { ...devices["Pixel 7"], serviceWorkers: "block" as const },
       },
     ] : []),
@@ -328,7 +328,7 @@ export default defineConfig({
         // build. playwright.prod-smoke.config.ts owns it.
         "**/prod-smoke/**",
         "**/reliability/**",
-        ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-shortlist-disposable.spec.ts", "**/plan-shortlist-journey-disposable.spec.ts", "**/plan-invite-disposable.spec.ts", "**/a11y-plan-disposable.spec.ts", "**/plan-night-receipt.spec.ts", "**/mobile-plan-recap.spec.ts", "**/plan-join-reveal-disposable.spec.ts", "**/plan-privacy-boundary.spec.ts", "**/plan-privacy-member.spec.ts", "**/plan-public-preview-cache.spec.ts"]),
+        ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-shortlist-journey-disposable.spec.ts", "**/plan-invite-disposable.spec.ts", "**/a11y-plan-disposable.spec.ts", "**/plan-night-receipt.spec.ts", "**/mobile-plan-recap.spec.ts", "**/plan-join-reveal-disposable.spec.ts", "**/plan-privacy-boundary.spec.ts", "**/plan-privacy-member.spec.ts", "**/plan-public-preview-cache.spec.ts"]),
         // Keyless-shape composer submit: runs only against the keyless build,
         // where the typed demo handle exists (chromium-keyless below).
         "**/spill-composer-keyless.spec.ts",
@@ -523,7 +523,7 @@ export default defineConfig({
       {
         cwd: PUBLIC_EVIDENCE_PHASE ? PUBLIC_EVIDENCE_ROOT : undefined,
         command: DISPOSABLE_DEV_SERVER
-          ? `npm run prepare:maplibre-worker && npm run build:places-enrichment && next dev --port ${PORT} --hostname localhost`
+          ? `npm run prepare:maplibre-worker && npm run build:places-enrichment && npm run build:offer-packs && next dev --port ${PORT} --hostname localhost`
           : buildThenStart(`${startServer(PORT)}${DISPOSABLE_PLAN_DB ? " --hostname 127.0.0.1" : ""}`),
         // Trusted Plan claims never touch the keyless escape hatch: give each run a
         // fresh process-only signing key via env so it stays out of the command argv.

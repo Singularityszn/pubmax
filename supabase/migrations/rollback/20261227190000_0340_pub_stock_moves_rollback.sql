@@ -16,7 +16,7 @@ end $$;
 
 drop function if exists public.pub_stock_moved(text[], uuid[]);
 drop function if exists public.append_pub_stock_moves(text, text[], uuid[], uuid, jsonb);
-drop function if exists public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, integer, bigint, boolean);
+drop function if exists public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, text, integer, bigint, boolean);
 drop table if exists public.pub_stock_moves;
 drop trigger if exists pub_stock_lines_count_guard on public.pub_stock_lines;
 drop function if exists public.pub_stock_line_count_guard();

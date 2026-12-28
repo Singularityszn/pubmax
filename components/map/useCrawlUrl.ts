@@ -12,6 +12,7 @@ import { PUB_SAVE_PARAM } from "@/lib/pubSaveIntent";
 import { PINT_DROP_SIGN_IN_RETURN_PARAM } from "@/lib/pintDropDraft";
 import { PINT_DROP_SERVING_PARAMS } from "@/lib/pintDropServing";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
+import { isPintLogRequest } from "@/lib/mapUrlIntent";
 import { closeHeldMapRoute, holdMapRoute, MAP_ROUTE_ENTRY } from "@/lib/mapRouteDoor";
 
 // (a) seedCrawlState reads the URL once on mount for a lazy useState initializer;
@@ -290,6 +291,9 @@ export function useCrawlUrlSync(
         latestWrite.current = null;
         return;
       }
+      // A pint request leaves the map's drink. Until the filters follow it, this
+      // encoding is older than the address and must not put the drink back.
+      if (isPintLogRequest(window.location.search) && new URLSearchParams(encoded).has("drink")) return;
       writeLandedCrawlContext(encoded, preserveCrawlParam, preserveBeerParam);
     }
   }, []);

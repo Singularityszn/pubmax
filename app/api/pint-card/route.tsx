@@ -27,6 +27,12 @@ const CACHE_HEADERS = { "cache-control": "public, max-age=0, s-maxage=3600, stal
 // A failed read still draws a picture, but the next request must read again.
 const FAILED_HEADERS = { "cache-control": "no-store" };
 
+// Cache only the rendered pixels. Each request still checks its budget and reads
+// the current public price. Keep at most 6 MiB of PNGs per warm instance.
+const posters = new Map<string, ArrayBuffer>();
+const MAX_POSTERS = 24;
+const MAX_POSTER_BYTES = 256 * 1024;
+
 export async function GET(request: Request) {
   const limited = await ogCardRateLimitedResponse(request, "og-pint-card");
   if (limited) return limited;
@@ -47,7 +53,11 @@ export async function GET(request: Request) {
   const figure = priceGbp === null ? null : priceStamp(priceGbp);
   const nameSize = name.length > 26 ? 72 : name.length > 16 ? 80 : 112;
 
-  return shareCard(
+  const key = JSON.stringify([name, area, figure]);
+  const cached = !failed && posters.get(key);
+  if (cached) return new Response(cached, { headers: { ...CACHE_HEADERS, "content-type": "image/png" } });
+
+  const response = await shareCard(
     <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", flex: 1, width: 960, paddingTop: 24 }}>
       {area ? <CardKicker>{area}</CardKicker> : null}
       <CardHeading size={nameSize}>{name}</CardHeading>
@@ -60,4 +70,11 @@ export async function GET(request: Request) {
     </div>,
     failed ? FAILED_HEADERS : CACHE_HEADERS,
   );
+  if (failed || !response.ok) return response;
+  const png = await response.arrayBuffer();
+  if (png.byteLength > 0 && png.byteLength <= MAX_POSTER_BYTES) {
+    if (posters.size >= MAX_POSTERS && !posters.has(key)) posters.delete(posters.keys().next().value!);
+    posters.set(key, png);
+  }
+  return new Response(png, { headers: response.headers });
 }

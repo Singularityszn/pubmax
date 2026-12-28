@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/buttonVariants";
 import InviteMapLink from "@/components/plan/InviteMapLink";
 import PlanInviteCalendar from "@/components/plan/PlanInviteCalendar";
 import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
+import PlanStopDeal, { usePlanStopDeals } from "@/components/plan/PlanStopDeal";
 import InviteMeetingChange from "@/components/plan/InviteMeetingChange";
 import VibesPoster from "@/components/plan/VibesPoster";
 import { trackEvent } from "@/lib/analytics";
@@ -20,7 +21,7 @@ import { numberPlanStops } from "@/lib/planStopNumbers";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { closedPubLine } from "@/lib/verifiedClosedPubs";
-import { planStartWords } from "@/lib/planPresentation";
+import { planNewYearHoursNote, planStartWords } from "@/lib/planPresentation";
 import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
 import { inviteDetails } from "@/lib/planInviteDetails";
 
@@ -43,10 +44,12 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
   const [edited, setEdited] = useState<InviteDetails | null>(null);
   const plan = edited ?? initial;
   const { stops, drink, costPence, alcoholOptionalLine } = plan;
+  const hoursNote = planNewYearHoursNote(plan.startTime);
   const start = planStartWords(plan.startTime);
   // The numbers are the plan card's: the first stop is 1 (lib/planStopNumbers).
   const numbered = numberPlanStops(stops);
   const usesPintPrices = planUsesPintPrices(drink);
+  const deals = usePlanStopDeals(numbered.map((stop) => stop.venueId).join(","), plan.startTime);
   const meet = numbered.find((stop) => stop.position === plan.meetingPosition) ?? null;
   const open = numbered.filter((stop) => !stop.closure);
   const calendarStops = numbered.filter((stop) => !stop.shut && (!meet || meet.shut || stop.position >= meet.position));
@@ -103,6 +106,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
                     <span>{stop.venueName}</span>
                     {stop.closure ? <small>{stop.closure}</small> : null}
                     {stop.drinkReport ? <small>{stop.drinkReport}</small> : null}
+                    {stop.closure ? null : <PlanStopDeal small deal={deals.get(stop.venueId)} />}
                   </div>
                   {usesPintPrices && stop.listedPint ? (
                     <PintPriceBadge className="invite__stopPrice" priceGbp={stop.listedPint.pence / 100} venueId={stop.venueId} place={stop.coordinates && { lat: stop.coordinates[1], lng: stop.coordinates[0] }} />
@@ -138,6 +142,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
                 </div>
               </div>
             ) : null}
+            {hoursNote ? <p className="invite__softNote">{hoursNote}</p> : null}
             {plan.note ? <p className="invite__softNote">{plan.note}</p> : null}
             {alcoholOptionalLine ? <p className="invite__softNote">{alcoholOptionalLine}</p> : null}
           </>

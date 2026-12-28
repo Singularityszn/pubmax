@@ -14,7 +14,9 @@ import { hasOwnHistory, loadHistoricPubs } from "@/lib/historic";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/pintIndexSnapshot.server";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
-import { NAMED_ROUTES, namedRoutePath } from "@/lib/namedRoutes";
+import { drinkCategoryRoute } from "@/lib/drinkCategoryLanding";
+import { loadDrinkCategoryBoroughLandings, loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
+import { buildNamedRoute, NAMED_ROUTES, namedRoutePath, type NamedRouteSlug } from "@/lib/namedRoutes";
 import { areaCanonicalRoute, areaLandingRoute, listAreaLandings } from "@/lib/areaLanding";
 import { readSpoonsValue } from "@/lib/spoonsValue.server";
 import { pricePulseLastModified, publishedEditions } from "@/lib/pricePulse";
@@ -22,7 +24,8 @@ import { PRICE_PULSE_EDITION_FILES } from "@/lib/pricePulseEditions";
 import { EXPLAINER_REVIEWED_ON } from "@/lib/pricePulseExplainer";
 import { PUBLIC_UPDATES } from "@/lib/publicUpdates";
 import priceHistory from "@/public/data/price_history/london.json";
-import { drinkBrandPlaceRoute, listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
+import { drinkBrandPlaceRoute } from "@/lib/drinkBrandPlaceLanding";
+import { loadDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding.server";
 import { cityDrinkLandingRoute, cityLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { loadTownPages } from "@/lib/ukTownPints.server";
@@ -56,10 +59,8 @@ import {
 //   - legacy venue addresses redirect and are not advertised.
 //   - anything auth/token/UGC-scoped: /p/, /rounds/, /plan/,
 //     /messages, /profile, /activity, /auth, /admin, /api/ (see app/robots.ts).
-//   - curated crawls: they have no token-free canonical page URL. They only
-//     exist as /map deep-links (curatedCrawlMapHref to /map?mode=build&pubs=…),
-//     and user Crawl Stories (/crawls/[slug]) are draft-gated UGC. So no
-//     per-crawl sitemap URL exists to include (the /crawls index is listed).
+//   - draft-gated Crawl Stories (/crawls/[slug]) and map deep links. Named
+//     routes have public canonical pages under /routes/[slug].
 //
 // lastModified: price pages carry the newest price read they print, so a
 // crawler sees the day the prices last moved, not the build. Historic pages
@@ -121,6 +122,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     pintIndexEditions,
     drinkBrandLandings,
     drinkBrandAreaLandings,
+    boroughBeers,
+    stationBeers,
     spoonsValueRead,
     regions,
     cityPages,
@@ -134,6 +137,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     loadPintIndexArchive(),
     loadDrinkBrandLandings(),
     loadDrinkBrandAreaLandings(),
+    loadDrinkBrandPlaceLandings("borough"),
+    loadDrinkBrandPlaceLandings("station"),
     readSpoonsValue(),
     loadRegionalPubPints(),
     loadCityPages(),
@@ -295,6 +300,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
+  // Pages for a drink that is not a pint, London then each borough, from the same loaders as the routes.
+  for (const landing of [...await loadDrinkCategoryLandings(), ...await loadDrinkCategoryBoroughLandings()]) {
+    entries.push({
+      url: `${SITE_URL}${drinkCategoryRoute(landing)}`,
+      lastModified: newestReadDate(landing.rows.map(({ observedAt }) => observedAt)),
+      changeFrequency: "weekly",
+      priority: landing.place ? 0.6 : 0.75,
+    });
+  }
+
   // Area root pages: every London Night Area with the area floor of priced
   // pubs (lib/areaLanding.ts, captain 30 Oct 2026). Same dataset read as the
   // rows above, so the route and this list cannot disagree.
@@ -321,7 +336,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // One beer in one borough, or near one station, above the place floor. The
   // same builder the routes prerender from, so the lists cannot disagree.
-  for (const landing of [...listDrinkBrandPlaceLandings("borough", venues), ...listDrinkBrandPlaceLandings("station", venues)]) {
+  for (const landing of [...boroughBeers, ...stationBeers]) {
     entries.push({
       url: `${SITE_URL}${drinkBrandPlaceRoute(landing)}`,
       lastModified: newestReadDate(landing.rows.map(({ observedAt }) => observedAt)),
@@ -359,11 +374,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  // Named route pages: four curated crawls with a page of their own.
-  for (const route of NAMED_ROUTES) {
+  function routeModified(slug: NamedRouteSlug) {
+    if (!londonIndex?.size) return undefined;
+    const route = buildNamedRoute(slug, venues, londonIndex);
+    return newestReadDate(route?.stops.map((stop) => stop.pint?.readDay) ?? []);
+  }
+
+  for (const { slug } of NAMED_ROUTES) {
     entries.push({
-      url: `${SITE_URL}${namedRoutePath(route.slug)}`,
-      lastModified: pricesModified,
+      url: `${SITE_URL}${namedRoutePath(slug)}`,
+      lastModified: routeModified(slug),
       changeFrequency: "weekly",
       priority: 0.6,
     });

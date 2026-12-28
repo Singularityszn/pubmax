@@ -1,6 +1,8 @@
 import "server-only";
 
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { withPlanPints } from "@/lib/loggedPints";
+import { loggedPintsForVenues } from "@/lib/loggedPints.server";
 import { readNationalPlanPubs } from "@/lib/nationalPlanPubs.server";
 import { planBeerEvidence } from "@/lib/planBeer.server";
 import { selectedPlanBeer, type PlanDrink } from "@/lib/planDrinkServing";
@@ -9,8 +11,14 @@ import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import type { PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 import { listedPintFromRow } from "@/lib/planVenueOptions";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
+import type { SlimVenue } from "@/lib/venuesSlim";
 
-/** The listed pint the map prints for one stop's pub. A failed lookup leaves the stop unpriced. */
+/** A city pub at the pint the map prints. When the logs cannot be read, the listed pint stays. */
+async function atShownPint(pub: SlimVenue): Promise<SlimVenue> {
+  return withPlanPints([pub], await loggedPintsForVenues([pub]).catch(() => []))[0] ?? pub;
+}
+
+/** The pint the map prints for one stop's pub. A failed lookup leaves the stop unpriced. */
 async function listedStopPint(venueId: string): Promise<PlanStopListedPint | undefined> {
   try {
     if (isNationalBaseVenueId(venueId)) {
@@ -18,7 +26,8 @@ async function listedStopPint(venueId: string): Promise<PlanStopListedPint | und
       return pubs.get(venueId)?.listedPint;
     }
     const found = await lookupCanonicalVenue(venueId);
-    return found.status === "found" ? listedPintFromRow(found.slimVenue as Record<string, unknown>) : undefined;
+    return found.status === "found"
+      ? listedPintFromRow(await atShownPint(found.slimVenue) as Record<string, unknown>) : undefined;
   } catch {
     return undefined;
   }

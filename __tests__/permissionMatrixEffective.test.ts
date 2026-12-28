@@ -35,6 +35,7 @@ import { completedPlanRecap } from "./helpers/planSeatPermissionCases";
 import { assertPlanAlertSettingsPrivate, assertPriceAlertPreferencesPrivate } from "./helpers/pushAlertPermissionCases";
 import { addLinkInvitePermissionCases } from "./helpers/addLinkInvitePermissionCases";
 import { listingRsvpPermissionCases } from "./helpers/listingRsvpPermissionCases";
+import { venueAreaPermissionCases } from "./helpers/venueAreaPermissionCases";
 import { pubCostsPermissionCases } from "./helpers/pubCostsPermissionCases";
 import { assertOnlineTablePrivacy } from "./helpers/messageOnlinePermissionCases";
 import { defined } from "@/__tests__/helpers/defined";
@@ -197,7 +198,7 @@ function request(
     form?: FormData;
     method?: string;
     headers?: Record<string, string>;
-    readAs?: string; // the signed-in account beside a Plan seat, as its read credential cookie
+    readAs?: string; // the signed-in account beside a Plan seat on reads and writes
   } = {},
 ): Request {
   const headers = new Headers(
@@ -208,7 +209,7 @@ function request(
   if (options.bearer) headers.set("authorization", `Bearer ${options.bearer}`);
   if (options.key) headers.set("idempotency-key", options.key);
   if (options.readAs) headers.set("cookie", `${AUTH_READ_COOKIE}=${encodeURIComponent(defined(mintAuthReadCredential(options.readAs) ?? undefined))}`);
-  if (options.readAs && options.bearer && !options.body && !options.form && !options.method) {
+  if (options.readAs && options.bearer) {
     headers.set("x-plan-seat", options.bearer);
     headers.set("authorization", `Bearer ${options.readAs === ACTORS.ALICE ? ACTORS.BEARER_ALICE : ACTORS.BEARER_BOB}`);
   }
@@ -632,6 +633,7 @@ function planStopOrder(): string {
 
 listingRsvpPermissionCases({ actors: ACTORS, truth, visibleRows, request });
 addLinkInvitePermissionCases({ actors: ACTORS, truth, attemptAsRole, request });
+venueAreaPermissionCases({ actors: ACTORS, truth, attemptAsRole, request, reloadSchema: () => requireSession().reloadPostgrestSchema() });
 pubCostsPermissionCases({ actors: ACTORS, truth, request });
 
 describe("private Plan: read", () => {

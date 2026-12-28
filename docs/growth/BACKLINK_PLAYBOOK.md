@@ -12,19 +12,27 @@ That record is dated, so this file is the live one.
 
 | Surface | Tactics | What it does |
 | --- | --- | --- |
-| `/press` (`app/press/page.tsx`) | 13 to 19, 24 to 26, 50 to 55, 60 | Findings as whole sentences, the sample, the method, stable links, a credit line, embed code for the edition's summary card and the contact for journalists. |
+| `/pint-index` | 13 to 19, 24 to 26, 50 to 55, 60 | The live index links to the archive. The old `/press` address redirects here. |
 | `/pub-crawl-cost` (`app/pub-crawl-cost/`) | 38 to 43 | A free calculator on a permanent page. See its [calculation guide](https://pubmaxxing.com/pub-crawl-cost#how). |
 | `lib/crawlCostCalculator.ts` | 39, 41 | The sums, in whole pence. `__tests__/crawlCostCalculator.test.ts` tests normal and unusual inputs. |
-| `/pint-index/YYYY-MM` | 18 | Dated editions do not change after they go up. `/press` cites the newest edition that clears the floor. |
+| `/pint-index/YYYY-MM` | 18 | A dated edition gives the figures, the sample and a CSV when data is available. Cite its revision. |
 | `docs/growth/backlinks/ledger.csv` | 5, 27, 34, 45 | One row for each pitch, request, placed link and recovered link. |
 | `docs/growth/backlinks/listing.json` | 65 to 69 | The one record every directory listing copies. |
 | `next.config.mjs` `redirects()` | 36, 37 | An old URL with live links gets a permanent redirect to its replacement. |
 | `public/llms.txt` | 8 | Tells answer engines which pages they can cite. |
 
+## Draft a citation for an editor
+
+1. Pick a published month from the [Pint Index](https://pubmaxxing.com/pint-index). Run `npm run growth:press -- 2026-11` for November 2026.
+2. Check the revision, sample and average against the public edition. Open the CSV. Stop if the published figures differ.
+3. Choose a local editor, student paper or London guide that actually covers the topic. Replace the greeting and name the article. The command prints a draft and sends nothing.
+4. The captain decides whether to send it. Record any pitch and any resulting link separately in the ledger. Leave contact details out.
+5. Check the published article for the dated link. Count a search or answer-engine referral separately. A mention alone does not prove a visit.
+
 ## The rules
 
 1. **No figure we cannot show.** A pitch, a quote or a graphic uses only a
-   figure from `/press` or from a dated Pint Index edition. If `/press` shows no
+   figure from a dated Pint Index edition. If the edition has no
    findings, we pitch no statistic. The anti-goals in the root `AGENTS.md`
    apply: no invented prices, hours or pub lore.
 2. **Link to the answer.** Each placement links to the page that answers the
@@ -53,8 +61,8 @@ The tactic numbers match the ranked list. "Captain" means a person does it.
 | --- | --- | --- |
 | 1 to 5, exchange editorial links | Captain | Find London pub, beer and city guide sites. Offer a link that helps their reader, for example a borough pint price or the calculator. Log each one. |
 | 6 to 12, get into roundups | Captain | Search for "best pub crawl apps", "London pub map" and similar lists, and the lists answer engines cite. Send the author one exact line to add, with the feature it shows. Check the entry each quarter and send corrections. |
-| 13 to 19, publish statistics | Tree and captain | `/press` publishes the findings, the sample and the method. Each month that clears the floor gives new findings. Link each finding to its edition. |
-| 20 to 27, answer journalist requests | Captain | Use Qwoted and similar request services. Answer only on topic and before the deadline. Lead with one sentence from `/press`, add the figure and the link. Log each request. |
+| 13 to 19, publish statistics | Tree and captain | Each dated edition publishes the findings, the sample and the method. Each month that clears the floor gives new findings. Link each finding to its edition. |
+| 20 to 27, answer journalist requests | Captain | Use Qwoted and similar request services. Answer only on topic and before the deadline. Lead with a finding from the dated edition, add the figure and the link. Log each request. |
 
 ### A tier
 
@@ -69,8 +77,8 @@ The tactic numbers match the ranked list. "Captain" means a person does it.
 | Tactics | Who | How |
 | --- | --- | --- |
 | 44 to 49, replace broken resources | Captain | Find dead pub guide and pub app links on other sites. Read the archived page. If we have a page that does the same job, send the broken link and our page. |
-| 50 to 55, make the missing visual | Captain and tree | Ask the author first. Use only the author's checked facts or our own Index figures. Send the image and the embed code from `/press`, which carries the credit. |
-| 56 to 60, make the missing video | Captain | Offer a short map or calculator demo for one section of a guide. Record it only after the author agrees. Send it with the credit line from `/press`. |
+| 50 to 55, make the missing visual | Captain and tree | Ask the author first. Use only the author's checked facts or our own Index figures. Send the image with the dated citation from the draft when it uses Index figures. |
+| 56 to 60, make the missing video | Captain | Offer a short map or calculator demo for one section of a guide. Record it only after the author agrees. Credit PUBMAXX and link to the tool in the video. Include the dated citation for any Index figures. |
 
 ### C and D tiers
 

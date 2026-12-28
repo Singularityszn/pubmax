@@ -32,14 +32,16 @@ vi.mock("@/lib/venueIndex", () => ({
       cheapestPrice: 5.4, measure: "pint", priceSource: "Fixture menu", priceObservedAt: "2026-01-01",
     },
   }),
-  resolveStoredVenue: async (id: string) => ({
+  venueMapUrl: (id: string) => `/map?sel=${encodeURIComponent(id)}`,
+}));
+vi.mock("@/lib/storedVenue.server", () => ({
+  resolveStoredVenueForDisplay: async (id: string) => ({
     id,
     name: "The Test Arms",
     borough: "London",
     lat: 51.5,
     lng: -0.12,
   }),
-  venueMapUrl: (id: string) => `/map?sel=${encodeURIComponent(id)}`,
 }));
 
 import { POST } from "@/app/api/crawls/route";

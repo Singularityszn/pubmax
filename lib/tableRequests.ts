@@ -5,10 +5,13 @@
 // and the one route is app/api/table-requests/route.ts.
 //
 // A TABLE REQUEST IS A MESSAGE TO A PUB, NEVER A BOOKING. PUBMAXX takes no
-// booking, holds no table and charges nothing: no fee, no deposit, no card. A
-// fee per seated group is a later decision under ADR 0011, and nothing here is
-// built for it. The pub replies to the person directly, through the contact
-// the person chose.
+// booking and charges nothing: no fee, no deposit, no card. A fee per seated
+// group is a later decision under ADR 0011, and nothing here is built for it.
+// The pub replies to the person directly, through the contact the person chose.
+//
+// A pub may note which of its own areas it keeps for a request it said yes to
+// (lib/tableHolds.ts). That note is the pub's. The guest is told nothing by it
+// and it promises them nothing.
 //
 // IT CHANGES NOTHING ELSE. A request is never read by what ranks, colours,
 // bands or orders a venue.
@@ -104,6 +107,8 @@ export type TableRequestFields = {
 export type TableRequest = TableRequestFields & {
   id: string;
   outcome: TableRequestOutcome | null;
+  /** The area the pub keeps for this group. Absent until the hold column exists (0339). */
+  areaId?: string | null;
   createdAt: string;
 } & TableRequestDeliveryState;
 
@@ -122,6 +127,10 @@ export type OperatorTableRequest = {
   contactKind: TableRequestContactKind;
   contactValue: string;
   outcome: TableRequestOutcome | null;
+  /** The area the pub keeps for this group. Absent until the pub can keep one. */
+  areaId?: string | null;
+  /** A match the pub shows while this table is in, in the pub's own published words. */
+  fixture: string | null;
   createdAt: string;
 };
 
@@ -162,7 +171,7 @@ export function tableRequestOwnerFields(request: TableRequest): TableRequestOwne
   };
 }
 
-export function toOperatorTableRequest(request: TableRequest): OperatorTableRequest {
+export function toOperatorTableRequest(request: TableRequest, fixture: string | null = null): OperatorTableRequest {
   return {
     id: request.id,
     name: request.name,
@@ -173,6 +182,8 @@ export function toOperatorTableRequest(request: TableRequest): OperatorTableRequ
     contactKind: request.contactKind,
     contactValue: request.contactValue,
     outcome: request.outcome,
+    ...(request.areaId === undefined ? {} : { areaId: request.areaId }),
+    fixture,
     createdAt: request.createdAt,
   };
 }

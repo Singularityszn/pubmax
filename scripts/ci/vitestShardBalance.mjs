@@ -1,4 +1,4 @@
-// BALANCED UNIT SHARDS (docs/CI_RUNBOOK.md, "Timeouts and job shape").
+// BALANCED UNIT SHARDS (docs/CI_RUNBOOK.md, "Unit test shards").
 //
 // Vitest's own `--shard` sorts test files by a hash of their path and cuts the
 // list into equal COUNTS. A few files carry most of the suite's time, so on CI

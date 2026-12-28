@@ -82,6 +82,10 @@ grant select on public.pub_stock_moves to service_role;
 -- The one way to save a count. It adds the `count` move and sets the line's
 -- last count and its anchor together. The new move's `seq` comes back. Null
 -- when the pub reads no such line.
+-- `p_line_key` is the product and pack the caller counted. A line that was
+-- renamed to another product or pack is no such line, so a count never lands
+-- on it. This is the same rule as the direct count of 0333, which matched
+-- the line's key.
 -- `p_only_uncounted` saves the count only when the line has none: a line that
 -- already has a count changes nothing, gets no move, and -1 comes back.
 -- `p_seen` is the last move the caller read for the line: when a later move
@@ -91,7 +95,7 @@ grant select on public.pub_stock_moves to service_role;
 -- locks the line's row first. So a count reads every move that was saved
 -- before it, whatever list of the pub's ids the caller sent.
 create function public.count_pub_stock_line(
-  p_venue_id text, p_venue_ids text[], p_writers uuid[], p_written_by uuid, p_line_id uuid, p_tenths integer,
+  p_venue_id text, p_venue_ids text[], p_writers uuid[], p_written_by uuid, p_line_id uuid, p_line_key text, p_tenths integer,
   p_seen bigint default null, p_only_uncounted boolean default false
 ) returns bigint
 language plpgsql security definer set search_path = '' as $$
@@ -103,7 +107,7 @@ begin
     return null;
   end if;
   select s.count_tenths is not null into v_counted from public.pub_stock_lines s
-    where s.id = p_line_id and s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
+    where s.id = p_line_id and s.line_key = p_line_key and s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
     for update;
   if not found then
     return null;
@@ -180,10 +184,10 @@ language sql stable set search_path = '' as $$
 $$;
 
 revoke all on function public.pub_stock_line_count_guard() from public, anon, authenticated;
-revoke all on function public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, integer, bigint, boolean) from public, anon, authenticated;
+revoke all on function public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, text, integer, bigint, boolean) from public, anon, authenticated;
 revoke all on function public.append_pub_stock_moves(text, text[], uuid[], uuid, jsonb) from public, anon, authenticated;
 revoke all on function public.pub_stock_moved(text[], uuid[]) from public, anon, authenticated;
-grant execute on function public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, integer, bigint, boolean) to service_role;
+grant execute on function public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, text, integer, bigint, boolean) to service_role;
 grant execute on function public.append_pub_stock_moves(text, text[], uuid[], uuid, jsonb) to service_role;
 grant execute on function public.pub_stock_moved(text[], uuid[]) to service_role;
 do $$
@@ -191,7 +195,7 @@ begin
   if exists (select 1 from pg_roles where rolname = 'posthog_reader') then
     revoke all on public.pub_stock_moves from posthog_reader;
     revoke all on function public.pub_stock_line_count_guard() from posthog_reader;
-    revoke all on function public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, integer, bigint, boolean) from posthog_reader;
+    revoke all on function public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, text, integer, bigint, boolean) from posthog_reader;
     revoke all on function public.append_pub_stock_moves(text, text[], uuid[], uuid, jsonb) from posthog_reader;
     revoke all on function public.pub_stock_moved(text[], uuid[]) from posthog_reader;
   end if;
