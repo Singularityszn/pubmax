@@ -103,9 +103,27 @@ export function fitsPintCeiling(price: PlanPriceEvidence | undefined, limitGbp: 
   return limitGbp === null || (price != null && priceEvidenceUsableForCeiling(price) && price.pence! <= Math.round(limitGbp * 100));
 }
 
-function londonClock(iso: string): { weekday: string; minute: number; localDay: number } | null {
+type LondonClock = { weekday: string; minute: number; localDay: number };
+
+// A route search reads the London clock twice for every stop of every route it
+// tries, and asks for the same few hundred instants. The formatter is built
+// once, and each instant is read once.
+let londonClockFormat: Intl.DateTimeFormat | null = null;
+const LONDON_CLOCK_MEMO_LIMIT = 2_048;
+const londonClockMemo = new Map<string, LondonClock | null>();
+
+function londonClock(iso: string): LondonClock | null {
+  const held = londonClockMemo.get(iso);
+  if (held !== undefined) return held;
+  const clock = readLondonClock(iso);
+  if (londonClockMemo.size >= LONDON_CLOCK_MEMO_LIMIT) londonClockMemo.clear();
+  londonClockMemo.set(iso, clock);
+  return clock;
+}
+
+function readLondonClock(iso: string): LondonClock | null {
   if (validIso(iso) === null) return null;
-  const parts = new Intl.DateTimeFormat("en-GB", {
+  londonClockFormat ??= new Intl.DateTimeFormat("en-GB", {
     timeZone: LONDON_TIME_ZONE,
     year: "numeric",
     month: "2-digit",
@@ -114,7 +132,8 @@ function londonClock(iso: string): { weekday: string; minute: number; localDay: 
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
-  }).formatToParts(new Date(iso));
+  });
+  const parts = londonClockFormat.formatToParts(new Date(iso));
   const weekday = parts.find((part) => part.type === "weekday")?.value;
   const year = Number(parts.find((part) => part.type === "year")?.value);
   const month = Number(parts.find((part) => part.type === "month")?.value);
