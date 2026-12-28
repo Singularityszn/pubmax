@@ -20,8 +20,11 @@ export type BusinessRead<T> = {
   change: (next: (data: T) => T) => void;
 };
 
-/** Read a business figure, then read it again on a timer while the window is on screen, or also behind others. */
-export function useBusinessRead<T>(path: string, everyMs: number | null, behindOthers = false): BusinessRead<T> {
+/**
+ * Read a business figure, then read it again on a timer while the window is on screen, or also behind others.
+ * While `paused` nothing is read, and the read starts again at once when the pause ends.
+ */
+export function useBusinessRead<T>(path: string, everyMs: number | null, behindOthers = false, paused = false): BusinessRead<T> {
   const [state, setState] = useState<{ path: string; data: T | null; at: number; began: number; failed: boolean }>({ path, data: null, at: 0, began: 0, failed: false });
   const [turn, setTurn] = useState(0);
   const refresh = useCallback(() => setTurn((current) => current + 1), []);
@@ -29,7 +32,11 @@ export function useBusinessRead<T>(path: string, everyMs: number | null, behindO
     setState((held) => (held.data === null ? held : { ...held, data: next(held.data) })), []);
 
   useEffect(() => {
+    if (paused) return;
     const controller = new AbortController();
+    // Two reads can be out at once: the timer's and the one for a page that shows again. The answer of the read that
+    // was asked for later is the newer one, whichever lands first, so an answer from before it is dropped.
+    let shown = 0;
     const read = async () => {
       const began = moment();
       let data: T | null = null;
@@ -40,7 +47,8 @@ export function useBusinessRead<T>(path: string, everyMs: number | null, behindO
       } catch {
         // The state below says so. The next turn tries again.
       }
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || began < shown) return;
+      shown = began;
       setState((held) => ({
         path, data: data ?? (held.path === path ? held.data : null), at: Math.max(Date.now(), held.at + 1),
         began: data !== null ? began : held.path === path ? held.began : 0, failed: data === null,
@@ -55,7 +63,7 @@ export function useBusinessRead<T>(path: string, everyMs: number | null, behindO
       if (timer !== null) window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onShow);
     };
-  }, [path, everyMs, behindOthers, turn]);
+  }, [path, everyMs, behindOthers, paused, turn]);
 
   const current = state.path === path;
   return { data: current ? state.data : null, at: state.at, began: current ? state.began : 0, failed: current && state.failed, refresh, change };

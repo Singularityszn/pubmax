@@ -7,7 +7,17 @@ import { randomUUID } from "node:crypto";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ caller: null as string | null }));
+const state = vi.hoisted(() => ({
+  caller: null as string | null,
+  /** The pub's price list, in pounds by drink and serving. Null is a list that cannot be read. */
+  listed: null as Record<string, number> | null,
+}));
+vi.mock("@/lib/businessPrices.server", () => ({
+  readBusinessPrices: async () => {
+    if (!state.listed) throw new Error("menu unavailable");
+    return { drinks: Object.entries(state.listed).map(([field, price]) => ({ field, price })), sent: [] };
+  },
+}));
 vi.mock("@/lib/authServer", () => ({
   callerAuthIdentity: async () => (state.caller ? { id: state.caller } : null),
 }));
@@ -54,6 +64,7 @@ const changed = async (tab: Pick<Tab, "id" | "revision">, asked: Record<string, 
 
 beforeEach(async () => {
   state.caller = null;
+  state.listed = { [GUINNESS.field]: 6.2, [WINE.field]: 7.5 };
   __resetPintDrops();
   __resetVenueOperators();
   __resetPubTabs();
@@ -110,7 +121,7 @@ describe("a pub's tabs", () => {
     // Another member of staff takes the next round on the same tab.
     state.caller = "staff";
     four = await changed(four, { type: "add", lines: [{ ...GUINNESS, quantity: 3 }] });
-    bar = await changed(bar, { type: "add", lines: [{ ...WINE, quantity: 2 }] });
+    bar = await changed(bar, { type: "add", lines: [{ ...WINE, quantity: 5 }] });
     bar = await changed(bar, { type: "quantity", line: 0, quantity: 4 });
     four = await changed(four, { type: "remove", line: 1 });
     expect(four).toMatchObject({ revision: 3, lines: [{ ...GUINNESS, quantity: 5 }], totalPence: 3100 });
@@ -134,6 +145,10 @@ describe("a pub's tabs", () => {
         takingsPence: 6100,
       },
     });
+    // The bar's screen asks for the open tabs only. The night still counts every closed one.
+    const screen = await (await GET(new Request(`${URL}?venueId=${PUB}&tabs=open`))).json() as BusinessTabs;
+    expect(screen).toEqual({ ...await tabs(), closed: [] });
+    expect(screen.night.takingsPence).toBe(6100);
   });
 
   it("tells the second of two phones that the tab changed, hands it the tab as it stands and writes nothing", async () => {
@@ -155,6 +170,39 @@ describe("a pub's tabs", () => {
       expect(response.status).toBe(409);
       expect(await response.json()).toMatchObject({ details: { tab: closed } });
     }
+  });
+
+  it("prices a round from the pub's own list, and writes none at a price the list does not hold", async () => {
+    state.caller = "alice";
+    const first = randomUUID();
+    const one = await changed(await open("Table 4"), { type: "add", lines: [GUINNESS] }, first);
+    // Happy hour ends. A phone that still shows the old price sends a round, from the list or from "one more".
+    state.listed = { [GUINNESS.field]: 6.5 };
+    for (const asked of [{ type: "add", lines: [GUINNESS, WINE] }, { type: "quantity", line: 0, quantity: 3 }]) {
+      const response = await change(one, asked);
+      expect(response.status).toBe(asked.type === "add" ? 409 : 400);
+      if (asked.type === "add") {
+        expect(await response.json()).toMatchObject({
+          code: "PRICE_CHANGED",
+          details: { prices: [{ field: GUINNESS.field, unitPence: 650 }, { field: WINE.field, unitPence: null }] },
+        });
+      }
+    }
+    expect((await tabs()).open).toEqual([one]);
+    // The person agrees to the new price. The tab holds the drink at both, as two lines.
+    const two = await changed(one, { type: "add", lines: [{ ...GUINNESS, unitPence: 650 }] });
+    expect(two).toMatchObject({ lines: [GUINNESS, { ...GUINNESS, unitPence: 650 }], totalPence: 2540 });
+    // The first round was saved before the price moved. Its attempt again answers the tab, and asks nothing.
+    expect(await changed({ id: one.id, revision: 0 }, { type: "add", lines: [GUINNESS] }, first)).toEqual(two);
+    // A drink comes off at the price it went on, whatever the list says now.
+    expect((await changed(two, { type: "quantity", line: 0, quantity: 1 })).totalPence).toBe(1920);
+
+    // A list that cannot be read prices no round. Taking a drink off needs no price.
+    state.listed = null;
+    const three = (await tabs()).open[0]!;
+    expect((await change(three, { type: "add", lines: [{ ...GUINNESS, unitPence: 650 }] })).status).toBe(503);
+    expect((await tabs()).open).toEqual([three]);
+    expect((await changed(three, { type: "remove", line: 0 })).lines).toEqual([{ ...GUINNESS, unitPence: 650 }]);
   });
 
   it("writes an attempt that arrives twice once, whatever another phone did between the two sends", async () => {

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { useBusinessRead } from "@/components/business/useBusinessRead";
+import { PubPricesProvider } from "@/components/business/usePubPrices";
 import { useTableInbox } from "@/components/business/useTableInbox";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -81,10 +82,12 @@ export default function BusinessSections({ pub, pubs, scanned, onChoose }: {
           ))}
         </TabsList>
         {/* A section keeps what was typed in it, and a guest code keeps its attempt, while another is open. */}
-        <TabsContent value="tonight" keepMounted>
-          <Tonight pub={pub} inbox={inbox} scanned={scanned} takesCodes={Boolean(scanned || offers.data?.rewards.length)} />
-        </TabsContent>
-        <TabsContent value="prices" keepMounted><Prices venueId={pub.venueId} /></TabsContent>
+        <PubPricesProvider venueId={pub.venueId}>
+          <TabsContent value="tonight" keepMounted>
+            <Tonight pub={pub} shown={section === "tonight"} inbox={inbox} scanned={scanned} takesCodes={Boolean(scanned || offers.data?.rewards.length)} onPrices={() => open("prices")} />
+          </TabsContent>
+          <TabsContent value="prices" keepMounted><Prices venueId={pub.venueId} shown={section === "prices"} /></TabsContent>
+        </PubPricesProvider>
         <TabsContent value="stock" keepMounted><Stock venueId={pub.venueId} pubName={pub.name} /></TabsContent>
         <TabsContent value="page" keepMounted><YourPage venueId={pub.venueId} offers={offers} /></TabsContent>
       </Tabs>

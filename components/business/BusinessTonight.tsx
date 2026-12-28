@@ -4,6 +4,7 @@ import ComingTonight from "@/components/business/ComingTonight";
 import HostedTables from "@/components/business/HostedTables";
 import type { OperatorOuting } from "@/lib/outingTables.server";
 import GuestCode from "@/components/business/GuestCode";
+import PubTabs from "@/components/business/PubTabs";
 import TableRequests, { DidTheyCome, useTableAnswers } from "@/components/business/TableRequests";
 import TonightAreas from "@/components/business/TonightAreas";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
@@ -17,13 +18,17 @@ import "./businessTonight.css";
 
 const AREAS_REFRESH_MS = 20_000;
 
-/** What the bar needs during service: a guest's code, who is coming, and where there is room. */
-export default function BusinessTonight({ pub, inbox, scanned, takesCodes }: {
+/** What the bar needs during service: a guest's code, who is coming, where there is room, and the open tabs. */
+export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes, onPrices }: {
   pub: BusinessPub;
+  /** False while another section is open. */
+  shown: boolean;
   inbox: TableInbox;
   /** A code a phone camera opened this page with, or nothing. */
   scanned: string;
   takesCodes: boolean;
+  /** Opens the Prices section. */
+  onPrices: () => void;
 }) {
   const answers = useTableAnswers(pub, inbox);
   const areas = useBusinessRead<VenueAreasRead & { hosted?: OperatorOuting[] }>(`/api/business/areas?venueId=${encodeURIComponent(pub.venueId)}`, AREAS_REFRESH_MS);
@@ -55,6 +60,8 @@ export default function BusinessTonight({ pub, inbox, scanned, takesCodes }: {
         {ready && areas.data?.hosted && <HostedTables venueId={pub.venueId} rows={hosted} refresh={areas.refresh} />}
         {(!areas.data?.hosted || !ready || inbox.requests.some(row => !row.due))
           && <TableRequests pub={pub} inbox={inbox} answers={answers} areas={named} />}
+        {/* The tabs come last: they show only once their own read answers, and nothing sits under them to move. */}
+        <PubTabs venueId={pub.venueId} shown={shown} onPrices={onPrices} />
       </div>
     </div>
   );
