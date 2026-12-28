@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { venueMenuNote } from "@/lib/menuTerms";
 import { isRecordedPintPrice, listedBeerPintRow } from "@/lib/beerPintServing";
 import { isValidUkPriceBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { namedBundleMenuUpdates, venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
@@ -336,4 +337,69 @@ it("cannot promote a Shooters room pint to the main bar or apply its measure to 
   expect(isValidUkPriceBundleRow(shot)).toBe(true);
   expect(isValidUkPriceBundleRow({ ...shot, menuOnly: undefined })).toBe(false);
   expect(isValidUkPriceBundleRow({ ...shot, category: "gin" })).toBe(false);
+});
+
+const exchange = "https://londoncocktailexchange.com/wp-content/uploads/2025/12/RCE-Menu-2025.pdf";
+const brooklyn = "https://www.brooklynbar.co.uk/wp-content/uploads/2022/11/EBG_B004-BROOKLYN-COCKTAIL-MENU-1-3-A3-6pp-MAY2022.pdf";
+const lindisfarne = "https://www.inncollectiongroup.com/wp-content/uploads/2026/04/LFI-The-Lindisfarne-Inn-Drinks-Spring-2026-WEB.pdf";
+const paddleMenu = "https://www.meatandbarrel.net/uploads/b/90c013d0-b6f7-11ea-9246-29edf3205ab4/M&B%20SMALL%20Menu%20NOV%2020%20v3.pdf";
+
+it.each([
+  reading("venue-uk-n12248019901", exchange, "wine", "Merlot-Corvina", 7, "125ml"),
+  reading("venue-uk-n12248019901", exchange, "wine", "Merlot-Corvina", 30, "Bottle"),
+  reading("venue-uk-n5002591274", brooklyn, "vodka", "Absolut", 70, "70cl"),
+  reading("venue-uk-n5002591274", brooklyn, "other", "Hennessy", 120, "70cl"),
+  reading("venue-uk-w239371830", lindisfarne, "wine", "Harveys Bristol Cream", 4, "50ml"),
+  reading("venue-uk-w239371830", lindisfarne, "other", "Lindisfarne Mead Pink", 10, "Spritz"),
+  reading("venue-uk-n1982094449", paddleMenu, "beer", "Taster Paddle", 6, "3 x 1/3 pint"),
+])("keeps $drinkLabel ($servingSize) on the historical menu only", (row) => {
+  expect(isValidUkPriceBundleRow(row)).toBe(true);
+  expect(venueDisplayMenuUpdates([row])).toMatchObject([{ drinkName: row.drinkLabel, servingSize: row.servingSize }]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+  expect(isRecordedPintPrice(row)).toBe(false);
+  expect(listedBeerPintRow(row)).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, menuOnly: undefined })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...row, venueId: "elsewhere" })).toBe(false);
+});
+
+it("ties historical measures to the right drink and source", () => {
+  const paddle = reading("venue-uk-n1982094449", paddleMenu, "beer", "Taster Paddle", 6, "3 x 1/3 pint");
+  expect(isValidUkPriceBundleRow({ ...paddle, servingSize: "Pint" })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...paddle, sourceUrl: paddleMenu + "?other" })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...paddle, drinkLabel: "Amstel" })).toBe(false);
+  expect(isValidUkPriceBundleRow(reading("venue-uk-n5002591274", brooklyn, "wine", "Absolut", 70, "70cl"))).toBe(false);
+  expect(isValidUkPriceBundleRow(reading("venue-uk-w239371830", lindisfarne, "beer", "Mead", 10, "Spritz"))).toBe(false);
+});
+
+it.each([
+  reading("venue-uk-n5002591274", brooklyn, "alcohol-free", "Nojito", 5),
+  reading("venue-uk-w239371830", lindisfarne, "alcohol-free", "Rum Punch (non alc)", 8.95),
+  reading("venue-uk-w239371830", lindisfarne, "coffee", "Bailey Latte", 7.95),
+  reading("venue-uk-w239371830", lindisfarne, "coffee", "Irish Coffee", 7.95),
+  reading("venue-uk-w239371830", lindisfarne, "coffee", "Grand French Coffee", 7.95),
+  reading("venue-uk-n5735120926", "https://boraboracocktailbar.co.uk/wp-content/uploads/2023/06/Bora-Bora-Drinks-Menu.pdf",
+    "alcohol-free", "Superberry", 5.5),
+  reading("venue-uk-n476024936", "https://thelivelounge.com/wp-content/uploads/2022/11/Drinks-Menu-2.0.pdf",
+    "alcohol-free", "Bavaria", 2.3),
+])("shows $drinkLabel only under the section printed by this operator", (row) => {
+  expect(venueDisplayMenuUpdates([row])).toMatchObject([{ drinkName: row.drinkLabel }]);
+  expect(venueDisplayMenuUpdates([{ ...row, sourceUrl: row.sourceUrl + "?other" }])).toEqual([]);
+  expect(venueDisplayMenuUpdates([{ ...row, venueId: "elsewhere" }])).toEqual([]);
+  expect(namedBundleMenuUpdates([row])).toEqual([]);
+});
+
+it.each([
+  ["venue-uk-n12248019901", "London Cocktail Exchange", "2025"],
+  ["venue-uk-n1982094449", "three", "2020"],
+  ["venue-uk-n476024936", "30%", "2022"],
+  ["venue-uk-n5002591274", "Red Bull", "2022"],
+  ["venue-uk-w239371830", "mead", "2026"],
+  ["venue-uk-w294924903", "half pint", "2022"],
+  ["venue-uk-w1413829382", "hot drinks", "2023"],
+  ["venue-uk-n371063206", "Jumilla", "2021"],
+  ["venue-uk-w1296824569", "seasonal", "2025"],
+  ["venue-uk-n5735120926", "Superberry", "2021"],
+])("discloses the relevant terms and year for %s", (venueId, terms, year) => {
+  expect(venueMenuNote(venueId)).toContain(terms);
+  expect(venueMenuNote(venueId)).toContain(year);
 });
