@@ -176,7 +176,7 @@ export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord
       )}
       {prices.status === "unavailable" ? (
         <p role="status">The price record did not answer just now.</p>
-      ) : rows.length ? <DrinkMenu rows={rows} pintAnchor={pintAnchor} /> : <p>No drink prices here yet.</p>}
+      ) : rows.length ? <DrinkMenu rows={rows} pintAnchor={pintAnchor} /> : <p>No regular drink prices listed yet.</p>}
     </section>
   );
 }
