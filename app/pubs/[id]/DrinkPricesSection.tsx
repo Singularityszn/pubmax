@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { Suspense, type ComponentProps } from "react";
 import PriceBadge from "@/components/PriceBadge";
-import { menuChargeNote } from "@/lib/menuCharges";
+import { venueMenuNote } from "@/lib/menuTerms";
 import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
 import { normalizeBeer } from "@/lib/beers";
 import { isBranchBeerMenu } from "@/lib/branchPriceSource";
@@ -184,7 +184,7 @@ export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord
   currency?: PriceCurrency;
 }) {
   const rows = withAnchors(branchMenu ?? menuRows(prices.rows, currency));
-  const charges = menuChargeNote(prices.rows[0]?.venueId);
+  const menuNote = venueMenuNote(prices.rows[0]?.venueId);
   if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
@@ -194,7 +194,7 @@ export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord
           See {mapLink.venueName} on the map
         </Link>
       )}
-      {rows.length > 0 && charges && <p className="pubPage__note">{charges}</p>}
+      {rows.length > 0 && menuNote && <p className="pubPage__note">{menuNote}</p>}
       {prices.status === "unavailable" ? (
         <p role="status">The price record did not answer just now.</p>
       ) : rows.length ? <DrinkMenu rows={rows} pintAnchor={pintAnchor} /> : <p>No drink prices here yet.</p>}

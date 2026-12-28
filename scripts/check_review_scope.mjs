@@ -202,7 +202,9 @@ export const REGENERATED_LANES = [
     inputs: [
       /^scripts\/build_uk_pub_search_index\.mjs$/,
       /^scripts\/lib\/ukBaseOsmTwins\.mjs$/,
+      /^scripts\/lib\/reviewedOsmNames\.mjs$/,
       /^data\/osm\/uk\/uk_osm_pubs\.json$/,
+      /^data\/osm\/uk\/uk_osm_unnamed_pubs\.json$/,
     ],
   },
   {

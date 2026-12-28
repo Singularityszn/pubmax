@@ -16,6 +16,15 @@ const pairHours = { days: [0, 1, 2, 3, 4], start: "16:00", end: "19:00" };
 
 export const regionalMenuOffers: PubOffer[] = [
   {
+    venueId: "venue-uk-w1534692609", name: "The Angel Inn",
+    area: "Shoeburyness", town: "Southend-on-Sea", address: "Parsons Corner, North Shoebury Road, Shoeburyness, SS3 8UD",
+    lat: 51.5448921, lng: 0.7782707, checkedAt: "2026-12-28T09:48:59Z",
+    source: "https://angelinnpub.co.uk/wp-content/uploads/2026/09/Pie-Pint-Menu-WEB-September-2026.pdf",
+    title: "Tuesday pie and a drink for £18",
+    terms: "The £18 total covers one listed pie and one listed drink. Options include Guinness, 175ml of Merlot or Chenin Blanc, Coke, Diet Coke, lemonade, a flat white or English tea. No substitutions.",
+    windows: [{ days: [2], start: "17:00", end: "21:00" }],
+  },
+  {
     venueId: "venue-uk-n370914501", name: "The Golden Lion",
     area: "Settle", town: "Settle", address: "5, Duke Street, Settle, BD24 9DU",
     lat: 54.06805, lng: -2.27711,

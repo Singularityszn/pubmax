@@ -36,7 +36,21 @@ const BAR_SPELLINGS = new Map([
 const HALL = "https://www.jdwetherspoon.com/pubs/the-piccadilly-hall-london/";
 const BROOK = "https://www.brookgreenhotel.co.uk/";
 const BEAR = "https://thebearspaw.co.uk/";
+const ROSTREVOR = "https://therostrevorinn.com/folk-club/gatehouse/";
+const SHOEBURY = "https://angelinnpub.co.uk/contact-us/";
 const UNNAMED_REVIEWS = new Map([
+  // The pub gives Parsons Corner, SS3 8UD. The FSA register identifies the same
+  // inn on North Shoebury Road within 7 m (https://ratings.food.gov.uk/business/512846).
+  ["way/1534692609", {
+    source: SHOEBURY, name: "The Angel Inn", address: null,
+    lat: 51.5448921, lng: 0.7782707,
+  }],
+  // The inn places Crawfords Bar at 33-35 Bridge Street. Both County Down
+  // records are within 10 m of this building. INF at 37 is a different way.
+  ["way/849476803", {
+    source: ROSTREVOR, name: "The Rostrevor Inn", address: null,
+    lat: 54.1004879, lng: -6.197252,
+  }],
   // Young's hotel at 170 is distinct from Smith's Cocktail Bar downstairs.
   ["way/148755881", {
     source: BROOK, name: "Brook Green Hotel", address: "170, Shepherds Bush Road, London, W6 7PB",
@@ -68,6 +82,10 @@ export function unnamedPubEvidence(place, tags) {
   const review = reviewedAt(place);
   if (!review || tags.disused === "yes" || tags.abandoned === "yes" || tags.closed === "yes" || tags.end_date) return null;
   if (tags["contact:website"] && tags["contact:website"] !== review.source) return null;
+  if (review.source === ROSTREVOR || review.source === SHOEBURY) {
+    // There was no address tag. Recheck this match if the building gains new tags.
+    return tags.amenity === "pub" && tags.building === "yes" && Object.keys(tags).length === 2 ? review.source : null;
+  }
   if (review.source === BROOK) {
     return tags.building === "hotel" && tags.brand === "Young's" && tags.operator === "Youngs" &&
       (!tags.website || tags.website === BROOK) ? BROOK : null;
