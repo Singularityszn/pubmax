@@ -21,7 +21,8 @@ import RoundStarter from "@/components/round/RoundStarter";
 import { planViewModel } from "@/components/plan/planPresentation";
 import { anchorConflictMessage, routeStopsFromGenerated } from "@/components/plan/PlanComposer";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
-import { clearPlanMemberProjectionRead, readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import { invalidatePlanMember } from "@/lib/planMemberRead";
+import { readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { eventTimings } from "@/lib/planEventSchedule";
 import { planStopsAhead } from "@/lib/planStopsAhead";
 import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
@@ -42,7 +43,6 @@ import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import PlanEditModal from "@/components/plan/PlanEditModal";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { tryGetNightArea } from "@/lib/nightAreas";
-import { discardBody } from "@/lib/responseBody";
 import {
   canBeginPlanRouteEdit,
   livePendingRoute,
@@ -183,7 +183,6 @@ export default function PlanSummary({
   const [memberScope, setMemberScope] = useState("");
   const [memberMount, setMemberMount] = useState<PlanMemberMount | null>(null);
   const readScope = `${accountKey}:${scope}`;
-  const lastReadScope = useRef(readScope);
   const { identityResolved, identityUnavailable, loading, user } = useAuth();
   // Only a resolved identity can recover its seat. Ask once per account.
   const sessionAsked = useRef<string | null>(null);
@@ -193,12 +192,8 @@ export default function PlanSummary({
     void restorePlanCapability(planId).catch(() => undefined);
   }, [accountKey, identityResolved, planId]);
   const readPlan = useCallback((isActive: () => boolean) => {
-    // A previous account or capability cannot lend its pending read to this one.
-    if (lastReadScope.current !== readScope) {
-      clearPlanMemberProjectionRead(planId);
-      lastReadScope.current = readScope;
-    }
-    // One request per Plan, shared with every other surface asking (F-34).
+    // One request per Plan, shared with every other surface asking (F-34). The
+    // owner never lends one viewer's or one seat's answer to another.
     void readPlanMemberProjection(planId).then((body) => {
       if (!isActive()) return;
       const canonical = canonicalStateFromBody(body);
@@ -213,7 +208,7 @@ export default function PlanSummary({
         setState((current) => current && isFinished(current) ? null : current);
       }
     });
-  }, [planId, scope, accountKey, readScope, setState]);
+  }, [planId, scope, accountKey, setState]);
   usePlanMemberRead(planId, readPlan);
 
   const adoptFromEditor = useCallback((next: PlanState) => {
@@ -338,9 +333,8 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         setRefreshingRoute(true);
         setLocalStops(canonicalStops);
         setLocalAuthority(null);
-        void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" }, { seat: memberToken || undefined }).then(async (response) => {
-          if (!response.ok) { discardBody(response); throw new Error(); }
-          const canonical = canonicalStateFromBody(await response.json());
+        void readPlanMemberProjection(planId, "refresh").then((body) => {
+          const canonical = canonicalStateFromBody(body);
           const revision = routeRevisionFromPlanState(canonical);
           if (!canonical || revision === null) throw new Error();
           if (!active || currentRequest !== request || refreshVersion !== routeRefreshVersion.current) return;
@@ -563,12 +557,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
 
   async function reseedFromCanonical(): Promise<boolean> {
     try {
-      const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" }, { seat: memberToken || undefined });
-      if (!response.ok) {
-        discardBody(response);
-        return false;
-      }
-      const canonical = canonicalStateFromBody(await response.json());
+      const canonical = canonicalStateFromBody(await readPlanMemberProjection(planId, "refresh"));
       if (!canonical) return false;
       adoptCanonical(canonical);
       return true;
@@ -632,6 +621,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         return;
       }
       adoptCanonical(canonical);
+      invalidatePlanMember(planId);
       closeEditor();
       announce(ROUTE_SAVED_LINE);
     } catch (caught) {
@@ -741,7 +731,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
               {loadingPreview ? "Finding alternatives…" : editing ? "Editing" : isHost ? "Edit route" : "Propose swap"}
             </button>
           ) : null}
-          {!finished && isHost ? <PlanEditModal planId={planId} lockedFirstVenueId={state.plan.anchorVenueId} onSaved={adoptCanonical} /> : null}
+          {!finished && isHost ? <PlanEditModal planId={planId} lockedFirstVenueId={state.plan.anchorVenueId} onSaved={(next) => { adoptCanonical(next); invalidatePlanMember(planId); }} /> : null}
           {canSkipFirst && !editing && !pending ? (
             <button type="button" className="planSummary__edit" onClick={skipFirstStop} disabled={loadingPreview || saving || refreshingRoute}>
               First pub packed? Skip to stop 2

@@ -50,6 +50,7 @@ const TOKEN = "693fb655a1c34e7d8b0f2a1c4d5e6f70";
 const OTHER_PLAN = "0b1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e";
 
 vi.mock("@/lib/planSessionCapability", () => ({
+  PLAN_SESSION_RESTORE_TIMEOUT_MS: 5_000,
   fetchPlanSeat: (input: string, init?: RequestInit, options?: { seat?: string }) => fetch(input, options?.seat ? { ...init, headers: { ...Object.fromEntries(new Headers(init?.headers)), authorization: `Bearer ${options.seat}` } } : init),
   parsePlanCapabilitySnapshot: () => ({
     token: "member-token",

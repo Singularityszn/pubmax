@@ -82,7 +82,6 @@ describe("account claim RPC failures", () => {
   });
 
   it("refuses a signed-in join when the account join function is unavailable", async () => {
-    supabase.maybeSingleResults.push({ data: { id: PLAN_ID }, error: null });
     supabase.rpc.mockImplementation(async (fn: string) =>
       fn === "join_plan_account_seat_atomic"
         ? missingFunction(fn)
@@ -100,7 +99,6 @@ describe("account claim RPC failures", () => {
   });
 
   it("reports a genuine account-join failure rather than retrying it unguarded", async () => {
-    supabase.maybeSingleResults.push({ data: { id: PLAN_ID }, error: null });
     supabase.rpc.mockResolvedValue({ data: null, error: { code: "23505", message: "duplicate key" } });
 
     const result = await supabasePlanStore.join(PLAN_ID, "Priya", {
@@ -113,7 +111,6 @@ describe("account claim RPC failures", () => {
   });
 
   it("does not pre-read or mutate an account seat when the account join function is unavailable", async () => {
-    supabase.maybeSingleResults.push({ data: { id: PLAN_ID }, error: null });
     supabase.rpc.mockResolvedValue(missingFunction("join_plan_account_seat_atomic"));
 
     const result = await supabasePlanStore.join(PLAN_ID, "Priya", {

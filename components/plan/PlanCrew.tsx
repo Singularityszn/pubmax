@@ -24,7 +24,7 @@ import { clearPersistentPlanMutationKey, persistentPlanMutationKey } from "@/lib
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { discardBody } from "@/lib/responseBody";
-import { clearPlanMemberProjectionRead, readPlanMemberResult, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import { readPlanMemberResult, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { useAccountlessSeat } from "@/components/plan/useGuestPlans";
 import { planInviteIsMalformed, usePlanInviteToken } from "@/components/plan/usePlanInviteToken";
 
@@ -206,9 +206,8 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
     return () => {
       activeScope.current = null;
       discardCrewReads();
-      clearPlanMemberProjectionRead(planId);
     };
-  }, [crewScope, discardCrewReads, planId]);
+  }, [crewScope, discardCrewReads]);
 
   const sessionReady = Boolean(memberToken) || sessionCheckedPlanId === planId;
   const restoreAttempt = useRef({ planId, identityResolved, sessionAttempt, attempted: false });

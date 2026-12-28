@@ -30,6 +30,7 @@ vi.mock("@/lib/activePlan", () => ({
   setActivePlanRole: vi.fn(),
 }));
 vi.mock("@/lib/planSessionCapability", () => ({
+  PLAN_HTTP_ONLY_SESSION: "cookie-seat",
   fetchPlanSeat: (input: string, init?: RequestInit, options?: { seat?: string }) => fetch(input, options?.seat ? { ...init, headers: { ...Object.fromEntries(new Headers(init?.headers)), authorization: `Bearer ${options.seat}` } } : init),
   parsePlanCapabilitySnapshot: () => ({
     token: capability.token,
@@ -169,14 +170,28 @@ describe("finished Plan routes", () => {
     expect(Boolean(container.querySelector('[data-testid="proposal-draft"]'))).toBe(canSwap);
   });
 
-  it.each(["member", "preview", "failed"])("keeps Join out of a finished guest's seat check until the %s answer", async (answer) => {
+  it("keeps a finished route, with no second read, when the seat arrives after the member cookie answered", async () => {
     capability.role = "guest";
     capability.token = "";
+    const saved = memberState(["The George"], 1);
+    const read = vi.fn(async () => jsonResponse({ ...saved, plan: { ...saved.plan, status: "completed" } }));
+    vi.stubGlobal("fetch", read);
+    await mountWithMemberRead(null);
+    capability.token = "cookie-seat";
+    await act(async () => { window.dispatchEvent(new Event(`pubmax:plan-capability:${PLAN}`)); });
+    expect(renderedStops()).toEqual(["The George"]);
+    expect(container.querySelector(".invitePreview__join")).toBeNull();
+    expect(read).toHaveBeenCalledOnce();
+  });
+
+  it.each(["member", "preview", "failed"])("keeps Join out of a finished guest's seat check until the %s answer", async (answer) => {
+    capability.role = "guest";
+    capability.token = "earlier-seat";
     const saved = memberState(["The George"], 1);
     const finished = { ...saved, plan: { ...saved.plan, status: "completed" } };
     let resolveRead!: (value: Response) => void;
     const pending = new Promise<Response>((resolve) => { resolveRead = resolve; });
-    vi.stubGlobal("fetch", vi.fn(async () => capability.token ? pending : jsonResponse(finished)));
+    vi.stubGlobal("fetch", vi.fn(async () => capability.token === "recovered-seat" ? pending : jsonResponse(finished)));
     await mountWithMemberRead(null);
     capability.token = "recovered-seat";
     await act(async () => { window.dispatchEvent(new Event(`pubmax:plan-capability:${PLAN}`)); });
@@ -331,7 +346,7 @@ describe("the route preview ask", () => {
     expect(JSON.parse(String(patch?.[1]?.body))).toMatchObject({ expectedRouteRevision: 2 });
   });
 
-  it("keeps editing blocked when a refresh returns a public preview", async () => {
+  it("hides the member route and editor when a refresh returns a public preview", async () => {
     const initial = memberState(["The George", "The Swan", "The Crown"], 1);
     let publicRead = false;
     vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => jsonResponse(publicRead ? preview : initial)));
@@ -340,9 +355,8 @@ describe("the route preview ask", () => {
     await act(async () => {
       window.dispatchEvent(new StorageEvent("storage", { key: `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`, newValue: null, storageArea: localStorage }));
     });
-    expect(renderedStops()).toEqual(["The George", "The Swan", "The Crown"]);
-    expect(editControl().disabled).toBe(true);
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Could not refresh the saved route");
+    expect(renderedStops()).toEqual([]);
+    expect(container.querySelector("button.planSummary__edit")).toBeNull();
   });
 
   it("reads the member route after a save conflict", async () => {

@@ -17,7 +17,7 @@ vi.mock("@/components/auth/AuthProvider", () => ({
     session: { access_token: "fixture-account-token" }, identityResolved: true,
   }),
 }));
-vi.mock("@/lib/authClient", () => ({ getAccessToken: async () => "fixture-account-token" }));
+vi.mock("@/lib/authClient", () => ({ getAccessToken: async () => "fixture-account-token", hasStoredBrowserSession: () => false }));
 vi.mock("@/components/auth/useViewerSession", () => ({ useViewerSession: () => ({ signedIn: Boolean(viewer.id), signedOut: !viewer.id }) }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn(), trackMeaningfulCoreAction: vi.fn() }));
 vi.mock("@/lib/authRedirect", () => ({ subscribeToAuthFragmentRestored: () => () => {} }));
@@ -29,7 +29,7 @@ import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
 import { readLastCrew, rememberLastCrew } from "@/lib/lastCrew";
 import PlanCrew from "@/components/plan/PlanCrew";
-import { clearPlanMemberProjectionRead } from "@/components/plan/usePlanMemberRead";
+import { resetPlanMemberReadsForTests } from "@/lib/planMemberRead";
 import { clearPlanCapability, PLAN_HTTP_ONLY_SESSION, writePlanCapability } from "@/lib/planSessionCapability";
 import { publishAuthActionState } from "@/lib/authedFetch";
 
@@ -47,7 +47,7 @@ beforeEach(() => {
   viewer.id = "11111111-1111-4111-8111-111111111111";
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   sessionStorage.clear(); localStorage.clear();
-  clearPlanMemberProjectionRead(PLAN);
+  resetPlanMemberReadsForTests();
   clearPlanCapability(PLAN);
   publishAuthActionState({ status: "signed-in", identityResolved: true });
   window.history.replaceState(null, "", `/plan/${PLAN}`);
@@ -83,7 +83,8 @@ afterEach(async () => {
   finishFirst(Response.json({ error: "Fixture closed", code: "FIXTURE_CLOSED", retryable: false }, { status: 503 }));
   await act(async () => root.unmount());
   host.remove();
-  clearPlanCapability(PLAN); clearPlanMemberProjectionRead(PLAN);
+  clearPlanCapability(PLAN); resetPlanMemberReadsForTests();
+  setProviderIdentity("supabase", null);
   publishAuthActionState({ status: "signed-out", identityResolved: true });
   window.history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
@@ -137,7 +138,9 @@ it.each(["account", "seat", "replacement", "preview", "refusal"] as const)("hide
   vi.mocked(fetch).mockImplementation(async () => change === "refusal" ? new Response(null, { status: 403 }) : Response.json({ visibility: "preview" }));
   await act(async () => {
     if (change === "account") {
+      // The app changes the account at the provider boundary before any surface renders the next one.
       viewer.id = "next-account";
+      setProviderIdentity("supabase", viewer.id);
       show();
     } else if (change === "seat") {
       writePlanCapability(PLAN, { ...MEMBER, role: "guest" });
@@ -174,6 +177,8 @@ it.each([
   const slow = Promise.withResolvers<Response>();
   vi.mocked(fetch).mockReturnValueOnce(slow.promise).mockResolvedValueOnce(new Response(null, { status: next }));
   const pending = viewer.reload();
+  // Two refreshes in one task share one request. A later event is a later task.
+  await act(async () => {});
   await act(async () => viewer.reload());
   await act(async () => {
     slow.resolve(first === 200 ? privateCrew("Alex") : new Response(null, { status: first }));
@@ -307,7 +312,6 @@ it.each(["unmount", "supersession", "transport", "body", "refusal-body", "null-b
       await act(async () => finishFirst(Response.json(crew(serverStatus))));
     }
     if (outcome === "unmount") {
-      clearPlanMemberProjectionRead(PLAN);
       await act(async () => root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" })));
       await settled(() => expect(host.querySelector('.planCrew__list [data-status="on_the_way"]')?.textContent).toBe("On the way"));
     }
