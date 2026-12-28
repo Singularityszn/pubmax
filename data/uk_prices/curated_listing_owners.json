@@ -9346,6 +9346,17 @@
         51.3060188,
         1.1463439
       ]
+    },
+    "https://pubscene.co.uk/towns/poole": {
+      "venueId": "venue-uk-w1096685013",
+      "osmId": "way/1096685013",
+      "venueName": "The Barking Cat",
+      "publisherName": "The Barking Cat Alehouse",
+      "address": "180, Ashley Road, Poole, BH14 9BY",
+      "sourceAddress": "182 Ashley Road, Poole BH14 9BY",
+      "receiptSha256": "529fd49a72926a922c3b82259a769d9a7d0cb2446ede9df079fb1bfc62263dd1",
+      "pubPage": "https://pubscene.co.uk/pubs/the-barking-cat-alehouse-poole-1353073",
+      "pubPageSha256": "a4bf2c6b2ba338ff371e323085c93f4e441b6cbe6722df86d3086a28759e2adc"
     }
   },
   "out-in-chester": {
