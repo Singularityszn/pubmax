@@ -11,7 +11,7 @@
 // open, the answer is 409 TAB_CHANGED with the tab as it stands in `details.tab`, and nothing is written.
 // The phone then sends the same change with the same key at the revision it was handed.
 // A tab names a place, never a drinker. No route here takes a payment.
-// Before migration 0341 is applied a read answers `ready: false` and a write answers 503 TABS_NOT_READY.
+// Before migration 0345 is applied a read answers `ready: false` and a write answers 503 TABS_NOT_READY.
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";

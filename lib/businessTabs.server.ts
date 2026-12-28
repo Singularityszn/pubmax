@@ -9,7 +9,7 @@ type TabOutcome = { outcome: "saved" | "repeated" | "conflict"; tab: TabWithTota
 
 export const withTotal = (tab: Tab): TabWithTotal => ({ ...tab, totalPence: tabTotalPence(tab.lines) });
 
-/** The pub's open tabs and what it sold tonight. THROWS when they cannot be read, except before migration 0341, which reads as not ready. */
+/** The pub's open tabs and what it sold tonight. THROWS when they cannot be read, except before migration 0345, which reads as not ready. */
 export async function readBusinessTabs(venueId: string, now: Date = new Date()): Promise<BusinessTabs> {
   const currency = currencyForVenueId(venueId);
   let tabs: Tab[];

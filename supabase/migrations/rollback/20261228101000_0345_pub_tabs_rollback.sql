@@ -1,4 +1,4 @@
--- Rollback for 0341. This removes every pub's tabs and what they sold.
+-- Rollback for 0345. This removes every pub's tabs and what they sold.
 begin;
 
 drop function if exists public.change_pub_tab(text[], uuid[], uuid, integer, text, jsonb, uuid);
