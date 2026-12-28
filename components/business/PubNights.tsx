@@ -85,7 +85,7 @@ export default function PubNights({ venueId }: { venueId: string }) {
     <section className="businessNights" aria-labelledby="business-nights">
       <h2 id="business-nights">What’s on</h2>
       <p>Share an event, a deal or an opening with people looking for a pub.</p>
-      <p role="status">{!sent || open ? null : sent === "live" ? "It’s showing now." : "Sent. We check it before it shows."}</p>
+      <p role="status">{!sent || open ? null : sent === "live" ? "Deal published." : "Sent. We check it before it shows."}</p>
       <PubSentNights venueId={venueId} read={sentList} />
       {open ? (
         <form ref={form} onSubmit={(event) => void send(event)}>
@@ -139,7 +139,7 @@ export default function PubNights({ venueId }: { venueId: string }) {
           {error ? <p role="alert">{error}</p> : null}
           <div className="businessActions">
             <Button shape="pill" type="submit" variant="secondary" size="large" disabled={sending || (kind === "match" && !fixture)}>
-              {sending ? "Sending…" : "Send"}
+              {sending ? "Sending…" : kind === "deal" ? "Publish deal" : "Send"}
             </Button>
             <button type="button" className="businessLink" onClick={() => setToday(null)}>Cancel</button>
           </div>

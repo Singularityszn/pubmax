@@ -45,11 +45,9 @@ import {
   proposalServedValue,
   PUB_PUBLISHED_NOTE,
   publishesAtOnce,
-  toOperatorProposalDTO,
   validateOperatorProposal,
-  type OperatorProposalDTO,
-  type OperatorProposalFields,
 } from "@/lib/operatorProposals";
+import { createOperatorProposal, reviewProposals } from "@/lib/operatorReview.server";
 import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
 import { isLimited } from "@/lib/pintDrops";
 import { savePubPint } from "@/lib/savePubPint.server";
@@ -65,26 +63,6 @@ assertServerEnv();
 const PROPOSAL_LIMIT = 20;
 /** A decline's reason is shown to the pub, so it stays one short line. */
 const MAX_DECISION_NOTE = 200;
-
-/**
- * Keep what the pub sent. Its own dated deal then goes out through the same accept a moderator makes.
- * A deal that does not publish stays in review.
- */
-async function fileProposal(fields: OperatorProposalFields): Promise<OperatorProposalDTO> {
-  const store = operatorProposalsStore();
-  const proposal = await store.create(fields);
-  if (!publishesAtOnce(fields)) return proposal;
-  try {
-    const decided = await store.decide(proposal.id, "accepted", PUB_PUBLISHED_NOTE);
-    if (decided.outcome === "accepted") return toOperatorProposalDTO(decided.proposal);
-  } catch (err) {
-    log("error", "operator_proposals.publish_failed", {
-      route: "POST /api/operator-proposals",
-      error: err instanceof Error ? err.message : String(err),
-    });
-  }
-  return proposal;
-}
 
 function decisionNote(value: unknown): string | undefined {
   return cleanText(value, MAX_DECISION_NOTE) || undefined;
@@ -113,6 +91,12 @@ export async function POST(request: Request): Promise<Response> {
     const note = decisionNote(body.note);
     try {
       const status = action === "accept" ? "accepted" : "declined";
+      if (status === "declined" && !note) {
+        const current = await operatorProposalsStore().find(id);
+        if (current?.status === "accepted" && current.reviewerNote === PUB_PUBLISHED_NOTE) {
+          return publicApiError("Tell the pub why you took the deal down.", "INVALID_PROPOSAL", 400);
+        }
+      }
       const result = await operatorProposalsStore().decide(id, status, note);
       if (result.outcome === "missing") {
         return publicApiError("Proposal not found.", "NOT_FOUND", 404);
@@ -203,7 +187,11 @@ async function submitProposal(request: Request, body: Record<string, unknown>): 
       && priceIsBeingChecked(await operatorProposalsStore().listCorrectionsForVenue(venueId), result.fields.payload, venueId)) {
       return publicApiError("We’re already checking that price.", "PRICE_BEING_CHECKED", 409);
     }
-    return jsonNoStore({ proposal: opening ? await operatorProposalsStore().create(result.fields) : await fileProposal(result.fields) }, { status: 201 });
+    const publish = publishesAtOnce(result.fields, Boolean(opening));
+    if (publish && result.fields.payload.onDate! < operatorServiceDay(Date.now())) {
+      return publicApiError("Choose tonight or a later date.", "INVALID_PROPOSAL", 400);
+    }
+    return jsonNoStore({ proposal: await createOperatorProposal(result.fields, publish) }, { status: 201 });
   } catch (err) {
     log("error", "operator_proposals.create_failed", {
       route: "POST /api/operator-proposals",
@@ -227,12 +215,7 @@ export async function GET(request: Request): Promise<Response> {
   }
   try {
     const nameOf = venueNameReader();
-    const store = operatorProposalsStore();
-    const [live, queue] = await Promise.all([
-      status === "pending" ? store.listPublishedDeals(operatorServiceDay(Date.now())) : [],
-      store.listForReview(status),
-    ]);
-    const proposals = await Promise.all([...live, ...queue]
+    const proposals = await Promise.all((await reviewProposals(status))
       .map(async (proposal) => ({ ...proposal, venueName: await nameOf(proposal.venueId) })));
     return jsonNoStore({ proposals }, { status: 200 });
   } catch (err) {

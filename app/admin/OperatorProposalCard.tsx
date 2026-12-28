@@ -53,7 +53,7 @@ export default function OperatorProposalCard({ proposal: p, busy, onDecide }: {
         <span>Proposed: {new Date(p.createdAt).toLocaleString()}</span>
       </div>
       <label className="admin-field">
-        {live ? "Reason, if you take it down. The pub reads it." : "Reason, if you decline. The pub reads it."}
+        {live ? "Why are you taking this down? The pub reads your reason." : "Reason, if you decline. The pub reads it."}
         <input value={reason} maxLength={REASON_MAX} onChange={(event) => setReason(event.target.value)} />
       </label>
       <div className="admin-actions">
@@ -62,7 +62,7 @@ export default function OperatorProposalCard({ proposal: p, busy, onDecide }: {
             {busy ? "Working…" : "Accept"}
           </button>
         )}
-        <button className="admin-btn admin-keep" onClick={() => onDecide(p.id, "decline", reason.trim() || undefined)} disabled={busy}>
+        <button className="admin-btn admin-keep" onClick={() => onDecide(p.id, "decline", reason.trim() || undefined)} disabled={busy || (live && !reason.trim())}>
           {busy ? "Working…" : live ? "Take down" : "Decline"}
         </button>
       </div>

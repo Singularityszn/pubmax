@@ -204,11 +204,16 @@ describe("GET /api/operator-proposals", () => {
       await send({ type: "response", payload: { body: "Thanks for coming in." } }),
     ];
     expect(deal.status).toBe("accepted");
+    expect((await POST(req({ venueId: "v1", type: "offer", payload: {
+      title: "Last week", body: "Already over", onDate: londonDayKey(Date.now() - 7 * 86_400_000),
+    } }))).status).toBe(400);
     for (const proposal of held) expect(proposal.status).toBe("pending");
     expect(await shown()).toEqual([deal.id]);
 
     const queue = await (await GET(withAdmin(get("?status=pending")))).json();
     expect(queue.proposals.map((proposal: { id: string }) => proposal.id).sort()).toEqual([deal, ...held].map((proposal) => proposal.id).sort());
+    expect((await POST(withAdmin(req({ action: "decline", id: deal.id, note: "  " })))).status).toBe(400);
+    expect(await shown()).toEqual([deal.id]);
     expect((await POST(withAdmin(req({ action: "decline", id: deal.id, note: "Not a real deal" })))).status).toBe(200);
     expect(await shown()).toEqual([]);
     const after = await (await GET(withAdmin(get("?status=pending")))).json();

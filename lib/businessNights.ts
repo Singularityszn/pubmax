@@ -1,4 +1,4 @@
-import type { OperatorProposal } from "@/lib/operatorProposals";
+import { PUB_PUBLISHED_NOTE, type OperatorProposal } from "@/lib/operatorProposals";
 import { OPENING_PREFIX, publishedOpening } from "@/lib/pubOpenings";
 
 /** Why a pub took down its own word. The key is kept with the decision and the words are shown. */
@@ -71,7 +71,7 @@ function sentNight(proposal: OperatorProposal, serviceDay: string, now: number):
     onDate: onDate ?? null,
     state,
     // A note of the pub's own is a key, never words for a reader.
-    why: state === "withdrawn" && isPubEndReason(pubReason) ? PUB_END_REASONS[pubReason] : state === "declined" && pubReason === null ? note : null,
+    why: state === "withdrawn" && isPubEndReason(pubReason) ? PUB_END_REASONS[pubReason] : state === "declined" && note !== PUB_PUBLISHED_NOTE ? note : null,
   };
 }
 

@@ -4,14 +4,14 @@
 // ledger). That absence is load-bearing and enforced by ESLint
 // (operator-facts/proposal-imports): a proposal is INERT with respect to
 // trusted data. The ONLY path from a proposal to a served fact runs through the
-// admin acceptance seam — a moderator accepts it, then the factClaims bridge
+// acceptance seam. Only a dated deal can bypass review. The factClaims bridge
 // (authority `operator`, rank 0) turns the accepted payload into additive,
 // attributed evidence that can never silently overwrite the observed corpus.
 // Nothing in THIS file may import that bridge (the same ESLint rule).
 //
 // A proposal is filed by a VERIFIED operator (lib/venueOperators.ts) and starts
 // `pending`. It is attributed (accountId) and structured (a typed payload). An
-// admin accepts or declines it; acceptance is what materialises a claim.
+// admin can undo an acceptance, including a deal published by the pub.
 //
 // The impure dual-backend store lives in lib/operatorProposalsStore.ts.
 
@@ -111,8 +111,8 @@ export const PUB_PUBLISHED_NOTE = "pub:published";
  * A verified pub's own deal for one day shows at once (ADR 0011, 27 December 2026 amendment).
  * Nothing else does: a price, a correction, a response, an event and a deal with no day wait for review.
  */
-export function publishesAtOnce({ type, payload }: Pick<OperatorProposalFields, "type" | "payload">): boolean {
-  return type === "offer" && Boolean(payload.onDate);
+export function publishesAtOnce({ type, payload }: Pick<OperatorProposalFields, "type" | "payload">, opening: boolean): boolean {
+  return !opening && type === "offer" && Boolean(payload.onDate);
 }
 
 function isOperatorProposalType(v: unknown): v is OperatorProposalType {

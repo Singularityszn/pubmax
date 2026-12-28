@@ -13,6 +13,13 @@ const NONE: readonly PublicOperatorFact[] = [];
 // Nothing is kept after it answers: a deal the pub ended is gone on the next open.
 const onTheWire = new Map<string, Promise<readonly PublicOperatorFact[] | null>>();
 
+const refreshes = new EventTarget();
+
+export function refreshOperatorFacts(venueId: string) {
+  onTheWire.delete(venueId);
+  refreshes.dispatchEvent(new Event(venueId));
+}
+
 function readOperatorFacts(venueId: string): Promise<readonly PublicOperatorFact[] | null> {
   const shared = onTheWire.get(venueId);
   if (shared) return shared;
@@ -28,7 +35,7 @@ function readOperatorFacts(venueId: string): Promise<readonly PublicOperatorFact
       return Array.isArray(facts) ? (facts as PublicOperatorFact[]) : NONE;
     })
     .catch(() => null)
-    .finally(() => onTheWire.delete(venueId));
+    .finally(() => { if (onTheWire.get(venueId) === read) onTheWire.delete(venueId); });
   onTheWire.set(venueId, read);
   return read;
 }
@@ -44,12 +51,18 @@ export function useOperatorFacts(venueId: string): readonly PublicOperatorFact[]
 
   useEffect(() => {
     if (!ready || !venueId) return;
-    let current = true;
-    void readOperatorFacts(venueId).then((facts) => {
-      if (current && facts) setRead({ venueId, facts });
-    });
+    let revision = 0;
+    const load = () => {
+      const request = ++revision;
+      void readOperatorFacts(venueId).then((facts) => {
+        if (request === revision && facts) setRead({ venueId, facts });
+      });
+    };
+    load();
+    refreshes.addEventListener(venueId, load);
     return () => {
-      current = false;
+      revision++;
+      refreshes.removeEventListener(venueId, load);
     };
   }, [ready, venueId]);
 
