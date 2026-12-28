@@ -280,6 +280,7 @@ function AccountPintDropComposer({
   const preview = useMemo(
     () =>
       buildSpillPreview({
+        venueId,
         handle: author.handle,
         price: dropForm.price,
         note: dropForm.note,
@@ -298,6 +299,7 @@ function AccountPintDropComposer({
       dropForm.drink,
       dropForm.era,
       visibility,
+      venueId,
       venueName,
       pintPhoto,
     ],

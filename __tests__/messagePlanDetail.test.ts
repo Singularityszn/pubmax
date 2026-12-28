@@ -1,3 +1,4 @@
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { messagePlanDetail } from "@/lib/messagePlanDetail";
@@ -34,6 +35,22 @@ describe("messagePlanDetail", () => {
       perHead: "£9.05",
       stops: [{}, {}, { name: "The Kentish Drovers", price: null, closure: "Permanently closed" }],
     });
+  });
+
+  it("keeps Irish prices in euros and never totals them with pounds", async () => {
+    const amount = fc.integer({ min: 1, max: 3000 });
+    await fc.assert(fc.property(amount, amount, (first, second) => {
+      const stops = [
+        { venueId: "venue-ie-n1", venueName: "First", position: 1, listedPint: { pence: first } },
+        { venueId: "venue-ie-n2", venueName: "Second", position: 2, listedPint: { pence: second } },
+      ];
+      expect(messagePlanDetail({ ...member, stops }, [])?.perHead).toBe(`€${((first + second) / 100).toFixed(2)}`);
+      stops[1]!.venueId = "venue-uk-n2";
+      expect(messagePlanDetail({ ...member, stops }, [])).toMatchObject({
+        stops: [{ price: `€${(first / 100).toFixed(2)}` }, { price: `£${(second / 100).toFixed(2)}` }],
+        perHead: null,
+      });
+    }));
   });
 
   it("gives nothing for the anonymous preview a non-member reads", () => {

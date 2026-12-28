@@ -19,7 +19,7 @@
 
 import { BEEN_HERE_LIST } from "@/lib/beenHere";
 import { CONCIERGE_MOODS, type ConciergeMood } from "@/lib/concierge/rank";
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatGbp, formatMoney, poundFigureFor, type PriceCurrency } from "@/lib/formatGbp";
 import { cleanText } from "@/lib/textClean";
 
 export type PalTasteDiaryInput = {
@@ -66,6 +66,7 @@ export type PalTaste = {
     on: string;
     /** The usual typed on that visit's diary entry. */
     usualDrink?: string;
+    currency?: PriceCurrency;
     recordedPints?: Array<{ drink: string; priceGbp: number }>;
   } | null;
   patches: string[];
@@ -166,7 +167,10 @@ function visitSignals(input: PalTasteInput, visitDays: Array<{ venueId: string; 
       if (!drink || priceGbp === null || !Number.isFinite(priceGbp) || priceGbp <= 0) continue;
       recorded.set(`${drink.toLowerCase()}|${priceGbp}`, { drink, priceGbp });
     }
-    if (recorded.size) lastVisit.recordedPints = [...recorded.values()].slice(0, MAX_LIST);
+    if (recorded.size) {
+      lastVisit.currency = currencyForVenueId(last.venueId);
+      lastVisit.recordedPints = [...recorded.values()].slice(0, MAX_LIST);
+    }
   }
   return { pubs, patches, weekdays, visits, lastVisit };
 }
@@ -217,7 +221,7 @@ function dropSignals(drops: readonly PalTasteDropInput[]) {
       const vibe = cleanText(tag, DRINK_CAP);
       if (vibe) bump(vibes, vibe, vibe, drop.day);
     }
-    const price = drop.pintPriceGbp;
+    const price = poundFigureFor(drop.venueId, drop.pintPriceGbp);
     if (price !== null && Number.isFinite(price) && price > 0) pintPrices.push(price);
   }
   return {
@@ -329,7 +333,8 @@ export function palTastePreamble(taste: PalTaste | null, voice: keyof typeof VOI
       `- ${w.I} ${w.have} logged ${taste.visits} ${taste.visits === 1 ? "visit" : "visits"} to ${taste.distinctPubs} ${taste.distinctPubs === 1 ? "pub" : "pubs"}, most recently ${taste.lastVisit.name} on ${shortDay(taste.lastVisit.on)}.`,
     );
     if (taste.lastVisit.recordedPints?.length) {
-      const prices = taste.lastVisit.recordedPints.map((pint) => `${pint.drink} at ${formatGbp(pint.priceGbp)} a pint`);
+      const { currency, recordedPints } = taste.lastVisit;
+      const prices = recordedPints.map((pint) => `${pint.drink} at ${formatMoney(pint.priceGbp, currency)} a pint`);
       lines.push(`- At that visit ${w.i} recorded ${listed(prices)}. These are recorded prices, not a bill total or proof of what ${w.i} drank.`);
     }
   }

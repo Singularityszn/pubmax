@@ -8,9 +8,10 @@
  * into null, so the card falls back to the preview.
  */
 
-import { formatPence } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoneyPence } from "@/lib/formatGbp";
 import type { PlanState } from "@/lib/plan";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
+import { routePriceTotals } from "@/lib/planRouteView";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import type { PlanDrink } from "@/lib/planDrinkServing";
 import { planStopDrinkPence, savedPlanDrink, type PlanStopListedPint } from "@/lib/planStopDrinkPrice";
@@ -21,7 +22,7 @@ type MessagePlanStop = { name: string; price: string | null; closure: string | n
 export type MessagePlanDetail = {
   title: string;
   stops: MessagePlanStop[];
-  /** "£13.25", a pint at every stop that is open, only when the plan holds a price for each of them. */
+  /** One pint per open stop, only when all have a price in the same currency. */
   perHead: string | null;
   /** The people who joined, oldest first, without the names left out. */
   joined: string[];
@@ -64,7 +65,7 @@ export function messagePlanDetail(body: unknown, leaveOut: readonly string[]): M
     .filter((stop): stop is Record<string, unknown> => Boolean(stop) && Boolean(text(stop?.venueName)) && typeof stop?.position === "number")
     .map((stop) => ({ venueId: text(stop.venueId), position: stop.position as number, name: text(stop.venueName), pence: stopPence(stop, drink) })));
   const open = stops.filter((stop) => !stop.closure);
-  const priced = planUsesPintPrices(drink) && open.length > 0 && open.every((stop) => stop.pence !== null);
+  const total = routePriceTotals(open.map((stop) => stop.pence), open);
   const seen = new Set(leaveOut.map((name) => name.trim().toLocaleLowerCase("en-GB")).filter(Boolean));
   const joined = (Array.isArray(state.crew) ? state.crew : [])
     .map(record)
@@ -79,8 +80,13 @@ export function messagePlanDetail(body: unknown, leaveOut: readonly string[]): M
     });
   return {
     title,
-    stops: stops.map(({ name, pence, closure }) => ({ name, price: pence === null || closure ? null : formatPence(pence), closure })),
-    perHead: priced ? formatPence(open.reduce((sum, stop) => sum + (stop.pence ?? 0), 0)) : null,
+    stops: stops.map(({ venueId, name, pence, closure }) => ({
+      name,
+      price: pence === null || closure ? null : formatMoneyPence(pence, currencyForVenueId(venueId)),
+      closure,
+    })),
+    perHead: planUsesPintPrices(drink) && total.pricePence !== null && total.currency
+      ? formatMoneyPence(total.pricePence, total.currency) : null,
     joined,
   };
 }
