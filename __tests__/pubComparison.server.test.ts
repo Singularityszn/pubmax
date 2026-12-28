@@ -13,7 +13,7 @@ vi.mock("@/lib/bundledVenueAliases", () => ({
 vi.mock("@/lib/ukBaseIndex", () => ({ lookupUkBasePubs: data.base }));
 vi.mock("@/lib/ukNationalPubSearch.server", () => ({ ukNationalPubsNear: data.nearby }));
 vi.mock("@/lib/venueIndex", () => ({ lookupCanonicalVenue: data.lookup, readCityVenueIndex: data.index }));
-vi.mock("@/lib/pintPriceLandingDataset.server", () => ({ loadPintPriceLandingVenuesOrThrow: data.prices }));
+vi.mock("@/lib/venuePriceIndex", () => ({ getPricedVenues: data.prices }));
 vi.mock("@/lib/iePriceBundle.server", () => ({ iePriceBundleReader: data.ireland }));
 vi.mock("@/lib/ukPriceBundle.server", () => ({ ukPriceBundleRowsByVenue: data.bundle }));
 vi.mock("@/lib/walkRouteStore", () => ({ walkRouteStore: () => ({ getLeg: data.cached, putLeg: data.put }) }));
@@ -163,6 +163,14 @@ describe("comparison service", () => {
     const result = await loadPubComparison(request, undefined);
     expect(result.venues[0]).toMatchObject({ name: "The Crown", address: "1 Upper Street", totalPence: 500, mapHref: "/map?sel=venue-a" });
     expect(result.venues[0]?.items[0]?.evidence).toMatchObject({ date: "2026-10-01T00:00:00.000Z", dateMeaning: "source-read", sourceKind: "directory" });
+  });
+
+  it("rejects an empty London index but accepts a pub without a London price row", async () => {
+    data.prices.mockResolvedValueOnce([]);
+    await expect(loadPubComparisonCatalogue(request.venueIds)).rejects.toThrow();
+    await expect(loadPubComparisonCatalogue(["venue-b"])).resolves.toMatchObject({
+      coverage: "ready", venues: [{ id: "venue-b" }], drinks: [],
+    });
   });
 
   it("does not convert a bottle or half in the legacy pint list into a pint", async () => {
