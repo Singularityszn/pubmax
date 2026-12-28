@@ -16,10 +16,12 @@ export function useListingBoundaryClock(rows: readonly { startsAt?: string; ends
       if (next === undefined) return;
       timer = window.setTimeout(tick, Math.min(next - current, 2_147_483_647));
     };
-    // Listings can land after their own start, so a passed boundary refreshes the clock at once.
-    if (times.some((time) => time <= Date.now())) timer = window.setTimeout(tick, 0);
+    // A phone can wake just before a deadline with a timer still counting from before it slept.
+    // Recheck the next deadline on a fresh clock reading and catch up any missed boundary.
+    const current = Date.now();
+    if (times.some((time) => time > now && time <= current)) timer = window.setTimeout(tick, 0);
     else schedule();
     return () => window.clearTimeout(timer);
-  }, [boundaries]);
+  }, [boundaries, now]);
   return Math.max(now, boundaryNow);
 }

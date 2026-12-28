@@ -23,7 +23,9 @@ export function UntimedBranchDeals({ branch }: { branch: UntimedBranchOffers }) 
   const reviews = branch.deals.flatMap((item) => {
     const date = item.checkedAt ?? branch.checkedAt;
     const checked = Date.parse(date);
-    const expires = offerReviewEndsAt(checked);
+    // A seasonal menu can end before the normal review deadline.
+    const reviewEnd = offerReviewEndsAt(checked);
+    const expires = item.endsAt === undefined ? reviewEnd : Math.min(reviewEnd, Date.parse(item.endsAt));
     const end = new Date(expires);
     if (!Number.isFinite(end.getTime())) return [];
     return [{ item, checked, expires, startsAt: base < checked ? date : undefined, endsAt: end.toISOString() }];
