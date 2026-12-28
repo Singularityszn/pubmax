@@ -1,17 +1,17 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-28T16:50:01.000Z",
-  "sourceDateEpoch": 1798476601,
+  "generatedAt": "2026-12-28T16:58:44.000Z",
+  "sourceDateEpoch": 1798477124,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 766537,
+    "rows": 766542,
     "venues": 40362,
     "byStanding": {
-      "listed": 728038,
+      "listed": 728043,
       "estimate": 38499
     },
     "byLane": {
-      "listing-site": 349612,
+      "listing-site": 349617,
       "site-harvest": 377260,
       "estimate": 38499,
       "drink-price-update": 1166
@@ -28,7 +28,7 @@
     "listing-site: 1529 Out In Chester row(s) considered",
     "listing-site: 431 The Guinness Map row(s) considered",
     "listing-site: 1 GetPint row(s) considered",
-    "listing-site: 5 PubScene row(s) considered",
+    "listing-site: 10 PubScene row(s) considered",
     "listing-site: 11 PintIndex row(s) considered",
     "listing-site: 7000 London Pint Finder row(s) considered",
     "listing-site: 189 Pint Tracker row(s) considered",
