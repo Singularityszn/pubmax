@@ -90,6 +90,9 @@ create table public.pub_stock_moves (
 create unique index pub_stock_moves_line_idx on public.pub_stock_moves (line_id, seq);
 create index pub_stock_moves_written_by_idx on public.pub_stock_moves (written_by);
 create unique index pub_stock_moves_key_idx on public.pub_stock_moves (line_id, key) where key is not null;
+-- A day's moves are read by line and time. Each drink on a tab is a move, so a line's record grows by hundreds a
+-- day, and a read of one day must not walk the whole record of each line.
+create index pub_stock_moves_line_time_idx on public.pub_stock_moves (line_id, created_at);
 
 alter table public.pub_stock_moves enable row level security;
 create policy pub_stock_moves_client_deny on public.pub_stock_moves
