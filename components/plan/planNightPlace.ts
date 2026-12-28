@@ -1,5 +1,5 @@
 import type { PlanNightPlace } from "@/components/map/PlanNightMap";
-import { formatPence } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoneyPence } from "@/lib/formatGbp";
 import type { NightArea } from "@/lib/nightAreas";
 import { routeStopPricePence } from "@/lib/planRouteView";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
@@ -13,9 +13,13 @@ export function planNightPlace(
 ): PlanNightPlace | null {
   if (pub?.lat !== undefined && pub.lng !== undefined) {
     const pence = stop ? routeStopPricePence(stop) : null;
+    const currency = currencyForVenueId(pub.id);
     return {
       lat: pub.lat, lng: pub.lng, isPub: true,
-      price: pence === null ? null : { label: formatPence(pence), className: priceBandClass(priceBand(pence / 100, priceBandAreaForVenue(pub.id, pub))) },
+      price: pence === null ? null : {
+        label: formatMoneyPence(pence, currency),
+        className: currency === "EUR" ? "" : priceBandClass(priceBand(pence / 100, priceBandAreaForVenue(pub.id, pub))),
+      },
     };
   }
   return area ? { ...area.centre, isPub: false, price: null } : null;
