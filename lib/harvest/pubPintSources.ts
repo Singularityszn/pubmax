@@ -94,6 +94,12 @@ const guinnessMapTowns = [
   "tonbridge", "torpoint", "troon", "twickenham", "upminster", "wallasey", "walton-on-thames", "warrington",
   "warwick", "wembley", "west-malling", "weymouth", "whitstable", "wilmslow", "windermere", "windsor", "winsford",
   "wolverhampton", "woodstock", "wrexham", "york",
+  // Further UK towns matched by postcode, street and venue.
+  "ashford", "battle", "bournemouth", "bridport", "broadway", "bury-saint-edmunds", "chipping-norton", "corwen",
+  "crackington-haven", "craigavon", "derry", "dolgellau", "driffield", "edenbridge", "fowey", "harwich", "holywood",
+  "houghton-le-spring", "ipswich", "isle-of-bute", "isle-of-islay", "llanfairfechan", "normanton", "padstow",
+  "royal-hillsborough", "saint-helens", "scarborough", "stroud", "wadebridge", "wakefield", "washington",
+  "waterlooville", "worcester",
 ].join("|");
 
 const publicReport = {

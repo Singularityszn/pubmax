@@ -15,6 +15,15 @@ const report = {
   evidence: { display: "£5.50 a pint", price: 5.50, at: observedAt, zero: false },
 };
 
+it("recognises additional UK towns after checks against local street names", () => {
+  for (const place of ["ashford", "isle-of-islay", "saint-helens", "royal-hillsborough"]) {
+    const path = "/cheapest-guinness-in/city/" + place;
+    expect(openDataSourceUrl(sourceId, path, "discovery").pathname).toBe(path);
+    expect(() => openDataSourceUrl(sourceId, path)).toThrow();
+  }
+  expect(() => openDataSourceUrl(sourceId, "/cheapest-guinness-in/city/saint-helens-2", "discovery")).toThrow();
+});
+
 it("keeps linked UK Guinness town pages for discovery only", () => {
   const path = "/cheapest-guinness-in/city/aberdeen";
   const url = openDataSourceUrl(sourceId, path, "discovery");
