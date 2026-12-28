@@ -44,6 +44,9 @@ export function productKey(product: string, pack: string): string {
   return `${product.trim().toLowerCase().replace(/\s+/g, " ")}|${pack.trim().toLowerCase().replace(/\s+/g, " ")}`;
 }
 
+/** One invoice line: one day, one cost and one quantity of one product. The same line sent twice is one line. */
+export const costLineKey = (line: CostLineInput): string => `${line.invoiceDate}|${line.costPence}|${line.quantity}|${productKey(line.product, line.pack)}`;
+
 function wholeNumber(value: unknown, max: number): number | null {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= max ? value : null;
 }
