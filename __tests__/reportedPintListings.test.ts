@@ -15,6 +15,32 @@ const report = {
   evidence: { display: "£5.50 a pint", price: 5.50, at: observedAt, zero: false },
 };
 
+it("keeps linked UK Guinness town pages for discovery only", () => {
+  const path = "/cheapest-guinness-in/city/aberdeen";
+  const url = openDataSourceUrl(sourceId, path, "discovery");
+  expect(url.pathname).toBe(path);
+  expect(() => openDataSourceUrl(sourceId, path)).toThrow();
+  expect(isHarvestableDrinkUpdateUrl(url.href)).toBe(false);
+  for (const slug of ["aberdeen/1", "aberdeen?users", "dublin", "new-york", "aberdeen-2"]) {
+    expect(() => openDataSourceUrl(sourceId, "/cheapest-guinness-in/city/" + slug, "discovery")).toThrow();
+  }
+});
+
+it("follows the Northern Ireland directory links without expanding accepted pub evidence", () => {
+  for (const path of ["/pub/3-c-s-social-club", "/pub/reids-bar", "/pub/woodville-arms"]) {
+    const url = openDataSourceUrl("getpint-ni", path, "discovery");
+    expect(url.href).toBe("https://www.getpint.ie" + path);
+    expect(() => openDataSourceUrl("getpint-ni", path)).toThrow();
+    expect(isHarvestableDrinkUpdateUrl(url.href)).toBe(false);
+  }
+  for (const path of [
+    "/pub/reids-bar-2", "/pub/reids-bar/", "/pub/reids-bar?edit", "/pub/reids-bar?", "/pub/reids-bar#",
+    "/pub/unlisted", "/pub/reids-bar/photos",
+  ]) {
+    expect(() => openDataSourceUrl("getpint-ni", path, "discovery")).toThrow();
+  }
+});
+
 it("allows discovery of UK pub links without treating the indexes as pint reports", () => {
   for (const [id, path] of [
     [sourceId, "/sitemap.xml"], ["getpint-ni", "/sitemap.xml"],
