@@ -1,5 +1,5 @@
 import { isPlanTerminal } from "@/lib/planTerminal";
-import { readPlanShortlist } from "@/lib/planShortlistStore";
+import { readPlanShortlistBeside } from "@/lib/planShortlistStore";
 import "@/components/plan/planShortlist.css";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -66,7 +66,6 @@ type Props = {
 // Plan read and the tally share one read of the Plan row.
 const pageReads = cache(() => new Map<string, Promise<unknown>>());
 const readPlan = cache((id: string) => withPlanPageReads(pageReads(), () => planStore().read(id)));
-const readShortlist = cache((id: string) => readPlanShortlist(id));
 
 // Crew vibe tally, fail-soft: the pre-migration 503 window (or any store
 // error) reads as "no votes yet" and the page renders exactly as before.
@@ -80,8 +79,12 @@ const readVibeTally = cache(async (id: string): Promise<VibeTally | null> => {
 });
 
 // The three reads start together. Each one is awaited where the page uses it,
-// so a Plan that is gone answers without waiting for the other two.
-const startPlanReads = cache((id: string) => ({ plan: readPlan(id), shortlist: readShortlist(id), tally: readVibeTally(id) }));
+// so a Plan that is gone answers without waiting for the other two. Only a
+// Plan that is found gets its shortlist's view, because that view can save.
+const startPlanReads = cache((id: string) => {
+  const plan = readPlan(id);
+  return { plan, shortlist: readPlanShortlistBeside(id, plan.then((read) => read.status === "found")), tally: readVibeTally(id) };
+});
 
 // AN INVITE IS ONE CREW'S NIGHT, SO IT IS NOT A SEARCH RESULT.
 //
