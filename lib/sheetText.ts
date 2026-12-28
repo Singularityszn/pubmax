@@ -35,18 +35,14 @@ function separatorOf(text: string): string {
 
 /**
  * Where the quoted cell that opens at `at` closes, or -1 when that quote is a plain character.
- * A CELL OF SEVERAL LINES CLOSES ITS QUOTE AT THE END OF THE CELL. A quote that would close only at a quote in the
- * middle of a later row never opened a cell, so it cannot swallow the rows between them.
+ * A CELL CLOSES ITS QUOTE AT THE END OF THE CELL. A quote that would close only at a quote in the middle of a cell
+ * never opened one: `"Big" lager` keeps its quotes, and a stray quote cannot swallow the rows down to a later one.
  * The search stops at the first quote that is not doubled, so a sheet of quotes is still read in one pass.
  */
 function closeOf(source: string, at: number, separator: string): number {
-  let crossedLine = false;
   for (let close = at + 1; close < source.length; close += 1) {
-    const char = source[close];
-    if (char === "\n") crossedLine = true;
-    if (char !== '"') continue;
+    if (source[close] !== '"') continue;
     if (source[close + 1] === '"') { close += 1; continue; }
-    if (!crossedLine) return close;
     let after = close + 1;
     while (source[after] === " ") after += 1;
     return after >= source.length || source[after] === separator || source[after] === "\n" ? close : -1;
@@ -108,8 +104,8 @@ export function readSheetRows(text: string, separator?: string): SheetRow[] {
 
 /**
  * UTF-16 with no byte-order mark: the tabs, commas, line ends and Latin letters of a sheet put a zero byte in their
- * pair, always on the same side, and the other side never holds one. A picture or a workbook has zeros on both sides,
- * so it is never read this way.
+ * pair, always on the same side. The other side holds one only for a rare character such as \u0100, so it has an eighth
+ * as many at most. A picture or a workbook has zeros on both sides, so it is never read this way.
  */
 function unmarkedUtf16(bytes: Uint8Array): "utf-16le" | "utf-16be" | null {
   const pairs = Math.min(bytes.length, 2000) >> 1;
@@ -120,8 +116,8 @@ function unmarkedUtf16(bytes: Uint8Array): "utf-16le" | "utf-16be" | null {
     if (bytes[2 * pair] === 0) first += 1;
     if (bytes[2 * pair + 1] === 0) second += 1;
   }
-  if (first === 0 && second * 4 >= pairs) return "utf-16le";
-  return second === 0 && first * 4 >= pairs ? "utf-16be" : null;
+  if (second * 4 >= pairs && first * 8 <= second) return "utf-16le";
+  return first * 4 >= pairs && second * 8 <= first ? "utf-16be" : null;
 }
 
 function decoded(bytes: Uint8Array, encoding: string): string | null {
@@ -141,7 +137,9 @@ export function decodeSheetBytes(bytes: Uint8Array): string {
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
   if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
   const utf16 = unmarkedUtf16(bytes);
-  return (utf16 && decoded(bytes, utf16)) ?? decoded(bytes, "utf-8") ?? new TextDecoder("windows-1252").decode(bytes);
+  const wide = utf16 && decoded(bytes, utf16);
+  // No sheet holds a NUL, so text that reads with one was not UTF-16.
+  return (wide && !wide.includes("\0") ? wide : null) ?? decoded(bytes, "utf-8") ?? new TextDecoder("windows-1252").decode(bytes);
 }
 
 /** False when the text is a picture, a workbook or another file read as text: it holds bytes no sheet has. */

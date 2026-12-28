@@ -39,7 +39,8 @@ describe("the cells of a sheet", () => {
       .map((line) => line.name)).toEqual(["Guinness"]);
     // UTF-16 with no mark: every other byte is zero, which no other sheet has.
     // A short sheet of curly apostrophes has few zero bytes, and they are still all on one side.
-    for (const unmarked of ["Item\tSupplier\tPack\r\nJ\u00e4germeister\tMatthew Clark\t70 cl bottle", "Item,Pack\nA\u2019s,k\nB\u2019s,k\nC\u2019s,k\n"]) {
+    // A name with a character whose low byte is zero, such as \u0100, puts a zero on the other side.
+    for (const unmarked of ["Item\tSupplier\tPack\r\nJ\u00e4germeister\tMatthew Clark\t70 cl bottle", "Item,Pack\nA\u2019s,k\nB\u2019s,k\nC\u2019s,k\n", "Item,Pack\n\u0100le,11 gal keg\nGuinness,11 gal keg"]) {
       for (const encoding of ["utf16le", "utf16be"] as const) {
         const bytes = Buffer.from(unmarked, "utf16le");
         if (encoding === "utf16be") bytes.swap16();
@@ -70,6 +71,13 @@ describe("the cells of a sheet", () => {
     expect(readSheetText('Item,Pack\n"Guinness,keg\nMadri,keg\nPizza base,""\nPeroni,case')).toEqual([
       ["Item", "Pack"], ['"Guinness', "keg"], ["Madri", "keg"], ["Pizza base", ""], ["Peroni", "case"],
     ]);
+  });
+
+  it("keeps the quotes that are part of a name: a quote closes a cell only at the end of the cell", () => {
+    expect(readSheetText('"Big" lager,Booker,11 gal keg\n"Old" "Hen",Greene King,firkin\n"Late" , Fuller\'s,firkin')).toEqual([
+      ['"Big" lager', "Booker", "11 gal keg"], ['"Old" "Hen"', "Greene King", "firkin"], ["Late", "Fuller's", "firkin"],
+    ]);
+    expect(readSheetText(sheetCsv([['"Big" lager', '"Old" "Hen"', '"']]))).toEqual([['"Big" lager', '"Old" "Hen"', '"']]);
   });
 
   it("keeps every row when two cells open a quote that never closes on its own row", () => {
