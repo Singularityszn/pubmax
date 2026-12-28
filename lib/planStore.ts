@@ -5,6 +5,7 @@ import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 
 import { memoryPlans, planMemory, type MemoryMember, type MemoryPlan, type StoredCompletion } from "@/lib/planMemory.server";
+import { oncePerPlanRequest } from "@/lib/planRequestReads.server";
 import { cleanPlanUsualDrink } from "@/lib/planUsualDrink";
 import { clearMemoryPlanLiveLocation, memoryPlanLiveLocations, memoryPlanLiveLocationStops } from "@/lib/planLiveLocationMemory";
 import { cleanCrewName, CREW_MAX_MEMBERS, isCrewPresenceStatus } from "@/lib/crew";
@@ -937,16 +938,18 @@ export type LegacyPlanMemberIdentityResult = PlanMemberIdentityResult | { ok: fa
 export type PlanCompletionLookupResult = { ok: true; completion: PlanCompletionDTO | null } | { ok: false; error: "error" };
 export type PlanStateLookupResult = { ok: true; plan: PlanState | null } | { ok: false; error: "error" };
 
-export async function supabaseLegacyPlanExists(id: string): Promise<{ ok: true; exists: boolean } | { ok: false; error: "error" }> {
-  try {
-    const { data, error } = await requireSupabaseAdmin().from(PLANS).select("id")
-      .eq("id", id)
-      .is("social_owner_account_id", null)
-      .maybeSingle();
-    return error ? { ok: false, error: "error" } : { ok: true, exists: Boolean(data) };
-  } catch {
-    return { ok: false, error: "error" };
-  }
+export function supabaseLegacyPlanExists(id: string): Promise<{ ok: true; exists: boolean } | { ok: false; error: "error" }> {
+  return oncePerPlanRequest(`legacy-plan:${id}`, async () => {
+    try {
+      const { data, error } = await requireSupabaseAdmin().from(PLANS).select("id")
+        .eq("id", id)
+        .is("social_owner_account_id", null)
+        .maybeSingle();
+      return error ? { ok: false, error: "error" } : { ok: true, exists: Boolean(data) };
+    } catch {
+      return { ok: false, error: "error" };
+    }
+  });
 }
 
 async function supabaseLegacyPlanMemberSeat(id: string, rawToken: string): Promise<{ ok: true; seat: PlanMemberSeat | null } | { ok: false; error: "error" | "not_found" }> {
@@ -954,11 +957,11 @@ async function supabaseLegacyPlanMemberSeat(id: string, rawToken: string): Promi
     const boundary = await supabaseLegacyPlanExists(id);
     if (!boundary.ok) return boundary;
     if (!boundary.exists) return { ok: false, error: "not_found" };
-    const { data, error } = await requireSupabaseAdmin().from(MEMBERS)
+    const { data, error } = await oncePerPlanRequest(`plan-seats:${id}`, async () => requireSupabaseAdmin().from(MEMBERS)
       .select("id,token_hash,joined_at,can_collaborate,user_id")
       .eq("plan_id", id)
       .is("membership_revoked_at", null)
-      .order("joined_at").order("id");
+      .order("joined_at").order("id"));
     if (error) return { ok: false, error: "error" };
     const rows = data ?? [];
     const index = rows.findIndex((member) => member.token_hash === hashPlanMemberToken(rawToken.trim()));
@@ -1157,18 +1160,10 @@ export async function legacyPlanMemberIdentityResult(id: string, rawToken: unkno
 export async function planStateResult(id: string): Promise<PlanStateLookupResult> {
   if (!isPlanId(id)) return { ok: true, plan: null };
   if (!isSupabaseConfigured()) return { ok: true, plan: await memoryPlanStore.get(id) };
-  try {
-    const { data, error } = await requireSupabaseAdmin().from(PLANS).select("id")
-      .eq("id", id)
-      .is("social_owner_account_id", null)
-      .maybeSingle();
-    if (error) return { ok: false, error: "error" };
-    if (!data) return { ok: true, plan: null };
-    const plan = await supabasePlanStore.get(id);
-    return plan ? { ok: true, plan } : { ok: false, error: "error" };
-  } catch {
-    return { ok: false, error: "error" };
-  }
+  // The row read keeps the legacy boundary itself, so it is also the existence check.
+  const result = await supabasePlanStore.read(id);
+  if (result.status === "unavailable") return { ok: false, error: "error" };
+  return { ok: true, plan: result.status === "found" ? result.state : null };
 }
 
 /** Reads a Crew-bound Plan only after Social authority supplied its stable owner account. */

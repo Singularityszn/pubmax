@@ -16,7 +16,7 @@
 
 import { parseOpenCrawlTags, type OpenCrawlTag } from "@/lib/openCrawlTags";
 import { CREW_MAX_MEMBERS } from "@/lib/crew";
-import { PLAN_STOP_MAX } from "@/lib/plan";
+import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { londonDateTimeInputToIso } from "@/lib/planIntake";
 import { isNonPublicVenue } from "@/lib/venueKindFilters";
 import { isRecord } from "@/lib/isRecord";
@@ -302,7 +302,7 @@ export function planStopsFromStory(
     if (isNonPublicVenue({ venueId, name: venueName })) continue;
     seen.add(venueId);
     out.push({ venueId, venueName });
-    if (out.length === PLAN_STOP_MAX) break;
+    if (out.length === MAX_PLAN_STOP_COUNT) break;
   }
   return out;
 }

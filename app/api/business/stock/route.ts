@@ -4,7 +4,7 @@
 //   POST   { venueId, line }                  -> 201 { added }   one line
 //   POST   { venueId, fromInvoices: true }    -> 201 { added }   the pub's confirmed invoice products
 //   POST   { venueId, id, key, move }         -> 201 { line }    a delivery or waste: { kind, tenths, note?, key }
-//   PATCH  { venueId, id, key, countTenths, seen? } -> 200 { line }   a count, saved as the operator goes
+//   PATCH  { venueId, id, key, countTenths, seen?, attempt? } -> 200 { line }   a count, saved as the operator goes
 //   PATCH  { venueId, id, line }              -> 200 {}
 //   DELETE { venueId, id }                    -> 200 { removed }
 // We draft the order. The pub sends it: no route here contacts a supplier.
@@ -16,6 +16,9 @@
 // `seen` is the line's `lastMove` as the screen read it. When the line has moved since by anything but a sale, the
 // count is not saved and the answer is 409 STOCK_CHANGED with the line as it is now in `details.line`. A sale never
 // refuses a count: during service a drink goes on a tab between a read and a count.
+// `attempt` names one attempt to save a count: `count:` and 8 or more letters, digits and `._-`. The same attempt sent
+// again answers 200 with the line as it is now and saves nothing more, whatever moved since. So 409 always means that
+// nothing was saved. A count with no `attempt` is a new count each time.
 // Before migration 0344 the list and its counts work, a line's moves read `ready: false` and a move answers 503 STOCK_NOT_READY.
 
 import { publicApiError } from "@/lib/apiError";
@@ -24,7 +27,7 @@ import { boundedJson } from "@/lib/boundedRequest.server";
 import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
 import { addStockFromInvoices, countStockLine, readBusinessStock, readStockMoves, recordStockMove } from "@/lib/businessStock.server";
 import { log } from "@/lib/log";
-import { cleanSeenMove, cleanStockLine, cleanStockTenths, STOCK_LINES_MAX } from "@/lib/pubStock";
+import { cleanCountAttempt, cleanSeenMove, cleanStockLine, cleanStockTenths, STOCK_LINES_MAX } from "@/lib/pubStock";
 import { pubStockStore, stockNotReady } from "@/lib/pubStockStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 
@@ -105,13 +108,14 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function PATCH(request: Request): Promise<Response> {
-  return change(request, async (venueId, { id, key, countTenths, seen, line }, accountId) => {
+  return change(request, async (venueId, { id, key, countTenths, seen, attempt, line }, accountId) => {
     if (typeof id !== "string" || !LINE_ID.test(id)) return NO_LINE();
     if (line === undefined) {
       const count = cleanStockTenths(countTenths, 0);
       const last = seen === undefined ? undefined : cleanSeenMove(seen);
-      if (count === null || last === null || !isLineKey(key)) return publicApiError("Send the count.", "INVALID_REQUEST", 400);
-      const outcome = await countStockLine(venueId, accountId, id, key, count, last);
+      const tried = attempt === undefined ? undefined : cleanCountAttempt(attempt);
+      if (count === null || last === null || tried === null || !isLineKey(key)) return publicApiError("Send the count.", "INVALID_REQUEST", 400);
+      const outcome = await countStockLine(venueId, accountId, id, key, count, last, tried);
       if (outcome === "missing") return NO_LINE();
       return "stale" in outcome
         ? publicApiError("That line has changed. Check the new figure.", "STOCK_CHANGED", 409, { details: { line: outcome.stale } })

@@ -1,5 +1,6 @@
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import type { NearPriceTrustItem } from "@/lib/nearPriceTrustEvidence";
-import { isUkBaseId, type UkBasePub } from "@/lib/ukBasePubs";
+import type { UkBasePub } from "@/lib/ukBasePubs";
 import type { VenueSignal } from "@/lib/venueSignal";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
@@ -29,7 +30,7 @@ type BaseLoggedPint = Pick<NearPriceTrustItem, "venueId" | "price" | "observedAt
 /** The logged pints of the UK layer that the open map read with a sheet or with the reader's own log. */
 export function knownBasePints(signals: ReadonlyMap<string, VenueSignal> | null | undefined): BaseLoggedPint[] {
   return [...(signals ?? [])].flatMap(([venueId, signal]): BaseLoggedPint[] => {
-    if (!isUkBaseId(venueId)) return [];
+    if (!isNationalBaseVenueId(venueId)) return [];
     const day = (at: number | null | undefined) => (at ? new Date(at).toISOString() : null);
     if (signal.latestContributorPrice !== null) {
       const confirmed = signal.communityCorroborated === false ? {} : { confirmed: true as const };

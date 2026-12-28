@@ -2,16 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { moment } from "@/components/business/moment";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { discardBody } from "@/lib/responseBody";
 
 export type BusinessRead<T> = {
   /** The last answer, kept on screen while a later read fails. */
   data: T | null;
-  /** When the read that gave `data` began. Zero before the first answer. */
-  from: number;
   /** When the last read ended. Zero before the first. Each read that ends gives a later time, also two in one millisecond. */
   at: number;
+  /** The `moment` the read that gave `data` was asked for. Zero before the first. A change saved before it is in `data`. */
+  began: number;
   failed: boolean;
   /** Read again now. */
   refresh: () => void;
@@ -24,7 +25,7 @@ export type BusinessRead<T> = {
  * While `paused` nothing is read, and the read starts again at once when the pause ends.
  */
 export function useBusinessRead<T>(path: string, everyMs: number | null, behindOthers = false, paused = false): BusinessRead<T> {
-  const [state, setState] = useState<{ path: string; data: T | null; from: number; at: number; failed: boolean }>({ path, data: null, from: 0, at: 0, failed: false });
+  const [state, setState] = useState<{ path: string; data: T | null; at: number; began: number; failed: boolean }>({ path, data: null, at: 0, began: 0, failed: false });
   const [turn, setTurn] = useState(0);
   const refresh = useCallback(() => setTurn((current) => current + 1), []);
   const change = useCallback((next: (data: T) => T) =>
@@ -34,12 +35,10 @@ export function useBusinessRead<T>(path: string, everyMs: number | null, behindO
     if (paused) return;
     const controller = new AbortController();
     // Two reads can be out at once: the timer's and the one for a page that shows again. The answer of the read that
-    // began later is the newer one, whichever lands first, so an answer from before it is dropped.
-    let begun = 0;
+    // was asked for later is the newer one, whichever lands first, so an answer from before it is dropped.
     let shown = 0;
     const read = async () => {
-      const mine = begun += 1;
-      const from = Date.now();
+      const began = moment();
       let data: T | null = null;
       try {
         const response = await authedActionFetch(path, { signal: controller.signal }, { requiresIdentity: true });
@@ -48,12 +47,12 @@ export function useBusinessRead<T>(path: string, everyMs: number | null, behindO
       } catch {
         // The state below says so. The next turn tries again.
       }
-      if (controller.signal.aborted || mine < shown) return;
-      shown = mine;
-      setState((held) => {
-        const kept = held.path === path ? held : null;
-        return { path, data: data ?? kept?.data ?? null, from: data === null ? kept?.from ?? 0 : from, at: Math.max(Date.now(), held.at + 1), failed: data === null };
-      });
+      if (controller.signal.aborted || began < shown) return;
+      shown = began;
+      setState((held) => ({
+        path, data: data ?? (held.path === path ? held.data : null), at: Math.max(Date.now(), held.at + 1),
+        began: data !== null ? began : held.path === path ? held.began : 0, failed: data === null,
+      }));
     };
     void read();
     const onShow = () => { if (!document.hidden) void read(); };
@@ -67,5 +66,5 @@ export function useBusinessRead<T>(path: string, everyMs: number | null, behindO
   }, [path, everyMs, behindOthers, paused, turn]);
 
   const current = state.path === path;
-  return { data: current ? state.data : null, from: current ? state.from : 0, at: state.at, failed: current && state.failed, refresh, change };
+  return { data: current ? state.data : null, at: state.at, began: current ? state.began : 0, failed: current && state.failed, refresh, change };
 }
