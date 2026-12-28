@@ -28,9 +28,15 @@ const drinkCount = (lines: readonly TabLine[]) => {
 };
 
 /** What to tell the person about a change that was not written. It names the tab, which may not be on screen. */
-function troubleLine(trouble: TabTrouble): string {
+function troubleLine(trouble: TabTrouble, money: (pence: number) => string): string {
   const { label, status } = trouble.tab;
   if (trouble.kind === "failed") return `${label}: ${trouble.message}`;
+  if (trouble.kind === "price") {
+    const changed = trouble.lines.map((line) => (line.now === null
+      ? `${line.field} is no longer on your price list.`
+      : `${line.field} is now ${money(line.now)}, not ${money(line.was)}.`));
+    return `${label}: ${changed.join(" ")} Nothing was added.`;
+  }
   if (status === "open") return `${label} has changed. Check it, and add your round again if it’s missing.`;
   return `${label} ${status === "void" ? "was voided" : "is closed"}. That change was not saved.`;
 }
@@ -72,6 +78,10 @@ function TabsBoard({ board, tabs, shown, onPrices }: { board: Board; tabs: NonNu
   const tab = tabs.open.find((row) => row.id === opened?.id) ?? null;
   // The list names every tab with a change that was not written. A tab's own view tells of that tab only.
   const troubles = board.troubles.filter((trouble) => !tab || trouble.tab.id === tab.id);
+  // The pub's price moved under this phone. The list is read again now, so the next tap shows the price it saves at.
+  const priced = board.troubles.some((trouble) => trouble.kind === "price");
+  const readPrices = prices.refresh;
+  useEffect(() => { if (priced) readPrices(); }, [priced, readPrices]);
 
   // The heading of the view takes focus when the view changes, so a keyboard and a screen reader follow the person.
   const section = useRef<HTMLElement>(null);
@@ -152,8 +162,13 @@ function TabsBoard({ board, tabs, shown, onPrices }: { board: Board; tabs: NonNu
         <div className="businessTabTroubles">
           {troubles.map((trouble) => (
             <div key={trouble.tab.id} className="businessRetry" role="alert">
-              <p>{troubleLine(trouble)}</p>
+              <p>{troubleLine(trouble, money)}</p>
               {trouble.kind === "failed" && trouble.again ? <Button shape="pill" type="button" variant="secondary" onClick={trouble.again}>Try again</Button> : null}
+              {trouble.kind === "price" && trouble.add ? (
+                <Button shape="pill" type="button" variant="secondary" onClick={trouble.add}>
+                  {trouble.lines.length === 1 && trouble.lines[0]!.now !== null ? `Add at ${money(trouble.lines[0]!.now)}` : "Add at these prices"}
+                </Button>
+              ) : null}
             </div>
           ))}
         </div>
@@ -328,6 +343,7 @@ function TabDrinks({ prices, checking, currency, lines, onAdd }: {
   const found = drinks.filter((drink) => drink.field.toLowerCase().includes(typed.trim().toLowerCase()));
   return (
     <>
+      {prices.failed ? <p role="status">These prices may be out of date.</p> : null}
       {drinks.length >= FIND_FROM ? (
         <label className="businessField">
           Find a drink

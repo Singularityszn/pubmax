@@ -20,7 +20,7 @@ describe("one change to a tab", () => {
       // The same drink at the same price raises the line. A new price is a new line, and so is another serving.
       [[GUINNESS], { type: "add", lines: [{ ...GUINNESS, quantity: 3 }, { ...GUINNESS, unitPence: 650 }, HALF] },
         open({ ...GUINNESS, quantity: 5 }, { ...GUINNESS, unitPence: 650 }, HALF)],
-      [[GUINNESS, WINE], { type: "quantity", line: 1, quantity: 4 }, open(GUINNESS, { ...WINE, quantity: 4 })],
+      [[GUINNESS, WINE], { type: "quantity", line: 0, quantity: 1 }, open({ ...GUINNESS, quantity: 1 }, WINE)],
       [[GUINNESS, WINE], { type: "remove", line: 0 }, open(WINE)],
       [[GUINNESS], { type: "close" }, { status: "closed", lines: [GUINNESS] }],
       [[GUINNESS], { type: "void" }, { status: "void", lines: [GUINNESS] }],
@@ -33,6 +33,8 @@ describe("one change to a tab", () => {
     const tab = open(GUINNESS);
     const full = open(...Array.from({ length: TAB_LINES_MAX }, (_, at) => ({ ...WINE, field: `Wine ${at}` })));
     expect(changeTab(tab, { type: "quantity", line: 1, quantity: 2 })).toBe(tab);
+    // More of a drink is a round, and a round is an add: a quantity only goes down.
+    for (const quantity of [GUINNESS.quantity, GUINNESS.quantity + 1]) expect(changeTab(tab, { type: "quantity", line: 0, quantity })).toBe(tab);
     expect(changeTab(tab, { type: "remove", line: 1 })).toBe(tab);
     expect(changeTab(tab, { type: "add", lines: [{ ...GUINNESS, quantity: 998 }] })).toBe(tab);
     expect(changeTab(full, { type: "add", lines: [GUINNESS] })).toBe(full);

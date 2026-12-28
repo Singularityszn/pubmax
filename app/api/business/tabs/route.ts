@@ -4,8 +4,12 @@
 //   POST  { venueId, key, label }                 -> 201 { tab }        opens a tab for a place in the pub
 //   PATCH { venueId, key, id, revision, change }  -> 200 { tab }
 //     change: { type: "add", lines: [{ field, name, quantity, unitPence }] }   a round
-//           | { type: "quantity", line, quantity } | { type: "remove", line }  `line` is its place on the tab
+//           | { type: "quantity", line, quantity } | { type: "remove", line }  `line` is its place on the tab. `quantity` only lowers.
 //           | { type: "close" } | { type: "void" }
+// THE PUB'S PRICE LIST PRICES A ROUND. `unitPence` is the price the phone showed. When the list holds another
+// price for a drink of the round, or no longer holds the drink, the answer is 409 PRICE_CHANGED with
+// `details.prices: [{ field, unitPence }]` (the price now, or null) and nothing is written. The person agrees
+// to the new price, and the phone sends the round at it as a new attempt. So one drink can be on a tab at two prices.
 // `key` is a uuid the phone makes once for each attempt and sends again on every retry. An attempt that
 // arrives twice is written once: the repeat answers the tab as it stands, like the first answer did.
 // A change names the revision it read. When another phone changed the tab first, or the tab is no longer
@@ -104,6 +108,8 @@ export async function PATCH(request: Request): Promise<Response> {
           answer.tab.status === "open" ? "This tab changed on another phone. Here it is now." : "This tab is no longer open. Here it is now.",
           "TAB_CHANGED", 409, { details: { tab: answer.tab } },
         );
+      case "priced":
+        return publicApiError("A price has changed. Nothing was added.", "PRICE_CHANGED", 409, { details: { prices: answer.prices } });
       case "refused":
         return publicApiError("That tab cannot take this change.", "INVALID_TAB_CHANGE", 400);
       case "missing":
