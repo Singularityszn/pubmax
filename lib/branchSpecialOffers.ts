@@ -1,9 +1,12 @@
-import { musicHall } from "@/lib/ukBaseClubs";
+import { cruz, legacyLounge, musicHall } from "@/lib/ukBaseClubs";
+import { legacyBooths } from "@/lib/clubNightOffers";
+import { cruzAppOffers } from "@/lib/northernClubOffers";
 import { musicHallDeals } from "@/lib/brightonClubOffers";
 import chain from "@/data/winter_chain_offers.json";
 import independent from "@/data/independent_pub_offers.json";
 import { reviewedOfferLocation } from "@/lib/reviewedOfferLocations";
 import craftUnion from "@/data/craft_union_offers.json";
+import { branchMultiBuys, multiBuyVenueIds } from "@/lib/branchMultiBuys";
 
 type SpecialOfferBranch = {
   name: string;
@@ -28,7 +31,10 @@ const specialOfferEntries = branchEntries.flatMap<[string, SpecialOfferBranch]>(
   return [[location?.venueId ?? id, branch]];
 });
 
-export const untimedDealVenueIds = [musicHall.id, ...Object.keys(craftUnion.branches), ...specialOfferEntries.map(([id]) => id)];
+export const untimedDealVenueIds = [...new Set([
+  musicHall.id, cruz.id, legacyLounge.id, ...Object.keys(craftUnion.branches),
+  ...specialOfferEntries.map(([id]) => id), ...multiBuyVenueIds,
+])];
 
 export type UntimedDeal = { title: string; terms: string; url?: string };
 
@@ -38,7 +44,7 @@ export type UntimedBranchOffers = {
   checkedAt: string;
   notice: string;
   venueName?: string;
-  deals: UntimedDeal[];
+  deals: (UntimedDeal & { choices?: string[] })[];
   chainTerms?: { text: string; source: string };
   source?: string;
 };
@@ -48,6 +54,8 @@ const independentBranches = new Map(specialOfferEntries);
 
 export function untimedBranchOffers(venueId: string): UntimedBranchOffers | undefined {
   if (venueId === musicHall.id) return musicHallDeals;
+  if (venueId === cruz.id) return cruzAppOffers;
+  if (venueId === legacyLounge.id) return legacyBooths;
   const branch = chainBranches.get(venueId);
   if (branch) {
     return {
@@ -63,5 +71,11 @@ export function untimedBranchOffers(venueId: string): UntimedBranchOffers | unde
     };
   }
   const own = independentBranches.get(venueId);
-  return own && { checkedAt: own.checkedAt, notice: independent.notice, deals: own.offers, source: own.source };
+  const bundles = branchMultiBuys(venueId);
+  if (!own) return bundles;
+  // The North Western also has a separate Beck’s offer on this same menu.
+  if (bundles && own.source === bundles.source && own.checkedAt === bundles.checkedAt) {
+    return { ...bundles, deals: [...bundles.deals, ...own.offers] };
+  }
+  return { checkedAt: own.checkedAt, notice: independent.notice, deals: own.offers, source: own.source };
 }

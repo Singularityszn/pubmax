@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
-import { musicHall, oculist, reviewedClubs, roxy } from "@/lib/ukBaseClubs";
+import { isClubMenuPrice, musicHall, oculist, reviewedClubs, roxy } from "@/lib/ukBaseClubs";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { readHarvestOverlayPrices } from "@/lib/harvestOverlayPrices.server";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
@@ -49,11 +49,107 @@ it("keeps the nine Popworld menus and Rosies on their own branch and document da
   }
 });
 
+it("matches Lucky Voice to Holborn only while the raw map gaps and coordinates agree", () => {
+  const id = "venue-uk-n9712566017";
+  const osmId = "node/9712566017";
+  const snapshot = sources.find((v) => v.osmId === osmId);
+  expect(snapshot).toMatchObject({ name: "Lucky Voice", address: null, website: null, postcode: null });
+  const [branch] = reviewedClubRows(venues, [], new Set()).filter((v) => v.osmId === osmId);
+  expect(branch).toMatchObject({ name: "Lucky Voice Holborn", address: "84, Chancery Lane, London, WC2A 1DL" });
+  const row = {
+    venueId: id, osmId, name: "Lucky Voice Holborn", postcode: "WC2A 1DL", lat: 51.51583, lng: -0.11201,
+    menuOnly: true, sourceUrl: "https://www.luckyvoice.com/documents/6a0acdc819f14aa256a053a4",
+  };
+  expect(clubMenuMatch(row, snapshot!)).toBe(true);
+  for (const change of [
+    { name: "Lucky Voice Soho" }, { postcode: "WC2A 1DL" }, { address: "84 Chancery Lane" },
+    { website: "https://www.luckyvoice.com/bars/islington" }, { lat: 51.5159 },
+  ]) expect(clubMenuMatch(row, { ...snapshot, ...change })).toBe(false);
+  expect(clubMenuMatch({ ...row, osmId: "node/331880875" }, snapshot!)).toBe(false);
+  expect(clubMenuMatch({ ...row, postcode: "N1 1XS" }, snapshot!)).toBe(false);
+  expect(searchUkNationalPubs("WC2A 1DL", 8, undefined, true, "map").hits.map((hit) => hit.id)).toContain(id);
+});
+
+it("keeps Holborn sharing, mixer and single drink totals distinct on the club menu", async () => {
+  const { drinkMenu, listedPrice } = await readHarvestOverlayPrices("venue-uk-n9712566017", []);
+  expect(listedPrice).toBeUndefined();
+  expect(drinkMenu).toHaveLength(237);
+  expect(drinkMenu?.every((v) => v.provenance.menuOnly && v.provenance.observedAt === "2026-05-14")).toBe(true);
+  expect(drinkMenu?.filter((v) => v.servingSize === "6 shots")).toHaveLength(20);
+  expect(drinkMenu?.filter((v) => v.servingSize === "Bucket (8)")).toHaveLength(13);
+  expect(drinkMenu?.filter((v) => v.servingSize === "Mixer")).toHaveLength(4);
+  expect(drinkMenu).toEqual(expect.arrayContaining([
+    expect.objectContaining({ name: "Modelo", servingSize: "330ml", priceGbp: 6.3 }),
+    expect.objectContaining({ name: "Modelo", servingSize: "Bucket (8)", priceGbp: 45 }),
+    expect.objectContaining({ name: "Belvedere 10", servingSize: "Bottle", priceGbp: 590 }),
+    expect.objectContaining({ name: "Red Bull, Sugarfree & Flavours", servingSize: "Mixer", priceGbp: 3 }),
+    expect.objectContaining({ name: "Red Bull, Sugarfree & Flavours", servingSize: "Not stated", priceGbp: 4.5 }),
+    expect.objectContaining({ name: "Soda Pop", category: "alcohol-free", priceGbp: 9.95 }),
+  ]));
+});
+
+it("checks Out Out against the map source before using the operator street number", () => {
+  const id = "way/1206221413";
+  const found = reviewedClubRows(sources, [], new Set()).find((row) => row.osmId === id);
+  expect(found).toMatchObject({ name: "Out Out Ibiza", address: "11 The Parade, Plymouth, PL1 2JL" });
+  const changed = sources.map((v) => v.osmId === id ? { ...v, address: "12 The Parade, Plymouth, PL1 2JL" } : v);
+  expect(() => reviewedClubRows(changed, [], new Set())).toThrow(/Out Out Ibiza/);
+});
+
+it("keeps each nightclub menu on its own page and out of the pub prices", async () => {
+  for (const [id, drink, amount, size] of [
+    ["venue-uk-w279397331", "CRISTAL", 350, "Bottle"],
+    ["venue-uk-n2396355960", "Lychee Martini", 14, "Not stated"],
+    ["venue-uk-n6408554943", "Whispering Angel", 60, "Bottle"],
+    ["venue-uk-w1209423102", "Sonny's Sidecar", 15, "Not stated"],
+  ] as const) {
+    const venue = reviewedClubs.find((club) => club.id === id);
+    if (!venue || !("menu" in venue)) throw new Error(id);
+    const { listedPrice, drinkMenu } = await readHarvestOverlayPrices(id, []);
+    expect(listedPrice).toBeUndefined();
+    expect(drinkMenu?.every((item) => item.provenance.menuOnly && item.provenance.sourceUrl === venue.menu)).toBe(true);
+    expect(drinkMenu?.find((item) => item.name === drink && item.servingSize === size)?.priceGbp).toBe(amount);
+    expect(searchUkNationalPubs(venue.postcode, 20, undefined, true, "map").hits.some((v) => v.id === id)).toBe(true);
+  }
+});
+
+it("rejects another branch, a changed address and incorrect servings on the four online menus", () => {
+  for (const [id, label, category, size] of [
+    ["venue-uk-w279397331", "CÎROC MAGNUM", "vodka", "Magnum with two mixer carafes"],
+    ["venue-uk-n2396355960", "Virgin Colada", "alcohol-free", "Not stated"],
+    ["venue-uk-n6408554943", "Jäger Bomb x 3", "shot", "3 shots"],
+    ["venue-uk-w1209423102", "The Macallan Double Cask 12 Year Old", "whisky", "25ml"],
+  ] as const) {
+    const club = reviewedClubs.find((item) => item.id === id);
+    if (!club || !("menu" in club)) throw new Error(id);
+    const snapshot = sources.find((item) => item.osmId === club.osmId);
+    if (!snapshot) throw new Error(club.osmId);
+    const row = {
+      venueId: id, osmId: club.osmId, name: club.name, postcode: club.postcode,
+      lat: Number(club.lat.toFixed(5)), lng: Number(club.lng.toFixed(5)),
+      publisher: club.publisher, sourceUrl: club.menu, lane: "site-harvest", menuOnly: true,
+      observedAt: club.checkedAt, drinkLabel: label, servingSize: size, category,
+    };
+    expect(clubMenuMatch(row, snapshot)).toBe(true);
+    expect(clubMenuMatch(row, { ...snapshot, address: "Another building" })).toBe(false);
+    expect(isClubMenuPrice(row)).toBe(true);
+    for (const changed of [
+      { venueId: "venue-uk-n632694398" }, { menuOnly: false }, { sourceUrl: musicHall.menu },
+      { servingSize: "Pint" }, { priceColumn: 1 }, { observedAt: "2025-12-27" },
+    ]) expect(isClubMenuPrice({ ...row, ...changed })).toBe(false);
+  }
+});
+
 it("selects only the reviewed nightclub objects and stops if the evidence changes", () => {
   expect(reviewedClubRows(venues, [], new Set()).map((row) => row.osmId)).toEqual([
     musicHall.osmId, oculist.osmId, roxy.osmId,
     "way/32005713", "way/120290879", "node/253847604", "way/118215170", "way/120680604",
-    "node/5562950662", "way/168803972", "node/6535979845", "node/13860435210", "node/6584073300",
+    "node/5562950662", "way/168803972", "node/6535979845", "node/13860435210", "node/6584073300", "node/9712566017",
+    "way/566220179", "node/5832926287",
+    "node/5318342497", "node/9209792498", "node/11068119080",
+    "node/6871293504", "way/1206221413",
+    "way/279397331", "node/2396355960", "node/6408554943", "way/1209423102",
+    "way/1247828048", "way/1041627288", "node/159280620", "way/145609322", "node/59740821",
   ]);
   for (const change of [
     { kind: "bar" }, { amenity: "social_club" }, { name: "Different club" }, { postcode: "BN1 1AN" },

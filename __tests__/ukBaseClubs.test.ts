@@ -45,6 +45,22 @@ it("refuses a borrowed club menu, an unverified date or an invented serving", ()
   ]) expect(parseUkPriceBundleRows([{ ...row, ...change }])).toEqual([]);
 });
 
+it("rejects a Holborn drink on another menu, as a pint or outside the printed section", () => {
+  const drink = {
+    ...pint, venueId: "venue-uk-n9712566017", name: "Lucky Voice Holborn", publisher: "luckyvoice.com",
+    sourceUrl: "https://www.luckyvoice.com/documents/6a0acdc819f14aa256a053a4", observedAt: "2026-05-14",
+    category: "alcohol-free", drinkLabel: "Soda Pop", priceGbp: 9.95, servingSize: "Non-alcoholic cocktail",
+  };
+  const rows = parseUkPriceBundleRows([drink]);
+  expect(venueDisplayMenuUpdates(rows)).toHaveLength(1);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  for (const change of [
+    { venueId: "venue-uk-n331880875" }, { category: "beer", servingSize: "Pint" },
+    { drinkLabel: "Modelo" }, { servingSize: "Mixer" }, { sourceUrl: "https://www.luckyvoice.com/bars/holborn" },
+    { observedAt: "2026-12-27" }, { menuOnly: false },
+  ]) expect(parseUkPriceBundleRows([{ ...drink, ...change }])).toEqual([]);
+});
+
 describe("UK club locations", () => {
   it("keeps the club kind on the map, in search and on a cold visit, without a pint pin", () => {
     const pubs = parseUkBaseShard({

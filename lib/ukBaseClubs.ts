@@ -1,3 +1,6 @@
+import { akademia, akademiaServing } from "@/lib/akademiaClubMenu";
+import { holborn, holbornServing } from "@/lib/holbornClubMenu";
+import { independentClubMenus, independentClubServing } from "@/lib/independentClubMenus";
 import { regionalClubMenus, regionalClubServing } from "@/lib/regionalClubMenus";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 
@@ -35,7 +38,97 @@ export const roxy = {
   menu: "https://www.theroxy.co.uk/food-and-drink",
 } as const;
 
-export const reviewedClubs = [musicHall, oculist, roxy, ...regionalClubMenus] as const;
+// Both operators confirm the street and postcode. Neither map object
+// supplied a website. Stop the import if a later snapshot supplies one.
+export const acapulco = {
+  id: "venue-uk-w566220179", osmId: "way/566220179", name: "Acapulco",
+  address: "3, Waterhouse Street, Halifax, HX1 1XX", shortAddress: "3 Waterhouse Street, HX1\u00a01XX",
+  city: "Halifax", postcode: "HX1 1XX", lat: 53.7237196, lng: -1.8620274,
+  sourceWebsite: null, website: "https://acapulcohalifax.com/", checkedAt: "2026-12-27T06:44:22.009Z",
+} as const;
+
+export const cruz = {
+  id: "venue-uk-n5832926287", osmId: "node/5832926287", name: "Cruz 101",
+  address: "101, Princess Street, Manchester, M1 6DD", shortAddress: "101 Princess Street, M1\u00a06DD",
+  city: "Manchester", postcode: "M1 6DD", lat: 53.4771968, lng: -2.239319,
+  sourceWebsite: null, website: "https://www.cruz101.com/", checkedAt: "2026-12-27T06:44:26.813Z",
+} as const;
+
+// Neither map record supplied a website. The operator must name the same branch.
+export const axm = {
+  id: "venue-uk-n5318342497", osmId: "node/5318342497", name: "AXM",
+  address: "90, Glassford Street, Glasgow, G1 1UR", shortAddress: "90 Glassford Street, G1\u00a01UR",
+  city: "Glasgow", postcode: "G1 1UR", lat: 55.8595223, lng: -4.2484725,
+  sourceWebsite: null, website: "https://axmclubglasgow.com/axm/", checkedAt: "2026-12-27T08:55:32.432Z",
+} as const;
+
+export const tropicana = {
+  id: "venue-uk-n9209792498", osmId: "node/9209792498",
+  name: "Club Tropicana Aberdeen", sourceName: "Club Tropicana",
+  address: "70, Chapel Street, Aberdeen, AB10 1SN", shortAddress: "70 Chapel Street, AB10\u00a01SN",
+  city: "Aberdeen", postcode: "AB10 1SN", lat: 57.1455805, lng: -2.1097788,
+  sourceWebsite: null, website: "https://tropicanaaberdeen.co.uk/", checkedAt: "2026-12-27T08:55:35.105Z",
+} as const;
+
+export const legacyLounge = {
+  id: "venue-uk-n6871293504", osmId: "node/6871293504", name: "Legacy Lounge",
+  address: "44, Cambrian Road, Newport, NP20 1GA", shortAddress: "44 Cambrian Road, NP20\u00a01GA",
+  city: "Newport", postcode: "NP20 1GA", lat: 51.5890164, lng: -2.9975617,
+  sourceWebsite: null, website: "https://legacynewport.co.uk/", checkedAt: "2026-12-27T09:46:39.631Z",
+} as const;
+
+// The operator and Plymouth's premises register give number 11. Keep the
+// original map values as identity checks, separate from the neighbouring pub.
+export const outOutIbiza = {
+  id: "venue-uk-w1206221413", osmId: "way/1206221413", name: "Out Out Ibiza",
+  sourceName: "Out out Ibiza", sourceAddress: "10, Parade, Plymouth, PL1 2JL",
+  address: "11 The Parade, Plymouth, PL1 2JL", shortAddress: "11 The Parade, PL1\u00a02JL",
+  city: "Plymouth", postcode: "PL1 2JL", lat: 50.3683511, lng: -4.1360018,
+  sourceWebsite: null, website: "https://outoutibiza.com/", checkedAt: "2026-12-27T09:48:00.787Z",
+} as const;
+
+export const electrik = {
+  id: "venue-uk-w1247828048", osmId: "way/1247828048",
+  name: "Electrik Warehouse", sourceName: "ELECTRIK WAREHOUSE", city: "Liverpool",
+  address: "16, Wood Street, Liverpool, L1 4AQ", shortAddress: "16 Wood Street, L1\u00a04AQ",
+  postcode: "L1 4AQ", lat: 53.4037858, lng: -2.9811948,
+  sourceWebsite: null, website: "https://www.electrikliverpool.co.uk/", checkedAt: "2026-12-27T10:40:29.669Z",
+} as const;
+
+export const closet = {
+  id: "venue-uk-w1041627288", osmId: "way/1041627288", name: "The Closet", city: "Weymouth",
+  address: "38a, Maiden Street, Weymouth, DT4 8BA", shortAddress: "38a Maiden Street, DT4\u00a08BA",
+  postcode: "DT4 8BA", lat: 50.6078532, lng: -2.4540851,
+  sourceWebsite: null, website: "https://closetweymouth.co.uk/", checkedAt: "2026-12-27T10:49:45.281Z",
+} as const;
+
+export const casinoRooms = {
+  id: "venue-uk-n159280620", osmId: "node/159280620", name: "Casino Rooms", city: "Rochester",
+  sourceName: "Aaron P Stone's Casino Rooms", operator: "Aaron P Stones Group",
+  address: "Blue Boar Lane, ME1 1PD", shortAddress: "Blue Boar Lane, ME1\u00a01PD",
+  postcode: "ME1 1PD", lat: 51.3877615, lng: 0.5065673,
+  sourceWebsite: null, website: "https://www.casinoroomsnightclub.net/", checkedAt: "2026-12-27T10:40:02.500Z",
+} as const;
+
+export const chemistry = {
+  id: "venue-uk-w145609322", osmId: "way/145609322", name: "Club Chemistry", city: "Canterbury",
+  address: "15, Station Road East, Canterbury, CT1 2RB", shortAddress: "15 Station Road East, CT1\u00a02RB",
+  postcode: "CT1 2RB", lat: 51.2744158, lng: 1.076881,
+  sourceWebsite: null, website: "https://www.clubchemistry.co.uk/events/", checkedAt: "2026-12-27T10:41:07.275Z",
+} as const;
+
+export const orangeRooms = {
+  id: "venue-uk-n59740821", osmId: "node/59740821", name: "Orange Rooms", city: "Southampton",
+  address: "Vernon Walk, Southampton, SO15 2EJ", shortAddress: "Vernon Walk, SO15\u00a02EJ",
+  postcode: "SO15 2EJ", lat: 50.912324, lng: -1.4048315,
+  sourceWebsite: null, website: "https://www.orangerooms.co.uk/", checkedAt: "2026-12-27T10:45:08.968Z",
+} as const;
+
+export const reviewedClubs = [
+  musicHall, oculist, roxy, ...regionalClubMenus, holborn, acapulco, cruz, axm, tropicana, akademia,
+  legacyLounge, outOutIbiza, ...independentClubMenus,
+  electrik, closet, casinoRooms, chemistry, orangeRooms,
+] as const;
 export const clubMenus = reviewedClubs.filter((club) => "menu" in club);
 const menuUrls = new Set<unknown>(clubMenus.map((club) => club.menu));
 
@@ -69,9 +162,11 @@ export function isClubMenuPrice(row: Record<string, unknown>): boolean {
       row.publisher !== club.publisher || row.lane !== "site-harvest" ||
       row.menuOnly !== true || row.priceColumn !== undefined) return false;
   const size = row.servingSize;
+  if (club === holborn) return holbornServing(row);
+  if (club === akademia) return akademiaServing(row);
   if ("edition" in club) return regionalClubServing(club, row);
   if (club === roxy) return roxyServing(row.category, size);
-  if (club !== musicHall) return false;
+  if (club !== musicHall) return independentClubServing(row);
   switch (row.category) {
     case "beer":
     case "other":

@@ -7,6 +7,26 @@ import { defined } from "@/__tests__/helpers/defined";
 const now = new Date("2026-10-04T12:00:00Z");
 const base = () => slimVenueToPin({ id: "venue-osm-n1", name: "Test Arms", lat: 51.5, lng: -0.1, borough: "Camden", cheapestPrice: null });
 
+it("keeps the Terminal 2 departure pub after security and the stale Places credit off its address", () => {
+  const pub = { ...base(), id: "venue-5c11ce", name: "London's Pride", address: "Hillingdon, Greater London" };
+  const stale = "Queens Terminal, T2, Landside, Heathrow Airport, London TW6 1EW, UK";
+  const record = placesEnrichmentRecord("venue-osm-n4527208488", "ChIJVerified123", {
+    formattedAddress: stale,
+    websiteUri: "https://www.londonspride.com/",
+  }, "2026-10-04T10:28:13.596Z");
+  const shown = applyPlacesEnrichment(pub, record, now);
+  expect(shown.address).toBe("Terminal 2, after security, Heathrow Airport, London TW6 1EW");
+  expect(shown.placesContent?.formattedAddress).toBeUndefined();
+  expect(shown.placesContent?.websiteUri).toEqual(record.websiteUri);
+  expect(shown.website).toBe("https://www.londonspride.com/");
+  expect(record.formattedAddress?.value).toBe(stale);
+  expect(applyPlacesEnrichment({ ...pub, id: "venue-other" }, record, now).address).toBe(stale);
+  expect(applyPlacesEnrichment({ ...pub, name: "The Queen’s Arms" }, record, now).address).toBe(stale);
+  const newer = { ...record, formattedAddress: { ...defined(record.formattedAddress), value: "Updated address" } };
+  expect(applyPlacesEnrichment(pub, newer, now).address).toBe("Updated address");
+  expect(applyPlacesEnrichment(pub, newer, now).placesContent?.formattedAddress).toEqual(newer.formattedAddress);
+});
+
 it("publishes the copied address, website and regular hours with each field's own source and day", () => {
   const record = placesEnrichmentRecord("venue-osm-n1", "ChIJVerified123", {
     formattedAddress: "1 High Street, London",

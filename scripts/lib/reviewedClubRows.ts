@@ -9,9 +9,12 @@ type Snapshot = Record<string, unknown>;
 export function sameClubSource(row: Snapshot, club: (typeof reviewedClubs)[number]) {
   const operator = "operator" in club ? club.operator : null;
   const name = "sourceName" in club ? club.sourceName : club.name;
+  const address = "sourceAddress" in club ? club.sourceAddress : club.address;
+  const postcode = "sourcePostcode" in club ? club.sourcePostcode : club.postcode;
+  const website = "sourceWebsite" in club ? club.sourceWebsite : club.website;
   return row.osmId === club.osmId && row.kind === "club" && row.amenity === "nightclub" &&
     row.taxonomyKey === "nightclub" && row.operator === operator && row.name === name &&
-    row.website === club.website && row.address === club.address && row.postcode === club.postcode &&
+    row.website === website && row.address === address && row.postcode === postcode &&
     row.lat === club.lat && row.lng === club.lng;
 }
 
@@ -39,6 +42,6 @@ export function reviewedClubRows(
         ("sourceName" in club && nearby({ ...club, name: club.sourceName }))) {
       throw new Error(`Review the club and its menu before publishing ${club.name}`);
     }
-    return { ...source, name: club.name };
+    return { ...source, name: club.name, address: club.address };
   });
 }
