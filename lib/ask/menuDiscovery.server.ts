@@ -91,6 +91,20 @@ function offerCriteria(request: Extract<MenuSearch, { kind: "offer" | "evening" 
   return { night: request, search: { filters: ["meal"] as const, drink: "pint", meal } };
 }
 
+function matchingOfferCost(
+  entry: { title: string; terms: string },
+  search: ReturnType<typeof offerCriteria>["search"],
+  limit: number | null,
+) {
+  if (!search.filters.every(filter => matchesOfferFilter(entry, filter))) return null;
+  if (search.meal && search.meal !== "meal" && !entry.title.toLowerCase().includes(search.meal)) return null;
+  if (search.drink && search.drink !== "drink" && !entry.title.toLowerCase().includes(search.drink)) return null;
+  if (search.drink === "pint" && /\b(?:half|halves|soft drinks?|third|two[ -]thirds)\b|½/i.test(entry.title)) return null;
+  const { total } = offerFacts(entry);
+  if (limit !== null && (total === null || total > limit)) return null;
+  return total ?? Infinity;
+}
+
 async function offerSearch(ctx: AskToolContext, request: Extract<MenuSearch, { kind: "offer" | "evening" }>) {
   const { night, search } = offerCriteria(request);
   if (night && !night.meal) return eveningAnswer(ctx, night, []);
@@ -100,6 +114,9 @@ async function offerSearch(ctx: AskToolContext, request: Extract<MenuSearch, { k
   if (/\b(?:vegan|veggie|vegetarian|plant[ -]based|halal|kosher|dietary|coeliac|celiac|(?:gluten|dairy|nut|lactose|egg|soy|wheat)[ -]free|free from)\b/i.test(query)) {
     return answer("whats_on", "I couldn’t confirm that dietary requirement from the published offer terms. Check with the pub.");
   }
+  if (search.meal && (namesZeroBeer(query) || venueRequirementsInText(query).some(
+    item => item.kind === "drink" && item.match.by === "brand",
+  ))) return answer("whats_on", "I couldn’t confirm that specific drink with the meal.");
   const { dates, time } = offerWindow(query, now);
   if (/\b(?:late|midnight|noon|midday|after|before|until|till)\b/i.test(query) ||
       (!time && /\b\d{1,2}(?::\d{2}\s*(?:am|pm)?|\s*(?:am|pm))\b/i.test(query))) {
@@ -114,12 +131,9 @@ async function offerSearch(ctx: AskToolContext, request: Extract<MenuSearch, { k
       const daily = time ? [] : dayDealsForVisit(pub, date, now).map(deal => ({ ...deal, when: `${offerDayName(date, now)} · Hours unconfirmed` }));
       const entries = [...timed, ...daily];
       for (const entry of entries) {
-        if (!search.filters.every(filter => matchesOfferFilter(entry, filter))) continue;
-        if (search.meal && search.meal !== "meal" && !entry.title.toLowerCase().includes(search.meal)) continue;
-        if (search.drink && search.drink !== "drink" && !entry.title.toLowerCase().includes(search.drink)) continue;
-        const { total } = offerFacts(entry);
-        if (limit !== null && (total === null || total > limit)) continue;
-        matches.push({ total: total ?? Infinity, card: {
+        const total = matchingOfferCost(entry, search, limit);
+        if (total === null) continue;
+        matches.push({ total, card: {
           key: pub.venueId, venueId: pub.venueId, title: pub.name, place: pub.area, price: null,
           note: [entry.title, entry.when, entry.terms].join(" · "),
           provenance: { kind: "whats-on", label: pub.name, url: entry.source },

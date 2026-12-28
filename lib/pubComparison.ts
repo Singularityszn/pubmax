@@ -234,6 +234,25 @@ export function comparisonEvidenceEligible(evidence: PubComparisonEvidence): boo
   } }).standing === "listed";
 }
 
+function evidenceOrder(a: PubComparisonEvidence, b: PubComparisonEvidence) {
+  return Number(b.eligible) - Number(a.eligible)
+    || observationOrderOf(b.date) - observationOrderOf(a.date)
+    || a.pricePence - b.pricePence;
+}
+
+export function currentComparisonPrices(rows: readonly PubComparisonEvidence[]) {
+  const prices = new Map<string, PubComparisonEvidence>();
+  for (const row of rows) {
+    if (!row.eligible) continue;
+    const serving = comparisonCatalogueServing(row);
+    if (!serving) continue;
+    const key = comparisonDrinkKey({ ...row, serving });
+    const previous = prices.get(key);
+    if (!previous || evidenceOrder(row, previous) < 0) prices.set(key, row);
+  }
+  return [...prices.values()].sort((a, b) => a.pricePence - b.pricePence);
+}
+
 function compareItem(requested: PubComparisonOrderLine, venue: PubComparisonVenueInput): PubComparisonItem {
   const label = comparisonLabelKey(requested.category, requested.drinkLabel);
   const sameDrink = venue.evidence.filter((row) => row.category === requested.category
@@ -241,9 +260,7 @@ function compareItem(requested: PubComparisonOrderLine, venue: PubComparisonVenu
   const exact = sameDrink.map((row) => ({ ...row, serving: evidenceServing(row) }))
     .filter((row) => row.serving !== null && comparisonServingKey(row) === comparisonServingKey(requested))
     .map((row) => ({ ...row, eligible: comparisonEvidenceEligible(row) }))
-    .sort((a, b) => Number(b.eligible) - Number(a.eligible)
-      || observationOrderOf(b.date) - observationOrderOf(a.date)
-      || a.pricePence - b.pricePence);
+    .sort(evidenceOrder);
   const evidence = exact[0] ?? null;
   if (evidence?.eligible) return { requested, status: "matched", evidence, reason: null, lineTotalPence: evidence.pricePence * requested.quantity };
   let reason = "This drink is not recorded for this pub.";

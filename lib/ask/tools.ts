@@ -154,14 +154,18 @@ export function requirementNote(
   return [...proofs.slice(0, 2), ...unchecked, row.nearAreaNote].filter(Boolean).join(" · ");
 }
 
+function venueResultLimit(query: string, requested: unknown) {
+  const limit = requestedVenueCount(query) ?? (typeof requested === "number" ? requested : 4);
+  return Math.min(6, Math.max(1, Math.floor(limit)));
+}
+
 async function toolSearchVenues(
   args: AskToolArgs,
   ctx: AskToolContext,
 ): Promise<AskToolResult> {
   const reader = ctx.nearReader;
   const query = str(args.query) || ctx.query;
-  const limitRaw = requestedVenueCount(query) ?? (typeof args.limit === "number" ? args.limit : 4);
-  const limit = Math.min(6, Math.max(1, Math.floor(limitRaw)));
+  const limit = venueResultLimit(query, args.limit);
   try {
     const intent = askIntent(query, Boolean(reader));
     const loadedVenues = await loadConciergeVenues(ctx.cityId);

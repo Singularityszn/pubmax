@@ -20,9 +20,9 @@ import { loadVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
  */
 export async function readPubDayFacts(day: string, kind: PubDayKind, venueIds?: readonly string[]): Promise<{ status: "ready" | "degraded"; facts: PubDayFact[] }> {
   const stored = venueIds && [...new Set((await Promise.all(venueIds.map(storedVenueIds))).flat())];
-  const read = await operatorFactsStore().listPublishedForDay(day, [kind], stored);
+  const read = await operatorFactsStore().listPublishedForDay(day, [kind], stored, "day");
   // A table or room report expires within 30 minutes. Only the openings view tracks that deadline.
-  const dated = read.facts.filter((fact) => fact.kind === kind && fact.onDate === day && !fact.body?.startsWith(OPENING_PREFIX));
+  const dated = read.facts.filter((fact) => fact.kind === kind && fact.onDate === day && (kind !== "offer" || !fact.body?.startsWith(OPENING_PREFIX)));
   if (!dated.length) return { status: read.status, facts: [] };
   const aliases = await loadVenueAliasResolver();
   if (aliases.status !== "ready") return { status: "degraded", facts: [] };
@@ -37,7 +37,7 @@ export async function readPubDayFacts(day: string, kind: PubDayKind, venueIds?: 
 }
 
 export async function readPubOpenings(day: string, now: number) {
-  const read = await operatorFactsStore().listPublishedForDay(day, ["offer"]);
+  const read = await operatorFactsStore().listPublishedForDay(day, ["offer"], undefined, "openings");
   const degraded = { status: "degraded", slots: [] };
   if (read.status !== "ready") return degraded;
   const reports = read.facts.flatMap(fact => {
