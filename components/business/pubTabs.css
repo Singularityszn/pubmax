@@ -40,6 +40,10 @@
   font-size: var(--text-sm);
 }
 
+.businessTabOpen small {
+  font-weight: 400;
+}
+
 .businessTabs :is(strong, output) {
   color: var(--color-text);
   font-variant-numeric: tabular-nums;

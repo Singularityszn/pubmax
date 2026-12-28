@@ -134,7 +134,10 @@ function TabsBoard({ board, tabs, shown, onPrices }: { board: Board; tabs: NonNu
         >
           {noDrinks ?? <TabDrinks prices={prices} checking={checking} currency={tabs.currency} lines={tab.lines} onAdd={(drink) => void board.change(tab.id, () => ({
             type: "add", lines: [{ field: drink.field, name: drink.field, quantity: 1, unitPence: Math.round(drink.price * 100) }],
-          })).then((saved) => { if (saved) setAdded(`Added ${drink.field}.`); })} />}
+          })).then((saved) => {
+            // The count makes each line new, so a second one of the same drink is read out too.
+            if (saved) setAdded(`Added ${drink.field}. ${saved.lines.reduce((sum, line) => sum + (line.field === drink.field ? line.quantity : 0), 0)} on this tab.`);
+          })} />}
           <p className="sr-only" role="status">{added}</p>
         </OneTab>
       ) : (
@@ -210,11 +213,12 @@ function OpenTab({ onOpen, onOpened }: { onOpen: Board["open"]; onOpened: (tab: 
   }
   return (
     <form className="businessTabOpen" onSubmit={(event) => void submit(event)}>
-      <label className="businessField">
-        Table or place
-        <input value={label} onChange={(event) => setLabel(event.target.value)}
+      <div className="businessField">
+        <label htmlFor="business-tab-place">Table or place</label>
+        <input id="business-tab-place" value={label} onChange={(event) => setLabel(event.target.value)} aria-describedby="business-tab-place-help"
           required pattern=".*\S.*" maxLength={TAB_LABEL_MAX} placeholder="Table 4" autoComplete="off" autoFocus />
-      </label>
+        <small id="business-tab-place-help">Say where it is, not who it’s for.</small>
+      </div>
       <div className="businessActions">
         <Button shape="pill" type="submit" variant="secondary" size="large" disabled={sending}>{sending ? "Opening…" : "Open"}</Button>
         <Button shape="pill" type="button" variant="ghost" disabled={sending} onClick={() => { cancelled.current = true; setError(null); setAsking(false); }}>Cancel</Button>
