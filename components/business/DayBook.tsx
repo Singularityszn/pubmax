@@ -49,12 +49,29 @@ const NEEDS: Record<DayNeed["kind"], (count: number) => string> = {
   "stock-below-par": (count) => some(count, "stock line under par", "stock lines under par"),
 };
 const listed = new Intl.ListFormat("en-GB", { type: "conjunction" });
-/** Tenths of a pack as packs: "0.09", "0.5" or "4". */
-const packs = (tenths: number) => String(Math.round(tenths * 10) / 100);
+/** Tenths of a pack as packs, to a hundredth: 0.09, 0.5 or 4. */
+const packs = (tenths: number) => Math.round(tenths * 10) / 100;
+/** What a stock line did in the day, in words. A move too small to show as a figure is left out, and a line with none has no row. */
+const stockRows = (stock: DayStock) => stock.lines.map((line) => ({
+  name: `${line.name}, ${line.pack}`,
+  moves: ([[packs(line.soldTenths), "sold"], [packs(-line.soldTenths), "returned"], [packs(line.inTenths), "in"], [packs(line.wasteTenths), "wasted"]] as const)
+    .filter(([figure]) => figure > 0).map(([figure, word]) => `${figure} ${word}`),
+})).filter((row) => row.moves.length > 0);
+/** The detail of the day: what sold, what stock moved and what is on. Null for each part with nothing to show. */
+function detail({ tabs, stock, nights }: Book) {
+  const rows = stock.ready ? stockRows(stock) : [];
+  return {
+    sold: tabs.ready && (tabs.closed > 0 || tabs.voided > 0) ? tabs : null,
+    moved: stock.ready && (rows.length > 0 || stock.counted > 0 || stock.arrivals.orders > 0) ? { stock, rows } : null,
+    on: nights.ready && nights.nights.length > 0 ? nights.nights : null,
+  };
+}
 
 /**
  * The pub's day in one look: what the bar took, what is open, who waits, and what needs a person now.
- * A part that did not answer shows no figure, never a zero. Only the pub's operator ever sees this.
+ * A part that did not answer shows no figure, never a zero. THERE IS NO SECTION UNTIL THERE IS SOMETHING IN IT: not
+ * while the first read is out, and not for a pub whose parts have nothing to show, as before the tabs and stock
+ * tables exist. Only the pub's operator ever sees this.
  */
 export default function DayBook({ read, onGo }: {
   read: DayRead;
@@ -62,29 +79,42 @@ export default function DayBook({ read, onGo }: {
   onGo: (need: DayNeed) => void;
 }) {
   const book = read.data?.book;
+  const day = book ? <Day book={book} onGo={onGo} /> : read.failed ? (
+    <div className="businessRetry" role="status">
+      <p>We could not load today just now.</p>
+      <Button shape="pill" type="button" variant="secondary" size="sm" onClick={read.refresh}>Try again</Button>
+    </div>
+  ) : null;
+  if (!day || (book && !shows(book))) return null;
   return (
     <section className="businessDay" aria-labelledby="business-day">
       <h2 id="business-day">Today</h2>
-      {book ? <Day book={book} onGo={onGo} /> : read.failed ? (
-        <div className="businessRetry" role="status">
-          <p>We could not load today just now.</p>
-          <Button shape="pill" type="button" variant="secondary" size="sm" onClick={read.refresh}>Try again</Button>
-        </div>
-      ) : <p role="status">Loading today…</p>}
+      {day}
     </section>
   );
 }
 
+/** The parts of the day that failed, in the words of the line that says so. */
+const lostParts = ({ tabs, tables, stock, nights }: Book) => [
+  tabs.ready || !tabs.failed ? null : "your takings",
+  tables.ready || !tables.failed ? null : "your table requests",
+  stock.ready || !stock.failed ? null : "your stock",
+  nights.ready || !nights.failed ? null : "what is on",
+].filter((part): part is string => part !== null);
+// Until a drinker can ask for a table, a pub with none waiting has no figure to read.
+const tablesWaiting = ({ tables }: Book) => (tables.ready && tables.waiting !== null && (TABLE_REQUESTS_LIVE || tables.waiting > 0) ? tables.waiting : null);
+const nothingNeeds = ({ today, tabs, stock, tables, needs }: Book) => needs.length === 0 && today && tabs.ready && stock.ready && tables.ready;
+/** True when the day has a figure, a line or a row to show. */
+function shows(book: Book): boolean {
+  const { sold, moved, on } = detail(book);
+  return book.tabs.ready || tablesWaiting(book) !== null || lostParts(book).length > 0 || book.needs.length > 0 || nothingNeeds(book) || Boolean(sold || moved || on);
+}
+
 function Day({ book, onGo }: { book: Book; onGo: (need: DayNeed) => void }) {
-  const { tabs, stock, tables, needs } = book;
+  const { tabs, needs } = book;
   const money = (pence: number) => formatMoneyPence(pence, book.currency);
-  const lost = [
-    tabs.ready || !tabs.failed ? null : "your takings",
-    tables.ready || !tables.failed ? null : "your table requests",
-    stock.ready || !stock.failed ? null : "your stock",
-  ].filter((part): part is string => part !== null);
-  // Until a drinker can ask for a table, a pub with none waiting has no figure to read.
-  const waiting = tables.ready && tables.waiting !== null && (TABLE_REQUESTS_LIVE || tables.waiting > 0) ? tables.waiting : null;
+  const lost = lostParts(book);
+  const waiting = tablesWaiting(book);
   return (
     <>
       {tabs.ready || waiting !== null ? (
@@ -114,7 +144,7 @@ function Day({ book, onGo }: { book: Book; onGo: (need: DayNeed) => void }) {
             ))}
           </ul>
         </div>
-      ) : book.today && tabs.ready && stock.ready && tables.ready ? <p className="businessDayNeeds">Nothing needs you.</p> : null}
+      ) : nothingNeeds(book) ? <p className="businessDayNeeds">Nothing needs you.</p> : null}
       <More book={book} money={money} />
     </>
   );
@@ -122,16 +152,13 @@ function Day({ book, onGo }: { book: Book; onGo: (need: DayNeed) => void }) {
 
 /** The detail behind one disclosure: what sold, what stock moved and what is on. A day with none of them has no disclosure. */
 function More({ book, money }: { book: Book; money: (pence: number) => string }) {
-  const { tabs, stock, nights } = book;
-  const sold = tabs.ready && (tabs.closed > 0 || tabs.voided > 0) ? tabs : null;
-  const moved = stock.ready && (stock.lines.length > 0 || stock.counted > 0 || stock.arrivals.orders > 0) ? stock : null;
-  const on = nights.ready && nights.nights.length > 0 ? nights.nights : null;
+  const { sold, moved, on } = detail(book);
   if (!sold && !moved && !on) return null;
   return (
     <details className="businessDayMore">
       <summary>More about today</summary>
       {sold ? <Sold tabs={sold} money={money} /> : null}
-      {moved ? <Moved stock={moved} /> : null}
+      {moved ? <Moved stock={moved.stock} rows={moved.rows} /> : null}
       {on ? (
         <section aria-labelledby="business-day-on">
           <h3 id="business-day-on">On today</h3>
@@ -165,19 +192,16 @@ function Sold({ tabs, money }: { tabs: DayTabs; money: (pence: number) => string
   );
 }
 
-function Moved({ stock }: { stock: DayStock }) {
+function Moved({ stock, rows }: { stock: DayStock; rows: ReturnType<typeof stockRows> }) {
   return (
     <section aria-labelledby="business-day-stock">
       <h3 id="business-day-stock">Stock</h3>
-      {stock.lines.length > 0 ? (
+      {rows.length > 0 ? (
         <ul className="businessDayStock">
-          {stock.lines.map((line) => (
-            <li key={`${line.name}|${line.pack}`}>
-              <span>{line.name}, {line.pack}</span>
-              {line.soldTenths > 0 ? <small>{packs(line.soldTenths)} sold</small> : null}
-              {line.soldTenths < 0 ? <small>{packs(-line.soldTenths)} returned</small> : null}
-              {line.inTenths > 0 ? <small>{packs(line.inTenths)} in</small> : null}
-              {line.wasteTenths > 0 ? <small>{packs(line.wasteTenths)} wasted</small> : null}
+          {rows.map((row) => (
+            <li key={row.name}>
+              <span>{row.name}</span>
+              {row.moves.map((move) => <small key={move}>{move}</small>)}
             </li>
           ))}
         </ul>

@@ -10,13 +10,11 @@
   min-width: 0;
 }
 
-/* The section holds the room of its figures while its read is out, so less moves under it when the answer lands.
-   In one column it is as wide as the column under it (businessTonight.css). */
+/* In one column it is as wide as the column under it (businessTonight.css). */
 .businessDay {
   grid-column: 1 / -1;
   gap: var(--space-4);
   max-width: 40rem;
-  min-height: 8.5rem;
 }
 
 .businessMain .businessDay h3 {
@@ -137,6 +135,11 @@
 .businessDayMore li > strong {
   min-width: 3ch;
   color: var(--color-text);
+}
+
+/* A count of drinks and what they took are figures (docs/DESIGN_SYSTEM.md, "Monospace is for figures"). */
+.businessDayMore ol > li > :is(strong, span:last-child) {
+  font-family: var(--font-data);
 }
 
 /* Beside a till: the figures on the left, what needs a person on the right, over the page's two columns. */

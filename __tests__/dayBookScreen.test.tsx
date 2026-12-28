@@ -71,6 +71,13 @@ describe("the day book on Tonight", () => {
     const more = host.querySelectorAll("details");
     expect([more.length, more[0]!.open, more[0]!.textContent]).toEqual([1, false, expect.stringMatching(/212 drinks on 31 closed tabs\. 1 tab voided\. These sold most\..*Stout, 11 gal keg0\.91 sold4 in.*Quiz night/)]);
 
+    // A pour too small to show is not "0 sold": that move is left out, and a line with no move left has no row.
+    const line = { name: "Stout", pack: "11 gal keg", soldTenths: 0.04, inTenths: 0, wasteTenths: 0 };
+    await show({ ...BUSY, stock: { ...BUSY.stock, lines: [line, { ...line, name: "Lager", wasteTenths: 1 }] } as Book["stock"] });
+    expect([...host.querySelectorAll(".businessDayStock li")].map((row) => row.textContent)).toEqual(["Lager, 11 gal keg0.1 wasted"]);
+    await show({ ...QUIET, stock: { ...QUIET.stock, lines: [line] } as Book["stock"] });
+    expect(host.querySelector("details")).toBeNull();
+
     // A day with nothing in it says so in figures, and has no disclosure.
     await show(QUIET);
     expect(figures()).toMatchObject({ Takings: "£0.00", "Open tabs": "0" });
@@ -84,14 +91,20 @@ describe("the day book on Tonight", () => {
     expect(host.textContent).toContain("We could not load your takings and your stock just now.");
     expect(host.textContent).not.toMatch(/£|Nothing needs you/);
 
-    // A part whose table is not there yet says nothing at all.
-    await show({ ...QUIET, tabs: { ready: false, failed: false }, tables: { ready: false, failed: false } });
-    expect(host.querySelector("dl")).toBeNull();
-    expect(host.textContent).toBe("Today");
+    // A failed read of what is on is said too, and not shown as a day with nothing on.
+    await show({ ...BUSY, nights: { ready: false, failed: true } });
+    expect(host.textContent).toContain("We could not load what is on just now.");
 
-    // No answer yet is not an empty day. A first read that failed says so in one line and keeps the heading.
+    // Before the tabs and stock tables exist no part has anything to show: there is no section, not a heading over nothing.
+    await show({ ...QUIET, tabs: { ready: false, failed: false }, stock: { ready: false, failed: false }, tables: { ...QUIET.tables } });
+    expect(host.innerHTML).toBe("");
+    // The first part with something in it brings the section.
+    await show({ ...QUIET, tabs: { ready: false, failed: false }, stock: { ready: false, failed: false }, nights: BUSY.nights });
+    expect(host.textContent).toBe("TodayMore about todayOn todayQuiz night8pm");
+
+    // No answer yet is no section. A first read that failed says so in one line.
     await show(null);
-    expect(host.textContent).toBe("TodayLoading today…");
+    expect(host.innerHTML).toBe("");
     await show(null, true);
     expect(host.textContent).toBe("TodayWe could not load today just now.Try again");
     // A later read that fails keeps the figures.
