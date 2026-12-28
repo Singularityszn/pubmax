@@ -576,10 +576,10 @@ than a tablist.
   A pill restates its own radius under `:focus-visible`.
 - **A page's sections.** `<Tabs variant="sections">` is the row that switches
   the sections of a page, as on `/business`. Each tab is a `--control-height`
-  target. On a phone the row takes the full width and its tabs share it, so a
-  count beside one label never moves another label to a second row. With under
-  `19.5rem` of room the row is two rows of two. Do not restate these rules on
-  a tab or on the row.
+  target. At `36rem` of available width or less, the tabs share the full row.
+  At `19.5rem` or less, they form two rows of two. A count that does not fit
+  beside its label wraps below it. Do not restate these rules on a tab or on
+  the row.
 
 **The phone tab bar is a glass rail.** The dock is liquid glass with one
 hairline and one soft drop, and the page you are on is a lit PILL raised off

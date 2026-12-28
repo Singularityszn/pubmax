@@ -36,12 +36,7 @@
   outline-offset: 2px;
 }
 
-/*
- * The row of a page's sections. Each tab is a full-height target. On a phone the row takes the full width and its
- * tabs share it, so a count beside one label does not push the last label to a second row. A finger cannot scroll
- * this row sideways. So where four labels cannot fit (a small phone, large text) the row is two rows of two, and a
- * row that still cannot hold its labels wraps before it cuts one.
- */
+/* The row cannot scroll sideways on touch. Both breakpoints follow the user's text size. */
 .tabs--sections {
   container-type: inline-size;
 }
@@ -53,10 +48,15 @@
 }
 
 .tabs--sections > [role="tablist"] > [role="tab"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: var(--space-2);
   min-height: var(--control-height);
 }
 
-@media (max-width: 640px) {
+@container (max-width: 36rem) {
   .tabs--sections > [role="tablist"] {
     inline-size: 100%;
   }
@@ -71,6 +71,5 @@
   .tabs--sections > [role="tablist"] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    inline-size: 100%;
   }
 }

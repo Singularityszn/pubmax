@@ -214,7 +214,6 @@ body:has(.businessApp) {
 }
 
 .businessTabCount {
-  margin-inline-start: var(--space-2);
   font-family: var(--font-data);
   font-variant-numeric: tabular-nums;
 }
