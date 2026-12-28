@@ -509,7 +509,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(holds([STAFF])).toBe(before);
   });
 
-  it("delivers to the line of the product the pub uses, and a delivery leaves only with its stock line (0346)", () => {
+  it("delivers to the line of the product the pub uses, and never books a received order again after its delivery leaves (0346)", () => {
     const both = [STAFF, NEXT];
     const line = (by: string) => pg.sql(asServiceRole(`select id from public.pub_stock_lines where name = 'Stout' and written_by = '${by}'`));
     const landedOn = (id: string) => pg.sql(`select s.written_by from public.pub_stock_moves m join public.pub_stock_lines s on s.id = m.line_id where m.order_id = '${id}'`);
@@ -530,6 +530,21 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(landedOn(second)).toBe("");
     expect(pg.sql(`select status from public.pub_supplier_orders where id = '${second}'`)).toBe("received");
     expect(landedOn(first)).toBe(STAFF);
+
+    // The landlord's line becomes another product, so its record starts again (0344) and the first order's delivery leaves.
+    // The order is still received. No receive books it a second time: not the same one sent again, and not a new one. The same holds when the line takes its old name back.
+    const kept = line(STAFF);
+    for (const name of ["Porter", "Stout"]) {
+      expect(pg.sql(asServiceRole(`select public.edit_pub_stock_line('${kept}', array['${PUB}'], array['${STAFF}']::uuid[], '${
+        JSON.stringify({ name, pack: "11 gal keg", supplier: "Fennel & Hart", line_key: `${name.toLowerCase()}|11 gal keg`, par_tenths: 20, tied: false })}'::jsonb)`))).toBe("saved");
+      expect(pg.sql(moveOrder(first, "received", 1, { "stout|11 gal keg": 2 }, STAFF, [STAFF]))).toBe("saved");
+      expect(pg.sql(moveOrder(first, "received", 2, { "stout|11 gal keg": 2 }, STAFF, [STAFF]))).toBe("conflict");
+      expect(pg.sql(moveOrder(first, "received", 1, { "stout|11 gal keg": 3 }, STAFF, [STAFF]))).toBe("conflict");
+      expect(pg.sql(`select (select status || ':' || revision from public.pub_supplier_orders where id = '${first}') || ':' || (select count(*) from public.pub_stock_moves where line_id = '${kept}')`)).toBe("received:2:0");
+    }
+    // The line takes a new count, and its record starts from there.
+    expect(Number(pg.sql(count(kept, 10)))).toBeGreaterThan(0);
+    expect(holds([STAFF])).toBe(10);
   });
 
   it("rolls back to a database the store reads as not ready, and applies again", async () => {
