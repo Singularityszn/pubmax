@@ -43,6 +43,7 @@ export type PubStockStore = {
   read(venueId: string): Promise<StockLine[]>;
   /** Adds the lines the pub does not hold yet, up to STOCK_LINES_MAX in all, and answers how many it added. */
   add(venueId: string, accountId: string, lines: readonly StockLineInput[]): Promise<number>;
+  /** A line that becomes another product or pack is a different product: its count and its moves go. */
   edit(venueId: string, id: string, line: StockLineInput): Promise<StockChange>;
   /**
    * Saves the count and adds its `count` move together. `key` is the product and pack the caller counted: a line
@@ -53,7 +54,7 @@ export type PubStockStore = {
   remove(venueId: string, id: string): Promise<boolean>;
   /**
    * Books one move for each listed line this pub holds, once for each key, and answers how many of them the pub
-   * holds, booked now or on an earlier try. A move leaves only with its line.
+   * holds, booked now or on an earlier try. A move leaves with its line, or when the line becomes another product or pack.
    */
   move(venueId: string, accountId: string, moves: readonly StockMove[]): Promise<number>;
   /** A line's moves, newest first. The caller has checked that the pub reads the line. */
@@ -125,8 +126,10 @@ const memoryStore: PubStockStore = {
     if (!row) return "missing";
     const key = stockLineKey(line.name, line.pack);
     if (seen.some((other) => other !== row && stockLineKey(other.name, other.pack) === key)) return "duplicate";
-    // A count of the old product or pack says nothing about the new one.
-    Object.assign(row, line, stockLineKey(row.name, row.pack) === key ? {} : { countTenths: null, countedAt: null });
+    // A count or a delivery of the old product or pack says nothing about the new one.
+    const same = stockLineKey(row.name, row.pack) === key;
+    Object.assign(row, line, same ? {} : { countTenths: null, countedAt: null });
+    if (!same) heldMoves = heldMoves.filter((move) => move.lineId !== id);
     return "saved";
   },
   async count(venueId, accountId, id, key, countTenths, { seen, ifNeverCounted } = {}) {
@@ -148,7 +151,7 @@ const memoryStore: PubStockStore = {
     if (!writers.includes(accountId)) return 0;
     const seen = await seenLines(venueId);
     const kept = moves.flatMap((move) => {
-      const line = move.lineId ? seen.find((row) => row.id === move.lineId) : lineInUse(seen, move.lineKey);
+      const line = move.lineId ? seen.find((row) => row.id === move.lineId && stockLineKey(row.name, row.pack) === move.lineKey) : lineInUse(seen, move.lineKey);
       return line ? [{ move, lineId: line.id }] : [];
     });
     // An `order:` key is the delivery of that order and of no other move, as the CHECK says in the database. Nothing is booked when one move breaks it.

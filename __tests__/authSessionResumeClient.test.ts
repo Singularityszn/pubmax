@@ -156,6 +156,37 @@ describe("persisting the resume cookie", () => {
     expect(storedTokens).toEqual(["rt_2"]);
   });
 
+  it("sends a save that the hourly limit refused once, and again on the next ask", async () => {
+    vi.useFakeTimers();
+    const persistence = createResumePersistence();
+    let status = 429;
+    const request = vi.fn(async () => Response.json({ code: "RATE_LIMITED", details: { window: "hour" } }, { status }));
+    vi.stubGlobal("fetch", request);
+    const session = { ...SESSION, user: { id: "reader" } };
+    const refused = persistence.persist(session, null);
+    await vi.runAllTimersAsync();
+    await expect(refused).resolves.toBe(false);
+    expect(request).toHaveBeenCalledTimes(1);
+
+    const exchange = vi.fn(async () => Response.json({}));
+    const browserFetch = persistence.wrapFetch(exchange, null);
+    const refresh = () => browserFetch("https://auth.test/auth/v1/token?grant_type=refresh_token", {
+      method: "POST", body: JSON.stringify({ refresh_token: SESSION.refresh_token }),
+    });
+    expect((await refresh()).status).toBe(503);
+    expect(request).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(200);
+    expect((await refresh()).status).toBe(503);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(exchange).not.toHaveBeenCalled();
+
+    status = 200;
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect((await refresh()).status).toBe(200);
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(exchange).toHaveBeenCalledTimes(1);
+  });
+
   it("passes a terminal ban to the SDK and releases the pending session", async () => {
     vi.useFakeTimers();
     const persistence = createResumePersistence();
@@ -247,6 +278,8 @@ describe("persisting the resume cookie", () => {
     [403, { code: "FORBIDDEN" }, "unavailable"],
     [503, { code: "ACCOUNT_BANNED" }, "unavailable"],
     [403, null, "unavailable"],
+    [429, { code: "RATE_LIMITED", details: { window: "hour" } }, "limited"],
+    [429, { code: "RATE_LIMITED" }, "unavailable"],
   ] as const)("classifies persist status %s and body %j as %s", async (status, body, outcome) => {
     await expect(persistSessionForResume(SESSION, async () => Response.json(body, { status })))
       .resolves.toBe(outcome);

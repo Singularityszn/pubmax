@@ -317,7 +317,7 @@ export const RATE_LIMIT_RPC_TIMEOUT_MS = 2_500;
  *     RATE_LIMIT_STRICT=1 → treat as limited (429) instead of opening wider
  *
  * No Supabase → in-memory at the normal limit (demo unchanged). A real boolean
- * durable verdict is used as-is. Only this caller knows which fallback ran.
+ * durable verdict is used as-is. A refusal caused by an outage is "unavailable".
  */
 async function takeRateLimit(
   localKey: string,
@@ -326,7 +326,7 @@ async function takeRateLimit(
   windowMs = RATE_WINDOW_MS,
   opts?: { failClosed?: boolean; silent?: boolean; read?: boolean },
   admitted?: (refund: () => Promise<boolean>) => void,
-): Promise<boolean> {
+): Promise<boolean | "unavailable"> {
   limit = applyE2ERateLimitAllowance(limit);
   const local = (cap: number) => {
     const chargedAt = Date.now();
@@ -337,11 +337,7 @@ async function takeRateLimit(
     });
     return limited;
   };
-  if (!isSupabaseConfigured()) {
-    // Pure local dev (no Supabase at all): in-memory result even for
-    // fail-closed callers, so local dev keeps working.
-    return local(limit);
-  }
+  if (!isSupabaseConfigured()) return local(limit);
 
   const start = performance.now();
   const signal = AbortSignal.timeout(RATE_LIMIT_RPC_TIMEOUT_MS);
@@ -369,14 +365,15 @@ async function takeRateLimit(
   };
   if (opts?.failClosed || (degraded && process.env.RATE_LIMIT_STRICT === "1")) {
     if (!(opts?.failClosed && opts.silent)) log("warn", "rate_limit.fail_closed", details);
-    return true;
+    return "unavailable";
   }
 
   // A shared read key would lock every reader out at the degraded write cap.
   const tighten = degraded && !opts?.read;
   const cap = tighten ? Math.min(limit, DEGRADED_RATE_LIMIT) : limit;
   log("warn", "rate_limit.fail_open", { ...details, mode: tighten ? "degraded" : "full", effectiveLimit: cap });
-  return local(cap);
+  const refused = local(cap);
+  return refused && tighten ? "unavailable" : refused;
 }
 
 export async function isLimited(
@@ -386,7 +383,12 @@ export async function isLimited(
   windowMs = RATE_WINDOW_MS,
   opts?: { failClosed?: boolean; silent?: boolean; read?: boolean },
 ): Promise<boolean> {
-  return takeRateLimit(localKey, durableKey, limit, windowMs, opts);
+  return (await takeRateLimit(localKey, durableKey, limit, windowMs, opts)) !== false;
+}
+
+/** Only a confirmed refusal tells a caller that the full window is spent. */
+export function checkRateLimitWindow(key: string, limit: number, windowMs: number) {
+  return takeRateLimit(key, key, limit, windowMs);
 }
 
 export type RateLimitReservation = {
