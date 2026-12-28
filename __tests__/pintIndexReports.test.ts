@@ -18,6 +18,32 @@ const pint = {
   observedAt: "2026-10-04", readAt: "2026-12-20T00:42:14.963Z", receiptSha256: "e844b6f4996df2aec26056510b5dbc188834b15b8b92da318a17001ff6c5c4aa", card,
 };
 
+it("uses the printed PintIndex submission day even when the card warns that the price may be outdated", () => {
+  const submitted = {
+    path: "/pubs/cbfdaa8b-c073-4d6b-a655-f7705c232cf0", venue: "The Salisbury", product: "Guinness",
+    price: "£6.40", serving: "Pint", age: "Price may be outdated", submittedAsPrinted: "Last submitted 25 Sept 2026, 21:47",
+    readAt: "2026-12-28T11:22:10.580Z", receiptSha256: "fa7153e3871a24ec14d634badbcad25528a76c4bc74c99ade2451bf36324b42c",
+  };
+  const report = {
+    ...pint, venueId: "venue-mcr-10kb2ym", osmId: "way/248794455", venueName: submitted.venue,
+    sourceUrl: root + submitted.path, drinkLabel: submitted.product, priceGbp: 6.4, card: submitted,
+    checkedAge: submitted.age, observedAt: "2026-09-25", dateBasis: "reported-submission-day",
+    readAt: "2026-12-28T11:22:25.360Z", receiptSha256: "65607805cf02e0ff15f927c4f621149cb9e696a37cb759ff8e84f0d839126e52",
+  };
+  const rows = [
+    report, { ...report, dateBasis: "earliest-week-bound" }, { ...report, observedAt: "2026-12-28" },
+    { ...report, checkedAge: "Updated yesterday", card: { ...submitted, age: "Updated yesterday" } },
+    { ...report, priceGbp: 5.4, card: { ...submitted, price: "£5.40" } },
+    { ...report, drinkLabel: "Amstel", card: { ...submitted, product: "Amstel" } },
+    { ...report, card: { ...submitted, receiptSha256: "e".repeat(64) } },
+    { ...report, card: { ...submitted, readAt: "2026-09-24T00:00:00Z" } },
+    { ...report, card: { ...submitted, submittedAsPrinted: "Last submitted 25 Sept 2026, 21:46" } },
+    { ...report, card: { ...submitted, submittedAsPrinted: undefined } },
+    { ...pint, card: { ...card, submittedAsPrinted: submitted.submittedAsPrinted } },
+  ];
+  expect(directoryPriceRows({ sourceId, source, readAt: report.readAt, rows }, sourceId)).toEqual([report]);
+});
+
 it("limits PintIndex to public listings and individual pub pages", () => {
   expect(harvestSource(sourceId)).toMatchObject({ label: source, firstParty: false, kind: "price-listing", access: { allowed: true } });
   for (const page of [path, "/pint-prices"]) expect(openDataSourceUrl(sourceId, page).href).toBe(root + page);

@@ -1,7 +1,7 @@
 {
   "source": "The Guinness Map",
   "sourceId": "guinness-map-uk",
-  "readAt": "2026-12-25T21:57:30.690Z",
+  "readAt": "2026-12-28T12:50:02.823Z",
   "rows": [
     {
       "venueId": "venue-uk-w480406112",
@@ -5721,6 +5721,204 @@
         "price": 5.6,
         "zero": false,
         "at": "2026-04-19T15:31:26.559Z"
+      }
+    },
+    {
+      "venueId": "venue-uk-n4516882350",
+      "venueName": "Grey Owl",
+      "osmId": "node/4516882350",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/grey-owl-caf-bar-94-96-grey-street-newcastle-upon-tyne",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 6.8,
+      "currency": "GBP",
+      "observedAt": "2026-03-18T12:44:26.698Z",
+      "readAt": "2026-12-28T12:45:54.625Z",
+      "receiptSha256": "48782a27fccf64dbc1ebe4eb14355d3407a906b5bf25f9242d4f5de881d54db7",
+      "checkedAge": "Reported 2026-03-18T12:44:26.698Z",
+      "evidence": {
+        "display": "£6.80 a pint",
+        "price": 6.8,
+        "zero": false,
+        "at": "2026-03-18T12:44:26.698Z"
+      }
+    },
+    {
+      "venueId": "venue-uk-n13447950614",
+      "venueName": "Hippos",
+      "osmId": "node/13447950614",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/hippos-207-high-street-swansea",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 4.5,
+      "currency": "GBP",
+      "observedAt": "2026-10-08T18:54:08.083Z",
+      "readAt": "2026-12-28T12:46:01.650Z",
+      "receiptSha256": "462ad45c980c786ee2e4547b203156df91d80e670504cbb466344a97944d6ce0",
+      "checkedAge": "Reported 2026-10-08T18:54:08.083Z",
+      "evidence": {
+        "display": "£4.50 a pint",
+        "price": 4.5,
+        "zero": false,
+        "at": "2026-10-08T18:54:08.083Z"
+      }
+    },
+    {
+      "venueId": "venue-glw-19kw9ly",
+      "venueName": "The Horseshoe Bar",
+      "osmId": "way/117345875",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/horseshoe-bar-glasgow-17-19-drury-street-glasgow",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 5.6,
+      "currency": "GBP",
+      "observedAt": "2025-10-27T15:19:22.409Z",
+      "readAt": "2026-12-28T12:46:05.179Z",
+      "receiptSha256": "06180d36198a25283ffe4954a26a65d271e0d75e61070d8b2d405e4a1a10e56a",
+      "checkedAge": "Reported 2025-10-27T15:19:22.409Z",
+      "evidence": {
+        "display": "£5.60 a pint",
+        "price": 5.6,
+        "zero": false,
+        "at": "2025-10-27T15:19:22.409Z"
+      }
+    },
+    {
+      "venueId": "venue-uk-w280074642",
+      "venueName": "Rose in June",
+      "osmId": "way/280074642",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/rose-in-june-49-50-trinity-square-margate",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 6.8,
+      "currency": "GBP",
+      "observedAt": "2026-08-15T22:03:34.518Z",
+      "readAt": "2026-12-28T12:47:09.641Z",
+      "receiptSha256": "d108a389cbb747ace0c08ce85cffdaf7b9d3046e0a690281ca9437b44a996a4f",
+      "checkedAge": "Reported 2026-08-15T22:03:34.518Z",
+      "evidence": {
+        "display": "£6.80 a pint",
+        "price": 6.8,
+        "zero": false,
+        "at": "2026-08-15T22:03:34.518Z"
+      }
+    },
+    {
+      "venueId": "venue-uk-n1220008892",
+      "venueName": "The Bricklayer's Pub",
+      "osmId": "node/1220008892",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/the-bricklayers-27-bergholt-road-colchester",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 6.2,
+      "currency": "GBP",
+      "observedAt": "2026-02-18T18:28:28.943Z",
+      "readAt": "2026-12-28T12:48:00.676Z",
+      "receiptSha256": "b3b6078af819fd4956fa7864b3652a175d8b2c8cf793028490033e92d1c62d2e",
+      "checkedAge": "Reported 2026-02-18T18:28:28.943Z",
+      "evidence": {
+        "display": "£6.20 a pint",
+        "price": 6.2,
+        "zero": false,
+        "at": "2026-02-18T18:28:28.943Z"
+      }
+    },
+    {
+      "venueId": "venue-uk-n833772427",
+      "venueName": "The Dolphin",
+      "osmId": "node/833772427",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/the-dolphin-pub-47-tonbridge-street-london",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 7,
+      "currency": "GBP",
+      "observedAt": "2026-02-06T18:53:27.819Z",
+      "readAt": "2026-12-28T12:49:06.210Z",
+      "receiptSha256": "e0feb63d313ccfbdb0c4a73d284310297dc7c9301a5e8c3ed0cba846d3d337d1",
+      "checkedAge": "Reported 2026-02-06T18:53:27.819Z",
+      "evidence": {
+        "display": "£7.00 a pint",
+        "price": 7,
+        "zero": false,
+        "at": "2026-02-06T18:53:27.819Z"
+      }
+    },
+    {
+      "venueId": "venue-uk-n7142415546",
+      "venueName": "Elms Inn",
+      "osmId": "node/7142415546",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/the-elms-36-stapenhill-road-burton-on-trent",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 5,
+      "currency": "GBP",
+      "observedAt": "2026-05-09T15:47:41.729Z",
+      "readAt": "2026-12-28T12:49:09.869Z",
+      "receiptSha256": "be871dff1638ff6fdf695be2ac95396baf260166e6c95bd5eb713cb983e4d774",
+      "checkedAge": "Reported 2026-05-09T15:47:41.729Z",
+      "evidence": {
+        "display": "£5.00 a pint",
+        "price": 5,
+        "zero": false,
+        "at": "2026-05-09T15:47:41.729Z"
+      }
+    },
+    {
+      "venueId": "venue-liv-1fg0moc",
+      "venueName": "The Irish House",
+      "osmId": "way/316610845",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/the-irish-house-37-ranelagh-street-liverpool",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 5,
+      "currency": "GBP",
+      "observedAt": "2025-11-29T13:23:48.956Z",
+      "readAt": "2026-12-28T12:49:44.472Z",
+      "receiptSha256": "e8b1adf18de9ed03cb867ecdd36e339e1cd3fac62d260f01fe8f51c3e3d3aef4",
+      "checkedAge": "Reported 2025-11-29T13:23:48.956Z",
+      "evidence": {
+        "display": "£5.00 a pint",
+        "price": 5,
+        "zero": false,
+        "at": "2025-11-29T13:23:48.956Z"
+      }
+    },
+    {
+      "venueId": "venue-uk-w307374658",
+      "venueName": "The Lion Hotel",
+      "osmId": "way/307374658",
+      "sourceUrl": "https://www.theguinnessmap.com/guinness-reviews/the-lion-74-main-road-northwich",
+      "drinkLabel": "Guinness",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 4.5,
+      "currency": "GBP",
+      "observedAt": "2025-12-27T19:41:50.328Z",
+      "readAt": "2026-12-28T12:50:02.823Z",
+      "receiptSha256": "81885a53488e4cc3ec8e33f020411b4b5f9113798d396c887681c76ed836690a",
+      "checkedAge": "Reported 2025-12-27T19:41:50.328Z",
+      "evidence": {
+        "display": "£4.50 a pint",
+        "price": 4.5,
+        "zero": false,
+        "at": "2025-12-27T19:41:50.328Z"
       }
     }
   ]
