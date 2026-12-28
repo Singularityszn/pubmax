@@ -41,6 +41,27 @@ describe("UK price storage", () => {
     expect(parseUkPriceBundleRows({})).toEqual([]);
   });
 
+  it("preserves priced menu units without turning a flight, pot or bottle into a standard pour", () => {
+    const servings = [
+      ["coffee", "Espresso", "Small", 3.1],
+      ["coffee", "Cappuccino", "Regular", 4.5],
+      ["coffee", "Cappuccino", "Large", 5],
+      ["coffee", "Cafetière", "For 1", 3.7],
+      ["coffee", "Cafetière", "For 2", 5.7],
+      ["wine", "Prosecco", "Single serve bottle", 6.5],
+      ["alcohol-free", "Seedlip Spice + Ginger Ale", "Goblet", 10],
+      ["whisky", "Jameson Whiskey Flight", "Flight of 3", 15],
+    ] as const;
+    const menu = servings.map(([category, drinkLabel, servingSize, priceGbp]) => ({
+      ...listed, category, drinkLabel, servingSize, priceGbp, menuOnly: true,
+    }));
+    const wrongCategory = menu.map((row) => ({ ...row, category: "beer" }));
+    const parsed = parseUkPriceBundleRows(packUkPriceBundleRows([...menu, ...wrongCategory, listed]));
+
+    expect(parsed).toMatchObject([...menu, listed]);
+    expect(authoritativeBundleRows(parsed)).toMatchObject([listed]);
+  });
+
   it("keeps the standalone Pub Exchange importer in sync with the app", () => {
     const rows = [listed, estimate, { ...listed, menuOnly: true, servingSize: "Bottle" }];
     const result = spawnSync("python3", ["-I", "-c", [

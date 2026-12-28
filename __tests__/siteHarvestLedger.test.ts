@@ -175,6 +175,44 @@ describe("site harvest ledger", () => {
     ]);
   });
 
+  it("ranks the printed Birmingham pints and keeps assumed beer and cider servings on the menu", () => {
+    const text = readFileSync(join(process.cwd(), "data/uk_prices/operator_menus_2026_12.jsonl"), "utf8");
+    const editions = new Map([
+      ["venue-bhm-1wqg66y", "2026-12-28T18:00:39.209Z"],
+      ["venue-uk-n7106966901", "2026-12-28T17:58:27.045Z"],
+      ["venue-uk-n11033582928", "2026-12-28T23:21:17.860Z"],
+      ["venue-uk-w1060467398", "2026-12-28T21:32:38.594Z"],
+    ]);
+    const menu = parseSiteHarvestLedgerText(text).filter((row) =>
+      row.venueId && row.observedAt && editions.get(row.venueId) === row.observedAt);
+    const pints = menu.filter((row) => {
+      const item = normalizeSiteHarvestLedgerRow(row);
+      return item.category && isRecordedPintPrice({ ...item, category: item.category, standing: "listed" });
+    });
+    const birmingham = pints.filter((row) => row.venueId === "venue-bhm-1wqg66y");
+
+    expect(birmingham).toHaveLength(13);
+    expect(Math.min(...birmingham.map((row) => row.priceGbp ?? 0))).toBe(5.4);
+    // A split menu date made the £4.40 handpull hide the £4 pint at the same bar.
+    const frankland = pints.filter((row) => row.venueId === "venue-uk-w1060467398");
+    expect(frankland).toHaveLength(8);
+    expect(frankland).toContainEqual(expect.objectContaining({ drinkLabel: "John Smith's", priceGbp: 4 }));
+    // A later operator menu displaces older directory prices, including an identical Guinness pint.
+    expect(pints).toContainEqual(expect.objectContaining({
+      venueId: "venue-uk-n11033582928", drinkLabel: "Guinness", servingSize: "Pint", priceGbp: 7.25,
+    }));
+    expect(menu).toContainEqual(expect.objectContaining({
+      venueId: "venue-uk-n11033582928", drinkLabel: "Stello Pinot Grigio (Bio/V) (ITA)", servingSize: "175ml", priceGbp: 9,
+    }));
+    const assumed = menu.filter((row) => row.servingSize === "Pint (assumed)");
+    expect(assumed).toHaveLength(12);
+    for (const row of assumed) {
+      expect(row).toMatchObject({ menuOnly: true, sizeBasis: "user-default-pint" });
+      expect(pints).not.toContain(row);
+    }
+    expect(siteHarvestLedgerDuplicateKeys(menu, owners)).toEqual([]);
+  });
+
   it("committed soft-drink ledger excludes robot-refused pages and known alcoholic mislabels", () => {
     const text = readFileSync(
       join(process.cwd(), "data/uk_prices/site_harvest.jsonl"),
