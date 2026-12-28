@@ -40,8 +40,11 @@ export type OperatorProposalStore = {
   listAcceptedForVenue(venueId: string, screeningsSince?: string): Promise<OperatorProposal[]>;
   /** One pub's newest corrections, whatever we said to them. THROWS on a failed read. */
   listCorrectionsForVenue(venueId: string): Promise<OperatorProposal[]>;
-  /** One pub's newest events and offers, whatever we said to them. THROWS on a failed read. */
-  listNightsForVenue(venueId: string): Promise<OperatorProposal[]>;
+  /**
+   * One pub's newest events and offers, whatever we said to them. THROWS on a failed read. With `whole` it also
+   * THROWS when the pub holds more than the read returns, for a count that must not miss a row.
+   */
+  listNightsForVenue(venueId: string, whole?: boolean): Promise<OperatorProposal[]>;
   /** Every pub's accepted corrections, newest first. THROWS on a failed read. */
   listAcceptedCorrections(): Promise<OperatorProposal[]>;
   listScreenings(key: string): Promise<{ venueId: string; confirmedAt: string }[]>;
@@ -97,12 +100,13 @@ export const memoryOperatorProposalStore: OperatorProposalStore = {
       .slice(0, MAX_PROPOSAL_ROWS);
   },
 
-  async listNightsForVenue(venueId) {
+  async listNightsForVenue(venueId, whole = false) {
     const venueIds = await storedVenueIds(venueId);
-    return Array.from(byId.values())
+    const nights = Array.from(byId.values())
       .filter((p) => venueIds.includes(p.venueId) && NIGHT_TYPES.includes(p.type))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, MAX_PROPOSAL_ROWS);
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    if (whole && nights.length > MAX_PROPOSAL_ROWS) throw new Error(`More than ${MAX_PROPOSAL_ROWS} rows`);
+    return nights.slice(0, MAX_PROPOSAL_ROWS);
   },
 
   async listAcceptedCorrections() {
@@ -261,7 +265,7 @@ export const supabaseOperatorProposalStore: OperatorProposalStore = {
     });
   },
 
-  async listNightsForVenue(venueId) {
+  async listNightsForVenue(venueId, whole = false) {
     return guard<OperatorProposal[]>({
       context: "listNightsForVenue",
       run: async () => {
@@ -271,8 +275,9 @@ export const supabaseOperatorProposalStore: OperatorProposalStore = {
         )
           .in("type", [...NIGHT_TYPES])
           .order("created_at", { ascending: false })
-          .limit(MAX_PROPOSAL_ROWS);
+          .limit(MAX_PROPOSAL_ROWS + (whole ? 1 : 0));
         if (error) throw new Error(error.message);
+        if (whole && data.length > MAX_PROPOSAL_ROWS) throw new Error(`More than ${MAX_PROPOSAL_ROWS} rows`);
         return (data ?? []).map((r) => fromRow(r as Record<string, unknown>));
       },
     });
