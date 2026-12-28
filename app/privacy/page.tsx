@@ -889,7 +889,7 @@ export default function PrivacyPage() {
               If you run a pub and send a photo of a supplier invoice, an AI model reads it.
               We discard the photo after the read. We keep only the cost lines you check and save.
               Only the people who run that pub see them.
-              The cost lines, stock lines, ingredients and tabs you saved are deleted with your account, and so are the stock changes on those lines.
+              The cost lines, stock lines, supplier orders, ingredients and tabs you saved are deleted with your account, and so are the stock changes on those lines.
               The people who run a pub read every count, delivery, waste and sale on a stock line that one of them keeps, with its note, whoever recorded it.
               So what you recorded on a line that someone else at the pub keeps stays with the pub after you leave it.
               The screen does not show who recorded it, and deleting your account removes your account from it.
