@@ -8386,6 +8386,7 @@ export type Database = {
           revision: number;
           outcome: string | null;
           outcome_at: string | null;
+          area_id: string | null;
         };
         Insert: {
           id?: string;
@@ -8404,6 +8405,7 @@ export type Database = {
           revision?: number;
           outcome?: string | null;
           outcome_at?: string | null;
+          area_id?: string | null;
         };
         Update: {
           id?: string;
@@ -8422,8 +8424,16 @@ export type Database = {
           revision?: number;
           outcome?: string | null;
           outcome_at?: string | null;
+          area_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "table_requests_area_id_fkey";
+            columns: ["area_id"];
+            isOneToOne: false;
+            referencedRelation: "venue_areas";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "table_requests_requester_user_id_fkey";
             columns: ["requester_user_id"];
@@ -10844,6 +10854,21 @@ export type Database = {
           p_created_at: string | null;
         };
         Returns: Json;
+      };
+      hold_table_request: {
+        Args: {
+          p_id: string | null;
+          p_venue_ids: string[] | null;
+          p_from: string | null;
+          p_area_id: string | null;
+        };
+        Returns: Database["public"]["Tables"]["table_requests"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "table_requests";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       invite_social_crew_member_atomic: {
         Args: {

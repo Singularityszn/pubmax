@@ -24,6 +24,9 @@ export type VenueArea = {
   stateAt: string;
 };
 
+/** `unready` until the areas table exists (0336). */
+export type VenueAreasRead = { status: "ready" | "unready"; areas: VenueArea[] };
+
 export function isVenueAreaState(value: unknown): value is VenueAreaState {
   return VENUE_AREA_STATES.some((state) => state === value);
 }

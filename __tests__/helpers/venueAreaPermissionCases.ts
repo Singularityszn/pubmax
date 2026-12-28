@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { londonClockInstant } from "@/lib/londonWallTime";
+import { screeningStartsAt } from "@/lib/sport/matchDay";
+
 type Actors = { ALICE: string; BOB: string; CAROL: string; BEARER_ALICE: string; BEARER_BOB: string; BEARER_CAROL: string };
 type Dependencies = {
   actors: Actors;
@@ -15,6 +18,10 @@ const PLAN = "e3300000-0000-4000-8000-000000000001";
 const DRAFT_PLAN = "e3300000-0000-4000-8000-000000000002";
 const LATER_PLAN = "e3300000-0000-4000-8000-000000000003";
 const SOLO_PLAN = "e3300000-0000-4000-8000-000000000004";
+const AREA = "a3310000-0000-4000-8000-000000000001";
+const THEIR_AREA = "a3310000-0000-4000-8000-000000000002";
+const TABLE = "f3310000-0000-4000-8000-000000000001";
+const LUNCH_TABLE = "f3310000-0000-4000-8000-000000000002";
 
 /** Alice runs the pub. Bob has asked to and nobody has said yes. Carol is any other account. */
 export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request, reloadSchema }: Dependencies): void {
@@ -22,7 +29,7 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
   const strangers = [undefined, actors.BEARER_BOB, actors.BEARER_CAROL] as const;
   const refused = (bearer: string | undefined) => (bearer ? 403 : 401);
 
-  describe("a pub's areas and who is coming tonight: its verified operator only", () => {
+  describe("a pub's areas, held tables and who is coming tonight: its verified operator only", () => {
     it("seeds the operator, a waiting claim and tonight's Plans", () => {
       truth(`insert into public.venue_operators (account_id, venue_id, verification_state, evidence_kind, reviewed_at) values
         ('${ALICE}', '${PUB}', 'verified', 'phone', now()), ('${BOB}', '${PUB}', 'pending', 'phone', null)`);
@@ -115,6 +122,55 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
       expect(text).not.toMatch(/zed|alice|venue|e3300000|c5000000/i);
     });
 
+    it("lets only the verified operator keep one of its own areas for a table it said yes to", async () => {
+      const { PATCH } = await import("@/app/api/business/holds/route");
+      const { GET } = await import("@/app/api/table-requests/route");
+      truth(`insert into public.venue_areas (id, venue_id, name) values ('${AREA}', '${PUB}', 'Hold room'), ('${THEIR_AREA}', '${OTHER_PUB}', 'Their room')`);
+      const today = truth("select ((now() at time zone 'Europe/London')::date)::text");
+      truth(`insert into public.table_requests (id, requester_user_id, venue_id, requester_name, party_size, requested_date,
+        requested_time, contact_kind, contact_value, delivery, delivered_at, outcome, outcome_at) values
+        ('${TABLE}', '${CAROL}', '${PUB}', 'Zed', 6, '${today}', '20:00', 'email', 'zed@example.test', 'emailed', now(), 'accepted', now()),
+        ('${LUNCH_TABLE}', '${CAROL}', '${PUB}', 'Zed at lunch', 6, '${today}', '12:30', 'email', 'zed@example.test', 'emailed', now(), 'accepted', now())`);
+      // A screening as the route publishes one: kick-off at 8pm tonight, in the words a pub page shows.
+      const kickOff = screeningStartsAt(londonClockInstant(today, "20:00")!);
+      truth(`insert into public.operator_proposals (venue_id, account_id, type, status, payload) values ('${PUB}', '${ALICE}', 'event', 'accepted',
+        jsonb_build_object('screening', 'matrix-fixture', 'title', 'Showing Home v Away', 'startsAt', '${kickOff}', 'onDate', '${today}'))`);
+      const hold = (bearer: string | undefined, body: Record<string, unknown>) =>
+        PATCH(request("/api/business/holds", { bearer, method: "PATCH", body: { venueId: PUB, id: TABLE, from: null, to: AREA, ...body } }));
+      const kept = () => truth(`select coalesce(area_id::text, '') from public.table_requests where id = '${TABLE}'`);
+      const listed = async (id = TABLE) => (await (await GET(request(`/api/table-requests?venueId=${PUB}`, { bearer: actors.BEARER_ALICE }))).json() as
+        { requests: Record<string, unknown>[] }).requests.find((row) => row.id === id)!;
+
+      for (const bearer of strangers) expect((await hold(bearer, {})).status).toBe(refused(bearer));
+      // Her request's id does not open a pub she does not run, and another pub's area is not hers to keep.
+      expect((await hold(actors.BEARER_ALICE, { venueId: OTHER_PUB })).status).toBe(403);
+      expect((await hold(actors.BEARER_ALICE, { to: THEIR_AREA })).status).toBe(409);
+      expect(kept()).toBe("");
+
+      const held = await hold(actors.BEARER_ALICE, {});
+      expect(held.status).toBe(200);
+      expect(await held.json()).toEqual({ areaId: AREA });
+      // The second member of staff still sees no area: their tap changes nothing.
+      expect((await hold(actors.BEARER_ALICE, {})).status).toBe(409);
+      expect(await listed()).toMatchObject({ name: "Zed", areaId: AREA, fixture: "Showing Home v Away" });
+      // The lunch table has left before kick-off, so it is not a match table.
+      expect(await listed(LUNCH_TABLE)).toMatchObject({ name: "Zed at lunch", fixture: null });
+
+      // A deploy before 0339 is applied reads requests with no area to keep.
+      truth("alter table public.table_requests rename column area_id to area_id_unapplied");
+      await reloadSchema();
+      try {
+        const early = await listed();
+        expect(early).toMatchObject({ name: "Zed", outcome: "accepted" });
+        expect(early).not.toHaveProperty("areaId");
+      } finally {
+        truth("alter table public.table_requests rename column area_id_unapplied to area_id");
+        await reloadSchema();
+      }
+      expect((await hold(actors.BEARER_ALICE, { from: AREA, to: null })).status).toBe(200);
+      expect(kept()).toBe("");
+    });
+
     it("says the areas are not ready while the table is absent, as on a deploy before 0336 is applied", async () => {
       const { GET, POST } = await import("@/app/api/business/areas/route");
       truth("alter table public.venue_areas rename to venue_areas_unapplied");
@@ -133,6 +189,9 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
 
     it("clears its rows", () => {
       truth(`delete from public.plans where id in ('${PLAN}', '${DRAFT_PLAN}', '${LATER_PLAN}', '${SOLO_PLAN}')`);
+      truth(`delete from public.table_requests where id in ('${TABLE}', '${LUNCH_TABLE}')`);
+      truth(`delete from public.venue_areas where id in ('${AREA}', '${THEIR_AREA}')`);
+      truth(`delete from public.operator_proposals where payload->>'screening' = 'matrix-fixture'`);
       truth(`delete from public.venue_operators where venue_id = '${PUB}' and account_id in ('${ALICE}', '${BOB}')`);
     });
   });

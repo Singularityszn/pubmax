@@ -17,13 +17,12 @@ import {
   transitionVenueArea,
   type VenueArea,
   type VenueAreaState,
+  type VenueAreasRead,
 } from "@/lib/venueAreas";
 import { admin, createDualBackendStore, createFailSoftGuard, whereVenueIdIn } from "@/lib/storeBackend";
 import { storedVenueIds } from "@/lib/venueAliases";
 
 const TABLE = "venue_areas";
-
-type VenueAreasRead = { status: "ready" | "unready"; areas: VenueArea[] };
 
 export type VenueAreasStore = {
   /** A pub's areas in the order it added them. THROWS on a failed read. */
@@ -39,6 +38,11 @@ export type VenueAreasStore = {
 // ── Memory ───────────────────────────────────────────────────────────────────
 type Held = VenueArea & { venueId: string; createdAt: string };
 const byId = new Map<string, Held>();
+
+/** Memory equivalent of the table request's area foreign key. */
+export function memoryAreaVenue(id: string): string | undefined {
+  return byId.get(id)?.venueId;
+}
 
 function shown({ id, name, seats, state, revision, stateAt }: Held): VenueArea {
   return { id, name, seats, state, revision, stateAt };

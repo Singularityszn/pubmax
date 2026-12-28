@@ -95,6 +95,16 @@
   flex-basis: 100%;
 }
 
+/* The area a pub keeps for the group takes a line of its own, under the answer. */
+.businessAnswer .businessField {
+  flex-basis: 100%;
+  justify-items: start;
+}
+
+.businessAnswer .businessField select {
+  max-width: 100%;
+}
+
 .businessMain .businessAnswer [role="alert"] {
   color: var(--color-negative);
 }
