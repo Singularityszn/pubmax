@@ -39,7 +39,7 @@ import {
 } from "@/lib/authSessionResume";
 import { isNativeEmailCallbackUrl, isS256CodeChallenge } from "@/lib/nativeEmailPkce";
 import { requestMagicLink } from "@/lib/passwordlessAuth";
-import { isLimited } from "@/lib/pintDrops";
+import { checkRateLimitWindow, isLimited } from "@/lib/pintDrops";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { isCrossSiteRequest } from "@/lib/crossSiteRequest";
@@ -84,14 +84,14 @@ function setCookieHeaders(
   return headers;
 }
 
-async function limited(
+function limited(
   request: Request,
   action: string,
   limit: number,
   windowMs: number,
-): Promise<boolean> {
+) {
   const key = `auth-session:${action}:${hashIp(clientIp(request))}`;
-  return isLimited(key, key, limit, windowMs);
+  return action === "persist" ? checkRateLimitWindow(key, limit, windowMs) : isLimited(key, key, limit, windowMs);
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -143,9 +143,12 @@ async function persist(
   request: Request,
   body: Record<string, unknown>,
 ): Promise<Response> {
-  if (await limited(request, "persist", PERSIST_LIMIT, LIMIT_WINDOW_MS)) {
+  const refusal = await limited(request, "persist", PERSIST_LIMIT, LIMIT_WINDOW_MS);
+  if (refusal) {
+    // The page stops its retries on this window (lib/authSessionResumeClient.ts).
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
       retryable: true,
+      details: refusal === true ? { window: "hour" } : undefined,
     });
   }
   if (!supabaseAuthConfig()) {

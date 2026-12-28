@@ -92,6 +92,23 @@ it.each([{ body: null }, { body: [] }, { body: false }])("rejects a session requ
 });
 
 describe("POST persist", () => {
+  it("only marks an hourly refusal when the limiter confirmed the quota", async () => {
+    vi.stubEnv("RATE_LIMIT_STRICT", "1");
+    const limiter = await import("@/lib/supabase");
+    vi.spyOn(limiter, "isSupabaseConfigured").mockReturnValue(true);
+    const check = vi.spyOn(limiter, "checkRateLimitDurableDetailed");
+    const { POST } = await import("@/app/api/auth/session/route");
+    const persist = () => POST(postRequest({ action: "persist", refreshToken: "rt_first_token" }));
+    check.mockResolvedValueOnce({ verdict: false }).mockResolvedValueOnce({ verdict: null, reason: "error" });
+    const outage = await persist();
+    expect(outage.status).toBe(429);
+    expect(await outage.json()).not.toHaveProperty("details.window");
+    check.mockResolvedValueOnce({ verdict: false }).mockResolvedValueOnce({ verdict: true });
+    const quota = await persist();
+    expect(quota.status).toBe(429);
+    expect(await quota.json()).toMatchObject({ details: { window: "hour" } });
+  });
+
   it("stores the refresh token and verified email in a durable HttpOnly Lax cookie", async () => {
     vi.stubEnv("NODE_ENV", "production");
     verifyCallerAuth.mockResolvedValue({
