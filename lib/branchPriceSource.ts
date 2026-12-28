@@ -96,10 +96,20 @@ export function isLondonPintFinderPrice(row: DirectoryDrink): boolean {
     /^https:\/\/londonpintfinder\.com\/pub\/[a-z0-9-]+-(?:node|way|relation)[1-9]\d*\/$/.test(row.sourceUrl);
 }
 
+/** Only named London menus can supply Centmap's regular drink prices. */
+export function isCentmapMenu(row: DirectoryDrink): boolean {
+  return row.publisher === "Centmap" && typeof row.sourceUrl === "string" &&
+    /^https:\/\/centmap\.app\/london\/bars\/[a-z0-9-]+-[a-f0-9]{8}$/.test(row.sourceUrl);
+}
+
 /** These directory listings can be read as menu entries without pricing a comparable serving. */
 export function hasValidDirectoryRestriction(row: Record<string, unknown>): boolean {
   const hasSize = typeof row.servingSize === "string" && row.servingSize.trim().length > 0;
   if (isNamedDirectoryPint(row) || isUnmeasuredPinPint(row)) return true;
+  if (isCentmapMenu(row)) {
+    return (row.category === "beer" || row.category === "other") &&
+      (row.servingSize === "Pint" || row.servingSize === "Half pint" || row.servingSize === "Bottle" || row.servingSize === "Can");
+  }
   if (isLondonPintFinderPrice(row) || isChesterMenuPrice(row)) return hasSize;
   if (row.publisher === "Spooners" || row.publisher === "Pintchecker") {
     const unmeasured = row.publisher === "Pintchecker" && row.servingSize === "Not stated";
@@ -121,6 +131,7 @@ export function hasValidDirectoryRestriction(row: Record<string, unknown>): bool
 /** A glass without a volume and a flight or paddle cannot price an individual serving. */
 export function isMenuOnlyDirectoryDrink(row: DirectoryDrink, additional = false): boolean {
   if (isUnmeasuredPinPint(row)) return true;
+  if (isCentmapMenu(row)) return additional || row.servingSize !== "Pint";
   if (isChesterMenuPrice(row)) return additional || row.servingSize === "Pint (assumed)";
   if (row.publisher === "Pintchecker" && typeof row.sourceUrl === "string" && isBranchBeerMenu(row.sourceUrl, row.publisher)) {
     return additional || row.servingSize === "Not stated";

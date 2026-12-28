@@ -125,7 +125,26 @@ const publicReport = {
   },
 } as const;
 
+// Only the reviewed London branch pages carry prices. No city summaries or profiles.
+const centmapBars = [
+  "simmons-b6e9ffd9", "the-beehive-bar-and-restaurant-f85c1e6f", "the-black-dog-7380a3a8",
+  "the-gladstone-arms-e52c27de", "the-greyhound-peckham-d1ba3220",
+  "the-jolly-gardners-a14da1f5", "the-market-porter-4aeb1ee4", "the-rosy-hue-48dc85d2",
+  "the-volunteer-0e4bf0a9", "the-walrus-bar-f87292c4", "the-white-heart-southwark-0fb0b7eb",
+  "thirst-bar-3ca90cc7", "ye-grapes-763d0dd3",
+].join("|");
+
 export const pubPintSources: readonly HarvestSource[] = [
+  {
+    ...publicReport, id: "centmap", label: "Centmap",
+    url: "https://centmap.app/london/bars",
+    publicListingPath: new RegExp(`^/london/bars/(?:${centmapBars})$`),
+    access: {
+      allowed: true, checkedOn: "2026-12-28",
+      evidence: "The owner confirmed automated collection and commercial reuse of public UK price listings. These pages passed the robots check.",
+    },
+    notes: "Use the dated regular menu for the matched London venue. Exclude summary cards, unpriced happy hours and ambiguous servings.",
+  },
   {
     ...publicReport, id: "guinness-map-uk", label: "The Guinness Map",
     url: "https://www.theguinnessmap.com/", publicListingPath: /^\/guinness-reviews\/[a-z0-9-]+$/,

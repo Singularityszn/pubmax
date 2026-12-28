@@ -10,6 +10,7 @@ import { pintPageListings, type PintPagePack } from "@/lib/harvest/pintPageListi
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 export const DIRECTORY_LISTINGS = [
+  { sourceId: "centmap", publisher: "Centmap", file: "centmap_london.json" },
   { sourceId: "out-in-chester", publisher: "Out In Chester", file: "out_in_chester.json" },
   { sourceId: "guinness-map-uk", publisher: "The Guinness Map", file: "guinness_map_uk.json" },
   { sourceId: "getpint-ni", publisher: "GetPint", file: "getpint_ni.json" },
@@ -267,6 +268,35 @@ function matchesPintReport(row: DirectoryPrice, sourceId: string) {
     proof.display === amount + " a pint" && proof.at === row.observedAt;
 }
 
+const centmapPages = new Map(Object.entries(owners.centmap));
+
+function centmapMenuMatches(row: DirectoryPrice) {
+  const owner = centmapPages.get(row.sourceUrl);
+  const proof = row.evidence;
+  if (!owner || !proof || row.venueId !== owner.venueId || row.venueName !== owner.venueName ||
+      row.osmId !== owner.osmId || row.receiptSha256 !== owner.receiptSha256 || row.readAt !== owner.readAt ||
+      row.observedAt !== owner.priceDate || row.dateBasis !== "menu-update" || row.basis !== "regular" ||
+      row.currency !== "GBP" || row.priceGbp !== Number(row.priceGbp.toFixed(2))) return false;
+
+  // The site prints three-letter months, including Sep. The en-GB locale can emit Sept.
+  const date = new Date(row.observedAt).toUTCString().slice(5, 16).replace(/^0/, "");
+  if (proof.section !== "Regular" || proof.menuDate !== date || row.checkedAge !== "Updated " + date ||
+      proof.heading !== row.drinkLabel || isNonAlcoholicDrink(row.drinkLabel)) return false;
+  const cider = isCiderLabel(row.drinkLabel);
+  if (row.category !== (cider ? "other" : "beer")) return false;
+
+  const size = row.servingSize;
+  const menuOnly = owner.menuOnly || size !== "Pint" || cider;
+  if (row.additional !== (menuOnly ? true : undefined)) return false;
+  const amount = "£" + row.priceGbp.toFixed(2).replace(/\.00$/, "");
+  // The Rosy Hue prints its half immediately under the named pint in the same table.
+  if (size === "Half pint") {
+    return owner.venueId === "venue-6ue95y" && row.drinkLabel === "Jubel Peach" && proof.display === "Half Pint " + amount;
+  }
+  return (size === "Pint" || size === "Bottle" || size === "Can") &&
+    proof.display === row.drinkLabel + " " + size + " " + amount;
+}
+
 /** Keep the reported date or conservative age separate from the page read. */
 export function directoryPriceRows(pack: DirectoryPack, sourceId: string): DirectoryPrice[] {
   const source = harvestSource(sourceId);
@@ -281,6 +311,7 @@ export function directoryPriceRows(pack: DirectoryPack, sourceId: string): Direc
     try {
       const url = openDataSourceUrl(sourceId, row.sourceUrl);
       if (url.search || url.hash) return false;
+      if (sourceId === "centmap") return centmapMenuMatches(row);
       if (sourceId === "out-in-chester") return chesterMenuMatches(row);
       if (sourceId === "guinness-map-uk" || sourceId === "pubscene-uk" || sourceId === "getpint-ni") {
         return matchesPintReport(row, sourceId);

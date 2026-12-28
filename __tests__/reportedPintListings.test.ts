@@ -1,4 +1,8 @@
 import { expect, it } from "vitest";
+import centmap from "@/data/uk_prices/centmap_london.json";
+import { isRecordedPintPrice } from "@/lib/beerPintServing";
+import { isValidUkPriceBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { addListingSiteRows } from "../scripts/build_uk_price_bundle.mjs";
 import { directoryPriceRows } from "@/lib/harvest/directoryListings";
 import { isHarvestableDrinkUpdateUrl, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 
@@ -113,6 +117,49 @@ it("requires the reviewed Poole pub, dated rank and price in the town table", ()
   const profile = "/pubs/the-barking-cat-alehouse-poole-1353073";
   expect(openDataSourceUrl(pack.sourceId, profile, "discovery").pathname).toBe(profile);
   expect(() => openDataSourceUrl(pack.sourceId, profile)).toThrow();
+});
+
+it("keeps Centmap regular prices with the exact branch, date and served measure", () => {
+  const { sourceId, rows } = centmap;
+  const pint = rows.find((row) => row.venueName === "The Beehive" && row.drinkLabel === "Pravha")!;
+  const bottle = rows.find((row) => row.venueName === "The Beehive" && row.drinkLabel === "Corona")!;
+  const extra = rows.find((row) => row.venueName === "The Black Dog" && row.drinkLabel === "Black Dog Lager")!;
+  const half = rows.find((row) => row.servingSize === "Half pint")!;
+  expect(directoryPriceRows(centmap, sourceId)).toEqual(rows);
+  expect(rows.filter((row) => !row.additional).every((row) => row.category === "beer" && row.servingSize === "Pint")).toBe(true);
+  expect(half).toMatchObject({ drinkLabel: "Jubel Peach", priceGbp: 3.8, additional: true });
+  const altered = [
+    { ...pint, venueId: extra.venueId }, { ...pint, osmId: extra.osmId }, { ...pint, sourceUrl: extra.sourceUrl },
+    { ...pint, observedAt: pint.readAt }, { ...pint, readAt: extra.readAt }, { ...pint, receiptSha256: extra.receiptSha256 },
+    { ...pint, drinkLabel: "Pravha 0%" }, { ...pint, currency: "EUR" }, { ...pint, priceGbp: 6.4 },
+    { ...pint, evidence: { ...pint.evidence, section: "Happy hour" } },
+    { ...pint, evidence: { ...pint.evidence, menuDate: "1 Jan 2020" } },
+    { ...bottle, servingSize: "Pint", additional: undefined }, { ...half, servingSize: "Pint" },
+    { ...bottle, additional: undefined }, { ...extra, additional: undefined },
+  ];
+  expect(directoryPriceRows({ ...centmap, rows: altered }, sourceId)).toEqual([]);
+  expect(openDataSourceUrl(sourceId, pint.sourceUrl).href).toBe(pint.sourceUrl);
+  for (const url of [
+    "/london", "/london/bars", "/london/bars/unreviewed-01234567", "/user/profile",
+    pint.sourceUrl + "?edit", pint.sourceUrl + "#offers", pint.sourceUrl.replace("centmap.app", "example.org"),
+  ]) expect(() => openDataSourceUrl(sourceId, url)).toThrow();
+});
+
+it("uses only regular pints for empty beer listings and preserves the pub's other servings", () => {
+  const prices: UkPriceBundleRow[] = [];
+  addListingSiteRows(directoryPriceRows(centmap, centmap.sourceId), {
+    owners: new Map(), servedRefs: new Set(),
+    report: { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 },
+    listing: { sourceId: centmap.sourceId, publisher: centmap.source }, push: row => prices.push(row),
+  });
+  expect(prices).toHaveLength(centmap.rows.length);
+  expect(prices.every(isValidUkPriceBundleRow)).toBe(true);
+  const pins = prices.filter(isRecordedPintPrice);
+  expect(new Set(pins.map((row) => row.name))).toEqual(new Set(["The Beehive", "Simmons", "The Market Porter", "Ye Grapes"]));
+  expect(pins.filter((row) => row.name === "The Beehive").map((row) => row.priceGbp)).toEqual(Array(6).fill(6.5));
+  expect(prices.find((row) => row.name === "The Beehive" && row.drinkLabel === "Corona"))
+    .toMatchObject({ servingSize: "Bottle", priceGbp: 4, menuOnly: true });
+  expect(prices.filter((row) => row.name === "Thirst Bar").every((row) => row.menuOnly)).toBe(true);
 });
 
 it("keeps profile and ranking pages outside the public pint sources", () => {
