@@ -174,12 +174,8 @@ const TEXT_BOUND_SLACK_MS = 2 * 60 * 60 * 1000;
 const { guard } = createFailSoftGuard({ tag: "whats-on-listings" });
 
 type ListingRow = {
-  id: string;
-  kind: WhatsOnKind;
-  city: string;
+  kind: string;
   payload: unknown;
-  observed_at: string;
-  generated_at: string;
 };
 
 type GenerationRow = {
@@ -317,7 +313,7 @@ async function readListingRows(query: WhatsOnListingQuery): Promise<ListingRow[]
 }
 
 function listingPage() {
-  return requireSupabaseAdmin().from(TABLE).select("*");
+  return requireSupabaseAdmin().from(TABLE).select("kind, payload");
 }
 
 type ListingSelect = ReturnType<typeof listingPage>;
@@ -335,7 +331,7 @@ async function readListingPages(
       .order("id", { ascending: true })
       .range(offset, offset + READ_PAGE_ROWS - 1);
     if (error) throw new Error(error.message);
-    const page = (data ?? []) as ListingRow[];
+    const page = data ?? [];
     listings.push(...page);
     if (page.length < READ_PAGE_ROWS) return listings;
   }
