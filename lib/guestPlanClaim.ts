@@ -1,5 +1,6 @@
 import { signedInActionFetch } from "@/lib/authedFetch";
-import { endGuestPlanAsk, forgetGuestPlan, guestPlansAskedToKeep } from "@/lib/guestPlanDevice";
+import { endGuestPlanAsk, guestPlanAsked } from "@/lib/guestPlanAsk";
+import { forgetGuestPlan } from "@/lib/guestPlanDevice";
 import { planAccountClaimEvent } from "@/lib/planSessionCapability";
 import { discardBody } from "@/lib/responseBody";
 
@@ -22,12 +23,13 @@ export async function keepGuestPlan(planId: string): Promise<boolean> {
 }
 
 /**
- * After a sign-in: keeps only the Plans whose own "Sign in" line started it.
- * Any other sign-in on this browser takes nothing, so a second person who
- * signs in here does not walk off with the first person's Plans.
+ * After a sign-in: keeps only the Plan whose own "Sign in" line opened it, and
+ * only in time. Any other sign-in on this browser takes nothing, so a second
+ * person who signs in here does not walk off with the first person's Plans.
+ * The ask ends last, so the Plan's line does not ask again while the claim is under way.
  */
-export async function keepGuestPlansAskedFor(): Promise<void> {
-  for (const { id, inTime } of guestPlansAskedToKeep()) {
-    if (!inTime || !(await keepGuestPlan(id))) endGuestPlanAsk(id);
-  }
+export async function keepGuestPlanAskedFor(): Promise<void> {
+  const ask = guestPlanAsked();
+  if (ask?.inTime) await keepGuestPlan(ask.id);
+  endGuestPlanAsk();
 }
