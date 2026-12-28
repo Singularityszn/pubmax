@@ -204,7 +204,7 @@ describe("thread read", () => {
 // F-9 / F-10 / fix task 23 - a failed read may never read as absence, and a
 // truncated scan may never read as a confident zero.
 // ─────────────────────────────────────────────────────────────────────────────
-/** What a per-conversation HEAD re-ask answers, so the assertions can name it. */
+/** A busy chat can have more unread messages than the scan can return. */
 const RE_ASKED_COUNT = 1_234;
 
 describe("inbox read is honest about what it could not do", () => {
@@ -230,37 +230,48 @@ describe("inbox read is honest about what it could not do", () => {
     expect(unreadScan?.limit).toBe(INBOX_UNREAD_SCAN_CAP);
   });
 
-  it("re-asks per conversation for every count the filled scan could have cut short", async () => {
-    // The whole budget spent on C1, so C1's own count may be incomplete and C2
-    // was never reached at all. Both are re-asked; neither is reported as 0.
-    const truncated = Array.from({ length: INBOX_UNREAD_SCAN_CAP }, () => ({
-      conversation_id: C1,
-    }));
+  it.each([
+    { batch: "complete", retry: [], first: RE_ASKED_COUNT },
+    { batch: "partial", retry: [C1], first: RE_ASKED_COUNT },
+    { batch: "failed", retry: [C1, C2], first: RE_ASKED_COUNT },
+    { batch: "missing count", retry: [C1], first: undefined },
+  ])("counts unread overflow with a $batch batch", async ({ batch, retry, first }) => {
+    const restored = "33333333-3333-4333-8333-333333333333";
+    const mark = "9007199254740993";
+    const latest = { visibility_sequence_text: "9007199254740994", created_at: "2026-09-05T11:00:00Z" };
+    const truncated = Array.from({ length: INBOX_UNREAD_SCAN_CAP }, () => ({ conversation_id: C1 }));
     state.answer = (q) => {
-      if (q.table === "conversations") return conversationRows;
-      if (q.table !== "messages") return { data: [], error: null };
-      // A HEAD count carries no rows, only a count.
-      const asksOneConversation = q.filters.some(
-        (f) => f[0] === "eq" && f[1] === "conversation_id",
-      );
-      if (asksOneConversation) {
-        return { data: null, error: null, count: RE_ASKED_COUNT } as never;
+      if (q.table === "conversation_deletions") {
+        return { data: [{ conversation_id: restored, deleted_sequence_text: mark }], error: null };
       }
-      return { data: truncated, error: null };
+      if (q.table === "conversations" && filterValue(q, "is")) {
+        if (batch === "failed") return { data: null, error: { message: "query cancelled" } };
+        const data = [{ id: C2, messages: [{ count: 2 }] }];
+        if (batch === "complete") data.push({ id: C1, messages: [{ count: RE_ASKED_COUNT }] });
+        return { data, error: null };
+      }
+      if (q.table === "conversations") {
+        const chat = { ...conversationRows.data[1], id: restored, messages: [latest] };
+        return { data: [...conversationRows.data, chat], error: null };
+      }
+      if (q.table !== "messages") return { data: [], error: null };
+      if (q.single) return { data: latest, error: null };
+      const id = filterValue(q, "eq")?.[1];
+      if (!id) return { data: truncated, error: null };
+      return { data: null, error: null, count: id === C1 ? first ?? null : id === C2 ? 2 : 1 };
     };
 
-    const { conversations, status } = await supabaseMessagesStore.listConversations("ken");
-
-    const reAsks = state.queries.filter(
-      (q) =>
-        q.table === "messages" &&
-        q.filters.some((f) => f[0] === "is") &&
-        q.filters.some((f) => f[0] === "eq" && f[1] === "conversation_id"),
-    );
-    expect(reAsks.map((q) => filterValue(q, "eq")?.[1])).toEqual([C1, C2]);
-    expect(status).toBe("ready");
-    expect(conversations.find((c) => c.id === C1)?.unread).toBe(RE_ASKED_COUNT);
-    expect(conversations.find((c) => c.id === C2)?.unread).toBe(RE_ASKED_COUNT);
+    const result = await supabaseMessagesStore.listConversations("ken");
+    const query = state.queries.find((q) => q.table === "conversations" && filterValue(q, "is"));
+    expect(query?.filters).toEqual(expect.arrayContaining([
+      ["in", "id", [C1, C2]], ["neq", "messages.sender_handle", "ken"], ["is", "messages.read_at", null],
+    ]));
+    const singles = state.queries.filter((q) => q.table === "messages" && filterValue(q, "eq") && !q.single);
+    const ids = singles.map((q) => filterValue(q, "eq")?.[1]);
+    expect(ids).toEqual([restored, ...retry]);
+    expect(filterValue(defined(singles[0]), "gt")).toEqual(["visibility_sequence", mark]);
+    expect(result.status).toBe(first === undefined ? "degraded" : "ready");
+    expect(result.conversations.map((c) => [c.id, c.unread])).toEqual([[restored, 1], [C1, first], [C2, 2]]);
   });
 
   it("keeps the conversations when the unread scan fails, and SAYS the read is degraded", async () => {
