@@ -91,11 +91,11 @@ test("every budgeted route stays inside its performance budget", async ({ page, 
   // Approved dates expire. Measure the furthest date in the build instead of pinning a dead URL.
   const sitemap = await page.request.get("/sitemap.xml");
   expect(sitemap.ok()).toBe(true);
-  const events = (await sitemap.text()).match(/\/tonight\/listing\/[^<]+(?=<\/loc>)/g);
+  const events = (await sitemap.text()).match(/\/tonight\/listing\/[a-zA-Z0-9_-]+(?=<\/loc>)/g);
   await sitemap.dispose();
   const path = events?.at(-1);
   const routes = path ? [...budgets.routes, { ...budgets.publicEvent, path }] : budgets.routes;
-  await preparePerfPage(page, origin, budgets.method);
+  await preparePerfPage(page, origin, budgets.method, routes);
 
   const measured = new Map<string, RouteMeasurement>();
   const samplesByPath = new Map<string, SampleRow[]>();
