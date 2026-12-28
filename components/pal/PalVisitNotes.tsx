@@ -15,7 +15,7 @@ export default function PalVisitNotes({ venueId, name }: { venueId: string; name
       </Button>
       {open ? (
         <div className="palChatCardBody">
-          <VisitReportPanel venueId={venueId} venueName={name} mode="peek" />
+          <VisitReportPanel venueId={venueId} venueName={name} mode="pal" />
         </div>
       ) : null}
     </>

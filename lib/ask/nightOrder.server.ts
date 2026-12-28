@@ -5,6 +5,7 @@ import { formatPence } from "@/lib/formatGbp";
 import {
   comparisonCatalogueServing,
   comparePubOrders,
+  currentComparisonPrices,
   type PubComparisonEvidence,
   type PubComparisonVenueInput,
 } from "@/lib/pubComparison";
@@ -48,7 +49,7 @@ function matches(row: PubComparisonEvidence, line: Order["lines"][number]) {
 }
 
 function quote(venue: PubComparisonVenueInput, request: Order, limit: number | null): Choice | null {
-  const choices = venue.evidence.filter((row) => row.eligible).sort((a, b) => a.pricePence - b.pricePence);
+  const choices = currentComparisonPrices(venue.evidence);
   const order = request.lines.flatMap((line) => {
     const item = choices.find((row) => matches(row, line));
     if (!item) return [];
@@ -96,28 +97,29 @@ export async function orderAnswer(ctx: AskToolContext, request: Order) {
   if (request.lines.length > 10 || request.lines.some((l) => l.quantity < 1 || l.quantity > 12) || each) {
     return menuAnswer("venue_drinks", "List each drink and quantity, with one budget for the whole order.");
   }
-  const named = ctx.query.match(
+  const atPub = ctx.query.match(
     /\bat\s+((?:the )?[a-z][\w’' -]*?)(?=\s+(?:for|under|up to|near|in|on|tonight)\b|[?.!]|$)/i,
-  )?.[1];
-  const place = menuLocation(ctx);
+  );
+  const named = atPub?.[1];
+  const place = menuLocation(atPub ? { ...ctx, query: ctx.query.replace(atPub[0], "") } : ctx);
   const [venues, bundle] = await Promise.all([loadConciergeVenues(ctx.cityId), ukPriceBundleReader()]);
   if (bundle.status === "unavailable") return menuAnswer("venue_drinks", "I couldn’t check the menus just now.", [], true);
-  const ids = venues
+  const candidates = venues
     .filter(
       (v) =>
         !v.promoted &&
         !isNonPublicVenue(v) &&
         !ctx.excludeVenueIds?.has(v.id) &&
-        (named ? v.name.toLowerCase() === named.toLowerCase() : place.matches(v, v.area, "London")) &&
-        request.lines.every(
-          (line) =>
-            !line.soft ||
-            bundle.rowsFor(v.id).some((row) => row.category === "soft-drink" && line.soft!.test(row.drinkLabel ?? "")),
-        ),
-    )
+        (!named || v.name.toLowerCase() === named.toLowerCase()) &&
+        place.matches(v, v.area, "London"),
+    );
+  if (named && candidates.length > 1) return menuAnswer("venue_drinks", "More than one pub has that name. Give me the area too.");
+  const ids = candidates
+    .filter((v) => request.lines.every((line) =>
+      !line.soft || bundle.rowsFor(v.id).some((row) => row.category === "soft-drink" && line.soft!.test(row.drinkLabel ?? "")),
+    ))
     .map((v) => v.id);
   const scope = named ? `at ${named}` : place.label;
-  if (named && ids.length > 1) return menuAnswer("venue_drinks", "More than one pub has that name. Give me the area too.");
   const menus = await comparisonMenus(ids);
   const cards = menus
     .map((v) => quote(v, request, amount))
@@ -164,10 +166,9 @@ export async function eveningAnswer(ctx: AskToolContext, search: Evening, meals:
   for (const v of menus) {
     const deal = candidates.filter((r) => r.card.venueId === v.id).sort((a, b) => a.total - b.total)[0];
     if (meal && !deal) continue;
-    const pint = v.evidence
-      .filter((r) => r.eligible && r.category === "beer" && comparisonCatalogueServing(r)?.toLowerCase() === "pint" &&
-        (!search.beer || beerForPrice(r.drinkLabel)?.id === search.beer.id))
-      .sort((a, b) => a.pricePence - b.pricePence)[0];
+    const pint = extra ? currentComparisonPrices(v.evidence.filter((r) => r.category === "beer" &&
+      (!search.beer || beerForPrice(r.drinkLabel)?.id === search.beer.id)))
+      .find((r) => comparisonCatalogueServing(r)?.toLowerCase() === "pint") : undefined;
     if (extra && !pint) continue;
     const unit = (deal?.total ?? 0) + extra * (pint?.pricePence ?? 0);
     const total = unit * people;

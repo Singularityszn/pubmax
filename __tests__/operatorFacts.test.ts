@@ -131,7 +131,9 @@ describe("the memory operator facts store", () => {
     const venueId = "venue-17u2i1w";
     const room = openingPayload({ space: "room", time: "21:00", seats: "12", onDate: TONIGHT, fee: "60" }, NOW)!;
     const deal = { title: "Pie night", body: "Selected pies", onDate: TONIGHT, oneDay: true };
-    await memoryOperatorFactsStore.publish(proposal({ venueId, type: "offer", payload: room }), NOW);
+    for (let index = 0; index < 50; index++) {
+      await memoryOperatorFactsStore.publish(proposal({ id: "room-" + index, venueId, type: "offer", payload: room }), NOW + index + 1);
+    }
     await memoryOperatorFactsStore.publish(proposal({ id: "deal", venueId, type: "offer", payload: deal }), NOW);
     const read = await readPubDayFacts(TONIGHT, "offer", [venueId]);
     expect(read.facts.map((row) => row.title)).toEqual([deal.title]);

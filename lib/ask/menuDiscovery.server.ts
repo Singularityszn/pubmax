@@ -100,6 +100,9 @@ async function offerSearch(ctx: AskToolContext, request: Extract<MenuSearch, { k
   if (/\b(?:vegan|veggie|vegetarian|plant[ -]based|halal|kosher|dietary|coeliac|celiac|(?:gluten|dairy|nut|lactose|egg|soy|wheat)[ -]free|free from)\b/i.test(query)) {
     return answer("whats_on", "I couldn’t confirm that dietary requirement from the published offer terms. Check with the pub.");
   }
+  if (search.meal && (namesZeroBeer(query) || venueRequirementsInText(query).some(
+    item => item.kind === "drink" && item.match.by === "brand",
+  ))) return answer("whats_on", "I couldn’t confirm that specific drink with the meal.");
   const { dates, time } = offerWindow(query, now);
   if (/\b(?:late|midnight|noon|midday|after|before|until|till)\b/i.test(query) ||
       (!time && /\b\d{1,2}(?::\d{2}\s*(?:am|pm)?|\s*(?:am|pm))\b/i.test(query))) {
@@ -117,6 +120,7 @@ async function offerSearch(ctx: AskToolContext, request: Extract<MenuSearch, { k
         if (!search.filters.every(filter => matchesOfferFilter(entry, filter))) continue;
         if (search.meal && search.meal !== "meal" && !entry.title.toLowerCase().includes(search.meal)) continue;
         if (search.drink && search.drink !== "drink" && !entry.title.toLowerCase().includes(search.drink)) continue;
+        if (search.drink === "pint" && /\b(?:half|halves|soft drinks?|third|two[ -]thirds)\b|½/i.test(entry.title)) continue;
         const { total } = offerFacts(entry);
         if (limit !== null && (total === null || total > limit)) continue;
         matches.push({ total: total ?? Infinity, card: {

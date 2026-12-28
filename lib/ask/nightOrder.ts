@@ -1,3 +1,4 @@
+import { namesZeroBeer } from "@/lib/nonAlcoholicDrinks";
 import { BEERS } from "@/lib/beers";
 import { formatPence } from "@/lib/formatGbp";
 import { menuBudget } from "./menuMatching";
@@ -45,7 +46,7 @@ export function orderRequest(text: string) {
   if (/\b(?:cheapest pub|cheapest bar|somewhere cheap|pubs? with|what.*on tap)\b/i.test(text)) return null;
   const query = text
     .replace(/\bguinnesses\b/gi, "Guinness")
-    .replace(/\bguinness (?:zero|0%|alcohol.free)\b/gi, "Guinness 0.0")
+    .replace(/\bguinness\s+(?:zero\b|0(?:[.,]0+)?\s*%|0[.,]0+\b|alcohol[ -]?free\b)/gi, "Guinness 0.0")
     .replace(/\bcoca[ -]cola\b/gi, "coke")
     .replace(/\blime & soda\b/gi, "lime and soda");
   const lines = Array.from(query.matchAll(items), (match) => {
@@ -59,7 +60,7 @@ export function orderRequest(text: string) {
   if (/\b(?:food|menu|burger|meal|deal|calories|cocktail|mocktail|wine list|recipe|roast)\b/i.test(query)) return null;
   if (lines.length === 1 && !/\b(?:near|around|under|below|cheap\w*|within|up to|in|less than)\b/i.test(query)) return null;
   const rest = query.replace(items, "#");
-  const unclear = hasUnpricedWords(rest) || /\b(?:without|except|instead|or)\b/i.test(query);
+  const unclear = namesZeroBeer(rest) || /%|#\s*0\b/.test(rest) || hasUnpricedWords(rest) || /\b(?:without|except|instead|or)\b/i.test(query);
   return { kind: "order", lines, unclear } as const;
 }
 
@@ -76,7 +77,7 @@ export function partySize(text: string) {
 }
 
 export function eveningRequest(text: string) {
-  const rounds = text.match(new RegExp(String.raw`\b${quantity}\s+(?:rounds?|pints? each)\b`, "i"));
+  const rounds = text.replace(/£\s*\d+(?:\.\d+)?/g, " ").match(new RegExp(String.raw`\b${quantity}\s+(?:rounds?|pints? each)\b`, "i"));
   if (
     !rounds ||
     !/\b(?:dinner|food|meals?|burgers?|pizzas?|roasts?|lunch|night out|whole night|each|per person|of us)\b/i.test(text)
@@ -88,7 +89,7 @@ export function eveningRequest(text: string) {
   const rest = text.replace(items, "#")
     .replace(new RegExp(String.raw`\b${quantity}\b`, "gi"), " ")
     .replace(/\b(?:people|guests?|friends?|mates?|adults?|party|group|there|pints?|beers?|food|burgers?|pizzas?|roasts?|meals?|lunch|dinner|night|out|whole|on|monday|tuesday|wednesday|thursday|friday|saturday|sunday|am|pm)\b/gi, " ");
-  const unclear = drinks.length > 1 || (drinks.length === 1 && (!beer || Boolean(drinks[0]?.[1]) ||
+  const unclear = namesZeroBeer(text) || /%/.test(text) || drinks.length > 1 || (drinks.length === 1 && (!beer || Boolean(drinks[0]?.[1]) ||
     Boolean(drinks[0]?.[2] && drinks[0]?.[2]?.toLowerCase() !== "pint"))) || hasUnpricedWords(rest);
   return {
     kind: "evening",
@@ -102,8 +103,8 @@ export function eveningRequest(text: string) {
 
 export function spendLimit(query: string) {
   const amount =
-    menuBudget(query.replace(/\b(?:budget of|for|have|got|budget)\s+(?=£)/i, "up to ")) ??
-    menuBudget(query.replace(/£/, "up to £"));
+    menuBudget(query.replace(/\b(?:budget of|for|have|got|budget)\s+(?=£|\d+(?:\.\d+)?\s*(?:quid|pounds?)\b)/i, "up to ")) ??
+    menuBudget(query.replace(/£|\b\d+(?:\.\d+)?\s*(?:quid|pounds?)\b/i, "up to $&"));
   return { amount, each: /(?:£\s*\d+(?:\.\d+)?|\d+ (?:quid|pounds?))\s*(?:each|a head|per (?:person|head))\b/i.test(query) };
 }
 

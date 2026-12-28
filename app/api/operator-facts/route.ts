@@ -54,7 +54,7 @@ async function openings(request: Request, day: string, now: number) {
   try {
     const limited = await limitDayRead(request);
     if (limited) return limited;
-    const read = await operatorFactsStore().listPublishedForDay(day, ["offer"]);
+    const read = await operatorFactsStore().listPublishedForDay(day, ["offer"], undefined, "openings");
     const slots: PubOpening[] = [];
     const seen = new Set<string>();
     for (const fact of read.facts) {
