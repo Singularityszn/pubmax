@@ -441,12 +441,15 @@ gitleaks scans a different range for each event:
 | Weekly run and manual dispatch | Every ref (`--all`), so a secret on any branch is still found. |
 
 The range scan relies on earlier commits having been scanned when they arrived.
-Reading all of history took about four minutes of every
-run when the range scan replaced it, and it takes 26 minutes now. The step fetches both ends of the range at a depth of 100. When the shallow
-edge falls inside the range, it fetches the whole history first. A failed fetch
-of either end gets three tries of at most 120 seconds each. If an end still
-cannot be fetched, the step fails with an `::error::` and scans nothing. It never
-widens the scan to the whole history, which does not finish inside the step limit.
+The job fetches the head and, when present, the base at depth 100. If a shallow
+boundary lies inside the range, Git fetches the same commits at depth 300.
+If the range is still incomplete, Git fetches the full history of those commits
+without fetching unrelated branches. The scan range stays the same.
+
+Each initial fetch gets three tries of up to 120 seconds. Each deeper fetch gets
+three tries of up to 240 seconds. The job fails before the scan if a fetch
+exhausts its tries or if history is still missing from the range.
+
 The weekly and manual runs read every commit, so they alone
 get a 60-minute step limit and a 90-minute job limit. Their fetch also gets three tries.
 `__tests__/securityCiGitleaksRange.test.ts` runs the step in a shallow clone.
