@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { expect, test, type Browser } from "@playwright/test";
@@ -41,7 +41,7 @@ const listScripts = () =>
   (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
     .filter((entry) => entry.name.startsWith(location.origin) && /\.m?js$/.test(new URL(entry.name).pathname))
     .sort((a, b) => b.decodedBodySize - a.decodedBodySize)
-    .map((entry) => `${Math.round(entry.decodedBodySize / 1024)} ${new URL(entry.name).pathname}`);
+    .map((entry) => `${entry.decodedBodySize} ${new URL(entry.name).pathname}`);
 
 async function weigh(browser: Browser, origin: string, route: Row): Promise<void> {
   const context = await browser.newContext({ serviceWorkers: "block" });
@@ -119,10 +119,15 @@ test("no page is over its script limit and no limit is loose", async ({ page }) 
 
   const failed = rows.filter((row) => row.verdict);
   const over = failed.filter((row) => row.verdict === "OVER");
-  const named = (files: string[]) => files.map((file) => file.replace(/ \S*\//, " "));
+  const named = (files: string[]) => files.map((file) => `${Math.round(Number(file.split(" ")[0]) / 1024)} ${file.split("/").pop()}`);
   const filesOf = (path: string) => weighed.get(path)?.files ?? [];
+  // Each build stamps its commit into one chunk, so that file has a new name and its old
+  // length. A file with the length of a base file is taken as unchanged.
+  const baseChunks = BASE_STATIC ? join(BASE_STATIC, "chunks") : "";
+  const baseLengths = new Set(BASE_STATIC ? readdirSync(baseChunks).map((name) => statSync(join(baseChunks, name)).size) : []);
   const changed = (path: string) =>
-    named(filesOf(path).filter((file) => BASE_STATIC && file.includes(STATIC_URL) && !existsSync(join(BASE_STATIC, file.split(STATIC_URL)[1]))));
+    named(filesOf(path).filter((file) =>
+      BASE_STATIC && file.includes(STATIC_URL) && !existsSync(join(BASE_STATIC, file.split(STATIC_URL)[1])) && !baseLengths.has(Number(file.split(" ")[0]))));
   const example = over[0] && (changed(over[0].path)[0] ?? named(filesOf(over[0].path))[0])?.split(" ")[1].replace(/\.js$/, "");
   const findings = [
     ...failed.map((row) => row.verdict === "OVER"
