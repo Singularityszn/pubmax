@@ -66,7 +66,7 @@ export type PubStockStore = {
   movedBetween(lineIds: readonly string[], from: string, to: string): Promise<StockDayMove[]>;
 };
 /** A move as a day's totals need it. It names no person. */
-export type StockDayMove = { lineId: string; kind: StockMoveKind; tenths: number; key: string | null; orderId: string | null };
+export type StockDayMove = { lineId: string; kind: StockMoveKind; tenths: number; orderId: string | null };
 /** The most moves one day's read answers. A round books one move for each product it pours. */
 export const DAY_MOVES_MAX = 10_000;
 
@@ -191,7 +191,7 @@ const memoryStore: PubStockStore = {
   async movedBetween(lineIds, from, to) {
     const found = heldMoves.filter((move) => lineIds.includes(move.lineId) && move.at >= from && move.at < to);
     if (found.length > DAY_MOVES_MAX) throw new Error(`More than ${DAY_MOVES_MAX} rows`);
-    return found.map(({ lineId, kind, tenths, key, orderId }) => ({ lineId, kind, tenths, key, orderId }));
+    return found.map(({ lineId, kind, tenths, orderId }) => ({ lineId, kind, tenths, orderId }));
   },
 };
 
@@ -292,9 +292,9 @@ const durableStore: PubStockStore = {
   // A pub keeps at most STOCK_LINES_MAX lines, so their ids fit one filter. The index on a line and its place serves each line.
   async movedBetween(lineIds, from, to) {
     if (lineIds.length === 0) return [];
-    const found = await everyRow((start, end) => admin().from("pub_stock_moves").select("line_id,kind,tenths,key,order_id")
+    const found = await everyRow((start, end) => admin().from("pub_stock_moves").select("line_id,kind,tenths,order_id")
       .in("line_id", lineIds).gte("created_at", from).lt("created_at", to).order("seq").range(start, end), DAY_MOVES_MAX);
-    return found.map((row) => ({ lineId: row.line_id, kind: row.kind as StockMoveKind, tenths: Number(row.tenths), key: row.key, orderId: row.order_id }));
+    return found.map((row) => ({ lineId: row.line_id, kind: row.kind as StockMoveKind, tenths: Number(row.tenths), orderId: row.order_id }));
   },
 };
 

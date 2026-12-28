@@ -73,7 +73,7 @@ async function monday() {
   await pubStockStore().count(PUB, "alice", keg!.id, "stout|11 gal keg", 12);
   expect(await pubStockStore().move(PUB, "staff", [
     { lineKey: "stout|11 gal keg", kind: "sale", tenths: -1.363632, key: "tab:t:l:round-0001" },
-    { lineKey: "stout|11 gal keg", kind: "correction", tenths: 0.454544, key: "tab:t:l:round-0002" },
+    { lineKey: "stout|11 gal keg", kind: "sale", tenths: 0.454544, key: "tab:t:l:round-0002" },
     { lineKey: "stout|11 gal keg", kind: "waste", tenths: -2, key: "waste-0001" },
   ])).toBe(3);
   await request("2026-12-28", "21:30", 6, null);

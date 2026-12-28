@@ -85,7 +85,7 @@ export type DayTabs = {
 };
 
 /** A stock move as the day's totals need it. */
-export type DayStockMove = { lineId: string; kind: StockMoveKind; tenths: number; key: string | null; orderId: string | null };
+export type DayStockMove = { lineId: string; kind: StockMoveKind; tenths: number; orderId: string | null };
 export type DayStockLine = { name: string; pack: string; soldTenths: number; inTenths: number; wasteTenths: number };
 /** Amounts are tenths of a pack, to two decimals. Packs of different products are summed as packs. */
 export type DayStock = {
@@ -148,13 +148,12 @@ export function dayTabs(tabs: readonly Tab[], day: TradingDay, today: boolean): 
   };
 }
 
-/** A drink that comes off a tab goes back as a `correction` with a tab's key (migration 0347). It is a sale returned. */
-const fromTab = (move: DayStockMove) => move.kind === "sale" || (move.kind === "correction" && move.key?.startsWith("tab:") === true);
 
 /** `lines` are the pub's stock lines now, and `moves` are what they took in the day. */
 export function dayStock(lines: readonly StockLine[], moves: readonly DayStockMove[], today: boolean): DayStock {
   const sum = (rows: readonly DayStockMove[]) => rows.reduce((total, move) => total + move.tenths, 0);
-  const sold = (rows: readonly DayStockMove[]) => -sum(rows.filter(fromTab));
+  // A drink that comes off a tab is a sale above zero, a returned sale (0344), so the sales net themselves.
+  const sold = (rows: readonly DayStockMove[]) => -sum(rows.filter((move) => move.kind === "sale"));
   const brought = (rows: readonly DayStockMove[]) => sum(rows.filter((move) => move.kind === "delivery"));
   const wasted = (rows: readonly DayStockMove[]) => -sum(rows.filter((move) => move.kind === "waste"));
   const arrived = moves.filter((move) => move.kind === "delivery" && move.orderId !== null);

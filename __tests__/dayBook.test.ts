@@ -87,19 +87,18 @@ const line = (id: string, name: string, parTenths: number, onHandTenths: number 
   id, name, supplier: "Fennel & Hart", pack: "11 gal keg", parTenths, tied: false, countTenths: onHandTenths, countedAt: onHandTenths === null ? null : "2026-12-28T10:00:00.000Z",
   onHandTenths, lastMove: 1,
 });
-const move = (lineId: string, kind: DayStockMove["kind"], tenths: number, key: string | null = `hand-${kind}-0001`, orderId: string | null = null): DayStockMove => ({ lineId, kind, tenths, key, orderId });
+const move = (lineId: string, kind: DayStockMove["kind"], tenths: number, orderId: string | null = null): DayStockMove => ({ lineId, kind, tenths, orderId });
 
 describe("the day's stock", () => {
   it("nets what came off a tab from what went on, keeps an order's arrival apart from a delivery by hand, and names lines below par", () => {
     const lines = [line("keg", "Stout", 20, 12), line("wine", "House red", 30, 30), line("new", "Mild", 20, null)];
     const moves = [
-      move("keg", "count", 14, null), move("keg", "count", 12, null), move("wine", "count", 30, null),
-      move("keg", "sale", -2.27272, "tab:a:b:c"), move("keg", "correction", 0.227272, "tab:a:b:d"),
-      // A correction that no tab made is not a sale.
-      move("keg", "correction", 5, "import-0001"),
-      move("wine", "sale", -6.999999, "tab:a:e:c"),
-      move("keg", "delivery", 20), move("wine", "delivery", 60, "order:1", "order-1"), move("keg", "delivery", 10, "order:1", "order-1"),
-      move("keg", "delivery", 10, "order:2", "order-2"), move("wine", "waste", -5),
+      move("keg", "count", 14), move("keg", "count", 12), move("wine", "count", 30),
+      // A sale above zero is a drink that came off a tab. A correction is never a sale.
+      move("keg", "sale", -2.27272), move("keg", "sale", 0.227272), move("keg", "correction", 5),
+      move("wine", "sale", -6.999999),
+      move("keg", "delivery", 20), move("wine", "delivery", 60, "order-1"), move("keg", "delivery", 10, "order-1"),
+      move("keg", "delivery", 10, "order-2"), move("wine", "waste", -5),
     ];
     expect(dayStock(lines, moves, true)).toEqual({
       soldTenths: 9.05, deliveredTenths: 20, wasteTenths: 5, arrivals: { orders: 2, tenths: 80 }, counted: 2,
