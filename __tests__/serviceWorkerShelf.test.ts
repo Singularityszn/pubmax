@@ -260,12 +260,13 @@ describe("a return visit to the map", () => {
       waitUntil: () => undefined,
     });
 
-    const pub = navigate(listeners.get("fetch")!, "/pubs/some-pub");
-    expect(await settledWithin(pub.response!, TIMEOUT_MS * 5)).toBe(false);
-    const live = basic("the pub page");
+    // The held map still has its save time, because the write has not ended.
+    const map = navigate(listeners.get("fetch")!, "/map");
+    expect(await settledWithin(map.response!, TIMEOUT_MS * 5)).toBe(false);
+    const live = basic("the next build's map");
     network.resolve(live);
-    expect(await settledWithin(pub.response!, 0)).toBe(true);
-    expect(await pub.response).toBe(live);
+    expect(await settledWithin(map.response!, 0)).toBe(true);
+    expect(await map.response).toBe(live);
   });
 
   it("never answers a town map from the shared shelf at once", async () => {

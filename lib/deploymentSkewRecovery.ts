@@ -194,7 +194,7 @@ export function hasUnsavedUserInput(documentTarget: DirtyDocument): boolean {
       if (type === "search" && (control.id === "mapSearchInput" || control.id === "mobileMapSearchInput") &&
           typedFields.has(control)) {
         const saved = new URLSearchParams(documentTarget.location?.search).get("q")?.trim().slice(0, 80) ?? "";
-        return control.value !== saved;
+        return control.value.trim().slice(0, 80) !== saved;
       }
       return control.value !== control.defaultValue || holdsTypedText(control);
     }

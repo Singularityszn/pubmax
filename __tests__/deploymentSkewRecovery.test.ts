@@ -220,6 +220,9 @@ describe("deployment skew recovery", () => {
     expect(hasUnsavedUserInput(documentTarget)).toBe(true);
     documentTarget.location.search = "?q=guinness";
     expect(hasUnsavedUserInput(documentTarget)).toBe(false);
+    // The map writes the search without its outer spaces.
+    typeInto(search, "guinness ");
+    expect(hasUnsavedUserInput(documentTarget)).toBe(false);
     search.id = "anotherSearch";
     expect(hasUnsavedUserInput(documentTarget)).toBe(true);
     typeInto(search, "");
