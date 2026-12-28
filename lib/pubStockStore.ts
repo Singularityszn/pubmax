@@ -34,6 +34,12 @@ type StockCountOptions = {
   seen?: number;
   /** Save only a first count. A line that already has a count is "counted" and nothing changes. */
   ifNeverCounted?: boolean;
+  /**
+   * The key of this attempt (`cleanCountAttempt`). THE LINE BOOKS A COUNT ONCE FOR EACH KEY: a key the line already
+   * holds writes nothing and answers the line's newest move, as a count that saved does, before any other rule. So
+   * "stale" always means that nothing was saved. Without a key every call is a new count.
+   */
+  attempt?: string;
 };
 /** The line's newest move after the count, or why nothing was saved: no such line, a later move than `seen` that is not a sale, or a count it already had. */
 type StockCounted = { lastMove: number } | "missing" | "stale" | "counted";
@@ -88,10 +94,10 @@ function lineInUse(lines: readonly Held[], lineKey: string): Held | undefined {
   const counted = (row: Held) => (row.countTenths === null ? 0 : movesOf(row.id).findLast((move) => move.kind === "count")?.seq ?? 0);
   return lines.filter((row) => stockLineKey(row.name, row.pack) === lineKey).sort((a, b) => counted(b) - counted(a))[0];
 }
-function hold(lineId: string, move: Pick<StockMove, "kind" | "tenths" | "orderId" | "note" | "key"> | { kind: "count"; tenths: number }): number {
+function hold(lineId: string, move: Pick<StockMove, "kind" | "tenths" | "orderId" | "note" | "key"> | { kind: "count"; tenths: number; key: string | null }): number {
   lastSeq += 1;
   heldMoves.push({
-    id: randomUUID(), seq: lastSeq, lineId, kind: move.kind, tenths: move.tenths, key: "key" in move ? move.key : null,
+    id: randomUUID(), seq: lastSeq, lineId, kind: move.kind, tenths: move.tenths, key: move.key,
     orderId: ("orderId" in move ? move.orderId : null) ?? null, note: ("note" in move ? move.note : null) ?? null, at: new Date().toISOString(),
   });
   return lastSeq;
@@ -132,13 +138,15 @@ const memoryStore: PubStockStore = {
     if (!same) heldMoves = heldMoves.filter((move) => move.lineId !== id);
     return "saved";
   },
-  async count(venueId, accountId, id, key, countTenths, { seen, ifNeverCounted } = {}) {
+  async count(venueId, accountId, id, key, countTenths, { seen, ifNeverCounted, attempt } = {}) {
     const row = (await pubRows(venueId)).writers.includes(accountId) ? await heldLine(venueId, id) : undefined;
     if (!row || stockLineKey(row.name, row.pack) !== key) return "missing";
+    // The same attempt sent again: the first try saved it.
+    if (attempt !== undefined && movesOf(id).some((move) => move.key === attempt)) return { lastMove: movesOf(id).at(-1)!.seq };
     if (ifNeverCounted && row.countTenths !== null) return "counted";
     if (seen !== undefined && movesOf(id).some((move) => move.seq > seen && move.kind !== "sale")) return "stale";
     Object.assign(row, { countTenths, countedAt: new Date().toISOString() });
-    return { lastMove: hold(id, { kind: "count", tenths: countTenths }) };
+    return { lastMove: hold(id, { kind: "count", tenths: countTenths, key: attempt ?? null }) };
   },
   async remove(venueId, id) {
     const row = await heldLine(venueId, id);
@@ -224,17 +232,22 @@ const durableStore: PubStockStore = {
     if (data === "saved" || data === "duplicate" || data === "missing") return data;
     throw new Error("Unexpected stock edit result");
   },
-  async count(venueId, accountId, id, key, countTenths, { seen, ifNeverCounted } = {}) {
+  async count(venueId, accountId, id, key, countTenths, { seen, ifNeverCounted, attempt } = {}) {
     const pub = await pubRows(venueId);
     const { data, error } = await admin().rpc("count_pub_stock_line", {
       p_venue_id: venueId, p_venue_ids: pub.ids, p_writers: pub.writers, p_written_by: accountId, p_line_id: id, p_line_key: key, p_tenths: countTenths,
       ...(seen === undefined ? {} : { p_seen: seen }), ...(ifNeverCounted ? { p_only_uncounted: true } : {}),
+      ...(attempt === undefined ? {} : { p_key: attempt }),
     });
-    // The new move's place comes back: nothing when the pub reads no such line of that product and pack, 0 when the line moved after `seen` by more than sales, -1 when it had a count.
+    // The line's newest move comes back, which is the new count or, for an attempt sent again, whatever came since: nothing when the pub reads no such line of that product and pack, 0 when the line moved after `seen` by more than sales, -1 when it had a count.
     if (!error) return typeof data !== "number" ? "missing" : data === 0 ? "stale" : data < 0 ? "counted" : { lastMove: data };
     if (!isMissingDatabaseFunction(error)) throw new Error(error.message);
     // Before 0344 there is no record of moves to add to, and the count still saves. After 0344 the table refuses a
     // count that comes without its move, so a function PostgREST cannot find reads as "not ready" and saves nothing.
+    // BEFORE 0344 NOTHING HOLDS AN ATTEMPT'S KEY, so this cannot book a count once for each key. A count sent again
+    // is saved again. With no other writer that is the same figure twice, and the line holds the same: before 0344
+    // nothing but a count moves a line. It cannot promise more: when another phone's count landed between the first
+    // try and the next, the next try puts the first count back over it. Nothing is refused as stale here either.
     const line = visible(admin().from("pub_stock_lines").update({ count_tenths: countTenths, counted_at: new Date().toISOString() }).eq("id", id).eq("line_key", key), pub);
     const saved = await (ifNeverCounted ? line.is("count_tenths", null) : line).select("id");
     if (saved.error?.code === COUNT_NEEDS_ITS_MOVE) throw Object.assign(new Error(error.message), { code: error.code });

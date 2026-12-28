@@ -1009,7 +1009,7 @@ describe("Pub Pal voice transcript", () => {
       session.onMessage?.({ role: "user", message: "What's next?" });
       await Promise.resolve();
     });
-    expect(planRead.read).toHaveBeenCalledWith(NIGHT_PLAN_ID);
+    expect(planRead.read).toHaveBeenCalledWith(NIGHT_PLAN_ID, "refresh");
     expect(container.querySelector(".palVoiceMapCard")?.textContent).toContain("Opening The Crown, your next stop");
     await act(async () => { vi.advanceTimersByTime(PAL_VOICE_MAP_DELAY_MS); });
     expect(navigation.push).toHaveBeenCalledExactlyOnceWith("/map?sel=venue-b");

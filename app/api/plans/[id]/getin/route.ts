@@ -13,10 +13,11 @@ import { resolvePlanProjection } from "@/lib/planPrivacyBoundary.server";
 import { planStateResult } from "@/lib/planStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { getVenueDetail } from "@/lib/venueDetailIndex";
+import { withPlanRequestReads } from "@/lib/planRequestReads.server";
 
 assertServerEnv();
 
-export async function GET(request: Request, context: RouteContext<"/api/plans/[id]/getin">): Promise<Response> {
+export const GET = withPlanRequestReads(async (request: Request, context: RouteContext<"/api/plans/[id]/getin">): Promise<Response> => {
   const { id } = await context.params;
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const lookup = await planStateResult(id);
@@ -31,4 +32,4 @@ export async function GET(request: Request, context: RouteContext<"/api/plans/[i
   }
   const report = await planGetInReport(lookup.plan, getVenueDetail);
   return jsonNoStore(report, { status: 200 });
-}
+});

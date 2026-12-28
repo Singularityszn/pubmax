@@ -66,7 +66,10 @@ create trigger pub_stock_lines_count_guard before update on public.pub_stock_lin
 -- delivery came from. `key` names the attempt that made the move: a second
 -- move with the same key on the same line is the same attempt sent again, and
 -- is not booked twice. A key that starts `order:` is the delivery of that
--- order and of no other move, so one order delivers a line once.
+-- order and of no other move, so one order delivers a line once. A key that
+-- starts `count:` is a count's and no other move's, so a count sent again
+-- never meets the key of a delivery. A count with no key is a first count
+-- from a sheet, which its own rule books once.
 create table public.pub_stock_moves (
   id uuid primary key default gen_random_uuid(),
   seq bigint generated always as identity,
@@ -81,7 +84,8 @@ create table public.pub_stock_moves (
   check (case kind when 'count' then tenths >= 0 when 'delivery' then tenths > 0 when 'waste' then tenths < 0 else tenths <> 0 end),
   check (order_id is null or kind = 'delivery'),
   check (kind = 'count' or key is not null),
-  check (case when order_id is null then key is null or key not like 'order:%' else key = 'order:' || order_id::text end)
+  check (case when order_id is null then key is null or key not like 'order:%' else key = 'order:' || order_id::text end),
+  check (key is null or (kind = 'count') = (key like 'count:%'))
 );
 create unique index pub_stock_moves_line_idx on public.pub_stock_moves (line_id, seq);
 create index pub_stock_moves_written_by_idx on public.pub_stock_moves (written_by);
@@ -121,6 +125,14 @@ create trigger pub_stock_lines_key_changed after update on public.pub_stock_line
 -- `p_seen` is the last move the caller read for the line: when a later move
 -- that is not a sale exists the count is not saved and 0 comes back, so a
 -- count made on an old screen cannot drop a delivery.
+-- `p_key` names the attempt, as `count:` and 8 or more letters, digits and
+-- `._-`. THE LINE BOOKS A COUNT ONCE FOR EACH KEY. A key the line already
+-- holds is the same attempt sent again: nothing is written, and the line's
+-- newest move comes back, as for a count that saved. This comes before every
+-- other rule, so a count that saved and whose answer was lost answers "saved"
+-- on the next try, whatever moved since. So an answer of 0 always means that
+-- nothing was saved. A line that became another product lost its moves and
+-- their keys: a key sent again after that is a new count.
 -- A SALE DOES NOT MAKE A COUNT STALE. Every drink on a tab is a sale on its
 -- line, so on a busy line a move lands after each drink, and a count that a
 -- sale refused could never be saved during service. A count is what the
@@ -131,7 +143,7 @@ create trigger pub_stock_lines_key_changed after update on public.pub_stock_line
 -- before it, whatever list of the pub's ids the caller sent.
 create function public.count_pub_stock_line(
   p_venue_id text, p_venue_ids text[], p_writers uuid[], p_written_by uuid, p_line_id uuid, p_line_key text, p_tenths integer,
-  p_seen bigint default null, p_only_uncounted boolean default false
+  p_seen bigint default null, p_only_uncounted boolean default false, p_key text default null
 ) returns bigint
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -147,14 +159,17 @@ begin
   if not found then
     return null;
   end if;
+  if p_key is not null and exists (select 1 from public.pub_stock_moves m where m.line_id = p_line_id and m.key = p_key) then
+    return (select max(m.seq) from public.pub_stock_moves m where m.line_id = p_line_id);
+  end if;
   if p_only_uncounted and v_counted then
     return -1;
   end if;
   if p_seen is not null and exists (select 1 from public.pub_stock_moves m where m.line_id = p_line_id and m.seq > p_seen and m.kind <> 'sale') then
     return 0;
   end if;
-  insert into public.pub_stock_moves (line_id, written_by, kind, tenths)
-    values (p_line_id, p_written_by, 'count', p_tenths) returning seq into v_seq;
+  insert into public.pub_stock_moves (line_id, written_by, kind, tenths, key)
+    values (p_line_id, p_written_by, 'count', p_tenths, p_key) returning seq into v_seq;
   update public.pub_stock_lines s set count_tenths = p_tenths, counted_at = now(), counted_seq = v_seq where s.id = p_line_id;
   return v_seq;
 end $$;
@@ -222,10 +237,10 @@ $$;
 
 revoke all on function public.pub_stock_line_count_guard() from public, anon, authenticated;
 revoke all on function public.pub_stock_line_key_changed() from public, anon, authenticated;
-revoke all on function public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, text, integer, bigint, boolean) from public, anon, authenticated;
+revoke all on function public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, text, integer, bigint, boolean, text) from public, anon, authenticated;
 revoke all on function public.append_pub_stock_moves(text, text[], uuid[], uuid, jsonb) from public, anon, authenticated;
 revoke all on function public.pub_stock_moved(text[], uuid[]) from public, anon, authenticated;
-grant execute on function public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, text, integer, bigint, boolean) to service_role;
+grant execute on function public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, text, integer, bigint, boolean, text) to service_role;
 grant execute on function public.append_pub_stock_moves(text, text[], uuid[], uuid, jsonb) to service_role;
 grant execute on function public.pub_stock_moved(text[], uuid[]) to service_role;
 do $$
@@ -234,7 +249,7 @@ begin
     revoke all on public.pub_stock_moves from posthog_reader;
     revoke all on function public.pub_stock_line_count_guard() from posthog_reader;
     revoke all on function public.pub_stock_line_key_changed() from posthog_reader;
-    revoke all on function public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, text, integer, bigint, boolean) from posthog_reader;
+    revoke all on function public.count_pub_stock_line(text, text[], uuid[], uuid, uuid, text, integer, bigint, boolean, text) from posthog_reader;
     revoke all on function public.append_pub_stock_moves(text, text[], uuid[], uuid, jsonb) from posthog_reader;
     revoke all on function public.pub_stock_moved(text[], uuid[]) from posthog_reader;
   end if;

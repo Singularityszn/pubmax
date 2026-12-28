@@ -42,9 +42,10 @@ type Move = { line_key?: string; line_id?: string; kind: string; tenths: number;
 const writersOf = (writers: string[] | null) => (writers ? `array['${writers.join("','")}']::uuid[]` : "null");
 /** The new move's place, "0" when the line moved after `seen`, "-1" when only a first count was wanted and the line had one, "" when the pub reads no such line. */
 /** `key` is the product and pack the caller counted. Without one, the call names the key the line has now. */
-const countCall = (line: string, tenths: number, by = STAFF, writers: string[] | null = [STAFF], seen: number | null = null, onlyUncounted = false, ids = [PUB], key: string | null = null) =>
+/** `tried` is the key of the attempt. Without one, every call is a new count. */
+const countCall = (line: string, tenths: number, by = STAFF, writers: string[] | null = [STAFF], seen: number | null = null, onlyUncounted = false, ids = [PUB], key: string | null = null, tried: string | null = null) =>
   `select public.count_pub_stock_line('${PUB}', array['${ids.join("','")}'], ${writersOf(writers)}, '${by}', '${line}', ${
-    key === null ? `(select line_key from public.pub_stock_lines where id = '${line}')` : `'${key}'`}, ${tenths}, ${seen ?? "null"}, ${onlyUncounted})`;
+    key === null ? `(select line_key from public.pub_stock_lines where id = '${line}')` : `'${key}'`}, ${tenths}, ${seen ?? "null"}, ${onlyUncounted}${tried === null ? "" : `, '${tried}'`})`;
 const count = (...call: Parameters<typeof countCall>) => asServiceRole(countCall(...call));
 let attempt = 0;
 /** Each move gets its own key, as each attempt does, unless the test names one. */
@@ -359,6 +360,33 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(pg.sql(append([{ line_id: line, line_key: "porter|11 gal keg", kind: "delivery", tenths: 10 }, { line_id: line, line_key: "porter|11 gal keg", kind: "sale", tenths: -0.113636, key: "tab:0045:0" }]))).toBe("2");
     expect(pg.sql(count(line, 8, STAFF, [STAFF], counted))).toBe("0");
     expect(porter()).toBe("9:9.886364");
+    // A LINE BOOKS A COUNT ONCE FOR EACH KEY. The count of 8 names the newest move and a key, and saves.
+    const newest = () => Number(pg.sql(`select max(seq) from public.pub_stock_moves where line_id = '${line}'`));
+    const record = () => Number(pg.sql(`select count(*) from public.pub_stock_moves where line_id = '${line}'`));
+    const seen = newest();
+    const keyed = (tenths: number, tried: string, onlyUncounted = false) => count(line, tenths, STAFF, [STAFF], seen, onlyUncounted, [PUB], null, tried);
+    expect(Number(pg.sql(keyed(8, "count:attempt-0001")))).toBe(seen + 1);
+    expect(porter()).toBe("8:0");
+    expect(pg.sql(`select kind || ':' || trim_scale(tenths) || ':' || key from public.pub_stock_moves where line_id = '${line}' order by seq desc limit 1`)).toBe("count:8:count:attempt-0001");
+    // Its answer is lost. Five pints sell and a keg comes in. The same key again writes nothing and answers the line's
+    // newest move, as a count that saved does: not 0, though a delivery came after the move it names.
+    expect(pg.sql(append([...Array.from({ length: 5 }, (_, pint) => ({ line_id: line, line_key: "porter|11 gal keg", kind: "sale", tenths: -0.113636, key: `tab:0046:${pint}` })),
+      { line_id: line, line_key: "porter|11 gal keg", kind: "delivery", tenths: 10 }]))).toBe("6");
+    const booked = record();
+    expect(Number(pg.sql(keyed(8, "count:attempt-0001")))).toBe(newest());
+    // Also when the caller wants only a first count: the attempt it already holds comes before that rule.
+    expect(Number(pg.sql(keyed(8, "count:attempt-0001", true)))).toBe(newest());
+    expect(record()).toBe(booked);
+    expect(porter()).toBe("8:9.43182");
+    // A new key on the old move is a new count, and it is refused: 0 always means that nothing was saved.
+    expect(pg.sql(keyed(7, "count:attempt-0002"))).toBe("0");
+    expect(record()).toBe(booked);
+    // A count takes only a `count:` key, and no other move takes one: not a new one, and not one a count holds.
+    expect((await pg.attempt(count(line, 7, STAFF, [STAFF], null, false, [PUB], null, "attempt-0003"))).ok).toBe(false);
+    for (const taken of ["count:attempt-0001", "count:attempt-0004"]) {
+      expect((await pg.attempt(append([{ line_id: line, line_key: "porter|11 gal keg", kind: "delivery", tenths: 10, key: taken }]))).ok).toBe(false);
+    }
+    expect(record()).toBe(booked);
     // Waste never adds and a delivery never takes away, as before.
     expect((await pg.attempt(append([{ line_id: line, line_key: "porter|11 gal keg", kind: "waste", tenths: 5 }]))).ok).toBe(false);
     // Removing a line removes its moves and no other line's.
