@@ -10543,6 +10543,7 @@ export type Database = {
           p_tenths: number | null;
           p_seen?: number | null;
           p_only_uncounted?: boolean | null;
+          p_key?: string | null;
         };
         Returns: number;
       };
