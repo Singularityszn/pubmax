@@ -9,6 +9,13 @@ const holidayExceptions: NonNullable<PubOffer["exceptions"]> = {
   "2027-01-01": [],
 };
 
+const cavellsEspresso = {
+  title: "Extra espresso shots for £1.50",
+  terms: "The breakfast coffee menu lists this as a supplement. Ask how many shots £1.50 covers.",
+  source: "https://www.cavellscafebar.com/menu-1",
+  checkedAt: "2026-12-28T06:21:37.027Z",
+};
+
 const daily = [1, 2, 3, 4, 5, 6, 0];
 const classicAndSpritzOffers = {
   title: "Two classic cocktails for £10",
@@ -669,8 +676,28 @@ export const localMenuOffers: PubOffer[] = [
     source: "https://www.cavellscafebar.com/",
     title: "Two cocktails for £12",
     terms: "Saturdays only. Ask which cocktails qualify and when the offer runs.",
-    windows: [],
+    windows: [
+      { ...cavellsEspresso, days: [1, 2, 3, 4, 5, 6], start: "09:00", end: "11:30" },
+      { ...cavellsEspresso, days: [0], start: "10:00", end: "12:00" },
+    ],
     dayDeals: [{ days: [6] }],
+  },
+  {
+    venueId: "venue-bhm-1cnswoa", name: "Noel's Bar & Restaurant",
+    area: "Waterfront Walk", town: "Birmingham", address: "22 Waterfront Walk, Birmingham B1 1SN",
+    lat: 52.475491, lng: -1.907523, checkedAt: "2026-12-28T05:46:19.481Z",
+    source: "https://noelsbar.co.uk/the-bar-menus/",
+    title: "40% off selected wines",
+    terms: "Thursdays at the bar. Ask which wines and serving sizes qualify. The bar accepts walk-ins only.",
+    windows: [],
+    dayDeals: [
+      { days: [4] },
+      {
+        days: [5],
+        title: "30% off selected champagne",
+        terms: "Fridays at the bar. Ask which champagnes and serving sizes qualify. The bar accepts walk-ins only.",
+      },
+    ],
   },
   {
     venueId: "venue-uk-n569549924", name: "The Doghouse",

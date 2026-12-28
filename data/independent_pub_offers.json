@@ -1230,6 +1230,15 @@
         {"title": "Buffet add-on · glass of fizz for £4 per person", "terms": "Book a function buffet. Afternoon tea costs £12.50 per person for at least 15 people. Other buffets need at least 30 people. Per person, traditional cold costs £11.50, pie and peas £12, premium hot £13 or premium hot and cold £14.50. The glass of fizz costs £4 extra per person."}
       ]
     },
+    "venue-bhm-1cnswoa": {
+      "name": "Noel's Bar & Restaurant", "address": "22 Waterfront Walk, Birmingham B1 1SN",
+      "source": "https://noelsbar.co.uk/wp-content/uploads/2026/07/Noels-Sharing-cocktail-2026.pdf",
+      "checkedAt": "2026-12-28T05:48:15.209Z",
+      "offers": [
+        {"title": "Tropic Like It’s Hot cocktail trio for £39", "terms": "The price covers Blue Treasure Island, Petal & Thorn and Fig in the Fog together. The bar accepts walk-ins only."},
+        {"title": "Shots & Giggles for £45.50", "terms": "Six tequila jelly shots in lime shells. Choose Summer Berries, Lemon & Lime or a mix of both. The bar accepts walk-ins only."}
+      ]
+    },
     "venue-bhm-bmv626": {
       "name": "The British Oak", "address": "1364 Pershore Rd, Stirchley, Birmingham, B30 2XS",
       "source": "https://www.britishoakstirchley.co.uk/drinks/",
