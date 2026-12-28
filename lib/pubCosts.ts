@@ -49,7 +49,7 @@ function wholeNumber(value: unknown, max: number): number | null {
 }
 
 /** A real calendar day, written YYYY-MM-DD, no later than `today`. */
-export function invoiceDay(value: unknown, today: string): string | null {
+function invoiceDay(value: unknown, today: string): string | null {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value > today) return null;
   const day = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value) ? value : null;

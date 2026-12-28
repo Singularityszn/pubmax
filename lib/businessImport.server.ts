@@ -1,17 +1,14 @@
-// A pub brings its own sheet in. The sheet is read again on confirm, so only
-// lines lib/pubImport.ts read are written, and they go through the same store
-// functions as a line typed by hand: every limit, the one line for each
-// product and the account that wrote a row hold as they do there.
+// A pub brings its stock list in from its own sheet. The sheet is read again
+// on confirm, so only lines lib/pubImport.ts read are written, and they go
+// through the same store functions as a line typed by hand: every limit, the
+// one line for each product and the account that wrote a row hold as they do there.
 
 import "server-only";
 
-import { addCostLines } from "@/lib/businessCosts.server";
 import { log } from "@/lib/log";
-import { londonDayKey } from "@/lib/londonHour";
-import type { CostLineInput } from "@/lib/pubCosts";
 import {
-  againstList, IMPORT_ROWS_MAX, readCostSheet, readStockSheet, takesFirstCount,
-  type BusinessImport, type ImportAnswers, type ImportKind, type ImportProblem, type ImportSaved, type SheetRead, type StockLineRead,
+  againstList, IMPORT_ROWS_MAX, readStockSheet, takesFirstCount,
+  type BusinessImport, type ImportAnswers, type ImportProblem, type ImportSaved, type SheetRead, type StockLineRead,
 } from "@/lib/pubImport";
 import { STOCK_LINES_MAX, stockLineKey } from "@/lib/pubStock";
 import { pubStockStore } from "@/lib/pubStockStore";
@@ -20,9 +17,9 @@ import { isSheetText } from "@/lib/sheetText";
 /** Counts saved together, so a full list takes a few round trips. */
 const COUNTS_AT_ONCE = 10;
 
-export type ImportRefusal = "not_a_sheet" | "too_many_rows" | "nothing_to_save" | "cost_list_full";
+export type ImportRefusal = "not_a_sheet" | "too_many_rows" | "nothing_to_save";
 
-type Written<Line> = { lines: (Line & { row: number })[]; problems: ImportProblem[]; saved: ImportSaved };
+type Written = { lines: (StockLineRead & { row: number })[]; problems: ImportProblem[]; saved: ImportSaved };
 
 /**
  * A line the pub already holds keeps its par. A line never counted, with no
@@ -33,7 +30,7 @@ type Written<Line> = { lines: (Line & { row: number })[]; problems: ImportProble
  */
 async function saveStock(
   venueId: string, accountId: string, read: SheetRead<StockLineRead>,
-): Promise<Written<StockLineRead>> {
+): Promise<Written> {
   const store = pubStockStore();
   const key = (line: { name: string; pack: string }) => stockLineKey(line.name, line.pack);
   const added = await store.add(venueId, accountId, read.lines.map(({ name, supplier, pack, parTenths, tied }) => ({ name, supplier, pack, parTenths, tied })));
@@ -61,35 +58,19 @@ async function saveStock(
   }
 }
 
-async function saveCosts(venueId: string, accountId: string, read: SheetRead<CostLineInput>): Promise<Written<CostLineInput> | null> {
-  const added = await addCostLines(venueId, accountId, read.lines.map(({ row: _row, ...line }) => line));
-  return added === null ? null : {
-    lines: read.lines, problems: read.problems,
-    saved: { added, alreadyThere: read.lines.length - added, refused: read.problems.length, unfinished: false },
-  };
-}
-
 /**
- * What the sheet reads as, and with `confirm` what was written. A stock sheet
- * is read against the list the pub holds, so each line says whether it is new
- * before anything is written. THROWS as the stores do. A refusal writes nothing.
+ * What the sheet reads as, and with `confirm` what was written. The sheet is
+ * read against the list the pub holds, so each line says whether it is new
+ * before anything is written. THROWS as the store does. A refusal writes nothing.
  */
 export async function importSheet(
-  venueId: string, accountId: string, kind: ImportKind, text: string, answers: ImportAnswers, confirm: boolean,
+  venueId: string, accountId: string, text: string, answers: ImportAnswers, confirm: boolean,
 ): Promise<BusinessImport | ImportRefusal> {
   if (!isSheetText(text)) return "not_a_sheet";
-  if (kind === "costs") {
-    const read = readCostSheet(text, londonDayKey(Date.now()), answers);
-    if (read.rowCount > IMPORT_ROWS_MAX) return "too_many_rows";
-    if (!confirm) return { kind, ...read, list: null, saved: null };
-    if (read.lines.length === 0) return "nothing_to_save";
-    const saved = await saveCosts(venueId, accountId, read);
-    return saved ? { kind, ...read, list: null, ...saved } : "cost_list_full";
-  }
   const sheet = readStockSheet(text, answers);
   if (sheet.rowCount > IMPORT_ROWS_MAX) return "too_many_rows";
   if (confirm && sheet.lines.length === 0) return "nothing_to_save";
   const { lines, fit } = againstList(sheet.lines, await pubStockStore().read(venueId));
   const read = { ...sheet, lines };
-  return { kind, ...read, list: fit, reading: null, ...(confirm ? await saveStock(venueId, accountId, read) : { saved: null }) };
+  return { kind: "stock", ...read, list: fit, ...(confirm ? await saveStock(venueId, accountId, read) : { saved: null }) };
 }
