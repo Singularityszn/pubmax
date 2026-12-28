@@ -12,6 +12,33 @@ const sourceId = "out-in-chester";
 const pack = JSON.parse(readFileSync("data/uk_prices/out_in_chester.json", "utf8")) as Parameters<typeof directoryPriceRows>[0];
 const pint = pack.rows.find((row) => row.venueId === "venue-uk-n1782385386" && row.drinkLabel === "John Smith Smooth" && row.servingSize === "Pint")!;
 
+it("limits the Watergates drinks list to the printed measures and unranked extras", () => {
+  const watergates = pack.rows.filter((row) => row.venueId === "venue-uk-n5581329427");
+  const gin = watergates.find((r) => r.drinkLabel === "Bombay Sapphire" && r.servingSize === "25ml")!;
+  const spritz = watergates.find((r) => r.drinkLabel === "Aperol Spritz")!;
+  const zero = watergates.find((r) => r.drinkLabel === "Beefeater 0.0%")!;
+  const variants = [
+    { ...gin, additional: false }, { ...gin, servingSize: "50ml" }, { ...gin, category: "beer" },
+    { ...gin, priceGbp: 1 }, { ...gin, receiptSha256: pint.receiptSha256 },
+    { ...gin, evidence: { ...gin.evidence!, section: "Spirits" } },
+    { ...zero, category: "gin" }, { ...spritz, category: "vodka" }, { ...spritz, servingSize: "Pint" },
+    { ...spritz, venueId: pint.venueId, sourceUrl: pint.sourceUrl },
+  ];
+  expect(directoryPriceRows({ ...pack, rows: variants }, sourceId)).toEqual([]);
+  const checked = directoryPriceRows({ ...pack, rows: watergates }, sourceId);
+  expect(checked).toHaveLength(147);
+  const output: UkPriceBundleRow[] = [];
+  addListingSiteRows(checked, {
+    listing: { sourceId, publisher: pack.source }, owners: new Map(), servedRefs: new Set(["n5581329427"]),
+    report: { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0, droppedReadDatedOnPriced: 0 },
+    push: (r: UkPriceBundleRow) => output.push(r),
+  });
+  const shown = parseUkPriceBundleRows(output);
+  expect(venueDisplayMenuUpdates(shown)).toHaveLength(checked.length);
+  expect(shown.every((row) => row.menuOnly && isListedMenuRow(row))).toBe(true);
+  expect(authoritativeBundleRows(shown)).toEqual([]);
+});
+
 it("matches the time and digest of the same Chester receipt", () => {
   const samePage = pack.rows.filter((r) => r.sourceUrl === "https://outinchester.com/venues/city-tavern");
   const first = samePage.find((r) => !r.additional)!;

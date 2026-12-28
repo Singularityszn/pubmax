@@ -1,7 +1,7 @@
 {
   "source": "Guinndex UK, guinndex.co.uk",
   "sourceId": "guinndex-uk",
-  "readAt": "2026-12-27T04:51:15.551Z",
+  "readAt": "2026-12-28T11:41:44.959Z",
   "rows": [
     {
       "venueId": "venue-1057vj5",
@@ -9085,6 +9085,50 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "crowdsourced"
+    },
+    {
+      "venueId": "venue-uk-w1566664331",
+      "venueName": "The Shaws",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/shaws-bar-glasgow",
+      "priceGbp": 4.1,
+      "observedAt": "2026-04-12T18:52:48.701Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-w1582106548",
+      "venueName": "The Fayre Spot",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-fayre-spot-peterborough",
+      "priceGbp": 5.25,
+      "observedAt": "2026-04-11T14:31:16.789Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-w615637025",
+      "venueName": "The Talbot",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-talbot-haywards-heath",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-26T14:26:03.030Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "crowdsourced"
+    },
+    {
+      "venueId": "venue-uk-w849476803",
+      "venueName": "The Rostrevor Inn",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-rostrevor-inn-newry",
+      "priceGbp": 4.8,
+      "observedAt": "2026-04-12T15:01:44.753Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
     }
   ]
 }
