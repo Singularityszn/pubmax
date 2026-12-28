@@ -168,9 +168,23 @@ describe("persisting the resume cookie", () => {
     await expect(refused).resolves.toBe(false);
     expect(request).toHaveBeenCalledTimes(1);
 
-    status = 200;
-    await expect(persistence.persist(session, null)).resolves.toBe(true);
+    const exchange = vi.fn(async () => Response.json({}));
+    const browserFetch = persistence.wrapFetch(exchange, null);
+    const refresh = () => browserFetch("https://auth.test/auth/v1/token?grant_type=refresh_token", {
+      method: "POST", body: JSON.stringify({ refresh_token: SESSION.refresh_token }),
+    });
+    expect((await refresh()).status).toBe(503);
     expect(request).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(200);
+    expect((await refresh()).status).toBe(503);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(exchange).not.toHaveBeenCalled();
+
+    status = 200;
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect((await refresh()).status).toBe(200);
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(exchange).toHaveBeenCalledTimes(1);
   });
 
   it("passes a terminal ban to the SDK and releases the pending session", async () => {
