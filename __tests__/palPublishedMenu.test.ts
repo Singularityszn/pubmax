@@ -389,9 +389,13 @@ it.each([
   expect(menuSearch(query)).toMatchObject({ unclear: true });
 });
 
-it("distinguishes a free drink offer from an alcohol-free drink", () => {
+it("distinguishes a free drink offer from an alcohol-free drink", async () => {
   expect(menuSearch("Any free drinks in London tomorrow?")).toMatchObject({ filters: ["freeDrink"] });
   expect(menuSearch("Free pint with a burger")).toMatchObject({ filters: ["freeDrink"], meal: "burger", drink: "pint" });
   expect(menuSearch("Two-for-one cocktails in London")).toMatchObject({ filters: ["twoForOne"] });
   expect(menuSearch("Alcohol-free drinks in London")).toBeNull();
+  const query = "Free drinks without a purchase in London";
+  const result = await answerMenuSearch({ cityId: "london", query }, menuSearch(query)!);
+  expect(result.cards).toHaveLength(0);
+  expect(result.answer).toContain("without conditions");
 });

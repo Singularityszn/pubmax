@@ -52,8 +52,12 @@ export function matchesOfferFilter(offer: OfferCopy, filter: string): boolean {
     case "freeDrink":
       return /^(?:a )?free (?:pint|drink|soft drink)(?: or (?:soft drink|glass of wine))? (?:with|for) /i.test(title)
         || /^(?:meal deal with a free soft drink|members get their ninth draught pint free|cask club · buy six cask pints and get a free pint)$/i.test(title);
-    case "twoForOne":
-      return /(?:^| and | or |saturday )(?:two[ -]for[ -]one|2[ -]for[ -]1) (?:on )?(?:selected |all |saturday |house favourite |£[\d.]+ )?(?:alcohol-free )?(?:cocktails?|mocktails?|drinks?|beers?|pints?|wine|prosecco|gin|coronas?|spritzes|margaritas?|rum punch|long island iced teas?)\b/i.test(title);
+    case "twoForOne": {
+      const item = title.split(/(?:^| and | or |saturday )(?:two[ -]for[ -]one|2[ -]for[ -]1) (?:on )?/i)[1];
+      if (!item) return false;
+      const drink = item.replace(/^(?:selected |all |saturday |house favourite |£[\d.]+ )?(?:alcohol-free )?/i, "");
+      return /^(?:cocktails?|mocktails?|drinks?|beers?|pints?|wine|prosecco|gin|coronas?|spritzes|margaritas?|rum punch|long island iced teas?)\b/i.test(drink);
+    }
     case "pintDeal": return offer.pintDeal === true;
     case "happyHour": return /\bhappy hours?\b/i.test(title);
     case "members": return /\b(?:members?|loyalty|cask club)\b/i.test(title);
