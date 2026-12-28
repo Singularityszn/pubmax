@@ -8,7 +8,6 @@
 [chromium] › map-drink-plan.spec.ts › soho-food-crawl Beer shares retain their drink through catalogue hydration and copying
 
 # https://github.com/Singularityszn/pubmax/issues/2701 map-gl.spec.ts
-[chromium-gl] › map-gl.spec.ts › /map spends its one bounded style reload, then surfaces the honest tile card
 [chromium-gl] › map-gl.spec.ts › desktop area search resolves a gazetteer locality and fits the map
 
 # https://github.com/Singularityszn/pubmax/issues/2701 plan-intake.spec.ts

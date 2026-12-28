@@ -1,4 +1,5 @@
-import { expect, test, type Page, type Route } from "./helpers/routeTeardown";
+import type { Page, Route } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 
 import type { NearPriceTrustResponse } from "../lib/nearPriceTrust";
 import { stubSocialAuthProviders } from "./helpers/authDoubles";

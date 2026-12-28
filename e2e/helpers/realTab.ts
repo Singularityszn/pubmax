@@ -28,7 +28,7 @@ async function connectWithRealFocus(endpoint: string) {
 
 /** Runs in the first tab of a disposable full Chrome, whose tabs really hide and freeze. */
 export async function inRealTab(name: string, port: number, run: (page: Page, context: BrowserContext) => Promise<void>) {
-  const launcher = await chromium.launchServer({ channel: "chromium", headless: true });
+  const launcher = await chromium.launchServer({ channel: process.env.UI_UX_BROWSER_CHANNEL ?? "chromium", headless: true });
   const executable = launcher.process().spawnfile;
   await launcher.close();
   const profile = `${process.cwd()}/artifacts/pal-lifecycle-chrome-profile-${name}`;

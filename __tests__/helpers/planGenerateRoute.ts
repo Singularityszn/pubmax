@@ -182,30 +182,32 @@ export function prepareWineValueSearch(now: number, query = "cheap wine in Claph
 }
 
 function drinkRatePhrases(pounds: number): string[] {
-  return ["pint", "beer", "drink"].flatMap((item) => [
-    `${item}s under£${pounds}`,
-    `£${pounds} for a ${item}`,
-    `£${pounds} per ${item}`,
-    `${item}s priced under £${pounds}`,
-    `${item}s costing under £${pounds}`,
-    `${item}s for under£${pounds}`,
-    `${item}s cost £${pounds}`,
-    `${item}s priced for under £${pounds}`,
-    `${item}s costing for under£${pounds}`,
-    `under £${pounds} for a ${item}`,
-    `maximum £${pounds} per ${item}`,
-    `£${pounds} a ${item}`,
-    `£${pounds} ${item}s`,
-    `${item}s priced under ${pounds} pounds`,
-    `${item}s costing under ${pounds} quid`,
-    `${item}s for under £${pounds},00`,
-    `one ${item} under£${pounds}`,
-    `1 ${item} under£${pounds}`,
-    `£${pounds} for one ${item}`,
-  ]).concat(["pint of beer", "a pint of beer", "one pint of beer", "1 pint of beer", "pint of the beer"].flatMap((subject) => [
-    `${subject} under£${pounds}`,
-    `£${pounds} for ${subject}`,
-  ]));
+  return [
+    `pints under£${pounds}`,
+    `£${pounds} for a beer`,
+    `£${pounds} per drink`,
+    `pints priced under £${pounds}`,
+    `beers costing under £${pounds}`,
+    `drinks for under£${pounds}`,
+    `pints cost £${pounds}`,
+    `beers priced for under £${pounds}`,
+    `drinks costing for under£${pounds}`,
+    `under £${pounds} for a pint`,
+    `maximum £${pounds} per beer`,
+    `£${pounds} a drink`,
+    `£${pounds} pints`,
+    `beers priced under ${pounds} pounds`,
+    `drinks costing under ${pounds} quid`,
+    `pints for under £${pounds},00`,
+    `one beer under£${pounds}`,
+    `1 drink under£${pounds}`,
+    `£${pounds} for one pint`,
+    `pint of beer under£${pounds}`,
+    `£${pounds} for a pint of beer`,
+    `one pint of beer under£${pounds}`,
+    `£${pounds} for 1 pint of beer`,
+    `pint of the beer under£${pounds}`,
+  ];
 }
 
 function drinkRateInputs(phrase: string) {

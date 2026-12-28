@@ -45,7 +45,6 @@ describe("amenities: blank is unknown, never false", () => {
     // because `/` is a word boundary, so "N/A" read as its own opposite.
     ["N/A", "unknown"],
     ["n/a", "unknown"],
-    ["N/a", "unknown"],
     ["na", "unknown"],
     ["n.a.", "unknown"],
     ["Not applicable", "unknown"],

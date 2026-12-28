@@ -1,21 +1,26 @@
 import { expect, test } from "@playwright/test";
 
-// The map's Last orders filter at a frozen 22:45 on a Friday in London. The
-// door off Tonight is `/map?lastOrders=1`; it arrives with the filter on, the
-// Filters chip names it, and the pins narrow to pubs whose OpenStreetMap hours
-// run 30 more minutes. Only curated pins can pass (the unpriced base layer is
-// hidden), and the hours pack links 250 of them, so the count is bounded.
-
 const FRIDAY_2245 = new Date("2026-12-18T22:45:00Z");
-const CURATED_PINS_WITH_HOURS = 250;
+// All three pubs are on the opening London map. Only the first stays open for another 30 minutes.
+const HOURS = {
+  version: 1,
+  readOn: "2026-12-17",
+  rows: [
+    ["venue-1ufn31x", "The Nellie Dean", 51.515, -0.133, "Fr 12:00-23:15", ""],
+    ["venue-1t8siin", "The Crown & Two Chairmen", 51.514, -0.133, "Fr 12:00-23:14", ""],
+    ["venue-xiesdn", "The Dog & Duck", 51.514, -0.132, "Fr 12:00-23:30", "2025-12-17"],
+  ],
+};
 
 test.use({
+  serviceWorkers: "block",
   launchOptions: {
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
   },
 });
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/data/last_orders/london_hours.json", (route) => route.fulfill({ json: HOURS }));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
@@ -49,10 +54,7 @@ test("the map arrives with Last orders on and narrows to pubs still open (390x84
   await expect(sheet).toContainText("recent OpenStreetMap hours");
 
   const status = sheet.getByRole("status").filter({ hasText: /matching/ });
-  await expect(status).toContainText(/\d+ matching (place|places) loaded on the map/, { timeout: 30_000 });
-  const count = Number(/([\d,]+) matching/.exec((await status.innerText()) ?? "")?.[1]?.replace(/,/g, ""));
-  expect(count).toBeGreaterThan(0);
-  expect(count).toBeLessThanOrEqual(CURATED_PINS_WITH_HOURS);
+  await expect(status).toHaveText("1 matching place loaded on the map.");
 
   // Turning it off gives every pin back. The night theme is the whole
   // page's, not the filter's, so the map stays dark.
@@ -68,17 +70,7 @@ test("the map arrives with Last orders on and narrows to pubs still open (390x84
   expect(errors).toEqual([]);
 });
 
-// While the hours are on their way the filter hides every pin it cannot vouch
-// for and says it is loading; it never shows the unfiltered map under the
-// "open 30 more minutes" caption. Covered for both doors: the address, and the
-// chip on a map that was already open.
-//
-// The service worker is blocked for these two: page.route cannot see a request
-// a service worker makes, and by the time the chip is tapped the worker has
-// taken the page, so the hold would silently not hold.
 test.describe("with the hours held back", () => {
-  test.use({ serviceWorkers: "block" });
-
   async function holdHours(page: import("@playwright/test").Page) {
     let release: () => void = () => {};
     let markRequested: () => void = () => {};
@@ -89,7 +81,7 @@ test.describe("with the hours held back", () => {
     await page.route("**/data/last_orders/london_hours.json", async (route) => {
       markRequested();
       await gate;
-      await route.continue();
+      await route.fallback();
     });
     return { release, requested };
   }
@@ -118,8 +110,6 @@ test.describe("with the hours held back", () => {
     await expect(sheet.getByRole("status").filter({ hasText: /matching|Loading/ })).toHaveText("Loading matching places…");
     release();
     const status = sheet.getByRole("status").filter({ hasText: /matching places? loaded/ });
-    await expect(status).toBeVisible({ timeout: 30_000 });
-    const count = Number(/([\d,]+) matching/.exec(await status.innerText())?.[1]?.replace(/,/g, ""));
-    expect(count).toBeLessThanOrEqual(CURATED_PINS_WITH_HOURS);
+    await expect(status).toHaveText("1 matching place loaded on the map.");
   });
 });

@@ -89,7 +89,16 @@ export default defineConfig({
           ],
         },
       },
-      { extends: true, test: { name: "process", pool: "forks", include: PROCESS_SUITES } },
+      { extends: true, test: { name: "process", pool: "forks", include: [...TIMEZONE_SUITES] } },
+      {
+        extends: true,
+        test: {
+          name: "postgres",
+          pool: "forks",
+          include: [...POSTGRES_BACKED_SUITES],
+          globalSetup: ["./__tests__/helpers/preparePostgres.ts"],
+        },
+      },
       ...PUBLICATION_SUITES.map(({ name, file }, index) => ({
         extends: true as const,
         test: { name, include: [file], sequence: { groupOrder: index + 1 } },

@@ -23,7 +23,7 @@ const SHOTS = process.env.PAL_VOICE_EVIDENCE_DIR ?? "artifacts/pal-voice-transcr
 const SIGNED_URL = "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=agent_e2e&conversation_signature=e2e";
 
 test.use({
-  channel: "chromium",
+  channel: process.env.UI_UX_BROWSER_CHANNEL ?? "chromium",
   serviceWorkers: "block",
   permissions: ["microphone"],
   launchOptions: {

@@ -1,7 +1,7 @@
 import { chromium, expect, test } from "@playwright/test";
 
 test("the real Chromium worker shows a message push and collapses the next one for the same thread", async ({ baseURL }, testInfo) => {
-  const context = await chromium.launchPersistentContext(testInfo.outputPath("notification-profile"), { baseURL, channel: "chromium", headless: process.env.PW_MESSAGE_PUSH_HEADED !== "1" });
+  const context = await chromium.launchPersistentContext(testInfo.outputPath("notification-profile"), { baseURL, channel: process.env.UI_UX_BROWSER_CHANNEL ?? "chromium", headless: process.env.PW_MESSAGE_PUSH_HEADED !== "1" });
   const page = context.pages()[0];
   try {
     await context.route("**/*", (route) => {

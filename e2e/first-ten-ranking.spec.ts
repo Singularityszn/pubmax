@@ -1,4 +1,5 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 import { ACCOUNTS, accessJwt, installAuthDoubles, seedSignedIn, type AccountKey } from "./helpers/authDoubles";
 
 // The quiet first-ten session on the owner's own profile. The ranking and

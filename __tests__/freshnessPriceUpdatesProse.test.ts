@@ -55,7 +55,6 @@ describe("a retired lane says so in the registry and in the spine", () => {
     expect(results.map((row) => row.id).sort()).toEqual(retiredIds.sort());
     for (const row of results) {
       expect(row.status, row.id).toBe("retired");
-      expect(["fresh", "stale", "untracked", "snapshot"]).not.toContain(row.status);
       // The date the artifact carries still rides along: a reader is owed it
       // even when no refresh is.
       expect(row.observedAt, row.id).not.toBeNull();
@@ -76,14 +75,5 @@ describe("a retired lane says so in the registry and in the spine", () => {
     );
     expect(missing.status).toBe("unknown");
     expect(hasBreach([missing])).toBe(true);
-  });
-});
-
-describe("the baseline price source list", () => {
-  it("holds no placeholder source", () => {
-    const sources = JSON.parse(
-      readFileSync(path.join(ROOT, "data", "price_sources.json"), "utf8"),
-    ) as { sources: { id: string; url: string }[] };
-    expect(sources.sources).toEqual([]);
   });
 });

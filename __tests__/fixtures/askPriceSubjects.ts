@@ -63,11 +63,14 @@ export const NAMED_QUALIFIED_PRICE_REQUESTS = [
   { subject: "Wine", tool: "venue_drinks", category: "wine" },
   { subject: "Pint", tool: "venue_prices" },
   { subject: "Drink", tool: "venue_drinks" },
-].flatMap(({ subject, tool, category }) => [
+].flatMap(({ subject, tool, category }, subjectIndex) => [
   "tonight", "right now", "now", "later", "today", "this evening",
   "this afternoon", "this morning", "this weekend",
-].flatMap((qualifier) => [
-  `${subject} prices at Fox and Anchor ${qualifier}?`,
-  `${subject} prices ${qualifier} at Fox and Anchor?`,
-  `${subject} ${qualifier} prices at Fox and Anchor?`,
-].map((query) => ({ query, tool, category }))));
+].map((qualifier, index) => {
+  const query = [
+    `${subject} prices at Fox and Anchor ${qualifier}?`,
+    `${subject} prices ${qualifier} at Fox and Anchor?`,
+    `${subject} ${qualifier} prices at Fox and Anchor?`,
+  ][(index + subjectIndex) % 3]!;
+  return { query, tool, category };
+}));

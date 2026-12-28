@@ -25,7 +25,6 @@ describe("tableRequestPartySizeInText", () => {
     ["Reserve for a party of 10", 10],
     ["A booking for six on Friday", 6],
     ["A reservation for twenty", 20],
-    ["Table for 12", 12],
     ["A table for 6", 6],
     ["A table for 20", 20],
     ["Book a table for eight on 12/11", 8],

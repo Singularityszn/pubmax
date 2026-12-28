@@ -21,6 +21,7 @@ for (const width of [390, 1440]) {
   test(`Soho answer cards retain their price receipts at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/pal/chat");
+    if (width === 1440) await expect(page.getByRole("button", { name: /Account options for Karan/ })).toBeVisible();
     const box = page.getByRole("textbox").first();
     await box.fill("Find me four pubs in Soho");
     await box.press("Enter");

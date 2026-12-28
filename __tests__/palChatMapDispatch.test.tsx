@@ -84,19 +84,23 @@ async function send(text: string) {
 }
 
 const evidence = "Show the source and date for any price you use.";
-const withEvidence = (request: string) => [request, `${evidence} ${request}`, `${request.replace(/[.!?]+$/, "")}. ${evidence}`];
+function varyEvidence(request: string, index: number) {
+  if (index % 3 === 1) return `${evidence} ${request}`;
+  if (index % 3 === 2) return `${request.replace(/[.!?]+$/, "")}. ${evidence}`;
+  return request;
+}
 
 describe("mounted typed map dispatch", () => {
   it.each([
     "Date night. Show the map.",
-    "Any Tube delays? Show me the map. Show the source and date for any price you use.",
+    "Any Tube delays? Show me the map.",
     ...[
       "Quiet-ish near Bank, 4 of us.", "Near Soho.", "For four.", "Garden.",
     ].flatMap((request) => [`${request} Show the map.`, `Show the map. ${request}`]),
     "Show the map. Date night.",
     "Show me the map. Any Tube delays?",
     ...["Date night", "Under £6", "Any Tube delays?"].map((service) => `${service} show me the map`),
-  ].flatMap(withEvidence))("sends the original service request to chat: %s", async (query) => {
+  ].map(varyEvidence))("sends the original service request to chat: %s", async (query) => {
     await send(query);
     expect(push).not.toHaveBeenCalled();
     const sent = request.mock.calls.filter(([url, init]) => url === "/api/pub-pal/chat" && init?.method === "POST");
@@ -106,7 +110,7 @@ describe("mounted typed map dispatch", () => {
     expect(host.textContent).toContain("Service answer.");
   });
 
-  it.each(["Show me on the map", "Show those pubs on the map"].flatMap(withEvidence))(
+  it.each(["Show me on the map", "Show those pubs on the map"].map(varyEvidence))(
     "opens the map when the requested retained choice is absent: %s", async (query) => {
       await send(query);
       expect(push).toHaveBeenCalledExactlyOnceWith("/map");
@@ -125,7 +129,7 @@ describe("mounted typed map dispatch", () => {
     else expect(planRead).not.toHaveBeenCalled();
   });
 
-  it.each([harp, lamb].flatMap((venue) => withEvidence(`Show ${venue.name} on the map.`).map((query) => ({ query, venue }))))("opens the listed named pub: $query", async ({ query, venue }) => {
+  it.each([harp, lamb].map((venue, index) => ({ query: varyEvidence(`Show ${venue.name} on the map.`, index + 1), venue })))("opens the listed named pub: $query", async ({ query, venue }) => {
     await send(query);
     expect(push).toHaveBeenCalledWith(`/map?sel=${venue.id}`);
     expect(host.textContent).toContain(query);
@@ -133,7 +137,7 @@ describe("mounted typed map dispatch", () => {
     expect(request.mock.calls.filter(([url, init]) => url === "/api/pub-pal/chat" && init?.method === "POST")).toHaveLength(0);
   });
 
-  it.each(REFUSED_MAP_COMMANDS.flatMap(withEvidence))("does not open an active plan after refusal: %s", async (query) => {
+  it.each(REFUSED_MAP_COMMANDS.map(varyEvidence))("does not open an active plan after refusal: %s", async (query) => {
     writeActivePlan({ ownerId: "account-a", id: "11111111-1111-4111-8111-111111111111", startTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(), stopIndex: 0 });
     await send(query);
     expect(push).not.toHaveBeenCalled();

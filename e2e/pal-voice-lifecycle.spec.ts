@@ -40,7 +40,7 @@ test("cancelling during permission wait stops the tap chime and prevents a late 
 });
 
 // Full Chromium supports the fake microphone on macOS. The headless shell does not.
-test.use({ channel: "chromium", serviceWorkers: "block", launchOptions: { args: ["--use-fake-device-for-media-stream"] } }); // A service worker fetches chunks past page.route().
+test.use({ channel: process.env.UI_UX_BROWSER_CHANNEL ?? "chromium", serviceWorkers: "block", launchOptions: { args: ["--use-fake-device-for-media-stream"] } }); // A service worker fetches chunks past page.route().
 
 type Probe = {
   microphoneCalls: number;

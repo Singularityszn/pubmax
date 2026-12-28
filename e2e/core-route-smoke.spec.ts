@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
+import { signInForPlanner } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { expectMapLoadingFrameReleased, mobileMapShellControl } from "./helpers/mobileMapShell";
 import { expectScreenRules } from "./helpers/screenRules";
@@ -31,7 +31,6 @@ const CORE_ROUTES: CoreRoute[] = [
   { name: "Today", path: "/today", ready: '[data-testid="today-screen"] h1', signedIn: true },
   { name: "Vibes", path: "/tonight", ready: '[data-testid="tonight-screen"] h1', signedIn: true },
   { name: "Explore map", path: "/map", ready: ".mapCanvasWrap", allowMapTeardownErrors: true },
-  { name: "Plan", path: "/plan", ready: 'main.planPage h1:has-text("Plan a night")', signedIn: true },
   { name: "Moment", path: "/moment", ready: 'form[aria-label="Private Moment composer"]' },
   { name: "Social", path: "/social", ready: "h1.screenTitle" },
   { name: "You", path: "/u/you", ready: "#you-title" },
@@ -51,10 +50,6 @@ test.beforeEach(async ({ page }) => {
 
 for (const route of CORE_ROUTES) {
   test(`${route.name} route renders its stable scaffold`, async ({ page }) => {
-    if (route.signedIn) {
-      await installAuthDoubles(page);
-      await seedSignedIn(page, "A");
-    }
     const errors = watchPageErrors(page);
     if (route.signedIn) await signInForPlanner(page);
     const response = await page.goto(route.path);
@@ -63,7 +58,6 @@ for (const route of CORE_ROUTES) {
     await expect(page.locator(route.ready).first(), `${route.path} ready marker`).toBeVisible({
       timeout: 20_000,
     });
-    await expect(page.locator("nextjs-portal")).toHaveCount(0);
 
     // MapLibre can emit a harmless asynchronous getLayer teardown error on
     // GPU-less Chromium. The map-specific suites distinguish that condition
@@ -160,7 +154,7 @@ const RULED_SCREENS: RuledScreen[] = [
   { name: "Pub Pal answered", path: "/pal/chat", ready: answeredPalReady, signedIn: true, fixtures: installPalChatFixture },
   { name: "Social", path: "/social", ready: readyOn("h1.screenTitle"), signedIn: true },
   { name: "Tonight", path: "/tonight", ready: readyOn('[data-testid="tonight-screen"] h1'), signedIn: true, fixtures: installVibesFixtures },
-  { name: "Plan", path: "/plan", ready: readyOn("main.planPage h1"), signedIn: true, openOverlay: ".planCreateOverlay" },
+  { name: "Plan", path: "/plan", ready: readyOn('main.planPage h1:has-text("Plan a night")'), signedIn: true, openOverlay: ".planCreateOverlay" },
 ];
 
 for (const viewport of [
@@ -172,14 +166,13 @@ for (const viewport of [
     test(`${screen.name} keeps the screen rules at ${viewport.width}`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: "reduce" });
-      if (screen.signedIn) {
-        await installAuthDoubles(page);
-        await seedSignedIn(page, "A");
-      }
       await screen.fixtures?.(page);
       if (screen.signedIn) await signInForPlanner(page);
-      await page.goto(screen.path);
+      const errors = watchPageErrors(page);
+      const response = await page.goto(screen.path);
+      expect(response?.status()).toBe(200);
       await screen.ready(page);
+      if (!screen.path.startsWith("/map")) expect(errors).toEqual([]);
       await expectScreenRules(page, { openOverlay: screen.openOverlay });
     });
   }

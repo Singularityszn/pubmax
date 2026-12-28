@@ -177,6 +177,10 @@
 }
 
 @media (min-height: 800px) {
+  .mobileSharedSheet.right.sheet-peek > .mobileSharedSheetBody:has(> .clubSheet) {
+    padding-top: 0;
+  }
+
   .mobileSharedSheet .clubSheet {
     padding-top: 0;
     gap: var(--space-2);
