@@ -558,33 +558,34 @@ function hasValidPriceColumn(row: Record<string, unknown>): boolean {
 
 /** A citable row needs a day. A listed price also needs a source URL. */
 export function isValidUkPriceBundleRow(value: unknown): value is UkPriceBundleRow {
-  if (!isHeldUkPriceBundleRow(value, { url: undefined })) return false;
+  if (!isHeldUkPriceBundleRow(value)) return false;
   const observedAt = (value as Record<string, unknown>).observedAt;
   return isNonEmptyString(observedAt) && Number.isFinite(Date.parse(observedAt));
 }
 
+function hasValidListedSource(row: Record<string, unknown>, last?: { url: string | undefined }): boolean {
+  if (!isNonEmptyString(row.sourceUrl)) return false;
+  try {
+    const source = row.sourceUrl; // A getter can change between the blank check, validation and the row copy.
+    if (typeof source === "string" && source === last?.url) return true;
+    const url = new URL(source);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+    if (last) last.url = typeof source === "string" ? source : undefined;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** A row we can show. Its date only orders it, so a missing or bad date never drops it. */
-function isHeldUkPriceBundleRow(value: unknown, last: { url: string | undefined }): value is UkPriceBundleRow {
+function isHeldUkPriceBundleRow(value: unknown, last?: { url: string | undefined }): value is UkPriceBundleRow {
   if (!value || typeof value !== "object") return false;
   const row = value as Record<string, unknown>;
-  if (!isNonEmptyString(row.venueId)) return false;
-  if (!isNonEmptyString(row.category)) return false;
-  if (!isFinitePrice(row.priceGbp)) return false;
-  if (!isUkPriceBundleLane(row.lane)) return false;
+  if (!isNonEmptyString(row.venueId) || !isNonEmptyString(row.category)) return false;
+  if (!isFinitePrice(row.priceGbp) || !isUkPriceBundleLane(row.lane)) return false;
   if (row.standing === "listed") {
-    if (!isNonEmptyString(row.sourceUrl)) return false;
-    try {
-      // A getter can change between the blank check, URL validation and the row copy.
-      const source = row.sourceUrl;
-      if (typeof source !== "string" || source !== last.url) {
-        const { protocol } = new URL(source);
-        if (!["https:", "http:"].includes(protocol)) return false;
-        last.url = typeof source === "string" ? source : undefined;
-      }
-    } catch {
-      return false;
-    }
-  } else last.url = undefined;
+    if (!hasValidListedSource(row, last)) return false;
+  } else if (last) last.url = undefined;
   if (!hasValidEstimateArgument(row)) return false;
   if (row.drinkLabel !== undefined) {
     if (typeof row.drinkLabel !== "string" || row.drinkLabel.length === 0) return false;
@@ -600,8 +601,7 @@ function isHeldUkPriceBundleRow(value: unknown, last: { url: string | undefined 
     if (!isValidBundleDrinkSubtypeForRow(row.category, row.drinkSubtype)) return false;
     if (typeof row.drinkLabel !== "string" || !row.drinkLabel.trim()) return false;
   }
-  if (!hasValidMenuRestriction(row)) return false;
-  if (!hasValidPriceColumn(row)) return false;
+  if (!hasValidMenuRestriction(row) || !hasValidPriceColumn(row)) return false;
   if (!hasValidLondonBasePlace(row)) return false;
   return row.standing === "confirmed" || row.standing === "listed" || row.standing === "estimate";
 }
@@ -645,7 +645,7 @@ export function parseUkPriceBundleRows(raw: unknown): UkPriceBundleRow[] {
         normalized.basis ??= null;
         normalized.sampleSize ??= null;
       } else last.url = undefined;
-      if (!isCategoryQuarantined(normalized)) return [normalized];
+      if (!isCategoryQuarantined(normalized)) return normalized;
     }
     last.url = undefined;
     return [];
