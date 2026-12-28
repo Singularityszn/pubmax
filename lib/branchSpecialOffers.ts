@@ -74,8 +74,9 @@ export function untimedBranchOffers(venueId: string): UntimedBranchOffers | unde
   const bundles = branchMultiBuys(venueId);
   if (!own) return bundles;
   // The North Western also has a separate Beck’s offer on this same menu.
-  if (bundles && own.source === bundles.source && own.checkedAt === bundles.checkedAt) {
-    return { ...bundles, deals: [...bundles.deals, ...own.offers] };
+  if (bundles && own.source === bundles.source) {
+    const offers = own.offers.map(item => ({ ...item, checkedAt: item.checkedAt ?? own.checkedAt }));
+    return { ...bundles, deals: [...bundles.deals, ...offers] };
   }
   return { checkedAt: own.checkedAt, notice: independent.notice, deals: own.offers, source: own.source };
 }
