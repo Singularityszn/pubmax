@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { BOROUGH_BINGO_TOTAL, boroughBingoCountLine } from "@/lib/boroughBingo";
 import { readBoroughBingoCard } from "@/lib/boroughBingoShare.server";
@@ -25,7 +25,7 @@ export default async function Image({ params }: ImageProps) {
   const filled = card?.mark ?? 0;
   const title = card ? clampOgText(`@${card.handle}`, 32, "Borough bingo") : "Borough bingo";
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <CardShell padding={56}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>

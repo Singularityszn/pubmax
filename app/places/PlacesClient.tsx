@@ -76,7 +76,7 @@ import "./places.css";
 /**
  * The city picker: pick a city, see what is inside it, and set the one city the
  * map and Near open on. It is not a tab (Oct 2026 UX audit): the map's city
- * chip and the footer's "Pick your city" reach it.
+ * chip and the footer's city link reach it.
  *
  * London keeps the first planning door (Open London), with the city request
  * beside it. The town lookup opens the UK map under its own heading. This
@@ -165,7 +165,7 @@ function CityList({
       title={PLACES_TITLE}
       lede={
         preferredCity === "london"
-          ? `${PLACES_LEDE} The map and Near already open there.`
+          ? `${PLACES_LEDE} The map and Near already open on London.`
           : PLACES_LEDE
       }
       primary={

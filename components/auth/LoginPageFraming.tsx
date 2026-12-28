@@ -8,7 +8,8 @@ import SignInAskShown from "@/components/auth/SignInAskShown";
 import { guestBrowseHref, loginPageHeadCopy } from "@/lib/loginPageFraming";
 import { clearPubSave, PUB_SAVE_PARAM, readPubSave, safePubSaveReturnTo } from "@/lib/pubSaveIntent";
 import { cancelPubVisit, guestPubVisitName } from "@/lib/pubVisitReturn";
-import { safeLocalStorage } from "@/lib/safeStorage";
+import { canReturnToGuestDraft } from "@/lib/planSignIn";
+import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { signInReason } from "@/lib/signInReason";
 
 function subscribe(update: () => void) {
@@ -83,15 +84,19 @@ export function ProviderSlot({ resolved, buttons }: {
 }
 
 export function LoginPageFooter({ from, legalLead }: { from: string | null; legalLead?: string }): React.JSX.Element {
+  const href = guestBrowseHref(from);
+  const backToDraft = useSyncExternalStore(subscribe,
+    () => href.split(/[?#]/)[0] === "/plan" && canReturnToGuestDraft(safeLocalStorage(), safeSessionStorage(), from),
+    () => false);
   return (
     <footer className="loginPageFoot">
-      <Link<string> href={guestBrowseHref(from)} className="loginPageQuietLink" onNavigate={() => {
+      <Link<string> href={href} className="loginPageQuietLink" onNavigate={() => {
         cancelPubVisit(safeLocalStorage(), from);
         const token = pubSaveToken(from);
         if (token) clearPubSave(safeLocalStorage(), token);
       }}>
         <LogIn size={14} aria-hidden="true" />
-        Browse without signing in
+        {backToDraft ? "Back to your draft" : "Browse without signing in"}
       </Link>
       {legalLead ? <p className="loginPageLegal">
         {legalLead}{" "}<Link href="/terms">terms</Link> and{" "}

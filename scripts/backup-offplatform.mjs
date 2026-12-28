@@ -37,6 +37,7 @@ import {
   PRUNE_AFTER_WEEKS,
   safeObjectPath,
   settleInterruptedCommit,
+  verifyBackupDump,
 } from "./lib/offPlatformBackup.mjs";
 
 const dryRun = process.argv.includes("--dry-run");
@@ -154,10 +155,7 @@ async function runBackup() {
     if (dump.status !== 0) {
       throw new Error(`pg_dump exited ${dump.status}. Its client must be at least the server's major version.`);
     }
-    const listing = spawnSync("pg_restore", ["--list", partial], { encoding: "utf8", env: childEnv });
-    if (listing.status !== 0 || !listing.stdout.includes("TABLE DATA")) {
-      throw new Error("The dump did not verify: pg_restore --list found no table data.");
-    }
+    verifyBackupDump(partial, childEnv);
     chmodSync(partial, 0o600);
 
     // 2. The bucket. Size and recorded version detect replacements under the same key.

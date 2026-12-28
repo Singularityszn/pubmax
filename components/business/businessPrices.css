@@ -17,6 +17,7 @@
   margin-top: calc(-1 * var(--space-2));
   padding: 0;
   list-style: none;
+  container-type: inline-size;
 }
 
 .businessPrices li {
@@ -48,6 +49,21 @@
 .businessPrices li > button {
   grid-column: 3;
   justify-content: flex-end;
+}
+
+/* Large text on a phone: the drink takes the line, and its price and Change go under it. */
+@container (max-width: 12rem) {
+  .businessPrices li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .businessPrices li > span {
+    grid-column: 1 / -1;
+  }
+
+  .businessPrices li > button {
+    grid-column: 2;
+  }
 }
 
 .businessPrices li > form {

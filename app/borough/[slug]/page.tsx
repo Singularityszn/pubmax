@@ -40,7 +40,8 @@ import BoroughPintDeals from "./BoroughPintDeals";
 import BoroughPintPriceCard from "@/components/borough/BoroughPintPriceCard";
 import AreaNewsList from "@/components/areanews/AreaNewsList";
 import PlaceBeerLinks from "@/components/drinks/PlaceBeerLinks";
-import { listDrinkBrandPlaceLandings, type DrinkBrandPlaceLanding } from "@/lib/drinkBrandPlaceLanding";
+import type { DrinkBrandPlaceLanding } from "@/lib/drinkBrandPlaceLanding";
+import { loadDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding.server";
 import { streetRoundFor, streetRoundPath } from "@/lib/streetRound.server";
 import { entriesForBorough, freshAreaNews, NEW_ROUND_HERE_CAP } from "@/lib/areaNews";
 import { loadAreaNews } from "@/lib/areaNews.server";
@@ -214,9 +215,11 @@ export default async function BoroughPage({ params }: PageProps) {
   const ourCheapestPint = listBoroughs(pubs)[0]?.cheapestPint ?? null;
   // Borough-heritage rollup (Wave H): cited historic pubs in this area. null
   // when the borough has none — the section then renders nothing (no empty box).
-  const [heritage, directory] = await Promise.all([
+  const boroughSlug = slugifyBorough(name);
+  const [heritage, directory, beers] = await Promise.all([
     loadBoroughHeritage(slug),
     Promise.all(pubs.map(boroughDirectoryEntry)),
+    loadDrinkBrandPlaceLandings("borough", boroughSlug),
   ]);
 
   // Programmatic fact layer (Wave S3.1/S3.2): stats derived from the tracked
@@ -225,8 +228,6 @@ export default async function BoroughPage({ params }: PageProps) {
   // answer data is missing, so a price-less borough renders neither block.
   // Honest stamp: the dataset's collection date, not the bundled file's mtime.
   const observedAt = PINT_DATASET_OBSERVED_AT;
-  const boroughSlug = slugifyBorough(name);
-  const beers = listDrinkBrandPlaceLandings("borough", venues, boroughSlug);
   const [comparison, badge, nightHref, menus] = await Promise.all([
     publishedComparison(beers),
     readBadge("area", boroughSlug).catch(() => null),

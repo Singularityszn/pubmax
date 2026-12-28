@@ -573,6 +573,12 @@ a Lighthouse performance score, on mobile and desktop, as the median of three ru
 Chrome draws WebGL in software, as PageSpeed does. The route ceilings stay the law
 for each route. The score answers one question: did this change make the page slower?
 
+Each load starts on `/robots.txt` of the site, not on `about:blank`. Every response carries
+`Cross-Origin-Opener-Policy: same-origin`, so a load from `about:blank` moves the tab to a
+new renderer, and Chrome can commit the page there before the trace reaches that renderer.
+Lighthouse then has no navigation start and gives no score (`NO_NAVSTART`). A load from the
+same origin stays in the renderer the trace already follows.
+
 - **On a pull request** that changes what a browser downloads, `speed-score.yml` builds
   the branch and its base with the keyless browser-test environment, serves both on one
   runner and takes turns between them. One job scores all four pages, so each side is built

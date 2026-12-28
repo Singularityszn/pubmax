@@ -46,6 +46,19 @@ A row holds a pub, a London day, a signal and a total (migration 0325). It holds
 
 Migration 0327 gives browser roles no grant on its four tables. The operator never sees who a guest is. Visits, codes and rewards given leave with the account. `pubRewardsMigrationEffective.test.ts` checks the rules, the races and the rollback.
 
+## Pub areas and tonight's Plans
+
+| Operation | That pub's verified operator | Any other account | Anonymous | Service role |
+| --- | --- | --- | --- | --- |
+| Read a pub's areas | Own pub, by route | Denied | Sign-in required | Allowed |
+| Name or remove an area | Own pub, by route | Denied | Sign-in required | `add_venue_area`, delete |
+| Set an area free, held or full | Own pub, by route, from the state and revision seen | Denied | Sign-in required | `set_venue_area_state` only |
+| Read tonight's Plans with a stop at a pub | Own pub: a head count, a start time and the stop number | Denied | Sign-in required | Allowed |
+| Keep an area for a table request, or let it go | Own pub, by route, on a request it expects and from the area seen | Denied | Sign-in required | `hold_table_request` |
+| Read or write `venue_areas` directly | Denied | Denied | Denied | Select and delete |
+
+Migration 0336 gives browser roles no grant on `venue_areas` or its two functions. An account with a claim nobody has approved is any other account. The Plan read carries no name, handle, Plan id, link or other stop. `helpers/venueAreaPermissionCases.ts` extends the effective matrix at the route and database doors. `venueAreasMigrationEffective.test.ts` checks the transition, the races, the limit and the rollback. Migration 0339 adds the area a pub keeps for a table request. Browser roles hold no grant on `hold_table_request`, and `tableRequestsMigrationEffective.test.ts` checks its rule, its race and its rollback.
+
 ## Pub costs
 
 | Operation | That pub's verified operator | Any other account or anonymous | Service role |

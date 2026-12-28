@@ -23,7 +23,7 @@ import { NIGHT_CRAWL_ENGAGE_EVENT, NIGHT_CRAWL_STOP_CONFIRMED_EVENT } from "@/li
 import { askToInviteMates } from "@/lib/inviteMates";
 import type { PlanState } from "@/lib/plan";
 import { planChatHref } from "@/lib/planChatSent";
-import { planVisitedRevealPositions } from "@/lib/planPresentation";
+import { planNewYearHoursNote, planVisitedRevealPositions } from "@/lib/planPresentation";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import { planStopsAhead } from "@/lib/planStopsAhead";
 import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
@@ -229,6 +229,26 @@ function pendingAction(slot: "planCard__primary" | "planCard__secondary"): strin
   return buttonVariants({ variant: "secondary", size: "large", className: slot });
 }
 
+function PlanCardHeading({ state }: { state: PlanState }) {
+  const hoursNote = planNewYearHoursNote(state.plan.startTime);
+  const when = planStartInWords(state.plan.startTime);
+  const crew = state.crew.slice().sort((a, b) => a.joinedAt.localeCompare(b.joinedAt));
+  return (
+    <>
+      {when ? <p className="planCard__when">{when}</p> : null}
+      <h1 id="plan-card-title" className="planCard__title" tabIndex={-1}>{state.plan.title}</h1>
+      {hoursNote ? <p className="planCard__when">{hoursNote}</p> : null}
+      {crew.length ? (
+        <ul className="planCard__crew" aria-label="The crew">
+          {crew.map((member) => (
+            <li key={member.id} className="planCard__handle">{member.name}</li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+}
+
 export default function PlanCard({ planId, completed = false }: { planId: string; completed?: boolean }) {
   const [state, setState] = useAccountScopedState<PlanState>();
   const readPlan = useCallback((isActive: () => boolean) => {
@@ -271,8 +291,6 @@ export default function PlanCard({ planId, completed = false }: { planId: string
 
   if (!state || completed || state.plan.status === "completed" || state.ending) return null;
 
-  const when = planStartInWords(state.plan.startTime);
-  const crew = state.crew.slice().sort((a, b) => a.joinedAt.localeCompare(b.joinedAt));
   const engageNightMode = () => {
     window.dispatchEvent(new CustomEvent(NIGHT_CRAWL_ENGAGE_EVENT, { detail: { planId } }));
   };
@@ -290,15 +308,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
         onCoverChange={(id, hasCover) => setHostCover({ planId: id, hasCover })}
       />
       <div className="planCard__body">
-        {when ? <p className="planCard__when">{when}</p> : null}
-        <h1 id="plan-card-title" className="planCard__title" tabIndex={-1}>{state.plan.title}</h1>
-        {crew.length ? (
-          <ul className="planCard__crew" aria-label="The crew">
-            {crew.map((member) => (
-              <li key={member.id} className="planCard__handle">{member.name}</li>
-            ))}
-          </ul>
-        ) : null}
+        <PlanCardHeading state={state} />
         <div className="planCard__actions">
           {/* One coral: while the night is on, going out is the next thing to
               do, so Night mode leads and the invite steps back to ink. */}

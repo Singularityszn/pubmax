@@ -77,7 +77,7 @@ export default function PintDropMessage({
           </span>
         ) : null}
       </span>
-      {saved && msg.receipt ? <ReceiptShareStep key={msg.receipt.dropId} share={msg.receipt} /> : null}
+      {saved && msg.receipt ? <ReceiptShareStep key={msg.receipt.dropId} share={msg.receipt} venueId={saved.publicVenueId} revision={msg.accountRevision} /> : null}
     </>
   );
 }

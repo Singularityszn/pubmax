@@ -267,7 +267,7 @@ export default function PlanNightForm({
         </div>
         <div className="planNight__actions" hidden={editing !== null}>
           {message}
-          <Button type="button" shape="pill" size="large" data-night-row="start" aria-busy={busy || undefined} disabled={live && busy} onClick={() => start ? onFind() : open("start")}>{busy ? "Finding pubs…" : "Find pubs"}</Button>
+          <Button type="button" shape="pill" size="large" data-night-row="start" aria-busy={busy || undefined} disabled={live && busy} onClick={() => start ? onFind() : open("start")}>{busy ? "Finding pubs…" : pub ? "Build a crawl from this pub" : "Find pubs"}</Button>
           <Button type="button" variant="ghost" shape="pill" data-night-row="own" disabled={live && busy} onClick={onPickOwn}>Pick your own pubs</Button>
         </div>
       </section>
@@ -275,7 +275,7 @@ export default function PlanNightForm({
   );
 }
 
-/** Under More options once there is a start. Find pubs sends the words with the rest. */
+/** Under More options once there is a start. The main button sends the words with the rest. */
 export function PlanNightDescription({ value, disabled, onChange, onSubmit }: {
   value: string; disabled: boolean; onChange: (value: string) => void; onSubmit: () => void;
 }) {
