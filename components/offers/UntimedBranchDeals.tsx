@@ -1,9 +1,13 @@
 import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { offerReviewEndsAt } from "@/lib/operatorOffers";
-import type { UntimedBranchOffers, UntimedDeal } from "@/lib/branchSpecialOffers";
+import type { UntimedBranchOffers } from "@/lib/branchSpecialOffers";
 
-function Deal({ item }: { item: UntimedDeal }) {
+function Deal({ item }: { item: UntimedBranchOffers["deals"][number] }) {
+  if (item.choices) return <details className="pubOfferChoices">
+    <summary>{item.title} · {item.choices.length} {item.choices.length === 1 ? "choice" : "choices"}</summary>
+    <ul>{item.choices.map(choice => <li key={choice}>{choice}</li>)}</ul>
+  </details>;
   return <>
     <strong className="pubOfferTitle">{item.title}</strong>
     <p className="pubOfferTerms">{item.terms}</p>
@@ -32,12 +36,16 @@ export function UntimedBranchDeals({ branch }: { branch: UntimedBranchOffers }) 
   const chain = branch.chainTerms;
   const heading = chain ? "Drink deals" : "Special offers";
   const count = `${more.length} more ${more.length === 1 ? "deal" : "deals"}`;
-  if (branch.venueName) return <section className="pubOfferBlock" aria-label={heading}>
+  if (branch.venueName || first.choices) return <section className="pubOfferBlock" aria-label={heading}>
     <h3>{heading}</h3>
     <p className="pubOfferNote">{branch.notice}</p>
-    {[first, ...more].map((item) => <div className="pubOfferDay" key={item.title}><Deal item={item} /></div>)}
+    {[first, ...more].map(item => item.choices
+      ? <Deal key={item.title} item={item} />
+      : <div className="pubOfferDay" key={item.title}><Deal item={item} /></div>)}
     <div className="pubOfferActions">
-      <a href={branch.source} target="_blank" rel="noopener noreferrer">Check offers with {branch.venueName}</a>
+      <a href={branch.source} target="_blank" rel="noopener noreferrer">
+        {branch.venueName ? `Check offers with ${branch.venueName}` : "Check the offer list"}
+      </a>
     </div>
   </section>;
   return <section className="pubOfferBlock" aria-label={heading}>
