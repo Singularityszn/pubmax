@@ -40,6 +40,8 @@ function extensionKey<T>(extension: Extension<T>): string {
 // ordering by score, distance and venue ids.
 function contenders<T>(extensions: Extension<T>[], width: number): Extension<T>[] {
   if (extensions.length <= width) return extensions;
+  const firstScore = extensions[0]!.score;
+  if (extensions.every((entry) => entry.score === firstScore)) return extensions;
   const scores = Float64Array.from(extensions, (entry) => entry.score).sort();
   const cutoff = scores[scores.length - width]!;
   if (scores[0] === cutoff || Number.isNaN(scores.at(-1))) return extensions;
