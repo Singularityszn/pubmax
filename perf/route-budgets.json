@@ -81,7 +81,7 @@
     },
     {
       "path": "/pal",
-      "readySelector": ".palExperience",
+      "readySelector": "main.palSignInGate",
       "why": "The front door's one primary action, so it is measured beside the landing that sends people to it. The 2026-09-01 seed sweep measured 1745 KB decoded, of which a single 603 KB chunk was the ElevenLabs conversation SDK, parsed before first paint for a control the reader may never reach and the deployment may not even have switched on. That chunk now loads when the availability probe says voice is on (components/pubpal/PubPalVoiceSession.tsx), so this ceiling ratchets to 1300 KB against an expected ~1142 KB. CI's sweep is the oracle; U8's ratchet check banks whatever slack is left.",
       "serverRenderMs": 150,
       "jsDecodedKB": 1050,
@@ -109,7 +109,7 @@
         },
         "note": "Cold first visit on phone; pinReadyMs from e2e/mobile-map-chrome-fit.spec.ts on a production build with one Chromium worker and the pin SLA enforced. The target comes DOWN from 4000 to 2500 here. The measured figure is 2713, the median of five runs on the map lane's own box after #1378, so 2500 is a baseline to beat rather than a ceiling that has been met: the gap is 213 ms and it is debt, not a licence to raise the number back. (A single run on this box measured 1822 ms before #1378 landed; five runs after it is the figure to trust.) Local pub pins reveal from their painted source without waiting for remote basemap tiles; the basemap retains its independent recovery lane. The SPEC reads targetMs from here, so there is one owner of the number, and scripts/check-budget-ratchet.mjs refuses a commit that takes it back up. It is enforced only where a real renderer is available (PUBMAX_PIN_SLA_ENFORCE=1): a GPU-less runner measures SwiftShader rather than the map."
       },
-      "weighedKB": 3760
+      "weighedKB": 4053
     },
     {
       "path": "/today",
@@ -232,7 +232,7 @@
     },
     {
       "path": "/pal/chat",
-      "readySelector": "main.palChat",
+      "readySelector": "main.palSignInGate",
       "why": "Where the front door's one primary action lands. /pal is budgeted; the surface it opens was not.",
       "serverRenderMs": 150,
       "jsDecodedKB": 1040,
@@ -249,7 +249,7 @@
       "jsDecodedKB": 1130,
       "requests": 56,
       "lcpMs": 400,
-      "weighedKB": 1904
+      "weighedKB": 1901
     },
     {
       "path": "/feed",

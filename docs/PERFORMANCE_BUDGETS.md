@@ -35,52 +35,57 @@ the branch, or run it locally:
 npx playwright test e2e/page-weight.spec.ts --project=chromium
 ```
 
-- **What it counts.** The same-origin script a page starts while it has the
-  network to itself: from the navigation to four seconds after the load event,
-  when the idle tab warm may begin (`IDLE_TAB_WARM_DELAY_MS`,
-  `lib/idleTabWarm.ts`). That is the page's own script, the analytics that
-  start when it is ready, and what it warms at once, such as the map engine on
-  `/login`. The idle tab warm is not counted. One load, no throttle, other
-  origins refused. An account page is weighed signed in, with the sign-in
-  doubles of the browser tests.
-- **Why the figure repeats.** The warm's timer starts at the load event, so the
-  warm cannot start before the cut. A page starts its own script long before
-  it: at most 1.1 s after the load event with 13 pages loading at once on
-  software graphics. No script starts between the two.
-- **The map counts from its pins.** `/map` starts its panels when its pins
-  show, so its four seconds run from the `pubmax:pins-visible` mark. It is
-  weighed alone: beside twelve other pages the map sometimes never marked its
-  pins, and then downloaded 81 KB less. In the test browser its analytics start
-  12 s after the map asks for them, so they are not in its figure.
-- **The connection is fixed at 4g.** The app warms less when
-  `navigator.connection` reports a slow connection, and Chrome's estimate drops
-  on a busy runner. The check sets the estimate itself.
+- **What it counts.** All the same-origin script a page downloads for itself:
+  its own code and the analytics that start when the loaded page is idle
+  (`lib/analyticsStartup.ts`). One load, no throttle, other origins refused. An
+  account page is weighed signed in, with the sign-in doubles of the browser
+  tests.
+- **Why the figure repeats.** The check waits for the page's events and never
+  for a clock. It waits for the load event, then for the
+  `pubmax:analytics-ready` mark, then until the network is quiet, the page is
+  idle and no script has arrived since the last look. A slow runner waits
+  longer and reads the same figure.
+- **No warm for a later page.** The check sets `navigator.connection.saveData`,
+  so the app warms nothing for a page the reader has not asked for
+  (`lib/mapWarmup.ts`, `lib/prefetchVenue.ts`). Those warms start on timers,
+  and Chrome's own estimate of the connection drops on a busy runner. The check
+  does not see a warm that grows.
+- **The map.** `/map` also waits for its `pubmax:pins-visible` mark. It is
+  weighed alone: beside twelve other pages on software graphics the map
+  sometimes never marked its pins. The other pages load seven at once.
+- **The ready element is the settled screen.** After a page settles, the check
+  looks for the row's `readySelector` again and fails if it is gone. A selector
+  that matches a passing state, such as "Checking your account", makes the
+  first wait a race.
+- **Why not a time after the load event.** Analytics start on an idle callback.
+  On a slow runner that came after a cut four seconds past the load event, and
+  `/pal/chat` weighed 375 KB less than on a fast one.
 - **Why not "before interactive".** The sweep stops its count at the later of
   the load event and the readiness gate. Pages start more script within about
   100 ms of that moment, so the cut is a race: one build gave `/social`
   1,396 KB on one load and 1,873 KB on the next, and `/map` 3,656 and 3,737.
-- **The limit.** A page at or under its `jsDecodedKB` ceiling stays under it.
-  A page over its ceiling carries `weighedKB`, the figure the check recorded,
-  and may not pass that. The ceiling does not move. The ceilings were measured
-  with the old cut, which leaves out the script that starts just after it:
-  analytics on every page, and the map engine on some. By the check's count
-  every page is over its ceiling, so every row has a `weighedKB`.
+- **The limit.** Each page row carries `weighedKB`, the figure the check
+  recorded, and the page may not pass it. The `jsDecodedKB` ceiling does not
+  move. A row with no `weighedKB` is held to its ceiling. The ceilings were
+  measured with the old cut, which leaves out the script that starts just
+  after it: analytics on every page, and the map engine on some. By the
+  check's count every page is over its ceiling.
 - **Over the limit fails.** Make the page lighter. `weighedKB` only goes down.
   `npm run gate:budget-ratchet` refuses one that rises, and one added to a page
   that had none, without a `ceilingRaises` record and the captain's word.
 - **A loose limit fails.** A limit more than 20 KB above its page is lowered in
   the same change. `PAGE_WEIGHT_RECORD=1` in front of the command above writes
-  the measured figures to the file, and removes `weighedKB` from a page that is
-  at or under its ceiling. The 20 KB is not for noise. It lets a small saving
-  land without an edit to the budget file, and it is the most a page can grow
-  back unseen.
+  the measured figures to the file. The 20 KB is not for noise. It lets a small
+  saving land without an edit to the budget file, and it is the most a page
+  can grow back unseen.
 - **A sitemap family with no row fails.** The family is the first path segment.
 - **The script tags of the HTML are not the figure.** They miss what a page
   imports while it starts, and they include the `nomodule` polyfills that no
   current browser downloads.
 
 A failed run prints each route, its ceiling, the recorded and measured figures
-and the excess. It cannot name the modules that grew: the job has no build of
+and the excess. Under the table it lists the script files of each failed page,
+largest first. It cannot name the modules that grew: the job has no build of
 the base, and chunk names are content hashes.
 
 ### The full sweep is off

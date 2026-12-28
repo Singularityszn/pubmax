@@ -2,17 +2,15 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 import { expect, test, type Browser } from "@playwright/test";
 
-import { IDLE_TAB_WARM_DELAY_MS } from "../lib/idleTabWarm";
 import { PERFORMANCE_BUDGETS, type BudgetMethod } from "../lib/performanceBudgets";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { loadPerfRoute, preparePerfPage, readPageCosts, waitForQuietNetwork, type PerfRoute } from "./helpers/perfMeasurement";
 
 // The page weight check (docs/PERFORMANCE_BUDGETS.md, "The page weight check").
-// It counts the script a page starts while it has the network to itself: up
-// to the moment the idle tab warm may begin (lib/idleTabWarm.ts). The warm can
-// not start before that moment and a page starts its own script long before
-// it, so the figure does not depend on the speed of the runner. There is no
-// throttle and each page loads once.
+// It counts all the script a page downloads for itself: its own code and the
+// analytics. It waits for the page's own events and not for a clock, so the
+// figure does not depend on the speed of the runner. There is no throttle and
+// each page loads once.
 const METHOD: BudgetMethod = {
   ...PERFORMANCE_BUDGETS.method,
   cpuThrottleRate: 1,
@@ -21,7 +19,8 @@ const METHOD: BudgetMethod = {
 };
 // A limit further than this above its page is lowered in the same change.
 const LOOSE_KB = 20;
-const AT_ONCE = 13;
+// Thirteen at once took 24 s of the 30 s test limit with the processor eight times slower.
+const AT_ONCE = 7;
 const BUDGET_FILE = "perf/route-budgets.json";
 
 type Row = PerfRoute & { jsDecodedKB: number; weighedKB?: number; redirectsTo?: string; pinReady?: unknown };
@@ -31,16 +30,22 @@ const GROUPS = PAGES.filter((route) => route.pinReady).map((route) => [route]);
 const TOGETHER = PAGES.filter((route) => !route.pinReady);
 for (let first = 0; first < TOGETHER.length; first += AT_ONCE) GROUPS.push(TOGETHER.slice(first, first + AT_ONCE));
 const familyOf = (path: string) => `/${path.split("/").filter(Boolean)[0] ?? ""}`;
-const weighed = new Map<string, number>();
+const weighed = new Map<string, { kb: number; files: string[] }>();
+const listScripts = () =>
+  (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
+    .filter((entry) => entry.name.startsWith(location.origin) && /\.m?js$/.test(new URL(entry.name).pathname))
+    .sort((a, b) => b.decodedBodySize - a.decodedBodySize)
+    .map((entry) => `${Math.round(entry.decodedBodySize / 1024)} ${new URL(entry.name).pathname.split("/").pop()}`);
 
 async function weigh(browser: Browser, origin: string, route: Row): Promise<void> {
   const context = await browser.newContext({ serviceWorkers: "block" });
   const page = await context.newPage();
   await page.route((url) => url.origin !== origin, (request) => request.abort());
-  // The app downloads less on a slow connection, and Chrome's estimate of the
-  // connection drops on a busy runner. Every page is weighed on a fast one.
+  // The reader has asked for less data, so the app warms nothing for a later
+  // page (lib/mapWarmup.ts, lib/prefetchVenue.ts). Those warms start on timers. Chrome's own
+  // estimate of the connection also changes on a busy runner.
   await page.addInitScript(() => {
-    Object.defineProperty(navigator, "connection", { value: { effectiveType: "4g", saveData: false } });
+    Object.defineProperty(navigator, "connection", { value: { effectiveType: "4g", saveData: true } });
   });
   await preparePerfPage(page, origin, METHOD, [route]);
   if (route.account) {
@@ -48,17 +53,22 @@ async function weigh(browser: Browser, origin: string, route: Row): Promise<void
     await seedSignedIn(page, "A");
   }
   await loadPerfRoute(page, route);
-  // The map starts its panels when its pins show, so its time runs from there.
   if (route.pinReady) await page.waitForFunction(() => performance.getEntriesByName("pubmax:pins-visible").length > 0);
-  const cut = await page.evaluate(({ ownMs, fromPins }) => {
-    const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
-    const [pins] = fromPins ? performance.getEntriesByName("pubmax:pins-visible") : [];
-    return Math.max(navigation.loadEventStart, pins?.startTime ?? 0) + ownMs;
-  }, { ownMs: IDLE_TAB_WARM_DELAY_MS, fromPins: Boolean(route.pinReady) });
-  await page.waitForFunction((cutMs) => performance.now() > cutMs, cut);
-  const quiet = await waitForQuietNetwork(page, METHOD);
-  expect(quiet.drained ? [] : quiet.stillOpen.filter((url) => /\.m?js(\?|$)/.test(url)), `${route.path} still downloads script`).toEqual([]);
-  weighed.set(route.path, (await page.evaluate(readPageCosts, cut)).jsDecodedKB);
+  // Analytics starts when the loaded page is idle (lib/analyticsStartup.ts).
+  await page.waitForFunction(() => performance.getEntriesByName("pubmax:analytics-ready").length > 0);
+  // Settled: the network is quiet, the page is idle after it, and no script arrived since the last look.
+  let kb = Number.NaN;
+  while (true) {
+    const quiet = await waitForQuietNetwork(page, METHOD);
+    const arriving = quiet.drained ? [] : quiet.stillOpen.filter((url) => /\.m?js(\?|$)/.test(url));
+    await page.evaluate(() => new Promise((idle) => requestIdleCallback(idle)));
+    const now = (await page.evaluate(readPageCosts, null)).jsDecodedKB;
+    if (now === kb && arriving.length === 0) break;
+    kb = now;
+  }
+  // A page that left its ready state while it settled was weighed as some other screen.
+  await expect.soft(page.locator(route.readySelector).first(), `${route.path} no longer shows ${route.readySelector}`).toBeVisible();
+  weighed.set(route.path, { kb, files: await page.evaluate(listScripts) });
   await context.close();
 }
 
@@ -77,7 +87,7 @@ test("no page is over its script limit and no limit is loose", async ({ request 
   const budgeted = new Set(PERFORMANCE_BUDGETS.routes.map((route) => familyOf(route.path)));
   const unbudgeted = [...new Set(listed.map(familyOf))].filter((family) => !budgeted.has(family));
   const rows = PAGES.map((route) => {
-    const measured = weighed.get(route.path) ?? Number.NaN;
+    const measured = weighed.get(route.path)?.kb ?? Number.NaN;
     const over = measured - (route.weighedKB ?? route.jsDecodedKB);
     const verdict = !(over <= 0) ? "OVER" : over < -LOOSE_KB ? "LOOSE" : "";
     return { path: route.path, ceiling: route.jsDecodedKB, recorded: route.weighedKB ?? "", measured, over, verdict };
@@ -92,19 +102,18 @@ test("no page is over its script limit and no limit is loose", async ({ request 
   if (process.env.PAGE_WEIGHT_RECORD === "1") {
     const file = JSON.parse(readFileSync(BUDGET_FILE, "utf8")) as { routes: Row[] };
     for (const row of file.routes) {
-      const measured = weighed.get(row.path);
-      if (measured === undefined) continue;
-      if (measured > row.jsDecodedKB) row.weighedKB = measured;
-      else delete row.weighedKB;
+      const measured = weighed.get(row.path)?.kb;
+      if (measured !== undefined) row.weighedKB = measured;
     }
     writeFileSync(BUDGET_FILE, `${JSON.stringify(file, null, 2)}\n`);
   }
 
   const failed = rows.filter((row) => row.verdict);
+  const files = failed.map((row) => `${row.path} downloads (KB, file): ${weighed.get(row.path)?.files.join(", ")}`);
   expect(
     [...failed.map((row) => `${row.verdict} ${row.path}`), ...unbudgeted.map((family) => `NO ROW ${family}`)],
     `OVER: the page downloads more script than its limit. The limit is "recorded" (weighedKB) or, without one, the ceiling. Make the page lighter. ` +
-      `LOOSE: the limit is more than ${LOOSE_KB} KB above the page. Lower weighedKB to the measured figure in ${BUDGET_FILE}, or delete it when the page is at or under its ceiling. ` +
-      `NO ROW: the sitemap lists a family that has no row there.\n\n${head}\n${failed.map(line).join("\n")}`,
+      `LOOSE: the limit is more than ${LOOSE_KB} KB above the page. PAGE_WEIGHT_RECORD=1 writes the measured figure to ${BUDGET_FILE}. ` +
+      `NO ROW: the sitemap lists a family that has no row there.\n\n${head}\n${failed.map(line).join("\n")}\n\n${files.join("\n")}`,
   ).toEqual([]);
 });
