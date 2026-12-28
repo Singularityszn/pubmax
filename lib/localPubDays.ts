@@ -147,7 +147,9 @@ export const localPubDays: PubOffer[] = [
     checkedAt: "2026-12-26T07:43:26.813Z",
     source: "https://thebierkeller.com/wp-content/uploads/2025/06/BK-DRINKS-MENU-MAY.pdf",
     title: "Canyon Road wine from £4",
-    terms: "Any Canyon Road wine costs £4 for 175ml or £15 a bottle.",
+    // The Shooters menu confirms the same weekday offer (2026-12-26T07:43:29.361Z).
+    // https://thebierkeller.com/wp-content/uploads/2025/06/Shooters-Drinks-Menu-A5-Spread-MAY.pdf
+    terms: "In the main bar and Shooters, any Canyon Road wine costs £4 for a 175ml glass or £15 for a bottle.",
     windows: [],
     dayDeals: [{ days: [1, 2, 3, 4, 5] }],
     exceptions: holidays,
@@ -381,6 +383,12 @@ export const localPubDays: PubOffer[] = [
     dayDeals: [
       { days: [0, 1, 2, 3, 4, 5] },
       { days: [6], terms: "All day Saturday. The menu lists Flora Dora, Rum Runner, Electric Margarita and Passionfruit Cooler at £12, and Aperol Spritz at £11." },
+      {
+        days: [0, 1, 2, 3, 4, 5, 6],
+        title: "A pint for £3.90 after 9pm",
+        terms: "Every day after 9pm. Ask which drink qualifies and when the offer ends.",
+        source: "https://www.17black.uk.com/", checkedAt: "2026-12-27T00:56:50.928Z",
+      },
     ],
     exceptions: holidays,
   },
