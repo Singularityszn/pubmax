@@ -19,6 +19,7 @@ vi.mock("@/components/plan/ActivePlanMarker", () => ({
 }));
 import PlanMemberNight from "@/components/plan/PlanMemberNight";
 import { MemberPlanProvider, useMemberPlanForShare } from "@/components/plan/useMemberPlanForShare";
+import { rereadPlanMember } from "@/lib/planMemberRead";
 import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 
@@ -47,6 +48,18 @@ it.each([
   expect(fixture.claim).toHaveBeenCalledTimes(1);
   expect(fixture.mark).toHaveBeenCalledTimes(1);
   expect(host.textContent).toContain(plan.plan.startTime);
+});
+
+it("withdraws the shared night when a crew poll returns the public preview", async () => {
+  fixture.read.mockResolvedValueOnce(Response.json(plan))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ visibility: "preview" }));
+  const host = await mount();
+  await act(async () => { await rereadPlanMember("plan"); });
+  expect(host.textContent).toContain(plan.plan.startTime);
+  await act(async () => { await rereadPlanMember("plan"); });
+  expect(host.textContent).toBe("waiting");
+  expect(fixture.read).toHaveBeenCalledTimes(3);
 });
 
 it("never reads or marks a Plan for an anonymous visitor", async () => {

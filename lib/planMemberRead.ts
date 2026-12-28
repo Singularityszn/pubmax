@@ -3,7 +3,7 @@
 // A plan page shows one Plan on many surfaces: the card, the route, the crew,
 // the invite link, the night card. Each one used to send its own request, and
 // again when the viewer or the seat settled, so one view sent this heavy read
-// seven to nine times. Every surface now asks here, and one view sends it once.
+// seven to nine times. A seat change can still require a second, authorised read.
 //
 // The answer is held for the page, the viewer and the seat that read it, and only
 // while a surface is watching. Nothing is held by the clock. A write, a realtime event,
@@ -36,7 +36,8 @@ type Read = {
 };
 
 const reads = new Map<string, Read>();
-const watchers = new Map<string, { surfaces: number; seatEvents: number; stop: () => void }>();
+type Listener = (result: PlanMemberResult) => void;
+const watchers = new Map<string, { surfaces: Set<Listener>; seatEvents: number; stop: () => void }>();
 
 async function send(planId: string, read: Read): Promise<PlanMemberResult> {
   try {
@@ -67,8 +68,14 @@ function begin(planId: string, refresh: boolean, scope: Scope): Read {
       return { state: "unavailable" } as const;
     }
     read.result = result;
-    if (refresh && current === read && result.state === "received" && isPlanPreviewProjection(result.body)) {
-      window.dispatchEvent(new CustomEvent(PLAN_READ_CHANGED, { detail: { planId } }));
+    const watched = watchers.get(planId);
+    if (refresh && current === read && watched && result.state !== "unavailable"
+      && read.viewer === readSupabaseSessionSignal() && read.page === window.location.pathname
+      && read.capability === readPlanCapabilitySnapshot(planId) && read.seatEvents === watched.seatEvents) {
+      for (const notify of watched.surfaces) notify(result);
+      if (result.state === "received" && isPlanPreviewProjection(result.body)) {
+        window.dispatchEvent(new CustomEvent(PLAN_READ_CHANGED, { detail: { planId } }));
+      }
     }
     // With nobody watching, an answer is only shared while it is on its way.
     if (!watchers.has(planId) && reads.get(planId) === read) reads.delete(planId);
@@ -119,21 +126,21 @@ export function invalidatePlanMember(planId: string): void {
 }
 
 /** Keep one Plan's answer while a surface shows it. Call the result when the surface leaves. */
-export function watchPlanMember(planId: string): () => void {
+export function watchPlanMember(planId: string, onRefresh: Listener = () => {}): () => void {
   let watched = watchers.get(planId);
   if (!watched) {
     const onSeatEvent = () => { if (watched) watched.seatEvents += 1; };
     window.addEventListener(planCapabilityEvent(planId), onSeatEvent);
-    watched = { surfaces: 0, seatEvents: 0, stop: () => window.removeEventListener(planCapabilityEvent(planId), onSeatEvent) };
+    watched = { surfaces: new Set(), seatEvents: 0, stop: () => window.removeEventListener(planCapabilityEvent(planId), onSeatEvent) };
     watchers.set(planId, watched);
   }
-  watched.surfaces += 1;
+  watched.surfaces.add(onRefresh);
   const mine = watched;
   return () => {
-    mine.surfaces -= 1;
+    mine.surfaces.delete(onRefresh);
     // An effect that runs again leaves and returns in one task. Only a page that has gone lets the answer go.
     queueMicrotask(() => {
-      if (mine.surfaces > 0 || watchers.get(planId) !== mine) return;
+      if (mine.surfaces.size > 0 || watchers.get(planId) !== mine) return;
       mine.stop();
       watchers.delete(planId);
       reads.delete(planId);
