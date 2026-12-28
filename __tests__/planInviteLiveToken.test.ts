@@ -14,6 +14,7 @@ import {
   planInviteTokenEvent,
   readPlanInviteTokenSnapshot,
   refreshPlanInviteToken,
+  refreshRepeatInvite,
   watchInviteRotations,
   writePlanInviteToken,
 } from "@/lib/planInviteTokenClient";
@@ -156,21 +157,22 @@ describe("the live invite token", () => {
   });
 
   it("limits a repeat invite to the same pub and instant without changing other share surfaces", async () => {
-    const expected = { venueId: "venue-abc", startTime: "2027-03-31T20:00:00+01:00" };
-    const state = { inviteToken: FIRST, plan: { startTime: "2027-03-31T19:00:00Z" }, stops: [{ venueId: "venue-abc" }] };
+    const expected = { venueIds: ["venue-abc"], startTime: "2099-03-31T20:00:00+01:00" };
+    const read = (draft: typeof expected) => refreshRepeatInvite(PLAN, draft).then(result => result?.token ?? null);
+    const state = { inviteToken: FIRST, plan: { id: PLAN, status: "ready", startTime: "2099-03-31T19:00:00Z" }, stops: [{ venueId: "venue-abc" }] };
     answerWith(state);
     const results = await Promise.all([
-      refreshPlanInviteToken(PLAN, expected),
-      refreshPlanInviteToken(PLAN, { ...expected, venueId: "venue-other" }),
-      refreshPlanInviteToken(PLAN, { ...expected, startTime: "2027-04-01T19:00:00Z" }),
+      read(expected),
+      read({ ...expected, venueIds: ["venue-other"] }),
+      read({ ...expected, startTime: "2099-04-01T19:00:00Z" }),
       refreshPlanInviteToken(PLAN),
     ]);
     expect(results).toEqual([FIRST, null, null, FIRST]);
     expect(fetch).toHaveBeenCalledTimes(1);
     answerWith({ ...state, stops: [...state.stops, { venueId: "venue-other" }] });
-    await expect(refreshPlanInviteToken(PLAN, expected)).resolves.toBeNull();
+    await expect(read(expected)).resolves.toBeNull();
     answerWith({ inviteToken: FIRST });
-    await expect(refreshPlanInviteToken(PLAN, expected)).resolves.toBeNull();
+    await expect(read(expected)).resolves.toBeNull();
   });
 
   it("spends no second read once a token is held", async () => {
@@ -241,4 +243,22 @@ describe("the live invite token", () => {
     await expect(older).resolves.toBeNull();
     expect(snapshot()).toEqual({ state: "ready", token: ROTATED });
   });
+});
+
+it("shares a repeat only while the whole ordered route and instant still match", async () => {
+  const startTime = new Date(Date.now() + 86400000).toISOString();
+  const state = (status: string) => ({ inviteToken: FIRST, plan: { id: PLAN, startTime, status }, stops: [{ venueId: "a" }, { venueId: "b" }] });
+  answerWith(state("ready"));
+  const read = (venueIds: string[], at = startTime) => refreshRepeatInvite(PLAN, { venueIds, startTime: at }).then(result => result?.token ?? null);
+  expect(await Promise.all([read(["a", "b"]), read(["b", "a"]), read(["a"]), read(["a", "b"], "2027-01-01T20:00Z")]))
+    .toEqual([FIRST, null, null, null]);
+  expect(fetch).toHaveBeenCalledOnce();
+
+  window.addEventListener(planInviteTokenEvent(PLAN), () => writePlanInviteToken(PLAN, ROTATED), { once: true });
+  expect(await Promise.all([read(["a", "b"]), refreshPlanInviteToken(PLAN)])).toEqual([null, null]);
+  expect(snapshot()).toEqual({ state: "ready", token: ROTATED });
+  for (const status of ["abandoned", "completed", "active"]) {
+    answerWith(state(status));
+    expect(await read(["a", "b"])).toBeNull();
+  }
 });

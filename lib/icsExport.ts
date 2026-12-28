@@ -124,7 +124,7 @@ const utf8 = new TextEncoder();
 
 // RFC 5545 §3.1 measures folded content lines in octets, including the
 // continuation space.
-function foldLine(line: string): string {
+export function foldLine(line: string): string {
   if (utf8.encode(line).length <= 75) return line;
   const parts: string[] = [];
   let part = "";

@@ -262,7 +262,7 @@ export type PerformanceBudgets = {
   routes: RouteBudget[];
 };
 
-export const PERFORMANCE_BUDGETS = budgetsJson as PerformanceBudgets;
+export const PERFORMANCE_BUDGETS = budgetsJson as PerformanceBudgets & { publicEvent: Omit<RouteBudget, "path"> };
 
 /** One route's measured figures, in the same units as its budget. */
 export type RouteMeasurement = Record<BudgetMetric, number>;

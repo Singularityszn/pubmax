@@ -1,3 +1,4 @@
+import HostedEventNotes from "./HostedEventNotes";
 import AnalyticsSwitch from "@/components/AnalyticsSwitch";
 import { LEGAL_REVISION_DATES, legalRevisionLabel } from "@/lib/legalRevisionDates";
 import Link from "next/link";
@@ -546,6 +547,8 @@ export default function PrivacyPage() {
           personal data. Our server requests this data. Your browser loads landmark photos directly from Wikimedia Commons.
         </p>
       </section>
+
+      <HostedEventNotes />
 
       <section className="legalSection" aria-labelledby="crews">
         <h2 id="crews" className="legalH2">Social Crews</h2>

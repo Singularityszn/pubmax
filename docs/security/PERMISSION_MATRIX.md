@@ -11,6 +11,65 @@ the table. Message-alert checks live in `__tests__/messageNotificationRoute.test
 `__tests__/messageNotifications.test.ts`.
 Change a policy and change this file in the same commit.
 
+## Hosted outings
+
+Only the service role can call `outing_store`. The route verifies the caller. Each date has its own guest IDs.
+
+| Operation | Owner | Confirmed guest | Other accounts | Signed out |
+| --- | --- | --- | --- | --- |
+| Read or write private tables or call the store directly | Denied | Denied | Denied | Denied |
+| Read the meeting point | Yes | Own date | Denied | Denied |
+| Request places | Already on list | Own party | Public or current invitation | Denied |
+| Manage parties | Yes | Co-host only | Denied | Denied |
+| Grant or revoke roles | Yes | Denied | Denied | Denied |
+| Check people in | Yes | Co-host or door staff | Denied | Denied |
+| Read calendar feed | Public dates | Public dates | Public dates | Public dates |
+| Read club page and public history | Public dates | Public dates | Public dates | Public dates |
+| Invite or remove another publisher | Own calendar | Denied | Denied | Denied |
+| Share dates on another calendar | By invitation | By invitation | Denied | Denied |
+| Schedule or cancel an in-app notice | Yes | Co-host only | Denied | Denied |
+| Open or close an album | Yes | Denied | Denied | Denied |
+| Add and read private photos | Open album | Open album on own date | Denied | Denied |
+| Show a photo on an invitation | Only with the contributor's consent | Denied | Denied | Denied |
+| Read a published photo | Yes | Yes | Public date or current invitation | Denied |
+| Withdraw permission to share | Own photos | Own photos | Denied | Denied |
+| Remove a photo | Any on own date | Own photos | Denied | Denied |
+| Preview, import or export subscribers | Current owner only | Denied | Denied | Denied |
+| Confirm a newsletter | Approved owner only | Denied | Denied | Denied |
+| Stop newsletters | Recipient link only | Recipient link only | Recipient link only | Recipient link only |
+
+The server returns the permitted JPEGs in a non-cacheable event response. It never returns a Storage URL.
+Closing the album, cancelling the date or losing a confirmed place removes the affected photos.
+Making a private date public clears sharing permission. Each date holds up to eight photos.
+Only the service role can access `outing_album_files`. Cleanup retries detached files and abandoned uploads through the Storage API.
+
+Only the service role can call `organiser_audience`. An opt-out removes the address, name and source. A hash blocks future imports for this organiser.
+An event registration, a calendar subscription and a co-host role give no mailing permission.
+
+An invitation to publish grants no roster access. Only the invited account can share its public dates.
+Removing that permission removes the dates from the club feed. Deleting the source registration or expiring the date removes the permission.
+The server checks Social blocks in both directions before forming or restoring a group. No reply contains the block list.
+An in-app reminder applies once per date revision. Only confirmed parties who still opt in receive it.
+The existing cleanup worker writes the reminder and clears the schedule in one transaction. A failed write leaves it due.
+
+The account owns its answers, preferences and attendance. A guest can erase their record even after check-in.
+An erased guest's occupied seats count anonymously until the date expires. Deleting a host removes their dates and follows.
+The server stops serving a date 30 days after its finish or earlier cancellation. The social cleanup job removes expired dates.
+Following a calendar lasts until unfollow, account removal or cleanup of the last date.
+
+## Pub areas and tonight's Plans
+
+| Operation | That pub's verified operator | Any other account | Anonymous | Service role |
+| --- | --- | --- | --- | --- |
+| Read a pub's areas | Own pub, by route | Denied | Sign-in required | Allowed |
+| Name or remove an area | Own pub, by route | Denied | Sign-in required | `add_venue_area`, delete |
+| Set an area free, held or full | Own pub, by route, from the state and revision seen | Denied | Sign-in required | `set_venue_area_state` only |
+| Read tonight's Plans with a stop at a pub | Own pub: a head count, a start time and the stop number | Denied | Sign-in required | Allowed |
+| Keep an area for a table request, or let it go | Own pub, by route, on a request it expects and from the area seen | Denied | Sign-in required | `hold_table_request` |
+| Read or write `venue_areas` directly | Denied | Denied | Denied | Select and delete |
+
+Migration 0336 gives browser roles no grant on `venue_areas` or its two functions. An account with a claim nobody has approved is any other account. The Plan read carries no name, handle, Plan id, link or other stop. `helpers/venueAreaPermissionCases.ts` extends the effective matrix at the route and database doors. `venueAreasMigrationEffective.test.ts` checks the transition, the races, the limit and the rollback. Migration 0339 adds the area a pub keeps for a table request. Browser roles hold no grant on `hold_table_request`, and `tableRequestsMigrationEffective.test.ts` checks its rule, its race and its rollback.
+
 ## Account activity days
 
 | Operation | Owner | Other signed-in account | Anonymous | Service role |
@@ -46,18 +105,20 @@ A row holds a pub, a London day, a signal and a total (migration 0325). It holds
 
 Migration 0327 gives browser roles no grant on its four tables. The operator never sees who a guest is. Visits, codes and rewards given leave with the account. `pubRewardsMigrationEffective.test.ts` checks the rules, the races and the rollback.
 
-## Pub areas and tonight's Plans
+## Plan meeting times
 
-| Operation | That pub's verified operator | Any other account | Anonymous | Service role |
+| Action | Host seat | Signed-in invite holder with a handle | Signed-out invite holder | Invalid link |
 | --- | --- | --- | --- | --- |
-| Read a pub's areas | Own pub, by route | Denied | Sign-in required | Allowed |
-| Name or remove an area | Own pub, by route | Denied | Sign-in required | `add_venue_area`, delete |
-| Set an area free, held or full | Own pub, by route, from the state and revision seen | Denied | Sign-in required | `set_venue_area_state` only |
-| Read tonight's Plans with a stop at a pub | Own pub: a head count, a start time and the stop number | Denied | Sign-in required | Allowed |
-| Keep an area for a table request, or let it go | Own pub, by route, on a request it expects and from the area seen | Denied | Sign-in required | `hold_table_request` |
-| Read or write `venue_areas` directly | Denied | Denied | Denied | Select and delete |
+| Read times and counts | Yes | Yes, plus own choice | Yes | No |
+| Open or confirm a vote | Yes | No | No | No |
+| Cancel an unchanged future repeat with no guests, replies, chat shares or polls | Yes, for an account-bound seat | No | No | No |
+| Add, change or remove a choice | No | Own choice only | No | No |
+| Read another account’s choice or query the tables directly | No | No | No | No |
 
-Migration 0336 gives browser roles no grant on `venue_areas` or its two functions. An account with a claim nobody has approved is any other account. The Plan read carries no name, handle, Plan id, link or other stop. `helpers/venueAreaPermissionCases.ts` extends the effective matrix at the route and database doors. `venueAreasMigrationEffective.test.ts` checks the transition, the races, the limit and the rollback. Migration 0339 adds the area a pub keeps for a table request. Browser roles hold no grant on `hold_table_request`, and `tableRequestsMigrationEffective.test.ts` checks its rule, its race and its rollback.
+The service role alone can call the vote function. A vote never counts as an RSVP.
+Confirmation removes all individual choices. Replacing the link, changing the route or time, or ending the Plan retires the poll.
+Account deletion removes the account’s ballot. Unconfirmed votes expire at the final proposed time or after seven days, whichever comes first.
+Reads refuse expired votes immediately. An hourly cleanup removes unused records.
 
 ## Pub costs
 
@@ -185,6 +246,7 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | --- | --- | --- | --- | --- |
 | Public venue evidence (`/api/venue/[id]`, visible drops and prices) | allowed | allowed | allowed | n/a |
 | Listing answers (`GET`, `PUT /api/listing-rsvps`) | 401 | own status, total going count, and mutual unblocked mates going only | same | denied |
+| Listing night (`GET /api/listing-rsvps?night=…`) | 401 | own Plan replies and visible Crew decisions only, with own arrival for active members | same | denied |
 | Listing answers at the table (`listing_rsvps`) | denied | denied | denied | denied |
 | Listing database RPCs (`listing_going_counts`, `read_listing_rsvps`) | denied | denied | denied | denied |
 | Read A's Plan (`GET /api/plans/[id]`, getin, recap) | preview only | preview only | preview only with a bare account bearer | host or guest member token: member state |

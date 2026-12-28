@@ -9,6 +9,7 @@ import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson } from "@/lib/boundedRequest.server";
 import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
+import { operatorOutings } from "@/lib/outingTables.server";
 import { log } from "@/lib/log";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { cleanVenueAreaName, isVenueAreaSeats, isVenueAreaState } from "@/lib/venueAreas";
@@ -31,7 +32,9 @@ export async function GET(request: Request): Promise<Response> {
   const pub = await operatedPub(caller.accountId, new URL(request.url).searchParams.get("venueId"));
   if (!pub.ok) return pub.response;
   try {
-    return jsonNoStore(await venueAreasStore().list(pub.venueId));
+    const read = await venueAreasStore().list(pub.venueId);
+    const hosted = read.status === "ready" ? await operatorOutings(caller.accountId, pub.venueId) : undefined;
+    return jsonNoStore({ ...read, hosted });
   } catch (error) {
     return unavailable(error, "We could not load your areas just now.");
   }

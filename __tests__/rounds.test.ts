@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { paymentProfileLink, roundTransfers } from "@/lib/roundSettlement";
+import { contributionTotal, suggestedShares } from "@/lib/eventContributions";
 import { splitRoundTab } from "@/lib/splitRoundTab";
 
 import {
@@ -242,5 +243,30 @@ describe("settling a closed group tab", () => {
       "https://revolut.me/fake/500", "https://monzo.me/fake?amount=100", "https://revolut.me/..",
       "https://monzo.me/", "https://revolut.me/fake#other",
     ]) expect(paymentProfileLink(link)).toBeNull();
+  });
+});
+
+describe("optional event contributions", () => {
+  const target = { eventId: "walk", targetPence: 1000 };
+  const receipt = { eventId: "walk", id: "r1", amountPence: 334, state: "confirmed" as const };
+
+  it("allocates the spare penny once without creating a round", () => {
+    expect(suggestedShares(target, ["a", "b", "c", "a"])).toEqual([
+      { id: "a", pence: 334 }, { id: "b", pence: 333 }, { id: "c", pence: 333 },
+    ]);
+    expect(suggestedShares(target, [])).toEqual([]);
+  });
+
+  it("ignores pledges, clicks, unverified reports and duplicate receipts", () => {
+    const rows = ["pledged", "opened", "reported"] as const;
+    for (const state of rows) {
+      expect(contributionTotal(target, [{ ...receipt, state }])?.remainingPence).toBe(1000);
+    }
+    expect(contributionTotal(target, [receipt, receipt, { ...receipt, eventId: "other" }])).toEqual({
+      confirmedPence: 334, remainingPence: 666, excessPence: 0,
+    });
+    expect(contributionTotal(target, [receipt, { ...receipt, amountPence: 300 }])).toBeNull();
+    expect(contributionTotal(target, [{ ...receipt, amountPence: 0.9 }])).toBeNull();
+    expect(contributionTotal(target, [{ ...receipt, amountPence: 1001 }])?.excessPence).toBe(1);
   });
 });

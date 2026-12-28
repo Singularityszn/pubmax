@@ -19,6 +19,7 @@
           { "/": "/r/*", "comment": "A referral link opens the app that was shared" },
           { "/": "/near", "comment": "Find a drink nearby" },
           { "/": "/plan", "comment": "Open the organiser or compare pubs" },
+          { "/": "/tonight/listing/*", "comment": "Open a shared Vibes listing" },
           { "/": "/tonight", "comment": "A shared night opens where the push lands" },
           { "/": "/auth/callback", "comment": "Sign-in returns to the app" }
         ]

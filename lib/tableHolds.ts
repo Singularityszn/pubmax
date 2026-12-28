@@ -65,7 +65,7 @@ export function activeHold(request: OperatorTableRequest, now: number): TableHol
   return hold && hold.until > now ? hold : null;
 }
 
-export type AreaHold = TableHold & { requestId: string; areaId: string; name: string; partySize: number };
+export type AreaHold = TableHold & { requestId: string; areaId: string; name: string; partySize: number; confirmedOuting?: boolean };
 
 /** The areas a pub is keeping, now or later before `end`. Soonest first. A hold whose stay is over is gone. */
 export function areaHolds(requests: readonly OperatorTableRequest[], now: number, end: number): AreaHold[] {
