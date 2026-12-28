@@ -43,31 +43,6 @@ it("shows only branch-specific terms and never promises a time or a calendar eve
   }
 });
 
-it("keeps unconfirmed times out of Tonight and expires a panel at the 30-day review boundary", async () => {
-  const id = "venue-lds-4hm7zo";
-  expect(publishedOffers.some((offer) => offer.venueId === id)).toBe(false);
-  vi.useFakeTimers();
-  const read = Date.parse("2026-12-19T12:39:13.988Z");
-  const host = document.createElement("div");
-  const root = createRoot(host);
-  try {
-    vi.setSystemTime(read - 1000);
-    await act(async () => root.render(<PubHappyHour venueId={id} />));
-    await act(async () => { vi.advanceTimersByTime(1); });
-    expect(host.textContent).toBe("");
-    await act(async () => { vi.advanceTimersByTime(999); });
-    expect(host.textContent).toContain("Two bottled lagers for £7");
-    vi.setSystemTime(read + 30 * 86400000 - 1000);
-    await act(async () => { window.dispatchEvent(new Event("focus")); });
-    expect(host.textContent).toContain("Two bottled lagers for £7");
-    await act(async () => { vi.advanceTimersByTime(1000); });
-    expect(host.textContent).toBe("");
-  } finally {
-    await act(async () => root.unmount());
-    vi.useRealTimers();
-  }
-});
-
 it("retires a December menu at midnight without hiding the next deal or extending its review", async () => {
   vi.useFakeTimers();
   const host = document.createElement("div");
@@ -96,6 +71,31 @@ it("retires a December menu at midnight without hiding the next deal or extendin
     expect(host.textContent).toContain("Two spritzes");
     vi.setSystemTime(Date.parse(branch.checkedAt) + 30 * 86400000);
     await act(async () => { window.dispatchEvent(new Event("focus")); });
+    expect(host.textContent).toBe("");
+  } finally {
+    await act(async () => root.unmount());
+    vi.useRealTimers();
+  }
+});
+
+it("keeps unconfirmed times out of Tonight and expires a panel at the 30-day review boundary", async () => {
+  const id = "venue-lds-4hm7zo";
+  expect(publishedOffers.some((offer) => offer.venueId === id)).toBe(false);
+  vi.useFakeTimers();
+  const read = Date.parse("2026-12-19T12:39:13.988Z");
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    vi.setSystemTime(read - 1000);
+    await act(async () => root.render(<PubHappyHour venueId={id} />));
+    await act(async () => { vi.advanceTimersByTime(1); });
+    expect(host.textContent).toBe("");
+    await act(async () => { vi.advanceTimersByTime(999); });
+    expect(host.textContent).toContain("Two bottled lagers for £7");
+    vi.setSystemTime(read + 30 * 86400000 - 1000);
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    expect(host.textContent).toContain("Two bottled lagers for £7");
+    await act(async () => { vi.advanceTimersByTime(1000); });
     expect(host.textContent).toBe("");
   } finally {
     await act(async () => root.unmount());
