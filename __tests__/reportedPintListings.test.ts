@@ -85,6 +85,36 @@ it("requires the individual Guinness report and the GBP pint on the same reviewe
   expect(directoryPriceRows({ source, sourceId, readAt, rows }, sourceId)).toEqual([report]);
 });
 
+it("requires the reviewed Poole pub, dated rank and price in the town table", () => {
+  const pub = "https://pubscene.co.uk/towns/poole";
+  const entry = {
+    venueId: "venue-uk-w1096685013", venueName: "The Barking Cat", osmId: "way/1096685013",
+    sourceUrl: pub, basis: "pint", currency: "GBP", servingSize: "Pint", category: "beer",
+    drinkLabel: "Copper (cask)", priceGbp: 4.7, checkedAge: "Reported 2026-12-28",
+    observedAt: "2026-12-28", readAt: "2026-12-28T16:00:01.913Z",
+    receiptSha256: "529fd49a72926a922c3b82259a769d9a7d0cb2446ede9df079fb1bfc62263dd1",
+    evidence: {
+      display: "4BCThe Barking Cat AlehouseCopper (cask)28 Dec 2026£4.70",
+      fhrsId: "1353073", heading: "Cheapest verified pints", reportDate: "2026-12-28", rank: 4,
+    },
+  };
+  const cases = [
+    entry, { ...entry, priceGbp: 2.35 }, { ...entry, category: "other" },
+    { ...entry, sourceUrl: "https://pubscene.co.uk/towns/southampton" },
+    { ...entry, venueId: "venue-uk-w162029339" }, { ...entry, servingSize: "Half pint" },
+    { ...entry, observedAt: "2026-12-01" }, { ...entry, receiptSha256: "b".repeat(64) },
+    ...[{ rank: 3 }, { display: "£4.70" }, { fhrsId: "219989" }, { reportDate: "2026-12" }]
+      .map(fields => ({ ...entry, evidence: { ...entry.evidence, ...fields } })),
+  ];
+  const pack = { sourceId: "pubscene-uk", source: "PubScene", readAt: entry.readAt, rows: cases };
+  expect(directoryPriceRows(pack, pack.sourceId)).toEqual([entry]);
+  expect(() => openDataSourceUrl(pack.sourceId, "/towns/poole?sort=asc")).toThrow();
+  expect(() => openDataSourceUrl(pack.sourceId, "/towns/bournemouth")).toThrow();
+  const profile = "/pubs/the-barking-cat-alehouse-poole-1353073";
+  expect(openDataSourceUrl(pack.sourceId, profile, "discovery").pathname).toBe(profile);
+  expect(() => openDataSourceUrl(pack.sourceId, profile)).toThrow();
+});
+
 it("keeps profile and ranking pages outside the public pint sources", () => {
   expect(openDataSourceUrl(sourceId, report.sourceUrl).href).toBe(report.sourceUrl);
   expect(openDataSourceUrl("getpint-ni", "/pub/the-wild-duck").hostname).toBe("www.getpint.ie");
