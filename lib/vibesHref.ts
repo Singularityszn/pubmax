@@ -1,5 +1,5 @@
 import type { Route } from "next";
-import { z } from "zod";
+import { regexes } from "zod/v4/core";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN, ONE_USE_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 
 export const VIBES_LISTING_PREFIX = "/tonight/listing/";
@@ -9,7 +9,11 @@ export function isVibesListingId(id: string) {
     !CLASSIC_PLAN_INVITE_TOKEN_PATTERN.test(id) && !ONE_USE_PLAN_INVITE_TOKEN_PATTERN.test(id);
 }
 
-export const vibesListingTime = z.iso.datetime({ offset: true });
+const listingTime = regexes.datetime({ offset: true });
+
+export function isVibesListingTime(value: unknown): value is string {
+  return typeof value === "string" && listingTime.test(value);
+}
 
 /** A link may choose one occurrence. It cannot carry a reply, credential or import. */
 export function safeVibesListingReturnTo(raw: string | null | undefined): Route | null {
@@ -21,8 +25,8 @@ export function safeVibesListingReturnTo(raw: string | null | undefined): Route 
   const params = new URLSearchParams(query);
   const at = params.get("at");
   const on = params.get("on");
-  if (at && vibesListingTime.safeParse(at).success) return vibesListingHref({ listingId, startsAt: at });
-  if (on && z.iso.date().safeParse(on).success) return vibesListingHref({ listingId, startsDate: on });
+  if (at && isVibesListingTime(at)) return vibesListingHref({ listingId, startsAt: at });
+  if (on && regexes.date.test(on)) return vibesListingHref({ listingId, startsDate: on });
   return null;
 }
 

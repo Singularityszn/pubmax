@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 
 import JsonLd from "@/components/seo/JsonLd";
 import Screen from "@/components/ui/screen";
-import { vibesListingTime } from "@/lib/vibesHref";
+import { isVibesListingTime } from "@/lib/vibesHref";
 import { meetingPubs, publicVibesDates, readVibesDate } from "@/lib/publicVibesDates.server";
 import { loadVibesListing, presentVibesListing } from "@/lib/vibesListing.server";
 import ListingPage from "./ListingPage";
@@ -21,7 +21,7 @@ async function resolveDate({ params, searchParams }: Props) {
   const { at, on } = query;
   if (!listingId || listingId.length > 200 || Array.isArray(at) || Array.isArray(on) || (at !== undefined && on !== undefined)) return null;
   const { date, publication, now } = await readVibesDate(listingId);
-  if (date && (on !== undefined || (at !== undefined && !vibesListingTime.safeParse(at).success))) return null;
+  if (date && (on !== undefined || (at !== undefined && !isVibesListingTime(at)))) return null;
   const moved = date && at !== undefined && Date.parse(at) !== Date.parse(date.event.startsAt);
   return { listingId, at, on, date, publication, now, moved, importing: query.import === "1", clean: !moved && Object.keys(query).every(key => key === "at") };
 }

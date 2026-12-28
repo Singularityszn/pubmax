@@ -11,7 +11,7 @@ import { isOutVenueId, OUT_PINT_BEFORE_MAX_WALK_MINUTES } from "@/lib/out/venueM
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import { londonDateTimeInputFromIso, londonDateTimeInputToIso } from "@/lib/planIntake";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
-import { isVibesListingId, VIBES_LISTING_PREFIX, vibesListingTime } from "@/lib/vibesHref";
+import { isVibesListingId, VIBES_LISTING_PREFIX, isVibesListingTime } from "@/lib/vibesHref";
 import { getVenueDetail } from "@/lib/venueDetailIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
@@ -38,7 +38,7 @@ async function approvedDate(row: WhatsOnRow, now: number) {
   const start = Date.parse(occurrence.startsAt);
   const wall = londonDateTimeInputFromIso(occurrence.startsAt);
   if (start <= now || !wall || Date.parse(londonDateTimeInputToIso(wall) ?? "") !== start) return null;
-  if (row.endsAt && (Date.parse(row.endsAt) <= start || !vibesListingTime.safeParse(row.endsAt).success)) return null;
+  if (row.endsAt && (Date.parse(row.endsAt) <= start || !isVibesListingTime(row.endsAt))) return null;
   const index = await loadOutVenueMatchIndex("london");
   if (!index || !isOutVenueId(index, occurrence.venueId) || isVerifiedClosedVenue(occurrence.venueId)) return null;
   const venue = await getVenueDetail(occurrence.venueId);
