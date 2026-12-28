@@ -5,28 +5,57 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const auth = vi.hoisted(() => ({ user: null as { id: string } | null, identityResolved: false }));
-const keepGuestPlansAskedFor = vi.hoisted(() => vi.fn(async () => undefined));
-vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ ...auth, loading: false }) }));
-vi.mock("@/lib/guestPlanClaim", () => ({ keepGuestPlansAskedFor }));
+/** The claims the browser sent, by Plan address. */
+const claims = vi.hoisted(() => [] as string[]);
+const viewer = vi.hoisted(() => () => ({ ...auth, loading: false, providerAuthState: auth.user ? "authenticated" : "signed-out" }));
+vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: viewer }));
+vi.mock("@/components/auth/authContext", () => ({ useAuth: viewer }));
+vi.mock("@/lib/authedFetch", async (original) => ({
+  ...await original<typeof import("@/lib/authedFetch")>(),
+  signedInActionFetch: async (url: string) => { claims.push(url); return Response.json({ claimed: true, role: "host" }); },
+}));
 vi.mock("@/components/native/NativeBackGesture", () => ({ default: () => null }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/near",
+  usePathname: () => location.pathname,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
 import DeferredShellExtras from "@/components/DeferredShellExtras";
 import FirstRunOnboarding from "@/components/onboarding/FirstRunOnboarding";
+import GuestPlanInvitation from "@/components/plan/GuestPlanInvitation";
 import { hasSeenTour } from "@/lib/firstRunTour";
+import { markGuestPlanShared, rememberGuestPlan } from "@/lib/guestPlanDevice";
+
+const PLAN = "11111111-1111-4111-8111-111111111111";
+const PLAN_LOGIN = `/login?from=${encodeURIComponent(`/plan/${PLAN}`)}`;
 
 let host: HTMLDivElement;
 let root: Root;
 
 /** Provider sign-in replaces the document, so every page here is a new root. */
-async function openPage(page: ReactNode) {
+async function openPage(page: ReactNode, url = "/near") {
   await act(async () => root?.unmount());
+  window.history.replaceState({}, "", url);
   root = createRoot(host);
   await act(async () => root.render(page));
+}
+
+/** A person with no account taps "Sign in" on the line of a Plan this browser saved, and the login opens. */
+async function tapSignInOnThePlanLine() {
+  rememberGuestPlan(PLAN);
+  markGuestPlanShared(PLAN);
+  await openPage(createElement(GuestPlanInvitation, { planId: PLAN }), `/plan/${PLAN}`);
+  await act(async () => host.querySelector<HTMLAnchorElement>(`a[href="${PLAN_LOGIN}"]`)!.click());
+  await openPage(createElement(DeferredShellExtras), PLAN_LOGIN);
+}
+
+/** An account signs in on this browser and its identity is ready. Every claim that can start has started. */
+async function signIn(userId: string, url: string) {
+  auth.user = { id: userId };
+  auth.identityResolved = true;
+  await openPage(createElement(DeferredShellExtras), url);
+  await vi.dynamicImportSettled();
 }
 
 beforeEach(() => {
@@ -35,7 +64,7 @@ beforeEach(() => {
   localStorage.clear();
   auth.user = null;
   auth.identityResolved = false;
-  keepGuestPlansAskedFor.mockClear();
+  claims.length = 0;
   host = document.body.appendChild(document.createElement("div"));
   host.addEventListener("click", (event) => event.preventDefault());
 });
@@ -57,14 +86,28 @@ it("ends the first run when Join free comes back signed in on another page", asy
   await vi.waitFor(() => expect(hasSeenTour()).toBe(true));
 });
 
-it("keeps the Plans whose line started the sign-in when the account's identity is ready, not before", async () => {
+it("keeps the Plan whose line opened the login when the account's identity is ready, not before", async () => {
+  await tapSignInOnThePlanLine();
   auth.user = { id: "new-account" };
-  await openPage(createElement(DeferredShellExtras));
+  await openPage(createElement(DeferredShellExtras), `/plan/${PLAN}`);
   await vi.dynamicImportSettled();
   // The claim gives up when it is sent before the identity is ready, and nothing would send it again.
-  expect(keepGuestPlansAskedFor).not.toHaveBeenCalled();
+  expect(claims).toEqual([]);
 
   auth.identityResolved = true;
   await act(async () => root.render(createElement(DeferredShellExtras)));
-  await vi.waitFor(() => expect(keepGuestPlansAskedFor).toHaveBeenCalledOnce());
+  await vi.waitFor(() => expect(claims).toEqual([`/api/plans/${PLAN}/session`]));
+});
+
+it.each([
+  ["went back to the Plan", `/plan/${PLAN}`],
+  ["opened another page", "/near"],
+  ["opened a login that the Plan's line did not open", "/login?from=%2Fmap"],
+  ["was refused by the sign-in provider", `${PLAN_LOGIN}&authError=1`],
+])("gives the Plan to nobody when the person who tapped Sign in %s and somebody else signs in next", async (_name, left) => {
+  await tapSignInOnThePlanLine();
+  // The login ends with nobody signed in.
+  await openPage(createElement(DeferredShellExtras), left);
+  await signIn("somebody-else", "/near");
+  expect(claims).toEqual([]);
 });

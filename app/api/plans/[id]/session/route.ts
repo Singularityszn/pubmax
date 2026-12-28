@@ -206,6 +206,7 @@ export async function PUT(request: Request, context: Context): Promise<Response>
     );
   }
   const asked = await planClaimAsked(request, id, token);
+  if (asked === "too-large") return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
   if (asked === false) {
     return publicApiError("Ask to keep this Plan first.", "PLAN_ACCOUNT_CLAIM_ASK", GUEST_PLAN_ASK_STATUS);
   }
