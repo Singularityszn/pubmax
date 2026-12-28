@@ -165,6 +165,31 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       runs(BOB, "revoked");
       runs(ALICE, "verified");
       expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([{ id: hers[0]!.id, name: "Zed stout", countTenths: 30, onHandTenths: 25 }]);
+
+      // A sheet adds the line she does not hold, with its count as a move on the record. The line she holds stays as it is.
+      const { POST: bring } = await import("@/app/api/business/import/route");
+      const text = "Item\tSupplier\tPack\tPar\tIn stock\nZed stout\tZed & Hart\t11 gal keg\t2\t3\nZed porter\tZed & Hart\t11 gal keg\t2\t2.5";
+      const brought = await bring(request("/api/business/import", { bearer: actors.BEARER_ALICE, method: "POST", body: { venueId: PUB, kind: "stock", text, confirm: true } }));
+      expect(brought.status).toBe(201);
+      expect(await brought.json()).toMatchObject({ saved: { added: 1, alreadyThere: 1, refused: 0, unfinished: false } });
+      expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([
+        { name: "Zed porter", countTenths: 25, onHandTenths: 25 }, { name: "Zed stout", countTenths: 30, onHandTenths: 25 },
+      ]);
+      expect(truth(`select string_agg(m.kind || ':' || m.tenths::integer, ',' order by m.seq) from public.pub_stock_moves m
+        join public.pub_stock_lines s on s.id = m.line_id where s.venue_id = '${PUB}' and s.name = 'Zed porter'`)).toBe("count:25");
+
+      // Export crosses the PostgREST page boundary and keeps the precision of each sale.
+      truth(`insert into public.pub_stock_moves (line_id, written_by, kind, tenths, key)
+        select s.id, '${ALICE}', 'sale', -0.113636, 'tab:porter:' || n
+        from public.pub_stock_lines s cross join generate_series(1, 1000) n
+        where s.venue_id = '${PUB}' and s.name = 'Zed porter'`);
+      const { GET: download } = await import("@/app/api/business/export/route");
+      const history = await download(request(`/api/business/export?venueId=${PUB}&sheet=history`, { bearer: actors.BEARER_ALICE }));
+      expect(history.status).toBe(200);
+      const porter = (await history.text()).split("\r\n").filter((row) => row.includes(",Zed porter,"));
+      expect(porter).toHaveLength(1001);
+      expect(porter[0]).toContain(",Sale,,,0.0113636,");
+      expect(porter.at(-1)).toContain(",Count,2.5,");
     });
 
     it("clears its rows", () => {
