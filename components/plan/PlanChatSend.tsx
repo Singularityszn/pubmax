@@ -4,9 +4,11 @@ import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
+import { readInvitationChats } from "@/components/plan/PlanInvitationChats";
 import { Button } from "@/components/ui/button";
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
+import { canInviteGroup } from "@/lib/groupNightView";
 import { conversationRowName, type ConversationDTO } from "@/lib/messages";
 import { newMessageClientId } from "@/lib/messageComposer";
 import { readMessagesInbox } from "@/lib/messagesInboxClient";
@@ -85,7 +87,7 @@ export default function PlanChatSend({ planId, inviteUrl }: { planId: string; in
     };
   }, [scope]);
 
-  if (!ready || alreadySent || !user || !inviteUrl) return null;
+  if (!ready || !user || !inviteUrl) return null;
 
   const pickChat = async () => {
     if (busy || scopeRef.current !== scope) return;
@@ -94,10 +96,14 @@ export default function PlanChatSend({ planId, inviteUrl }: { planId: string; in
     setBusyScope(scope);
     setErrorState(null);
     try {
-      const read = await readMessagesInbox(user.id, handle, controller.signal);
+      const [read, cards] = await Promise.all([
+        readMessagesInbox(user.id, handle, controller.signal),
+        alreadySent ? readInvitationChats(planId, handle, controller.signal) : [],
+      ]);
       if (scopeRef.current !== scope || controller.signal.aborted) return;
       if (read.status !== 200 || read.degraded) throw new Error("inbox");
-      setSelection({ scope, chats: read.conversations.filter((chat) => chat.kind === "group") });
+      const shared = new Set(cards.map(chat => chat.id));
+      setSelection({ scope, chats: read.conversations.filter(chat => chat.id !== sentChatId && !shared.has(chat.id) && canInviteGroup(chat, handle)) });
     } catch {
       if (!controller.signal.aborted && scopeRef.current === scope) {
         setErrorState({ scope, message: offlineOrMessage("Could not load your group chats. Try again.") });
@@ -109,7 +115,7 @@ export default function PlanChatSend({ planId, inviteUrl }: { planId: string; in
   };
 
   const send = async (chat: ConversationDTO) => {
-    if (busy || activeSendScope.current || scopeRef.current !== scope || alreadySent) return;
+    if (busy || activeSendScope.current || scopeRef.current !== scope || chat.id === sentChatId) return;
     if (!selectedChats?.some((candidate) => candidate.id === chat.id && candidate.kind === "group")) return;
     const requestScope = `${scope}:${chat.id}`;
     const controller = new AbortController();
@@ -130,6 +136,7 @@ export default function PlanChatSend({ planId, inviteUrl }: { planId: string; in
       if (!response.ok) throw new Error(String(response.status));
       if (scopeRef.current !== scope || controller.signal.aborted) return;
       pendingSend.current = null;
+      setSelection(null);
       setSentLocally({ ownerId: user.id, planId });
       rememberPlanChatSent(safeLocalStorage(), user.id, planId, chat.id);
       router.push<string>(planChatHref(chat.id, planId));
@@ -155,11 +162,11 @@ export default function PlanChatSend({ planId, inviteUrl }: { planId: string; in
     <div className="planChatSend">
       {selectedChats === null ? (
         <Button type="button" variant="secondary" size="large" disabled={busy} aria-busy={busy} onClick={() => void pickChat()}>
-          Send to the group chat
+          {alreadySent ? "Send to another group" : "Send to the group chat"}
         </Button>
       ) : selectedChats.length ? (
         <fieldset className="planChatSend__chats" disabled={busy}>
-          <legend>Send it to</legend>
+          <legend>Everyone in this chat gets the link</legend>
           {previousGroup ? (
             <Button
               type="button"
@@ -178,8 +185,9 @@ export default function PlanChatSend({ planId, inviteUrl }: { planId: string; in
           ))}
         </fieldset>
       ) : (
-        <p role="status">No group chats yet. Start one in Messages, then send the plan.</p>
+        <p role="status">{alreadySent ? "No other group chats available." : "No group chats available. Start one in Messages, then send the plan."}</p>
       )}
+      {selectedChats && <Button variant="secondary" disabled={busy} onClick={() => setSelection(null)}>Cancel</Button>}
       {error ? <p className="planInviteNext__error" role="status">{error}</p> : null}
     </div>
   );

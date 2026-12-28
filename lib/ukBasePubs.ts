@@ -679,6 +679,7 @@ export function ukBasePubsToGeoJSON(
   // surface: `spoonsBucket` is a value band, never a price bucket.
   spoonsValue: SpoonsValuePinLane | null = null,
   presence: ReadonlyMap<string, PublicPricePresence> | null = null,
+  beerPrices?: ReadonlyMap<string, number>,
 ): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
@@ -686,7 +687,9 @@ export function ukBasePubsToGeoJSON(
       const spoons = spoonsValue ? spoonsValuePinFor(spoonsValue, pub.id) : null;
       const estimate = pub.estimate;
       const listed = spoonsValue ? null : basePubPint(pub);
-      const estimateLabel = ukBaseEstimateLabel(pub, spoonsValue, presence);
+      // A missing match must never fall back to a different beer.
+      const pence = beerPrices && !spoonsValue ? beerPrices.get(pub.id) : listed?.[0];
+      const estimateLabel = beerPrices ? null : ukBaseEstimateLabel(pub, spoonsValue, presence);
       return {
         type: "Feature" as const,
         properties: {
@@ -705,12 +708,12 @@ export function ukBasePubsToGeoJSON(
           ...(pub.unnamed ? { unnamed: true } : {}),
           ...(estimate ? { estimatePrice: estimate.priceGbp, estimateBasis: estimate.basis, estimateSample: estimate.sampleSize, estimateDetail: estimate.detail, estimateComputedAt: estimate.computedAt } : {}),
           ...(estimateLabel ? { estimateLabel } : {}),
-          ...(listed ? {
-            listedPriceLabel: formatMoneyPence(listed[0], pub.currency ?? "GBP"),
+          ...(pence ? {
+            listedPriceLabel: formatMoneyPence(pence, pub.currency ?? "GBP"),
             // A euro figure never feeds a pound band, a pound limit or the £20 count.
             ...(pub.currency === "EUR"
-              ? { listedPriceEur: listed[0] / 100 }
-              : { listedPriceGbp: listed[0] / 100, listedPriceBucket: priceBandBucket(listed[0] / 100, priceBandAreaForVenue(pub.id, pub)) }),
+              ? { listedPriceEur: pence / 100 }
+              : { listedPriceGbp: pence / 100, listedPriceBucket: priceBandBucket(pence / 100, priceBandAreaForVenue(pub.id, pub)) }),
           } : {}),
           ...(spoons && spoons.label
             ? { spoonsBucket: spoons.bucket, spoonsLabel: spoons.label }

@@ -47,20 +47,28 @@ function isProfileId(value: string): boolean {
 }
 
 type BlockCheck = (first: string, second: string) => boolean;
+const denyAll: BlockCheck = () => true;
 
-/** Read both directions in one snapshot. Only a complete answer can clear a pair. */
 export async function readSocialBlocksBetween(
   firstIds: readonly string[],
   secondIds: readonly string[],
   signal?: AbortSignal,
 ): Promise<BlockCheck> {
+  return (await readSocialBlockSnapshot(firstIds, secondIds, signal)) ?? denyAll;
+}
+
+/** Both directions in one snapshot. A null result means no pair could be verified. */
+export async function readSocialBlockSnapshot(
+  firstIds: readonly string[],
+  secondIds: readonly string[],
+  signal?: AbortSignal,
+): Promise<BlockCheck | null> {
   const first = new Set(firstIds);
   const second = new Set(secondIds);
   const inScope = (a: string, b: string) =>
     (first.has(a) && second.has(b)) || (first.has(b) && second.has(a));
-  const denyAll = () => true;
-  if (signal?.aborted || !first.size || !second.size) return denyAll;
-  if (!firstIds.every(isProfileId) || !secondIds.every(isProfileId)) return denyAll;
+  if (!first.size || !second.size) return denyAll;
+  if (signal?.aborted || !firstIds.every(isProfileId) || !secondIds.every(isProfileId)) return null;
   // Discovery checks at most (viewer + 30 mates) x 12 candidates, or 744 directed rows.
   const direction = (from: Set<string>, to: Set<string>) =>
     `and(blocker_profile_id.in.(${[...from].join(",")}),blocked_profile_id.in.(${[...to].join(",")}))`;
@@ -85,17 +93,17 @@ export async function readSocialBlocksBetween(
     }
     const { data, count, error, status } = answer;
     if (signal?.aborted || status !== 200 || error || !Array.isArray(data) || count !== data.length) {
-      return denyAll;
+      return null;
     }
     const blocks = new Set<string>();
     for (const { blocker_profile_id: a, blocked_profile_id: b } of data) {
-      if (!inScope(a, b)) return denyAll;
+      if (!inScope(a, b)) return null;
       blocks.add(`${a}:${b}`);
       blocks.add(`${b}:${a}`);
     }
     return (a, b) => !inScope(a, b) || socialMemoryBlocked(a, b) || blocks.has(`${a}:${b}`);
   } catch {
-    return denyAll;
+    return null;
   }
 }
 

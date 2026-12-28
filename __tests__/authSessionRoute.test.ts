@@ -92,6 +92,37 @@ it.each([{ body: null }, { body: [] }, { body: false }])("rejects a session requ
 });
 
 describe("POST persist", () => {
+  it("only marks an hourly refusal when the limiter confirmed the quota", async () => {
+    vi.stubEnv("RATE_LIMIT_STRICT", "1");
+    const limiter = await import("@/lib/supabase");
+    vi.spyOn(limiter, "isSupabaseConfigured").mockReturnValue(true);
+    const check = vi.spyOn(limiter, "checkRateLimitDurableDetailed");
+    const { POST } = await import("@/app/api/auth/session/route");
+    const persist = () => POST(postRequest({ action: "persist", refreshToken: "rt_first_token" }));
+    check.mockResolvedValueOnce({ verdict: false }).mockResolvedValueOnce({ verdict: null, reason: "error" });
+    const outage = await persist();
+    expect(outage.status).toBe(429);
+    expect(await outage.json()).not.toHaveProperty("details.window");
+    check.mockResolvedValueOnce({ verdict: false }).mockResolvedValueOnce({ verdict: true });
+    const quota = await persist();
+    expect(quota.status).toBe(429);
+    expect(await quota.json()).toMatchObject({ details: { window: "hour" } });
+  });
+
+  it("does not mark the hour when an outage refuses a save at the reduced limit", async () => {
+    verifyCallerAuth.mockResolvedValue({ status: "unavailable" });
+    const limiter = await import("@/lib/supabase");
+    vi.spyOn(limiter, "isSupabaseConfigured").mockReturnValue(true);
+    vi.spyOn(limiter, "checkRateLimitDurableDetailed").mockImplementation(async (key) =>
+      key.includes(":persist:") ? { verdict: null, reason: "error" } : { verdict: false });
+    const { POST } = await import("@/app/api/auth/session/route");
+    const persist = () => POST(postRequest({ action: "persist", refreshToken: "rt_first_token" }, { authorization: "Bearer jwt" }));
+    for (let save = 0; save < 3; save += 1) expect((await persist()).status).toBe(200);
+    const refused = await persist();
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).not.toHaveProperty("details.window");
+  });
+
   it("stores the refresh token and verified email in a durable HttpOnly Lax cookie", async () => {
     vi.stubEnv("NODE_ENV", "production");
     verifyCallerAuth.mockResolvedValue({

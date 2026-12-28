@@ -4,6 +4,8 @@ import { isVenueHoursQuestion, recordedDrinkComparison, refineRoutedAskQuery, ro
 import { routeAsk } from "@/lib/ask/routerJudged";
 import { READER_PLACE_UNKNOWN, readerAskCalls } from "@/lib/ask/readerPlace";
 import { resolveLateFoodQuery } from "@/lib/ask/lateFoodQuestion";
+import { menuSearch } from "./menuDiscovery";
+import { answerMenuSearch } from "./menuDiscovery.server";
 import { answerLateFoodQuestion } from "@/lib/ask/lateFoodAnswer.server";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { askModelConfigured, runAskModelLoop } from "@/lib/ask/modelLoop";
@@ -234,13 +236,10 @@ function askerContext(input: RunAskInput): Pick<AskToolContext, "excludeVenueIds
   };
 }
 
-/**
- * Run one Ask turn. Always returns a grounded body; never throws for soft
- * tool failures (those become degraded status + honest copy).
- */
-export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
+function prepareAsk(input: RunAskInput) {
   const query = resolveLateFoodQuery(input.query.trim().slice(0, 500), input.turns);
-  const unsupported = unsupportedPriceComparison(query);
+  const discovery = menuSearch(query);
+  const unsupported = discovery ? null : unsupportedPriceComparison(query);
   const cityId = resolveAskCityId(input.cityId);
   const turns = normaliseTurns(input.turns);
   const routedQuery = routedAskRequest(query, turns);
@@ -258,10 +257,20 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
 
   const recordedDrinks = recordedDrinkComparison(query);
   const hoursQuestion = isVenueHoursQuestion(query);
-  const deterministicOnly = Boolean(recordedDrinks || unsupported || hoursQuestion);
+  const deterministicOnly = Boolean(discovery || recordedDrinks || unsupported || hoursQuestion);
   // The records answer these alone, so the reader's position never reaches a model.
   const withoutModel = input.skipModel || readerAsk;
 
+  return { ctx, turns, routedQuery, readerCalls, readerAsk, unsupported, hoursQuestion, discovery, deterministicOnly, withoutModel };
+}
+
+/**
+ * Run one Ask turn. Always returns a grounded body; never throws for soft
+ * tool failures (those become degraded status + honest copy).
+ */
+export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
+  const { ctx, turns, routedQuery, readerCalls, readerAsk, unsupported, hoursQuestion, discovery, deterministicOnly, withoutModel } = prepareAsk(input);
+  const { query, cityId } = ctx;
   // The Pub Pal sobriety and get-home fence applies to every Ask answer path.
   // A fenced turn keeps only sourced transport facts and skips answer routing.
   // Deterministic answers use the regex table to avoid model providers.
@@ -274,6 +283,7 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
     return { answer: READER_PLACE_UNKNOWN, cards: [], proposals: [], sources: [], status: "ready", toolsUsed: [] };
   }
 
+  if (discovery) return answerMenuSearch(ctx, discovery);
   const lateFood = unsupported ? null : answerLateFoodQuestion(ctx, input.turns);
   let toolResults: AskToolResult[] = lateFood ? [lateFood] : deterministicOnly
     ? await Promise.all(routeAskDeterministically(query).map((call) => runAskTool(call.name, { ...call.args, query }, ctx)))

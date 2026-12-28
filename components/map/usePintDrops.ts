@@ -124,7 +124,7 @@ export type PhotoSlotName = "pint" | "venue" | "receipt";
 export type DropMsg = {
   ok: boolean;
   text: string;
-  saved?: { requestId: string };
+  saved?: { requestId: string; publicVenueId?: string };
   pointsEarned?: number;
   links?: Array<{ href: Route; label: string }>;
   /** A priced drop landed, so the duty census card may follow the receipt. */
@@ -979,7 +979,7 @@ export function usePintDrops(
         rereadLaneOnMint(outcome, () => refreshVenueDrops(venueId));
         setDropMsg({
           ok: !unsaved,
-          saved: unsaved ? undefined : { requestId: clientRequestId },
+          saved: unsaved ? undefined : { requestId: clientRequestId, publicVenueId: data.drop.visibility === "public" ? venueId : undefined },
           text: unsaved ?? dropReceiptText(addedToNight, outcome, submittedPrice, dropReceiptWait(data), currencyForVenueId(venueId)),
           pointsEarned: readAwardedPricePoints(data.pointsEarned),
           retry: unsaved ? { venueId, send: resend, ownsForm: holdsForm() } : undefined,

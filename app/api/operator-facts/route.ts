@@ -1,6 +1,7 @@
 // What a pub has said about itself, as published by a moderator's acceptance
 // of a verified operator's proposal (launch plan 1 Nov 2026, section 7 item 1).
 //
+//   GET ?openings=<YYYY-MM-DD> -> 200 { status, slots }: fresh tables and rooms only.
 //   GET ?venueId=<id>       -> 200 { status, facts }
 //   GET ?day=<YYYY-MM-DD>&kind=<event|offer> -> 200 { status, facts }: every pub's event or deal dated for
 //       one day this week, for Tonight. A missing kind means a deal. `&venues=<id,id>` keeps only
@@ -27,12 +28,31 @@ import { operatorFactsStore } from "@/lib/operatorFactsStore";
 import { offerDays } from "@/lib/operatorOffers";
 import { isLimited } from "@/lib/pintDrops";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
-import { readPubDayFacts } from "@/lib/pubDayFacts.server";
+import { readPubDayFacts, readPubOpenings } from "@/lib/pubDayFacts.server";
 import { resolveCanonicalVenueId } from "@/lib/venueAliases";
 
 export const runtime = "nodejs";
 
 const VENUE_ID_MAX = 120;
+
+async function limitDayRead(request: Request) {
+  const key = "pub-day-deals:" + (deriveCommunityPriceActor(request) ?? "anon");
+  if (await isLimited(key, key, 60, 60_000, { read: true })) {
+    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  }
+  return null;
+}
+
+async function openings(request: Request, day: string, now: number) {
+  if (!offerDays(now).includes(day)) return publicApiError("Choose a day this week.", "INVALID_REQUEST", 400);
+  try {
+    const limited = await limitDayRead(request);
+    if (limited) return limited;
+    return jsonNoStore(await readPubOpenings(day, now));
+  } catch {
+    return jsonNoStore({ status: "degraded", slots: [] });
+  }
+}
 
 async function dayFacts(request: Request, day: string, kind: string, rawVenues: string | null): Promise<Response> {
   const now = Date.now();
@@ -46,10 +66,8 @@ async function dayFacts(request: Request, day: string, kind: string, rawVenues: 
     return publicApiError("Ask for the pubs on one plan.", "INVALID_REQUEST", 400);
   }
   try {
-    const key = "pub-day-deals:" + (deriveCommunityPriceActor(request) ?? "anon");
-    if (await isLimited(key, key, 60, 60_000, { read: true })) {
-      return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
-    }
+    const limited = await limitDayRead(request);
+    if (limited) return limited;
     return jsonNoStore(await readPubDayFacts(day, kind, venues), { status: 200 });
   } catch {
     return jsonNoStore({ status: "degraded", facts: [] }, { status: 200 });
@@ -58,6 +76,8 @@ async function dayFacts(request: Request, day: string, kind: string, rawVenues: 
 
 export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
+  const openingDay = params.get("openings");
+  if (openingDay !== null) return openings(request, openingDay, Date.now());
   const day = params.get("day");
   if (day !== null) return dayFacts(request, day, params.get("kind") ?? "offer", params.get("venues"));
   const rawVenue = params.get("venueId")?.trim() ?? "";

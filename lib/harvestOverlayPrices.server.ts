@@ -6,7 +6,7 @@ import { iePriceBundleReader } from "@/lib/iePriceBundle.server";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { isIrelandBaseId, isUkBaseId } from "@/lib/ukBasePubs";
 import { currentBaseListedPint, ukBasePriceRows } from "@/lib/ukBasePublishedPrices";
-import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
+import { BUNDLE_DEFAULT_CATEGORY, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { applyDrinkPriceUpdatesToMenu } from "@/lib/drinkPriceUpdates";
@@ -34,11 +34,15 @@ export async function readHarvestOverlayPrices(venueId: string, approved?: reado
   const listedPrice = isBase
     ? currentBaseListedPint(rows)
     : runtimeBundlePricesForCategory(direct, BUNDLE_DEFAULT_CATEGORY).listed;
-  const updates = isBase ? venueDisplayMenuUpdates(rows) : [];
-  const drinkMenu = newestMenuBeerPrices(applyDrinkPriceUpdatesToMenu(venueId, [], updates, updates.map((update) => update.venueKey)));
+  const drinkMenu = isBase ? basePubMenu(venueId, rows) : [];
   return {
     listedPriceStatus: status,
     ...(listedPrice ? { listedPrice } : {}),
     ...(drinkMenu.length ? { drinkMenu } : {}),
   };
+}
+
+export function basePubMenu(venueId: string, rows: readonly UkPriceBundleRow[]) {
+  const updates = venueDisplayMenuUpdates(rows);
+  return newestMenuBeerPrices(applyDrinkPriceUpdatesToMenu(venueId, [], updates, updates.map((update) => update.venueKey)));
 }

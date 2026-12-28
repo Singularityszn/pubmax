@@ -1,5 +1,5 @@
 import { LONDON_VENUE_OSM_FILE } from "@/lib/londonVenueOsmFile.mjs";
-import { buildOnce } from "./buildOnce";
+import { buildOnce } from "@/scripts/lib/buildOnce";
 
 /**
  * Rebuild the venue detail index from this tree before any worker reads it.

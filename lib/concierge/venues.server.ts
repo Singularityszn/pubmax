@@ -13,8 +13,9 @@ import { isVerifiedClosedCuratedVenue, isVerifiedClosedPub } from "@/lib/verifie
 
 type SlimRow = Record<string, unknown>;
 
-const shipped = new Map<CityId, unknown[]>();
-const inflight = new Map<CityId, Promise<unknown[]>>();
+type ShippedVenuePack = { rows: unknown[]; priceDatasetDigest?: string };
+const shipped = new Map<CityId, ShippedVenuePack>();
+const inflight = new Map<CityId, Promise<ShippedVenuePack>>();
 const judged = new Map<CityId, ConciergeVenue[]>();
 
 function bool(record: Record<string, unknown>, key: string): boolean {
@@ -127,12 +128,16 @@ export async function loadConciergeVenues(cityId: CityId): Promise<ConciergeVenu
 }
 
 export async function loadShippedVenueRows(cityId: CityId): Promise<unknown[]> {
+  return (await loadShippedVenuePack(cityId)).rows;
+}
+
+export async function loadShippedVenuePack(cityId: CityId): Promise<ShippedVenuePack> {
   const hit = shipped.get(cityId);
   if (hit) return hit;
   const pending = inflight.get(cityId);
   if (pending) return pending;
 
-  const load = (async () => {
+  const load = (async (): Promise<ShippedVenuePack> => {
     try {
       const publicPath = getCity(cityId).slimVenuesPath.replace(/^\//, "");
       const raw = await readFile(
@@ -144,12 +149,15 @@ export async function loadShippedVenueRows(cityId: CityId): Promise<unknown[]> {
         "utf8",
       );
       const parsed: unknown = JSON.parse(raw);
-      const rows = rowsFromSlimPayload(parsed) ?? [];
-      shipped.set(cityId, rows);
-      return rows;
+      const rows = rowsFromSlimPayload(parsed);
+      if (!rows) return { rows: [] };
+      const digest = (parsed as { d?: unknown }).d;
+      const pack = { rows, ...(typeof digest === "string" ? { priceDatasetDigest: digest } : {}) };
+      shipped.set(cityId, pack);
+      return pack;
     } catch {
       // Missing/corrupt data must degrade to an honest empty result, never 500.
-      return [];
+      return { rows: [] };
     }
   })();
   inflight.set(cityId, load);

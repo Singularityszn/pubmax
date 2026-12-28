@@ -56,6 +56,8 @@ import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet
 import PlanManualArrivalNotice from "@/components/plan/PlanManualArrivalNotice";
 import { planNewYearHoursNote } from "@/lib/planPresentation";
 import PlanWhen from "@/components/plan/PlanWhen";
+import { matchingEvent, matchingEventEnd } from "@/lib/planWhen";
+import { trackPlanStopAddition } from "@/lib/planAnalytics";
 import { serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
 import PlanNightForm, { PlanNightDescription } from "@/components/plan/PlanNightForm";
 import { planNightPlace } from "@/components/plan/planNightPlace";
@@ -1012,7 +1014,7 @@ function keepsProvisionalComposerIntake(input: {
 }
 
 function composerSessionDraftForSave(
-  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId" | "handPickedSource" | "cityId">,
+  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "eventSchedule" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId" | "handPickedSource" | "cityId">,
   input: {
     provisionalStop: boolean;
     retainedPreview: ReturnType<typeof retainedComposerPreviewForSave>;
@@ -2581,6 +2583,7 @@ function PlanComposerForm({
       creatorName: previousSession?.draft.creatorName ?? "",
       ...(persistedCityId ? { cityId: persistedCityId } : {}),
       startTime,
+      eventSchedule: matchingEvent(recoveredDraft, startTime, stops),
       conciergeQuery,
       stops,
       requestIntake: planIntake,
@@ -2890,6 +2893,7 @@ function PlanComposerForm({
         };
       });
     }
+    trackPlanStopAddition(stops, mutation.stops);
     setStops(mutation.stops);
     setGroundingProof(mutation.groundingProof);
     setCreateOperationKey(mutation.createOperationKey);
@@ -3066,6 +3070,7 @@ function PlanComposerForm({
     startOwnCrawl();
     const city = planDraftCityId({ stops: next });
     if (city && city !== acceptedCityId) choosePlanCity(city);
+    trackPlanStopAddition(stops, next);
     setStops(next);
     setPlanAnchor((anchor) => anchor?.outcome === "anchor-only" && next.length > 1
       ? { ...anchor, outcome: "route" }
@@ -3495,9 +3500,10 @@ function PlanComposerForm({
       );
       if (!exactStartIso) throw new Error(PLAN_START_TIME_ERROR);
       // The ready-transition patch writes this context back, so it has to be the count being saved.
-      const savedContext = ownCrawl && planContext
-        ? { ...planContext, stopCount: normalizePlanStopCount(completeStops.length) }
-        : planContext;
+      const eventSchedule = matchingEvent(recoveredDraft, startTime, completeStops);
+      const savedContext = eventSchedule
+        ? { ...(planContext ?? inferNightContext("", new Date(exactStartIso)).context), eventSchedule, stopCount: normalizePlanStopCount(completeStops.length) }
+        : ownCrawl && planContext ? { ...planContext, stopCount: normalizePlanStopCount(completeStops.length) } : planContext;
       const createPayload = composerCreatePayload({
         title: effectiveTitle,
         creatorName,
@@ -3822,7 +3828,7 @@ function PlanComposerForm({
         {building && drinkLabel ? <p><strong>Drink ·</strong> {drinkLabel}</p> : null}
         {creatorName ? <p>Shown on the invite as {creatorName}</p> : signedOut ? <p>Sign in to save and share.</p> : null}
       </div>
-      {building ? <PlanWhen startInput={startTime} live={canPersist} stopCount={stops.length} walkMinutes={routeWalkMinutes(stops, (stop) => venueById.get(stop.venueId), measured)} disabled={submitting} invalid={lockHint === PLAN_START_TIME_HINT} onChange={pickStart}>{timeField}</PlanWhen> : timeField}
+      {building ? <PlanWhen startInput={startTime} live={canPersist} stopCount={stops.length} eventEnd={matchingEventEnd(recoveredDraft, startTime, stops)} walkMinutes={routeWalkMinutes(stops, (stop) => venueById.get(stop.venueId), measured)} disabled={submitting} invalid={lockHint === PLAN_START_TIME_HINT} onChange={pickStart}>{timeField}</PlanWhen> : timeField}
       {hoursNote ? <p className="planComposer__contextNote planComposer__field--wide" role="status">{hoursNote}</p> : null}
     </>
   );

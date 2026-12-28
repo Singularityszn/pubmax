@@ -27,6 +27,8 @@ import {
   PlanHostCannotRsvpError,
   PlanInviteMembershipMismatchError,
   RsvpCapExceededError,
+  PlanTimeChangedError,
+  PlanTimeVoteOpenError,
   UnknownPlanError,
   rsvpStore,
 } from "@/lib/planInviteRsvpStore";
@@ -70,7 +72,7 @@ export async function POST(request: Request, context: Context): Promise<Response
   if ("response" in caller) return caller.response;
   const { submitterHash, displayName } = caller.account;
 
-  const resolved = await resolveClassicInvitePlan(inviteToken);
+  const resolved = await resolveClassicInvitePlan(inviteToken, status === "declined" ? undefined : body.startTime);
   if ("response" in resolved) return resolved.response;
   if (resolved.planId !== planId) {
     return publicApiError("This invite link isn't valid.", "NOT_FOUND", 404);
@@ -109,6 +111,7 @@ export async function POST(request: Request, context: Context): Promise<Response
       status,
       { memberToken: memberToken!, identity },
       caller.account.userId,
+      resolved.startTime,
     );
     const replaced = await retireGuestReply(request, planId);
     const summary = replaced ? await rsvpStore().summarize(planId) : savedSummary;
@@ -120,6 +123,12 @@ export async function POST(request: Request, context: Context): Promise<Response
   } catch (error) {
     if (error instanceof PlanInviteMembershipMismatchError) {
       return publicApiError("That RSVP belongs to another Plan member.", "PLAN_INVITE_RSVP_FORBIDDEN", 403);
+    }
+    if (error instanceof PlanTimeChangedError) {
+      return publicApiError("Check the new meeting time before you reply.", "PLAN_TIME_CHANGED", 409);
+    }
+    if (error instanceof PlanTimeVoteOpenError) {
+      return publicApiError("The group is voting on a time. Check the invitation.", "PLAN_TIME_VOTE_OPEN", 409);
     }
     if (error instanceof UnknownPlanError) {
       return publicApiError("This invite link isn't valid.", "NOT_FOUND", 404);

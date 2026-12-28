@@ -66,6 +66,8 @@ describe("nativeDeepLinkPath", () => {
     ["https://pubmaxxing.com/map?sel=venue-1", "/map?sel=venue-1"],
     // The night a push already opens.
     ["https://pubmaxxing.com/tonight", "/tonight"],
+    ["https://pubmaxxing.com/tonight/listing/quiz-1", "/tonight/listing/quiz-1"],
+    ["pubmaxx://tonight/listing/quiz-1?on=2027-06-06", "/tonight/listing/quiz-1?on=2027-06-06"],
     // The two invites. An invite that opens Safari asks the one person most
     // likely to install to sign in twice.
     ["https://pubmaxxing.com/add/somebody?auto=1", "/add/somebody?auto=1"],
@@ -119,6 +121,14 @@ describe("the pubmaxx:// scheme", () => {
     "pubmaxx:///map?sel=venue-1",
     "pubmaxx://admin",
     "pubmaxx://tonight/extra",
+    "pubmaxx://tonight/listing/",
+    "pubmaxx://tonight/listing/" + "a".repeat(32),
+    "https://pubmaxxing.com/tonight/listing/quiz-1/extra",
+    "https://pubmaxxing.com/tonight/listing/quiz-1?at=invalid",
+    "pubmaxx://tonight/listing/quiz-1?token=private",
+    "pubmaxx://tonight/listing/quiz-1#going",
+    "https://pubmaxxing.com/tonight/listing/quiz-1?on=2027-06-06&at=2027-06-06T18%3A45%3A00Z",
+    "https://pubmaxxing.com/tonight/listing/quiz-1%2Fother",
     "pubmaxx://someone@map?sel=venue-1",
     "pubmaxx://map:8080?sel=venue-1",
     "pubmaxx:tonight",
@@ -191,6 +201,19 @@ describe("sign-in credentials in a deep link", () => {
 });
 
 describe("activateNativeDeepLinks", () => {
+  it("opens the same date from launch and a warm listing link", async () => {
+    const path = "/tonight/listing/quiz-1?at=2027-06-06T18%3A45%3A00Z";
+    appMocks.getLaunchUrl.mockResolvedValue({ url: "https://pubmaxxing.com" + path });
+    appMocks.addListener.mockResolvedValue({ remove: appMocks.remove });
+    const navigate = vi.fn();
+    const cleanup = await activateNativeDeepLinks(navigate);
+    const onOpen = appMocks.addListener.mock.calls[0]![1];
+    onOpen({ url: "pubmaxx:/" + path });
+    onOpen({ url: "pubmaxx:/" + path + "&rsvp=going" });
+    expect(navigate.mock.calls).toEqual([[path], [path]]);
+    cleanup();
+  });
+
   it("routes both cold-start and warm links, then removes the listener", async () => {
     let onOpen: ((event: { url: string }) => void) | undefined;
     appMocks.addListener.mockImplementation(async (_event, callback) => {

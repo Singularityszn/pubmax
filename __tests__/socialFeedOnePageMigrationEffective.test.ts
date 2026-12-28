@@ -6,6 +6,7 @@ import { asServiceRole, postgresSkipReason, startMigratedPostgres, type Postgres
 const skipReason = postgresSkipReason();
 const migrations = join(process.cwd(), "supabase/migrations");
 const name = "20261227140000_0334_social_feed_one_page";
+const circle = "20261227153000_0335_social_circle";
 const forward = join(migrations, `${name}.sql`);
 const rollback = join(migrations, "rollback", `${name}_rollback.sql`);
 const id = (n: number) => `a3340000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -111,6 +112,19 @@ describe.skipIf(skipReason !== null)("the Social feed reads one page on PostgreS
     expect(venues.get("followed public")).toBeNull();
   });
 
+  it("shares only a follower's public post without its venue, and rolls back to following only", () => {
+    const rows = lane(followed, "following");
+    expect(labels(rows)).toEqual(["own public"]);
+    expect(rows[0]?.venue_id).toBeNull();
+    try {
+      db.applyFile(join(migrations, "rollback", `${circle}_rollback.sql`));
+      expect(lane(followed, "following")).toEqual([]);
+    } finally {
+      db.applyFile(join(migrations, `${circle}.sql`));
+    }
+    expect(lane(followed, "following")).toEqual(rows);
+  });
+
   it("returns the rows of the feed it replaces and reads fewer pages of the table", () => {
     try {
       const after = everyRead();
@@ -125,6 +139,7 @@ describe.skipIf(skipReason !== null)("the Social feed reads one page on PostgreS
       expect(pageBuffers(viewer, "following") * 10).toBeLessThan(before.following);
     } finally {
       db.applyFile(forward);
+      db.applyFile(join(migrations, `${circle}.sql`));
     }
   });
 });
