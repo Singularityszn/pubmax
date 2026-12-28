@@ -223,6 +223,13 @@ describe("deployment skew recovery", () => {
     // The map writes the search without its outer spaces.
     typeInto(search, "guinness ");
     expect(hasUnsavedUserInput(documentTarget)).toBe(false);
+    // The address can contain more than the map restores on reload.
+    const longQuery = "looking for a quiet pub with a beer garden in London near Covent Garden after the theatre";
+    typeInto(search, longQuery);
+    documentTarget.location.search = "?q=" + encodeURIComponent(longQuery);
+    expect(hasUnsavedUserInput(documentTarget)).toBe(true);
+    typeInto(search, "guinness");
+    documentTarget.location.search = "?q=guinness";
     search.id = "anotherSearch";
     expect(hasUnsavedUserInput(documentTarget)).toBe(true);
     typeInto(search, "");
