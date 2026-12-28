@@ -13,12 +13,12 @@ const facts = {
   category: "cocktail", drinkLabel: "Pornstar Martini", priceGbp: 13, servingSize: "Not stated",
 };
 
-function publish(venue = bar, row = facts, pubs: Record<string, unknown>[] = []) {
+function publish(venue = bar, row = facts, pubs: Record<string, unknown>[] = [], owners = new Map<string, string>()) {
   const base = [{ ref: "w56396184", name: bar.name, lat: bar.lat, lng: bar.lng }];
   const rows: UkPriceBundleRow[] = [];
   const report = { droppedRefusedHost: 0, droppedOtherBranch: 0, droppedUnresolvedVenue: 0 };
   addSiteHarvestRows([row], {
-    ...siteHarvestContext([row], base, new Map(), pubs, [venue]),
+    ...siteHarvestContext([row], base, owners, pubs, [venue]),
     push: (price) => rows.push(price), report,
   });
   return { rows, report };
@@ -47,6 +47,32 @@ it("matches a Slug & Lettuce menu to the same mapped branch after the bars path 
   expect(publish(neighbour, {
     ...row, name: neighbour.name, sourceUrl: sourceUrl.replace("piccadilly", "deansgate"),
   }).rows).toEqual([]);
+});
+
+it("accepts a Slug & Lettuce pub only when both maps identify the same branch", () => {
+  const website = "https://www.slugandlettuce.co.uk/cornerhouse-nottingham";
+  const pub = { ...bar, kind: "pub", name: "Slug and Lettuce", website };
+  const sourceUrl = "https://www.slugandlettuce.co.uk/bars/cornerhouse-nottingham/menus";
+  const row = { ...facts, name: pub.name, host: "slugandlettuce.co.uk", sourceUrl };
+  const sibling = website.replace("cornerhouse", "market-square");
+  expect(publish(pub, row, [pub]).rows).toMatchObject([{ sourceUrl }]);
+  expect(publish(pub, row, [{ ...pub, website: sibling }]).rows).toEqual([]);
+  expect(publish(pub, row, [{ ...pub, lat: 51 }]).rows).toEqual([]);
+  expect(publish(pub, { ...row, sourceUrl: sourceUrl.replace("cornerhouse", "market-square") }, [pub]).rows).toEqual([]);
+});
+
+it("accepts only the mapped city owner when the branch has two venue IDs", () => {
+  const website = "https://www.slugandlettuce.co.uk/o2-arena-london";
+  const london = { ...bar, name: "Slug & Lettuce", website };
+  const venueId = "venue-mn77vs";
+  const sourceUrl = "https://www.slugandlettuce.co.uk/bars/o2-arena-london/menus";
+  const row = { ...facts, venueId, name: london.name, host: "slugandlettuce.co.uk", sourceUrl };
+  const owners = new Map([["w56396184", venueId]]);
+  expect(publish(london, row, [], owners).rows).toMatchObject([{ venueId, sourceUrl }]);
+  expect(publish(london, row).rows).toEqual([]);
+  expect(publish(london, { ...row, venueId: "venue-elsewhere" }, [], owners).rows).toEqual([]);
+  expect(publish(london, { ...row, lng: 0 }, [], owners).rows).toEqual([]);
+  expect(publish(london, { ...row, sourceUrl: sourceUrl.replace("o2-arena", "greenwich") }, [], owners).rows).toEqual([]);
 });
 
 it("refuses sibling menus and a different host even when the venue name matches", () => {
