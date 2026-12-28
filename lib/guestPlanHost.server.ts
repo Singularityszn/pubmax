@@ -14,9 +14,11 @@ import {
 } from "@/lib/guestPlan";
 import { verifyCallerAuth } from "@/lib/authServer";
 import { isCrossSiteRequest } from "@/lib/crossSiteRequest";
+import { hasNoOwner } from "@/lib/guestPlanExpiry.server";
 import { reserveRateLimit, type RateLimitReservation } from "@/lib/pintDrops";
 import { guestBrowser } from "@/lib/planGuestReply.server";
 import { planSaveAccount } from "@/lib/planInviteRsvpAccount.server";
+import { planSignInRequiredResponse } from "@/lib/planSeatAccount.server";
 import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { planIdempotencyDigest, planIdempotentUuid, planStore } from "@/lib/planStore";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
@@ -39,7 +41,10 @@ export type PlanSaveHost = {
    * A request key this browser has already saved makes no Plan, so it needs no place.
    */
   refusal: (requestKey: string) => Promise<Response | null>;
-  /** With no account, a new Plan keeps its places and this browser's id. A replay or a refused save gives the places back. */
+  /**
+   * With no account, a new Plan keeps its places and this browser's id. A replay or a refused save gives the places back,
+   * and a replay of a Plan that an account has since taken is refused: that Plan answers only its account.
+   */
   settle: (response: Response) => Promise<Response>;
 };
 
@@ -99,9 +104,13 @@ function guestPlanHost(request: Request): PlanSaveHost {
     },
     async settle(response) {
       const saved = response.status === 201;
-      const body = saved ? await response.clone().json().catch(() => null) as { created?: unknown } | null : null;
+      const body = saved ? await response.clone().json().catch(() => null) as { created?: unknown; plan?: { plan?: { id?: string } } } | null : null;
       if (body?.created !== true) await Promise.all(places.map((place) => place.release()));
-      return saved ? browser.remember(response) : response;
+      if (!saved) return response;
+      // A replay hands out the Plan and its seat again. Once an account took the Plan, this browser's id no longer earns that.
+      const free = body?.created === true || await hasNoOwner(String(body?.plan?.plan?.id)).catch(() => null);
+      if (free === null) return publicApiError("Could not create the Plan.", "PLAN_CREATE_UNAVAILABLE", 503, { retryable: true });
+      return free ? browser.remember(response) : planSignInRequiredResponse();
     },
   };
 }
