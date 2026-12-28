@@ -1,9 +1,9 @@
 {
   "sourceId": "pintindex-uk",
   "source": "PintIndex",
-  "readAt": "2026-12-20T03:47:30.962Z",
+  "readAt": "2026-12-28T11:23:00.497Z",
   "listingUrl": "https://www.pintindex.co.uk/pint-prices",
-  "dateNote": "The source gives a whole number of weeks. Each observedAt is the earliest day of that interval. The reporting day is unknown.",
+  "dateNote": "Use the printed submission date where the card gives one. Otherwise use the earliest day in the reported week interval. Neither date confirms when someone paid the price.",
   "rows": [
     {
       "venueId": "venue-uk-n9608416949",
@@ -246,6 +246,62 @@
         "age": "Updated 10 weeks ago",
         "readAt": "2026-12-20T03:47:30.962Z",
         "receiptSha256": "4abf0daef96b22b093b2d833bef5214361eb5000366c065aff3470a03f9f2a24"
+      }
+    },
+    {
+      "venueId": "venue-mcr-10kb2ym",
+      "venueName": "The Salisbury",
+      "osmId": "way/248794455",
+      "sourceUrl": "https://www.pintindex.co.uk/pubs/cbfdaa8b-c073-4d6b-a655-f7705c232cf0",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "currency": "GBP",
+      "priceGbp": 6.4,
+      "observedAt": "2026-09-25",
+      "dateBasis": "reported-submission-day",
+      "checkedAge": "Price may be outdated",
+      "basis": "named-pint",
+      "readAt": "2026-12-28T11:22:25.360Z",
+      "receiptSha256": "65607805cf02e0ff15f927c4f621149cb9e696a37cb759ff8e84f0d839126e52",
+      "card": {
+        "path": "/pubs/cbfdaa8b-c073-4d6b-a655-f7705c232cf0",
+        "venue": "The Salisbury",
+        "product": "Guinness",
+        "price": "£6.40",
+        "serving": "Pint",
+        "age": "Price may be outdated",
+        "readAt": "2026-12-28T11:22:10.580Z",
+        "receiptSha256": "fa7153e3871a24ec14d634badbcad25528a76c4bc74c99ade2451bf36324b42c",
+        "submittedAsPrinted": "Last submitted 25 Sept 2026, 21:47"
+      }
+    },
+    {
+      "venueId": "venue-uk-w670994115",
+      "venueName": "The Blues Kitchen",
+      "osmId": "way/670994115",
+      "sourceUrl": "https://www.pintindex.co.uk/pubs/47be6eef-faf1-4122-a9e6-808b7fcce8e1",
+      "category": "beer",
+      "drinkLabel": "Jubel",
+      "servingSize": "Pint",
+      "currency": "GBP",
+      "priceGbp": 7.2,
+      "observedAt": "2026-11-07",
+      "dateBasis": "reported-submission-day",
+      "checkedAge": "Updated 7 weeks ago",
+      "basis": "named-pint",
+      "readAt": "2026-12-28T11:23:00.497Z",
+      "receiptSha256": "cfa073665bfd13f722f0050100e859ec059785d1b31984248df8cc4165d184bc",
+      "card": {
+        "path": "/pubs/47be6eef-faf1-4122-a9e6-808b7fcce8e1",
+        "venue": "The Blues Kitchen",
+        "product": "Jubel",
+        "price": "£7.20",
+        "serving": "Pint",
+        "age": "Updated 7 weeks ago",
+        "readAt": "2026-12-28T11:22:10.580Z",
+        "receiptSha256": "fa7153e3871a24ec14d634badbcad25528a76c4bc74c99ade2451bf36324b42c",
+        "submittedAsPrinted": "Last submitted 7 Nov 2026, 00:35"
       }
     }
   ]

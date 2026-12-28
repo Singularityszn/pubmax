@@ -185,6 +185,23 @@ export const winterYorkshireOffers: PubOffer[] = [
     exceptions: holidays,
   },
   {
+    venueId: "venue-uk-n14313523880", name: "Kelu",
+    area: "Sheffield", town: "Sheffield",
+    address: "294 Shalesmoor, Sheffield",
+    lat: 53.38836, lng: -1.47558,
+    checkedAt: "2026-12-27T09:36:04.992Z",
+    source: "https://www.kelu.co.uk/",
+    title: "Aperitivo cocktails for £7",
+    terms: "Includes Sardinian snacks. Check seasonal opening hours before you go.",
+    // The homepage also mentions Wednesday and Sunday. Both are private hire only.
+    windows: [
+      { days: [4], start: "17:00", end: "21:00" },
+      { days: [5], start: "17:00", end: "19:00" },
+      { days: [6], start: "14:00", end: "17:00" },
+    ],
+    exceptions: holidays,
+  },
+  {
     venueId: "venue-uk-w103062714", name: "The Head of Steam",
     area: "Sheffield", town: "Sheffield",
     address: "103,105,107, Norfolk Street, Sheffield, S1 2JE",

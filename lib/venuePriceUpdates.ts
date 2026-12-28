@@ -1,6 +1,8 @@
-import { musicHall } from "@/lib/ukBaseClubs";
+import { isClubMenuPrice, musicHall, reviewedBaseClub, roxy } from "@/lib/ukBaseClubs";
 import { operatorColumnsForDisplay } from "@/lib/menuPriceColumns";
 import { columnPriceLabel } from "@/lib/menuServingLabel";
+import { isSampleCoffee } from "@/lib/menuTerms";
+import { hasReviewedMenuName } from "@/lib/reviewedMenuNames";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
 import { isDrinkCategory } from "@/lib/drinks";
 import { contradictsLowNo, isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
@@ -72,11 +74,27 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
 }
 
 function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
+  if (hasReviewedMenuName(row, label)) return !isNonDrinkBundleRow(row);
   // The operators print these spellings in their coffee sections. Keep each
   // ambiguous label tied to the exact menu and branch that supplied it.
   // Ignore a final (V) only for this check. Keep the printed label on the menu.
   if (row.category === "coffee" && !plainCoffeeLabel(label) && !plainCoffeeLabel(label.replace(/\s+\(V\)$/i, ""))) {
     if (row.lane !== "site-harvest") return false;
+    if (label === "Coffee & Cream") return row.menuOnly === true && row.servingSize === "small" &&
+      row.venueId === "venue-uk-w103835230" && row.sourceUrl === "https://www.cavellscafebar.com/menu-1";
+    if (row.menuOnly && row.servingSize === "Not stated") {
+      if (isSampleCoffee(row.venueId, row.sourceUrl, label)) return true;
+      if (label === "Latte / Cappuccino") return row.venueId === "venue-bhm-1cnswoa" &&
+        row.sourceUrl === "https://noelsbar.co.uk/wp-content/uploads/2026/07/Noels-Cocktail-2026-web_compressed.pdf";
+      if (label === "Baby Chino") return row.venueId === "venue-uk-w525169089" &&
+        row.sourceUrl === "https://bullsheadinn.com/wp-content/uploads/2024/05/DRINKS-MENU-Bulls-Head-Inn-_May-2024_FINAL.pdf";
+      if (label === "Cappuccino/Latte/Flat White") return row.venueId === "venue-uk-n471965689" &&
+        row.sourceUrl === "https://redlionathellidon.co.uk/wp21/wp-content/uploads/2026/06/THE-RED-LION-DRINKS-MENU-JUNE-2026.pdf";
+      if (label === "Arabic Coffee") return row.venueId === "venue-uk-w1382889062" &&
+        row.sourceUrl === "https://northstarshishalounge.co.uk/menu/";
+      if (label === "Latte Fredo") return row.venueId === "venue-uk-n4508695278" &&
+        row.sourceUrl === "https://laperitivoliverpool.co.uk/wp-content/uploads/2025/08/Lap_DrinksMenu_April2025.pdf";
+    }
     if (label === "Americano / Flat White" || label === "Cappuccino / Latte") {
       return row.venueId === musicHall.id && row.sourceUrl === musicHall.menu;
     }
@@ -104,6 +122,45 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
 
 function reviewedAlcoholFreeLabel(row: UkPriceBundleRow, label: string): boolean {
   if (row.lane !== "site-harvest") return false;
+  if (label === "NO-MOJITO") return row.menuOnly === true && row.servingSize === "Mocktail" &&
+    row.venueId === "venue-lds-fmcfis" && row.sourceUrl === "https://napoleons-casinos.co.uk/the-casinos/leeds/food-and-drink/drinks-menu/";
+  const club = reviewedBaseClub(row.venueId);
+  if (club && "documentDate" in club) return isClubMenuPrice(row);
+  if (row.venueId === roxy.id && row.sourceUrl === roxy.menu && row.menuOnly && row.servingSize === "Mocktail") {
+    return ["PINEAPPLE+CARAMEL DAIQUIRI", "ROMCOM", "PINK LADY", "ANYTIME SOUR", "STRAWBERRY BUBBLE"].includes(label);
+  }
+  // The recipe lists non-alcoholic spiced rum and ginger liqueur on this page.
+  if (label === "Mango non rum punch" && row.menuOnly && row.servingSize === "Not stated") {
+    return row.venueId === "venue-uk-n3896538607" &&
+      row.sourceUrl === "https://soakcocktailco.co.uk/wp-content/uploads/2025/11/S.O.A.K-cocktail-menu-25-26.pdf";
+  }
+  // These menus use the same names for alcohol-free drinks as other bars use for cocktails.
+  if (row.menuOnly && row.servingSize === "Not stated") {
+    if (row.venueId === "venue-uk-n2153099992" && row.sourceUrl === "https://eliosedinburgh.com/assets/elios-drinks-menu.pdf") {
+      return label === "Nojito" || label === "Thornless";
+    }
+    if (row.venueId === "venue-uk-n4238118004" &&
+        row.sourceUrl === "https://themayfieldseamer.co.uk/images/menus/67838_Mayfield_Drinks_Menu_MAY26_v2.pdf") {
+      return label === "Tropica-No";
+    }
+    if (row.venueId === "venue-uk-n2198889192" &&
+        row.sourceUrl === "https://pennylanenottingham.com/wp-content/uploads/2026/07/drinks-V6-2.pdf") {
+      return label === "Mojito" || label === "Margarita";
+    }
+    if (row.venueId === "venue-uk-n5284195126" && row.sourceUrl === "https://www.dreeltavern.co.uk/DRINKSMay25.pdf") {
+      return label === "Mayjito" || label === "Feragaia";
+    }
+    if (row.venueId === "venue-uk-n298851585" &&
+        row.sourceUrl === "https://thelabcambridge.com/wp-content/uploads/2022/07/TheLab_OnlineMenu.pdf") {
+      return label === "PEGASUS" || label === "OPHELIA";
+    }
+    if (row.venueId === "venue-uk-n1436096930" && row.sourceUrl === "https://hinterland.bar/food-drink") {
+      return ["Margarita", "Mule", "Highball", "Spritz"].includes(label);
+    }
+    if (row.venueId === "venue-uk-n815265120" && row.sourceUrl === "http://www.69colebrookerow.com/menu") {
+      return label === "Pandino";
+    }
+  }
   // The operator priced the whole line. Other headings cannot supply prices.
   if (row.menuOnly && label === "Alcohol-free Beer" && row.servingSize === "Bottle") {
     return row.venueId === "venue-uk-n4202306994" && row.priceGbp === 3 &&
@@ -210,6 +267,13 @@ function printedOperatorName(row: UkPriceBundleRow, label: string): boolean {
   if (row.category === "whisky") return label === "anCnoc Peated Sherry" || label === "anCnoc 12yo";
   if (row.category === "soft-drink") return label === "‘Wenlock’ bottled water" && row.servingSize === "750ml bottle";
   if (row.category !== "wine" || hasFoodWords(label)) return false;
+  if (row.venueId === "venue-cam-1ljdrs7" && row.sourceUrl === "https://www.thecornerhousepub.co/menus/drinks-menu.pdf") {
+    return row.servingSize === "Bottle" && (label === "d’A Viognier" || label === "d’A Malbec");
+  }
+  if (row.venueId === "venue-uk-n3320744028" &&
+      row.sourceUrl === "https://ballsbrothersaustinfriars.co.uk/wp-content/uploads/Austin-Friars-Drinks-Booklet-City-2026-1.pdf") {
+    return label === "“Salamandre”, Chateau Saint-Cyrgues" || label === "`AWAKE` Bianco, The Wine Love";
+  }
   if (row.venueId === "venue-uk-w393881994") {
     if (row.sourceUrl === "https://theharearms.co.uk/red-wines/") {
       return label === "“EL BOMBERO” Carinena, Spain, 15%" ||
@@ -242,6 +306,7 @@ function isEligibleNoLowLabel(label: string, servingSize: string | undefined): b
 
 // Keep the operator's spelling. A coffee section can also contain liqueurs.
 const plainCoffeeNames = [
+  /^(?:hot (?:americano|latte|mocha)|americano black coffee|(?:espresso|mocha) coffee)$/i,
   /^(?:doppio|double espresso machiato)$/i,
   /^(?:flat-white|café-mocha|ice latte|mocha with cream|casa espresso french press)$/i,
   /^(?:single|double) espresso or macchiato$/i,

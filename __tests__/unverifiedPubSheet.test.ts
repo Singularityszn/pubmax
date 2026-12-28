@@ -70,6 +70,18 @@ it("opens the actual club with its own links and no pub price or deal form", () 
   expect(html).not.toMatch(/Pub page|timed deal|Log what|Pint price|Add a price|No price yet|Submit price/i);
 });
 
+it("shows London's menu without Brighton's live music contribution or a pub write", () => {
+  const club: UkBasePub = {
+    id: "venue-uk-n2993795433", name: "The Roxy", address: "3-5, Rathbone Place, London, W1T 1HJ",
+    lat: 51.51662, lng: -0.13307, kind: "club", curatedVenueId: "",
+  };
+  const html = renderToStaticMarkup(createElement(UnverifiedPubSheet, { pub: club, communityPrices: state([]), priceRequested: true }));
+  expect(html).toContain("Club · London");
+  expect(html).toContain("https://www.theroxy.co.uk/food-and-drink");
+  expect(html).toContain("/pubs/venue-uk-n2993795433");
+  expect(html).not.toMatch(/Brighton|5%|Pint price|Log what|Submit price/);
+});
+
 function renderSheet(
   rows: CommunityPrice[],
   experienceLens: MapExperienceLens = "all",

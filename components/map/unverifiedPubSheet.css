@@ -156,6 +156,19 @@
   gap: var(--space-4);
 }
 
+/* The phone shell already insets the body. Keep the desktop drawer's
+   spacing, and make room for all three actions at the 22dvh phone snap. */
+.mobileSharedSheet .clubSheet {
+  padding-inline: 0;
+}
+
+@media (min-height: 800px) {
+  .mobileSharedSheet .clubSheet {
+    padding-top: 0;
+    gap: var(--space-2);
+  }
+}
+
 .clubSheet .unverifiedPubSource {
   margin: 0;
 }

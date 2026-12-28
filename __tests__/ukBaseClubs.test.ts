@@ -27,6 +27,40 @@ const pint: UkPriceBundleRow = {
   category: "beer", drinkLabel: "Pravha", servingSize: "Pint", priceGbp: 6.6, menuOnly: true,
 };
 
+it("refuses a borrowed club menu, an unverified date or an invented serving", () => {
+  const row = {
+    ...pint, name: "Popworld Birmingham", venueId: "venue-uk-w32005713", publisher: "popworldparty.co.uk",
+    sourceUrl: "https://www.popworldparty.co.uk/clubs/birmingham", observedAt: "2025-01-13",
+    category: "alcohol-free", drinkLabel: "NO-JITO", servingSize: "Mocktail", priceGbp: 6.5,
+  };
+  const parsed = parseUkPriceBundleRows([row]);
+  expect(parsed).toEqual([row]);
+  expect(venueDisplayMenuUpdates(parsed)).toHaveLength(1);
+  expect(namedBundleMenuUpdates(parsed)).toEqual([]);
+  for (const change of [
+    { sourceUrl: "https://www.popworldparty.co.uk/clubs/leeds" }, { venueId: "venue-uk-n13860435210" },
+    { menuOnly: false }, { observedAt: "2026-12-27" }, { name: "Popworld Leeds" },
+    { category: "beer", servingSize: "Pint" }, { drinkLabel: "Mojito" }, { priceColumn: 2 },
+    { category: "cocktail", servingSize: "Glass" }, { category: "shot", servingSize: "Sharer" },
+  ]) expect(parseUkPriceBundleRows([{ ...row, ...change }])).toEqual([]);
+});
+
+it("rejects a Holborn drink on another menu, as a pint or outside the printed section", () => {
+  const drink = {
+    ...pint, venueId: "venue-uk-n9712566017", name: "Lucky Voice Holborn", publisher: "luckyvoice.com",
+    sourceUrl: "https://www.luckyvoice.com/documents/6a0acdc819f14aa256a053a4", observedAt: "2026-05-14",
+    category: "alcohol-free", drinkLabel: "Soda Pop", priceGbp: 9.95, servingSize: "Non-alcoholic cocktail",
+  };
+  const rows = parseUkPriceBundleRows([drink]);
+  expect(venueDisplayMenuUpdates(rows)).toHaveLength(1);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  for (const change of [
+    { venueId: "venue-uk-n331880875" }, { category: "beer", servingSize: "Pint" },
+    { drinkLabel: "Modelo" }, { servingSize: "Mixer" }, { sourceUrl: "https://www.luckyvoice.com/bars/holborn" },
+    { observedAt: "2026-12-27" }, { menuOnly: false },
+  ]) expect(parseUkPriceBundleRows([{ ...drink, ...change }])).toEqual([]);
+});
+
 describe("UK club locations", () => {
   it("keeps the club kind on the map, in search and on a cold visit, without a pint pin", () => {
     const pubs = parseUkBaseShard({
@@ -83,6 +117,30 @@ describe("UK club locations", () => {
       { ...pint, servingSize: "unknown", priceColumn: 1 },
     ])).toEqual([]);
   });
+});
+
+it("keeps The Roxy's menu in London, apart from both Brighton and the pub next door", () => {
+  const roxy = {
+    ...pint, venueId: "venue-uk-n2993795433", name: "The Roxy", publisher: "theroxy.co.uk",
+    sourceUrl: "https://www.theroxy.co.uk/food-and-drink", observedAt: "2026-12-27T04:45:47.903Z",
+    drinkLabel: "Camden Hells Lager", priceGbp: 7.3,
+  };
+  const half = { ...roxy, servingSize: "Half pint", priceGbp: 5.1 };
+  const zero = { ...roxy, category: "alcohol-free", drinkLabel: "ROMCOM", servingSize: "Mocktail", priceGbp: 7 };
+  const club = parseUkPriceBundleRows([roxy, half, zero]);
+  expect(club).toEqual([roxy, half, zero]);
+  expect(venueDisplayMenuUpdates(club).map((row) => row.priceGbp)).toEqual([7.3, 5.1, 7]);
+  expect(namedBundleMenuUpdates(club)).toEqual([]);
+  expect(club.some(isBeerPintBundleRow)).toBe(false);
+  expect(currentBaseListedPint(club)).toBeNull();
+  expect(parseUkPriceBundleRows([
+    { ...roxy, sourceUrl: pint.sourceUrl }, { ...pint, sourceUrl: roxy.sourceUrl },
+    { ...roxy, publisher: pint.publisher }, { ...roxy, name: "Black Horse" },
+    { ...roxy, venueId: "venue-uk-w244772119", menuOnly: undefined },
+    { ...roxy, venueId: hall.id }, { ...roxy, menuOnly: undefined }, { ...roxy, priceColumn: 1 },
+    { ...roxy, servingSize: "4 pint pitcher" }, { ...roxy, category: "wine", servingSize: "Pint" },
+  ])).toEqual([]);
+  expect(venueDisplayMenuUpdates([{ ...zero, venueId: hall.id }, { ...zero, sourceUrl: pint.sourceUrl }])).toEqual([]);
 });
 
 it("preserves the operator's alternatives, cans, and zero-alcohol rum punch", () => {
