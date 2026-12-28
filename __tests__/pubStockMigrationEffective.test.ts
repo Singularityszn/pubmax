@@ -394,6 +394,24 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(pg.sql("select count(*) from public.pub_stock_moves")).toBe(others);
   });
 
+  it("reads no sum for a line with no count, whatever it has moved, and sums from the count once it has one (0344)", () => {
+    const others = pg.sql("select count(*) from public.pub_stock_moves");
+    expect(pg.sql(add(["Mild"], STAFF, [STAFF]))).toBe("1");
+    const line = pg.sql(asServiceRole("select id from public.pub_stock_lines where name = 'Mild'"));
+    const mild = () => pg.sql(asServiceRole(`select coalesce(count_tenths::text, 'none') || ':' || trim_scale(moved) || ':' || (last_move = (select max(seq) from public.pub_stock_moves where line_id = '${line}'))
+      from public.pub_stock_moved(array['${PUB}'], array['${STAFF}']::uuid[]) where line_id = '${line}'`));
+    // Two kegs arrive before the first count. The line has no figure, so nothing is summed. Its newest move still reads.
+    expect(pg.sql(append([{ line_id: line, line_key: "mild|11 gal keg", kind: "delivery", tenths: 20 }]))).toBe("1");
+    expect(mild()).toBe("none:0:true");
+    // The first count starts the sum. The delivery before it is not in it, and a sale after it is.
+    expect(Number(pg.sql(count(line, 5)))).toBeGreaterThan(0);
+    expect(mild()).toBe("5:0:true");
+    expect(pg.sql(append([{ line_id: line, line_key: "mild|11 gal keg", kind: "sale", tenths: -0.5 }]))).toBe("1");
+    expect(mild()).toBe("5:-0.5:true");
+    pg.sql(asServiceRole(`delete from public.pub_stock_lines where id = '${line}'`));
+    expect(pg.sql("select count(*) from public.pub_stock_moves")).toBe(others);
+  });
+
   it("rolls back to a database the store reads as not ready, and applies again", async () => {
     const { stockNotReady } = await import("@/lib/pubStockStore");
     // 0344 goes first. The list keeps its last count, and a count still saves the way it did before the moves.

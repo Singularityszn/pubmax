@@ -412,6 +412,8 @@ describe("one line's count on a random walk", () => {
     const rand = seeded(20261228);
     const pick = (n: number) => Math.floor(rand() * n);
     const one = <T,>(of: readonly T[]): T => of[pick(of.length)]!;
+    /** How often the walk met each case, so a change to the walk cannot lose one without a red test. */
+    const met = { retrySaved: 0, retryNotSaved: 0, refused: 0, sentOnAfterLost: 0 };
 
     for (let walk = 0; walk < 300; walk += 1) {
       const server: Server = { name: "Guinness", count: 30, moved: 0, lastMove: 5, seq: 5, notSale: 5, keys: new Set() };
@@ -457,12 +459,20 @@ describe("one line's count on a random walk", () => {
         const was = air.flight?.request ?? null;
         if (event.type === "saved" || event.type === "refused" || event.type === "gone" || event.type === "lost") air.flight = null;
         if (event.type === "tap") unanswered = null;
+        if (event.type === "refused") met.refused += 1;
         if (step.send) {
           // No two requests are out at once for a line.
           expect(air.flight).toBeNull();
+          // A count goes out only on a pause, a close, "Retry" or a 200. Two more sends carry a figure that never went
+          // out: the taps made on a count that got no answer, and the count of the product the line became while
+          // the old product's request was out. Nothing goes out by itself after a 409 or a 400 for the same product.
+          const neverSent = was !== null && (step.send.key !== was.key || (event.type === "lost" && step.send.countTenths !== was.countTenths));
+          expect(["pause", "close", "retry", "saved"].includes(event.type) || neverSent ? "allowed" : `sent on ${event.type}`).toBe("allowed");
           // No count is sent twice without "Retry", and "Retry" sends the count that got no answer as it went out.
           if (unanswered && event.type === "retry") expect(step.send).toEqual(unanswered);
           if (used.has(step.send.attempt)) expect([event.type, step.send]).toEqual(["retry", used.get(step.send.attempt)]);
+          if (event.type === "retry") met[server.keys.has(step.send.attempt) ? "retrySaved" : "retryNotSaved"] += 1;
+          if (event.type === "lost") met.sentOnAfterLost += 1;
           used.set(step.send.attempt, step.send);
           unanswered = null;
           air.flight = { request: step.send, said: null };
@@ -473,29 +483,48 @@ describe("one line's count on a random walk", () => {
           const savedAsShown = event.type === "saved" && before.draft.countTenths === before.out?.countTenths;
           expect(savedAsShown || state.moved).toBe(true);
         }
+        // A 200 for the count on screen never ends in "Tap again", whatever the line holds by then.
+        if (event.type === "saved" && was !== null && was.key === `${before.line.name.toLowerCase()}|11 gal keg` && before.draft?.countTenths === was.countTenths) expect(state.moved).toBe(false);
         // "Retry" shows only for a count that is still on screen.
         if (state.failed) expect(state.draft).not.toBeNull();
       };
 
-      for (let tick = 1; tick <= 80; tick += 1) {
-        const roll = pick(20);
-        if (roll < 5) act(tap(one([1, 1, -1, 10])));
-        else if (roll === 5 || roll === 6) act(pause);
+      /** The person: a tap, a pause, "Retry", or the page leaves and shows. Someone who sees "Retry" presses it about as often as a stepper. */
+      const person = (roll: number) => {
+        if (roll < 5) act(state.failed && pick(2) === 0 ? retry : tap(one([1, 1, -1, 10])));
+        else if (roll < 7) act(pause);
         else if (roll === 7) act(retry);
-        else if (roll === 8) act(pick(4) === 0 ? close : open);
-        else if (roll === 9) book(one([10, 20, -1, -3]));
+        else act(pick(4) === 0 ? close : open);
+      };
+      /** Another phone: a delivery or waste, a sale, a count, or the line named away or back. */
+      const elsewhere = (roll: number) => {
+        if (roll === 9) book(one([10, 20, -1, -3]));
         else if (roll === 10) book(-0.113636, true);
-        else if (roll === 11 && pick(3) === 0) counted(pick(60), null);
-        else if (roll === 11) rename(pick(4) === 0 ? "Porter" : "Guinness");
-        else if (roll === 12) reading.push({ began: tick, line: null });
+        else if (pick(3) === 0) counted(pick(60), null);
+        else rename(pick(4) === 0 ? "Porter" : "Guinness");
+      };
+      /** The network: a read starts, reaches the server or lands, and the count that is out reaches the server, is answered or gets no answer. */
+      const network = (roll: number, tick: number) => {
+        const flight = air.flight;
+        if (roll === 12) reading.push({ began: tick, line: null });
         else if (roll === 13 && reading.length > 0) one(reading).line ??= now();
         else if (roll === 14 && reading.length > 0) {
           const landed = reading.splice(pick(reading.length), 1)[0]!;
           act({ type: "read", line: landed.line ?? now(), began: landed.began, at: tick });
-        } else if (roll === 15 && air.flight !== null && air.flight.said === null) air.flight.said = answer(air.flight.request, tick);
-        else if (roll === 16 && air.flight !== null) act(lost);
-        else if (roll >= 17 && air.flight !== null) act(timed(air.flight.said ?? answer(air.flight.request, tick), tick));
+        } else if (roll === 15 && flight !== null && flight.said === null) flight.said = answer(flight.request, tick);
+        else if (roll === 16 && flight !== null) {
+          // No answer arrives. Half the time the request had reached the server first, so the count may be booked.
+          if (flight.said === null && pick(2) === 0) answer(flight.request, tick);
+          act(lost);
+        } else if (roll >= 17 && flight !== null) act(timed(flight.said ?? answer(flight.request, tick), tick));
         else if (roll === 19) act({ type: "line", line: (book(10), now()), at: tick });
+      };
+
+      for (let tick = 1; tick <= 80; tick += 1) {
+        const roll = pick(20);
+        if (roll < 9) person(roll);
+        else if (roll < 12) elsewhere(roll);
+        else network(roll, tick);
       }
 
       // The network settles: the request that is out gets its answer, then one read that was asked for after it lands.
@@ -505,5 +534,7 @@ describe("one line's count on a random walk", () => {
       act({ type: "read", line: now(), began: 92, at: 93 });
       expect({ name: state.line.name, holds: state.line.onHandTenths, move: state.line.lastMove }).toEqual({ name: server.name, holds: now().onHandTenths, move: server.lastMove });
     }
+    // At this seed the walk meets "Retry" of a count the server had booked 16 times, and each other case more often.
+    for (const [what, times] of Object.entries(met)) expect(`${what}: ${times > 0 ? "met" : "never met"}`).toBe(`${what}: met`);
   });
 });
