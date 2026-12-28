@@ -19,7 +19,7 @@ vi.mock("@/components/plan/ActivePlanMarker", () => ({
 }));
 import PlanMemberNight from "@/components/plan/PlanMemberNight";
 import { MemberPlanProvider, useMemberPlanForShare } from "@/components/plan/useMemberPlanForShare";
-import { rereadPlanMember } from "@/lib/planMemberRead";
+import { readPlanMember, rereadPlanMember, resetPlanMemberReadsForTests, watchPlanMember } from "@/lib/planMemberRead";
 import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 
@@ -60,6 +60,21 @@ it("withdraws the shared night when a crew poll returns the public preview", asy
   await act(async () => { await rereadPlanMember("plan"); });
   expect(host.textContent).toBe("waiting");
   expect(fixture.read).toHaveBeenCalledTimes(3);
+});
+
+it("gives the surfaces of an overtaken first read the newer answer", async () => {
+  const newer = { ...plan, plan: { ...plan.plan, title: "Newer" } };
+  let first!: (response: Response) => void;
+  fixture.read.mockImplementationOnce(() => new Promise<Response>(resolve => { first = resolve; }))
+    .mockResolvedValueOnce(Response.json(newer));
+  const stop = watchPlanMember("plan");
+  cleanup = async () => { stop(); resetPlanMemberReadsForTests(); };
+  const shared = readPlanMember("plan");
+  await Promise.resolve();
+  expect(await rereadPlanMember("plan")).toEqual({ state: "received", body: newer });
+  first(Response.json(plan));
+  expect(await shared).toEqual({ state: "received", body: newer });
+  expect(fixture.read).toHaveBeenCalledTimes(2);
 });
 
 it("never reads or marks a Plan for an anonymous visitor", async () => {

@@ -79,7 +79,7 @@ export function cleanOrderRequest(raw: unknown): { id: string; packs: number }[]
 /** The packs that arrived, by line key, from a list of { lineKey, packs }. Null when a part is wrong. */
 export function cleanReceived(raw: unknown): Record<string, number> | null {
   if (!Array.isArray(raw) || raw.length < 1 || raw.length > ORDER_LINES_MAX) return null;
-  const received: Record<string, number> = {};
+  const received: Record<string, number> = Object.create(null);
   for (const row of raw) {
     const { lineKey, packs } = (row && typeof row === "object" ? row : {}) as Record<string, unknown>;
     const whole = wholePacks(packs, 0);
@@ -90,6 +90,21 @@ export function cleanReceived(raw: unknown): Record<string, number> | null {
 }
 
 /** True when `received` names every line of the order and nothing else. */
-export function receivesEveryLine(order: Pick<SupplierOrder, "lines">, received: Record<string, number>): boolean {
+function receivesEveryLine(order: Pick<SupplierOrder, "lines">, received: Record<string, number>): boolean {
   return Object.keys(received).length === order.lines.length && order.lines.every((line) => Object.hasOwn(received, line.lineKey));
+}
+
+/** Decide the whole change before booking stock. A repeat has no work left to do. */
+export function orderTransition(
+  order: SupplierOrder, to: OrderStatus, revision: number, received: Record<string, number> | undefined, now: string,
+): { kind: "saved" | "conflict" | "invalid" } | { kind: "change"; next: SupplierOrder } {
+  const lines = to !== "received" ? order.lines
+    : received && receivesEveryLine(order, received) ? order.lines.map((line) => ({ ...line, received: received[line.lineKey]! })) : null;
+  if (order.status === to && order.revision - 1 === revision && lines
+    && lines.every((line, index) => line.received === order.lines[index]?.received)) return { kind: "saved" };
+  if (order.revision !== revision || !canMoveOrder(order.status, to)) return { kind: "conflict" };
+  if (!lines) return { kind: "invalid" };
+  return { kind: "change", next: {
+    ...order, lines, status: to, revision: revision + 1, sentAt: to === "sent" ? now : order.sentAt, closedAt: to === "sent" ? null : now,
+  } };
 }

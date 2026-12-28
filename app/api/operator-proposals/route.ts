@@ -2,9 +2,12 @@
 //
 //   POST { venueId, type, payload }                    → 201 { proposal } (verified operator)
 //        a price the pub sent and we have not decided → 409 PRICE_BEING_CHECKED
+//        A deal the pub dated for one day is published at once and comes back `accepted`
+//        (ADR 0011, 27 December 2026 amendment). Everything else comes back `pending`.
 //   POST { action: "accept", id, note? }               → 200 { ok, materialized, fact } (moderator)
 //   POST { action: "decline", id, note? }              → 200 { ok }              (moderator)
 //   GET  ?status=pending|accepted|declined             → 200 { proposals }       (moderator; each with the pub's name)
+//        The pending queue also carries each deal a pub published itself that is on now or to come.
 //
 // Moderation storage, status guards and failure responses are documented in
 // docs/WRITE_SURFACE_CERTIFICATION.md#appapioperator-proposals--reviewed-operator-proposals-route-69.
@@ -17,9 +20,8 @@
 // require the admin token (isModerator — moderator class). A hard durable write
 // failure answers 503.
 //
-// TRUSTED DATA IS UNTOUCHED. A proposal NEVER writes a venue fact. Only the
-// moderator ACCEPT branch — this file, the admin acceptance seam — materialises an
-// accepted payload into a served fact, and even then only as a `FactSource` of
+// Only dated deals bypass review. Openings wait for a moderator.
+// An accepted proposal becomes a served fact only as a `FactSource` of
 // authority `operator` (rank 0, factClaims.acceptedProposalFactSource): additive,
 // attributed evidence that surfaces as a conflict, never a silent overwrite.
 // An accepted drink price also becomes the pub's own report in the community
@@ -37,12 +39,15 @@ import { correctionPrice, priceIsBeingChecked } from "@/lib/businessPrices";
 import { acceptedProposalFactSource } from "@/lib/factClaims";
 import { log } from "@/lib/log";
 import { OPENING_PREFIX, openingPayload } from "@/lib/pubOpenings";
-import { toPublicOperatorFact } from "@/lib/operatorFacts";
+import { operatorServiceDay, toPublicOperatorFact } from "@/lib/operatorFacts";
 import {
   isOperatorProposalStatus,
   proposalServedValue,
+  PUB_PUBLISHED_NOTE,
+  publishesAtOnce,
   validateOperatorProposal,
 } from "@/lib/operatorProposals";
+import { createOperatorProposal, reviewProposals } from "@/lib/operatorReview.server";
 import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
 import { isLimited } from "@/lib/pintDrops";
 import { savePubPint } from "@/lib/savePubPint.server";
@@ -86,6 +91,12 @@ export async function POST(request: Request): Promise<Response> {
     const note = decisionNote(body.note);
     try {
       const status = action === "accept" ? "accepted" : "declined";
+      if (status === "declined" && !note) {
+        const current = await operatorProposalsStore().find(id);
+        if (current?.status === "accepted" && current.reviewerNote === PUB_PUBLISHED_NOTE) {
+          return publicApiError("Tell the pub why you took the deal down.", "INVALID_PROPOSAL", 400);
+        }
+      }
       const result = await operatorProposalsStore().decide(id, status, note);
       if (result.outcome === "missing") {
         return publicApiError("Proposal not found.", "NOT_FOUND", 404);
@@ -176,8 +187,11 @@ async function submitProposal(request: Request, body: Record<string, unknown>): 
       && priceIsBeingChecked(await operatorProposalsStore().listCorrectionsForVenue(venueId), result.fields.payload, venueId)) {
       return publicApiError("We’re already checking that price.", "PRICE_BEING_CHECKED", 409);
     }
-    const proposal = await operatorProposalsStore().create(result.fields);
-    return jsonNoStore({ proposal }, { status: 201 });
+    const publish = publishesAtOnce(result.fields, Boolean(opening));
+    if (publish && result.fields.payload.onDate! < operatorServiceDay(Date.now())) {
+      return publicApiError("Choose tonight or a later date.", "INVALID_PROPOSAL", 400);
+    }
+    return jsonNoStore({ proposal: await createOperatorProposal(result.fields, publish) }, { status: 201 });
   } catch (err) {
     log("error", "operator_proposals.create_failed", {
       route: "POST /api/operator-proposals",
@@ -201,7 +215,7 @@ export async function GET(request: Request): Promise<Response> {
   }
   try {
     const nameOf = venueNameReader();
-    const proposals = await Promise.all((await operatorProposalsStore().listForReview(status))
+    const proposals = await Promise.all((await reviewProposals(status, operatorServiceDay(Date.now())))
       .map(async (proposal) => ({ ...proposal, venueName: await nameOf(proposal.venueId) })));
     return jsonNoStore({ proposals }, { status: 200 });
   } catch (err) {

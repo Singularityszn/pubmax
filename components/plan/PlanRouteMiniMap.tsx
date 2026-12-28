@@ -3,7 +3,7 @@
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import type { WalkLegDistance, WalkRouteResponse } from "@/lib/walkRoute";
 
@@ -25,11 +25,13 @@ import { venueAreaLabel } from "@/lib/venueDisplay";
 import { probeWebGl2 } from "@/components/map/canvas/webgl";
 import CrawlPresentationBoundary from "@/components/wild/CrawlPresentationBoundary";
 
+const loadingCanvasClass = "planRouteMiniMap__canvas planRouteMiniMap__canvas--loading";
+
 const PlanCrawlRouteMapCanvas = dynamic(
   () => import("@/components/map/canvas/PlanCrawlRouteMapCanvas"),
   {
     ssr: false,
-    loading: () => <div className="planRouteMiniMap__canvas planRouteMiniMap__canvas--loading" aria-hidden="true" />,
+    loading: () => <div className={loadingCanvasClass} aria-hidden="true" />,
   },
 );
 
@@ -146,6 +148,21 @@ export default function PlanRouteMiniMap({
   /** Stops still in their mystery envelope. The map keeps their number and never their name. */
   sealedVenueIds?: readonly string[];
 }) {
+  const [nearby, setNearby] = useState(false);
+  const observeCanvas = useCallback((slot: HTMLDivElement | null) => {
+    if (!slot) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setNearby(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      setNearby(true);
+    }, { rootMargin: "96px 0px" });
+    observer.observe(slot);
+    return () => observer.disconnect();
+  }, []);
   const attributionSlotRef = useRef<HTMLDivElement | null>(null);
   const onLegsRef = useRef(onLegs);
   useEffect(() => {
@@ -265,7 +282,7 @@ export default function PlanRouteMiniMap({
         <div>
           <p className="planRouteMiniMap__title">{"\u00a0"}</p>
           <p className="planRouteMiniMap__accuracy">{"\u00a0"}</p>
-          <div className="planRouteMiniMap__canvas planRouteMiniMap__canvas--loading" />
+          <div className={loadingCanvasClass} />
         </div>
       </div>
     );
@@ -295,14 +312,18 @@ export default function PlanRouteMiniMap({
       <p id={descId} className="planRouteMiniMap__srOnly">
         {description}
       </p>
-      <PlanCrawlRouteMapCanvas
-        drawKey={drawKey}
-        stopCoords={activeResolved.coords}
-        routeLine={activeDrawn.segments ?? geo.routeLine}
-        routeStops={geo.routeStops}
-        lineCoords={activeDrawn.line}
-        attributionSlotRef={attributionSlotRef}
-      />
+      {variant === "strip" || nearby ? (
+        <PlanCrawlRouteMapCanvas
+          drawKey={drawKey}
+          stopCoords={activeResolved.coords}
+          routeLine={activeDrawn.segments ?? geo.routeLine}
+          routeStops={geo.routeStops}
+          lineCoords={activeDrawn.line}
+          attributionSlotRef={attributionSlotRef}
+        />
+      ) : (
+        <div ref={observeCanvas} className={loadingCanvasClass} aria-hidden="true" />
+      )}
     </>
   );
 

@@ -12,6 +12,7 @@ import MapOpeningPreview from "@/components/map/MapOpeningPreview";
 import { MAP_ARRIVAL_BEARING_DEG } from "@/lib/mapArrivalBearing";
 import { MAP_OPENING_PREVIEW_CAMERA, projectAtCamera } from "@/lib/mapOpeningPreview";
 import type { OpeningPreviewDisc } from "@/lib/mapOpeningPreviewDiscs";
+import mapOpeningGroundSoft from "@/lib/mapOpeningGroundSoft.json";
 import mapOpeningSnapshot from "@/lib/mapOpeningSnapshot.json";
 import {
   groundRectCovers,
@@ -97,6 +98,47 @@ describe("the committed opening basemap picture", () => {
     // lays it at world scale.
     expect(width).toBe(Math.round(picture.ground.width * picture.pixelRatio));
     expect(height).toBe(Math.round(picture.ground.height * picture.pixelRatio));
+  });
+
+  it.each(PICTURES)("holds the soft copy of the $name $theme picture to that picture's ground", async ({ name, picture, theme }) => {
+    const ground = resolveOpeningGround(meta, MAP_OPENING_PREVIEW_CAMERA)!;
+    const url = (mapOpeningGroundSoft as Record<string, string>)[(name === "wide" ? ground.wide : ground)[theme]];
+    // The wide light picture has none (scripts/build_map_opening_snapshot.mjs says why).
+    if (name === "wide" && theme === "light") return expect(url).toBeUndefined();
+    // Under 1.5 KB of document each: the first frame waits for it.
+    expect(url?.length ?? 0, REGENERATE).toBeGreaterThan(0);
+    expect(url!.length, REGENERATE).toBeLessThan(1450);
+    const soft = Buffer.from(url!.slice(url!.indexOf(",") + 1), "base64");
+    const { format, width = 0, height = 0 } = await sharp(soft).metadata();
+    expect(format).toBe("webp");
+    // The same shape, because it is stretched over the same box as the picture.
+    const image = picture.images[theme];
+    expect(Math.abs(height - (width * image.height) / image.width), REGENERATE).toBeLessThanOrEqual(0.5);
+    // The same ground: brought to the same softness, the two agree in each
+    // colour's tone and in where the river and parks lie.
+    const softened = async (bytes: Buffer) => {
+      const small = await sharp(bytes).resize(width, height, { fit: "fill" }).removeAlpha().png().toBuffer();
+      return [...(await sharp(small).blur(2).raw().toBuffer())];
+    };
+    const copy = await softened(soft);
+    const original = await softened(readFileSync(join(ROOT, "public", image.path)));
+    const tone = (pixels: number[], channel: number) =>
+      pixels.reduce((sum, value, index) => (index % 3 === channel ? sum + value : sum), 0) / (pixels.length / 3);
+    for (const channel of [0, 1, 2]) {
+      expect(Math.abs(tone(copy, channel) - tone(original, channel)), REGENERATE).toBeLessThan(4);
+    }
+    const mean = (pixels: number[]) => pixels.reduce((sum, value) => sum + value, 0) / pixels.length;
+    const [copyMean, originalMean] = [mean(copy), mean(original)];
+    let both = 0;
+    let copySpread = 0;
+    let originalSpread = 0;
+    copy.forEach((value, index) => {
+      const other = original[index] ?? 0;
+      both += (value - copyMean) * (other - originalMean);
+      copySpread += (value - copyMean) ** 2;
+      originalSpread += (other - originalMean) ** 2;
+    });
+    expect(both / Math.sqrt(copySpread * originalSpread), REGENERATE).toBeGreaterThan(0.9);
   });
 
   it("names each picture with its own content hash, so a regenerated one is never served from cache", () => {
@@ -208,7 +250,8 @@ describe("the opening basemap picture under the discs", () => {
   };
 
   it("ships in the document, decorative, on the discs' own camera, behind them", () => {
-    const html = renderToStaticMarkup(createElement(MapOpeningPreview, { discs: [DISC], ground: GROUND }));
+    const groundSoft = { [GROUND.light]: "data:image/webp;base64,SOFT" };
+    const html = renderToStaticMarkup(createElement(MapOpeningPreview, { discs: [DISC], ground: GROUND, groundSoft }));
     expect(html.indexOf('class="mapOpeningGround"')).toBeGreaterThanOrEqual(0);
     // Before the discs' layer in the document, and a sibling of it rather than
     // a child of its 3-D context, so it can never cut through a disc.
@@ -222,6 +265,9 @@ describe("the opening basemap picture under the discs", () => {
     // Both themes are named; the stylesheet asks for the one in use only.
     expect(html).toContain("london-light.webp?v=abc");
     expect(html).toContain("london-dark.webp?v=def");
+    // A soft copy goes under the picture it was made from, and under no other.
+    expect(html.match(/--ground-soft-/g)).toEqual(["--ground-soft-"]);
+    expect(html).toMatch(/london-light\.webp\?v=abc[^>]*--ground-soft-light:url\([^)]*base64,SOFT/);
     expect(html).not.toContain("<img");
   });
 

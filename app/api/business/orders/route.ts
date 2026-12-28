@@ -10,7 +10,7 @@
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
-import { boundedJson } from "@/lib/boundedRequest.server";
+import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
 import { changeOrder, readBusinessOrders, saveOrder } from "@/lib/businessOrders.server";
 import { log } from "@/lib/log";
@@ -21,7 +21,9 @@ import { assertServerEnv } from "@/lib/serverEnv";
 assertServerEnv();
 
 const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const BODY_MAX_BYTES = 16 * 1024;
+// A receipt names up to 60 products with 170-character keys, including multibyte text.
+const RECEIPT_MAX_BYTES = 64 * 1024;
+const DRAFT_MAX_BYTES = 16 * 1024;
 const CHANGES_A_MINUTE = 30;
 
 type Body = Record<string, unknown>;
@@ -54,8 +56,9 @@ async function change(request: Request, act: (venueId: string, body: Body, accou
   if (!caller.ok) return caller.response;
   let body: Body;
   try {
-    body = (await boundedJson(request, BODY_MAX_BYTES) ?? {}) as Body;
-  } catch {
+    body = (await boundedJson(request, request.method === "PATCH" ? RECEIPT_MAX_BYTES : DRAFT_MAX_BYTES) ?? {}) as Body;
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) return publicApiError("That order is too large.", "ORDER_TOO_LARGE", 413);
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
   const pub = await operatedPub(caller.accountId, body.venueId);

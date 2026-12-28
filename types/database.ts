@@ -11890,6 +11890,20 @@ export type Database = {
         };
         Returns: number;
       };
+      pub_orders_for_stock: {
+        Args: {
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_closed: number | null;
+        };
+        Returns: Database["public"]["Tables"]["pub_supplier_orders"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "pub_supplier_orders";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       pub_stock_moved: {
         Args: {
           p_venue_ids: string[] | null;
@@ -11901,6 +11915,11 @@ export type Database = {
           counted_at: string;
           moved: number;
           last_move: number;
+          name: string;
+          supplier: string;
+          pack: string;
+          par_tenths: number;
+          tied: boolean;
         }[];
       };
       pub_supplier_order_lines_ok: {

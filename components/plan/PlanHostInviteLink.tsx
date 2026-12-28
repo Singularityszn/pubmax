@@ -59,7 +59,6 @@ export const NOT_IN_CREW_LINE =
 const INVITE_TOKEN_UNAVAILABLE_LINE = "Couldn’t read your invite link.";
 
 export default function PlanHostInviteLink({ planId }: { planId: string }) {
-  const requireAccount = usePlanActionAccount();
   const { user, accountRevision } = useAuth();
   const tokenEvent = planCapabilityEvent(planId);
   const capabilitySnapshot = useSyncExternalStore(
@@ -72,6 +71,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
   );
   const { token: memberToken, role } = parsePlanCapabilitySnapshot(capabilitySnapshot);
   const isHost = Boolean(memberToken && role === "host");
+  const requireAccount = usePlanActionAccount(undefined, undefined, false, isHost);
 
   const inviteEvent = planInviteTokenEvent(planId);
   const { state: inviteLoad, token: inviteToken } = parsePlanInviteTokenSnapshot(

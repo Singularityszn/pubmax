@@ -20,6 +20,7 @@ import { GET, POST } from "@/app/api/operator-proposals/route";
 import { __resetOperatorProposals, memoryOperatorProposalStore } from "@/lib/operatorProposalsStore";
 import { __resetOperatorFacts, memoryOperatorFactsStore } from "@/lib/operatorFactsStore";
 import { __resetVenueOperators, memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
+import { londonDayKey } from "@/lib/londonHour";
 import { __resetPintDrops } from "@/lib/pintDrops";
 
 function req(body: unknown, ip = "203.0.113.6"): Request {
@@ -184,5 +185,38 @@ describe("POST /api/operator-proposals (moderator accept/decline)", () => {
 describe("GET /api/operator-proposals", () => {
   it("403s the review queue without the admin token", async () => {
     expect((await GET(get("?status=pending"))).status).toBe(403);
+  });
+
+  it("publishes a verified pub's own dated deal at once, holds everything else, and lets a moderator take the deal down", async () => {
+    await verifyOperator("op", "v1");
+    auth.identity = { id: "op", email: null };
+    const onDate = londonDayKey(Date.now());
+    const send = async (body: object) => (await (await POST(req({ venueId: "v1", ...body }))).json()).proposal;
+    const shown = async () => (await memoryOperatorFactsStore.listPublishedForVenue("v1")).facts.map((fact) => fact.proposalId);
+    const deal = await send({ type: "offer", payload: { title: "£4 pints of bitter", body: "5pm to 7pm", onDate, oneDay: true } });
+    const tomorrow = londonDayKey(Date.now() + 86_400_000);
+    const held = [
+      await send({ opening: { space: "table", seats: "4", onDate: tomorrow, time: "19:00" } }),
+      await send({ opening: { space: "room", seats: "8", fee: "20", onDate: tomorrow, time: "19:00" } }),
+      await send({ type: "offer", payload: { title: "2 for 1 cocktails", body: "Every Friday" } }),
+      await send({ type: "event", payload: { title: "Quiz night", startsAt: "8pm", onDate } }),
+      await send({ type: "correction", payload: { field: "Guinness, pint", body: "£4.00" } }),
+      await send({ type: "response", payload: { body: "Thanks for coming in." } }),
+    ];
+    expect(deal.status).toBe("accepted");
+    expect((await POST(req({ venueId: "v1", type: "offer", payload: {
+      title: "Last week", body: "Already over", onDate: londonDayKey(Date.now() - 7 * 86_400_000),
+    } }))).status).toBe(400);
+    for (const proposal of held) expect(proposal.status).toBe("pending");
+    expect(await shown()).toEqual([deal.id]);
+
+    const queue = await (await GET(withAdmin(get("?status=pending")))).json();
+    expect(queue.proposals.map((proposal: { id: string }) => proposal.id).sort()).toEqual([deal, ...held].map((proposal) => proposal.id).sort());
+    expect((await POST(withAdmin(req({ action: "decline", id: deal.id, note: "  " })))).status).toBe(400);
+    expect(await shown()).toEqual([deal.id]);
+    expect((await POST(withAdmin(req({ action: "decline", id: deal.id, note: "Not a real deal" })))).status).toBe(200);
+    expect(await shown()).toEqual([]);
+    const after = await (await GET(withAdmin(get("?status=pending")))).json();
+    expect(after.proposals).toHaveLength(held.length);
   });
 });

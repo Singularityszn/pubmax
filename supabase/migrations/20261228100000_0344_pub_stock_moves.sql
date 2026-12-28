@@ -136,7 +136,9 @@ create trigger pub_stock_lines_key_changed after update on public.pub_stock_line
 -- on the next try, whatever moved since. So an answer of 0 always means that
 -- nothing was saved. A line that became another product lost its moves and
 -- their keys: a key sent again after that is a new count.
--- A SALE DOES NOT MAKE A COUNT STALE. Every drink on a tab is a sale on its
+-- A first count from a sheet (p_only_uncounted and p_seen = 0) requires
+-- an untouched line, including sales. Check this while holding the line lock.
+-- A SALE DOES NOT MAKE A MANUAL COUNT STALE. Every drink on a tab is a sale on its
 -- line, so on a busy line a move lands after each drink, and a count that a
 -- sale refused could never be saved during service. A count is what the
 -- person saw in the cellar: it books over the sales before it, as any count
@@ -168,7 +170,7 @@ begin
   if p_only_uncounted and v_counted then
     return -1;
   end if;
-  if p_seen is not null and exists (select 1 from public.pub_stock_moves m where m.line_id = p_line_id and m.seq > p_seen and m.kind <> 'sale') then
+  if p_seen is not null and exists (select 1 from public.pub_stock_moves m where m.line_id = p_line_id and m.seq > p_seen and (p_only_uncounted or m.kind <> 'sale')) then
     return 0;
   end if;
   insert into public.pub_stock_moves (line_id, written_by, kind, tenths, key)
@@ -199,17 +201,17 @@ begin
     return 0;
   end if;
   -- Each line a move may go to, locked in one order, so two requests never wait on each other.
-  perform 1 from public.pub_stock_lines s
+  with locked as materialized (
+    select s.id, s.line_key, s.counted_at, s.created_at from public.pub_stock_lines s
     where s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
       and exists (select 1 from jsonb_array_elements(p_moves) as m(move)
         where s.line_key = m.move->>'line_key' and (m.move->>'line_id' is null or s.id::text = m.move->>'line_id'))
-    order by s.id for update;
-  with wanted as materialized (
+    order by s.id for update
+  ), wanted as materialized (
     select distinct on (m.place) s.id as line_id, m.move, m.place
     from jsonb_array_elements(p_moves) with ordinality as m(move, place)
-    join public.pub_stock_lines s
-      on s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
-      and s.line_key = m.move->>'line_key' and (m.move->>'line_id' is null or s.id::text = m.move->>'line_id')
+    join locked s
+      on s.line_key = m.move->>'line_key' and (m.move->>'line_id' is null or s.id::text = m.move->>'line_id')
     where m.move->>'kind' <> 'count'
     order by m.place, s.counted_at desc nulls last, s.created_at, s.id
   ), booked as (
@@ -231,12 +233,14 @@ end $$;
 -- for it. Each drink on a tab is a move, so a sum for such a line would walk
 -- its whole record on every read of the list and then be dropped.
 create function public.pub_stock_moved(p_venue_ids text[], p_writers uuid[])
-returns table (line_id uuid, count_tenths integer, counted_at timestamptz, moved numeric, last_move bigint)
+returns table (line_id uuid, count_tenths integer, counted_at timestamptz, moved numeric, last_move bigint,
+  name text, supplier text, pack text, par_tenths integer, tied boolean)
 language sql stable set search_path = '' as $$
   select s.id, s.count_tenths, s.counted_at,
     case when s.count_tenths is null then 0 else coalesce((select sum(m.tenths) from public.pub_stock_moves m
       where m.line_id = s.id and m.kind <> 'count' and m.seq > coalesce(s.counted_seq, 0)), 0) end,
-    coalesce((select max(m.seq) from public.pub_stock_moves m where m.line_id = s.id), 0)
+    coalesce((select max(m.seq) from public.pub_stock_moves m where m.line_id = s.id), 0),
+    s.name, s.supplier, s.pack, s.par_tenths, s.tied
   from public.pub_stock_lines s
   where s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
 $$;

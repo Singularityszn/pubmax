@@ -12,7 +12,7 @@ import { useFocusHome } from "@/components/business/useFocusHome";
 import { useStockCounts } from "@/components/business/useStockCounts";
 import { useStockLoop } from "@/components/business/useStockLoop";
 import { Button } from "@/components/ui/button";
-import { formatTenths, stockLineKey, STOCK_LINES_MAX, type BusinessStock as Stock, type StockLine } from "@/lib/pubStock";
+import { formatTenths, stockLineKey, STOCK_LINES_MAX, STOCK_TENTHS_MAX, type BusinessStock as Stock, type StockLine } from "@/lib/pubStock";
 
 import "./stock.css";
 
@@ -90,11 +90,13 @@ function StockCount({ counts, onTap, onRetry, reloading, around, orders }: {
           const body = (
             <>
               <p>{line.pack} · Par {formatTenths(line.parTenths)}{counted ? "" : " · Not counted"}</p>
+              {count > STOCK_TENTHS_MAX ? <p role="status">{formatTenths(count)} packs. You can count up to 999 packs.</p> : <>
               <StockStepper label="Full" value={String(Math.floor(count / 10))} fewer={`One fewer ${line.name}`} more={`One more ${line.name}`}
                 atFloor={count < 10} onStep={(by) => onTap(line.id, by * 10)} />
               <StockStepper label="Tenths" value={`.${count % 10}`} fewer={`A tenth less ${line.name}`} more={`A tenth more ${line.name}`}
                 atFloor={count === 0 && counted} onStep={(by) => onTap(line.id, by)} />
-              {state.failed ? <p role="alert">That count did not save. <button type="button" className="businessLink" onClick={() => onRetry(line.id)}>Retry</button></p>
+              </>}
+              {state.failed ? <p role="alert">We could not confirm this count. <button type="button" className="businessLink" onClick={() => onRetry(line.id)}>Retry</button></p>
                 : state.moved ? <p role="alert">That count did not save. Tap again.</p> : null}
             </>
           );

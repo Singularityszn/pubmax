@@ -69,6 +69,7 @@ create table public.pub_supplier_orders (
   sent_at timestamptz,
   closed_at timestamptz,
   check (status <> 'draft' or sent_at is null),
+  check (status <> 'sent' or sent_at is not null),
   check ((status in ('received', 'cancelled')) = (closed_at is not null))
 );
 create index pub_supplier_orders_venue_idx on public.pub_supplier_orders (venue_id, status, created_at desc);
@@ -80,6 +81,22 @@ create policy pub_supplier_orders_client_deny on public.pub_supplier_orders
   as restrictive for all to anon, authenticated using (false) with check (false);
 revoke all on public.pub_supplier_orders from public, anon, authenticated, service_role;
 grant select on public.pub_supplier_orders to service_role;
+
+-- Both lists share a snapshot. Reinstating a former operator can reveal more
+-- open orders than the limit on new drafts, so only closed orders are capped.
+create function public.pub_orders_for_stock(p_venue_ids text[], p_writers uuid[], p_closed integer)
+returns setof public.pub_supplier_orders
+language sql stable security invoker set search_path = '' as $$
+  select * from public.pub_supplier_orders
+    where venue_id = any(p_venue_ids) and written_by = any(p_writers) and closed_at is null
+  union all
+  (select * from public.pub_supplier_orders
+    where venue_id = any(p_venue_ids) and written_by = any(p_writers) and closed_at is not null
+    order by closed_at desc, id limit greatest(p_closed, 0))
+  order by closed_at desc nulls first, created_at desc, id
+$$;
+revoke all on function public.pub_orders_for_stock(text[], uuid[], integer) from public, anon, authenticated;
+grant execute on function public.pub_orders_for_stock(text[], uuid[], integer) to service_role;
 
 -- The one way to save an order. A pub keeps at most `p_max_open` orders that
 -- are not received or cancelled, and 20 when no limit is given. `p_key` names
@@ -188,18 +205,14 @@ begin
   end if;
 
   if p_to = 'received' then
-    -- A stock line changes one request at a time (0344): each line a delivery may go to is locked first, in one order.
-    perform 1 from public.pub_stock_lines s
-      where s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
-        and s.line_key in (select l.line->>'line_key' from jsonb_array_elements(v_lines) as l(line))
-      order by s.id for update;
-    insert into public.pub_stock_moves (line_id, written_by, kind, tenths, order_id, key)
-      select distinct on (l.place) s.id, p_written_by, 'delivery', (l.line->>'received')::integer * 10, v_order.id, 'order:' || v_order.id
-      from jsonb_array_elements(v_lines) with ordinality as l(line, place)
-      join public.pub_stock_lines s
-        on s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers) and s.line_key = l.line->>'line_key'
+    -- The stock ledger selects and books the locked lines in one statement.
+    perform public.append_pub_stock_moves(p_venue_id, p_venue_ids, p_writers, p_written_by, (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'line_key', l.line->>'line_key', 'kind', 'delivery', 'tenths', (l.line->>'received')::integer * 10,
+        'order_id', v_order.id, 'key', 'order:' || v_order.id
+      )), '[]'::jsonb) from jsonb_array_elements(v_lines) as l(line)
       where (l.line->>'received')::integer > 0
-      order by l.place, s.counted_at desc nulls last, s.created_at, s.id;
+    ));
   end if;
 
   update public.pub_supplier_orders o set
@@ -220,6 +233,7 @@ do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'posthog_reader') then
     revoke all on public.pub_supplier_orders from posthog_reader;
+    revoke all on function public.pub_orders_for_stock(text[], uuid[], integer) from posthog_reader;
     revoke all on function public.pub_order_packs(jsonb, integer) from posthog_reader;
     revoke all on function public.pub_supplier_order_lines_ok(jsonb) from posthog_reader;
     revoke all on function public.add_pub_supplier_order(text, text[], uuid[], uuid, text, jsonb, text, integer) from posthog_reader;

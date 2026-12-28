@@ -22,7 +22,7 @@ import "server-only";
 import { randomUUID } from "crypto";
 
 import {
-  canMoveOrder, isOpenOrder, receivesEveryLine, SUPPLIER_ORDERS_CLOSED_SHOWN, SUPPLIER_ORDERS_OPEN_MAX,
+  isOpenOrder, orderTransition, SUPPLIER_ORDERS_CLOSED_SHOWN, SUPPLIER_ORDERS_OPEN_MAX,
   type OrderLine, type OrderStatus, type SupplierOrder,
 } from "@/lib/pubOrders";
 import { pubRows, visible } from "@/lib/pubRows.server";
@@ -66,23 +66,25 @@ function shown(orders: readonly SupplierOrder[]): SupplierOrder[] {
 type Held = SupplierOrder & { venueId: string; writtenBy: string; key: string };
 let held: Held[] = [];
 
-async function seenOrders(venueId: string): Promise<Held[]> {
-  const { ids, writers } = await pubRows(venueId);
+function seenOrders({ ids, writers }: Awaited<ReturnType<typeof pubRows>>): Held[] {
   return held.filter((row) => ids.includes(row.venueId) && writers.includes(row.writtenBy));
 }
 
+// The stock write can yield. Keep a second change to this order behind it until it commits or fails.
+const pending = new Map<string, Promise<OrderChange>>();
+
 const memoryStore: PubOrdersStore = {
   async list(venueId) {
-    return shown((await seenOrders(venueId)).map(({ id, supplier, status, lines, revision, createdAt, sentAt, closedAt }) =>
+    return shown(seenOrders(await pubRows(venueId)).map(({ id, supplier, status, lines, revision, createdAt, sentAt, closedAt }) =>
       ({ id, supplier, status, lines: lines.map((line) => ({ ...line })), revision, createdAt, sentAt, closedAt })));
   },
   async saved(venueId, key) {
-    return (await seenOrders(venueId)).find((row) => row.key === key)?.id ?? null;
+    return seenOrders(await pubRows(venueId)).find((row) => row.key === key)?.id ?? null;
   },
   async create(venueId, accountId, supplier, lines, key) {
-    const { writers } = await pubRows(venueId);
-    if (!writers.includes(accountId)) return null;
-    const seen = await seenOrders(venueId);
+    const pub = await pubRows(venueId);
+    if (!pub.writers.includes(accountId)) return null;
+    const seen = seenOrders(pub);
     const sameAttempt = seen.find((row) => row.key === key);
     if (sameAttempt) return sameAttempt.id;
     if (seen.filter((row) => isOpenOrder(row.status)).length >= SUPPLIER_ORDERS_OPEN_MAX) return null;
@@ -94,26 +96,27 @@ const memoryStore: PubOrdersStore = {
     return id;
   },
   async move(venueId, accountId, id, to, revision, received) {
-    const { writers } = await pubRows(venueId);
-    const order = writers.includes(accountId) ? (await seenOrders(venueId)).find((row) => row.id === id) : undefined;
-    if (!order) return "missing";
-    // The order's lines with what arrived. Null when the receive does not name every line.
-    const lines = to !== "received" ? order.lines
-      : received && receivesEveryLine(order, received) ? order.lines.map((line) => ({ ...line, received: received[line.lineKey] ?? 0 })) : null;
-    // The same change sent again after it saved answers the same and changes nothing.
-    const sameAgain = order.status === to && order.revision - 1 === revision
-      && lines !== null && lines.every((line, index) => line.received === order.lines[index]?.received);
-    if (sameAgain) return "saved";
-    if (order.revision !== revision || !canMoveOrder(order.status, to)) return "conflict";
-    if (!lines) return "invalid";
-    const now = new Date().toISOString();
-    if (to === "received") {
-      order.lines = lines;
-      await pubStockStore().move(venueId, accountId, lines.filter((line) => line.received)
-        .map((line) => ({ lineKey: line.lineKey, kind: "delivery", tenths: (line.received ?? 0) * 10, orderId: order.id, key: `order:${order.id}` })));
+    const previous = pending.get(id);
+    const change = async (): Promise<OrderChange> => {
+      const pub = await pubRows(venueId);
+      const order = pub.writers.includes(accountId) ? seenOrders(pub).find((row) => row.id === id) : undefined;
+      if (!order) return "missing";
+      const result = orderTransition(order, to, revision, received, new Date().toISOString());
+      if (result.kind !== "change") return result.kind;
+      if (to === "received") {
+        await pubStockStore().move(venueId, accountId, result.next.lines.filter((line) => line.received)
+          .map((line) => ({ lineKey: line.lineKey, kind: "delivery", tenths: line.received! * 10, orderId: order.id, key: `order:${order.id}` })));
+      }
+      Object.assign(order, result.next);
+      return "saved";
+    };
+    const current = previous ? previous.then(change, change) : change();
+    pending.set(id, current);
+    try {
+      return await current;
+    } finally {
+      if (pending.get(id) === current) pending.delete(id);
     }
-    Object.assign(order, { status: to, revision: order.revision + 1, sentAt: to === "sent" ? now : order.sentAt, closedAt: to === "sent" ? null : now });
-    return "saved";
   },
 };
 
@@ -131,21 +134,20 @@ function order(row: Row): SupplierOrder {
     createdAt: row.created_at, sentAt: row.sent_at, closedAt: row.closed_at,
   };
 }
-function rows<T>({ data, error }: { data: T[] | null; error: { message: string } | null }): T[] {
-  if (error) throw new Error(error.message);
+function rows<T>({ data, error }: { data: T[] | null; error: { message: string; code?: string } | null }): T[] {
+  if (error) throw Object.assign(new Error(error.message), { code: error.code });
   return data ?? [];
 }
 
 const durableStore: PubOrdersStore = {
   async list(venueId) {
-    const pub = await pubRows(venueId);
-    const from = () => visible(admin().from("pub_supplier_orders").select(COLUMNS), pub);
-    const [open, closed] = await Promise.all([
-      // The database holds a pub to SUPPLIER_ORDERS_OPEN_MAX open orders, so this read leaves none out.
-      from().in("status", ["draft", "sent"]).order("created_at", { ascending: false }).limit(SUPPLIER_ORDERS_OPEN_MAX),
-      from().in("status", ["received", "cancelled"]).order("closed_at", { ascending: false }).limit(SUPPLIER_ORDERS_CLOSED_SHOWN),
-    ]);
-    return shown([...rows(open), ...rows(closed)].map((row) => order(row as Row)));
+    const { ids, writers } = await pubRows(venueId);
+    const result = await admin().rpc("pub_orders_for_stock", {
+      p_venue_ids: ids, p_writers: writers, p_closed: SUPPLIER_ORDERS_CLOSED_SHOWN,
+    }).select(COLUMNS);
+    if (result.error) throw Object.assign(new Error(result.error.message), { code: result.error.code });
+    if (!Array.isArray(result.data)) throw new Error("Expected a list of supplier orders.");
+    return result.data.map((row) => order(row as Row));
   },
   async saved(venueId, key) {
     return rows<{ id: string }>(await visible(admin().from("pub_supplier_orders").select("id").eq("key", key), await pubRows(venueId)).limit(1))[0]?.id ?? null;

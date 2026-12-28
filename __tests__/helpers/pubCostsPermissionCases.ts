@@ -165,6 +165,31 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       runs(BOB, "revoked");
       runs(ALICE, "verified");
       expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([{ id: hers[0]!.id, name: "Zed stout", countTenths: 30, onHandTenths: 25 }]);
+
+      // A sheet adds the line she does not hold, with its count as a move on the record. The line she holds stays as it is.
+      const { POST: bring } = await import("@/app/api/business/import/route");
+      const text = "Item\tSupplier\tPack\tPar\tIn stock\nZed stout\tZed & Hart\t11 gal keg\t2\t3\nZed porter\tZed & Hart\t11 gal keg\t2\t2.5";
+      const brought = await bring(request("/api/business/import", { bearer: actors.BEARER_ALICE, method: "POST", body: { venueId: PUB, kind: "stock", text, confirm: true } }));
+      expect(brought.status).toBe(201);
+      expect(await brought.json()).toMatchObject({ saved: { added: 1, alreadyThere: 1, refused: 0, unfinished: false } });
+      expect((await read(actors.BEARER_ALICE)).lines).toMatchObject([
+        { name: "Zed porter", countTenths: 25, onHandTenths: 25 }, { name: "Zed stout", countTenths: 30, onHandTenths: 25 },
+      ]);
+      expect(truth(`select string_agg(m.kind || ':' || m.tenths::integer, ',' order by m.seq) from public.pub_stock_moves m
+        join public.pub_stock_lines s on s.id = m.line_id where s.venue_id = '${PUB}' and s.name = 'Zed porter'`)).toBe("count:25");
+
+      // Export crosses the PostgREST page boundary and keeps the precision of each sale.
+      truth(`insert into public.pub_stock_moves (line_id, written_by, kind, tenths, key)
+        select s.id, '${ALICE}', 'sale', -0.113636, 'tab:porter:' || n
+        from public.pub_stock_lines s cross join generate_series(1, 1000) n
+        where s.venue_id = '${PUB}' and s.name = 'Zed porter'`);
+      const { GET: download } = await import("@/app/api/business/export/route");
+      const history = await download(request(`/api/business/export?venueId=${PUB}&sheet=history`, { bearer: actors.BEARER_ALICE }));
+      expect(history.status).toBe(200);
+      const porter = (await history.text()).split("\r\n").filter((row) => row.includes(",Zed porter,"));
+      expect(porter).toHaveLength(1001);
+      expect(porter[0]).toContain(",Sale,,,0.0113636,");
+      expect(porter.at(-1)).toContain(",Count,2.5,");
     });
 
     it("shows the later operator none of the earlier operator's supplier orders, and receives an order into stock once under two requests at once", async () => {
@@ -181,10 +206,9 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       const send = (bearer: string, method: "POST" | "PATCH", body: Record<string, unknown>) =>
         (method === "POST" ? POST : PATCH)(request(orders, { bearer, method, body: { venueId: PUB, ...body } }));
       const held = async (bearer: string) => ((await (await stock.GET(request(`/api/business/stock?venueId=${PUB}`, { bearer }))).json()) as
-        { lines: { id: string; onHandTenths: number | null }[] }).lines;
+        { lines: { id: string; name: string; onHandTenths: number | null }[] }).lines;
 
-      // Alice runs the pub again. Her one line holds 2.5 packs.
-      const [line] = await held(actors.BEARER_ALICE);
+      const line = (await held(actors.BEARER_ALICE)).find((row) => row.name === "Zed stout");
       expect(line).toMatchObject({ onHandTenths: 25 });
       // The save goes out twice at once with one key. Both answer the same order, and the pub holds one.
       const order = { supplier: "Zed & Hart", lines: [{ id: line!.id, packs: 2 }], key: "zed-order-0001" };
@@ -201,8 +225,14 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       const his = await read(actors.BEARER_BOB);
       expect(his.text).not.toMatch(/zed/i);
       expect(his.orders).toEqual([]);
-      expect((await send(actors.BEARER_BOB, "PATCH", { id, revision: 2, status: "cancelled" })).status).toBe(400);
-      expect((await send(actors.BEARER_BOB, "PATCH", { id, revision: 2, received })).status).toBe(400);
+      for (const change of [{ status: "cancelled" }, { received }]) {
+        const denied = await send(actors.BEARER_BOB, "PATCH", { id, revision: 2, ...change });
+        const missing = await send(actors.BEARER_BOB, "PATCH", { id: "00000000-0000-4000-8000-000000000000", revision: 2, ...change });
+        expect([denied.status, missing.status]).toEqual([400, 400]);
+        const text = await denied.text();
+        expect(text).not.toMatch(/zed/i);
+        expect(text).toBe(await missing.text());
+      }
       expect(truth(`select status || ':' || revision from public.pub_supplier_orders where id = '${id}'`)).toBe("sent:2");
 
       runs(BOB, "revoked");
@@ -211,11 +241,11 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       const twice = await Promise.all([0, 1].map(() => send(actors.BEARER_ALICE, "PATCH", { id, revision: 2, received })));
       expect(twice.map((response) => response.status)).toEqual([200, 200]);
       expect(truth(`select count(*) from public.pub_stock_moves where order_id = '${id}'`)).toBe("1");
-      expect(await held(actors.BEARER_ALICE)).toMatchObject([{ onHandTenths: 45 }]);
+      expect((await held(actors.BEARER_ALICE)).find((row) => row.id === line!.id)?.onHandTenths).toBe(45);
       // Another amount for the same order is a second receive, and it is refused.
       const other = await send(actors.BEARER_ALICE, "PATCH", { id, revision: 2, received: [{ ...received[0]!, packs: 1 }] });
       expect(other.status).toBe(409);
-      expect(await held(actors.BEARER_ALICE)).toMatchObject([{ onHandTenths: 45 }]);
+      expect((await held(actors.BEARER_ALICE)).find((row) => row.id === line!.id)?.onHandTenths).toBe(45);
       expect((await read(actors.BEARER_ALICE)).orders).toMatchObject([{ id, status: "received", revision: 3, lines: [{ ordered: 2, received: 2 }] }]);
     });
 

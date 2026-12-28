@@ -422,6 +422,9 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     const line = pg.sql(asServiceRole("select id from public.pub_stock_lines where name = 'Mild'"));
     const mild = () => pg.sql(asServiceRole(`select coalesce(count_tenths::text, 'none') || ':' || trim_scale(moved) || ':' || (last_move = (select max(seq) from public.pub_stock_moves where line_id = '${line}'))
       from public.pub_stock_moved(array['${PUB}'], array['${STAFF}']::uuid[]) where line_id = '${line}'`));
+    // A sheet can only initialise an untouched line. A sale still allows a manual count.
+    expect(pg.sql(append([{ line_id: line, line_key: "mild|11 gal keg", kind: "sale", tenths: -0.5 }]))).toBe("1");
+    expect(pg.sql(count(line, 15, STAFF, [STAFF], 0, true))).toBe("0");
     // Two kegs arrive before the first count. The line has no figure, so nothing is summed. Its newest move still reads.
     expect(pg.sql(append([{ line_id: line, line_key: "mild|11 gal keg", kind: "delivery", tenths: 20 }]))).toBe("1");
     expect(mild()).toBe("none:0:true");
@@ -462,6 +465,15 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(pg.sql(order([STOUT], STAFF, TEAM, 1))).toBe("");
     for (let open = 1; open < 20; open += 1) expect(pg.sql(order([STOUT], STAFF, TEAM, null))).toMatch(/^[0-9a-f-]{36}$/);
     expect(pg.sql(order([STOUT], STAFF, TEAM, null))).toBe("");
+    // Staff can return with older orders. The admission limit must never hide them.
+    const returning = pg.sql(order([MILD], CELLAR, [CELLAR]));
+    const listed = (writers: string[], closed: number) => pg.sql(asServiceRole(
+      `select count(*) from public.pub_orders_for_stock(array['${PUB}'], ${writersOf(writers)}, ${closed})`));
+    expect(listed([STAFF], 0)).toBe("20");
+    expect(listed(TEAM, 0)).toBe("21");
+    expect(pg.sql(moveOrder(returning, "cancelled", 1))).toBe("saved");
+    expect(listed(TEAM, 0)).toBe("20");
+    expect(listed(TEAM, 1)).toBe("21");
     pg.sql(`delete from public.pub_supplier_orders where id <> '${id}'`);
 
     // One server saves an order and has not committed it. Another sends the same attempt with the pub's ids in the other order.
@@ -616,6 +628,45 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     // The line takes a new count, and its record starts from there.
     expect(Number(pg.sql(count(kept, 10)))).toBeGreaterThan(0);
     expect(holds([STAFF])).toBe(10);
+  });
+
+  it("books only lines locked when the delivery began", async () => {
+    pg.sql(add(["First"], STAFF, [STAFF]));
+    const first = await hold("select id from public.pub_stock_lines where name = 'First' for update", "service_role", "commit", pg);
+    const delivery = pg.sqlAsync(`set application_name = 'delivery_waits'; ${append([
+      { line_key: "first|11 gal keg", kind: "delivery", tenths: 10 },
+      { line_key: "second|11 gal keg", kind: "delivery", tenths: 10 },
+    ])}`);
+    void delivery.catch(() => {});
+    try {
+      await postgresPoll(() => pg.sqlAsync(`select exists(select 1 from pg_stat_activity
+        where application_name = 'delivery_waits' and wait_event_type = 'Lock' and cardinality(pg_blocking_pids(pid)) > 0)`)).toBe("t");
+      expect(pg.sql(add(["Second"], STAFF, [STAFF]))).toBe("1");
+    } finally {
+      await first.finish();
+    }
+    const booked = await delivery;
+    pg.sql("delete from public.pub_stock_lines where name in ('First', 'Second')");
+    expect(booked).toBe("1");
+  });
+
+  it("receives an order only onto lines locked when the delivery began", async () => {
+    const lines = ["First", "Second"].map((name) => ({ ...STOUT, name, line_key: name.toLowerCase() + "|11 gal keg" }));
+    const id = pg.sql(order(lines, STAFF, [STAFF]));
+    pg.sql(add(["First"], STAFF, [STAFF]));
+    const first = await hold("select id from public.pub_stock_lines where name = 'First' for update", "service_role", "commit", pg);
+    const delivery = pg.sqlAsync(`set application_name = 'receipt_waits'; ${moveOrder(id, "received", 1,
+      { "first|11 gal keg": 2, "second|11 gal keg": 1 }, STAFF, [STAFF])}`);
+    void delivery.catch(() => {});
+    try {
+      await postgresPoll(() => pg.sqlAsync(`select exists(select 1 from pg_stat_activity
+        where application_name = 'receipt_waits' and wait_event_type = 'Lock' and cardinality(pg_blocking_pids(pid)) > 0)`)).toBe("t");
+      expect(pg.sql(add(["Second"], STAFF, [STAFF]))).toBe("1");
+    } finally {
+      await first.finish();
+    }
+    expect(await delivery).toBe("saved");
+    expect(pg.sql(`select s.name from public.pub_stock_moves m join public.pub_stock_lines s on s.id = m.line_id where m.order_id = '${id}'`)).toBe("First");
   });
 
   it("rolls back to a database the store reads as not ready, and applies again", async () => {

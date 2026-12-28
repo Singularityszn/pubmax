@@ -47,6 +47,7 @@ function resolveOrFail(opts: ResolveOptions) {
     planId: PLAN_ID,
     state: planState(),
     seatLookup: opts.lookup,
+    accountless: "plan-read",
   });
 }
 

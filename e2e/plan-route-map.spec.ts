@@ -30,6 +30,7 @@ async function openSavedPlan(page: Page, planUrl: string) {
 async function lockedPlanMap(page: Page) {
   const mapCard = page.locator(".planRouteMiniMap--clickable");
   await expect(mapCard).toBeVisible();
+  await mapCard.scrollIntoViewIfNeeded();
   await expect(page.locator(".planRouteMiniMap__canvas.maplibreMap")).toBeVisible();
   await expect(page.locator(".planRouteMiniMap__canvas .maplibregl-canvas")).toBeVisible();
   // An open credit panel covers the last stop.

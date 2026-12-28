@@ -53,6 +53,7 @@ export async function changeOrder(
   venueId: string, accountId: string, id: string, revision: number, change: { status?: unknown; received?: unknown },
 ): Promise<OrderChange> {
   if (change.received !== undefined) {
+    if (change.status !== undefined) return "invalid";
     const received = cleanReceived(change.received);
     return received ? pubOrdersStore().move(venueId, accountId, id, "received", revision, received) : "invalid";
   }

@@ -31,7 +31,12 @@ function invoiceFrom(proposals: InvoiceProposal[]): Invoice {
 }
 
 /** Photograph an invoice, check each line it read, then save. Nothing is saved before that. */
-export default function InvoiceCosts({ venueId, currency, onSaved }: { venueId: string; currency: PriceCurrency; onSaved: () => void }) {
+export default function InvoiceCosts({ venueId, currency, onSaved, onSheet, sheetLink }: {
+  venueId: string; currency: PriceCurrency; onSaved: () => void;
+  /** Opens the way in for a whole sheet of costs. */
+  onSheet: () => void;
+  sheetLink: (button: HTMLButtonElement | null) => void;
+}) {
   const picker = useRef<HTMLInputElement>(null);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -96,6 +101,7 @@ export default function InvoiceCosts({ venueId, currency, onSaved }: { venueId: 
         <button type="button" className="businessLink" disabled={busy} onClick={() => { setError(null); setInvoice({ supplier: "", invoiceDate: "", today: londonDayKey(Date.now()), lines: [blank("typed-1")] }); }}>
           Type a cost
         </button>
+        <button type="button" className="businessLink" disabled={busy} ref={sheetLink} onClick={onSheet}>Bring in a sheet</button>
         {error ? <p role="alert">{error}</p> : <p>An AI model reads the photo. We do not keep it.</p>}
       </div>
     );

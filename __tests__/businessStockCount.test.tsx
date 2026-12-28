@@ -97,7 +97,7 @@ it("sends a count with no answer again only on Retry, with the same key, and nev
   await pause();
   // The server saved 3.1 as move 6. The answer never arrived.
   await answer(sent("PATCH")[0]!, null);
-  expect(alerts()).toEqual(["That count did not save. Retry"]);
+  expect(alerts()).toEqual(["We could not confirm this count. Retry"]);
   // Nothing goes again by itself.
   await pause();
   expect(sent("PATCH")).toHaveLength(1);
@@ -169,11 +169,11 @@ it("keeps the screen, each count that is not saved and each Retry when a read fa
   await answer(sent("GET")[3]!, json(503, {}));
   expect(told()).toBe(true);
   expect(figure()).toBe("3.1");
-  expect(alerts()).toEqual(["That count did not save. Retry", "That count did not save. Retry"]);
+  expect(alerts()).toEqual(["We could not confirm this count. Retry", "We could not confirm this count. Retry"]);
   // The read that works brings the line as it is now. The count of the old product is dropped, and the other count keeps its Retry.
   await show();
   await answer(sent("GET")[4]!, list(LINE, { ...STOUT, name: "Porter", countTenths: null, countedAt: null, onHandTenths: null, lastMove: 0 }));
-  expect(alerts()).toEqual(["That count did not save. Retry", "That count did not save. Tap again."]);
+  expect(alerts()).toEqual(["We could not confirm this count. Retry", "That count did not save. Tap again."]);
   await press("Retry");
   await answer(sent("PATCH")[2]!, json(200, { line: held(31, 6) }));
   expect(alerts()).toEqual(["That count did not save. Tap again."]);
@@ -353,4 +353,17 @@ it("adds nothing itself when an order arrives, and shows what the read brings", 
   expect(sent("GET")).toHaveLength(reads + 1);
   await answer(sent("GET").at(-1)!, list(held(50, 6), STOUT));
   expect(figure()).toBe("5.0");
+});
+
+it("does not send a pending count as the next operator on the same device", async () => {
+  const { setProviderIdentity } = await import("@/lib/authProviderRevision");
+  await tap("A tenth more Guinness");
+  try {
+    setProviderIdentity("supabase", "next-operator");
+    await act(async () => { root.unmount(); });
+    root = createRoot(node);
+    expect(sent("PATCH")).toHaveLength(0);
+  } finally {
+    setProviderIdentity("supabase", null);
+  }
 });
