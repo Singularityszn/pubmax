@@ -2,7 +2,7 @@ import { beerPintServing, effectiveBeerServing } from "@/lib/beerPintServing";
 import { comparisonBeerName } from "@/lib/beers";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import type { DrinkCategory } from "@/lib/drinks";
-import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
+import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory } from "@/lib/drinks";
 import { isRecord } from "@/lib/isRecord";
 import { priceStandingFor } from "@/lib/priceTier";
 import { observationOrderOf } from "@/lib/priceObservationDate";
@@ -234,6 +234,25 @@ export function comparisonEvidenceEligible(evidence: PubComparisonEvidence): boo
   } }).standing === "listed";
 }
 
+function evidenceOrder(a: PubComparisonEvidence, b: PubComparisonEvidence) {
+  return Number(b.eligible) - Number(a.eligible)
+    || observationOrderOf(b.date) - observationOrderOf(a.date)
+    || a.pricePence - b.pricePence;
+}
+
+export function currentComparisonPrices(rows: readonly PubComparisonEvidence[]) {
+  const prices = new Map<string, PubComparisonEvidence>();
+  for (const row of rows) {
+    if (!row.eligible) continue;
+    const serving = comparisonCatalogueServing(row);
+    if (!serving) continue;
+    const key = comparisonDrinkKey({ ...row, serving });
+    const previous = prices.get(key);
+    if (!previous || evidenceOrder(row, previous) < 0) prices.set(key, row);
+  }
+  return [...prices.values()].sort((a, b) => a.pricePence - b.pricePence);
+}
+
 function compareItem(requested: PubComparisonOrderLine, venue: PubComparisonVenueInput): PubComparisonItem {
   const label = comparisonLabelKey(requested.category, requested.drinkLabel);
   const sameDrink = venue.evidence.filter((row) => row.category === requested.category
@@ -241,9 +260,7 @@ function compareItem(requested: PubComparisonOrderLine, venue: PubComparisonVenu
   const exact = sameDrink.map((row) => ({ ...row, serving: evidenceServing(row) }))
     .filter((row) => row.serving !== null && comparisonServingKey(row) === comparisonServingKey(requested))
     .map((row) => ({ ...row, eligible: comparisonEvidenceEligible(row) }))
-    .sort((a, b) => Number(b.eligible) - Number(a.eligible)
-      || observationOrderOf(b.date) - observationOrderOf(a.date)
-      || a.pricePence - b.pricePence);
+    .sort(evidenceOrder);
   const evidence = exact[0] ?? null;
   if (evidence?.eligible) return { requested, status: "matched", evidence, reason: null, lineTotalPence: evidence.pricePence * requested.quantity };
   let reason = "This drink is not recorded for this pub.";
@@ -302,4 +319,40 @@ export function comparisonCatalogueDrinks(venues: readonly PubComparisonVenueInp
     if (!drinks.has(key)) drinks.set(key, { ...drink, key });
   }
   return [...drinks.values()].sort((a, b) => a.category.localeCompare(b.category) || a.drinkLabel.localeCompare(b.drinkLabel) || a.serving.localeCompare(b.serving));
+}
+
+/** Fewer pubs than this is not a comparison, so the screen shows none. */
+const NEARBY_PRICES_MIN_PUBS = 3;
+export type NearbyDrinkPrice = { field: string; pubs: number; middlePence: number };
+
+function middle(sorted: readonly number[]): number {
+  const half = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[half]! : Math.round((sorted[half - 1]! + sorted[half]!) / 2);
+}
+
+/**
+ * For each of a pub's own drinks ("Guinness, pint"): how many of the other pubs list the same
+ * drink in the same serving, and the middle of their prices. Only eligible listed evidence counts,
+ * so an estimate is never in it. A drink is read as one category, the one most pubs list it under.
+ */
+export function nearbyDrinkPrices(fields: readonly string[], venues: readonly PubComparisonVenueInput[]): NearbyDrinkPrice[] {
+  const listed = venues.map((venue) => new Set(venue.evidence.map((row) => `${row.category}\n${comparisonLabelKey(row.category, row.drinkLabel)}`)));
+  return fields.flatMap((field) => {
+    const cut = field.lastIndexOf(",");
+    const drinkLabel = field.slice(0, Math.max(cut, 0)).trim();
+    const serving = field.slice(cut + 1).trim();
+    if (!drinkLabel || !serving) return [];
+    let best: number[] = [];
+    for (const category of DRINK_CATEGORIES) {
+      const label = `${category}\n${comparisonLabelKey(category, drinkLabel)}`;
+      const prices = venues.flatMap((venue, index) => {
+        if (!listed[index]!.has(label)) return [];
+        const { lineTotalPence } = compareItem({ category, drinkLabel, serving, quantity: 1 }, venue);
+        return lineTotalPence === null ? [] : [lineTotalPence];
+      });
+      if (prices.length > best.length) best = prices;
+    }
+    if (best.length < NEARBY_PRICES_MIN_PUBS) return [];
+    return [{ field, pubs: best.length, middlePence: middle(best.sort((a, b) => a - b)) }];
+  });
 }

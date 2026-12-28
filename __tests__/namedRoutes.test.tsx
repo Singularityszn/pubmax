@@ -29,6 +29,21 @@ function venue(id: string, longitude: number, latitude: number): Venue {
 }
 
 describe("named route pages", () => {
+  it("keeps the map listing together and never substitutes a legacy price for a missing pin", () => {
+    const slug = "wapping-riverside";
+    const id = curatedCrawlById("riverside-heritage")!.venueIds[0]!;
+    const record = dataset.find((pub) => pub.id === id)!;
+    const pin = {
+      cheapestPrice: 7.5, cheapestPint: "Pale Ale", measure: "pint",
+      priceSource: "Pub menu", priceObservedAt: "2026-12-07",
+    };
+    const route = buildNamedRoute(slug, [record], new Map([[id, { slimVenue: pin }]]))!;
+    expect(route.stops[0]?.pint).toEqual({
+      priceGbp: 7.5, drinkName: "Pale Ale", source: "Pub menu", readDay: "2026-12-07",
+    });
+    expect(buildNamedRoute(slug, [record], new Map())!.stops[0]?.pint).toBeNull();
+  });
+
   it("resolve every stop in the committed dataset, in the crawl's order", () => {
     for (const { slug, crawlId } of NAMED_ROUTES) {
       const route = buildNamedRoute(slug, dataset);

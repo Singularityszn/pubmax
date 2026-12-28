@@ -57,9 +57,13 @@ async function createInvite(browser: Browser, baseURL: string, ownClientIp: stri
   // The creating request context keeps the HttpOnly plan-member-session
   // cookie, so this read comes back on the "member" branch of
   // resolvePlanProjection and carries the real inviteToken.
-  const state = await (await request.get(`/api/plans/${id}`, { headers: planReadHeaders(host.accessToken) })).json() as { inviteToken?: string | null };
+  const state = await (await request.get(`/api/plans/${id}`, { headers: planReadHeaders(host.accessToken) })).json() as {
+    inviteToken?: string | null;
+    plan: { startTime: string };
+  };
   expect(state.inviteToken).toBeTruthy();
-  return { token: state.inviteToken as string, venues, startTime, hostHandle: host.handle };
+  expect(new Date(state.plan.startTime).toISOString()).toBe(startTime);
+  return { token: state.inviteToken as string, venues, startTime: state.plan.startTime, hostHandle: host.handle };
 }
 
 const rsvpWrite = (response: Response) =>
@@ -121,8 +125,8 @@ test("a signed-out visitor sees the crawl and who's in, replies with a first nam
   await expect(page.getByRole("heading", { level: 1, name: "You’re going", exact: true })).toBeVisible();
   await expect(page).toHaveURL((url) => url.pathname === `/invite/${token}` && url.search === "");
   expect(posts).toEqual([
-    { path: `/api/invite/${token}/rsvp`, guestAccount: false, body: { status: "going", name: "Priya" } },
-    { path: `/api/invite/${token}/rsvp`, guestAccount: true, body: { status: "going" } },
+    { path: `/api/invite/${token}/rsvp`, guestAccount: false, body: { status: "going", name: "Priya", startTime } },
+    { path: `/api/invite/${token}/rsvp`, guestAccount: true, body: { status: "going", startTime } },
   ]);
 
   // Back to the same address: the tap was spent, so nothing is sent again.
@@ -137,7 +141,7 @@ test("a signed-out visitor sees the crawl and who's in, replies with a first nam
     page.waitForResponse(rsvpWrite),
     page.getByRole("button", { name: "Send reply", exact: true }).click(),
   ]);
-  expect(JSON.parse(maybe.request().postData() ?? "{}")).toMatchObject({ status: "maybe" });
+  expect(JSON.parse(maybe.request().postData() ?? "{}")).toMatchObject({ status: "maybe", startTime });
   expect(maybe.status()).toBe(200);
   expect(posts.at(-1)?.guestAccount).toBe(true);
   await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Maybe");
@@ -153,7 +157,7 @@ test("a signed-out visitor sees the crawl and who's in, replies with a first nam
   const calendarText = await readFile(await calendar.path(), "utf8");
   expect(calendar.suggestedFilename()).toMatch(/\.ics$/);
   expect(calendarText).toContain(`SUMMARY:${PLAN_TITLE}\r\n`);
-  expect(calendarText).toContain(`DTSTART:${startTime.slice(0, 19).replace(/[-:]/g, "")}Z\r\n`);
+  expect(calendarText).toContain(`DTSTART:${new Date(startTime).toISOString().slice(0, 19).replace(/[-:]/g, "")}Z\r\n`);
   expect(calendarText).toContain("TRIGGER:-PT60M\r\n");
 });
 

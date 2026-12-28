@@ -14,6 +14,7 @@ export function requestDeploymentSkewCheck(): void {
   window.dispatchEvent(new Event(DEPLOYMENT_SKEW_CHECK_EVENT));
 }
 
+<<<<<<< HEAD
 // How soon a source that asks once may ask again after a check that could not
 // decide. A pan refuses one map cell after another, and each must not start a
 // version request.
@@ -66,6 +67,9 @@ export function expireHeldPage(waitMs = STALE_ANSWER_WAIT_MS): Promise<void> {
     }
   });
 }
+=======
+const HELD_PAGE_REPLACED_ASK = "pubmax:held-page-replaced";
+>>>>>>> origin/main
 
 /**
  * Ask the service worker whether this document, which it may have answered
@@ -185,9 +189,13 @@ export function hasUnsavedUserInput(documentTarget: DirtyDocument): boolean {
       }
       if (type === "file") return Boolean(control.files?.length);
       // A slider or a colour always holds a value, so only its change counts.
+<<<<<<< HEAD
       // A search stays in its field after it has run, and the map keeps it in
       // the address, so a reload does not lose it.
       if (type === "range" || type === "color" || type === "search") return control.value !== control.defaultValue;
+=======
+      if (type === "range" || type === "color") return control.value !== control.defaultValue;
+>>>>>>> origin/main
       return control.value !== control.defaultValue || holdsTypedText(control);
     }
     if (tagName === "textarea") {

@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og";
+import { sharePicture } from "@/lib/sharePicture.server";
 
 import { inviteCardModel } from "@/lib/inviteShare";
 import { CrossingMark, OG_CACHE_HEADERS } from "@/lib/ogBrand";
@@ -32,7 +32,7 @@ export default async function Image({ params }: PageProps) {
   const { handle } = await params;
   const model = inviteCardModel(handle);
 
-  return new ImageResponse(
+  return sharePicture(
     (
       <div
         style={{

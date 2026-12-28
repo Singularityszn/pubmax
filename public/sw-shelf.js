@@ -12,8 +12,11 @@
  * the CDN may hand one copy out. Across a deploy the shelf is older than the
  * network: the first return visit in that window shows the previous deploy's
  * document and its build-time prices, and its network answer refreshes the shelf.
+<<<<<<< HEAD
  * A reload never gets the shelf early, and a page that reloads onto another
  * deployment first takes the save time off its shell (expireShelf).
+=======
+>>>>>>> origin/main
  *
  *  - The static /app-entry document needs no other files. Reuse it for at
  *    most an hour. Its inline script reads the current city on every launch.
@@ -23,8 +26,8 @@
  *    HTTP cache lost is asked of the new deploy, and a failed lazy chunk takes
  *    the one-shot reload in lib/deploymentSkewRecovery.ts. The document
  *    renders per deploy, not per visitor (app/map/page.tsx).
- *  - "/" answers only after the network stalls. "/" redirects
- *    some queries in proxy.ts, and the shelf keys it by path alone.
+ *  - Bare "/" can use the same shortcut for this build's public home page.
+ *    Its own script decides where to go. Queries can redirect in proxy.ts.
  *  - A /map document twin (a town, a share card) renders per request, so no
  *    CDN copy bounds its shelf's age. It always waits for the network.
  */
@@ -88,14 +91,36 @@
   // network answer its own load saved names other build files than its own.
   const REPLACED_ASK = "pubmax:held-page-replaced";
   const MAX_WATCHED_PAGES = 20;
+<<<<<<< HEAD
   // A page says this before it reloads onto another deployment
   // (lib/deploymentSkewRecovery.ts), and reloads when the worker has answered.
   const STALE_SAY = "pubmax:held-page-stale";
+=======
+>>>>>>> origin/main
 
   const AREA_CACHE = "pubmax-offline-areas-v1";
   const AREA_SCRIPT = "/offline-area.js?v=1";
+  // The campaign keys read by lib/posthogClient.ts. Other queries may need a
+  // server redirect (notably src=poster in proxy.ts) or a sign-in callback.
+  const CAMPAIGN_KEYS = new Set(["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]);
 
   function create(deps) {
+    async function freshHome(url) {
+      const version = new URL(scope.location.href).searchParams.get("v");
+      if (!version || scope.registration.waiting || scope.registration.installing) return;
+      const response = await freshShelf(url);
+      if (!response || response.status !== 200 || response.redirected) return;
+      if (response.url && response.url !== url.href) return;
+      const policy = response.headers.get("cache-control") || "";
+      if (!/^text\/html(?:;|$)/i.test(response.headers.get("content-type") || "") ||
+          !/(?:^|,)\s*(?:public|s-maxage=3600)\s*(?:,|$)/i.test(policy) ||
+          /no-cache/i.test(policy)) return;
+      // Activation can carry a complete page and its files over from an older build.
+      const html = await response.clone().text();
+      if (/<html\b[^>]*\sdata-dpl-id="([^"]+)"/i.exec(html)?.[1] === version &&
+          html.trimEnd().endsWith("</html>")) return response;
+    }
+
     async function missingAssetUrls(named) {
       const held = new Set();
       for (const name of await deps.assetCacheNames()) {
@@ -114,6 +139,7 @@
       if (!freshForMs) return Promise.resolve(undefined);
       return deps.matchShelf(url.href).then((shelved) =>
         shelved?.ok && heldForMs(shelved, Date.now()) <= freshForMs ? shelved : undefined);
+<<<<<<< HEAD
     }
 
     // Takes the save time off every shell that can answer early, so none of
@@ -142,9 +168,25 @@
         return now.size !== named.size || [...now].some((file) => !named.has(file));
       }).catch(() => false));
       return shelved;
+=======
+>>>>>>> origin/main
     }
 
-    async function afterStall(network) {
+    // By client id. Kept in memory: a restarted worker answers no, and that
+    // page stays as it is until its next wake check.
+    const replaced = new Map();
+
+    function watched(shelved, named, url, page) {
+      if (!page?.clientId || !page.saved) return shelved;
+      if (replaced.size >= MAX_WATCHED_PAGES) replaced.delete(replaced.keys().next().value);
+      replaced.set(page.clientId, page.saved.then(async () => {
+        const now = shellAssetUrls(await (await deps.matchShelf(url.href)).clone().text());
+        return now.size !== named.size || [...now].some((file) => !named.has(file));
+      }).catch(() => false));
+      return shelved;
+    }
+
+    async function waitForStall(network) {
       let timer;
       const timedOut = await Promise.race([
         network.then(() => false, () => false),
@@ -222,6 +264,7 @@
       },
 
       onMessage(event) {
+<<<<<<< HEAD
         const port = event.ports?.[0];
         if (!port) return;
         if (event.data?.type === STALE_SAY) {
@@ -230,15 +273,32 @@
         if (event.data?.type !== REPLACED_ASK) return;
         const answer = replaced.get(event.source?.id) ?? Promise.resolve(false);
         event.waitUntil(answer.then((yes) => port.postMessage(yes)));
+=======
+        if (event.data?.type !== REPLACED_ASK || !event.ports?.[0]) return;
+        const answer = replaced.get(event.source?.id) ?? Promise.resolve(false);
+        event.waitUntil(answer.then((yes) => event.ports[0].postMessage(yes)));
+>>>>>>> origin/main
       },
 
       // The shelved shell that may answer this navigation now, or undefined
       // when it must wait for the network. `page` is the client this load
+<<<<<<< HEAD
       // makes, the promise of its network answer being saved, and whether the
       // load is a reload. A reload asks for the page as the host has it now.
       async earlyAnswer(url, network, page) {
         if (url.pathname === "/offline.html" && url.search === "?areas=1") return this.offlineArea(url);
         if (scope.navigator?.onLine === false || page?.reload) return;
+=======
+      // makes and the promise of its network answer being saved.
+      async earlyAnswer(url, network, page) {
+        if (url.pathname === "/offline.html" && url.search === "?areas=1") return this.offlineArea(url);
+        if (scope.navigator?.onLine === false) return;
+        if (url.pathname === "/" && url.search &&
+            (!url.searchParams.size || ![...url.searchParams.keys()].every((key) => CAMPAIGN_KEYS.has(key)))) return;
+        // Both the build-file check and the ordinary fallback use one deadline.
+        let deadline;
+        const afterStall = (request) => deadline ??= waitForStall(request);
+>>>>>>> origin/main
         let failed = false;
         void network.catch(() => { failed = true; });
         if (url.origin === scope.location.origin && url.pathname === "/app-entry" && !url.search) {
@@ -247,12 +307,26 @@
           if (await afterStall(network)) return Response.redirect(new URL("/", url).href, 302);
           return undefined;
         }
-        if (url.pathname === "/map") {
-          const shelved = await freshShelf(url);
+        const home = url.href === scope.location.origin + "/";
+        async function completeShell() {
+          const shelved = home ? await freshHome(url) : await freshShelf(url);
           const named = shelved ? shellAssetUrls(await shelved.clone().text()) : new Set();
           if (named.size > 0 && (await missingAssetUrls(named)).length === 0 && !failed) {
             return watched(shelved, named, url, page);
           }
+<<<<<<< HEAD
+=======
+        }
+        if (home) {
+          const stalled = afterStall(network);
+          const quick = await Promise.race([completeShell().catch(() => undefined), stalled.then(() => undefined)]);
+          if (quick) return quick;
+          failed = true;
+          if (!(await stalled)) return;
+        } else if (url.pathname === "/map") {
+          const quick = await completeShell();
+          if (quick) return quick;
+>>>>>>> origin/main
         }
         if (!(await freshShelf(url)) || !(await afterStall(network))) return undefined;
         const late = await freshShelf(url);

@@ -1,7 +1,8 @@
 import "server-only";
 
 import { dropWithdrawnAuthors } from "@/lib/accountPublicAccess.server";
-import { listingOccurrence, listingOccurrenceKey, type ListingOccurrence, type ListingRsvpStatus, type ListingRsvpSummary } from "@/lib/listingRsvp";
+import { listingOccurrence } from "@/lib/listingRsvpSchema";
+import { listingOccurrenceKey, type ListingOccurrence, type ListingRsvpStatus, type ListingRsvpSummary } from "@/lib/listingRsvp";
 import { presenceHandlesForViewer } from "@/lib/presenceAudience.server";
 import { profileStore } from "@/lib/profileStore";
 import { selectStore } from "@/lib/storeBackend";

@@ -11,7 +11,10 @@ import {
   getSessionStorage,
   hasUnsavedUserInput,
   recoverDeploymentSkew,
+<<<<<<< HEAD
   returnDeploymentSkewAsk,
+=======
+>>>>>>> origin/main
   watchForFirstAct,
   watchForTypedText,
 } from "@/lib/deploymentSkewRecovery";
@@ -32,15 +35,24 @@ export default function DeploymentSkewRecovery(): null {
     // is used, so an ask that arrives next to it is either seen or runs again.
     void fetchCurrentDeploymentId().then((currentDeploymentId) => {
       checkingRef.current = false;
+<<<<<<< HEAD
       const result = recoverDeploymentSkew({
+=======
+      recoverDeploymentSkew({
+>>>>>>> origin/main
         clientDeploymentId,
         currentDeploymentId,
         storage: getSessionStorage(),
         isDirty,
+<<<<<<< HEAD
         // The worker's held copy of this page is of the build it leaves.
         reload: () => void expireHeldPage().then(() => window.location.reload()),
       });
       if (result === "unavailable" || result === "deferred") returnDeploymentSkewAsk();
+=======
+        reload: () => window.location.reload(),
+      });
+>>>>>>> origin/main
     });
   }, []);
   const checkDeployment = useCallback(() => check(() => hasUnsavedUserInput(document)), [check]);

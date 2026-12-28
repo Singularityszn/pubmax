@@ -6,6 +6,7 @@ import {
   GROUP_PREF_ATMOSPHERE_CHIPS,
   groupBudgetBands,
   overlapGroupPrefs,
+  parseMatePreference,
   type GroupPrefAtmosphereChip,
   type GroupPrefBudgetBand,
   type MatePreference,
@@ -42,6 +43,7 @@ const NO_STOPS: readonly PlanStopDTO[] = [];
 
 export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost, candidateStops = NO_STOPS }: Props) {
   const [draft, setDraft] = useState<DraftPref>({});
+  const [prefsReady, setPrefsReady] = useState(false);
   const [prefs, setPrefs] = useState<MatePreference[]>([]);
   const currency = planCurrency(candidateStops);
   const overlap = overlapGroupPrefs(prefs, currency);
@@ -75,15 +77,21 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
       }, { seat: memberToken });
       if (!response.ok) {
         discardBody(response);
+        if (!controller.signal.aborted) setPrefsReady(false);
         return;
       }
       const body = await response.json() as { prefs?: MatePreference[] };
       if (controller.signal.aborted || refreshRequestRef.current?.generation !== generation) return;
-      setPrefs(Array.isArray(body.prefs) ? body.prefs : []);
+      if (!Array.isArray(body.prefs) || !body.prefs.every((pref) => parseMatePreference(pref))) {
+        setPrefsReady(false);
+        return;
+      }
+      setPrefsReady(true);
+      setPrefs(body.prefs);
       const mine = Array.isArray(body.prefs) ? body.prefs.find((pref) => pref.mateId === memberId) : null;
       setShared(Boolean(mine));
     } catch {
-      // Keep the last confirmed shared prefs during a transient failure.
+      if (!controller.signal.aborted) setPrefsReady(false);
     }
   }, [memberId, memberToken, planId]);
 
@@ -293,7 +301,14 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
       </output>
       {status ? <p className="matchGroupPrefs__status" role="status">{status}</p> : null}
       {/* Keyed on the plan and member, so a change of either drops every chosen area. */}
-      <FairMeetingOrigins key={`${planId}:${memberId}`} stops={candidateStops} />
+      <FairMeetingOrigins key={`${planId}:${memberId}`} stops={candidateStops} retryPrefs={refresh}
+        needs={prefsReady && !pending ? {
+          ...overlap.hardConstraints,
+          budgetBand: budgetBand === "under6" ? budgetBand : overlap.hardConstraints.budgetBand,
+          zeroProofRequired: zeroProof || overlap.hardConstraints.zeroProofRequired,
+          accessibilityRequired: accessibilityRequired || overlap.hardConstraints.accessibilityRequired,
+          weatherShelterRequired: weatherShelterRequired || overlap.hardConstraints.weatherShelterRequired,
+        } : null} />
     </section>
   );
 }

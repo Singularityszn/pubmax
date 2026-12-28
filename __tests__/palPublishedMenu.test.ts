@@ -19,6 +19,8 @@ import { resetJourneyCache } from "@/lib/citymcp/client";
 import * as priceUpdates from "@/lib/priceUpdates.server";
 import { parseFoodPriceUpdates } from "@/lib/foodPriceUpdates";
 import { publishedMenuCards, publishedMenuAnswer } from "@/lib/ask/publishedMenu.server";
+import { menuSearch } from "@/lib/ask/menuDiscovery";
+import { answerMenuSearch } from "@/lib/ask/menuDiscovery.server";
 import type { AskCard } from "@/lib/ask/types";
 
 function request(query: string) {
@@ -344,4 +346,45 @@ it("stores configured intercepted evidence in the owner's existing thread", asyn
   const replay = await readOwnedPubPalToolTurn("conv_menureplay01", "menu-owner");
   expect(replay).toMatchObject({ query, cards: [{ price: 5, menuEvidence: { caloriesKcal: 163 } }] });
   expect(await readOwnedPubPalToolTurn("conv_menureplay01", "another-owner")).toBeNull();
+});
+
+it("does not price a partial order when the place comes first", async () => {
+  const query = "In Camden, two Guinness and two lemonades and two ciders under £20";
+  const result = await answerMenuSearch({ cityId: "london", query }, menuSearch(query)!);
+  expect(result).toMatchObject({ status: "ready", toolsUsed: ["venue_drinks"], cards: [] });
+});
+
+it("prices rounds of a named beer without substituting another pint", async () => {
+  const query = "Four people, two rounds of Peroni each in Camden under £100";
+  const result = await answerMenuSearch({ cityId: "london", query }, menuSearch(query)!);
+  expect(result.status).toBe("ready");
+  expect(result.cards.length).toBeGreaterThan(0);
+  for (const card of result.cards) expect(card.note).toMatch(/2 × Peroni\b/i);
+});
+
+it.each([
+  ["pizza and pint after midnight in London", /time/i],
+  ["vegan burger and a pint in London", /dietary/i],
+  ["best Guinness in Camden, no Wetherspoons", /Wetherspoon/i],
+] as const)("withholds listings that cannot confirm the full request for %s", async (query, explanation) => {
+  const result = await answerMenuSearch({ cityId: "london", query }, menuSearch(query)!);
+  expect(result.cards).toEqual([]);
+  expect(result.answer).toMatch(explanation);
+});
+
+it.each([
+  "Two Guinness 0% and two lemonades in Camden",
+  "Four people, two rounds of Peroni 0.0 each in Camden under £100",
+  "Burger and a pint of Guinness in London on Tuesday at 7pm",
+  "Lunch and a pint in Nottingham",
+])("never substitutes a different drink or a smaller serving for %s", async (query) => {
+  const result = await answerMenuSearch({ cityId: "london", query, now: Date.parse("2026-12-28T11:00Z") }, menuSearch(query)!);
+  expect(result.cards).toEqual([]);
+});
+
+it.each([
+  "Four people, two rounds of Peroni and two rounds of beer each in Camden",
+  "Four people, two rounds of Peroni each at The Eagle in Camden",
+])("refuses to drop a round or a named pub from %s", (query) => {
+  expect(menuSearch(query)).toMatchObject({ unclear: true });
 });

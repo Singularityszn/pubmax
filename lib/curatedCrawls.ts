@@ -214,11 +214,11 @@ export const curatedCrawls: CuratedCrawl[] = [
     id: "westminster-civic",
     name: "Westminster & Whitehall",
     blurb:
-      "From the Admiralty to Trafalgar Square, the pubs civil servants and tourists share when Parliament is in session and the bells are ringing.",
+      "Start at The Admiralty on Trafalgar Square, visit The Old Shades on Whitehall and finish at The Lemon Tree on Bedfordbury.",
     crawlStyle: "heritage",
     venueIds: [
       "venue-1t2cfa2", // The Admiralty
-      "venue-698bu3", // The Old Spades
+      "venue-698bu3", // The Old Shades
       "venue-gk2fp9", // Sherlock Holmes
       "venue-11iolkd", // The Lemon Tree
     ],

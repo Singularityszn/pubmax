@@ -4,8 +4,11 @@ import {
   DEPLOYMENT_SKEW_CHECK_EVENT,
   hasUnsavedUserInput,
   recoverDeploymentSkew,
+<<<<<<< HEAD
   requestDeploymentSkewCheckOnce,
   returnDeploymentSkewAsk,
+=======
+>>>>>>> origin/main
   watchForFirstAct,
   watchForTypedText,
 } from "@/lib/deploymentSkewRecovery";
@@ -179,13 +182,20 @@ describe("deployment skew recovery", () => {
   // person typed in looks unchanged. A reload over it would lose the text.
   it("treats a field the person typed in as dirty though its default now matches, until it is empty", () => {
     const windowTarget = makeWindow();
+<<<<<<< HEAD
     const price = { tagName: "INPUT", type: "text", value: "", defaultValue: "" };
     // The map's search stays in its field, and the address keeps it.
+=======
+>>>>>>> origin/main
     const search = { tagName: "INPUT", type: "search", value: "", defaultValue: "" };
     const prefilled = { tagName: "TEXTAREA", value: "Friday crawl", defaultValue: "Friday crawl" };
     const slider = { tagName: "INPUT", type: "range", value: "550", defaultValue: "550" };
     const documentTarget = {
+<<<<<<< HEAD
       querySelectorAll: () => [price, search, prefilled, slider] as unknown as NodeListOf<Element>,
+=======
+      querySelectorAll: () => [search, prefilled, slider] as unknown as NodeListOf<Element>,
+>>>>>>> origin/main
     };
     const typeInto = (control: { value: string; defaultValue: string }, text: string) => {
       control.value = control.defaultValue = text;
@@ -197,6 +207,7 @@ describe("deployment skew recovery", () => {
 
     expect(hasUnsavedUserInput(documentTarget)).toBe(false);
     typeInto(slider, "600");
+<<<<<<< HEAD
     typeInto(search, "guinness");
     expect(hasUnsavedUserInput(documentTarget)).toBe(false);
     typeInto(price, "5.50");
@@ -228,4 +239,13 @@ describe("deployment skew recovery", () => {
     expect(asked).toHaveBeenCalledTimes(2);
     vi.unstubAllGlobals();
   });
+=======
+    expect(hasUnsavedUserInput(documentTarget)).toBe(false);
+    typeInto(search, "ale");
+    expect(hasUnsavedUserInput(documentTarget)).toBe(true);
+    typeInto(search, "");
+    expect(hasUnsavedUserInput(documentTarget)).toBe(false);
+    stop();
+  });
+>>>>>>> origin/main
 });

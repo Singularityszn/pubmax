@@ -126,14 +126,15 @@ export async function searchComparisonPubs(query: string, limit: number, scope: 
     Number(normaliseUkPlaceQuery(b.name) === name) - Number(normaliseUkPlaceQuery(a.name) === name)).slice(0, limit);
 }
 
-const RADIUS_KM = 2;
+/** How far "nearby" reaches. */
+export const COMPARISON_NEARBY_KM = 2;
 
 export async function nearbyComparisonPubs(origin: { id?: string; point: LngLat }, excluded: Set<string>) {
   const [lng, lat] = origin.point;
   if (!Number.isFinite(lng) || !Number.isFinite(lat)) return null;
   const city = !origin.id || isNationalBaseVenueId(origin.id) ? enabledCityContainingPoint(lat, lng) : getCity(cityIdFromVenueId(origin.id));
   const index = city ? await readCityVenueIndex(city) : new Map<string, { venue: VenueRef }>();
-  const nationalIds = ukNationalPubsNear(origin.point, RADIUS_KM);
+  const nationalIds = ukNationalPubsNear(origin.point, COMPARISON_NEARBY_KM);
   if (!index || !nationalIds) return null;
   const national = await comparisonPubs(nationalIds);
   if (national.some((lookup) => lookup.status === "unavailable")) return null;
@@ -146,7 +147,7 @@ export async function nearbyComparisonPubs(origin: { id?: string; point: LngLat 
     if (origin.id && currencyForVenueId(venue.id) !== currencyForVenueId(origin.id)) return [];
     if (excluded.has(venue.id) || !Number.isFinite(venue.lat) || !Number.isFinite(venue.lng)) return [];
     const distance = haversineKm(origin.point, [venue.lng, venue.lat]);
-    if (distance > RADIUS_KM) return [];
+    if (distance > COMPARISON_NEARBY_KM) return [];
     excluded.add(venue.id);
     return [{ lookup, distance }];
   });
