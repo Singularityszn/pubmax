@@ -4,7 +4,8 @@
 // see data/osm/uk/VENUES.md for what earns a row in each).
 //
 // An UNNAMED pub (an `amenity=pub` OSM maps with a position and no name tag,
-// data/osm/uk/uk_osm_unnamed_pubs.json) is a six-element row whose name is "".
+// data/osm/uk/uk_osm_unnamed_pubs.json) has an empty display name unless
+// the specific address and operator or building evidence have been reviewed.
 // The client draws it as a bare "Pub" pin at street zoom only and keeps it out
 // of search, lists and plans (lib/ukBasePubs.ts). Its id is still
 // `venue-uk-<osm ref>`, so a save or a price attaches to it like to any other
@@ -63,6 +64,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { tsImport } from "tsx/esm/api";
+import { UK_BASE_VENUE_ALIASES_FILE } from "../lib/venueAliasesFile.mjs";
 
 import {
   SHARD_DIR_NAME,
@@ -82,7 +84,7 @@ import {
   venueAliasPairs,
 } from "./lib/ukBaseVenueIdAliases.mjs";
 import { planUkBaseJoinedIds } from "./lib/ukBaseJoinedIds.mjs";
-import { mergeOsmTwins } from "./lib/ukBaseOsmTwins.mjs";
+import { mergeOsmTwins, reviewedBarTwins, reviewedLeedsOwner } from "./lib/ukBaseOsmTwins.mjs";
 import { publishedOsmName } from "./lib/reviewedOsmNames.mjs";
 import { cityVenueIdForPub } from "../lib/cityVenueId.mjs";
 import { encodeUkBaseListedPint, packUkBaseListedPints } from "../lib/ukBaseListedPrice.mjs";
@@ -93,6 +95,7 @@ import { birminghamMemberClubOsmIds } from "./lib/birminghamMemberClubs.mjs";
 
 const { bundleRowsByVenue, parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
 const { expandUkPriceBundleRows } = await tsImport("../lib/ukPriceBundleStorage.ts", import.meta.url);
+const { reviewedClubRows } = await tsImport("./lib/reviewedClubRows.ts", import.meta.url);
 const { iePriceRow } = await tsImport("../lib/iePriceRow.ts", import.meta.url);
 const { currentBaseListedPint, ukBasePriceRows, curatedReviewedPriceKeys } = await tsImport("../lib/ukBasePublishedPrices.ts", import.meta.url);
 
@@ -172,7 +175,7 @@ function isRenderableUnnamedPub(pub) {
 
 /**
  * One shard row: `[osmRef, name, address, lat, lng, curatedVenueId]`, plus
- * `"bar"` where OSM states a bar. A pub row stays six elements long.
+ * the non-pub kind when present. A UK pub row stays six elements long.
  */
 function toRow(pub, curatedVenueId, kind = "pub", country = "uk") {
   const row = [
@@ -183,7 +186,7 @@ function toRow(pub, curatedVenueId, kind = "pub", country = "uk") {
     round5(pub.lng),
     curatedVenueId,
   ];
-  if (kind === "bar") row.push("bar");
+  if (kind !== "pub") row.push(kind);
   if (country === "ie") row.push("ie");
   return row;
 }
@@ -424,6 +427,13 @@ function median(values) {
   return sorted[Math.floor(sorted.length / 2)];
 }
 
+async function clubExclusions() {
+  const file = path.join(ROOT, UK_BASE_VENUE_ALIASES_FILE);
+  const previous = JSON.parse(await readFile(file, "utf8"));
+  const pairs = await venueAliasPairs(ROOT);
+  return [...pairs.flat(), ...Object.keys(previous.retired ?? {})];
+}
+
 async function main() {
   const bundle = expandUkPriceBundleRows(JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/rows.json"), "utf8")));
   const { generatedAt: computedAt } = JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/manifest.json"), "utf8"));
@@ -461,7 +471,9 @@ async function main() {
   const renderableUnnamed = unnamedPubs.filter(
     (pub) => isRenderableUnnamedPub(pub) && !pubOsmIds.has(String(pub.osmId)),
   );
-  const renderableBars = bars.filter(isPublicCandidate);
+  const publicBars = bars.filter(isPublicCandidate);
+  const barTwins = reviewedBarTwins(renderable, publicBars);
+  const renderableBars = publicBars.filter((bar) => !barTwins.has(compactOsmRef(bar.osmId)));
   const skipped =
     pubs.length -
     renderable.length +
@@ -491,6 +503,7 @@ async function main() {
         ? curatedVenueOwners.get(ownerKey(source, id))
         : undefined) ??
       ownersByOsmId.get(String(pub.osmId)) ??
+      reviewedLeedsOwner(pub, curatedVenues) ??
       nearNameLondonOwner(pub) ??
       "";
     const row = toRow(pub, curatedVenueId);
@@ -520,9 +533,20 @@ async function main() {
     if (curatedVenueId) matchedOwners += 1;
     addRow(bar, toRow(bar, curatedVenueId, "bar"));
   }
+  // A club must have its own identity. Never merge it with a pub, re-use a
+  // retired id or transfer the source to a nearby venue.
+  const clubs = reviewedClubRows(drinkPack.venues, [
+    ...curatedVenues,
+    ...[...renderable, ...publicBars].map(({ osmId: id, name, lat, lng }) => ({ id, name, lat, lng })),
+  ], new Set([
+    ...pubOsmIds, ...unnamedPubs.map((pub) => pub.osmId), ...ownersByOsmId.keys(), ...excludedOsmIds,
+    ...await clubExclusions(),
+  ]));
+  for (const club of clubs) addRow(club, toRow(club, "", "club"));
   for (const pub of iePubs) addRow(pub, toRow(pub, "", "pub", "ie"));
   for (const bar of ieBars) addRow(bar, toRow(bar, "", "bar", "ie"));
 
+  for (const [ref, owner] of barTwins) twins.set(ref, owner);
   const previousRows = await readPublishedRows();
   const nextRows = [...cells.values()].flatMap((cell) => cell.rows);
   const previousUkRows = previousRows ? previousRows.filter((row) => !rowIsIreland(row)) : null;
@@ -566,6 +590,7 @@ async function main() {
       const key = cellKey(cell.latIndex, cell.lonIndex, cell.grid);
       cell.rows.sort((a, b) => a[3] - b[3] || a[4] - b[4] || String(a[0]).localeCompare(String(b[0])));
       const listedPints = Object.fromEntries(cell.rows.flatMap((row) => {
+        if (row[6] === "club") return [];
         const [ref, sourceName, address, lat, lng, curatedVenueId] = row;
         const isIe = rowIsIreland(row);
         const id = isIe ? `venue-ie-${ref}` : `venue-uk-${ref}`;
@@ -577,7 +602,7 @@ async function main() {
       }));
       const estimateBases = [];
       const cellEstimates = cell.rows.map((row) => {
-        if (listedPints[row[0]]) return null;
+        if (row[6] === "club" || listedPints[row[0]]) return null;
         const estimate = estimates.get(row[5]) ?? estimates.get(`venue-uk-${row[0]}`);
         if (!estimate) return null;
         if (!estimateBases.includes(estimate.basis)) estimateBases.push(estimate.basis);
@@ -588,7 +613,9 @@ async function main() {
       const body = JSON.stringify({
         version: UK_BASE_SHARD_VERSION,
         cell: key,
-        ...(cellEstimates.some(Boolean) ? { estimateBases, estimates: cellEstimates } : {}),
+        // An empty tuple keeps each estimate aligned without sending four
+        // bytes for every missing price. Existing readers ignore empty tuples.
+        ...(cellEstimates.some(Boolean) ? { estimateBases, estimates: cellEstimates.map((entry) => entry ?? []) } : {}),
         ...(Object.keys(listedPints).length ? packUkBaseListedPints(listedPints) : {}),
         pubs: cell.rows,
       });
@@ -634,10 +661,11 @@ async function main() {
       generatedFrom: {
         fetchedAt: pack.fetchedAt ?? null,
         barsFetchedAt: drinkPack.fetchedAt ?? null,
-        count: mergedPubRows.length + renderableUnnamed.length + renderableBars.length + iePubs.length + ieBars.length,
+        count: nextRows.length,
         pubs: mergedPubRows.length,
         unnamed: renderableUnnamed.length,
         bars: renderableBars.length,
+        clubs: clubs.length,
         ireland: {
           pubs: iePubs.length,
           bars: ieBars.length,
@@ -669,7 +697,7 @@ async function main() {
         `  curated owners ...... ${matchedOwners}`,
         `  unusable (dropped) .. ${skipped}`,
         `  osm twins merged .... ${twins.size}`,
-        `  shipped ............. ${mergedPubRows.length} pubs, ${renderableUnnamed.length} unnamed pubs, ${renderableBars.length} bars, ${iePubs.length} Ireland pubs, ${ieBars.length} Ireland bars`,
+        `  shipped ............. ${mergedPubRows.length} pubs, ${renderableUnnamed.length} unnamed pubs, ${renderableBars.length} bars, ${clubs.length} reviewed clubs, ${iePubs.length} Ireland pubs, ${ieBars.length} Ireland bars`,
         `  cells split ......... ${splitCells}`,
         `  manifest ............ ${formatBytes(publication.manifestBytes)} (deferred until the zoom gate)`,
         `  shards total ........ ${formatBytes(totalBytes)}`,

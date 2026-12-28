@@ -1,3 +1,4 @@
+import { reviewedBaseClub } from "@/lib/ukBaseClubs";
 import { listedBeerPintRow } from "@/lib/beerPintServing";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { stableVenueIdFromKey, venueCoordsGroupingKey } from "@/lib/venues";
@@ -20,6 +21,7 @@ export function ukBasePriceRows(
   pub: UkBasePriceIdentity,
   rowsFor: (venueId: string) => readonly UkPriceBundleRow[],
 ): UkPriceBundleRow[] {
+  if (reviewedBaseClub(pub.id)) return rowsFor(pub.id).filter((row) => row.venueId === pub.id && row.menuOnly);
   const reviewedId = ukBaseReviewedPriceKey(pub.sourceName, pub.address, pub.lat, pub.lng);
   return [
     ...rowsFor(pub.id),

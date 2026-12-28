@@ -1,3 +1,8 @@
+import { isReviewedGapRead } from "@/lib/harvest/listingPackRows";
+import { GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
+import { isChesterMenuPrice, isLondonPintFinderPrice, isNamedDirectoryPint } from "@/lib/branchPriceSource";
+import { PINT_PAGES } from "@/lib/harvest/pintPageListings";
+import { ownReadingKey, pricesAPin } from "./ownReadings.mjs";
 import { hasRecordedHarvestPermission } from "@/lib/harvest/sourcePolicy";
 
 export function allowedListingUrl(row, source, host, isAllowed) {
@@ -10,7 +15,21 @@ export function allowedListingUrl(row, source, host, isAllowed) {
   }
 }
 
+// These pages name the previous business. Keep the original observations in
+// their source packs, out of the new operator's menu and comparison results.
+const formerBusinessPages = new Set([
+  // Wetherspoon left in June. Friar Limited reopened this pub on 13 July.
+  // https://www.centrallancs.camra.org.uk/viewnode.php?id=286881
+  "https://guinndex.co.uk/pub/the-grey-friar-jd-wetherspoon-preston",
+  // The Yates page has only a read date. The new sign in Sheffield is Barkers & Co.
+  "https://guinndex.co.uk/pub/yates-sheffield-sheffield",
+  "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-beech-house--n14066949802",
+  "https://pubwatchuk.co.uk/london/venue/london--dean-s-bar--n311877348",
+  "https://guinndex.co.uk/pub/leather-and-lace-bar-and-grill-bridgwater",
+]);
+
 export function listingPredatesOperator(row, url, leftOn) {
+  if (formerBusinessPages.has(url.href)) return true;
   const day = typeof row.observedAt === "string" ? row.observedAt.slice(0, 10) : "";
   // Reading a London Pint Finder page today cannot date an undated quote
   // after a change of operator. Its dated menus still use the normal cutoff.
@@ -30,4 +49,41 @@ export function listingUrlReader(source, isAllowed) {
     if (!urls.has(key)) urls.set(key, allowedListingUrl(row, source, host, isAllowed));
     return urls.get(key);
   };
+}
+
+const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
+
+/** Fill each unpinned pub and category from named-source read-dated rows, then from reviewed Guinndex gap reads. */
+export function fillUnpricedGaps(readDated, priced, exchangeOnly, push, report) {
+  const gapReads = [];
+  const readPins = new Set();
+  const fill = (bundleRow, isPinned) => {
+    const key = ownReadingKey(bundleRow.venueId, bundleRow.category);
+    if (isPinned(key)) {
+      report.droppedReadDatedOnPriced = (report.droppedReadDatedOnPriced ?? 0) + 1;
+      return;
+    }
+    push(bundleRow);
+    if (pricesAPin(bundleRow)) readPins.add(key);
+  };
+  for (const { bundleRow, row, sourceId } of readDated) {
+    // A named extra drink from a public pub page can appear on the menu
+    // without replacing the dated pint or contributing to estimates.
+    if (sourceId === "out-in-chester" && bundleRow.menuOnly && isChesterMenuPrice(bundleRow)) {
+      push(bundleRow);
+    } else if (sourceId === "london-pint-finder" && isLondonPintFinderPrice(bundleRow)) {
+      const key = ownReadingKey(bundleRow.venueId, bundleRow.category);
+      if (bundleRow.menuOnly || priced.has(key) || readPins.has(key)) push({ ...bundleRow, menuOnly: true });
+      else fill(bundleRow, () => false);
+    } else if (sourceId === PINT_PAGES.sourceId && row.priceSource === PINT_PAGES.publisher &&
+        (row.additional || (bundleRow.category === "beer" && priced.has(ownReadingKey(bundleRow.venueId, "beer"))))) {
+      push({ ...bundleRow, menuOnly: true });
+    } else if (sourceId === GUINNDEX_SOURCE_ID && isReviewedGapRead(row)) gapReads.push(bundleRow);
+    else if (UNSOURCED_READ_DATED.has(row.priceSource ?? null)) report.droppedReadDatedUnsourced = (report.droppedReadDatedUnsourced ?? 0) + 1;
+    else if (sourceId === GUINNDEX_SOURCE_ID && isNamedDirectoryPint(bundleRow) &&
+        exchangeOnly.has(ownReadingKey(bundleRow.venueId, bundleRow.category))) {
+      push({ ...bundleRow, menuOnly: true });
+    } else fill(bundleRow, (key) => priced.has(key));
+  }
+  for (const bundleRow of gapReads) fill(bundleRow, (key) => priced.has(key) || readPins.has(key));
 }

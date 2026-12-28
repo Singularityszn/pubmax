@@ -13,6 +13,7 @@ import {
   normalizeUnnamedOsmPubElement,
   sortOsmPubs,
 } from "./osmPubNormalizer.mjs";
+import { unnamedPubEvidence } from "./reviewedOsmNames.mjs";
 import { haversineMeters } from "./geo.mjs";
 import { UK_BASE_SUCCESSORS } from "./venueCanonicalization.mjs";
 import { normalisePubName } from "./venueMatch.mjs";
@@ -142,6 +143,8 @@ export function normalizeUnnamedElements(elements) {
   for (const element of elements) {
     const pub = normalizeUnnamedOsmPubElement(element);
     if (!pub || byOsmId.has(pub.osmId)) continue;
+    const evidence = unnamedPubEvidence(pub, element.tags);
+    if (evidence) pub.nameEvidence = evidence;
     byOsmId.set(pub.osmId, pub);
   }
   return sortOsmPubs([...byOsmId.values()]);

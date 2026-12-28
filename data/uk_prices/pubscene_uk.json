@@ -1,0 +1,117 @@
+{
+  "source": "PubScene",
+  "sourceId": "pubscene-uk",
+  "readAt": "2026-12-25T21:34:02.169Z",
+  "rows": [
+    {
+      "venueId": "venue-uk-w221020361",
+      "venueName": "The Stag's",
+      "osmId": "way/221020361",
+      "sourceUrl": "https://pubscene.co.uk/towns/southampton",
+      "drinkLabel": "Foster's (draught lager)",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 3.4,
+      "currency": "GBP",
+      "observedAt": "2026-09-09",
+      "readAt": "2026-12-25T21:34:02.169Z",
+      "receiptSha256": "fedcd800f94ea0f3eebefc1795c77ef2a1c15bcbdcdf4c5e0d92e7665ab4ed40",
+      "checkedAge": "Menu dated 2026-09-09",
+      "evidence": {
+        "display": "Stags HeadFoster's (draught lager)Menu dated 9 Sep 2026Price may be out of date£3.40",
+        "fhrsId": "219989",
+        "heading": "Cheapest verified pints",
+        "menuDate": "2026-09-09"
+      }
+    },
+    {
+      "venueId": "venue-uk-w221020361",
+      "venueName": "The Stag's",
+      "osmId": "way/221020361",
+      "sourceUrl": "https://pubscene.co.uk/towns/southampton",
+      "drinkLabel": "Inch's Cider (draught)",
+      "category": "other",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 3.4,
+      "currency": "GBP",
+      "observedAt": "2026-09-09",
+      "readAt": "2026-12-25T21:34:02.169Z",
+      "receiptSha256": "fedcd800f94ea0f3eebefc1795c77ef2a1c15bcbdcdf4c5e0d92e7665ab4ed40",
+      "checkedAge": "Menu dated 2026-09-09",
+      "evidence": {
+        "display": "Stags HeadInch's Cider (draught)Menu dated 9 Sep 2026Price may be out of date£3.40",
+        "fhrsId": "219989",
+        "heading": "Cheapest verified pints",
+        "menuDate": "2026-09-09"
+      }
+    },
+    {
+      "venueId": "venue-uk-w221020361",
+      "venueName": "The Stag's",
+      "osmId": "way/221020361",
+      "sourceUrl": "https://pubscene.co.uk/towns/southampton",
+      "drinkLabel": "Heineken 0.0 (draught, alcohol-free)",
+      "category": "alcohol-free",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 4.5,
+      "currency": "GBP",
+      "observedAt": "2026-09-09",
+      "readAt": "2026-12-25T21:34:02.169Z",
+      "receiptSha256": "fedcd800f94ea0f3eebefc1795c77ef2a1c15bcbdcdf4c5e0d92e7665ab4ed40",
+      "checkedAge": "Menu dated 2026-09-09",
+      "evidence": {
+        "display": "Stags HeadHeineken 0.0 (draught, alcohol-free)Menu dated 9 Sep 2026Price may be out of date£4.50",
+        "fhrsId": "219989",
+        "heading": "Cheapest verified pints",
+        "menuDate": "2026-09-09"
+      }
+    },
+    {
+      "venueId": "venue-uk-w221020361",
+      "venueName": "The Stag's",
+      "osmId": "way/221020361",
+      "sourceUrl": "https://pubscene.co.uk/towns/southampton",
+      "drinkLabel": "Old Mout Flavour Wave (draught cider)",
+      "category": "other",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 4.9,
+      "currency": "GBP",
+      "observedAt": "2026-09-09",
+      "readAt": "2026-12-25T21:34:02.169Z",
+      "receiptSha256": "fedcd800f94ea0f3eebefc1795c77ef2a1c15bcbdcdf4c5e0d92e7665ab4ed40",
+      "checkedAge": "Menu dated 2026-09-09",
+      "evidence": {
+        "display": "Stags HeadOld Mout Flavour Wave (draught cider)Menu dated 9 Sep 2026Price may be out of date£4.90",
+        "fhrsId": "219989",
+        "heading": "Cheapest verified pints",
+        "menuDate": "2026-09-09"
+      }
+    },
+    {
+      "venueId": "venue-uk-w221020361",
+      "venueName": "The Stag's",
+      "osmId": "way/221020361",
+      "sourceUrl": "https://pubscene.co.uk/towns/southampton",
+      "drinkLabel": "Birra Moretti (draught lager)",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 5.5,
+      "currency": "GBP",
+      "observedAt": "2026-09-09",
+      "readAt": "2026-12-25T21:34:02.169Z",
+      "receiptSha256": "fedcd800f94ea0f3eebefc1795c77ef2a1c15bcbdcdf4c5e0d92e7665ab4ed40",
+      "checkedAge": "Menu dated 2026-09-09",
+      "evidence": {
+        "display": "Stags HeadBirra Moretti (draught lager)Menu dated 9 Sep 2026Price may be out of date£5.50",
+        "fhrsId": "219989",
+        "heading": "Cheapest verified pints",
+        "menuDate": "2026-09-09"
+      }
+    }
+  ]
+}
