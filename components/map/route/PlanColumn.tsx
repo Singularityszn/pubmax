@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronDown, Footprints, TrainFront, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -162,7 +163,7 @@ export default function PlanColumn({
                 {venue && at !== undefined ? price(venue, at) : null}
                 <IconButton type="button" variant="ghost" className="planColumnRemove" aria-label={`Remove ${venue?.name ?? `stop ${index + 1}`}`}
                   onClick={() => remove(id, venue?.name ?? `stop ${index + 1}`)}>
-                  <X size={18} aria-hidden="true" />
+                  <X size={ICON_SIZE.control} aria-hidden="true" />
                 </IconButton>
                 {leg ? (
                   <p className="planColumnLeg">

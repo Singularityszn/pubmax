@@ -9,7 +9,6 @@ import { useCuratedWalkFraming } from "@/components/map/canvas/useCuratedWalkFra
 import { setPintPaint } from "@/components/map/fairpint/fairPintPaint";
 import { useMapArrivalTurn } from "@/components/map/canvas/useMapArrivalTurn";
 import MapWalkCameraControl from "@/components/map/MapWalkCameraControl";
-
 import dynamic from "next/dynamic";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./map/mapColor.css";
@@ -31,6 +30,7 @@ import { palFirstLegLabel, palPerchSpeechForPin, palWalkLine } from "@/lib/palMa
 import { crewPalLook, type CrewPal } from "@/lib/crewPals";
 import type { WalkRouteResponse } from "@/lib/walkRoute";
 import { palWalkPathFrom, palWalkStopsFromKey } from "@/components/map/canvas/palWalk";
+import { ICON_SIZE } from "@/lib/iconScale";
 import {
   MapPinned,
   Navigation2,
@@ -121,7 +121,7 @@ import {
   type BasemapProvider,
 } from "@/components/map/canvas/tokens";
 import {
-  pubsToGeoJSON, routeLegTimes, routeToLegTimes, routeToLine, routeToStops,
+  createPubPinBuilder, routeLegTimes, routeToLegTimes, routeToLine, routeToStops,
   bandCorridorGeoJSON, landmarksToGeoJSON, PIN_ENTRANCE_BUCKETS,
 } from "@/lib/mapGeoJson";
 import type { VenueWhatsOnSummary } from "@/lib/whatsOnBadges";
@@ -3851,10 +3851,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     });
   }, [mapReady, applyToMap, showLandmarks, landmarksGeoJSON]);
 
-  // Pubs data → source. Rebuilds when the favorite pint changes so the price
-  // buckets + serves flags re-derive against that beer.
+  const [buildPubPins] = useState(createPubPinBuilder);
   useLayoutEffect(() => {
-    pubsDataRef.current = pubsToGeoJSON(
+    pubsDataRef.current = buildPubPins(
       venues, venueSignals, favoritePint, drinkCategory, whatsOnByVenue, provisionalVenueIds,
       lensPrices, priceStandings ?? null, spoonsValue, Date.now(), searchMatchIds,
     );
@@ -3870,7 +3869,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     writeSourceData(map, "pubs", pubsDataRef.current, { settled: true });
   }, [
     venues, venueSignals, favoritePint, drinkCategory, whatsOnByVenue, provisionalVenueIds,
-    lensPrices, priceStandings, spoonsValue, searchMatchIds, publishRenderedState, mapReady,
+    lensPrices, priceStandings, spoonsValue, searchMatchIds, buildPubPins, publishRenderedState, mapReady,
   ]);
 
   // UK base pubs → their own source, streamed per settled viewport and only
@@ -4768,7 +4767,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         aria-label={`Show all of ${cityDisplayName}`}
         title={`Show all of ${cityDisplayName}`}
       >
-        <MapPinned size={14} aria-hidden />
+        <MapPinned size={ICON_SIZE.inline} aria-hidden />
         Show all
       </button>
       {/* The one compass, and it hands back the attitude the city opens on
@@ -4889,7 +4888,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
           <strong>{activePoi.name}</strong>
           <span className="poiKind">{POI_CATEGORY_META[activePoi.category].label}</span>
           <button type="button" onClick={() => setActivePoi(null)} aria-label="Dismiss">
-            <X size={14} />
+            <X size={ICON_SIZE.control} />
           </button>
         </div>
       ) : null}

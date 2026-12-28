@@ -1,3 +1,4 @@
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Info } from "lucide-react";
 import { useRef } from "react";
 
@@ -12,7 +13,7 @@ export default function BoardInfo({ dated }: { dated: boolean }) {
     <>
       <button type="button" className="podiumInfo" aria-label="How the ranking works" aria-haspopup="dialog"
         onClick={() => dialog.current?.showModal()}>
-        <Info size={21} />
+        <Info size={ICON_SIZE.control} />
       </button>
       <dialog ref={dialog} className="badgeDialog boardInfo" aria-labelledby="board-info-title"
         onClick={event => { if (event.target === event.currentTarget) close(); }}>

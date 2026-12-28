@@ -15,6 +15,7 @@ const STEPS = {
   "build:ie-price-bundle": [],
   "build:places-enrichment": [],
   "build:offer-packs": [],
+  "build:coffee-pilot": [],
   "build:slim": [],
   "build:city-slim": [],
   // Reads the committed reviewed keys that uk-base replaces.

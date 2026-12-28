@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { X, ZoomIn, ZoomOut } from "lucide-react";
 import { clampPhotoView, photoCovers, rawPhotoView, rubberbandPhotoView, zoomPhotoView, type PhotoView } from "@/lib/messagePhotoViewer";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
@@ -229,7 +230,7 @@ export default function MessagePhotoViewer({ url, alt, width, height, onClose, o
       <button type="button" className="messagePhotoViewerZoom" onClick={() => toggleZoom({ x: 0, y: 0 })} aria-label={zoomed ? "Show whole photo" : "Zoom in"}>
         {zoomed ? <ZoomOut size={20} aria-hidden="true" /> : <ZoomIn size={20} aria-hidden="true" />}
       </button>
-      <button type="button" className="messagePhotoViewerClose" onClick={closeFrom} aria-label="Close photo"><X size={22} aria-hidden="true" /></button>
+      <button type="button" className="messagePhotoViewerClose" onClick={closeFrom} aria-label="Close photo"><X size={ICON_SIZE.large} aria-hidden="true" /></button>
     </div>
   </dialog>;
 }

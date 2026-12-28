@@ -191,6 +191,15 @@ function toRow(pub, curatedVenueId, kind = "pub", country = "uk") {
   return row;
 }
 
+// Both forms work in cached clients. With only a few observations the
+// dictionary can cost more than repeating the dates themselves.
+function listedPintFields(listedPints) {
+  if (!Object.keys(listedPints).length) return {};
+  const direct = { listedPints };
+  const packed = packUkBaseListedPints(listedPints);
+  return JSON.stringify(direct).length < JSON.stringify(packed).length ? direct : packed;
+}
+
 function rowIsIreland(row) {
   return Array.isArray(row) && row.slice(6).includes("ie");
 }
@@ -616,7 +625,7 @@ async function main() {
         // An empty tuple keeps each estimate aligned without sending four
         // bytes for every missing price. Existing readers ignore empty tuples.
         ...(cellEstimates.some(Boolean) ? { estimateBases, estimates: cellEstimates.map((entry) => entry ?? []) } : {}),
-        ...(Object.keys(listedPints).length ? packUkBaseListedPints(listedPints) : {}),
+        ...listedPintFields(listedPints),
         pubs: cell.rows,
       });
       const bytes = Buffer.byteLength(body);

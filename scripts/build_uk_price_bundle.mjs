@@ -555,7 +555,7 @@ export function addListingSiteRows(
   if (listing) packs = [{ listing, rows: packs }];
   const subtypeCache = new Map();
   const priced = new Set(pinnedKeys);
-  const exchangeOnly = new Set();
+  const solePartialSource = new Map();
   const readDated = [];
   for (const { listing, rows } of packs) {
     const source = listing === PINT_PRICE_ARCHIVE ? PINT_PRICE_ARCHIVE : harvestSource(listing.sourceId);
@@ -621,10 +621,10 @@ export function addListingSiteRows(
         continue;
       }
       push(dated);
-      recordDatedPin(dated, listing.sourceId, priced, exchangeOnly);
+      recordDatedPin(dated, listing.sourceId, priced, solePartialSource);
     }
   }
-  fillUnpricedGaps(readDated, priced, exchangeOnly, push, report);
+  fillUnpricedGaps(readDated, priced, solePartialSource, push, report);
 }
 
 /** Lane two: the reviewed drink-price publish. */

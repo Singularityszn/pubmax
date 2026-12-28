@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronDown, RefreshCw, Send } from "lucide-react";
 
 import {
@@ -458,7 +459,7 @@ function AccountPintDropComposer({
           <VenuePriceFarAsk {...farAsk} />
         ) : (
           <button type="submit" disabled={submitting || Boolean(dropMsg?.retry?.ownsForm && resend) || !(author.canSubmit || signedOutGate) || !hasSubmissionEvidence}>
-            <Send size={14} /> {submitting ? SPILL_LOG_ACTION_BUSY_LABEL : SPILL_LOG_ACTION_LABEL}
+            <Send size={ICON_SIZE.inline} /> {submitting ? SPILL_LOG_ACTION_BUSY_LABEL : SPILL_LOG_ACTION_LABEL}
           </button>
         )}
         {mobile && (pintPhoto || venuePhoto) ? (
@@ -470,7 +471,7 @@ function AccountPintDropComposer({
               if (venuePhoto) removePhoto("venue");
             }}
           >
-            <RefreshCw size={14} /> New shot
+            <RefreshCw size={ICON_SIZE.inline} /> New shot
           </button>
         ) : null}
         {dropMsg ? (

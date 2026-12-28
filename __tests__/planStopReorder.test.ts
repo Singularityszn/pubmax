@@ -6,8 +6,8 @@ import { dropIndex, moveItem, reorderShifts } from "@/lib/planStopReorder";
 // Three cards, 100px tall with a 12px gap: tops 0, 112, 224.
 
 describe("generated stop orders", () => {
-  it("preserves every stop and reverses each valid move without changing the input", () => {
-    fc.assert(fc.property(
+  it("preserves every stop and reverses each valid move without changing the input", async () => {
+    await fc.assert(fc.property(
       fc.array(fc.string(), { minLength: 1, maxLength: 20 }), fc.nat(), fc.nat(),
       (items, source, target) => {
         const from = source % items.length;
@@ -22,8 +22,8 @@ describe("generated stop orders", () => {
     ), { seed: 20261203, numRuns: 1000 });
   });
 
-  it("packs variable-height cards in the same order as the saved route", () => {
-    fc.assert(fc.property(
+  it("packs variable-height cards in the same order as the saved route", async () => {
+    await fc.assert(fc.property(
       fc.array(fc.integer({ min: 1, max: 500 }), { minLength: 1, maxLength: 20 }),
       fc.integer({ min: 0, max: 40 }), fc.nat(), fc.nat(),
       (heights, gap, source, target) => {

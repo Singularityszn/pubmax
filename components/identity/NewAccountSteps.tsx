@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Check } from "lucide-react";
 
 import { PubPalMascot } from "@/components/pal/PubPalMascot";
@@ -195,7 +196,7 @@ export default function NewAccountSteps({
           <div className="newAccountStep newAccountDone">
             <div className="newAccountBadge">
               <PubPalMascot size={160} circular decorative priority />
-              <span className="newAccountBadgeCheck" aria-hidden="true"><Check size={22} strokeWidth={3} /></span>
+              <span className="newAccountBadgeCheck" aria-hidden="true"><Check size={ICON_SIZE.control} /></span>
             </div>
             <h2 id="new-account-step-title">{savedName ? `You're in, ${savedName}.` : "You're in."}</h2>
             <p>That&apos;s you sorted.</p>

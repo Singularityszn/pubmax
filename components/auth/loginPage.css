@@ -20,7 +20,7 @@
 
 .loginPageInner {
   display: grid;
-  gap: 1.35rem;
+  gap: var(--space-5);
   width: min(26rem, 100%);
 }
 
@@ -34,9 +34,11 @@
 
 /* The form-screen head (no painted primary) is a plain header: kicker,
    heading, lede, spaced the way the Screen head spaces them. */
+header.loginPageHead > .kicker { margin: 0; }
+
 header.loginPageHead {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .loginPageInner .loginPageHead .screenHead {
@@ -65,9 +67,9 @@ header.loginPageHead {
 
 .loginPageNotice {
   margin: 0;
-  padding: 0.75rem 0.9rem;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
-  border-radius: 0.85rem;
+  border-radius: var(--radius);
   background: var(--panel);
   color: var(--ink-soft);
   font-size: var(--text-sm);
@@ -76,14 +78,14 @@ header.loginPageHead {
 
 .loginPageForm {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 /* The quiet stand-in for the sign-in card while the live session answers. It
    claims nothing: no sentence, no spinner, only the shape that is coming. */
 .loginPageSkeleton {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .loginPageSrOnly {
@@ -101,8 +103,8 @@ header.loginPageHead {
 .loginPageSkeletonDoors {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.25rem;
-  padding: 0.25rem;
+  gap: var(--space-1);
+  padding: var(--space-1);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: var(--panel);
@@ -110,7 +112,7 @@ header.loginPageHead {
 
 .loginPageSkeletonOptions {
   display: grid;
-  gap: 0.6rem;
+  gap: var(--space-3);
 }
 
 .loginPageSkeletonPill,
@@ -123,7 +125,7 @@ header.loginPageHead {
 }
 
 .loginPageSkeletonPill {
-  height: 44px;
+  height: var(--control-height);
   border-radius: var(--radius-pill);
 }
 
@@ -138,7 +140,7 @@ header.loginPageHead {
 }
 
 .loginPageSkeletonField {
-  height: 44px;
+  height: var(--control-height);
 }
 
 .loginPageSkeletonButton {
@@ -170,16 +172,16 @@ header.loginPageHead {
 .loginPageDoors {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.25rem;
-  padding: 0.25rem;
+  gap: var(--space-1);
+  padding: var(--space-1);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: var(--panel);
 }
 
 .loginPageDoor {
-  min-height: 44px;
-  padding: 0.4rem 0.75rem;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -219,9 +221,9 @@ header.loginPageHead {
 
 .loginPageWelcomeBack {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--space-3);
   justify-items: start;
-  padding: 1.1rem;
+  padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--panel-raised);
@@ -239,7 +241,7 @@ header.loginPageHead {
 .loginPageSignedIn {
   display: grid;
   gap: 1rem;
-  padding: 1.1rem;
+  padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--panel-raised);
@@ -324,7 +326,7 @@ header.loginPageHead {
 
 .loginPageFoot {
   display: grid;
-  gap: 0.65rem;
+  gap: var(--space-3);
   justify-items: start;
 }
 
@@ -341,7 +343,7 @@ header.loginPageHead {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  min-height: 44px;
+  min-height: var(--control-height);
   padding: 0;
   border: 0;
   background: none;
@@ -390,8 +392,7 @@ header.loginPageHead {
 .loginPageHandlePasswordToggle {
   justify-content: center;
   width: 100%;
-  margin-top: 0.25rem;
-  padding: 0.55rem 0.9rem;
+  padding: var(--space-2) var(--control-pad-x);
   border: 1px solid var(--control-secondary-border);
   border-radius: var(--control-radius);
   background: var(--control-secondary-surface);
@@ -410,10 +411,10 @@ header.loginPageHead {
 
 .loginPageHandlePassword {
   display: grid;
-  gap: 0.75rem;
-  padding: 0.9rem 1rem;
+  gap: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--line);
-  border-radius: 0.85rem;
+  border-radius: var(--radius);
   background: var(--panel);
 }
 
@@ -432,9 +433,10 @@ header.loginPageHead {
 }
 
 .loginPageHandlePasswordField input {
-  min-height: 44px;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid var(--line);
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: var(--field-padding);
+  border: var(--field-border);
   border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
@@ -452,7 +454,7 @@ header.loginPageHead {
 .loginPagePasswordLabel a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--control-height);
   padding-block: var(--space-3);
   margin-block: calc(-1 * var(--space-3));
 }
@@ -469,7 +471,7 @@ header.loginPageHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 @media (prefers-reduced-motion: reduce) {

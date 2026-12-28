@@ -4,6 +4,7 @@ import { selectedPlanBeer, type PlanDrink } from "@/lib/planDrinkServing";
 import Link from "next/link";
 import type { Route } from "next";
 import { useEffect, useState, type CSSProperties } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowUpRight, CalendarClock, Music, Tag, Ticket, Tv, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
@@ -179,7 +180,7 @@ export default function PlanRoute({
         <Button asChild variant="secondary" className="planRoute__walk">
           <Link<string> href={walkRouteHref}>
             See the walking route
-            <ArrowUpRight size={20} aria-hidden="true" />
+            <ArrowUpRight size={ICON_SIZE.inline} aria-hidden="true" />
           </Link>
         </Button>
       ) : null}

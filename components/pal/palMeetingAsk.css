@@ -24,7 +24,7 @@
   min-width: 0;
   min-height: 3rem;
   padding: 0 1rem;
-  border: 1px solid var(--line);
+  border: var(--field-border);
   border-radius: var(--radius-pill);
   background: var(--panel-raised);
   color: var(--ink);

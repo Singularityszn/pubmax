@@ -4,6 +4,7 @@ import type { MouseEvent } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Navigation } from "lucide-react";
 import { startLiveWalk, type WalkTarget } from "@/lib/liveWalk";
 import { requestMobileSheetDismiss } from "@/lib/mobileSheetDismiss";
@@ -67,7 +68,7 @@ export default function VenueDirectionsButton({
         window.location.assign(venueDirectionsUrl(destination, null, { mode: "walking", platform }));
       }}
     >
-      <Navigation size={18} aria-hidden="true" />
+      <Navigation size={ICON_SIZE.inline} aria-hidden="true" />
       <span>{compact ? "Directions" : address ? <>{address} <small>Walking directions</small></> : "Walking directions"}</span>
     </a>
   );

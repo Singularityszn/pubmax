@@ -1,6 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useId, useRef } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { LocateFixed, X } from "lucide-react";
 
 import {
@@ -119,7 +120,7 @@ export default function MapArrivalCard({
         aria-label="Close"
         onClick={dismiss}
       >
-        <X size={16} aria-hidden="true" />
+        <X size={ICON_SIZE.control} aria-hidden="true" />
       </button>
     </aside>
   );

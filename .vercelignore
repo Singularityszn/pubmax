@@ -58,6 +58,7 @@
 /data/generated/uk_price_index.bin
 /data/generated/uk_base_shard_hints.bin
 /public/data/offers/
+/public/data/coffee-pilot.json
 /coverage/
 /__tests__/
 /e2e/
