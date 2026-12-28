@@ -81,6 +81,43 @@ describe("the statuses of a supplier order", () => {
 });
 
 describe("a pub's supplier orders", () => {
+  it("can receive all 60 products with multibyte names", async () => {
+    state.caller = "alice";
+    const stock = pubStockStore();
+    await stock.add(PUB, "alice", Array.from({ length: 60 }, (_, n) => ({
+      name: "茶".repeat(100) + n, supplier: "North", pack: "6 pack", parTenths: 20, tied: false,
+    })));
+    const lines = (await stock.read(PUB)).map(({ id }) => ({ id, packs: 1 }));
+    expect(lines).toHaveLength(60);
+    const { id } = await (await send(POST, "POST", { venueId: PUB, supplier: "North", lines })).json();
+    const received = (await read()).orders[0]!.lines.map(({ lineKey }) => ({ lineKey, packs: 1 }));
+    expect((await patch({ id, revision: 1, received })).status).toBe(200);
+  });
+
+  it("books one amount when two staff receive the same revision together", async () => {
+    state.caller = "alice";
+    const { guinness } = await stocked();
+    const { id } = await (await send(POST, "POST", { venueId: PUB, supplier: null, lines: [{ id: guinness, packs: 3 }] })).json();
+    const receive = (packs: number) => patch({ id, revision: 1, received: [{ lineKey: GUINNESS, packs }] });
+    const results = await Promise.all([receive(2), receive(3)]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    const packs = results[0]!.ok ? 2 : 3;
+    expect((await read()).orders).toMatchObject([{ status: "received", revision: 2, lines: [{ received: packs }] }]);
+    expect(await onHand()).toMatchObject({ Guinness: 4 + packs * 10 });
+  });
+
+  it("keeps the order unchanged if stock cannot take the delivery", async () => {
+    state.caller = "alice";
+    const { guinness } = await stocked();
+    const { id } = await (await send(POST, "POST", { venueId: PUB, supplier: null, lines: [{ id: guinness, packs: 3 }] })).json();
+    vi.spyOn(pubStockStore(), "move").mockRejectedValueOnce(new Error("unavailable"));
+    const receive = () => patch({ id, revision: 1, received: [{ lineKey: GUINNESS, packs: 3 }] });
+    expect((await receive()).status).toBe(503);
+    expect((await read()).orders).toMatchObject([{ status: "draft", revision: 1, lines: [{ received: null }] }]);
+    expect((await receive()).status).toBe(200);
+    expect(await onHand()).toMatchObject({ Guinness: 34 });
+  });
+
   it("answers everyone but the pub's operator alike, and gives a rival nothing", async () => {
     state.caller = "alice";
     const { guinness } = await stocked();
@@ -176,8 +213,7 @@ describe("a pub's supplier orders", () => {
     state.caller = "alice";
     const { guinness } = await stocked();
     const order = { venueId: PUB, supplier: "Fennel & Hart", lines: [{ id: guinness, packs: 3 }], key: "order-thursday-1" };
-    const first = await send(POST, "POST", order);
-    const again = await send(POST, "POST", order);
+    const [first, again] = await Promise.all([send(POST, "POST", order), send(POST, "POST", order)]);
     expect([first.status, again.status]).toEqual([201, 201]);
     const { id } = (await first.json()) as { id: string };
     expect(await again.json()).toEqual({ id });
@@ -263,7 +299,8 @@ describe("a pub's supplier orders", () => {
       ["Fennel & Hart", "all"]] as const) {
       expect(await (await order(supplier as string, lines)).json()).toMatchObject({ code: "INVALID_ORDER" });
     }
-    for (const bad of [{ id: first, revision: 1, status: "received" }, { id: first, revision: 1, status: "draft" }, { id: first, revision: 1 }]) {
+    for (const bad of [{ id: first, revision: 1, status: "cancelled", received: [{ lineKey: GUINNESS, packs: 1 }] },
+      { id: first, revision: 1, status: "received" }, { id: first, revision: 1, status: "draft" }, { id: first, revision: 1 }]) {
       expect(await (await patch(bad)).json()).toMatchObject({ code: "INVALID_ORDER" });
     }
     for (const bad of [{ id: first, status: "sent" }, { id: first, revision: "1", status: "sent" }, { id: "order-1", revision: 1, status: "sent" },

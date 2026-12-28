@@ -11890,6 +11890,20 @@ export type Database = {
         };
         Returns: number;
       };
+      pub_orders_for_stock: {
+        Args: {
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_closed: number | null;
+        };
+        Returns: Database["public"]["Tables"]["pub_supplier_orders"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "pub_supplier_orders";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       pub_stock_moved: {
         Args: {
           p_venue_ids: string[] | null;

@@ -20,6 +20,7 @@ export function accountActivityPermissionCases(attempt: Attempt, alice: string, 
         expect(attempt(role, sub, `select public.count_pub_stock_line('venue-1', array['venue-1'], array['${alice}']::uuid[], '${alice}', gen_random_uuid(), 'mild|11 gal keg', 1)`).ok).toBe(false);
         expect(attempt(role, sub, `select public.append_pub_stock_moves('venue-1', array['venue-1'], array['${alice}']::uuid[], '${alice}', '[]'::jsonb)`).ok).toBe(false);
         expect(attempt(role, sub, `select * from public.pub_stock_moved(array['venue-1'], array['${alice}']::uuid[])`).ok).toBe(false);
+        expect(attempt(role, sub, `select * from public.pub_orders_for_stock(array['venue-1'], array['${alice}']::uuid[], 20)`).ok).toBe(false);
         expect(attempt(role, sub, `select public.add_pub_supplier_order('venue-1', array['venue-1'], array['${alice}']::uuid[], '${alice}', 'Zed', '[{}]'::jsonb, 'zed-order-0001', 20)`).ok).toBe(false);
         expect(attempt(role, sub, "select public.pub_order_packs('2'::jsonb, 1)").ok).toBe(false);
         expect(attempt(role, sub, "select public.pub_supplier_order_lines_ok('[]'::jsonb)").ok).toBe(false);

@@ -1123,7 +1123,7 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   (`pub_supplier_order_lines_ok`), so a call that passes the route by holds
   no other field. An order
   that names two stock lines of one product answers 400 as one product
-  twice. A pub holds at most 20 open orders: `add_pub_supplier_order` counts
+  twice. A pub cannot add an order with 20 or more open. `add_pub_supplier_order` counts
   and inserts under a lock on every id the pub has had, taken in one order,
   and refuses an account outside the pub's operators. A receive locks the
   row of each stock line, and delivers to the line of a product counted last.

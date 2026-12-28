@@ -206,10 +206,9 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       const send = (bearer: string, method: "POST" | "PATCH", body: Record<string, unknown>) =>
         (method === "POST" ? POST : PATCH)(request(orders, { bearer, method, body: { venueId: PUB, ...body } }));
       const held = async (bearer: string) => ((await (await stock.GET(request(`/api/business/stock?venueId=${PUB}`, { bearer }))).json()) as
-        { lines: { id: string; onHandTenths: number | null }[] }).lines;
+        { lines: { id: string; name: string; onHandTenths: number | null }[] }).lines;
 
-      // Alice runs the pub again. Her one line holds 2.5 packs.
-      const [line] = await held(actors.BEARER_ALICE);
+      const line = (await held(actors.BEARER_ALICE)).find((row) => row.name === "Zed stout");
       expect(line).toMatchObject({ onHandTenths: 25 });
       // The save goes out twice at once with one key. Both answer the same order, and the pub holds one.
       const order = { supplier: "Zed & Hart", lines: [{ id: line!.id, packs: 2 }], key: "zed-order-0001" };
@@ -226,8 +225,14 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       const his = await read(actors.BEARER_BOB);
       expect(his.text).not.toMatch(/zed/i);
       expect(his.orders).toEqual([]);
-      expect((await send(actors.BEARER_BOB, "PATCH", { id, revision: 2, status: "cancelled" })).status).toBe(400);
-      expect((await send(actors.BEARER_BOB, "PATCH", { id, revision: 2, received })).status).toBe(400);
+      for (const change of [{ status: "cancelled" }, { received }]) {
+        const denied = await send(actors.BEARER_BOB, "PATCH", { id, revision: 2, ...change });
+        const missing = await send(actors.BEARER_BOB, "PATCH", { id: "00000000-0000-4000-8000-000000000000", revision: 2, ...change });
+        expect([denied.status, missing.status]).toEqual([400, 400]);
+        const text = await denied.text();
+        expect(text).not.toMatch(/zed/i);
+        expect(text).toBe(await missing.text());
+      }
       expect(truth(`select status || ':' || revision from public.pub_supplier_orders where id = '${id}'`)).toBe("sent:2");
 
       runs(BOB, "revoked");
@@ -236,11 +241,11 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       const twice = await Promise.all([0, 1].map(() => send(actors.BEARER_ALICE, "PATCH", { id, revision: 2, received })));
       expect(twice.map((response) => response.status)).toEqual([200, 200]);
       expect(truth(`select count(*) from public.pub_stock_moves where order_id = '${id}'`)).toBe("1");
-      expect(await held(actors.BEARER_ALICE)).toMatchObject([{ onHandTenths: 45 }]);
+      expect((await held(actors.BEARER_ALICE)).find((row) => row.id === line!.id)?.onHandTenths).toBe(45);
       // Another amount for the same order is a second receive, and it is refused.
       const other = await send(actors.BEARER_ALICE, "PATCH", { id, revision: 2, received: [{ ...received[0]!, packs: 1 }] });
       expect(other.status).toBe(409);
-      expect(await held(actors.BEARER_ALICE)).toMatchObject([{ onHandTenths: 45 }]);
+      expect((await held(actors.BEARER_ALICE)).find((row) => row.id === line!.id)?.onHandTenths).toBe(45);
       expect((await read(actors.BEARER_ALICE)).orders).toMatchObject([{ id, status: "received", revision: 3, lines: [{ ordered: 2, received: 2 }] }]);
     });
 
