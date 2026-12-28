@@ -3,7 +3,8 @@
 import { useCallback, useState } from "react";
 import { Share2 } from "lucide-react";
 
-import { PINT_SHARE_LABEL, type PintShare } from "@/lib/pintShare";
+import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
+import { PINT_SHARE_LABEL, pintShareUrl, type PintShare } from "@/lib/pintShare";
 
 // The ghost text button's own sheet, worn as the primitive renders it
 // (`uiButton uiButton--ghost`), without pulling the primitive's class-merging
@@ -32,18 +33,19 @@ export default function SharePintButton({
   const [busy, setBusy] = useState(false);
 
   const onShare = useCallback(async () => {
+    const fallback = "Copy this link instead: " + PRODUCTION_SITE_ORIGIN + pintShareUrl(share.venueId);
     setStatus(null);
     setBusy(true);
     try {
       const { sharePint } = await import("@/lib/pintShareAction");
-      const outcome = await sharePint(share);
+      const outcome = await sharePint(share, { origin: PRODUCTION_SITE_ORIGIN });
       if (outcome === "copied") {
         setStatus({ tone: "ok", text: "Link copied with the price." });
       } else if (outcome === "failed") {
-        setStatus({ tone: "error", text: "Couldn't share that. Copy the link from your browser bar." });
+        setStatus({ tone: "error", text: fallback });
       }
     } catch {
-      setStatus({ tone: "error", text: "Couldn't share that. Copy the link from your browser bar." });
+      setStatus({ tone: "error", text: fallback });
     } finally {
       setBusy(false);
     }

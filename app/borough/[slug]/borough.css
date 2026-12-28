@@ -320,7 +320,8 @@
   text-underline-offset: 3px;
 }
 
-.boroughRows .sharePintButton {
+.boroughRows .sharePint {
+  overflow-wrap: anywhere;
   position: relative;
   z-index: 1;
 }

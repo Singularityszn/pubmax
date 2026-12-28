@@ -58,7 +58,7 @@ export function boroughPubRowData(pub: Venue, index?: number): BoroughPubListRow
     ? null : priceBand(figure, priceBandAreaForVenue(pub.id));
   const evidence = typeof figure === "number" ? venuePriceEvidence(pub, figure, true) : null;
   const listed = lane?.lane === "listed" || lane?.lane === "sourced" ||
-    (lane?.lane === "baseline" && lane.standing === "listed");
+    (lane?.lane === "baseline" && (pub.bundlePint || lane.standing === "listed" || lane.listedIndex));
   return {
     id: pub.id,
     name: pub.name,
