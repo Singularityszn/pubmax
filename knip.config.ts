@@ -90,6 +90,12 @@ const config: KnipConfig = {
     // Pint compass contrast defect, so it is kept to re-run the sweep. An
     // entry root, not an ignore: knip traces what it imports.
     "docs/design-explorations/2026-10-30-phone-mockups/contrast.mjs",
+    // Run by hand. prefix.mjs replays the history properties against the code
+    // before each fix and names its Vitest config by path. classes.mjs counts
+    // the fix history by bug class.
+    "__tests__/invariants/history/tools/prefix.mjs",
+    "__tests__/invariants/history/tools/vitest.prefix.config.mts",
+    "__tests__/invariants/history/tools/classes.mjs",
   ],
   ignore: [
     ...AGENT_TOOLING_PATHS,
