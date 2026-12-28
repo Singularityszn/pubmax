@@ -121,7 +121,7 @@ describe("mounted typed map dispatch", () => {
     planRead.mockResolvedValue({ stops: [{ venueId: "venue-first", venueName: "First pub" }, { venueId: harp.id, venueName: harp.name }] });
     await send(`Show me the map for the next stop. ${evidence}`);
     expect(push).toHaveBeenCalledExactlyOnceWith(active ? "/map?sel=venue-1bz7oic" : "/map");
-    if (active) expect(planRead).toHaveBeenCalledExactlyOnceWith(planId);
+    if (active) expect(planRead).toHaveBeenCalledExactlyOnceWith(planId, "refresh");
     else expect(planRead).not.toHaveBeenCalled();
   });
 

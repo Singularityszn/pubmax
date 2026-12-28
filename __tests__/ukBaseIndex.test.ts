@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getUkBaseIdIndex, lookupUkBasePub, lookupUkBasePubs, resetUkBaseIndexForTests } from "@/lib/ukBaseIndex";
 import { encodeUkBaseShardHints } from "@/lib/ukBaseShardHints";
+import { UK_BASE_ID_PREFIX } from "@/lib/cityVenueIds";
 import {
-  UK_BASE_ID_PREFIX,
   parseUkBaseManifest,
   ukBaseIdFor,
 } from "@/lib/ukBasePubs";

@@ -8,6 +8,7 @@ import { collaborationErrorResponse, collaborationIdempotencyKey } from "@/lib/p
 import { planGroupPrefsStore, type PlanGroupPrefsError } from "@/lib/planGroupPrefsStore";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { clientIp, hashIp } from "@/lib/supabase";
+import { withPlanRequestReads } from "@/lib/planRequestReads.server";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -15,7 +16,7 @@ function groupPrefsErrorResponse(error: PlanGroupPrefsError): Response {
   return collaborationErrorResponse(error);
 }
 
-export async function GET(request: Request, context: Context): Promise<Response> {
+export const GET = withPlanRequestReads(async (request: Request, context: Context): Promise<Response> => {
   const { id } = await context.params;
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const seat = await planSeatToken(request, id, null, { read: true });
@@ -23,7 +24,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
   const result = await planGroupPrefsStore().list(id, seat.token);
   if (!result.ok) return groupPrefsErrorResponse(result.error);
   return jsonNoStore(result, { status: 200 });
-}
+});
 
 export async function POST(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
