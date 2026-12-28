@@ -47,7 +47,7 @@
 }
 
 /* The lines under a row and the note under the orders are small. A section's first words keep the page's size. */
-.businessStock :is(li p, .businessOrders > article ~ p, .businessStepper > span, form.businessSheet > p:not([role])) {
+.businessStock :is(li p, .businessOrders > article ~ p, .businessStepper > span) {
   color: var(--color-text-soft);
   font-size: var(--text-sm);
 }
@@ -146,23 +146,7 @@
   height: 22px;
 }
 
-/* Bring in a list: the paste box, then what it reads as and the rows left out. */
-.businessSheet textarea {
-  width: 100%;
-  min-width: 0;
-  min-height: 9rem;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border-input);
-  border-radius: var(--radius);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--text-base);
-  font-weight: 400;
-  resize: vertical;
-}
-
-/* A line the pub holds says so beside its name. What a save does with the line takes the row below. */
+/* Bring in a list: what the sheet reads as and the rows left out. A line the pub holds says so beside its name. What a save does with the line takes the row below. */
 .businessSheet > ul > li {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;

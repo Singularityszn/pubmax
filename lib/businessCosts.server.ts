@@ -3,7 +3,7 @@ import "server-only";
 import { readBusinessPrices } from "@/lib/businessPrices.server";
 import { currencyForVenueId } from "@/lib/formatGbp";
 import { DEFAULT_DRAUGHT_LOSS_PERCENT } from "@/lib/packMaths";
-import { costedDrinks, costProducts, SPIRIT_MEASURE_ML, type BusinessCosts } from "@/lib/pubCosts";
+import { costedDrinks, costLineKey, costProducts, SPIRIT_MEASURE_ML, type BusinessCosts, type CostLineInput } from "@/lib/pubCosts";
 import { costsNotReady, pubCostsStore } from "@/lib/pubCostsStore";
 
 /** The pub's drinks with the cost and profit of each. THROWS when the prices or the costs cannot be read. */
@@ -29,4 +29,14 @@ export async function readBusinessCosts(venueId: string): Promise<BusinessCosts>
     products,
     drinks: costedDrinks(prices.drinks, costs.links, products, costs.draughtLossPercent, spiritMeasureMl, currency, costs.specs ?? []),
   };
+}
+
+/**
+ * Adds the lines the pub does not hold yet, and answers how many that was: the same invoice sent twice is one invoice.
+ * Null when they would take the pub past COST_LINES_HELD_MAX. It adds none of them then.
+ */
+export async function addCostLines(venueId: string, accountId: string, lines: readonly CostLineInput[]): Promise<number | null> {
+  const held = new Set((await pubCostsStore().read(venueId)).lines.map(costLineKey));
+  const fresh = lines.filter((line) => !held.has(costLineKey(line)));
+  return fresh.length > 0 && !(await pubCostsStore().addLines(venueId, accountId, fresh)) ? null : fresh.length;
 }

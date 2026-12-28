@@ -1,11 +1,20 @@
-// A pub brings its stock list in from its own sheet. The sheet is read again
-// on confirm, so only lines lib/pubImport.ts read are written, and they go
-// through the same store functions as a line typed by hand: every limit, the
-// one line for each product and the account that wrote a row hold as they do there.
+// A pub brings its stock list or its supplier costs in from its own sheet. The
+// sheet is read again on confirm, so only lines lib/pubImport.ts or
+// lib/costSheet.ts read are written, and they go through the same store
+// functions as a line typed by hand: every limit, the one line for each
+// product and the account that wrote a row hold as they do there.
+//
+// A COST IS NEVER STORED FROM AN INFERENCE. `importCostSheet` reads no heading.
+// It refuses a request that lacks an answer, and it stores nothing when its own
+// reading is not the one the screen showed.
 
 import "server-only";
 
+import { addCostLines } from "@/lib/businessCosts.server";
+import { cleanCostSheetAnswers, readCostSheet, shownOf, type CostSheetRead } from "@/lib/costSheet";
 import { log } from "@/lib/log";
+import { londonDayKey } from "@/lib/londonHour";
+import { reserveRateLimit } from "@/lib/pintDrops";
 import {
   againstList, IMPORT_ROWS_MAX, readStockSheet, takesFirstCount,
   type BusinessImport, type ImportAnswers, type ImportProblem, type ImportSaved, type SheetRead, type StockLineRead,
@@ -73,4 +82,47 @@ export async function importSheet(
   const { lines, fit } = againstList(sheet.lines, await pubStockStore().read(venueId));
   const read = { ...sheet, lines };
   return { kind: "stock", ...read, list: fit, ...(confirm ? await saveStock(venueId, accountId, read) : { saved: null }) };
+}
+
+/** One attempt writes once. The key is held this long, and after that a line the pub holds is still not added again. */
+const ATTEMPT_HELD_MS = 10 * 60_000;
+const ATTEMPT_KEY = /^[A-Za-z0-9:._-]{8,120}$/;
+
+export type CostsImported = CostSheetRead & { kind: "costs"; saved: ImportSaved };
+/** `needs` names the answer the request lacks. */
+export type CostImportRefusal = ImportRefusal | "reads_differently" | "attempt_seen" | "cost_list_full" | { needs: string };
+
+/**
+ * A sheet of supplier costs, stored as the caller's answers work it out. `asked` holds the answers of
+ * lib/costSheet.ts, `key` for the attempt and `shown`, the count and the sum the screen showed.
+ * THE SAME KEY WRITES ONCE: a repeat is refused while the key is held, so a save sent twice never doubles.
+ * A fault before any line is stored gives the key back, so the same attempt can go again.
+ */
+export async function importCostSheet(venueId: string, accountId: string, text: string, asked: Record<string, unknown>): Promise<CostsImported | CostImportRefusal> {
+  if (!isSheetText(text)) return "not_a_sheet";
+  const answers = cleanCostSheetAnswers(asked);
+  if (typeof answers === "string") return { needs: answers };
+  const shown = (asked.shown && typeof asked.shown === "object" ? asked.shown : {}) as Record<string, unknown>;
+  if (typeof asked.key !== "string" || !ATTEMPT_KEY.test(asked.key)) return { needs: "Send a key for this attempt." };
+  if (typeof shown.lines !== "number" || typeof shown.pence !== "number") return { needs: "Send how many lines the screen showed, and their sum." };
+  const read = readCostSheet(text, answers, londonDayKey(Date.now()));
+  if (read.rowCount > IMPORT_ROWS_MAX) return "too_many_rows";
+  if (read.lines.length === 0) return "nothing_to_save";
+  const mine = shownOf(read.lines);
+  if (mine.lines !== shown.lines || mine.pence !== shown.pence) return "reads_differently";
+  const attempt = await reserveRateLimit(`business-cost-sheet:${venueId}:${asked.key}`, 1, ATTEMPT_HELD_MS);
+  if (!attempt) return "attempt_seen";
+  let added: number | null;
+  try {
+    added = await addCostLines(venueId, accountId, read.lines.map(({ supplier, product, pack, quantity, costPence, invoiceDate }) => ({ supplier, product, pack, quantity, costPence, invoiceDate })));
+  } catch (error) {
+    await attempt.release();
+    throw error;
+  }
+  if (added === null) {
+    await attempt.release();
+    return "cost_list_full";
+  }
+  attempt.commit();
+  return { kind: "costs", ...read, saved: { added, alreadyThere: read.lines.length - added, refused: read.problems.length, unfinished: false } };
 }

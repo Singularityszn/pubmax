@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import CostSheet from "@/components/business/CostSheet";
 import DrinkIngredients from "@/components/business/DrinkIngredients";
 import InvoiceCosts from "@/components/business/InvoiceCosts";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
@@ -38,6 +39,8 @@ export default function PubMargins({ venueId }: { venueId: string }) {
   const around = useBusinessRead<{ withinKm: number; nearby: NearbyDrinkPrice[] }>(`/api/business/prices/nearby?venueId=${encodeURIComponent(venueId)}`, null);
   const nearby = new Map(around.data?.nearby.map((row) => [row.field, row]));
   const [all, setAll] = useState(false);
+  /** The sheet of costs stays open, with what was pasted, while the costs under it are read again. */
+  const [sheet, setSheet] = useState<"shut" | "open" | "closed">("shut");
   const [stale, setStale] = useState<BusinessCosts | null>(null);
   const showDrinks = data?.ready && (data.products.length > 0 || nearby.size > 0 || data.drinks.some((drink) => drink.parts));
   // The row whose change did not save, so the line shows where the operator is looking.
@@ -65,6 +68,7 @@ export default function PubMargins({ venueId }: { venueId: string }) {
   return (
     <section className="businessCosts" aria-labelledby="business-costs">
       <h2 id="business-costs">Profit on each drink</h2>
+      {sheet === "open" ? <CostSheet venueId={venueId} currency={currency} onClose={(changed) => { setSheet("closed"); if (changed) refresh(); }} /> : null}
       {failed ? (
         <div className="businessRetry" role="status">
           <p>We could not load your costs just now.</p>
@@ -73,7 +77,7 @@ export default function PubMargins({ venueId }: { venueId: string }) {
       ) : !data || data === stale ? <p role="status">Loading your costs…</p>
         : !data.ready ? <p role="status">Costs are not ready yet.</p> : (
           <>
-            <InvoiceCosts venueId={venueId} currency={currency} onSaved={refresh} />
+            {sheet === "open" ? null : <InvoiceCosts venueId={venueId} currency={currency} onSaved={refresh} onSheet={() => setSheet("open")} fromSheet={sheet === "closed"} />}
             {data.products.length > 0 ? (
               <>
                 <DraughtLoss percent={data.draughtLossPercent} vat={VAT_PERCENT[currency]} failed={failedAt === WASTE}

@@ -1,19 +1,26 @@
-// A pub brings its stock list in from its own sheet: cells pasted from a spreadsheet, or the text of a CSV file. For its verified operator only.
+// A pub brings its stock list or its supplier costs in from its own sheet: cells pasted from a spreadsheet, or the text of a CSV file. For its verified operator only.
 //   POST { venueId, kind: "stock", text, ...answers }                 -> 200 BusinessImport   what the sheet reads as. Nothing is written.
 //   POST { venueId, kind: "stock", text, ...answers, confirm: true }  -> 201 BusinessImport   with `saved`: added, already there, refused
-// The answers are what the sheet does not say, and `missing` in the answer names each part of a line the reader still needs:
+//   POST { venueId, kind: "costs", text, ...answers, key, shown }     -> 201 CostsImported    the lines stored, the rows left out, and `saved`
+// Stock: the answers are what the sheet does not say, and `missing` in the answer names each part of a line the reader still needs:
 //   `mapping` names the column of a part, counted from 0, or null. `supplier` and `pack` stand for every row of a sheet that has no such column.
-// The sheet comes back marked against the list the pub holds: each line says whether it is new, and `list` counts them.
-// `unread` names each column that no part of a line is read from.
-// The sheet is read again on confirm, so only lines lib/pubImport.ts read are written. No part of the sheet is kept.
+//   The sheet comes back marked against the list the pub holds: each line says whether it is new, and `list` counts them.
+//   `unread` names each column that no part of a line is read from.
+// Costs: A COST IS NEVER STORED FROM AN INFERENCE. No heading is read. Every answer is required, and a request that lacks one answers 400 ANSWER_NEEDED:
+//   `separator`, `skip` (rows above the first cost), `columns` { product, pack, cost, supplier | null, quantity | null, date | null } by position,
+//   `supplier` and `date` for every row when the sheet has no such column, `costFor` "pack" | "unit", `vat` "out" | "in" with `vatPercent`.
+//   `key` names the attempt: the same key writes once (409 ATTEMPT_SEEN on a repeat). `shown` is { lines, pence } as the screen showed them:
+//   when the server works out other lines it stores nothing (409 IMPORT_CHANGED). The screen shows the lines from the same function, lib/costSheet.ts.
+// The sheet is read again on confirm, so only lines lib/pubImport.ts or lib/costSheet.ts read are written. No part of the sheet is kept.
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
-import { importSheet } from "@/lib/businessImport.server";
+import { importCostSheet, importSheet } from "@/lib/businessImport.server";
 import { log } from "@/lib/log";
 import { IMPORT_KINDS, IMPORT_ROWS_MAX, IMPORT_TEXT_MAX, IMPORT_TOO_BIG, NOT_A_SHEET, type ImportKind } from "@/lib/pubImport";
+import { COST_LINES_HELD_MAX, costsNotReady } from "@/lib/pubCostsStore";
 import { stockNotReady } from "@/lib/pubStockStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 
@@ -27,6 +34,9 @@ const REFUSALS = {
   too_many_rows: () => publicApiError(`Bring in up to ${IMPORT_ROWS_MAX} rows at a time.`, "IMPORT_TOO_LONG", 413),
   not_a_sheet: () => publicApiError(NOT_A_SHEET, "NOT_A_SHEET", 400),
   nothing_to_save: () => publicApiError("No row on that sheet can be saved yet.", "NOTHING_TO_IMPORT", 400),
+  reads_differently: () => publicApiError("Your sheet reads differently now. Check the lines again.", "IMPORT_CHANGED", 409),
+  attempt_seen: () => publicApiError("That sheet is already on its way in, or it came in a moment ago. Look at your costs.", "ATTEMPT_SEEN", 409),
+  cost_list_full: () => publicApiError(`We keep ${COST_LINES_HELD_MAX} cost lines for a pub. Remove some first.`, "COST_LIST_FULL", 400),
 };
 
 export async function POST(request: Request): Promise<Response> {
@@ -45,12 +55,17 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof text !== "string" || !text.trim()) return publicApiError("Paste your list or choose a file.", "INVALID_REQUEST", 400);
   if (text.length > IMPORT_TEXT_MAX) return TOO_LONG();
   try {
-    const outcome = await importSheet(pub.venueId, caller.accountId, text, { mapping, supplier, pack }, confirm === true);
-    return typeof outcome === "string" ? REFUSALS[outcome]() : jsonNoStore(outcome, { status: outcome.saved ? 201 : 200 });
+    const outcome = kind === "costs"
+      ? await importCostSheet(pub.venueId, caller.accountId, text, body)
+      : await importSheet(pub.venueId, caller.accountId, text, { mapping, supplier, pack }, confirm === true);
+    if (typeof outcome === "string") return REFUSALS[outcome]();
+    if ("needs" in outcome) return publicApiError(outcome.needs, "ANSWER_NEEDED", 400);
+    return jsonNoStore(outcome, { status: outcome.saved ? 201 : 200 });
   } catch (error) {
     if (stockNotReady(error)) return publicApiError("Stock is not ready yet.", "STOCK_NOT_READY", 503);
+    if (costsNotReady(error)) return publicApiError("Costs are not ready yet.", "COSTS_NOT_READY", 503);
     log("error", "business.import_failed", { error: error instanceof Error ? error.message : String(error) });
-    const line = confirm === true ? "That did not save. Try again." : "We could not check that against your list. Try again.";
+    const line = confirm === true || kind === "costs" ? "That did not save. Try again." : "We could not check that against your list. Try again.";
     return publicApiError(line, "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }
