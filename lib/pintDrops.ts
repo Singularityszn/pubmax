@@ -372,8 +372,7 @@ async function takeRateLimit(
   const tighten = degraded && !opts?.read;
   const cap = tighten ? Math.min(limit, DEGRADED_RATE_LIMIT) : limit;
   log("warn", "rate_limit.fail_open", { ...details, mode: tighten ? "degraded" : "full", effectiveLimit: cap });
-  const refused = local(cap);
-  return refused && tighten ? "unavailable" : refused;
+  return local(cap) && (tighten ? "unavailable" : true);
 }
 
 export async function isLimited(
@@ -386,7 +385,6 @@ export async function isLimited(
   return (await takeRateLimit(localKey, durableKey, limit, windowMs, opts)) !== false;
 }
 
-/** Only a confirmed refusal tells a caller that the full window is spent. */
 export function checkRateLimitWindow(key: string, limit: number, windowMs: number) {
   return takeRateLimit(key, key, limit, windowMs);
 }

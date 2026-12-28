@@ -30,12 +30,12 @@ import { admin, createDualBackendStore, isMissingDatabaseFunction, missingTables
 
 type StockChange = "saved" | "missing" | "duplicate";
 type StockCountOptions = {
-  /** The newest move the caller read for the line. When the line has a later one the count is "stale". */
+  /** The newest move the caller read for the line. When the line has a later one that is not a sale, the count is "stale". A sale never makes a count stale: a busy line has one after each drink. */
   seen?: number;
   /** Save only a first count. A line that already has a count is "counted" and nothing changes. */
   ifNeverCounted?: boolean;
 };
-/** The line's newest move after the count, or why nothing was saved: no such line, a later move than `seen`, or a count it already had. */
+/** The line's newest move after the count, or why nothing was saved: no such line, a later move than `seen` that is not a sale, or a count it already had. */
 type StockCounted = { lastMove: number } | "missing" | "stale" | "counted";
 
 export type PubStockStore = {
@@ -136,7 +136,7 @@ const memoryStore: PubStockStore = {
     const row = (await pubRows(venueId)).writers.includes(accountId) ? await heldLine(venueId, id) : undefined;
     if (!row || stockLineKey(row.name, row.pack) !== key) return "missing";
     if (ifNeverCounted && row.countTenths !== null) return "counted";
-    if (seen !== undefined && movesOf(id).some((move) => move.seq > seen)) return "stale";
+    if (seen !== undefined && movesOf(id).some((move) => move.seq > seen && move.kind !== "sale")) return "stale";
     Object.assign(row, { countTenths, countedAt: new Date().toISOString() });
     return { lastMove: hold(id, { kind: "count", tenths: countTenths }) };
   },
@@ -230,7 +230,7 @@ const durableStore: PubStockStore = {
       p_venue_id: venueId, p_venue_ids: pub.ids, p_writers: pub.writers, p_written_by: accountId, p_line_id: id, p_line_key: key, p_tenths: countTenths,
       ...(seen === undefined ? {} : { p_seen: seen }), ...(ifNeverCounted ? { p_only_uncounted: true } : {}),
     });
-    // The new move's place comes back: nothing when the pub reads no such line of that product and pack, 0 when the line moved after `seen`, -1 when it had a count.
+    // The new move's place comes back: nothing when the pub reads no such line of that product and pack, 0 when the line moved after `seen` by more than sales, -1 when it had a count.
     if (!error) return typeof data !== "number" ? "missing" : data === 0 ? "stale" : data < 0 ? "counted" : { lastMove: data };
     if (!isMissingDatabaseFunction(error)) throw new Error(error.message);
     // Before 0344 there is no record of moves to add to, and the count still saves. After 0344 the table refuses a
