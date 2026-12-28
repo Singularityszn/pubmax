@@ -94,7 +94,8 @@ function visitReadIsEmpty(read: VisitReportVenueRead | null): boolean {
 }
 
 /** Empty-list copy for a finished venue read. Degraded never collapses to "no visits". */
-function visitReportEmptyCopy(status: VisitReportReadStatus): string {
+function visitReportEmptyCopy(status: VisitReportReadStatus, mode: VisitReportPanelMode): string {
+  if (mode === "pal" && status === "ready") return "No recent notes about noise or seating in the last two visits.";
   if (status === "ready") {
     return "No visits have been written up here yet.";
   }
@@ -580,9 +581,7 @@ function VenueVisitReports({
           </div>
         </>
       ) : read.status === "degraded" || (peek && !onOpenFull) ? (
-        <p className="visitReportEmpty">{mode === "pal" && read.status === "ready"
-          ? "No recent notes about noise or seating in the last two visits."
-          : visitReportEmptyCopy(read.status)}</p>
+        <p className="visitReportEmpty">{visitReportEmptyCopy(read.status, mode)}</p>
       ) : null}
 
       {!peek && composerMode === "open" ? (
