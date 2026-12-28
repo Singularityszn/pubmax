@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
   client: null as SupabaseClient | null,
   profiles: [] as Record<string, unknown>[],
   covers: [] as Record<string, unknown>[],
+  ownerReads: 0,
   coverReadFails: false,
   removals: 0,
 }));
@@ -60,6 +61,7 @@ function matches(row: Record<string, unknown>, url: URL): boolean {
     if (["select", "order", "limit", "offset", "not"].includes(field)) continue;
     const value = row[field];
     if (filter.startsWith("eq.") && String(value) !== filter.slice(3)) return false;
+    if (filter.startsWith("in.(") && !filter.slice(4, -1).split(",").includes(String(value))) return false;
     if (filter.startsWith("gt.") && !(Number(value ?? 0) > Number(filter.slice(3)))) return false;
     if (filter === "is.null" && value != null) return false;
   }
@@ -95,7 +97,10 @@ const fixtureFetch: typeof fetch = async (input, init) => {
     api.removals += 1;
     return json(false);
   }
-  if (url.pathname === "/rest/v1/profiles") return pick(api.profiles);
+  if (url.pathname === "/rest/v1/profiles") {
+    if (url.searchParams.has("id")) api.ownerReads += 1;
+    return pick(api.profiles);
+  }
   if (url.pathname === "/rest/v1/profile_cover_photos") {
     if (api.coverReadFails) return new Response(JSON.stringify({ message: "Store unavailable" }), {
       status: 503, headers: { "Content-Type": "application/json", "Retry-After": "0" },
@@ -106,13 +111,18 @@ const fixtureFetch: typeof fetch = async (input, init) => {
   throw new Error(`Unexpected external request: ${url.pathname}`);
 };
 
-function coverRow(generation: string, position: number, reported: boolean): Record<string, unknown> {
+function coverRow(
+  generation: string,
+  position: number,
+  reported: boolean,
+  profileId = PROFILE_ID,
+): Record<string, unknown> {
   return {
     id: `cover-${position}`,
-    profile_id: PROFILE_ID,
+    profile_id: profileId,
     position,
     generation,
-    object_key: profileImageServingKey("cover", PROFILE_ID, generation),
+    object_key: profileImageServingKey("cover", profileId, generation),
     moderation_state: "approved",
     report_count: reported ? 1 : 0,
     reported_at: reported ? "2026-10-04T10:00:00.000Z" : null,
@@ -125,6 +135,7 @@ beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.stubEnv("ADMIN_TOKEN", ADMIN_TOKEN);
   downloadObject.mockClear();
+  api.ownerReads = 0;
   api.coverReadFails = false;
   api.removals = 0;
   __resetProfileCoverPhotos();
@@ -194,6 +205,33 @@ it("shows the moderator every reported private cover the queue lists", async () 
     expect(await image.text()).toBe(COVER_BYTES.toString());
     expect(image.headers.get("Cache-Control")).toBe("private, no-store");
   }
+});
+
+it("matches private covers to their owners when a batch returns profiles out of order", async () => {
+  const bob = "55555555-5555-4555-8555-555555555555";
+  const missing = "66666666-6666-4666-8666-666666666666";
+  const bobGeneration = "77777777-7777-4777-8777-777777777777";
+  api.profiles.unshift({ id: bob, handle: "bob", visibility: "private", user_id: "bob-user" });
+  api.covers = [
+    coverRow(MIRROR_GENERATION, 1, true),
+    coverRow("88888888-8888-4888-8888-888888888888", 3, true, missing),
+    coverRow(bobGeneration, 4, true, bob),
+    coverRow(ROTATION_GENERATION, 2, true),
+  ];
+  const response = await QUEUE(new Request(
+    "http://localhost/api/admin/profile-avatars?status=reported&slot=cover",
+    { headers: cookie() },
+  ));
+  expect(response.status).toBe(200);
+  const { rotationCovers } = await response.json();
+  expect(rotationCovers).toMatchObject([
+    { id: "cover-1", profileId: PROFILE_ID, handle: "alice", rotationOnly: false },
+    { id: "cover-4", profileId: bob, handle: "bob", rotationOnly: true },
+    { id: "cover-2", profileId: PROFILE_ID, handle: "alice", rotationOnly: true },
+  ]);
+  expect(rotationCovers[1].previewUrl).toBe(`/api/admin/profile-avatars/cover/${bob}/${bobGeneration}`);
+  for (const cover of rotationCovers) expect(cover).not.toHaveProperty("userId");
+  expect(api.ownerReads).toBe(1);
 });
 
 it.each([
