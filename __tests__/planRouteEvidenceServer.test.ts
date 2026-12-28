@@ -61,7 +61,7 @@ describe("canonical Plan evidence adapters", () => {
     });
   });
 
-  it("uses each date's sessions for Open now and a timed stop, including after midnight", async ({ onTestFinished }) => {
+  it("uses each date's sessions for Open now and a timed stop, and claims nothing for a blank or disputed date", async ({ onTestFinished }) => {
     const row = directory.wetherspoonsDirectoryMatcher(await directory.loadWetherspoonsDirectoryPubs())(ICE_WHARF)!;
     const pub = {
       ...row,
@@ -74,6 +74,8 @@ describe("canonical Plan evidence adapters", () => {
         { day: "Thu December 31st", date: "20261231", opening_time: "08:00", closing_time: "15:00" },
         { day: "Thu December 31st", date: "20261231", opening_time: "17:00", closing_time: "01:00" },
         { day: "Fri January 1st", date: "20270101", opening_time: "08:00", closing_time: "23:00" },
+        { day: "Sat January 2nd", date: "20270102", opening_time: "08:00", closing_time: "00:00" },
+        { day: "Sat January 2nd", date: "20270102", opening_time: "08:00", closing_time: "01:00" },
         { day: "Fri January 8th", date: "20270108", opening_time: null, closing_time: null },
       ] }],
     };
@@ -87,6 +89,7 @@ describe("canonical Plan evidence adapters", () => {
       ["2027-01-01T00:30Z", true, "listed_closed"],
       ["2027-01-01T01:00Z", false, "listed_closed"],
       ["2027-01-01T23:30Z", false, "listed_closed"],
+      ["2027-01-02T12:00Z", "unknown", "unknown"],
       ["2027-01-08T12:00Z", "unknown", "unknown"],
       ["2027-01-15T12:00Z", true, "listed_open"],
     ] as const) {

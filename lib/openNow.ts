@@ -6,11 +6,7 @@
  * No CityMCP bulk calls. No invented hours.
  */
 
-import {
-  localClock,
-  openStateAtClock,
-  type WeeklyOpeningHours,
-} from "@/lib/busyness";
+import { openStateAtClock, type WeeklyOpeningHours } from "@/lib/busyness";
 import { DAY_MS } from "@/lib/dayMs";
 import { londonDayKey, londonMsSinceMidnight } from "@/lib/londonHour";
 import { datedHoursForPub, hoursOnDay } from "@/lib/wetherspoonsHours";
@@ -42,7 +38,6 @@ function venueListedOpen(pub: WetherspoonsPub): boolean {
 export function openStateForWetherspoonsPub(
   pub: WetherspoonsPub | null | undefined,
   now: Date = new Date(),
-  timeZone = "Europe/London",
 ): OpenNowState {
   if (!pub) return "unknown";
   if (!openingHoursAreFresh(pub.observedAt, now.getTime())) return "unknown";
@@ -65,9 +60,7 @@ export function openStateForWetherspoonsPub(
 
   const londonDate = new Date(londonDayKey(now));
   const localDay = londonDate.getTime() / DAY_MS;
-  const clock = timeZone === "Europe/London"
-    ? { weekday: londonDate.getUTCDay(), minutes: Math.floor(londonMsSinceMidnight(now) / 60_000) }
-    : localClock(now, timeZone);
+  const clock = { weekday: londonDate.getUTCDay(), minutes: Math.floor(londonMsSinceMidnight(now) / 60_000) };
   const dated = datedHoursForPub(pub);
   const hours: WeeklyOpeningHours = {};
   for (const offset of [0, -1]) {

@@ -4,6 +4,21 @@ import type { WetherspoonsPub } from "@/lib/wetherspoonsDirectory";
 type Session = { startsAt: string; endsAt: string };
 export type DatedHours = ReadonlyMap<number, readonly Session[] | null>;
 
+function minuteOfDay(time: string): number {
+  const [hour, minute] = time.split(":").map(Number);
+  return hour! * 60 + minute!;
+}
+
+function sessionsOverlap(sessions: readonly Session[]): boolean {
+  const spans = sessions.map(({ startsAt, endsAt }) => {
+    const start = minuteOfDay(startsAt);
+    const end = minuteOfDay(endsAt);
+    return { start, end: end <= start ? end + 24 * 60 : end };
+  });
+  return spans.some((span, index) =>
+    spans.some((other, otherIndex) => otherIndex > index && span.start < other.end && other.start < span.end));
+}
+
 export function datedHoursForPub(pub: WetherspoonsPub): DatedHours | undefined {
   const days = new Map<number, Session[] | null>();
   for (const group of pub.holidayOpeningTimes ?? []) {
@@ -27,6 +42,10 @@ export function datedHoursForPub(pub: WetherspoonsPub): DatedHours | undefined {
       }
       days.set(day, sessions);
     }
+  }
+  // Two listings for one date that overlap disagree about its hours. Neither stands.
+  for (const [day, sessions] of days) {
+    if (sessions && sessionsOverlap(sessions)) days.set(day, null);
   }
   return days.size ? days : undefined;
 }
