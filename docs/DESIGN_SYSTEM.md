@@ -439,6 +439,10 @@ as a stamp, it may keep caps.
 
 ### Type scale
 
+Use at least `--text-2xs` for labels, actions, counts and status text. It starts
+at 12px and grows with the reader’s text size. Let controls wrap or grow to fit.
+Lettering inside illustrations and map artwork follows the artwork’s scale.
+
 ```
 --text-2xs   0.75rem     eyebrows, micro-labels
 --text-xs    0.76rem     chip/tag text

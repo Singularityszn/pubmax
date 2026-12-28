@@ -552,7 +552,7 @@ const styles: Record<string, React.CSSProperties> = {
     marginBottom: 8,
   },
   eyebrow: {
-    fontSize: 11,
+    fontSize: "var(--text-2xs)",
     textTransform: "uppercase",
     letterSpacing: "0.06em",
     color: "var(--ink-soft, #6b726a)",
@@ -603,7 +603,7 @@ const styles: Record<string, React.CSSProperties> = {
     cursor: "pointer",
   },
   shareError: {
-    fontSize: 11,
+    fontSize: "var(--text-2xs)",
     color: "var(--bad-ink)",
   },
   disruption: {
@@ -693,7 +693,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   provenance: {
     margin: "8px 0 0",
-    fontSize: 11,
+    fontSize: "var(--text-2xs)",
     color: "var(--ink-soft, #6b726a)",
   },
 };
