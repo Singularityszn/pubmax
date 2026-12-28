@@ -31,6 +31,7 @@ export const runtime = "nodejs";
 // The server cannot see a saved destination or the space taken by the last visit's nights.
 // Scope these hints to the walk beside the script, never a later client navigation.
 // A person who is about to see the walk gets its poster asked for now. A person held on the wait downloads no poster.
+// The screen height comes from a media query. `innerHeight` forces a layout here, and Chrome then paints the page half parsed.
 const walkOpening = `(function () {
   try {
     var script = document.currentScript;
@@ -50,7 +51,7 @@ const walkOpening = `(function () {
       }
     }
     var hold = script.dataset.vibesHold;
-    if (script.dataset.poster && hold !== "wait" && !(hold === "nights" && wait.height >= innerHeight)) {
+    if (script.dataset.poster && hold !== "wait" && !(hold === "nights" && matchMedia("(max-height: " + wait.height + "px)").matches)) {
       var link = document.createElement("link");
       link.rel = "preload";
       link.as = "image";
