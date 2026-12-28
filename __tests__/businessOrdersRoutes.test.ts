@@ -219,8 +219,8 @@ describe("a pub's supplier orders", () => {
 
     // A delivery typed by hand cannot take the key of this order's delivery, so the receive books it.
     const stock = await import("@/app/api/business/stock/route");
-    const byHand = await stock.POST(new Request(URL, { method: "POST", body: JSON.stringify({ venueId: PUB, id: guinness, move: { kind: "delivery", tenths: 20, key: `order:${id}` } }) }));
-    expect(byHand.status).toBe(400);
+    const byHand = await stock.POST(new Request(URL, { method: "POST", body: JSON.stringify({ venueId: PUB, id: guinness, key: GUINNESS, move: { kind: "delivery", tenths: 20, key: `order:${id}` } }) }));
+    expect(await byHand.json()).toMatchObject({ code: "INVALID_STOCK_MOVE" });
     expect((await patch({ id, revision: 1, received: [{ lineKey: GUINNESS, packs: 2 }, { lineKey: BEST, packs: 1 }] })).status).toBe(200);
     expect(await onHand()).toEqual({ Guinness: 24 });
     expect(await pubStockStore().moves(guinness, 5)).toMatchObject([{ kind: "delivery", tenths: 20, orderId: id }, { kind: "count", tenths: 4 }]);
