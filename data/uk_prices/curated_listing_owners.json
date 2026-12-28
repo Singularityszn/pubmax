@@ -1529,6 +1529,36 @@
       "street": "Brown Street",
       "city": "Manchester",
       "receiptSha256": "e844b6f4996df2aec26056510b5dbc188834b15b8b92da318a17001ff6c5c4aa"
+    },
+    "/pubs/cbfdaa8b-c073-4d6b-a655-f7705c232cf0": {
+      "venueId": "venue-mcr-10kb2ym",
+      "osmId": "way/248794455",
+      "venueName": "The Salisbury",
+      "street": "Wakefield Street",
+      "city": "Manchester",
+      "receiptSha256": "65607805cf02e0ff15f927c4f621149cb9e696a37cb759ff8e84f0d839126e52",
+      "submission": {
+        "product": "Guinness",
+        "priceGbp": 6.4,
+        "age": "Price may be outdated",
+        "printed": "Last submitted 25 Sept 2026, 21:47",
+        "cardSha256": "fa7153e3871a24ec14d634badbcad25528a76c4bc74c99ade2451bf36324b42c"
+      }
+    },
+    "/pubs/47be6eef-faf1-4122-a9e6-808b7fcce8e1": {
+      "venueId": "venue-uk-w670994115",
+      "osmId": "way/670994115",
+      "venueName": "The Blues Kitchen",
+      "street": "Quay Street",
+      "city": "Manchester",
+      "receiptSha256": "cfa073665bfd13f722f0050100e859ec059785d1b31984248df8cc4165d184bc",
+      "submission": {
+        "product": "Jubel",
+        "priceGbp": 7.2,
+        "age": "Updated 7 weeks ago",
+        "printed": "Last submitted 7 Nov 2026, 00:35",
+        "cardSha256": "fa7153e3871a24ec14d634badbcad25528a76c4bc74c99ade2451bf36324b42c"
+      }
     }
   },
   "reported-pint-pages": {
@@ -6230,6 +6260,168 @@
       "listedPoint": [
         53.1651149,
         -1.4774316
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/grey-owl-caf-bar-94-96-grey-street-newcastle-upon-tyne": {
+      "venueId": "venue-uk-n4516882350",
+      "osmId": "node/4516882350",
+      "venueName": "Grey Owl",
+      "publisherName": "Grey Owl Café Bar",
+      "address": "94, Grey Street, Newcastle upon Tyne, NE1 6AG",
+      "sourceAddress": "94-96 Grey Street, Newcastle upon Tyne",
+      "receiptSha256": "48782a27fccf64dbc1ebe4eb14355d3407a906b5bf25f9242d4f5de881d54db7",
+      "distanceMetres": 4,
+      "osmPoint": [
+        54.9724354,
+        -1.6120631
+      ],
+      "listedPoint": [
+        54.9724659,
+        -1.6120227
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/hippos-207-high-street-swansea": {
+      "venueId": "venue-uk-n13447950614",
+      "osmId": "node/13447950614",
+      "venueName": "Hippos",
+      "publisherName": "Hippos",
+      "address": "207, High Street, Swansea, SA1 5PE",
+      "sourceAddress": "207 High Street, Swansea",
+      "receiptSha256": "462ad45c980c786ee2e4547b203156df91d80e670504cbb466344a97944d6ce0",
+      "distanceMetres": 19,
+      "osmPoint": [
+        51.6242187,
+        -3.9416196
+      ],
+      "listedPoint": [
+        51.6242307,
+        -3.9413418000000005
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/horseshoe-bar-glasgow-17-19-drury-street-glasgow": {
+      "venueId": "venue-glw-19kw9ly",
+      "osmId": "way/117345875",
+      "venueName": "The Horseshoe Bar",
+      "publisherName": "Horseshoe Bar Glasgow",
+      "address": "17, Drury Street, Glasgow, G2 5AE",
+      "sourceAddress": "17-19 Drury Street, Glasgow",
+      "receiptSha256": "06180d36198a25283ffe4954a26a65d271e0d75e61070d8b2d405e4a1a10e56a",
+      "distanceMetres": 1,
+      "osmPoint": [
+        55.8608682,
+        -4.2563027
+      ],
+      "listedPoint": [
+        55.8608704,
+        -4.2563152
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/rose-in-june-49-50-trinity-square-margate": {
+      "venueId": "venue-uk-w280074642",
+      "osmId": "way/280074642",
+      "venueName": "Rose in June",
+      "publisherName": "Rose In June",
+      "address": "49, Trinity Square, Margate, CT9 1HT",
+      "sourceAddress": "49-50 Trinity Square, Margate",
+      "receiptSha256": "d108a389cbb747ace0c08ce85cffdaf7b9d3046e0a690281ca9437b44a996a4f",
+      "distanceMetres": 2,
+      "osmPoint": [
+        51.3910887,
+        1.3873464
+      ],
+      "listedPoint": [
+        51.391107,
+        1.3873411
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-bricklayers-27-bergholt-road-colchester": {
+      "venueId": "venue-uk-n1220008892",
+      "osmId": "node/1220008892",
+      "venueName": "The Bricklayer's Pub",
+      "publisherName": "The Bricklayers",
+      "address": "27, Bergholt Road, Colchester, CO4 5AA",
+      "sourceAddress": "27 Bergholt Road, Colchester",
+      "receiptSha256": "b3b6078af819fd4956fa7864b3652a175d8b2c8cf793028490033e92d1c62d2e",
+      "distanceMetres": 0,
+      "osmPoint": [
+        51.9019937,
+        0.894282
+      ],
+      "listedPoint": [
+        51.9019959,
+        0.8942882999999999
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-dolphin-pub-47-tonbridge-street-london": {
+      "venueId": "venue-uk-n833772427",
+      "osmId": "node/833772427",
+      "venueName": "The Dolphin",
+      "publisherName": "The Dolphin Pub",
+      "address": "47, Tonbridge Street, London, WC1H 9DW",
+      "sourceAddress": "47 Tonbridge Street, London",
+      "receiptSha256": "e0feb63d313ccfbdb0c4a73d284310297dc7c9301a5e8c3ed0cba846d3d337d1",
+      "distanceMetres": 8,
+      "osmPoint": [
+        51.5288971,
+        -0.124761
+      ],
+      "listedPoint": [
+        51.5289589,
+        -0.1246943
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-elms-36-stapenhill-road-burton-on-trent": {
+      "venueId": "venue-uk-n7142415546",
+      "osmId": "node/7142415546",
+      "venueName": "Elms Inn",
+      "publisherName": "The Elms",
+      "address": "36, Stapenhill Road, Burton-on-Trent, DE15 9AE",
+      "sourceAddress": "36 Stapenhill Road, Burton-on-Trent",
+      "receiptSha256": "be871dff1638ff6fdf695be2ac95396baf260166e6c95bd5eb713cb983e4d774",
+      "distanceMetres": 5,
+      "osmPoint": [
+        52.8014928,
+        -1.6213555
+      ],
+      "listedPoint": [
+        52.8015258,
+        -1.621403
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-irish-house-37-ranelagh-street-liverpool": {
+      "venueId": "venue-liv-1fg0moc",
+      "osmId": "way/316610845",
+      "venueName": "The Irish House",
+      "publisherName": "The Irish House",
+      "address": "37, Ranelagh Street, Liverpool, L1 1JP",
+      "sourceAddress": "37 Ranelagh Street, Liverpool",
+      "receiptSha256": "e8b1adf18de9ed03cb867ecdd36e339e1cd3fac62d260f01fe8f51c3e3d3aef4",
+      "distanceMetres": 11,
+      "osmPoint": [
+        53.405285,
+        -2.9797652
+      ],
+      "listedPoint": [
+        53.40520739999999,
+        -2.9796683
+      ]
+    },
+    "https://www.theguinnessmap.com/guinness-reviews/the-lion-74-main-road-northwich": {
+      "venueId": "venue-uk-w307374658",
+      "osmId": "way/307374658",
+      "venueName": "The Lion Hotel",
+      "publisherName": "The Lion",
+      "address": "74, Main Road, Northwich, CW9 8PB",
+      "sourceAddress": "74 Main Road, Northwich",
+      "receiptSha256": "81885a53488e4cc3ec8e33f020411b4b5f9113798d396c887681c76ed836690a",
+      "distanceMetres": 2,
+      "osmPoint": [
+        53.2230455,
+        -2.5170198
+      ],
+      "listedPoint": [
+        53.223065,
+        -2.5170052
       ]
     }
   },
