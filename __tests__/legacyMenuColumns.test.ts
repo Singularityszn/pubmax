@@ -5,6 +5,7 @@ import { DrinkPricesSection, pintsOutsideMenu } from "@/app/pubs/[id]/DrinkPrice
 import DrinkMenu from "@/components/drinks/DrinkMenu";
 import type { PubPintRow } from "@/lib/pubPintRows";
 import { drinkFromPriceUpdate } from "@/lib/drinkPriceUpdates";
+import { menuBasketItems } from "@/lib/menuBasket";
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
 import { allDrinkPriceUpdates, venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
@@ -17,6 +18,46 @@ const base: UkPriceBundleRow = {
   category: "wine", drinkLabel: "Rioja", servingSize: "unknown", priceGbp: 6, priceColumn: 1,
 };
 const second = { ...base, priceColumn: 2, priceGbp: 8.25 };
+
+describe("PinPint menu servings", () => {
+  const listing: UkPriceBundleRow = {
+    ...base, lane: "listing-site", publisher: "PinPint", menuOnly: true, priceColumn: undefined,
+    venueId: "venue-uk-w104112035", servingSize: "Not stated", category: "beer", drinkLabel: "Guinness",
+    sourceUrl: "https://pinpint.io/pint-prices/pub/slatterys-freehouse-london-osmw104112035/",
+  };
+
+  it.each([["beer", "Guinness"], ["other", "Thatchers Blood Orange"]])(
+    "marks the default pint on both menus for %s %s and keeps the source measure", (category, drinkLabel) => {
+      const row = { ...listing, category, drinkLabel };
+      const drinks = venueDisplayMenuUpdates([row]).map((update) => drinkFromPriceUpdate(update));
+      const menu = renderToStaticMarkup(createElement(DrinkMenu, {
+        venueId: row.venueId, venueName: "Slattery's Freehouse", venueKind: "pub", drinks,
+      }));
+      const page = renderToStaticMarkup(createElement(DrinkPricesSection, { prices: { status: "ready", rows: [row] } }));
+      for (const html of [page, menu]) {
+        expect(html).toContain(drinkLabel);
+        expect(html).toContain(">Pint (assumed)<");
+      }
+      expect(menuBasketItems(row.venueId, [], drinks)).toMatchObject([
+        { serving: "Pint, assumed", unitPence: 600 },
+      ]);
+      expect(row.servingSize).toBe("Not stated");
+      expect(namedBundleMenuUpdates([row])).toEqual([]);
+    },
+  );
+
+  it("keeps other servings and publishers outside the PinPint default", () => {
+    for (const change of [
+      { drinkLabel: "Guinness 330ml" }, { drinkLabel: "Guinness half pint" }, { drinkLabel: "Half Guinness" },
+      { drinkLabel: "Guinness can" }, { servingSize: "Bottle" }, { servingSize: "Pint" }, { publisher: "Another" },
+      { drinkLabel: "Thatchers Gold bottle", category: "other" }, { drinkLabel: "Rioja", category: "wine" },
+    ]) {
+      const row = { ...listing, ...change };
+      const page = renderToStaticMarkup(createElement(DrinkPricesSection, { prices: { status: "ready", rows: [row] } }));
+      expect(page).not.toContain("(assumed)");
+    }
+  });
+});
 
 describe("operator menus recorded before the menu-only flag", () => {
   it("restores related amounts together without exporting them to comparisons", () => {

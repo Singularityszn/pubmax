@@ -8,18 +8,24 @@ export function useListingBoundaryClock(rows: readonly { startsAt?: string; ends
   const [boundaryNow, setBoundaryNow] = useState(0);
   useEffect(() => {
     const times = boundaries.split("|").map(Date.parse).filter(Number.isFinite).sort((a, b) => a - b);
-    const tick = () => { setBoundaryNow(Date.now()); schedule(); };
     let timer: number;
-    const schedule = () => {
+    const tick = () => {
       const current = Date.now();
+      setBoundaryNow(current);
+      schedule(current);
+    };
+    // Use the same instant to refresh and schedule. A second read could skip an expiry.
+    const schedule = (current: number) => {
       const next = times.find((time) => time > current);
       if (next === undefined) return;
       timer = window.setTimeout(tick, Math.min(next - current, 2_147_483_647));
     };
-    // Listings can land after their own start, so a passed boundary refreshes the clock at once.
-    if (times.some((time) => time <= Date.now())) timer = window.setTimeout(tick, 0);
-    else schedule();
+    // A phone can wake just before a deadline with a timer still counting from before it slept.
+    // Recheck the next deadline on a fresh clock reading and catch up any missed boundary.
+    const current = Date.now();
+    if (times.some((time) => time > now && time <= current)) timer = window.setTimeout(tick, 0);
+    else schedule(current);
     return () => window.clearTimeout(timer);
-  }, [boundaries]);
+  }, [boundaries, now]);
   return Math.max(now, boundaryNow);
 }

@@ -7,7 +7,7 @@ import { reviewedListingsFor } from "@/lib/reviewedListings.server";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { venueMenuForInspector, venueMenuLookupKeys, type VenueMenuVenue } from "@/lib/venueMenu";
-import { combineVenueMenuUpdates } from "@/lib/menuPriceColumns";
+import { combineVenueMenuUpdates, currentBranchServings } from "@/lib/menuPriceColumns";
 import { namedBundleMenuUpdates, venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import reviewedKeys from "@/public/data/uk_base/curated-reviewed-keys.json";
 
@@ -30,8 +30,11 @@ export async function curatedVenuePriceUpdatesFor(venue: VenueMenuVenue) {
   const held = bundle.byVenue.get(venue.id) ?? [];
   const listings = reviewed.rows.map((at) => held[at]!);
   if (!listings.length) return updates;
-  // Only a newer reviewed listing may replace a legacy Pint Prices quote.
-  // The pub's own menu and community reports keep their existing priority.
+  const menu = venueDisplayMenuUpdates(listings);
+  const latest = new Set(currentBranchServings([...updates.drink, ...menu]));
+  updates.drink = updates.drink.filter(row => latest.has(row));
+  // After reconciling tap boards, only a newer listing can replace legacy
+  // Pint Prices. Direct operator menus and community reports keep priority.
   const occupied = new Map<string, number>();
   for (const drink of venueMenuForInspector(venue, updates.drink)) {
     const key = drinkSelectionKey(venue.id, drink.name, drink.category, drink.servingSize);
@@ -39,7 +42,8 @@ export async function curatedVenuePriceUpdatesFor(venue: VenueMenuVenue) {
       ? observationOrderOf(drink.provenance.observedAt) : Infinity;
     occupied.set(key, Math.max(occupied.get(key) ?? -Infinity, time));
   }
-  for (const update of venueDisplayMenuUpdates(listings)) {
+  for (const update of menu) {
+    if (!latest.has(update)) continue;
     const key = drinkSelectionKey(venue.id, update.drinkName, update.category, update.servingSize);
     const prior = occupied.get(key);
     // A page read does not establish a newer observation than an existing quote.

@@ -692,6 +692,16 @@ html:has(.nightPill) {
   }
 }
 
+/* On a stacked Plan the invite button spans the page. Keep Tonight in
+   the Plan's bottom padding so both controls scroll together. */
+@media (max-width: 900px) {
+  body:has(.planPage .nightScreen) .nightPill {
+    position: static;
+    display: flex;
+    margin: calc(-1 * var(--night-pill-clearance)) var(--page-gutter) var(--space-4) auto;
+  }
+}
+
 /* ── Night survival kit (U19 wake lock + U21a safe strip) ─────────────────────
    Appended as a self-contained block so it stays separable from any concurrent
    line-level tap-target / font-floor polish elsewhere in this file. Uses the

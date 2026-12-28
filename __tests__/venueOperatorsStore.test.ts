@@ -289,6 +289,8 @@ describe("supabaseVenueOperatorStore", () => {
     await supabaseVenueOperatorStore.claim(fields({ accountId: "a", venueId: "v1" }));
     await supabaseVenueOperatorStore.claim(fields({ accountId: "b", venueId: "v2" }));
     expect(await supabaseVenueOperatorStore.listForReview("pending")).toHaveLength(2);
+    db.failReads = true;
+    await expect(supabaseVenueOperatorStore.listForReview("pending")).rejects.toThrow("read unavailable");
   });
 
   it("throws on a hard write failure (route maps that to 503)", async () => {

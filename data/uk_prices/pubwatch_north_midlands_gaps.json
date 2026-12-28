@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-19T10:48:30.315Z",
+  "readAt": "2026-12-26T06:45:07.902Z",
   "counts": {
-    "pagesRead": 2108,
-    "pricedPages": 264,
+    "pagesRead": 2110,
+    "pricedPages": 266,
     "droppedUnnamed": 0,
-    "rows": 808
+    "rows": 823
   },
   "rows": [
     {
@@ -7743,6 +7743,148 @@
       "category": "other",
       "drinkLabel": "Cider",
       "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n12735190773",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/newcastle--bob-trollop--n12735190773",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12735190773",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/newcastle--bob-trollop--n12735190773",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12735190773",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/newcastle--bob-trollop--n12735190773",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12735190773",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/newcastle--bob-trollop--n12735190773",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12735190773",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/newcastle--bob-trollop--n12735190773",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio, Primi Soli",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12735190773",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/newcastle--bob-trollop--n12735190773",
+      "category": "wine",
+      "drinkLabel": "Malbec, Equino",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w331093229",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-seascale--windscale-club-gym--w331093229",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-w331093229",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-seascale--windscale-club-gym--w331093229",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.1,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-w331093229",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-seascale--windscale-club-gym--w331093229",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-w331093229",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-seascale--windscale-club-gym--w331093229",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-25"
+    },
+    {
+      "venueId": "venue-uk-n414984153",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-matlock--square-and-compass--n414984153",
+      "category": "wine",
+      "drinkLabel": "Merlot, Santa Rita Gran Hacienda (Chile)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4035477736",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/york--2-many-wines--n4035477736",
+      "category": "wine",
+      "drinkLabel": "PE Branco 2023",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4035477736",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/york--2-many-wines--n4035477736",
+      "category": "wine",
+      "drinkLabel": "PE Tinto 2023",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5632562228",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/leeds--eat-your-greens--n5632562228",
+      "category": "wine",
+      "drinkLabel": "Domus Vini, Agredo Bianco",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n678291394",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/rural-yorkshire--kaye-arms--n678291394",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc VG (Vina del Pedregal Kidia, Chile)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.2,
+      "observedAt": "2026-12-15"
     }
   ]
 }

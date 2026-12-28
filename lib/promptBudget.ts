@@ -139,8 +139,8 @@ export function releasePromptBudget(surface: PromptSurface, storage?: Storage | 
 
 /**
  * Whether the page at `pathname` owns the foot of the screen at `viewportWidth`:
- * the map family and the plan composer at phone width (MOBILE_MAX_WIDTH), and
- * an open conversation at every width, where the foot is the message box.
+ * the map family and the Plan composer at phone width, plus conversations
+ * and saved Plans at every width. A repeat uses the same path as its Plan.
  * A pathname we cannot read answers false, as does every other route.
  */
 export function routeOwnsScreenFoot(
@@ -149,7 +149,7 @@ export function routeOwnsScreenFoot(
 ): boolean {
   if (typeof pathname !== "string") return false;
   const path = (pathname.split(/[?#]/)[0] ?? "").replace(/\/+$/, "");
-  if (path.startsWith("/messages/")) return true;
+  if (path.startsWith("/messages/") || path.startsWith("/plan/")) return true;
   if (!(viewportWidth <= MOBILE_MAX_WIDTH)) return false;
   return path === "/map" || path.startsWith("/map/") || path === "/plan";
 }

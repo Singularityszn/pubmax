@@ -17,7 +17,7 @@ const APPROVED_SOURCES: Record<VenueFeature, readonly VenueFeatureSource[]> = {
   pool: ["Pub website"],
 };
 
-function observedInstant(observedAt: string): number {
+export function venueFeatureInstant(observedAt: string): number {
   const day = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(observedAt)?.[1];
   const instant = Date.parse(observedAt);
   if (!day || !Number.isFinite(instant)) return Number.NaN;
@@ -27,7 +27,7 @@ function observedInstant(observedAt: string): number {
 export function isVenueFeatureObservation(value: unknown): value is VenueFeatureObservation {
   return Array.isArray(value) && value.length === 3 && typeof value[0] === "boolean"
     && (VENUE_FEATURE_SOURCES as readonly unknown[]).includes(value[1])
-    && typeof value[2] === "string" && Number.isFinite(observedInstant(value[2]));
+    && typeof value[2] === "string" && Number.isFinite(venueFeatureInstant(value[2]));
 }
 
 export function positiveFeatureObservation(
@@ -36,6 +36,6 @@ export function positiveFeatureObservation(
   now: number = Date.now(),
 ): boolean {
   if (observation?.[0] !== true || !APPROVED_SOURCES[feature].includes(observation[1])) return false;
-  const observedAt = observedInstant(observation[2]);
+  const observedAt = venueFeatureInstant(observation[2]);
   return Number.isFinite(observedAt) && observedAt <= now;
 }

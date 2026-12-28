@@ -11,6 +11,7 @@ import { listEnabledCities } from "@/lib/cities";
 import { isoDate, PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
 import { validatePintIndexSnapshot } from "@/lib/pintIndex";
 import { isEstimateBaselines, type EstimateBaselines } from "@/lib/priceEstimate";
+import { reviewedClubs } from "@/lib/ukBaseClubs";
 import { standingCarriesAuthority } from "@/lib/priceTier";
 import { authoritativeBundleRows, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
 import { parseUkBaseShard } from "@/lib/ukBasePubs";
@@ -72,9 +73,17 @@ describe("the estimate basis a city would need", () => {
   it("gives every unowned pub a listed price or estimate in the published base shards", () => {
     const manifest = readJson("public/data/uk_base/manifest.json") as { urlPrefix: string; estimateComputedAt?: string; shards: { id: string }[] };
     let pubs = 0;
+    const clubs: string[] = [];
     for (const shard of manifest.shards) {
       const body = readJson(`public${manifest.urlPrefix}${shard.id}.json`);
       for (const pub of parseUkBaseShard(body, manifest.estimateComputedAt)) {
+        if (pub.kind === "club") {
+          expect(pub.curatedVenueId, pub.id).toBe("");
+          expect(pub.estimate, pub.id).toBeUndefined();
+          expect(pub.listedPint, pub.id).toBeUndefined();
+          clubs.push(pub.id);
+          continue;
+        }
         if (pub.curatedVenueId || pub.kind === "bar") continue;
         // The estimate engine prices UK pubs in pounds. An Irish pub shows a
         // listed euro price or no price, never a sterling estimate.
@@ -87,6 +96,7 @@ describe("the estimate basis a city would need", () => {
       }
     }
     expect(pubs).toBeGreaterThan(30_000);
+    expect(clubs.sort()).toEqual(reviewedClubs.map((club) => club.id).sort());
   });
 });
 

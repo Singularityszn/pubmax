@@ -52,8 +52,8 @@ export type VenueOperatorStore = {
   /** Every claim this account holds, newest-first. THROWS on a storage failure, so a
    *  fault never reads as an account with no pub. */
   listForAccount(accountId: string): Promise<OperatorClaim[]>;
-  /** Moderator review queue: claims in a state, newest-first. Fail-soft ([]). */
-  listForReview(state: OperatorVerificationState): Promise<OperatorClaim[]>;
+  /** Moderator review queue: claims in a state, newest-first. Read errors throw. */
+  listForReview(state: OperatorVerificationState, range?: { offset: number; limit: number }): Promise<OperatorClaim[]>;
   /** Moderator decision on the evidence filed at `createdAt`: set the verification
    *  state + stamp the review. False = the claim is gone, holds newer evidence or
    *  left the states OPERATOR_DECISION_FROM allows. THROWS on a hard failure. */
@@ -62,6 +62,7 @@ export type VenueOperatorStore = {
     state: OperatorDecision,
     createdAt: string,
     note?: string,
+    reviewerId?: string,
   ): Promise<boolean>;
 };
 
@@ -142,15 +143,17 @@ export const memoryVenueOperatorStore: VenueOperatorStore = {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 
-  async listForReview(state) {
-    return Array.from(byId.values())
+  async listForReview(state, range) {
+    const rows = Array.from(byId.values())
       .filter((c) => c.verificationState === state)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
+    return range ? rows.slice(range.offset, range.offset + range.limit) : rows;
   },
 
-  async setState(id, state, createdAt, note) {
+  async setState(id, state, createdAt, note, reviewerId) {
     const hit = byId.get(id);
     if (hit?.createdAt !== createdAt || !OPERATOR_DECISION_FROM[state].includes(hit.verificationState)) return false;
+    if (state === "verified" && reviewerId === hit.accountId) return false;
     hit.verificationState = state;
     hit.reviewedAt = new Date().toISOString();
     if (note) hit.reviewerNote = note;
@@ -325,28 +328,29 @@ export const supabaseVenueOperatorStore: VenueOperatorStore = {
     });
   },
 
-  async listForReview(state) {
+  async listForReview(state, range) {
     return guard<OperatorClaim[]>({
       context: "listForReview",
-      message: "listForReview failed — returning empty queue",
-      onError: () => [],
       run: async () => {
-        const { data, error } = await admin()
+        const query = admin()
           .from(TABLE)
           .select("*")
           .eq("verification_state", state)
-          .order("created_at", { ascending: false });
+          .order("created_at", { ascending: false })
+          .order("id");
+        if (range) query.range(range.offset, range.offset + range.limit - 1);
+        const { data, error } = await query;
         if (error) throw new Error(error.message);
         return (data ?? []).map((r) => fromRow(r as Record<string, unknown>));
       },
     });
   },
 
-  async setState(id, state, createdAt, note) {
+  async setState(id, state, createdAt, note, reviewerId) {
     return guard<boolean>({
       context: "setState",
       run: async () => {
-        const { data, error } = await admin()
+        const query = admin()
           .from(TABLE)
           .update({
             verification_state: state,
@@ -355,8 +359,9 @@ export const supabaseVenueOperatorStore: VenueOperatorStore = {
           })
           .eq("id", id)
           .eq("created_at", createdAt)
-          .in("verification_state", OPERATOR_DECISION_FROM[state])
-          .select("id");
+          .in("verification_state", OPERATOR_DECISION_FROM[state]);
+        if (state === "verified" && reviewerId) query.neq("account_id", reviewerId);
+        const { data, error } = await query.select("id");
         if (error) throw new Error(error.message);
         return (data ?? []).length > 0;
       },

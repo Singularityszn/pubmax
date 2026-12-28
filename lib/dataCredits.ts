@@ -211,6 +211,16 @@ export const DATA_CREDITS: readonly DataCredit[] = [
     packMarks: [],
   },
   {
+    id: "pintchecker",
+    name: "Pintchecker",
+    sourceUrl: "https://pintchecker.co.uk/",
+    licence: null,
+    licenceNote: "Used with permission.",
+    attribution: "Pintchecker",
+    usedFor: "Dated drink prices and serving options at individual UK Wetherspoon pubs.",
+    packMarks: [],
+  },
+  {
     id: "guinness-index",
     name: "Guinness Index",
     sourceUrl: "https://spoons.jackburgess.co.uk/",

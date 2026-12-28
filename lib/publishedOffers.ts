@@ -1,3 +1,23 @@
+import { localPubHours } from "@/lib/localPubHours";
+import { localPubDays } from "@/lib/localPubDays";
+import { pubMenuHours } from "@/lib/pubMenuHours";
+import { pubMenuDays } from "@/lib/pubMenuDays";
+import { regionalSouthHours } from "@/lib/regionalSouthHours";
+import { regionalMidlandsDays } from "@/lib/regionalMidlandsDays";
+import { regionalLondonAndWestDays } from "@/lib/regionalLondonAndWestDays";
+import { regionalNorthHours } from "@/lib/regionalNorthHours";
+import { regionalNorthWestDays } from "@/lib/regionalNorthWestDays";
+import { regionalNorthDays } from "@/lib/regionalNorthDays";
+import { regionalSouthDays } from "@/lib/regionalSouthDays";
+import { localSouthDays } from "@/lib/localSouthDays";
+import { localSouthHours } from "@/lib/localSouthHours";
+import { localNorthDays } from "@/lib/localNorthDays";
+import { localMidlandsDays } from "@/lib/localMidlandsDays";
+import { localNorthHours } from "@/lib/localNorthHours";
+import { localCardiffOffers } from "@/lib/localCardiffOffers";
+import { winterSouthPubMenus } from "@/lib/winterSouthPubMenus";
+import { winterDayOnlyMenus } from "@/lib/winterDayOnlyMenus";
+import { winterNorthPubMenus } from "@/lib/winterNorthPubMenus";
 import { cornerstoneOffers } from "@/lib/cornerstoneOffers";
 import { decemberSpecials } from "@/lib/decemberSpecials";
 import { decemberDayDeals } from "@/lib/decemberDayDeals";
@@ -5,12 +25,23 @@ import { decemberDrinksOffers } from "@/lib/decemberDrinksOffers";
 import { decemberLondonOffers } from "@/lib/decemberLondonOffers";
 import { decemberOffers, holidays } from "@/lib/decemberOffers";
 import { decemberRegionalOffers } from "@/lib/decemberRegionalOffers";
+import { pubAndBarSpecials } from "@/lib/pubAndBarSpecials";
+import { weeklyPubOffers } from "@/lib/weeklyPubOffers";
+import { localMenuOffers } from "@/lib/localMenuOffers";
 import { simmonsOffers } from "@/lib/simmonsOffers";
+import { weekdayAndDailyOffers } from "@/lib/weekdayAndDailyOffers";
 import { winterBranchOffers } from "@/lib/winterBranchOffers";
 import { winterDrinkDeals } from "@/lib/winterDrinkDeals";
 import { winterPubOffers } from "@/lib/winterPubOffers";
 import { winterBarOffers } from "@/lib/winterBarOffers";
+import { clubNightOffers } from "@/lib/clubNightOffers";
+import { northernClubOffers } from "@/lib/northernClubOffers";
+import { holbornHappyHour } from "@/lib/holbornClubOffers";
+import { roxyHappyHour } from "@/lib/roxyOffers";
+import { oculistDeals } from "@/lib/brightonClubOffers";
 import { winterDrinksOffers } from "@/lib/winterDrinksOffers";
+import { regionalMenuOffers } from "@/lib/regionalMenuOffers";
+import { operatorMenuHours } from "@/lib/operatorMenuHours";
 import { winterTimedOffers } from "@/lib/winterTimedOffers";
 import { winterDayOffers } from "@/lib/winterDayOffers";
 import { winterNorthWestOffers } from "@/lib/winterNorthWestOffers";
@@ -22,6 +53,9 @@ import { winterBranchTimes } from "@/lib/winterBranchTimes";
 import { winterBranchMeals } from "@/lib/winterBranchMeals";
 import { winterMidlandsOffers } from "@/lib/winterMidlandsOffers";
 import { winterNorthEastAndScotland } from "@/lib/winterNorthEastAndScotland";
+import { reviewedOfferLocation } from "@/lib/reviewedOfferLocations";
+import { localWinterOffers } from "@/lib/localWinterOffers";
+import { winterTownOffers } from "@/lib/winterTownOffers";
 import { winterOperatorHours } from "@/lib/winterOperatorHours";
 import { winterChainOffers } from "@/lib/winterChainOffers";
 import { winterOperatorDeals } from "@/lib/winterOperatorDeals";
@@ -113,32 +147,28 @@ const publishedSchedules: PubOffer[] = [
     dayDeals: [{days: [1], until: "21:00", title: "£7 margaritas until 21:00", terms: "Mondays. Ask when the offer starts."}],
   },
   {
-    venueId: "venue-uk-w1334276049",
-    name: "Portsmouth Arms",
-    area: "Hatch Warren",
-    town: "Basingstoke",
-    address: "Hatch Warren Lane, Hatch Warren, Basingstoke, Hampshire RG22 4RA",
-    lat: 51.2347048,
-    lng: -1.1173054,
-    checkedAt: "2026-12-17T07:17:34.965Z",
+    venueId: "venue-uk-w1334276049", name: "Portsmouth Arms",
+    area: "Basingstoke", town: "Basingstoke",
+    address: "Hatch Warren Lane, Hatch Warren Basingstoke, Hampshire RG22 4RA",
+    lat: 51.2347, lng: -1.11731,
+    checkedAt: "2026-12-27T00:23:40.370Z",
     source: "https://www.portsmoutharmshatchwarren.co.uk/tcs/",
     title: "£5 selected pints or house wine",
-    terms: "Badger or Outland pints or a 175ml house wine. During drinks service, while stocks last. No substitutions or other discounts.",
-    windows: [{days: [1, 2, 3, 4], start: "16:00", end: "19:00"}],
+    terms: "During drinks service. Choose a selected Badger or Outland pint or a 175ml house red, white or rosé. Adults only. Bring ID. Subject to availability. No substitutions, upgrades, cash alternative or other discounts.",
+    windows: [{ days: [1, 2, 3, 4], start: "16:00", end: "19:00", dealId: "5-selected-pints-or-house-wine", pintDeal: true }],
+    exceptions: holidays,
   },
   {
-    venueId: "venue-uk-w171437884",
-    name: "The Black Swan",
-    area: "Pease Pottage",
-    town: "Crawley",
-    address: "Old Brighton Road, Pease Pottage, Crawley, West Sussex RH11 9AJ",
-    lat: 51.0835639,
-    lng: -0.2030368,
-    checkedAt: "2026-12-17T07:17:52.442Z",
+    venueId: "venue-uk-w171437884", name: "The Black Swan",
+    area: "Pease Pottage", town: "Pease Pottage",
+    address: "Old Brighton Road, Pease Pottage, Crawley, West Sussex, RH11 9AJ",
+    lat: 51.08356, lng: -0.20304,
+    checkedAt: "2026-12-27T00:17:06.237Z",
     source: "https://www.blackswanpeasepottage.co.uk/tcs",
     title: "£5 selected pints or house wine",
-    terms: "Badger or Outland pints or a 175ml house wine. During drinks service, while stocks last. No substitutions or other discounts.",
-    windows: [{days: [1, 2, 3, 4], start: "16:00", end: "19:00"}],
+    terms: "During drinks service. Choose a selected Badger or Outland pint or a 175ml house red, white or rosé. Adults only. Bring ID. Subject to availability. No substitutions, upgrades, cash alternative or other discounts.",
+    windows: [{ days: [1, 2, 3, 4], start: "16:00", end: "19:00", dealId: "5-selected-pints-or-house-wine", pintDeal: true }],
+    exceptions: holidays,
   },
   {
     venueId: "venue-uk-w348370529",
@@ -184,18 +214,25 @@ const publishedSchedules: PubOffer[] = [
     windows: [{days: [1, 2, 3, 4, 5, 6], start: "17:00", end: "19:00"}, {days: [0], start: "17:00", end: "18:00"}],
   },
   {
-    venueId: "venue-uk-n2526561914",
-    name: "The William Gunn",
-    area: "West Bridgford",
-    town: "Nottingham",
-    address: "19 Radcliffe Road, West Bridgford, Nottingham NG2 5FF",
-    lat: 52.9379726,
-    lng: -1.1326433,
-    checkedAt: "2026-12-17T07:15:25.305Z",
-    source: "https://www.thewilliamgunn.co.uk/",
-    title: "30% off draught and cask",
-    terms: "Monday STUMPS offer. Check which drinks qualify at the bar.",
-    windows: [{days: [1], start: "16:00", end: "19:00"}],
+    venueId: "venue-uk-n2526561914", name: "The William Gunn",
+    area: "Nottingham", town: "Nottingham",
+    address: "19 Radcliffe Rd, West Bridgford, Nottingham NG2 5FF",
+    lat: 52.93797, lng: -1.13264,
+    checkedAt: "2026-12-26T05:30:16.226Z",
+    source: "https://www.thewilliamgunn.co.uk/wp-content/uploads/2025/02/WG_A5-Menu_Drinks-FEB-2025_v3.pdf",
+    title: "Two cocktails for £14",
+    terms: "Check eligible cocktails at the bar.",
+    windows: [
+      { days: [5], start: "17:00", end: "00:00", dealId: "two-cocktails-for-14" },
+      { days: [1], start: "16:00", end: "19:00", dealId: "30-off-draught-and-cask-drinks", title: "30% off draught and cask drinks", terms: "Monday Stumps promotion. Check the qualifying drinks.", source: "https://www.thewilliamgunn.co.uk/kitchen/", checkedAt: "2026-12-27T01:04:45.533Z" },
+    ],
+    dayDeals: [
+      { days: [0, 6], terms: "All day at the weekend. Check eligible cocktails." },
+      { days: [3], title: "Pie and a selected drink for £13", terms: "From 5pm. All pies qualify. Ask which drinks are included.", source: "https://www.thewilliamgunn.co.uk/kitchen/", checkedAt: "2026-12-27T01:04:45.533Z" },
+      { days: [4], title: "Two steaks and house wine or two pints for £35", terms: "From 5pm. Includes a bottle of house wine or two pints. Sirloin excluded.", source: "https://www.thewilliamgunn.co.uk/kitchen/", checkedAt: "2026-12-27T01:04:45.533Z" },
+      { days: [5, 6], title: "Two mains and wine or two pints for £35", terms: "From 5pm Friday and all day Saturday. Includes a bottle of wine or two pints. Excludes steak.", source: "https://www.thewilliamgunn.co.uk/kitchen/", checkedAt: "2026-12-27T01:04:45.533Z" },
+    ],
+    exceptions: holidays,
   },
   {
     venueId: "venue-uk-w285821662",
@@ -228,34 +265,34 @@ const publishedSchedules: PubOffer[] = [
     windows: [{days: [1, 2, 3, 4], start: "17:00", end: "18:00"}],
   },
   {
-    venueId: "venue-uk-n308766767",
-    name: "The Geese",
-    area: "Brighton",
-    town: "Brighton",
-    address: "16 Southover Street, Brighton BN2 9UA",
-    lat: 50.8293219,
-    lng: -0.1303853,
-    checkedAt: "2026-12-17T07:11:20.999Z",
+    venueId: "venue-uk-n308766767", name: "The Geese",
+    area: "Brighton", town: "Brighton",
+    address: "THE GEESE BRIGHTON, 16 SOUTHOVER STREET, BRIGHTON, BN2 9UA",
+    lat: 50.82932, lng: -0.13039,
+    checkedAt: "2026-12-26T02:38:33.891Z",
     source: "https://thegeesebrighton.com/drink",
-    title: "All cocktails, two for £12",
-    terms: "Thursday only. Ask which combinations qualify.",
+    title: "Two cocktails for £12",
+    terms: "All cocktails on Thursday.",
     windows: [],
-    dayDeals: [{days: [4]}, {days: [5], title: "Three house lagers for £10", terms: "Fridays. Serving size unspecified.", source: "https://thegeesebrighton.com/"}],
+    dayDeals: [{ days: [4] }],
+    exceptions: holidays,
   },
   {
-    venueId: "venue-uk-n3489012913",
-    name: "Maris & Otter",
-    area: "Brighton",
-    town: "Brighton",
-    address: "113-114 Western Road, Brighton, East Sussex BN1 2AB",
-    lat: 50.8251011,
-    lng: -0.1553034,
-    checkedAt: "2026-12-17T07:11:40.061Z",
+    venueId: "venue-uk-n3489012913", name: "Maris & Otter",
+    area: "Brighton", town: "Brighton",
+    address: "113-114 Western Road, Brighton, East Sussex, BN1 2AB",
+    lat: 50.8251, lng: -0.1553,
+    checkedAt: "2026-12-26T05:30:26.466Z",
     source: "https://www.themarisandotter.co.uk/drinks",
     title: "Two cocktails for £15",
-    terms: "Monday to Wednesday. Ask which cocktails qualify.",
+    terms: "Check the eligible selection.",
     windows: [],
-    dayDeals: [{days: [1, 2, 3]}, {days: [4], title: "Buy two large glasses of wine and get the rest of the bottle free", terms: "Thursday only. Ask which wines qualify."}, {days: [5, 6], title: "Four shots for £12", terms: "Friday and Saturday. Ask which shots qualify."}],
+    dayDeals: [
+      { days: [1, 2, 3] },
+      { days: [5], title: "Large prosecco for £20", terms: "Large size as advertised. Volume not stated." },
+      { days: [5, 6], title: "Four shots for £12" },
+    ],
+    exceptions: holidays,
   },
   {
     venueId: "venue-uk-n692183465",
@@ -274,19 +311,17 @@ const publishedSchedules: PubOffer[] = [
     exceptions: holidays,
   },
   {
-    venueId: "venue-uk-w417282969",
-    name: "Village",
-    area: "Brighton",
-    town: "Brighton",
-    address: "129 Islingword Road, Brighton BN2 9SH",
-    lat: 50.8308677,
-    lng: -0.12777,
-    checkedAt: "2026-12-17T07:11:17.750Z",
+    venueId: "venue-uk-w417282969", name: "Village",
+    area: "Brighton", town: "Brighton",
+    address: "129 Islingword Road, Brighton, UK, BN2 9SH",
+    lat: 50.83087, lng: -0.12777,
+    checkedAt: "2026-12-26T04:18:54.305Z",
     source: "https://www.villagebrighton.com/",
-    title: "Free tea or coffee with any breakfast",
-    terms: "Buy breakfast on a weekday from 08:30 to 10:30.",
-    windows: [{days: [1, 2, 3, 4, 5], start: "08:30", end: "10:30"}],
-    dayDeals: [{days: [0], title: "Half-price Bloody Mary or Mimosa with any breakfast", terms: "Requires a Sunday breakfast purchase."}, {days: [1, 2, 3, 4, 5, 6, 0], title: "Any hot drink and pastry for £4.50", terms: "Both items required. Available during service every day."}],
+    title: "Hot drink and pastry for £4.50",
+    terms: "Any hot drink with a pastry.",
+    windows: [],
+    dayDeals: [{ days: [0, 1, 2, 3, 4, 5, 6] }],
+    exceptions: holidays,
   },
   ...decemberBranchOffers,
   {
@@ -376,7 +411,18 @@ const publishedSchedules: PubOffer[] = [
   ...winterPubOffers,
   ...winterBarOffers,
   ...winterDrinksOffers,
+  oculistDeals,
+  roxyHappyHour,
+  holbornHappyHour,
+  ...northernClubOffers,
+  ...clubNightOffers,
   ...winterTimedOffers,
+  ...operatorMenuHours,
+  ...regionalMenuOffers,
+  ...weekdayAndDailyOffers,
+  ...pubAndBarSpecials,
+  ...weeklyPubOffers,
+  ...localMenuOffers,
   ...winterDayOffers,
   ...winterNorthWestOffers,
   ...winterYorkshireOffers,
@@ -385,9 +431,31 @@ const publishedSchedules: PubOffer[] = [
   ...winterMidlandsOffers,
   ...winterBranchMeals,
   ...winterBranchTimes,
+  ...winterSouthPubMenus,
+  ...winterDayOnlyMenus,
+  ...winterNorthPubMenus,
+  ...localSouthDays,
+  ...localSouthHours,
+  ...localNorthDays,
+  ...localMidlandsDays,
+  ...localNorthHours,
+  ...localCardiffOffers,
+  ...regionalSouthHours,
+  ...regionalMidlandsDays,
+  ...regionalLondonAndWestDays,
+  ...regionalNorthHours,
+  ...regionalNorthWestDays,
+  ...regionalNorthDays,
+  ...regionalSouthDays,
+  ...localPubHours,
+  ...localPubDays,
+  ...pubMenuHours,
+  ...pubMenuDays,
   ...winterMenuDeals,
   ...winterNorthEastAndScotland,
   ...winterOperatorHours,
+  ...localWinterOffers,
+  ...winterTownOffers,
   ...winterChainOffers,
   ...cornerstoneOffers,
   ...decemberDrinksOffers,
@@ -396,7 +464,10 @@ const publishedSchedules: PubOffer[] = [
 
 // A schedule checked before Christmas with no holiday dates was checked only to 23 December.
 // A regular weekday is not evidence of festive service. Keep any dated hours the pub supplied.
-export const publishedOffers: PubOffer[] = publishedSchedules.map((pub) => {
+export const publishedOffers: PubOffer[] = publishedSchedules.flatMap((entry) => {
+  const location = reviewedOfferLocation(entry.venueId, entry.source);
+  if (location === null) return [];
+  const pub = location ? { ...entry, ...location } : entry;
   const checked = pub.exceptions || pub.endDate || pub.checkedAt >= "2026-12-24" ? pub : { ...pub, endDate: "2026-12-23" };
   return { ...checked, exceptions: { ...holidays, ...checked.exceptions } };
 });

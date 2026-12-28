@@ -1,3 +1,4 @@
+import * as menu from "@/lib/winterMenuTerms";
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
@@ -210,6 +211,10 @@ export const winterTimedOffers: PubOffer[] = [
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
     ],
+    dayDeals: [
+      { ...menu.doublePremium250, source: "https://www.welcomeinnrushden.co.uk/offers", checkedAt: "2026-12-25T22:49:30.172Z" },
+      { ...menu.doubleSpirit200, source: "https://www.welcomeinnrushden.co.uk/offers", checkedAt: "2026-12-25T22:49:30.172Z" },
+    ],
     exceptions: holidays,
   },
   {
@@ -251,6 +256,13 @@ export const winterTimedOffers: PubOffer[] = [
     terms: "L’Evento Prosecco or Prosecco Rosé. Alternatively, buy two large glasses of wine and get the rest of the bottle free.",
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
+    ],
+    dayDeals: [
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Double selected premium spirits for £2.50 extra", terms: "Upgrade from 25ml to 50ml. During normal opening hours. Subject to availability. Alcohol for over 18s only.", source: "https://www.coachandhorsesashbourne.co.uk/offers", checkedAt: "2026-12-26T05:37:56.194Z" },
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Double selected spirits for £2 extra", terms: "Upgrade from 25ml to 50ml. During normal opening hours. Subject to availability. Alcohol for over 18s only.", source: "https://www.coachandhorsesashbourne.co.uk/offers", checkedAt: "2026-12-26T05:37:56.194Z" },
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Two cocktails for £9.90", terms: "Menu cocktails only. Excludes Venom. During normal opening hours. Subject to availability. Alcohol for over 18s only.", source: "https://www.coachandhorsesashbourne.co.uk/offers", checkedAt: "2026-12-26T05:37:56.194Z" },
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Two pitchers for £12.50", terms: "Menu pitchers only. During normal opening hours. Subject to availability. Alcohol for over 18s only.", source: "https://www.coachandhorsesashbourne.co.uk/offers", checkedAt: "2026-12-26T05:37:56.194Z" },
+      { days: [0, 1, 2, 3, 4, 5, 6], title: "Two bombs for £6.85", terms: "Any two bombs from the menu. During normal opening hours. Subject to availability. Alcohol for over 18s only.", source: "https://www.coachandhorsesashbourne.co.uk/offers", checkedAt: "2026-12-26T05:37:56.194Z" },
     ],
     exceptions: holidays,
   },
@@ -576,6 +588,11 @@ export const winterTimedOffers: PubOffer[] = [
     terms: "Thursday to Saturday. Check the eligible wines.",
     windows: [
       { days: [4, 5, 6], start: "17:00", end: "20:00" },
+    ],
+    dayDeals: [
+      { ...menu.twoBombs735, source: "https://www.themidlandrailwayhotelsyston.co.uk/offers", checkedAt: "2026-12-25T22:17:37.410Z" },
+      { ...menu.doublePremium250, source: "https://www.themidlandrailwayhotelsyston.co.uk/offers", checkedAt: "2026-12-25T22:17:37.410Z" },
+      { ...menu.doubleSpirit200, source: "https://www.themidlandrailwayhotelsyston.co.uk/offers", checkedAt: "2026-12-25T22:17:37.410Z" },
     ],
     exceptions: holidays,
   },

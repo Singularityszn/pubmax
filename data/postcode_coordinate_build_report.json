@@ -10,7 +10,7 @@
       "sha256": "a226bd2016a1a7a8aa5e6e9db4630e56da071bd911844ef3bcbc99908b7145f7"
     },
     "data/osm/uk/uk_osm_pubs.json": {
-      "sha256": "b6d18fb6a6d5ad986d5e6aac40f3159aeecf10be9000a706e9436bb4e0b61abb"
+      "sha256": "236c08f9dd2370c08fa05102a3b6d5259f16a3f548664b71f4c5b563ebc30479"
     },
     "data/postcode_coordinate_corrections.json": {
       "sha256": "7b2597e4362c2f9672b9965f7d9bc58c8b39d15e8c1129a4bf7bf51988fbbffc"
@@ -26,7 +26,7 @@
     }
   },
   "checkedRows": 2193,
-  "outwardCodeReferences": 2616,
+  "outwardCodeReferences": 2620,
   "corrections": [
     {
       "decisionId": "sir-michael-balcon-ealing",

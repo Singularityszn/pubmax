@@ -511,6 +511,12 @@
   font-size: var(--text-sm);
 }
 
+.pubPage__note .clubMenuSource {
+  color: var(--ink);
+  font-weight: 650;
+  text-underline-offset: 2px;
+}
+
 .pubPage__eyebrow {
   margin: 0;
   color: var(--ink-soft);

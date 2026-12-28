@@ -2,7 +2,7 @@ import { BEERS, normalizeBeer } from "@/lib/beers";
 import { legacyCheapestPriceRow, legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 export { legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
-import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
+import { contradictsLowNo, isNonAlcoholicDrink, LOW_NO_MAX_ABV } from "@/lib/nonAlcoholicDrinks";
 import { londonDayKey } from "@/lib/londonHour";
 
 // The all-drinks data model (PRD E1 — "extend, do not fork"). A venue today
@@ -166,9 +166,9 @@ export function alcoholTypeForDrink(input: {
   category?: DrinkCategory;
 }): AlcoholType {
   if (typeof input.abv === "number" && Number.isFinite(input.abv)) {
-    return input.abv <= 0.5 ? "low-no" : "alcoholic";
+    return input.abv <= LOW_NO_MAX_ABV ? "low-no" : "alcoholic";
   }
-  if (input.category === "alcohol-free") return "low-no";
+  if (input.category === "alcohol-free") return contradictsLowNo(input.name) ? "unknown" : "low-no";
   return isNonAlcoholicDrink(input.name) ? "low-no" : "unknown";
 }
 
