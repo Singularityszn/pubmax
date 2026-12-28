@@ -249,8 +249,9 @@ function pubPriceLink(prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>, 
 
 function PubDeals({ venueId }: { venueId: string }) {
   const pub = publishedOffers.find((offer) => offer.venueId === venueId);
-  if (!pub) return null;
-  return <Suspense fallback={null}><PubOffers key={venueId} pub={pub} branch={untimedBranchOffers(venueId)} /></Suspense>;
+  const branch = untimedBranchOffers(venueId);
+  if (!pub && !branch) return null;
+  return <Suspense fallback={null}><PubOffers key={venueId} pub={pub} branch={branch} /></Suspense>;
 }
 
 /** The national pub as the structured data of a curated page names it. */
