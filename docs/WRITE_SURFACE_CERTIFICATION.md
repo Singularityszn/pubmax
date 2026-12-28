@@ -1095,10 +1095,11 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Route / methods:** `POST app/api/business/tabs` opens a tab for a place in
   the pub. `PATCH` adds a round, changes a quantity, removes a line, closes
   the tab or voids it.
-- **What they write:** one pub's private tab rows (0345). A tab names a place
-  ("Table 4", "Bar"), never a drinker: no row holds a guest's name, phone,
-  email or account. No row holds a payment or a card, and no route takes
-  money. Each row records the operator account that opened it and names no
+- **What they write:** one pub's private tab rows (0345). A tab's label is
+  free text of 24 characters for a place ("Table 4", "Bar"). The screen asks
+  for a table or a place and nothing checks the words. The table has no
+  column for a guest's name, phone, email or account. No row holds a payment
+  or a card, and no route takes money. Each row records the operator account that opened it and names no
   other person. A pub reads a row only while that account is one of its
   verified operators (`lib/pubRows.server.ts`). The tabs an account opened
   leave with that account (ON DELETE CASCADE). A closed tab moves no stock yet.

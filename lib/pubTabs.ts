@@ -1,8 +1,9 @@
 // A pub's tabs: what each table and the bar has ordered tonight, and what the
 // pub sold. Pure.
 //
-// A TAB NAMES A PLACE in the pub ("Table 4", "Bar", "Garden"), never a person.
-// It holds no drinker's name, phone, email or account, and no payment.
+// A TAB IS FOR A PLACE in the pub ("Table 4", "Bar", "Garden"). Its label is free text of TAB_LABEL_MAX
+// characters: the screen asks for a table or a place, and nothing checks the words. A tab has no field
+// for a drinker's name, phone, email or account, and no payment.
 //
 // MONEY IS WHOLE PENCE in the pub's one currency. A line keeps the unit price
 // it was added at, so a later price change never rewrites a tab.
@@ -58,7 +59,7 @@ export type BusinessTabs = {
 const whole = (value: unknown, min: number, max: number): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
 
-/** The place a tab is for, or "" when none was typed. */
+/** What the pub typed for where a tab is, or "" when it typed nothing. Free text: it is cut to its length and nothing more. */
 export function cleanTabLabel(value: unknown): string {
   return cleanText(value, TAB_LABEL_MAX);
 }
