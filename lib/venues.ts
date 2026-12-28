@@ -1112,7 +1112,7 @@ function hasSlimFlag(venue: Venue, pick: (hints: VenueFilterHints) => boolean): 
 }
 
 function matchesVenueQuery(venue: Venue, query: string, nameQuery: MapSearchQuery | null): boolean {
-  if (!query) return true;
+  if (!query || hasSlimFlag(venue, (hints) => hints.searchText.includes(query))) return true;
   if (nameQuery && placeNameTier(venue, nameQuery) !== null) return true;
   const searchableFields = [
     ...venueSearchNames(venue),
@@ -1122,8 +1122,7 @@ function matchesVenueQuery(venue: Venue, query: string, nameQuery: MapSearchQuer
     ...venue.visibleBoroughs,
     ...venue.prices.map((price) => price.pint_name),
   ];
-  if (searchableFields.some((field) => field.toLowerCase().includes(query))) return true;
-  return hasSlimFlag(venue, (hints) => hints.searchText.includes(query));
+  return searchableFields.some((field) => field.toLowerCase().includes(query));
 }
 
 function matchesRecordedExtras(venue: Venue, filters: Filters): boolean {
