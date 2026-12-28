@@ -74,7 +74,7 @@ export default function ComingTonight({ venueId, inbox, areas }: { venueId: stri
       {failed ? (
         <div className="businessRetry" role="status">
           <p>We could not check tonight’s plans just now.</p>
-          <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
+          <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
         </div>
       ) : null}
     </section>
