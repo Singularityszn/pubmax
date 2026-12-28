@@ -4,10 +4,7 @@
 
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { isOpenOrder, type BusinessOrders, type OrderLine, type SupplierOrder } from "@/lib/pubOrders";
-import {
-  formatTenths, orderDrafts, stockLineKey,
-  type BusinessStock, type OrderDraft, type StockLine, type StockMoveRecord,
-} from "@/lib/pubStock";
+import { formatTenths, orderDrafts, stockLineKey, type OrderDraft, type StockLine, type StockMoveRecord } from "@/lib/pubStock";
 
 /** What the server said, or null when no answer came in time. */
 export type Answer = { status: number; body: unknown } | null;
@@ -211,30 +208,28 @@ export function movedOrder(order: SupplierOrder, to: "sent" | "cancelled" | "rec
   };
 }
 
+/**
+ * RULE B FOR ORDERS. An order on screen is replaced only by one that is not older: a revision that is not lower.
+ * So an answer or a read that comes late never puts an earlier state of an order back.
+ */
+const newerOrder = (held: SupplierOrder | undefined, next: SupplierOrder): SupplierOrder => (held && held.revision > next.revision ? held : next);
+
 /** The orders with one of them as this screen last saved it. A new one goes first, with the open orders. */
 export function withOrder(held: BusinessOrders, order: SupplierOrder): BusinessOrders {
   const known = held.orders.some((row) => row.id === order.id);
-  return { ...held, orders: known ? held.orders.map((row) => (row.id === order.id ? order : row)) : [order, ...held.orders] };
+  return { ...held, orders: known ? held.orders.map((row) => (row.id === order.id ? newerOrder(row, order) : row)) : [order, ...held.orders] };
+}
+
+/** The orders after a read. The read says which orders the pub has and in what order. Each one keeps the newer of its two states. */
+export function withOrdersRead(held: BusinessOrders | null, read: BusinessOrders): BusinessOrders {
+  if (!held) return read;
+  const known = new Map(held.orders.map((order) => [order.id, order]));
+  return { ...read, orders: read.orders.map((order) => newerOrder(known.get(order.id), order)) };
 }
 
 /** True when the pub's stock list still holds the product of an order line. */
 export const onStockList = (line: Pick<OrderLine, "lineKey">, lines: readonly StockLine[]): boolean =>
   lines.some((row) => stockLineKey(row.name, row.pack) === line.lineKey);
-
-/**
- * What a line holds after a delivery or waste this screen saved. A line with no count stays not counted.
- *
- * `sinceMove` is the line's newest move when the save was sent. A line that has moved since then was read again,
- * and that read holds the change or comes before a newer one, so the change is NEVER ADDED A SECOND TIME.
- * Only a move with this screen's own key is added here. An order that arrived is read again and nothing is added:
- * its answer does not say which request booked it.
- */
-export function withMove(stock: BusinessStock, lineId: string, tenths: number, sinceMove: number): BusinessStock {
-  return {
-    ...stock, lines: stock.lines.map((line) => (line.id === lineId && line.onHandTenths !== null && line.lastMove === sinceMove
-      ? { ...line, onHandTenths: Math.max(0, line.onHandTenths + tenths) } : line)),
-  };
-}
 
 // ── Words ────────────────────────────────────────────────────────────────────
 

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-// The Count on the Stock screen: a count names the move it began on, a saved
-// count shows before any read ends, and a read nobody asked for fails quietly.
-// A delivery made here does not refuse the next count, and an order that
-// arrived adds nothing on screen: the read after it brings the figure.
+// The Count on the Stock screen, through the real component and its read hook.
+// `stockCount.test.ts` is the table of every order of events for one line.
+// These cases hold what the table cannot: the requests the screen sends, and
+// that a read that fails after the first one never takes the screen away.
+// Here the screen also holds the Log of a line and the pub's supplier orders.
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -12,27 +13,34 @@ import BusinessStock from "@/components/business/BusinessStock";
 
 const fetched = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: fetched }));
-vi.mock("@/components/business/StockList", () => ({ default: () => null }));
+// The list under the Count, as one control that says "the list changed".
+vi.mock("@/components/business/StockList", () => ({ default: ({ onChanged }: { onChanged: () => void }) => <button type="button" aria-label="Change the list" onClick={onChanged} /> }));
 
 const LINE = { id: "9a6e010a-e27c-4d01-9a24-9f063a4bab71", name: "Guinness", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 30, tied: false,
   countTenths: 30, countedAt: "2026-12-27T10:00:00Z", onHandTenths: 30, lastMove: 5 };
-const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+const STOUT = { ...LINE, id: "9a6e010a-e27c-4d01-9a24-9f063a4bab72", name: "Stout", countTenths: 10, onHandTenths: 10, lastMove: 3 };
+/** The Guinness line holding `tenths` with `move` as its newest move. */
+const held = (tenths: number, move: number) => ({ ...LINE, countTenths: tenths, onHandTenths: tenths, lastMove: move });
+const list = (...lines: unknown[]) => json(200, { ready: true, record: true, lines, fromInvoices: 0 });
 const ORDER = { id: "0d6a2eb5-6e74-4340-8335-683cce45362b", supplier: "Fennel & Hart", status: "sent", revision: 2, createdAt: "2026-12-26T10:00:00Z",
   sentAt: "2026-12-26T10:05:00Z", closedAt: null, lines: [{ lineKey: "guinness|11 gal keg", name: "Guinness", pack: "11 gal keg", ordered: 2, received: null }] };
+const alerts = () => [...node.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent);
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 /** Each request waits here until the test answers it. A read is a GET. A count is a PATCH, and so is a change to an order. */
 type Call = { path: string; method: string; body: Record<string, unknown> | null; answer: (response: Response | null) => void };
 let calls: Call[] = [];
 let node: HTMLElement;
 let root: Root;
+/** The requests of one kind to the stock route, or to another route. The read of one line's record is not among them. */
 const sent = (method: string, path = "/api/business/stock") => calls.filter((call) => call.method === method && call.path.split("?")[0] === path && !call.path.includes("&line="));
-const press = async (words: string) => {
-  await act(async () => { [...node.querySelectorAll<HTMLElement>("button, a")].find((control) => control.textContent === words)!.click(); });
-};
 const answer = async (call: Call, response: Response | null) => { await act(async () => { call.answer(response); }); };
 const tap = async (label: string) => { await act(async () => { (node.querySelector(`[aria-label="${label}"]`) as HTMLButtonElement).click(); }); };
+/** Presses the first button with these words. */
+const press = async (words: string) => { await act(async () => { [...node.querySelectorAll<HTMLElement>("button, a")].find((control) => control.textContent === words)!.click(); }); };
 const pause = async () => { await act(async () => { await vi.advanceTimersByTimeAsync(600); }); };
 const show = async () => { await act(async () => { document.dispatchEvent(new Event("visibilitychange")); }); };
-const figure = () => [...node.querySelectorAll("output")].map((out) => out.textContent).join("");
+/** The first line's count as the screen shows it: "3.1". */
+const figure = () => [...node.querySelectorAll("output")].slice(0, 2).map((out) => out.textContent).join("");
 
 beforeEach(async () => {
   vi.useFakeTimers();
@@ -47,12 +55,13 @@ beforeEach(async () => {
   document.body.append(node);
   root = createRoot(node);
   await act(async () => { root.render(<BusinessStock venueId="pub-1" pubName="The Zed" />); });
-  await answer(sent("GET")[0]!, json(200, { ready: true, record: true, lines: [LINE], fromInvoices: 0 }));
+  await answer(sent("GET")[0]!, list(LINE, STOUT));
   await answer(sent("GET", "/api/business/orders")[0]!, json(200, { ready: true, orders: [ORDER] }));
   expect(figure()).toBe("3.0");
 });
 afterEach(async () => {
   await act(async () => { root.unmount(); });
+  for (const call of calls) call.answer(null);
   node.remove();
   vi.useRealTimers();
   fetched.mockReset();
@@ -62,66 +71,115 @@ it("keeps the move a count began on when another phone's delivery arrives before
   await tap("A tenth more Guinness");
   // Another phone takes in two packs. The read brings them while this count is not sent yet.
   await show();
-  await answer(sent("GET")[1]!, json(200, { ready: true, lines: [{ ...LINE, onHandTenths: 50, lastMove: 6 }], fromInvoices: 0 }));
+  await answer(sent("GET")[1]!, list(held(50, 6), STOUT));
   await tap("A tenth more Guinness");
   await pause();
   // The count was made on 3.0. It names move 5, so the server refuses it and the delivery stands.
   expect(sent("PATCH").map((call) => call.body)).toEqual([{ venueId: "pub-1", id: LINE.id, key: "guinness|11 gal keg", countTenths: 32, seen: 5 }]);
-  await answer(sent("PATCH")[0]!, json(409, { code: "STOCK_CHANGED", details: { line: { ...LINE, onHandTenths: 50, lastMove: 6 } } }));
+  await answer(sent("PATCH")[0]!, json(409, { code: "STOCK_CHANGED", details: { line: held(50, 6) } }));
   expect(figure()).toBe("5.0");
-  expect(node.querySelector('[role="alert"]')?.textContent).toBe("That count did not save. Tap again.");
-  // The next tap counts from the figure on screen and names the delivery.
+  expect(alerts()).toEqual(["That count did not save. Tap again."]);
+  // The next tap counts from the figure on screen and names the delivery. The refused count was not sent again.
   await tap("A tenth more Guinness");
   await pause();
+  expect(sent("PATCH")).toHaveLength(2);
   expect(sent("PATCH")[1]!.body).toMatchObject({ countTenths: 51, seen: 6 });
 });
 
-it("shows a saved count at once when a read is out, and keeps it when that read fails", async () => {
+it("takes a count whose answer was lost as saved after Retry, when the line holds exactly that count", async () => {
+  await tap("A tenth more Guinness");
+  await pause();
+  // The server saved 3.1 as move 6. The answer never arrived.
+  await answer(sent("PATCH")[0]!, null);
+  expect(alerts()).toEqual(["That count did not save. Retry"]);
+  // Nothing goes again by itself.
+  await pause();
+  expect(sent("PATCH")).toHaveLength(1);
+  await press("Retry");
+  expect(sent("PATCH")[1]!.body).toMatchObject({ countTenths: 31, seen: 5 });
+  await answer(sent("PATCH")[1]!, json(409, { code: "STOCK_CHANGED", details: { line: held(31, 6) } }));
+  expect(figure()).toBe("3.1");
+  expect(alerts()).toEqual([]);
+  expect(node.textContent).not.toContain("Save all counts before ordering.");
+});
+
+it("shows the line the server answered, and keeps a newer line when an older answer or an older read lands after it", async () => {
   await tap("A tenth more Guinness");
   await pause();
   await show();
-  await answer(sent("PATCH")[0]!, json(200, { lastMove: 7 }));
-  expect(figure()).toBe("3.1");
-  // The read that began before the save is dropped, and the stock is read again.
-  expect(sent("GET")).toHaveLength(3);
-  await answer(sent("GET")[2]!, null);
-  expect(figure()).toBe("3.1");
-  expect(node.textContent).not.toContain("We could not load your stock");
-  // The next count goes on from the saved one.
+  // The read was taken after this count (move 6) and after another phone's delivery (move 7). It lands first.
+  await answer(sent("GET")[1]!, list(held(41, 7), STOUT));
+  await answer(sent("PATCH")[0]!, json(200, { line: held(31, 6) }));
+  expect(figure()).toBe("4.1");
+  expect(alerts()).toEqual([]);
+  // A count saves while a read is out. The read began before the save and ends after it.
   await tap("A tenth more Guinness");
   await pause();
-  expect(sent("PATCH")[1]!.body).toMatchObject({ countTenths: 32, seen: 7 });
+  await show();
+  expect(sent("PATCH")[1]!.body).toMatchObject({ countTenths: 42, seen: 7 });
+  await answer(sent("PATCH")[1]!, json(200, { line: held(42, 8) }));
+  expect(figure()).toBe("4.2");
+  await answer(sent("GET")[2]!, list(held(41, 7), STOUT));
+  expect(figure()).toBe("4.2");
 });
 
-it("keeps the screen and a count that did not save when the phone wakes with no signal", async () => {
+it("keeps the screen, each count that is not saved and each Retry when a read fails after the first one", async () => {
+  // The Guinness count gets no answer.
   await tap("A tenth more Guinness");
   await pause();
   await answer(sent("PATCH")[0]!, null);
-  expect(node.querySelector('[role="alert"]')?.textContent).toBe("That count did not save. Retry");
-  await show();
+  // The Stout line became another product on another phone, so its count answers 400 and the screen reads the list itself.
+  await tap("A tenth more Stout");
+  await pause();
+  await answer(sent("PATCH")[1]!, json(400, { code: "INVALID_REQUEST" }));
+  expect(sent("GET")).toHaveLength(2);
+  // That read fails. So does the read when the phone wakes, and the read after a change to the list.
   await answer(sent("GET")[1]!, null);
-  expect(figure()).toBe("3.1");
-  expect(node.querySelector('[role="alert"]')?.textContent).toBe("That count did not save. Retry");
+  await show();
+  await answer(sent("GET")[2]!, null);
+  await tap("Change the list");
+  await answer(sent("GET")[3]!, json(503, {}));
   expect(node.textContent).not.toContain("We could not load your stock");
+  expect(figure()).toBe("3.1");
+  expect(alerts()).toEqual(["That count did not save. Retry", "That count did not save. Retry"]);
+  // The read that works brings the line as it is now. The count of the old product is dropped, and the other count keeps its Retry.
+  await show();
+  await answer(sent("GET")[4]!, list(LINE, { ...STOUT, name: "Porter", countTenths: null, countedAt: null, onHandTenths: null, lastMove: 0 }));
+  expect(alerts()).toEqual(["That count did not save. Retry", "That count did not save. Tap again."]);
+  await press("Retry");
+  await answer(sent("PATCH")[2]!, json(200, { line: held(31, 6) }));
+  expect(alerts()).toEqual(["That count did not save. Tap again."]);
 });
 
-it("saves a count made just after a delivery from this phone, with no refusal on screen", async () => {
+it("sends one count for a tap that was not sent when the page closes, and then nothing", async () => {
+  await tap("A tenth more Guinness");
+  await act(async () => { root.unmount(); });
+  expect(sent("PATCH").map((call) => call.body)).toEqual([{ venueId: "pub-1", id: LINE.id, key: "guinness|11 gal keg", countTenths: 31, seen: 5 }]);
+  const asked = calls.length;
+  await answer(sent("PATCH")[0]!, json(400, { code: "INVALID_REQUEST" }));
+  await pause();
+  expect(calls).toHaveLength(asked);
+  root = createRoot(node);
+});
+
+it("shows the line a delivery answered, and the next count names that delivery", async () => {
   await press("Log");
   await press("Add a delivery");
   await press("Add to stock");
-  await answer(sent("POST")[0]!, json(201, { saved: true }));
-  // The pack is on screen. The read that brings its move is still out.
-  expect(figure()).toBe("4.0");
+  expect(sent("POST")[0]!.body).toMatchObject({ id: LINE.id, key: "guinness|11 gal keg", move: { kind: "delivery", tenths: 10 } });
+  // Another phone took off 0.1 of waste a moment before. The answer holds the line as it is now, and the screen shows that, not 3.0 plus a pack.
+  await answer(sent("POST")[0]!, json(201, { line: held(39, 7) }));
+  expect(figure()).toBe("3.9");
+  // The count that follows names move 7, so it is not refused and nothing is sent twice.
   await tap("A tenth more Guinness");
   await pause();
-  expect(sent("PATCH")[0]!.body).toMatchObject({ countTenths: 41, seen: 5 });
-  // The server refuses, and the line holds what the count began on: the later move is the delivery made here. The count goes again on that move.
-  await answer(sent("PATCH")[0]!, json(409, { code: "STOCK_CHANGED", details: { line: { ...LINE, onHandTenths: 40, lastMove: 6 } } }));
-  expect(node.textContent).not.toContain("That count did not save");
-  expect(sent("PATCH")[1]!.body).toMatchObject({ countTenths: 41, seen: 6 });
-  await answer(sent("PATCH")[1]!, json(200, { lastMove: 7 }));
-  expect(figure()).toBe("4.1");
-  expect(sent("PATCH")).toHaveLength(2);
+  expect(sent("PATCH").map((call) => call.body)).toEqual([{ venueId: "pub-1", id: LINE.id, key: "guinness|11 gal keg", countTenths: 40, seen: 7 }]);
+  await answer(sent("PATCH")[0]!, json(200, { line: held(40, 8) }));
+  expect(figure()).toBe("4.0");
+  expect(alerts()).toEqual([]);
+  // An older read that ends now changes nothing.
+  for (const call of sent("GET").slice(1)) await answer(call, list(LINE, STOUT));
+  expect(figure()).toBe("4.0");
 });
 
 it("adds nothing itself when an order arrives, and shows what the read brings", async () => {
@@ -133,6 +191,6 @@ it("adds nothing itself when an order arrives, and shows what the read brings", 
   expect(figure()).toBe("3.0");
   expect(node.textContent).toContain("Arrived");
   expect(sent("GET")).toHaveLength(reads + 1);
-  await answer(sent("GET").at(-1)!, json(200, { ready: true, record: true, lines: [{ ...LINE, onHandTenths: 50, lastMove: 6 }], fromInvoices: 0 }));
+  await answer(sent("GET").at(-1)!, list(held(50, 6), STOUT));
   expect(figure()).toBe("5.0");
 });

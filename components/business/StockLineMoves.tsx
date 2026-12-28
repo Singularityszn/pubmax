@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import SaveTrouble from "@/components/business/SaveTrouble";
 import StockStepper from "@/components/business/StockStepper";
-import { attemptKey, dayWords, isHeld, moveWords, withMove } from "@/components/business/stockLoop";
+import { attemptKey, dayWords, isHeld, moveWords } from "@/components/business/stockLoop";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import type { StockLoop } from "@/components/business/useStockLoop";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,11 @@ const START: Record<Kind, number> = { delivery: 10, waste: 1 };
  * One stock line's own controls, around its count. A closed line shows one word after its name. Open, it holds
  * a delivery that came with no order, waste, and the line's record.
  */
-export default function StockLineMoves({ venueId, line, loop, children }: { venueId: string; line: StockLine; loop: StockLoop; children: ReactNode }) {
+export default function StockLineMoves({ venueId, line, loop, onLine, children }: {
+  venueId: string; line: StockLine; loop: StockLoop;
+  /** Takes the line as the server answered it. The screen shows that line and adds nothing itself. */
+  onLine: (line: StockLine) => void; children: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Kind | null>(null);
   const control = useRef<HTMLButtonElement>(null);
@@ -37,9 +41,11 @@ export default function StockLineMoves({ venueId, line, loop, children }: { venu
   async function save(kind: Kind, tenths: number, note: string) {
     // The key is made once here. "Try again" sends this same request.
     const move = { kind, tenths, key: attemptKey(), ...(note.trim() ? { note: note.trim() } : {}) };
-    const since = line.lastMove;
     const saved = await loop.saves.start(item, { path: "/api/business/stock", method: "POST", body: { venueId, id: line.id, key: stockLineKey(line.name, line.pack), move } },
-      () => loop.changeStock((stock) => withMove(stock, line.id, kind === "waste" ? -tenths : tenths, since)));
+      (answer) => {
+        const now = (answer as { line?: StockLine | null } | null)?.line;
+        if (now) onLine(now);
+      });
     if (saved) setForm((now) => (now === kind ? null : now));
   }
   const close = () => { setOpen(false); setForm(null); control.current?.focus(); };

@@ -79,25 +79,30 @@ async function lineOf(venueId: string, lineId: string): Promise<StockLine | unde
 /**
  * A delivery or waste the pub records by hand for one line. `key` is the product and pack the screen showed: a line
  * that is another product or pack now is "missing", as for a count, and nothing is booked. The same attempt key sent
- * again answers "saved" and books nothing more.
+ * again answers the same and books nothing more. The answer to a saved move is the line as it is now.
  */
-export async function recordStockMove(venueId: string, accountId: string, lineId: string, key: string, raw: unknown): Promise<"saved" | "missing" | "invalid"> {
+export async function recordStockMove(venueId: string, accountId: string, lineId: string, key: string, raw: unknown): Promise<{ line: StockLine | null } | "missing" | "invalid"> {
   const move = handStockMove({ id: lineId, lineKey: key }, raw);
   if (!move) return "invalid";
-  return (await appendStockMoves(venueId, accountId, [move])) === 1 ? "saved" : "missing";
+  return (await appendStockMoves(venueId, accountId, [move])) === 1 ? { line: (await lineOf(venueId, lineId)) ?? null } : "missing";
 }
 
 /**
  * Saves a count. `key` is the product and pack the screen counted: a line that is another product or pack now is
  * "missing". `seen` is the newest move the screen read for the line: when the line has moved since, nothing is
- * saved and the line as it is now comes back. The store's "counted" answers only a caller that asks for a first
- * count, as the sheet import does. It also saved nothing, so it reads here as the line as it is now.
+ * saved and the line as it is now comes back as `stale`. The store's "counted" answers only a caller that asks for a
+ * first count, as the sheet import does. It also saved nothing, so it reads here as `stale` too.
+ *
+ * EVERY ANSWER BUT "missing" HOLDS THE LINE AS IT IS NOW, read after the write. The screen shows that line and
+ * works nothing out itself. The line is null only when it left the list in that moment.
  */
 export async function countStockLine(
   venueId: string, accountId: string, lineId: string, key: string, countTenths: number, seen?: number,
-): Promise<{ lastMove: number } | "missing" | { stale: StockLine | null }> {
+): Promise<{ line: StockLine | null } | "missing" | { stale: StockLine | null }> {
   const outcome = await pubStockStore().count(venueId, accountId, lineId, key, countTenths, { seen });
-  return outcome === "stale" || outcome === "counted" ? { stale: (await lineOf(venueId, lineId)) ?? null } : outcome;
+  if (outcome === "missing") return outcome;
+  const line = (await lineOf(venueId, lineId)) ?? null;
+  return outcome === "stale" || outcome === "counted" ? { stale: line } : { line };
 }
 
 /** One line's newest moves, or null when the pub holds no such line. Before migration 0344 they read as not ready. */

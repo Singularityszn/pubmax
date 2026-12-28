@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   attemptKey, isHeld, moveWords, movedOrder, onStockList, orderEntries, orderStateWords, saveGate, savedOrder, stockReads,
-  stockSaves, withMove, withOrder, type Answer, type SaveRequest,
+  stockSaves, withOrder, withOrdersRead, type Answer, type SaveRequest,
 } from "@/components/business/stockLoop";
 import type { SupplierOrder } from "@/lib/pubOrders";
 import { cleanAttemptKey, stockLineKey, type BusinessStock, type StockLine } from "@/lib/pubStock";
@@ -190,16 +190,24 @@ describe("an arrival", () => {
   const stock: BusinessStock = { ready: true, record: true, fromInvoices: 0, lines: [line("a", "Guinness", "Fennel & Hart", 5), line("b", "Mild", "Arbour", null)] };
   const guinness = stockLineKey("Guinness", "11 gal keg");
 
-  it("adds a delivery made here to its line once, leaves a line with no count not counted, and says which line left the list", () => {
-    const since = stock.lines[0]!.lastMove;
-    expect(withMove(stock, "a", 20, since).lines.map((row) => row.onHandTenths)).toEqual([25, null]);
-    expect(withMove(stock, "b", 20, 0).lines.map((row) => row.onHandTenths)).toEqual([5, null]);
-    expect(withMove(stock, "a", -20, since).lines[0]!.onHandTenths).toBe(0);
-    // A read that landed while the save was out already holds the delivery. It is not added a second time.
-    const readAgain = { ...stock, lines: stock.lines.map((row) => (row.id === "a" ? { ...row, onHandTenths: 25, lastMove: row.lastMove + 1 } : row)) };
-    expect(withMove(readAgain, "a", 20, since)).toEqual(readAgain);
+  it("says which line of an order left the list", () => {
     expect(onStockList({ lineKey: guinness }, stock.lines)).toBe(true);
     expect(onStockList({ lineKey: stockLineKey("Porter", "11 gal keg") }, stock.lines)).toBe(false);
+  });
+
+  it("replaces an order only with one that is not older, from an answer or from a read", () => {
+    const sent = { ...order("o1", "Fennel & Hart", "sent", [["Guinness", 3]]), revision: 2 };
+    const arrived = movedOrder(sent, "received", "2026-12-23T12:00:00Z", { [guinness]: 3 });
+    const held = { ready: true, orders: [arrived, order("o2", "Arbour", "draft", [["Mild", 1]])] };
+    // An answer that comes late, about the order as it was before it arrived, changes nothing.
+    expect(withOrder(held, sent)).toEqual(held);
+    // A read that was taken before the arrival keeps the arrival, and still says which orders the pub has.
+    expect(withOrdersRead(held, { ready: true, orders: [sent] })).toEqual({ ready: true, orders: [arrived] });
+    // The same revision or a later one replaces it: the server's own state of the order.
+    const cancelled = { ...sent, status: "cancelled" as const, revision: 4 };
+    expect(withOrdersRead(held, { ready: true, orders: [{ ...arrived, closedAt: "2026-12-23T12:00:05Z" }] }).orders[0]!.closedAt).toBe("2026-12-23T12:00:05Z");
+    expect(withOrder(held, cancelled).orders[0]).toEqual(cancelled);
+    expect(withOrdersRead(null, { ready: true, orders: [sent] }).orders).toEqual([sent]);
   });
 
   it("records what arrived on the order, short lines too, and reads whole packs only", () => {
