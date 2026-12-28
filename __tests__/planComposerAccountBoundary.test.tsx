@@ -4,7 +4,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readGuestPlansSnapshot } from "@/lib/guestPlanDevice";
+import { parseGuestPlans, readGuestPlansSnapshot } from "@/lib/guestPlanDevice";
 import { finishPlanActionShare } from "@/lib/planSignIn";
 vi.mock("next/link", () => ({
   default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
@@ -763,9 +763,10 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(JSON.parse(String(writes[0]?.[1]?.body))).toMatchObject({ stops: GENERATED.stops });
     expect(navigation.push.mock.calls.some(([href]) => String(href).includes("/login"))).toBe(false);
     // The account ask waits for the share: the browser knows the Plan, and marks it once its link is out.
-    expect(readGuestPlansSnapshot()).toBe("guest-plan");
+    expect(parseGuestPlans(readGuestPlansSnapshot())).toMatchObject([{ id: "guest-plan" }]);
+    expect(parseGuestPlans(readGuestPlansSnapshot())[0]).not.toHaveProperty("shared");
     finishPlanActionShare(sessionStorage, undefined, "guest-plan");
-    expect(readGuestPlansSnapshot()).toBe("guest-plan+");
+    expect(parseGuestPlans(readGuestPlansSnapshot())).toMatchObject([{ id: "guest-plan", shared: true }]);
   });
 
   it("preserves a newer intake after sign-in clears the anonymous request", async () => {

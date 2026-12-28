@@ -120,7 +120,7 @@ export default function DeferredShellExtras() {
   // The claim needs the account's identity, which a slow connection can deliver seconds after the session.
   const claimReady = signedIn && identityResolved;
   useEffect(() => {
-    if (claimReady) void import("@/lib/guestPlanClaim").then((claim) => claim.claimGuestPlans(), () => undefined);
+    if (claimReady) void import("@/lib/guestPlanClaim").then((claim) => claim.keepGuestPlansAskedFor(), () => undefined);
   }, [claimReady]);
 
   const outbox = (

@@ -10,6 +10,7 @@ import {
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { compositeActionSignal } from "@/lib/authedFetch";
 import { markActivePlan, setActivePlanRole } from "@/lib/activePlan";
+import { keepsGuestPlan } from "@/lib/guestPlanDevice";
 import {
   INITIAL_PLAN_ACCOUNT_CLAIM,
   PLAN_ACCOUNT_CLAIM_DEADLINE_MS,
@@ -65,7 +66,8 @@ export function PlanAccountClaim({ id }: { id: string }) {
 
   useEffect(() => {
     const auth = captureAccountAuth(user?.id ?? null, session);
-    if (!auth || (role !== "host" && role !== "guest")) {
+    // A Plan this browser saved with no account goes to an account only when its person asks.
+    if (!auth || (role !== "host" && role !== "guest") || keepsGuestPlan(id)) {
       return;
     }
     let state = INITIAL_PLAN_ACCOUNT_CLAIM;

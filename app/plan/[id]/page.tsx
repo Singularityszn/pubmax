@@ -16,6 +16,7 @@ import LastCrewInvite from "@/components/plan/LastCrewInvite";
 import SiteNav from "@/components/nav/SiteNav";
 import CompletedPlanHead from "./CompletedPlanHead";
 import UpcomingPlanHead from "./UpcomingPlanHead";
+import { GUEST_HOST_NAME } from "@/lib/guestPlan";
 import type { PlanState } from "@/lib/plan";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { buildPlanPrivacyPreview, type PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
@@ -261,6 +262,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
                 startClock={preview.startLabel === "Time to be confirmed" ? null : preview.startLabel}
                 initialVibeSlug={topVibeSlug}
                 closed={closed}
+                guestSaved={preview.hostDisplayName === GUEST_HOST_NAME}
               />
               <LastCrewInvite planId={id} planTitle={safeTitle} />
             </section>

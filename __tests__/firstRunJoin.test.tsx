@@ -5,9 +5,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const auth = vi.hoisted(() => ({ user: null as { id: string } | null, identityResolved: false }));
-const claimGuestPlans = vi.hoisted(() => vi.fn(async () => undefined));
+const keepGuestPlansAskedFor = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ ...auth, loading: false }) }));
-vi.mock("@/lib/guestPlanClaim", () => ({ claimGuestPlans }));
+vi.mock("@/lib/guestPlanClaim", () => ({ keepGuestPlansAskedFor }));
 vi.mock("@/components/native/NativeBackGesture", () => ({ default: () => null }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("next/navigation", () => ({
@@ -35,7 +35,7 @@ beforeEach(() => {
   localStorage.clear();
   auth.user = null;
   auth.identityResolved = false;
-  claimGuestPlans.mockClear();
+  keepGuestPlansAskedFor.mockClear();
   host = document.body.appendChild(document.createElement("div"));
   host.addEventListener("click", (event) => event.preventDefault());
 });
@@ -57,14 +57,14 @@ it("ends the first run when Join free comes back signed in on another page", asy
   await vi.waitFor(() => expect(hasSeenTour()).toBe(true));
 });
 
-it("claims the Plans this browser saved with no account when the account's identity is ready, not before", async () => {
+it("keeps the Plans whose line started the sign-in when the account's identity is ready, not before", async () => {
   auth.user = { id: "new-account" };
   await openPage(createElement(DeferredShellExtras));
   await vi.dynamicImportSettled();
   // The claim gives up when it is sent before the identity is ready, and nothing would send it again.
-  expect(claimGuestPlans).not.toHaveBeenCalled();
+  expect(keepGuestPlansAskedFor).not.toHaveBeenCalled();
 
   auth.identityResolved = true;
   await act(async () => root.render(createElement(DeferredShellExtras)));
-  await vi.waitFor(() => expect(claimGuestPlans).toHaveBeenCalledOnce());
+  await vi.waitFor(() => expect(keepGuestPlansAskedFor).toHaveBeenCalledOnce());
 });

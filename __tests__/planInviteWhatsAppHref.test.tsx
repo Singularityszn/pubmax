@@ -47,6 +47,7 @@ vi.mock("@/lib/openExternalTab", async (original) => ({
 
 const PLAN = "6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e";
 const TOKEN = "693fb655a1c34e7d8b0f2a1c4d5e6f70";
+const OTHER_PLAN = "0b1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e";
 
 vi.mock("@/lib/planSessionCapability", () => ({
   fetchPlanSeat: (input: string, init?: RequestInit, options?: { seat?: string }) => fetch(input, options?.seat ? { ...init, headers: { ...Object.fromEntries(new Headers(init?.headers)), authorization: `Bearer ${options.seat}` } } : init),
@@ -56,6 +57,7 @@ vi.mock("@/lib/planSessionCapability", () => ({
     role: viewer.role,
   }),
   planCapabilityEvent: (planId: string) => `pubmax:plan-capability:${planId}`,
+  planAccountClaimEvent: (planId: string) => `pubmax:plan-claim:${planId}`,
   readPlanCapabilitySnapshot: () => "member-token|1|host",
   restorePlanCapability: vi.fn().mockResolvedValue(undefined),
 }));
@@ -86,7 +88,8 @@ import PlanInviteNextStep from "@/components/plan/PlanInviteNextStep";
 import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import { trackEvent } from "@/lib/analytics";
 import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
-import { rememberGuestPlan } from "@/lib/guestPlanDevice";
+import { keepGuestPlansAskedFor } from "@/lib/guestPlanClaim";
+import { markGuestPlanShared, parseGuestPlans, readGuestPlansSnapshot, rememberGuestPlan } from "@/lib/guestPlanDevice";
 import { openExternalTab } from "@/lib/openExternalTab";
 import { usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { addLinkAwareDestination } from "@/lib/addLink";
@@ -184,11 +187,41 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     expect(viewer.push).not.toHaveBeenCalled();
     expect(container.querySelector(".planInviteNext__ask a")?.getAttribute("href")).toBe(`/login?from=${encodeURIComponent(`/plan/${PLAN}`)}`);
 
+    // "Not now" ends the ask for this Plan only.
+    rememberGuestPlan(OTHER_PLAN);
+    markGuestPlanShared(OTHER_PLAN);
     await act(async () => container.querySelector<HTMLButtonElement>(".planInviteNext__ask button")!.click());
     await act(async () => root.unmount());
     root = createRoot(container);
     await renderShare();
     expect(container.querySelector(".planInviteNext__ask")).toBeNull();
+    expect(parseGuestPlans(readGuestPlansSnapshot()).map((plan) => [plan.id, plan.later ?? false])).toEqual([[OTHER_PLAN, false], [PLAN, true]]);
+  });
+  it("takes a Plan after sign-in only when its own line started that sign-in, and asks first for any other", async () => {
+    viewer.user = null;
+    for (const plan of [PLAN, OTHER_PLAN]) {
+      rememberGuestPlan(plan);
+      markGuestPlanShared(plan);
+    }
+    await renderShare();
+    await act(async () => container.querySelector<HTMLAnchorElement>(".planInviteNext__ask a")!.click());
+    const claims: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+      if (init?.method === "PUT") claims.push(input);
+      return Response.json(init?.method === "PUT" ? { claimed: true, role: "host" } : {});
+    }));
+    viewer.user = { id: "host" };
+    viewer.state = "authenticated";
+    await keepGuestPlansAskedFor();
+    expect(claims).toEqual([`/api/plans/${PLAN}/session`]);
+    expect(parseGuestPlans(readGuestPlansSnapshot()).map((plan) => plan.id)).toEqual([OTHER_PLAN]);
+
+    // The other Plan stays with this browser until its person asks, one tap on its own line.
+    await act(async () => root.render(createElement(PlanInviteNextStep, { planId: OTHER_PLAN, title: "Sunday", text: "Sunday", initialVibeSlug: null })));
+    expect(container.querySelector(".planInviteNext__ask")?.textContent).toContain("Keep this plan with your account?");
+    await act(async () => container.querySelector<HTMLButtonElement>(".planInviteNext__ask button")!.click());
+    expect(claims).toEqual([`/api/plans/${PLAN}/session`, `/api/plans/${OTHER_PLAN}/session`]);
+    expect(parseGuestPlans(readGuestPlansSnapshot())).toEqual([]);
   });
   it.each(["signin", "signup", "claim"])("resumes a crew guest's Send in the same tab once after %s", async (door) => {
     viewer.user = null;

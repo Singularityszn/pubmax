@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import { useAccountlessSeat } from "@/components/plan/useGuestPlans";
 import { usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { useAuth } from "@/components/auth/authContext";
 import { finishPlanActionShare } from "@/lib/planSignIn";
@@ -72,7 +73,8 @@ export default function PlanVibe({ planId, initialTally }: { planId: string; ini
   const { token: memberToken, collaborationAuthorized, role } = parsePlanCapabilitySnapshot(capabilitySnapshot);
   // Mirrors the API's own admission rule (host or collaboration-authorized
   // member); the server re-checks, this only decides what to render.
-  const canVote = Boolean(memberToken && (role === "host" || collaborationAuthorized));
+  const accountlessSeat = useAccountlessSeat(planId);
+  const canVote = Boolean(memberToken && !accountlessSeat && (role === "host" || collaborationAuthorized));
 
   const [tally, setTally] = useState<VibeTally | null>(initialTally);
   const [myVibe, setMyVibe] = useState<VibeChipId | "">("");
