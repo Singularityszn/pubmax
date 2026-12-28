@@ -1,4 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
+import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5";
 
 import { MAX_PDF_BYTES, readPdfText } from "@/lib/harvest/pdfText";
 import { createRobotsChecker, looksLikeChallengePage } from "@/lib/harvest/robots";
@@ -18,10 +19,66 @@ const CONTENT_TYPES = ["text/html", "application/xhtml+xml", "application/pdf", 
 class CoverageRefusal extends Error {}
 
 type MenuReferral = { finalUrl: string; body: string };
+type MenuTarget = Pick<Target, "host" | "url"> & Partial<Target>;
+const solePubHomepage = (target: MenuTarget) => target.chain === false && /^https:\/\/[^/]+\/?$/.test(target.url);
+
+// A streamed React card is initially hidden. Read its public links only after
+// the page supplies both the matching placeholder and its release instruction.
+// Never execute page scripts, and keep form contents out of the referral.
+function solePubMenu(body: string) {
+  const links: string[] = [], text: string[] = [];
+  const slots = new Set<string>(), released = new Set<string>();
+  const cards = new Map<string, Html.ChildNode[]>();
+  const nodes: Html.Node[] = [parseFragment(body)];
+  while (nodes.length) {
+    const node = nodes.pop();
+    if (!node) break;
+    if ("tagName" in node) {
+      const attr = (key: string) => node.attrs.find(a => a.name === key)?.value;
+      if (attr("aria-hidden") === "true" ||
+          ["style", "noscript", "textarea", "form"].includes(node.tagName)) continue;
+      const id = attr("id") ?? "";
+      if (attr("hidden") !== undefined) {
+        if (node.tagName === "div" && /^S:\d+$/.test(id)) cards.set(id.slice(2), node.childNodes);
+        continue;
+      }
+      if (node.tagName === "template" && /^B:\d+$/.test(id)) slots.add(id.slice(2));
+      if (node.tagName === "script") {
+        if (attr("src") || attr("type")) continue;
+        for (const child of node.childNodes) {
+          if (!("value" in child)) continue;
+          for (const match of child.value.matchAll(/\$RC\("B:(\d+)","S:\1"\)/g)) {
+            if (match[1]) released.add(match[1]);
+          }
+        }
+      }
+      if (node.tagName === "template" || node.tagName === "script") {
+        for (const [key, children] of cards) {
+          if (!slots.has(key) || !released.has(key)) continue;
+          cards.delete(key);
+          nodes.push(...children.toReversed());
+        }
+        continue;
+      }
+      const href = node.tagName === "a" && attr("href");
+      if (href) links.push(href);
+    }
+    if ("value" in node) text.push(node.value);
+    if ("childNodes" in node) nodes.push(...node.childNodes.toReversed());
+  }
+  return { links, text: text.join(" ") };
+}
 
 // 24 Social serves multiple operators. Require the exact menu link from this
 // Stonegate branch and bind the read to that PDF, including the final URL.
-export function linkedStonegatePdf(url: string, target: Pick<Target, "host" | "url">, page: MenuReferral): boolean {
+export function linkedStonegatePdf(
+  url: string, target: MenuTarget, page: MenuReferral,
+): boolean {
+  if (solePubHomepage(target)) {
+    if (looksLikeChallengePage(page.body) || termsRestrictCollection(page.body, "html")) return false;
+    const { links, text } = solePubMenu(page.body);
+    return isHarvestableStonegatePdf(url, target, page.finalUrl, links, text);
+  }
   return isHarvestableStonegatePdf(url, target, page.finalUrl, htmlLinks(page.body));
 }
 
@@ -84,6 +141,7 @@ export function coverageFetcher(sourceId?: "stonegate-menu-prices") {
       expectedContentTypes: asset ? ["application/pdf"] : CONTENT_TYPES,
       maxBytes: 4 * 1024 * 1024,
       maxPdfBytes: MAX_PDF_BYTES,
+      ...(asset && solePubHomepage(target) ? { maxRedirects: 0 } : {}),
       timeoutMs: 18_000,
     });
     const document = await fetchDocument(url).catch(async (error: unknown) => {
