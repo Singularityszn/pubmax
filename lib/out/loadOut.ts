@@ -1,3 +1,4 @@
+import { outDayWindow } from "@/lib/out/dayWindow";
 import { after } from "next/server";
 import rawEventsLondon from "../../public/data/whats_on/events_london.json";
 import { eventIdentityKey } from "@/lib/whatsOnRowShape.mjs";
@@ -32,17 +33,16 @@ import {
 import {
   bundledGeneratedAt,
   dedupeKey,
-  londonServiceDayBounds,
   dedupeRows,
   filterNotPast,
   parseWhatsOnRows,
   rowStatedInterval,
-  tonightServiceWindow,
   type WhatsOnRow,
 } from "@/lib/whatsOn";
 
 /** A city /api/out answers for: every city the app itself knows. */
 export type OutCity = CityId;
+export { outDayWindow };
 export type { OutDay, OutQuery, OutResponse } from "@/lib/out/types";
 export { MAX_OUT_EVENTS, OUT_DAYS } from "@/lib/out/types";
 
@@ -136,55 +136,6 @@ export async function loadServedOutEvents(
     });
     return { rows: bundled, readStatus: "degraded" };
   }
-}
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-// A service day opens at 16:00 and closes at 04:00, so a probe four hours in
-// lands at 20:00 - far enough from either boundary that a DST shift cannot push
-// it into the neighbouring day.
-const EVENING_PROBE_MS = 4 * 60 * 60 * 1000;
-
-// Which weekday the SERVICE day belongs to. Reading the weekday off `now`
-// instead mixes two day origins: at Sunday 02:00 London the service day is
-// still Saturday's evening, so `now` says Sun and the weekend window landed a
-// day early - with Sunday night outside `day=weekend` entirely.
-function serviceDayWeekdayIndex(serviceDayStartMs: number): number {
-  const weekday = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London",
-    weekday: "short",
-  }).format(new Date(serviceDayStartMs));
-  const index: Record<string, number> = {
-    Sun: 0,
-    Mon: 1,
-    Tue: 2,
-    Wed: 3,
-    Thu: 4,
-    Fri: 5,
-    Sat: 6,
-  };
-  return index[weekday] ?? 1;
-}
-
-export function outDayWindow(day: OutDay, now: number): { startMs: number; endMs: number } {
-  if (day === "today") return tonightServiceWindow(now);
-  if (day === "tomorrow") {
-    const today = londonServiceDayBounds(now);
-    return tonightServiceWindow(Date.parse(today.end) + 1);
-  }
-  const today = tonightServiceWindow(now);
-  const current = serviceDayWeekdayIndex(today.startMs);
-  // Friday, Saturday and Sunday evenings are THIS weekend; anything else looks
-  // forward to the next Friday.
-  const daysUntilFriday =
-    current === 5 ? 0 : current === 6 ? -1 : current === 0 ? -2 : (5 - current + 7) % 7;
-  // The two ends are resolved as SERVICE DAYS, not by adding raw days: Sunday's
-  // evening closes at Monday 04:00, so a fixed three-day span leaves twelve
-  // hours of Monday daytime under a chip that means Friday, Saturday and Sunday
-  // nights - and a BST/GMT transition inside the span drifts a raw day by an
-  // hour.
-  const friday = tonightServiceWindow(today.startMs + daysUntilFriday * DAY_MS + EVENING_PROBE_MS);
-  const sunday = tonightServiceWindow(friday.startMs + 2 * DAY_MS + EVENING_PROBE_MS);
-  return { startMs: friday.startMs, endMs: sunday.endMs };
 }
 
 // A row with no stated interval says only which window it was LISTED for, so it
