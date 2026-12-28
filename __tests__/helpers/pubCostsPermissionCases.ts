@@ -263,7 +263,11 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
         POST(request(tabs, { bearer, method: "POST", body: { venueId: PUB, key, label } }));
       const change = (bearer: string, tab: Pick<Tab, "id" | "revision">, asked: Record<string, unknown>, key: string = crypto.randomUUID()) =>
         PATCH(request(tabs, { bearer, method: "PATCH", body: { venueId: PUB, key, id: tab.id, revision: tab.revision, change: asked } }));
-      const round = (name: string, quantity: number) => ({ type: "add", lines: [{ field: `${name}, pint`, name, quantity, unitPence: 610 }] });
+      // The pub's own price list prices a round, so each round is a drink the list holds at the price it holds.
+      const { readBusinessPrices } = await import("@/lib/businessPrices.server");
+      const listed = (await readBusinessPrices(PUB)).drinks.filter((drink) => drink.field.length <= 60).slice(0, 2)
+        .map((drink) => ({ field: drink.field, name: drink.field, unitPence: Math.round(drink.price * 100) }));
+      const round = (drink: number, quantity: number) => ({ type: "add", lines: [{ ...listed[drink]!, quantity }] });
 
       runs(BOB, "revoked");
       runs(ALICE, "verified");
@@ -277,7 +281,7 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       expect(((await reopened.json()) as { tab: Tab }).tab).toEqual(hers);
       expect(truth(`select count(*) from public.pub_tabs where label = 'Zed table'`)).toBe("1");
       // Two phones send a round on the same revision. One is kept. The other gets the tab as it stands and writes nothing.
-      const sent = [round("Zed stout", 2), round("Zed mild", 1)].map((asked) => ({ asked, key: crypto.randomUUID() }));
+      const sent = [round(0, 2), round(1, 1)].map((asked) => ({ asked, key: crypto.randomUUID() }));
       const rounds = await Promise.all(sent.map(({ asked, key }) => change(actors.BEARER_ALICE, hers, asked, key)));
       expect(rounds.map((response) => response.status).sort()).toEqual([200, 409]);
       const lost = rounds.findIndex((response) => response.status === 409);
@@ -320,7 +324,13 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       const closing = crypto.randomUUID();
       for (const attempt of [1, 2]) expect((await change(actors.BEARER_ALICE, now, { type: "close" }, closing)).status, `close ${attempt}`).toBe(200);
       expect(truth(`select revision || ':' || status from public.pub_tabs where id = '${hers.id}'`)).toBe("3:closed");
-      expect((await read(actors.BEARER_ALICE)).night).toMatchObject({ tabs: 1, takingsPence: 3 * 610 });
+      expect((await read(actors.BEARER_ALICE)).night).toMatchObject({ tabs: 1, takingsPence: 2 * listed[0]!.unitPence + listed[1]!.unitPence });
+      // A round at a price the list does not hold writes nothing and says the price now.
+      const other = await open(actors.BEARER_ALICE, "Zed bar");
+      const dear = await change(actors.BEARER_ALICE, ((await other.json()) as { tab: Tab }).tab, { type: "add", lines: [{ ...listed[0]!, quantity: 1, unitPence: listed[0]!.unitPence + 1 }] });
+      expect(dear.status).toBe(409);
+      expect(await dear.json()).toMatchObject({ code: "PRICE_CHANGED", details: { prices: [{ field: listed[0]!.field, unitPence: listed[0]!.unitPence }] } });
+      expect(truth(`select revision || ':' || lines::text from public.pub_tabs where label = 'Zed bar'`)).toBe("0:[]");
     });
 
     it("clears its rows", () => {

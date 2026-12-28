@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import LandingPage from "@/components/landing/LandingPage";
 import AppEntryRoute from "@/components/native/AppEntryRoute";
-import { readUkPriceTotals } from "@/lib/buildPack.server";
+import { readUkPriceTotals } from "@/lib/ukPriceTotals.server";
 import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
 import { landingBudgets } from "@/lib/landingBudgetPubs";
 import { loadLandingPourLanes } from "@/lib/landingPourSnapshot.server";

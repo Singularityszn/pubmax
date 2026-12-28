@@ -22,7 +22,7 @@ import {
 import { londonMapOpening } from "@/lib/londonMapOpening.server";
 import { MAPLIBRE_ENGINE_URL, MAPLIBRE_SHARED_URL } from "@/lib/maplibreWorkerAssets";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
-import { readUkPriceTotals } from "@/lib/buildPack.server";
+import { readUkPriceTotals } from "@/lib/ukPriceTotals.server";
 import { pintShareCardVenue, pintShareMetadata } from "@/lib/pintShare";
 
 type CityMapPageProps = {

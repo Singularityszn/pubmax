@@ -1,10 +1,15 @@
 // A pub's tabs: what each table and the bar has ordered, for its verified operator only.
-//   GET   ?venueId=                               -> 200 BusinessTabs   the open tabs, tonight's closed ones and what the pub sold
+//   GET   ?venueId=[&tabs=open]                   -> 200 BusinessTabs   the open tabs, tonight's closed ones and what the pub sold
+//     `tabs=open` leaves the closed tabs out, for a screen that shows the open ones and the night's count.
 //   POST  { venueId, key, label }                 -> 201 { tab }        opens a tab for a place in the pub
 //   PATCH { venueId, key, id, revision, change }  -> 200 { tab }
 //     change: { type: "add", lines: [{ field, name, quantity, unitPence }] }   a round
-//           | { type: "quantity", line, quantity } | { type: "remove", line }  `line` is its place on the tab
+//           | { type: "quantity", line, quantity } | { type: "remove", line }  `line` is its place on the tab. `quantity` only lowers.
 //           | { type: "close" } | { type: "void" }
+// THE PUB'S PRICE LIST PRICES A ROUND. `unitPence` is the price the phone showed. When the list holds another
+// price for a drink of the round, or no longer holds the drink, the answer is 409 PRICE_CHANGED with
+// `details.prices: [{ field, unitPence }]` (the price now, or null) and nothing is written. The person agrees
+// to the new price, and the phone sends the round at it as a new attempt. So one drink can be on a tab at two prices.
 // `key` is a uuid the phone makes once for each attempt and sends again on every retry. An attempt that
 // arrives twice is written once: the repeat answers the tab as it stands, like the first answer did.
 // A change names the revision it read. When another phone changed the tab first, or the tab is no longer
@@ -44,10 +49,12 @@ function failed(error: unknown, line: string): Response {
 export async function GET(request: Request): Promise<Response> {
   const caller = await businessCaller(request, "business-tabs", 60, { read: true });
   if (!caller.ok) return caller.response;
-  const pub = await operatedPub(caller.accountId, new URL(request.url).searchParams.get("venueId"));
+  const asked = new URL(request.url).searchParams;
+  const pub = await operatedPub(caller.accountId, asked.get("venueId"));
   if (!pub.ok) return pub.response;
   try {
-    return jsonNoStore(await readBusinessTabs(pub.venueId));
+    const tabs = await readBusinessTabs(pub.venueId);
+    return jsonNoStore(asked.get("tabs") === "open" ? { ...tabs, closed: [] } : tabs);
   } catch (error) {
     return failed(error, "We could not load your tabs just now.");
   }
@@ -101,6 +108,8 @@ export async function PATCH(request: Request): Promise<Response> {
           answer.tab.status === "open" ? "This tab changed on another phone. Here it is now." : "This tab is no longer open. Here it is now.",
           "TAB_CHANGED", 409, { details: { tab: answer.tab } },
         );
+      case "priced":
+        return publicApiError("A price has changed. Nothing was added.", "PRICE_CHANGED", 409, { details: { prices: answer.prices } });
       case "refused":
         return publicApiError("That tab cannot take this change.", "INVALID_TAB_CHANGE", 400);
       case "missing":

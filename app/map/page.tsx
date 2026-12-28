@@ -15,7 +15,7 @@ import { MAPLIBRE_ENGINE_URL, MAPLIBRE_SHARED_URL } from "@/lib/maplibreWorkerAs
 import { warmPathsForMapHref } from "@/lib/mapWarmup";
 import { londonMapOpening } from "@/lib/londonMapOpening.server";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
-import { readUkPriceTotals } from "@/lib/buildPack.server";
+import { readUkPriceTotals } from "@/lib/ukPriceTotals.server";
 
 // /map stays London for back-compat bookmarks. Other cities live at /map/[city].
 //

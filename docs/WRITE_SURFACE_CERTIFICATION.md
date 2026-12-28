@@ -1451,9 +1451,13 @@ commit.
   budget 10 — an operator may run a few pubs. 429 `{ code: "RATE_LIMITED",
   retryable: true }` on exceed. This is the certification boundary (rate_limit
   class).
-- **Moderation (boundary):** `verify` / `reject` / `revoke` require the admin
-  token (`isModerator` — moderator class); they set the verification state and
-  stamp the review. Verification is the gate a proposal must pass (see route 69).
+- **Moderation (boundary):** The queue and `verify`, `reject` and `revoke` share
+  `claimReviewer`. The console uses its configured moderator credential.
+  Business requests use the live Supabase bearer identity. Its UUID must match
+  the server-only `BUSINESS_ADMIN_ACCOUNT_ID`. Missing or invalid settings grant
+  no account access. The store checks the claim ID, evidence timestamp and
+  prior state together. It excludes the reviewer's own claims from account
+  approvals. The role grants no other moderation or operator rights.
 - **Freeze stance:** deliberately NOT wired to the solo-operator SOCIAL freeze — a
   venue operator asking to be verified is venue-BUSINESS content, not a social
   post. The freeze seam is intentionally absent (documented exemption).
