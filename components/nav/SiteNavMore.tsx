@@ -111,7 +111,10 @@ export default function SiteNavMore({
   const pendingFocusRef = useRef<"first" | "last" | null>(null);
   const [open, setOpen] = useState(false);
   const [openGeneration, setOpenGeneration] = useState(0);
-  const hasPhotos = usePublicWallContent(open, openGeneration);
+  const hasPhotos = usePublicWallContent(
+    open && items.some((item) => item.href === "/wall"),
+    openGeneration,
+  );
   const [coords, setCoords] = useState<MenuCoords | null>(null);
 
   const syncPopover = useCallback((visible: boolean) => {
