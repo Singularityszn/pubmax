@@ -686,3 +686,24 @@ it.each([
 ])("states when or where the limited menu applies at %s", (id, term) => {
   expect(venueMenuNote(id)).toContain(term);
 });
+
+it("shows the Shoeburyness fizz without guessing a pour from another wine", () => {
+  const source = "https://angelinnpub.co.uk/wp-content/uploads/2026/09/Wine-List-September-2026.pdf";
+  const fizz = reading("venue-uk-w1534692609", source, "wine", "de Bernard Prosecco Extra Dry DOC (Italy)", 34);
+  expect(venueDisplayMenuUpdates([fizz])).toMatchObject([{ drinkName: fizz.drinkLabel, servingSize: "Not stated" }]);
+  expect(namedBundleMenuUpdates([fizz])).toEqual([]);
+  expect(venueDisplayMenuUpdates([{ ...fizz, venueId: "venue-uk-n4547173993" }])).toEqual([]);
+  expect(isValidUkPriceBundleRow({ ...fizz, menuOnly: undefined })).toBe(false);
+  const glass = reading(fizz.venueId, source, "wine", "Dudley Stone Chenin Blanc (South Africa 2024)", 5.6, "175ml");
+  expect(isValidUkPriceBundleRow({ ...glass, menuOnly: undefined })).toBe(true);
+  expect(venueMenuNote(fizz.venueId)).toContain("Parsons Corner");
+});
+
+it("keeps seasonal drinks with the December Angel Inn menu", () => {
+  const wine = reading("venue-uk-w1534692609", "https://angelinnpub.co.uk/wp-content/uploads/2026/12/Venue-Menu-Single-Page-Dec-2026-WEB.pdf",
+    "wine", "Mulled Wine", 8);
+  expect(isValidUkPriceBundleRow(wine)).toBe(true);
+  expect(isValidUkPriceBundleRow({ ...wine, venueId: "venue-uk-n4547173993" })).toBe(false);
+  expect(isValidUkPriceBundleRow({ ...wine, menuOnly: undefined })).toBe(false);
+  expect(namedBundleMenuUpdates([wine])).toEqual([]);
+});

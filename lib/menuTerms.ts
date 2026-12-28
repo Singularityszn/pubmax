@@ -64,7 +64,12 @@ const seasonalMargaritas = new Set([
   "Seasonal Margarita (Mango, Guava & Almond)",
   "Seasonal Margarita (Tamarind, Holy Trinity Chillies, Ipa)",
 ]);
+const shoebury = "venue-uk-w1534692609";
 const sampleLists = new Map<string, SampleList>([
+  [shoebury, {
+    url: "https://angelinnpub.co.uk/wp-content/uploads/2026/12/Venue-Menu-Single-Page-Dec-2026-WEB.pdf",
+    note: "The Angel Inn at Parsons Corner lists festive drinks on its December 2026 menu. The £8 liqueur coffee also appears under hot drinks. Vintages can change. Check unmarked wine sizes and current availability.",
+  }],
   [tiltedWig, {
     url: "https://www.tiltedwigwarwick.co.uk/_files/ugd/6d9fab_f3788e3679ba4ec4894fdc09bd2be505.pdf",
     note: "The Tilted Wig listed these drinks on its April 2024 breakfast menu. Check today’s prices and breakfast times.",
@@ -422,6 +427,8 @@ const menus = new Map([
 ]);
 
 export function menuOnlyVenue({ sourceUrl, drinkLabel, category, servingSize, observedAt }: Record<string, unknown>): string | undefined {
+  if (sourceUrl === "https://angelinnpub.co.uk/wp-content/uploads/2026/09/Wine-List-September-2026.pdf" &&
+      servingSize === "Not stated") return shoebury;
   if (sourceUrl === sideHustleDinner && typeof drinkLabel === "string" && seasonalMargaritas.has(drinkLabel)) return sideHustle;
   if (sourceUrl === "https://theredlionrothwell.co.uk/menus?menu=drinks" && drinkLabel === "Nojito") return "venue-uk-n678290897";
   if (sourceUrl === paddleMenu && drinkLabel === "Taster Paddle") return meatAndBarrel;
