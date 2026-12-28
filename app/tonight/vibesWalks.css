@@ -49,4 +49,7 @@
 @media (min-width: 768px) {
   .vibesWalkTabs { grid-template-columns: repeat(3, max-content); }
   .vibesWalk { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--space-6); }
+  /* The poster is as tall as the list beside it, and its words sit at its foot. A page painted half parsed has a short list,
+     so the words wait for the list's last link. They then appear in their place and never move. */
+  .vibesWalk:not(:has(.vibesWalkEnd)) .vibesWalkWords { visibility: hidden; }
 }
