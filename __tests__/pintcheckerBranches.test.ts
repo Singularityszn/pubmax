@@ -40,6 +40,35 @@ function build(products = [product], held: UkPriceBundleRow[] = []) {
 }
 
 describe("Pintchecker branch prices", () => {
+  it("keeps the package only when the complete catalogue line matches this Standard drink", () => {
+    const label = "BuzzBallz White sangria";
+    const item = {
+      drinkLabel: label, category: "cocktail", printedPortion: "Standard", servingSize: "Not stated",
+      printedVolume: "200ml", printedAbv: "13.5%",
+    };
+    const evidence = { label, description: "13.5% ABV 200ml ball, 2.7 units", prices: { 3: 500 } };
+    const full = {
+      ...pack, products: [item], branches: [{ ...branch, prices: [0, 500] }], standardPackages: { 0: evidence },
+    };
+    expect(branchMenuRows(full, sourceId)[0]).toMatchObject({
+      drinkLabel: label, servingSize: "200ml ball", sourceUrl: url, priceGbp: 5, observedAt: branch.observedAt,
+    });
+    for (const description of [
+      "200ml", "13.5% ABV 200ml can or 330ml bottle", "13.5% ABV 200ml can, 2.7 units with lemonade",
+      "13.5% ABV 250ml bottle, 2.7 units", "10% ABV 200ml can, 2.0 units",
+      "13.51% ABV 200ml can, 2.7 units",
+    ]) {
+      const stale = { ...full, standardPackages: { 0: { ...evidence, description } } };
+      expect(branchMenuRows(stale, sourceId)[0]?.servingSize).toBe("Not stated");
+    }
+    for (const changes of [
+      { drinkLabel: "Other drink" }, { printedItem: "Other label" }, { additional: true, category: "other" },
+    ]) {
+      const changed = { ...full, products: [{ ...item, ...changes }] };
+      expect(branchMenuRows(changed, sourceId)[0]?.servingSize).toBe("Not stated");
+    }
+  });
+
   it("counts unchanged pints from a full receipt when it adds a dearer beer", async () => {
     const { rows } = await ukPriceBundleRowsFor("venue-1fz0jhj");
     const receipt = rows.filter((row) => row.sourceUrl === "https://pintchecker.co.uk/venue/7249");

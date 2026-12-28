@@ -1,5 +1,13 @@
 [
   {
+    "osmId": "node/264796527",
+    "name": "All Bar One Butlers Warf",
+    "address": "Shat Thames, London, SE1 2YG",
+    "id": "venue-ox29s4",
+    "ownerName": "all bar one butlers wharf",
+    "metres": 15
+  },
+  {
     "osmId": "node/2316821043",
     "name": "Friend at Hand",
     "address": "2-4, Herbrand Street, London, WC1N 1HX",

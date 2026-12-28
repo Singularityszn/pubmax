@@ -9,6 +9,20 @@ import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 
 describe("UK directory prices", () => {
+  it("shows both reviewed directories when the Butlers Wharf map pin opens the existing pub", async () => {
+    const id = "venue-ox29s4";
+    const updates = await curatedVenuePriceUpdatesFor({ id, prices: [] });
+    const drinks = updates?.drink ?? [];
+    expect(drinks).toEqual(expect.arrayContaining([
+      expect.objectContaining({ drinkName: "Lager", priceGbp: 5, servingSize: "Pint", source: expect.objectContaining({ label: "PubWatch UK" }) }),
+      expect.objectContaining({ drinkName: "Rosy G", priceGbp: 6.5, source: expect.objectContaining({ label: "London Pint Finder" }) }),
+      expect.objectContaining({ drinkName: "PRAVHA", priceGbp: 5.95, source: expect.objectContaining({ label: "Pint Prices" }) }),
+    ]));
+    const { byVenue } = await ukPriceBundleRowsByVenue();
+    expect(byVenue.has("venue-uk-n264796527")).toBe(false);
+    expect(drinks.every((drink) => drink.venueKey === id)).toBe(true);
+  });
+
   it.each([
     ["unipints-uk", "UniPints", "https://www.unipints.com/pubs/the-golden-beam", "/admin"],
     ["whoozgot-uk", "WhoozGot", "https://whoozgot.com/venue/the-paramount", "/api/bars"],

@@ -28,10 +28,8 @@ import { activeMapDrinkPick, applyDrinkLane, DEFAULT_DRINK_LANE } from "@/lib/dr
 import type { CoffeePilotStatus } from "@/lib/coffeePilot";
 import type { LondonRestaurantStatus } from "@/lib/londonRestaurants";
 import { isLondonVenueId } from "@/lib/londonVenueShards";
-import { isUkBaseId, ukBaseIdFor } from "@/lib/ukBasePubs";
-import reviewedLondonLinks from "./reviewedLondonLinks.json";
+import { isUkBaseId } from "@/lib/ukBasePubs";
 import { parseSelectionHint } from "@/lib/mapSelectionHistory";
-import type { VenueAliasMaps } from "@/lib/venueAliasMap";
 import { priceStandingFigure, priceStandingFor } from "@/lib/priceTier";
 import { pintPriceSplitRange } from "@/lib/pintDropAgreement";
 import { trustChipStateFor, type PintTrustState } from "@/lib/pintTrust";
@@ -815,46 +813,7 @@ export function isRecordlessMapSelection(id: string): boolean {
   return isUkBaseId(id) || isLondonVenueId(id);
 }
 
-export type UkBaseSelectionSuccessor =
-  | { kind: "curated"; venueId: string }
-  | { kind: "retired"; name: string };
-
-/**
- * What a dropped UK base id opens instead of a base pin, or null when the base
- * layer answers it (a live id, or one re-mapped to another base id). A row a
- * still-listed curated venue owned opens that venue; a pub that left the map
- * opens the notice that it may have closed.
- */
-export function ukBaseSelectionSuccessor(
-  maps: VenueAliasMaps,
-  id: string,
-  reviewedOwnerId = "",
-): UkBaseSelectionSuccessor | null {
-  if (!isUkBaseId(id)) return null;
-  const current = maps.aliases.get(id) ?? id;
-  if (!isUkBaseId(current)) return { kind: "curated", venueId: current };
-  const name = maps.retiredNames.get(current);
-  if (name) return { kind: "retired", name };
-  if (!reviewedOwnerId || !maps.read || maps.aliases.has(id)) return null;
-  return REVIEWED_LONDON_OWNERS.get(id) === reviewedOwnerId
-    ? { kind: "curated", venueId: reviewedOwnerId }
-    : null;
-}
-
-const REVIEWED_LONDON_OWNERS: ReadonlyMap<string, string> = new Map(
-  reviewedLondonLinks.flatMap(({ osmId, id }): [string, string][] =>
-    osmId ? [[ukBaseIdFor(osmId.replace(/^([nwr])[a-z]*\//, "$1")), id]] : []),
-);
-
-export function reviewedLondonOwnerFor(
-  selectedVenueId: string,
-  basePub: { id: string; curatedVenueId: string; listedPint?: unknown } | null,
-  loadedVenueIds: { has(id: string): boolean },
-): string {
-  const owner = REVIEWED_LONDON_OWNERS.get(selectedVenueId);
-  if (!owner || !basePub || basePub.id !== selectedVenueId || basePub.listedPint) return "";
-  return basePub.curatedVenueId === owner && loadedVenueIds.has(owner) ? owner : "";
-}
+export { reviewedLondonOwnerFor, ukBaseSelectionSuccessor } from "@/lib/ukBaseSelection";
 
 /** How far a London venue-layer source has got with its read. */
 type LondonLayerReadStatus = "idle" | "loading" | "ready" | "failed";
