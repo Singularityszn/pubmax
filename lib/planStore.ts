@@ -1336,6 +1336,7 @@ export function __setMemoryPlanOwnerUserId(planId: string, userId: string): bool
 export function memoryPlanHostUserId(planId: string): string | null {
   return memoryPlans.get(planId)?.crew[0]?.userId ?? null;
 }
+export const memoryPlanCancelled = (id: string) => memoryPlans.get(id)?.plan.status === "abandoned";
 
 /** Internal memory read of every crew seat an account has claimed. */
 export function memoryPlanCrewUserIds(

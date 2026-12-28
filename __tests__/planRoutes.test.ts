@@ -245,11 +245,22 @@ describe("Plan public HTTP contract", () => {
       note: "Meet by the front door",
       drinkCategory: "beer",
     };
-    const after = await patch({ expectedRouteRevision: 1, context: { ...context, stopCount: 2 }, planDetails: details });
+    const { inviteDetails } = await import("@/lib/planInviteDetails");
+    const meet = Date.parse(details.startTime);
+    const eventSchedule = { meet, start: meet + 36 * 60_000, finish: meet + 150 * 60_000, walk: null,
+      venues: before.stops.map(stop => stop.venueId), attendee: "private@example.org" };
+    const event = { ...context, stopCount: 2, eventSchedule };
+    const after = await patch({ expectedRouteRevision: 1, context: event, planDetails: details });
+    expect(after.context?.eventSchedule).not.toHaveProperty("attendee");
+    expect(inviteDetails(after, []).event?.label).toContain("21:30");
+    eventSchedule.finish = Date.parse("2026-12-12T00:15:00Z");
+    await patch({ expectedRouteRevision: 1, context: event, planDetails: details });
     expect(after.plan).toMatchObject({ ...details, routeRevision: 1 });
     expect(planEffects.deferPlanEditNotice).toHaveBeenCalledWith(id);
     const afterRead = await GET(new Request(`${URL}/${id}`, { headers }), ctx(id));
-    expect((await afterRead.json()).inviteToken).toBe(before.inviteToken);
+    const current = await afterRead.json();
+    expect(current.inviteToken).toBe(before.inviteToken);
+    expect(inviteDetails(current, []).event?.label).toMatch(/Sat,? 12 Dec, 00:15/);
 
     // The durable route write replaces the whole context, including the invite note.
     const stops = [...body.plan.stops, { venueId: "venue-3h52h", venueName: "The Elephant Inn" }];

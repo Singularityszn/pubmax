@@ -1,6 +1,7 @@
 // Deterministic Ask routing and deferred conversation refinement.
 // Client navigation reads the shared rules without loading this deferred module.
 
+import { withRoundHeadcount } from "@/lib/concierge/roundBudget";
 import { askAgainNearReader, wantsPubs, withoutNearReader } from "@/lib/ask/nearReader";
 import { followUpNearReader } from "@/lib/ask/readerPlace";
 import { semanticAskRequest } from "@/lib/ask/requestPolicy";
@@ -107,6 +108,8 @@ export function refineRoutedAskQuery(
   priorUserContent: string | null | undefined,
   priorUserContents?: readonly string[],
 ): string {
+  const round = withRoundHeadcount(query, priorUserContent ?? undefined);
+  if (round !== query) return round;
   const nearReader = askAgainNearReader(query, priorUserContent);
   if (nearReader) return nearReader;
   return refineVenueLocalityFollowUp(query, priorUserContent, priorUserContents) ?? `${priorUserContent}; ${query}`;

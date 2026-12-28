@@ -32,6 +32,16 @@ if (
   });
 }
 
+// Test files run on worker threads, and Node carries a BroadcastChannel message to
+// every thread in the process. Supabase announces sign-ins on one, so without this
+// a file could sign in the account of another file that runs beside it.
+const FILE_CHANNELS = `${crypto.randomUUID()}:`;
+globalThis.BroadcastChannel = class extends BroadcastChannel {
+  constructor(name: string) {
+    super(FILE_CHANNELS + name);
+  }
+};
+
 // vitest.config.mts creates this once per run and test.env distributes the same
 // value to every worker. Some security tests intentionally delete or replace
 // it; restore the worker baseline around every test so later route tests never

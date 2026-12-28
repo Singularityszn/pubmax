@@ -31,7 +31,7 @@
 .listingAddress { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); color: var(--ink-soft); }
 .listingPint { display: inline-flex; align-items: center; gap: var(--space-2); }
 .listingMap { position: relative; height: 160px; overflow: hidden; margin-top: var(--space-3); border-radius: var(--radius-lg); background: var(--panel); }
-.listingMapCanvas { position: absolute; inset: 0; }
+.listingMap > .listingMapCanvas { position: absolute; inset: 0; }
 .listingMapLink { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); color: var(--ink); text-decoration: none; }
 .listingMapPin { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2); border-radius: var(--radius-pill); background: var(--panel-raised); box-shadow: var(--shadow-sm); }
 .listingMapLabel { background: var(--panel-raised); padding: var(--space-1) var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-sm); }
@@ -43,3 +43,20 @@
 .listingSource p + p { margin-top: var(--space-2); }
 .listingBlock h3 a { color: inherit; }
 .listingPlan { margin-top: var(--space-3); }
+.listingMeet { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); overflow-wrap: anywhere; }
+.listingMeet h2 { margin: 0; }
+.listingMeet label { display: grid; gap: var(--space-2); align-items: center; min-height: var(--space-12); }
+.listingMeet .listingChoice { grid-template-columns: auto minmax(0, 1fr); }
+.listingChoice small { display: block; }
+.listingMeet textarea, .listingMeet select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--space-12);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+.listingMeet + .listingMeet { margin-top: var(--space-4); }

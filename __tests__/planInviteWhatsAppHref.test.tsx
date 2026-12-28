@@ -29,8 +29,8 @@ const authMock = {
   signInWithGoogle: vi.fn(),
   cancelAuthAttempt: vi.fn(),
 };
-vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: authMock.user(), loading: false, providerAuthState: authMock.providerAuthState(), socialProviders: authMock.socialProviders(), accountRevision: authMock.accountRevision(), signInWithApple: authMock.signInWithApple, signInWithGoogle: authMock.signInWithGoogle, cancelAuthAttempt: authMock.cancelAuthAttempt }) }));
-vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: authMock.user(), loading: false, providerAuthState: authMock.providerAuthState(), socialProviders: authMock.socialProviders(), accountRevision: authMock.accountRevision(), signInWithApple: authMock.signInWithApple, signInWithGoogle: authMock.signInWithGoogle, cancelAuthAttempt: authMock.cancelAuthAttempt }) }));
+vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: authMock.user(), handle: "host", loading: false, providerAuthState: authMock.providerAuthState(), socialProviders: authMock.socialProviders(), accountRevision: authMock.accountRevision(), signInWithApple: authMock.signInWithApple, signInWithGoogle: authMock.signInWithGoogle, cancelAuthAttempt: authMock.cancelAuthAttempt }) }));
+vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: authMock.user(), handle: "host", loading: false, providerAuthState: authMock.providerAuthState(), socialProviders: authMock.socialProviders(), accountRevision: authMock.accountRevision(), signInWithApple: authMock.signInWithApple, signInWithGoogle: authMock.signInWithGoogle, cancelAuthAttempt: authMock.cancelAuthAttempt }) }));
 vi.mock("next/dynamic", () => ({
   default: () => (props: { children?: ReactNode; title?: string; url?: string; label?: string }) => props.url !== undefined
     ? createElement("svg", { role: "img", "aria-label": props.label })
@@ -362,6 +362,7 @@ it("asks again for the invite link when the signed-in viewer settles after the f
 describe("inviting particular mates", () => {
   const night = { plan: { id: PLAN, title: "One quick pint", startTime: "2099-01-09T19:30:00Z", status: "draft" }, stops: [{ position: 0, venueId: "venue-1f5ygjb", venueName: "The Crown" }], crew: [], actions: [] };
   const sends: Array<{ other: string; body: string; clientMessageId: string }> = [];
+  let voting = false;
   let failTom = true;
   let answer: (sent: { other: string; clientMessageId: string }) => Response;
 
@@ -371,21 +372,34 @@ describe("inviting particular mates", () => {
     writePlanInviteToken(PLAN, TOKEN);
     await act(async () => root.render(createElement(MemberPlanProvider, { planId: PLAN }, createElement(PlanInviteNextStep, { planId: PLAN, title: "Night", text: "Night", initialVibeSlug: null }))));
   }
-  const press = async (name: string) => {
+  const press = async (name: string, messages = 0) => {
     const button = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === name);
     expect(button, name).toBeDefined();
-    await act(async () => button!.click());
+    const expected = sends.length + messages;
+    await act(async () => {
+      button!.click();
+      if (messages) await vi.waitFor(() => expect(sends).toHaveLength(expected));
+    });
   };
 
   beforeEach(() => {
     sends.length = 0;
+    voting = false;
     failTom = true;
     answer = (sent) => sent.other === "tom" && failTom ? Response.json({}, { status: 503 }) : Response.json({}, { status: 201 });
     viewer.state = "authenticated";
     HTMLDialogElement.prototype.showModal = function showModal() { this.open = true; };
     HTMLDialogElement.prototype.close = function close() { this.open = false; };
     vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+      if (input.endsWith("/shortlist?times=1")) return Response.json({
+        startTime: night.plan.startTime, confirmed: false,
+        poll: voting ? { question: "When?", options: [{ index: 0, label: night.plan.startTime, votes: 1 }], totalVotes: 1 } : null,
+      });
       if (input.startsWith("/api/plans/")) return Response.json(night);
+      if (input === "/api/messages?handle=host") return Response.json({ conversations: [
+        { id: "group-a", kind: "group", title: "Friday", memberHandles: ["host", "maya", "tom"] },
+        { id: "group-b", kind: "group", title: "Sunday", memberHandles: ["host", "maya", "zed"] },
+      ] });
       if (input === "/api/summon") return Response.json({ mates: ["maya", "tom", "zed"] });
       if (input.endsWith("/rsvp")) return Response.json({ summary: { counts: { going: 0, maybe: 0, declined: 0 }, guests: [] } });
       const sent = JSON.parse(String(init?.body));
@@ -400,26 +414,57 @@ describe("inviting particular mates", () => {
     await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
     for (const box of [...container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")].slice(0, 2)) await act(async () => box.click());
     expect(sends).toEqual([]);
-    await press("Invite @maya and @tom");
+    await press("Invite @maya and @tom", 2);
     await vi.waitFor(() => expect(container.querySelector("dialog [role=alert]")).not.toBeNull());
     expect(sends.map((sent) => sent.other)).toEqual(["maya", "tom"]);
     expect(sends[0]!.body).toBe(`One quick pint, Friday 9 January at 7:30pm. Meet at The Crown. Can you make it? https://pubmaxxing.com/invite/${TOKEN}`);
     expect(container.textContent).toContain("Couldn\u2019t invite @tom.");
 
     failTom = false;
-    await press("Invite @tom");
+    await press("Invite @tom", 1);
     await vi.waitFor(() => expect(container.textContent).toContain("Invited @tom."));
     expect(sends.map((sent) => sent.other)).toEqual(["maya", "tom", "tom"]);
     expect(sends[2]!.clientMessageId).toBe(sends[1]!.clientMessageId);
   });
 
-  async function inviteTom(name = "Invite @tom") {
+  async function inviteTom(messages = 1) {
     await press("Invite mates");
     await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
     await act(async () => container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")[1]!.click());
-    await press(name);
+    await press("Invite @tom", messages);
     await vi.waitFor(() => expect(container.querySelector("dialog button[aria-busy=true]")).toBeNull());
   }
+
+  it("clears a previous selection when the host changes group and sends only to the ticked member", async () => {
+    await renderMember();
+    await press("Invite mates");
+    await press("Choose people from a group chat");
+    const choose = async (group: string) => {
+      const picker = container.querySelector<HTMLSelectElement>("dialog select")!;
+      await act(async () => {
+        picker.value = group;
+        picker.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      expect(container.querySelectorAll("input:checked")).toHaveLength(0);
+    };
+    await choose("group-a");
+    await act(async () => container.querySelector<HTMLInputElement>("input[type=checkbox]")!.click());
+    await choose("group-b");
+    expect(sends).toEqual([]);
+    await act(async () => container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")[1]!.click());
+    await press("Invite @zed", 1);
+    expect(sends[0]).toMatchObject({ sourceGroup: "group-b", other: "zed" });
+  });
+
+  it("asks a selected mate to vote instead of presenting a proposed time as settled", async () => {
+    voting = true;
+    failTom = false;
+    await renderMember();
+    await inviteTom();
+    expect(sends[0]!.body).toContain("Vote");
+    expect(sends[0]!.body).not.toContain("7:30pm");
+    expect(sends[0]!.body).toContain(`/invite/${TOKEN}`);
+  });
 
   it("gives the mate a link that opens this invite", async () => {
     failTom = false;
@@ -455,7 +500,7 @@ describe("inviting particular mates", () => {
   it("sends a new message when the mate's earlier invite was unsent", async () => {
     answer = () => Response.json({ message: { id: `m${sends.length}`, unsent: sends.length === 1 } }, { status: 201 });
     await renderMember();
-    await inviteTom();
+    await inviteTom(2);
     expect(sends).toHaveLength(2);
     expect(sends[1]!.clientMessageId).not.toBe(sends[0]!.clientMessageId);
     expect(container.textContent).toContain("Invited @tom.");

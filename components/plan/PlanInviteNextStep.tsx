@@ -18,13 +18,14 @@ import { offlineOrMessage } from "@/lib/apiErrorMessage";
 // component fetched at mount (battle test M04): "New link" in the rotate
 // control below used to leave this href pointing at the retired token.
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { usePlanActionRecovery } from "@/components/plan/usePlanActionAccount";
 
 import GuestPlanInvitation, { GuestPlanKeyLost } from "@/components/plan/GuestPlanInvitation";
 import { useGuestPlans } from "@/components/plan/useGuestPlans";
+import PlanTimeVote, { useTimeVote } from "@/components/plan/PlanTimeVote";
 import PlanChatSend from "@/components/plan/PlanChatSend";
 import PlanInviteMates from "@/components/plan/PlanInviteMates";
 import PlanHostInviteLink, {
@@ -134,8 +135,10 @@ export default function PlanInviteNextStep({
   const accountHost = signedIn && role === "host" && !kept;
   const { requireAccount, dialog } = usePlanActionSignIn("send", setShareError, false, role === "host");
   const memberPlan = useMemberPlanForShare(planId, memberToken, `${user?.id ?? "guest"}:${accountRevision ?? 0}`);
+  const canInvite = !closed && accountHost && inviteToken && memberPlan;
+  const ballot = useTimeVote(planId, undefined, Boolean(canInvite));
   const fullStart = memberPlan ? formatPlanStartLabel(memberPlan.plan.startTime).replace(", ", " at ") : null;
-  const shareText = fullStart && fullStart !== "Time to be confirmed" && startClock
+  const shareText = ballot.options ? `${title}. Vote for a time on the invite.` : fullStart && fullStart !== "Time to be confirmed" && startClock
     ? text.replace(` · ${startClock} ·`, ` · ${fullStart} ·`) : text;
 
   useEffect(() => {
@@ -227,15 +230,18 @@ export default function PlanInviteNextStep({
           Plan saved. My crawls
         </Link>
       ) : null}
-      {!closed && accountHost && inviteToken && memberPlan ? (
-        <PlanInviteMates
-          key={`${userId ?? "guest"}:${planId}:${inviteToken}`}
-          state={memberPlan}
-          inviteToken={inviteToken}
-          link={toAbsoluteUrl(relativeUrl)}
-          open={invitingMates}
-          onOpenChange={setInvitingMates}
-        />
+      {canInvite ? (
+        <Fragment key={`${userId ?? "guest"}:${planId}:${inviteToken}`}>
+          <PlanTimeVote ballot={ballot} startTime={memberPlan.plan.startTime} />
+          <PlanInviteMates
+            state={memberPlan}
+            inviteToken={inviteToken}
+            link={toAbsoluteUrl(relativeUrl)}
+            open={invitingMates}
+            voting={!!ballot.options}
+            onOpenChange={setInvitingMates}
+          />
+        </Fragment>
       ) : null}
       {inviteToken ? (
         <a

@@ -41,6 +41,7 @@ import {
 import SiteNav from "@/components/nav/SiteNav";
 import { moveTablistFocus } from "@/components/ui/tabs";
 import AdminSessionEntry from "./AdminSessionEntry";
+import OperatorProposalCard, { type OperatorProposalRow } from "./OperatorProposalCard";
 import VenueCorrectionModeration from "./VenueCorrectionModeration";
 import BillCheckModeration from "./BillCheckModeration";
 import { EmptyQueue, readQueue, rowsRead, type QueueStates } from "./moderationQueues";
@@ -231,15 +232,6 @@ type OperatorClaimRow = {
   verificationState: "pending" | "verified" | "rejected" | "revoked";
   evidenceKind: "email-domain" | "phone" | "document";
   evidenceNote: string;
-  createdAt: string;
-};
-
-type OperatorProposalRow = {
-  id: string;
-  venueId: string;
-  type: "correction" | "event" | "offer" | "response";
-  payload: { title?: string; body?: string; field?: string; startsAt?: string };
-  status: "pending" | "accepted" | "declined";
   createdAt: string;
 };
 
@@ -1064,7 +1056,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
   );
 
   const decideOperatorProposal = useCallback(
-    async (id: string, action: "accept" | "decline") => {
+    async (id: string, action: "accept" | "decline", note?: string) => {
       setOperatorActionIds(withRow(id));
       setOperatorMsg(null);
       try {
@@ -1073,7 +1065,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
             ...SESSION_FETCH,
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ action, id }),
+            body: JSON.stringify({ action, id, note }),
           }),
         );
         if (retryResult.kind === "session-expired") {
@@ -1789,40 +1781,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
           ) : (
             <div className="admin-list">
               {operatorProposals.map((p) => (
-                <article className="admin-card" key={p.id}>
-                  <div className="admin-card-head">
-                    <span className="admin-handle">{venueNames.get(p.venueId) ?? p.venueId}</span>
-                    <span className="admin-report">{p.type}</span>
-                  </div>
-                  <p className="admin-note">
-                    {p.payload.field ? <strong>{p.payload.field}: </strong> : null}
-                    {p.payload.title ? <strong>{p.payload.title} </strong> : null}
-                    {p.payload.startsAt ? <em>({p.payload.startsAt}) </em> : null}
-                    {p.payload.body ?? ""}
-                  </p>
-                  <div className="admin-meta">
-                    <Link className="admin-venue-link" href={`/pubs/${encodeURIComponent(p.venueId)}#ledger`}>
-                      Open the ledger
-                    </Link>
-                    <span>Proposed: {new Date(p.createdAt).toLocaleString()}</span>
-                  </div>
-                  <div className="admin-actions">
-                    <button
-                      className="admin-btn admin-restore"
-                      onClick={() => void decideOperatorProposal(p.id, "accept")}
-                      disabled={operatorActionIds.has(p.id)}
-                    >
-                      {operatorActionIds.has(p.id) ? "Working…" : "Accept"}
-                    </button>
-                    <button
-                      className="admin-btn admin-keep"
-                      onClick={() => void decideOperatorProposal(p.id, "decline")}
-                      disabled={operatorActionIds.has(p.id)}
-                    >
-                      {operatorActionIds.has(p.id) ? "Working…" : "Decline"}
-                    </button>
-                  </div>
-                </article>
+                <OperatorProposalCard key={p.id} proposal={p} busy={operatorActionIds.has(p.id)} onDecide={(id, action, note) => void decideOperatorProposal(id, action, note)} />
               ))}
             </div>
           )}

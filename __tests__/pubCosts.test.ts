@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { packFromWords, servingCostPence, servingFromField, servingsFromPack, type SpiritMeasureMl } from "@/lib/packMaths";
-import { cleanCostLine, costedDrinks, costProducts, marginOf, parseInvoiceReadAnswer, productKey, readTypedCostPence, type CostLine } from "@/lib/pubCosts";
+import { cleanCostLine, cleanSpecParts, costedDrinks, costProducts, marginOf, parseInvoiceReadAnswer, productKey, readTypedCostPence, type CostLine } from "@/lib/pubCosts";
 
 const pack = (words: string) => packFromWords(words)!;
 const serving = (field: string, single: SpiritMeasureMl = 25) => servingFromField(field, single)!;
@@ -103,6 +103,44 @@ describe("profit on a drink", () => {
     ]);
     expect(rows[1]!.margin!.costPence).toBeCloseTo(95.69, 2);
     expect(rows[2]!.margin!.costPence).toBeCloseTo(120, 5);
+  });
+
+  it("costs a mixed drink from its ingredients at their newest invoices, and says when one has no cost", () => {
+    const gin = line({ id: "g", product: "Gin", pack: "70 cl bottle", costPence: 1750, invoiceDate: "2026-12-10" });
+    const vermouth = line({ id: "v", product: "Dry Vermouth", pack: "75 cl bottle", costPence: 900, invoiceDate: "2026-12-10" });
+    const drinks = [{ field: "Dry Martini, single drink", price: 12 }, { field: "Spritz, single drink", price: 9 }];
+    const specs = [
+      { field: "Dry Martini, single drink", parts: [{ productKey: productKey("Gin", "70 cl bottle"), ml: 60 }, { productKey: productKey("Dry Vermouth", "75 cl bottle"), ml: 12.5 }] },
+      { field: "Spritz, single drink", parts: [{ productKey: productKey("Gin", "70 cl bottle"), ml: 25 }, { productKey: "prosecco|75 cl bottle", ml: 75 }] },
+    ];
+    const mixed = (lines: CostLine[]) => costedDrinks(drinks, [], costProducts(lines), 5, 25, "GBP", specs);
+    const [martini, spritz] = mixed([gin, vermouth]);
+    // 60 ml of a 70 cl bottle at £17.50 is 150p. 12.5 ml of a 75 cl bottle at £9.00 is 15p.
+    expect(martini).toMatchObject({ field: "Dry Martini, single drink", gap: null, product: null });
+    expect(martini!.margin!.costPence).toBeCloseTo(165, 5);
+    expect(martini!.margin!.profitPence).toBeCloseTo(1000 - 165, 5);
+    expect(spritz).toMatchObject({ margin: null, gap: "part_gone" });
+    expect(mixed([{ ...gin, id: "g2", costPence: 2100, invoiceDate: "2026-12-17" }, gin, vermouth])[0]!.margin!.costPence).toBeCloseTo(195, 5);
+    expect(costedDrinks(drinks, [], costProducts([gin, vermouth]), 5, 25, "GBP")[0]).toMatchObject({ margin: null, gap: "no_size" });
+  });
+
+  it("costs an ingredient poured from a keg, which no drink sold by the measure may be", () => {
+    // Half a pint of an 11 gallon keg at £160.00 and no waste is 16000 x 284 / 49984, about 90.9p.
+    const lager = costProducts([line({ product: "Lager", costPence: 16000 })]);
+    const key = productKey("Lager", "11 gal keg");
+    const [shandy] = costedDrinks([{ field: "Shandy, single drink", price: 5 }], [], lager, 0, 25, "GBP", [{ field: "Shandy, single drink", parts: [{ productKey: key, ml: 284 }] }]);
+    expect(shandy!.margin!.costPence).toBeCloseTo((16000 * 284) / (88 * 568), 5);
+    expect(costedDrinks([{ field: "Lager, 284ml", price: 5 }], [{ field: "Lager, 284ml", productKey: key }], lager, 0, 25, "GBP")[0]).toMatchObject({ margin: null, gap: "wrong_pack" });
+  });
+
+  it("keeps ingredients only when each is one product with a measure", () => {
+    expect(cleanSpecParts([{ productKey: "gin|70 cl bottle", ml: 25, extra: 1 }, { productKey: "tonic|24 x 200 ml", ml: 12.5 }]))
+      .toEqual([{ productKey: "gin|70 cl bottle", ml: 25 }, { productKey: "tonic|24 x 200 ml", ml: 12.5 }]);
+    const gin = { productKey: "gin|70 cl bottle", ml: 25 };
+    for (const bad of [[], null, "gin", [gin, gin], [{ ...gin, ml: 0 }], [{ ...gin, ml: 501 }], [{ ...gin, ml: 12.55 }], [{ ...gin, ml: "25" }],
+      [{ ml: 25 }], [{ ...gin, productKey: "x" }], Array.from({ length: 13 }, (_, index) => ({ productKey: `gin ${index}|70 cl`, ml: 25 }))]) {
+      expect(cleanSpecParts(bad)).toBeNull();
+    }
   });
 
   it("says a pack costs more only against the invoice before the newest", () => {

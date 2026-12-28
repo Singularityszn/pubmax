@@ -24,7 +24,10 @@ import type { FoodCategory } from "@/lib/food";
 import { offlineCache } from "@/lib/offlineCache";
 import type { VenueFilterHints, VenueKind } from "@/lib/venues";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
-import { normalizeRows } from "@/lib/normalizeSlimVenues";
+import type { ShardManifest } from "@/lib/slimShardManifest";
+import { isValidSlimVenue, normalizeRows } from "@/lib/normalizeSlimVenues";
+import { classifySpatialShards } from "@/lib/slimSpatialGrid.mjs";
+import { compactFairPintPayload } from "@/lib/slimListingPrices.mjs";
 import type { FairPintEvidence } from "@/lib/fairPint";
 import {
   INITIAL_SLIM_LOAD_LIFECYCLE,
@@ -163,7 +166,7 @@ function directMonolithRequest(path: string): {
 
 async function readSlimPayload(
   path: string,
-  options: SlimVenueLoadOptions = {},
+  options: SlimVenueLoadOptions & { signal?: AbortSignal } = {},
   wire?: SlimWire,
   cache: RequestCache = "default",
 ): Promise<unknown> {
@@ -185,10 +188,11 @@ async function readSlimPayload(
     wire.controller.signal.throwIfAborted();
   }
   if (fairPintDrawPending()) await waitForFairPintDraw();
-  wire?.controller.signal.throwIfAborted();
+  const signal = wire?.controller.signal ?? options.signal;
+  signal?.throwIfAborted();
   const response = earlyPayloadRejected || cache === "no-store"
-    ? await fetch(path, { cache: "no-store", signal: wire?.controller.signal, priority: "low" })
-    : await fetch(path, { signal: wire?.controller.signal, priority: "low" });
+    ? await fetch(path, { cache: "no-store", signal, priority: "low" })
+    : await fetch(path, { signal, priority: "low" });
   if (!response.ok) {
     discardBody(response);
     throw new Error(`HTTP ${response.status}`);
@@ -226,6 +230,78 @@ export function normalizedRowsFromPayload(
   if (!payloadRows) return null;
   const rows = normalizeRows(payloadRows);
   return { rows, complete: rows.length === payloadRows.length };
+}
+
+// A slow phone link (200 ms RTT, 200 KB/s) takes about 1.2 s for the pack.
+// Bound both headers and body, even when the transport ignores cancellation.
+const GRID_PACK_DEADLINE_MS = 2_500;
+
+// Match shardContentHash in the builder, including the codec and its field order.
+// A reconstructed cell must earn the same cache key as a downloaded cell.
+async function cellMatches(rows: SlimVenue[], digest: string, expected: string): Promise<boolean> {
+  const content = { ...compactFairPintPayload(rows), d: digest };
+  const bytes = new TextEncoder().encode(JSON.stringify(content));
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(hash, 0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("") === expected;
+}
+
+async function checkedGridCells(data: unknown, manifest: ShardManifest) {
+  const { grid, priceDatasetDigest, shards } = manifest;
+  if (!grid || !priceDatasetDigest || !data || typeof data !== "object" || !("d" in data) ||
+      data.d !== priceDatasetDigest) return null;
+  // Only the whole-index reader infers hasRecordedPrice from the bundle summary.
+  const rows = rowsFromSlimPayload({ ...data, bundlePricesChecked: false });
+  if (!rows?.every(isValidSlimVenue) || new Set(rows.map((row) => row.id)).size !== rows.length) return null;
+
+  const groups = classifySpatialShards(rows, grid);
+  const cells = new Map<string, SlimVenue[]>();
+  for (const shard of shards) {
+    const group = groups.get(shard.id);
+    if (!group || group.venues.length !== shard.count || cells.has(shard.url)) return null;
+    groups.delete(shard.id);
+    cells.set(shard.url, group.venues);
+  }
+  if (groups.size) return null;
+  const checks = await Promise.all(shards.map(({ url, hash, core }) =>
+    hash ? cellMatches(cells.get(url)!, priceDatasetDigest, hash) : core,
+  ));
+  return checks.every(Boolean) ? cells : null;
+}
+
+/** A wide view can consume the index only under its own manifest's identity. */
+export async function loadSlimGridPack(path: string, manifest: ShardManifest) {
+  const expected = manifest.revision;
+  if (!expected || !globalThis.crypto?.subtle) return null;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(null);
+      controller.abort();
+    }, GRID_PACK_DEADLINE_MS);
+  });
+  const read = (cache: RequestCache) => Promise.race([
+    readSlimPayload(path, { bypassEarlyWarm: true, signal: controller.signal }, undefined, cache),
+    deadline,
+  ]);
+  const matches = (data: unknown) =>
+    data !== null && typeof data === "object" && "revision" in data && data.revision === expected;
+  try {
+    let data = await read("default");
+    if (!data) return null;
+    if (!matches(data)) {
+      const first = data;
+      data = await read("no-store").catch(() => null);
+      if (!matches(data)) {
+        const skew = revisionSkewedRows(data ?? first, expected);
+        if (skew) reportMapDataRevisionSkew({ asset: "index", outcome: "refused", expected, served: skew.served });
+        return null;
+      }
+    }
+    return await Promise.race([checkedGridCells(data, manifest), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -364,6 +440,13 @@ function offlineSnapshotIdentity(data: unknown): {
   return { revision, digest };
 }
 
+export function mirrorSlimRows(path: string, rows: SlimVenue[], revision?: string, digest?: string) {
+  const stored = revision || digest
+    ? { ...(revision ? { revision } : {}), ...(digest ? { d: digest } : {}), rows }
+    : rows;
+  void offlineCache.set(offlineKeyForPath(path), stored);
+}
+
 async function loadSlimVenuesFromPathUnshared(
   path: string,
   options: SlimVenueLoadOptions = {},
@@ -418,10 +501,7 @@ async function loadSlimVenuesFromPathUnshared(
     if (complete && rows.length > 0) {
       const existing = digest ? null : await offlineCache.get<{ d?: unknown }>(offlineKey);
       if (digest || !existing?.d) {
-        const stored = revision || digest
-          ? { ...(revision ? { revision } : {}), ...(digest ? { d: digest } : {}), rows }
-          : rows;
-        void offlineCache.set(offlineKey, stored);
+        mirrorSlimRows(path, rows, revision, digest);
       }
     }
     return {

@@ -46,6 +46,7 @@ const STUBS = {
   "camera/vertical_perspective_camera_math.ts": [
     idleClass("VerticalPerspectiveCameraMath"),
     absentFunction("createVerticalPerspectiveProjectedCamera"),
+    absentFunction("projectVerticalPerspectiveTileCoordinates"),
     absentFunction("getTileRelativeCameraPosition"),
   ].join("\n"),
   // Terrain and elevation tiles.

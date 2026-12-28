@@ -96,7 +96,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
     <NightShareSheet
       title={TITLE} heading={pub.name} when={when} line="Who’s in?" text={repeatNightInviteText(pub.name, draft.startTime)}
       link={link} problem={problem} busy={busy} surface="meet_here"
-      more={link && !draft.shared && !kept ? <button type="button" className="nightAction" disabled={busy} onClick={() => void callOff()}>Cancel this plan</button> : null}
+      onCancel={link && !draft.shared && !kept ? callOff : undefined}
       onRetry={retry}
       onShared={(said) => { markShared(); onClose({ said, planId: draft.planId ?? undefined }); }}
       onClose={() => {

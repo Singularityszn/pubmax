@@ -1,3 +1,4 @@
+import { trackPlanCreation } from "@/lib/planAnalytics";
 import { laneSourceFromSearch, trackEvent, trackMeaningfulCoreAction } from "@/lib/analytics";
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 import type { GeneratedPlanAnchor } from "@/components/plan/PlanComposer";
@@ -111,5 +112,5 @@ export function trackPlanLockEvents(
   if (attribution.created && laneSource) {
     trackEvent("lane_to_plan", { source: laneSource, stops: completeStops.length });
   }
-  if (attribution.created) trackEvent("plan_created", { count: completeStops.length });
+  trackPlanCreation(attribution.created, completeStops);
 }

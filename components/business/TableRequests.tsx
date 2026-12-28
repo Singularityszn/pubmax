@@ -6,10 +6,12 @@ import type { DueTableRequest, TableInbox } from "@/components/business/useTable
 import { Button } from "@/components/ui/button";
 import { authedActionFetch } from "@/lib/authedFetch";
 import type { BusinessPub } from "@/lib/businessPubs";
-import { londonDayKey } from "@/lib/londonHour";
+import { londonClockLabel, londonDayKey } from "@/lib/londonHour";
 import { discardBody } from "@/lib/responseBody";
 import { formatSummonTime } from "@/lib/summonMates";
+import { activeHold, keepsArea, tableHold } from "@/lib/tableHolds";
 import { TABLE_REQUESTS_LIVE, tableRequestReply, type OperatorTableRequest, type TableRequestOutcome } from "@/lib/tableRequests";
+import type { VenueArea } from "@/lib/venueAreas";
 
 /** A night the pub has not answered for leaves the page after a week. */
 const ASK_FOR_DAYS = 7;
@@ -18,17 +20,14 @@ const DAY_MS = 86_400_000;
 const requestDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 type Answer = (request: OperatorTableRequest, to: TableRequestOutcome) => Promise<boolean>;
+type Keep = (request: OperatorTableRequest, areaId: string | null) => Promise<boolean>;
 
-export default function TableRequests({ pub, inbox }: { pub: BusinessPub; inbox: TableInbox }) {
-  const { data, at, failed, refresh, change, requests } = inbox;
+export type TableAnswers = { answer: Answer; keep: Keep; answered: readonly string[] };
+
+/** One set of answers for both lists, so a request answered on this screen stays where it was. */
+export function useTableAnswers(pub: BusinessPub, { refresh, change }: TableInbox): TableAnswers {
   // A request answered on this screen stays in view, so a wrong tap can be put right.
   const [answered, setAnswered] = useState<readonly string[]>([]);
-  const oldest = londonDayKey(at - ASK_FOR_DAYS * DAY_MS);
-  const ready = data?.status === "ready";
-  const asking = requests.filter((request) => request.due && request.date >= oldest
-    && (answered.includes(request.id) || request.outcome === null || request.outcome === "accepted"));
-  const coming = requests.filter((request) => !request.due);
-
   const answer: Answer = async (request, to) => {
     try {
       const response = await authedActionFetch("/api/table-requests", {
@@ -49,35 +48,67 @@ export default function TableRequests({ pub, inbox }: { pub: BusinessPub; inbox:
       return false;
     }
   };
+  const keep: Keep = async (request, areaId) => {
+    try {
+      const response = await authedActionFetch("/api/business/holds", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ venueId: pub.venueId, id: request.id, from: request.areaId ?? null, to: areaId }),
+      }, { requiresIdentity: true });
+      discardBody(response);
+      if (!response.ok && response.status !== 409) return false;
+      setAnswered((held) => [...held, request.id]);
+      if (response.ok) {
+        change((held) => ({ ...held, requests: held.requests.map((row) => (row.id === request.id ? { ...row, areaId } : row)) }));
+      }
+      refresh();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  return { answer, keep, answered };
+}
 
+type Listed = { pub: BusinessPub; inbox: TableInbox; answers: TableAnswers; areas: readonly VenueArea[] };
+
+/** Groups whose time has come. Shown while there is one to answer for, or one that still keeps an area. */
+export function DidTheyCome({ pub, inbox, answers, areas }: Listed) {
+  const oldest = londonDayKey(inbox.at - ASK_FOR_DAYS * DAY_MS);
+  const asking = inbox.requests.filter((request) => request.due && request.date >= oldest
+    && (answers.answered.includes(request.id) || request.outcome === null || request.outcome === "accepted" || activeHold(request, inbox.at) !== null));
+  return asking.length > 0 ? (
+    <section className="businessRequests" aria-labelledby="business-came">
+      <h2 id="business-came">Did they come?</h2>
+      <ul>{asking.map((request) => <RequestRow key={request.id} pub={pub} request={request} answers={answers} areas={areas} now={inbox.at} />)}</ul>
+    </section>
+  ) : null;
+}
+
+export default function TableRequests({ pub, inbox, answers, areas }: Listed) {
+  const { data, failed, refresh, requests } = inbox;
+  const ready = data?.status === "ready";
+  const coming = requests.filter((request) => !request.due);
   return (
-    <div className="businessRequests">
-      {asking.length > 0 ? (
-        <section aria-labelledby="business-came">
-          <h2 id="business-came">Did they come?</h2>
-          <ul>{asking.map((request) => <RequestRow key={request.id} pub={pub} request={request} onAnswer={answer} />)}</ul>
-        </section>
+    <section className="businessRequests" aria-labelledby="business-requests">
+      <h2 id="business-requests">Table requests</h2>
+      {coming.length > 0 ? (
+        <ul>{coming.map((request) => <RequestRow key={request.id} pub={pub} request={request} answers={answers} areas={areas} now={inbox.at} />)}</ul>
+      ) : ready ? (
+        <p>
+          {TABLE_REQUESTS_LIVE
+            ? "None waiting. New ones show here and come to your email."
+            : "Coming soon. They’ll show here and come to your email."}
+        </p>
+      )
+        : !failed && !data ? <p role="status">Loading your table requests…</p> : null}
+      {failed || (data && !ready) ? (
+        <div className="businessRetry" role="status">
+          <p>We could not check for new table requests just now.</p>
+          <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
+        </div>
       ) : null}
-      <section aria-labelledby="business-requests">
-        <h2 id="business-requests">Table requests</h2>
-        {coming.length > 0 ? (
-          <ul>{coming.map((request) => <RequestRow key={request.id} pub={pub} request={request} onAnswer={answer} />)}</ul>
-        ) : ready ? (
-          <p>
-            {TABLE_REQUESTS_LIVE
-              ? "None waiting. New ones show here and come to your email."
-              : "Coming soon. They’ll show here and come to your email."}
-          </p>
-        )
-          : !failed && !data ? <p role="status">Loading your table requests…</p> : null}
-        {failed || (data && !ready) ? (
-          <div className="businessRetry" role="status">
-            <p>We could not check for new table requests just now.</p>
-            <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
-          </div>
-        ) : null}
-      </section>
-    </div>
+    </section>
   );
 }
 
@@ -91,10 +122,12 @@ const SAID: Record<TableRequestOutcome, string> = {
   missed: "They didn’t come",
 };
 
-function RequestRow({ pub, request, onAnswer }: {
+function RequestRow({ pub, request, answers, areas, now }: {
   pub: BusinessPub;
   request: DueTableRequest;
-  onAnswer: Answer;
+  answers: TableAnswers;
+  areas: readonly VenueArea[];
+  now: number;
 }) {
   const [changing, setChanging] = useState(false);
   const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
@@ -102,7 +135,7 @@ function RequestRow({ pub, request, onAnswer }: {
   const settled = outcome !== null && !(due && outcome === "accepted");
   const choose = async (to: TableRequestOutcome) => {
     setState("saving");
-    const saved = await onAnswer(request, to);
+    const saved = await answers.answer(request, to);
     setState(saved ? "idle" : "failed");
     if (saved) setChanging(false);
   };
@@ -114,6 +147,7 @@ function RequestRow({ pub, request, onAnswer }: {
       <div>
         <p className="businessWho">{request.name}, {request.partySize} people</p>
         {request.note ? <p>{request.note}</p> : null}
+        {request.fixture ? <p>{request.fixture}</p> : null}
       </div>
       <div className="businessAnswer">
         {settled && !changing ? (
@@ -133,8 +167,34 @@ function RequestRow({ pub, request, onAnswer }: {
           </>
         )}
         {state === "failed" ? <p role="alert">That did not save. Try again.</p> : null}
+        {changing ? null : <KeepArea request={request} areas={areas} now={now} onKeep={answers.keep} />}
       </div>
     </li>
+  );
+}
+
+/** The area the pub keeps for a group it expects: one of its own, or none. Gone once the stay is over. */
+function KeepArea({ request, areas, now, onKeep }: { request: DueTableRequest; areas: readonly VenueArea[]; now: number; onKeep: Keep }) {
+  const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
+  const stay = tableHold(request.date, request.time, request.fixture !== null);
+  // No `areaId` at all means the pub cannot keep an area yet.
+  if (request.areaId === undefined || areas.length === 0 || !keepsArea(request.outcome) || !stay || stay.until <= now) return null;
+  const choose = async (areaId: string | null) => {
+    setState("saving");
+    setState(await onKeep(request, areaId) ? "idle" : "failed");
+  };
+  return (
+    <>
+      <label className="businessField">
+        Area
+        <select aria-label={`Area: ${request.name}`} value={request.areaId ?? ""} disabled={state === "saving"} onChange={(event) => void choose(event.target.value || null)}>
+          <option value="">No area</option>
+          {areas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+        </select>
+      </label>
+      {request.areaId ? <p>Held until {formatSummonTime(londonClockLabel(stay.until))}</p> : null}
+      {state === "failed" ? <p role="alert">That did not save. Try again.</p> : null}
+    </>
   );
 }
 

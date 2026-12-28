@@ -131,7 +131,11 @@ const VoteChoice = memo(function VoteChoice({ venue, duplicate, picked, disabled
   );
 });
 
-export default function PassportMutualVote({ venues, children }: { venues: readonly PassportVenue[]; children: ReactNode }) {
+export default function PassportMutualVote({ venues, children, stillShared }: {
+  venues: readonly PassportVenue[];
+  children: ReactNode;
+  stillShared?: (picks: string[], signal: AbortSignal) => Promise<boolean>;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
@@ -173,6 +177,11 @@ export default function PassportMutualVote({ venues, children }: { venues: reado
     setChecking(true);
     setMessage("");
     try {
+      if (stillShared && !await stillShared(selected, controller.signal)) {
+        if (!controller.signal.aborted) setMessage("These saves are no longer shared. Check your common pubs again.");
+        return;
+      }
+      if (controller.signal.aborted) return;
       const pubs = await comparisonVoteOptions(comparison, controller.signal);
       if (controller.signal.aborted) return;
       const missing = picks.find((pick) => !pubs.some((pub) => pub.venueId === pick.venueId));
