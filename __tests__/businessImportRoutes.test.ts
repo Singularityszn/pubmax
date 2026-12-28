@@ -1,0 +1,276 @@
+// A pub brings its sheet in and takes its lists out: only its verified operator
+// may, a preview writes nothing, a confirm writes through the stock and cost
+// stores, and a file it takes out goes back in as the same list.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({ caller: null as string | null }));
+vi.mock("@/lib/authServer", () => ({
+  callerAuthIdentity: async () => (state.caller ? { id: state.caller } : null),
+}));
+vi.mock("@/lib/venueAliases", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/venueAliases")>(),
+  storedVenueIds: async (id: string) => [id],
+}));
+
+import { GET } from "@/app/api/business/export/route";
+import { POST } from "@/app/api/business/import/route";
+import { londonDayKey } from "@/lib/londonHour";
+import { __resetPintDrops } from "@/lib/pintDrops";
+import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
+import { IMPORT_ROWS_MAX, IMPORT_TEXT_MAX } from "@/lib/pubImport";
+import { STOCK_LINES_MAX, stockLineKey } from "@/lib/pubStock";
+import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
+import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
+
+const PUB = "venue-1yd70c7";
+const RIVAL = "venue-eltcmh";
+const STOCK_SHEET = [
+  "Item\tSupplier\tCase size\tPar\tIn stock\tRegular",
+  "Guinness\tFennel & Hart\t11 gal keg\t2\t1.5\tDave Smith",
+  "Gordon's gin\tMatthew Clark\t70 cl bottle\t6\t\tSue Jones",
+  "Peroni\tMatthew Clark\t24 x 330 ml\tlots\t3\t",
+].join("\r\n");
+async function verify(accountId: string, venueId: string) {
+  const store = venueOperatorsStore();
+  const filed = await store.claim({ accountId, venueId, evidenceKind: "phone", evidenceNote: "Ring the bar" });
+  await store.setState(filed.id, "verified", filed.createdAt);
+}
+const bring = (body: Record<string, unknown>) =>
+  POST(new Request("https://pubmaxxing.com/api/business/import", { method: "POST", body: JSON.stringify(body) }));
+const take = (venueId: string, sheet?: string) =>
+  GET(new Request(`https://pubmaxxing.com/api/business/export?venueId=${venueId}${sheet ? `&sheet=${sheet}` : ""}`));
+const stockRows = (lines: readonly Record<string, unknown>[]) =>
+  lines.map(({ name, supplier, pack, parTenths, countTenths, tied }) => ({ name, supplier, pack, parTenths, countTenths, tied }));
+/** What a list holds now, which is what a file carries to another list. */
+const heldNow = (lines: readonly Record<string, unknown>[]) =>
+  lines.map(({ name, supplier, pack, parTenths, onHandTenths, tied }) => ({ name, supplier, pack, parTenths, onHandTenths, tied }));
+
+beforeEach(async () => {
+  state.caller = null;
+  __resetPintDrops();
+  __resetVenueOperators();
+  __resetPubCosts();
+  __resetPubStock();
+  await verify("alice", PUB);
+  await verify("bob", RIVAL);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("a pub's sheet, in and out", () => {
+  it("answers everyone but the pub's operator alike, and writes and gives a rival nothing", async () => {
+    state.caller = "alice";
+    expect((await bring({ venueId: PUB, kind: "stock", text: STOCK_SHEET, confirm: true })).status).toBe(201);
+    const attempts = (venueId: string) => [
+      () => bring({ venueId, kind: "stock", text: STOCK_SHEET }), () => bring({ venueId, kind: "stock", text: STOCK_SHEET, confirm: true }),
+      () => take(venueId), () => take(venueId, "stock"), () => take(venueId, "costs"),
+    ];
+    state.caller = null;
+    for (const attempt of attempts(PUB)) expect((await attempt()).status).toBe(401);
+    state.caller = "bob";
+    for (const venueId of [PUB, "venue-nowhere"]) {
+      for (const attempt of attempts(venueId)) {
+        const response = await attempt();
+        expect(response.status).toBe(403);
+        expect(await response.text()).not.toContain("Guinness");
+      }
+    }
+    expect((await pubCostsStore().read(PUB)).lines).toEqual([]);
+    expect((await (await take(RIVAL, "stock")).text()).trim().split("\r\n")).toHaveLength(1);
+  });
+
+  it("previews without writing, then writes the rows that read through the stock store, once", async () => {
+    state.caller = "alice";
+    const preview = await bring({ venueId: PUB, kind: "stock", text: STOCK_SHEET });
+    expect(preview.status).toBe(200);
+    const read = await preview.json();
+    expect(read).toMatchObject({ kind: "stock", saved: null, missing: [], mapping: { name: 0, supplier: 1, pack: 2, par: 3, count: 4, tied: null } });
+    expect(read.lines.map((line: { name: string }) => line.name)).toEqual(["Guinness", "Gordon's gin"]);
+    expect(read.problems).toEqual([{ row: 4, name: "Peroni", reason: '"lots" is not a par. Write packs like 2 or 2.5.' }]);
+    expect(read.list).toEqual({ fresh: 2, held: 0, counts: 0, fits: 2 });
+    expect(await pubStockStore().read(PUB)).toEqual([]);
+
+    const confirmed = await bring({ venueId: PUB, kind: "stock", text: STOCK_SHEET, confirm: true });
+    expect(confirmed.status).toBe(201);
+    expect((await confirmed.json()).saved).toEqual({ added: 2, alreadyThere: 0, refused: 1, unfinished: false });
+    const held = await pubStockStore().read(PUB);
+    expect(stockRows(held)).toEqual([
+      { name: "Guinness", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 20, countTenths: 15, tied: false },
+      { name: "Gordon's gin", supplier: "Matthew Clark", pack: "70 cl bottle", parTenths: 60, countTenths: null, tied: false },
+    ]);
+    // No column without a field is kept.
+    expect(JSON.stringify(held)).not.toMatch(/Dave|Sue/);
+
+    // The same sheet again adds nothing and changes no count a person made since.
+    await pubStockStore().count(PUB, "alice", held[0]!.id, stockLineKey(held[0]!.name, held[0]!.pack), 5);
+    // A line never counted that has had a delivery is not a line nothing has happened to.
+    await pubStockStore().add(PUB, "alice", [{ name: "Tonic", supplier: "Matthew Clark", pack: "24 x 200 ml", parTenths: 20, tied: false }]);
+    const tonic = (await pubStockStore().read(PUB)).find((line) => line.name === "Tonic")!;
+    await pubStockStore().move(PUB, "alice", [{ lineKey: stockLineKey("Tonic", "24 x 200 ml"), lineId: tonic.id, kind: "delivery", tenths: 30, key: "tonic-drop-0001" }]);
+    const changed = `${STOCK_SHEET.replace("\t1.5\t", "\t9\t").replace("6\t\t", "6\t4\t")}\r\nTonic\tMatthew Clark\t24 x 200 ml\t2\t7\t\r\nMadri\tMolson Coors\t11 gal keg\t\t2\t`;
+    // The preview says which lines the pub holds, and which of them take the sheet's count, before anything is written.
+    const marked = await (await bring({ venueId: PUB, kind: "stock", text: changed })).json();
+    expect(marked.lines.map((line: Record<string, unknown>) => [line.name, line.onList, line.countLands, line.parTyped])).toEqual([
+      ["Guinness", true, false, true], ["Gordon's gin", true, true, true], ["Tonic", true, false, true], ["Madri", false, true, false],
+    ]);
+    expect(marked.list).toEqual({ fresh: 1, held: 3, counts: 1, fits: 1 });
+    expect(await pubStockStore().read(PUB)).toHaveLength(3);
+    const again = await bring({ venueId: PUB, kind: "stock", text: changed.replace(/\r\nMadri.*$/, ""), confirm: true });
+    expect((await again.json()).saved).toEqual({ added: 0, alreadyThere: 3, refused: 1, unfinished: false });
+    const now = await pubStockStore().read(PUB);
+    expect(now.map((line) => [line.name, line.countTenths])).toEqual([["Guinness", 5], ["Gordon's gin", 40], ["Tonic", null]]);
+    // The sheet's count is a move on the record, like a count made on the screen.
+    expect((await pubStockStore().moves(now[1]!.id, 10)).map((move) => `${move.kind}:${move.tenths}`)).toEqual(["count:40"]);
+    expect((await pubStockStore().moves(tonic.id, 10)).map((move) => move.kind)).toEqual(["delivery"]);
+    // A rival's own list is its own.
+    expect(await pubStockStore().read(RIVAL)).toEqual([]);
+  });
+
+  it("counts what each confirm added itself, and says so when the lines are saved and the rest did not finish", async () => {
+    state.caller = "alice";
+    const both = await Promise.all([0, 1].map(async () => (await (await bring({ venueId: PUB, kind: "stock", text: STOCK_SHEET, confirm: true })).json()).saved));
+    expect(both.map((saved) => saved.added).sort()).toEqual([0, 2]);
+    expect(both.map((saved) => saved.alreadyThere).sort()).toEqual([0, 2]);
+
+    __resetPubStock();
+    const store = pubStockStore();
+    const read = store.read.bind(store);
+    let reads = 0;
+    vi.spyOn(store, "read").mockImplementation(async (venueId) => {
+      reads += 1;
+      if (reads > 1) throw new Error("connection reset");
+      return read(venueId);
+    });
+    const cut = await bring({ venueId: PUB, kind: "stock", text: STOCK_SHEET, confirm: true });
+    expect(cut.status).toBe(201);
+    expect((await cut.json()).saved).toEqual({ added: 2, alreadyThere: 0, refused: 1, unfinished: true });
+    vi.restoreAllMocks();
+    expect(await pubStockStore().read(PUB)).toHaveLength(2);
+  });
+
+  it("reports a refused first count when stock moves while the sheet saves", async () => {
+    state.caller = "alice";
+    const store = pubStockStore();
+    const count = store.count.bind(store);
+    vi.spyOn(store, "count").mockImplementation(async (...args) => {
+      const [, , lineId, lineKey] = args;
+      await store.move(PUB, "alice", [{ lineId, lineKey, kind: "delivery", tenths: 10, key: "delivery-1" }]);
+      return count(...args);
+    });
+    const response = await bring({ venueId: PUB, kind: "stock", text: "Item,Supplier,Pack,Count\nAle,Booker,keg,5", confirm: true });
+    expect(await response.json()).toMatchObject({
+      lines: [{ countLands: false }], saved: { added: 1, unfinished: true },
+    });
+    expect(await store.read(PUB)).toMatchObject([{ countTenths: null }]);
+  });
+
+  it("refuses the rows past the list's limit and says so, and refuses a sheet that is too long before it reads it", async () => {
+    state.caller = "alice";
+    const row = (at: number) => `Ale ${at}\tFennel & Hart\tfirkin`;
+    const long = ["Item\tSupplier\tPack", ...Array.from({ length: STOCK_LINES_MAX + 2 }, (_, at) => row(at))].join("\n");
+    const saved = await (await bring({ venueId: PUB, kind: "stock", text: long, confirm: true })).json();
+    expect(saved.saved).toEqual({ added: STOCK_LINES_MAX, alreadyThere: 0, refused: 2, unfinished: false });
+    expect(saved.problems).toEqual([STOCK_LINES_MAX + 2, STOCK_LINES_MAX + 3].map((at) => ({ row: at, name: `Ale ${at - 2}`, reason: "A list holds 150 lines. Remove one first." })));
+    expect(await pubStockStore().read(PUB)).toHaveLength(STOCK_LINES_MAX);
+
+    const tooMany = ["Item\tSupplier\tPack", ...Array.from({ length: IMPORT_ROWS_MAX + 1 }, (_, at) => row(at))].join("\n");
+    // 400 rows are inside the row limit. The text is not, and the answer says which limit it is.
+    const tooLong = ["Item\tSupplier\tPack", ...Array.from({ length: 400 }, (_, at) => `${row(at)}\t${"x".repeat(580)}`)].join("\n");
+    expect(tooLong.length).toBeGreaterThan(IMPORT_TEXT_MAX);
+    for (const [text, line] of [
+      [tooMany, `Bring in up to ${IMPORT_ROWS_MAX} rows at a time.`],
+      [tooLong, "That sheet is too big to read at once. Bring it in a part at a time."],
+      ["x".repeat(4 * IMPORT_TEXT_MAX), "That sheet is too big to read at once. Bring it in a part at a time."],
+    ] as const) {
+      const refused = await bring({ venueId: PUB, kind: "stock", text, confirm: true });
+      expect(refused.status).toBe(413);
+      expect((await refused.json()).error).toBe(line);
+    }
+    for (const body of [{ kind: "prices", text: STOCK_SHEET }, { kind: "costs", text: STOCK_SHEET }, { text: STOCK_SHEET }, { kind: "stock", text: " " }, { kind: "stock", text: "Item\tSupplier\tPack", confirm: true }]) {
+      expect((await bring({ venueId: PUB, ...body })).status).toBe(400);
+    }
+  });
+
+  it("says that a picture or a workbook is not a sheet it can read", async () => {
+    state.caller = "alice";
+    for (const text of ["\u2030PNG\r\n\u001a\n\u0000\u0000\u0000\rIHDR\u0000\u0000\u0002", "PK\u0003\u0004\u0014\u0000\u0006\u0000xl/workbook.xml", "I\u0000t\u0000e\u0000m\u0000,\u0000P\u0000a\u0000c\u0000k\u0000"]) {
+      const refused = await bring({ venueId: PUB, kind: "stock", text });
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({ code: "NOT_A_SHEET", error: "That file is not a sheet we can read. Save it as CSV, or copy the cells and paste them here." });
+    }
+  });
+
+  it("gives each list as a file that goes back in as the same list", async () => {
+    state.caller = "alice";
+    await bring({ venueId: PUB, kind: "stock", text: `${STOCK_SHEET}\r\n=cmd|' /C calc'!A0\t@Fennel\t+1 crate\t1\t2\t`, confirm: true });
+    // Lines typed on the stock form, which takes any words: a pack that is a number, names that start with an apostrophe or a quote, and a comma in a cell.
+    await pubStockStore().add(PUB, "alice", [
+      { name: "Limes", supplier: "Brakes", pack: "12", parTenths: 10, tied: false },
+      { name: "'=apostrophe", supplier: "'Fennel", pack: "-1 crate", parTenths: 25, tied: true },
+      { name: '"Old Hen" bitter, 4.2%', supplier: "Greene King; Bury", pack: '9 gal "firkin"', parTenths: 10, tied: false },
+      { name: "Item", supplier: "Supplier", pack: "Pack", parTenths: 10, tied: false },
+    ]);
+    await pubCostsStore().addLines(PUB, "alice", [{ supplier: "Fennel & Hart", product: "Guinness", pack: "11 gal keg", quantity: 2, costPence: 28500, invoiceDate: "2026-12-01" }]);
+    expect(await (await take(PUB)).json()).toEqual({
+      sheets: [{ name: "stock", title: "Stock list" }, { name: "costs", title: "Supplier costs" }, { name: "history", title: "Stock history" }],
+    });
+    expect((await take(PUB, "sales")).status).toBe(400);
+    // Since its count of 1.5, Guinness took a delivery of 2 from an order and lost 0.3. It was then counted at 3 and sold a part of a pack.
+    const guinness = (await pubStockStore().read(PUB)).find((line) => line.name === "Guinness")!;
+    const move = { lineKey: stockLineKey("Guinness", "11 gal keg"), lineId: guinness.id };
+    const order = "0b0f6a52-7a56-4d0c-9a2f-3d6b8f0c1a11";
+    await pubStockStore().move(PUB, "alice", [
+      { ...move, kind: "delivery", tenths: 20, key: `order:${order}`, orderId: order, note: "Tuesday drop" },
+      { ...move, kind: "waste", tenths: -3, key: "waste-guinness-0001" },
+    ]);
+    await pubStockStore().count(PUB, "alice", guinness.id, move.lineKey, 30);
+    await pubStockStore().move(PUB, "alice", [{ ...move, kind: "sale", tenths: -0.568, key: "tab:t1:l1" }]);
+
+    const file = await take(PUB, "stock");
+    expect(file.headers.get("content-type")).toBe("text/csv; charset=utf-8");
+    expect(file.headers.get("content-disposition")).toBe('attachment; filename="pubmaxx-stock.csv"');
+    expect(file.headers.get("cache-control")).toBe("no-store");
+    const stock = await file.text();
+    for (const line of stock.split("\r\n")) expect(line).not.toMatch(/(^|,)"?[=+\-@]/);
+    expect(stock).toContain("''=apostrophe,'Fennel,'-1 crate,2.5,,,,Yes\r\n");
+    expect(stock).toContain('"""Old Hen"" bitter, 4.2%","Greene King; Bury","9 gal ""firkin""",1,,,,No\r\n');
+    // What the pub holds now, then its last count and the day of that count.
+    const today = londonDayKey(Date.now());
+    expect(stock.split("\r\n").filter((line) => /^(Item,Supplier,Pack,Par|Guinness|Gordon)/.test(line))).toEqual([
+      "Item,Supplier,Pack,Par,In stock now,Last count,Counted on,Tied",
+      `Guinness,Fennel & Hart,11 gal keg,2,2.9,3,${today},No`,
+      "Gordon's gin,Matthew Clark,70 cl bottle,6,,,,No",
+    ]);
+
+    // Every change to a line, newest first, with no sign that a spreadsheet would read as a formula.
+    const history = (await (await take(PUB, "history")).text()).trim().split("\r\n");
+    expect(history[0]).toBe("When,Item,Supplier,Pack,Type,Counted,Added,Taken away,Order,Note");
+    expect(history.slice(1).filter((line) => line.includes("Guinness")).map((line) => line.replace(/^[^,]+,/, ""))).toEqual([
+      "Guinness,Fennel & Hart,11 gal keg,Sale,,,0.0568,,",
+      "Guinness,Fennel & Hart,11 gal keg,Count,3,,,,",
+      "Guinness,Fennel & Hart,11 gal keg,Waste,,,0.3,,",
+      `Guinness,Fennel & Hart,11 gal keg,Delivery,,2,,${order},Tuesday drop`,
+      "Guinness,Fennel & Hart,11 gal keg,Count,1.5,,,,",
+    ]);
+    expect(history[1]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2},/);
+
+    // The pub's own cost lines leave as a file too. No sheet brings a cost in.
+    expect((await (await take(PUB, "costs")).text()).trim().split("\r\n")).toEqual([
+      "Date,Supplier,Product,Pack,Quantity,Total ex VAT", "2026-12-01,Fennel & Hart,Guinness,11 gal keg,2,285.00",
+    ]);
+    expect((await bring({ venueId: PUB, kind: "costs", text: "Date,Supplier,Product,Pack,Qty,Net\n01/12/2026,Fennel & Hart,Guinness,11 gal keg,2,285.00", confirm: true })).status).toBe(400);
+    expect((await pubCostsStore().read(PUB)).lines).toHaveLength(1);
+
+    // WHAT THE EXPORT WRITES, THE IMPORT READS BACK TO THE SAME LIST.
+    state.caller = "bob";
+    const back = await (await bring({ venueId: RIVAL, kind: "stock", text: stock, confirm: true })).json();
+    expect(back).toMatchObject({ problems: [], missing: [], unread: ["Last count", "Counted on"] });
+    // The second list holds what the first holds now. Its counts are dated the day they came in.
+    expect(heldNow(await pubStockStore().read(RIVAL))).toEqual(heldNow(await pubStockStore().read(PUB)));
+    expect(await pubStockStore().read(RIVAL)).toHaveLength(7);
+    expect((await pubStockStore().read(RIVAL)).find((line) => line.name === "Guinness")).toMatchObject({ countTenths: 29, onHandTenths: 29 });
+  });
+});
