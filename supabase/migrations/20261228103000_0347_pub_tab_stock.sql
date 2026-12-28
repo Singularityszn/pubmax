@@ -39,10 +39,10 @@
 -- move names a product, the member of staff who made the tab change, and the
 -- tab by its id.
 --
--- THIS FILE ADDS ONE FUNCTION and changes no table. The ledger holds six
--- decimals of a tenth itself (0344), so a pint, 0.113636 tenths of an 11
--- gallon keg, is booked as it is, and a night of single pours equals one
--- large round.
+-- THIS FILE ADDS ONE FUNCTION AND ONE INDEX and changes no column. The ledger
+-- holds six decimals of a tenth itself (0344), so a pint, 0.113636 tenths of
+-- an 11 gallon keg, is booked as it is, and a night of single pours equals
+-- one large round.
 begin;
 
 do $$
@@ -52,6 +52,13 @@ begin
     raise exception 'Apply 0344 (the stock ledger) and 0345 (the tabs) first.';
   end if;
 end $$;
+
+-- A tab change finds the moves of its own tab lines by their keys, which all
+-- start 'tab:<tab id>:<tab line>:'. It never walks a stock line's record: a
+-- line that was never counted holds every sale since the pub began. The keys
+-- are compared byte by byte ("C"), so every key with one prefix is one range
+-- of this index, whatever the collation of the database.
+create index pub_stock_moves_tab_key_idx on public.pub_stock_moves (key collate "C") where key is not null;
 
 -- The one way the app changes a tab once this file is applied. It is
 -- `change_pub_tab` (0345) and the stock of that change in one transaction.
@@ -144,39 +151,51 @@ begin
       from was w full join now n using (line)
       where coalesce(w.drinks, 0) <> coalesce(n.drinks, 0);
 
-    -- Every stock line this change may touch, locked once and in the ledger's own order (by id).
+    -- Every stock line this change may touch, locked once and in the ledger's own order (by id). `seen` is read by
+    -- itself (materialized), so the only way to it is the range of keys of each tab line that came down.
+    with seen as materialized (
+      select m.line_id, max(m.seq) as seq
+      from jsonb_to_recordset(v_changed) as c(line text, was integer, now integer)
+      join public.pub_stock_moves m
+        on m.key >= (v_prefix || c.line || ':') collate "C" and m.key < (v_prefix || c.line || ';') collate "C"
+      where c.now < c.was
+      group by m.line_id
+    )
     select coalesce(array_agg(held.id), '{}') into v_locked from (
       select s.id from public.pub_stock_lines s
       where s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
         and (exists (select 1 from jsonb_array_elements(coalesce(p_pours, '[]'::jsonb)) as p(pour) where p.pour->>'product' = s.line_key)
-          or exists (select 1 from jsonb_to_recordset(v_changed) as c(line text, was integer, now integer)
-            join public.pub_stock_moves m on m.line_id = s.id and m.seq > coalesce(s.counted_seq, 0)
-              and starts_with(m.key, v_prefix || c.line || ':')
-            where c.now < c.was))
+          or exists (select 1 from seen b where b.line_id = s.id and b.seq > coalesce(s.counted_seq, 0)))
       order by s.id for update
     ) held;
 
     with changed as (
       select * from jsonb_to_recordset(v_changed) as c(line text, was integer, now integer)
+    ), booked as materialized (
+      -- Every move of a tab line that came down, read again now that its stock lines are locked. ':' to ';' is
+      -- every key that starts with the tab line, byte by byte.
+      select m.line_id, m.seq, m.tenths, m.key, c.line, c.now
+      from changed c
+      join public.pub_stock_moves m
+        on m.key >= (v_prefix || c.line || ':') collate "C" and m.key < (v_prefix || c.line || ';') collate "C"
+      where c.now < c.was
     ), rounds as (
       -- Each round that a tab line which came down booked on a stock line since that line's last count. A large round is booked in parts.
-      select s.id as line_id, s.line_key, c.line, c.now, max(m.seq) as seq, sum(m.tenths) as tenths,
+      select s.id as line_id, s.line_key, m.line, m.now, max(m.seq) as seq, sum(m.tenths) as tenths,
         split_part(split_part(m.key, ':', 4), '-', 1)::integer as first,
         split_part(split_part(m.key, ':', 4), '-', 2)::integer as last
-      from changed c
-      join public.pub_stock_lines s on s.id = any (v_locked)
-      join public.pub_stock_moves m on m.line_id = s.id and m.seq > coalesce(s.counted_seq, 0)
-        and m.tenths < 0 and starts_with(m.key, v_prefix || c.line || ':')
-      where c.now < c.was
-      group by s.id, s.line_key, c.line, c.now, split_part(m.key, ':', 4), split_part(split_part(m.key, ':', 5), '.', 1)
+      from booked m
+      join public.pub_stock_lines s on s.id = m.line_id and s.id = any (v_locked) and m.seq > coalesce(s.counted_seq, 0)
+      where m.tenths < 0
+      group by s.id, s.line_key, m.line, m.now, split_part(m.key, ':', 4), split_part(split_part(m.key, ':', 5), '.', 1)
     ), wanted as (
       -- What comes back: for each round, its drinks above the line's new number that no later put-back gave back.
       select r.line_id, r.line_key, r.line, r.now::text as place,
         sum(-r.tenths * greatest(0, least(r.last, coalesce(b.kept, r.last)) - greatest(r.first, r.now + 1) + 1) / (r.last - r.first + 1)) as tenths
       from rounds r
       left join lateral (
-        select min(split_part(p.key, ':', 4)::integer) as kept from public.pub_stock_moves p
-        where p.line_id = r.line_id and p.seq > r.seq and p.tenths > 0 and starts_with(p.key, v_prefix || r.line || ':')
+        select min(split_part(p.key, ':', 4)::integer) as kept from booked p
+        where p.line_id = r.line_id and p.line = r.line and p.seq > r.seq and p.tenths > 0
       ) b on true
       group by r.line_id, r.line_key, r.line, r.now
       union all
