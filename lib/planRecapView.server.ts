@@ -86,7 +86,7 @@ export type RecapAssemblyResult =
  */
 export async function assembleMemberRecap(id: string): Promise<RecapAssemblyResult> {
   const read = await planStore().read(id);
-  if (read.status !== "found") return { status: read.status };
+  if (read.status !== "found") return { status: read.status === "expired" ? "absent" : read.status };
   const state = read.state;
 
   const completionLookup = await planCompletionResult(id);
