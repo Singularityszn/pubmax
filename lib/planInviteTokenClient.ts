@@ -16,6 +16,8 @@
 // for you" and "we could not read" are three different things to a reader, and
 // merging them is how a surface promises a link it cannot produce.
 
+import type { PlanState } from "@/lib/plan";
+import { matchesRepeat } from "@/lib/repeatPlanCheck";
 import { readSupabaseSessionSignal } from "@/lib/authProviderRevision";
 import { isClassicPlanInviteToken } from "@/lib/planCrewInviteUrl";
 import { discardBody } from "@/lib/responseBody";
@@ -29,8 +31,7 @@ export type PlanInviteTokenSnapshot = {
 };
 
 const live = new Map<string, PlanInviteTokenSnapshot>();
-type RepeatStop = { venueId: string; startTime: string };
-type InviteRead = PlanInviteTokenSnapshot & { singleStop?: RepeatStop };
+type InviteRead = PlanInviteTokenSnapshot & { night?: PlanState };
 const inFlight = new Map<string, Promise<InviteRead | null>>();
 
 let watchedViewer: AbortSignal | undefined;
@@ -190,15 +191,11 @@ async function readInvite(planId: string): Promise<InviteRead> {
       discardBody(response);
       return { state: "unavailable", token: null };
     }
-    const body = await response.json() as {
-      inviteToken?: unknown; plan?: { startTime?: unknown }; stops?: { venueId?: unknown }[];
-    } | null;
+    const body = await response.json() as PlanState & { inviteToken?: unknown };
     const token = body?.inviteToken;
-    if (typeof token !== "string" || !token) return { state: "missing", token: null };
-    const startTime = body?.plan?.startTime;
-    const venueId = Array.isArray(body?.stops) && body.stops.length === 1 ? body.stops[0]?.venueId : null;
-    const singleStop = typeof venueId === "string" && typeof startTime === "string" ? { venueId, startTime } : undefined;
-    return { state: "ready", token, singleStop };
+    return typeof token === "string" && token
+      ? { state: "ready", token, night: body }
+      : { state: "missing", token: null };
   } catch {
     return { state: "unavailable", token: null };
   }
@@ -226,14 +223,21 @@ function refreshInvite(planId: string): Promise<InviteRead | null> {
   return request;
 }
 
-// A returning host may have edited the saved Plan on another device. Compare
-// each caller's draft with the same response that supplied the invite link.
-export async function refreshPlanInviteToken(planId: string, expected?: RepeatStop): Promise<string | null> {
-  const result = await refreshInvite(planId);
-  if (!result?.token || live.get(planId)?.token !== result.token) return null;
-  if (expected && (result.singleStop?.venueId !== expected.venueId ||
-      Date.parse(result.singleStop.startTime) !== Date.parse(expected.startTime))) return null;
-  return result.token;
+// A subscriber can replace the link while publish notifies the share controls.
+function stillCurrent(planId: string, read: InviteRead | null): read is InviteRead & { token: string } {
+  return !!read?.token && live.get(planId)?.token === read.token;
+}
+
+export async function refreshPlanInviteToken(planId: string): Promise<string | null> {
+  const read = await refreshInvite(planId);
+  return stillCurrent(planId, read) ? read.token : null;
+}
+
+export async function refreshRepeatInvite(planId: string, expected: { venueIds: string[]; startTime: string }) {
+  const read = await refreshInvite(planId);
+  const night = read?.night;
+  if (!stillCurrent(planId, read) || !night || !matchesRepeat(night, planId, expected)) return null;
+  return { token: read.token, night };
 }
 
 /**

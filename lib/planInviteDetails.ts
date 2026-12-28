@@ -7,6 +7,7 @@ import { planCommunityCategory } from "@/lib/planDrinkServing";
 import { cleanSelectedDrinkPriceEvidence, selectedDrinkPriceDescription } from "@/lib/planSelectedDrinkPriceEvidence";
 import { savedPlanDrink, type PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 import { isPlanTerminal } from "@/lib/planTerminal";
+import { eventTimings } from "@/lib/planEventSchedule";
 import { planMeetingStop, planStopsAhead } from "@/lib/planStopsAhead";
 
 export type InviteStop = {
@@ -63,8 +64,10 @@ export function inviteDetails(state: PlanState, venues: readonly InviteStop[], s
       address: venue?.address ?? null,
     };
   });
+  const event = eventTimings(state, stops);
   return {
     id, title, startTime, note, anchorVenueId, stops,
+    ...(event && { event }),
     meetingPosition: planMeetingStop(state, state.stops)?.position ?? null,
     drink,
     costPence: inviteCost(state, stops)?.pence ?? null,

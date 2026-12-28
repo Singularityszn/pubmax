@@ -16,6 +16,27 @@ function loginDestination(intent: "signin" | "signup", from: string | null): str
   return addLinkAwareDestination(intent, from, HANDLE_CLAIM_NEXT);
 }
 
+describe("a shared Vibes listing returns through sign-in and account setup", () => {
+  const path = "/tonight/listing/quiz-1";
+  for (const door of [path, path + "?at=2027-06-06T18%3A45%3A00Z", path + "?on=2027-06-06"]) {
+    it(door, () => {
+      expect(loginDestination("signin", door)).toBe(door);
+      const next = loginDestination("signup", door);
+      expect(accountClaimReturnToFromUrl("https://pubmaxxing.com" + next)).toBe(door);
+      expect(defaultEmailAuthNext("https://pubmaxxing.com" + next)).toBe(next);
+    });
+  }
+
+  it.each(["/extra", "?token=private", "?at=4", "?on=2027-02-30", "?on=2027-06-06&on=2027-06-07", "#going"])(
+    "rejects a listing with %s", suffix => {
+      const door = path + suffix;
+      expect(accountClaimReturnToFromUrl("https://pubmaxxing.com/u/you?returnTo=" + encodeURIComponent(door))).toBeNull();
+      expect(loginDestination("signup", door)).toBe(HANDLE_CLAIM_NEXT);
+      expect(loginDestination("signin", door)).toBe(HANDLE_CLAIM_NEXT);
+    },
+  );
+});
+
 describe("the add link survives account creation", () => {
   it.each([
     "/plan?src=lane&resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc",

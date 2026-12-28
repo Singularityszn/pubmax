@@ -5,12 +5,9 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { useCompletedMemberPlan } from "@/components/plan/useMemberPlanForShare";
 import { Button } from "@/components/ui/button";
-import { DEFAULT_CITY_ID } from "@/lib/cities";
-import { cityIdFromVenueId, isNationalBaseVenueId, venueCityPrefix } from "@/lib/cityVenueIds";
-import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import type { PlanStopDTO } from "@/lib/plan";
-import { planPubReturnPath } from "@/lib/planAccountGate";
 import { PLAN_SHORTLIST_MAX } from "@/lib/planShortlist";
+import { nextNightAtPubHref } from "@/lib/nextNightAtPub";
 import { repeatNightPath } from "@/lib/repeatNight";
 
 import { trackEvent } from "@/lib/analytics";
@@ -34,12 +31,9 @@ export function CompletedPlanNextLink() {
   const fallback = <Link prefetch={false} href="/plan">Make another plan</Link>;
   if (pubs?.size !== 1) return fallback;
   const [venueId, name] = [...pubs][0]!;
-  const cityId = cityIdFromVenueId(venueId);
-  if (!name.trim() || isNationalBaseVenueId(venueId) || (!cityId && venueCityPrefix(venueId))) return fallback;
+  const href = nextNightAtPubHref(venueId, name);
+  if (!href) return fallback;
   if (member?.role === "host") return <Link<string> prefetch={false} href={repeatNightPath(member.state.plan.id) as Route}>Same time next week?</Link>;
-  const href = planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=repeat`, {
-    acceptedVenueId: venueId, cityId: cityId ?? DEFAULT_CITY_ID,
-  }) as Route;
   return <Link<string> prefetch={false} href={href}>Plan a night at {name}</Link>;
 }
 

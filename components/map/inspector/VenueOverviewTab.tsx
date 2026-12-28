@@ -91,6 +91,7 @@ import VenueGettingThere, {
   type LocationRequestStatus,
 } from "@/components/map/VenueGettingThere";
 import VenueOccupancyRow from "@/components/map/VenueOccupancyRow";
+import { canLogDiaryVisit } from "@/lib/diary";
 import DiaryLogPanel from "@/components/diary/DiaryLogPanel";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import PubWhatsOn from "@/components/operators/PubWhatsOn";
@@ -1381,10 +1382,8 @@ export default function VenueOverviewTab({
         />
       </OverviewFold>
       <OverviewFold foldKey="record" compact={phonePrice}>
-        {/* The Diary: one tap to log a visit to this pub. Private to its
-            owner. */}
-        {isPubVenueKind(venue.kind) ? (
-          <DiaryLogPanel venueId={venue.id} venueName={venue.name} />
+        {canLogDiaryVisit(venue.kind) ? (
+          <DiaryLogPanel venueId={venue.id} venueName={venue.name} restaurant={venue.kind === "restaurant"} />
         ) : null}
         {/* Visit Report peek: newest accounts only. The full composer stays on
             Lore (VenueStoryTab), so Overview never grows a second rating

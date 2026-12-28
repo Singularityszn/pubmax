@@ -2324,6 +2324,32 @@ export type Database = {
         };
         Relationships: [];
       };
+      outing_album_files: {
+        Row: {
+          id: string;
+          owner_id: string | null;
+          delete_after: string | null;
+        };
+        Insert: {
+          id: string;
+          owner_id?: string | null;
+          delete_after?: string | null;
+        };
+        Update: {
+          id?: string;
+          owner_id?: string | null;
+          delete_after?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "outing_album_files_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       payday_pint_pending: {
         Row: {
           confirmation_hash: string;
@@ -10058,6 +10084,18 @@ export type Database = {
         };
         Returns: undefined;
       };
+      cancel_repeat_plan: {
+        Args: {
+          p_plan_id: string | null;
+          p_host_id: string | null;
+          p_token_hash: string | null;
+          p_title: string | null;
+          p_start: string | null;
+          p_venues: string[] | null;
+          p_invite_token: string | null;
+        };
+        Returns: string;
+      };
       cancel_social_crew_occurrence_admin: {
         Args: {
           p_staff_role_id: string | null;
@@ -11472,6 +11510,31 @@ export type Database = {
         };
         Returns: Json;
       };
+      organiser_audience: {
+        Args: {
+          p_op: string | null;
+          p_user: string | null;
+          p_data: Json;
+        };
+        Returns: Json;
+      };
+      outing_store: {
+        Args: {
+          p_op: string | null;
+          p_user?: string | null;
+          p_data?: Json;
+        };
+        Returns: Json;
+      };
+      outing_table: {
+        Args: {
+          p_op: string | null;
+          p_user: string | null;
+          p_venues: string[] | null;
+          p_data: Json;
+        };
+        Returns: Json;
+      };
       owns_issued_pub_pal_voice_conversation: {
         Args: {
           p_owner_id: string | null;
@@ -11583,6 +11646,20 @@ export type Database = {
           p_note?: string | null;
           p_expected_route_revision?: number | null;
           p_expected_arrival_id?: string | null;
+        };
+        Returns: Json;
+      };
+      plan_time_vote_atomic: {
+        Args: {
+          p_plan_id: string | null;
+          p_host_id: string | null;
+          p_host_hash: string | null;
+          p_invite_token: string | null;
+          p_account_id: string | null;
+          p_action: string | null;
+          p_starts: string[] | null;
+          p_index: number | null;
+          p_choice: string | null;
         };
         Returns: Json;
       };

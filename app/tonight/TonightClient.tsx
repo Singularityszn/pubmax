@@ -51,7 +51,7 @@ import VibesNightsWait, { useNightsWait } from "./VibesNightsWait";
 import { VibesCrawlRow, VibesListingRow } from "./VibesPickRow";
 import "./vibes.css";
 
-export type InitialVibesListings = { whatsOn: LoadWhatsOnResult | null; out: TonightOutAnswer; renderedAt: number };
+export type InitialVibesListings = { hostEnabled?: boolean; whatsOn: LoadWhatsOnResult | null; out: TonightOutAnswer; renderedAt: number };
 const LABELS = { deal: "Offers", crawls: "Pub crawls", quiz: "Pub quiz", music: "Live music", sport: "Sport", christmas: "Christmas", event: "Events" };
 type Category = keyof typeof LABELS;
 const PICKS_SHOWN = 12;
@@ -316,6 +316,7 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
   const totalPicks = [...groups.values()].reduce((count, rows) => count + rows.length, 0);
   return (<section className="vibesPicks" aria-labelledby="vibes-picks-title">
           <header className="vibesSectionHead"><h2 id="vibes-picks-title">{destination || picks.some((pick) => pick.mate) ? "Picked for you" : "What’s on"}</h2>{active !== "deal" && destinationCity ? <p className="vibesCity">{destinationCity}</p> : null}</header>
+          <p className="vibesEmpty"><Link href="/tonight?import=1" prefetch={false}>Use an event link or calendar entry</Link></p>
           <TonightDestinationPicker destination={destination} />
           {showFilters ? <form className="vibesCategories" aria-label="Filter nights" action="/tonight#vibes-picks-title" method="get"
             onSubmit={(event) => {
@@ -438,6 +439,9 @@ export default function TonightClient({ city, to, place, initialListings, zoneIn
     <h1 className="sr-only">Vibes</h1>
     <div className="vibesLayout">
       <YourNights nights={nights} full={full} past={past} now={now} mates={mates} destination={destination} walks={walksFor(destination, walks)} />
+      {initialListings?.hostEnabled && <div className="vibesHostedLink"><Button asChild variant="secondary">
+        <Link prefetch={false} href="/tonight?gather=all">Host or join an event</Link>
+      </Button></div>}
       <PickedForYou retainedFields={<TonightFields destination={destination} city={city} to={to} full={full} past={past} />} destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={(value) => { if (active === "deal") setSelected(null); setTag(value); }} now={now} destination={destination} joinable={joinable} onJoinable={() => { if (active === "deal") setSelected(null); setJoinable(!joinable); }} localCrawls={localCrawls} picks={filtered} showFilters={showFilters} groups={groups} active={active} categories={categories} onSelect={(kind) => {
         if (kind === "deal") { setTag(null); setJoinable(false); }
         setSelected(kind);

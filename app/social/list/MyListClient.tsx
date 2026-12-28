@@ -38,6 +38,7 @@ import {
 } from "@/lib/socialPubRankings";
 import type { ZonePintIndex } from "@/lib/zones";
 
+import MyPlaces, { type PersonalRecords } from "./MyPlaces";
 import RankTwoPubs from "./RankTwoPubs";
 
 import "./myList.css";
@@ -50,7 +51,7 @@ const ComparePubFlow = lazyPanel(
 
 const WANT_TO_VISIT = BUILT_IN_LIST_TYPES[0];
 
-type Lists = { been: SocialPubRankingEntry[]; want: SavedPubDTO[]; crawls: SocialCrewListItemDTO[] };
+type Lists = { all: PersonalRecords; been: SocialPubRankingEntry[]; want: SavedPubDTO[]; crawls: SocialCrewListItemDTO[] };
 type Read<T> = { status: "loading" } | { status: "ready"; items: T } | { status: "unavailable" };
 
 async function readJson(url: string, signal: AbortSignal): Promise<unknown> {
@@ -63,24 +64,30 @@ async function readJson(url: string, signal: AbortSignal): Promise<unknown> {
 }
 
 async function readTab<K extends MyListTab>(tab: K, handle: string, signal: AbortSignal): Promise<Lists[K] | null> {
+  if (tab === "all") {
+    const [diary, wanted] = await Promise.all([readJson("/api/diary", signal), readJson("/api/wanted?open=1", signal)]) as
+      [{ status: string; entries: PersonalRecords["entries"] }, { status: string; wanteds: PersonalRecords["wanteds"] }];
+    if (diary.status !== "ready" || wanted.status !== "ready" || !Array.isArray(diary.entries) || !Array.isArray(wanted.wanteds)) return null;
+    return { entries: diary.entries, wanteds: wanted.wanteds } as Lists[K];
+  }
   if (tab === "been") return socialPubRankingPayload(await readJson("/api/social/rankings", signal)) as Lists[K] | null;
   if (tab === "want") {
     const saved = await fetchSavedForHandle(handle, signal);
-    return (saved && saved.filter((entry) => entry.listType === WANT_TO_VISIT)) as Lists[K] | null;
+    return saved as Lists[K] | null;
   }
   return (parseCrewListPage(await readJson("/api/social/crews", signal))?.items ?? null) as Lists[K] | null;
 }
 
 /** One read of the tab you are on, again when the account changes or you ask. */
 function useTabRead<K extends MyListTab>(tab: K, handle: string | null) {
-  const { accountRevision } = useAuth();
+  const { accountRevision, user } = useAuth();
   const [attempt, setAttempt] = useState(0);
-  const key = `${tab}:${handle}:${accountRevision}:${attempt}`;
+  const key = `${tab}:${handle}:${user?.id}:${accountRevision}:${attempt}`;
   const [result, setResult] = useState<{ key: string; read: Read<Lists[K]> } | null>(null);
   useEffect(() => {
     if (!handle) return;
     const controller = new AbortController();
-    readTab(tab, handle, controller.signal)
+    readTab(tab, handle, AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]))
       .then((items) => items ?? Promise.reject(new Error("malformed")))
       .then(
         (items) => { if (!controller.signal.aborted) setResult({ key, read: { status: "ready", items } }); },
@@ -221,7 +228,7 @@ function Crawls({ items }: { items: SocialCrewListItemDTO[] }) {
   );
 }
 
-const SUBJECT: Record<MyListTab, string> = { been: "your ranked pubs", want: "your Want to Visit list", crawls: "your crawls" };
+const SUBJECT: Record<MyListTab, string> = { all: "your places", been: "your ranked pubs", want: "your Want to Visit list", crawls: "your crawls" };
 
 function Identity({ handle }: { handle: string }) {
   const card = usePublicProfileCard(handle);
@@ -267,19 +274,21 @@ function Doors({ handle }: { handle: string }) {
 }
 
 function useMyLists(tab: MyListTab, handle: string | null) {
+  const all = useTabRead("all", tab === "all" ? handle : null);
   const been = useTabRead("been", handle);
   const want = useTabRead("want", handle);
   const crawls = useTabRead("crawls", tab === "crawls" ? handle : null);
   const passport = usePassportRead<PassportBeenRead>("been", handle ?? "", Boolean(handle));
+  const wishlist = want.read.status === "ready" ? want.read.items.filter((entry) => entry.listType === WANT_TO_VISIT) : [];
   const ranked = been.read.status === "ready" ? been.read.items : null;
   const rankedIds = new Set(ranked?.map((entry) => entry.venueId));
   const unranked = ranked ? (passport.body?.venues ?? []).filter((venue) => !rankedIds.has(venue.venueId)) : [];
   // A count is printed only when every list behind it answered.
   const counts: Partial<Record<MyListTab, number>> = {
     been: ranked && passport.body ? ranked.length + unranked.length : undefined,
-    want: want.read.status === "ready" ? want.read.items.length : undefined,
+    want: want.read.status === "ready" ? wishlist.length : undefined,
   };
-  return { been, want, crawls, passport, ranked, unranked, counts };
+  return { all, been, want, wishlist, crawls, passport, ranked, unranked, counts };
 }
 
 export default function MyListClient({ tab, ranking = false, zoneIndex = null }: {
@@ -288,31 +297,42 @@ export default function MyListClient({ tab, ranking = false, zoneIndex = null }:
   zoneIndex?: ZonePintIndex | null;
 }) {
   const handle = useViewerHandle();
-  const { accountRevision } = useAuth();
-  const { been, want, crawls, passport, ranked, unranked, counts } = useMyLists(tab, handle);
-  const [flow, setFlow] = useState<{ venue: VenueToRank | null } | null>(null);
+  const { accountRevision, user } = useAuth();
+  const { all, been, want, wishlist, crawls, passport, ranked, unranked, counts } = useMyLists(tab, handle);
+  const [flow, setFlow] = useState<{ account: typeof accountRevision; venue: VenueToRank | null } | null>(null);
 
   function body() {
+    if (tab === "all") {
+      if (!user || !handle) return <p className="myListNote" role="status">Checking your account.</p>;
+      const failed = [all, want, been].find(({ read }) => read.status === "unavailable");
+      if (failed) return <ReadUnavailable subject={SUBJECT.all} onRetry={failed.retry} />;
+      if (passport.status === "unavailable" || passport.status === "refused") return <ReadUnavailable subject="your visits" onRetry={passport.retry} />;
+      if (all.read.status !== "ready" || want.read.status !== "ready" || !ranked || !passport.body) {
+        return <p className="myListNote" role="status">Reading your places.</p>;
+      }
+      return <MyPlaces key={`${user.id}:${accountRevision}`} zoneIndex={zoneIndex} records={all.read.items} saved={want.read.items} ranked={ranked}
+        visited={passport.body.venues} handle={handle} userId={user.id} />;
+    }
     const current = tab === "been" ? been : tab === "want" ? want : crawls;
     if (current.read.status === "loading") return <p className="myListNote" role="status">Reading your list.</p>;
     if (current.read.status === "unavailable") return <ReadUnavailable subject={SUBJECT[tab]} onRetry={current.retry} />;
-    if (tab === "want") return <WantToTry items={current.read.items as Lists["want"]} handle={handle ?? ""} zoneIndex={zoneIndex} />;
+    if (tab === "want") return <WantToTry items={wishlist} handle={handle ?? ""} zoneIndex={zoneIndex} />;
     if (tab === "crawls") return <Crawls items={current.read.items as Lists["crawls"]} />;
     const entries = current.read.items as Lists["been"];
     if (ranking) return <RankTwoPubs key={accountRevision} entries={entries} onSaved={been.replace} onLost={been.retry} />;
     if (!entries.length && passport.status === "loading") return <p className="myListNote" role="status">Reading your list.</p>;
     return (
       <>
-        <Been items={entries} unranked={unranked} zoneIndex={zoneIndex} onRank={(venue) => setFlow({ venue })} />
+        <Been items={entries} unranked={unranked} zoneIndex={zoneIndex} onRank={(venue) => setFlow({ account: accountRevision, venue })} />
         {passport.status === "unavailable" ? <ReadUnavailable subject="the rest of your Been list" onRetry={passport.retry} /> : null}
       </>
     );
   }
 
   function primary() {
-    if (ranking || tab === "crawls") return null;
+    if (ranking || tab === "all" || tab === "crawls") return null;
     if (tab === "want") {
-      return want.read.status === "ready" && want.read.items.length ? (
+      return want.read.status === "ready" && wishlist.length ? (
         <Button asChild size="large" data-primary-action=""><MapDoorLink>Find a pub</MapDoorLink></Button>
       ) : null;
     }
@@ -320,7 +340,7 @@ export default function MyListClient({ tab, ranking = false, zoneIndex = null }:
     return socialPubPairs(ranked).length ? (
       <Button asChild size="large" data-primary-action=""><Link<string> prefetch={false} href={RANK_TWO_PATH}>Rank two pubs</Link></Button>
     ) : (
-      <Button type="button" size="large" data-primary-action="" onClick={() => setFlow({ venue: null })}>Rank a pub</Button>
+      <Button type="button" size="large" data-primary-action="" onClick={() => setFlow({ account: accountRevision, venue: null })}>Rank a pub</Button>
     );
   }
   const action = primary();
@@ -351,7 +371,7 @@ export default function MyListClient({ tab, ranking = false, zoneIndex = null }:
         {handle && !ranking ? <Doors handle={handle} /> : null}
         {action ? <div className="myListPrimary">{action}</div> : null}
       </main>
-      {flow && ranked ? (
+      {flow && flow.account === accountRevision && ranked ? (
         <ComparePubFlow
           key={accountRevision}
           entries={ranked}

@@ -561,6 +561,7 @@ describe("search_venues hard requirements", () => {
     ["tonight", "2026-08-15T21:30:00.000Z", "2026-08-22T21:30:00.000Z"],
     ["today", "2026-08-15T21:30:00.000Z", "2026-08-16T00:30:00.000Z"],
     ["this weekend", "2026-08-16T21:30:00.000Z", "2026-08-17T21:30:00.000Z"],
+    ["tomorrow", "2026-08-16T21:30:00.000Z", "2026-08-17T21:30:00.000Z"],
     ["on Monday", "2026-08-17T21:30:00.000Z", "2026-08-18T21:30:00.000Z"],
   ])("requires quiz evidence in the requested time: %s", async (when, matchingStart, otherStart) => {
     state.venues = [

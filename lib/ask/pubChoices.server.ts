@@ -38,7 +38,7 @@ export async function ratedBeer(ctx: AskToolContext) {
   }).sort((a, b) => prices.get(a.id)!.pence! - prices.get(b.id)!.pence!);
   if (!candidates.length && requirements.some(item => item.kind !== "drink")) {
     return menuAnswer("venue_drinks", requirementScarcityLine({
-      requirements, found: 0, within: place.label, coverageGaps: requirementCoverageGaps(requirements, context),
+      requirements, quizWhen: context.quizWhen, found: 0, within: place.label, coverageGaps: requirementCoverageGaps(requirements, context),
     }));
   }
   // Bound the menu reads and the number of refs in the ratings query.
