@@ -25,7 +25,7 @@
 // venue index in behind it.
 
 import { isClubMenuPrice, isClubMenuSource, reviewedBaseClub } from "@/lib/ukBaseClubs";
-import { hasRestrictedMenuMeasure, menuOnlyVenue } from "@/lib/menuTerms";
+import { hasRestrictedMenuColumn, hasRestrictedMenuMeasure, menuOnlyVenue } from "@/lib/menuTerms";
 import { isBranchBeerMenu, isOperatorMenuOnlyServing, hasValidDirectoryRestriction, isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
@@ -526,13 +526,15 @@ function hasValidEstimateArgument(row: Record<string, unknown>): boolean {
 
 function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
   const clubPrice = reviewedBaseClub(row.venueId) || isClubMenuSource(row.sourceUrl);
-  const restrictedVenue = menuOnlyVenue(row.sourceUrl);
+  const restrictedVenue = menuOnlyVenue(row.sourceUrl, row.drinkLabel);
   if (row.menuOnly === undefined) return !clubPrice && !restrictedVenue;
   if (row.menuOnly !== true || row.standing !== "listed" ||
       !isNonEmptyString(row.drinkLabel) || !isNonEmptyString(row.observedAt) || !Number.isFinite(Date.parse(row.observedAt))) return false;
   if (restrictedVenue) {
-    if (row.venueId !== restrictedVenue || row.lane !== "site-harvest" || row.priceColumn !== undefined) return false;
+    if (row.venueId !== restrictedVenue || row.lane !== "site-harvest") return false;
     if (typeof row.sourceUrl !== "string" || row.publisher !== new URL(row.sourceUrl).hostname.replace(/^www\./, "")) return false;
+    if (row.priceColumn !== undefined) return hasValidPriceColumn(row) &&
+      hasRestrictedMenuColumn(restrictedVenue, row.sourceUrl, row.category, row.priceColumn);
     return isOperatorMenuOnlyServing(row.category, row.servingSize) ||
       hasRestrictedMenuMeasure(restrictedVenue, row.category, row.servingSize);
   }

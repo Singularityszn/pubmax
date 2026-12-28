@@ -78,6 +78,8 @@ function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
   if (row.category === "coffee" && !plainCoffeeLabel(label) && !plainCoffeeLabel(label.replace(/\s+\(V\)$/i, ""))) {
     if (row.lane !== "site-harvest") return false;
     if (row.menuOnly && row.servingSize === "Not stated") {
+      if (label === "Baby Chino") return row.venueId === "venue-uk-w525169089" &&
+        row.sourceUrl === "https://bullsheadinn.com/wp-content/uploads/2024/05/DRINKS-MENU-Bulls-Head-Inn-_May-2024_FINAL.pdf";
       if (label === "Cappuccino/Latte/Flat White") return row.venueId === "venue-uk-n471965689" &&
         row.sourceUrl === "https://redlionathellidon.co.uk/wp21/wp-content/uploads/2026/06/THE-RED-LION-DRINKS-MENU-JUNE-2026.pdf";
       if (label === "Arabic Coffee") return row.venueId === "venue-uk-w1382889062" &&
