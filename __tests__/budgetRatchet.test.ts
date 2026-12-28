@@ -83,7 +83,7 @@ describe("check-budget-ratchet", () => {
     expect(result.output).toContain("/ requests: ceiling raised from 50 to 99 with no record");
   });
 
-  it("lets the first change record page weights, then refuses one taken up or added", () => {
+  it("lets the first change record page weights, then refuses a higher limit", () => {
     writeBudgets([route("/", { weighedKB: 1400 }), route("/map")]);
     expect(run().status).toBe(0);
     git("add", "-A");
@@ -94,6 +94,21 @@ describe("check-budget-ratchet", () => {
     expect(result.status).toBe(1);
     expect(result.output).toContain("/ weighedKB: ceiling raised from 1400 to 1401 with no record");
     expect(result.output).toContain("/map weighedKB: ceiling raised from 1000 to 1200 with no record");
+
+    writeBudgets([route("/", { weighedKB: "1401" }), route("/map")]);
+    const quoted = run();
+    expect(quoted.status).toBe(1);
+    expect(quoted.output).toContain("/ weighedKB: expected a finite number");
+  });
+
+  it("refuses to drop a page weight when the fallback ceiling is higher", () => {
+    writeBudgets([route("/", { weighedKB: 950 }), route("/map")]);
+    git("add", "-A");
+    git("commit", "-qm", "lighter");
+    writeBudgets([route("/"), route("/map")]);
+    const result = run();
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("/ weighedKB: ceiling raised from 950 to 1000 with no record");
   });
 
   it("refuses the /map pin-ready target being taken back up", () => {

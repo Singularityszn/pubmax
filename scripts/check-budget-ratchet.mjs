@@ -78,7 +78,7 @@ function checkRoute(path, before, after, failures, accepted, firstRecording) {
     // a raise. Only the change that first records the weights may add them.
     const from =
       metric === "weighedKB" && !firstRecording ? before.weighedKB ?? before.jsDecodedKB : before[metric];
-    const to = after[metric];
+    const to = metric === "weighedKB" && before.weighedKB !== undefined ? after.weighedKB ?? after.jsDecodedKB : after[metric];
     if (typeof from !== "number" || typeof to !== "number") continue;
     if (to <= from) continue;
 
@@ -145,6 +145,13 @@ function main() {
   const notes = [];
   const accepted = [];
   const firstRecording = ![...before.values()].some((route) => typeof route.weighedKB === "number");
+
+  for (const [path, route] of after) {
+    for (const metric of METRICS) {
+      if (metric === "weighedKB" && route[metric] === undefined) continue;
+      if (!Number.isFinite(route[metric])) failures.push(`${path} ${metric}: expected a finite number.`);
+    }
+  }
 
   for (const [path, beforeRoute] of before) {
     const afterRoute = after.get(path);
