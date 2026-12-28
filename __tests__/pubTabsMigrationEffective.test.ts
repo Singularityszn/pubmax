@@ -70,7 +70,7 @@ describe.skipIf(postgresSkipReason())("a pub's tabs (0341)", () => {
         const id = pg.sql(open(`${from} to ${to}`));
         if (from !== "open") expect(pg.sql(change(id, 0, from))).toBe(`saved:1:${from}`);
         const revision = from === "open" ? 0 : 1;
-        const tab = { status: from, lines: [] };
+        const tab = { status: from, lines: ROUND };
         const moves = changeTab(tab, event[to]) !== tab;
         expect(pg.sql(change(id, revision, to))).toBe(moves ? `saved:${revision + 1}:${to}` : `conflict:${revision}:${from}`);
       }
