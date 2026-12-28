@@ -120,7 +120,11 @@ describe("site harvest ledger", () => {
     const railway = menu.filter((row) => row.venueId === "venue-uk-n261743426" && row.observedAt === "2026-04-02");
     const clerk = menu.filter((row) => row.sourceUrl?.endsWith("c20749_9bdc9f4fb7074583b4a66acee9a937cf.pdf"));
     const antrobus = menu.filter((row) => row.sourceUrl?.endsWith("Winter-Drinks-List-ARMS-DEC-2026.pdf"));
-    const pint = (row: (typeof menu)[number]) => isRecordedPintPrice({ ...normalizeSiteHarvestLedgerRow(row), standing: "listed" });
+    const pint = (row: (typeof menu)[number]) => {
+      const item = normalizeSiteHarvestLedgerRow(row);
+      if (!item.category) throw new Error("Expected a drink category");
+      return isRecordedPintPrice({ ...item, category: item.category, standing: "listed" });
+    };
     const sanMiguel = railway.filter((row) => row.drinkLabel === "San Miguel");
     expect(sanMiguel).toHaveLength(2);
     expect(sanMiguel.find(pint)).toMatchObject({ servingSize: "Pint", priceGbp: 6.2 });
