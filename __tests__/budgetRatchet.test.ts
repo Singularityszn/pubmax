@@ -26,11 +26,11 @@ function git(...args: string[]): string {
   return execFileSync("git", args, { cwd: repo, encoding: "utf8" });
 }
 
-function writeBudgets(routes: unknown[]): void {
+function writeBudgets(routes: unknown[], unweighed?: string[]): void {
   mkdirSync(join(repo, "perf"), { recursive: true });
   writeFileSync(
     join(repo, "perf/route-budgets.json"),
-    `${JSON.stringify({ note: "test", method: PERFORMANCE_BUDGETS.method, routes }, null, 2)}\n`,
+    `${JSON.stringify({ note: "test", method: PERFORMANCE_BUDGETS.method, unweighed, routes }, null, 2)}\n`,
   );
 }
 
@@ -109,6 +109,36 @@ describe("check-budget-ratchet", () => {
     const result = run();
     expect(result.status).toBe(1);
     expect(result.output).toContain("/ weighedKB: ceiling raised from 950 to 1000 with no record");
+  });
+
+  it("refuses a page with no row, and says so when a page is left with no limit", () => {
+    const addPage = (folder: string) => {
+      mkdirSync(join(repo, "app", folder), { recursive: true });
+      writeFileSync(join(repo, "app", folder, "page.tsx"), "");
+      git("add", "-A");
+    };
+    addPage("(group)/pal/[id]");
+    const bare = run();
+    expect(bare.status).toBe(1);
+    expect(bare.output).toContain("/pal/[id]: this page has no row");
+
+    writeBudgets([route("/"), route("/map"), route("/pal/one")]);
+    expect(run().status).toBe(0);
+
+    writeBudgets([route("/"), route("/map")], ["/pal/[id]"]);
+    expect(run().output).not.toContain("left with no weight limit");
+    git("add", "-A");
+    git("commit", "-qm", "the first list");
+    addPage("new");
+    writeBudgets([route("/"), route("/map")], ["/pal/[id]", "/new"]);
+    const listed = run();
+    expect(listed.status).toBe(0);
+    expect(listed.output).toContain("/new: a page was left with no weight limit");
+
+    writeBudgets([route("/"), route("/map"), route("/new")], ["/pal/[id]", "/new"]);
+    const stale = run();
+    expect(stale.status).toBe(1);
+    expect(stale.output).toContain('/new: listed in "unweighed", but it has a row');
   });
 
   it("refuses the /map pin-ready target being taken back up", () => {

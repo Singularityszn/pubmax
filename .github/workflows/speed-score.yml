@@ -17,6 +17,8 @@ on:
       - "components/**"
       - "lib/**"
       - "public/**"
+      # Browser code imports data files, so a larger one is more script.
+      - "data/**"
       - "!app/api/**"
       - "!lib/harvest/**"
       - "!**/*.md"
@@ -41,7 +43,8 @@ concurrency:
 
 jobs:
   compare:
-    name: Speed score
+    # The check of a pull request carries this name, so a red one says what to read.
+    name: Page weight and speed score
     runs-on: ubuntu-24.04
     # One full round of the four pages takes about 13 minutes and a slowdown is measured
     # twice. A dispatch runs four rounds.
@@ -104,6 +107,8 @@ jobs:
           PUBMAX_E2E_KEYLESS: "1"
           PUBMAX_TRACKED_OUTPUTS: public/data
           UI_UX_BROWSER_CHANNEL: chrome
+          # The base build, so a failure names the files that this pull request changed.
+          PAGE_WEIGHT_BASE_STATIC: ${{ env.BASE_DIR }}/.next-speed/static
         run: npx playwright test e2e/page-weight.spec.ts --project=chromium --workers=1
 
       - name: Compare the scores

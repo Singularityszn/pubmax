@@ -31,8 +31,11 @@ CI refuses a change that goes past it.
   merge group runs it, and a red result stops the merge.
 - **The early warning.** In `speed-score.yml`, on a pull request that changes
   what a browser downloads. It weighs the build that workflow already makes,
-  so a heavier page is red on the pull request before anyone queues it. That
-  workflow is path-filtered, so it is not a required check.
+  so a heavier page is red on the pull request before anyone queues it. The
+  check is named "Page weight and speed score". That workflow is
+  path-filtered, so it is not a required check. It has a build of the base
+  beside it, so a failure there also names the script files that the pull
+  request added or changed.
 
 To see the figures on another branch, dispatch `ci.yml` on it, or run the check
 locally:
@@ -76,7 +79,16 @@ npx playwright test e2e/page-weight.spec.ts --project=chromium
   measured with the old cut, which leaves out the script that starts just
   after it: analytics on every page, and the map engine on some. By the
   check's count every page is over its ceiling.
-- **Over the limit fails.** Make the page lighter. `weighedKB` only goes down.
+- **Over the limit fails.** Make the page lighter: load the new script after
+  the first view (`next/dynamic` or `import()`), or do the work on the server.
+  `weighedKB` only goes down. The failure names script files. To name the
+  modules in one, analyse the build and search the export for the file. The
+  route is the page's pattern, such as `/pubs/[id]`:
+
+  ```
+  NEXT_DIST_DIR=.next-analyze npx next analyze --output
+  npx next analyze export --dist-dir .next-analyze --route "/about" | grep <file>
+  ```
 - **What the machine enforces, and what people enforce.** The machine: a page
   over its limit fails the check. A `weighedKB` or ceiling that rises, or a
   `weighedKB` added to a page that had none, fails `npm run gate:budget-ratchet`
@@ -90,9 +102,14 @@ npx playwright test e2e/page-weight.spec.ts --project=chromium
   the measured figures to the file. The 20 KB is not for noise. It lets a small
   saving land without an edit to the budget file, and it is the most a page
   can grow back unseen.
-- **A sitemap family with no row fails.** The family is the first path segment,
-  so `/plan/[id]` passes because `/plan` has a row. A sitemap that does not
-  answer, or lists no page, fails too.
+- **A page with no row fails the ratchet gate.** `npm run gate:budget-ratchet`
+  reads the page patterns from the `app` folder, so every pull request is
+  checked and no build is needed. A row weighs its own page, or the pattern
+  its address fits: `/borough/westminster` weighs `/borough/[slug]`. The
+  `unweighed` list in the budget file names the patterns that have no row yet.
+  It records a gap and is not a permission: the list comes down as rows are
+  added. A pattern added to it passes with the same warning as a raise, so it
+  needs the captain's word. A listed pattern that has a row, or is gone, fails.
 - **A redirect row must redirect.** A row with `redirectsTo` is not weighed.
   The check asks for it without following redirects and fails unless it
   answers a redirect to that place.
@@ -103,8 +120,9 @@ npx playwright test e2e/page-weight.spec.ts --project=chromium
 A failed run prints one line for each finding: the page, its recorded weight,
 its weight now, and what to do. On GitHub the lines are also error annotations
 and a "Page weight" section of the job summary. Then it prints the table and
-the script files of each failed page, largest first. It cannot name the modules that grew: the job has no build of
-the base, and chunk names are content hashes.
+the script files of each failed page, largest first. The merge queue job has no build of the base, so only the pull
+request check names the files that changed. Chunk names are content hashes, so
+neither can name a module.
 
 ### The full sweep is off
 

@@ -1,4 +1,5 @@
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { expect, test, type Browser } from "@playwright/test";
 
@@ -31,13 +32,16 @@ const REDIRECTS = (PERFORMANCE_BUDGETS.routes as Row[]).filter((route): route is
 const GROUPS = PAGES.filter((route) => route.pinReady).map((route) => [route]);
 const TOGETHER = PAGES.filter((route) => !route.pinReady);
 for (let first = 0; first < TOGETHER.length; first += AT_ONCE) GROUPS.push(TOGETHER.slice(first, first + AT_ONCE));
-const familyOf = (path: string) => `/${path.split("/").filter(Boolean)[0] ?? ""}`;
+// The pull request check has a build of the base beside this one. Chunk names are content
+// hashes, so a file that the base build does not have is new or changed by the pull request.
+const BASE_STATIC = process.env.PAGE_WEIGHT_BASE_STATIC;
+const STATIC_URL = "/_next/static/";
 const weighed = new Map<string, { kb: number; files: string[] }>();
 const listScripts = () =>
   (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
     .filter((entry) => entry.name.startsWith(location.origin) && /\.m?js$/.test(new URL(entry.name).pathname))
     .sort((a, b) => b.decodedBodySize - a.decodedBodySize)
-    .map((entry) => `${Math.round(entry.decodedBodySize / 1024)} ${new URL(entry.name).pathname.split("/").pop()}`);
+    .map((entry) => `${Math.round(entry.decodedBodySize / 1024)} ${new URL(entry.name).pathname}`);
 
 async function weigh(browser: Browser, origin: string, route: Row): Promise<void> {
   const context = await browser.newContext({ serviceWorkers: "block" });
@@ -84,10 +88,6 @@ for (const group of GROUPS) {
 }
 
 test("no page is over its script limit and no limit is loose", async ({ page }) => {
-  const response = await page.request.get("/sitemap.xml");
-  const listed = [...(await response.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
-  const budgeted = new Set(PERFORMANCE_BUDGETS.routes.map((route) => familyOf(route.path)));
-  const unbudgeted = [...new Set(listed.map(familyOf))].filter((family) => !budgeted.has(family));
   // A redirect row is not weighed, so the row must be true: a page marked as one would leave the check.
   const notRedirects: string[] = [];
   for (const route of REDIRECTS) {
@@ -99,7 +99,7 @@ test("no page is over its script limit and no limit is loose", async ({ page }) 
     const over = measured - limit;
     const verdict = !(over <= 0) ? "OVER" : over < -LOOSE_KB ? "LOOSE" : "";
     const was = `${route.weighedKB === undefined ? "ceiling" : "recorded"} ${limit} KB, now ${measured} KB (${over > 0 ? "+" : ""}${over})`;
-    return { path: route.path, ceiling: route.jsDecodedKB, recorded: route.weighedKB ?? "", measured, over, verdict, was };
+    return { path: route.path, ceiling: route.jsDecodedKB, recorded: route.weighedKB ?? "", limit, measured, over, verdict, was };
   });
   const cell = (value: string | number, width: number) => String(value).padEnd(width);
   const line = (row: (typeof rows)[number]) =>
@@ -118,17 +118,27 @@ test("no page is over its script limit and no limit is loose", async ({ page }) 
   }
 
   const failed = rows.filter((row) => row.verdict);
+  const over = failed.filter((row) => row.verdict === "OVER");
+  const named = (files: string[]) => files.map((file) => file.replace(/ \S*\//, " "));
+  const filesOf = (path: string) => weighed.get(path)?.files ?? [];
+  const changed = (path: string) =>
+    named(filesOf(path).filter((file) => BASE_STATIC && file.includes(STATIC_URL) && !existsSync(join(BASE_STATIC, file.split(STATIC_URL)[1]))));
+  const example = over[0] && (changed(over[0].path)[0] ?? named(filesOf(over[0].path))[0])?.split(" ")[1].replace(/\.js$/, "");
   const findings = [
     ...failed.map((row) => row.verdict === "OVER"
-      ? `OVER ${row.path}: ${row.was}. Make the page lighter. A raise needs the captain's word.`
+      ? `OVER ${row.path}: ${row.was}. ${BASE_STATIC ? `New or changed script on this page (KB, file): ${changed(row.path).join(", ") || "none, so the base is over its record too"}. ` : ""}` +
+        `Bring the page back to ${row.limit} KB. A raise needs the captain's word.`
       : `LOOSE ${row.path}: ${row.was}. Lower the record in the same change: ${RECORD}`),
-    ...unbudgeted.map((family) => `NO ROW ${family}: the sitemap lists this family and ${BUDGET_FILE} has no row for it.`),
+    ...(over.length > 0
+      ? [`HOW TO FIX OVER: load the new script after the first view (next/dynamic or import()), or do the work on the server. To name the modules in a file: ` +
+          `NEXT_DIST_DIR=.next-analyze npx next analyze --output && npx next analyze export --dist-dir .next-analyze --route "${over[0].path}" | grep ${example} ` +
+          `(the route is the page's pattern, such as /pubs/[id]).`]
+      : []),
     ...notRedirects,
-    ...(response.ok() && listed.length > 0 ? [] : [`NO SITEMAP: /sitemap.xml answered ${response.status()} and listed ${listed.length} pages, so no family was checked.`]),
   ];
   // A pull request shows these lines on its checks page.
   if (process.env.GITHUB_ACTIONS) for (const finding of findings) console.log(`::error title=Page weight::${finding}`);
   if (process.env.GITHUB_STEP_SUMMARY && findings.length > 0) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Page weight\n\n${findings.map((finding) => `- ${finding}`).join("\n")}\n\n`);
-  const files = failed.map((row) => `${row.path} downloads (KB, file): ${weighed.get(row.path)?.files.join(", ")}`);
+  const files = failed.map((row) => `${row.path} downloads (KB, file): ${named(filesOf(row.path)).join(", ")}`);
   expect(findings, `${findings.join("\n")}\n\n${head}\n${failed.map(line).join("\n")}\n\n${files.join("\n")}`).toEqual([]);
 });

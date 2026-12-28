@@ -58,6 +58,32 @@ function readBase() {
   }
 }
 
+// Every page the app serves, as its pattern: "app/(group)/a/[id]/page.tsx" is "/a/[id]".
+// A parallel slot or an intercepting route shows another page and is not one of its own.
+function pagePatterns() {
+  const files = execFileSync("git", ["ls-files", "app"], { encoding: "utf8" }).split("\n");
+  const patterns = new Set();
+  for (const file of files) {
+    if (!/(^|\/)page\.(tsx|ts|jsx|js|mdx)$/.test(file)) continue;
+    const parts = file.split("/").slice(1, -1);
+    if (parts.some((part) => part.startsWith("@") || part.startsWith("(.") || part.startsWith("_"))) continue;
+    patterns.add(`/${parts.filter((part) => !part.startsWith("(")).join("/")}`);
+  }
+  return patterns;
+}
+
+// The patterns that no row weighs. A row weighs its own page, or else each pattern its address fits.
+function patternsWithNoRow(patterns, paths) {
+  const fits = (pattern, path) =>
+    new RegExp(`^${pattern.replace(/\[\[?\.\.\.[^\]]+\]\]?/g, ".+").replace(/\[[^\]]+\]/g, "[^/]+")}$`).test(path);
+  const weighed = new Set();
+  for (const path of paths) {
+    if (patterns.has(path)) weighed.add(path);
+    else for (const pattern of patterns) if (fits(pattern, path)) weighed.add(pattern);
+  }
+  return [...patterns].filter((pattern) => !weighed.has(pattern)).sort();
+}
+
 function routesByPath(budgets) {
   const map = new Map();
   for (const route of budgets.routes ?? []) map.set(route.path, route);
@@ -171,6 +197,26 @@ function main() {
     }
     checkRoute(path, beforeRoute, afterRoute, failures, accepted, firstRecording);
   }
+
+  // A page with no row has no limit, and nothing fails when it grows. The file
+  // lists the pages that have none, so the gap is in sight and cannot grow quietly.
+  const unweighed = new Set(head.unweighed ?? []);
+  const noRow = patternsWithNoRow(pagePatterns(), after.keys());
+  for (const pattern of noRow) {
+    if (unweighed.has(pattern)) continue;
+    failures.push(
+      `${pattern}: this page has no row in ${BUDGET_FILE}, so nothing limits its weight. ` +
+        `Add a row for one address of the page: copy the row of a page like it, then write its weight with ` +
+        `PAGE_WEIGHT_RECORD=1 npx playwright test e2e/page-weight.spec.ts --project=chromium. ` +
+        `To leave a page with no limit needs the captain's word.`,
+    );
+  }
+  for (const pattern of unweighed) {
+    if (!noRow.includes(pattern)) failures.push(`${pattern}: listed in "unweighed", but it has a row or is no longer a page. Take it off the list.`);
+  }
+  // The change that first writes the list records the gap that was already there.
+  const leftOut = base.unweighed ? [...unweighed].filter((pattern) => !base.unweighed.includes(pattern)) : [];
+  for (const pattern of leftOut) accepted.push(`${pattern}: a page was left with no weight limit ("unweighed").`);
 
   const added = [...after.keys()].filter((path) => !before.has(path));
   if (added.length > 0) notes.push(`${added.length} route(s) newly budgeted: ${added.join(", ")}`);
