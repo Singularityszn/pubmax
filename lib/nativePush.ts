@@ -2,6 +2,7 @@
 // dynamic and behind the native-platform check.
 
 import { normalizeHandle } from "@/lib/handleNormalize";
+import { priceAlertDeviceRegistration, priceAlertDeviceToken, refreshPriceAlertDevice } from "@/lib/nativePriceAlert";
 import { navigateNativeBrowser } from "@/lib/nativeNavigation";
 import { isNativeApp, nativePlatform } from "@/lib/nativePlatform";
 import { isCrewId } from "@/lib/socialCrewId";
@@ -32,6 +33,9 @@ export function nativePushNavigationPath(
   const rawPath = notification.data?.url;
   if (typeof rawPath !== "string" || !rawPath.startsWith("/") || rawPath.startsWith("//")) {
     return null;
+  }
+  if (notification.data?.kind === "price_alert") {
+    return /^\/map\?sel=venue-[A-Za-z0-9_-]{1,194}$/.test(rawPath) ? rawPath : null;
   }
   try {
     const url = new URL(rawPath, APP_ORIGIN);
@@ -112,10 +116,22 @@ export async function registerNativePushWithPermissionRequest(
   }
 }
 
-const ACCOUNT_PUSH_KINDS: ReadonlySet<unknown> = new Set(["message", "follow", "host_rsvp", "plan_update", "crew_join_request", "crew_invitation"]);
+export async function registerNativePriceAlert(signal: AbortSignal): Promise<string | null> {
+  const platform = nativePlatform();
+  if (!platform || signal.aborted) return null;
+  let token: string | null = null;
+  const registered = await registerNativePushWithPermissionRequest(true, async value => {
+    if (signal.aborted) return false;
+    token = priceAlertDeviceRegistration(platform, value);
+    return true;
+  });
+  return registered && !signal.aborted ? token : null;
+}
+
+const ACCOUNT_PUSH_KINDS: ReadonlySet<unknown> = new Set(["price_alert", "message", "follow", "host_rsvp", "plan_update", "crew_join_request", "crew_invitation"]);
 // Android's tray reports a delivered alert's tag (its thread id) and not its
 // data, so each account alert is also known by the thread id it is sent with.
-const ACCOUNT_PUSH_TAG = /^(?:follows|plans|(?:message|host-rsvp|crew|crew-invite):.*)$/;
+const ACCOUNT_PUSH_TAG = /^(?:price-alert|follows|plans|(?:message|host-rsvp|crew|crew-invite):.*)$/;
 
 /** Without a conversation, clears every account alert, as on sign-out. */
 export async function clearDeliveredNativeMessagePush(signal: AbortSignal, conversationId?: string): Promise<void> {
@@ -134,6 +150,34 @@ export function refreshNativePlanPushRegistration(): Promise<boolean> {
     const platform = nativePlatform();
     return platform ? (await import("@/lib/planPushRegistration")).refreshPlanPush(token, platform) : false;
   });
+}
+
+/** Keep listening after opt-in. A provider can rotate its token while the app is open. */
+export function startNativePushSession(userId: string, planEnabled: boolean): () => void {
+  const scope = new AbortController();
+  const { signal } = scope;
+  const platform = nativePlatform();
+  async function start() {
+    if (!platform || signal.aborted) return;
+    const { PushNotifications } = await import("@capacitor/push-notifications");
+    if (signal.aborted) return;
+    let pending = Promise.resolve();
+    const listener = await PushNotifications.addListener("registration", ({ value }) => {
+      if (!value || signal.aborted) return;
+      const token = priceAlertDeviceRegistration(platform, value);
+      pending = pending.then(() => refreshPriceAlertDevice(userId, token, signal)).catch(() => undefined);
+    });
+    if (signal.aborted) return listener.remove();
+    signal.addEventListener("abort", () => { void listener.remove().catch(() => undefined); }, { once: true });
+    if (planEnabled) {
+      await refreshNativePlanPushRegistration();
+    } else if (priceAlertDeviceToken(userId)) {
+      const permission = await PushNotifications.checkPermissions();
+      if (!signal.aborted && permission.receive === "granted") await PushNotifications.register();
+    }
+  }
+  void start().catch(() => undefined);
+  return () => scope.abort();
 }
 
 /**

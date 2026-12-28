@@ -18,6 +18,12 @@ describe("price alert delivery", () => {
   });
   it("keeps uncertain network outcomes fenced while retrying provider rejections", () => {
     const summary = { targeted: 1, sent: 0, skipped: 0, pruned: 0, errors: 1 };
+    for (const reason of ["TooManyRequests", "apns_503", "fcm_unavailable", "fcm_quota_exceeded"]) {
+      expect(priceAlertDeliveryOutcome({ ...summary, results: [{ token: "one", status: "error", reason }] })).toBe("retryable");
+    }
+    for (const reason of ["apns_request_failed", "fcm_request_failed"]) {
+      expect(priceAlertDeliveryOutcome({ ...summary, results: [{ token: "one", status: "error", reason }] })).toBe("unknown");
+    }
     expect(priceAlertDeliveryOutcome({ ...summary, results: [{ token: "one", status: "error", reason: "web_push_503" }] })).toBe("retryable");
     expect(priceAlertDeliveryOutcome({ ...summary, results: [{ token: "one", status: "error", reason: "web_push_failed" }] })).toBe("unknown");
   });
