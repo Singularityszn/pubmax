@@ -20,17 +20,18 @@
 // written with dashes and a year in two digits can hold its year first
 // ("20-12-25"), so when it reads both ways it is refused, not read.
 
-import { packFromWords, packHoldsUnreadNumber } from "@/lib/packMaths";
+import { currencySymbol, type PriceCurrency } from "@/lib/formatGbp";
+import { packFromWords, sheetPackCount } from "@/lib/packMaths";
 import { cleanCostLine, costLineKey, PACK_HINT, type CostLineInput } from "@/lib/pubCosts";
 import type { ImportProblem } from "@/lib/pubImport";
-import { readSheetRows, type SheetRow } from "@/lib/sheetText";
+import { readSheetRows, SHEET_SEPARATORS, type SheetRow } from "@/lib/sheetText";
 import { cleanText } from "@/lib/textClean";
 
-export const COST_SHEET_SEPARATORS = ["\t", ",", ";"] as const;
+export const COST_SHEET_SEPARATORS = SHEET_SEPARATORS;
 export type CostSheetSeparator = (typeof COST_SHEET_SEPARATORS)[number];
 /** Rows above the first cost: a title, the headings, a second row of headings. */
 export const COST_SHEET_SKIP_MAX = 10;
-const COLUMN_MAX = 60;
+export const COST_COLUMN_MAX = 60;
 const VAT_PERCENT_MAX = 30;
 /** No part of a line is longer. A longer cell is refused before any pattern reads it. */
 const CELL_MAX = 200;
@@ -75,7 +76,7 @@ export const FIGURES_NEEDED = "Say how your sheet writes one thousand two hundre
 export const VAT_RATE_NEEDED = `Give the VAT rate: a number up to ${VAT_PERCENT_MAX}, such as 20.`;
 export const QUANTITY_NEEDED = "Choose the column that says how many packs, or say the cost is for one pack.";
 
-const isColumn = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value < COLUMN_MAX;
+const isColumn = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value < COST_COLUMN_MAX;
 const isDay = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 /** A rate to one decimal place, up to VAT_PERCENT_MAX. THE ONE LIMIT: the screen reads its box through `vatRate`, which asks this. */
 const isRate = (value: unknown): value is number => typeof value === "number" && value > 0 && value <= VAT_PERCENT_MAX && Number.isInteger(Math.round(value * 1000) / 100);
@@ -153,7 +154,7 @@ const GAPPED = /^[1-9]\d{0,2}(\s\d{3})+$/;
  */
 function readFigure(typed: string, figures: CostSheetAnswers["figures"]): number | null {
   const [group, point] = figures === "comma" ? [".", ","] as const : [",", "."] as const;
-  const [whole = "", parts, more] = typed.trim().replace(/^[£€]\s*|\s*[£€]$/g, "").split(point);
+  const [whole = "", parts, more] = typed.trim().split(point);
   const pounds = GAPPED.test(whole) ? whole.replace(/\s/g, "") : figures !== null && GROUPED[group].test(whole) ? whole.split(group).join("") : whole;
   if (more !== undefined || !/^\d{0,6}$/.test(pounds) || !/^\d{1,4}$/.test(parts ?? "0") || !(pounds || parts)) return null;
   return Number(pounds) * FIGURE_PLACES + Number((parts ?? "").padEnd(4, "0"));
@@ -210,6 +211,11 @@ function readDay(typed: string, today: string): string | null {
 
 const notA = (typed: string, what: string, like: string) => `"${cleanText(typed, SHOWN_MAX)}" is not ${what}. Write it like ${like}.`;
 
+export function unitsInPack(text: string): number | null {
+  const match = IN_PACK.exec(text);
+  return match && Number(match[1]) > 0 ? Number(match[1]) : null;
+}
+
 type RowPack = { words: string; inPack: number | null };
 
 /**
@@ -222,10 +228,9 @@ function readRowPack(written: string, counted: string, hasColumn: boolean): RowP
   const words = packWords(written);
   const pack = packFromWords(words);
   if (!written) return "This row has no pack.";
-  if (!pack || packHoldsUnreadNumber(words)) return `"${cleanText(written, SHOWN_MAX)}" is not a pack we can cost. ${PACK_HINT}`;
-  const own = pack.units > 1 ? pack.units : null;
-  const column = IN_PACK.exec(counted);
-  const given = column && Number(column[1]) >= 1 ? Number(column[1]) : null;
+  const own = sheetPackCount(words);
+  if (!pack || own === "ambiguous") return `"${cleanText(written, SHOWN_MAX)}" is not a pack we can cost. ${PACK_HINT}`;
+  const given = unitsInPack(counted);
   if (hasColumn && counted && given === null) return notA(counted, "a number in a pack", "24");
   if (given !== null && own !== null && given !== own) return `The pack says ${own} and the number in a pack says ${given}.`;
   const stored = given !== null && given > 1 && own === null ? `${given} x ${words}` : words;
@@ -234,11 +239,14 @@ function readRowPack(written: string, counted: string, hasColumn: boolean): RowP
 }
 
 /** The line a row gives for these answers, or the reason it gives none. */
-function readCostRow(cells: readonly string[], answers: CostSheetAnswers, today: string): CostLineInput | string {
+function readCostRow(cells: readonly string[], answers: CostSheetAnswers, today: string, currency: PriceCurrency): CostLineInput | string {
   const { columns } = answers;
   const cell = (column: number | null) => (column === null ? "" : cells[column] ?? "");
   const pack = readRowPack(columns.pack === null ? answers.pack ?? "" : cell(columns.pack), cell(columns.inPack), columns.inPack !== null);
-  const figure = readFigure(cell(columns.cost), answers.figures);
+  const cost = cell(columns.cost);
+  const symbols = cost.match(/[£€]/g);
+  if (symbols && (symbols.length !== 1 || symbols[0] !== currencySymbol(currency))) return `This pub records costs in ${currency}. Check the currency on this row.`;
+  const figure = readFigure(cost.replace(/^[£€]|[£€]$/, ""), answers.figures);
   const quantity = columns.quantity === null ? 1 : readWhole(cell(columns.quantity), answers.figures);
   const day = columns.date === null ? answers.date : readDay(cell(columns.date), today);
   if (!cell(columns.product)) return "This row has no product.";
@@ -273,7 +281,7 @@ export const costSheetLineKey = (line: CostLineInput): string => `${costLineKey(
  * Every row under the first `skip` rows, as a cost line or as a row left out with its reason. The same line twice is one line.
  * `needs` in place of them when a cost or a number of packs holds a comma and no answer says what the comma is.
  */
-export function readCostSheet(text: string, answers: CostSheetAnswers, today: string): CostSheetRead | { needs: string } {
+export function readCostSheet(text: string, answers: CostSheetAnswers, today: string, currency: PriceCurrency = "GBP"): CostSheetRead | { needs: string } {
   const all = readSheetRows(text, answers.separator);
   if (answers.figures === null && holdsCommaFigure(all, answers.skip, [answers.columns.cost, answers.columns.quantity])) return { needs: FIGURES_NEEDED };
   const rows = all.slice(answers.skip);
@@ -285,7 +293,7 @@ export function readCostSheet(text: string, answers: CostSheetAnswers, today: st
     if (lines > 1) refuse(`Rows ${row} to ${row + lines - 1} of your sheet read as one row: a cell in quotes runs over them. Take out the line break, or the quote that never closes.`);
     else if (used.some((column) => (cells[column]?.length ?? 0) > CELL_MAX)) refuse("A cell on this row is too long to read.");
     else {
-      const made = readCostRow(cells, answers, today);
+      const made = readCostRow(cells, answers, today, currency);
       if (typeof made === "string") refuse(made);
       else if (seen.has(costSheetLineKey(made))) refuse("This is on your sheet twice.");
       else {

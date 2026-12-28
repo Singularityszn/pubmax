@@ -47,17 +47,21 @@ const packText = (words: string) => words.trim().toLowerCase().replace(/×/g, "x
 const CASK = /^(pin|firkin|kilderkin)\b/;
 const VOLUME = "ml|cl|ltr|litres?|liters?|l|gallons?|gal";
 const SIZED = new RegExp(`^(?:(\\d{1,3}) ?x ?)?(\\d{1,3}(?:\\.\\d{1,2})?) ?(${VOLUME})\\b(?: ?x ?(\\d{1,3}))?`);
+const COUNT_SUFFIX = new RegExp(`^(?:[.,]\\d|\\s*%|\\s*abv\\b|\\s*(?:${VOLUME})\\b)`);
 const SIZE_OR_STRENGTH = new RegExp(`\\d+(?:\\.\\d+)? ?(?:(?:${VOLUME})\\b|%)`, "g");
 
 /**
- * True when a pack writes a number that `packFromWords` does not read: "330ml bottle x 24", "330ml bottle (24)", "24 x 330ml x 2".
+ * An explicit count, null for none, or ambiguous when a pack writes a number that `packFromWords` does not read: "330ml bottle x 24", "330ml bottle (24)", "24 x 330ml x 2".
  * That number may be a count, so the pack's count is not known. A second size or a strength is no count: "firkin 9 gal", "70cl bottle 40%".
  */
-export function packHoldsUnreadNumber(words: string): boolean {
+export function sheetPackCount(words: string): number | null | "ambiguous" {
   const text = packText(words);
-  const read = CASK.exec(text) ?? SIZED.exec(text);
-  if (read?.[1] && read[4]) return true;
-  return /\d/.test(text.slice(read?.[0].length ?? 0).replace(SIZE_OR_STRENGTH, ""));
+  const read = SIZED.exec(text);
+  const tail = text.slice(read?.[0].length ?? CASK.exec(text)?.[0].length ?? 0);
+  if (read?.[4] && (read[1] || COUNT_SUFFIX.test(tail))) return "ambiguous";
+  if (/\d/.test(tail.replace(SIZE_OR_STRENGTH, ""))) return "ambiguous";
+  const count = read?.[1] ?? read?.[4];
+  return count === undefined ? null : Number(count);
 }
 
 /**

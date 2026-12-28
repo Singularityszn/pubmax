@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
-import CostSheet from "@/components/business/CostSheet";
 import DrinkIngredients from "@/components/business/DrinkIngredients";
 import InvoiceCosts from "@/components/business/InvoiceCosts";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import { Button } from "@/components/ui/button";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { currencyForVenueId, formatMoney, formatMoneyPence, type PriceCurrency } from "@/lib/formatGbp";
@@ -15,6 +15,14 @@ import type { NearbyDrinkPrice } from "@/lib/pubComparison";
 import { discardBody } from "@/lib/responseBody";
 
 import "./costs.css";
+
+const CostSheet = lazyPanel(() => import("@/components/business/CostSheet"), (props, retry) => (
+  <div className="businessActions">
+    <p role="alert">Your sheet did not load.</p>
+    <button type="button" className="businessLink" onClick={retry}>Try again</button>
+    <button type="button" className="businessLink" onClick={() => props.onClose(false)}>Cancel</button>
+  </div>
+), <p role="status">Opening your sheet…</p>);
 
 const SHORT_LIST = 6;
 const NOT_SAVED = "That did not save. Try again.";
@@ -40,9 +48,14 @@ export default function PubMargins({ venueId }: { venueId: string }) {
   const nearby = new Map(around.data?.nearby.map((row) => [row.field, row]));
   const [all, setAll] = useState(false);
   /** The sheet of costs stays open, with what was pasted, while the costs under it are read again. */
-  const [sheet, setSheet] = useState<"shut" | "open" | "closed">("shut");
+  const [sheetOpen, setSheetOpen] = useState(false);
   /** Focus goes back to the link once. A later change that draws the link again leaves focus where the person is. */
-  const backAtLink = useCallback(() => setSheet("shut"), []);
+  const restoreFocus = useRef(false);
+  const sheetLink = useCallback((button: HTMLButtonElement | null) => {
+    if (!button || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    button.focus();
+  }, []);
   const [stale, setStale] = useState<BusinessCosts | null>(null);
   const showDrinks = data?.ready && (data.products.length > 0 || nearby.size > 0 || data.drinks.some((drink) => drink.parts));
   // The row whose change did not save, so the line shows where the operator is looking.
@@ -70,7 +83,7 @@ export default function PubMargins({ venueId }: { venueId: string }) {
   return (
     <section className="businessCosts" aria-labelledby="business-costs">
       <h2 id="business-costs">Profit on each drink</h2>
-      {sheet === "open" ? <CostSheet venueId={venueId} currency={currency} onClose={(changed) => { setSheet("closed"); if (changed) refresh(); }} /> : null}
+      {sheetOpen ? <CostSheet venueId={venueId} currency={currency} onClose={(changed) => { restoreFocus.current = true; setSheetOpen(false); if (changed) refresh(); }} /> : null}
       {failed ? (
         <div className="businessRetry" role="status">
           <p>We could not load your costs just now.</p>
@@ -79,7 +92,7 @@ export default function PubMargins({ venueId }: { venueId: string }) {
       ) : !data || data === stale ? <p role="status">Loading your costs…</p>
         : !data.ready ? <p role="status">Costs are not ready yet.</p> : (
           <>
-            {sheet === "open" ? null : <InvoiceCosts venueId={venueId} currency={currency} onSaved={refresh} onSheet={() => setSheet("open")} fromSheet={sheet === "closed"} onBackAtLink={backAtLink} />}
+            {sheetOpen ? null : <InvoiceCosts venueId={venueId} currency={currency} onSaved={refresh} onSheet={() => setSheetOpen(true)} sheetLink={sheetLink} />}
             {data.products.length > 0 ? (
               <>
                 <DraughtLoss percent={data.draughtLossPercent} vat={VAT_PERCENT[currency]} failed={failedAt === WASTE}

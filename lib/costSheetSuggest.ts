@@ -10,7 +10,7 @@
 // FOR, WHETHER VAT IS IN IT AND WHAT A COMMA IS NEVER START ANSWERED: no heading
 // says them for sure, and "Price inc delivery" is not "Price inc VAT".
 
-import { COST_ROLES, COST_SHEET_SEPARATORS, COST_SHEET_SKIP_MAX, type CostRole, type CostSheetSeparator } from "@/lib/costSheet";
+import { COST_COLUMN_MAX, unitsInPack, COST_ROLES, COST_SHEET_SEPARATORS, COST_SHEET_SKIP_MAX, type CostRole, type CostSheetSeparator } from "@/lib/costSheet";
 import type { CostSheetDraft } from "@/lib/costSheetFlow";
 import { readSheetRows, type SheetRow } from "@/lib/sheetText";
 
@@ -54,7 +54,7 @@ export function suggestCostSheet(text: string, vatPercent: number, split?: CostS
   let skip = most >= 2 ? known.indexOf(most) + 1 : 0;
   const from = Math.max(0, skip - 1);
   while (skip < Math.min(rows.length, COST_SHEET_SKIP_MAX) && !hasDigit(rows[skip]!)) skip += 1;
-  const width = Math.max(0, ...rows.slice(0, skip + 20).map((row) => row.cells.length));
+  const width = Math.min(COST_COLUMN_MAX, Math.max(0, ...rows.slice(0, skip + 20).map((row) => row.cells.length)));
   const heads = rows.slice(from, skip).map((row) => Array.from({ length: width }, (_, column) => labelOf(row.cells[column] ?? "")));
   // A heading merged over several columns sits in the first of them: "Cost" over "Net" and "Gross" names both.
   const under = (at: number, column: number) => heads.slice(at + 1).some((row) => row[column]);
@@ -67,7 +67,7 @@ export function suggestCostSheet(text: string, vatPercent: number, split?: CostS
   }
   // A number in a pack is a bare number. A "Case size" of "24 x 330ml" is the pack.
   const inPack = roles.indexOf("inPack");
-  if (inPack !== -1 && !rows.slice(skip, skip + 20).every((row) => /^\d{0,3}$/.test(row.cells[inPack] ?? ""))) roles[inPack] = roles.includes("pack") ? null : "pack";
+  if (inPack !== -1 && rows.slice(skip, skip + 20).some((row) => row.cells[inPack] && unitsInPack(row.cells[inPack]!) === null)) roles[inPack] = roles.includes("pack") ? null : "pack";
   return { separator, skip, roles, pack: "", supplier: "", date: "", costFor: null, vat: null, vatPercent: String(vatPercent), figures: null };
 }
 

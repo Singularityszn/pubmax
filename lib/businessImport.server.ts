@@ -17,6 +17,7 @@ import "server-only";
 
 import { addCostLines } from "@/lib/businessCosts.server";
 import { cleanCostSheetAnswers, costSheetLineKey, readCostSheet, shownOf, type CostSheetRead } from "@/lib/costSheet";
+import { currencyForVenueId } from "@/lib/formatGbp";
 import { log } from "@/lib/log";
 import { londonDayKey } from "@/lib/londonHour";
 import { reserveRateLimit } from "@/lib/pintDrops";
@@ -117,7 +118,7 @@ const TURN_HELD_MS = 90_000;
  */
 async function hold(key: string, ms: number) {
   const from = Date.now();
-  const held = await reserveRateLimit(key, 1, ms);
+  const held = await reserveRateLimit(key, 1, ms, undefined, { failClosed: true });
   return held && { commit: held.commit, release: async () => Date.now() - from < ms && held.release() };
 }
 
@@ -139,7 +140,9 @@ export async function importCostSheet(venueId: string, accountId: string, text: 
   const shown = (asked.shown && typeof asked.shown === "object" ? asked.shown : {}) as Record<string, unknown>;
   if (typeof asked.key !== "string" || !ATTEMPT_KEY.test(asked.key)) return { needs: "Send a key for this attempt." };
   if (typeof shown.lines !== "number" || typeof shown.pence !== "number") return { needs: "Send how many lines the screen showed, and their sum." };
-  const read = readCostSheet(text, answers, londonDayKey(Date.now()));
+  const today = londonDayKey(Date.now());
+  if (shown.day !== today) return "reads_differently";
+  const read = readCostSheet(text, answers, today, currencyForVenueId(venueId));
   if ("needs" in read) return read;
   if (read.rowCount > IMPORT_ROWS_MAX) return "too_many_rows";
   if (read.lines.length === 0) return "nothing_to_save";
@@ -147,19 +150,20 @@ export async function importCostSheet(venueId: string, accountId: string, text: 
   if (mine.lines !== shown.lines || mine.pence !== shown.pence) return "reads_differently";
   const attempt = await hold(`business-cost-sheet:${venueId}:${asked.key}`, ATTEMPT_HELD_MS);
   if (!attempt) return "attempt_seen";
-  const turn = await hold(`business-cost-sheet-turn:${venueId}`, TURN_HELD_MS);
-  if (!turn) {
-    await attempt.release();
-    return "busy";
-  }
+  let turn;
   let added: number | null;
   try {
+    turn = await hold(`business-cost-sheet-turn:${venueId}`, TURN_HELD_MS);
+    if (!turn) {
+      await attempt.release();
+      return "busy";
+    }
     added = await addCostLines(venueId, accountId, read.lines.map(({ supplier, product, pack, quantity, costPence, invoiceDate }) => ({ supplier, product, pack, quantity, costPence, invoiceDate })), costSheetLineKey);
   } catch (error) {
     await attempt.release();
     throw error;
   } finally {
-    await turn.release();
+    await turn?.release();
   }
   if (added === null) {
     await attempt.release();

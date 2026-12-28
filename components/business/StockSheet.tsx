@@ -2,7 +2,7 @@
 
 import { useEffect, useReducer, useRef, useState } from "react";
 
-import SheetPaste, { readSheetFile } from "@/components/business/SheetPaste";
+import SheetPaste from "@/components/business/SheetPaste";
 import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
@@ -118,19 +118,12 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
     if (asks.current === id) setTyped({});
   }
 
-  async function choose(file: File) {
-    const sheet = await readSheetFile(file);
-    if ("refusal" in sheet) return send({ type: "refused", message: sheet.refusal });
-    setText(sheet.text);
-    void ask(sheet.text, {});
-  }
-
   const shown = flow.phase === "open" || flow.phase === "saved" ? null : flow.shown;
   const read = flow.phase === "saved" ? flow.read : shown?.read;
   if (!read) {
     return (
       <SheetPaste label="Paste your list" placeholder={"Item\tSupplier\tPack\tPar\tIn stock"} text={text} busy={busy} error={flow.phase === "open" ? flow.error : null}
-        onType={setText} onCheck={() => void ask(text, {})} onFile={(file) => void choose(file)} onCancel={() => onClose(false)} />
+        onType={setText} onCheck={(value) => void ask(value, {})} onRefused={(message) => send({ type: "refused", message })} onCancel={() => onClose(false)} />
     );
   }
 

@@ -69,6 +69,32 @@ describe("the answers decide every figure, and no heading does", () => {
     expect(stored("Product,Pack,Cost\nGuinness,11 gal keg,171.00", clean as CostSheetAnswers)).toEqual(["1 x Guinness, 11 gal keg = 17100"]);
   });
 
+  it("uses the pub's currency, refuses mixed symbols and keeps money out of quantities", () => {
+    const text = "Product,Pack,Cost,Qty\nGin,70cl bottle,€10,2\nRum,70cl bottle,£10,2\nAle,330ml can,£10€,2\nCola,330ml can,10,£2";
+    const answers = { ...BASE, columns: { ...BASE.columns, quantity: 3 } };
+    for (const currency of ["GBP", "EUR"] as const) {
+      const read = readCostSheet(text, answers, TODAY, currency);
+      expect("lines" in read && read.lines.map(say)).toEqual([`2 x ${currency === "GBP" ? "Rum" : "Gin"}, 70cl bottle = 2000`]);
+    }
+  });
+
+  it.each(["70cl x 40% ABV", "330ml x 3.5%", "330ml x 24.5", "330ml x 24cl"])("never multiplies a cost by an ambiguous size or strength in %s", (pack) => {
+    expect(stored(`Product,Pack,Cost\nGin,${pack},12.99`, { costFor: "unit" })).toEqual([]);
+  });
+
+  it.each(["330ml x 1", "1 x 330ml"])("uses an explicit one and refuses a conflicting case size in %s", (pack) => {
+    const sheet = `Product,Pack,Cost,Units\nAle,${pack},1.05,24`;
+    expect(stored(sheet, { costFor: "unit", columns: { ...BASE.columns, inPack: 3 } })).toEqual([]);
+    expect(stored(sheet, { costFor: "unit" })).toEqual([`1 x Ale, ${pack} = 105`]);
+  });
+
+  it("stops a wide sheet before showing a cost the server cannot read", () => {
+    const text = "Product,Pack," + ",".repeat(58) + "Cost\nGin,70cl bottle," + ",".repeat(58) + "12.99";
+    const draft = suggestCostSheet(text, 20);
+    expect(draft.roles.length).toBeLessThanOrEqual(60);
+    expect(answersOf({ ...draft, supplier: "Booker", date: "2026-12-03", costFor: "pack", vat: "out" }, text)).toHaveProperty("needs");
+  });
+
   it("works a cost out for one pack or for one single bottle, as the answer says", () => {
     // Qty counts bottles and Unit price is one bottle.
     const bottles = "Product,Pack,Qty,Unit price,Total\nPeroni,24 x 330ml,24,1.05,25.20";
@@ -165,6 +191,7 @@ describe("the answers decide every figure, and no heading does", () => {
     expect(reasons(bare, { costFor: "unit" })).toHaveLength(1);
     // A column of its own writes the number as a number, as "case of 12" or as "24 cans".
     expect(stored("Product,Size,In a case,Cost\nPeroni,330ml,case of 12,12.60\nCola,330ml,24 cans,9.00", { columns })).toEqual(["1 x Peroni, 12 x 330ml = 1260", "1 x Cola, 24 x 330ml = 900"]);
+    expect(suggestCostSheet("Product,Pack,Case size,Cost\nAle,330ml bottle,case of 24,30", 20).roles).toEqual(["product", "pack", "inPack", "cost"]);
     // A "Case size" that holds the pack itself starts as the pack.
     expect(suggestCostSheet("Product,Case size,Cost\nPeroni,24 x 330ml,25.20", 20).roles).toEqual(["product", "pack", "cost"]);
   });

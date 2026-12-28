@@ -1136,12 +1136,13 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   number in a pack comes from its own column, from the count the pack writes
   or, for a pack that names one keg or bottle, is one. A row that gives none
   is left out when the cost is for one single unit. The request also carries
-  `shown`, the count and the sum the screen showed, and the route stores
+  `shown`, the London day, line count and sum of the preview. The route stores
   nothing when its own reading differs. `key` names the attempt.
   `reserveRateLimit` holds it for ten minutes, so the same attempt writes
   once, and a fault before any line is stored gives the key back. A second
   reservation lets one sheet write at a time for a pub, so two sheets at one
-  moment cannot both add a line (`IMPORT_BUSY`). The lines go through
+  moment cannot both add a line (`IMPORT_BUSY`). When a configured shared
+  reservation is unavailable, the import returns 503 before writing. The lines go through
   `addCostLines` into the same private cost lines (0332) as the costs route.
   A line from a sheet is new when the pub holds no line with its day, cost,
   quantity, product, pack and supplier. Only the six parts of a cost line

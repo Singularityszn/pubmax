@@ -2,11 +2,11 @@
 
 import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
 
-import SheetPaste, { readSheetFile } from "@/components/business/SheetPaste";
+import SheetPaste from "@/components/business/SheetPaste";
 import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
-import { COST_ROLES, COST_SHEET_SEPARATORS, COST_SHEET_SKIP_MAX, readCostSheet, shownOf, type CostRole, type CostSheetAnswers, type CostSheetRead, type CostSheetSeparator } from "@/lib/costSheet";
+import { COST_COLUMN_MAX, unitsInPack, COST_ROLES, COST_SHEET_SEPARATORS, COST_SHEET_SKIP_MAX, readCostSheet, shownOf, type CostRole, type CostSheetAnswers, type CostSheetRead, type CostSheetSeparator } from "@/lib/costSheet";
 import { answersFrom, asksFigures, COST_SHEET_OPEN, costLineWords, costsMayHaveChanged, transitionCostSheet, withAnswer, withRole, type CostSheetDraft } from "@/lib/costSheetFlow";
 import { resplitCostSheet, suggestCostSheet } from "@/lib/costSheetSuggest";
 import type { PriceCurrency } from "@/lib/formatGbp";
@@ -229,21 +229,14 @@ export default function CostSheet({ venueId, currency, onClose }: { venueId: str
     if (sheet === null || draft === null) return null;
     const rows = readSheetRows(sheet, draft.separator);
     const answers = answersFrom(draft, rows);
-    const read = "needs" in answers ? null : readCostSheet(sheet, answers, today);
+    const read = "needs" in answers ? null : readCostSheet(sheet, answers, today, currency);
     return { rows, answers, read: read && "lines" in read ? read : null };
-  }, [sheet, draft, today]);
+  }, [sheet, draft, today, currency]);
 
   function open(pasted: string) {
     if (pasted.length > IMPORT_TEXT_MAX) return send({ type: "refused", message: IMPORT_TOO_BIG });
     if (!isSheetText(pasted)) return send({ type: "refused", message: NOT_A_SHEET });
     send({ type: "opened", text: pasted, draft: suggestCostSheet(pasted, VAT_PERCENT[currency]) });
-  }
-
-  async function choose(file: File) {
-    const chosen = await readSheetFile(file);
-    if ("refusal" in chosen) return send({ type: "refused", message: chosen.refusal });
-    setText(chosen.text);
-    open(chosen.text);
   }
 
   async function save() {
@@ -255,11 +248,15 @@ export default function CostSheet({ venueId, currency, onClose }: { venueId: str
     try {
       const response = await authedActionFetch("/api/business/import", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ venueId, kind: "costs", text: flow.text, ...worked.answers, key, shown: shownOf(worked.read.lines) }),
+        body: JSON.stringify({ venueId, kind: "costs", text: flow.text, ...worked.answers, key, shown: { ...shownOf(worked.read.lines), day: today } }),
       }, { requiresIdentity: true });
-      const body = await response.json().catch(() => ({})) as { saved?: ImportSaved };
-      if (response.ok && body.saved) send({ type: "saved", key, saved: body.saved });
-      else send({ type: "failed", key, message: response.ok ? SAVE_NOT_HEARD : errorMessageFrom(body, NOT_SAVED) });
+      const body = await response.json().catch(() => ({})) as { kind?: string; saved?: ImportSaved };
+      const saved = body?.saved;
+      if (response.ok && body?.kind === "costs" && saved && saved.unfinished === false
+        && [saved.added, saved.alreadyThere].every((n) => Number.isSafeInteger(n) && n >= 0)
+        && saved.added + saved.alreadyThere === worked.read.lines.length && saved.refused === worked.read.problems.length) {
+        send({ type: "saved", key, saved });
+      } else send({ type: "failed", key, message: response.ok ? SAVE_NOT_HEARD : errorMessageFrom(body, NOT_SAVED) });
     } catch {
       send({ type: "failed", key, message: SAVE_NOT_HEARD });
     }
@@ -270,7 +267,7 @@ export default function CostSheet({ venueId, currency, onClose }: { venueId: str
   if (flow.phase === "open") {
     return (
       <SheetPaste label="Paste your costs" placeholder={"Product\tPack\tCost"} text={text} busy={false} error={flow.error}
-        onType={setText} onCheck={() => open(text)} onFile={(file) => void choose(file)} onCancel={() => onClose(false)} />
+        onType={setText} onCheck={open} onRefused={(message) => send({ type: "refused", message })} onCancel={() => onClose(false)} />
     );
   }
   if (flow.phase === "saved") {
@@ -298,7 +295,7 @@ export default function CostSheet({ venueId, currency, onClose }: { venueId: str
   // A pack as it will be stored, for the example beside "One pack": the number in a pack goes in front of a size that has none.
   const packs = rows.slice(draft.skip).map((row) => {
     const pack = packColumn === -1 ? draft.pack.trim() : row.cells[packColumn] ?? "";
-    const inPack = /^\d{1,3}$/.test(row.cells[inPackColumn] ?? "") ? Number(row.cells[inPackColumn]) : 1;
+    const inPack = unitsInPack(row.cells[inPackColumn] ?? "") ?? 1;
     return pack && inPack > 1 && packFromWords(pack)?.units === 1 ? `${inPack} x ${pack}` : pack;
   }).filter(Boolean);
   const written = new Map(rows.map((row) => [row.row, row.cells[costColumn] ?? ""]));
@@ -318,6 +315,7 @@ export default function CostSheet({ venueId, currency, onClose }: { venueId: str
     <div className="businessCostSheet">
       <h3 ref={head} tabIndex={-1}>What each column holds</h3>
       {/* Other cells are other columns, so the starting values are read again. What was typed stays. */}
+      {rows.some((row) => row.cells.length > COST_COLUMN_MAX) ? <p>Only the first {COST_COLUMN_MAX} columns are available. Move any columns you need to the left.</p> : null}
       <Columns rows={rows} draft={draft} saving={saving} answer={answer}
         onRole={(column, role) => send({ type: "answered", draft: withRole(draft, column, role) })}
         onSplit={(separator) => send({ type: "answered", draft: resplitCostSheet(flow.text, VAT_PERCENT[currency], separator, draft) })} />

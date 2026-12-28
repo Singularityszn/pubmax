@@ -10,7 +10,7 @@
 //   `separator`, `skip` (rows above the first cost), `columns` { product, cost, pack | null, inPack | null, supplier | null, quantity | null, date | null } by position,
 //   `pack`, `supplier` and `date` for every row when the sheet has no such column, `costFor` "pack" | "unit" | "row" ("row" needs a quantity column),
 //   `vat` "out" | "in" with `vatPercent`, and `figures` "point" | "comma" when a cost or a quantity holds a comma: 1,200.50 or 1.200,50.
-//   `key` names the attempt: the same key writes once (409 ATTEMPT_SEEN on a repeat). `shown` is { lines, pence } as the screen showed them:
+//   `key` names the attempt: the same key writes once (409 ATTEMPT_SEEN on a repeat). `shown` is { day, lines, pence } as the screen showed them:
 //   when the server works out other lines it stores nothing (409 IMPORT_CHANGED). The screen shows the lines from the same function, lib/costSheet.ts.
 //   One sheet is written at a time for a pub: a second one at the same moment answers 409 IMPORT_BUSY, stores nothing and may go again with its key.
 //   `maxDuration` is the longest a write can run. A pub's turn is held for longer (TURN_HELD_MS in lib/businessImport.server.ts), so raise both together.
