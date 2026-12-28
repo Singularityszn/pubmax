@@ -31,7 +31,7 @@ import { admin, createDualBackendStore, isMissingDatabaseFunction, missingTables
 
 type StockChange = "saved" | "missing" | "duplicate";
 type StockCountOptions = {
-  /** The newest move the caller read for the line. When the line has a later one that is not a sale, the count is "stale". A sale never makes a count stale: a busy line has one after each drink. */
+  /** The newest move the caller read for the line. When the line has a later one that is not a sale, the count is "stale". Sales block a first count from a sheet, but never a manual count. */
   seen?: number;
   /** Save only a first count. A line that already has a count is "counted" and nothing changes. */
   ifNeverCounted?: boolean;
@@ -42,7 +42,7 @@ type StockCountOptions = {
    */
   attempt?: string;
 };
-/** The line's newest move after the count, or why nothing was saved: no such line, a later move than `seen` that is not a sale, or a count it already had. */
+/** The line's newest move after the count, or why nothing was saved: no such line, a conflicting move after `seen`, or a count it already had. */
 type StockCounted = { lastMove: number } | "missing" | "stale" | "counted";
 
 export type PubStockStore = {
@@ -64,8 +64,8 @@ export type PubStockStore = {
    * holds, booked now or on an earlier try. A move leaves with its line, or when the line becomes another product or pack.
    */
   move(venueId: string, accountId: string, moves: readonly StockMove[]): Promise<number>;
-  /** A line's moves, newest first. The caller has checked that the pub reads the line. */
-  moves(lineId: string, limit: number): Promise<StockMoveRecord[]>;
+  /** A line's newest moves for the screen, or all its moves through the snapshot the pub read for export. */
+  moves(lineId: string, limit: number | { through: number }): Promise<StockMoveRecord[]>;
 };
 
 const missingTable = missingTables("pub_stock_lines", "pub_stock_moves");
@@ -82,10 +82,9 @@ let held: Held[] = [];
 let heldMoves: HeldMove[] = [];
 let lastSeq = 0;
 
-async function seenLines(venueId: string): Promise<Held[]> {
-  const { ids, writers } = await pubRows(venueId);
-  return held.filter((row) => ids.includes(row.venueId) && writers.includes(row.writtenBy));
-}
+const seenBy = ({ ids, writers }: Awaited<ReturnType<typeof pubRows>>): Held[] =>
+  held.filter((row) => ids.includes(row.venueId) && writers.includes(row.writtenBy));
+const seenLines = async (venueId: string): Promise<Held[]> => seenBy(await pubRows(venueId));
 async function heldLine(venueId: string, id: string) {
   return (await seenLines(venueId)).find((row) => row.id === id);
 }
@@ -130,7 +129,8 @@ const memoryStore: PubStockStore = {
       .sort(inOrder);
   },
   async add(venueId, accountId, lines) {
-    const seen = await seenLines(venueId);
+    // Read and written in one step, as the database function is: two adds at once never both add a product.
+    const seen = seenBy(await pubRows(venueId));
     let added = 0;
     for (const line of lines) {
       if (seen.length >= STOCK_LINES_MAX) break;
@@ -160,7 +160,7 @@ const memoryStore: PubStockStore = {
     // The same attempt sent again: the first try saved it.
     if (attempt !== undefined && movesOf(id).some((move) => move.key === attempt)) return { lastMove: movesOf(id).at(-1)!.seq };
     if (ifNeverCounted && row.countTenths !== null) return "counted";
-    if (seen !== undefined && movesOf(id).some((move) => move.seq > seen && move.kind !== "sale")) return "stale";
+    if (seen !== undefined && movesOf(id).some((move) => move.seq > seen && (ifNeverCounted || move.kind !== "sale"))) return "stale";
     Object.assign(row, { countTenths, countedAt: new Date().toISOString() });
     return { lastMove: hold(id, { kind: "count", tenths: countTenths, key: attempt ?? null }) };
   },
@@ -187,7 +187,9 @@ const memoryStore: PubStockStore = {
     return kept.length;
   },
   async moves(lineId, limit) {
-    return movesOf(lineId).reverse().slice(0, limit).map(({ id, kind, tenths, orderId, note, at }) => ({ id, kind, tenths, orderId, note, at }));
+    const moves = movesOf(lineId).reverse();
+    const selected = typeof limit === "number" ? moves.slice(0, limit) : moves.filter((move) => move.seq <= limit.through);
+    return selected.map(({ id, kind, tenths, orderId, note, at }) => ({ id, kind, tenths, orderId, note, at }));
   },
 };
 
@@ -258,7 +260,7 @@ const durableStore: PubStockStore = {
       ...(seen === undefined ? {} : { p_seen: seen }), ...(ifNeverCounted ? { p_only_uncounted: true } : {}),
       ...(attempt === undefined ? {} : { p_key: attempt }),
     });
-    // The line's newest move comes back, which is the new count or, for an attempt sent again, whatever came since: nothing when the pub reads no such line of that product and pack, 0 when the line moved after `seen` by more than sales, -1 when it had a count.
+    // The line's newest move comes back, which is the new count or, for an attempt sent again, whatever came since: nothing when the pub reads no such line of that product and pack, 0 when the line had a conflicting move after `seen`, -1 when it had a count.
     if (!error) return typeof data !== "number" ? "missing" : data === 0 ? "stale" : data < 0 ? "counted" : { lastMove: data };
     if (!isMissingDatabaseFunction(error)) throw new Error(error.message);
     // Before 0344 there is no record of moves to add to, and the count still saves. After 0344 the table refuses a
@@ -289,9 +291,11 @@ const durableStore: PubStockStore = {
     return typeof data === "number" ? data : 0;
   },
   async moves(lineId, limit) {
-    return rows(await admin().from("pub_stock_moves").select("id,kind,tenths,order_id,note,created_at").eq("line_id", lineId)
-      .order("seq", { ascending: false }).limit(limit))
-      .map((row) => ({ id: row.id, kind: row.kind as StockMoveKind, tenths: Number(row.tenths), orderId: row.order_id, note: row.note, at: row.created_at }));
+    const newest = () => admin().from("pub_stock_moves").select("id,kind,tenths,order_id,note,created_at")
+      .eq("line_id", lineId).order("seq", { ascending: false });
+    const moves = typeof limit === "number" ? rows(await newest().limit(limit))
+      : await everyRow((from, to) => newest().lte("seq", limit.through).range(from, to));
+    return moves.map((row) => ({ id: row.id, kind: row.kind as StockMoveKind, tenths: Number(row.tenths), orderId: row.order_id, note: row.note, at: row.created_at }));
   },
 };
 
