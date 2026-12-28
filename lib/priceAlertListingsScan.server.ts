@@ -120,10 +120,15 @@ export async function scanListedPriceAlerts(requestStartedAt: number = Date.now(
     }
 
     const enabledAt = await store.earliestEnabledAt();
-    const earliest = enabledAt === null ? Infinity : Date.parse(enabledAt);
+    const earliest = enabledAt === null ? null : Date.parse(enabledAt);
     let firstSeen = new Map<string, string>();
     let timestampEnd = eventOffset;
     while (eventOffset < ids.length && Date.now() < deadline) {
+      if (earliest === null) {
+        eventOffset = ids.length;
+        recipientCursor = null;
+        break;
+      }
       if (eventOffset >= timestampEnd) {
         const batch = ids.slice(eventOffset, eventOffset + TIMESTAMP_BATCH);
         firstSeen = await snapshots.firstSeen(batch);
