@@ -10,7 +10,7 @@ export type BusinessRead<T> = {
   data: T | null;
   /** When the read that gave `data` began. Zero before the first answer. */
   from: number;
-  /** When the last read ended. Zero before the first. */
+  /** When the last read ended. Zero before the first. Each read that ends gives a later time, also two in one millisecond. */
   at: number;
   failed: boolean;
   /** Read again now. */
@@ -52,7 +52,7 @@ export function useBusinessRead<T>(path: string, everyMs: number | null, behindO
       shown = mine;
       setState((held) => {
         const kept = held.path === path ? held : null;
-        return { path, data: data ?? kept?.data ?? null, from: data === null ? kept?.from ?? 0 : from, at: Date.now(), failed: data === null };
+        return { path, data: data ?? kept?.data ?? null, from: data === null ? kept?.from ?? 0 : from, at: Math.max(Date.now(), held.at + 1), failed: data === null };
       });
     };
     void read();

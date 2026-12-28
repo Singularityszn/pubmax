@@ -14,7 +14,61 @@ export function requestDeploymentSkewCheck(): void {
   window.dispatchEvent(new Event(DEPLOYMENT_SKEW_CHECK_EVENT));
 }
 
+// A pan can refuse many cells. Only a check that could not decide may retry.
+type MapCheck = { phase: "ready"; after: number } | { phase: "checking" } | { phase: "done" };
+let mapCheck: MapCheck = { phase: "ready", after: 0 };
+
+function nextMapCheck(state: MapCheck, event: "ask" | DeploymentSkewRecoveryResult, now: number): MapCheck {
+  if (event === "ask") {
+    return state.phase === "ready" && now >= state.after ? { phase: "checking" } : state;
+  }
+  if (state.phase !== "checking") return state;
+  return event === "unavailable" || event === "deferred"
+    ? { phase: "ready", after: now + 10_000 }
+    : { phase: "done" };
+}
+
+export function requestDeploymentSkewCheckOnce(): void {
+  const next = nextMapCheck(mapCheck, "ask", Date.now());
+  if (next === mapCheck) return;
+  mapCheck = next;
+  requestDeploymentSkewCheck();
+}
+
+export function finishMapDeploymentCheck(result: DeploymentSkewRecoveryResult): void {
+  mapCheck = nextMapCheck(mapCheck, result, Date.now());
+}
+
 const HELD_PAGE_REPLACED_ASK = "pubmax:held-page-replaced";
+const HELD_PAGE_STALE_SAY = "pubmax:held-page-stale";
+const STALE_ANSWER_WAIT_MS = 1000;
+
+/**
+ * Before a reload onto another deployment: tell the service worker that its
+ * held copy of this page must not answer that reload (public/sw-shelf.js).
+ * Without this the reload opens the build it leaves, and the one reload for
+ * the deployment is used up. Resolves on the worker's answer, or after a short
+ * wait, so a worker that does not answer cannot block the reload.
+ */
+function expireHeldPage(waitMs = STALE_ANSWER_WAIT_MS): Promise<void> {
+  const worker = typeof navigator === "undefined" ? null : navigator.serviceWorker?.controller;
+  if (!worker || typeof MessageChannel === "undefined") return Promise.resolve();
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    const timer = setTimeout(done, waitMs);
+    function done() {
+      clearTimeout(timer);
+      port1.close();
+      resolve();
+    }
+    port1.onmessage = done;
+    try {
+      worker.postMessage({ type: HELD_PAGE_STALE_SAY }, [port2]);
+    } catch {
+      done();
+    }
+  });
+}
 
 /**
  * Ask the service worker whether this document, which it may have answered
@@ -94,6 +148,7 @@ export type DeploymentSkewRecoveryInput = {
 };
 
 type DirtyControl = {
+  id?: string;
   tagName?: string;
   type?: string;
   value?: string;
@@ -107,7 +162,7 @@ type DirtyControl = {
   textContent?: string | null;
 };
 
-type DirtyDocument = Pick<Document, "querySelectorAll">;
+type DirtyDocument = Pick<Document, "querySelectorAll"> & { location?: Pick<Location, "search"> };
 
 /**
  * Return true when a user-editable browser control no longer matches its
@@ -135,6 +190,13 @@ export function hasUnsavedUserInput(documentTarget: DirtyDocument): boolean {
       if (type === "file") return Boolean(control.files?.length);
       // A slider or a colour always holds a value, so only its change counts.
       if (type === "range" || type === "color") return control.value !== control.defaultValue;
+      // The map writes q after a debounce. Other searches only live in memory.
+      if (type === "search" && (control.id === "mapSearchInput" || control.id === "mobileMapSearchInput") &&
+          typedFields.has(control)) {
+        const saved = new URLSearchParams(documentTarget.location?.search).get("q")?.trim().slice(0, 80) ?? "";
+        // Only the URL decoder truncates. The field can contain a longer pasted search.
+        return (control.value ?? "").trim() !== saved;
+      }
       return control.value !== control.defaultValue || holdsTypedText(control);
     }
     if (tagName === "textarea") {
@@ -151,13 +213,9 @@ export function hasUnsavedUserInput(documentTarget: DirtyDocument): boolean {
   });
 }
 
-export function recoverDeploymentSkew({
-  clientDeploymentId,
-  currentDeploymentId,
-  storage,
-  isDirty,
-  reload,
-}: DeploymentSkewRecoveryInput): DeploymentSkewRecoveryResult {
+function reloadDecision({ clientDeploymentId, currentDeploymentId, storage, isDirty }: DeploymentSkewRecoveryInput):
+  | Exclude<DeploymentSkewRecoveryResult, "reloaded">
+  | { storage: DeploymentSkewStorage; guardKey: string } {
   if (!clientDeploymentId || !currentDeploymentId) return "unavailable";
   if (clientDeploymentId === currentDeploymentId) return "same";
   if (!storage) return "unavailable";
@@ -166,15 +224,41 @@ export function recoverDeploymentSkew({
   try {
     if (storage.getItem(guardKey) === "1") return "guarded";
     if (isDirty()) return "deferred";
-    storage.setItem(guardKey, "1");
+    return { storage, guardKey };
+  } catch {
+    return "unavailable";
+  }
+}
+
+export function recoverDeploymentSkew(input: DeploymentSkewRecoveryInput): DeploymentSkewRecoveryResult {
+  const decision = reloadDecision(input);
+  if (typeof decision === "string") return decision;
+  try {
+    decision.storage.setItem(decision.guardKey, "1");
   } catch {
     // A storage failure makes a one-shot guard impossible. Keep the stale tab
     // interactive instead of risking an automatic reload loop.
     return "unavailable";
   }
 
-  reload();
+  input.reload();
   return "reloaded";
+}
+
+/**
+ * The recovery for a page that a service worker may hold. The wait for the
+ * worker comes before the typed-text check, so the check and the reload are
+ * one step and text typed during the wait is kept. The worker is told only
+ * when the recovery would reload.
+ */
+export async function recoverHeldDeploymentSkew(
+  input: DeploymentSkewRecoveryInput,
+  expire: () => Promise<void> = expireHeldPage,
+): Promise<DeploymentSkewRecoveryResult> {
+  const decision = reloadDecision(input);
+  if (typeof decision === "string") return decision;
+  await expire();
+  return recoverDeploymentSkew(input);
 }
 
 export function getClientDeploymentId(): string | null {
