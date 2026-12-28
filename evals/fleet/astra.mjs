@@ -7,7 +7,7 @@ import { createInterface } from "node:readline";
 export const model = "gpt-6.3-astra";
 
 // Each task gets its own Codex process. Never pass an API key, local tools or a project directory.
-export async function ask({ system, instructions, tools, prompt, schema, call, effort }) {
+export async function ask({ system, instructions, tools, prompt, schema, call, effort, maxCalls = 6 }) {
   const cwd = mkdtempSync(join(tmpdir(), "work-"));
   const { HOME, PATH, TMPDIR, CODEX_HOME } = process.env;
   const child = spawn("codex", ["app-server", "--forced-login-method", "chatgpt"], {
@@ -27,8 +27,9 @@ export async function ask({ system, instructions, tools, prompt, schema, call, e
       const { id, result, method, params, error } = JSON.parse(line);
       if (error) throw new Error(error.message);
       if (method === "item/tool/call") {
-        if (params.threadId !== evidence.thread || evidence.calls.length >= 6) throw new Error("Unexpected call");
-        const reply = call(params.tool, params.arguments);
+        if (params.threadId !== evidence.thread) throw new Error("Unexpected session");
+        if (evidence.calls.length >= maxCalls) throw new Error("Exceeded the " + maxCalls + " call limit");
+        const reply = await call(params.tool, params.arguments);
         evidence.calls.push({ tool: params.tool, args: params.arguments, ...reply.record });
         send({ id, result: { success: reply.ok, contentItems: [{ type: "inputText", text: reply.text }] } });
       } else if (method && id != null) {
