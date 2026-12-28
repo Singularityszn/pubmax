@@ -153,7 +153,7 @@ with `gh api repos/Singularityszn/pubmax/rules/branches/main` before sizing the 
 | Group size | at least 1, at most 5 |
 | Wait for a minimum group size | 5 minutes |
 | Grouping strategy | all entries must pass (`ALLGREEN`) |
-| Status check timeout | 120 minutes. An entry can wait for the Mac places while the nightly full suite holds them (captain, 9 Nov 2026). |
+| Status check timeout | 120 minutes. |
 
 Create it with `gh`:
 
@@ -233,8 +233,8 @@ The `MACOS_JOBS` list in `scripts/ci/workflow-runner-policy.mjs` owns the
 macOS exceptions and their reasons. They run on the self-hosted `pubmax-mac` pool
 (see "Self-hosted Mac runners" below):
 
-- The two `performance.yml` jobs. Their route budgets were measured on macOS.
-- `prod-smoke.yml`. It runs once per production deploy.
+- The `Performance budget` job of `performance.yml`. Its route budgets were
+  measured on macOS.
 
 The `PINNED_LINUX` list in the same file owns hosted Ubuntu image pins.
 The layout pins and the nightly full-suite jobs use `ubuntu-24.04` (captain,
@@ -356,8 +356,7 @@ with no `sudo`. So a Mac job:
   the runner OS, architecture and lockfile hash. The Playwright key also
   includes the installed Playwright version. Jobs restore caches on every
   event, but only successful runs on the `main` ref save a cache on a miss.
-  A new lockfile or cache path starts with a cold cache. The nightly browser
-  run on `main` warms the Mac caches. The small Tavily cursor is
+  A new lockfile or cache path starts with a cold cache. The small Tavily cursor is
   state rather than a dependency cache. Its scheduled and manual runs keep
   saving it to prevent repeated paid searches.
 - **Installs Node with `actions/setup-node`** before any step that runs
@@ -801,7 +800,7 @@ PRs skip the unit matrix and browser jobs before they reserve runners. The
 four required checks still report. The other jobs skip individual steps by
 scope. `npm run lint:workflows` holds which jobs and steps run.
 
-The macOS layout pins also skip whole to avoid holding a runner (owner decision, 17 Oct 2026). A job that starts only to skip its steps still holds a runner. Before the Mac pool migration, three layout shards per pull request filled the hosted macOS queue. Docs-only pull requests waited up to 53 minutes for a job that then ran for 1 minute. In `e2e.yml` one Linux job, `Change scope`, runs the classifiers. `Browser layout pins (1/3)`, `(2/3)` and `(3/3)` are three named jobs that need it. When `Change scope` succeeds and `Classify the layout change` outputs `none`, GitHub skips all three jobs without starting a runner. If `Change scope` fails, the layout jobs run for events eligible under [The required checks and the merge queue](#the-required-checks-and-the-merge-queue). This preserves layout checks when classification fails, because a skipped job passes its summary. The three jobs share one step list through a YAML anchor and differ only in `LAYOUT_SHARD`.
+The layout pins also skip whole to avoid holding a runner (owner decision, 17 Oct 2026). A job that starts only to skip its steps still holds a runner. Before the Mac pool migration, three layout shards per pull request filled the hosted macOS queue. Docs-only pull requests waited up to 53 minutes for a job that then ran for 1 minute. In `e2e.yml` one Linux job, `Change scope`, runs the classifiers. `Browser layout pins (1/3)`, `(2/3)` and `(3/3)` are three named jobs that need it. When `Change scope` succeeds and `Classify the layout change` outputs `none`, GitHub skips all three jobs without starting a runner. If `Change scope` fails, the layout jobs run for events eligible under [The required checks and the merge queue](#the-required-checks-and-the-merge-queue). This preserves layout checks when classification fails, because a skipped job passes its summary. The three jobs share one step list through a YAML anchor and differ only in `LAYOUT_SHARD`.
 
 The layout scope uses a denylist (captain, 23 Oct 2026). A pull request reads `none` only when every changed file belongs to these categories:
 
