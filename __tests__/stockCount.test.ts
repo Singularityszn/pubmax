@@ -210,6 +210,35 @@ const rows: Row[] = [
     events: [tap(), pause, read(porter(null, 0)), tap(), pause, gone],
     sends: [[31, 5], [1, 0]], reads: 0, shows: 1, move: 0, unsaved: true, name2: "Porter",
   },
+
+  // ── A sale during service: the server never refuses a count for a sale ──────
+  // A drink on a tab is a sale on the line, so the line's newest move rises with each drink. The line is newer,
+  // so a read replaces it (rule B). The count on screen is not the line: it stays, with the move it began on.
+  {
+    name: "a sale lands while a count is not saved yet: the count stays, with the move it began on and no message",
+    events: [tap(), read(line(30, 6))],
+    sends: [], shows: 31, move: 6, unsaved: true,
+  },
+  {
+    name: "a sale lands while a count is not sent yet: the count goes once with the move it began on, and it saves",
+    events: [tap(), read(line(30, 6)), pause, saved(line(31, 7))],
+    sends: [[31, 5]], shows: 31, move: 7,
+  },
+  {
+    name: "a sale lands while a count is out: the read changes nothing on screen, and the saved count shows with no message",
+    events: [tap(), pause, read(line(30, 6)), saved(line(31, 7))],
+    sends: [[31, 5]], shows: 31, move: 7,
+  },
+  {
+    name: "sales land while a count is out and taps go on: the next count goes with the move the answer holds",
+    events: [tap(), pause, tap(), read(line(30, 6)), saved(line(31, 8)), saved(line(32, 9))],
+    sends: [[31, 5], [32, 8]], shows: 32, move: 9,
+  },
+  {
+    name: "a delivery still makes a count stale: it is refused once, the line shows the delivery, and nothing goes again",
+    events: [tap(), read(line(50, 6)), pause, refused(line(50, 6)), pause],
+    sends: [[31, 5]], shows: 50, move: 6, says: "Tap again",
+  },
 ];
 
 describe("one line's count on the Stock screen", () => {

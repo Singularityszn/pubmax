@@ -176,7 +176,7 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     expect(pg.sql(append([{ kind: "sale", tenths: -1 }], LATER))).toBe("0");
     expect(pg.sql(append([{ kind: "sale", tenths: -1 }], STAFF, null))).toBe("0");
     for (const refused of [append([{ kind: "delivery", tenths: 0 }]), append([{ kind: "delivery", tenths: -1 }]), append([{ kind: "waste", tenths: 5 }]),
-      append([{ kind: "sale", tenths: 1 }]), append([{ kind: "correction", tenths: 0 }]), append([{ kind: "delivery", tenths: 9991 }]),
+      append([{ kind: "sale", tenths: 0 }]), append([{ kind: "correction", tenths: 0 }]), append([{ kind: "delivery", tenths: 9991 }]),
       append([{ kind: "theft", tenths: -1 }]), append([{ kind: "waste", tenths: -1, order_id: order }]),
       // A move needs a key that names its attempt.
       append([{ kind: "delivery", tenths: 5, key: null }]), append([{ kind: "delivery", tenths: 5, key: "short" }]), append([{ kind: "delivery", tenths: 5, key: "two words here" }]),
@@ -363,10 +363,26 @@ describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
     // The new product takes its own count and delivery. The old product's delivery is not in its figure.
     expect(Number(pg.sql(count(line, 5)))).toBeGreaterThan(0);
     expect(pg.sql(append([{ line_id: line, line_key: "porter|11 gal keg", kind: "delivery", tenths: 10 }]))).toBe("1");
-    expect(pg.sql(asServiceRole(`select h.count_tenths || ':' || trim_scale(h.moved) from public.pub_stock_moved(array['${PUB}'], array['${STAFF}']::uuid[]) h where h.line_id = '${line}'`))).toBe("5:10");
+    const porter = () => pg.sql(asServiceRole(`select h.count_tenths || ':' || trim_scale(h.moved) from public.pub_stock_moved(array['${PUB}'], array['${STAFF}']::uuid[]) h where h.line_id = '${line}'`));
+    expect(porter()).toBe("5:10");
+    /** The newest move a screen read now. */
+    const read = Number(pg.sql(`select max(seq) from public.pub_stock_moves where line_id = '${line}'`));
     // 200 pints from this keg, each the exact pour of 0.113636 tenths. The sum keeps every one. At three decimals each was 0.114 and the sum 22.8.
     expect(pg.sql(append(Array.from({ length: 200 }, (_, pint) => ({ line_id: line, line_key: "porter|11 gal keg", kind: "sale", tenths: -0.113636, key: `tab:0044:${pint}` }))))).toBe("200");
-    expect(pg.sql(asServiceRole(`select h.count_tenths || ':' || trim_scale(h.moved) from public.pub_stock_moved(array['${PUB}'], array['${STAFF}']::uuid[]) h where h.line_id = '${line}'`))).toBe("5:-12.7272");
+    expect(porter()).toBe("5:-12.7272");
+    // A SALE ABOVE ZERO IS A RETURNED SALE: a pint comes off a tab and goes back on the line. A sale of nothing is refused above.
+    expect(pg.sql(append([{ line_id: line, line_key: "porter|11 gal keg", kind: "sale", tenths: 0.113636, key: "tab:0044:0:off" }]))).toBe("1");
+    expect(porter()).toBe("5:-12.613564");
+    // A SALE DOES NOT MAKE A COUNT STALE. The screen read the line 201 sales ago, and its count saves over them.
+    const counted = Number(pg.sql(count(line, 9, STAFF, [STAFF], read)));
+    expect(counted).toBeGreaterThan(read + 201);
+    expect(porter()).toBe("9:0");
+    // A delivery still does: a count that names the move before it is refused, with a sale after it or without.
+    expect(pg.sql(append([{ line_id: line, line_key: "porter|11 gal keg", kind: "delivery", tenths: 10 }, { line_id: line, line_key: "porter|11 gal keg", kind: "sale", tenths: -0.113636, key: "tab:0045:0" }]))).toBe("2");
+    expect(pg.sql(count(line, 8, STAFF, [STAFF], counted))).toBe("0");
+    expect(porter()).toBe("9:9.886364");
+    // Waste never adds and a delivery never takes away, as before.
+    expect((await pg.attempt(append([{ line_id: line, line_key: "porter|11 gal keg", kind: "waste", tenths: 5 }]))).ok).toBe(false);
     // Removing a line removes its moves and no other line's.
     pg.sql(asServiceRole(`delete from public.pub_stock_lines where id = '${line}'`));
     expect(pg.sql("select count(*) from public.pub_stock_moves")).toBe(others);

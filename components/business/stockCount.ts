@@ -13,6 +13,10 @@
 //    and pack, and a newest move that is not lower. An answer or a read that
 //    comes late changes nothing. A line that became another product starts
 //    its moves again, so the rule holds for one product and pack at a time.
+//    A drink on a tab is a sale on the line, so in service a line's newest
+//    move rises often and a read replaces the line. The count on screen is not
+//    the line: it stays, with the move it began on. The server never refuses a
+//    count for a sale, so that count saves.
 // C. A failed read is not an event here. It changes no line, no count that is
 //    not saved and no "Retry".
 
@@ -49,7 +53,7 @@ export type CountEvent =
   | { type: "open" }
   /** 200 to the request that is out, with the line as it is now. */
   | { type: "saved"; line: StockLine | null }
-  /** 409 to the request that is out: the line moved after `seen`. The line is as it is now. */
+  /** 409 to the request that is out: the line moved after `seen`, by more than sales. The line is as it is now. */
   | { type: "refused"; line: StockLine | null }
   /** 400 to the request that is out: the line is another product or pack now, or it left the list. */
   | { type: "gone" }

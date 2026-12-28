@@ -77,8 +77,8 @@ export async function recordStockMove(venueId: string, accountId: string, lineId
 
 /**
  * Saves a count. `key` is the product and pack the screen counted: a line that is another product or pack now is
- * "missing". `seen` is the newest move the screen read for the line: when the line has moved since, nothing is
- * saved and the line as it is now comes back as `stale`. The store's "counted" answers only a caller that asks for a
+ * "missing". `seen` is the newest move the screen read for the line: when the line has moved since by anything but a
+ * sale, nothing is saved and the line as it is now comes back as `stale`. The store's "counted" answers only a caller that asks for a
  * first count, as the sheet import does. It also saved nothing, so it reads here as `stale` too.
  *
  * EVERY ANSWER BUT "missing" HOLDS THE LINE AS IT IS NOW, read after the write. The screen shows that line and

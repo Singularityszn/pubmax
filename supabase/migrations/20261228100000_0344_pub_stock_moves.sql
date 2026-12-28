@@ -51,7 +51,11 @@ create trigger pub_stock_lines_count_guard before update on public.pub_stock_lin
   for each row execute function public.pub_stock_line_count_guard();
 
 -- `tenths` is packs in tenths. For a count it is the amount counted. For the
--- rest it is the change: a delivery adds, waste and a sale take away.
+-- rest it is the change: a delivery adds and waste takes away. A sale takes
+-- away, and A SALE ABOVE ZERO IS A RETURNED SALE: a drink that came off a tab
+-- goes back on its line as a sale, not as a correction. So every move a tab
+-- makes is a sale, and a correction is a person's own. A correction is either
+-- sign too. No route books a sale: the hand route takes a delivery and waste.
 -- A MOVE HOLDS SIX DECIMALS. A sale is the exact pour, a part of a tenth: one
 -- pint is 0.113636 tenths of an 11 gallon keg. At three decimals each pint
 -- would book 0.114, and 200 of them drift by more than half a pint. A count,
@@ -74,7 +78,7 @@ create table public.pub_stock_moves (
   note text check (char_length(note) between 1 and 120),
   key text check (key ~ '^[A-Za-z0-9:._-]{8,120}$'),
   created_at timestamptz not null default now(),
-  check (case kind when 'count' then tenths >= 0 when 'delivery' then tenths > 0 when 'correction' then tenths <> 0 else tenths < 0 end),
+  check (case kind when 'count' then tenths >= 0 when 'delivery' then tenths > 0 when 'waste' then tenths < 0 else tenths <> 0 end),
   check (order_id is null or kind = 'delivery'),
   check (kind = 'count' or key is not null),
   check (case when order_id is null then key is null or key not like 'order:%' else key = 'order:' || order_id::text end)
@@ -115,8 +119,13 @@ create trigger pub_stock_lines_key_changed after update on public.pub_stock_line
 -- `p_only_uncounted` saves the count only when the line has none: a line that
 -- already has a count changes nothing, gets no move, and -1 comes back.
 -- `p_seen` is the last move the caller read for the line: when a later move
--- exists the count is not saved and 0 comes back, so a count made on an old
--- screen cannot drop a delivery.
+-- that is not a sale exists the count is not saved and 0 comes back, so a
+-- count made on an old screen cannot drop a delivery.
+-- A SALE DOES NOT MAKE A COUNT STALE. Every drink on a tab is a sale on its
+-- line, so on a busy line a move lands after each drink, and a count that a
+-- sale refused could never be saved during service. A count is what the
+-- person saw in the cellar: it books over the sales before it, as any count
+-- does. A returned sale is a sale, so it does not make a count stale either.
 -- ONE LINE CHANGES ONE REQUEST AT A TIME: every function that adds a move
 -- locks the line's row first. So a count reads every move that was saved
 -- before it, whatever list of the pub's ids the caller sent.
@@ -141,7 +150,7 @@ begin
   if p_only_uncounted and v_counted then
     return -1;
   end if;
-  if p_seen is not null and exists (select 1 from public.pub_stock_moves m where m.line_id = p_line_id and m.seq > p_seen) then
+  if p_seen is not null and exists (select 1 from public.pub_stock_moves m where m.line_id = p_line_id and m.seq > p_seen and m.kind <> 'sale') then
     return 0;
   end if;
   insert into public.pub_stock_moves (line_id, written_by, kind, tenths)
