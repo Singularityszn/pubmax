@@ -15,7 +15,7 @@
 // A change names the revision it read. When another phone changed the tab first, or the tab is no longer
 // open, the answer is 409 TAB_CHANGED with the tab as it stands in `details.tab`, and nothing is written.
 // The phone then sends the same change with the same key at the revision it was handed.
-// A tab names a place, never a drinker. No route here takes a payment.
+// A tab's label is free text for a place in the pub, and a tab has no field for a drinker. No route here takes a payment.
 // STOCK LEAVES WITH THE DRINK. A round that is saved takes its pour from the pub's stock in the same write, and a
 // drink that comes off or a void puts back what it booked (lib/businessTabs.server.ts). A close and a read book nothing.
 // Before migration 0345 is applied a read answers `ready: false` and a write answers 503 TABS_NOT_READY.
