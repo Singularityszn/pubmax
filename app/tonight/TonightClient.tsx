@@ -210,11 +210,11 @@ function latestShows(rows: WhatsOnRow[]) {
   return Array.from(shows.values());
 }
 
-function nightsView({ status, crewError }: ReturnType<typeof useVibesNights>, { full, past }: { full: boolean; past: boolean }, count: { shown: number; waited: number; walks: number }) {
+function nightsView({ status, crewError }: ReturnType<typeof useVibesNights>, { full, past }: { full: boolean; past: boolean }, count: { shown: number; hold: boolean; walks: number }) {
   const signedOut = status === "signed-out";
   const loading = status === "loading";
   // Nothing says this viewer has nights, so the walk opens the page while the session answers.
-  const early = loading && !full && !past && count.walks > 0 && !count.waited;
+  const early = loading && !full && !past && count.walks > 0 && !count.hold;
   const featured = !past && ((loading && !early) || count.shown > 0);
   const failed = status === "error" || crewError;
   const showStart = !past && !featured && !failed && (!loading || early);
@@ -258,7 +258,9 @@ function YourNights({ nights, full, past, now, mates, destination, walks }: {
   const visibleNights = full ? nights.nights : nights.nights.slice(0, 3);
   const list = useRef<HTMLUListElement>(null);
   const wait = useNightsWait(`${full ? "all" : "top"}:${past ? "past" : "upcoming"}`, nights.status, visibleNights.length, list);
-  const { signedOut, loading, early, featured, failed, showStart } = nightsView(nights, { full, past }, { shown: visibleNights.length, waited: wait.count, walks: walks.length });
+  const { signedIn } = useViewerSession();
+  const hold = wait.count > 0 || (signedIn && !wait.knownEmpty);
+  const { signedOut, loading, early, featured, failed, showStart } = nightsView(nights, { full, past }, { shown: visibleNights.length, hold, walks: walks.length });
   const emptyLine = "No past nights here yet. The next one’s yours to plan.";
   return (
     <section aria-labelledby="vibes-nights-title" className="vibesNights" data-early={early ? "" : undefined}>
@@ -279,7 +281,7 @@ function YourNights({ nights, full, past, now, mates, destination, walks }: {
           {nights.status === "error" ? "Couldn’t load your nights." : "Couldn’t check your crews."} <Button variant="ghost" onClick={nights.retry}>Try again</Button>
         </p>
       ) : null}
-      {showStart || (!full && !past) ? <VibesWalks walks={walks} primary={showStart} /> : null}
+      {showStart || (!full && !past && (!loading || wait.count > 0)) ? <VibesWalks walks={walks} primary={showStart} /> : null}
       {showStart && walks.length ? <FirstNight destination={destination} signedOut={signedOut} underWalk held={early} /> : null}
       {full ? <Link<string> className="vibesBack" href={vibesHref} prefetch={false}>Back to Vibes</Link> : null}
     </section>
@@ -396,7 +398,8 @@ function useTonightCategory() {
   return { selected, setSelected, filteredOffers: selected === "deal" && Boolean(search?.get("offerFilter")) };
 }
 
-export default function TonightClient({ city, to, place, initialListings, zoneIndex = null, walks = [], full = false, past = false }: {
+export default function TonightClient({ opening, city, to, place, initialListings, zoneIndex = null, walks = [], full = false, past = false }: {
+  opening?: React.ReactNode;
   place?: UkPlaceMapArrival | null;
   city?: string | null;
   to?: string | null;
@@ -452,6 +455,7 @@ export default function TonightClient({ city, to, place, initialListings, zoneIn
     <SiteNav active="tonight" />
     <h1 className="sr-only">Vibes</h1>
     <div className="vibesLayout">
+      {opening}
       <YourNights nights={nights} full={full} past={past} now={now} mates={mates} destination={destination} walks={walksFor(destination, walks)} />
       {initialListings?.hostEnabled && <div className="vibesHostedLink"><Button asChild variant="secondary">
         <Link prefetch={false} href="/tonight?gather=all">Host or join an event</Link>

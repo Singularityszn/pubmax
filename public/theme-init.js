@@ -217,24 +217,3 @@
     document.documentElement.dataset.faceHold = "on";
   } catch {}
 })();
-
-(function () {
-  // Vibes opens on its walk. This browser may know more: the nights it showed last time keep their
-  // room, a signed-in visit with none drops the sign-in line, and one that cannot tell keeps the wait.
-  // That is a session with no visit settled yet, or a chosen place that has its own start
-  // (app/tonight/vibesWalks.css).
-  try {
-    if (window.location.pathname !== "/tonight") return;
-    var root = document.documentElement;
-    var read = function (key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
-    var wait = read("pubmax:vibes-nights-wait")?.["top:upcoming"];
-    var area = read("pubmax:map-chosen-area:v1");
-    var session = function () {
-      for (var at = 0; at < localStorage.length; at++) if (/^sb-.+-auth-token$/.test(localStorage.key(at))) return true;
-    };
-    if (wait?.count > 0 && wait.height > 0) root.style.setProperty("--vibes-nights-hold", wait.height + "px");
-    if ((area?.kind ? area.kind !== "near-me" && (area.kind !== "city" || area.cityId !== "london")
-      : localStorage.getItem("pubmax:destination-intent:v1")) || (!wait && session())) root.dataset.vibesHold = "wait";
-    else if (wait) root.dataset.vibesHold = wait.count > 0 ? "nights" : "in";
-  } catch {}
-})();

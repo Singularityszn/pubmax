@@ -18,17 +18,17 @@ function walkLine({ stops, walkMinutes }: VibesWalk): string {
   return [`${stops.length} pubs`, walkMinutes === null ? null : `${walkMinutes} min walk`, `${total} for ${stops.length} pints`].filter(Boolean).join(" · ");
 }
 
-function Photo({ url, name, poster = false, priority = false }: { url: string | null; name: string; poster?: boolean; priority?: boolean }) {
-  return <VenueImage sources={[{ url, provenance: "chain" }]} alt={poster ? name : ""} credit="icon" fill frame="cover" fit="cover" priority={priority}
+function Photo({ url, name, poster = false }: { url: string | null; name: string; poster?: boolean }) {
+  return <VenueImage sources={[{ url, provenance: "chain" }]} alt={poster ? name : ""} credit="icon" fill frame="cover" fit="cover"
     sizes={poster ? "(max-width: 767px) 100vw, 540px" : "56px"} maxWidth={poster ? 1080 : 384} unavailableFallback={<span />} />;
 }
 
-function Walk({ walk, primary, opening }: { walk: VibesWalk; primary: boolean; opening: boolean }) {
+function Walk({ walk, primary }: { walk: VibesWalk; primary: boolean }) {
   const first = walk.stops[0];
   if (!first) return null;
   return <div className="vibesWalk">
     <div className="vibesWalkPoster">
-      <Photo url={first.imageUrl} name={first.name} poster priority={opening} />
+      <Photo url={first.imageUrl} name={first.name} poster />
       <div className="vibesWalkWords">
         <p className="vibesWalkArea">{walk.area}</p>
         <h3>{walk.name}</h3>
@@ -64,6 +64,6 @@ export default function VibesWalks({ walks, primary }: { walks: VibesWalk[]; pri
     <div className="vibesWalkTabs" role="radiogroup" aria-label="Pick a night">
       {options.map((option, index) => <ChipChoice key={option.id} variant="category" name={group} value={option.id} defaultChecked={index === 0}>{option.tab}</ChipChoice>)}
     </div>
-    {options.map((walk, index) => <Walk key={walk.id} walk={walk} primary={primary} opening={primary && index === 0} />)}
+    {options.map((walk) => <Walk key={walk.id} walk={walk} primary={primary} />)}
   </div>;
 }

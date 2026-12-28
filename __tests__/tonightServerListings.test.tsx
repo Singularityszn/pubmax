@@ -191,8 +191,9 @@ describe("Tonight's completed server document", () => {
     expect(first.querySelector(".vibesWalkWords h3")?.textContent).toBe("The Strand stroll");
     const picture = first.querySelector(".vibesWalkPoster img");
     expect(picture?.getAttribute("src")).toContain(encodeURIComponent("https://example.com/walk-arms.jpg"));
-    expect(picture?.getAttribute("fetchpriority")).toBe("high");
-    expect(picture?.getAttribute("loading")).not.toBe("lazy");
+    // A saved city can hide the London walk before hydration. Do not preload its hidden photo.
+    expect(picture?.getAttribute("loading")).toBe("lazy");
+    expect(nights("authenticated").querySelector(".vibesWalkPoster")).toBeNull();
     expect(first.textContent).not.toMatch(/sign in/i);
     expect(first.querySelector('[role="tablist"]')).toBeNull();
     expect(nights("signed-out").textContent).toContain("Sign in to see your nights.");
