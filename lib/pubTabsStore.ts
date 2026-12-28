@@ -53,6 +53,22 @@ export const tabsNotReady = (error: unknown): boolean => missingTable(error) || 
 type Held = Tab & { venueId: string; writtenBy: string; openKey: string; changeKeys: string[] };
 let held: Held[] = [];
 
+/** One piece of work at a time for each `name`, as a row lock gives: a second one must not read what the first is about to write. */
+const turns = new Map<string, Promise<unknown>>();
+async function inTurn<T>(name: string, work: () => Promise<T>): Promise<T> {
+  const earlier = turns.get(name);
+  const mine = (async () => {
+    await earlier?.catch(() => {});
+    return work();
+  })();
+  turns.set(name, mine);
+  try {
+    return await mine;
+  } finally {
+    if (turns.get(name) === mine) turns.delete(name);
+  }
+}
+
 async function seenTabs(venueId: string): Promise<Held[]> {
   const { ids, writers } = await pubRows(venueId);
   return held.filter((row) => ids.includes(row.venueId) && writers.includes(row.writtenBy));
@@ -66,7 +82,8 @@ const memoryStore: PubTabsStore = {
       .filter((row) => row.status === "open" || (row.status === "closed" && row.closedAt! >= since))
       .map(shown);
   },
-  async open(venueId, accountId, label, key) {
+  // The pub's opens take turns, as `open_pub_tab` locks the pub: an attempt sent twice at one instant opens one tab, and two cannot pass the limit together.
+  open: (venueId, accountId, label, key) => inTurn(`open:${venueId}`, async () => {
     const seen = await seenTabs(venueId);
     const opened = seen.find((row) => row.openKey === key);
     if (opened) return shown(opened);
@@ -77,7 +94,7 @@ const memoryStore: PubTabsStore = {
     };
     held.push(row);
     return shown(row);
-  },
+  }),
   async change(venueId, id, revision, key, next) {
     const row = (await seenTabs(venueId)).find((other) => other.id === id);
     if (!row) return { outcome: "missing" };

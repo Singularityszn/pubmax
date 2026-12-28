@@ -162,8 +162,8 @@ describe("a pub's tabs", () => {
     await verify("staff", PUB);
     // The reply to the open is lost, and the phone asks again with the same key.
     const opening = randomUUID();
-    const first = await send(POST, "POST", { venueId: PUB, key: opening, label: "Table 4" });
-    const second = await send(POST, "POST", { venueId: PUB, key: opening.toUpperCase(), label: "Table 4" });
+    // The phone does not wait for the first reply: both sends are out at the same instant.
+    const [first, second] = await Promise.all([opening, opening.toUpperCase()].map((key) => send(POST, "POST", { venueId: PUB, key, label: "Table 4" })));
     expect([first.status, second.status]).toEqual([201, 201]);
     const seen = (await first.json() as { tab: Tab }).tab;
     expect((await second.json() as { tab: Tab }).tab).toEqual(seen);
