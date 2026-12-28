@@ -262,10 +262,10 @@ export function GuestTools({ event, send, embedded }: Props & { embedded: boolea
         </Button>
       </>}
     </div>}
-    {!event.roster && (me.status === "confirmed" || me.status === "pending") && <details><summary>Change party</summary>
+    {!event.roster && !me.locked && (me.status === "confirmed" || me.status === "pending") && <details><summary>Change party</summary>
       <Register event={event} send={send} embedded={embedded} />
     </details>}
-    {!event.roster && ["confirmed", "pending", "waiting"].includes(me.status) && <Button variant="ghost" onClick={() => {
+    {!event.roster && !me.locked && ["confirmed", "pending", "waiting"].includes(me.status) && <Button variant="ghost" onClick={() => {
       if (window.confirm("Give up your places?")) send({ type: "withdraw" });
     }}>Withdraw</Button>}
   </section>;

@@ -30,6 +30,8 @@ export function splitRoundTab(members: readonly RoundMemberDTO[], spends: readon
     buyer.person.paidPence += spend.totalPence;
     buyer.person.roundsBought++;
     const remainder = spend.totalPence % present.length;
+    // People can leave, so the turn carried over can be past the end of this group.
+    nextPenny %= present.length;
     // Rotate the spare pennies so repeated rounds do not always cost the same person more.
     for (const [index, { person }] of present.entries()) {
       const position = (index - nextPenny + present.length) % present.length;

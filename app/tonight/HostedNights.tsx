@@ -129,7 +129,7 @@ function Dates({ home, club, send, visitor }: { home: OutingHome; club?: string;
         </li>)}</ul>
       </section>}
       {home.subscription && <>
-        <p>Subscribe in your calendar app to see changed and cancelled dates. Stopping revokes this link.</p>
+        <p>Subscribe in your calendar app to see changed and cancelled dates. Stopping revokes this link. The calendar closes when the last event record expires.</p>
         <CopyLink path={feed + "&subscription=" + home.subscription} label="Copy subscription link" />
       </>}
     </section>}
@@ -208,7 +208,7 @@ function OutingScreen({ id, club, embedded, account, partners, user, visitor = f
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
-  const nonce = useRef("");
+  const attempt = useRef<{ fields: string; nonce: string } | null>(null);
   const load = useCallback(async (action: Record<string, unknown> = { type: "read" }) => {
     if (request.current) return;
     const controller = new AbortController();
@@ -217,8 +217,11 @@ function OutingScreen({ id, club, embedded, account, partners, user, visitor = f
     setError("");
     const fragment = new URLSearchParams(location.hash.slice(1));
     const invitation = fragment.get("invitation") ?? "";
-    if (!nonce.current) nonce.current = crypto.randomUUID();
-    const body = id === "new" ? { kind: "create", fields: action, nonce: nonce.current }
+    if (id === "new") {
+      const fields = JSON.stringify(action);
+      if (attempt.current?.fields !== fields) attempt.current = { fields, nonce: crypto.randomUUID() };
+    }
+    const body = id === "new" ? { kind: "create", fields: action, nonce: attempt.current?.nonce }
       : action.type === "publisher" ? { kind: action.type, id, member: action.member, club: action.club }
       : id === "all" && action.type === "revokePublisher" ? { kind: action.type, club, publisher: action.publisher }
       : id === "all" && (action.type === "subscription" || action.type === "publish")

@@ -49,8 +49,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
     saveEdit(next);
     void run();
   };
-  const current = edited ?? initial;
-  const plan = data && (!edited || data.confirmed) ? { ...current, startTime: data.startTime } : current;
+  const plan = edited ?? initial;
   const { stops, drink, costPence, alcoholOptionalLine } = plan;
   const hoursNote = planNewYearHoursNote(plan.startTime);
   const start = planStartWords(plan.startTime);
@@ -58,6 +57,15 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
   const numbered = numberPlanStops(stops);
   const usesPintPrices = planUsesPintPrices(drink);
   const deals = usePlanStopDeals(numbered.map((stop) => stop.venueId).join(","), plan.startTime);
+  // A move can change the pub and directions too. The ballot only carries the time.
+  if (data && (!edited || data.confirmed) && Date.parse(data.startTime) !== Date.parse(plan.startTime)) {
+    return <div className="invite__mat invite__mat--plan">
+      <p role="status">The meeting time has changed. Check the latest Plan before you reply.</p>
+      <button className={buttonVariants({ size: "large", shape: "pill" })} onClick={() => window.location.reload()}>
+        Reload the invitation
+      </button>
+    </div>;
+  }
   const meet = numbered.find((stop) => stop.position === plan.meetingPosition) ?? null;
   const open = numbered.filter((stop) => !stop.closure);
   const calendarStops = numbered.filter((stop) => !stop.shut && (!meet || meet.shut || stop.position >= meet.position));

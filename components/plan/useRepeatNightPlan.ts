@@ -1,5 +1,6 @@
 "use client";
 
+import { trackPlanCreation, type PlanCreationResponse } from "@/lib/planAnalytics";
 import { useCallback, useRef, useState } from "react";
 
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
@@ -121,10 +122,11 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
           headers: { "content-type": "application/json", "idempotency-key": request.key },
           body,
         }, { requiresIdentity: true });
-        const created = await response.json().catch(() => null) as { plan?: { plan?: { id?: unknown } }; memberToken?: unknown } | null;
+        const created = await response.json().catch(() => null) as PlanCreationResponse | null;
         if (signal.aborted) return { ok: false, message: FAILED };
         const id = created?.plan?.plan?.id;
         if (!response.ok || !isPlanId(id) || id === sourceId) return { ok: false, message: errorMessageFrom(created, FAILED) };
+        trackPlanCreation(created?.created, created?.plan?.stops);
         const cancellation = cancelling.get(id);
         const cancelled = cancellation && (await cancellation).ok;
         if (signal.aborted) return { ok: false, message: FAILED };
@@ -166,11 +168,14 @@ export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub
       await restorePlanCapability(planId);
       const current = await readPlan(planId, signal);
       if (!current) return { ok: false, message: offlineOrMessage(NOT_SAVED) };
-      const previous = [held.current.pub, ...held.current.more];
-      // The host has built this night up on its own page. Changing it here could drop their work.
-      if (cancelling.has(planId) || !matchesRepeat(current, planId, {
-        venueIds: previous.map(stop => stop.venueId), startTime: held.current.startTime,
-      })) {
+      const venueIds = [held.current.pub, ...held.current.more].map(stop => stop.venueId);
+      // A time change may have succeeded even if its reply never arrived.
+      if (!cancelling.has(planId) && !next.pub && !next.more && next.startTime
+        && matchesRepeat(current, planId, { venueIds, startTime: next.startTime })) {
+        save(next);
+        return { ok: true };
+      }
+      if (cancelling.has(planId) || !matchesRepeat(current, planId, { venueIds, startTime: held.current.startTime })) {
         return { ok: false, message: "You’ve changed this night since. Open your plan to edit it." };
       }
       const renamed = current.plan.title !== repeatNightTitle(held.current.pub.name);

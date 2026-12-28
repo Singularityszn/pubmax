@@ -1427,6 +1427,13 @@ commit.
 - **Storage:** Migration `0254` adds `deal_prices`, `deal_price_reports` and their report and moderation functions. Browser roles have no table grants or function execution rights. The service-role path handles reads and writes. Missing storage fails rather than selecting memory in production.
 - **Export:** `lib/accountExport.ts` owns the `deals` lane. `listForAccount` verifies ownership using the stored venue ID and the requesting account ID. It exposes no private actor key.
 
+### `app/api/vibes/nights` - hosted events
+
+- **Route and method** `POST app/api/vibes/nights/route.ts`
+- **Boundary** The route rejects cross-site requests and requires JSON. It allows 120 requests per minute per hashed IP in separate event and unsubscribe buckets. In account mode a limiter outage refuses the request. The body limit is 16 KiB for account events except photo uploads, which allow 3 MB.
+- **Authority** The server resolves the account. Public calendar reads can omit it. Private invitations, attendance, host tools, staff scans and subscriber actions check the permitted actor and event. A recipient can unsubscribe with their link while hosting is disabled. Local development and keyless tests can use temporary guest sessions.
+- **Evidence** `accountOutingsMigrationEffective.test.ts`, `hostedOutings.test.ts`, `organiserAudience.test.ts` and `helpers/accountOutingPermissionCases.ts` cover the permissions and state changes.
+
 ### `app/api/vibes/offers` - local timed deals
 
 The public GET requires one known area, destination or city and a UK date in the next seven days. It returns up to 100 recent visible reports with matching hours and public venue details. It accepts no device coordinates. The response excludes owner, actor, moderation and report identifiers. It uses no-store and allows 60 reads per minute per derived reader. This route has no write method.

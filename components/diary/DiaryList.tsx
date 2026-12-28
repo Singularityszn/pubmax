@@ -244,7 +244,7 @@ export function DiaryEntryRow({
     setError(null);
     setNotice(null);
     const remove = takenOff.filter((id) => tags.some((tag) => tag.id === id));
-    const add = withAdd.trim();
+    const add = entry.privateVisit ? "" : withAdd.trim();
     const result = await updateDiaryEntry(entry.id, {
       visitedOn,
       rating,
@@ -264,7 +264,7 @@ export function DiaryEntryRow({
     if (result.tagsSent === false) {
       setNotice("Saved. The tags did not go through, so try them again shortly.");
     }
-    onChanged(result.entry, result.tagsSent === true);
+    onChanged(entry.privateVisit ? { ...result.entry, privateVisit: true } : result.entry, result.tagsSent === true);
   }
 
   function toggleTag(id: string) {
@@ -357,7 +357,7 @@ export function DiaryEntryRow({
               autoComplete="off"
             />
           </label>
-          <fieldset className="diaryWithEdit" data-testid="diary-edit-with">
+          {(!entry.privateVisit || tags.length > 0) && <fieldset className="diaryWithEdit" data-testid="diary-edit-with">
             <legend>Who you were with</legend>
             {tags.length ? (
               <ul className="diaryWithEdit__list">
@@ -383,7 +383,7 @@ export function DiaryEntryRow({
                 })}
               </ul>
             ) : null}
-            <label className="visitReportNoteWrap">
+            {!entry.privateVisit && <label className="visitReportNoteWrap">
               <span>Tag someone on PUBMAXX</span>
               <input
                 className="diaryUsualInput"
@@ -396,8 +396,8 @@ export function DiaryEntryRow({
                 autoComplete="off"
               />
               <small>Tags appear when you save your changes.</small>
-            </label>
-          </fieldset>
+            </label>}
+          </fieldset>}
           <div className="diaryRow__actions">
             <button
               type="button"

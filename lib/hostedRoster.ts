@@ -134,11 +134,12 @@ export function transitionRoster(
     if (role || !validParty(state, action)) return refuse("invalid");
     const { size, standby = false } = action;
     if (typeof standby !== "boolean") return refuse("invalid");
-    if (party?.size === size && (party.status === "confirmed" || (party.status === "pending" && party.standby === standby))) return refuse("unchanged");
+    if (party?.status === "pending" && party.size === size && party.standby === standby) return refuse("unchanged");
     if (!party && state.parties.length >= RSVP_PLAN_CEILING) return refuse("closed");
     if (party && party.status !== "pending" && party.status !== "confirmed") return refuse("closed");
     if (party?.status === "confirmed") {
       if (party.seats.some((s) => s.arrived !== null) || party.problem === "absent") return refuse("closed");
+      if (size === party.size) return refuse("unchanged");
       if (size < party.size) return update({ ...party, size, seats: party.seats.slice(0, size) });
     }
     if (size > remaining + (party?.status === "confirmed" ? party.size : 0) && !standby) return refuse("full");

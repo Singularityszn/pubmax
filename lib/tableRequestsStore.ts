@@ -32,7 +32,7 @@ import {
   type TableRequestOutcome,
 } from "@/lib/tableRequests";
 import { londonDayKey } from "@/lib/londonHour";
-import { keepsArea } from "@/lib/tableHolds";
+import { earliestHoldDay, keepsArea } from "@/lib/tableHolds";
 import {
   admin,
   createDualBackendStore,
@@ -40,12 +40,12 @@ import {
   whereVenueIdIn,
 } from "@/lib/storeBackend";
 import { storedVenueIds } from "@/lib/venueAliases";
-import { venueAreasStore } from "@/lib/venueAreasStore";
+import { memoryAreaVenue } from "@/lib/venueAreasStore";
 
 const TABLE = "table_requests";
 const STORE_TAG = "table-requests";
 
-/** Bounded reads: the operator panel lists at most this many requests. */
+/** The newest requests, plus any older groups still keeping an area. */
 const MAX_TABLE_REQUEST_ROWS = 50;
 /** The account export's read of the requester's own rows, at most. */
 const MAX_OWNER_ROWS = 200;
@@ -82,10 +82,14 @@ function byNewest(left: TableRequest, right: TableRequest): number {
 // ── Memory ───────────────────────────────────────────────────────────────────
 const byId = new Map<string, TableRequest>();
 
+function currentArea(request: TableRequest): string | null {
+  return request.areaId && memoryAreaVenue(request.areaId) ? request.areaId : null;
+}
+
 export const memoryTableRequestsStore: TableRequestsStore = {
   async findForRequester(id, requesterUserId) {
     const request = byId.get(id);
-    return request?.requesterUserId === requesterUserId ? { ...request } : null;
+    return request?.requesterUserId === requesterUserId ? { ...request, areaId: currentArea(request) } : null;
   },
 
   async create(fields, now = Date.now(), id = randomUUID(), initial = "pending") {
@@ -129,16 +133,18 @@ export const memoryTableRequestsStore: TableRequestsStore = {
     if (!held || held.delivery !== "emailed" || held.outcome !== from) return null;
     if (!(await storedVenueIds(venueId)).includes(held.venueId)) return null;
     if (!canAnswerTableRequest(from, to, held.date, londonDayKey(now))) return null;
-    const updated = { ...held, outcome: to };
+    if (byId.get(id) !== held) return null;
+    const updated = { ...held, areaId: currentArea(held), outcome: to };
     byId.set(id, updated);
     return { ...updated };
   },
 
   async hold(id, venueId, from, areaId) {
+    const venues = await storedVenueIds(venueId);
     const held = byId.get(id);
-    if (!held || held.delivery !== "emailed" || !keepsArea(held.outcome) || (held.areaId ?? null) !== from || areaId === from) return null;
-    if (!(await storedVenueIds(venueId)).includes(held.venueId)) return null;
-    if (areaId !== null && !(await venueAreasStore().list(venueId)).areas.some((area) => area.id === areaId)) return null;
+    if (!held || held.delivery !== "emailed" || !keepsArea(held.outcome) || areaId === from) return null;
+    if (!venues.includes(held.venueId) || currentArea(held) !== from) return null;
+    if (areaId !== null && !venues.includes(memoryAreaVenue(areaId) ?? "")) return null;
     const updated = { ...held, areaId };
     byId.set(id, updated);
     return { ...updated };
@@ -146,11 +152,12 @@ export const memoryTableRequestsStore: TableRequestsStore = {
 
   async listEmailedForVenue(venueId) {
     const venueIds = await storedVenueIds(venueId);
+    const since = earliestHoldDay(Date.now());
     const requests = [...byId.values()]
       .filter((request) => venueIds.includes(request.venueId) && request.delivery === "emailed")
       .sort(byNewest)
-      .slice(0, MAX_TABLE_REQUEST_ROWS)
-      .map((request) => ({ ...request }));
+      .filter((row, index) => index < MAX_TABLE_REQUEST_ROWS || (currentArea(row) && keepsArea(row.outcome) && row.date >= since))
+      .map((request) => ({ ...request, areaId: currentArea(request) }));
     return { status: "ready", requests };
   },
 
@@ -159,7 +166,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
       .filter((request) => request.requesterUserId === requesterUserId)
       .sort(byNewest)
       .slice(0, Math.max(1, Math.floor(limit)))
-      .map((request) => ({ ...request }));
+      .map((request) => ({ ...request, areaId: currentArea(request) }));
     return { status: "ready", requests };
   },
 };
@@ -369,18 +376,24 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
       onError: async () => ({ status: "degraded" as const, requests: [] }),
       message: "venue read failed",
       run: async () => {
-        const { data, error } = await whereVenueIdIn(
-          admin().from(TABLE).select("*"),
-          await storedVenueIds(venueId),
-        )
-          .eq("delivery", "emailed")
-          .order("created_at", { ascending: false })
-          .limit(MAX_TABLE_REQUEST_ROWS);
+        const ids = await storedVenueIds(venueId);
+        const emailed = () => whereVenueIdIn(admin().from(TABLE).select("*"), ids).eq("delivery", "emailed");
+        const { data, error } = await emailed().order("created_at", { ascending: false }).limit(MAX_TABLE_REQUEST_ROWS);
         if (error) throw new Error(error.message);
-        const requests = (Array.isArray(data) ? data : [])
-          .map((row) => fromRow(row as Record<string, unknown>))
+        const rows = data ?? [];
+        // Before 0339 there is no area column to query and no hold to miss.
+        if (rows.length === MAX_TABLE_REQUEST_ROWS && "area_id" in rows[0]!) {
+          const held = await emailed().not("area_id", "is", null).in("outcome", ["accepted", "came"])
+            .gte("requested_date", earliestHoldDay(Date.now())).limit(MAX_TABLE_REQUEST_ROWS + 1);
+          if (held.error) throw new Error(held.error.message);
+          if (!held.data || held.data.length > MAX_TABLE_REQUEST_ROWS) throw new Error("Incomplete area holds");
+          const seen = new Set(rows.map(row => row.id));
+          rows.push(...held.data.filter(row => !seen.has(row.id)));
+        }
+        const requests = rows.map(row => fromRow(row as Record<string, unknown>))
           .filter((request): request is TableRequest => request !== null && request.delivery === "emailed")
           .sort(byNewest);
+        if (rows.some(row => row.area_id && !requests.some(request => request.id === row.id))) throw new Error("Incomplete area holds");
         return { status: "ready" as const, requests };
       },
     });

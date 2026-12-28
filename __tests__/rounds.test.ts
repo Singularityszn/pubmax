@@ -184,6 +184,22 @@ describe("the group tab", () => {
       { handle: gone, paidPence: 1200, sharePence: 400, roundsBought: 1 },
     ]);
   });
+
+  it("shares exactly what was spent when the group shrinks after spare pennies", () => {
+    const left = "2026-01-01T18:30:00Z";
+    const group = [
+      { handle: "ann", joinedAt: first },
+      { handle: "bob", joinedAt: first },
+      { handle: "x0123456789abcdef0123", joinedAt: first, departedAt: left },
+      { handle: "x0123456789abcdef0124", joinedAt: first, departedAt: left },
+    ];
+    const tab = splitRoundTab(group, [
+      { id: "test-1", payerHandle: "ann", totalPence: 2303, recordedAt: first },
+      { id: "test-2", payerHandle: "bob", totalPence: 1200, recordedAt: later },
+    ]);
+    expect(tab?.totalPence).toBe(3503);
+    expect(tab?.people.reduce((sum, { sharePence }) => sum + sharePence, 0)).toBe(3503);
+  });
 });
 
 describe("settling a closed group tab", () => {

@@ -407,7 +407,7 @@ export default function PlanInviteRsvp({
   );
   const reply = sentReply ?? standingReply(rsvp, kept, accountReady && handle ? displayHandle(handle) : null);
   const status = selectedStatus ?? reply?.status ?? null;
-  const { replayTapped, replayMissing, missingReplayNotice, setMissingReplayNotice } = useInviteReplay(token, accountReady);
+  const { replayTapped, replayMissing, missingReplayNotice, setMissingReplayNotice } = useInviteReplay(token, accountReady, startTime);
   const answered = reply !== null && !changing && !missingReplayNotice ? reply : null;
   const coming = answered !== null && answered.status !== "declined";
   const nextNight = coming && !isHost && nextPub ? nextNightAtPubHref(nextPub.venueId, nextPub.venueName) : null;
@@ -527,7 +527,7 @@ export default function PlanInviteRsvp({
           setMissingReplayNotice(false);
           if (chosen === "declined") keepDeviceRsvp(planId, deviceStorage(), "declined");
           else if (row) keepDeviceRsvp(planId, deviceStorage(), row.id);
-          takePendingPlanInviteRsvp(window.location.search, token, safeLocalStorage(), Date.now());
+          takePendingPlanInviteRsvp(window.location.search, token, safeLocalStorage(), Date.now(), startTime);
           dropPendingReplyFromAddress();
           if (chosen !== "declined") trackEvent("invite_rsvp_submitted", { status: chosen, isUpdate: data.isUpdate === true, replyAs: isGuest ? "guest" : "account" });
           // The night, not the RSVP, is the unit: the server hands back a
@@ -581,7 +581,7 @@ export default function PlanInviteRsvp({
     let back = `/invite/${encodeURIComponent(token)}`;
     if (isRsvpStatus(status)) {
       back = planInviteRsvpReturnPath(token, status) ?? window.location.pathname;
-      const saved = markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, status, Date.now());
+      const saved = markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, status, Date.now(), startTime);
       if (!saved && !sentReply && unsavedReply !== status) {
         setUnsavedReply(status);
         setRsvpError("Your reply cannot be saved yet. After signing in, pick your reply again. Continue to sign in or choose a handle.");
@@ -589,7 +589,7 @@ export default function PlanInviteRsvp({
       }
     }
     window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
-  }, [account, sentReply, status, token, unsavedReply]);
+  }, [account, sentReply, startTime, status, token, unsavedReply]);
 
   const onSubmit = useCallback(
     (event: React.FormEvent<HTMLFormElement>) => {

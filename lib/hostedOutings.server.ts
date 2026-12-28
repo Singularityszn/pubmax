@@ -139,7 +139,7 @@ function summary(entry: Entry, actor: string, now: number, result: string, retur
     names: people.get(actor)?.names ?? [], answer: people.get(actor)?.answer, maxParty: night.form().partyLimit,
     reminder: entry.reminders.has(actor), reminded: entry.delivered.get(actor) === date.revision && !date.cancelled,
     activities: date.cancelled ? null : activities.view(actor, owner, active,
-      members.map(({ id }) => ({ id, name: authorised ? people.get(id)?.names[0] : undefined })), now, endOf(date)),
+      members.map(({ id }) => ({ id, name: authorised ? people.get(id)?.names[0]?.trim().split(/\s+/, 1)[0] : undefined })), now, endOf(date)),
   };
 }
 

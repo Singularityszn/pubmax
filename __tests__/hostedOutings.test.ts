@@ -272,6 +272,8 @@ describe("host, guest and door on the same Vibes date", () => {
     expect(run("door", scan)).toBeNull();
     run("owner", { type: "staff", id: "door", enabled: true });
     expect(run("door", scan)?.result).toBe("attended");
+    run("guest", { type: "register", names: ["Someone else"], standby: false });
+    expect(run("guest", { type: "read" })?.names).toEqual(["guest"]);
     expect(run("owner", scan)?.result).toBe("used");
     run("owner", { type: "staff", id: "door", enabled: false });
     expect(run("door", scan)).toBeNull();

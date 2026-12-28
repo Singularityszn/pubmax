@@ -9,6 +9,7 @@
 // A hold is the pub's note of its own floor. It is never a booking, a deposit
 // or a card hold, and the guest is told nothing.
 
+import { londonDayKey } from "@/lib/londonHour";
 import { londonClockInstant } from "@/lib/londonWallTime";
 import type { OperatorProposal } from "@/lib/operatorProposals";
 import { screeningKickoff } from "@/lib/sport/matchDay";
@@ -24,6 +25,11 @@ const MATCH_MINUTES = 120;
 /** Both ends in epoch milliseconds. */
 type TableHold = { from: number; until: number };
 type ShownMatch = TableHold & { title: string };
+
+/** An earlier request has ended even if the pub shows a match. */
+export function earliestHoldDay(now: number): string {
+  return londonDayKey(now - MATCH_STAY_MINUTES * 60_000);
+}
 
 /** The stay for a London day and clock time. Null when either is not usable. */
 export function tableHold(date: string, time: string, match: boolean): TableHold | null {

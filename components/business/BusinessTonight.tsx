@@ -27,7 +27,8 @@ export default function BusinessTonight({ pub, inbox, scanned, takesCodes }: {
 }) {
   const answers = useTableAnswers(pub, inbox);
   const areas = useBusinessRead<VenueAreasRead & { hosted?: OperatorOuting[] }>(`/api/business/areas?venueId=${encodeURIComponent(pub.venueId)}`, AREAS_REFRESH_MS);
-  const named = areas.data?.areas ?? [];
+  const ready = !inbox.failed && inbox.data?.status === "ready";
+  const named = ready ? areas.data?.areas ?? [] : [];
   // A hold ends by the clock alone. Each read of the requests works it out again.
   const end = Date.parse(londonServiceDay(inbox.at).end);
   const hosted = areas.data?.hosted ?? [];
@@ -49,9 +50,10 @@ export default function BusinessTonight({ pub, inbox, scanned, takesCodes }: {
         <ComingTonight venueId={pub.venueId} inbox={inbox} areas={named} />
       </div>
       <div>
-        <TonightAreas venueId={pub.venueId} read={areas} holds={holds} now={inbox.at} />
-        {areas.data?.hosted && <HostedTables venueId={pub.venueId} rows={hosted} refresh={areas.refresh} />}
-        {(!areas.data?.hosted || inbox.failed || inbox.data?.status !== "ready" || inbox.requests.some(row => !row.due))
+        {ready ? <TonightAreas venueId={pub.venueId} read={areas} holds={holds} now={inbox.at} /> :
+          <p role="status">{inbox.failed || inbox.data ? "We could not check which areas are held. Try the table requests again." : "Checking area holds…"}</p>}
+        {ready && areas.data?.hosted && <HostedTables venueId={pub.venueId} rows={hosted} refresh={areas.refresh} />}
+        {(!areas.data?.hosted || !ready || inbox.requests.some(row => !row.due))
           && <TableRequests pub={pub} inbox={inbox} answers={answers} areas={named} />}
       </div>
     </div>

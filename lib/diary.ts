@@ -84,6 +84,7 @@ export type DiaryEntry = DiaryEntryFields & {
 };
 
 export type DiaryEntryDTO = DiaryEntry & {
+  privateVisit?: boolean;
   /**
    * The owner's own read of the entry's handle tags: approved handles and a
    * count of proposals. Absent when nobody is tagged or the read failed.

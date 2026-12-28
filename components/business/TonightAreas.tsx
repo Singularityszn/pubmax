@@ -116,7 +116,7 @@ export default function TonightAreas({ venueId, read, holds, now }: {
         <ul>
           {areas.map((area) => {
             const kept = holds.filter((hold) => hold.areaId === area.id);
-            const on = kept.find((hold) => hold.from <= now);
+            const on = kept.filter((hold) => hold.from <= now).sort((a, b) => b.until - a.until)[0];
             const blocked = area.state !== "free" && kept.some((hold) => hold.confirmedOuting && hold.from <= now);
             return (
             <li key={area.id}>
@@ -132,8 +132,8 @@ export default function TonightAreas({ venueId, read, holds, now }: {
               </div>
               <p className="businessAreaSince">{on && !blocked ? `Held for ${group(on)} until ${clock(on.until)}` : since(area, at)}</p>
               {blocked && <p>Choose Free when this area is ready for the booked group.</p>}
-              {kept.filter((hold) => hold !== on).map((hold) => (
-                <p key={hold.requestId} className="businessAreaSince">{group(hold)} from {clock(hold.from)}</p>
+              {kept.filter((hold) => blocked || hold !== on).map((hold) => (
+                <p key={hold.requestId} className="businessAreaSince">{hold.from <= now ? `Held for ${group(hold)} until ${clock(hold.until)}` : `${group(hold)} from ${clock(hold.from)}`}</p>
               ))}
               {editing ? (
                 <button type="button" className="businessLink" aria-label={`Remove ${area.name}`} disabled={saving} onClick={() => void send("DELETE", { id: area.id })}>

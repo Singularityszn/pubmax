@@ -25,6 +25,8 @@ import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset
 import { FEW_LISTED_PINTS, nearbyStationPlaces, STATION_RADIUS_METRES, stationFromSlug, stations, stationSlug } from "@/lib/stationPages";
 import { slugifyBorough } from "@/lib/boroughs";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { landmarks } from "@/lib/landmarks";
+import { nearestLandmarksIn } from "@/lib/landmarkVenueProximity";
 import { londonBoroughAt } from "@/lib/londonBasePubs.server";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -32,7 +34,7 @@ import { venuePriceContributionUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
 import { formatPrice } from "@/lib/venues";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
 import PlaceBeerLinks from "@/components/drinks/PlaceBeerLinks";
-import { listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
+import { loadDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding.server";
 import "@/components/listing/listing.css";
 import "@/app/borough/[slug]/borough.css";
 
@@ -64,10 +66,11 @@ function placeMapHref({ id, lat, lng }: { id: string; lat: number; lng: number }
 const stationGuide = cache(async (slug: string) => {
   const station = stationFromSlug(slug);
   if (!station) notFound();
-  const [details, index, selectable] = await Promise.all([
+  const [details, index, selectable, beers] = await Promise.all([
     loadPintPriceLandingVenuesOrThrow(),
     readCityVenueIndex(getCity("london")),
     loadMapSelectableVenueIds(),
+    loadDrinkBrandPlaceLandings("station", slug),
   ]);
   const pubs = await stationListedPints(station, details, index);
   const quiet = pubs.length <= FEW_LISTED_PINTS;
@@ -114,23 +117,26 @@ const stationGuide = cache(async (slug: string) => {
   } else if (!first && places[0]) {
     mapHref = placeMapHref(places[0].venue);
   }
-  const beers = listDrinkBrandPlaceLandings("station", details, slug);
   const borough = londonBoroughAt(station.lat, station.lng);
   return { station, pubs, quiet, places, further, nextStations, borough, beers, title, searchTitle, answer, cheapest, stale, faq, mapHref };
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const { searchTitle, answer, pubs, places } = await stationGuide(slug);
+  const { searchTitle, answer, pubs, places, further, nextStations, borough } = await stationGuide(slug);
   const first = pubs[0];
   const distance = first
     ? ` ${stationDistance(first.distanceMetres)} ${first.street ? "estimated walk" : "in a straight line"}.`
     : "";
-  return infoPageMetadata(
-    `/stations/${slug}`,
-    searchTitle,
-    !first && places[0] ? `${answer} Find ${places[0].venue.name} on the map.` : `${answer}${distance}`,
-  );
+  const nearby = places[0];
+  const beyond = further[0];
+  const next = nextStations[0];
+  const alternative = nearby ? `Find ${nearby.venue.name} on the map.`
+    : beyond ? `See listed pints further out at ${beyond.venue.name}.`
+    : next ? `Compare listed pints near ${next.station.name} station.`
+    : borough ? `Explore pub prices across ${borough}.`
+    : "Compare pint prices across London.";
+  return infoPageMetadata(`/stations/${slug}`, searchTitle, first ? `${answer}${distance}` : `${answer} ${alternative}`);
 }
 
 function stationDistance(metres: number) {
@@ -144,6 +150,7 @@ function stationDistance(metres: number) {
 export default async function StationPage({ params }: Props) {
   const { slug } = await params;
   const { station, pubs, quiet, places, further, nextStations, borough, beers, title, answer, cheapest, stale, faq, mapHref } = await stationGuide(slug);
+  const sights = nearestLandmarksIn([station.lng, station.lat], 3, 1, landmarks);
   const { nightHref, singlePub } = await londonNightStart(pubs.map(({ venue }) => venue.id));
   const placeHeading = !quiet ? "Nearby bars" : pubs.length ? "Also near the station" : "Nearby on the map";
   return <main id="main" className="boroughPage listingShell">
@@ -215,6 +222,14 @@ export default async function StationPage({ params }: Props) {
         </RowList>
       </section>}
       <PlaceBeerLinks landings={beers} />
+      {sights.length > 0 && <section className="boroughSection" aria-labelledby="nearby-landmarks">
+        <h2 id="nearby-landmarks">Landmarks near {station.name} station</h2>
+        <RowList label="Nearby landmarks" className="boroughRows listingRead">
+          {sights.map(({ landmark, km }) => <RowListItem key={landmark.id}
+            href={`/landmark/${landmark.id}` as Route} title={landmark.name}
+            meta={`${stationDistance(Math.round(km * 1000))} straight line`} />)}
+        </RowList>
+      </section>}
       {nextStations.length > 0 && <section className="boroughSection" aria-labelledby="next-stations">
         <h2 id="next-stations">Stations nearby</h2>
         <RowList label="Stations nearby" className="boroughRows listingRead">

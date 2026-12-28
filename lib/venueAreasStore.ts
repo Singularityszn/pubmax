@@ -39,6 +39,11 @@ export type VenueAreasStore = {
 type Held = VenueArea & { venueId: string; createdAt: string };
 const byId = new Map<string, Held>();
 
+/** Memory equivalent of the table request's area foreign key. */
+export function memoryAreaVenue(id: string): string | undefined {
+  return byId.get(id)?.venueId;
+}
+
 function shown({ id, name, seats, state, revision, stateAt }: Held): VenueArea {
   return { id, name, seats, state, revision, stateAt };
 }

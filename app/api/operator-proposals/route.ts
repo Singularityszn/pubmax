@@ -4,7 +4,7 @@
 //        a price the pub sent and we have not decided → 409 PRICE_BEING_CHECKED
 //   POST { action: "accept", id, note? }               → 200 { ok, materialized, fact } (moderator)
 //   POST { action: "decline", id, note? }              → 200 { ok }              (moderator)
-//   GET  ?status=pending|accepted|declined             → 200 { proposals }       (moderator)
+//   GET  ?status=pending|accepted|declined             → 200 { proposals }       (moderator; each with the pub's name)
 //
 // Moderation storage, status guards and failure responses are documented in
 // docs/WRITE_SURFACE_CERTIFICATION.md#appapioperator-proposals--reviewed-operator-proposals-route-69.
@@ -36,6 +36,7 @@ import { callerAuthIdentity } from "@/lib/authServer";
 import { correctionPrice, priceIsBeingChecked } from "@/lib/businessPrices";
 import { acceptedProposalFactSource } from "@/lib/factClaims";
 import { log } from "@/lib/log";
+import { OPENING_PREFIX, openingPayload } from "@/lib/pubOpenings";
 import { toPublicOperatorFact } from "@/lib/operatorFacts";
 import {
   isOperatorProposalStatus,
@@ -47,13 +48,20 @@ import { isLimited } from "@/lib/pintDrops";
 import { savePubPint } from "@/lib/savePubPint.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
-import { readString } from "@/lib/textClean";
+import { cleanText, readString } from "@/lib/textClean";
 import { matchFixtures, screeningEvent } from "@/lib/sport/matchDay.server";
+import { venueNameReader } from "@/lib/venueNameReader.server";
 import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
 
 assertServerEnv();
 
 const PROPOSAL_LIMIT = 20;
+/** A decline's reason is shown to the pub, so it stays one short line. */
+const MAX_DECISION_NOTE = 200;
+
+function decisionNote(value: unknown): string | undefined {
+  return cleanText(value, MAX_DECISION_NOTE) || undefined;
+}
 
 
 export async function POST(request: Request): Promise<Response> {
@@ -75,7 +83,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!isModerator(request)) return publicApiError("Not authorised.", "FORBIDDEN", 403);
     const id = readString(body.id);
     if (!id) return publicApiError("Proposal not found.", "NOT_FOUND", 404);
-    const note = readString(body.note);
+    const note = decisionNote(body.note);
     try {
       const status = action === "accept" ? "accepted" : "declined";
       const result = await operatorProposalsStore().decide(id, status, note);
@@ -111,6 +119,10 @@ export async function POST(request: Request): Promise<Response> {
     }
   }
 
+  return submitProposal(request, body);
+}
+
+async function submitProposal(request: Request, body: Record<string, unknown>): Promise<Response> {
   // ── Create a proposal (verified operator only) ──────────────────────────────
   const identity = await callerAuthIdentity(request);
   if (!identity) {
@@ -148,9 +160,16 @@ export async function POST(request: Request): Promise<Response> {
       fixture = (await matchFixtures()).find((item) => item.key === body.screening);
       if (!fixture) return publicApiError("Choose an upcoming fixture.", "INVALID_PROPOSAL", 400);
     }
-    const input = fixture ? { venueId, type: "event", payload: screeningEvent(fixture) } : body;
+    const opening = body.opening && typeof body.opening === "object" ? openingPayload(body.opening, Date.now()) : null;
+    if ("opening" in body && (!opening || fixture)) {
+      return publicApiError("Choose a future time in the next seven days, seats and any room fee.", "INVALID_PROPOSAL", 400);
+    }
+    const input = opening ? { venueId, type: "offer", payload: opening } : fixture ? { venueId, type: "event", payload: screeningEvent(fixture) } : body;
     const result = validateOperatorProposal(input, identity.id);
     if (!result.ok) return publicApiError(result.error, "INVALID_PROPOSAL", 400);
+    if (!opening && result.fields.payload.body?.startsWith(OPENING_PREFIX)) {
+      return publicApiError("Use the table or private room form to confirm an opening.", "INVALID_PROPOSAL", 400);
+    }
     if (fixture) result.fields.payload.screening = fixture.key;
     // A second send of a price we are still checking would give the moderator two cards for one price.
     if (result.fields.type === "correction"
@@ -181,7 +200,9 @@ export async function GET(request: Request): Promise<Response> {
     return publicApiError("Unknown status.", "INVALID_REQUEST", 400);
   }
   try {
-    const proposals = await operatorProposalsStore().listForReview(status);
+    const nameOf = venueNameReader();
+    const proposals = await Promise.all((await operatorProposalsStore().listForReview(status))
+      .map(async (proposal) => ({ ...proposal, venueName: await nameOf(proposal.venueId) })));
     return jsonNoStore({ proposals }, { status: 200 });
   } catch (err) {
     log("error", "operator_proposals.list_review_failed", {

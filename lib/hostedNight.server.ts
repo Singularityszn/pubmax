@@ -94,6 +94,7 @@ export function createHostedNight(crew: Crew, options: Options, venue?: { seats(
     return {
       status: state.cancelled ? "cancelled" : p.status, size: p.size, codes,
       offer: !state.cancelled && p.status === "offered" ? { ...p.offer } : null,
+      locked: p.status === "confirmed" && (p.problem === "absent" || p.seats.some(s => s.arrived !== null)),
       hostLate: confirmed && hostLate,
       help: confirmed && (p.problem || hostLate) ? "contact-host" : null,
     };

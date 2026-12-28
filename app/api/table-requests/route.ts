@@ -30,6 +30,7 @@ import {
   resolveContributionIdentity,
   type ContributionIdentityResolution,
 } from "@/lib/contributionIdentity.server";
+import { londonDayKey } from "@/lib/londonHour";
 import { operatorBrief } from "@/lib/operatorBrief";
 import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
 import { matchAtTable, matchesShown } from "@/lib/tableHolds";
@@ -220,9 +221,12 @@ export async function GET(request: Request): Promise<Response> {
   const [read, visits, published] = await Promise.all([
     tableRequestsStore().listEmailedForVenue(pub.venueId),
     visitReportsStore().readForVenue(pub.venueId).catch(() => null),
-    operatorProposalsStore().listAcceptedForVenue(pub.venueId),
+    operatorProposalsStore().listAcceptedForVenue(pub.venueId, londonDayKey(Date.now() - 86_400_000)).catch(() => null),
   ]);
-  const matches = matchesShown(published);
+  if (!published && read.requests.some(row => row.areaId !== undefined)) {
+    return jsonNoStore({ status: "degraded", requests: [], brief: null });
+  }
+  const matches = matchesShown(published ?? []);
   const requests = read.status === "ready"
     ? read.requests.map((request) => toOperatorTableRequest(request, matchAtTable(request.date, request.time, matches))) : [];
   const brief = operatorBrief(

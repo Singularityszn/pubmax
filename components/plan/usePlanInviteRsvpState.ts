@@ -42,14 +42,14 @@ export function usePlanCapability(planId: string) {
 }
 
 // The reply this device tapped before sign-in, read back from the address.
-export function useInviteReplay(token: string, accountReady: boolean) {
+export function useInviteReplay(token: string, accountReady: boolean, startTime?: string) {
   const inviteSearch = useSyncExternalStore(
     () => () => {},
     () => window.location.search,
     () => "",
   );
   const replayTapped = accountReady && hasPendingPlanInviteRsvp(inviteSearch)
-    ? peekPendingPlanInviteRsvp(inviteSearch, token, safeLocalStorage())
+    ? peekPendingPlanInviteRsvp(inviteSearch, token, safeLocalStorage(), Date.now(), startTime)
     : null;
   const replayMissing = accountReady && hasPendingPlanInviteRsvp(inviteSearch) && !replayTapped;
   const [missingReplayNotice, setMissingReplayNotice] = useState(false);

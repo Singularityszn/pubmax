@@ -156,6 +156,25 @@ describe("the live invite token", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it("limits a repeat invite to the same pub and instant without changing other share surfaces", async () => {
+    const expected = { venueIds: ["venue-abc"], startTime: "2099-03-31T20:00:00+01:00" };
+    const read = (draft: typeof expected) => refreshRepeatInvite(PLAN, draft).then(result => result?.token ?? null);
+    const state = { inviteToken: FIRST, plan: { id: PLAN, status: "ready", startTime: "2099-03-31T19:00:00Z" }, stops: [{ venueId: "venue-abc" }] };
+    answerWith(state);
+    const results = await Promise.all([
+      read(expected),
+      read({ ...expected, venueIds: ["venue-other"] }),
+      read({ ...expected, startTime: "2099-04-01T19:00:00Z" }),
+      refreshPlanInviteToken(PLAN),
+    ]);
+    expect(results).toEqual([FIRST, null, null, FIRST]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    answerWith({ ...state, stops: [...state.stops, { venueId: "venue-other" }] });
+    await expect(read(expected)).resolves.toBeNull();
+    answerWith({ inviteToken: FIRST });
+    await expect(read(expected)).resolves.toBeNull();
+  });
+
   it("spends no second read once a token is held", async () => {
     answerWith({ inviteToken: FIRST });
     await refreshPlanInviteToken(PLAN);

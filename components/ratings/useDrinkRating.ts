@@ -18,6 +18,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { readProviderAccountRevision } from "@/lib/authProviderRevision";
 import type { RatingSummary, RatingValue } from "@/lib/ratings";
 
 import {
@@ -32,6 +33,7 @@ export type DrinkRatingState = {
   summary: RatingSummary | null;
   /** The viewer's own vote in this session, or null. */
   myRating: RatingValue | null;
+  acceptedRevision?: number;
   /** The community average, but only past the vote floor. Null otherwise. */
   shownAverage: number | null;
   handle: string;
@@ -53,6 +55,7 @@ export function useDrinkRating(
   const [error, setError] = useState<string | null>(null);
   // The last vote the server accepted in this session. A failed save puts the
   // shown vote back to this, so a vote that never landed never stays on screen.
+  const [accepted, setAccepted] = useState<{ value: RatingValue; revision: number; ref: string } | null>(null);
   const savedRating = useRef<RatingValue | null>(null);
 
   useEffect(() => {
@@ -77,6 +80,8 @@ export function useDrinkRating(
         setError("Add a handle to rate.");
         return;
       }
+      const revision = readProviderAccountRevision();
+      setAccepted(null);
       setMyRating(value);
       setError(null);
       try {
@@ -87,7 +92,9 @@ export function useDrinkRating(
           handle: clean,
           rating: value,
         });
+        if (revision !== readProviderAccountRevision()) return;
         savedRating.current = value;
+        setAccepted({ value, revision, ref: drinkRef });
         rememberHandle(clean);
         setNeedsHandle(false);
         setSummary(fresh);
@@ -108,6 +115,7 @@ export function useDrinkRating(
   return {
     summary,
     myRating,
+    acceptedRevision: accepted?.ref === drinkRef && accepted.value === myRating ? accepted.revision : undefined,
     shownAverage,
     handle,
     setHandle,
