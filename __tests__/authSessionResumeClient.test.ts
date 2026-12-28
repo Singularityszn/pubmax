@@ -156,6 +156,23 @@ describe("persisting the resume cookie", () => {
     expect(storedTokens).toEqual(["rt_2"]);
   });
 
+  it("sends a save that the hourly limit refused once, and again on the next ask", async () => {
+    vi.useFakeTimers();
+    const persistence = createResumePersistence();
+    let status = 429;
+    const request = vi.fn(async () => Response.json({ code: "RATE_LIMITED" }, { status }));
+    vi.stubGlobal("fetch", request);
+    const session = { ...SESSION, user: { id: "reader" } };
+    const refused = persistence.persist(session, null);
+    await vi.runAllTimersAsync();
+    await expect(refused).resolves.toBe(false);
+    expect(request).toHaveBeenCalledTimes(1);
+
+    status = 200;
+    await expect(persistence.persist(session, null)).resolves.toBe(true);
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
   it("passes a terminal ban to the SDK and releases the pending session", async () => {
     vi.useFakeTimers();
     const persistence = createResumePersistence();
@@ -247,6 +264,7 @@ describe("persisting the resume cookie", () => {
     [403, { code: "FORBIDDEN" }, "unavailable"],
     [503, { code: "ACCOUNT_BANNED" }, "unavailable"],
     [403, null, "unavailable"],
+    [429, { code: "RATE_LIMITED" }, "limited"],
   ] as const)("classifies persist status %s and body %j as %s", async (status, body, outcome) => {
     await expect(persistSessionForResume(SESSION, async () => Response.json(body, { status })))
       .resolves.toBe(outcome);

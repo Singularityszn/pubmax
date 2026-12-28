@@ -38,7 +38,7 @@ export function createResumePersistence() {
           return outcome;
         }
         if (!pending) return "stored";
-        if (pending === attempt && outcome === "unauthenticated") return outcome;
+        if (pending === attempt && (outcome === "unauthenticated" || outcome === "limited")) return outcome;
       }
       return "unavailable";
     })().finally(() => { inFlight = null; });

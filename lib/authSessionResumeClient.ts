@@ -85,8 +85,11 @@ export async function fetchResumeHint(
   }
 }
 
-/** "ended": a sign-out ended this sign-in before the save could leave. */
-export type PersistResumeOutcome = "stored" | "ended" | "unauthenticated" | "banned" | "unavailable";
+/**
+ * "ended": a sign-out ended this sign-in before the save could leave.
+ * "limited": the hourly limit refused the save, so a retry in seconds is refused too.
+ */
+export type PersistResumeOutcome = "stored" | "ended" | "unauthenticated" | "banned" | "limited" | "unavailable";
 
 /**
  * Store the session's refresh token in the durable HttpOnly cookie.
@@ -132,6 +135,7 @@ export async function persistSessionForResume(
       const body: unknown = await response.json().catch(() => null);
       if (body && typeof body === "object" && "code" in body && body.code === "ACCOUNT_BANNED") return "banned";
     }
+    if (response.status === 429) return "limited";
     return response.status === 401 ? "unauthenticated" : "unavailable";
   } catch {
     // The persistence coordinator owns retries.
