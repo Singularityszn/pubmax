@@ -160,6 +160,15 @@ describe("the tabs screen", () => {
     expect(said()).toContain("Added Estrella, pint. 1 on this tab.");
     await tap(/^Add Estrella, pint/);
     expect(said()).toContain("Added Estrella, pint. 2 on this tab.");
+    // One comes off and goes on again: the same words as before, so the line empties first and is read out again.
+    await tap("One fewer Estrella, pint");
+    const line = [...host.querySelectorAll('[role="status"]')].find((node) => node.textContent === "Added Estrella, pint. 2 on this tab.")!;
+    const words: string[] = [];
+    const watch = new MutationObserver(() => words.push(line.textContent ?? ""));
+    watch.observe(line, { childList: true, characterData: true, subtree: true });
+    await tap(/^Add Estrella, pint/);
+    watch.disconnect();
+    expect(words).toEqual(["", "Added Estrella, pint. 2 on this tab."]);
   });
 
   it("an answer that began before the one on screen never replaces it", async () => {
