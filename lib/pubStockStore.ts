@@ -109,7 +109,8 @@ const memoryStore: PubStockStore = {
     return (await seenLines(venueId))
       .map(({ id, name, supplier, pack, parTenths, tied, countTenths, countedAt }) => ({
         id, name, supplier, pack, parTenths, tied, countTenths, countedAt,
-        onHandTenths: onHandTenths(countTenths, movedSinceCount(movesOf(id))), lastMove: movesOf(id).at(-1)?.seq ?? 0,
+        // A line with no count has no figure, so its moves are not summed. `pub_stock_moved` has the same rule.
+        onHandTenths: onHandTenths(countTenths, countTenths === null ? 0 : movedSinceCount(movesOf(id))), lastMove: movesOf(id).at(-1)?.seq ?? 0,
       }))
       .sort(inOrder);
   },
