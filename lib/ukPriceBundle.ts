@@ -534,9 +534,9 @@ function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
     if (row.venueId !== restrictedVenue || row.lane !== "site-harvest") return false;
     if (typeof row.sourceUrl !== "string" || row.publisher !== new URL(row.sourceUrl).hostname.replace(/^www\./, "")) return false;
     if (row.priceColumn !== undefined) return hasValidPriceColumn(row) &&
-      hasRestrictedMenuColumn(restrictedVenue, row.sourceUrl, row.category, row.priceColumn);
+      hasRestrictedMenuColumn(restrictedVenue, row.sourceUrl, row.category, row.priceColumn, row.drinkLabel);
     return isOperatorMenuOnlyServing(row.category, row.servingSize) ||
-      hasRestrictedMenuMeasure(restrictedVenue, row.category, row.servingSize);
+      hasRestrictedMenuMeasure(restrictedVenue, row.category, row.servingSize, row.drinkLabel);
   }
   if (clubPrice) return isClubMenuPrice(row);
   // A reviewed menu can print several prices without naming their sizes.
