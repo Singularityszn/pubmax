@@ -16,7 +16,10 @@ const report = {
 };
 
 it("recognises additional UK towns after checks against local street names", () => {
-  for (const place of ["ashford", "isle-of-islay", "saint-helens", "royal-hillsborough"]) {
+  for (const place of [
+    "ashford", "isle-of-islay", "saint-helens", "royal-hillsborough", "abertillery", "antrim", "portree", "gatwick",
+    "lytham-saint-annes", "hamilton", "northampton", "yeovil",
+  ]) {
     const path = "/cheapest-guinness-in/city/" + place;
     expect(openDataSourceUrl(sourceId, path, "discovery").pathname).toBe(path);
     expect(() => openDataSourceUrl(sourceId, path)).toThrow();

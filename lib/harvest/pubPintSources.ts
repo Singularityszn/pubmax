@@ -100,6 +100,19 @@ const guinnessMapTowns = [
   "houghton-le-spring", "ipswich", "isle-of-bute", "isle-of-islay", "llanfairfechan", "normanton", "padstow",
   "royal-hillsborough", "saint-helens", "scarborough", "stroud", "wadebridge", "wakefield", "washington",
   "waterlooville", "worcester",
+  // UK localities in the sitemap. A matching town name alone cannot identify a branch.
+  "abertillery", "accrington", "altrincham", "antrim", "askam-in-furness", "ballycastle", "ballymena", "barnet",
+  "bedlington", "bellshill", "blackburn", "braunton", "brentford", "bridgnorth", "brigg", "broadstairs", "bude",
+  "caldicot", "callington", "church-stretton", "clacton-on-sea", "clitheroe", "coleshill", "crumlin", "cupar",
+  "dorchester", "dudley", "dungannon", "faversham", "flint", "frome", "gatwick", "glastonbury", "gloucester",
+  "gloucestershire", "gravesend", "hamilton", "haywards-heath", "hereford", "hounslow", "hunstanton", "ivybridge",
+  "kingsbridge", "lancaster", "larbert", "leamington-spa", "lewes", "lisburn", "llangollen", "llanidloes",
+  "lytham-saint-annes", "machynlleth", "malmesbury", "market-rasen", "marlborough", "maryport", "millom", "mold",
+  "musselburgh", "neath", "newark", "newtownards", "northampton", "nr-swindon", "penrith", "penzance", "pitlochry",
+  "portree", "prescot", "ramsgate", "rhosneigr", "rochdale", "rossendale", "rotherham", "royal-tunbridge-wells",
+  "sevenoaks", "shaftesbury", "sidcup", "sittingbourne", "south-shields", "sowerby-bridge", "stalybridge",
+  "stansted", "stonehaven", "strabane", "sutton-coldfield", "swanage", "tarporley", "towcester", "trowbridge",
+  "tunbridge-wells", "uckfield", "walsall", "wirral", "wokingham", "yeovil",
 ].join("|");
 
 const publicReport = {
