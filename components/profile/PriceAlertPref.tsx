@@ -18,6 +18,8 @@ import { registerWebPush, webPushSupport } from "@/lib/webPush";
 
 import "./priceAlertPref.css";
 
+type Suggestion = { name: string; slug: string } | null;
+
 const AREAS = getNightAreasForCity("london");
 
 export default function PriceAlertPref(): React.JSX.Element | null {
@@ -26,36 +28,40 @@ export default function PriceAlertPref(): React.JSX.Element | null {
   return viewerSession.signedIn && user ? <AccountPriceAlert key={user.id} userId={user.id} /> : null;
 }
 
-/** Entry point from a London pint result. The preference stays account-owned. */
+/** Entry point from the map or a London pint result. The preference stays account-owned. */
 export function PriceAlertOffer({
   venueId,
   venueName,
   returnArea = null,
+  suggestion = null,
 }: {
-  venueId: string;
+  venueId: string | null;
   venueName: string;
   returnArea?: string | null;
+  suggestion?: Suggestion;
 }): React.JSX.Element {
   const { user, loading } = useAuth();
   const viewerSession = useViewerSession();
   const panelId = useId();
   const safeReturnArea = isLondonArea(returnArea) ? returnArea : "";
-  const [open, setOpen] = useState(Boolean(safeReturnArea));
+  const [open, setOpen] = useState(venueId === null || Boolean(safeReturnArea));
   const [guestArea, setGuestArea] = useState(safeReturnArea);
   const checkingSession = viewerSession.unresolved || (viewerSession.signedIn && (!user || loading));
   const offerContent = !open ? null : checkingSession ? (
     <p role="status">Checking your account…</p>
   ) : viewerSession.signedIn && user ? (
-    <AccountPriceAlert key={user.id} userId={user.id} initialArea={safeReturnArea} />
+    <AccountPriceAlert key={user.id} userId={user.id} initialArea={safeReturnArea} suggestion={suggestion} />
   ) : viewerSession.signedOut ? (
     <GuestPriceAlert
       area={guestArea}
       venueId={venueId}
       venueName={venueName}
+      suggestion={suggestion}
       onAreaChange={setGuestArea}
     />
   ) : null;
 
+  if (venueId === null) return <div className="priceAlertOfferPanel">{offerContent}</div>;
   return (
     <section className="priceAlertOffer" aria-label="Local pint price alerts">
       <Button
@@ -82,12 +88,18 @@ function PriceAlertAreaSelect({
   value,
   onChange,
   disabled = false,
+  suggestion,
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
+  suggestion: Suggestion;
 }): React.JSX.Element {
   return (
+    <>
+    {!value && suggestion && <Button variant="secondary" disabled={disabled} onClick={() => onChange(suggestion.slug)}>
+      Use {suggestion.name} near the map centre
+    </Button>}
     <label className="priceAlertAreaField">
       Area
       <select value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled}>
@@ -95,36 +107,38 @@ function PriceAlertAreaSelect({
         {AREAS.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
       </select>
     </label>
+    </>
   );
 }
 
 function alertExplanation(areaSlug: string): string {
   const area = areaSlug ? AREAS.find((item) => item.slug === areaSlug) : null;
   const place = area ? `in ${area.name}` : "in your chosen area";
-  return `This alert checks new pint prices below £5 ${place} within an estimated 10-minute walk from its centre. This is not a routed walk. The limit is one alert per selected area each London calendar day. It uses the area centre, not your live location. Your browser may block notifications.`;
+  return `Get new pint prices below £5 ${place}, within an estimated 10-minute walk of the area centre. We never use your live location. The limit is one alert per selected area each London calendar day.`;
 }
 
 function GuestPriceAlert({
   area,
   venueId,
   venueName,
+  suggestion,
   onAreaChange,
 }: {
   area: string;
-  venueId: string;
+  venueId: string | null;
   venueName: string;
+  suggestion: Suggestion;
   onAreaChange: (value: string) => void;
 }): React.JSX.Element {
   const next = area ? priceAlertSignInReturnTo(venueId, area) : null;
   return (
     <div className="priceAlertPreference">
       <h3>Price alerts for local pints</h3>
-      <p>Choose a London area for the existing under-£5 pint alert. We do not use your live location.</p>
-      <PriceAlertAreaSelect value={area} onChange={onAreaChange} />
-      {area ? <p>{alertExplanation(area)}</p> : <p>Choose an area to see how this alert works.</p>}
+      <PriceAlertAreaSelect suggestion={suggestion} value={area} onChange={onAreaChange} />
+      {area ? <p>{alertExplanation(area)}</p> : <p>Choose an area for pints under £5. We use the area centre, not your live location.</p>}
       {next ? (
         <>
-          <p>An account lets you keep and change this alert with your other preferences. Sign in or create an account to return to {venueName} with {AREAS.find((item) => item.slug === area)?.name} selected. The alert stays off until you choose Turn alert on.</p>
+          <p>Sign in or create an account to return to {venueName} with {AREAS.find((item) => item.slug === area)?.name} selected. The alert stays off until you choose Turn alert on.</p>
           <div className="priceAlertActions"><SignInButton next={next} /></div>
         </>
       ) : null}
@@ -135,9 +149,11 @@ function GuestPriceAlert({
 function AccountPriceAlert({
   userId,
   initialArea = "",
+  suggestion = null,
 }: {
   userId: string;
   initialArea?: string;
+  suggestion?: Suggestion;
 }): React.JSX.Element {
   const [area, setArea] = useState(() => isLondonArea(initialArea) ? initialArea : "");
   const [enabled, setEnabled] = useState(false);
@@ -250,7 +266,7 @@ function AccountPriceAlert({
       <p>{alertExplanation(area)}</p>
       {gate ? <ContributionGateDoor status={gate} subject="turn on a price alert" /> : readState === "ready" && (
         <div className="priceAlertPreferencesGrid">
-          <PriceAlertAreaSelect value={area} onChange={setArea} disabled={busy} />
+          <PriceAlertAreaSelect suggestion={suggestion} value={area} onChange={setArea} disabled={busy} />
           <div className="priceAlertActions">
             <Button variant="secondary" type="button" onClick={() => void save()} disabled={busy}>{enabled ? "Update alert" : "Turn alert on"}</Button>
             {enabled ? <Button variant="ghost" type="button" onClick={() => void save(true)} disabled={busy}>Turn off</Button> : null}

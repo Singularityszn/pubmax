@@ -102,7 +102,10 @@ it("does not save an alert to another account when registration finishes after a
   container.remove();
 });
 
-it("asks a guest to choose an area and returns to the same pub without requesting push", async () => {
+it.each([
+  { venueId: "venue-11wwbzz", venueName: "The Elephants Head", next: "/map?sel=venue-11wwbzz&priceAlert=1&priceAlertArea=camden" },
+  { venueId: null, venueName: "the map", next: "/map?priceAlert=1&priceAlertArea=camden" },
+])("asks a guest to choose an area and returns to $venueName without requesting push", async ({ venueId, venueName, next }) => {
   fixture.userId = null;
   fixture.sessionPhase = null;
   fixture.pushSupport = "supported";
@@ -113,14 +116,14 @@ it("asks a guest to choose an area and returns to the same pub without requestin
   const root = createRoot(container);
   const button = (name: string) => [...container.querySelectorAll("button")].find((item) => item.textContent === name);
   try {
-    await act(async () => root.render(createElement(PriceAlertOffer, { venueId: "venue-11wwbzz", venueName: "The Elephants Head" })));
-    await act(async () => button("Tell me about pints under £5")!.click());
+    await act(async () => root.render(createElement(PriceAlertOffer, { venueId, venueName })));
+    if (venueId) await act(async () => button("Tell me about pints under £5")!.click());
     expect(button("Sign in")).toBeUndefined();
 
     const area = container.querySelector("select")!;
     await act(async () => { area.value = "camden"; area.dispatchEvent(new Event("change", { bubbles: true })); });
-    expect(fixture.next).toBe("/map?sel=venue-11wwbzz&priceAlert=1&priceAlertArea=camden");
-    expect(container.textContent).toContain("return to The Elephants Head with Camden selected");
+    expect(fixture.next).toBe(next);
+    expect(container.textContent).toContain(`return to ${venueName} with Camden selected`);
     expect(container.textContent).toContain("alert stays off until you choose Turn alert on");
     expect(fixture.register).not.toHaveBeenCalled();
     expect(fixture.fetch).not.toHaveBeenCalled();
