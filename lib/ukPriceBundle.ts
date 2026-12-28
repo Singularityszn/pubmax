@@ -556,19 +556,32 @@ function hasValidPriceColumn(row: Record<string, unknown>): boolean {
     Number.isSafeInteger(row.priceColumn) && (row.priceColumn as number) >= 1;
 }
 
-/**
- * A row is valid only if it can be cited. THE TWO THINGS EVERY ROW OWES are a
- * day and, unless it is modelled, a source URL; a row without them is a figure
- * nobody can check or correct, and validate-data refuses the file over it.
- */
+/** A citable row needs a day. A listed price also needs a source URL. */
 export function isValidUkPriceBundleRow(value: unknown): value is UkPriceBundleRow {
   if (!isHeldUkPriceBundleRow(value)) return false;
   const observedAt = (value as Record<string, unknown>).observedAt;
   return isNonEmptyString(observedAt) && Number.isFinite(Date.parse(observedAt));
 }
 
+type ValidatedSource = { url: string | undefined };
+
+function hasValidListedSource(row: Record<string, unknown>, last?: ValidatedSource): boolean {
+  if (!isNonEmptyString(row.sourceUrl)) return false;
+  try {
+    // A getter can change between the blank check, URL validation and the row copy.
+    const source = row.sourceUrl;
+    if (typeof source === "string" && source === last?.url) return true;
+    const { protocol } = new URL(source);
+    if (protocol !== "https:" && protocol !== "http:") return false;
+    if (last) last.url = typeof source === "string" ? source : undefined;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** A row we can show. Its date only orders it, so a missing or bad date never drops it. */
-function isHeldUkPriceBundleRow(value: unknown): value is UkPriceBundleRow {
+function isHeldUkPriceBundleRow(value: unknown, last?: ValidatedSource): value is UkPriceBundleRow {
   if (!value || typeof value !== "object") return false;
   const row = value as Record<string, unknown>;
   if (!isNonEmptyString(row.venueId)) return false;
@@ -576,14 +589,8 @@ function isHeldUkPriceBundleRow(value: unknown): value is UkPriceBundleRow {
   if (!isFinitePrice(row.priceGbp)) return false;
   if (!isUkPriceBundleLane(row.lane)) return false;
   if (row.standing === "listed") {
-    if (!isNonEmptyString(row.sourceUrl)) return false;
-    try {
-      const url = new URL(row.sourceUrl as string);
-      if (url.protocol !== "https:" && url.protocol !== "http:") return false;
-    } catch {
-      return false;
-    }
-  }
+    if (!hasValidListedSource(row, last)) return false;
+  } else if (last) last.url = undefined;
   if (!hasValidEstimateArgument(row)) return false;
   if (row.drinkLabel !== undefined) {
     if (typeof row.drinkLabel !== "string" || row.drinkLabel.length === 0) return false;
@@ -636,23 +643,22 @@ export function ukPriceBundleStorageRow(row: UkPriceBundleRow) {
 
 export function parseUkPriceBundleRows(raw: unknown): UkPriceBundleRow[] {
   if (!Array.isArray(raw) && (!raw || typeof raw !== "object" || !("version" in raw))) return [];
+  const last: ValidatedSource = { url: undefined };
   return expandUkPriceBundleRows(raw).flatMap((row) => {
-    if (!isHeldUkPriceBundleRow(row)) return [];
-    const normalized = { ...row, observedAt: typeof row.observedAt === "string" ? row.observedAt : "" };
-    if (normalized.standing === "listed") {
-      normalized.basis ??= null;
-      normalized.sampleSize ??= null;
+    if (isHeldUkPriceBundleRow(row, last)) {
+      const normalized = { ...row, observedAt: typeof row.observedAt === "string" ? row.observedAt : "" };
+      if (normalized.standing === "listed") {
+        normalized.basis ??= null;
+        normalized.sampleSize ??= null;
+      } else last.url = undefined;
+      if (!isCategoryQuarantined(normalized)) return [normalized];
     }
-    return isCategoryQuarantined(normalized) ? [] : [normalized];
+    last.url = undefined;
+    return [];
   });
 }
 
-/**
- * The rows a surface may treat as a FACT about tonight's price. Everything the
- * standing vocabulary says carries authority, and nothing else, which is how an
- * estimate is kept out of pin colour and the Index without every caller having
- * to remember the rule.
- */
+/** Only a price with authority may set a pin colour, enter a price band or count towards the Pint Index. */
 export function authoritativeBundleRows(rows: readonly UkPriceBundleRow[]): UkPriceBundleRow[] {
   return rows.filter((row) => !row.menuOnly && standingCarriesAuthority(row.standing) && !isCategoryQuarantined(row));
 }
