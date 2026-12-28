@@ -107,7 +107,7 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
         : lines.length === 0 ? null
           : uncounted === lines.length ? <p>Count your stock and we list what to order.</p>
             : uncounted > 0 ? <p>{uncounted === 1 ? "1 line is" : `${uncounted} lines are`} not counted yet.</p>
-              : entries.length === 0 && waiting.size === 0 ? <p>Nothing is under par.</p> : null}
+              : entries.length === 0 ? <p>Nothing is under par.</p> : null}
       {shown.map((entry) => {
         const to = entry.supplier ?? LANDLORD;
         const order = entry.kind === "order" ? entry.order : null;

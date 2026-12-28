@@ -247,10 +247,11 @@ it("shows the line a delivery answered, and the next count names that delivery",
   expect(figure()).toBe("4.0");
 });
 
+/** Each draft on screen, as the lines it asks for. */
+const drafts = () => [...node.querySelectorAll(".businessOrders article")].filter((article) => article.textContent!.includes("Save this order"))
+  .map((article) => [...article.querySelectorAll("li")].map((item) => item.textContent));
+
 it("asks for no packs of an order that arrived until the stock read after it lands, also when that read fails", async () => {
-  /** Each draft on screen, as the lines it asks for. */
-  const drafts = () => [...node.querySelectorAll(".businessOrders article")].filter((article) => article.textContent!.includes("Save this order"))
-    .map((article) => [...article.querySelectorAll("li")].map((item) => item.textContent));
   // Guinness holds 1.0 against a par of 3.0, and the sent order covers the 2 packs. Only Stout is still to order.
   await show();
   await answer(sent("GET").at(-1)!, list(held(10, 5), STOUT));
@@ -266,7 +267,7 @@ it("asks for no packs of an order that arrived until the stock read after it lan
   expect(figure()).toBe("1.0");
   expect(sent("GET")).toHaveLength(reads + 1);
   expect(drafts()).toEqual([["2Stout, 11 gal keg"]]);
-  // That read fails. Still no draft for the Guinness, and nothing says "Nothing is under par."
+  // That read fails. Still no draft for the Guinness.
   await answer(sent("GET").at(-1)!, null);
   expect(drafts()).toEqual([["2Stout, 11 gal keg"]]);
   // The next read that works brings the keg that arrived. Now the screen asks for the one that did not.
@@ -274,6 +275,33 @@ it("asks for no packs of an order that arrived until the stock read after it lan
   await answer(sent("GET").at(-1)!, list(held(20, 6), STOUT));
   expect(figure()).toBe("2.0");
   expect(drafts()).toEqual([["1Guinness, 11 gal keg", "2Stout, 11 gal keg"]]);
+});
+
+it("shows the order that arrived, no draft and no \"Nothing is under par.\" while its packs wait for the stock read and nothing else is to order", async () => {
+  const toOrder = () => node.querySelector(".businessOrders")!.textContent!;
+  // Guinness holds 1.0 against a par of 3.0, the sent order covers the 2 packs, and Stout is at par.
+  const stout = { ...STOUT, countTenths: 30, onHandTenths: 30 };
+  await show();
+  await answer(sent("GET").at(-1)!, list(held(10, 5), stout));
+  expect(drafts()).toEqual([]);
+  await press("It arrived");
+  await press("Add to stock");
+  await answer(sent("PATCH", "/api/business/orders")[0]!, json(200, { saved: true }));
+  // The Count still holds 1.0. The order that arrived keeps its place, so the part is not empty and says nothing more.
+  expect(figure()).toBe("1.0");
+  expect(drafts()).toEqual([]);
+  expect(toOrder()).toContain("Arrived");
+  expect(toOrder()).not.toContain("Nothing is under par.");
+  // The stock read after the save fails: the same.
+  await answer(sent("GET").at(-1)!, null);
+  expect(drafts()).toEqual([]);
+  expect(toOrder()).not.toContain("Nothing is under par.");
+  // The read that works brings the kegs. Nothing is to order, and the order that arrived is still shown.
+  await show();
+  await answer(sent("GET").at(-1)!, list(held(30, 6), stout));
+  expect(figure()).toBe("3.0");
+  expect(drafts()).toEqual([]);
+  expect(toOrder()).toContain("Arrived");
 });
 
 it("adds nothing itself when an order arrives, and shows what the read brings", async () => {
