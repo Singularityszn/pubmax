@@ -1,4 +1,4 @@
-import type { OperatorProposalStatus } from "@/lib/operatorProposals";
+import type { OperatorProposal, OperatorProposalStatus } from "@/lib/operatorProposals";
 import { currencyForVenueId, currencySymbol, formatMoney, type PriceCurrency } from "@/lib/formatGbp";
 
 /** One drink as the pub reads it. `field` names the drink and its serving, and is how a sent price finds its row. */
@@ -36,4 +36,15 @@ export function priceCorrection(field: string, price: number, currency: PriceCur
 export function correctionPrice(payload: { field?: string; body?: string }, venueId: string): number | null {
   const currency = currencyForVenueId(venueId);
   return payload.field && payload.body?.startsWith(currencySymbol(currency)) ? readTypedPrice(payload.body, currency) : null;
+}
+
+/** True when the pub has sent this price for this drink and we have not decided it yet. */
+export function priceIsBeingChecked(
+  corrections: readonly Pick<OperatorProposal, "status" | "payload">[],
+  payload: { field?: string; body?: string },
+  venueId: string,
+): boolean {
+  const price = correctionPrice(payload, venueId);
+  return price !== null && corrections.some((sent) =>
+    sent.status === "pending" && sent.payload.field === payload.field && correctionPrice(sent.payload, venueId) === price);
 }

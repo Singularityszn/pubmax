@@ -7,7 +7,7 @@ const REAL_PLAN_AUTH_TAG = "@disposable-plan-auth";
 
 type RealPlanHost = Awaited<ReturnType<typeof seedRealPlanHost>> & { handle: string };
 
-// Saving a Plan needs an account the server verifies, and the keyless server
+// A signed-in save needs an account the server verifies, and the keyless server
 // verifies none. A test tagged @disposable-plan-auth runs on the disposable Plan
 // auth runner (scripts/e2e/run-disposable-plan-auth.mjs) and starts on /plan as
 // a genuine account with a claimed handle. `planHost` names that account.

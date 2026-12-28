@@ -1,3 +1,4 @@
+import { safeVibesListingReturnTo } from "@/lib/vibesHref";
 import { safeNearReturnTo } from "@/lib/nearReturn";
 import type { Route } from "next";
 import { PINT_DROP_SIGN_IN_RETURN_PARAM } from "@/lib/pintDropSignInKeys";
@@ -143,10 +144,20 @@ const SOCIAL_ACCOUNT_PATH = new RegExp(
 );
 
 function safeWholeSocialAddress(raw: string | null | undefined): Route | null {
-  return safeLeagueInviteReturnTo(raw)
+  return safeVibesListingReturnTo(raw)
+    ?? safeLeagueInviteReturnTo(raw)
     ?? safeStillTrueReturnTo(raw)
     ?? safeMessagesViewReturnTo(raw)
     ?? safeSocialPostPermalink(raw ?? "");
+}
+
+function validOutingReturn(params: URLSearchParams) {
+  const gather = params.get("gather") ?? "";
+  const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+  if (gather === "new") return params.size === 1;
+  if (gather === "all") return params.size === 1 || (params.size === 2 && uuid.test(params.get("club") ?? ""));
+  return uuid.test(gather.replace(/-\d{4}-\d{2}-\d{2}$/, ""))
+    && (params.size === 1 || (params.size === 2 && params.get("registration") === "1"));
 }
 
 export function safeSocialReturnTo(raw: string | null | undefined): Route | null {
@@ -163,6 +174,7 @@ export function safeSocialReturnTo(raw: string | null | undefined): Route | null
     const params = new URLSearchParams(query);
     const keys = [...params.keys()];
     if (new Set(keys).size !== keys.length) return null;
+    if (params.has("gather")) return validOutingReturn(params) ? `/tonight?${params.toString()}` as Route : null;
     for (const [key, value] of params) {
       if (key === "day" && parseOutDayWindow(value) === value) continue;
       if (key === "occasion" && parsePlanOccasionIdFromSearch(params.toString()) === value) continue;

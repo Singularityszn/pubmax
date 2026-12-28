@@ -37,11 +37,12 @@ describe("pub list import with runtime venue data", () => {
     const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("No network allowed."));
     try {
       const { importPubList } = await import("@/lib/pubListImport.server");
-      const { items } = await importPubList({ text: "The Harp\nThe Blue Bell\nThe Invented Arms" });
+      const { items } = await importPubList({ text: "The Harp\nThe Blue Bell\nThe Harp, York\nThe Invented Arms" });
 
       expect(items).toMatchObject([
         { state: "matched", venue: { id: "venue-harp", area: "Covent Garden", layer: "curated" } },
         { state: "matched", venue: { id: "venue-uk-n2", layer: "national", price: null } },
+        { state: "matched", venue: { id: "venue-uk-n1", layer: "national", price: null } },
         { state: "unmatched", name: "The Invented Arms" },
       ]);
       expect(fetch).not.toHaveBeenCalled();
@@ -71,19 +72,28 @@ describe("pub list import with runtime venue data", () => {
     expect(items[0]?.state === "ambiguous" && items[0].candidates).toHaveLength(4);
   });
 
-  it("marks verified closed curated and national pubs instead of hiding them", async () => {
+  it("marks closed pubs in both layers until the closure evidence expires", async () => {
     files.read.mockResolvedValue(JSON.stringify({ rows: [
       { id: "venue-closed", name: "The Closed Arms", borough: "Hackney", lat: 51.54, lng: -0.05 },
     ] }));
     files.readSync.mockReturnValue(JSON.stringify({ pubs: [
       ["n3", "The Closed Bell", "York, YO1 1AA", 53.96, -1.08],
     ] }));
-    const { importPubList } = await import("@/lib/pubListImport.server");
-    const { items } = await importPubList({ text: "The Closed Arms\nThe Closed Bell" });
+    const { importPubList, importedVenuesById } = await import("@/lib/pubListImport.server");
+    const input = { text: "The Closed Arms\nThe Closed Bell" };
+    const { items } = await importPubList(input);
 
     expect(items).toMatchObject([
       { state: "closed", venue: { id: "venue-closed", closed: true, layer: "curated" } },
       { state: "closed", venue: { id: "venue-uk-n3", closed: true, layer: "national", price: null } },
+    ]);
+    const ids = ["venue-uk-n3", "venue-closed"];
+    expect((await importedVenuesById(ids)).map((venue) => venue.closed)).toEqual([true, true]);
+
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 365 * 86_400_000);
+    expect((await importPubList(input)).items.map((item) => item.state)).toEqual(["matched", "matched"]);
+    expect((await importedVenuesById(ids)).map((venue) => [venue.id, venue.closed])).toEqual([
+      ["venue-uk-n3", undefined], ["venue-closed", undefined],
     ]);
   });
 

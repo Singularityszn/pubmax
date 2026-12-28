@@ -119,7 +119,6 @@ Curated links also resolve through `useCuratedCrawlHydration`, including links w
 `lib/mapSeedCrawl.ts` resolves the catalogue entry on arrival and after mounted-map navigation.
 Fixed walks use that entry's `walk.stops` and `walk.path`, rather than pub IDs.
 Regression cases live in `__tests__/mapWalkingRouteAdoption.test.tsx`.
-`e2e/christmas-walk.spec.ts` checks that a shared curated walk link shows all its stops when the map scripts do not load.
 
 The [map camera and search contract](rules/components-map-canvas-and-pins.md#a-camera-move-has-an-owner-and-the-map-a-reader-is-looking-at-loads-first)
 owns query framing, surrounding price pins, and sheet behavior after reload.

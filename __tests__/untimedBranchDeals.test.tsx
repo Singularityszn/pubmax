@@ -6,9 +6,13 @@ import { PubHappyHour } from "@/components/offers/PubHappyHour";
 import { UntimedBranchDeals } from "@/components/offers/UntimedBranchDeals";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { publishedOffers } from "@/lib/publishedOffers";
+import { offerPacks } from "@/lib/publishedOfferPacks";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+// The sheet reads the packs the build publishes.
+const packs = offerPacks();
+vi.stubGlobal("fetch", async (url: string) => Response.json(packs[Number(/offers\/(\d+)\.json/.exec(url)?.[1])]));
 it("presents restaurant offers without describing the restaurant as a pub", async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2027-01-07T17:00:00Z"));

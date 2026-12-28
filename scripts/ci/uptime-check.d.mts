@@ -4,6 +4,12 @@ export const UPTIME_RETRY_DELAY_MS: number;
 /** How long one ask may take, body included, in milliseconds. */
 export const UPTIME_REQUEST_TIMEOUT_MS: number;
 
+/** How long one run of the workflow keeps checking, in milliseconds. */
+export const UPTIME_WATCH_MS: number;
+
+/** The wait between two checks in one watch, in milliseconds. */
+export const UPTIME_CHECK_INTERVAL_MS: number;
+
 /** The user agent every ask sends. */
 export const UPTIME_USER_AGENT: string;
 
@@ -54,3 +60,7 @@ export function reportUptime(
 ): { lines: string[]; exitCode: 0 | 1 };
 
 export function runUptimeCheck(deps?: UptimeDeps & { log?: (line: string) => void }): Promise<0 | 1>;
+
+export function runUptimeWatch(
+  deps?: UptimeDeps & { log?: (line: string) => void; watchMs?: number; intervalMs?: number },
+): Promise<0 | 1>;

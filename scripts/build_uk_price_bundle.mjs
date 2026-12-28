@@ -37,7 +37,7 @@ import { removeRepeatedMenuReadings } from "@/lib/harvest/menuReadingPairs";
 import { normalizeSiteHarvestLedgerRow, REGION_HARVEST_FILES } from "@/lib/siteHarvestLedgerCore";
 import { estimateBaselines } from "@/lib/priceEstimateBaselines";
 import { loadUkEstimateModel } from "./lib/loadUkEstimateModel.mjs";
-import { newestVenuePints } from "@/lib/newestBeerPrice";
+import { newestVenuePints } from "@/lib/beerPintServing";
 import { buildSlimPriceEvidence } from "./lib/slimPriceEvidence.mjs";
 import { buildClock } from "./lib/buildClock.mjs";
 import { beerBoardServings, datedListing, ownReadingDays, ownReadingKey, pinnedReadingKeys, recordDatedPin } from "./lib/ownReadings.mjs";

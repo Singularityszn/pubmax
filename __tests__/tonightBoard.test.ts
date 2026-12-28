@@ -14,10 +14,23 @@ function hoursAgo(h: number): string {
 }
 
 function d(over: Partial<TonightDrop> & { venueId: string }): TonightDrop {
-  return { priceGbp: 5, createdAt: hoursAgo(1), ...over };
+  return { priceGbp: 5, drink: "Lager", provenance: "contributor", era: "Tonight", createdAt: hoursAgo(1), ...over };
 }
 
 describe("cheapestTonight", () => {
+  it("chooses the actual beer pint before comparing prices", () => {
+    const drops = [
+      d({ venueId: "pub", priceGbp: 3, measure: "half" }),
+      d({ venueId: "pub", priceGbp: 4.5, measure: "pint" }),
+      d({ venueId: "story", priceGbp: 1, era: "Old memory" }),
+      d({ venueId: "demo", priceGbp: 2, provenance: "demo" }),
+      d({ venueId: "glass", priceGbp: 3, drink: "House red", measure: "175ml" }),
+      d({ venueId: "soft", priceGbp: 3, drink: "Lemonade" }),
+      d({ venueId: "no-alcohol", priceGbp: 4, drink: "Guinness 0.0" }),
+    ];
+    expect(cheapestTonight(drops, { now: NOW })).toMatchObject([{ venueId: "pub", priceGbp: 4.5 }]);
+  });
+
   it("only ranks priced drops from the last 24h (injected now)", () => {
     const drops = [
       d({ venueId: "in-window", priceGbp: 4, createdAt: hoursAgo(2) }),

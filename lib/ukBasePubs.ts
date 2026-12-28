@@ -58,16 +58,6 @@ export const UK_BASE_SHARD_VERSION = 1;
 const UK_BASE_URL_PREFIX =
   /^\/data\/uk_base\/(?:packs\/[a-f0-9]{16}\/)?$/;
 
-/**
- * Base ids are salted so they can never collide with a curated `venue-…` id
- * (the convention data/cities/README.md sets for city packs) and so any
- * consumer - the map, the sheet, a submitted price - can tell at a glance that
- * a row is an unverified OSM pub rather than a curated venue.
- */
-// The prefix itself is owned by lib/cityVenueIds.ts, the module that answers
-// what a venue id says about where it is, and re-exported here so this layer's
-// own callers keep their import (review finding F-21).
-export { UK_BASE_ID_PREFIX };
 /** Maximum stable base ids one store read may cover. */
 export const MAX_PROVISIONAL_BASE_VENUE_IDS = 64;
 /**
@@ -662,6 +652,7 @@ export function ukBasePubsToGeoJSON(
   // surface: `spoonsBucket` is a value band, never a price bucket.
   spoonsValue: SpoonsValuePinLane | null = null,
   presence: ReadonlyMap<string, PublicPricePresence> | null = null,
+  beerPrices?: ReadonlyMap<string, number>,
 ): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
@@ -670,7 +661,9 @@ export function ukBasePubsToGeoJSON(
       const spoons = !club && spoonsValue ? spoonsValuePinFor(spoonsValue, pub.id) : null;
       const estimate = club ? undefined : pub.estimate;
       const listed = spoonsValue ? null : basePubPint(pub);
-      const estimateLabel = ukBaseEstimateLabel(pub, spoonsValue, presence);
+      // A missing match must never fall back to a different beer.
+      const pence = beerPrices && !spoonsValue ? beerPrices.get(pub.id) : listed?.[0];
+      const estimateLabel = beerPrices ? null : ukBaseEstimateLabel(pub, spoonsValue, presence);
       return {
         type: "Feature" as const,
         properties: {
@@ -687,12 +680,12 @@ export function ukBasePubsToGeoJSON(
           ...(pub.unnamed ? { unnamed: true } : {}),
           ...(estimate ? { estimatePrice: estimate.priceGbp, estimateBasis: estimate.basis, estimateSample: estimate.sampleSize, estimateDetail: estimate.detail, estimateComputedAt: estimate.computedAt } : {}),
           ...(estimateLabel ? { estimateLabel } : {}),
-          ...(listed ? {
-            listedPriceLabel: formatMoneyPence(listed[0], pub.currency ?? "GBP"),
+          ...(pence ? {
+            listedPriceLabel: formatMoneyPence(pence, pub.currency ?? "GBP"),
             // A euro figure never feeds a pound band, a pound limit or the £20 count.
             ...(pub.currency === "EUR"
-              ? { listedPriceEur: listed[0] / 100 }
-              : { listedPriceGbp: listed[0] / 100, listedPriceBucket: priceBandBucket(listed[0] / 100, priceBandAreaForVenue(pub.id, pub)) }),
+              ? { listedPriceEur: pence / 100 }
+              : { listedPriceGbp: pence / 100, listedPriceBucket: priceBandBucket(pence / 100, priceBandAreaForVenue(pub.id, pub)) }),
           } : {}),
           ...(spoons && spoons.label
             ? { spoonsBucket: spoons.bucket, spoonsLabel: spoons.label }

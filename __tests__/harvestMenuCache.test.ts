@@ -1,6 +1,7 @@
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -32,6 +33,19 @@ afterEach(() => {
 });
 
 describe("harvest menu cache binding", () => {
+  it.each([undefined, "not a date", "2999-01-01T00:00:00.000Z"])("refuses an unproven observation time (%s)", async (observedAt) => {
+    const { markdownPath } = fixturePath();
+    const requestedUrl = REQUESTED_URL;
+    writeMenuPageCache({ requestedUrl, markdownPath, page: { markdown: "Lager £5", finalUrl: FINAL_URL } });
+    const path = `${markdownPath}.source.json`;
+    const metadata = JSON.parse(readFileSync(path, "utf8"));
+    writeFileSync(path, JSON.stringify({ ...metadata, observedAt }));
+    const read = await readValidatedMenuPageCache({
+      requestedUrl, markdownPath, validateResolvedMenuUrl: async () => FINAL_URL,
+    });
+    expect(read).toBeNull();
+  });
+
   it("misses a torn pair whose markdown changed after metadata committed", async () => {
     const { markdownPath } = fixturePath();
     writeMenuPageCache({

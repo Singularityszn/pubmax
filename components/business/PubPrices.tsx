@@ -10,6 +10,8 @@ import { BUSINESS_SERVINGS, drinkField, priceCorrection, readTypedPrice, type Bu
 import { currencyForVenueId, currencySymbol, formatMoney, type PriceCurrency } from "@/lib/formatGbp";
 import { discardBody } from "@/lib/responseBody";
 
+import "./businessPrices.css";
+
 const FAILED = "That did not send. Try again.";
 const SHORT_LIST = 5;
 
@@ -56,7 +58,7 @@ export default function PubPrices({ venueId }: { venueId: string }) {
       {failed && !data ? (
         <div className="businessRetry" role="status">
           <p>We could not load your prices just now.</p>
-          <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
+          <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
         </div>
       ) : !data ? <p role="status">Loading your prices…</p> : null}
       {rows.length > 0 ? (

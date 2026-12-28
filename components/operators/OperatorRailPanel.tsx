@@ -10,10 +10,10 @@
 //   • claim pending          → a calm "Verification pending" confirmation.
 //   • claim rejected/revoked → the verify form again (re-open for review).
 //   • verified operator      → a compact propose form (correction / event / offer
-//                              / response) whose submissions route through REVIEW,
+//                              / response) with immediate publication of dated deals,
 //                              and the pub's "Ask for a table" requests.
 //
-// Trusted data is never touched here: a proposal is a REQUEST an admin reviews.
+// Only dated deals can appear before review.
 // All writes use authedActionFetch so the server binds the account to the verified JWT.
 
 import Link from "next/link";
@@ -24,6 +24,7 @@ import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { BUSINESS_PATH } from "@/lib/businessRoute";
 import { londonDayKey } from "@/lib/londonHour";
+import { publishedDeal } from "./publishedDeal";
 import {
   OPERATOR_EVIDENCE_KINDS,
   type OperatorClaimDTO,
@@ -48,10 +49,12 @@ const MatchFixturePicker = lazyPanel(
 export type OperatorRailPanelProps = {
   venueId: string;
   venueName: string;
+  /** What the door calls the venue: "pub" or "bar". */
+  venueNoun: string;
 };
 
 const EVIDENCE_LABELS: Record<OperatorEvidenceKind, string> = {
-  "email-domain": "An email on the pub's website domain",
+  "email-domain": "An email on your website domain",
   phone: "A phone answered behind the bar",
   document: "A document (licence, lease, or letterhead)",
 };
@@ -71,7 +74,7 @@ export default function OperatorRailPanel(props: OperatorRailPanelProps) {
   return <VenuePanel key={`${props.venueId}:${session?.user.id}:${accountRevision}`} {...props} />;
 }
 
-function VenuePanel({ venueId, venueName }: OperatorRailPanelProps) {
+function VenuePanel({ venueId, venueName, venueNoun }: OperatorRailPanelProps) {
   const { session, loading, configured } = useAuth();
   const signedIn = Boolean(session);
 
@@ -157,6 +160,7 @@ function VenuePanel({ venueId, venueName }: OperatorRailPanelProps) {
     setPbody("");
   };
 
+  const datedDeal = proposalType === "deal" || (proposalType === "offer" && Boolean(onDate));
   const submitProposal = async () => {
     const payload: Record<string, string | boolean> = {};
     const oneDay = proposalType === "deal";
@@ -176,13 +180,15 @@ function VenuePanel({ venueId, venueName }: OperatorRailPanelProps) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(proposalType === "screening" ? { venueId, screening: fixture } : { venueId, type: oneDay ? "offer" : proposalType, payload }),
       }, { requiresIdentity: true });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      const data = (await res.json().catch(() => ({}))) as { error?: string; proposal?: { status?: string } };
       if (!res.ok) {
         setProposalFeedback({ kind: "error", text: errorMessageFrom(data, "Could not send your proposal.") });
         return;
       }
       resetProposalForm();
-      setProposalFeedback({ kind: "ok", text: "Sent for review. We check operator updates before they show." });
+      const published = data.proposal?.status === "accepted";
+      if (published) publishedDeal.dispatchEvent(new CustomEvent("publish", { detail: venueId }));
+      setProposalFeedback({ kind: "ok", text: published ? "Deal published." : "Sent for review." });
     } catch {
       setProposalFeedback({ kind: "error", text: "Could not reach the server." });
     } finally {
@@ -196,7 +202,7 @@ function VenuePanel({ venueId, venueName }: OperatorRailPanelProps) {
   if (loading || !signedIn) {
     return (
       <section className="operatorRail" aria-label={`Run ${venueName}`}>
-        <Link<string> className="operatorRailTrigger" prefetch={false} href={BUSINESS_PATH}>Run this pub?</Link>
+        <Link<string> className="operatorRailTrigger" prefetch={false} href={BUSINESS_PATH}>Run this {venueNoun}?</Link>
       </section>
     );
   }
@@ -208,7 +214,7 @@ function VenuePanel({ venueId, venueName }: OperatorRailPanelProps) {
     <section className="operatorRail" aria-label={`Run ${venueName}`}>
       {!open ? (
         <button type="button" className="operatorRailTrigger" onClick={() => setOpen(true)}>
-          Run this pub?
+          Run this {venueNoun}?
         </button>
       ) : (
         <div className="operatorRailCard">
@@ -233,7 +239,7 @@ function VenuePanel({ venueId, venueName }: OperatorRailPanelProps) {
           ) : state === "verified" ? (
             <div className="operatorRailForm">
               <p className="operatorRailBody">
-                {`Your claim for ${venueName} is approved. Propose an update and we'll review it before it shows. Your submissions never overwrite existing notes.`}
+                {`Your claim for ${venueName} is approved. Deals with a date show straight away. We check other updates first.`}
               </p>
               <label className="operatorRailField">
                 <span>What kind</span>
@@ -241,6 +247,7 @@ function VenuePanel({ venueId, venueName }: OperatorRailPanelProps) {
                   value={proposalType}
                   onChange={(e) => {
                     const next = e.target.value as typeof proposalType;
+                    setProposalFeedback(null);
                     setProposalType(next);
                     resetProposalForm();
                     if (next === "deal") setOnDate(londonDayKey(Date.now()));
@@ -327,7 +334,7 @@ function VenuePanel({ venueId, venueName }: OperatorRailPanelProps) {
                 disabled={savingProposal || (proposalType === "screening" && !fixture)
                   || (proposalType === "deal" && (!onDate || !title.trim() || !pbody.trim()))}
               >
-                {savingProposal ? "Sending…" : "Send for review"}
+                {savingProposal ? "Sending…" : datedDeal ? "Publish deal" : "Send for review"}
               </button>
               {proposalFeedback ? (
                 <span

@@ -867,7 +867,7 @@ async function main() {
   const { groupVenuePrices } = await tsImport("../lib/venues.ts", import.meta.url);
   const { applySlimListingPrices } = await tsImport("../lib/slimListedPints.ts", import.meta.url);
   const { canonicalPintPriceInput } = await tsImport("../lib/canonicalPintPriceInput.ts", import.meta.url);
-  const { newestVenuePints } = await tsImport("../lib/newestBeerPrice.ts", import.meta.url);
+  const { newestVenuePints } = await tsImport("../lib/beerPintServing.ts", import.meta.url);
   const venues = groupVenuePrices(rows, priceNow);
   const canonical = new Map(venues.map((venue) =>
     [venue.id, canonicalPintPriceInput(venue, priceNow)]));

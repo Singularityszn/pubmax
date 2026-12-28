@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
+vi.mock("@/lib/planSeatAccount.server", async (original) => (await import("./helpers/planSeatAccount")).seatsDoEverything(await original<typeof import("@/lib/planSeatAccount.server")>()));
 vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
-
 const planEffects = vi.hoisted(() => ({
   after: vi.fn<(task: Promise<unknown> | (() => Promise<unknown>)) => void>(),
   deferPlanEditNotice: vi.fn(),
@@ -230,32 +230,45 @@ describe("Plan public HTTP contract", () => {
     const beforeResponse = await GET(new Request(`${URL}/${id}`, { headers }), ctx(id));
     const before = await beforeResponse.json() as PlanState & { inviteToken: string };
 
-    const response = await PATCH(new Request(`${URL}/${id}`, {
-      method: "PATCH",
-      headers,
-      body: JSON.stringify({
-        expectedRouteRevision: 1,
-        planDetails: {
-          title: "Friday by the river",
-          startTime: "2026-12-11T19:00:00.000Z",
-          note: "Meet by the front door",
-          drinkCategory: "beer",
-        },
-      }),
-    }), ctx(id));
-
-    expect(response.status).toBe(200);
-    const after = await response.json() as PlanState;
-    expect(after.plan).toMatchObject({
+    const patch = async (changes: object) => {
+      const response = await PATCH(new Request(`${URL}/${id}`, {
+        method: "PATCH", headers, body: JSON.stringify(changes),
+      }), ctx(id));
+      expect(response.status).toBe(200);
+      return response.json() as Promise<PlanState>;
+    };
+    const context = { nightArea: "clapham", daypart: "evening", partyType: "friends", budget: "value", drinkCategory: "beer" };
+    const details = {
       title: "Friday by the river",
       startTime: "2026-12-11T19:00:00.000Z",
       note: "Meet by the front door",
       drinkCategory: "beer",
-    });
-    expect(after.plan.routeRevision).toBe(1);
+    };
+    const { inviteDetails } = await import("@/lib/planInviteDetails");
+    const meet = Date.parse(details.startTime);
+    const eventSchedule = { meet, start: meet + 36 * 60_000, finish: meet + 150 * 60_000, walk: null,
+      venues: before.stops.map(stop => stop.venueId), attendee: "private@example.org" };
+    const event = { ...context, stopCount: 2, eventSchedule };
+    const after = await patch({ expectedRouteRevision: 1, context: event, planDetails: details });
+    expect(after.context?.eventSchedule).not.toHaveProperty("attendee");
+    expect(inviteDetails(after, []).event?.label).toContain("21:30");
+    eventSchedule.finish = Date.parse("2026-12-12T00:15:00Z");
+    await patch({ expectedRouteRevision: 1, context: event, planDetails: details });
+    expect(after.plan).toMatchObject({ ...details, routeRevision: 1 });
     expect(planEffects.deferPlanEditNotice).toHaveBeenCalledWith(id);
     const afterRead = await GET(new Request(`${URL}/${id}`, { headers }), ctx(id));
-    expect((await afterRead.json()).inviteToken).toBe(before.inviteToken);
+    const current = await afterRead.json();
+    expect(current.inviteToken).toBe(before.inviteToken);
+    expect(inviteDetails(current, []).event?.label).toMatch(/Sat,? 12 Dec, 00:15/);
+
+    // The durable route write replaces the whole context, including the invite note.
+    const stops = [...body.plan.stops, { venueId: "venue-3h52h", venueName: "The Elephant Inn" }];
+    const updated = await patch({ expectedRouteRevision: 1, stops, context: { ...context, stopCount: 3, note: "Stale draft" } });
+    expect(updated.context).toMatchObject({ stopCount: 3, note: details.note });
+    expect(updated.plan.note).toBe(details.note);
+    const cleared = await patch({ expectedRouteRevision: 2, context, planDetails: { ...details, note: null } });
+    expect(cleared.context).toMatchObject({ note: null });
+    expect(cleared.plan.note).toBeNull();
   });
 
   it("edits a Plan without NightContext twice without writing partial context", async () => {

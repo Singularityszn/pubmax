@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comparePubOrders, comparisonCatalogueDrinks, comparisonEvidenceEligible, parsePubComparisonRequest, type PubComparisonEvidence, type PubComparisonVenueInput } from "@/lib/pubComparison";
+import { comparePubOrders, comparisonCatalogueDrinks, comparisonEvidenceEligible, nearbyDrinkPrices, parsePubComparisonRequest, type PubComparisonEvidence, type PubComparisonVenueInput } from "@/lib/pubComparison";
 
 const order = [{ category: "beer" as const, drinkLabel: "Guinness", serving: "pint", quantity: 2 }];
 function evidence(overrides: Partial<PubComparisonEvidence> = {}): PubComparisonEvidence {
@@ -143,4 +143,21 @@ it("does not admit navigation, strength or non-beer labels as beer pints", () =>
   for (const drinkLabel of ["Tanqueray Flor di Sevilla 0.0%", "Drinks Menu Beer", "£ 163.85 Price range:", "3.4%", "4%", "4.6%", "5%", "/", "Now", "Copenhagen , Denmark", "E5 8EE MOYLETT'S ☘ LOWER CLAPTON ☘", "FRIENDLY ☘ OPEN 7 DAYS A WEEK ☘ ↓ SEE WHAT'S ON ↓ ☘ MOYLETT'S ☘ LOWER CLAPTON ☘", "Moylett's Blog MOYLETT'S ☘ LOWER CLAPTON ☘"]) {
     expect(comparisonEvidenceEligible(evidence({ drinkLabel, serving: null })), drinkLabel).toBe(false);
   }
+});
+
+describe("what nearby pubs list for a pub's own drinks", () => {
+  it("counts the same drink in the same serving only, leaves out prices with no listed source, and hides fewer than three pubs", () => {
+    const pubs = [
+      venue("a", [evidence({ pricePence: 620 }), evidence({ serving: "half", pricePence: 330 })]),
+      venue("b", [evidence({ drinkLabel: "Guinness Draught", pricePence: 700 }), evidence({ drinkLabel: "Guinness 0.0", pricePence: 450 })]),
+      venue("c", [evidence({ pricePence: 650 }), evidence({ drinkLabel: "Camden Hells", pricePence: 720 })]),
+      venue("d", [evidence({ pricePence: 580 }), evidence({ drinkLabel: "Camden Hells", pricePence: 690 })]),
+      venue("e", [evidence({ pricePence: 100, sourceUrl: null }), evidence({ drinkLabel: "Camden Hells", serving: "330ml bottle", pricePence: 100 })]),
+    ];
+    expect(nearbyDrinkPrices(["Guinness, pint", "Guinness, half", "Camden Hells, pint", "Negroni, single drink", "Guinness"], pubs)).toEqual([
+      { field: "Guinness, pint", pubs: 4, middlePence: 635 },
+    ]);
+    expect(nearbyDrinkPrices(["Guinness, pint"], pubs.slice(0, 3))).toEqual([{ field: "Guinness, pint", pubs: 3, middlePence: 650 }]);
+    expect(nearbyDrinkPrices(["Guinness, pint"], pubs.slice(0, 2))).toEqual([]);
+  });
 });

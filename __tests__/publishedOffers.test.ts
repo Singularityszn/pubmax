@@ -102,3 +102,15 @@ it("replaces regular deals on the specific date and honours the cutoff and the o
   expect(dayDealsForVisit({ ...withWeekly, exceptions: {}, dayExceptions: { [date]: [] } }, date, now)).toEqual([]);
   expect(dayDealsForVisit({ ...withWeekly, endDate: "2026-12-30" }, date, now)).toEqual([]);
 });
+
+it("keeps entry conditions separate and never prices a meal from an upgrade", async () => {
+  const { offerFacts } = await import("@/lib/offerFacts");
+  const deal = offerFacts({ title: "Burger and a pint for £12", terms: "Walk-ins welcome. Bookings for eight or more require a deposit." });
+  expect(deal).toMatchObject({ meal: true, walkIn: true, deposit: true, minimum: null, total: 1200 });
+  expect(offerFacts({ title: "Free entry", terms: "No deposit. No walk-ins." })).toMatchObject({ walkIn: false, deposit: false, minimum: null });
+  expect(offerFacts({ title: "Lunch", terms: "No minimum spend." }).minimum).toBe(false);
+  expect(offerFacts({ title: "Lunch", terms: "Booked tables may have a minimum spend." }).minimum).toBeNull();
+  expect(offerFacts({ title: "Lunch", terms: "Minimum spend of £50 per table." }).minimum).toBe(true);
+  expect(offerFacts({ title: "Lunch", terms: "A deposit may apply." }).deposit).toBeNull();
+  expect(offerFacts({ title: "Burger and a drink from £13", terms: "Pint upgrade £2 extra." }).total).toBeNull();
+});

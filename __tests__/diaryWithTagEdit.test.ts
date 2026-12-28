@@ -26,14 +26,14 @@ vi.mock("@/lib/pintDropWithTagsStore", () => ({
       state.edits.push({ actor, entryId, change: { add: [...change.add], remove: [...change.remove] } });
     },
     diarySummaries: async () => new Map(),
-    diaryTagList: async (_owner: string, ids: string[]) =>
-      new Map([...state.lists].filter(([id]) => ids.includes(id))),
+    diaryTagList: async (_owner: string, entries: { id: string }[]) =>
+      new Map([...state.lists].filter(([id]) => entries.some((entry) => entry.id === id))),
   }),
 }));
 
 import { POST as diaryPost } from "@/app/api/diary/route";
 import type { DiaryEntryDTO } from "@/lib/diary";
-import { __resetDiary } from "@/lib/diaryStore";
+import { __resetDiary, diaryStore } from "@/lib/diaryStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { getVenueIndex } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -76,6 +76,16 @@ async function created(): Promise<string> {
 }
 
 describe("With tags on a diary edit", () => {
+  it("keeps a restaurant visit private when its owner edits the tags and review together", async () => {
+    const venue = [...(await getVenueIndex()).values()].find(row => row.kind === "restaurant")!;
+    const opened = await diaryPost(request({ venueId: venue.id, review: "Before" }));
+    const { entry } = await opened.json();
+    const res = await diaryPost(request({ action: "update", id: entry.id, withAdd: "@priya", review: "After" }));
+    expect(res.status).toBe(400);
+    expect(state.edits).toEqual([]);
+    expect((await diaryStore().get(entry.id))?.review).toBe("Before");
+  });
+
   it("sends added handles and removed tag ids through the store, and nothing else", async () => {
     const id = await created();
     const res = await diaryPost(

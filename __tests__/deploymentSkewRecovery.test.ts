@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   hasUnsavedUserInput,
   recoverDeploymentSkew,
+  recoverHeldDeploymentSkew,
+  watchForFirstAct,
+  watchForTypedText,
 } from "@/lib/deploymentSkewRecovery";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 
@@ -48,6 +51,24 @@ describe("deployment skew recovery", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("reloads a page nobody has touched, and leaves it alone after the first tap", () => {
+    const windowTarget = makeWindow();
+    const person = watchForFirstAct(windowTarget);
+    const reload = vi.fn();
+    const recover = () => recoverDeploymentSkew({
+      clientDeploymentId: "build-a",
+      currentDeploymentId: "build-b",
+      storage: makeStorage(),
+      isDirty: person.acted,
+      reload,
+    });
+
+    expect(recover()).toBe("reloaded");
+    windowTarget.dispatchEvent(new Event("pointerdown"));
+    expect(recover()).toBe("deferred");
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it("reloads exactly once when a visible wake finds a newer deployment", async () => {
@@ -119,6 +140,27 @@ describe("deployment skew recovery", () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps text that the person types while the service worker expires its held copy", async () => {
+    const reload = vi.fn();
+    const storage = makeStorage();
+    let typed = false;
+    const expire = vi.fn(async () => { typed = true; });
+    const input = { clientDeploymentId: "build-a", currentDeploymentId: "build-b", storage, isDirty: () => typed, reload };
+
+    await expect(recoverHeldDeploymentSkew(input, expire)).resolves.toBe("deferred");
+    expect(reload).not.toHaveBeenCalled();
+    expect(storage.getItem("pubmax:deployment-skew-reloaded:v1:build-b")).toBeNull();
+
+    typed = false;
+    expire.mockImplementation(async () => {});
+    await expect(recoverHeldDeploymentSkew(input, expire)).resolves.toBe("reloaded");
+    expect(expire).toHaveBeenCalledTimes(2);
+    await expect(recoverHeldDeploymentSkew(input, expire)).resolves.toBe("guarded");
+    await expect(recoverHeldDeploymentSkew({ ...input, currentDeploymentId: "build-a" }, expire)).resolves.toBe("same");
+    expect(expire).toHaveBeenCalledTimes(2);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
   it("defers a reload while user input is dirty", () => {
     const reload = vi.fn();
     const storage = makeStorage();
@@ -150,5 +192,52 @@ describe("deployment skew recovery", () => {
     };
 
     expect(hasUnsavedUserInput(documentTarget)).toBe(true);
+  });
+
+  // React copies a controlled field's value to its default, so the field the
+  // person typed in looks unchanged. A reload over it would lose the text.
+  it("treats a field the person typed in as dirty though its default now matches, until it is empty", () => {
+    const windowTarget = makeWindow();
+    const price = { tagName: "INPUT", type: "text", value: "", defaultValue: "" };
+    const search = { id: "mapSearchInput", tagName: "INPUT", type: "search", value: "", defaultValue: "" };
+    const prefilled = { tagName: "TEXTAREA", value: "Friday crawl", defaultValue: "Friday crawl" };
+    const slider = { tagName: "INPUT", type: "range", value: "550", defaultValue: "550" };
+    const documentTarget = {
+      location: { search: "" },
+      querySelectorAll: () => [price, search, prefilled, slider] as unknown as NodeListOf<Element>,
+    };
+    const typeInto = (control: { value: string; defaultValue: string }, text: string) => {
+      control.value = control.defaultValue = text;
+      const event = new Event("input");
+      Object.defineProperty(event, "target", { value: control });
+      windowTarget.dispatchEvent(event);
+    };
+    const stop = watchForTypedText(windowTarget);
+
+    expect(hasUnsavedUserInput(documentTarget)).toBe(false);
+    typeInto(slider, "600");
+    typeInto(search, "guinness");
+    expect(hasUnsavedUserInput(documentTarget)).toBe(true);
+    documentTarget.location.search = "?q=guinness";
+    expect(hasUnsavedUserInput(documentTarget)).toBe(false);
+    // The map writes the search without its outer spaces.
+    typeInto(search, "guinness ");
+    expect(hasUnsavedUserInput(documentTarget)).toBe(false);
+    // The address can contain more than the map restores on reload.
+    const longQuery = "looking for a quiet pub with a beer garden in London near Covent Garden after the theatre";
+    typeInto(search, longQuery);
+    documentTarget.location.search = "?q=" + encodeURIComponent(longQuery);
+    expect(hasUnsavedUserInput(documentTarget)).toBe(true);
+    typeInto(search, "guinness");
+    documentTarget.location.search = "?q=guinness";
+    search.id = "anotherSearch";
+    expect(hasUnsavedUserInput(documentTarget)).toBe(true);
+    typeInto(search, "");
+    expect(hasUnsavedUserInput(documentTarget)).toBe(false);
+    typeInto(price, "5.50");
+    expect(hasUnsavedUserInput(documentTarget)).toBe(true);
+    typeInto(price, "");
+    expect(hasUnsavedUserInput(documentTarget)).toBe(false);
+    stop();
   });
 });

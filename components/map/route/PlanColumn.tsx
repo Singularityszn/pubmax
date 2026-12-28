@@ -3,24 +3,20 @@
 import { ChevronDown, Footprints, TrainFront, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import MapPlanHandoff from "@/components/map/route/MapPlanHandoff";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import type { CrawlJourneyLegSummary } from "@/components/map/useCrawlJourneys";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { trackEvent } from "@/lib/analytics";
 import type { CityId } from "@/lib/cities";
-import { cityIdFromVenueId } from "@/lib/cityVenueIds";
-import type { DrinkCategory } from "@/lib/drinks";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
+import { currencyForVenueId } from "@/lib/formatGbp";
 import { journeyAddsTransit } from "@/lib/formatJourney";
 import type { CategoryPriceIndexStatus, MapLensPrice } from "@/lib/mapExperienceLens";
-import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import { mapPlanDrinkPriceDescription, type MapPlanDrinkPresentation } from "@/lib/mapPlanDrinkPresentation";
-import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { routePriceLabel, routePriceTotals } from "@/lib/planRouteView";
 import type { RouteLegsSummary } from "@/lib/routeLegs";
 import { routeStopPlaceLabels } from "@/lib/routeStops";
-import { carryMapPlan, type PlanDraftStop } from "@/lib/startPlanDraft";
 import { venueBundlePrices } from "@/lib/venuePriceLane";
 import { formatPrice, type Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
@@ -31,9 +27,8 @@ export type PlanColumnHost = {
   crawl: CuratedCrawl | null;
   onRestoreStops: (ids: readonly string[], crawl: CuratedCrawl | null) => void;
   onAddPub: () => void;
-  onShowRoutes: () => void;
+  onShowRoutes?: () => void;
   cityId: CityId;
-  drinkCategory: DrinkCategory | null;
   nearby: { onPlan: () => void; loading: boolean; error: string | null };
 };
 
@@ -43,7 +38,7 @@ type PlanColumnProps = {
   builtIds: string[];
   crawlName?: string;
   crawlBlurb?: string;
-  priceNote: string | null;
+  priceNote: ReactNode;
   stopPrices: readonly (number | null)[];
   drinkPresentation: MapPlanDrinkPresentation | null;
   drinkPrices?: ReadonlyMap<string, MapLensPrice> | null;
@@ -58,11 +53,6 @@ type PlanColumnProps = {
 
 type Removed = { name: string; before: string[]; after: string; crawl: CuratedCrawl | null };
 
-const PLAN_REFUSED: Record<"withheld" | "unsaved", string> = {
-  withheld: "Another plan is waiting on this device. Sign in to finish it first.",
-  unsaved: "Your browser could not keep this plan. Copy the link instead.",
-};
-
 function pubCount(count: number): string {
   return `${count} ${count === 1 ? "pub" : "pubs"}`;
 }
@@ -73,21 +63,12 @@ export default function PlanColumn({
   legSummary, journeyByToIndex, onSelectVenue, onRemoveStop, children,
 }: PlanColumnProps) {
   const [removed, setRemoved] = useState<Removed | null>(null);
-  const [asked, setAsked] = useState<{ others: PlanDraftStop[]; canAdd: boolean; stops: string } | null>(null);
-  const [refused, setRefused] = useState("");
-  const [opening, setOpening] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const undoRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, []);
   // The row that held the focus is gone, so Undo takes it.
   useEffect(() => { if (removed) undoRef.current?.focus({ preventScroll: true }); }, [removed]);
-  // Back can restore this page as it was left, with the bar still showing.
-  useEffect(() => {
-    const settle = () => setOpening(false);
-    window.addEventListener("pageshow", settle);
-    return () => window.removeEventListener("pageshow", settle);
-  }, []);
 
   const byId = new Map(route.map((venue, index) => [venue.id, index]));
   const complete = route.length === builtIds.length;
@@ -97,13 +78,14 @@ export default function PlanColumn({
     primaryBorough: venue.primaryBorough, visibleBoroughs: venue.visibleBoroughs,
   })));
   const estimates = route.map((venue, index) => {
-    const estimate = drinkPresentation || stopPrices[index] != null ? null : venueBundlePrices(venue, host.zoneIndex).estimate;
+    const estimate = drinkPresentation || stopPrices[index] != null || currencyForVenueId(venue.id) === "EUR"
+      ? null : venueBundlePrices(venue, host.zoneIndex).estimate;
     return estimate ? Math.round(estimate.priceGbp * 100) : null;
   });
-  const cost = routePriceLabel(routePriceTotals(route.map((_, index) => stopPrices[index] ?? estimates[index])));
+  const cost = routePriceLabel(routePriceTotals(
+    route.map((_, index) => stopPrices[index] ?? estimates[index]), builtIds.map((venueId) => ({ venueId })),
+  ));
   const undo = removed?.after === stopsKey ? removed : null;
-  const question = asked?.stops === stopsKey ? asked : null;
-  const tooMany = builtIds.length > MAX_PLAN_STOP_COUNT;
 
   function remove(id: string, name: string) {
     setRemoved({ name, before: builtIds, after: builtIds.filter((stop) => stop !== id).join(), crawl: host.crawl });
@@ -122,24 +104,11 @@ export default function PlanColumn({
     headingRef.current?.focus({ preventScroll: true });
   }
 
-  function openPlan(answer?: "add" | "replace") {
-    const carry = carryMapPlan(route.map(({ id, name }) => ({ id, name })), {
-      cityId: cityIdFromVenueId(route[0]?.id ?? "") ?? host.cityId, drinkCategory: host.drinkCategory, answer,
-    });
-    setAsked(carry.status === "asks" ? { others: carry.others, canAdd: carry.canAdd, stops: stopsKey } : null);
-    setRefused(carry.status === "withheld" || carry.status === "unsaved" ? PLAN_REFUSED[carry.status] : "");
-    if (carry.status !== "started") return;
-    setOpening(true);
-    trackEvent("planning_handoff_opened", { from: "map-search", to: "plan" });
-    // The composer reads its draft once on mount, so this needs a document navigation.
-    window.location.assign(PLAN_MANUAL_ENTRY_HREF);
-  }
-
   function price(venue: Venue, index: number) {
     const pence = stopPrices[index];
     if (pence != null) {
       return drinkPresentation
-        ? <PriceBadge>{formatPrice(pence / 100)}</PriceBadge>
+        ? <PriceBadge>{formatPrice(pence / 100, currencyForVenueId(venue.id))}</PriceBadge>
         : <PintPriceBadge priceGbp={pence / 100} venueId={venue.id} place={venue} />;
     }
     const estimate = estimates[index];
@@ -232,32 +201,16 @@ export default function PlanColumn({
       )}
 
       {builtIds.length ? (
-        <div className="planColumnActions">
-          {question ? (
-            <div className="planColumnQuestion" role="group" aria-labelledby="plan-column-question">
-              <p id="plan-column-question" role="status">
-                Your unfinished plan also has {question.others[0]!.name}
-                {question.others.length > 1 ? ` and ${question.others.length - 1} more` : ""}.
-              </p>
-              {question.canAdd ? <Button type="button" onClick={() => openPlan("add")}>Keep {question.others.length > 1 ? "them" : "it"} and add {builtIds.length > 1 ? "these" : "this"}</Button> : null}
-              <Button type="button" variant="secondary" onClick={() => openPlan("replace")}>{builtIds.length > 1 ? "Use only these pubs" : "Use only this pub"}</Button>
-            </div>
-          ) : (
-            <Button type="button" size="large" className="navPendingLink" disabled={!complete || tooMany} aria-busy={opening || undefined} onClick={() => openPlan()}>
-              Pick a time and share
-              <span className="navPendingIndicator" data-pending={opening || undefined} aria-hidden="true" />
-            </Button>
-          )}
-          {tooMany ? <p role="status">A plan holds up to {MAX_PLAN_STOP_COUNT} pubs. Remove {builtIds.length - MAX_PLAN_STOP_COUNT} to go on.</p> : null}
-          {refused ? <p role="alert">{refused}</p> : null}
+        <MapPlanHandoff route={route} builtIds={builtIds} cityId={host.cityId}
+          drink={drinkPresentation}>
           <Button type="button" variant="ghost" onClick={host.onAddPub}>Add another pub</Button>
-        </div>
+        </MapPlanHandoff>
       ) : null}
 
       <details className="planColumnMore">
         <summary>More options <ChevronDown size={16} aria-hidden="true" /></summary>
         <div className="planColumnTools">
-          <Button type="button" variant="secondary" onClick={host.onShowRoutes}>See suggested routes</Button>
+          {host.onShowRoutes ? <Button type="button" variant="secondary" onClick={host.onShowRoutes}>See suggested routes</Button> : null}
           {builtIds.length ? (
             <>
               {nearby}

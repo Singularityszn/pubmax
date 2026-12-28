@@ -15,6 +15,7 @@ import {
   capturePosthogPageview,
   syncPosthogConsent,
 } from "@/lib/posthogClient";
+import { analyticsSurfaceFromPath } from "@/lib/analyticsSurface";
 import { analyticsReferrerFromUrl } from "@/lib/analyticsPath";
 import { discardBody } from "@/lib/responseBody";
 import { analyticsEntryDomain } from "@/lib/analyticsEntryDomain";
@@ -320,7 +321,8 @@ export function trackEvent(
     const anonymousId = anonymousAnalyticsId();
     if (!anonymousId) return;
     const streetRound = event.name === "street_round_interaction";
-    const path = streetRound ? null : window.location?.pathname;
+    const pathname = streetRound ? null : window.location?.pathname;
+    const path = pathname?.startsWith("/plan/") ? analyticsSurfaceFromPath(pathname) : pathname;
     const payload = JSON.stringify({
       name: event.name,
       props: event.props,

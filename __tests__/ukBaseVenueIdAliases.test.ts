@@ -20,9 +20,10 @@ import { __resetMemoryRatings } from "@/lib/ratingsStore";
 import { __resetVenueOperators } from "@/lib/venueOperatorsStore";
 import { __resetVisitReports } from "@/lib/visitReportsStore";
 import { __resetMemorySavedPubs, memorySavedPubsStore } from "@/lib/savedPubsStore";
+import { resolveStoredVenueForDisplay } from "@/lib/storedVenue.server";
+import { resolveStoredVenue } from "@/lib/venueIndex";
 import { lookupUkBasePub, resetUkBaseIndexForTests } from "@/lib/ukBaseIndex";
 import { resetVenueAliasesForTests } from "@/lib/venueAliases";
-import { resolveStoredVenue } from "@/lib/venueIndex";
 import { reviewedLondonOwnerFor, ukBaseSelectionSuccessor } from "@/lib/pubMap";
 import { loadVenueAliasMaps } from "@/lib/venueAliasMap";
 import { resolveWritableVenueId } from "@/lib/venueWriteTarget.server";
@@ -41,6 +42,9 @@ import {
 const THE_BELL = { old: "venue-uk-n2245308130", current: "venue-uk-w1565157826" };
 const CROSS_KEYS = "venue-uk-n1377230368";
 const THE_SPORTSMAN = { base: "venue-uk-n269255191", curated: "venue-sy8k64" };
+// A curated pub that became a base pub: its stored references carry the curated id.
+const YORKSHIRE_GREY = { curated: "venue-1mfpfl2", base: "venue-uk-w183024352" };
+const UNNAMED_PUB = "venue-uk-w1502628727";
 const NO_CURATED = new Set<string>();
 
 function row(
@@ -234,8 +238,25 @@ describe("the committed UK base aliases", () => {
     ]);
   });
 
+  it("names a live base pub's stored reference as that pub, under its current id", async () => {
+    expect(await resolveStoredVenueForDisplay(THE_BELL.old)).toMatchObject({ id: THE_BELL.current, name: "The Bell" });
+    expect(await resolveStoredVenueForDisplay(YORKSHIRE_GREY.curated)).toMatchObject({
+      id: YORKSHIRE_GREY.base,
+      name: "Yorkshire Grey",
+    });
+    expect((await resolveStoredVenueForDisplay(YORKSHIRE_GREY.curated))?.retired).toBeUndefined();
+  });
+
+  it("gives a base pub's name to no price or recognition decision, and never the unnamed label", async () => {
+    // The bill check and the contributor badge read this lookup: a base pub's name alone is no evidence.
+    expect(await resolveStoredVenue(THE_BELL.current)).toBeNull();
+    expect(await resolveStoredVenue(YORKSHIRE_GREY.curated)).toBeNull();
+    expect((await lookupUkBasePub(UNNAMED_PUB)).status).toBe("ready");
+    expect(await resolveStoredVenueForDisplay(UNNAMED_PUB)).toBeNull();
+  });
+
   it("names a retired pub's stored reference as that pub, noted as possibly closed", async () => {
-    expect(await resolveStoredVenue(CROSS_KEYS)).toMatchObject({
+    expect(await resolveStoredVenueForDisplay(CROSS_KEYS)).toMatchObject({
       id: CROSS_KEYS,
       name: "Cross Keys",
       retired: true,
@@ -252,11 +273,11 @@ describe("the committed UK base aliases", () => {
   });
 
   it("answers a curated-owned base id as its still-listed curated venue, open, and writable", async () => {
-    expect(await resolveStoredVenue(THE_SPORTSMAN.base)).toMatchObject({
+    expect(await resolveStoredVenueForDisplay(THE_SPORTSMAN.base)).toMatchObject({
       id: THE_SPORTSMAN.curated,
       name: "The Sportsman",
     });
-    expect((await resolveStoredVenue(THE_SPORTSMAN.base))?.retired).toBeUndefined();
+    expect((await resolveStoredVenueForDisplay(THE_SPORTSMAN.base))?.retired).toBeUndefined();
     expect(await resolveWritableVenueId(THE_SPORTSMAN.base, { pubsOnly: true })).toEqual({
       ok: true,
       venueId: THE_SPORTSMAN.curated,

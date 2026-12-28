@@ -101,6 +101,34 @@ See [Security CI is blocking](#security-ci-is-blocking). Playwright runs with
 retry as a failure (captain, 7 Nov 2026), so a retry only ran a failing test a
 second time. Fix a flaky spec rather than re-running it.
 
+### A failed merge queue job cancels its run
+
+A merge group with one failed job cannot merge, so its other jobs only hold
+runners. Each job that the queue runs has the step `Stop the merge queue run
+after a failure`, except `Security CI check` and `CI check`. The step comes
+after the failure evidence uploads. When an earlier step of the job failed in a
+`merge_group` run, it cancels the run. The step runs for no other event: a pull
+request and a manual run report every failed job.
+
+GitHub then cancels the queued and running jobs. `RLS session check` and
+`Security CI check` still run in full if they had not started, because a
+required check reports on a cancelled merge group. `CI check` runs last and
+fails, so the queue removes the pull request.
+
+GitHub shows the job that failed as cancelled, because the cancel reaches it
+before it ends. `gh run view --log-failed` prints nothing for such a run. To
+find the cause, read the annotation `Failed and cancelled the merge queue run`.
+It names the job, and that job has one red step. The run reports the first
+failure only. A second fault in the same pull request shows when the pull
+request enters the queue again.
+
+The cancel call needs `actions: write`, so each job with the step sets
+`contents: read` and `actions: write` for every event. `Security CI check`
+gives its token to zizmor, so it has no stop step and keeps the read-only
+token. When GitHub refuses the cancel, the step warns and the run finishes
+every job. `npm run lint:workflows` holds the step, its place and the
+permissions.
+
 ### The ruleset
 
 The ruleset is a repository setting, not a file. A repository admin creates
@@ -125,7 +153,7 @@ with `gh api repos/Singularityszn/pubmax/rules/branches/main` before sizing the 
 | Group size | at least 1, at most 5 |
 | Wait for a minimum group size | 5 minutes |
 | Grouping strategy | all entries must pass (`ALLGREEN`) |
-| Status check timeout | 120 minutes. An entry can wait for the Mac places while the nightly full suite holds them (captain, 9 Nov 2026). |
+| Status check timeout | 120 minutes. |
 
 Create it with `gh`:
 
@@ -172,6 +200,32 @@ Read it back with `gh api repos/Singularityszn/pubmax/rulesets`. A merge then
 goes through the queue: `gh pr merge <number> --squash` adds a green pull
 request to it, or use the "Merge when ready" button.
 
+### A replaced merge group stops its run
+
+The queue deletes the branch of a merge group when it removes or rebuilds the
+group. GitHub does not cancel the run of that group. The run cannot merge, so
+its jobs only hold runners. In each merge group, `Freshness check` runs
+`scripts/ci/cancel-replaced-queue-runs.sh` as its second step. The script
+lists the unfinished `merge_group` runs of `ci.yml`, then lists the
+`gh-readonly-queue/` branches. It force-cancels each older run whose branch is
+gone. A plain cancel would leave the required checks of that run to wait for
+runners and report on a commit that no branch holds.
+
+A branch exists before its run starts, and the script reads the runs first. So
+a branch that is missing from the later list was deleted. The script cancels
+nothing when a call fails, or when the branch list does not hold the branch of
+its own run. It leaves every run that started after its own. The step has
+`continue-on-error` and a time limit, so it cannot fail `Freshness check`.
+
+A person who runs a queue run again after its group left the queue loses that
+run when the next merge group starts. To study a failure, start `ci.yml` by
+hand on a branch.
+
+The cancel call needs `actions: write`, so the job sets `contents: read` and
+`actions: write` for every event. To see what the script would cancel, run it
+with `DRY_RUN=1`, `GITHUB_REPOSITORY`, a `GITHUB_RUN_ID` above the newest run
+and `GITHUB_REF_NAME` set to a live queue branch.
+
 ## Runners
 
 Jobs use GitHub-hosted `ubuntu-latest` by default.
@@ -179,8 +233,8 @@ The `MACOS_JOBS` list in `scripts/ci/workflow-runner-policy.mjs` owns the
 macOS exceptions and their reasons. They run on the self-hosted `pubmax-mac` pool
 (see "Self-hosted Mac runners" below):
 
-- The two `performance.yml` jobs. Their route budgets were measured on macOS.
-- `prod-smoke.yml`. It runs once per production deploy.
+- The `Performance budget` job of `performance.yml`. Its route budgets were
+  measured on macOS.
 
 The `PINNED_LINUX` list in the same file owns hosted Ubuntu image pins.
 The layout pins and the nightly full-suite jobs use `ubuntu-24.04` (captain,
@@ -198,26 +252,11 @@ dependencies. The precise image provisioning fault is unknown. Playwright
 supports both Ubuntu releases. The job keeps the full dependency installation
 and all browser assertions.
 
-When `PUBMAX_SELF_HOSTED` is not `off`, selected merge-group jobs use
-`pubmax-linux`. `MERGE_QUEUE_LINUX_JOBS` in
-`scripts/ci/workflow-runner-policy.mjs` owns the job list, and
-`npm run lint:workflows` checks the workflows against it. The
-`pubmax-linux-mac-1` runner uses x64 Linux emulation on Apple silicon.
-
-These jobs stay on GitHub-hosted runners for every event, because they fail on
-the Mac. The evidence is the merge-group runs of 4 and 5 Dec 2026:
-
-| Job | On the Mac | On GitHub-hosted |
-| --- | --- | --- |
-| `Semgrep CE (SAST)` step of `Security CI check` | semgrep-core prints its usage and exits 2 | passes |
-| `Lint and typecheck` | the kernel kills the type check (exit 137) | 3-4 minutes |
-| `Typecheck (TypeScript 6)` step of `Production build` | the kernel kills `tsc` (exit 137) | 3 minutes |
-| `Production build` | killed while it generates pages (exit 137) in 5 of 8 runs | 2 minutes |
-| `RLS session check` | stops at its 30 minute limit | 5-8 minutes |
-
-Set the repository variable `PUBMAX_SELF_HOSTED` to `off` to route new merge
-groups to GitHub-hosted Ubuntu. Requeue merge groups that already have jobs
-waiting for `pubmax-linux`.
+Merge groups always run on GitHub-hosted Ubuntu. Contributor-controlled queue
+commits cannot select a persistent self-hosted runner. `runnerPolicy` in
+`scripts/ci/workflow-runner-policy.mjs` checks each job against its fixed
+approved runner, so a variable-controlled route cannot restore that path.
+The job commands, conditions and required check names stay the same.
 
 GitHub's free plan runs about 20 hosted Linux jobs at once. Hosted macOS
 jobs waited a long time in GitHub's queue, so the macOS jobs moved to the
@@ -317,8 +356,7 @@ with no `sudo`. So a Mac job:
   the runner OS, architecture and lockfile hash. The Playwright key also
   includes the installed Playwright version. Jobs restore caches on every
   event, but only successful runs on the `main` ref save a cache on a miss.
-  A new lockfile or cache path starts with a cold cache. The nightly browser
-  run on `main` warms the Mac caches. The small Tavily cursor is
+  A new lockfile or cache path starts with a cold cache. The small Tavily cursor is
   state rather than a dependency cache. Its scheduled and manual runs keep
   saving it to prevent repeated paid searches.
 - **Installs Node with `actions/setup-node`** before any step that runs
@@ -337,8 +375,8 @@ access boundary. The repository setting "Require approval for all outside
 collaborators" adds a GitHub approval control. These controls sit outside
 pull-request-controlled YAML.
 
-No Mac job runs on the pull-request path. The Mac jobs listen only for
-`schedule`, `workflow_dispatch` or `deployment_status`. No workflow with a Mac
+No Mac job runs on the pull-request path. The performance budget runs on
+`schedule` and `workflow_dispatch`. No workflow with a Mac
 job listens for `pull_request_target`.
 
 The layout pins skip a fork pull request. A skipped job counts as passed in
@@ -402,12 +440,15 @@ gitleaks scans a different range for each event:
 | Weekly run and manual dispatch | Every ref (`--all`), so a secret on any branch is still found. |
 
 The range scan relies on earlier commits having been scanned when they arrived.
-Reading all of history took about four minutes of every
-run when the range scan replaced it, and it takes 26 minutes now. The step fetches both ends of the range at a depth of 100. When the shallow
-edge falls inside the range, it fetches the whole history first. A failed fetch
-of either end gets three tries of at most 120 seconds each. If an end still
-cannot be fetched, the step fails with an `::error::` and scans nothing. It never
-widens the scan to the whole history, which does not finish inside the step limit.
+The job fetches the head and, when present, the base at depth 100. If a shallow
+boundary lies inside the range, Git fetches the same commits at depth 300.
+If the range is still incomplete, Git fetches the full history of those commits
+without fetching unrelated branches. The scan range stays the same.
+
+Each initial fetch gets three tries of up to 120 seconds. Each deeper fetch gets
+three tries of up to 240 seconds. The job fails before the scan if a fetch
+exhausts its tries or if history is still missing from the range.
+
 The weekly and manual runs read every commit, so they alone
 get a 60-minute step limit and a 90-minute job limit. Their fetch also gets three tries.
 `__tests__/securityCiGitleaksRange.test.ts` runs the step in a shallow clone.
@@ -563,6 +604,8 @@ It also includes `x-vercel-id` and `x-vercel-error` when their values pass the c
 The Vercel ID supports correlation when no application request ID is available.
 These headers alone do not establish the cause of the HTTP error.
 
+### Unit test shards
+
 A shard cannot finish before its slowest test file. Vitest gives each file to
 one worker and does not divide the tests in a file. So a test file that grows
 past about 90 seconds on CI is split by topic. The parts share their setup
@@ -584,6 +627,29 @@ the suite: run `npm run coverage -- --without-postgres --reporter=json
 --outputFile=<scratch>/unit.json`, then `npm run ci:shard-durations --
 <scratch>/unit.json`. Only the relative sizes matter, so a local run is enough.
 
+The `unit` project in `vitest.config.mts` runs on worker threads
+(`pool: "threads"`), not on one process per file. About 40% of the suite's time
+is the start-up of each of its 1,925 files, and a thread starts faster than a
+process. Four hosted runners each ran both pools on one shard (probe runs
+52156553853 and 52159066146). Threads cut a shard by 5% to 9%, about 22
+seconds. The test count and the coverage figures did not change. The peak
+memory of a shard rose from about 2 GB to about 4 GB of the runner's 16 GB.
+
+Some suites keep one process per file. They are the `process` project:
+
+- The PostgreSQL suites. Each owns a cluster and its child processes, and they
+  are not proved on threads.
+- The suites in `TIMEZONE_SUITES` (`lib/timezoneSuiteFence.mjs`). A thread
+  holds a copy of `process.env`, so a test that sets `TZ` on a thread keeps the
+  time zone of the host and passes without a check of its subject. The lint
+  rule `timezone-suite/process` refuses that assignment in every other test
+  file.
+
+The two publication suites also stay on processes, the default pool. Three
+other settings were measured and rejected: `--no-isolate` failed 120 files, the
+`vmThreads` pool failed 91, and keeping Vitest's transform cache between runs
+saved about 4% of a shard before its restore cost.
+
 Locally, `npm run verify` runs `npm run coverage -- --without-postgres` and
 then `npm run test:rls`, so each PostgreSQL suite runs once. The suites
 `--without-postgres` excludes are the closed list in
@@ -602,8 +668,8 @@ The lint-and-types job and `npm run verify` both run
 `Typecheck (TypeScript 6)` step of `Production build` (captain, 2 Nov 2026) runs
 `next typegen` and then checks the same full tsconfig with the TypeScript 6
 bridge compiler, `node node_modules/typescript/bin/tsc --noEmit`. It took 2:15
-to 5:38 on hosted runners, so it runs beside lint rather than after it, before
-the build. Next resolves
+to 5:38 on hosted runners, so it runs beside lint rather than after it, and
+beside the build in the same job. Next resolves
 that TypeScript 6 compiler API at build time; see
 [`next.config.mjs`](../next.config.mjs) for why both exist. `npx tsc` resolves
 to TypeScript 7, so call the TypeScript 6 compiler by its path. Because this
@@ -625,7 +691,36 @@ cold. Measured on 26 Dec 2026: 317 s to 220 s with a cold cache and 114 s to
 
 Next.js 16 keeps Turbopack's build work in `.next/cache` (`turbopackFileSystemCacheForBuild`, on by default). A hosted runner starts empty, so before 2 Nov 2026 every `Production build` was cold and wrote a cache that no run read. The job now restores `.next/cache` before `Build` with `actions/cache/restore`, keyed on the runner OS, the `package-lock.json` hash and the UTC date. A pull request restores the newest cache that a push to `main` saved for the same lockfile. Only a push to `main` saves one, with `actions/cache/save` after `Build`, and only when no cache for that day exists yet, so `main` saves at most one a day. A `main` push that the queue proved only asks whether that cache exists, and it skips the install and the build when it does. A cache is about 500 MB, and the repository has 10 GB of cache space, emptied least recently used first; a cache per push (12 to 32 a day) could have pushed out the nightly Tavily cursor that `tavily-london-nightly.yml` reads once a day. A pull request never writes a cache that `main` reads. A lockfile change starts a new cache line, and the first build after it is cold. The measured gain and the next levers are in [`docs/plans/CI_SPEED_PLAN.md`](plans/CI_SPEED_PLAN.md).
 
-Only a Vercel build runs `next build`'s own type check (`tsconfig.build.json`, TypeScript 6). Everywhere else `next.config.mjs` sets `typescript.ignoreBuildErrors`, so a CI build, a browser job and a local build finish without it, and a build that passes does not prove the types. The `Typecheck (TypeScript 6)` step proves them: it checks `tsconfig.json`, which covers every file `tsconfig.build.json` does, with the same compiler options. A type error fails that step and its summary, `CI check`. Before a push, `npm run verify:no-mistakes:changed` checks the changed files and their direct importers, and `npm run typecheck` checks all of `tsconfig.json` with TypeScript 7. A pull request runs that same TypeScript 7 check. The TypeScript 6 step runs in the merge queue. See [The required checks and the merge queue](#the-required-checks-and-the-merge-queue) for merge enforcement.
+Vercel runs `npm run build:vercel`. After `next typegen`, native TypeScript 7
+checks the app and generated routes with `tsconfig.build.json`. Only a successful
+check starts `next build`. A direct Vercel build outside that script keeps the
+built-in TypeScript 6 check.
+
+Local and CI builds leave type checking to separate commands. The changed-file
+verifier checks edited files and direct importers. Pull requests run
+`npm run typecheck` with TypeScript 7. The merge queue runs TypeScript 6 on
+`tsconfig.json`, which includes every app file and uses the same compiler options.
+A type error fails the check and its summary, `CI check`. See
+[The required checks and the merge queue](#the-required-checks-and-the-merge-queue).
+
+`Typecheck (TypeScript 6)` and `Build` start at the same time as background
+steps. `Wait for the type check and the build` holds the job until both end,
+and the job fails when either failed. Each keeps its own log. The two cannot
+share a checkout: `next build` deletes `.next/types` and writes it again, and
+the data builders rewrite packs that TypeScript imports, so the type check could
+read a missing or half-written file. `Copy the checkout for the type check`
+makes a second working tree of the same commit in `../typecheck`, outside the
+workspace, with a link to the installed `node_modules`. `next typegen` and the
+type check run in that copy. The build writes nothing in the copy or in
+`node_modules`. On a runner, the copy and the checkout held the same files
+after `next typegen`, apart from `.next/cache`, which the type check does not read.
+
+The runner has two physical cores, so each step is slower beside the other, but
+the pair ends sooner. Measured on 27 Dec 2026 on three runners, with every
+order on each runner: 285 s one after the other and 229 s side by side. Memory
+peaked at 11.2 GB of the 16 GB, against 7.7 GB before. A third variant gave
+each step one physical core with `taskset` and took 214 s. The job does not use
+it, because it holds the build to one core after the type check ends.
 
 ### ESLint cache
 
@@ -705,7 +800,7 @@ PRs skip the unit matrix and browser jobs before they reserve runners. The
 four required checks still report. The other jobs skip individual steps by
 scope. `npm run lint:workflows` holds which jobs and steps run.
 
-The macOS layout pins also skip whole to avoid holding a runner (owner decision, 17 Oct 2026). A job that starts only to skip its steps still holds a runner. Before the Mac pool migration, three layout shards per pull request filled the hosted macOS queue. Docs-only pull requests waited up to 53 minutes for a job that then ran for 1 minute. In `e2e.yml` one Linux job, `Change scope`, runs the classifiers. `Browser layout pins (1/3)`, `(2/3)` and `(3/3)` are three named jobs that need it. When `Change scope` succeeds and `Classify the layout change` outputs `none`, GitHub skips all three jobs without starting a runner. If `Change scope` fails, the layout jobs run for events eligible under [The required checks and the merge queue](#the-required-checks-and-the-merge-queue). This preserves layout checks when classification fails, because a skipped job passes its summary. The three jobs share one step list through a YAML anchor and differ only in `LAYOUT_SHARD`.
+The layout pins also skip whole to avoid holding a runner (owner decision, 17 Oct 2026). A job that starts only to skip its steps still holds a runner. Before the Mac pool migration, three layout shards per pull request filled the hosted macOS queue. Docs-only pull requests waited up to 53 minutes for a job that then ran for 1 minute. In `e2e.yml` one Linux job, `Change scope`, runs the classifiers. `Browser layout pins (1/3)`, `(2/3)` and `(3/3)` are three named jobs that need it. When `Change scope` succeeds and `Classify the layout change` outputs `none`, GitHub skips all three jobs without starting a runner. If `Change scope` fails, the layout jobs run for events eligible under [The required checks and the merge queue](#the-required-checks-and-the-merge-queue). This preserves layout checks when classification fails, because a skipped job passes its summary. The three jobs share one step list through a YAML anchor and differ only in `LAYOUT_SHARD`.
 
 The layout scope uses a denylist (captain, 23 Oct 2026). A pull request reads `none` only when every changed file belongs to these categories:
 

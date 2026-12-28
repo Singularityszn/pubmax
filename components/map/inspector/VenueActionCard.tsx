@@ -163,6 +163,17 @@ export default function VenueActionCard({
           <>
             <button
               type="button"
+              className="venueSheetStickyGhost"
+              data-venue-summon=""
+              aria-haspopup="dialog"
+              aria-label={`${SUMMON_ACTION_LABEL} to ${venue.name}`}
+              onClick={() => setSummonVenueId(venue.id)}
+            >
+              <Megaphone size={16} aria-hidden="true" />
+              {SUMMON_ACTION_LABEL}
+            </button>
+            <button
+              type="button"
               className="venueSheetStickyGhost venueActionMoreToggle"
               aria-controls={moreActionsId}
               aria-expanded={moreActionsOpen}
@@ -204,17 +215,6 @@ export default function VenueActionCard({
                 <Users size={16} aria-hidden="true" />
                 {TABLE_REQUEST_ACTION_LABEL}
               </button>
-              <button
-                type="button"
-                className="venueSheetStickyGhost"
-                data-venue-summon=""
-                aria-haspopup="dialog"
-                aria-label={`${SUMMON_ACTION_LABEL} to ${venue.name}`}
-                onClick={() => setSummonVenueId(venue.id)}
-              >
-                <Megaphone size={16} aria-hidden="true" />
-                {SUMMON_ACTION_LABEL}
-              </button>
             </div>
           </>
         ) : null}
@@ -245,7 +245,7 @@ export default function VenueActionCard({
         />
       ) : null}
       {summonOpen ? (
-        <SummonMatesDialog key={`${venue.id}:${accountRevision}`} venue={venue} onClose={() => setSummonVenueId(null)} />
+        <SummonMatesDialog key={`${venue.id}:${accountRevision}:${arrivalTime ?? ""}`} venue={venue} initialTime={arrivalTime} onClose={() => setSummonVenueId(null)} />
       ) : null}
       {gateStatus ? (
         <ContributionGateDialog

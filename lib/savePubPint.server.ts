@@ -9,10 +9,8 @@ import {
   submitCommunityPrice,
 } from "@/lib/communityPriceStore";
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
-import { iePriceBundleRowsFor } from "@/lib/iePriceBundle.server";
-import { isIrelandBaseId } from "@/lib/ukBasePubs";
+import { listedPubRows } from "@/lib/harvestOverlayPrices.server";
 import { approvedPubPrices, dropHeldPubPrices, pubPint } from "@/lib/pubSentPrices.server";
-import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { resolveCanonicalVenueId } from "@/lib/venueAliases";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 
@@ -26,7 +24,7 @@ export async function savePubPint(venueId: string): Promise<void> {
   const actor = pubActor(id);
   const [sent, detail, bundle, own] = await Promise.all([
     approvedPubPrices(id), lookupVenueDetail(id),
-    isIrelandBaseId(id) ? iePriceBundleRowsFor(id) : ukPriceBundleRowsFor(id),
+    listedPubRows(id),
     listCommunityPriceObservationsForActor(actor, 10),
   ]);
   if (detail.status === "unavailable" || bundle.status === "unavailable" || own.degraded) throw new Error("pub price records unavailable");

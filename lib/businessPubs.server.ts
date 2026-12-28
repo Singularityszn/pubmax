@@ -2,7 +2,7 @@ import "server-only";
 
 import type { BusinessPub } from "@/lib/businessPubs";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
-import { comparisonPubs, isComparisonPub } from "@/lib/comparisonPubs.server";
+import { comparisonPubs, isBusinessVenue } from "@/lib/comparisonPubs.server";
 import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
 
 /** The pubs this account runs or has asked to run. THROWS when the claims or the pub list cannot be read. */
@@ -15,7 +15,7 @@ export async function readBusinessPubs(accountId: string): Promise<BusinessPub[]
     const lookup = listings[index]!;
     if (lookup.status === "unavailable") throw new Error("The pub list is unavailable");
     if (lookup.status !== "found" || lookup.venue.retired || pubs.has(lookup.canonicalId)) continue;
-    if (isNationalBaseVenueId(claim.venueId) && !isComparisonPub(lookup)) continue;
+    if (isNationalBaseVenueId(claim.venueId) && !isBusinessVenue(lookup)) continue;
     // A pub can hold claims under a former id. The store decides which one counts.
     const current = await store.getForAccountVenue(accountId, lookup.canonicalId) ?? claim;
     pubs.set(lookup.canonicalId, {

@@ -20,6 +20,7 @@ vi.mock("@/lib/venueIndex", async (importOriginal) => {
   };
 });
 
+import { DELETE as endNight, GET as readNights } from "@/app/api/business/nights/route";
 import { GET as readPrices } from "@/app/api/business/prices/route";
 import { GET as readPubs } from "@/app/api/business/pubs/route";
 import { GET as readSummary } from "@/app/api/business/summary/route";
@@ -37,6 +38,7 @@ import { PUB_SENT_SOURCE } from "@/lib/crawlPriceEvidence";
 import { readLoggedPints } from "@/lib/loggedPints.server";
 import { londonDayKey } from "@/lib/londonHour";
 import { __resetPintDrops } from "@/lib/pintDrops";
+import { __resetOperatorFacts, operatorFactsStore } from "@/lib/operatorFactsStore";
 import { __resetOperatorProposals, operatorProposalsStore } from "@/lib/operatorProposalsStore";
 import { __resetTableRequests, tableRequestsStore } from "@/lib/tableRequestsStore";
 import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
@@ -56,6 +58,7 @@ beforeEach(() => {
   __resetVenueOperators();
   __resetTableRequests();
   __resetOperatorProposals();
+  __resetOperatorFacts();
   __resetCommunityPrices();
   vi.stubEnv("ADMIN_TOKEN", "test-admin-secret");
 });
@@ -110,6 +113,20 @@ describe("PubMaxx for Business reads", () => {
     expect((await submit("venue-ie-w999999999999")).status).toBe(400);
     state.caller = "bob";
     expect((await (await pubs()).json()).pubs).toEqual([]);
+  });
+
+  it("lets the operator of a bar claim it and read its table requests, in London and on the UK map", async () => {
+    state.caller = "alice";
+    // Lotus Bar in Lambeth, then Horatio's Bar in Brighton.
+    for (const id of ["venue-1etf22r", "venue-uk-w139324651"]) {
+      const filed = await fileClaim(new Request("https://pubmaxxing.com/api/venue-operators/claim", {
+        method: "POST", body: JSON.stringify({ venueId: id, evidenceKind: "phone", evidenceNote: "Ring the bar" }),
+      }));
+      expect(filed.status).toBe(201);
+      expect((await (await pubs()).json()).pubs).toContainEqual(expect.objectContaining({ venueId: id, state: "pending" }));
+      await claim("alice", id, "verified");
+      expect((await tableRequests(new Request("https://pubmaxxing.com/api/table-requests?venueId=" + id))).status).toBe(200);
+    }
   });
 
   it("gives figures to a verified operator and answers everyone else alike", async () => {
@@ -176,10 +193,49 @@ describe("a pub's two weeks", () => {
   });
 });
 
+const decide = (action: "accept" | "decline", id: string) => propose(new Request("https://pubmaxxing.com/api/operator-proposals", {
+  method: "POST", headers: { "x-admin-token": "test-admin-secret" }, body: JSON.stringify({ action, id }),
+}));
+
+describe("What a pub puts on", () => {
+  it("lets only the pub's own operator end its deal, and the deal leaves drinkers at once", async () => {
+    const pub = "venue-crown";
+    const nights = async () => (await (await readNights(new Request(`https://pubmaxxing.com/api/business/nights?venueId=${pub}`))).json()).nights;
+    const end = (venueId: string, id: string, reason: string) => endNight(new Request("https://pubmaxxing.com/api/business/nights", {
+      method: "DELETE", body: JSON.stringify({ venueId, id, reason }),
+    }));
+    const file = async (body: object) => (await (await propose(new Request("https://pubmaxxing.com/api/operator-proposals", {
+      method: "POST", body: JSON.stringify({ venueId: pub, ...body }),
+    }))).json()).proposal.id as string;
+    const shown = async () => (await operatorFactsStore().listPublishedForVenue(pub)).facts.map((fact) => fact.proposalId);
+    await claim("alice", pub, "verified");
+    await claim("bob", "venue-lamb", "verified");
+    state.caller = "alice";
+    const onDate = londonDayKey(Date.now() + 86_400_000);
+    const deal = await file({ type: "offer", payload: { title: "£4 pints of bitter", body: "5pm to 7pm", onDate, oneDay: true } });
+    const price = await file(priceCorrection("Estrella, pint", 6.2));
+    // The pub's own dated deal shows at once, with no accept.
+    expect(await nights()).toMatchObject([{ id: deal, kind: "deal", state: "live", why: null }]);
+    expect(await shown()).toEqual([deal]);
+
+    state.caller = "bob";
+    expect((await end(pub, deal, "run-out")).status).toBe(403);
+    expect((await end("venue-lamb", deal, "run-out")).status).toBe(404);
+    state.caller = "alice";
+    expect((await end(pub, price, "wrong-price")).status).toBe(404);
+    expect((await end(pub, deal, "off")).status).toBe(404);
+    expect((await end(pub, deal, "because")).status).toBe(400);
+    expect(await shown()).toEqual([deal]);
+
+    expect((await end(pub, deal, "run-out")).status).toBe(200);
+    expect(await shown()).toEqual([]);
+    expect(await nights()).toMatchObject([{ id: deal, state: "withdrawn", why: "We’ve run out" }]);
+    expect((await end(pub, deal, "run-out")).status).toBe(404);
+    expect((await operatorProposalsStore().find(price))?.status).toBe("pending");
+  });
+});
+
 describe("Prices a pub sends", () => {
-  const decide = (action: "accept" | "decline", id: string) => propose(new Request("https://pubmaxxing.com/api/operator-proposals", {
-    method: "POST", headers: { "x-admin-token": "test-admin-secret" }, body: JSON.stringify({ action, id }),
-  }));
 
   it("shows its operator our list and what became of each new price, and shows a rival neither", async () => {
     const pub = "venue-1yd70c7";

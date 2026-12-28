@@ -1,3 +1,5 @@
+import { newestPintRowPrices } from "@/lib/newestBeerPrice";
+import type { VenueKind, VenuePrice } from "@/lib/venues";
 import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
 import { isBoardBeerPint } from "@/lib/boardBeerPint.mjs";
 import { isLivePintBundleRow, isLivePintPriceRow, meetsPublishedPintBand } from "@/lib/priceRowEligibility.mjs";
@@ -136,4 +138,9 @@ export function isRecordedPintPrice(row: {
   if (row.menuOnly || row.standing === "estimate" || row.category !== "beer") return false;
   if ((row.standing === "listed" || row.lane === "publisher") && !meetsPublishedPintBand(row)) return false;
   return (!row.drinkLabel?.trim() && row.servingSize == null) || listedBeerPintRow(row);
+}
+
+/** Restaurant drink rows stay on the menu. Only a food anchor can price the restaurant. */
+export function newestVenuePints(rows: readonly VenuePrice[], kind: VenueKind | undefined, now: number): VenuePrice[] {
+  return kind === "restaurant" ? [] : newestPintRowPrices(rows.filter(isBeerPintPriceRow), now);
 }

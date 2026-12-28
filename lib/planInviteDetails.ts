@@ -7,6 +7,7 @@ import { planCommunityCategory } from "@/lib/planDrinkServing";
 import { cleanSelectedDrinkPriceEvidence, selectedDrinkPriceDescription } from "@/lib/planSelectedDrinkPriceEvidence";
 import { savedPlanDrink, type PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 import { isPlanTerminal } from "@/lib/planTerminal";
+import { eventTimings } from "@/lib/planEventSchedule";
 import { planMeetingStop, planStopsAhead } from "@/lib/planStopsAhead";
 
 export type InviteStop = {
@@ -19,10 +20,15 @@ export type InviteStop = {
   imageUrl?: string | null;
 };
 
-/** One pint at every open pub ahead, or null when any of them has no price. */
+/** Keep past stops in both the route count and the bill. Omit closures ahead. */
+export function inviteRouteStops(state: PlanState, stops: readonly InviteStop[]) {
+  return planStopsAhead(state, stops).filter((stop) => !stop.closure);
+}
+
+/** One pint at every stop on the route, or null when any price is missing. */
 function inviteCost(state: PlanState, stops: readonly InviteStop[]) {
   if (!planUsesPintPrices(savedPlanDrink(state)) || !stops.length) return null;
-  const priced = planStopsAhead(state, stops).filter((stop) => !stop.closure);
+  const priced = inviteRouteStops(state, stops);
   const currency = planCurrency(priced);
   if (!priced.length || !currency) return null;
   let pence = 0;
@@ -58,8 +64,10 @@ export function inviteDetails(state: PlanState, venues: readonly InviteStop[], s
       address: venue?.address ?? null,
     };
   });
+  const event = eventTimings(state, stops);
   return {
     id, title, startTime, note, anchorVenueId, stops,
+    ...(event && { event }),
     meetingPosition: planMeetingStop(state, state.stops)?.position ?? null,
     drink,
     costPence: inviteCost(state, stops)?.pence ?? null,

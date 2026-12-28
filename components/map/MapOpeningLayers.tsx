@@ -1,6 +1,7 @@
 import MapOpeningEarly from "@/components/map/MapOpeningEarly";
 import MapOpeningPreview from "@/components/map/MapOpeningPreview";
 import OpeningPanelControls from "./OpeningPanelControls";
+import groundSoft from "@/lib/mapOpeningGroundSoft.json";
 import type { MapOpeningLayers as Layers } from "@/lib/mapOpeningPreview.server";
 
 /**
@@ -11,7 +12,7 @@ import type { MapOpeningLayers as Layers } from "@/lib/mapOpeningPreview.server"
 export default function MapOpeningLayers({ layers: { discs, ground, earlyVenues }, nonce }: { layers: Layers; nonce?: string }) {
   return (
     <>
-      <MapOpeningPreview discs={discs} ground={ground} />
+      <MapOpeningPreview discs={discs} ground={ground} groundSoft={groundSoft} />
       {earlyVenues.length > 0 ? (
         <>
           <MapOpeningEarly venues={earlyVenues} />

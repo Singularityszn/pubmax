@@ -1,3 +1,5 @@
+import { isDatedPriceLog, isPintPricedDrop } from "@/lib/pintDropPrice";
+import type { PintDrop } from "@/lib/pintDropShared";
 import { isFiniteNumber } from "@/lib/finiteNumber";
 import { isRecentReport } from "@/lib/priceAskWindow";
 import type { Provenance } from "@/lib/curation";
@@ -21,14 +23,8 @@ import type { MapLensPrice } from "@/lib/mapExperienceLens";
 // React, no side effects. The /discover page feeds it grouped Venue[] plus the
 // public drops from GET /api/pint-drops and renders the result.
 
-// The minimal community-drop shape computeThenVsNow reads. The public
-// /api/pint-drops DTO satisfies this (it carries venueId, priceGbp, createdAt);
-// callers narrow the API payload to this before passing it in.
-export type ThenVsNowDrop = {
-  venueId: string;
-  priceGbp: number | null;
-  createdAt: string;
-};
+type PricePoint = Pick<PintDrop, "venueId" | "priceGbp" | "createdAt">;
+export type ThenVsNowDrop = Pick<PintDrop, "venueId" | "priceGbp" | "createdAt" | "measure" | "drink" | "era" | "provenance">;
 
 // The "then" half: the three fields this reads off a venue and nothing else. A
 // grouped `Venue` satisfies it, and so does a baseline row cut at build time
@@ -57,8 +53,8 @@ export type ThenVsNowItem = {
 // The most-recent priced drop for a venue: filter to drops carrying a usable
 // price, then pick the newest by createdAt (ISO strings sort lexicographically).
 // Returns null when the venue has no priced community drop at all.
-function mostRecentPricedDrop(drops: ThenVsNowDrop[]): ThenVsNowDrop | null {
-  let best: ThenVsNowDrop | null = null;
+function mostRecentPricedDrop<T extends PricePoint>(drops: readonly T[]): T | null {
+  let best: T | null = null;
   for (const drop of drops) {
     if (!isFiniteNumber(drop.priceGbp)) continue;
     if (!best || drop.createdAt.localeCompare(best.createdAt) > 0) best = drop;
@@ -77,13 +73,17 @@ export function computeThenVsNow(
   venues: readonly ThenVsNowVenue[],
   drops: ThenVsNowDrop[],
   limit = 8,
+  nowMs: number = Date.now(),
 ): ThenVsNowItem[] {
   // Bucket drops by venue once so each venue is a single Map read.
   const byVenue = new Map<string, ThenVsNowDrop[]>();
   for (const drop of drops) {
     const key = drop.venueId;
-    if (!key) continue;
-    byVenue.set(key, [...(byVenue.get(key) ?? []), drop]);
+    if (!key || !isDatedPriceLog(drop) || !isPintPricedDrop(drop)) continue;
+    if (!isRecentReport({ submittedAt: Date.parse(drop.createdAt) }, nowMs)) continue;
+    const rows = byVenue.get(key);
+    if (rows) rows.push(drop);
+    else byVenue.set(key, [drop]);
   }
 
   const items: ThenVsNowItem[] = [];
@@ -159,7 +159,7 @@ export type VenuePriceStory = {
 
 // The public fields needed by the venue story. VenueInspector already holds
 // full Pint Drops, including their public-safe attribution.
-export type VenuePriceStoryDrop = ThenVsNowDrop & {
+export type VenuePriceStoryDrop = PricePoint & {
   optimistic?: OptimisticSpillState;
   drink?: string | null;
   measure?: DrinkMeasure | null;
@@ -192,11 +192,6 @@ function comparableStoryPrices(baseline: VenuePriceStamp, report: VenuePriceStam
     && servingKey(baseline) !== null && servingKey(baseline) === servingKey(report)
     && Boolean(baseline.evidence.publisher && report.evidence.publisher)
     && baselineAt !== null && reportAt !== null && baselineAt < reportAt;
-}
-
-export function isDatedPriceLog(drop: Pick<VenuePriceStoryDrop, "era" | "provenance">): boolean {
-  const era = drop.era?.trim().toLowerCase();
-  return (!era || era === "tonight") && drop.provenance === "contributor";
 }
 
 function communityPriceStamp(drop: VenuePriceStoryDrop, now: number): VenuePriceStamp | null {
@@ -349,7 +344,7 @@ export function computeVenuePriceStory(
 ): VenuePriceStory {
   const savedDrops = drops.filter((drop) => !drop.optimistic);
   const selected = selectedPriceRecord(venue, savedDrops, now);
-  const nowDrop = mostRecentPricedDrop(savedDrops.filter((drop) => drop.venueId === venue.id)) as VenuePriceStoryDrop | null;
+  const nowDrop = mostRecentPricedDrop(savedDrops.filter((drop) => drop.venueId === venue.id));
   const nowStamp = nowDrop ? communityPriceStamp(nowDrop, now) : null;
   const sameReport = nowDrop !== null && selected?.report === nowDrop;
   const baseline = sameReport ? null : selected?.stamp ?? null;
@@ -409,7 +404,7 @@ export function computeDrinkLensPriceStory(
     const stamp = communityPriceStamp(drop, now);
     return stamp !== null && servingKey(stamp) === serving && label(drinkKey(stamp)) === requested;
   }) : [];
-  const nowDrop = mostRecentPricedDrop(sameDrink) as VenuePriceStoryDrop | null;
+  const nowDrop = mostRecentPricedDrop(sameDrink);
   const nowStamp = nowDrop ? communityPriceStamp(nowDrop, now) : null;
   const comparable = baseline && nowStamp && comparableStoryPrices(baseline, nowStamp, now);
   return {

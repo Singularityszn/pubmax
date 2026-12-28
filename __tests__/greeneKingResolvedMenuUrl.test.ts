@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { writeMenuPageCache } from "@/scripts/lib/harvestMenuCache.mjs";
 
@@ -21,6 +21,8 @@ const FINAL_URL = `${REQUESTED_URL}?canonical=1`;
 const OTHER_PUB_URL = "https://www.greeneking.co.uk/pubs/greater-london/other-arms/menu";
 const VENUE_KEY = "prospect of whitby|1 test street|51.50000|-0.10000";
 const temporaryRoots: string[] = [];
+const CACHED_AT = "2026-02-12T14:30:00.000Z";
+const LATEST = "public/data/drink_price_updates/latest.json";
 
 function write(root: string, path: string, source: string) {
   const target = join(root, path);
@@ -37,6 +39,10 @@ function makeFixture({ cached = false, ownerLat = 51.5 } = {}) {
   copyFileSync(
     join(process.cwd(), "scripts/firecrawl_greene_king_prices.mjs"),
     join(root, "scripts/firecrawl_greene_king_prices.mjs"),
+  );
+  copyFileSync(
+    join(process.cwd(), "scripts/lib/menuPriceFile.mjs"),
+    join(root, "scripts/lib/menuPriceFile.mjs"),
   );
   copyFileSync(
     join(process.cwd(), "scripts/lib/harvestMenuCache.mjs"),
@@ -97,7 +103,8 @@ export const discoverRefreshPages = async () => [];
   write(
     root,
     "scripts/lib/harvestMenuTransport.mjs",
-    `export class HarvestMenuTransportError extends Error {
+    `import { RefreshProviderError } from "./localRefreshProviders.mjs";
+export class HarvestMenuTransportError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 export const assertTransportCredentials = () => {};
@@ -115,6 +122,8 @@ export const createMenuPageHarvester = () => ({
     return finalUrl;
   },
   fetchMenuPage: async () => {
+    if (process.env.TEST_FETCH_FAILURE === "provider") throw new RefreshProviderError("provider unavailable");
+    if (process.env.TEST_FETCH_FAILURE === "budget") throw new HarvestMenuTransportError("tavily-budget-spent", "budget spent");
     if (process.env.TEST_CACHE_ONLY === "1") throw new Error("valid cache must be used");
     if (process.env.TEST_REFUSE_TARGET === "1") {
       throw new HarvestMenuTransportError("policy-refused", "requested source refused");
@@ -183,6 +192,7 @@ export const createMenuPageHarvester = () => ({
       ".firecrawl/menus/browserbase/prospect-of-whitby.md",
     );
     mkdirSync(dirname(markdownPath), { recursive: true });
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse(CACHED_AT) });
     writeMenuPageCache({
       requestedUrl: REQUESTED_URL,
       markdownPath,
@@ -191,17 +201,54 @@ export const createMenuPageHarvester = () => ({
         finalUrl: FINAL_URL,
       },
     });
+    vi.useRealTimers();
   }
   return root;
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   for (const root of temporaryRoots.splice(0)) {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
 describe("Greene King resolved menu provenance", () => {
+  it.each(["provider", "budget"])("does not rewrite existing prices after a %s failure", (failure) => {
+    const root = makeFixture();
+    const old = readFileSync(join(root, LATEST), "utf8");
+    const run = spawnSync(process.execPath, ["scripts/firecrawl_greene_king_prices.mjs", "--limit", "1"], {
+      cwd: root, encoding: "utf8", env: { ...process.env, TEST_FETCH_FAILURE: failure },
+    });
+    expect(run.status, run.stderr).toBe(0);
+    expect(run.stdout).toContain(failure === "budget" ? "budgetStopped=1" : "fetchFailed=1");
+    expect(readFileSync(join(root, LATEST), "utf8")).toBe(old);
+  });
+
+  it.each(["missing list", "empty list", "malformed prices"] as const)("leaves shared prices untouched on bad input (%s)", (problem) => {
+    const root = makeFixture();
+    if (problem === "empty list") write(root, "list.txt", "\n");
+    if (problem === "malformed prices") write(root, LATEST, "{broken");
+    const old = readFileSync(join(root, LATEST), "utf8");
+    const args = problem === "malformed prices" ? ["--limit", "1"] : ["--urls-file", "list.txt"];
+    const run = spawnSync(process.execPath, ["scripts/firecrawl_greene_king_prices.mjs", ...args], { cwd: root });
+    expect(readFileSync(join(root, LATEST), "utf8")).toBe(old);
+    expect(run.status).not.toBe(0);
+  });
+
+  it("never replaces a newer reading with an older cached menu", () => {
+    const root = makeFixture({ cached: true });
+    const latest = JSON.parse(readFileSync(join(root, LATEST), "utf8"));
+    const newer = { ...latest.updates[0], priceGbp: 4.5, observedAt: "2026-05-01T00:00:00.000Z" };
+    latest.updates[0] = newer;
+    write(root, LATEST, JSON.stringify(latest));
+    const run = spawnSync(process.execPath, ["scripts/firecrawl_greene_king_prices.mjs", "--limit", "1"], {
+      cwd: root, encoding: "utf8", env: { ...process.env, TEST_CACHE_ONLY: "1" },
+    });
+    expect(run.status, run.stderr).toBe(0);
+    expect(JSON.parse(readFileSync(join(root, LATEST), "utf8")).updates).toEqual(latest.updates);
+  });
+
   it.each([{ cached: false }, { cached: true }])(
     "publishes the validated final URL when cached=$cached",
     ({ cached }) => {
@@ -215,7 +262,6 @@ describe("Greene King resolved menu provenance", () => {
           "1",
           "--urls-file",
           join(root, "data/greene_king_london_menu_urls.txt"),
-          "--merge",
         ],
         {
           cwd: root,
@@ -228,6 +274,7 @@ describe("Greene King resolved menu provenance", () => {
       const latest = JSON.parse(
         readFileSync(join(root, "public/data/drink_price_updates/latest.json"), "utf8"),
       );
+      expect(latest.updates).toContainEqual(expect.objectContaining({ drinkName: "Guest Cola" }));
       const refreshed = latest.updates.filter(
         (row: { venueKey?: string; drinkName?: string; source?: { label?: string } }) =>
           row.venueKey === VENUE_KEY &&
@@ -235,7 +282,10 @@ describe("Greene King resolved menu provenance", () => {
           row.source?.label === "Greene King — official menu",
       );
       expect(refreshed).toEqual([
-        expect.objectContaining({ source: expect.objectContaining({ url: FINAL_URL }) }),
+        expect.objectContaining({
+          source: expect.objectContaining({ url: FINAL_URL }),
+          ...(cached ? { observedAt: CACHED_AT } : {}),
+        }),
       ]);
     },
   );
@@ -344,7 +394,7 @@ describe("Greene King resolved menu provenance", () => {
     const latest = JSON.parse(
       readFileSync(join(root, "public/data/drink_price_updates/latest.json"), "utf8"),
     );
-    expect(latest.updates).toEqual([]);
+    expect(latest.updates).toEqual([expect.objectContaining({ drinkName: "Guest Cola" })]);
   });
 
   it("drops an existing Greene King row refused by current policy", () => {

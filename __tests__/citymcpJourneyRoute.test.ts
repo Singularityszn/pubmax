@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET, POST } from "@/app/api/citymcp/journey/route";
+import { routeMeetings } from "@/components/plan/meetingJourneys";
+import { getNightAreasForCity } from "@/lib/nightAreas";
+import type { Venue } from "@/lib/venues";
 import { resetJourneyCache } from "@/lib/citymcp/client";
 import * as cityRateLimit from "@/lib/citymcpRateLimit";
 
@@ -130,6 +133,26 @@ describe("GET /api/citymcp/journey", () => {
 });
 
 describe("POST /api/citymcp/journey", () => {
+  it("compares trips from now including the wait, excluding old and incomplete departures", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-07-11T14:20:00Z"));
+    const area = getNightAreasForCity("london").find((row) => row.slug === "camden")!;
+    global.fetch = vi.fn(async (url, init) => {
+      if (url === "/api/citymcp/journey") {
+        return POST(new Request("http://localhost/api/citymcp/journey", init));
+      }
+      return new Response(sseFrame({
+        jsonrpc: "2.0", id: 1, result: { structuredContent: { journeys: [
+          { durationMinutes: 4, departureTime: "2026-07-11T15:10:00", legs: [{ mode: "bus" }] },
+          { durationMinutes: 5, departureTime: "2026-07-11T15:50:00", legs: [{ mode: "tube" }] },
+          { durationMinutes: 15, departureTime: "2026-07-11T15:26:00", arrivalTime: "2026-07-11T15:41:00", legs: [{ mode: "rail" }] },
+        ] } },
+      }));
+    });
+    const venue = { latitude: 51.51, longitude: -0.121 } as Venue;
+    const result = await routeMeetings(new Map([["venue-a", venue]]), [area], new AbortController().signal);
+    expect(result.get("venue-a")).toEqual({ minutes: [21], modes: ["rail"] });
+  });
+
   it("keeps viewer coordinates out of URLs, response echoes, and shared caches", async () => {
     global.fetch = vi.fn(async () =>
       new Response(

@@ -294,7 +294,8 @@ export function flushPlanMutationOutbox(options?: {
                 "content-type": "application/json",
                 "idempotency-key": entry.idempotencyKey,
               },
-              body: JSON.stringify(entry.body),
+              // How long the tap waited here. The server dates the action by it, so a tap before midnight keeps its day.
+              body: JSON.stringify({ ...entry.body, tapAgeMs: Date.now() - entry.createdAt }),
               keepalive: true,
               signal: options?.signal,
             }, { beforeSend: () => { if (!maySend(entry)) throw new Error("The person who made this tap has left."); } });
@@ -342,7 +343,7 @@ export function flushPlanMutationOutbox(options?: {
             markEntry(entry, { lastHttpStatus: status, retryAt: Number.isFinite(retryAt) && retryAt > now ? retryAt : fallbackRetryAt });
             results.push(resultFromEntry(entry, "offline"));
           } catch {
-            results.push(resultFromEntry(entry, "offline"));
+            if (maySend(entry)) results.push(resultFromEntry(entry, "offline"));
           }
         }
         return results;

@@ -133,3 +133,25 @@ it("never restores an older absence after a report appeared and the local signal
   await render(new Map());
   expect(host.textContent).toBe("present");
 });
+
+it("keeps an overlapping map read in flight and checks only new or changed pubs next", async () => {
+  const ids = Array.from({ length: 200 }, (_, n) => "venue-uk-n" + n);
+  const first = Promise.withResolvers<Response>();
+  const fetcher = vi.fn()
+    .mockReturnValueOnce(first.promise)
+    .mockResolvedValueOnce(Response.json({ presence: { [ids[1]!]: "present", "venue-uk-n200": "absent" } }));
+  vi.stubGlobal("fetch", fetcher);
+  await act(async () => root.render(createElement(View, { ids, evidence: new Map() })));
+  const next = [...ids.slice(1), "venue-uk-n200"];
+  const evidence = new Map([[ids[1]!, "new report"]]);
+  await act(async () => root.render(createElement(View, { ids: next, evidence })));
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(fetcher.mock.calls[0]?.[1].signal.aborted).toBe(false);
+  await act(async () => {
+    first.resolve(Response.json({ presence: Object.fromEntries(ids.map(id => [id, "absent"])) }));
+  });
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  const second = new URL(fetcher.mock.calls[1]?.[0], "https://example.test");
+  expect(second.searchParams.getAll("venueId")).toEqual([ids[1], "venue-uk-n200"]);
+  expect(host.textContent?.split(",")).toEqual(["present", ...Array(199).fill("absent")]);
+});

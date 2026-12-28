@@ -5,6 +5,7 @@ import { deferPlanEditNotice } from "@/lib/planCrewAlerts.server";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { shortlistMutationResponse, shortlistWriteGate } from "@/lib/planShortlistHttp.server";
 import { mutatePlanShortlist, readPlanShortlist } from "@/lib/planShortlistStore";
+import { planTimeVote } from "@/lib/planTimeVote.server";
 import { planStateResult } from "@/lib/planStore";
 
 type Context = { params: Promise<{ id: string }> };
@@ -19,6 +20,7 @@ async function requireOrganiser(request: Request, { params }: Context, read: boo
 }
 
 export async function GET(request: Request, context: Context): Promise<Response> {
+  if (new URL(request.url).searchParams.get("times") === "1") return planTimeVote(request, (await context.params).id);
   const organiser = await requireOrganiser(request, context, true);
   if (organiser.response) return organiser.response;
   const [result, plan] = await Promise.all([readPlanShortlist(organiser.id), planStateResult(organiser.id)]);
@@ -38,8 +40,10 @@ export async function GET(request: Request, context: Context): Promise<Response>
 }
 
 export async function POST(request: Request, context: Context): Promise<Response> {
-  const refusal = await shortlistWriteGate(request, "confirm");
+  const times = new URL(request.url).searchParams.get("times") === "1";
+  const refusal = await shortlistWriteGate(request, times && request.headers.has("x-plan-invite") ? "vote" : "confirm");
   if (refusal) return refusal;
+  if (times) return planTimeVote(request, (await context.params).id);
   const organiser = await requireOrganiser(request, context, false);
   if (organiser.response) return organiser.response;
   const body = await request.json().catch(() => null);

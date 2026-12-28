@@ -1,10 +1,10 @@
 name: Alert on scheduled failure
 
 # A run nobody started by hand is the one nobody is watching, so a failure tells
-# somebody. Two kinds qualify: a scheduled run, and a run started by a
+# somebody. Three kinds qualify: a scheduled run, a run started by a
 # production deployment's `deployment_status` (Production smoke, API
 # performance), which fires after a Git-integration deploy with nobody at the
-# terminal. One workflow watches all of them through workflow_run, so the
+# terminal, and a Production uptime run that the run before it started. One workflow watches all of them through workflow_run, so the
 # pull request workflows (Browser tests, CI) stay free of the secrets
 # context. This workflow checks
 # out nothing and runs no repository code: it only posts a link.
@@ -17,9 +17,10 @@ name: Alert on scheduled failure
 # fails until it is. A Preview deployment status skips those workflows' jobs, and
 # a skipped run is not a failure, so only a production run can post.
 #
-# Production uptime runs every five minutes, so it is also why this workflow
-# shows a skipped run every five minutes. During an outage it posts once for
-# each failed check, about every five minutes, until the site answers again.
+# One Production uptime run watches for five hours, so this workflow shows a
+# skipped run after each one. During an outage each run fails at its first
+# check and starts the next, so it posts about every five minutes until the
+# site answers again. A Production uptime run that a person starts never posts.
 
 on:
   workflow_run:
@@ -42,7 +43,10 @@ jobs:
     name: Post to the alert webhook
     if: >-
       contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion) &&
-      contains(fromJSON('["schedule", "deployment_status"]'), github.event.workflow_run.event)
+      (contains(fromJSON('["schedule", "deployment_status"]'), github.event.workflow_run.event) ||
+      (github.event.workflow_run.name == 'Production uptime' &&
+      github.event.workflow_run.event == 'workflow_dispatch' &&
+      github.event.workflow_run.actor.login == 'github-actions[bot]'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:

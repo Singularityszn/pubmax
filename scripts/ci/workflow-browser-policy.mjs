@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 import { browserJobCondition, browserJobName } from "./githubExpressions.ts";
+import { STOP_QUEUE_RUN } from "./workflow-release-policy.mjs";
 
 const LAYOUT = ["layout-pins-1", "layout-pins-2", "layout-pins-3"];
 const FULL = ["full-suite", "full-suite-gl"];
@@ -37,7 +38,7 @@ export function browserPolicy(workflows, check) {
     // The classifier never fails the job: an unreadable diff runs the pins.
     assert.equal(lawPins.steps[area].if, undefined);
     assert.equal(lawPins.steps[area]["continue-on-error"], undefined);
-    for (const entry of lawPins.steps.slice(area + 1)) {
+    for (const entry of lawPins.steps.slice(area + 1).filter((later) => later.name !== STOP_QUEUE_RUN)) {
       const expected = entry.uses?.startsWith("actions/upload-artifact@") ? "${{ failure() && steps.area.outputs.run == 'true' }}" : "steps.area.outputs.run == 'true'";
       assert.equal(entry.if, expected, entry.name);
     }

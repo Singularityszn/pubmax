@@ -7,8 +7,8 @@ import { completeRealPlanHostOnboarding, seedRealPlanHost, signInRealAccount } f
 // The map only opens the pub here, and software WebGL blocks the page for seconds while it paints.
 test.use({ bypassCSP: true, launchOptions: { args: ["--disable-webgl", "--disable-webgl2"] } });
 
-// Locking the Plan needs an account the server verifies, so the journey signs
-// in a genuine disposable account at the Sign in step.
+// This guest locks the Plan as an account the server verifies, so the journey
+// signs in a genuine disposable account at the Sign in step.
 const accounts: Array<Awaited<ReturnType<typeof seedRealPlanHost>>> = [];
 test.afterEach(async () => {
   for (const account of accounts.splice(0)) await account.cleanup();
@@ -51,7 +51,6 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   await expect(page.getByRole("heading", { level: 1, name: "Plan a night" })).toBeVisible();
   await expect(page.getByRole("button", { name: `Start at ${venueName}`, exact: true })).toBeVisible();
   await pickOwnPubs(page);
-  await expect(page.getByText("Sign in to save and share.")).toBeVisible();
   // The header Sign in keeps this tab's guest Plan through the sign-in.
   await page.locator(".authUserNav .authCompactTrigger:visible").click();
   await expect(page).toHaveURL(/\/login\?/);
@@ -69,7 +68,7 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   await description.fill("Three pubs in Clapham, all step-free, with listed pint prices.");
   const incomplete = page.waitForResponse((response) =>
     response.request().method() === "POST" && response.url().endsWith("/api/plans/generate"));
-  await page.getByRole("button", { name: "Find pubs", exact: true }).click();
+  await page.getByRole("button", { name: "Build a crawl from this pub", exact: true }).click();
   const incompleteBody = await (await incomplete).json();
   expect(incompleteBody.outcome).toBe("anchor-conflict");
   expect(incompleteBody.reason).toBe("ANCHOR_ROUTE_CONFLICT");
@@ -81,7 +80,7 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   await description.fill("Three pubs in Clapham with listed pint prices.");
   const corrected = page.waitForResponse((response) =>
     response.request().method() === "POST" && response.url().endsWith("/api/plans/generate"));
-  await page.getByRole("button", { name: "Find pubs", exact: true }).click();
+  await page.getByRole("button", { name: "Build a crawl from this pub", exact: true }).click();
   const response = await corrected;
   expect(response.request().postDataJSON().context.transportConstraints).toEqual([]);
   expect((await response.json()).outcome).toBe("route");
@@ -166,7 +165,7 @@ test.describe("slow pub list", () => {
       const held = page.waitForRequest((request) =>
         new URL(request.url()).pathname === "/data/venues_slim.json" && new URL(request.frame().url()).pathname === "/plan");
       await addToPlan.click();
-      await page.getByRole("button", { name: "Find pubs", exact: true }).click();
+      await page.getByRole("button", { name: "Build a crawl from this pub", exact: true }).click();
       await held;
       await expect(page.getByRole("button", { name: "Finding pubs…", exact: true })).toBeDisabled();
       expect(generated).toBe(0);

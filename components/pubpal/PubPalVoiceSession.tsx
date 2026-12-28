@@ -305,7 +305,7 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
     const plan = readOwnedActivePlan(getCurrentUserId());
     if (!plan) return;
     const request = ++nextStopRequestRef.current;
-    const body = await readPlanMemberProjection(plan.id);
+    const body = await readPlanMemberProjection(plan.id, "refresh");
     if (disposedRef.current || request !== nextStopRequestRef.current) return;
     // The cursor may have moved while the read was out: go from where the
     // person is now, and only while the same night is still on.

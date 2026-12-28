@@ -16,9 +16,14 @@ export function TabButton({ selected, variant = "segment", className, onKeyDown,
 type TabsContextValue = { value: string; setValue: (value: string) => void; id: string };
 const TabsContext = React.createContext<TabsContextValue | null>(null);
 
-export function Tabs({ value, onValueChange, className, ...props }: React.HTMLAttributes<HTMLDivElement> & { value: string; onValueChange: (value: string) => void }) {
+export function Tabs({ value, onValueChange, className, variant = "segment", ...props }: React.HTMLAttributes<HTMLDivElement> & {
+  value: string;
+  onValueChange: (value: string) => void;
+  /** `sections` is the row of a page's sections: full-height tabs that keep to one row on a phone (tabs.css). */
+  variant?: "segment" | "sections";
+}) {
   const id = React.useId();
-  return <TabsContext.Provider value={{ value, setValue: onValueChange, id }}><div className={cn("grid gap-4", className)} {...props} /></TabsContext.Provider>;
+  return <TabsContext.Provider value={{ value, setValue: onValueChange, id }}><div className={cn("grid gap-4", variant === "sections" && "tabs--sections", className)} {...props} /></TabsContext.Provider>;
 }
 
 /**
@@ -68,10 +73,17 @@ export function TabsTrigger({ value, className, onClick, onKeyDown, ...props }: 
   }} {...props} />;
 }
 
-export function TabsContent({ value, ...props }: React.HTMLAttributes<HTMLDivElement> & { value: string }) {
+export function TabsContent({ value, keepMounted = false, ...props }: React.HTMLAttributes<HTMLDivElement> & {
+  value: string;
+  /** Once opened, the panel stays in the page while another is open, so what a person typed in it is kept. */
+  keepMounted?: boolean;
+}) {
   const context = React.useContext(TabsContext);
   if (!context) throw new Error("TabsContent must be inside Tabs");
-  if (context.value !== value) return null;
+  const open = context.value === value;
+  const [opened, setOpened] = React.useState(open);
+  if (open && !opened) setOpened(true);
+  if (!open && !(keepMounted && opened)) return null;
   const suffix = valueId(value);
-  return <div role="tabpanel" id={`${context.id}-panel-${suffix}`} aria-labelledby={`${context.id}-tab-${suffix}`} tabIndex={0} {...props} />;
+  return <div role="tabpanel" id={`${context.id}-panel-${suffix}`} aria-labelledby={`${context.id}-tab-${suffix}`} tabIndex={0} hidden={!open} {...props} />;
 }
