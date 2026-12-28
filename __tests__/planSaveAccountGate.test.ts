@@ -20,9 +20,10 @@ vi.mock("@/lib/planCrewIdentity", async (importOriginal) => {
 import { POST as CREATE } from "@/app/api/plans/route";
 import { GET as READ, PATCH } from "@/app/api/plans/[id]/route";
 import { PUT as CLAIM } from "@/app/api/plans/[id]/session/route";
-import { GUEST_PLAN_ADDRESS_LIMIT, GUEST_PLAN_DEVICE_LIMIT, GUEST_PLAN_LIFE_DAYS, GUEST_PLAN_SITE_LIMIT, GUEST_PLAN_SITE_WINDOW_MS } from "@/lib/guestPlan";
+import { GUEST_PLAN_ADDRESS_DAY_LIMIT, GUEST_PLAN_ADDRESS_LIMIT, GUEST_PLAN_ADDRESS_WINDOW_MS, GUEST_PLAN_DEVICE_LIMIT, GUEST_PLAN_LIFE_DAYS, GUEST_PLAN_SITE_LIMIT, GUEST_PLAN_SITE_WINDOW_MS } from "@/lib/guestPlan";
 import { PLAN_COVER_FIELD } from "@/lib/planCover";
-import { ACCOUNTLESS_SEAT_WRITES } from "@/lib/planSeatAccount.server";
+import { planMemberCookieName } from "@/lib/planMemberCapability";
+import { ACCOUNTLESS_SEAT_ROUTES } from "@/lib/planSeatAccount.server";
 import { PLAN_HTTP_ONLY_SESSION, PLAN_SEAT_HEADER } from "@/lib/planSessionCapability";
 import { __resetMemoryPlans, memoryPlanHostUserId, planInviteToken, planStore, resolvePlanIdByInviteToken } from "@/lib/planStore";
 import { __resetPintDrops, reserveRateLimit } from "@/lib/pintDrops";
@@ -60,8 +61,9 @@ function cancel(id: string, headers: Record<string, string>) {
   }), at(id));
 }
 
-function claimFor(id: string, headers: Record<string, string>) {
-  return CLAIM(new Request(`http://localhost/api/plans/${id}/session`, { method: "PUT", headers }), at(id));
+/** The claim the app sends at its person's ask. It names the Plan to keep. `keep: null` is a claim nobody asked for. */
+function claimFor(id: string, headers: Record<string, string>, keep: string | null = id) {
+  return CLAIM(new Request(`http://localhost/api/plans/${id}/session`, { method: "PUT", headers, ...(keep ? { body: JSON.stringify({ keep }) } : {}) }), at(id));
 }
 
 beforeEach(() => {
@@ -180,14 +182,28 @@ const WALK_BODY = {
   budgetBand: "standard", atmosphereChip: "cosy", inviteToken: "walk", rsvpId: "walk",
 };
 
-it("opens only the named writes to a seat with no account, on every Plan route", async () => {
+/** Each read a Plan route answers by its query, so the walk reaches every seat check behind a GET. */
+const WALK_READS = ["", "?meta=1", "?times=1", "?view=receipt"];
+
+it("opens only the named reads and writes to a seat with no account, on every Plan route", async () => {
   const saved = await guestSave();
   const root = path.join(process.cwd(), "app/api/plans/[id]");
+  const params = { params: Promise.resolve({ id: saved.id, constraintId: saved.id, inviteId: saved.id, proposalId: saved.id }) };
+  // A cookie that names no seat: what a stranger who knows the Plan could send.
+  const stranger = `${planMemberCookieName(saved.id)}=${crypto.randomUUID()}`;
   const open: string[] = [];
   const unclear: string[] = [];
   for (const file of readdirSync(root, { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith("route.ts"))) {
     const route = await import(/* @vite-ignore */ path.join(root, file)) as Record<string, ((request: Request, context: unknown) => Promise<Response>) | undefined>;
     const dir = path.dirname(file) === "." ? "" : `/${path.dirname(file)}`;
+    // A read is open when the seat's cookie gets an answer that a stranger's cookie does not.
+    for (const query of route.GET ? WALK_READS : []) {
+      const [seat, wrongSeat] = await Promise.all([saved.cookie, stranger].map(async (cookie) => {
+        const response = await route.GET!(new Request(`http://localhost/api/plans/${saved.id}${dir}${query}`, { headers: { cookie } }), params);
+        return `${response.status} ${await response.text()}`;
+      }));
+      if (seat !== wrongSeat && !open.includes(`GET /api/plans/[id]${dir}`)) open.push(`GET /api/plans/[id]${dir}`);
+    }
     for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
       const name = `${method} /api/plans/[id]${dir}`;
       const photo = name === "POST /api/plans/[id]/cover" ? new FormData() : null;
@@ -196,13 +212,13 @@ it("opens only the named writes to a seat with no account, on every Plan route",
         method,
         headers: { cookie: saved.cookie, "idempotency-key": `walk-${crypto.randomUUID()}` },
         body: photo ?? JSON.stringify({ ...WALK_BODY, ...(dir === "/invite-rsvp" ? { status: "going" } : {}) }),
-      }), { params: Promise.resolve({ id: saved.id, constraintId: saved.id, inviteId: saved.id, proposalId: saved.id }) });
+      }), params);
       if (response?.ok) open.push(name);
       else if (response && response.status !== 401 && response.status !== 403) unclear.push(`${name} ${response.status}`);
     }
   }
-  // The session exchange hands the same seat its cookie again. It changes nothing in the Plan.
-  expect(open.sort()).toEqual([...Object.values(ACCOUNTLESS_SEAT_WRITES), "POST /api/plans/[id]/session"].sort());
+  // A route that is not in the list gives that seat nothing, and so does a route added later.
+  expect(open.sort()).toEqual(Object.values(ACCOUNTLESS_SEAT_ROUTES).sort());
   // Any other answer means the route stopped before its seat check: give WALK_BODY what that route asks for.
   expect(unclear).toEqual([]);
   expect((await planStore().get(saved.id))?.plan.status).toBe("abandoned");
@@ -239,7 +255,30 @@ it("gives the Plan to the account that asks from that browser, once, and then th
   expect((await signedOut.json()).code).toBe("PLAN_SIGN_IN_REQUIRED");
 });
 
-it("caps Plans with no account for one browser and for one address, and charges only a new Plan", async () => {
+it("gives a Plan saved with no account only to an account whose person asked for that Plan", async () => {
+  const saved = await guestSave();
+  const other = await guestSave();
+  const account = { ...signedInAs("user-flatmate"), cookie: saved.cookie };
+  // Another person signs in on the same browser and opens the Plan. Nobody asked, so nothing moves.
+  for (const keep of [null, other.id]) {
+    const unasked = await claimFor(saved.id, account, keep);
+    expect([unasked.status, (await unasked.json()).code]).toEqual([428, "PLAN_ACCOUNT_CLAIM_ASK"]);
+  }
+  expect(memoryPlanHostUserId(saved.id)).toBeNull();
+  expect((await cancel(saved.id, { cookie: saved.cookie })).status).toBe(200);
+  expect((await claimFor(saved.id, account)).status).toBe(200);
+  expect(memoryPlanHostUserId(saved.id)).toBe("user-flatmate");
+
+  // A seat from before seats carried accounts still goes to the account that opens its Plan.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-07-11T12:00:00.000Z"));
+  const old = await planStore().create({ title: "Old", creatorName: "Host", startTime: "2026-07-11T17:30:00.000Z", stops: [{ venueId: "venue-xjf3n0", venueName: "First stop" }, { venueId: "venue-16pnwmm", venueName: "Second stop" }] }, { idempotencyKey: `old-${crypto.randomUUID()}` });
+  if (!old.ok) throw new Error("Plan fixture failed");
+  const oldSeat = { ...signedInAs("user-old-host"), cookie: `${planMemberCookieName(old.plan.plan.id)}=${old.memberToken}` };
+  expect(await (await claimFor(old.plan.plan.id, oldSeat, null)).json()).toEqual({ claimed: true, role: "host" });
+});
+
+it("caps Plans with no account for one browser and for one address by the hour and by the day, and charges only a new Plan", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2027-01-04T12:00:00.000Z"));
   // The route's own limit of saves a minute is a different rule, so each save here has its own minute.
@@ -274,6 +313,16 @@ it("caps Plans with no account for one browser and for one address, and charges 
   }
   nextMinute();
   expect((await guestSave()).body.code).toBe("PLAN_GUEST_RATE_LIMITED");
+
+  // A new hour frees the hour's places. The address then fills its day, far below the limit everyone shares.
+  vi.setSystemTime(Date.now() + GUEST_PLAN_ADDRESS_WINDOW_MS);
+  for (let saves = GUEST_PLAN_ADDRESS_LIMIT; saves < GUEST_PLAN_ADDRESS_DAY_LIMIT; saves += 1) {
+    nextMinute();
+    expect((await guestSave()).response.status).toBe(201);
+  }
+  nextMinute();
+  expect((await guestSave()).body.code).toBe("PLAN_GUEST_RATE_LIMITED");
+  expect(GUEST_PLAN_ADDRESS_DAY_LIMIT * 10).toBeLessThanOrEqual(GUEST_PLAN_SITE_LIMIT);
   expect((await save(await accountWithHandle("bank_host"))).status).toBe(201);
 });
 

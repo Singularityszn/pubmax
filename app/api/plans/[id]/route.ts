@@ -133,7 +133,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
     request,
     planId: id,
     state: lookup.plan,
-    vibeTally: await safeVibeTally(id),
+    vibeTally: await safeVibeTally(id), accountless: "plan-read",
   });
   if ("response" in projection) return projection.response;
   if (projection.visibility !== "member") return jsonNoStore(projection);

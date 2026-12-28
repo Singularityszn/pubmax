@@ -4,13 +4,16 @@ import { planAccountClaimEvent } from "@/lib/planSessionCapability";
 import { discardBody } from "@/lib/responseBody";
 
 /**
- * Hands one Plan this browser saved with no account to the signed-in account.
- * The member cookie is the proof, so the server refuses any other browser. An
- * answer that cannot change is the last ask for that Plan. False means the
- * Plan stayed as it was.
+ * Hands one Plan this browser saved with no account to the signed-in account,
+ * at its person's ask. The member cookie proves the browser, so the server
+ * refuses any other browser, and the request names the Plan, so the server
+ * refuses a claim nobody asked for. An answer that cannot change is the last
+ * ask for that Plan. False means the Plan stayed as it was.
  */
 export async function keepGuestPlan(planId: string): Promise<boolean> {
-  const response = await signedInActionFetch(`/api/plans/${planId}/session`, { method: "PUT" }).catch(() => null);
+  const response = await signedInActionFetch(`/api/plans/${planId}/session`, {
+    method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ keep: planId }),
+  }).catch(() => null);
   if (!response) return false;
   discardBody(response);
   if (response.ok) window.dispatchEvent(new Event(planAccountClaimEvent(planId)));

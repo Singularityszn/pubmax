@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const completionRead = vi.hoisted(() => ({ fails: false, finalPintDropId: null as string | null }));
-vi.mock("@/lib/planSeatAccount.server", async (original) => (await import("./helpers/planSeatAccount")).seatsDoEveryWrite(await original<typeof import("@/lib/planSeatAccount.server")>()));
+vi.mock("@/lib/planSeatAccount.server", async (original) => (await import("./helpers/planSeatAccount")).seatsDoEverything(await original<typeof import("@/lib/planSeatAccount.server")>()));
 vi.mock("@/lib/planStore", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/planStore")>();
   return {

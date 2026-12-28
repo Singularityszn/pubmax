@@ -123,8 +123,8 @@ function send(method: string, planId: string, path: string, headers: Record<stri
   });
 }
 
-/** The session exchange hands a seat its own cookie again. The other two are `ACCOUNTLESS_SEAT_WRITES`. */
-const NO_ACCOUNT_WRITES = ["PATCH /api/plans/[id]", "POST invite-rotate", "POST session"];
+/** `ACCOUNTLESS_SEAT_ROUTES`, by this file's route names. */
+const NO_ACCOUNT_ROUTES = ["GET /api/plans/[id]", "PATCH /api/plans/[id]", "GET getin", "POST invite-rotate", "GET presentation", "GET session", "POST session"];
 
 const ROWS: Row[] = [
   { route: "GET /api/plans/[id]", seat: "guest", kind: "read", call: (f, h) => planRoute.GET(send("GET", f.planId, "", h), ctx(f.planId)) },
@@ -260,12 +260,12 @@ describe.each(ROWS)("$route", (row) => {
     expect(seat).not.toMatch(/^(401|503) /);
   });
 
-  it("gives a seat with no account its reads and the writes named for it, and nothing else", async () => {
+  it("gives a seat with no account the reads and writes named for it, and nothing else", async () => {
     const { seat, wrongSeat } = await answer(row, "unclaimed");
-    if (row.kind === "read" || NO_ACCOUNT_WRITES.includes(row.route)) {
+    if (NO_ACCOUNT_ROUTES.includes(row.route)) {
       expect(seat).not.toBe(wrongSeat);
       expect(seat).not.toMatch(/^(401|503) /);
-    } else if (row.route.endsWith("invite-rsvp")) expect(seat).toBe(wrongSeat);
+    } else if (row.kind === "read" || row.route.endsWith("invite-rsvp")) expect(seat).toBe(wrongSeat);
     else expect(seat).toMatch(/^401 PLAN_ACCOUNT_REQUIRED /);
   });
 

@@ -1,10 +1,13 @@
 /**
  * A Plan saved with no account. The host seat it leaves has no account behind
  * it, so only the browser that made the Plan holds its member cookie and may
- * change it. An account takes the seat, once, when its person asks to keep the
- * Plan from that browser. A Plan that nobody takes stops answering a few days
+ * change it. An account takes the seat, once, when its person asks to keep that
+ * Plan from that browser, and the request names the Plan. A Plan that nobody takes stops answering a few days
  * after its night.
  */
+
+/** What an account adds to a plan. A plan saved with no account already shows who's in, so this never promises that. */
+export const PLAN_ACCOUNT_LEAD = "Your free account keeps the plan after the night, and you can change it from any phone.";
 
 /** The host seat stores no name. Invite and Plan pages already word this label. */
 export const GUEST_HOST_NAME = "Your host";
@@ -18,6 +21,9 @@ export function guestHostAsYou<State extends { crew: Array<{ id: string; name: s
 /** One address may save this many Plans with no account in an hour. */
 export const GUEST_PLAN_ADDRESS_LIMIT = 20;
 export const GUEST_PLAN_ADDRESS_WINDOW_MS = 60 * 60_000;
+/** And this many in a day: a tenth of what everyone shares, so one address that clears its cookies cannot fill the shared limit. */
+export const GUEST_PLAN_ADDRESS_DAY_LIMIT = 30;
+export const GUEST_PLAN_ADDRESS_DAY_WINDOW_MS = 24 * 60 * 60_000;
 /** One browser may save this many Plans with no account in a day. */
 export const GUEST_PLAN_DEVICE_LIMIT = 5;
 export const GUEST_PLAN_DEVICE_WINDOW_MS = 24 * 60 * 60_000;
@@ -33,10 +39,18 @@ const DAY_MS = 24 * 60 * 60_000;
 /** Plans older than this were saved under the earlier rules and do not expire. */
 const GUEST_PLAN_RULE_START_MS = Date.parse("2026-12-27T00:00:00.000Z");
 
+/** Whether a Plan was saved under this rule. A seat with no account on an older Plan is from before seats carried accounts. */
+export function isUnderGuestPlanRule(plan: { createdAt: string }): boolean {
+  return Date.parse(plan.createdAt) >= GUEST_PLAN_RULE_START_MS;
+}
+
 /** A Plan under this rule that no account has taken. It earns nobody points, and no account owns it in any list. */
 export function isUnclaimedGuestPlan(plan: { createdAt: string; ownerUserId: string | null | undefined }): boolean {
-  return !plan.ownerUserId && Date.parse(plan.createdAt) >= GUEST_PLAN_RULE_START_MS;
+  return !plan.ownerUserId && isUnderGuestPlanRule(plan);
 }
+
+/** The claim's answer when nobody asked to keep the Plan. The page then asks its person, and takes nothing. */
+export const GUEST_PLAN_ASK_STATUS = 428;
 
 /** When an unclaimed Plan stops answering, or null for a Plan this rule does not cover. */
 export function guestPlanExpiresAt(plan: { createdAt: string; startTime: string }): number | null {

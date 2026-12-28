@@ -10,7 +10,8 @@ import {
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { compositeActionSignal } from "@/lib/authedFetch";
 import { markActivePlan, setActivePlanRole } from "@/lib/activePlan";
-import { keepsGuestPlan } from "@/lib/guestPlanDevice";
+import { GUEST_PLAN_ASK_STATUS } from "@/lib/guestPlan";
+import { keepsGuestPlan, rememberGuestPlan } from "@/lib/guestPlanDevice";
 import {
   INITIAL_PLAN_ACCOUNT_CLAIM,
   PLAN_ACCOUNT_CLAIM_DEADLINE_MS,
@@ -103,6 +104,8 @@ export function PlanAccountClaim({ id }: { id: string }) {
         (response) => {
           const outcome = planAccountClaimOutcome(response);
           discardBody(response);
+          // This browser lost its list of the Plans it saved with no account. The server took nothing, so the page asks.
+          if (response.status === GUEST_PLAN_ASK_STATUS) rememberGuestPlan(id);
           answered(outcome);
         },
         () => answered(planAccountClaimOutcome(null)),

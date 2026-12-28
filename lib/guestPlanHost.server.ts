@@ -3,6 +3,8 @@ import "server-only";
 import { publicApiError } from "@/lib/apiError";
 import {
   GUEST_HOST_NAME,
+  GUEST_PLAN_ADDRESS_DAY_LIMIT,
+  GUEST_PLAN_ADDRESS_DAY_WINDOW_MS,
   GUEST_PLAN_ADDRESS_LIMIT,
   GUEST_PLAN_ADDRESS_WINDOW_MS,
   GUEST_PLAN_DEVICE_LIMIT,
@@ -33,7 +35,7 @@ export type PlanSaveHost = {
   /** The seat's secret as the response body carries it. With no account that is a placeholder: the secret stays in its cookie. */
   bodyToken: (memberToken: string) => string;
   /**
-   * With no account, a new Plan needs a place in both limits, and a full limit refuses it.
+   * With no account, a new Plan needs a place in every limit, and a full limit refuses it.
    * A request key this browser has already saved makes no Plan, so it needs no place.
    */
   refusal: (requestKey: string) => Promise<Response | null>;
@@ -72,8 +74,10 @@ function guestPlanHost(request: Request): PlanSaveHost {
     bodyToken: () => PLAN_HTTP_ONLY_SESSION,
     async refusal(requestKey) {
       // The person's own limits come first, so one busy browser spends none of the places everyone shares.
+      const address = hashIp(clientIp(request));
       const limits: [key: string, limit: number, windowMs: number][] = [
-        [`plan-guest-create:address:${hashIp(clientIp(request))}`, GUEST_PLAN_ADDRESS_LIMIT, GUEST_PLAN_ADDRESS_WINDOW_MS],
+        [`plan-guest-create:address:${address}`, GUEST_PLAN_ADDRESS_LIMIT, GUEST_PLAN_ADDRESS_WINDOW_MS],
+        [`plan-guest-create:address-day:${address}`, GUEST_PLAN_ADDRESS_DAY_LIMIT, GUEST_PLAN_ADDRESS_DAY_WINDOW_MS],
         [`plan-guest-create:device:${hashActor(`plan-guest:${browser.id}`)}`, GUEST_PLAN_DEVICE_LIMIT, GUEST_PLAN_DEVICE_WINDOW_MS],
         ["plan-guest-create:site", GUEST_PLAN_SITE_LIMIT, GUEST_PLAN_SITE_WINDOW_MS],
       ];

@@ -6,11 +6,11 @@
 type PlanStoreModule = typeof import("@/lib/planStore");
 type SeatRuleModule = typeof import("@/lib/planSeatAccount.server");
 
-/** A seat with no account then does every write, not only the ones the seat rule names for it. */
-export function seatsDoEveryWrite(original: SeatRuleModule): SeatRuleModule {
+/** A seat with no account then reads and writes on every route, not only where the seat rule names it. */
+export function seatsDoEverything(original: SeatRuleModule): SeatRuleModule {
   return {
     ...original,
-    planSeatToken: (request, planId, bodyToken, options = {}) => original.planSeatToken(request, planId, bodyToken, { accountless: "plan-edit", ...options }),
+    planSeatToken: (request, planId, bodyToken, options = {}) => original.planSeatToken(request, planId, bodyToken, { ...options, accountless: options.accountless ?? "plan-edit" }),
   };
 }
 

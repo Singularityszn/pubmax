@@ -80,8 +80,9 @@ import { planMemberCookieName } from "@/lib/planMemberCapability";
 const PLAN_URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
-// A Plan saved through POST /api/plans is born with its host seat claimed. A
-// guest Plan to claim is one saved before that, so it is made in the store.
+// A Plan saved through POST /api/plans with an account is born with its host
+// seat claimed. A Plan with no account is made in the store here, and its
+// claim names it, as the app does when its person asks to keep it.
 async function createGuestPlan() {
   auth.status = "absent";
   const created = await memoryPlanStore.create({
@@ -104,7 +105,7 @@ async function createGuestPlan() {
   };
 }
 
-async function claim(planId: string, cookie: string): Promise<Response> {
+async function claim(planId: string, cookie: string, keep: string | null = planId): Promise<Response> {
   const handler = (sessionRoute as typeof sessionRoute & {
     PUT?: (request: Request, context: ReturnType<typeof ctx>) => Promise<Response>;
   }).PUT;
@@ -120,6 +121,7 @@ async function claim(planId: string, cookie: string): Promise<Response> {
       authorization: "Bearer verified-auth-session",
       cookie,
     },
+    body: keep ? JSON.stringify({ keep }) : undefined,
   }), ctx(planId));
 }
 
@@ -411,7 +413,8 @@ describe("guest Plan account claim", () => {
     database.rpc.mockResolvedValue({ data: "claimed", error: null });
     auth.status = "verified";
 
-    const response = await claim(planId, `pubmax_plan_member_${planId}=guest-token`);
+    // A guest's seat carries no Plan with it, so the app claims it with no name.
+    const response = await claim(planId, `pubmax_plan_member_${planId}=guest-token`, null);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ claimed: true, role: "guest" });

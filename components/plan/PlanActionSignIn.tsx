@@ -13,6 +13,7 @@ import { usePlanActionAccount, usePlanActionRecovery } from "@/components/plan/u
 import PlanSignInShown from "./PlanSignInShown";
 import { trackEvent } from "@/lib/analytics";
 import { NO_SOCIAL_AUTH_PROVIDERS } from "@/lib/authProviderAvailability";
+import { PLAN_ACCOUNT_LEAD } from "@/lib/guestPlan";
 import { PLAN_ACTION_RETURN_PARAM, consumePlanActionReturn, openPlanSignIn, planActionDefersHandleClaim, preparePlanActionReturn } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
@@ -115,7 +116,7 @@ export function usePlanActionSignIn(
   const dialog = open && (signedOut || allowRecovery || recoveringOwner) ? (
     <PlanTuneSheet open title={action === "save" ? "Sign in to save" : "Sign in to send"} onClose={close}>
       <PlanSignInShown />
-      <p className="planSignIn__why">Your free account keeps the plan and shows you who&rsquo;s coming.</p>
+      <p className="planSignIn__why">{PLAN_ACCOUNT_LEAD}</p>
       <div className="authOptions">
         <SocialSignInButtons
           availability={{ google: socialProviders.google, apple: socialProviders.apple, microsoft: false }}
