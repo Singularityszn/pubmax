@@ -20,7 +20,8 @@ vi.mock("@/lib/planCrewIdentity", async (importOriginal) => {
 import { POST as CREATE } from "@/app/api/plans/route";
 import { GET as READ, PATCH } from "@/app/api/plans/[id]/route";
 import { PUT as CLAIM } from "@/app/api/plans/[id]/session/route";
-import { GUEST_PLAN_ADDRESS_DAY_LIMIT, GUEST_PLAN_ADDRESS_LIMIT, GUEST_PLAN_ADDRESS_WINDOW_MS, GUEST_PLAN_DEVICE_LIMIT, GUEST_PLAN_LIFE_DAYS, GUEST_PLAN_SITE_LIMIT, GUEST_PLAN_SITE_WINDOW_MS } from "@/lib/guestPlan";
+import { GUEST_PLAN_ADDRESS_DAY_LIMIT, GUEST_PLAN_ADDRESS_LIMIT, GUEST_PLAN_ADDRESS_WINDOW_MS, GUEST_PLAN_DEVICE_LIMIT, GUEST_PLAN_SITE_LIMIT, GUEST_PLAN_SITE_WINDOW_MS } from "@/lib/guestPlan";
+import { GUEST_PLAN_LIFE_DAYS } from "@/lib/guestPlanNight";
 import { PLAN_COVER_FIELD } from "@/lib/planCover";
 import { planMemberCookieName } from "@/lib/planMemberCapability";
 import { ACCOUNTLESS_SEAT_ROUTES } from "@/lib/planSeatAccount.server";

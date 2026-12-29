@@ -3,11 +3,10 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
-import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import type MeetHereSheet from "@/components/pubs/MeetHereSheet";
 import type { MeetHereClosed } from "@/components/pubs/MeetHereSheet";
 import { trackEvent } from "@/lib/analytics";
@@ -30,14 +29,9 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
   const [closed, setClosed] = useState<MeetHereClosed>(null);
   // The loaded sheet is held here and drawn at once. A lazy component would hold it back behind a loading pause.
   const [Sheet, setSheet] = useState<typeof MeetHereSheet | null>(null);
-  const refused = useRef(false);
   function report(said: string) {
     setClosed(previous => ({ said, plan: previous?.plan }));
   }
-  const requireAccount = usePlanActionAccount((said) => {
-    refused.current = true;
-    report(said);
-  }, undefined, false, true);
   // A tap can land before the account has answered. It waits for the answer, so nobody taps twice.
   const answered = viewer.signedOut || identityUnavailable || (viewer.signedIn && identityResolved);
 
@@ -53,14 +47,13 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
   }
 
   function go() {
-    refused.current = false;
+    if (!answered) return setPhase("asked");
     // The account could not be read. The read runs again, and the button comes back with a way to retry.
     if (identityUnavailable || (viewer.signedIn && !user)) {
       retryIdentity();
       setPhase("idle");
       return report("Couldn’t check your account. Tap Invite friends here to retry.");
     }
-    if (!requireAccount()) return setPhase(refused.current ? "idle" : "leaving");
     if (!viewer.signedOut && !handle) {
       setPhase("leaving");
       // The name claim hands people back to a planner address only: this pub, loaded in the planner.
@@ -98,8 +91,7 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
     if (phase !== "idle") return;
     trackEvent("pub_meet_clicked");
     if (!closed?.plan) setClosed(null);
-    if (answered) go();
-    else setPhase("asked");
+    go();
   }
 
   const busy = phase === "asked" || phase === "working" || phase === "leaving";

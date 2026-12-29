@@ -1,6 +1,6 @@
 import "server-only";
 
-import { isUnclaimedGuestPlan } from "@/lib/guestPlan";
+import { isUnclaimedGuestPlan } from "@/lib/guestPlanNight";
 import type { PlannedNightStatus } from "@/lib/plan";
 import { memoryPlans } from "@/lib/planMemory.server";
 import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";

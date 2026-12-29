@@ -11,7 +11,8 @@ import { useRepeatNightPlan, type RepeatNightDraft } from "@/components/plan/use
 import { Button } from "@/components/ui/button";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import type { WeeklyOpeningHours } from "@/lib/busyness";
-import { GUEST_HOST_NAME, guestPlanHorizon } from "@/lib/guestPlan";
+import { GUEST_HOST_NAME } from "@/lib/guestPlan";
+import { guestPlanHorizon } from "@/lib/guestPlanNight";
 import { markGuestPlanShared } from "@/lib/guestPlanDevice";
 import { listedShutAt, meetHereStartIso } from "@/lib/meetHereTonight";
 import { hostOnDateBounds, hostOnDateStartIso } from "@/lib/openCrawl";

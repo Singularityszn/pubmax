@@ -1,4 +1,4 @@
-import { GUEST_PLAN_LIFE_DAYS } from "@/lib/guestPlan";
+import { GUEST_PLAN_LIFE_DAYS } from "@/lib/guestPlanNight";
 
 // The /privacy items for what a Plan leaves on a device and with us when no account stands behind it.
 export default function PlanDeviceNotes() {

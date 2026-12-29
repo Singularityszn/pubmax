@@ -34,7 +34,8 @@ import PlanHostInviteLink, {
 } from "@/components/plan/PlanHostInviteLink";
 import { PlanInviteShareBar } from "@/components/plan/PlanVibe";
 import { trackEvent } from "@/lib/analytics";
-import { guestPlanExpiresAt, isAccountHost, isGuestHost } from "@/lib/guestPlan";
+import { isAccountHost, isGuestHost } from "@/lib/guestPlan";
+import { guestPlanExpiresAt } from "@/lib/guestPlanNight";
 import { describeGuestPlan } from "@/lib/guestPlanDevice";
 import { openExternalTab } from "@/lib/openExternalTab";
 import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
