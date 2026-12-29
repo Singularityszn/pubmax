@@ -16,7 +16,7 @@ it("limits Stonegate sitemap discovery to the exact files listed by each operato
   const barFile = "/sitemaps/venue-bao-081c921b61ee9d5a90ae7501066.xml";
   for (const [origin, branchIndex] of [
     [heritage, venueFile], [social, venueFile], [beAtOne, barFile], [tankAndPaddle, "/sitemaps/venue-sg-venue-1029.xml"],
-  ]) {
+  ] as const) {
     const index = origin + "/sitemap.xml";
     const links = [origin + "/sitemaps/brand.xml", origin + branchIndex];
     for (const link of links) {
