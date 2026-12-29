@@ -31,9 +31,12 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
   // The loaded sheet is held here and drawn at once. A lazy component would hold it back behind a loading pause.
   const [Sheet, setSheet] = useState<typeof MeetHereSheet | null>(null);
   const refused = useRef(false);
+  function report(said: string) {
+    setClosed(previous => ({ said, planId: previous?.planId }));
+  }
   const requireAccount = usePlanActionAccount((said) => {
     refused.current = true;
-    setClosed({ said });
+    report(said);
   }, undefined, false, true);
   // A tap can land before the account has answered. It waits for the answer, so nobody taps twice.
   const answered = viewer.signedOut || identityUnavailable || (viewer.signedIn && identityResolved);
@@ -55,7 +58,7 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
     if (identityUnavailable || (viewer.signedIn && !user)) {
       retryIdentity();
       setPhase("idle");
-      return setClosed({ said: "Couldn’t check your account. Tap Invite friends here to retry." });
+      return report("Couldn’t check your account. Tap Invite friends here to retry.");
     }
     if (!requireAccount()) return setPhase(refused.current ? "idle" : "leaving");
     if (!viewer.signedOut && !handle) {
@@ -69,7 +72,7 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
       setPhase("shown");
     }, () => {
       setPhase("idle");
-      setClosed({ said: "Couldn’t open that. Check your connection and try again." });
+      report("Couldn’t open that. Check your connection and try again.");
     });
   }
   const goOnAnswer = useEffectEvent(go);
@@ -94,7 +97,7 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
     if (phase === "minimised") return setPhase("shown");
     if (phase !== "idle") return;
     trackEvent("pub_meet_clicked");
-    setClosed(null);
+    if (!closed?.planId) setClosed(null);
     if (answered) go();
     else setPhase("asked");
   }
@@ -106,7 +109,7 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
         {editing && paused ? "Check account to continue" : phase === "asked" || phase === "leaving" ? "One moment…"
           : phase === "working" ? "Opening invite…" : phase === "minimised" ? "Back to your invite" : "Invite friends here"}
       </button>
-      {closed && (!closed.planId || !paused) ? (
+      {closed && !editing && (!closed.planId || !paused) ? (
         <p className="pubPage__said" role="status">
           {closed.said}
           {closed.planId ? <> <Link<string> className="pubPage__more" href={`/plan/${closed.planId}` as Route} prefetch={false}>See your plan</Link></> : null}
@@ -115,6 +118,7 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
       {editing && Sheet && owner !== undefined ? (
         <Sheet
           key={owner ?? "guest"} userId={owner} paused={paused} hostName={handle} pub={pub} openingHours={openingHours} planHref={planHref}
+          previousPlanId={closed?.planId}
           minimised={phase === "minimised"} onMinimise={() => setPhase("minimised")}
           onClose={(next) => { setPhase("idle"); setClosed(next); }}
         />

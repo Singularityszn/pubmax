@@ -71,11 +71,12 @@ function MeetingTimeFields({ input, edit, min, max, offerPhoto, savedTime, pendi
   );
 }
 
-export default function MeetHereSheet({ userId, hostName, pub, openingHours, planHref, minimised, paused, onMinimise, onClose }: {
+export default function MeetHereSheet({ userId, hostName, pub, openingHours, planHref, previousPlanId, minimised, paused, onMinimise, onClose }: {
   userId: string | null; hostName: string | null;
   pub: MeetingPub;
   openingHours: WeeklyOpeningHours | undefined;
   planHref: Route;
+  previousPlanId?: string;
   minimised: boolean;
   paused: boolean;
   onMinimise: () => void;
@@ -189,7 +190,15 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   }
 
   if (paused) return null;
-  if (minimised) return <MeetHereProgress pending={busy} problem={problem} planId={draft.planId} />;
+  const previous = previousPlanId && !draft.planId ? (
+    <Link<string> className={minimised ? "pubPage__more" : "nightAction"} href={`/plan/${previousPlanId}` as Route} prefetch={false}>
+      See your plan
+    </Link>
+  ) : null;
+  if (minimised) return <>
+    <MeetHereProgress pending={busy} problem={problem} planId={draft.planId} />
+    {previous}
+  </>;
 
   if (!start && (draft.planId || draft.request)) return (
     <ElapsedMeeting planId={draft.planId} busy={busy} message={text} problem={problem} copied={copied}
@@ -225,6 +234,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
         ? <Link<string> className="nightAction" href={`/plan/${draft.planId}` as Route} prefetch={false}>See your plan</Link>
         : <Link<string> className="nightAction" href={planHref} prefetch={false}>Plan a night instead</Link>}
     </>}>
+      {previous}
       <MeetHerePub pub={pub} />
       <MeetingTimeFields input={input} edit={edit} min={bounds.min} max={max} offerPhoto={offerPhoto}
         savedTime={draft.planId ? draft.startTime : null} pending={!!draft.request} busy={busy}
