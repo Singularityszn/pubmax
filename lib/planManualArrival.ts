@@ -1,6 +1,6 @@
 import { getCity, type CityId } from "@/lib/cities";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
-import { appendMapPubToManualDraft, planDraftCityId, type StoredPlanDraft } from "@/lib/planDraft";
+import { appendMapPubToManualDraft, planDraftAcceptsCity, planDraftCityId, type StoredPlanDraft } from "@/lib/planDraft";
 import {
   clearPlanningIntent,
   readPlanningIntent,
@@ -42,19 +42,14 @@ export function resolvePlanManualArrival(input: {
     ? input.handoff : null;
   const acceptedVenueId = intent?.acceptedVenueId ?? input.handoff?.heldVenueId ?? null;
   const cityId = intent?.cityId ?? handoffMapArrival?.acceptedAnchor?.cityId ?? null;
-  const draftCityId = planDraftCityId(input.recoveredDraft);
-  const crossCityDraft = Boolean(
-    input.recoveredDraft?.stops.length
-    && draftCityId
-    && cityId
-    && draftCityId !== cityId,
-  );
-  if (crossCityDraft) {
-    const arrivalCity = cityId ? getCity(cityId).displayName : "another city";
-    const draftCity = draftCityId ? getCity(draftCityId).displayName : "your city";
+  if (input.recoveredDraft?.stops.length && cityId && !planDraftAcceptsCity(input.recoveredDraft, cityId)) {
+    const draftCityId = planDraftCityId(input.recoveredDraft);
+    const notice = draftCityId
+      ? `That pub is in ${getCity(cityId).displayName}, a different city, so it wasn’t added. Your plan stays in ${getCity(draftCityId).displayName}.`
+      : "We couldn’t check which city your plan is in, so this pub wasn’t added.";
     return {
       active: false, acceptedVenueId: null, cityId: null, draft: input.recoveredDraft, intent: null, rejectedIntent: intent, rejectedVenueId: acceptedVenueId,
-      notice: `That pub is in ${arrivalCity}, a different city, so it wasn’t added. Your plan stays in ${draftCity}.`,
+      notice,
     };
   }
   const active = Boolean(input.requested && acceptedVenueId && cityId && (intent || handoffMapArrival));

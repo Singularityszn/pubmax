@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type RefObject } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Minus, Plus } from "lucide-react";
 
 import { useVisiblePriceEntry } from "@/components/map/useVisiblePriceEntry";
@@ -83,7 +84,7 @@ export function ComposerPriceStep({
             aria-label="Decrease price by 10 pence"
             onClick={() => enterPrice(stepPrice(dropForm.price, -1))}
           >
-            <Minus size={16} />
+            <Minus size={ICON_SIZE.control} />
           </button>
           <input
             ref={priceInputRef}
@@ -99,7 +100,7 @@ export function ComposerPriceStep({
             aria-label="Increase price by 10 pence"
             onClick={() => enterPrice(stepPrice(dropForm.price, 1))}
           >
-            <Plus size={16} />
+            <Plus size={ICON_SIZE.control} />
           </button>
         </div>
         {!beerReport && (

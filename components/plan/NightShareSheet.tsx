@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { LockKeyhole, MessageCircle } from "lucide-react";
 import { useState } from "react";
 
@@ -54,7 +55,7 @@ export default function NightShareSheet({ title, heading, when, line, text, link
   return (
     <NightSheet title={title} onClose={onClose}
       actions={problem && !link ? <Button size="large" shape="pill" disabled={busy} onClick={onRetry}>Try again</Button> : <>
-        <Button size="large" shape="pill" disabled={disabled} onClick={whatsapp}><MessageCircle size={20} aria-hidden="true" />Share on WhatsApp</Button>
+        <Button size="large" shape="pill" disabled={disabled} onClick={whatsapp}><MessageCircle size={ICON_SIZE.inline} aria-hidden="true" />Share on WhatsApp</Button>
         <button type="button" className="nightAction" disabled={disabled} onClick={() => void copy()}>Copy invite link</button>
         {onCancel && <button type="button" className="nightAction" disabled={disabled} onClick={onCancel}>Cancel this plan</button>}
       </>}>

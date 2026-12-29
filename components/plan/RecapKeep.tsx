@@ -2,6 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { BookOpen, Images, LockKeyhole, Send } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
@@ -146,10 +147,10 @@ function MemberKeep({ blank, kept: loaded, places }: { blank: PendingPlanRecap; 
     <>
       <div className="recapNight__doors">
         <button type="button" className="nightAction" disabled={work !== null} onClick={() => void run("photos")}>
-          <Images size={18} aria-hidden="true" />{work === "photos" ? "Opening…" : "Group photos"}
+          <Images size={ICON_SIZE.inline} aria-hidden="true" />{work === "photos" ? "Opening…" : "Group photos"}
         </button>
         <button type="button" className="nightAction" disabled={work !== null} onClick={() => void run("share")}>
-          <Send size={18} aria-hidden="true" />{work === "share" ? "Opening…" : "Share night"}
+          <Send size={ICON_SIZE.inline} aria-hidden="true" />{work === "share" ? "Opening…" : "Share night"}
         </button>
       </div>
       {kept.memoryId ? (
@@ -158,7 +159,7 @@ function MemberKeep({ blank, kept: loaded, places }: { blank: PendingPlanRecap; 
           {leftOut.length ? <RecapWordsLeftOut blank={blank} memory={kept.words} choices={leftOut} busy={work !== null} onRepair={(words) => void repair(words)} /> : null}
           {failed}
           <Button asChild size="large" shape="pill" data-primary-action="">
-            <Link<string> href={PASSPORT as Route} prefetch={false}><BookOpen size={20} aria-hidden="true" />Open Pint Passport</Link>
+            <Link<string> href={PASSPORT as Route} prefetch={false}><BookOpen size={ICON_SIZE.inline} aria-hidden="true" />Open Pint Passport</Link>
           </Button>
         </>
       ) : <>{failed}<KeepButton disabled={work !== null} saving={work === "keep"} onClick={() => void run("keep")} /></>}
@@ -174,7 +175,7 @@ function KeepButton({ disabled, saving = false, onClick }: { disabled: boolean; 
     <>
       <NightNote icon={LockKeyhole}>Only you will see it. Nothing is posted.</NightNote>
       <Button size="large" shape="pill" data-primary-action="" disabled={disabled} onClick={onClick}>
-        <BookOpen size={20} aria-hidden="true" />{saving ? "Keeping it…" : "Keep this night"}
+        <BookOpen size={ICON_SIZE.inline} aria-hidden="true" />{saving ? "Keeping it…" : "Keep this night"}
       </Button>
     </>
   );

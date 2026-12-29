@@ -99,6 +99,28 @@ describe("map search index", () => {
     }
   });
 
+  it("finds one of several same-name pubs by its name and the start of its area", () => {
+    const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
+      { id: "crown-hillingdon", name: "The Crown", area: "Hillingdon" },
+      { id: "crown-soho", name: "The Crown", area: "Soho" },
+      { id: "crown-kensington", name: "The Crown", area: "Kensington and Chelsea" },
+      { id: "crown-court", name: "Crown Court Tavern", area: "Camden" },
+      { id: "crown-kettle", name: "The Crown & Kettle", area: "Camden" },
+      { id: "moons-brent", name: "J.J. Moon's", area: "Brent" },
+    ] }]);
+    for (const view of [index, prepareMapSearchIndex(index)]) {
+      const ids = (query: string) => searchMapSearchIndex(view, query).map((hit) => hit.id);
+      expect(ids("The Crown Hillingdon")).toEqual(["crown-hillingdon"]);
+      expect(ids("crown hill")).toEqual(["crown-hillingdon"]);
+      expect(ids("jj moons brent")).toEqual(["moons-brent"]);
+      expect(ids("crown court")).toEqual(["crown-court"]);
+      // A match on the name itself stays first. A near miss on the name comes after the pub in the named area.
+      expect(ids("crown ke")).toEqual(["crown-kettle", "crown-kensington"]);
+      expect(ids("the crown s")[0]).toBe("crown-soho");
+      expect(ids("the crown s")).toContain("crown-hillingdon");
+    }
+  });
+
   it("ranks an exact name prefix ahead of a fuzzy venue match", () => {
     const index = buildMapSearchIndex(cities, packs);
 

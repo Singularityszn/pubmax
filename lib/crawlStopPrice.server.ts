@@ -77,12 +77,14 @@ async function snapshotStopPrice(
   const indexed = match(comparablePint(slimVenue), slimVenue.priceSource, slimVenue.priceObservedAt);
   if (expected && indexed) return indexed;
 
-  const { pintDropsStore } = await import("@/lib/pintDropsStore");
-  const drops = await pintDropsStore().listVisible(canonicalId).catch(() => []);
-  const trust = pintTrustFor(drops, now);
-  const drop = trust.state === "confirmed" || trust.state === "corroborated" ? trust.drop : null;
-  const community = drop ? match(drop.priceGbp, CRAWL_PINT_DROP_SOURCE, drop.createdAt) : null;
-  if (community) return community;
+  if (!expected || expected.source === CRAWL_PINT_DROP_SOURCE) {
+    const { pintDropsStore } = await import("@/lib/pintDropsStore");
+    const drops = await pintDropsStore().listVisible(canonicalId).catch(() => []);
+    const trust = pintTrustFor(drops, now);
+    const drop = trust.state === "confirmed" || trust.state === "corroborated" ? trust.drop : null;
+    const community = drop ? match(drop.priceGbp, CRAWL_PINT_DROP_SOURCE, drop.createdAt) : null;
+    if (community) return community;
+  }
   if (indexed) return indexed;
 
   const { lookupVenueDetail } = await import("@/lib/venueDetailIndex");

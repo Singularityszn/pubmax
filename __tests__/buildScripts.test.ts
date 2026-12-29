@@ -58,6 +58,7 @@ describe("build scripts", () => {
       "build:ie-price-bundle",
       "build:places-enrichment",
       "build:offer-packs",
+      "build:coffee-pilot",
       "build:slim",
       "build:nonbeer-listed-index",
       "build:city-slim",

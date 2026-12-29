@@ -50,8 +50,8 @@ export type NotificationsStore = {
   /** A recipient's inbox (newest-first, capped) + unread count. Throws when it cannot be read. */
   list(recipientHandle: string): Promise<Inbox>;
   /** Mark a recipient's notifications read: one id, or all when id is omitted.
-   *  Returns the fresh inbox. Throws when that cannot be read. */
-  markRead(recipientHandle: string, id?: string): Promise<Inbox>;
+   *  A successful minimal update returns null. Otherwise read the fresh inbox. */
+  markRead(recipientHandle: string, id?: string, mode?: "inbox" | "minimal"): Promise<Inbox | null>;
 };
 
 const TABLE = "notifications";
@@ -204,7 +204,7 @@ const supabaseNotificationsStore: NotificationsStore = {
     return gatedInbox(dtos, key);
   },
 
-  async markRead(recipientHandle, id) {
+  async markRead(recipientHandle, id, mode) {
     const key = normalizeHandle(recipientHandle);
     if (!key) return { notifications: [], unread: 0 };
     try {
@@ -216,6 +216,7 @@ const supabaseNotificationsStore: NotificationsStore = {
       if (id) update = update.eq("id", id);
       const { error } = await update;
       if (error) throw new Error(error.message);
+      if (mode === "minimal") return null;
     } catch (err) {
       console.error(
         "[notifications] markRead failed:",
@@ -286,7 +287,7 @@ export const memoryNotificationsStore: NotificationsStore = {
     return gatedInbox(rows, key);
   },
 
-  async markRead(recipientHandle, id) {
+  async markRead(recipientHandle, id, mode) {
     const key = normalizeHandle(recipientHandle);
     if (!key) return { notifications: [], unread: 0 };
     const rows = memoryRows.get(key) ?? [];
@@ -296,7 +297,7 @@ export const memoryNotificationsStore: NotificationsStore = {
       if (id && row.id !== id) continue;
       row.readAt = now;
     }
-    return this.list(key);
+    return mode === "minimal" ? null : this.list(key);
   },
 };
 

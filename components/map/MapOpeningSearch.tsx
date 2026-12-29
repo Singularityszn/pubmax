@@ -5,6 +5,7 @@ import type { MapOpeningLayers } from "@/lib/mapOpeningPreview.server";
 import type { UkPriceTotals } from "@/lib/ukPriceTotals.server";
 import { PINT_SEARCH_LABEL } from "@/lib/mapSearchPints";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Search, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import "./mapOpeningSearch.css";
@@ -29,7 +30,7 @@ export default function MapOpeningSearch({ version, summary, venues, priceTotals
           popoverTarget={SEARCH_PANEL}
           aria-label={PINT_SEARCH_LABEL}
         >
-          <Search size={20} aria-hidden="true" />
+          <Search size={ICON_SIZE.inline} aria-hidden="true" />
           <span>Search<span className="mapOpeningSearchHint"> pubs, areas or drinks</span></span>
         </button>
         <section className="mapOpeningSearchPanel" id={SEARCH_PANEL} popover="auto" role="dialog" aria-label={PINT_SEARCH_LABEL}>

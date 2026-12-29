@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, LockKeyhole, ShieldCheck, Shuffle } from "lucide-react";
 import SignInButton from "@/components/auth/SignInButton";
 import MapDoorLink from "@/components/nav/MapDoorLink";
@@ -102,7 +103,7 @@ function PalCard({ draft, step, change }: {
   ];
   return (
     <div className="palDeck" data-species={species}>
-      {picking && <IconButton aria-label="Previous Pal" onClick={() => move(-1)}><ChevronLeft /></IconButton>}
+      {picking && <IconButton aria-label="Previous Pal" onClick={() => move(-1)}><ChevronLeft size={ICON_SIZE.control} /></IconButton>}
       <div
         className={`palTicket${review ? " palReviewStamp" : ""}${picking ? "" : ` palPortrait-${signalAffinity}`}`}
         onPointerDown={(event) => {
@@ -142,7 +143,7 @@ function PalCard({ draft, step, change }: {
           <p>{captions[step - 1]}</p>
         </div>
       </div>
-      {picking && <IconButton aria-label="Next Pal" onClick={() => move(1)}><ChevronRight /></IconButton>}
+      {picking && <IconButton aria-label="Next Pal" onClick={() => move(1)}><ChevronRight size={ICON_SIZE.control} /></IconButton>}
     </div>
   );
 }
@@ -243,7 +244,7 @@ export default function PalOnboardingScreen({
               </label>
               <div className="palNameIdeas" role="group" aria-label="Name ideas">
                 {names.slice(nameIndex, nameIndex + 3).map((name) => <Chip key={name} onClick={() => setName(name)}>{name}</Chip>)}
-                <IconButton variant="ghost" aria-label="More name ideas" onClick={() => setNameIndex((nameIndex + 3) % names.length)}><Shuffle size={18} /></IconButton>
+                <IconButton variant="ghost" aria-label="More name ideas" onClick={() => setNameIndex((nameIndex + 3) % names.length)}><Shuffle size={ICON_SIZE.control} /></IconButton>
               </div>
             </>
           )}

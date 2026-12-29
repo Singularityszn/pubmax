@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { MapRecoveryRows, useMapRecovery } from "@/components/map/MapRecovery";
@@ -73,7 +74,7 @@ export default function MapFallbackCard({
             onClick={() => setDetailOpen((open) => !open)}
           >
             Technical details
-            <ChevronDown className="mapFallbackDisclosureChevron" size={14} aria-hidden="true" />
+            <ChevronDown className="mapFallbackDisclosureChevron" size={ICON_SIZE.inline} aria-hidden="true" />
           </button>
           {detailOpen ? <small className="mapFallbackDetail">{detail}</small> : null}
         </div>

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { AccountVisibility } from "@/lib/accountVisibility";
 import { verifyCallerAuth, type CallerAuthVerification } from "@/lib/authServer";
+import type { CityId } from "@/lib/cities";
 import { pintDropsStore } from "@/lib/pintDropsStore";
 import { PASSPORT_COPY, TASTE_COPY } from "@/lib/profilePassport";
 import {
@@ -251,16 +252,19 @@ describe("GET overlap", () => {
   });
 
   it.each(["owner", "mate"])("answers unavailable when %s's Cambridge drop read fails", async (failedAuthor) => {
-    const read = vi.spyOn(pintDropsStore(), "listVisibleAuthorVenueIds").mockImplementation(
-      async (author, _viewer, cityId) => {
-        if (author === failedAuthor && cityId === "cambridge") throw new Error("city read unavailable");
-        return cityId === "london" ? ["lamb"] : [];
-      },
-    );
+    const readCities = async (author: string, cities: readonly CityId[]) => {
+      if (author === failedAuthor && cities.includes("cambridge")) throw new Error("city read unavailable");
+      return ["lamb"];
+    };
+    // The signed-in mate reads their own history. The profile owner's history must be attributed.
+    const read = failedAuthor === MATE.handle
+      ? vi.spyOn(pintDropsStore(), "listOwnVenueIdsInCities").mockImplementation(readCities)
+      : vi.spyOn(pintDropsStore(), "listVisibleAuthorVenueIdsInCities").mockImplementation(
+          (author, _viewer, cities) => readCities(author, cities),
+        );
     try {
-      const result = await readPassportOverlap(request(), "owner", deps("mate", "public", {
-        dropVenueIds: defaultPassportDeps().dropVenueIds,
-      }));
+      const { dropVenueIds, ownDropVenueIds } = defaultPassportDeps();
+      const result = await readPassportOverlap(request(), "owner", deps("mate", "public", { dropVenueIds, ownDropVenueIds }));
       expect(result).toMatchObject(UNAVAILABLE);
     } finally {
       read.mockRestore();

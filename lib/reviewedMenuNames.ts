@@ -1,3 +1,4 @@
+import { crownMarnhullMenu, menuOnlyVenue, norLoftMenu, princeWilliamMenu, sirHenrysMenu } from "@/lib/menuTerms";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 type PrintedNames = {
@@ -10,6 +11,83 @@ type PrintedNames = {
 // The original section establishes drink type for these house names and unusual spellings.
 // Match the exact source, venue and serving so the exception cannot transfer to a different list.
 const names = new Map<string, PrintedNames>([
+  ["venue-uk-w123982212", {
+    source: crownMarnhullMenu,
+    category: "coffee", sizes: ["Not stated"],
+    names: ["Liqueur Floater Coffee"],
+  }],
+  ["venue-uk-n12699215396", {
+    source: norLoftMenu,
+    category: "coffee", sizes: ["Not stated"],
+    names: [
+      "Irish Coffee (Jameson Irish Whiskey)",
+      "Scotch Coffee (Johnnie Walker Black Label)",
+      "Caribbean Coffee (Kraken Rum)",
+      "Calypso Coffee (Goslings Rum)",
+    ],
+  }],
+  ["venue-uk-w617645074", {
+    source: sirHenrysMenu,
+    category: "coffee", sizes: ["Not stated"],
+    names: [
+      "Caffé Macchiato",
+      "Floated Cream Coffee",
+      "Irish Coffee (25ml Jameson’s, brown sugar)",
+      "Calypso (25ml Tia Maria, brown sugar)",
+      "Royal Coffee (25ml Baileys, brown sugar)",
+      "Jamaican Coffee (25ml Dark Rum, brown sugar)",
+      "Italian Coffee (25ml Disaronno, brown sugar)",
+      "French Coffee (25ml Courvoisier, brown sugar)",
+    ],
+  }],
+  ["venue-uk-n7046989586", {
+    source: princeWilliamMenu,
+    category: "coffee", sizes: ["Not stated"],
+    names: [
+      "Americano, Black",
+      "Americano, With Milk",
+    ],
+  }],
+  ["venue-3c9n8b", {
+    source: "https://ballsbrothersminstercourt.co.uk/wp-content/uploads/Minster-Court-Drinks-Booklet-City-2026-2.pdf",
+    category: "alcohol-free", sizes: ["Not stated"],
+    names: ["Cos-NO-Politan"],
+  }],
+  ["venue-cam-1ljdrs7", {
+    source: "https://www.thecornerhousepub.co/menus/drinks-menu.pdf",
+    category: "coffee", sizes: ["Not stated"],
+    names: ["Affogato"],
+  }],
+  ["venue-uk-n12349017101", {
+    source: "https://thethinwhiteduke.london/bar-menu",
+    category: "alcohol-free", sizes: ["Not stated"],
+    names: ["Raicho"],
+  }],
+  ["venue-uk-n1711651527", {
+    source: "https://benchbistrobar.co.uk/wp-content/uploads/2024/10/Drinks-menu-2024.pdf",
+    category: "coffee", sizes: ["Not stated"],
+    names: [
+      "Boozy Coffee - Cherry & Vanilla Flat White",
+      "Boozy Coffee - Gingerbread Flat White",
+      "Boozy Coffee - Hazelnut Mocha",
+      "Boozy Coffee - Irish Coffee",
+      "Boozy Coffee - Peanut Butter Irish Coffee",
+    ],
+  }],
+  ["venue-uk-n3979754020", {
+    source: "https://www.wallop.me.uk/drinks-menu",
+    category: "coffee", sizes: ["Not stated"],
+    names: ["irish coffee"],
+  }],
+  ["venue-uk-n5842406751", {
+    source: "https://www.one-20.co.uk/wp-content/uploads/2026/04/Table-Wine-List-2026-Website-2.pdf",
+    category: "wine", sizes: ["Not stated"],
+    names: [
+      "‘ Belle Epoque Rose ’ 2012, by Perrier-Jouet 12%",
+      "‘Alexandra’ Vintage Rose, by Laurent-Perrier 12.5%",
+      "‘Amour’ 2005 , by Deutz 12.5%",
+    ],
+  }],
   ["venue-uk-w1534692609", {
     source: "https://angelinnpub.co.uk/wp-content/uploads/2026/09/Wine-List-September-2026.pdf",
     category: "wine", sizes: ["Not stated"],
@@ -152,6 +230,10 @@ export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boole
     return row.menuOnly === true ? row.servingSize === "Bottle" : row.servingSize === "175ml" || row.servingSize === "250ml";
   }
   if (!row.menuOnly || row.priceColumn !== undefined) return false;
+  // Y Talbot prints some complete names in lowercase. Use the exact edition and named serving.
+  if (row.venueId === "venue-uk-w979332633" && row.servingSize === "Not stated" && label === row.drinkLabel) {
+    return menuOnlyVenue(row) === row.venueId;
+  }
   const item = names.get(row.venueId);
   return !!item && item.source === row.sourceUrl && item.category === row.category &&
     item.sizes.includes(row.servingSize) && item.names.includes(label);

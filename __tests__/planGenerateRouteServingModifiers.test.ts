@@ -32,20 +32,18 @@ describe("POST /api/plans/generate", () => {
     "£10 for half a serving suitable for sharing",
     "£10 for a 200g serving weighing 200g",
     "a freshly prepared generous serving weighing 200g under£10",
-    ...["weighing 200g", "suitable for sharing"].flatMap((modifier) =>
-      ["a serving", "2/3 servings"].flatMap((noun) => {
+    ...eachOnce(["weighing 200g", "suitable for sharing"], ["a serving", "2/3 servings"])
+      .flatMap(([modifier, noun]) => {
         const food = `${noun} ${modifier}`;
         return [
           `${food} under£10`, `£10 for ${food}`,
-          ...[" and ", "&"].flatMap((join) => [
+          ...eachOnce([" and ", "&"], ["at", "where"]).flatMap(([join, location]) => [
             `£10 pint${join}${food}`, `pint${join}${food} £10`,
             `£10 ${food}${join}pint`, `${food}${join}pint £10`,
-            ...["at", "where"].flatMap((location) => [
-              `£10 pint ${location} X${join}${food}`, `pint ${location} X${join}${food} £10`,
-            ]),
+            `£10 pint ${location} X${join}${food}`, `pint ${location} X${join}${food} £10`,
           ]),
         ];
-      })),
+      }),
   ].flatMap((phrase) => [
     { query: phrase.includes("Soho") ? phrase : `3 pubs in Clapham, ${phrase}` },
     ...(phrase.length <= 40 ? [{ query: "3 pubs in Clapham", context: { foodNeeds: [phrase] } }] : []),

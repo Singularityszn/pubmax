@@ -1,6 +1,9 @@
 import "server-only";
 
-import { measureFromServingSize, type DrinkMeasure } from "@/lib/drinkMeasure";
+import { crc32 } from "node:zlib";
+
+import { readBuildPack } from "@/lib/buildPack.server";
+import { measureFromServingSize, statedDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { observedSubtypePricesForVenue } from "@/lib/drinkSubtypeObservedPrice";
 import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
@@ -12,11 +15,13 @@ import {
   type NearDrinkRow,
 } from "@/lib/nearCheapestAnything";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
-import { allDrinkPriceUpdates } from "@/lib/priceUpdates.server";
+import { readAllDrinkPriceUpdates } from "@/lib/priceUpdates.server";
 import { authoritativeBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
-import { venueGroupingKey, type Venue } from "@/lib/venues";
+import { getVenuePriceDataset } from "@/lib/venuePriceIndex";
+import { groupVenuePrices, venueGroupingKey, type Venue } from "@/lib/venues";
+import { isVerifiedClosedCuratedVenue } from "@/lib/verifiedClosedPubs";
 
 // The rows behind the Cheapest anything chips (lib/nearCheapestAnything.ts),
 // read once at build for the prerendered /near document.
@@ -230,37 +235,68 @@ export function buildNearDrinkLanes(
  * LANE: a lane whose source failed is left out, and the chip says it could not
  * read those prices, rather than "none listed nearby".
  */
-export async function loadNearDrinkLanes(): Promise<NearDrinkLanes> {
+export function loadNearDrinkLanes(): Promise<NearDrinkLanes> {
+  return readNearDrinkLanes(loadPintPriceLandingVenues());
+}
+
+async function readNearDrinkLanes(venueRead: Promise<Venue[]>): Promise<NearDrinkLanes> {
   try {
     const [venues, drinkUpdates, bundle] = await Promise.all([
-      loadPintPriceLandingVenues(),
-      allDrinkPriceUpdates(),
+      venueRead,
+      readAllDrinkPriceUpdates(),
       ukPriceBundleRowsByVenue(),
     ]);
-    const lanes: NearDrinkLanes = buildNearDrinkLanes(venues, drinkUpdates, bundle.byVenue);
-    if (bundle.status === "unavailable") {
-      delete lanes.wine;
-      delete lanes.coke;
-      delete lanes.coffee;
-      delete lanes["alcohol-free"];
-    }
+    if (bundle.status === "unavailable") return {};
+    const lanes: NearDrinkLanes = buildNearDrinkLanes(venues, drinkUpdates ?? [], bundle.byVenue);
+    // The landing reader also returns [] when the London dataset could not be read.
+    if (!venues.length || !drinkUpdates) delete lanes["alcohol-free"];
     return lanes;
   } catch {
     return {};
   }
 }
 
+type AlcoholFreePack = { rows: readonly NearDrinkRow[]; checksum: number };
+
+function isListedRow(row: unknown): row is NearDrinkRow {
+  if (!Array.isArray(row) || row.length !== 6) return false;
+  const [id, price, day, publisher, label, measure] = row;
+  return typeof id === "string" && id.length > 0 && positive(price)
+    && nearDrinkReadDay(day) === day && (publisher === null || typeof publisher === "string")
+    && isAlcoholFreeLabel(label) && statedDrinkMeasure(measure) === measure;
+}
+
+/** Include temporarily closed pubs. The same closure check as the venue index runs on the day of the Plan. */
+export async function buildListedAlcoholFreePack(): Promise<AlcoholFreePack> {
+  const venues = getVenuePriceDataset().then(({ rows }) => groupVenuePrices(rows));
+  const rows = (await readNearDrinkLanes(venues))["alcohol-free"];
+  if (!rows) throw new Error("Cannot build Dry round prices from incomplete menus");
+  return { rows, checksum: crc32(JSON.stringify(rows)) };
+}
+
+async function readListedAlcoholFreeRows(): Promise<readonly NearDrinkRow[] | null> {
+  const pack = await readBuildPack<AlcoholFreePack>("listed_alcohol_free");
+  if (Array.isArray(pack?.rows) && pack.checksum === crc32(JSON.stringify(pack.rows)) && pack.rows.every(isListedRow)) {
+    return pack.rows.filter(([id]) => !isVerifiedClosedCuratedVenue(id));
+  }
+  return (await loadNearDrinkLanes())["alcohol-free"] ?? null;
+}
+
 let listedAlcoholFree: Promise<readonly NearDrinkRow[] | null> | null = null;
+let listedDay = "";
 
 /**
  * The alcohol-free lane alone, for the dry round (lib/dryRound.ts): the SAME
- * reader as the Alcohol-free chip, never a second one. Its inputs are bundled
- * and change only on deploy, so a process holds the answer once. A read that
- * failed answers null, never an empty lane, and is not held, so the next
- * request asks again.
+ * reader as the Alcohol-free chip. Share a successful read until closures
+ * change at midnight UTC. Retry a failed read on the next request.
  */
 export function loadListedAlcoholFreeRows(): Promise<readonly NearDrinkRow[] | null> {
-  const pending = (listedAlcoholFree ??= loadNearDrinkLanes().then((lanes) => lanes["alcohol-free"] ?? null));
+  const day = new Date().toISOString().slice(0, 10);
+  if (listedDay !== day) {
+    listedDay = day;
+    listedAlcoholFree = null;
+  }
+  const pending = (listedAlcoholFree ??= readListedAlcoholFreeRows());
   void pending.then((rows) => {
     if (!rows && listedAlcoholFree === pending) listedAlcoholFree = null;
   });

@@ -11,6 +11,7 @@ const readers = {
   about_figures: () => fs.readFile(path.join(process.cwd(), "data", "generated", "about_figures.json"), "utf8"),
   guide_links: () => fs.readFile(path.join(process.cwd(), "data", "generated", "guide_links.json"), "utf8"),
   pint_index_figures: () => fs.readFile(path.join(process.cwd(), "data", "generated", "pint_index_figures.json"), "utf8"),
+  listed_alcohol_free: () => fs.readFile(path.join(process.cwd(), "data", "generated", "listed_alcohol_free.json"), "utf8"),
 };
 
 function unpack<T>(raw: string): T {

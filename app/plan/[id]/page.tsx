@@ -1,5 +1,5 @@
 import { isPlanTerminal } from "@/lib/planTerminal";
-import { readPlanShortlist } from "@/lib/planShortlistStore";
+import { readPlanShortlistBeside } from "@/lib/planShortlistStore";
 import "@/components/plan/planShortlist.css";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -21,6 +21,7 @@ import type { PlanState } from "@/lib/plan";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { buildPlanPrivacyPreview, type PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
+import { withPlanPageReads } from "@/lib/planRequestReads.server";
 import { planStore } from "@/lib/planStore";
 import { buildPlanInviteShareText } from "@/lib/shareArtifacts";
 import { loadGroupedVenues } from "@/lib/venueDataset";
@@ -61,19 +62,28 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-// generateMetadata and the page share these reads within one request.
-const readPlan = cache((id: string) => planStore().read(id));
-const readShortlist = cache((id: string) => readPlanShortlist(id));
+// generateMetadata and the page share these reads within one request, and the
+// Plan read and the tally share one read of the Plan row.
+const pageReads = cache(() => new Map<string, Promise<unknown>>());
+const readPlan = cache((id: string) => withPlanPageReads(pageReads(), () => planStore().read(id)));
 
 // Crew vibe tally, fail-soft: the pre-migration 503 window (or any store
 // error) reads as "no votes yet" and the page renders exactly as before.
 const readVibeTally = cache(async (id: string): Promise<VibeTally | null> => {
   try {
-    const result = await planCollaborationStore().vibeTally(id);
+    const result = await withPlanPageReads(pageReads(), () => planCollaborationStore().vibeTally(id));
     return result.ok ? result.tally : null;
   } catch {
     return null;
   }
+});
+
+// The three reads start together. Each one is awaited where the page uses it,
+// so a Plan that is gone answers without waiting for the other two. Only a
+// Plan that is found gets its shortlist's view, because that view can save.
+const startPlanReads = cache((id: string) => {
+  const plan = readPlan(id);
+  return { plan, shortlist: readPlanShortlistBeside(id, plan.then((read) => read.status === "found")), tally: readVibeTally(id) };
 });
 
 // AN INVITE IS ONE CREW'S NIGHT, SO IT IS NOT A SEARCH RESULT.
@@ -93,21 +103,22 @@ const PLAN_INVITE_ROBOTS = {
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const read = await readPlan(id);
+  const reads = startPlanReads(id);
+  const read = await reads.plan;
   // A read we could not run is not a plan that has gone. It is never indexed
   // either way, so the unfurl says the neutral thing and the page below says
   // the honest one.
   if (read.status === "unavailable") return { title: "Plan", robots: PLAN_INVITE_ROBOTS };
   if (read.status !== "found") return { title: "Plan not found", robots: PLAN_INVITE_ROBOTS };
   const state = read.state;
-  if ((await readShortlist(id)).status !== "missing") {
+  if ((await reads.shortlist).status !== "missing") {
     return { title: "Group night", robots: PLAN_INVITE_ROBOTS };
   }
   // Vibe stamp on the unfurl (share loop, issue #438): a valid ?vibe= on the
   // shared link pins the stamp the sharer saw; otherwise the crew's live top
   // vibe stamps the card; otherwise the base card. Slugs are the locked
   // public contract in lib/vibeChips — anything else is dropped, not echoed.
-  const tally = await readVibeTally(id);
+  const tally = await reads.tally;
   // §4.10: metadata + Open Graph are crawler-visible with no capability, so the
   // title and description are the privacy-safe preview — never the user title or
   // the venue route.
@@ -157,7 +168,8 @@ async function planLeadPhoto(state: PlanState): Promise<PlacePhotoData | null> {
 
 export default async function PlanPage({ params, searchParams }: Props) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const read = await readPlan(id);
+  const reads = startPlanReads(id);
+  const read = await reads.plan;
   // THE PLAN HAS NOT CLOSED; WE COULD NOT LOOK. `get` answered null for an
   // unknown plan and for a store error alike, and this page turned both into
   // the not-found surface, so one Supabase blip told a host their own night
@@ -166,7 +178,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
   if (read.status === "unavailable") return <PlanReadUnavailable href={`/plan/${id}`} />;
   if (read.status !== "found") notFound();
   const state = read.state;
-  const shortlist = await readShortlist(id);
+  const shortlist = await reads.shortlist;
   if (shortlist.status === "unavailable") return <PlanReadUnavailable href={`/plan/${id}`} />;
   if (shortlist.status === "found") {
     return (
@@ -197,7 +209,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
   }
   // Crew vibe (share loop): the picker's server-rendered starting tally, and
   // the top slug that stamps the invite URL. Both fail soft to "no votes".
-  const [vibeTally, leadPhoto] = await Promise.all([readVibeTally(id), planLeadPhoto(state)]);
+  const [vibeTally, leadPhoto] = await Promise.all([reads.tally, planLeadPhoto(state)]);
   const topVibeSlug = vibeTally?.top ? VIBE_SLUGS[vibeTally.top] : null;
   // §4.10: the page's server HTML/RSC carries ONLY this preview — no venue
   // route, no crew list, no user title. Members upgrade to the full route

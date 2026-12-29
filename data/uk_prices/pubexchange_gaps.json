@@ -1,7 +1,7 @@
 {
   "source": "The Pub Exchange",
   "sourceId": "pubexchange-uk",
-  "readAt": "2026-12-25T23:24:17.914Z",
+  "readAt": "2026-12-28T14:46:19.145Z",
   "rows": [
     {
       "venueId": "venue-lds-1byyadw",
@@ -2191,6 +2191,316 @@
       "servingSize": "Pint",
       "priceGbp": 6.8,
       "observedAt": "2026-10-02",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-1bz7oic",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-harp-covent-garden",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-10-19",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-7j6ngf",
+      "sourceUrl": "https://thepubexchange.com/pubs/earl-of-chatham-london",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.39,
+      "observedAt": "2026-09-20",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-7j6ngf",
+      "sourceUrl": "https://thepubexchange.com/pubs/earl-of-chatham-london",
+      "category": "beer",
+      "drinkLabel": "Stella Artois",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-09-20",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-16ub7ks",
+      "sourceUrl": "https://thepubexchange.com/pubs/marble-arch-inn",
+      "category": "beer",
+      "drinkLabel": "Marble Lagonda IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.55,
+      "observedAt": "2025-03-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-16ub7ks",
+      "sourceUrl": "https://thepubexchange.com/pubs/marble-arch-inn",
+      "category": "beer",
+      "drinkLabel": "Marble Manchester Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2025-03-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-16ub7ks",
+      "sourceUrl": "https://thepubexchange.com/pubs/marble-arch-inn",
+      "category": "beer",
+      "drinkLabel": "Marble Pint",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
+      "observedAt": "2025-03-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-177vxu9",
+      "sourceUrl": "https://thepubexchange.com/pubs/victoria-tap",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-08-27",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1dl8yg5",
+      "sourceUrl": "https://thepubexchange.com/pubs/port-street-beer-house",
+      "category": "beer",
+      "drinkLabel": "Cloudwater DIPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2025-07-10",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1mbjyun",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-victoria-withington",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1mbjyun",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-victoria-withington",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1ud9rif",
+      "sourceUrl": "https://thepubexchange.com/pubs/white-lion-castlefield",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.95,
+      "observedAt": "2026-08-27",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1wj37be",
+      "sourceUrl": "https://thepubexchange.com/pubs/lower-turks-head",
+      "category": "beer",
+      "drinkLabel": "Chorlton Pale",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2024-08-20",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1wj37be",
+      "sourceUrl": "https://thepubexchange.com/pubs/lower-turks-head",
+      "category": "beer",
+      "drinkLabel": "Holt's Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 3.6,
+      "observedAt": "2024-08-20",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1wj37be",
+      "sourceUrl": "https://thepubexchange.com/pubs/lower-turks-head",
+      "category": "beer",
+      "drinkLabel": "Holt's Smooth",
+      "servingSize": "Pint",
+      "priceGbp": 3.5,
+      "observedAt": "2024-08-20",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-46zuaa",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-wharf",
+      "category": "beer",
+      "drinkLabel": "Doom Bar (cask)",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-46zuaa",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-wharf",
+      "category": "beer",
+      "drinkLabel": "Peroni",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-aji7iu",
+      "sourceUrl": "https://thepubexchange.com/pubs/crown-and-kettle",
+      "category": "beer",
+      "drinkLabel": "House Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.65,
+      "observedAt": "2026-11-07",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-eunv0n",
+      "sourceUrl": "https://thepubexchange.com/pubs/seven-oaks",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.35,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-thdvxb",
+      "sourceUrl": "https://thepubexchange.com/pubs/electrik-chorlton",
+      "category": "beer",
+      "drinkLabel": "House Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-u2w601",
+      "sourceUrl": "https://thepubexchange.com/pubs/via-manchester",
+      "category": "beer",
+      "drinkLabel": "Mainstream Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-xcvhjx",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-piccadilly",
+      "category": "beer",
+      "drinkLabel": "Madri",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2025-01-10",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-xi4gt0",
+      "sourceUrl": "https://thepubexchange.com/pubs/rain-bar",
+      "category": "beer",
+      "drinkLabel": "Mainstream Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-zajqvr",
+      "sourceUrl": "https://thepubexchange.com/pubs/abel-heywood",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-10-23",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n2626235904",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-soup-kitchen",
+      "category": "beer",
+      "drinkLabel": "Camden Pale",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2024-10-20",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n2626235904",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-soup-kitchen",
+      "category": "beer",
+      "drinkLabel": "House Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2024-10-20",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n382009495",
+      "sourceUrl": "https://thepubexchange.com/pubs/taibach-rugby-club-port-talbot",
+      "category": "beer",
+      "drinkLabel": "Madri",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-10-11",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n382009495",
+      "sourceUrl": "https://thepubexchange.com/pubs/taibach-rugby-club-port-talbot",
+      "category": "beer",
+      "drinkLabel": "Staropramen",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-10-11",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n5502942029",
+      "sourceUrl": "https://thepubexchange.com/pubs/alberts-schloss-manchester",
+      "category": "beer",
+      "drinkLabel": "Jubel",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-10-21",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w320654789",
+      "sourceUrl": "https://thepubexchange.com/pubs/bar-ruelle-barnsley",
+      "category": "beer",
+      "drinkLabel": "Cask ale",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-11-04",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w613983401",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-baum",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-y0sl1h",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-crown-blackheath",
+      "category": "beer",
+      "drinkLabel": "Spitfire Ale",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-10-29",
       "priceSource": "The Pub Exchange"
     }
   ]

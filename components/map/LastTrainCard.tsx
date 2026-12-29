@@ -10,7 +10,7 @@ import { offlineOrMessage } from "@/lib/apiErrorMessage";
 import { useEffect, useState } from "react";
 
 import { getCity, type CityId, DEFAULT_CITY_ID } from "@/lib/cities";
-import { lastRideProviderForCity, type LastRideResult } from "@/lib/lastRide";
+import { LAST_RIDE_OPERATOR, lastRideProviderForCity, type LastRideResult } from "@/lib/lastRide";
 import {
   loadLastRide,
   loadStableLastRide,
@@ -418,6 +418,7 @@ export default function LastTrainCard({
       // across lines, never trains[0], which is the earliest.
       lastServiceClock: latestLastTrain(readyData?.trains)?.clock ?? null,
       modeWord: mode,
+      operator: readyData?.provider && LAST_RIDE_OPERATOR[readyData.provider],
     });
     void dispatchCrewShare(shareText).then(setShareState);
   }
@@ -501,7 +502,9 @@ export default function LastTrainCard({
 
       {readyData?.nearestPubs && readyData.nearestPubs.length > 0 ? (
         <div style={styles.pubsBlock}>
-          <span style={styles.eyebrow}>One more by the platform</span>
+          <span style={styles.eyebrow}>
+            {cityId !== "london" && !readyData.trains.length ? "Pubs near the stop" : "One more by the platform"}
+          </span>
           <ul style={styles.pubList}>
             {readyData.nearestPubs.map((pub) =>
               onSelectVenue ? (
@@ -552,7 +555,7 @@ const styles: Record<string, React.CSSProperties> = {
     marginBottom: 8,
   },
   eyebrow: {
-    fontSize: 11,
+    fontSize: "var(--text-2xs)",
     textTransform: "uppercase",
     letterSpacing: "0.06em",
     color: "var(--ink-soft, #6b726a)",
@@ -603,7 +606,7 @@ const styles: Record<string, React.CSSProperties> = {
     cursor: "pointer",
   },
   shareError: {
-    fontSize: 11,
+    fontSize: "var(--text-2xs)",
     color: "var(--bad-ink)",
   },
   disruption: {
@@ -693,7 +696,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   provenance: {
     margin: "8px 0 0",
-    fontSize: 11,
+    fontSize: "var(--text-2xs)",
     color: "var(--ink-soft, #6b726a)",
   },
 };

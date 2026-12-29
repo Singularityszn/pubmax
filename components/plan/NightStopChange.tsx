@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useReducer, useRef, useState, type RefObject } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowDown } from "lucide-react";
 
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -285,7 +286,7 @@ function StopOfferView({ rootRef, plan, target, offer, points, canTryAnother, wo
     <h3 id={titleId} tabIndex={-1} data-step-focus>Change stop {target.index + 1}?</h3>
     <div className="nightStopChange__trade">
       <p><span>Now</span><strong>{isSealed({ venueId: target.stop.venueId, position: target.stop.position }) ? `Stop ${target.index + 1}, still sealed` : target.stop.venueName}</strong>{facts(was)}</p>
-      <ArrowDown size={18} aria-hidden="true" />
+      <ArrowDown size={ICON_SIZE.inline} aria-hidden="true" />
       <p aria-live="polite"><span>Instead</span><strong>{offer.venueName}</strong>{facts(now)}</p>
     </div>
     {difference ? <p className="nightStopChange__difference">{difference.charAt(0).toUpperCase() + difference.slice(1)}.</p> : null}

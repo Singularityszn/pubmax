@@ -7,16 +7,20 @@ import SignInButton from "@/components/auth/SignInButton";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import ContributionGateDoor from "@/components/identity/ContributionGateDoor";
 import { Button } from "@/components/ui/button";
+import { signInPageHref } from "@/lib/arrivalWelcome";
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { providerOwnsSession, readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { readContributionDoor, type ContributionDoorStatus } from "@/lib/contributionGateStatus";
 import { getNightAreasForCity } from "@/lib/nightAreas";
+import { rememberPriceAlertDevice } from "@/lib/nativePriceAlert";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { isPriceAlertThreshold, PRICE_ALERT_THRESHOLD_PENCE } from "@/lib/priceAlert";
 import { priceAlertSignInReturnTo } from "@/lib/priceAlertIntent";
 import { registerWebPush, webPushSupport } from "@/lib/webPush";
 
 import "./priceAlertPref.css";
+
+type Suggestion = { name: string; slug: string } | null;
 
 const AREAS = getNightAreasForCity("london");
 
@@ -26,36 +30,40 @@ export default function PriceAlertPref(): React.JSX.Element | null {
   return viewerSession.signedIn && user ? <AccountPriceAlert key={user.id} userId={user.id} /> : null;
 }
 
-/** Entry point from a London pint result. The preference stays account-owned. */
+/** Entry point from the map or a London pint result. The preference stays account-owned. */
 export function PriceAlertOffer({
   venueId,
   venueName,
   returnArea = null,
+  suggestion = null,
 }: {
-  venueId: string;
+  venueId: string | null;
   venueName: string;
   returnArea?: string | null;
+  suggestion?: Suggestion;
 }): React.JSX.Element {
   const { user, loading } = useAuth();
   const viewerSession = useViewerSession();
   const panelId = useId();
   const safeReturnArea = isLondonArea(returnArea) ? returnArea : "";
-  const [open, setOpen] = useState(Boolean(safeReturnArea));
+  const [open, setOpen] = useState(venueId === null || Boolean(safeReturnArea));
   const [guestArea, setGuestArea] = useState(safeReturnArea);
   const checkingSession = viewerSession.unresolved || (viewerSession.signedIn && (!user || loading));
   const offerContent = !open ? null : checkingSession ? (
     <p role="status">Checking your account…</p>
   ) : viewerSession.signedIn && user ? (
-    <AccountPriceAlert key={user.id} userId={user.id} initialArea={safeReturnArea} />
+    <AccountPriceAlert key={user.id} userId={user.id} initialArea={safeReturnArea} suggestion={suggestion} />
   ) : viewerSession.signedOut ? (
     <GuestPriceAlert
       area={guestArea}
       venueId={venueId}
       venueName={venueName}
+      suggestion={suggestion}
       onAreaChange={setGuestArea}
     />
   ) : null;
 
+  if (venueId === null) return <div className="priceAlertOfferPanel">{offerContent}</div>;
   return (
     <section className="priceAlertOffer" aria-label="Local pint price alerts">
       <Button
@@ -82,12 +90,18 @@ function PriceAlertAreaSelect({
   value,
   onChange,
   disabled = false,
+  suggestion,
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
+  suggestion: Suggestion;
 }): React.JSX.Element {
   return (
+    <>
+    {!value && suggestion && <Button variant="secondary" disabled={disabled} onClick={() => onChange(suggestion.slug)}>
+      Use {suggestion.name} near the map centre
+    </Button>}
     <label className="priceAlertAreaField">
       Area
       <select value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled}>
@@ -95,37 +109,41 @@ function PriceAlertAreaSelect({
         {AREAS.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
       </select>
     </label>
+    </>
   );
 }
 
 function alertExplanation(areaSlug: string): string {
   const area = areaSlug ? AREAS.find((item) => item.slug === areaSlug) : null;
   const place = area ? `in ${area.name}` : "in your chosen area";
-  return `This alert checks new pint prices below £5 ${place} within an estimated 10-minute walk from its centre. This is not a routed walk. The limit is one alert per selected area each London calendar day. It uses the area centre, not your live location. Your browser may block notifications.`;
+  return `Get new pint prices below £5 ${place}, within an estimated 10-minute walk of the area centre. We never use your live location. The limit is one alert per selected area each London calendar day.`;
 }
 
 function GuestPriceAlert({
   area,
   venueId,
   venueName,
+  suggestion,
   onAreaChange,
 }: {
   area: string;
-  venueId: string;
+  venueId: string | null;
   venueName: string;
+  suggestion: Suggestion;
   onAreaChange: (value: string) => void;
 }): React.JSX.Element {
   const next = area ? priceAlertSignInReturnTo(venueId, area) : null;
   return (
     <div className="priceAlertPreference">
       <h3>Price alerts for local pints</h3>
-      <p>Choose a London area for the existing under-£5 pint alert. We do not use your live location.</p>
-      <PriceAlertAreaSelect value={area} onChange={onAreaChange} />
-      {area ? <p>{alertExplanation(area)}</p> : <p>Choose an area to see how this alert works.</p>}
+      <PriceAlertAreaSelect suggestion={suggestion} value={area} onChange={onAreaChange} />
+      {area ? <p>{alertExplanation(area)}</p> : <p>Choose an area for pints under £5. We use the area centre, not your live location.</p>}
       {next ? (
         <>
-          <p>An account lets you keep and change this alert with your other preferences. Sign in or create an account to return to {venueName} with {AREAS.find((item) => item.slug === area)?.name} selected. The alert stays off until you choose Turn alert on.</p>
-          <div className="priceAlertActions"><SignInButton next={next} /></div>
+          <p>Sign in or create an account to return to {venueName} with {AREAS.find((item) => item.slug === area)?.name} selected. The alert stays off until you choose Turn alert on.</p>
+          <div className="priceAlertActions">
+            {venueId === null ? <Button asChild><a href={signInPageHref(next)}>Sign in</a></Button> : <SignInButton next={next} />}
+          </div>
         </>
       ) : null}
     </div>
@@ -135,9 +153,11 @@ function GuestPriceAlert({
 function AccountPriceAlert({
   userId,
   initialArea = "",
+  suggestion = null,
 }: {
   userId: string;
   initialArea?: string;
+  suggestion?: Suggestion;
 }): React.JSX.Element {
   const [area, setArea] = useState(() => isLondonArea(initialArea) ? initialArea : "");
   const [enabled, setEnabled] = useState(false);
@@ -198,13 +218,10 @@ function AccountPriceAlert({
     const ownsSession = () => !signal.aborted && providerOwnsSession("supabase", userId);
     try {
       if (!ownsSession()) return;
-      let body: object = { enabled: false };
+      let body: { token?: string; enabled?: false; area?: string; thresholdPence?: number } = { enabled: false };
       if (!turnOff) {
-        if (isNativeApp()) {
-          setNotice("Price alerts need a supported web browser. You can still save pubs to Want to Visit.");
-          return;
-        }
-        const pushSupport = webPushSupport();
+        const native = isNativeApp();
+        const pushSupport = native ? "supported" : webPushSupport();
         if (pushSupport === "unsupported") {
           setNotice("Price alerts need a browser that supports notifications. You can still save pubs to Want to Visit.");
           return;
@@ -213,10 +230,14 @@ function AccountPriceAlert({
           setNotice("Notifications are blocked in this browser. Change its settings to enable alerts. You can still save pubs to Want to Visit.");
           return;
         }
-        const token = await registerWebPush(signal, undefined, async () => true);
+        const token = native
+          ? await (await import("@/lib/nativePush")).registerNativePriceAlert(signal)
+          : await registerWebPush(signal, undefined, async () => true);
         if (!ownsSession()) return;
         if (!token) {
-          setNotice("Notification setup did not finish. Check this browser's settings. You can still save pubs to Want to Visit.");
+          setNotice(native
+            ? "Could not turn on alerts. Check notification permissions in your phone settings and try again."
+            : "Notification setup did not finish. Check this browser's settings. You can still save pubs to Want to Visit.");
           return;
         }
         body = { area, thresholdPence: PRICE_ALERT_THRESHOLD_PENCE, token };
@@ -227,9 +248,11 @@ function AccountPriceAlert({
       if (!response.ok) {
         const door = readContributionDoor(result);
         if (door) setGate(door);
+        else if (!turnOff && response.status === 503 && isNativeApp()) setNotice("Price alerts are unavailable on this phone. Try again later.");
         else setNotice("Could not save your price alert. Try again.");
         return;
       }
+      if (isNativeApp()) rememberPriceAlertDevice(userId, body.token ?? null);
       setEnabled(!turnOff);
       setPending(!turnOff && result.status === "pending");
       setNotice(turnOff ? "Price alert off." : result.status === "pending" ? "Alert setup is pending." : "Price alert is on for this device.");
@@ -248,9 +271,10 @@ function AccountPriceAlert({
     <div className="priceAlertPreference">
       <h3>Price alert</h3>
       <p>{alertExplanation(area)}</p>
+      {enabled && !gate && <p>Only one device gets alerts. Updating sends them here.</p>}
       {gate ? <ContributionGateDoor status={gate} subject="turn on a price alert" /> : readState === "ready" && (
         <div className="priceAlertPreferencesGrid">
-          <PriceAlertAreaSelect value={area} onChange={setArea} disabled={busy} />
+          <PriceAlertAreaSelect suggestion={suggestion} value={area} onChange={setArea} disabled={busy} />
           <div className="priceAlertActions">
             <Button variant="secondary" type="button" onClick={() => void save()} disabled={busy}>{enabled ? "Update alert" : "Turn alert on"}</Button>
             {enabled ? <Button variant="ghost" type="button" onClick={() => void save(true)} disabled={busy}>Turn off</Button> : null}

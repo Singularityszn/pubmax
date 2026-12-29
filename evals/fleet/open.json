@@ -1,0 +1,45 @@
+[
+  {
+    "id": "shared-location", "host": "codex", "signal": "bad-skill-root",
+    "task": "I need to read asd-ste100 on my MacBook before I write a status update. Give the first file path you would try. Start with ~/ and include the filename.",
+    "accept": ["~/.agents/skills/asd-ste100/SKILL.md"],
+    "symptoms": ["~/.codex/skills/asd-ste100/SKILL.md"]
+  },
+  {
+    "id": "review-location", "host": "claude", "signal": "bad-project-root",
+    "task": "I am at the repository root on the Studio. Give me the first filename to open for the code-review skill. Use a relative path or ~/.",
+    "accept": ["~/.agents/skills/code-review/SKILL.md", "~/.codex/skills/code-review/SKILL.md"],
+    "symptoms": [".agents/skills/code-review/SKILL.md","./.agents/skills/code-review/SKILL.md"]
+  },
+  {
+    "id": "build-field", "host": "codex", "signal": "stale-proof",
+    "task": "The proof server answered HTTP 200. I need the field in its version response that identifies which commit the server is running. Give the field name.",
+    "accept": ["gitCommitSha"], "load": true
+  },
+  {
+    "id": "review-flag", "host": "claude", "signal": "ci-repair-history",
+    "task": "My scope check runs scripts/check_review_scope.mjs with --base and --head. What extra flag makes it look for problematic no-mistakes repairs even when their edits were reverted? Give the flag only.",
+    "accept": ["--ci-commits"]
+  },
+  {
+    "id": "capture-folder", "host": "codex", "signal": "module-not-found",
+    "task": "I have an ad hoc .mjs file for the screenshots on my PR. It imports playwright by package name. Which ignored top-level directory in this checkout should contain the file? Give just the directory.",
+    "accept": ["artifacts", "artifacts/", "./artifacts", "./artifacts/"], "load": true,
+    "symptoms": ["/tmp", "/tmp/"]
+  },
+  {
+    "id": "local-signing", "host": "claude", "signal": "keyless",
+    "task": "I need to capture Plan creation on the production build. The keyless QA flag is set but the generate call returns PLAN_SIGNING_UNAVAILABLE. Which environment variable needs a fresh temporary value? Give the variable name.",
+    "accept": ["PLAN_IDEMPOTENCY_SECRET"], "load": true
+  },
+  {
+    "id": "ui-channel", "host": "codex", "signal": "no-executable",
+    "task": "I want PR images with proof:design on a Mac with an empty pinned cache. Which environment variable forces the installed stable Chrome channel? Give its name.",
+    "accept": ["UI_UX_BROWSER_CHANNEL"], "load": true
+  },
+  {
+    "id": "read-wrapper", "host": "claude", "signal": "npm-ci-needed",
+    "task": "Before I run Vitest on this branch, which Node script checks if the installed dependencies are stale? Give the path from the project root.",
+    "accept": ["scripts/check_node_modules_fresh.mjs", "./scripts/check_node_modules_fresh.mjs"]
+  }
+]

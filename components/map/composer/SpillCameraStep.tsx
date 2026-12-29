@@ -1,3 +1,4 @@
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Camera, SmilePlus, X } from "lucide-react";
 
 import type { PintDropsState } from "@/components/map/usePintDrops";
@@ -44,7 +45,7 @@ export function SpillCameraStep({
             onClick={() => removePhoto("pint")}
             aria-label="Remove pint photo"
           >
-            <X size={14} /> Retake
+            <X size={ICON_SIZE.inline} /> Retake
           </button>
         </div>
       ) : (
@@ -59,7 +60,7 @@ export function SpillCameraStep({
           {/* Rear camera first — the pour is the hero. `capture="environment"`
               opens the rear camera on mobile; on desktop it's a file pick. */}
             <label className="spillCameraBtn primary">
-              <Camera size={20} />
+              <Camera size={ICON_SIZE.inline} />
               <span>Snap the pour</span>
               <input
                 ref={pintInputRef}

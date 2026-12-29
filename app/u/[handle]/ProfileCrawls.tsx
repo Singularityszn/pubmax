@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
@@ -133,7 +134,7 @@ function CrawlStoryList({ page, moreLabel }: { page: CrawlStoryPage; moreLabel: 
                   <span className="savedNightWhen">{crawl.stops} {crawl.stops === 1 ? "stop" : "stops"}</span>
                 ) : null}
               </span>
-              <ChevronRight className="savedNightGo" size={18} aria-hidden="true" />
+              <ChevronRight className="savedNightGo" size={ICON_SIZE.inline} aria-hidden="true" />
             </Link>
           </li>
         ))}
@@ -189,7 +190,7 @@ function SavedNightRow({ plan, now, onOpen }: { plan: SavedPlanSummary; now: num
           {night.route ? <span className="savedNightVia">{night.route}</span> : null}
           <time className="savedNightWhen" dateTime={plan.startTime}>{night.when}</time>
         </span>
-        <ChevronRight className="savedNightGo" size={18} aria-hidden="true" />
+        <ChevronRight className="savedNightGo" size={ICON_SIZE.inline} aria-hidden="true" />
       </Link>
     </li>
   );

@@ -2,6 +2,7 @@ import type { PriceBand } from "@/lib/priceBand";
 import type { BoroughPubListRow } from "./boroughPubRows.server";
 
 export type BoroughPubDisplayRow = {
+  share?: BoroughPubListRow["share"];
   id: string;
   name: string;
   pintLabel: string | null;
@@ -20,6 +21,7 @@ type PackedBoroughRowTuple = [
 ];
 
 export type PackedBoroughPubRows = {
+  shares: readonly NonNullable<BoroughPubListRow["share"]>[];
   t: readonly string[];
   r: readonly PackedBoroughRowTuple[];
 };
@@ -56,14 +58,15 @@ export function packBoroughPubRows(rows: readonly BoroughPubListRow[]): PackedBo
     ];
   });
 
-  return { t: table, r: packed };
+  return { t: table, r: packed, shares: rows.flatMap(row => row.share ? [row.share] : []) };
 }
 
 export function unpackBoroughPubRows(packed: PackedBoroughPubRows): BoroughPubDisplayRow[] {
-  const { t, r } = packed;
+  const { t, r, shares } = packed;
   return r.map(([id, name, pintLabelIdx, priceLabel, flags, drinkLabelIdx, servingSizeIdx]) => ({
     id,
     name,
+    share: shares.find(share => share.venueId === id),
     pintLabel: pintLabelIdx >= 0 ? (t[pintLabelIdx] ?? null) : null,
     price: priceLabel === null ? null : {
       label: priceLabel,

@@ -7,7 +7,7 @@
 //   2. Map the one-tap destination chips ("Add to Tonight / My Round / Family
 //      Table / Ledger") onto the EXISTING visibility semantics — no new backend.
 
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
 // Shared chip vocabulary — seeded content always reads "Demo", never "Sample".
 import { displayHandle } from "@/lib/handleDisplay";
@@ -132,6 +132,7 @@ export function mergePriceChips(
 // The preview card mirrors FeedCard's feedSpill treatment.
 
 export type SpillPreviewInput = {
+  venueId?: string;
   handle: string;
   price: string;
   note: string;
@@ -184,7 +185,7 @@ export function buildSpillPreview(input: SpillPreviewInput): SpillPreviewModel {
   const initial = initialSource.replace(/^@+/, "").charAt(0).toUpperCase() || "?";
 
   const priceValue = parsePrice(input.price);
-  const priceLabel = priceValue !== null ? formatGbp(priceValue) : null;
+  const priceLabel = priceValue !== null ? formatMoney(priceValue, currencyForVenueId(input.venueId ?? "")) : null;
 
   return {
     shownHandle,

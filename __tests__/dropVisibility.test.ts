@@ -323,6 +323,19 @@ describe("friends visibility — verified viewer only in production", () => {
     expect(await getPintDropById("fr-spoof", viewer)).toBeNull();
   });
 
+  it("uses only the verified handle for ledger ownership in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    await memoryProfileStore.createOwned("mate_bob", "user-bob");
+    const url = "http://localhost/api/ledger/the-crown?viewer=author_ale";
+    const guest = await resolveViewerContextFromRequest(new Request(url), "author_ale", "handle-only");
+    expect(guest).toBeUndefined();
+
+    vi.mocked(callerUserId).mockResolvedValueOnce("user-bob");
+    const request = new Request(url, { headers: { Authorization: "Bearer fake.jwt.token" } });
+    const viewer = await resolveViewerContextFromRequest(request, "author_ale", "handle-only");
+    expect(viewer).toEqual({ handle: "mate_bob" });
+  });
+
   it("resolveViewerContextFromRequest uses JWT profile handle in production", async () => {
     vi.stubEnv("NODE_ENV", "production");
     addPintDrop(makeDrop({ id: "fr-jwt", visibility: "friends" }));

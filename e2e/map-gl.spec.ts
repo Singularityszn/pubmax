@@ -3,8 +3,6 @@ import sharp from "sharp";
 import { storeThemeChoice } from "./helpers/themeClock";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 
-test.describe.configure({ mode: "serial" });
-
 test.beforeEach(async ({ page }) => {
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.context().unrouteAll({ behavior: "ignoreErrors" });
@@ -364,7 +362,8 @@ test("/map spends its one bounded style reload, then surfaces the honest tile ca
     },
   );
 
-  const response = await page.goto("/map");
+  // A drink link boots the live map directly. The bare map's preview also prefetches a style.
+  const response = await page.goto("/map?drink=beer");
   expect(response?.status()).toBe(200);
   // The reload is spent BEFORE anything is claimed: the primary's two reads,
   // then exactly one fallback, which is a different style.

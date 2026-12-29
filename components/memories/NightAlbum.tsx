@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronLeft, Images, RotateCcw, Send, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -219,7 +220,7 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
                 <Button variant="secondary" shape="pill" type="button" onClick={() => setView({ name: "people" })}>
                   <Images size={16} aria-hidden="true" />See {photos.length === 1 ? "the photo" : `all ${photos.length} photos`}
                 </Button>
-                <IconButton type="button" aria-label="Scatter the photos again" onClick={() => setGathered(false)}><RotateCcw size={16} aria-hidden="true" /></IconButton>
+                <IconButton type="button" aria-label="Scatter the photos again" onClick={() => setGathered(false)}><RotateCcw size={ICON_SIZE.control} aria-hidden="true" /></IconButton>
               </>
             ) : null}
           </div>

@@ -229,6 +229,7 @@
 
   @container map-search (max-width: 7rem) {
     .mapTopSearchTrigger:not(:has(+ .mapTopSearchClear)) > svg { display: block; }
+    .mapTopSearchTrigger > svg { width: 20px; height: 20px; }
     .mapTopSearchTrigger > span { display: none; }
   }
 

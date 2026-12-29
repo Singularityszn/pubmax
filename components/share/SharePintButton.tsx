@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Share2 } from "lucide-react";
 
-import { PINT_SHARE_LABEL, type PintShare } from "@/lib/pintShare";
+import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
+import { PINT_SHARE_LABEL, pintShareUrl, type PintShare } from "@/lib/pintShare";
 
 // The ghost text button's own sheet, worn as the primitive renders it
 // (`uiButton uiButton--ghost`), without pulling the primitive's class-merging
@@ -22,26 +24,29 @@ type Status = { tone: "ok" | "error"; text: string } | null;
 export default function SharePintButton({
   share,
   className,
+  label = PINT_SHARE_LABEL,
 }: {
   share: PintShare;
   className?: string;
+  label?: string;
 }) {
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
 
   const onShare = useCallback(async () => {
+    const fallback = "Copy this link instead: " + PRODUCTION_SITE_ORIGIN + pintShareUrl(share.venueId);
     setStatus(null);
     setBusy(true);
     try {
       const { sharePint } = await import("@/lib/pintShareAction");
-      const outcome = await sharePint(share);
+      const outcome = await sharePint(share, { origin: PRODUCTION_SITE_ORIGIN });
       if (outcome === "copied") {
         setStatus({ tone: "ok", text: "Link copied with the price." });
       } else if (outcome === "failed") {
-        setStatus({ tone: "error", text: "Couldn't share that. Copy the link from your browser bar." });
+        setStatus({ tone: "error", text: fallback });
       }
     } catch {
-      setStatus({ tone: "error", text: "Couldn't share that. Copy the link from your browser bar." });
+      setStatus({ tone: "error", text: fallback });
     } finally {
       setBusy(false);
     }
@@ -52,14 +57,14 @@ export default function SharePintButton({
       <button
         type="button"
         className="uiButton uiButton--ghost sharePintButton"
-        aria-label={`${PINT_SHARE_LABEL} at ${share.name}`}
+        aria-label={label === PINT_SHARE_LABEL ? `${label} at ${share.name}` : `${label}: ${share.name}`}
         disabled={busy}
         onClick={() => {
           void onShare();
         }}
       >
-        <Share2 size={14} aria-hidden="true" />
-        {PINT_SHARE_LABEL}
+        <Share2 size={ICON_SIZE.inline} aria-hidden="true" />
+        {label}
       </button>
       {status ? (
         <span

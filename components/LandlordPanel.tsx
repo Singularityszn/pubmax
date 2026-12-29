@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { BookOpen, MessageCircle, Send, Sparkles } from "lucide-react";
 import { discardBody } from "@/lib/responseBody";
 import { venueKindNoun } from "@/lib/venueKindFilters";
@@ -92,7 +93,7 @@ export default function LandlordPanel(props: {
           placeholder={`Ask about this ${venueNoun}…`}
         />
         <button type="submit" aria-label="Send" disabled={loading}>
-          <Send size={16} />
+          <Send size={ICON_SIZE.control} />
         </button>
       </form>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Crosshair } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 
@@ -38,7 +39,7 @@ function CameraStack({ onRecenter, nightOn }: { onRecenter: Recenter; nightOn: s
 
   return <div ref={control} className="mapCameraControls" aria-label="Map camera controls" data-focus-trap-exempt="">
     {onRecenter ? <button type="button" className="mapRecenterBtn" onClick={onRecenter} aria-label="Show whole walk" title="Show whole walk">
-      <Crosshair size={14} aria-hidden />
+      <Crosshair size={ICON_SIZE.inline} aria-hidden />
       Show whole walk
     </button> : null}
     {nightOn ? <NightMapReturn planId={nightOn} /> : null}

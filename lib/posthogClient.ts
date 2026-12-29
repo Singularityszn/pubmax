@@ -75,7 +75,7 @@ const STANDARD_BROWSER_PROPERTIES = new Set([
 ]);
 const WEB_VITAL_METRICS = ["CLS", "FCP", "INP", "LCP"] as const;
 const WEB_VITAL_RATINGS = new Set(["good", "needs-improvement", "poor"]);
-type PostHogClient = (typeof import("posthog-js"))["default"];
+type PostHogBrowser = typeof import("./posthogBrowser");
 type PendingPageview = {
   pathname: string;
   anonymousId: string;
@@ -84,8 +84,8 @@ type PendingPageview = {
 };
 
 const MAX_PENDING_PAGEVIEWS = 32;
-let client: PostHogClient | null = null;
-let clientLoad: Promise<PostHogClient | null> | null = null;
+let client: PostHogBrowser["default"] | null = null;
+let clientLoad: Promise<PostHogBrowser | null> | null = null;
 let consentRevision = 0;
 let initialized = false;
 let consentAllowedNow = false;
@@ -486,20 +486,11 @@ export const posthogBrowserConfig = {
   before_send: (event) => consentAllowedNow && analyticsCollectionAllowed() ? sanitizePosthogEvent(event) : null,
 } satisfies Partial<PostHogConfig>;
 
-function loadPosthogClient(): Promise<PostHogClient | null> {
-  if (client) return Promise.resolve(client);
-  if (!clientLoad) {
-    clientLoad = import("posthog-js")
-      .then(({ default: loadedClient }) => {
-        client = loadedClient;
-        return loadedClient;
-      })
-      .catch(() => null)
-      .finally(() => {
-        clientLoad = null;
-      });
-  }
-  return clientLoad;
+function loadPosthogClient(): Promise<PostHogBrowser | null> {
+  return clientLoad ??= import("./posthogBrowser").catch(() => {
+    clientLoad = null;
+    return null;
+  });
 }
 
 export function syncPosthogConsent(consentAllowed: boolean): void {
@@ -524,10 +515,12 @@ export function syncPosthogConsent(consentAllowed: boolean): void {
   installEarlyExit();
 
   cancelStartup = afterAnalyticsStartup(() => {
-    void loadPosthogClient().then((loadedClient) => {
-      if (!loadedClient || revision !== consentRevision) return;
+    void loadPosthogClient().then((sdk) => {
+      if (!sdk || revision !== consentRevision) return;
+      const { default: loadedClient, extensionClasses } = sdk;
+      client = loadedClient;
       if (!initialized) {
-        loadedClient.init(token, posthogBrowserConfig);
+        loadedClient.init(token, { ...posthogBrowserConfig, extensionClasses });
         initialized = true;
       }
       if (revision !== consentRevision) return;

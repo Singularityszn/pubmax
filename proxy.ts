@@ -634,7 +634,7 @@ export const config = {
     // The general rule, and the ONE place a request is kept out of this
     // function entirely. Beside the framework's own static prefixes it now
     // excludes every public asset directory: `/data`, the map's packs included,
-    // plus brand, fonts, landing, night-signals, store-assets and vendor. Those
+    // plus brand, fonts, landing, map-icons, sounds, store-assets and vendor. Those
     // are pure bytes the CDN already holds, and running a Node function in
     // front of them bought nothing while putting a function failure in front of
     // a healthy file. The last branch does the same for the files at the root
@@ -648,7 +648,7 @@ export const config = {
     // fence refuses a prefix that collides with an app route.
     {
       source:
-        "/((?!api|ingest|_next/static|_next/image|_next/hmr|favicon.ico|data/|brand/|fonts/|landing/|store-assets/|vendor/|(?:pal/)?[^/?]*\\.(?:js|json|geojson|webmanifest|png|jpg|jpeg|webp|avif|svg|ico|ttf|woff|woff2|txt)$|$|map$|near$|nearby$|plan$|pal$|app-entry$).*)",
+        "/((?!api|ingest|_next/static|_next/image|_next/hmr|favicon.ico|data/|brand/|fonts/|landing/|map-icons/|sounds/|store-assets/|vendor/|(?:pal/)?[^/?]*\\.(?:js|json|geojson|webmanifest|png|jpg|jpeg|webp|avif|svg|ico|ttf|woff|woff2|txt)$|$|map$|near$|nearby$|plan$|pal$|app-entry$).*)",
       // Other Next router prefetches (RSC fetches) are kept out. The browser's own
       // `Purpose: prefetch` is NOT: it marks a document prefetch or a
       // speculation-rules prerender, which the reader is then shown, so it

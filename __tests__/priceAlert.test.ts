@@ -48,6 +48,16 @@ describe("price alerts", () => {
       .toEqual({ area: "camden", search: "sel=venue-11wwbzz" });
   });
 
+  it("returns to map alerts without inventing a selected pub or accepting extra parameters", () => {
+    const door = "/map?priceAlert=1&priceAlertArea=camden";
+    expect(priceAlertSignInReturnTo(null, "camden")).toBe(door);
+    expect(safePriceAlertReturnTo(door)).toBe(door);
+    for (const suffix of ["&sel=", "&next=/profile", "&priceAlertArea=camden", "&priceAlert=1", "#other"]) {
+      expect(safePriceAlertReturnTo(door + suffix)).toBeNull();
+    }
+    expect(safePriceAlertReturnTo("/map?priceAlert=1&priceAlertArea=unknown")).toBeNull();
+  });
+
   it("keeps only a complete selected-pub and London-area return through account claiming", () => {
     const door = priceAlertSignInReturnTo("venue-11wwbzz", "camden")!;
     expect(safePriceAlertReturnTo(door)).toBe(door);

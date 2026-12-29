@@ -1092,7 +1092,7 @@ async function main() {
   for (const [id, { lat, lon, venues }] of cells) {
     if (id === coreId) continue;
     const payload = hashedShardPayload({ ...buildShardPayload([]), ...compactFairPintPayload(venues), d: priceDatasetDigest });
-    manifest.shards.find((shard) => shard.id === id).hash = payload.hash;
+    manifest.shards.find((shard) => shard.id === id).rowsHash = payload.hash;
     const text = JSON.stringify(payload);
     spatialBytesTotal += Buffer.byteLength(text);
     await writeFile(path.join(DATA_DIR, spatialShardFile(lat, lon, SPATIAL_GRID)), text);

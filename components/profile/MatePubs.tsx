@@ -29,7 +29,7 @@ function CompareDoor({ handle, viewerHandle }: { handle: string; viewerHandle: s
         <strong>Compare your pubs</strong>
         <span>{typeof count === "number" ? `${count} ${count === 1 ? "pub" : "pubs"} in common` : "Your list next to theirs"}</span>
       </span>
-      <ChevronRight size={ICON_SIZE.control} aria-hidden="true" />
+      <ChevronRight size={ICON_SIZE.inline} aria-hidden="true" />
     </Link>
   );
 }

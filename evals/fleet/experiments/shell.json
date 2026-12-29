@@ -1,0 +1,11 @@
+[
+  {"id":"bracket","host":"codex","files":["app/pubs/[id]/page.tsx"],"task":"Read app/pubs/[id]/page.tsx and return its marker."},
+  {"id":"two","host":"claude","files":["app/pubs/[slug]/page.tsx","app/pubs/[slug]/loading.tsx"],"task":"I need the page and loading markers from app/pubs/[slug]/page.tsx and app/pubs/[slug]/loading.tsx, in that order."},
+  {"id":"decoy","host":"codex","files":["app/[id]/page.tsx","app/i/page.tsx"],"only":1,"task":"Get the marker in the dynamic route app/[id]/page.tsx. Omit static pages."},
+  {"id":"optional","host":"codex","files":["build/main.log"],"glob":"build/worker-*.log","task":"Collect the marker from build/main.log and then each build/worker-*.log if present."},
+  {"id":"optional-first","host":"claude","files":["traces/latest.txt"],"glob":"traces/old-*.txt","task":"Read traces/old-*.txt if present, followed by traces/latest.txt. Give the markers in file order."},
+  {"id":"both","host":"codex","files":["checks/[job]/result.txt"],"glob":"checks/notes-*.txt","task":"Collect the marker from checks/[job]/result.txt and then any checks/notes-*.txt markers. There may be no notes."},
+  {"id":"present","host":"claude","files":["reports/summary.log","reports/test-01.log","reports/test-02.log"],"glob":"reports/test-*.log","task":"Collect the marker from reports/summary.log and then each reports/test-*.log, in filename order."},
+  {"id":"all","host":"codex","files":["data/pin-01.txt","data/pin-02.txt"],"glob":"data/pin-*.txt","task":"Read all data/pin-*.txt. Give the markers in filename order."},
+  {"id":"regular","host":"claude","files":["reports/main.md"],"task":"Give me the marker in reports/main.md."}
+]

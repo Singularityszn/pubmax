@@ -1,6 +1,6 @@
 import { crc32 } from "node:zlib";
 
-import { parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { createUkPriceBundleRowParser, parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { expandUkPriceBundleRows, packUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { UK_PRICE_INDEX_DIGEST_LENGTH, UK_PRICE_INDEX_MAGIC } from "@/lib/ukPriceIndexFile.mjs";
 
@@ -33,9 +33,10 @@ function writeVarint(out: Buffer, at: number, value: number): number {
 
 export function encodeUkPriceIndex(raw: unknown, digest: string): Buffer {
   const rowsOf = new Map<string, Record<string, unknown>[]>();
+  const parseRow = createUkPriceBundleRowParser();
   for (const row of expandUkPriceBundleRows(raw) as Record<string, unknown>[]) {
-    // A row the reader would refuse has no place in the index.
-    if (parseUkPriceBundleRows([row]).length === 0) continue;
+    // Check the normalised copy, but pack the original fields in their original order.
+    if (!parseRow(row)) continue;
     const id = row.venueId as string;
     const held = rowsOf.get(id);
     if (held) held.push(row);

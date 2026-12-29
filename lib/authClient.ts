@@ -17,6 +17,7 @@ import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
 import { holdsSession, noteRefreshAnswer } from "@/lib/authHeldSession";
 import { isAuthAttemptId } from "@/lib/authRedirect";
+import { noteGuestPlanSignIn } from "@/lib/guestPlanAsk";
 import { forgetTabSignIn } from "@/lib/guestPlanProof";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { withAuthFetchTimeout } from "@/lib/authFetch";
@@ -90,13 +91,15 @@ export function finishNativeSessionInstallation(session: Session): boolean {
 }
 
 export async function installNativeSession(
-  auth: SupabaseClient["auth"], session: Session, current: () => boolean,
+  auth: SupabaseClient["auth"], session: Session, current: () => boolean, attempt?: string,
 ): Promise<Awaited<ReturnType<SupabaseClient["auth"]["setSession"]>> | null> {
   const active = await auth.getSession();
   if (active.error || active.data.session || nativeInstallation || recoveryInstallation || !current() || (auth === cached?.auth && !canonicalStorage)) return null;
   const pending = { auth, session, current, settled: false };
   nativeInstallation = pending;
   let established = false;
+  // The native flow has checked that this session answers `attempt`.
+  if (attempt) noteGuestPlanSignIn(attempt, session.user.id);
   try {
     const { withTabSignIn } = await import("@/lib/planPushRegistration");
     const installed = await withTabSignIn(session.access_token, () => current() ? auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }) : Promise.resolve(null), true);
@@ -107,6 +110,7 @@ export async function installNativeSession(
   finally {
     pending.settled = true;
     if (!established) forgetTabSignIn(safeSessionStorage(), session.access_token);
+    if (!established && attempt) noteGuestPlanSignIn(attempt, null);
     try { discardCancelledNativeSessionInstallation(); }
     finally { if (!established && nativeInstallation === pending) nativeInstallation = null; }
   }

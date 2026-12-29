@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -85,7 +86,7 @@ function AddMorePubsPanel({
   if (!open) {
     return (
       <Button type="button" variant="secondary" shape="pill" className="planAddMore__open" onClick={() => setOpen(true)}>
-        <Plus size={18} aria-hidden="true" />
+        <Plus size={ICON_SIZE.inline} aria-hidden="true" />
         Add more pubs
       </Button>
     );

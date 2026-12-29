@@ -69,8 +69,8 @@ describe("parsing what a reader types", () => {
 });
 
 describe("generated crawl costs", () => {
-  it("conserves the bill across people, stops and unequal rounds", () => {
-    fc.assert(fc.property(fc.record({
+  it("conserves the bill across people, stops and unequal rounds", async () => {
+    await fc.assert(fc.property(fc.record({
       people: fc.integer(CRAWL_LIMITS.people),
       stops: fc.integer(CRAWL_LIMITS.stops),
       drinksPerStop: fc.integer(CRAWL_LIMITS.drinksPerStop),

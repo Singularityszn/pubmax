@@ -31,6 +31,10 @@ import { venueAreaLabel } from "@/lib/venueDisplay";
 const SEARCH_INDEX_CACHE_KEY = "map-search-index:v12";
 const SEARCH_INDEX_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const SEARCH_INDEX_TIMEOUT_MS = 4000;
+// Even if the index alone stays unreachable, give the packs another chance.
+const PACK_RECHECK_MS = 15_000;
+const NO_RESPONSE = Symbol("no response");
+const failedReads = new WeakMap<MapSearchIndex, { cityId?: CityId; retryAt: number }>();
 
 let cachedIndex: MapSearchIndex | null = null;
 let pendingIndex: Promise<MapSearchIndex> | null = null;
@@ -139,14 +143,15 @@ function packWithCurrentVenues(
   };
 }
 
-function loadCityPack(cityId: CityId): Promise<SlimVenueLoadResult> {
-  return loadSlimVenuesForCityResult(cityId).catch(() => ({
-    rows: [],
-    status: "unavailable" as const,
-  }));
+function loadCityPack(cityId: CityId): Promise<SlimVenueLoadResult | null> {
+  return loadSlimVenuesForCityResult(cityId).catch((error) =>
+    error instanceof TypeError ? null : { rows: [], status: "unavailable" as const },
+  );
 }
 
 export type MapSearchIndexLoadOptions = {
+  /** Only a keystroke can reuse the last failed read. Focus and Retry always check the packs. */
+  typingAfter?: MapSearchIndex | null;
   currentCityId?: CityId;
   currentVenues?: readonly (Pick<Venue, "id" | "name" | "sourceName" | "primaryBorough" | "locality" | "kind" | "filterHints"> &
     Partial<Pick<Venue, "cheapestPrice" | "latestContributorPrice">>)[];
@@ -206,7 +211,7 @@ export function loadMapSearchIndex(
             body += decoder.decode(value, { stream: true });
           }
           return JSON.parse(body + decoder.decode());
-        })
+        }, (error) => error instanceof TypeError ? NO_RESPONSE : null)
         .catch(() => null),
       stalled,
     ]).finally(() => clearTimeout(timeout));
@@ -226,11 +231,20 @@ export function loadMapSearchIndex(
       return index;
     }
 
+    // Let the first fallback read every offline mirror. Only a second transport
+    // failure can skip those same packs. Any HTTP reply restores normal failover.
+    const previous = options.typingAfter;
+    if (prebuilt === NO_RESPONSE && previous) {
+      const failed = failedReads.get(previous);
+      if (failed && failed.cityId === options.currentCityId && failed.retryAt > performance.now()) return previous;
+    }
+
     const loaded = await Promise.all(cities.map(async (city) => {
       const result = await loadCityPack(city.id);
-      const pack = packFromSlim(city.id, result.rows);
+      const pack = packFromSlim(city.id, result?.rows ?? []);
       return {
-        complete: result.status === "ready",
+        complete: result?.status === "ready",
+        unreachable: result === null,
         pack: city.id === options.currentCityId && options.currentVenues
           ? packWithCurrentVenues(pack, options.currentVenues)
           : pack,
@@ -243,6 +257,8 @@ export function loadMapSearchIndex(
     if (loaded.every(({ complete }) => complete)) {
       cachedIndex = index;
       writeSurfaceSnapshot(SEARCH_INDEX_CACHE_KEY, index);
+    } else if (prebuilt === NO_RESPONSE && loaded.every(({ unreachable }) => unreachable)) {
+      failedReads.set(index, { cityId: options.currentCityId, retryAt: performance.now() + PACK_RECHECK_MS });
     }
     return index;
   })().finally(() => {

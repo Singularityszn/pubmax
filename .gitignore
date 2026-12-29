@@ -57,8 +57,10 @@ data/generated/reviewed_listings.json
 data/generated/uk_price_index.bin
 data/generated/uk_base_shard_hints.bin
 data/generated/london_map_opening.json
+data/generated/city_map_openings.json
 data/generated/social_feed_prices.json
 data/generated/street_rounds.json
+data/generated/listed_alcohol_free.json
 data/generated/about_figures.json
 data/generated/guide_links.json
 data/generated/pint_index_figures.json
@@ -67,6 +69,7 @@ data/generated/cheapest_hunt.json
 data/generated/uk_town_pints.json
 public/data/nearby_london_prices.json
 public/data/offer_venue_ids.json
+public/data/coffee-pilot.json
 public/data/offers/
 public/data/.*.tmp
 data/osm/uk/**/.*.tmp

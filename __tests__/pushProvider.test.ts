@@ -9,6 +9,7 @@ import {
   buildApnsJwt,
   createApnsPushProvider,
   createWebPushProvider,
+  isNativePushConfigured,
   noopPushProvider,
   noopWebPushProvider,
   selectPushProvider,
@@ -397,4 +398,19 @@ describe("createApnsPushProvider — JWT caching / reuse window", () => {
     const iat3 = (decodeJwtPart(defined(jwt3.split(".")[1])) as { iat: number }).iat;
     expect(iat3).toBeGreaterThan(iat1);
   });
+});
+
+it("allows alert transfers only when the selected phone provider is configured", () => {
+  for (const [key, value] of Object.entries({ ...APNS_ENV, APNS_ENV: "sandbox" })) vi.stubEnv(key, value);
+  vi.stubEnv("FCM_PROJECT_ID", TEST_FCM_CONFIG.projectId);
+  vi.stubEnv("FCM_CLIENT_EMAIL", TEST_FCM_CONFIG.clientEmail);
+  vi.stubEnv("FCM_PRIVATE_KEY_ID", TEST_FCM_CONFIG.privateKeyId);
+  vi.stubEnv("FCM_PRIVATE_KEY", "");
+  expect(isNativePushConfigured("ios")).toBe(false);
+  expect(isNativePushConfigured("android")).toBe(false);
+  vi.stubEnv("APNS_PRIVATE_KEY", testPrivatePem);
+  expect(isNativePushConfigured("ios")).toBe(true);
+  expect(isNativePushConfigured("android")).toBe(false);
+  vi.stubEnv("FCM_PRIVATE_KEY", testFcmPrivatePem);
+  expect(isNativePushConfigured("android")).toBe(true);
 });

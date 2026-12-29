@@ -5,7 +5,7 @@ const signedInActionFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/authedFetch", async original => ({ ...await original<typeof import("@/lib/authedFetch")>(), signedInActionFetch }));
 vi.mock("@/lib/authClient", () => ({ getAccessToken: vi.fn(async () => null) }));
 
-import { clearPlanCapability, fetchPlanSeat, parsePlanCapabilitySnapshot, planHasNoSeat, PlanSessionUnavailableError, readPlanCapabilitySnapshot, restorePlanCapability, writePlanCapability } from "@/lib/planSessionCapability";
+import { clearPlanCapability, fetchPlanSeat, parsePlanCapabilitySnapshot, planHasNoSeat, PLAN_SEAT_UNCHANGED, PlanSessionUnavailableError, readPlanCapabilitySnapshot, restorePlanCapability, writePlanCapability } from "@/lib/planSessionCapability";
 import { getAccessToken } from "@/lib/authClient";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { readPlanMemberResult } from "@/components/plan/usePlanMemberRead";
@@ -21,6 +21,12 @@ function legacyWindow(planId: string, token = "legacy-secret") {
   (globalThis as { window?: unknown }).window = { dispatchEvent: vi.fn(), sessionStorage, location: { pathname: `/plan/${planId}` } };
   vi.stubGlobal("sessionStorage", sessionStorage);
   return { values, sessionStorage };
+}
+
+/** The detail of each capability event sent so far. Null is a seat that was written or cleared. */
+function sentSeatEvents(): unknown[] {
+  const { dispatchEvent } = (globalThis as unknown as { window: { dispatchEvent: (event: Event) => boolean } }).window;
+  return vi.mocked(dispatchEvent).mock.calls.map(([event]) => (event as CustomEvent<unknown>).detail ?? null);
 }
 
 function cancellableResponse(status: number, onCancel: () => void): Response {
@@ -220,6 +226,8 @@ describe("plan session capabilities", () => {
       headers: { "idempotency-key": expect.any(String) },
     }));
     expect(fetchMock).toHaveBeenCalledOnce();
+    // A recovered seat is a new seat: every read of the Plan is asked again.
+    expect(sentSeatEvents()).toEqual([null]);
   });
 
   it.each(["reply", "pending open", "rate limit", "new seat", "account", "clear", "expired", "other error", "other plan", "other read", "concurrent read"] as const)(
@@ -297,6 +305,8 @@ describe("plan session capabilities", () => {
 
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(signedInActionFetch).toHaveBeenCalledOnce();
+    // No seat was found, so no seat changed: the read of the Plan that is on its way still stands.
+    expect(sentSeatEvents()).toEqual([PLAN_SEAT_UNCHANGED]);
   });
 
   it("settles a stalled session read as unavailable", async () => {

@@ -1,5 +1,6 @@
 import { createPortal } from "react-dom";
 import type { Map as LiveMap } from "maplibre-gl";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { LocateOff, MapPin, MapPinned, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
@@ -66,7 +67,7 @@ export function MarkSpotPrompt({ map, onMark, onDismiss }: {
         }} />,
         map.getContainer(),
       )}
-      <MapPinned className="ukPlaceArrivalIcon" size={18} aria-hidden="true" />
+      <MapPinned className="ukPlaceArrivalIcon" size={ICON_SIZE.inline} aria-hidden="true" />
       <Button type="button" variant="secondary" onClick={onMark}>Mark this spot</Button>
       <button type="button" className="ukPlaceArrivalDismiss" onClick={onDismiss} aria-label="Dismiss spot suggestion">
         <X size={20} aria-hidden="true" />

@@ -28,6 +28,7 @@ import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
 import { normalizeRows } from "@/lib/normalizeSlimVenues";
 import { omitClosedCuratedVenues } from "@/lib/verifiedClosedPubs";
 import { transitionSlimGridRead, type SlimGridRead } from "@/lib/slimGridRead";
+import { shardReadLimit } from "@/lib/shardReadLimit";
 import {
   EXPECTED_MAP_DATA_REVISION,
   guessedCoreShardUrl,
@@ -441,7 +442,7 @@ export function createSlimShardLoader(
     if (hashesFor !== settledManifest) {
       hashesFor = settledManifest;
       hashByUrl = new Map(
-        (settledManifest?.shards ?? []).flatMap((s) => (s.hash ? [[s.url, s.hash] as const] : [])),
+        (settledManifest?.shards ?? []).flatMap((s) => (s.rowsHash ? [[s.url, s.rowsHash] as const] : [])),
       );
     }
     return hashByUrl.get(url);
@@ -511,9 +512,8 @@ export function createSlimShardLoader(
       : undefined;
   }
 
-  // Keep shard reads below the local HTTP connection budget. Every loader
-  // operation shares these slots, including queued reads in shardPromises.
-  const shardReadLimit = 4;
+  // Every loader operation shares these slots, including queued reads in shardPromises.
+  const readLimit = shardReadLimit();
   const activeShardReads = new Set<number>();
   const queuedShardReads: Array<{ key: string; start: () => void }> = [];
   const queuedForegroundShardReads: typeof queuedShardReads = [];
@@ -531,7 +531,7 @@ export function createSlimShardLoader(
         activeShardReads.add(started);
         resolve();
       };
-      if (activeShardReads.size < shardReadLimit) start();
+      if (activeShardReads.size < readLimit) start();
       else (foreground ? queuedForegroundShardReads : queuedShardReads).push({ key, start });
     });
     try {

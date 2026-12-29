@@ -5,6 +5,7 @@ import { createElement, useEffect, useState, type ComponentProps } from "react";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import { loadVenueControls, loadVenueOverview, loadVenueSheet } from "@/components/map/loadVenueSheet";
 import { mapPanelWarmup, opensOnPhoneMap } from "@/lib/mapWarmup";
+import { readOfferVenueIds } from "@/lib/offerVenueIds";
 import { warmVenueDetail } from "@/lib/warmVenueDetail";
 import { afterPinsVisible } from "@/lib/performanceMarks";
 import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
@@ -46,7 +47,10 @@ const preloadLogIntentFallback = () => LogIntentFallback.preload().finally(() =>
 });
 
 export function warmVenueOnIntent(id: string): void {
-  if (document.hidden || mapPanelWarmup(navigator) === "off") return;
+  if (document.hidden) return;
+  const mode = mapPanelWarmup(navigator);
+  if (mode === "off") return;
+  if (mode === "parallel" && opensOnPhoneMap()) void readOfferVenueIds();
   void warmVenueDetail(id);
   void loadVenueSheet().catch(() => {});
 }

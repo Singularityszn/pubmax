@@ -48,7 +48,9 @@ async function crewNights(handle: string, signal: AbortSignal, past: boolean, no
     if (page.nextCursor === cursor && cursor !== null) throw new Error("Could not read more crews");
     cursor = page.nextCursor;
   } while (cursor && !signal.aborted);
-  const inbox = await vibesRead(`/api/notifications?handle=${encodeURIComponent(handle)}`, signal) as { crewInvitations?: CrewInvitationInboxItem[] };
+  const inbox = await vibesRead(`/api/notifications?handle=${encodeURIComponent(handle)}&mapFixes=0`, signal) as {
+    crewInvitations?: CrewInvitationInboxItem[];
+  };
   const invitations = inbox.crewInvitations ?? [];
   const rows = await Promise.all([
     ...list.map((id) => crewNight(id, signal, past, now)),

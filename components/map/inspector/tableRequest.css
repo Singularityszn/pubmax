@@ -62,9 +62,9 @@
 .tableRequestField textarea {
   min-width: 0;
   min-height: var(--control-height);
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--line);
-  border-radius: var(--control-radius);
+  padding: var(--field-padding);
+  border: var(--field-border);
+  border-radius: var(--radius);
   background: var(--panel);
   color: var(--ink);
   font: inherit;

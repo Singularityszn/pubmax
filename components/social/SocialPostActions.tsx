@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Bookmark, Flag, Heart, MessageCircle, Share2 } from "lucide-react";
 import { useEffect, useId, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 
@@ -192,7 +193,7 @@ export default function SocialPostActions({
           disabled={!summary || reactionPending}
           onClick={() => void setReaction("cheer", !summary?.cheered)}
         >
-          <Heart size={20} aria-hidden="true" />
+          <Heart size={ICON_SIZE.control} aria-hidden="true" />
           <span className="socialPostAction__name">Cheers</span>
           {cheerCount > 0 ? <span>{` ${cheerCount}`}</span> : null}
         </button>
@@ -204,13 +205,13 @@ export default function SocialPostActions({
           aria-expanded={commentsOpen}
           onClick={(event) => openComments(event.currentTarget)}
         >
-          <MessageCircle size={20} aria-hidden="true" />
+          <MessageCircle size={ICON_SIZE.control} aria-hidden="true" />
           <span>Comment</span>
         </button>
         {shareable ? (
           <button type="button" className="socialPostAction" aria-label="Share post" aria-expanded={shareOpen}
             aria-controls={shareId} onClick={() => { setShareMounted(true); setShareOpen(!shareOpen); }}>
-            <Share2 size={20} aria-hidden="true" />
+            <Share2 size={ICON_SIZE.control} aria-hidden="true" />
           </button>
         ) : null}
         <button
@@ -221,7 +222,7 @@ export default function SocialPostActions({
           disabled={!summary || reactionPending}
           onClick={() => void setReaction("save", !summary?.saved)}
         >
-          <Bookmark size={20} aria-hidden="true" />
+          <Bookmark size={ICON_SIZE.control} aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -230,7 +231,7 @@ export default function SocialPostActions({
           aria-expanded={reportOpen}
           onClick={() => setReportOpen((open) => !open)}
         >
-          <Flag size={20} aria-hidden="true" />
+          <Flag size={ICON_SIZE.control} aria-hidden="true" />
         </button>
       </div>
       {caption}

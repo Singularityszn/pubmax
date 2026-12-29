@@ -120,10 +120,10 @@ export default function DeferredShellExtras() {
     if (signedIn) void finishFirstRunJoin();
   }, [signedIn]);
   // The claim needs the account's identity, which a slow connection can deliver seconds after the session.
-  const claimReady = signedIn && identityResolved;
+  const claimFor = identityResolved ? user?.id : undefined;
   useEffect(() => {
-    if (claimReady && guestPlanAsked()) void import("@/lib/guestPlanClaim").then((claim) => claim.keepGuestPlanAskedFor(), () => undefined);
-  }, [claimReady]);
+    if (claimFor && guestPlanAsked()) void import("@/lib/guestPlanClaim").then((claim) => claim.keepGuestPlanAskedFor(claimFor), () => undefined);
+  }, [claimFor]);
   // A person who leaves the login that a Plan's line opened takes no Plan, and neither does the next person to sign in here.
   const { signedOut } = useViewerSession();
   useEffect(() => {

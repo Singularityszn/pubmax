@@ -182,10 +182,10 @@ button.palSummon {
   text-decoration: none;
 }
 .palSummon strong {
-  font: 700 11px var(--font-display);
+  font: 700 var(--text-2xs) var(--font-display);
 }
 .palSummon small {
-  font-size: 9px;
+  font-size: var(--text-2xs);
   color: var(--muted);
 }
 /* A finished crawl or night (lib/palMoments.ts): the chip lights up and the

@@ -439,6 +439,10 @@ as a stamp, it may keep caps.
 
 ### Type scale
 
+Use at least `--text-2xs` for labels, actions, counts and status text. It starts
+at 12px and grows with the reader’s text size. Let controls wrap or grow to fit.
+Lettering inside illustrations and map artwork follows the artwork’s scale.
+
 ```
 --text-2xs   0.75rem     eyebrows, micro-labels
 --text-xs    0.76rem     chip/tag text
@@ -479,6 +483,28 @@ heading.
 --radius-lg    18px      sheets / bottom-drawer corners
 --radius-pill 999px      pills, avatar-style chips
 ```
+
+### Page and form spacing
+
+Each page applies `--page-gutter` once. A nested Screen drops its own side
+padding when the outer shell already supplies the gutter. Keep the map's
+floating controls and sheet handles on their measured insets.
+
+- **Headings.** The Screen grid leaves 12px between the label and the title.
+  A visible action row adds 8px to that gap. An empty row takes no space.
+  Keep the matching loading frame in `components/nav/routeHeldFrame.css` aligned.
+- **Lists.** RowList content starts at the heading edge. The default row has
+  12px above and below its contents. A spacious row has 16px. Only a visible
+  lead or trailing figure takes a column. Use a straight 1px `--line-soft`
+  divider between rows. Keep rounding on the focus outline.
+- **Forms.** Leave 8px between a label and its field, 16px between fields and
+  24px between sections. A legend can group fields without a box.
+  Use `--field-padding` for 8px vertically and 12px horizontally,
+  `--field-border` for the 1px input edge, `--radius` for the corners
+  and `--control-height` as the minimum. Both field tokens live in
+  `app/theme.css`. Reserve space for an inset icon or unit where needed.
+  A control with a prefix shares one border and focus outline with its input.
+  Keep the border width stable when focus or validation changes.
 
 ### Breakpoints
 

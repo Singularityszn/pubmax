@@ -31,6 +31,7 @@ import {
   notifyPlanUpdate,
   notifyAccount,
   notifyHostRsvpPush,
+  sendPriceAlert,
   sendPushToTokens,
 } from "@/lib/pushSender";
 import {
@@ -354,4 +355,17 @@ it("prunes an invalid message token from both registries", async () => {
   expect((await notifyAccount(user, { web: payload, native: payload })).pruned).toBe(1);
   expect(await memoryMessageNotificationStore.tokens(user)).toEqual([]);
   expect(await memoryPushTokenStore.accountTargets([user])).toEqual([]);
+});
+
+it.each([["ios", "ab".repeat(32)], ["android", "abc:Token_123"]])("sends private price alerts through %s without pruning an unrelated registration", async (platform, token) => {
+  await seed(token);
+  const payload = { title: "Pint price in your area", body: "£4 at The Arms.", url: "/map?sel=venue-123" };
+  sendMock.mockResolvedValueOnce([{ token, status: "invalid" }]);
+  const summary = await sendPriceAlert(`${platform}:${token}`, payload);
+  expect(selectPlatformMock).toHaveBeenCalledExactlyOnceWith(platform);
+  expect(sendMock).toHaveBeenCalledWith([token], {
+    title: payload.title, body: payload.body, threadId: "price-alert", data: { kind: "price_alert", url: payload.url },
+  });
+  expect(summary.results[0]?.status).toBe("invalid");
+  expect(__listMemoryPushTokens()).toHaveLength(1);
 });

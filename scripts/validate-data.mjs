@@ -114,6 +114,7 @@ const POSTCODE_COORDINATE_DECISION_INPUTS = [
 const DRINK_PRICE_UPDATES_DIR = join(DATA_DIR, "drink_price_updates");
 const PRICE_ESTIMATE_BASELINES_PATH = join(DATA_DIR, "price_estimates", "baselines.json");
 const UK_PRICE_BUNDLE_DIR = join(DATA_DIR, "uk_prices");
+const UK_PRICE_ROWS_PATH = join(UK_PRICE_BUNDLE_DIR, "rows.json");
 const UK_PRICE_BUNDLE_DRINK_LABEL_MAX = 80;
 const WHATS_ON_DIR = join(DATA_DIR, "whats_on");
 const DRINK_CATEGORIES = new Set([
@@ -1264,13 +1265,30 @@ function isRevisionedSlimPayload(payload) {
     payload.revision.trim().length > 0 && Array.isArray(payload.rows);
 }
 
+function readUkPriceBundle() {
+  return JSON.parse(readFileSync(UK_PRICE_ROWS_PATH, "utf8"));
+}
+
+function expandPriceBundle(stored) {
+  const rows = expandUkPriceBundleRows(stored);
+  return { rows, version: Array.isArray(stored) ? 1 : stored.version };
+}
+
+function readSlimPriceRows(context) {
+  const stored = readUkPriceBundle();
+  // The slim parser ignores unversioned non-arrays. Strict validation rejects them.
+  if (!context.checkUkPrices || (!Array.isArray(stored) && stored?.version === undefined)) return stored;
+  context.ukPrices = expandPriceBundle(stored);
+  return context.ukPrices.rows;
+}
+
 // venues_slim.json - the complete compatibility artifact behind the map cells
 // and whole-index readers. Legacy pub ids must stay aligned with the full pint
 // dataset grouping seam, while curated venue ids and anchors must stay aligned
 // with their seed packs. Otherwise pins can render fast but fail when opened
 // for lazy detail. This validator rebuilds both lanes using the same plain-JS
 // rules as scripts/build_slim_index.mjs.
-function validateSlimVenues() {
+function validateSlimVenues(context) {
   const name = "public/data/venues_slim.json";
   const errs = makeCollector();
   let slim;
@@ -1386,10 +1404,9 @@ function validateSlimVenues() {
     });
   }
 
-  const bundlePath = join(UK_PRICE_BUNDLE_DIR, "rows.json");
-  if (existsSync(bundlePath)) {
+  if (existsSync(UK_PRICE_ROWS_PATH)) {
     try {
-      applySlimListingPrices([...expected.values()], parseUkPriceBundleRows(JSON.parse(readFileSync(bundlePath, "utf8"))), priceNow);
+      applySlimListingPrices([...expected.values()], parseUkPriceBundleRows(readSlimPriceRows(context)), priceNow);
     } catch (error) {
       errs.add(`could not read price bundle for slim parity: ${error.message}`);
     }
@@ -1803,8 +1820,8 @@ function validateSlimShardBodies(
         rows = payload.rows.map((row) => expandFairPintPin(row, payload));
       }
       // Every cell but the core names its content hash.
-      if (exp.core ? got.hash !== undefined : got.hash !== payload?.hash || got.hash !== shardContentHash(payload)) {
-        errs.add(`shard "${exp.id}": hash ${got.hash} does not name its body`);
+      if (exp.core ? got.rowsHash !== undefined : got.rowsHash !== payload?.hash || got.rowsHash !== shardContentHash(payload)) {
+        errs.add(`shard "${exp.id}": hash ${got.rowsHash} does not name its body`);
       }
       const bytes = Buffer.byteLength(raw);
       totalBytes += bytes;
@@ -2890,11 +2907,12 @@ function validateUkPriceBundleDrinkFields(row, where, errs) {
 // reason the baselines artifact does: a median with no sample behind it is a
 // number with no argument. It owes no URL, because nobody published it, and
 // demanding one would push the builder into inventing a citation.
-function validateUkPriceBundle() {
+function validateUkPriceBundle(context) {
+  const expanded = context.ukPrices;
+  context.ukPrices = undefined;
   const name = "public/data/uk_prices/";
   const manifestPath = join(UK_PRICE_BUNDLE_DIR, "manifest.json");
-  const rowsPath = join(UK_PRICE_BUNDLE_DIR, "rows.json");
-  if (!existsSync(manifestPath) || !existsSync(rowsPath)) {
+  if (!existsSync(manifestPath) || !existsSync(UK_PRICE_ROWS_PATH)) {
     console.log(`SKIP ${name}: bundle does not exist`);
     return { ok: true, count: 0 };
   }
@@ -2904,10 +2922,9 @@ function validateUkPriceBundle() {
   let rows;
   try {
     manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-    const stored = JSON.parse(readFileSync(rowsPath, "utf8"));
-    rows = expandUkPriceBundleRows(stored);
-    const version = Array.isArray(stored) ? 1 : stored.version;
-    if (manifest?.version !== version) errs.add("manifest.json: version does not match rows.json");
+    const bundle = expanded ?? expandPriceBundle(readUkPriceBundle());
+    rows = bundle.rows;
+    if (manifest?.version !== bundle.version) errs.add("manifest.json: version does not match rows.json");
   } catch (error) {
     console.log(`FAIL ${name}: not valid JSON (${error.message})`);
     return { ok: false, count: 0 };
@@ -3780,7 +3797,9 @@ const DATASET_RUNS = [
 ];
 
 export function validateDatasets(ids = DATASET_RUNS.map(({ id }) => id)) {
-  return DATASET_RUNS.filter(({ id }) => ids.includes(id)).map(({ id, run }) => ({ id, ...classificationFor(id), ...run() }));
+  const selected = DATASET_RUNS.filter(({ id }) => ids.includes(id));
+  const context = { checkUkPrices: selected.some(({ id }) => id === "uk_price_bundle") };
+  return selected.map(({ id, run }) => ({ id, ...classificationFor(id), ...run(context) }));
 }
 
 async function main() {

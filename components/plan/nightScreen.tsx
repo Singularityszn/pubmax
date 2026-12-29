@@ -2,6 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Armchair, ArrowLeft, ChevronRight, X, type LucideIcon } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode, type Ref } from "react";
 
@@ -26,7 +27,7 @@ export function NightScreen({ back, status, art, lead, title, titleRef, children
   return (
     <section className="nightScreen">
       <div className="nightScreen__top">
-        <Link<string> className="nightScreen__back" href={back.href as Route} prefetch={false}><ArrowLeft size={19} aria-hidden="true" />{back.label}</Link>
+        <Link<string> className="nightScreen__back" href={back.href as Route} prefetch={false}><ArrowLeft size={ICON_SIZE.inline} aria-hidden="true" />{back.label}</Link>
         {status && StatusIcon ? <span className="nightScreen__status"><StatusIcon size={16} aria-hidden="true" />{status.label}</span> : null}
       </div>
       <div className="nightScreen__panel">
@@ -48,9 +49,9 @@ export function NightFact({ icon: Icon, title, detail, onClick, label }: {
 }) {
   const inner = (
     <>
-      <Icon size={22} aria-hidden="true" />
+      <Icon size={ICON_SIZE.inline} aria-hidden="true" />
       <span className="nightFact__words"><strong>{title}</strong>{detail ? <span>{detail}</span> : null}</span>
-      {onClick ? <ChevronRight className="nightFact__more" size={20} aria-hidden="true" /> : null}
+      {onClick ? <ChevronRight className="nightFact__more" size={ICON_SIZE.inline} aria-hidden="true" /> : null}
     </>
   );
   return onClick
@@ -59,7 +60,7 @@ export function NightFact({ icon: Icon, title, detail, onClick, label }: {
 }
 
 export function NightNote({ icon: Icon, children, tone }: { icon: LucideIcon; children: ReactNode; tone?: "panel" }) {
-  return <p className={tone === "panel" ? "nightNote nightNote--panel" : "nightNote"}><Icon size={tone === "panel" ? 20 : 17} aria-hidden="true" /><span>{children}</span></p>;
+  return <p className={tone === "panel" ? "nightNote nightNote--panel" : "nightNote"}><Icon size={ICON_SIZE.inline} aria-hidden="true" /><span>{children}</span></p>;
 }
 
 /** House faces. They are decoration: nobody picked one. */
@@ -116,7 +117,7 @@ export function NightSheet({ title, onClose, children, actions }: {
       <div className="nightSheet__body">
         <div className="nightSheet__head">
           <h2 id={titleId}>{title}</h2>
-          <IconButton aria-label="Close" onClick={onClose}><X size={19} aria-hidden="true" /></IconButton>
+          <IconButton aria-label="Close" onClick={onClose}><X size={ICON_SIZE.control} aria-hidden="true" /></IconButton>
         </div>
         {children}
         {actions ? <div className="nightScreen__actions">{actions}</div> : null}

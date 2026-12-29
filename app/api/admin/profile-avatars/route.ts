@@ -19,6 +19,7 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { isLimited } from "@/lib/pintDrops";
 import { normalizeHandle } from "@/lib/profiles";
 import { isProfileImageSlot, type ProfileImageSlot } from "@/lib/profileImageSlots";
+import { profilesByIds } from "@/lib/profilesByIds.server";
 import {
   moderateProfileCoverPhotoAcrossStores,
   moderateProfileImageAcrossStores,
@@ -55,17 +56,17 @@ async function listRotationCovers(
     status === "hidden"
       ? await profileCoverPhotoStore().listHidden()
       : await profileCoverPhotoStore().listForReview();
-  const covers = await Promise.all(
-    rows.map(async (row) => {
-      const profile = await profileStore().getById(row.profileId);
-      if (!profile) return null;
-      const mirror = profileImageState(profile, "cover");
-      const mirrorMatches = Boolean(mirror.objectKey && mirror.generation === row.generation);
-      const rotationOnly = !mirrorMatches;
-      return toModeratorProfileCover(row, profile.handle, rotationOnly);
-    }),
-  );
-  return covers.filter((cover): cover is ModeratorProfileCover => cover !== null);
+  const profiles = await profilesByIds(rows.map((row) => row.profileId));
+  const byId = new Map(profiles.map((profile) => [profile.id, profile]));
+  const covers: ModeratorProfileCover[] = [];
+  for (const row of rows) {
+    const profile = byId.get(row.profileId);
+    if (!profile) continue;
+    const mirror = profileImageState(profile, "cover");
+    const rotationOnly = !mirror.objectKey || mirror.generation !== row.generation;
+    covers.push(toModeratorProfileCover(row, profile.handle, rotationOnly));
+  }
+  return covers;
 }
 
 export async function GET(request: Request): Promise<Response> {

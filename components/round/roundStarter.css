@@ -76,9 +76,9 @@
 .roundStarterRow input {
   flex: 1 1 160px;
   min-width: 0;
-  min-height: 44px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
+  min-height: var(--control-height);
+  padding: var(--field-padding);
+  border: var(--field-border);
   border-radius: var(--radius);
   background: var(--color-surface-raised);
   color: var(--ink);
@@ -190,7 +190,6 @@
 }
 
 .roundStarter.compact .roundStarterRow input {
-  padding: 8px 12px;
   font-size: var(--text-sm);
 }
 

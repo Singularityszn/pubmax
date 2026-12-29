@@ -85,7 +85,7 @@ export function MapRecoveryRows({ retry = true }: { retry?: boolean }) {
   const empty = failed ? "Some prices could not load." : partial ? "Some prices may be missing." : waiting
     ? "No prices loaded here yet." : "No prices in the loaded area.";
   return (
-    <section className="mapRecoveryRows" aria-label="Nearby prices">
+    <section className="mapRecoveryRows" aria-label="Nearby prices" data-no-prices={rows.length || failed || partial ? undefined : ""}>
       <p>Prices within {MAP_RECOVERY_RADIUS_KM} km of {recovery.centerLabel}.</p>
       {rows.length ? (
         <ul className="mapFallbackVenues">

@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Check, SendHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -187,7 +188,7 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
         ) : mates.length > 0 ? (
           <Button type="button" size="large" shape="pill" data-primary-action=""
             disabled={chosen.length === 0} aria-disabled={sending || undefined} onClick={() => void send()}>
-            <SendHorizontal size={20} aria-hidden="true" />
+            <SendHorizontal size={ICON_SIZE.inline} aria-hidden="true" />
             {sending ? "Sending…" : chosen.length === 0 ? "Choose mates" : resuming ? `Finish sending to ${matesLabel(chosen.length)}` : `Send to ${matesLabel(chosen.length)}`}
           </Button>
         ) : null}

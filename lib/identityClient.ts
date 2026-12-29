@@ -18,7 +18,7 @@ import {
   readCurrentIdentity,
 } from "@/lib/currentIdentityRead";
 import { discardBody } from "@/lib/responseBody";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 import { planActionDefersHandleClaim, safePlanActionReturnTo } from "@/lib/planSignIn";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { clearClaimedRoundAnonymousHandle } from "@/lib/roundRequest";

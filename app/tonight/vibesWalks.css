@@ -20,7 +20,7 @@
 .vibesWalkWords .vibesWalkArea { width: fit-content; margin: 0 0 var(--space-3); padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--paper); color: var(--ink); font-size: var(--text-sm); font-weight: 600; }
 .vibesWalkWords h3 { margin: 0; font: 700 var(--text-3xl)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-tight); }
 .vibesWalkStops { list-style: none; margin: 0; padding: 0; }
-.vibesWalkStops li + li { border-top: 1px solid var(--line); }
+.vibesWalkStops li + li { border-top: 1px solid var(--line-soft); }
 .vibesWalkStops a { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; color: inherit; text-decoration: none; }
 .vibesWalkStops a > svg { flex-shrink: 0; color: var(--muted); }
 .vibesWalkNumber { display: grid; place-items: center; flex-shrink: 0; width: 1.75em; height: 1.75em; border-radius: var(--radius-pill); background: var(--panel); font-size: var(--text-sm); font-weight: 700; }

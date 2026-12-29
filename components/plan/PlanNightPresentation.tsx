@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, us
 import { isPlanPresentation, planRevealScope, type PlanPresentation } from "@/lib/planPresentation";
 import { discardBody } from "@/lib/responseBody";
 import { Button } from "@/components/ui/button";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Mail } from "lucide-react";
 import "./planNightPresentation.css";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
@@ -198,7 +199,7 @@ export function MysteryStopTitle({ venueId, name, position, alreadyVisited = fal
     && !context.revealed.includes("*") && !context.revealed.includes(venueId);
   if (!hidden) return <strong className="planMystery__revealed"><PlanStopLink venueId={venueId} name={name} /></strong>;
   return <Button type="button" variant="secondary" className="planMystery__envelope" onClick={() => context.reveal(venueId)}>
-    <Mail size={20} aria-hidden="true" /> Open stop {position + 1}
+    <Mail size={ICON_SIZE.inline} aria-hidden="true" /> Open stop {position + 1}
   </Button>;
 }
 

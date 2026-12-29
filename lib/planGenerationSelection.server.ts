@@ -3,7 +3,7 @@ import "server-only";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import type { NightSignalClaim } from "@/lib/nightSignalClaims";
 import { canAffectRoute } from "@/lib/nightSignalClaims";
-import type { PlanPriceEvidence } from "@/lib/planRouteEvidence";
+import { priceEvidenceUsableForCeiling, type PlanPriceEvidence } from "@/lib/planRouteEvidence";
 import type { NightContext } from "@/lib/nightPlanning";
 import { planUsesPintPrices, type PlanConstraintReport } from "@/lib/planGenerationDto";
 import { PLAN_NEAR_STATION_METRES, planNearStationName } from "@/lib/planGenerationRanking";
@@ -312,8 +312,17 @@ export async function selectPlanGenerationCandidates<T extends ScoredPlanCandida
   if (transportOnly) return legacy();
   let shorterRoute: PlanCheapestRoute | null = null;
   if (constraints.budgetLimitPence !== null) {
+    // Even allowing duplicates and ignoring other constraints, these are
+    // the cheapest possible pints. Only the route search can confirm a fit.
+    const prices = grounded
+      .filter(({ price }) => priceEvidenceUsableForCeiling(price))
+      .map(({ price }) => price.pence!)
+      .sort((a, b) => a - b);
+    const requested = normalizePlanStopCount(context.stopCount);
     for (const count of [...PLAN_STOP_COUNTS].reverse()) {
-      if (count >= normalizePlanStopCount(context.stopCount)) continue;
+      if (count >= requested || count > prices.length) continue;
+      const minimum = prices.slice(0, count).reduce((sum, price) => sum + price, 0);
+      if (minimum > constraints.budgetLimitPence) continue;
       const route = cheapestRouteForRefusal(grounded, { ...constraints, stopCount: count });
       if (route && route.totalPence <= constraints.budgetLimitPence) {
         shorterRoute = route;

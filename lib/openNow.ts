@@ -6,10 +6,10 @@
  * No CityMCP bulk calls. No invented hours.
  */
 
-import {
-  evaluateOpenState,
-  type WeeklyOpeningHours,
-} from "@/lib/busyness";
+import { openStateAtClock, type WeeklyOpeningHours } from "@/lib/busyness";
+import { DAY_MS } from "@/lib/dayMs";
+import { londonDayKey, londonMsSinceMidnight } from "@/lib/londonHour";
+import { datedHoursForPub, hoursOnDay } from "@/lib/wetherspoonsHours";
 import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
 import type { WetherspoonsPub } from "@/lib/wetherspoonsDirectory";
 import {
@@ -23,41 +23,7 @@ export type OpenNowState = boolean | "unknown";
 export const OPEN_NOW_FILTER_CAPTION =
   "Showing pubs we know are open. Pubs without hours stay visible.";
 
-const WEEKDAY_INDEX: Record<string, number> = {
-  sunday: 0,
-  monday: 1,
-  tuesday: 2,
-  wednesday: 3,
-  thursday: 4,
-  friday: 5,
-  saturday: 6,
-};
-
-/** Convert directory regular opening rows into the busyness weekly shape. */
-function weeklyHoursFromWetherspoons(
-  rows: WetherspoonsPub["regularOpeningTimes"] | null | undefined,
-): WeeklyOpeningHours | undefined {
-  if (!Array.isArray(rows) || rows.length === 0) return undefined;
-  const hours: WeeklyOpeningHours = {};
-  let any = false;
-  for (const row of rows) {
-    if (
-      typeof row.day_of_the_week !== "string"
-      || typeof row.opening_time !== "string"
-      || typeof row.closing_time !== "string"
-    ) continue;
-    const day = WEEKDAY_INDEX[row.day_of_the_week.trim().toLowerCase()];
-    if (day === undefined) continue;
-    const opens = row.opening_time.trim();
-    const closes = row.closing_time.trim();
-    if (!opens || !closes) continue;
-    const list = hours[day] ?? [];
-    list.push({ opens, closes });
-    hours[day] = list;
-    any = true;
-  }
-  return any ? hours : undefined;
-}
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
 function venueListedOpen(pub: WetherspoonsPub): boolean {
   return !Array.isArray(pub.statuses)
@@ -72,14 +38,39 @@ function venueListedOpen(pub: WetherspoonsPub): boolean {
 export function openStateForWetherspoonsPub(
   pub: WetherspoonsPub | null | undefined,
   now: Date = new Date(),
-  timeZone = "Europe/London",
 ): OpenNowState {
   if (!pub) return "unknown";
   if (!openingHoursAreFresh(pub.observedAt, now.getTime())) return "unknown";
   if (!venueListedOpen(pub)) return false;
-  const openingHours = weeklyHoursFromWetherspoons(pub.regularOpeningTimes);
-  if (!openingHours) return "unknown";
-  return evaluateOpenState({ now, timeZone, openingHours });
+  if (!Array.isArray(pub.regularOpeningTimes)) return "unknown";
+  const weekly = pub.regularOpeningTimes.flatMap((row) => {
+    if (
+      typeof row.day_of_the_week !== "string"
+      || typeof row.opening_time !== "string"
+      || typeof row.closing_time !== "string"
+    ) return [];
+    const weekday = row.day_of_the_week.trim().toLowerCase();
+    const startsAt = row.opening_time.trim();
+    const endsAt = row.closing_time.trim();
+    return WEEKDAYS.includes(weekday) && startsAt && endsAt
+      ? [{ weekday, startsAt, endsAt }]
+      : [];
+  });
+  if (!weekly.length) return "unknown";
+
+  const londonDate = new Date(londonDayKey(now));
+  const localDay = londonDate.getTime() / DAY_MS;
+  const clock = { weekday: londonDate.getUTCDay(), minutes: Math.floor(londonMsSinceMidnight(now) / 60_000) };
+  const dated = datedHoursForPub(pub);
+  const hours: WeeklyOpeningHours = {};
+  for (const offset of [0, -1]) {
+    const day = (clock.weekday + offset + 7) % 7;
+    const sessions = hoursOnDay(weekly, dated, localDay + offset, WEEKDAYS[day]!);
+    if (sessions?.length) {
+      hours[day] = sessions.map(({ startsAt, endsAt }) => ({ opens: startsAt, closes: endsAt }));
+    }
+  }
+  return openStateAtClock(clock, hours);
 }
 
 /**

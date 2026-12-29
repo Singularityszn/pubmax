@@ -38,6 +38,12 @@ const reviewedAddresses = new Map<string, readonly [string, string]>([
 ]);
 
 export function currentUkPubAddress(osmRef: string, address: string, mappedName: string): string {
+  // Greene King lists 11-15 at /pubs/cheshire/watergates-bar/find-us.
+  // Food Standards Agency 290737 confirms 11-13. No. 17 is Leche House.
+  if (osmRef === "n5581329427" && mappedName === "Watergates Bar" &&
+      address === "17, Watergate Street, Chester, CH1 2LB") {
+    return "11-15 Watergate Street, Chester, CH1 2LB";
+  }
   if (address.trim()) return address;
   // The New Inn operator and company 10769303 confirm this address.
   if (osmRef === "n429269516") return "21 Market Place, Hornsea, HU18 1AN";

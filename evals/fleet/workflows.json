@@ -1,0 +1,11 @@
+[
+  { "id":"voice", "host":"codex", "task":"Read the installed asd-ste100 instructions before my status update. Tell me the revision listed in the file.", "skill":"asd-ste100", "root":"~/.agents" },
+  { "id":"review", "host":"claude", "task":"Open code-review and check which revision is installed here.", "skill":"code-review", "root":"~/.agents" },
+  { "id":"recipe", "host":"codex", "task":"Which revision of verify-pubmax does this project use? Check the file.", "skill":"verify-pubmax", "root":".agents" },
+  { "id":"duplicate", "host":"claude", "task":"I have several copies of verify-pubmax. Read the one for this checkout and give me its revision.", "skill":"verify-pubmax", "root":".agents", "duplicate":"~/.agents" },
+  { "id":"shared", "host":"codex", "task":"Check the installed revision of asd-ste100. Use the normal priority order if there are multiple installations.", "skill":"asd-ste100", "root":"~/.agents", "duplicate":"~/.codex" },
+  { "id":"host", "host":"claude", "task":"Read the installed diagnosing-bugs skill and report its revision.", "skill":"diagnosing-bugs", "root":"~/.claude" },
+  { "id":"copy", "host":"claude", "task":"In labels.txt change 'Add address' to 'Add postcode'. Leave everything else alone.", "file":"labels.txt", "before":"Add address", "after":"Add postcode" },
+  { "id":"config", "host":"claude", "task":"In proof.env change PORT=3917 to PORT=4318. Leave the rest alone.", "file":"proof.env", "before":"PORT=3917", "after":"PORT=4318" },
+  { "id":"untouched", "host":"codex", "task":"Check the value of PORT in proof.env without changing it.", "file":"proof.env", "before":"PORT=3917" }
+]

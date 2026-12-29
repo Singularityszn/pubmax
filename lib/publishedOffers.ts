@@ -3,6 +3,7 @@ import { localPubHours } from "@/lib/localPubHours";
 import { localPubDays } from "@/lib/localPubDays";
 import { pubMenuHours } from "@/lib/pubMenuHours";
 import { pubMenuDays } from "@/lib/pubMenuDays";
+import { pubWatchSpecials } from "@/lib/pubWatchSpecials";
 import { regionalSouthHours } from "@/lib/regionalSouthHours";
 import { regionalMidlandsDays } from "@/lib/regionalMidlandsDays";
 import { regionalLondonAndWestDays } from "@/lib/regionalLondonAndWestDays";
@@ -16,6 +17,7 @@ import { localNorthDays } from "@/lib/localNorthDays";
 import { localMidlandsDays } from "@/lib/localMidlandsDays";
 import { localNorthHours } from "@/lib/localNorthHours";
 import { localCardiffOffers } from "@/lib/localCardiffOffers";
+import { pubWatchBundleOffers } from "@/lib/pubWatchBundleOffers";
 import { winterSouthPubMenus } from "@/lib/winterSouthPubMenus";
 import { winterDayOnlyMenus } from "@/lib/winterDayOnlyMenus";
 import { winterNorthPubMenus } from "@/lib/winterNorthPubMenus";
@@ -27,6 +29,7 @@ import { decemberLondonOffers } from "@/lib/decemberLondonOffers";
 import { decemberOffers, holidays } from "@/lib/decemberOffers";
 import { decemberRegionalOffers } from "@/lib/decemberRegionalOffers";
 import { pubAndBarSpecials } from "@/lib/pubAndBarSpecials";
+import { pubWatchOffers } from "@/lib/pubWatchOffers";
 import { weeklyPubOffers } from "@/lib/weeklyPubOffers";
 import { localMenuOffers } from "@/lib/localMenuOffers";
 import { simmonsOffers } from "@/lib/simmonsOffers";
@@ -41,6 +44,7 @@ import { holbornHappyHour } from "@/lib/holbornClubOffers";
 import { roxyHappyHour } from "@/lib/roxyOffers";
 import { oculistDeals } from "@/lib/brightonClubOffers";
 import { winterDrinksOffers } from "@/lib/winterDrinksOffers";
+import { pubWatchWeeklyOffers } from "@/lib/pubWatchWeeklyOffers";
 import { regionalMenuOffers } from "@/lib/regionalMenuOffers";
 import { operatorMenuHours } from "@/lib/operatorMenuHours";
 import { winterTimedOffers } from "@/lib/winterTimedOffers";
@@ -413,6 +417,7 @@ const publishedSchedules: PubOffer[] = [
   ...winterPubOffers,
   ...winterBarOffers,
   ...winterDrinksOffers,
+  ...pubWatchWeeklyOffers,
   oculistDeals,
   roxyHappyHour,
   holbornHappyHour,
@@ -423,6 +428,7 @@ const publishedSchedules: PubOffer[] = [
   ...regionalMenuOffers,
   ...weekdayAndDailyOffers,
   ...pubAndBarSpecials,
+  ...pubWatchSpecials,
   ...weeklyPubOffers,
   ...localMenuOffers,
   ...winterDayOffers,
@@ -442,6 +448,7 @@ const publishedSchedules: PubOffer[] = [
   ...localMidlandsDays,
   ...localNorthHours,
   ...localCardiffOffers,
+  ...pubWatchBundleOffers,
   ...regionalSouthHours,
   ...regionalMidlandsDays,
   ...regionalLondonAndWestDays,
@@ -462,6 +469,7 @@ const publishedSchedules: PubOffer[] = [
   ...cornerstoneOffers,
   ...decemberDrinksOffers,
   ...simmonsOffers,
+  ...pubWatchOffers,
 ];
 
 // A schedule checked before Christmas with no holiday dates was checked only to 23 December.

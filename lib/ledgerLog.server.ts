@@ -4,7 +4,8 @@ import { buildBarTab, normalizePintDrop, type BarTab } from "@/lib/feed";
 
 import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 import type { PublicPricePresence } from "@/lib/publicPricePresence";
-import type { VenueCuration, VenueClaim } from "@/lib/curation";
+import type { VenueClaim } from "@/lib/curation";
+import type { FoundVenueDetail } from "@/lib/venueDetailIndex";
 import {
   buildFamilyTableEntries,
   buildLedgerEntries,
@@ -66,20 +67,19 @@ function sourceOf(d: PintDropDTO): LedgerSourceDrop {
 
 /**
  * Read one venue's public tab, logbook and Family Table.
- * `canonicalId` is the surviving venue id (D1), never a raw route param,
- * so a merged alias and its canonical
- * address share one logbook. `viewer` only ever unredacts the viewer's OWN
+ * The resolved detail gives aliases and their canonical address one logbook.
+ * `viewer` only ever unredacts the viewer's OWN
  * legacy rows. The public logbook and tab are read without a viewer.
  */
 export async function readLedgerLog(
-  canonicalId: string,
-  curation: VenueCuration,
+  detail: FoundVenueDetail,
   viewer: ViewerContext | undefined,
 ): Promise<LedgerLog> {
+  const { id: canonicalId, curation } = detail.venue;
   const store = pintDropStoreFor();
   const [publicDrops, presence] = await Promise.all([
     store.listVisible(canonicalId),
-    readPublicPricePresence([canonicalId]),
+    readPublicPricePresence(detail),
   ]);
   const sources = publicDrops.map(sourceOf);
   const trust = pintTrustFor(publicDrops);

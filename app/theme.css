@@ -5,6 +5,8 @@
 :root {
   --color-focus: var(--brass-ink);
   --color-border-input: var(--muted);
+  --field-border: 1px solid var(--color-border-input);
+  --field-padding: var(--space-2) var(--space-3);
 }
 
 html:not([data-theme="dark"]) {

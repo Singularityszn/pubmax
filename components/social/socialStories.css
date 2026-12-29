@@ -101,7 +101,7 @@
 .storyCompose__caption { display: grid; gap: 6px; }
 .storyCompose__caption span { display: flex; justify-content: space-between; gap: 8px; }
 .storyCompose textarea, .storyViewer__reply input { min-width: 0; padding: 10px 12px; border-radius: var(--radius-sm); font: inherit; }
-.storyCompose textarea { border: 1px solid var(--color-border); background: var(--color-surface-raised); color: inherit; resize: vertical; }
+.storyCompose textarea { border: var(--field-border); background: var(--color-surface-raised); color: inherit; resize: vertical; }
 .storyCompose__tag { display: flex; align-items: center; gap: 8px; justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .storyCompose p, .storyViewer p { margin: 0; }
 

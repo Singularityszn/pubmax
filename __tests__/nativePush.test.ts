@@ -116,7 +116,7 @@ describe("registerNativePlanPush", () => {
 });
 
 describe("clearDeliveredNativeMessagePush", () => {
-  const account = ["message", "follow", "host_rsvp", "plan_update", "crew_join_request", "crew_invitation"]
+  const account = ["price_alert", "message", "follow", "host_rsvp", "plan_update", "crew_join_request", "crew_invitation"]
     .map(kind => ({ id: kind, data: { kind, url: "/plan" } }));
   const publicAlert = { id: "night", data: { kind: "night_signal_live", url: "/tonight" } };
 
@@ -127,9 +127,9 @@ describe("clearDeliveredNativeMessagePush", () => {
   });
 
   it("clears every account alert on Android, where the tray reports the tag and not the kind", async () => {
-    const tagged = ["message:c1", "follows", "host-rsvp:plan-1", "plans", "crew:crew-1", "crew-invite:invite-1"]
+    const tagged = ["price-alert", "message:c1", "follows", "host-rsvp:plan-1", "plans", "crew:crew-1", "crew-invite:invite-1"]
       .map(tag => ({ id: tag, tag, data: {} }));
-    const publicTagged = ["night-signals", "daily-brief", "price-alert"].map(tag => ({ id: tag, tag, data: {} }));
+    const publicTagged = ["night-signals", "daily-brief"].map(tag => ({ id: tag, tag, data: {} }));
     getDeliveredNotifications.mockResolvedValue({ notifications: [...tagged, ...publicTagged] });
     await clearDeliveredNativeMessagePush(new AbortController().signal);
     expect(removeDeliveredNotifications).toHaveBeenCalledExactlyOnceWith({ notifications: tagged });
@@ -143,6 +143,11 @@ describe("nativePushNavigationPath", () => {
     { data: { url: "https://evil.example/tonight" } },
     { data: { url: "//evil.example/tonight" } },
     { data: { url: "/admin" } },
+    { data: { url: "/map?sel=venue-1" } },
+    { data: { kind: "price_alert", url: "/map?sel=venue-1&sel=venue-2" } },
+    { data: { kind: "price_alert", url: "/map?sel=venue-1#access_token=x" } },
+    { data: { kind: "price_alert", url: "/map?sel=venue-%2Fadmin" } },
+    { data: { kind: "price_alert", url: "/plan" } },
     { data: { url: "/auth/callback#access_token=secret" } },
     { data: { url: "/messages/c1/extra" } },
     { data: { url: "/messages/c1%2fextra" } },
@@ -200,6 +205,8 @@ describe("activateNativePushNavigation", () => {
   });
 
   it.each([
+    ["price_alert", "/map?sel=venue-h1l4vl"],
+    ["price_alert", "/map?sel=venue-uk-n7777211385"],
     ["follow", "/u/new_follower"],
     ["host_rsvp", "/plan/8791e573-c548-4176-813e-641c4bafd783"],
     ["host_rsvp", crewPath],

@@ -8,7 +8,7 @@ import type { ConversationDTO } from "@/lib/messages";
 import { subscribeToInbox } from "@/lib/messagesRealtime";
 import { subscribeMessagesRead } from "@/lib/messagesUnreadSignal";
 import { messageSnapshotKey, rememberMessageSnapshot } from "@/lib/messageReadSnapshots";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { forgetSurfaceSnapshot, readSurfaceSnapshot } from "@/lib/surfaceDataCache";
 

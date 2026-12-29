@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { usePathname } from "next/navigation";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Mic, MicOff, X } from "lucide-react";
 
 import PalCardPrice from "@/components/pal/PalCardPrice";
@@ -127,7 +128,7 @@ export default function PalVoiceBar({
             </button>
           ) : null}
           <button type="button" className="palVoiceBarClose" onClick={onClose} aria-label="Close voice chat">
-            <X size={16} aria-hidden="true" />
+            <X size={ICON_SIZE.control} aria-hidden="true" />
           </button>
         </>
       )}

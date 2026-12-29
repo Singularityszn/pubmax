@@ -7,6 +7,7 @@
 import "./mapConciergeAsk.css";
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { MapPin, X } from "lucide-react";
 
 import { PubPalMascot } from "@/components/pal/PubPalMascot";
@@ -225,7 +226,7 @@ export default function MapConciergeAsk({
             onClick={collapse}
             aria-label="Close ask"
           >
-            <X size={16} aria-hidden="true" />
+            <X size={ICON_SIZE.control} aria-hidden="true" />
           </button>
         </header>
 

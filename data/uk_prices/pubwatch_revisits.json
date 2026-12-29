@@ -3,10 +3,10 @@
   "sourceId": "pubwatch-uk",
   "readAt": "2026-12-26T08:00:26.713Z",
   "counts": {
-    "pagesRead": 555,
-    "pricedPages": 548,
+    "pagesRead": 565,
+    "pricedPages": 558,
     "droppedUnnamed": 0,
-    "rows": 1456
+    "rows": 1469
   },
   "rows": [
     {
@@ -14378,6 +14378,159 @@
       "servingSize": "175ml",
       "priceGbp": 9.05,
       "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n260153756",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-langton-green--the-hare--n260153756",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-n262801",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-petersfield--the-white-hart--n262801",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-n746304644",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-winchester--running-horse--n746304644",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-n791840004",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-bangor--the-rabbit-rooms--n791840004",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-w182221263",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-andover--the-jack-russell-inn--w182221263",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.15,
+      "observedAt": "2026-11-02"
+    },
+    {
+      "venueId": "venue-uk-w243241417",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-longstock--the-peat-spade-inn--w243241417",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-w939525163",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-west-meon--thomas-lord--w939525163",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w172055438",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-black-lion--w172055438",
+      "category": "wine",
+      "drinkLabel": "Cintila White",
+      "servingSize": "175ml",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "replaces": {
+        "drinkLabel": "Cintila White",
+        "priceGbp": 7.2,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w172055438",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-black-lion--w172055438",
+      "category": "wine",
+      "drinkLabel": "Braucol Syrah",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "replaces": {
+        "drinkLabel": "Braucol Syrah",
+        "priceGbp": 6.5,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w501752233",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-bowland-bridge--masons-arms--w501752233",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio, Delle Venezie Paulone",
+      "servingSize": "175ml",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "replaces": {
+        "drinkLabel": "Pinot Grigio, Delle Venezie Paulone",
+        "priceGbp": 7.2,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w501752233",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-bowland-bridge--masons-arms--w501752233",
+      "category": "wine",
+      "drinkLabel": "Merlot, Organic, Vina La Puya",
+      "servingSize": "175ml",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "replaces": {
+        "drinkLabel": "Merlot, Organic, Vina La Puya",
+        "priceGbp": 7.4,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w350336654",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/rural-west-midlands--lygon-wine-bar--w350336654",
+      "category": "wine",
+      "drinkLabel": "Wild Garden Chenin Blanc",
+      "servingSize": "125ml",
+      "priceGbp": 8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "replaces": {
+        "drinkLabel": "Cape Coast Wild Garden Chenin Blanc",
+        "priceGbp": 8,
+        "observedAt": "2026-10-19"
+      }
+    },
+    {
+      "venueId": "venue-uk-w350336654",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/rural-west-midlands--lygon-wine-bar--w350336654",
+      "category": "wine",
+      "drinkLabel": "Tierra Antica Cabernet Sauvignon",
+      "servingSize": "125ml",
+      "priceGbp": 8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "replaces": {
+        "drinkLabel": "Tierra Antica Cabernet Sauvignon",
+        "priceGbp": 8,
+        "observedAt": "2026-10-19"
+      }
     }
   ]
 }

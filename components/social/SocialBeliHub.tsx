@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowRight, MapPin } from "lucide-react";
 
 import { PintPriceBadge } from "@/components/PriceBadge";
@@ -24,7 +25,7 @@ export default function SocialBeliHub({
             <h2 id="social-london-pints">London pints</h2>
             <p>Listed prices from London pubs</p>
           </div>
-          <MapDoorLink>Open map <ArrowRight size={15} aria-hidden="true" /></MapDoorLink>
+          <MapDoorLink>Open map <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" /></MapDoorLink>
         </div>
         {pints.length ? (
           <div className="socialBeliStream">
@@ -49,13 +50,13 @@ export default function SocialBeliHub({
             <h2 id="social-crawl-ideas">Crawl ideas</h2>
             <p>Routes built from London pubs</p>
           </div>
-          <Link href="/crawls" prefetch={false}>All crawls <ArrowRight size={15} aria-hidden="true" /></Link>
+          <Link href="/crawls" prefetch={false}>All crawls <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" /></Link>
         </div>
         <div className="socialBeliStream">
           {crawls.slice(0, 4).map((crawl) => (
             <article key={crawl.id} className="socialCrawlCard">
               <header className="socialCrawlCard__head">
-                <span className="socialCrawlCard__mark" aria-hidden="true"><MapPin size={18} /></span>
+                <span className="socialCrawlCard__mark" aria-hidden="true"><MapPin size={ICON_SIZE.inline} /></span>
                 <div>
                   <span className="socialCrawlCard__byline">Curated crawl</span>
                   <span className="socialCrawlCard__meta">London · {crawl.venueIds.length} pubs</span>

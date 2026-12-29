@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowUpDown, CalendarPlus, Route, TrainFront } from "lucide-react";
 
 import { formatRouteTotal, routeTotalBasisLabel, type RouteLegsSummary, type RoutePace } from "@/lib/routeLegs";
@@ -59,7 +60,7 @@ export default function RouteActions({
           style={{ marginTop: 0, marginBottom: "12px" }}
           onClick={onReverseRoute}
         >
-          <ArrowUpDown size={14} style={{ verticalAlign: "-2px", marginRight: "6px" }} /> Reverse
+          <ArrowUpDown size={ICON_SIZE.inline} style={{ verticalAlign: "-2px", marginRight: "6px" }} /> Reverse
           route
         </button>
       ) : null}
@@ -110,7 +111,7 @@ export default function RouteActions({
             onClick={routeMapped ? onHideRoute : onMapRoute}
             aria-pressed={routeMapped}
           >
-            <Route size={14} aria-hidden="true" />
+            <Route size={ICON_SIZE.inline} aria-hidden="true" />
             {routeMapped ? "Hide line" : "Map route"}
           </button>
         </div>
@@ -137,7 +138,7 @@ export default function RouteActions({
           onClick={addToCalendar}
           data-testid="add-to-calendar"
         >
-          <CalendarPlus size={14} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
+          <CalendarPlus size={ICON_SIZE.inline} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
           Add to calendar (.ics)
         </button>
       ) : null}
@@ -149,7 +150,7 @@ export default function RouteActions({
           onClick={onCheckLastTrain}
           data-testid="check-last-train"
         >
-          <TrainFront size={14} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
+          <TrainFront size={ICON_SIZE.inline} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
           Check last train at final stop
         </button>
       ) : null}

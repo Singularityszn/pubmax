@@ -45,9 +45,9 @@ function DynamicMapSkeleton() {
 // Start the map code while React hydrates. Fair Pint keeps its drag handoff.
 if (typeof window !== "undefined") {
   const canWarm = () => !document.hidden && mapPanelWarmup(navigator) === "parallel";
-  // The opening canvas can show its pins before LazyVenueInspector loads.
+  // A plain phone map waits for a pub press. A direct link can open a deal immediately.
   afterPinsVisible(() => {
-    if (canWarm()) void readOfferVenueIds();
+    if (canWarm() && !opensOnPhoneMap()) void readOfferVenueIds();
   });
   // The opening canvas shows its pins while PubMap still downloads, so the sheet waits for the real map.
   // A phone pin opens a price preview first. A press can prepare the full sheet.

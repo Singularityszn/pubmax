@@ -9,7 +9,7 @@ import { measureFromServingSize } from "@/lib/drinkMeasure";
 import { matchesPriceAlert } from "@/lib/priceAlert";
 import { priceStandingFor } from "@/lib/priceTier";
 import { dispatchPriceAlert, type PriceAlertDelivery, type PriceAlertEvent, type PriceAlertRecipient } from "@/lib/priceAlertDispatch.server";
-import { authoritativeBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { isAuthoritativeBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { VenueRef } from "@/lib/venueIndex";
 
 type Recipient = PriceAlertRecipient & { enabledAt: string };
@@ -29,8 +29,9 @@ function alertPint(row: UkPriceBundleRow): boolean {
 }
 
 export function fingerprintedListedPriceRows(rows: readonly UkPriceBundleRow[]): UkPriceBundleRow[] {
-  return authoritativeBundleRows(rows).filter((row) => {
-    if (row.category !== "beer" || row.standing !== "listed" || row.lane === "estimate" || !row.sourceUrl || !alertPint(row)) return false;
+  return rows.filter((row) => {
+    const authoritativeBeer = row.category === "beer" && isAuthoritativeBundleRow(row);
+    if (!authoritativeBeer || row.standing !== "listed" || row.lane === "estimate" || !row.sourceUrl || !alertPint(row)) return false;
     let source = row.publisher?.trim();
     if (!source) {
       try { source = new URL(row.sourceUrl ?? "").hostname.replace(/^www\./, ""); } catch { return false; }

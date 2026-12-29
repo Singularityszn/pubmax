@@ -22,7 +22,7 @@ import {
 } from "@/lib/messageGroupThread";
 import { DELETED_USER_LABEL, isDeletedUserHandle } from "@/lib/deletedUser";
 import { safePlanInvitePath } from "@/lib/planCrewInviteUrl";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
 import { cleanText } from "@/lib/textClean";

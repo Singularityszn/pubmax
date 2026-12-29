@@ -380,10 +380,10 @@
 .spoonsSearch label { color: var(--ink); font-weight: 600; }
 .spoonsSearch input {
   width: 100%;
-  min-height: 44px;
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  min-height: var(--control-height);
+  padding: var(--field-padding);
+  border: var(--field-border);
+  border-radius: var(--radius);
   background: var(--panel-raised);
   color: var(--ink);
   font: inherit;

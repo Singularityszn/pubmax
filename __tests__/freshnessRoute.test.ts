@@ -25,7 +25,7 @@ function registryPintStamp(): string {
 // status per registered dataset.
 describe("GET /api/freshness", () => {
   it("correlates an unexpected store failure with the 500 response", async () => {
-    const failure = vi.spyOn(overlay, "resolveStoreObservedAt").mockRejectedValueOnce(
+    const failure = vi.spyOn(overlay, "resolveFreshnessStores").mockRejectedValueOnce(
       new TypeError("private@example.com token=private-value"),
     );
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});

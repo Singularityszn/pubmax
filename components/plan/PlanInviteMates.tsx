@@ -3,6 +3,7 @@
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowLeft, MessageCircle, QrCode } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -286,7 +287,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
       onClose={onClose}
       actions={view === "link" ? <>
         {outcome}
-        <Button size="large" shape="pill" onClick={whatsapp}><MessageCircle size={20} aria-hidden="true" />Share on WhatsApp</Button>
+        <Button size="large" shape="pill" onClick={whatsapp}><MessageCircle size={ICON_SIZE.inline} aria-hidden="true" />Share on WhatsApp</Button>
         <button type="button" className="nightAction" onClick={() => void copy()}>Copy message and link</button>
       </> : <>
         {outcome}
@@ -300,7 +301,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
       </>}
     >
       {view === "link" ? <>
-        <button type="button" className="nightAction inviteMates__back" onClick={() => show("mates")}><ArrowLeft size={18} aria-hidden="true" />Back to mates</button>
+        <button type="button" className="nightAction inviteMates__back" onClick={() => show("mates")}><ArrowLeft size={ICON_SIZE.inline} aria-hidden="true" />Back to mates</button>
         <div className="inviteMates__qr"><InviteQr url={link} label="QR code for your invite link" /></div>
       </> : null}
       <div className="nightSheet__card">

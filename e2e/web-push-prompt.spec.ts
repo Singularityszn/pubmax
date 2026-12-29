@@ -162,8 +162,11 @@ test("installed PWA asks for the honest London brief only after a useful plan ac
 
   // The planner needs an area before it can plan. The stubbed plan is in Clapham.
   await page.getByRole("combobox", { name: "Area", exact: true }).selectOption({ label: "Clapham" });
-  await page.getByRole("button", { name: "Make a plan" }).click();
+  const makePlan = page.getByRole("button", { name: "Make a plan" });
+  await makePlan.click();
   await expect(webPrompt).toBeVisible();
+  // Planning must not drop a keyboard reader to the top of the page.
+  await expect(makePlan).toBeFocused();
   await expect(page.getByText("The weather verdict and one sourced pick for tonight. No crew or personal alerts yet.")).toBeVisible();
   await expect(page.getByText("Get pinged when your crew votes or the get-in closes.")).toHaveCount(0);
 
@@ -179,6 +182,7 @@ test("installed PWA asks for the honest London brief only after a useful plan ac
   await page.keyboard.press("Escape");
   await expect(palette).toHaveCount(0);
   await expect(webPrompt).toBeVisible();
+  await expect(makePlan).toBeFocused();
   expect(await page.evaluate(() => (window as unknown as { __webPushPermissionRequests: number }).__webPushPermissionRequests)).toBe(0);
 
   for (const name of ["Later", "Turn on"]) {

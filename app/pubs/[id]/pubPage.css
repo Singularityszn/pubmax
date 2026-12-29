@@ -32,13 +32,9 @@
   padding-inline: 0;
 }
 
-/* The map and crawl buttons follow the head, so its empty action row and foot take no room. */
+/* The grid supplies the gap before the map and crawl buttons. */
 .pubPage__inner--venue .screenHead {
   padding-block-end: 0;
-}
-
-.pubPage__inner--venue .screenActions:empty {
-  display: none;
 }
 
 .pubPage__hero {

@@ -260,15 +260,12 @@ export function useUkBaseStreaming({
     return { ids, evidence };
   }, [published.pubs, published.scopeKey, published.visibleIds, scopeKey, showEstimates, suspended, spoonsValue, venueSignals, provisionalVenueIds]);
   const estimatePresence = useBasePricePresence(estimateEvidence.ids, estimateEvidence.evidence);
-  // The answers behind the estimates on the map now. A republish that left them out would
-  // rebuild every pin twice: once with no estimates and once to put them back.
-  const drawnPresenceRef = useRef<typeof estimatePresence | null>(null);
-  const drawnBeerRef = useRef(beerPrices);
-  useEffect(() => {
-    if (published.scopeKey !== scopeKey || suspended) return;
-    drawnPresenceRef.current = showEstimates ? estimatePresence : null;
-    drawnBeerRef.current = beerPrices;
-    const data = ukBasePubsToGeoJSON(published.pubs, provisionalVenueIds, spoonsValue, drawnPresenceRef.current, beerPrices);
+  // Publish the rows and their current prices together, before paint. Building
+  // a second copy after the stream settles also compares every feature twice.
+  useLayoutEffect(() => {
+    const data = suspended || published.scopeKey !== scopeKey || !published.pubs.length
+      ? EMPTY
+      : ukBasePubsToGeoJSON(published.pubs, provisionalVenueIds, spoonsValue, showEstimates ? estimatePresence : null, beerPrices);
     ukBaseDataRef.current = data;
     onDataChange?.();
     applyToMap("uk-base:data", (map) => {
@@ -297,21 +294,18 @@ export function useUkBaseStreaming({
       const drawablePubs = kindFilter
         ? searchable.filter((pub) => pub.id === kindFilter.openedId || !kindFilter.hides(pub))
         : searchable;
-      const data =
-        drawablePubs.length > 0
-          ? ukBasePubsToGeoJSON(drawablePubs, provisionalVenueIds, spoonsValue, drawnPresenceRef.current, drawnBeerRef.current)
-          : EMPTY;
+      // Only the estimate reader needs pixel visibility. Leave search and
+      // the source padded so the next pan still has its pins.
       const map = mapRef.current;
       const visibleIds = new Set<string>();
-      if (map) {
-        const container = map.getContainer();
+      if (map && showEstimates && !spoonsValue && drawablePubs.length) {
+        const { clientWidth, clientHeight } = map.getContainer();
         for (const pub of drawablePubs) {
+          if (!pub.estimate || basePubPint(pub)) continue;
           const point = map.project([pub.lng, pub.lat]);
-          if (point.x >= 0 && point.y >= 0 && point.x <= container.clientWidth && point.y <= container.clientHeight) visibleIds.add(pub.id);
+          if (point.x >= 0 && point.y >= 0 && point.x <= clientWidth && point.y <= clientHeight) visibleIds.add(pub.id);
         }
       }
-      ukBaseDataRef.current = data;
-      onDataChange?.();
       setPublished({
         scopeKey,
         status,
@@ -324,24 +318,18 @@ export function useUkBaseStreaming({
         searchable,
         visibleIds,
       });
-      applyToMap("uk-base:data", (map) => {
-        writeSourceData(map, "uk-base", data);
-      });
       return searchable;
     },
     [
-      applyToMap,
       drawableVenueIds,
       kindFilter,
       loggedPints,
       mapRef,
       maxListedPrice,
-      onDataChange,
-      provisionalVenueIds,
       scopeKey,
+      showEstimates,
       showListedPints,
       spoonsValue,
-      ukBaseDataRef,
     ],
   );
 

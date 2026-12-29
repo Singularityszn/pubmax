@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Map as MapIcon } from "lucide-react";
 
 import { MysteryGlanceLine } from "@/components/plan/PlanNightPresentation";
@@ -46,7 +47,7 @@ function mapPath(stop: PlanStopDTO, query: string): Route {
 /** The map draws tonight's plan by itself, with the way back here. One pub is not a walk, so it opens that pub. */
 export function NightWalkLink({ hero, stopCount }: { hero: PlanStopDTO; stopCount: number }) {
   return <Link<string> className="nightGlance__walk" prefetch={false} href={mapPath(hero, stopCount > 1 ? "" : `sel=${encodeURIComponent(hero.venueId)}`)}>
-    <MapIcon size={18} aria-hidden="true" />
+    <MapIcon size={ICON_SIZE.inline} aria-hidden="true" />
     <span>See the walk on the map{stopCount > 1 ? <small>Shows every stop tonight</small> : null}</span>
   </Link>;
 }

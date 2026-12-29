@@ -35,7 +35,7 @@ import {
   emitIdentityHandleChanged,
   syncDeviceHandle,
 } from "@/lib/identityClient";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { useReconnectRecovery } from "@/lib/useReconnectRecovery";
 import { safePubSaveReturnTo } from "@/lib/pubSaveIntent";

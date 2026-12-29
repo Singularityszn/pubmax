@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useId } from "react";
 import type { Route } from "next";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronRight, Route as RouteIcon, UsersRound } from "lucide-react";
 import { displayDrinkName } from "@/components/listing/displayCase";
 import VenueImage from "@/components/media/VenueImage";
@@ -28,7 +29,7 @@ function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; ear
   const first = walk.stops[0];
   if (!first) return null;
   const plan = (lead: boolean, pick?: string) => <Button asChild size="large" shape="pill" variant={lead ? "primary" : "secondary"} className={pick} data-primary-action={lead ? "" : undefined}>
-    <StartPlanLink stops={walk.stops}><RouteIcon size={18} aria-hidden="true" /> Make this my plan</StartPlanLink>
+    <StartPlanLink stops={walk.stops}><RouteIcon size={ICON_SIZE.inline} aria-hidden="true" /> Make this my plan</StartPlanLink>
   </Button>;
   return <div className="vibesWalk">
     <div className="vibesWalkPoster">
@@ -46,7 +47,7 @@ function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; ear
           <span className="vibesWalkThumb"><Photo url={stop.imageUrl} name={stop.name} /></span>
           <span className="vibesWalkPub"><strong>{stop.name}</strong>{stop.drink ? <span>{displayDrinkName(stop.drink)}</span> : null}</span>
           <PintPriceBadge priceGbp={stop.priceGbp} venueId={stop.id} />
-          <ChevronRight size={18} aria-hidden="true" />
+          <ChevronRight size={ICON_SIZE.inline} aria-hidden="true" />
         </Link>
       </li>)}</ol>
       <div className="vibesWalkActions">
@@ -54,7 +55,7 @@ function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; ear
             Each link has its own slot, so the one that stays is the same node: focus and a press in flight survive. */}
         {early || primary ? plan(true, early ? "vibesWalkLead" : undefined) : null}
         {early || !primary ? plan(false, early ? "vibesWalkHeld" : undefined) : null}
-        <Button asChild variant="ghost"><Link href="/social" prefetch={false}><UsersRound size={18} aria-hidden="true" /> What are my mates up to?</Link></Button>
+        <Button asChild variant="ghost"><Link href="/social" prefetch={false}><UsersRound size={ICON_SIZE.inline} aria-hidden="true" /> What are my mates up to?</Link></Button>
       </div>
     </div>
   </div>;

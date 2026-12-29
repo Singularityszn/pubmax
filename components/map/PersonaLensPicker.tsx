@@ -10,6 +10,7 @@
 // Searchable, grouped person/fictional, fits-tonight-first (a quiet tag). Text
 // and iconography only, never a likeness (PRD guardrail). No em dashes.
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { GlassWater, Search, Sparkles, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -219,7 +220,7 @@ export default function PersonaLensPicker({
           aria-label="Clear persona lens"
           onClick={() => choose(null)}
         >
-          <X size={14} aria-hidden="true" />
+          <X size={ICON_SIZE.control} aria-hidden="true" />
         </button>
       ) : null}
 

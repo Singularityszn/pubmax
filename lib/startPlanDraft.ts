@@ -5,7 +5,7 @@ import { NIGHT_AREAS } from "@/lib/nightAreas";
 import type { CityId } from "@/lib/cities";
 import type { DrinkCategory } from "@/lib/drinks";
 import { planBeerById } from "@/lib/planDrinkServing";
-import { planDraftCityId, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
+import { planDraftAcceptsCity, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftStorage";
 import { readPlanIntakeDraftWithMetadata, type PlanIntakeDraft } from "@/lib/planIntake";
 import { planInProgress } from "@/lib/planInProgress";
@@ -30,7 +30,7 @@ function clearOlderPlanHalves(session: Storage | null): void {
 export function startPlanDraft(
   stops: readonly PlanDraftStop[],
   confirmReplace: () => boolean,
-  { startTime = "", title, eventSchedule }: { startTime?: string; title?: string; eventSchedule?: EventSchedule } = {},
+  { cityId, startTime = "", title, eventSchedule }: { cityId: CityId; startTime?: string; title?: string; eventSchedule?: EventSchedule },
 ): "started" | "kept" | "unsaved" | "withheld" {
   if (readPlanOwnerHold().withheld) return "withheld";
   const session = safeSessionStorage();
@@ -39,7 +39,7 @@ export function startPlanDraft(
   const written = writePlanDraftEnvelope({
     title: title?.slice(0, 80).trim() || planNightTitle(startTime, null, stops[0]?.name) || "",
     creatorName: "", startTime, conciergeQuery: "", entryMode: "manual",
-    eventSchedule,
+    cityId, eventSchedule,
     stops: stops.map((stop, index) => ({ key: index + 1, venueId: stop.id, venueName: stop.name })),
   }, "manual", session);
   if (!written.v2) return "unsaved";
@@ -85,9 +85,8 @@ export function carryMapPlan(
   const picked = new Set(stops.map((stop) => stop.id));
   const others = (heldPlan?.stops ?? []).flatMap(({ venueId, venueName }) =>
     venueId && venueName && !picked.has(venueId) ? [{ id: venueId, name: venueName }] : []);
-  const heldCity = planDraftCityId(heldPlan);
   const currency = currencyForVenueId(stops[0]?.id ?? "");
-  const sameCity = (!heldCity || heldCity === cityId) &&
+  const sameCity = planDraftAcceptsCity(heldPlan, cityId) &&
     others.every(({ id }) => currencyForVenueId(id) === currency);
   const canAdd = sameCity && others.length + stops.length <= MAX_PLAN_STOP_COUNT;
   if (others.length && !answer) return { status: "asks", others, canAdd };

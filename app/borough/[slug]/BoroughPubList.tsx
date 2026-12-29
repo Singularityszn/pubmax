@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import Pagination from "@/components/listing/Pagination";
 import { RowList, RowListItem } from "@/components/ui/row-list";
+import SharePintButton from "@/components/share/SharePintButton";
 import PriceBadge from "@/components/PriceBadge";
 
 import { venueMapUrl } from "@/lib/venueMapUrl";
@@ -20,7 +21,7 @@ function BoroughPubRow({ pub, index }: { pub: BoroughPubDisplayRow; index: numbe
       meta={pub.pintLabel ?? undefined}
       detail={evidence ? <>
         <p>{evidence.drinkLabel ?? "Drink not recorded"}{evidence.servingSize ? ` · ${evidence.servingSize}` : ""}</p>
-
+        {pub.share && <SharePintButton share={pub.share} label="Send to mates" />}
       </> : undefined}
       trailing={
         <Link prefetch={false} href={`/pubs/${encodeURIComponent(pub.id)}#ledger`} className="boroughLedgerLink" aria-label={`${pub.name}: price history`}>

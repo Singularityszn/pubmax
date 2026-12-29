@@ -3,6 +3,7 @@ import { bindOutingInvitation, noteOutingCallback } from "@/lib/outingInvitation
 import { bindPubVisitAttempt } from "@/lib/pubVisitReturn";
 import { canonicalAuthStartUrl, siteOrigin } from "@/lib/siteUrl";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { bindGuestPlanAsk } from "@/lib/guestPlanAsk";
 import { AUTH_ACTIVE_ATTEMPT_KEY, AUTH_ATTEMPT_TTL_MS, noteTabAttempt } from "@/lib/guestPlanProof";
 import { applyStorageMutations, type AuthFragmentStorage, type StorageMutation } from "@/lib/authFragmentStorage";
 
@@ -409,9 +410,7 @@ export function beginAuthAttempt(
 
     const id = randomAuthAttemptId(cryptoProvider);
     const destination = authDestination(currentUrl, requestedNext);
-    const callbackUrl = id
-      ? buildAuthCallbackUrl(currentUrl, requestedNext, id)
-      : null;
+    const callbackUrl = id ? buildAuthCallbackUrl(currentUrl, requestedNext, id) : null;
     if (!id || !destination || !callbackUrl) {
       return { ok: false, message: AUTH_STORAGE_UNAVAILABLE_MESSAGE };
     }
@@ -467,6 +466,7 @@ export function beginAuthAttempt(
       return { ok: false, message: AUTH_STORAGE_UNAVAILABLE_MESSAGE };
     }
     bindPubVisitAttempt(persistentStorage, destination.pathname + destination.search, id);
+    bindGuestPlanAsk(id);
     noteTabAttempt(tabStorage, id, expiresAt, options.address);
     keepTabPlanForSignIn(persistentStorage, tabStorage);
     holdGuestPlanForLink(persistentStorage, tabStorage, id, expiresAt, options.address);

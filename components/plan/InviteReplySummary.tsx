@@ -1,3 +1,4 @@
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronDown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,7 @@ export default function InviteReplySummary({ rsvp, isHost, removingId, removeGue
       <summary>
         <span className="invite__faces">{people.slice(0, 4).map((guest) => <InviteFace key={guest.id} order={guest.order} />)}</span>
         <span className="inviteRsvp__summary">{repliesLine(rsvp.counts)}</span>
-        <ChevronDown size={20} aria-hidden="true" />
+        <ChevronDown size={ICON_SIZE.inline} aria-hidden="true" />
       </summary>
       <ul className="inviteRsvp__guests">
         {people.map((guest) => (

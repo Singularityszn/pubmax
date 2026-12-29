@@ -25,6 +25,7 @@
 // a module with no rows is no section.
 
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowRight, ExternalLink, MapPin } from "lucide-react";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -369,11 +370,11 @@ export default function TodayClient({
       <p className="todayFoot">
         <Link prefetch={false} href="/tonight" className="todayInkLink">
           Tonight on Vibes
-          <ArrowRight size={14} aria-hidden="true" />
+          <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" />
         </Link>
         <Link prefetch={false} href="/plan" className="todayInkLink">
           {PLAN_HEADING}
-          <ArrowRight size={14} aria-hidden="true" />
+          <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" />
         </Link>
       </p>
       </Screen>

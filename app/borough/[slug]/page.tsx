@@ -284,6 +284,7 @@ export default async function BoroughPage({ params }: PageProps) {
         kicker={name === "City of London" ? name : `Borough guide · ${name}`}
         title={answer ? `Cheapest pints in ${name}` : `Pubs in ${name}.`}
         titleId="boroughHeading"
+        share={{ title: `Pubs in ${name}`, path: `/borough/${boroughSlug}` as Route }}
         lede={
           pubs.length > 0 ? (
             <>

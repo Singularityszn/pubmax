@@ -9,7 +9,7 @@
   width: 100%;
   min-height: 44px;
   padding: 0.6rem 0.9rem;
-  border: 1px solid var(--line);
+  border: var(--field-border);
   border-radius: 22px;
   background: var(--panel-raised);
   color: var(--ink);

@@ -27,7 +27,7 @@
 //
 // This module is PURE: no fs and no React, so the cluster port is testable.
 
-import { getCity } from "@/lib/cities";
+import { getCity, type CityId } from "@/lib/cities";
 import { latFromMercator, mercatorY } from "@/lib/mapOpeningBounds";
 import { MAP_ARRIVAL_BEARING_DEG } from "@/lib/mapArrivalBearing";
 import { CLUSTER_MAX_ZOOM, CLUSTER_PRICE_KEY_NONE, CLUSTER_PRICE_NONE, CLUSTER_RADIUS_PX } from "@/lib/mapClusterSource";
@@ -43,15 +43,18 @@ const EXTENT = 8192;
  * unresolved (`locationFirstMapView`, components/PubMap.tsx). After pin reveal,
  * the preview follows the arrival turn until handoff, within snapshot coverage.
  */
-export const MAP_OPENING_PREVIEW_CAMERA = (() => {
-  const view = getCity("london").mapView;
+export const MAP_OPENING_PREVIEW_CAMERA = openingCameraFor("london");
+
+/** The same camera for any city: its own view, north-up. */
+export function openingCameraFor(cityId: CityId) {
+  const view = getCity(cityId).mapView;
   return {
     center: view.center,
     zoom: view.zoom,
     pitch: view.pitch,
     bearing: 0,
   } as const;
-})();
+}
 
 /**
  * MapLibre's default vertical field of view puts the camera this many map
@@ -205,6 +208,22 @@ export function groundOffsetPx(
 }
 
 /**
+ * A ground-plane offset as the camera draws it in a map `height` tall: screen
+ * pixels from the point the camera looks at, and the scale a mark standing
+ * there is drawn at. The CSS plane does the same to the discs and the prices.
+ */
+export function projectGround(ground: { x: number; y: number }, pitchDeg: number, height: number) {
+  const pitch = (pitchDeg * Math.PI) / 180;
+  const distance = MAP_CAMERA_DISTANCE_IN_HEIGHTS * height;
+  const depth = distance - ground.y * Math.sin(pitch);
+  return {
+    x: (ground.x * distance) / depth,
+    y: (ground.y * Math.cos(pitch) * distance) / depth,
+    scale: distance / depth,
+  };
+}
+
+/**
  * The screen position MapLibre gives a point at `camera` in a `width` ×
  * `height` map: the same projection the CSS plane performs, written out so a
  * test can hold the plane, the engine and this arithmetic to one answer.
@@ -220,14 +239,8 @@ export function projectAtCamera(
   height: number,
   offsetY = 0,
 ): { x: number; y: number } {
-  const ground = groundOffsetPx(lng, lat, camera);
-  const pitch = (camera.pitch * Math.PI) / 180;
-  const distance = MAP_CAMERA_DISTANCE_IN_HEIGHTS * height;
-  const depth = distance - ground.y * Math.sin(pitch);
-  return {
-    x: width / 2 + (ground.x * distance) / depth,
-    y: height / 2 + offsetY + (ground.y * Math.cos(pitch) * distance) / depth,
-  };
+  const at = projectGround(groundOffsetPx(lng, lat, camera), camera.pitch, height);
+  return { x: width / 2 + at.x, y: height / 2 + offsetY + at.y };
 }
 
 /**
@@ -281,7 +294,10 @@ export type OpeningMarkProps = {
  * one clustering pass the opening discs, their claims and the early prices
  * all read.
  */
-export function openingMarks(features: readonly GeoJSON.Feature[]): OpeningCluster<OpeningMarkProps>[] {
+export function openingMarks(
+  features: readonly GeoJSON.Feature[],
+  camera: OpeningCameraPose = MAP_OPENING_PREVIEW_CAMERA,
+): OpeningCluster<OpeningMarkProps>[] {
   return clusterAtZoom<GeoJSON.GeoJsonProperties, OpeningMarkProps>(
     features.map((feature) => {
       const [lng, lat] = (feature.geometry as GeoJSON.Point).coordinates as [number, number];
@@ -290,7 +306,7 @@ export function openingMarks(features: readonly GeoJSON.Feature[]): OpeningClust
     {
       radiusPx: CLUSTER_RADIUS_PX,
       maxZoom: CLUSTER_MAX_ZOOM,
-      zoom: Math.floor(MAP_OPENING_PREVIEW_CAMERA.zoom),
+      zoom: Math.floor(camera.zoom),
       singles: true,
       map: (properties) => {
         const price = properties?.clusterPrice;
@@ -324,8 +340,8 @@ export function openingMarks(features: readonly GeoJSON.Feature[]): OpeningClust
  * zoom, as the source makes them: the same clustering, the same `clusterPrice`
  * reduced by `min`.
  */
-export function openingDiscClaims(features: readonly GeoJSON.Feature[]): OpeningDiscClaim[] {
-  return openingMarks(features)
+export function openingDiscClaims(features: readonly GeoJSON.Feature[], camera?: OpeningCameraPose): OpeningDiscClaim[] {
+  return openingMarks(features, camera)
     .filter((mark) => mark.count > 1 && mark.props.minPrice < CLUSTER_PRICE_NONE)
     .map((mark) => ({
       id: mark.id,
@@ -372,8 +388,8 @@ export function openingTurnBearing(camera: OpeningCameraPose, from: OpeningCamer
 export const MAP_OPENING_PREVIEW_TURN_EVENT = "pubmax:opening-preview-turn";
 
 /** The opening camera, or the opening camera turned as far as the arrival turn turns it. */
-export function cameraMatchesPreview(camera: OpeningCameraPose): boolean {
-  return openingTurnBearing(camera, MAP_OPENING_PREVIEW_CAMERA) !== null;
+export function cameraMatchesPreview(camera: OpeningCameraPose, opening: OpeningCameraPose = MAP_OPENING_PREVIEW_CAMERA): boolean {
+  return openingTurnBearing(camera, opening) !== null;
 }
 
 /**
@@ -405,8 +421,8 @@ export const MAP_OPENING_PREVIEW_DONE_MARK = "pubmax:opening-preview-done";
  * this holds and only the pubs differ, the picture of the opening streets
  * under the discs is still the ground the map draws, though the discs are not.
  */
-export function frameCameraMatchesPreview(frame: MapOpeningFrame): boolean {
-  return cameraMatchesPreview(frame.camera);
+export function frameCameraMatchesPreview(frame: MapOpeningFrame, opening?: OpeningCameraPose): boolean {
+  return cameraMatchesPreview(frame.camera, opening);
 }
 
 /**
@@ -420,10 +436,11 @@ export function frameCameraMatchesPreview(frame: MapOpeningFrame): boolean {
 export function frameMatchesPreview(
   frame: MapOpeningFrame,
   preview: readonly OpeningDiscClaim[],
+  opening?: OpeningCameraPose,
 ): boolean {
-  if (!cameraMatchesPreview(frame.camera)) return false;
+  if (!cameraMatchesPreview(frame.camera, opening)) return false;
   if (frame.features.length === 0) return true;
-  const live = openingDiscClaims(frame.features);
+  const live = openingDiscClaims(frame.features, opening);
   if (live.length !== preview.length) return false;
   const byId = new Map(live.map((claim) => [claim.id, claim]));
   return preview.every((claim) => {

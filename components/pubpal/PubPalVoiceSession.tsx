@@ -26,8 +26,8 @@ import {
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Mic, MicOff, Send } from "lucide-react";
-
 import PalVoiceBar, { useOnMapRef, usePalVoiceEngaged } from "@/components/pubpal/PalVoiceBar";
 import PalVoiceMeter, { type PalVoiceMeterMode } from "@/components/pubpal/PalVoiceMeter";
 import PalVoiceFace from "@/components/pubpal/PalVoiceFace";
@@ -920,7 +920,7 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
             disabled={voiceConnecting}
             aria-label="Send message"
           >
-            <Send size={16} />
+            <Send size={ICON_SIZE.control} />
           </button>
         </label>
       </div>

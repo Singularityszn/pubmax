@@ -38,9 +38,9 @@ Directory pint prices must match the slim index within tolerance.
 A directory card with a price fails when its venue has no recorded price. A null price remains valid.
 These baseline checks score structured cards. The fail-closed subsets below also check answer text, hours and heritage.
 
-`__tests__/palFailClosedPrices.test.ts` adds fourteen single-venue price questions from
-`fail-closed-prices.json`: ten unknown prices and four known prices with named
-sources. The test checks these references against the committed venue dataset
+`__tests__/palFailClosedPrices.test.ts` checks fifteen single-venue questions in
+`fail-closed-prices.json`. Ten venues have no recorded pint price. Five have
+a price from a named source. The test checks the committed venue dataset
 before it runs the real keyless `runAsk` path. Global network access fails the test.
 
 The `priceAnswer` expectation checks prices in the answer and card text as well

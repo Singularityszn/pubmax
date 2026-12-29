@@ -1,9 +1,9 @@
 "use client";
-
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { Route } from "next";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { RefreshCw } from "lucide-react";
 
 import { useContribution } from "@/components/social/ContributionLink";
@@ -31,7 +31,7 @@ import { subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import type { DiscoverWalks } from "@/lib/openWalks";
 import { discardBody } from "@/lib/responseBody";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 import { socialHandleClaimHref } from "@/lib/accountClaimReturnTo";
 import { relativeTime } from "@/lib/relativeTime";
 import type { SocialAccessState } from "@/lib/socialAccess";
@@ -808,7 +808,7 @@ function SocialPageAccountState({
   const storiesShown = Boolean(showViewerCards && viewerHandle);
   const refreshButton = loadedPages > 0 ? (
     <Button type="button" variant="ghost" size="icon" className="socialRefresh" disabled={refreshing || loadingMore} onClick={requestExplicitFeedRefresh}>
-      <RefreshCw size={18} aria-hidden="true" /><span className="srOnly">Refresh posts</span>
+      <RefreshCw size={ICON_SIZE.control} aria-hidden="true" /><span className="srOnly">Refresh posts</span>
     </Button>
   ) : null;
   const openFeedComposer = () => document.querySelector<HTMLButtonElement>(".socialAskRow button")?.click();

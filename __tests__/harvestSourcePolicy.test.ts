@@ -196,6 +196,38 @@ describe("every source is a decision with evidence", () => {
   });
 
   it.each([
+    ["whoozgot-uk", "/deals"],
+    ["whoozgot-uk", "/drink"],
+    ["whoozgot-uk", "/drink/guinness-draught"],
+    ["whoozgot-uk", "/drinks"],
+    ["whoozgot-uk", "/nearby"],
+    ["whoozgot-uk", "/fiver"],
+    ["whoozgot-uk", "/cheap-pints/mosley-common"],
+    ["unipints-uk", "/pubs"],
+    ["unipints-uk", "/deals"],
+    ["unipints-uk", "/deals/student-discount"],
+    ["unipints-uk", "/deals/headingley-taps/student-drink-deals"],
+    ["unipints-uk", "/whats-on"],
+    ["unipints-uk", "/whats-on/terrace/cocktail-thursdays-mul7gnm1"],
+  ] as const)("allows %s %s only to find linked venues and offers", (id, path) => {
+    const page = openDataSourceUrl(id, path, "discovery");
+    expect(page.pathname).toBe(path);
+    expect(() => openDataSourceUrl(id, page.href)).toThrow();
+    expect(hasRecordedHarvestPermission(page.href)).toBe(false);
+    expect(isHarvestableDrinkUpdateUrl(page.href)).toBe(false);
+    for (const other of [path + "?page=2", path + "#prices", path + "/extra/field/private", "//example.com" + path]) {
+      expect(() => openDataSourceUrl(id, other, "discovery"), other).toThrow();
+    }
+  });
+
+  it.each([
+    ["whoozgot-uk", ["/api/bars", "/search", "/profile", "/drink/ipa/reviews", "/cheap-pints/manchester/map", "/drink/-"]],
+    ["unipints-uk", ["/api/pints", "/login", "/search", "/report", "/deals/headingley-taps", "/whats-on/old-bar/"]],
+  ] as const)("rejects unrelated %s pages during discovery", (id, paths) => {
+    for (const path of paths) expect(() => openDataSourceUrl(id, path, "discovery"), path).toThrow();
+  });
+
+  it.each([
     ["whoozgot-uk", "/venue/the-paramount", ["/search", "/api/bars", "/%61pi/drinks", "/admin", "/dashboard", "/profile", "/saved"]],
     ["unipints-uk", "/pints/cruzcampo", ["/api/pints", "/search"]],
     ["unipints-uk", "/pubs/the-fenton", ["/admin", "/dashboard", "/api/pints", "/%61pi/drinks", "/login", "/search"]],

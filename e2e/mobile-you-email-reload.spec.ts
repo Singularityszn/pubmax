@@ -1,3 +1,4 @@
+import { expectHydrated } from "./helpers/streamedPage";
 import { expect, test } from "./helpers/routeTeardown";
 import { AUTH_STORAGE_KEY, answerClaimedHandleReads, stubSocialAuthProviders } from "./helpers/authDoubles";
 
@@ -104,6 +105,7 @@ test("warm email return retains the canonical You anchor after reload", async ({
     return route.fulfill({ headers, json: url.pathname === "/auth/v1/user" ? owner : {} });
   });
   await page.goto("https://pubmaxxing.com/login?next=/u/you");
+  await expectHydrated(page.locator('input[type="email"]'));
   await expect(page.locator('input[type="email"]')).toBeEnabled();
   await page.locator('input[type="email"]').fill(owner.email);
   await page.getByRole("button", { name: "Email me a sign-in link", exact: true }).click();

@@ -15,7 +15,7 @@ vi.mock("@/lib/analyticsStartup", () => ({
     return () => { cancelled = true; };
   },
 }));
-vi.mock("posthog-js", () => ({
+vi.mock("posthog-js/dist/module.slim", () => ({
   get default() {
     posthogState.moduleLoads += 1;
     return {

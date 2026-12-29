@@ -53,7 +53,7 @@ export default function ListingPlan({ event, pubs, renderedAt }: {
       venues: stops.map(stop => stop.id),
     };
     const result = startPlanDraft(stops, () => window.confirm("Replace the Plan you started? Cancel to keep it."),
-      { startTime: time, title: event.title, eventSchedule });
+      { cityId: "london", startTime: time, title: event.title, eventSchedule });
     if (result === "started" || result === "withheld") router.push("/plan");
     if (result === "unsaved") setNotice("This browser couldn’t keep the draft. Allow site storage and try again.");
   }

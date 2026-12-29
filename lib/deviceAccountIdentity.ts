@@ -72,6 +72,7 @@ export const DEVICE_IDENTITY_CHANGED_EVENT = "pubmax:device-identity-changed";
  * person - not merely when it is a preference the account happens to hold.
  */
 export const DEVICE_IDENTITY_LOCAL_KEYS = [
+  "pubmax:price-alert-device",
   PUB_SAVE_KEY,
   NEAR_DRINK_FILTERS_KEY,
   DESTINATION_INTENT_KEY,

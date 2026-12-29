@@ -12,7 +12,7 @@
 
 import { readSupabaseSessionSignal } from "@/lib/authProviderRevision";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
-import { PLAN_HTTP_ONLY_SESSION, fetchPlanSeat, parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
+import { PLAN_HTTP_ONLY_SESSION, PLAN_SEAT_UNCHANGED, fetchPlanSeat, parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
 import { discardBody } from "@/lib/responseBody";
 
 export type PlanMemberResult =
@@ -133,7 +133,10 @@ export function invalidatePlanMember(planId: string): void {
 export function watchPlanMember(planId: string, onRefresh: Listener = () => {}): () => void {
   let watched = watchers.get(planId);
   if (!watched) {
-    const onSeatEvent = () => { if (watched) watched.seatEvents += 1; };
+    // A seat check that ends with no seat changed nothing, so the answer that is held or on its way still stands.
+    const onSeatEvent = (event: Event) => {
+      if (watched && (event as CustomEvent<unknown>).detail !== PLAN_SEAT_UNCHANGED) watched.seatEvents += 1;
+    };
     window.addEventListener(planCapabilityEvent(planId), onSeatEvent);
     watched = { surfaces: new Set(), seatEvents: 0, stop: () => window.removeEventListener(planCapabilityEvent(planId), onSeatEvent) };
     watchers.set(planId, watched);

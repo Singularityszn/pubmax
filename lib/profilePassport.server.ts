@@ -11,7 +11,7 @@ import "server-only";
 
 import { accountIsPrivate } from "@/lib/accountVisibility";
 import { BEEN_HERE_LIST } from "@/lib/beenHere";
-import { listEnabledCities } from "@/lib/cities";
+import { listEnabledCityIds } from "@/lib/cities";
 import { diaryStore } from "@/lib/diaryStore";
 import { isMutual, resolveFollowRelation } from "@/lib/followRelation";
 import { followStore, type FollowStore } from "@/lib/followStore";
@@ -601,18 +601,10 @@ export function defaultPassportDeps(): PassportDeps {
       if (rows.length >= POSTGREST_ROW_CAP) throw new CappedRead(rows);
       return rows;
     },
-    async dropVenueIds(authorHandle, viewer) {
-      const venues = await Promise.all(listEnabledCities().map((city) =>
-        pintDropsStore().listVisibleAuthorVenueIds(authorHandle, viewer, city.id),
-      ));
-      return [...new Set(venues.flat())];
-    },
-    async ownDropVenueIds(authorHandle) {
-      const venues = await Promise.all(listEnabledCities().map((city) =>
-        pintDropsStore().listOwnVenueIds(authorHandle, city.id),
-      ));
-      return [...new Set(venues.flat())];
-    },
+    dropVenueIds: (authorHandle, viewer) =>
+      pintDropsStore().listVisibleAuthorVenueIdsInCities(authorHandle, viewer, listEnabledCityIds()),
+    ownDropVenueIds: (authorHandle) =>
+      pintDropsStore().listOwnVenueIdsInCities(authorHandle, listEnabledCityIds()),
     async drops(authorHandle, viewer) {
       const drops = await pintDropsStore().listVisible(undefined, viewer, authorHandle);
       const key = normalizeHandle(authorHandle);

@@ -56,6 +56,15 @@ export function isFcmConfigurationPresent(): boolean {
   );
 }
 
+export function isFcmConfigured(): boolean {
+  try {
+    resolveFcmConfig();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function resolveFcmConfig(): FcmConfig {
   const projectId = process.env.FCM_PROJECT_ID?.trim();
   const clientEmail = process.env.FCM_CLIENT_EMAIL?.trim();

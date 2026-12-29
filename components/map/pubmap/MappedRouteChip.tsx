@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Footprints, Route as RouteIcon, TrainFront, X } from "lucide-react";
 import type { CuratedWalk } from "@/lib/curatedWalk";
 
@@ -83,10 +84,10 @@ export function MappedRouteChip({
         aria-label="Check last train at final stop"
         title="Last train"
       >
-        <TrainFront size={14} aria-hidden="true" />
+        <TrainFront size={ICON_SIZE.control} aria-hidden="true" />
       </button> : null}
       {onHide ? <button type="button" onClick={onHide} aria-label="Hide mapped crawl">
-        <X size={14} aria-hidden="true" />
+        <X size={ICON_SIZE.control} aria-hidden="true" />
       </button> : null}
     </div>
   );

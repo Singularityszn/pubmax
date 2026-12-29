@@ -723,6 +723,8 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     label: "WhoozGot",
     url: "https://whoozgot.com/bars",
     publicListingPath: /^\/(?:bars|venue\/[\p{L}\p{N}_-]+)\/?$/u,
+    // A product, deal or town may point to an individual venue. Only the venue can price a menu item.
+    discoveryPath: /^\/(?:deals|drinks?|fiver|nearby|(?:drink|cheap-pints)\/[a-z0-9][a-z0-9-]*)$/,
     kind: "price-listing",
     firstParty: false,
     nonFirstPartyException:
@@ -740,6 +742,8 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     label: "UniPints",
     url: "https://www.unipints.com/pints",
     publicListingPath: /^\/(?:pints|(?:pints|pubs)\/[\p{L}\p{N}_-]+)\/?$/u,
+    // Events and student offers have separate eligibility and timing. Keep them out of regular price inputs.
+    discoveryPath: /^\/(?:pubs|deals\/student-discount|(?:deals|whats-on)(?:\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*)?)$/,
     kind: "price-listing",
     firstParty: false,
     nonFirstPartyException:

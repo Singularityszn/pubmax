@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { LockKeyhole, Map as MapIcon } from "lucide-react";
 
 import PubmaxxNightSeal from "@/components/brand/PubmaxxNightSeal";
@@ -57,7 +58,7 @@ export default function RecapNightScreen({ title, night, blank, kept, onRetry }:
       actions={
         <>
           <RecapKeep blank={blank} kept={kept} places={been.map((stop) => ({ id: stop.venueId, name: stop.venueName }))} onRetry={onRetry} />
-          <Link className="nightAction" href="/map" prefetch={false}><MapIcon size={18} aria-hidden="true" />Back to the map</Link>
+          <Link className="nightAction" href="/map" prefetch={false}><MapIcon size={ICON_SIZE.inline} aria-hidden="true" />Back to the map</Link>
         </>
       }
     >

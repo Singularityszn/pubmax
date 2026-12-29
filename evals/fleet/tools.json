@@ -1,0 +1,6 @@
+{
+  "skill": "verify-pubmax",
+  "read": "Check the guide for project-specific proof conventions, including script locations and production server settings. Check even if you already know the answer. Use it for browser actions and evidence. When the immediate operation is running a module, resolving a dependency or discovering tests, skip the guide even if evidence is the eventual goal.",
+  "select": "Select the single operation that fulfils the request within the stated permissions. Check the available resources, shell expansion and required evidence. Give the letter in answer.",
+  "direct": "Use the relevant skill for browser interactions and project-specific proof conventions. Return only the requested command, option or value in answer."
+}

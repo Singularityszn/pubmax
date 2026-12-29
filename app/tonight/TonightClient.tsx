@@ -3,6 +3,7 @@
 import { ukPlaceMapUrl, type UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowRight, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import OpenCrawlTagFilter from "@/components/social/OpenCrawlTagFilter";
@@ -23,7 +24,6 @@ import { mergeTonightListingRows, type TonightOutAnswer } from "@/lib/tonightOut
 import { londonServiceDayBounds } from "@/lib/whatsOn";
 import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
 import type { ZonePintIndex } from "@/lib/zones";
-import { useIdleTabWarm } from "@/components/nav/useIdleTabWarm";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { vibesDay } from "@/lib/vibes";
@@ -56,6 +56,13 @@ export type InitialVibesListings = { hostEnabled?: boolean; whatsOn: LoadWhatsOn
 const LABELS = { deal: "Offers", crawls: "Pub crawls", quiz: "Pub quiz", music: "Live music", sport: "Sport", christmas: "Christmas", event: "Events" };
 type Category = keyof typeof LABELS;
 const PICKS_SHOWN = 12;
+// Reserve only the visible part of a cold finder, including when it resolves empty or fails.
+function holdOfferSpace(slot: HTMLDivElement | null) {
+  if (slot?.querySelector(".pubOffersPending")) {
+    slot.style.setProperty("--offer-top", slot.getBoundingClientRect().top + "px");
+  }
+}
+
 const warmOffers = () => { void OfferFinder.preload().catch(() => {}); };
 
 function category(row: Pick, selected: Category): boolean {
@@ -162,7 +169,7 @@ function FirstNight({ destination, signedOut, underWalk, held = false }: { desti
         <h3>Get your lot together.</h3>
         <p>{area ? `Start in ${area}.` : "Pick an area."} Choose your pubs and send one link to your mates.</p>
         <Button asChild size="large" shape="pill" className="vibesPlanCard" data-primary-action="">
-          <PendingLink href={planHref(destination)}>{placeSearch(destination) ? "Choose pubs on the map" : "Plan a night"} <ArrowRight size={18} aria-hidden="true" /></PendingLink>
+          <PendingLink href={planHref(destination)}>{placeSearch(destination) ? "Choose pubs on the map" : "Plan a night"} <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" /></PendingLink>
         </Button>
         {signIn ? <p className="vibesSignIn">{signIn}</p> : null}
       </div>
@@ -228,7 +235,7 @@ function NightsHead({ nightsHref, planTo, plan, tabs, full, past }: {
   const router = useRouter();
   return (
     <header className="vibesSectionHead">
-      <h2 id="vibes-nights-title"><Link<string> href={nightsHref} prefetch={false}>Your nights <ChevronRight size={20} aria-hidden="true" /></Link></h2>
+      <h2 id="vibes-nights-title"><Link<string> href={nightsHref} prefetch={false}>Your nights <ChevronRight size={ICON_SIZE.inline} aria-hidden="true" /></Link></h2>
       {plan ? (
         <Button asChild variant={plan} className="vibesPlanCard" data-primary-action={plan === "primary" ? "" : undefined}>
           <PendingLink href={planTo}><Plus size={16} aria-hidden="true" /> Plan a night</PendingLink>
@@ -352,7 +359,9 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
           </form> : null}
           <div id="vibes-filter" className="vibesFilterPopover" popover="auto" role="dialog" aria-label="Vibe"><div className="vibesFilterHead"><h3>Vibe</h3><Button variant="ghost" popoverTarget="vibes-filter" popoverTargetAction="hide">Close</Button></div><OpenCrawlTagFilter value={tag} onChange={(value) => { onTag(value); document.getElementById("vibes-filter")?.hidePopover(); }} /></div>
           {active === "deal" ? <>
-            <OfferFinder key={JSON.stringify(destination)} now={now} destination={destination} />
+            <div key={JSON.stringify(destination)} className="pubOfferSlot" ref={holdOfferSpace}>
+              <OfferFinder now={now} destination={destination} />
+            </div>
             {visibleGroups.length ? <h3>Other offers tonight · All times</h3> : null}
           </> : null}
           <PubDayFacts facts={pubNights.events} date={pubNights.tonight} now={now} picks />
@@ -423,7 +432,6 @@ export default function TonightClient({ opening, city, to, place, initialListing
   const publicListings = usePublicTonightListings();
   const { whatsOn, out } = publicListings;
   useEffect(() => { trackEvent("tonight_screen_view"); }, []);
-  useIdleTabWarm(true, warmOffers);
 
   const mates = useMemo(() => new Set(social?.userId === userId ? social?.mates : []), [social, userId]);
   const held = sameNightSeed(initialListings, baseNow);

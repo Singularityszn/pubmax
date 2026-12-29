@@ -36,7 +36,7 @@ export function menuServingLabel(
       !/\b(?:half|halves|thirds?)\b|[½⅓⅔]/i.test(name) && beerPintServing("beer", null, name)) {
     return placement === "basket" ? "Pint, assumed" : "Pint (assumed)";
   }
-  if (placement === "basket" && publisher === "Out In Chester" && serving === "Pint (assumed)") return "Pint, assumed";
+  if (placement === "basket" && serving === "Pint (assumed)") return "Pint, assumed";
   const size = effectiveBeerServing(category, serving, name);
   if (placement === "menu" && size === "pint" && unstatedPint(serving, publisher)) {
     return serving === null ? "Pint (assumed)" : "pint (assumed)";

@@ -1,3 +1,4 @@
+import * as fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -7,7 +8,10 @@ import {
   type CheaperNearbyEvidence,
 } from "@/lib/cheaperNearby";
 import { slimVenueToPin } from "@/lib/slimPins";
-import { cheaperListedPint } from "@/lib/cheaperListedPint";
+import { cheaperListedPint, findCheaperListedPint } from "@/lib/cheaperListedPint";
+import { londonDayKey } from "@/lib/londonHour";
+import * as basePubs from "@/lib/ukBasePubsNear";
+import type { UkBasePub } from "@/lib/ukBasePubs";
 import type { VenuePriceLane } from "@/lib/venuePriceLane";
 import type { Venue } from "@/lib/venues";
 
@@ -41,6 +45,28 @@ describe("cheaperNearbyFor", () => {
     expect(cheaperListedPint(here, rows, "2026-12-05")).toBeNull();
     expect(cheaperListedPint(here, [...rows, { ...row, id: "other", priceGbp: 4.8 }], "2026-12-05"))
       .toMatchObject({ venueId: "other", evidence: { priceGbp: 4.8 } });
+  });
+
+  it("finds a saving of at least 20 cents or pence only in the starting pub's currency", async () => {
+    const read = vi.spyOn(basePubs, "readBasePubsNear");
+    const day = londonDayKey(Date.now());
+    try {
+      await fc.assert(fc.asyncProperty(fc.boolean(), fc.integer({ min: 300, max: 1200 }), fc.constantFrom(19, 20, 21),
+        async (irish, amount, saving) => {
+          const here = { id: irish ? "venue-ie-n1" : "venue-uk-n1", name: "Here", latitude: 54.11, longitude: -6.32, priceGbp: amount / 100 };
+          const pub = (euro: boolean, lat: number, price: number): UkBasePub => ({
+            id: euro ? "venue-ie-n2" : "venue-uk-n2", name: "Nearby", kind: "pub", address: "", curatedVenueId: "",
+            lat, lng: here.longitude, listedPint: [price, day], ...(euro ? { currency: "EUR" } : {}),
+          });
+          const local = pub(irish, 54.111, amount - saving);
+          read.mockResolvedValueOnce([pub(!irish, 54.1105, amount - 100), local]);
+          const match = await findCheaperListedPint(here);
+          if (saving < 20) expect(match).toBeNull();
+          else expect(match).toMatchObject({ venueId: local.id, evidence: { priceGbp: (amount - saving) / 100 } });
+        }));
+    } finally {
+      read.mockRestore();
+    }
   });
 
   it("names the closest pub that is strictly cheaper, not the cheapest one", () => {

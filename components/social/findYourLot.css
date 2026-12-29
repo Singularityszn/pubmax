@@ -62,7 +62,7 @@
   width: 100%;
   min-height: 44px;
   padding: 0.65rem 0.85rem 0.65rem calc(var(--space-3) + 1.2em);
-  border: 1px solid var(--line);
+  border: var(--field-border);
   border-radius: var(--radius);
   background: var(--panel);
   color: var(--ink);

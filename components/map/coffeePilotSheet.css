@@ -140,7 +140,7 @@
   width: 100%;
   min-height: 44px;
   padding: 8px;
-  border: 1px solid var(--line);
+  border: var(--field-border);
   border-radius: var(--radius-sm);
   background: var(--panel-raised);
   color: var(--ink);

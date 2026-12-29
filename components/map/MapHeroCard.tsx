@@ -1,3 +1,4 @@
+import { ICON_SIZE } from "@/lib/iconScale";
 import { X } from "lucide-react";
 
 import { ProseDisclosure } from "@/components/Disclosure";
@@ -24,7 +25,7 @@ export default function MapHeroCard({
           onClick={onDismiss}
           aria-label="Dismiss featured story pub"
         >
-          <X size={14} />
+          <X size={ICON_SIZE.control} />
         </button>
       </div>
       <strong>{venue.name}</strong>

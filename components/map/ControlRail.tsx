@@ -3,6 +3,7 @@
 import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
 import { pintBudgetForControls, withPintBudget } from "@/lib/mapSearchView";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import {
   Accessibility,
   Anchor,
@@ -238,7 +239,7 @@ export default function ControlRail({
           {builtCount} stop{builtCount === 1 ? "" : "s"} picked.
           {builtCount > 0 ? (
             <button className="clearBtn" onClick={onClearBuilt}>
-              <Trash2 size={14} /> Clear
+              <Trash2 size={ICON_SIZE.inline} /> Clear
             </button>
           ) : null}
         </p>
@@ -278,7 +279,7 @@ export default function ControlRail({
               </span>
               <span className="featuredBlurb">{crawl.blurb}</span>
               <span className="featuredMapCta">
-                <MapPinned size={14} aria-hidden="true" />
+                <MapPinned size={ICON_SIZE.inline} aria-hidden="true" />
                 Map route
               </span>
             </button>
@@ -372,7 +373,7 @@ export default function ControlRail({
           <span>Story filters</span>
           {filtersDirty ? (
             <button className="resetBtn" style={{ marginLeft: "auto" }} onClick={resetFilters}>
-              <Trash2 size={14} /> Reset
+              <Trash2 size={ICON_SIZE.inline} /> Reset
             </button>
           ) : null}
         </div>

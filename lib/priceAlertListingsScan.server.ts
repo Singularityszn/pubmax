@@ -21,7 +21,9 @@ async function loadListingBaseline(complete: boolean) {
   const bundle = complete ? null : await ukPriceBundleRowsByVenue();
   if (bundle && bundle.status !== "ready") throw new Error("Listed prices are unavailable");
   const byId = new Map(bundle ? fingerprintedListedPriceRows([...bundle.byVenue.values()].flat()).map((row) => [listedPriceAlertId(row), row]) : []);
-  const ids = [...byId.keys()].sort((a, b) => Date.parse(byId.get(b)!.observedAt) - Date.parse(byId.get(a)!.observedAt) || (a < b ? -1 : a > b ? 1 : 0));
+  const ids = Array.from(byId, ([id, row]) => ({ id, observedAtMs: Date.parse(row.observedAt) }))
+    .sort((a, b) => b.observedAtMs - a.observedAtMs || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .map(({ id }) => id);
   return { byId, ids };
 }
 
@@ -61,9 +63,10 @@ export async function scanListedPriceAlerts(requestStartedAt: number = Date.now(
     while (Date.now() < deadline) {
       const page = await store.retryPage(retryUser, retryEvent, RECIPIENT_BATCH);
       if (page.length === 0) {
-        retryUser = null;
-        retryEvent = null;
-        await snapshots.advanceRetry(version, lease, null, null);
+        // Keep the lease check before dispatch. A complete snapshot goes straight to release, which also checks the lease.
+        if (phase !== "complete" || retryUser !== null || retryEvent !== null) {
+          await snapshots.advanceRetry(version, lease, null, null);
+        }
         return true;
       }
       for (const item of page) {
@@ -120,10 +123,15 @@ export async function scanListedPriceAlerts(requestStartedAt: number = Date.now(
     }
 
     const enabledAt = await store.earliestEnabledAt();
-    const earliest = enabledAt === null ? Infinity : Date.parse(enabledAt);
+    const earliest = enabledAt === null ? null : Date.parse(enabledAt);
     let firstSeen = new Map<string, string>();
     let timestampEnd = eventOffset;
     while (eventOffset < ids.length && Date.now() < deadline) {
+      if (earliest === null) {
+        eventOffset = ids.length;
+        recipientCursor = null;
+        break;
+      }
       if (eventOffset >= timestampEnd) {
         const batch = ids.slice(eventOffset, eventOffset + TIMESTAMP_BATCH);
         firstSeen = await snapshots.firstSeen(batch);

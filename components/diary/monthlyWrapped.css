@@ -22,7 +22,7 @@
 .monthlyWrapped label, .monthlyWrapped dt, .monthlyWrapped p { font-size: var(--text-sm); }
 .monthlyWrapped input, .monthlyWrapped select {
   min-height: var(--control-height); max-width: 100%; color: var(--color-text); background: var(--panel);
-  padding-inline: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-sm); font: inherit;
+  padding-inline: var(--space-2); border: var(--field-border); border-radius: var(--radius-sm); font: inherit;
 }
 .monthlyWrapped__facts { display: grid; gap: var(--space-3); }
 .monthlyWrapped dt { color: var(--color-text-soft); }

@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronRight, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -64,14 +65,14 @@ export default function MessageMateRows({ viewer, mates, beside }: {
             <button type="button" className="mateRow" aria-disabled={opening ? true : undefined}
               aria-label={`Send ${mateName(person)} a message`} onClick={() => void open(person.handle)}>
               <MateRow person={person} line={opening === person.handle ? "Opening…" : "Send a message"}
-                end={<ChevronRight size={20} aria-hidden="true" />} />
+                end={<ChevronRight size={ICON_SIZE.inline} aria-hidden="true" />} />
             </button>
           </li>
         ))}
       </ul> : null}
       <div className="messagesFoot">
         <Button asChild size="large" shape="pill" variant={beside ? "secondary" : "primary"}>
-          <Link<string> href={ADD_FRIENDS_HREF} prefetch={false}><UserPlus size={20} aria-hidden="true" />Add friends</Link>
+          <Link<string> href={ADD_FRIENDS_HREF} prefetch={false}><UserPlus size={ICON_SIZE.inline} aria-hidden="true" />Add friends</Link>
         </Button>
       </div>
     </>

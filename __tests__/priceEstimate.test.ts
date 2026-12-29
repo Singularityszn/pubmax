@@ -149,8 +149,8 @@ describe("the shipped basis", () => {
 });
 
 describe("generated borough estimates", () => {
-  it("uses only the matching borough and keeps its sample and plausible-price limits", () => {
-    fc.assert(fc.property(
+  it("uses only the matching borough and keeps its sample and plausible-price limits", async () => {
+    await fc.assert(fc.property(
       fc.integer({ min: 0, max: 10 }), fc.integer({ min: -100, max: 2000 }),
       fc.boolean(),
       (sampleSize, pence, reverse) => {

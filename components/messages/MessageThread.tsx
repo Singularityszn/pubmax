@@ -1,5 +1,5 @@
 "use client";
-
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Send, ChevronLeft, ImageIcon, MapPin, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -48,6 +48,7 @@ import { useThreadReadingPosition } from "@/components/messages/useThreadReading
 import { useThreadReadRetry } from "@/components/messages/useThreadReadRetry";
 import MessageVenuePicker from "@/components/messages/MessageVenuePicker";
 import { authedActionFetch } from "@/lib/authedFetch";
+import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
@@ -190,9 +191,22 @@ async function nameFromInboxRow(
   }
 }
 
-/** The thread route marks what was waiting as read in the same read it answers. */
-function announceIfWaitingRead(messages: readonly MessageDTO[], viewer: string): void {
-  if (unreadForViewer(messages, viewer) > 0) announceMessagesRead();
+type GroupRead = { key: string; incoming?: string };
+
+function announceIfWaitingRead(
+  messages: readonly MessageDTO[], viewer: string, identity: ThreadIdentity | null,
+  key: string | null, previous: GroupRead | null,
+): GroupRead | null {
+  const group = identity?.kind === "group" && key
+    ? { key, incoming: messages.findLast(row => row.senderHandle !== viewer)?.id }
+    : null;
+  // A lost response can still move the server's mark. The next read then
+  // brings a new incoming message already marked read, but the badge is stale.
+  if (unreadForViewer(messages, viewer) > 0 ||
+      (group?.incoming && group.key === previous?.key && group.incoming !== previous.incoming)) {
+    announceMessagesRead();
+  }
+  return group;
 }
 
 function sameBallot(row: MessageDTO, original: MessageDTO): boolean {
@@ -252,6 +266,7 @@ export default function MessageThread({
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const loadedForRef = useRef<ThreadReadKey | null>(null);
   const headRef = useRef<ThreadHead | null>(null);
+  const groupReadRef = useRef<GroupRead | null>(null);
   const [viewRevision, setViewRevision] = useState<ThreadReadKey | null>(null);
   const requestGenerationRef = useRef(0);
   /**
@@ -327,7 +342,7 @@ export default function MessageThread({
   // Starting a new poll must not cancel a slow read. Only a newer answer
   // or a confirmed write can supersede it (see readFloorRef).
   const refresh = useCallback(
-    async (signal?: AbortSignal) => {
+    async (signal?: AbortSignal, onReceiptFailure?: () => void) => {
       const requestRevision = accountRevision;
       if (requestRevision !== accountRevisionRef.current) return;
       if (sameThreadReadKey(removedForRef.current, conversationId, requestRevision)) return;
@@ -342,7 +357,10 @@ export default function MessageThread({
       const land = () => {
         readFloorRef.current = generation;
       };
-      const showReadFailure = () => {
+      const showReadFailure = (status?: number) => {
+        // A failed background receipt must not displace a valid message still in flight.
+        if (status !== undefined && !onReceiptFailure) land();
+        if (status === undefined || status >= 500) onReceiptFailure?.();
         setFailedRead(requestKey);
         setViewRevision(requestKey);
         if (!sameThreadReadKey(loadedForRef.current, conversationId, requestRevision)) {
@@ -397,9 +415,8 @@ export default function MessageThread({
           return;
         }
         if (!res.ok) {
-          land();
           discardBody(res);
-          showReadFailure();
+          showReadFailure(res.status);
           return;
         }
         const body = (await res.json()) as {
@@ -417,9 +434,6 @@ export default function MessageThread({
         land();
         setFailedRead(null);
         const next = body.messages;
-        // The thread route marks what was waiting as read in this same read, so
-        // the nav's unread badge is told now instead of at its next poll.
-        announceIfWaitingRead(next, h);
         loadedForRef.current = requestKey;
         setViewRevision(requestKey);
         setDeletionRead(typeof body.hasOlderMessages === "boolean"
@@ -434,6 +448,7 @@ export default function MessageThread({
         // so its head keeps drawing from the group's own name.
         const identityFromRead = threadIdentityFromWire(body.conversation);
         const head = retainedThreadHead(requestKey, identityFromRead, next, h, headRef.current);
+        groupReadRef.current = announceIfWaitingRead(next, h, head.identity, snapshotKey, groupReadRef.current);
         let nextIdentity = head.identity;
         let nextOther = head.otherHandle;
         rememberMessageSnapshot(snapshotKey, { messages: next, identity: nextIdentity, otherHandle: nextOther });
@@ -498,6 +513,8 @@ export default function MessageThread({
     if (state === "deleted" || state === "left" || state === "notfound") abandon();
   }, [state, abandon]);
 
+  const removed = (state === "deleted" || state === "left") &&
+    sameThreadReadKey(viewRevision, conversationId, accountRevision);
   // ONE OWNER OF THE POLL. subscribeToMessages owns every timer: the fallback
   // cadence when the socket is not live, a slow safety poll when it is, and no
   // poll at all while the tab is hidden. A second interval here used to poll
@@ -505,24 +522,36 @@ export default function MessageThread({
   // looking. `handle` is deliberately not a dependency: the read derives the
   // handle itself, and re-keying on the state copy fetched the thread twice.
   useEffect(() => {
+    if (removed) return;
     const controller = new AbortController();
+    const account = readProviderAccountSignal();
     void Promise.resolve().then(() => refresh(controller.signal));
-    const onFocus = () => void refresh();
-    window.addEventListener("focus", onFocus);
+    const readNow = () => void refresh(controller.signal);
+    window.addEventListener("focus", readNow);
     // Realtime signal-only nudge with a mandatory polling fallback. The nudge
     // never carries content - it just triggers the same gated refetch.
-    const unsub = subscribeToMessages(conversationId, () => void refresh(), {
-      poll: () => void refresh(),
+    const unsub = subscribeToMessages(conversationId, readNow, {
+      poll: readNow,
+      groupReceipts: {
+        enabled: () => !account.aborted && groupReadRef.current?.key === snapshotKey &&
+          sameThreadReadKey(loadedForRef.current, conversationId, accountRevision),
+        refresh,
+      },
     });
-    return () => {
+    const stop = () => {
       controller.abort();
+      window.removeEventListener("focus", readNow);
+      unsub();
+    };
+    account.addEventListener("abort", stop, { once: true });
+    return () => {
+      account.removeEventListener("abort", stop);
+      stop();
       // A read sent for the reader or thread this effect was keyed on may not
       // land on the next one.
       readFloorRef.current = requestGenerationRef.current + 1;
-      window.removeEventListener("focus", onFocus);
-      unsub();
     };
-  }, [conversationId, refresh]);
+  }, [accountRevision, conversationId, refresh, removed, snapshotKey]);
 
   const { attachViewport } = useThreadViewportFit();
   const manualRead = useThreadReadRetry(snapshotKey, refresh);
@@ -1155,7 +1184,7 @@ export default function MessageThread({
       <div className="threadHeaderGroup">
       <div className="threadHeader">
         <Link<string> data-pressable href={backHref ?? "/messages"} className="threadBackLink" aria-label={backHref ? "Back to the plan" : "Back to inbox"}>
-          <ChevronLeft size={24} aria-hidden="true" />
+          <ChevronLeft size={ICON_SIZE.control} aria-hidden="true" />
         </Link>
         {renderThreadWith()}
         <MessageNotificationSettings key={conversationId} conversationId={conversationId} />

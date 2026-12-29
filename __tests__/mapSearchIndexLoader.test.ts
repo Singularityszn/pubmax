@@ -55,6 +55,30 @@ describe("loadMapSearchIndex", () => {
     vi.unstubAllGlobals();
   });
 
+  it("checks the index on the next key after losing the connection without repeating every failed pack", async () => {
+    const fetchIndex = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.stubGlobal("fetch", fetchIndex);
+    loadSlimVenuesForCityResult.mockRejectedValue(new TypeError("Failed to fetch"));
+    const { loadMapSearchIndex, isCompleteMapSearchIndex } = await freshLoader();
+    const options = { currentCityId: "london" as const, currentVenues: OPENING_SHARD_VENUES };
+    const first = await loadMapSearchIndex(options);
+    expect(isCompleteMapSearchIndex(first)).toBe(false);
+    expect(searchMapSearchIndex(first, "Dolphin").map(row => row.id)).toContain("venue-12ino21");
+    const next = await loadMapSearchIndex({ ...options, typingAfter: first });
+    expect(fetchIndex).toHaveBeenCalledTimes(2);
+    expect(loadSlimVenuesForCityResult).toHaveBeenCalledTimes(listEnabledCities().length);
+    expect(next).toBe(first);
+    expect(writeSurfaceSnapshot).not.toHaveBeenCalled();
+
+    fetchIndex.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    loadSlimVenuesForCityResult.mockImplementation(async cityId => ({
+      rows: cityId === "london" ? LONDON_PACK : [], status: "ready",
+    }));
+    const recovered = await loadMapSearchIndex({ ...options, typingAfter: next });
+    expect(isCompleteMapSearchIndex(recovered)).toBe(true);
+    expect(searchMapSearchIndex(recovered, "Blackfriar").map(row => row.id)).toContain("venue-eltcmh");
+  });
+
   it.each(["response", "body"])("falls back to city packs when the index %s stalls", async (stalled) => {
     vi.useFakeTimers();
     const never = new Promise<never>(() => {});

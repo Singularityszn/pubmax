@@ -1,13 +1,14 @@
 import type { Route } from "next";
 
 import { DRINK_MEASURE_LABEL, drinkMeasureName, type DrinkMeasure } from "@/lib/drinkMeasure";
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 import { dropAuthorLabel } from "@/lib/handleDisplay";
 import { ANON_HANDLE_LABEL, type Visibility } from "@/lib/pintDropShared";
 import type { PriceEvidence } from "@/lib/pintDropReceipt";
 import { isPintDropRating, type PintDropRating } from "@/lib/pintDropRating";
 
 export type PintReceiptDrop = {
+  venueId?: string;
   venueName: string;
   drink: string;
   rating?: PintDropRating;
@@ -74,7 +75,7 @@ export function buildPintReceipt(drop: PintReceiptDrop): PintReceipt {
     measure: drinkMeasureName(drop.measure, drop.measureLabel),
     drink: drink || null,
     ...(isPintDropRating(drop.rating) ? { rating: drop.rating } : {}),
-    price: priceGbp === null ? null : formatGbp(priceGbp),
+    price: priceGbp === null ? null : formatMoney(priceGbp, currencyForVenueId(drop.venueId ?? "")),
     loggedOn: londonDay(drop.createdAt),
     drinker: receiptDrinkerLabel(drop.handle, drop.visibility),
     bill: priceGbp !== null && drop.priceEvidence ? BILL_LINE[drop.priceEvidence] : null,
@@ -113,6 +114,7 @@ export type ReceiptShare = { dropId: string; path: Route; receipt: PintReceipt; 
 
 /** What the server answered for a saved drop: loose, because it crossed the wire. */
 export type SavedDropForReceipt = {
+  venueId?: unknown;
   id?: unknown;
   status?: unknown;
   visibility?: unknown;
@@ -146,6 +148,7 @@ export function receiptShareFromSavedDrop(
   if (priceGbp === null) return null;
   const evidence = text(saved.priceEvidence);
   const receipt = buildPintReceipt({
+    venueId: text(saved.venueId),
     venueName,
     drink: text(saved.drink),
     ...(isPintDropRating(saved.rating) ? { rating: saved.rating } : {}),

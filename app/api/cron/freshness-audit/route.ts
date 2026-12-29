@@ -35,10 +35,7 @@ import {
   type StoreRead,
 } from "@/lib/freshness";
 import { resolveDatasetStampWithOverlay } from "@/lib/freshnessArtifact";
-import {
-  resolveDurableFeedStoreReads,
-  resolveStoreObservedAt,
-} from "@/lib/freshnessStoreOverlay";
+import { resolveFreshnessStores } from "@/lib/freshnessStoreOverlay";
 import { notifyFreshnessFindings } from "@/lib/freshnessNotify";
 
 export const runtime = "nodejs";
@@ -84,12 +81,7 @@ export async function GET(request: Request): Promise<Response> {
     return publicApiError("Freshness registry unavailable.", "UNAVAILABLE", 503, { retryable: true });
   }
 
-  // Store-backed feeds report their durable observedAt; everything else keeps its
-  // disk-derived stamp. A feed that declares a `{kind:"store"}` stamp resolves
-  // ONLY from the durable store's real four-way read — it has no committed file
-  // to fall back to.
-  const overlay = await resolveStoreObservedAt();
-  const durableReads = await resolveDurableFeedStoreReads();
+  const { overlay, durableReads } = await resolveFreshnessStores();
   const now = new Date();
   const results: FreshnessResult[] = registry.datasets.map((dataset: FreshnessDataset) => {
     if (dataset.stamp?.kind === "store") {

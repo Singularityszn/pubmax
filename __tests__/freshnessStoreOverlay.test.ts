@@ -1,10 +1,3 @@
-// lib/freshnessStoreOverlay.ts's resolveDurableFeedStoreReads is the resolver
-// that answers /api/freshness and the freshness-audit cron with the REAL
-// four-way outcome (unconfigured / unreachable / empty / ok) of each
-// store-backed dataset. It must never collapse "the store could not be
-// reached" into "empty" or "fresh" — those are three separate findings and
-// resolveStoreStamp downstream depends on telling them apart.
-
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({ configured: true }));
@@ -37,8 +30,7 @@ vi.mock("@/lib/supabase", () => ({
 import {
   WEATHER_DATASET_ID,
   WHATS_ON_FEED_KEY,
-  resolveDurableFeedStoreReads,
-  resolveStoreObservedAt,
+  resolveFreshnessStores,
 } from "@/lib/freshnessStoreOverlay";
 
 beforeEach(() => {
@@ -52,10 +44,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("resolveDurableFeedStoreReads — the real four-way read, never guessed", () => {
+describe("resolveFreshnessStores", () => {
   it("resolves every store-stamped feed and nothing else", async () => {
-    const reads = await resolveDurableFeedStoreReads();
-    expect(Object.keys(reads)).toEqual([
+    const { durableReads } = await resolveFreshnessStores();
+    expect(Object.keys(durableReads)).toEqual([
       WHATS_ON_FEED_KEY,
       WEATHER_DATASET_ID,
     ]);
@@ -65,8 +57,8 @@ describe("resolveDurableFeedStoreReads — the real four-way read, never guessed
     // The registry used to date this feed by public/data/weather/latest.json,
     // which a read-only serverless filesystem can never advance, so a healthy
     // 6-hourly cron reported stale for ever.
-    const reads = await resolveDurableFeedStoreReads();
-    expect(reads[WEATHER_DATASET_ID]).toEqual({
+    const { durableReads } = await resolveFreshnessStores();
+    expect(durableReads[WEATHER_DATASET_ID]).toEqual({
       kind: "ok",
       observedAt: "2026-07-15T00:00:00Z",
     });
@@ -74,17 +66,17 @@ describe("resolveDurableFeedStoreReads — the real four-way read, never guessed
 
   it("says an unconfigured weather store is unmeasurable, never fresh", async () => {
     db.configured = false;
-    const reads = await resolveDurableFeedStoreReads();
-    expect(reads[WEATHER_DATASET_ID]).toEqual({ kind: "unconfigured" });
+    const { durableReads } = await resolveFreshnessStores();
+    expect(durableReads[WEATHER_DATASET_ID]).toEqual({ kind: "unconfigured" });
   });
 
   it("reports ordinary durable read failures without inventing a migration fault", async () => {
     whatsOnReads.failed = true;
     whatsOnReads.failure = "network timeout";
 
-    const reads = await resolveDurableFeedStoreReads();
+    const { durableReads } = await resolveFreshnessStores();
 
-    expect(reads[WHATS_ON_FEED_KEY]).toEqual({
+    expect(durableReads[WHATS_ON_FEED_KEY]).toEqual({
       kind: "unreachable",
       error: "network timeout",
     });
@@ -95,20 +87,20 @@ describe("resolveDurableFeedStoreReads — the real four-way read, never guessed
     whatsOnReads.failure = "network timeout";
     whatsOnReads.generatedAt = "2026-08-24T05:30:00Z";
 
-    const overlay = await resolveStoreObservedAt();
+    const { overlay } = await resolveFreshnessStores();
 
     expect(overlay).not.toHaveProperty(WHATS_ON_FEED_KEY);
   });
 
   it("falls back to disk when durable What's-On store is empty", async () => {
-    const overlay = await resolveStoreObservedAt();
+    const { overlay } = await resolveFreshnessStores();
     expect(overlay).toEqual({ weather: "2026-07-15T00:00:00Z" });
   });
 
   it("overlays the durable What's-On stamp when listings store answers", async () => {
     whatsOnReads.generatedAt = "2026-08-24T05:30:00Z";
 
-    const overlay = await resolveStoreObservedAt();
+    const { overlay } = await resolveFreshnessStores();
 
     expect(overlay).toMatchObject({
       weather: "2026-07-15T00:00:00Z",
