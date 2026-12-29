@@ -38,12 +38,15 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
   // A tap can land before the account has answered. It waits for the answer, so nobody taps twice.
   const answered = viewer.signedOut || identityUnavailable || (viewer.signedIn && identityResolved);
 
-  const owner = user?.id ?? null;
-  const [previousOwner, setPreviousOwner] = useState(owner);
-  if (previousOwner !== owner) {
-    setPreviousOwner(owner);
+  // Losing the answer temporarily hides the editor. Only a confirmed account change discards it.
+  const confirmed = viewer.signedOut ? null : user?.id;
+  const [owner, setOwner] = useState(confirmed);
+  const editing = phase === "shown" || phase === "minimised";
+  const paused = !viewer.signedOut && (!user || !handle || !identityResolved || identityUnavailable);
+  if (confirmed !== undefined && owner !== confirmed) {
+    setOwner(confirmed);
     setClosed(null);
-    if (phase === "shown" || phase === "minimised") setPhase("idle");
+    if (editing) setPhase("idle");
   }
 
   function go() {
@@ -84,6 +87,10 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
   }, [phase]);
 
   function press() {
+    if (editing && paused) {
+      if (user && identityResolved && !identityUnavailable && !handle) return go();
+      return retryIdentity();
+    }
     if (phase === "minimised") return setPhase("shown");
     if (phase !== "idle") return;
     trackEvent("pub_meet_clicked");
@@ -96,17 +103,18 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
   return (
     <>
       <button type="button" className="pubPage__action" data-pub-action="meet" aria-disabled={busy} onClick={press}>
-        {phase === "asked" || phase === "leaving" ? "One moment…" : phase === "working" ? "Opening invite…" : phase === "minimised" ? "Back to your invite" : "Invite friends here"}
+        {editing && paused ? "Check account to continue" : phase === "asked" || phase === "leaving" ? "One moment…"
+          : phase === "working" ? "Opening invite…" : phase === "minimised" ? "Back to your invite" : "Invite friends here"}
       </button>
-      {closed ? (
+      {closed && (!closed.planId || !paused) ? (
         <p className="pubPage__said" role="status">
           {closed.said}
           {closed.planId ? <> <Link<string> className="pubPage__more" href={`/plan/${closed.planId}` as Route} prefetch={false}>See your plan</Link></> : null}
         </p>
       ) : null}
-      {(phase === "shown" || phase === "minimised") && Sheet && (viewer.signedOut || (user && handle && identityResolved && !identityUnavailable)) ? (
+      {editing && Sheet && owner !== undefined ? (
         <Sheet
-          key={user?.id ?? "guest"} userId={user?.id ?? null} hostName={handle} pub={pub} openingHours={openingHours} planHref={planHref}
+          key={owner ?? "guest"} userId={owner} paused={paused} hostName={handle} pub={pub} openingHours={openingHours} planHref={planHref}
           minimised={phase === "minimised"} onMinimise={() => setPhase("minimised")}
           onClose={(next) => { setPhase("idle"); setClosed(next); }}
         />
