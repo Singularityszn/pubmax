@@ -1,4 +1,4 @@
-import { datedMenuServings, type PrintedMeasure } from "@/lib/datedMenuServings";
+import { datedMenuServings, type DatedMenu, type PrintedMeasure } from "@/lib/datedMenuServings";
 
 /** Keep the printed amount and show any terms that affect a visit. */
 const littleMill = "venue-uk-w670306544";
@@ -28,7 +28,7 @@ export const crownMarnhullMenu = "https://www.crownmarnhull.com/_files/ugd/48fdc
 export const norLoftMenu = "https://www.marketstreethotel.co.uk/media/nor-loft-champagne-and-drinks-menu.pdf";
 const blueBoarMenu = "https://blueboarlondon.com/app/uploads/2026/11/1BBP-Drinks-Menu-KCAL-Folder-23.11.26-D.pdf";
 
-type ServingMenu = { venue: string; observedAt?: string; measures: readonly PrintedMeasure[] };
+type ServingMenu = DatedMenu | { venue: string; observedAt?: never; scope?: never; measures: readonly PrintedMeasure[] };
 
 const bellAndCrownZeals = "venue-uk-n4898407400";
 
@@ -100,6 +100,12 @@ const menusByVenue = new Map(Array.from(servingMenus.values(), (menu) => [menu.v
 
 function hasPrintedMeasure(menu: ServingMenu | undefined, category: unknown, size: unknown, label: unknown): boolean {
   return menu?.measures.some(([type, serving, name]) => type === category && serving === size && name === label) ?? false;
+}
+
+// A whole edition can be restricted without every label being approved for display.
+export function hasReviewedServing({ venueId, sourceUrl, observedAt, category, servingSize, drinkLabel }: Record<string, unknown>): boolean {
+  const menu = typeof sourceUrl === "string" ? servingMenus.get(sourceUrl) : undefined;
+  return !!menu && menu.venue === venueId && menu.observedAt === observedAt && hasPrintedMeasure(menu, category, servingSize, drinkLabel);
 }
 
 const kingsHeadWinchmore = "venue-1iz0h7y";
@@ -433,6 +439,10 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  ["venue-uk-w143471965", "The Runner’s November 2025 menu lists syrup at 50p and an extra espresso shot at 80p. Check current prices at the bar."],
+  ["venue-uk-w523401631", "Gomshall Mill lists tonic at £3.60 extra with either alcohol-free spirit. The menu has no effective date. Check current prices at the bar."],
+  ["venue-uk-w131345429", "The menu file was created in 2025 and has no effective date. The Guinness pint was listed later. Check prices and port measures at the bar."],
+  ["venue-uk-w90830735", "St Christopher’s drinks menu has no effective date. Some drinks rotate. Check current prices and serving sizes at the bar."],
   ["venue-uk-w979332633", "Y Talbot’s August 2026 menu gives glasses in ml. Some other wine prices have no size. Check the serving at the bar."],
   ["venue-uk-w601313370", "The White Lion in Cerrigydrudion lists mixers separately. The July 2026 menu omits sizes for draught and alcohol-free beers and ciders."],
   ["venue-uk-w169291627", "Ye Three Lords’ January 2026 menu says prices can rise on event nights. Guest taps change. The 30% takeaway discount is for single cans."],
@@ -551,7 +561,7 @@ function namedMenuRestriction(sourceUrl: string, drinkLabel: string, category: u
 export function menuOnlyVenue({ sourceUrl, drinkLabel, category, servingSize, observedAt }: Record<string, unknown>): string | undefined {
   const menu = typeof sourceUrl === "string" ? servingMenus.get(sourceUrl) : undefined;
   if (menu && (menu.observedAt === undefined || menu.observedAt === observedAt) &&
-      hasPrintedMeasure(menu, category, servingSize, drinkLabel)) return menu.venue;
+      (menu.scope === "whole-menu" || hasPrintedMeasure(menu, category, servingSize, drinkLabel))) return menu.venue;
   if (sourceUrl === kingsHeadDrinks && isWinchmoreWineCode(category, servingSize)) return kingsHeadWinchmore;
   if (sourceUrl === "https://angelinnpub.co.uk/wp-content/uploads/2026/09/Wine-List-September-2026.pdf" &&
       servingSize === "Not stated") return shoebury;
@@ -579,6 +589,10 @@ function isSpirit(category: unknown): boolean {
 export function hasRestrictedMenuColumn(
   venueId: string, url: string, category: unknown, column: unknown, drinkLabel: string,
 ): boolean {
+  if (venueId === "venue-uk-w131345429") {
+    return servingMenus.get(url)?.venue === venueId && category === "wine" && (column === 1 || column === 2 || column === 3) &&
+      (drinkLabel === "Ferreira Tawny NV" || drinkLabel === "Ferreira Late Bottle Vintage 2016");
+  }
   if (venueId === enstone) return category === "wine" && (column === 2 || column === 3);
   if (column !== 1 && column !== 2) return false;
   if (venueId === rBar) {

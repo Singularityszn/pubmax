@@ -1,15 +1,140 @@
-// Some menus give the same serving as a current comparison. Keep each exception
-// tied to its source and reading so a later edition can supply a new comparison.
+// A named exception covers a specific serving. A complete historical menu
+// needs another review before its prices can provide comparisons.
 export type PrintedMeasure = readonly [category: string, serving: string, name: string];
-type DatedMenu = { venue: string; observedAt: string; measures: readonly PrintedMeasure[] };
+export type DatedMenu = {
+  venue: string;
+  observedAt: string;
+  // A mixed edition includes current comparisons alongside older menu rows.
+  scope: "whole-menu" | "named-servings";
+  measures: readonly PrintedMeasure[];
+};
 
 function pours(category: string, size: string, names: readonly string[]): PrintedMeasure[] {
   return names.map((name) => [category, size, name]);
 }
 
 export const datedMenuServings: readonly [string, DatedMenu][] = [
+  ["https://runninghorsepub.co.uk/wp-content/uploads/2025/11/The-Runner-Drinks-Menu-Nov-2025.pdf", {
+    venue: "venue-uk-w143471965", observedAt: "2026-12-29T10:42:18.481Z",
+    scope: "named-servings",
+    measures: [
+      ["coffee", "Not stated", "Cold Latte"],
+      ["coffee", "Solo", "Espresso"],
+      ["gin", "25ml", "Whitley Neil"],
+      ["soft-drink", "Regular", "Selection of Fruit Juice"],
+      ...pours("whisky", "25ml", [
+        "Jameson", "Jack Daniels", "Jack Daniels Fire", "Jack Daniels Honey", "Markers Mark",
+      ]),
+      ...pours("wine", "50ml", [
+        "Arkell’s Special Reserve", "Harveys Bristol Cream",
+      ]),
+    ],
+  }],
+  ["https://gomshallmill.co.uk/wp-content/uploads/2021/05/drinks-list.pdf", {
+    venue: "venue-uk-w523401631", observedAt: "2026-12-29T11:21:24.215Z",
+    scope: "named-servings",
+    measures: [
+      ...pours("gin", "25ml", [
+        "Mermaid", "Mermaid Pink", "Mermaid Zest", "Silent Pool Original", "Silent Pool Kaffir Lime",
+        "Silent Pool Rare Citrus", "Silent Pool Rose Expression", "Tipsy Original",
+        "Tipsy Strawberry & Pink Peppercorn", "Tipsy East African Mango & Cucumber", "Tipsy Signature Sloe",
+        "Bombay Sapphire", "Chase Pink Grapefruit & Pomelo", "Chase Rhubarb & Bramley Apple", "Hendricks",
+        "Salcombe Distillery Rose Saint Marie", "Salcombe Distillery Start Point", "Sipsmith London Dry",
+        "Tanqueray London Dry", "Tanqueray No. Ten", "Whitley Neill Black Cherry", "Whitley Neill Pink Grapefruit",
+        "Whitley Neill Raspberry", "Whitley Neill Rhubarb & Ginger", "Whitley Neill Blood Orange",
+      ]),
+      ...pours("rum", "25ml", [
+        "52 North No.8 Spiced", "52 North Chocolate Caramel Liqueur", "52 North Yuzu Lime Liqueur",
+        "Bacardi Carta Blanca", "Captain Morgan's Dark", "Captain Morgan's Spiced Gold", "Malibu",
+        "The Kraken Black Spiced",
+      ]),
+      ...pours("vodka", "25ml", [
+        "Absolut Blue", "Absolut Vanilla", "Grey Goose L’original", "Smirnoff Red Label",
+      ]),
+      ...pours("whisky", "25ml", [
+        "Glenfiddich, 12 Years Old", "Glenfiddich, 15 Years Old", "Jack Daniels", "Jameson Irish",
+        "Johnnie Walker's Black Label Blended Scotch", "Jura, 10 Years Old", "Laphroaig, 10 Years Old",
+        "Maker's Mark", "Monkey Shoulder", "Talisker Single Malt, 10 Years Old", "Tullamore Dew",
+        "XR Knob Creek Rye", "Woodford Reserve",
+      ]),
+      ...pours("wine", "125ml", [
+        "Albury Vineyard's Surrey Hills Cuvée", "Albury Vineyard's Surrey Organic Rosé", "Bel Canto Prosecco NV",
+        "Fiammetta Prosecco Rosé NV", "Luis Felipe Edwards ‘Late Harvest’ Viognier/ Sauvignon Blanc",
+        "Fonseca Bin 27",
+      ]),
+      ["wine", "50ml", "Fernando de Castilla, Manzanilla"],
+    ],
+  }],
+  ["https://www.kingsheadnorfolk.co.uk/media/f3fenzbl/kings-head-drinks-menu.pdf", {
+    venue: "venue-uk-w131345429", observedAt: "2026-12-29T09:56:34.260Z",
+    scope: "whole-menu",
+    measures: [
+      ...pours("wine", "125ml", [
+        "Prosecco Ca’ del Console NV", "Nyetimber Classic Cuvée NV", "Nyetimber Rosé NV",
+      ]),
+      ...pours("wine", "175ml", [
+        "Mon Roc Cinsault/Carignan Rosé 2023", "Poggio Alto Zinfandel Blush 2023",
+        "Lady A Rosé, Château La Coste 2023", "House White ‘Cuvée Jacqueline’ 2023",
+        "Mancura Etnia Sauvignon Blanc 2023", "'P' Pinot Grigio, Alpha Zeta 2024",
+        "Chardonnay IGP, Les Caves de Rechemer 2021", "Picpoul de Pinet, Baron de Badassière 2023",
+        "Featherdrop Sauvignon Blanc 2023", "House Red ‘Cuvée Jacqueline’ 2022",
+        "Mancura Etnia Cabernet Sauvignon/Merlot 2023", "Syrah terre Siciliane IGT Mánnara 2022",
+        "Tanguero Mendoza Malbec, Finca Filchman 2024",
+        "Pionero Pinot Noir Reserva, Vina Morandé 2021", "Rioja Crianza, Gran Dominio 2021",
+      ]),
+      ...pours("wine", "50ml", [
+        "1769 Muscat, Buitenverwachting 2021", "Château Coutet 1er Cru Classé Sauternes Barsac 2017",
+      ]),
+      ...pours("beer", "Pint", [
+        "Woodforde’s Wherry", "Amstel", "Birra Moretti", "Cruzcampo", "Beavertown Neckoil IPA",
+        "Lucky Lobster Pale Ale", "Duration Another Day Done",
+      ]),
+      ["other", "Pint", "Norfolk Adder Cyder"],
+      ["alcohol-free", "568ml", "Guinness 0.0%"],
+      ...pours("gin", "25ml", [
+        "58 & Co House Gin", "St Giles Dry Gin", "Bombay Sapphire", "St Giles Pink",
+        "Portobello Rd London Dry", "St Giles Mango & Passion", "Tanqueray Ten",
+        "St Giles Orange & Cranberry", "Monkey 47", "Brancaster Gin", "Fishers", "Blackshuck Passion",
+        "Hendricks", "Blackshuck Blush", "Hendricks Lunar", "Blackshuck Sloe", "Blackshuck",
+        "What a Hoot Rasp & Pepper", "Blackshuck Whirlybird", "What a Hoot Straw & Passion",
+        "Bullards Coastal", "What a Hoot Orange", "What a Hoot", "Pinkster",
+      ]),
+      ...pours("whisky", "25ml", [
+        "Famous Grouse", "Kinahan’s KASC", "Monkey Shoulder Blended", "Dalwhinnie 15yo",
+        "Four Roses Bourbon", "Isle of Jura 10yo", "Laphroaigh 10yo", "Coronation Whisky",
+        "Sherry cask Single Malt",
+      ]),
+      ...pours("vodka", "25ml", [
+        "Absolut", "Chase British Potato",
+      ]),
+      ...pours("rum", "25ml", [
+        "Rum-Bar Silver Jamaican", "Rum-Bar Gold", "Worthy Park", "Spirited Union Coconut",
+        "Spirited Union Spiced",
+      ]),
+    ],
+  }],
+  ["https://stchristopherspub.co.uk/wp-content/uploads/2026/06/StChristophersPub_DrinksMenu.pdf", {
+    venue: "venue-uk-w90830735", observedAt: "2026-12-29T08:03:43.565Z",
+    scope: "whole-menu",
+    measures: ["125ml", "175ml", "250ml"].flatMap((size) => pours("wine", size, [
+      "Panuelo Blanco, Spain",
+      "Reign of Terroir Chenin Blanc Swartland, South Africa",
+      "Marchesi Ervani Pinot Grigio IGT Pavia, Italy",
+      "La Campagne Chardonnay, Pays d’Oc, France",
+      "Picpoul de Pinet, Réserve Mirou, France",
+      "Spy Valley Satellite Sauvignon Blanc NZ Marlborough, New Zealand",
+      "Belvino Pinot Grigio Rosato, IGT Pavia, Italy",
+      "Wicked Lady White Zinfandel, California, USA",
+      "Panuelo Tinto, Spain",
+      "Solstice Shiraz, Italy",
+      "Casa Vista Merlot, Central Valley, Chile",
+      "Rare Vineyards Pinot Noir, Vin de France, France",
+      "Alma Mora Malbec, San Juan, Argentina",
+    ])),
+  }],
   ["https://www.the-chequers-ettington.co.uk/s/Drinks-Menu.pdf", {
     venue: "venue-uk-w218162795", observedAt: "2026-11-30T23:20:29.967Z",
+    scope: "named-servings",
     measures: [
       ...pours("gin", "25ml", [
         "Bombay Sapphire", "Cotswolds Wildflower", "Salcombe Start Point", "Monkey 47", "Gin Mare",
@@ -33,6 +158,7 @@ export const datedMenuServings: readonly [string, DatedMenu][] = [
   }],
   ["https://www.thetalbotbrockley.co.uk/s/Drinks-Menu.pdf", {
     venue: "venue-uk-w211942078", observedAt: "2026-11-30T23:20:29.636Z",
+    scope: "named-servings",
     measures: [
       ...pours("whisky", "25ml", [
         "Nikka Straight from the Barrel", "Suntory Hakushu 12yr", "Eagle Rare 10yr", "EH Colonel Taylor",
@@ -59,6 +185,7 @@ export const datedMenuServings: readonly [string, DatedMenu][] = [
   }],
   ["https://thebrownswood.co.uk/drinks-menu/", {
     venue: "venue-1vse4lh", observedAt: "2026-11-30T23:20:07.972Z",
+    scope: "named-servings",
     measures: [
       ["cocktail", "Single", "Bloody Mary"],
       ["cocktail", "Double", "Bloody Mary"],
@@ -79,6 +206,7 @@ export const datedMenuServings: readonly [string, DatedMenu][] = [
   }],
   ["https://yethreelords.co.uk/wp-content/uploads/2026/01/Ye-Three-Lords-drinks-menu.pdf", {
     venue: "venue-uk-w169291627", observedAt: "2026-12-29T05:19:08.356Z",
+    scope: "whole-menu",
     measures: [
       ...pours("beer", "Pint", [
         "Swizzle", "Rhapsody", "Upright", "All Ripe", "Gigglemug", "Beano", "Flying the Mags", "London Lush",
@@ -120,6 +248,7 @@ export const datedMenuServings: readonly [string, DatedMenu][] = [
   }],
   ["https://www.topred.co.uk/wp-content/uploads/go-x/u/665bbffa-0319-4b9c-9b11-f4523eadc818/Drinks-Menu-TRL_1.pdf", {
     venue: "venue-uk-w174015901", observedAt: "2026-12-29T05:20:18.650Z",
+    scope: "whole-menu",
     measures: [
       ...pours("beer", "Pint", [
         "Birra Moretti", "Cask", "Cruzcampo", "Beavertown Neck Oil", "Gamma Ray", "Amstel", "John Smith’s",
@@ -152,6 +281,7 @@ export const datedMenuServings: readonly [string, DatedMenu][] = [
   }],
   ["https://www.thequeenelizabethpub.co.uk/menus/drinks-menu.pdf", {
     venue: "venue-uk-w286088040", observedAt: "2026-12-29T05:20:03.883Z",
+    scope: "whole-menu",
     measures: [
       ...pours("other", "Pint", [
         "Inch's", "Old Mout Berry",
@@ -161,6 +291,7 @@ export const datedMenuServings: readonly [string, DatedMenu][] = [
   }],
   ["https://ytalbot.com/wp-content/uploads/2026/08/Wine-and-drinks-Aug-2026.pdf", {
     venue: "venue-uk-w979332633", observedAt: "2026-12-29T06:48:17.689Z",
+    scope: "whole-menu",
     measures: [
       ...pours("wine", "175ml", [
         "Ladera Verde Sauvignon Blanc", "Ladera Verde Merlot", "La Cabane Reserve Marsanne Viognier",
@@ -201,6 +332,7 @@ export const datedMenuServings: readonly [string, DatedMenu][] = [
   }],
   ["https://gwestyllewgwyn.uk/wp-content/uploads/2026/07/BAR-412-Llew-Gwyn-105x297-4pp-V4-15.07.26.pdf", {
     venue: "venue-uk-w601313370", observedAt: "2026-12-29T06:48:30.907Z",
+    scope: "whole-menu",
     measures: [
       ...pours("gin", "25ml", [
         "Gordons Gin", "Gordons Pink Gin", "Bombay Sapphire", "Aber Falls Marmalade Gin",
@@ -240,3 +372,21 @@ export const datedMenuServings: readonly [string, DatedMenu][] = [
     ],
   }],
 ];
+
+// A reading date, a page anchor and a new URL spelling cannot establish a
+// replacement edition. Match the document before checking its reviewed receipt.
+function documentKey(url: URL) {
+  const path = url.pathname.replace(/%[\da-f]{2}/gi, (escape) => {
+    const character = String.fromCharCode(Number.parseInt(escape.slice(1), 16));
+    return /^[\w.~-]$/.test(character) ? character : escape.toUpperCase();
+  });
+  return url.hostname.replace(/^www\.|\.$/g, "") + path;
+}
+
+const historicalDocuments = new Map(datedMenuServings
+  .filter(([, menu]) => menu.scope === "whole-menu")
+  .map(([url, menu]) => [documentKey(new URL(url)), { url, observedAt: menu.observedAt }]));
+
+export function archivedMenuDocument(url: URL) {
+  return historicalDocuments.get(documentKey(url));
+}
