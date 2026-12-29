@@ -29,7 +29,7 @@ const HELP: readonly { title: string; text: string }[] = [
   },
   {
     title: "Groups ask for a table",
-    text: "Coming soon. Parties of 6 to 20 will send you the day, the time and how many. You say yes or no.",
+    text: "Switch on requests when you have room. Groups of 6 to 20 can ask for a table. You choose which ones to confirm.",
   },
 ];
 
@@ -49,7 +49,7 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
       "Rewards for your regulars",
       "How many plans include your pub, and how many visits you confirmed",
       "How many guests came back this week",
-      "Table requests from groups, coming soon",
+      "Table requests from groups",
     ],
   },
   {

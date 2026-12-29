@@ -19,7 +19,10 @@ vi.mock("@/lib/tableRequests", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/tableRequests")>(),
   get TABLE_REQUESTS_LIVE() { return tables.live; },
 }));
-vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: tableFetch }));
+vi.mock("@/lib/authedFetch", () => ({
+  authedActionFetch: tableFetch,
+  authedFetch: async () => Response.json({ open: tables.live, requests: [] }),
+}));
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   return { ...actual, useSearchParams: () => new URLSearchParams(routerSearch.value ?? window.location.search) };
@@ -177,6 +180,9 @@ describe("table request arrival", () => {
   });
 
   it("opens the named pub with the party prefilled, consumes the intent and does not reopen", async () => {
+    tableAuth.configured = true;
+    tableAuth.user = { id: "reader", email: "reader@example.test" };
+    tableAuth.handle = "reader";
     window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
     await show();
     expect(document.querySelector("select")?.value).toBe("8");
@@ -187,7 +193,7 @@ describe("table request arrival", () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it("says tables are coming soon, with the pub's own page and no sign-in, until pubs join", async () => {
+  it("offers the pub’s own page without sign-in until a pub joins", async () => {
     tables.live = false;
     dynamicDialog.component = TableSoonDialog as React.ComponentType<never>;
     tableAuth.configured = true;
@@ -195,7 +201,7 @@ describe("table request arrival", () => {
     window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
     await show(venue({ bookingLink: "https://pub.example/book" }));
     const dialog = document.querySelector('[role="dialog"]');
-    expect(dialog?.textContent).toContain("coming soon");
+    expect(dialog?.textContent).toContain("does not take new requests here");
     expect(dialog?.querySelector("form")).toBeNull();
     const booking = defined(dialog?.querySelector("a") ?? undefined);
     expect(booking.href).toBe("https://pub.example/book");

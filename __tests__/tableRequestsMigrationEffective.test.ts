@@ -296,3 +296,38 @@ describe.skipIf(skipReason !== null)("0219 table requests", () => {
     expect(db().sql(asServiceRole(hold(id, null, garden)))).toBe("1");
   });
 });
+
+describe.skipIf(skipReason !== null)("0349 table service", () => {
+  it("serialises reservations and walk-ins, releases seats once and rolls back", async () => {
+    const floor = "table-service";
+    const service = (body: object) => asServiceRole(`select public.table_service(array['${floor}'],'${JSON.stringify(body)}')`);
+    const areaId = db().sql(asServiceRole(`select id from public.add_venue_area('${floor}',array['${floor}'],'Room',8)`));
+    const add = () => db().sql(asServiceRole(insert(ALICE_USER).replace(VENUE, floor)
+      .replace("'2026-11-14', '19:30'", "((now()+interval '5 minute') at time zone 'Europe/London')::date,((now()+interval '5 minute') at time zone 'Europe/London')::time") + " returning id"));
+    const a = add(), b = add();
+    const confirm = (id: string) => service({ type: "confirm", id, from: null, areaId });
+    const race = await db().concurrentResults([confirm(a), confirm(b)]);
+    expect([...race].sort()).toEqual(["false", "true"]);
+    const winner = db().sql(`select id from public.table_requests where area_id='${areaId}'`);
+    expect([a, b]).toContain(winner);
+    const id = "a7100000-1111-4111-8111-111111111111";
+    const seat = service({ type: "seat", id, areaId });
+    expect(db().sql(service({ type: "join", id, size: 2 }))).toBe("true");
+    expect(db().sql(seat)).toBe("false");
+    const withdraw = (requester: string) => service({ type: "withdraw", id: winner, requester });
+    expect(db().sql(withdraw(STRANGER_USER))).toBe("false");
+    expect(db().sql(withdraw(ALICE_USER))).toBe("true");
+    expect(db().sql(seat)).toBe("true");
+    expect(db().sql(seat)).toBe("false");
+    expect(db().sql(confirm(winner === a ? b : a))).toBe("false");
+    expect(db().sql(service({ type: "leave", id, areaId: null }))).toBe("false");
+    expect(db().sql(service({ type: "leave", id, areaId }))).toBe("true");
+    expect(db().sql(confirm(winner === a ? b : a))).toBe("true");
+    const file = "20261229101000_0349_table_service";
+    db().applyFile(join(process.cwd(), `supabase/migrations/rollback/${file}_rollback.sql`));
+    expect(db().sql("select count(*) from pg_proc where proname='table_service'")).toBe("0");
+    expect(db().sql(`select outcome from public.table_requests where id='${winner}'`)).toBe("declined");
+    db().applyFile(join(process.cwd(), `supabase/migrations/${file}.sql`));
+    expect(JSON.parse(db().sql(service({ type: "read" })))).toEqual({ open: false, revision: 0, parties: [] });
+  });
+});

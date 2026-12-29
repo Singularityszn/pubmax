@@ -13522,6 +13522,13 @@ export type Database = {
           review_revision: number;
         }[];
       };
+      table_service: {
+        Args: {
+          p_venues: string[] | null;
+          p_data: Json;
+        };
+        Returns: Json;
+      };
       transfer_social_crew_owner_atomic: {
         Args: {
           p_actor_account_id: string | null;

@@ -110,7 +110,7 @@ import { GET, POST } from "@/app/api/table-requests/route";
 import * as operatorAccounts from "@/lib/operatorAccountAddress.server";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { londonCalendarDate } from "@/lib/privateIdentity";
-import { __resetTableRequests, memoryTableRequestsStore } from "@/lib/tableRequestsStore";
+import { __resetTableRequests, memoryTableRequestsStore, tableFloor } from "@/lib/tableRequestsStore";
 import { __resetVenueOperators, memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
 
 const TOMORROW = londonCalendarDate(Date.now() + 24 * 60 * 60 * 1000);
@@ -164,8 +164,9 @@ function withHandle(userId: string, handle: string): void {
   state.profiles.set(userId, { id: `profile-${handle}`, handle });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   __resetTableRequests();
+  await tableFloor.change("venue-crown", { type: "open", revision: 0 });
   __resetVenueOperators();
   __resetPintDrops();
   state.caller = ALICE;
@@ -497,4 +498,45 @@ describe("GET /api/table-requests: the operator panel's read", () => {
     await verifyOperator(STRANGER, "venue-elsewhere");
     expect((await GET(read("venue-crown"))).status).toBe(403);
   });
+});
+
+it("needs the pub's opt-in before sending and only lets the person who asked cancel", async () => {
+  __resetTableRequests();
+  await verifyOperator(OPERATOR, "venue-crown");
+  expect(await (await POST(post(request()))).json()).toEqual({ outcome: "not_sent" });
+  expect(state.sent).toHaveLength(0);
+  const { PATCH } = await import("@/app/api/table-requests/route");
+  const toggle = () => PATCH(post({ venueId: "venue-crown", floor: { type: "open", revision: 0 } }));
+  expect((await PATCH(post("42"))).status).toBe(400);
+  expect((await PATCH(post({ venueId: "venue-crown", floor: { type: "withdraw", requester: ALICE } }))).status).toBe(400);
+  expect((await toggle()).status).toBe(403);
+  state.caller = OPERATOR;
+  expect((await toggle()).status).toBe(200);
+  expect((await toggle()).status).toBe(409);
+  state.caller = ALICE;
+  expect((await POST(post(request()))).status).toBe(201);
+  const guest = async () => (await GET(read("venue-crown&guest=1"))).json();
+  const mine = await guest();
+  expect(mine).toMatchObject({ open: true, requests: [{ outcome: null, partySize: 8 }] });
+  expect(JSON.stringify(mine)).not.toContain(SAM_CONTACT);
+  const id = mine.requests[0].id;
+  const cancel = () => PATCH(post({ venueId: "venue-crown", withdraw: id }));
+  const { venueAreasStore } = await import("@/lib/venueAreasStore");
+  const area = await venueAreasStore().add("venue-crown", "Dining room", 8);
+  state.caller = OPERATOR;
+  const wait = () => PATCH(post({ venueId: "venue-crown", id, from: null, to: "waitlisted" }));
+  expect((await wait()).status).toBe(200);
+  const confirm = () => PATCH(post({ venueId: "venue-crown", floor: { type: "confirm", id, areaId: area!.id, from: "waitlisted" } }));
+  expect((await confirm()).status).toBe(200);
+  expect((await confirm()).status).toBe(409);
+  state.caller = ALICE;
+  const reply = await guest();
+  expect(reply).toMatchObject({ requests: [{ outcome: "accepted", confirmed: true }] });
+  expect(JSON.stringify(reply)).not.toContain(area!.id);
+  state.caller = STRANGER;
+  expect(await guest()).toEqual({ open: true, requests: [] });
+  expect((await cancel()).status).toBe(409);
+  state.caller = ALICE;
+  expect((await cancel()).status).toBe(200);
+  expect(await guest()).toMatchObject({ requests: [{ outcome: "cancelled" }] });
 });

@@ -4,14 +4,9 @@
 // lib/tableRequestsStore.ts, the delivery is lib/tableRequestDelivery.server.ts
 // and the one route is app/api/table-requests/route.ts.
 //
-// A TABLE REQUEST IS A MESSAGE TO A PUB, NEVER A BOOKING. PUBMAXX takes no
-// booking and charges nothing: no fee, no deposit, no card. A fee per seated
-// group is a later decision under ADR 0011, and nothing here is built for it.
-// The pub replies to the person directly, through the contact the person chose.
-//
-// A pub may note which of its own areas it keeps for a request it said yes to
-// (lib/tableHolds.ts). That note is the pub's. The guest is told nothing by it
-// and it promises them nothing.
+// Sending is a message, never a confirmation. The pub confirms a request
+// by assigning seats. The guest can read the reply, never the private floor.
+// No fee, deposit or payment is taken.
 //
 // IT CHANGES NOTHING ELSE. A request is never read by what ranks, colours,
 // bands or orders a venue.
@@ -44,17 +39,18 @@ export const TABLE_REQUEST_DELIVERIES = ["resolving", "pending", "emailed", "not
 export type TableRequestDelivery = (typeof TABLE_REQUEST_DELIVERIES)[number];
 
 /** What the pub did with the request, then whether the group came. Null means no answer yet. */
-export const TABLE_REQUEST_OUTCOMES = ["accepted", "declined", "came", "missed"] as const;
+export const TABLE_REQUEST_OUTCOMES = ["accepted", "declined", "came", "missed", "waitlisted", "cancelled"] as const;
 export type TableRequestOutcome = (typeof TABLE_REQUEST_OUTCOMES)[number];
 
-/** The same rule as `answer_table_request` (0326): nobody has come before the day, or after a no. */
+/** The same rule as `answer_table_request` (0349): nobody has come before the day, or after a no. */
 export function canAnswerTableRequest(
   from: TableRequestOutcome | null,
   to: TableRequestOutcome,
   requestedDay: string,
   today: string,
 ): boolean {
-  return to === "accepted" || to === "declined" || (from !== "declined" && requestedDay <= today);
+  if (from === "cancelled") return false;
+  return to === "accepted" || to === "declined" || to === "waitlisted" || to === "cancelled" || (from !== "declined" && requestedDay <= today);
 }
 
 export type TableRequestDeliveryState = { revision: number } & (
@@ -195,14 +191,14 @@ export function tableRequestKey(value: unknown): string | null {
   return typeof value === "string" && /^[A-Za-z0-9-]{16,128}$/.test(value) ? value : null;
 }
 
-/** Off until a pub has joined to answer requests. Off, every door says "coming soon" and the route sends nothing. */
-export const TABLE_REQUESTS_LIVE: boolean = false;
-export const TABLE_REQUEST_ACTION_LABEL = TABLE_REQUESTS_LIVE ? "Ask for a table" : "Tables coming soon";
+/** Every pub starts closed. The server checks the verified operator and opt-in again before delivery. */
+export const TABLE_REQUESTS_LIVE: boolean = true;
+export const TABLE_REQUEST_ACTION_LABEL = "Tables";
 export const TABLE_REQUEST_SEND_LABEL = "Send request";
 export const TABLE_REQUEST_FREE_LINE =
-  "For a crew of 6 to 20. Free. PUBMAXX takes no booking and no payment, and the pub replies to you.";
+  "For 6 to 20 people. Wait for the pub to confirm your table.";
 export const TABLE_REQUEST_SENT_LINE =
-  "Sent to the pub. They reply to you, not to us. A reply is not promised.";
+  "Sent to the pub. Your table is not confirmed yet. Open Tables here to check or cancel.";
 export const TABLE_REQUEST_NOT_SENT_LINE = "PUBMAXX did not send this.";
 export const TABLE_REQUEST_OPERATOR_HEADING = "Table requests";
 

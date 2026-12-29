@@ -9,7 +9,7 @@
 // reply to, so browser roles hold no grant at all (0219), and the operator
 // read returns `OperatorTableRequest`, which never carries the account id.
 //
-// It is never a booking and never a payment, and nothing that ranks, colours,
+// Sending takes no payment and reserves no seats. Nothing that ranks, colours,
 // bands or orders a venue may import it.
 //
 // A HARD durable write failure THROWS.
@@ -32,7 +32,8 @@ import {
   type TableRequestOutcome,
 } from "@/lib/tableRequests";
 import { londonDayKey } from "@/lib/londonHour";
-import { earliestHoldDay, keepsArea } from "@/lib/tableHolds";
+import { floorFor, resetFloors, fitsArea } from "@/lib/tableServiceStore";
+import { earliestHoldDay, keepsArea, tableHold } from "@/lib/tableHolds";
 import {
   admin,
   createDualBackendStore,
@@ -40,7 +41,7 @@ import {
   whereVenueIdIn,
 } from "@/lib/storeBackend";
 import { storedVenueIds } from "@/lib/venueAliases";
-import { memoryAreaVenue } from "@/lib/venueAreasStore";
+import { memoryAreaSeats, memoryAreaVenue } from "@/lib/venueAreasStore";
 
 const TABLE = "table_requests";
 const STORE_TAG = "table-requests";
@@ -90,6 +91,7 @@ function byNewest(left: TableRequest, right: TableRequest): number {
 
 // ── Memory ───────────────────────────────────────────────────────────────────
 const byId = new Map<string, TableRequest>();
+export const tableFloor = floorFor(byId);
 
 function currentArea(request: TableRequest): string | null {
   return request.areaId && memoryAreaVenue(request.areaId) ? request.areaId : null;
@@ -143,7 +145,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
     if (!(await storedVenueIds(venueId)).includes(held.venueId)) return null;
     if (!canAnswerTableRequest(from, to, held.date, londonDayKey(now))) return null;
     if (byId.get(id) !== held) return null;
-    const updated = { ...held, areaId: currentArea(held), outcome: to };
+    const updated = { ...held, areaId: keepsArea(to) ? currentArea(held) : null, outcome: to };
     byId.set(id, updated);
     return { ...updated };
   },
@@ -154,6 +156,10 @@ export const memoryTableRequestsStore: TableRequestsStore = {
     if (!held || held.delivery !== "emailed" || !keepsArea(held.outcome) || areaId === from) return null;
     if (!venues.includes(held.venueId) || currentArea(held) !== from) return null;
     if (areaId !== null && !venues.includes(memoryAreaVenue(areaId) ?? "")) return null;
+    if (areaId && memoryAreaSeats(areaId) !== null) {
+      const stay = tableHold(held.date, held.time, false);
+      if (!stay || !fitsArea(byId, areaId, held.partySize, stay.from, stay.until, id)) return null;
+    }
     const updated = { ...held, areaId };
     byId.set(id, updated);
     return { ...updated };
@@ -166,7 +172,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
       .filter((request) => venueIds.includes(request.venueId) && request.delivery === "emailed")
       .sort(byNewest)
       .filter((row, index) => index < MAX_TABLE_REQUEST_ROWS
-        || (row.date >= since && (row.outcome === null || (currentArea(row) && keepsArea(row.outcome)))))
+        || (row.date >= since && (row.outcome === null || row.outcome === "waitlisted" || (currentArea(row) && keepsArea(row.outcome)))))
       .map((request) => ({ ...request, areaId: currentArea(request) }));
     return { status: "ready", requests };
   },
@@ -404,7 +410,7 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
           // A request the pub has not answered and a table it keeps an area for stay on the list behind any
           // number of newer requests. Before 0339 there is no area column to query and no hold to miss.
           const [waiting, held] = await Promise.all([
-            emailed().is("outcome", null).gte("requested_date", since).limit(MAX_WAITING_ROWS + 1),
+            emailed().or("outcome.is.null,outcome.eq.waitlisted").gte("requested_date", since).limit(MAX_WAITING_ROWS + 1),
             "area_id" in rows[0]!
               ? emailed().not("area_id", "is", null).in("outcome", ["accepted", "came"]).gte("requested_date", since).limit(MAX_TABLE_REQUEST_ROWS + 1)
               : { data: [], error: null },
@@ -466,4 +472,5 @@ export const tableRequestsStore = createDualBackendStore(
 /** Test-only: clear the in-memory requests and the deduped warnings between cases. */
 export function __resetTableRequests(): void {
   byId.clear();
+  resetFloors();
 }

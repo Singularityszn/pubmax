@@ -66,7 +66,12 @@ Following a calendar lasts until unfollow, account removal or cleanup of the las
 | Set an area free, held or full | Own pub, by route, from the state and revision seen | Denied | Sign-in required | `set_venue_area_state` only |
 | Read tonight's Plans with a stop at a pub | Own pub: a head count, a start time and the stop number | Denied | Sign-in required | Allowed |
 | Keep an area for a table request, or let it go | Own pub, by route, on a request it expects and from the area seen | Denied | Sign-in required | `hold_table_request` |
+| Read whether a pub accepts requests | Yes | Yes | Yes | `table_service` and verified claim |
+| Read or cancel a guest request | Own guest request only | Own guest request only | Denied | Session-bound requester |
+| Accept requests, confirm a table, or seat a walk-in | Own pub, by route | Denied | Sign-in required | `table_service` only |
 | Read or write `venue_areas` directly | Denied | Denied | Denied | Select and delete |
+
+Migration 0349 keeps opt-ins and walk-ins private. The public response includes only whether the pub takes requests. Signed-in guests also see their own replies without contact details. Only the verified operator can see the queue or turn requests on.
 
 Migration 0336 gives browser roles no grant on `venue_areas` or its two functions. An account with a claim nobody has approved is any other account. The Plan read carries no name, handle, Plan id, link or other stop. `helpers/venueAreaPermissionCases.ts` extends the effective matrix at the route and database doors. `venueAreasMigrationEffective.test.ts` checks the transition, the races, the limit and the rollback. Migration 0339 adds the area a pub keeps for a table request. Browser roles hold no grant on `hold_table_request`, and `tableRequestsMigrationEffective.test.ts` checks its rule, its race and its rollback.
 

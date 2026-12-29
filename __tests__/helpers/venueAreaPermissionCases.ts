@@ -61,6 +61,9 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
         expect(truth(`select has_table_privilege('${role}','public.venue_areas','SELECT,INSERT,UPDATE,DELETE')::text`)).toBe("false");
         for (const statement of [
           "select count(*) from public.venue_areas",
+          "select count(*) from pubmax_private.table_service",
+          "select count(*) from pubmax_private.walk_ins",
+          `select public.table_service(array['${PUB}'],'{"type":"read"}')`,
           `select count(*) from public.add_venue_area('${PUB}', array['${PUB}'], 'Mine', null)`,
           `select count(*) from public.set_venue_area_state(gen_random_uuid(), array['${PUB}'], 'free', 0, 'full')`,
         ]) {
@@ -183,6 +186,28 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
         select '${CAROL}', '${PUB}', 'Zed, answered', 6, '${today}', '18:00', 'email', 'zed@example.test', 'emailed', now(), 'declined', now()
         from generate_series(1, 60)`);
       expect(await listed(WAITING_TABLE)).toMatchObject({ name: "Zed, waiting", outcome: null });
+    });
+
+    it("keeps the waiting list with the operator and a withdrawal with the account that asked", async () => {
+      const { GET, PATCH } = await import("@/app/api/table-requests/route");
+      const act = (bearer: string | undefined, body: object) =>
+        PATCH(request("/api/table-requests", { bearer, method: "PATCH", body: { venueId: PUB, ...body } }));
+      const guest = async (bearer?: string) =>
+        (await GET(request(`/api/table-requests?venueId=${PUB}&guest=1`, { bearer }))).json();
+      const id = randomUUID();
+      const join = { floor: { type: "join", id, size: 3 } };
+      for (const bearer of strangers) expect((await act(bearer, join)).status).toBe(refused(bearer));
+      expect((await act(actors.BEARER_ALICE, join)).status).toBe(200);
+      expect(await guest()).toEqual({ open: false, requests: [] });
+      expect(await guest(actors.BEARER_BOB)).toEqual({ open: false, requests: [] });
+      const mine = await guest(actors.BEARER_CAROL);
+      expect(mine.requests).toContainEqual(expect.objectContaining({ id: WAITING_TABLE, outcome: null }));
+      expect(JSON.stringify(mine)).not.toMatch(/Zed|example.test|joinedAt|areaId|requester/i);
+      const cancel = { withdraw: WAITING_TABLE };
+      expect((await act(actors.BEARER_BOB, cancel)).status).toBe(409);
+      expect((await act(actors.BEARER_CAROL, cancel)).status).toBe(200);
+      expect((await act(actors.BEARER_ALICE, { floor: { type: "leave", id, areaId: null } })).status).toBe(200);
+      truth(`delete from pubmax_private.walk_ins where id='${id}'`);
     });
 
     it("requires an independent operator and rechecks the table on guest and host reloads", async () => {

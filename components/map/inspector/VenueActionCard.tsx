@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useEffectEvent, useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { GlassWater, Megaphone, MoreHorizontal, Users } from "lucide-react";
 
@@ -12,6 +12,8 @@ import { useSheetFooterSlot } from "@/components/mobile/sheetFooterContext";
 import LastOrdersBellSlot from "@/components/wild/LastOrdersBellSlot";
 import type { ContributionGateStatus } from "@/lib/contributionGateStatus";
 import { readProviderAccountRevision, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
+import type { GuestTables } from "@/lib/tableService";
+import { authedFetch } from "@/lib/authedFetch";
 import { TABLE_REQUEST_ACTION_LABEL, TABLE_REQUESTS_LIVE } from "@/lib/tableRequests";
 import { consumeTableRequestIntent } from "@/lib/tableRequestIntent";
 import { venueTableRequestUrl } from "@/lib/venueMapUrl";
@@ -60,7 +62,7 @@ export default function VenueActionCard({
   const { configured, loading, user, handle } = useAuth();
   const accountRevision = useSyncExternalStore(subscribeProviderIdentityRevision, readProviderAccountRevision, () => 0);
   const pub = isPubVenue(venue);
-  const tableGated = TABLE_REQUESTS_LIVE && configured;
+  const checkTables = TABLE_REQUESTS_LIVE && configured;
   const search = useSearchParams();
   // Map-owned history retains Next's marker, so router search can lag the address bar.
   const arrivalSearch = useSyncExternalStore(subscribeArrivalSearch, readArrivalSearch, () => search?.toString() ?? "");
@@ -68,7 +70,8 @@ export default function VenueActionCard({
   // request or an open gate across.
   const [tableVenueId, setTableVenueId] = useState<string | null>(null);
   const [initialPartySize, setInitialPartySize] = useState<number | undefined>();
-  const [gate, setGate] = useState<{ venueId: string; status: ContributionGateStatus } | null>(null);
+  const [tables, setTables] = useState<{ key: string; result: GuestTables | null } | null>(null);
+  const [newRequest, setNewRequest] = useState(false);
   const [summonVenueId, setSummonVenueId] = useState<string | null>(null);
   const [openMoreVenueId, setOpenMoreVenueId] = useState<string | null>(null);
   const moreActionsId = useId();
@@ -76,21 +79,17 @@ export default function VenueActionCard({
   const summonOpen = summonVenueId === venue.id;
   const moreActionsOpen = openMoreVenueId === venue.id;
   const arrivalTime = pub ? summonTimeFromSearch(arrivalSearch, venue.id) : null;
-  const gateStatus = gate?.venueId === venue.id ? gate.status : null;
+  const userId = user?.id;
+  const tableKey = `${venue.id}:${accountRevision}:${userId ?? ""}`;
+  const result = tables?.key === tableKey ? tables.result : undefined;
+  const showForm = result?.open && (!result.requests.length || newRequest);
+  const gateStatus: ContributionGateStatus | null = !tableOpen || !showForm || loading ? null
+    : !user ? "sign_in_required" : !handle ? "onboarding_required" : null;
 
-  // When requests are live, a tap can open the form while sign-in resolves.
-  // The route checks the session and handle before sending.
-  function askForTable(partySize?: number): void {
+  function askForTable(partySize?: number) {
     setInitialPartySize(partySize);
-    if (tableGated && !loading && !user) {
-      setGate({ venueId: venue.id, status: "sign_in_required" });
-      return;
-    }
-    if (tableGated && !loading && user && !handle) {
-      setGate({ venueId: venue.id, status: "onboarding_required" });
-      return;
-    }
-    setGate(null);
+    setNewRequest(false);
+    setTables(null);
     setTableVenueId(venue.id);
   }
 
@@ -103,39 +102,48 @@ export default function VenueActionCard({
     );
   }
 
-  // A signed-out reader who declines the gate has declined the ask: the
-  // address stops carrying it, or the next visit reopens the gate.
-  function closeGate(): void {
+  function closeGate() {
     const intent = consumeTableRequestIntent(window.location.search, venue.id, pub);
     if (intent) clearTableAsk(intent.search);
-    setGate(null);
+    setTableVenueId(null);
   }
 
-  // Sign-in can leave the page, so the gate needs the URL for the return.
-  // Consume ungated links immediately so a later auth update cannot reopen the dialog.
-  const openTableArrival = useEffectEvent((partySize: number, consumedSearch: string) => {
-    if (tableGated && (!user || !handle)) {
-      askForTable(partySize);
-      return;
-    }
-    clearTableAsk(consumedSearch);
-    askForTable(partySize);
-  });
   useEffect(() => {
-    if (tableGated && loading) return;
     let active = true;
     queueMicrotask(() => {
       if (!active) return;
       const intent = consumeTableRequestIntent(window.location.search, venue.id, pub);
       if (!intent) return;
-      if (intent.partySize === null) {
-        clearTableAsk(intent.search);
-        return;
+      if (intent.partySize === null) clearTableAsk(intent.search);
+      else {
+        setInitialPartySize(intent.partySize);
+        setNewRequest(false);
+        setTables(null);
+        setTableVenueId(venue.id);
       }
-      openTableArrival(intent.partySize, intent.search);
     });
     return () => { active = false; };
-  }, [venue.id, pub, tableGated, loading, user?.id, handle]);
+  }, [venue.id, pub]);
+
+  // Check only on demand. A closed pub never asks anyone to sign in.
+  useEffect(() => {
+    if (!tableOpen) return;
+    const controller = new AbortController();
+    const accept = (data: GuestTables | null) => {
+      if (controller.signal.aborted) return;
+      const intent = consumeTableRequestIntent(window.location.search, venue.id, pub);
+      if (intent && (!data?.open || (userId && handle))) clearTableAsk(intent.search);
+      setTables({ key: tableKey, result: data });
+    };
+    if (!checkTables) queueMicrotask(() => accept({ open: false, requests: [] }));
+    else if (!loading) {
+      void authedFetch(`/api/table-requests?guest=1&venueId=${encodeURIComponent(venue.id)}`,
+        { signal: controller.signal }, { requiresIdentity: Boolean(userId) })
+        .then(async response => response.ok ? await response.json() as GuestTables : null)
+        .then(accept, () => accept(null));
+    }
+    return () => controller.abort();
+  }, [tableOpen, checkTables, tableKey, loading, userId, handle, venue.id, pub]);
 
   const card = (
     <div
@@ -232,16 +240,16 @@ export default function VenueActionCard({
           </span>
         ) : null}
       </div>
-      {tableOpen && !TABLE_REQUESTS_LIVE ? (
-        <TableSoonDialog key={venue.id} venue={venue} onClose={() => setTableVenueId(null)} />
+      {tableOpen && !showForm ? (
+        <TableSoonDialog key={tableKey} venue={venue} onClose={closeGate} data={result} onRequest={() => setNewRequest(true)} />
       ) : null}
-      {tableOpen && TABLE_REQUESTS_LIVE ? (
+      {tableOpen && showForm && !gateStatus && !loading ? (
         <TableRequestDialog
-          key={venue.id}
+          key={tableKey}
           venue={venue}
           initialPartySize={initialPartySize}
           source={initialPartySize === undefined ? "sheet" : "pal"}
-          onClose={() => setTableVenueId(null)}
+          onClose={closeGate}
         />
       ) : null}
       {summonOpen ? (

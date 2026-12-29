@@ -3,6 +3,7 @@
 //   POST delivery and retry contract:
 //   docs/rules/lib-shared-seams-stores-http-freshness-brand.md
 //   #a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent
+//   GET ?venueId=<id>&guest=1 -> opening status and the caller’s own replies
 //   GET  ?venueId=<id>
 //        -> 200 { status, requests, brief }      the pub's verified operator alone
 //   PATCH { venueId, id, from, to }
@@ -16,8 +17,7 @@
 // the account's hourly budget fails CLOSED, and one pub has a budget of its
 // own.
 //
-// WHAT IT NEVER DOES. It never charges anything and takes no booking: a fee per seated group is a later decision under ADR 0011 and
-// nothing here is built for it. It never echoes a contact: the answer names an
+// Sending a request takes no money and reserves no seats. It never echoes a contact: the answer names an
 // outcome and nothing else, so neither the operator's address nor the
 // person's own contact comes back. And it changes no rank, pin colour, price
 // band or order.
@@ -41,7 +41,10 @@ import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { deliverTableRequest } from "@/lib/tableRequestDelivery.server";
 import { TABLE_REQUEST_OUTCOMES, TABLE_REQUESTS_LIVE, tableRequestKey, toOperatorTableRequest, validateTableRequest } from "@/lib/tableRequests";
-import { tableRequestsStore } from "@/lib/tableRequestsStore";
+import { readFloorChange, type GuestTable } from "@/lib/tableService";
+import { venueAreasStore } from "@/lib/venueAreasStore";
+import { storedVenueIds } from "@/lib/venueAliases";
+import { tableFloor, tableRequestsStore } from "@/lib/tableRequestsStore";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { comparisonPubs, isBusinessVenue } from "@/lib/comparisonPubs.server";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
@@ -163,6 +166,11 @@ export async function POST(request: Request): Promise<Response> {
   const pub = await requestedPub(validation.fields.venueId);
   if (!pub.ok) return pub.response;
 
+  try {
+    if (!(await tableFloor.read(pub.venueId))?.open) return jsonNoStore({ outcome: "not_sent" });
+  } catch {
+    return tableUnavailable();
+  }
   const venueKey = `table-request-venue:${pub.venueId}`;
   if (await isLimited(venueKey, venueKey, VENUE_HOURLY_LIMIT, HOUR_MS)) return rateLimited();
 
@@ -203,7 +211,41 @@ async function operatedPub(accountId: string, rawVenue: string): ReturnType<type
   };
 }
 
+function tableUnavailable() {
+  return publicApiError("We could not check the tables. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+}
+
+async function forGuest(request: Request, rawVenue: string) {
+  const key = `table-guest:${hashIp(clientIp(request))}`;
+  if (await isLimited(key, key, READ_LIMIT, READ_WINDOW_MS, { read: true })) return rateLimited();
+  if (!rawVenue || rawVenue.length > VENUE_ID_MAX) return publicApiError("Ask for a pub.", "INVALID_REQUEST", 400);
+  const pub = await requestedPub(rawVenue);
+  if (!pub.ok) return pub.response;
+  try {
+    const identity = await callerAuthIdentity(request);
+    const [floor, ids, mine] = await Promise.all([
+      tableFloor.read(pub.venueId),
+      storedVenueIds(pub.venueId),
+      identity ? tableRequestsStore().listForRequester(identity.id) : null,
+    ]);
+    if (mine?.status === "degraded") return tableUnavailable();
+    const open = Boolean(TABLE_REQUESTS_LIVE && floor?.open && (await venueOperatorsStore().verifiedOperatorAccountIds(pub.venueId)).length);
+    const today = londonDayKey(Date.now() - 3 * 60 * 60 * 1000);
+    const visible = (mine?.requests ?? []).filter(row => row.delivery === "emailed" && ids.includes(row.venueId) && row.date >= today);
+    const areas = visible.some(row => row.areaId && row.outcome === "accepted") ? (await venueAreasStore().list(pub.venueId)).areas : [];
+    const requests = visible.map(({ id, date, time, partySize, outcome, areaId }): GuestTable => ({
+      id, date, time, partySize, outcome,
+      confirmed: outcome === "accepted" && areas.some(area => area.id === areaId && (area.seats ?? 0) >= partySize),
+    }));
+    return jsonNoStore({ open, requests });
+  } catch {
+    return tableUnavailable();
+  }
+}
+
 export async function GET(request: Request): Promise<Response> {
+  const query = new URL(request.url).searchParams;
+  if (query.get("guest") === "1") return forGuest(request, query.get("venueId")?.trim() ?? "");
   const identity = await callerAuthIdentity(request);
   if (!identity) {
     return publicApiError("Sign in to see your pub's table requests.", "UNAUTHENTICATED", 401);
@@ -218,10 +260,11 @@ export async function GET(request: Request): Promise<Response> {
   const pub = await operatedPub(identity.id, rawVenue);
   if (!pub.ok) return pub.response;
 
-  const [read, visits, published] = await Promise.all([
+  const [read, visits, published, floor] = await Promise.all([
     tableRequestsStore().listEmailedForVenue(pub.venueId),
     visitReportsStore().readForVenue(pub.venueId).catch(() => null),
     operatorProposalsStore().listAcceptedForVenue(pub.venueId, londonDayKey(Date.now() - 86_400_000)).catch(() => null),
+    tableFloor.read(pub.venueId).catch(() => null),
   ]);
   if (!published && read.requests.some(row => row.areaId !== undefined)) {
     return jsonNoStore({ status: "degraded", requests: [], brief: null });
@@ -234,7 +277,7 @@ export async function GET(request: Request): Promise<Response> {
     visits?.status === "ready" ? visits.reports : null,
     Date.now(),
   );
-  return jsonNoStore({ status: read.status, requests, brief });
+  return jsonNoStore({ status: read.status, requests, brief, floor });
 }
 
 export async function PATCH(request: Request): Promise<Response> {
@@ -245,11 +288,32 @@ export async function PATCH(request: Request): Promise<Response> {
 
   let body: Record<string, unknown>;
   try {
-    body = (await boundedJson(request, JSON_BODY_MAX_BYTES) ?? {}) as Record<string, unknown>;
+    const parsed = await boundedJson(request, JSON_BODY_MAX_BYTES);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
+    }
+    body = parsed as Record<string, unknown>;
   } catch {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
   const { venueId, id } = body;
+  if ("withdraw" in body || "floor" in body) {
+    if (typeof venueId !== "string" || !venueId || venueId.length > VENUE_ID_MAX) return publicApiError("Ask for a pub.", "INVALID_REQUEST", 400);
+    const withdrawing = "withdraw" in body;
+    const action = withdrawing
+      ? typeof body.withdraw === "string" && REQUEST_ID.test(body.withdraw)
+        ? { type: "withdraw" as const, id: body.withdraw, requester: identity.id } : null
+      : readFloorChange(body.floor);
+    if (!action) return publicApiError("Check the table details.", "INVALID_REQUEST", 400);
+    const pub = withdrawing ? await requestedPub(venueId) : await operatedPub(identity.id, venueId);
+    if (!pub.ok) return pub.response;
+    try {
+      return await tableFloor.change(pub.venueId, action) ? jsonNoStore({ saved: true })
+        : publicApiError("Check the latest request and the seats available.", "TABLE_REQUEST_CHANGED", 409);
+    } catch {
+      return tableUnavailable();
+    }
+  }
   const to = TABLE_REQUEST_OUTCOMES.find((outcome) => outcome === body.to);
   const from = body.from === null ? null : TABLE_REQUEST_OUTCOMES.find((outcome) => outcome === body.from);
   if (typeof venueId !== "string" || !venueId || venueId.length > VENUE_ID_MAX || typeof id !== "string" || !REQUEST_ID.test(id) || !to || from === undefined) {

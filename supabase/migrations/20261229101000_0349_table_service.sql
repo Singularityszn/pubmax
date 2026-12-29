@@ -1,0 +1,189 @@
+-- The waiting list holds a party size and a ticket, never a guest's details.
+begin;
+
+create table pubmax_private.table_service (
+  venue_id text primary key,
+  taking_requests boolean not null default false,
+  revision integer not null default 0 check (revision>=0)
+);
+create table pubmax_private.walk_ins (
+  id uuid primary key,
+  venue_id text not null,
+  seats integer not null check (seats between 1 and 20),
+  joined_at timestamptz not null default now(),
+  area_id uuid,
+  seated_at timestamptz,
+  closed_at timestamptz,
+  check ((area_id is null) = (seated_at is null))
+);
+create index walk_ins_venue on pubmax_private.walk_ins (venue_id,joined_at);
+create index walk_ins_area on pubmax_private.walk_ins (area_id,seated_at) where closed_at is null;
+alter table pubmax_private.table_service enable row level security;
+alter table pubmax_private.walk_ins enable row level security;
+revoke all on pubmax_private.table_service, pubmax_private.walk_ins from public,anon,authenticated,service_role;
+
+alter table public.table_requests drop constraint table_requests_outcome_check,
+  add constraint table_requests_outcome_check check (outcome in ('accepted','declined','came','missed','waitlisted','cancelled'));
+
+create or replace function public.answer_table_request(
+  p_id uuid, p_venue_ids text[], p_from text, p_to text
+) returns setof public.table_requests
+language sql security definer set search_path = '' as $$
+  update public.table_requests
+  set outcome = p_to, outcome_at = now(),
+    area_id = case when p_to in ('accepted','came') then area_id else null end
+  where id = p_id and venue_id = any (p_venue_ids) and delivery = 'emailed'
+    and outcome is not distinct from p_from and outcome is distinct from 'cancelled'
+    and (p_to in ('accepted','declined','waitlisted','cancelled')
+      or (p_to in ('came','missed') and outcome is distinct from 'declined'
+        and requested_date <= (now() at time zone 'Europe/London')::date))
+  returning *;
+$$;
+
+-- The same peak occupancy calculation serves walk-ins, ordinary groups and hosted outings.
+create or replace function pubmax_private.outing_table_free(p_area uuid,p_start timestamptz,p_end timestamptz,
+  p_venues text[],p_except uuid,p_ordinary uuid default null)
+returns integer language sql stable set search_path = '' as $$
+  with stays as (
+    select d.starts_at as arrival,to_timestamp((d.info->>'end')::double precision/1000) as departure,d.table_size as seats
+      from pubmax_private.outing_dates d where d.table_area=p_area and d.table_id is distinct from p_except
+        and d.starts_at < p_end and (d.table_status='accepted' or d.table_status='held' and d.starts_at>now())
+    union all
+    select t.arrival,pubmax_private.ordinary_table_end(t.arrival,p_venues),r.party_size
+      from public.table_requests r
+      cross join lateral (select (r.requested_date+r.requested_time) at time zone 'Europe/London' as arrival) t
+      where r.area_id=p_area and r.id is distinct from p_ordinary and r.outcome in ('accepted','came')
+        and t.arrival < p_end and t.arrival > p_start - interval '3 hours'
+    union all
+    select w.seated_at,w.seated_at+interval '2 hours',w.seats from pubmax_private.walk_ins w
+      where w.area_id=p_area and w.closed_at is null and w.seated_at<p_end and w.seated_at>p_start-interval '2 hours'
+  ), remaining as (
+    select greatest(arrival,p_start,now()) as arrival,departure,seats from stays where departure>greatest(p_start,now())
+  ), changes as (
+    select arrival as at_time,seats from remaining
+    union all select departure,-seats from remaining
+  ), occupancy as (select sum(seats) over (order by at_time) as occupied from changes)
+  select coalesce((select greatest(0,a.seats-coalesce((select max(occupied) from occupancy),0))::integer
+    from public.venue_areas a where a.id=p_area and a.venue_id=any(p_venues) and a.state='free' and a.seats is not null),0)
+$$;
+
+-- Existing hold/reassign calls also have to use the same lock as hosted groups.
+create function pubmax_private.check_table_capacity() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  a public.venue_areas;
+  arrival timestamptz;
+  venues text[];
+begin
+  if new.area_id is null or new.outcome is null or new.outcome not in ('accepted','came') then return new; end if;
+  if tg_op='UPDATE' and old.area_id=new.area_id and old.outcome in ('accepted','came')
+    and (old.party_size,old.requested_date,old.requested_time)=(new.party_size,new.requested_date,new.requested_time)
+    then return new; end if;
+  select * into a from public.venue_areas where id=new.area_id for update;
+  if not found then return null; end if;
+  -- Older private notes on areas with no seat count are not reservations.
+  if a.seats is null then return new; end if;
+  venues:=array[new.venue_id,a.venue_id];
+  arrival:=(new.requested_date+new.requested_time) at time zone 'Europe/London';
+  if pubmax_private.outing_table_free(a.id,arrival,pubmax_private.ordinary_table_end(arrival,venues),venues,null,new.id)<new.party_size
+    then return null; end if;
+  return new;
+end $$;
+create trigger check_table_capacity before insert or update on public.table_requests
+  for each row execute function pubmax_private.check_table_capacity();
+
+create function pubmax_private.keep_occupied_area() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if exists(select from pubmax_private.walk_ins where area_id=old.id and closed_at is null and seated_at>now()-interval '2 hours')
+    or exists(select from public.table_requests where area_id=old.id and outcome in ('accepted','came')
+      and pubmax_private.ordinary_table_end((requested_date+requested_time) at time zone 'Europe/London',array[venue_id,old.venue_id])>now())
+    or exists(select from pubmax_private.outing_dates d where d.table_area=old.id and (d.info->>'end')::bigint>extract(epoch from now())*1000
+      and (d.table_status='accepted' or d.table_status='held' and d.starts_at>now())) then return null; end if;
+  return old;
+end $$;
+create trigger keep_occupied_area before delete on public.venue_areas
+  for each row execute function pubmax_private.keep_occupied_area();
+
+create function public.table_service(p_venues text[],p_data jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  venue text:=p_venues[1];
+  op text:=p_data->>'type';
+  ticket uuid:=(p_data->>'id')::uuid;
+  area uuid:=(p_data->>'areaId')::uuid;
+  party pubmax_private.walk_ins;
+  req public.table_requests;
+  arrival timestamptz;
+  departure timestamptz;
+begin
+  if venue is null then return null; end if;
+  if op='read' then
+    return jsonb_build_object(
+      'open',coalesce((select taking_requests from pubmax_private.table_service where venue_id=venue),false),
+      'revision',coalesce((select revision from pubmax_private.table_service where venue_id=venue),0),
+      'parties',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'size',seats,
+        'joinedAt',joined_at,'seatedAt',seated_at,'areaId',area_id) order by joined_at,id),'[]')
+        from pubmax_private.walk_ins where venue_id=any(p_venues) and closed_at is null and
+          ((seated_at is null and joined_at>now()-interval '4 hours') or seated_at>now()-interval '2 hours')));
+  end if;
+  if op in ('open','close') then
+    insert into pubmax_private.table_service (venue_id) values (venue) on conflict do nothing;
+    update pubmax_private.table_service set taking_requests=(op='open'),revision=revision+1
+      where venue_id=venue and revision=(p_data->>'revision')::integer and taking_requests<>(op='open');
+    return to_jsonb(found);
+  end if;
+  if op='withdraw' then
+    update public.table_requests set outcome='cancelled',outcome_at=now(),area_id=null
+      where id=ticket and venue_id=any(p_venues) and requester_user_id=(p_data->>'requester')::uuid
+        and delivery='emailed' and (outcome is null or outcome in ('accepted','waitlisted'));
+    return to_jsonb(found);
+  end if;
+  if op='confirm' then
+    select * into req from public.table_requests where id=ticket and venue_id=any(p_venues) and delivery='emailed'
+      and outcome is not distinct from p_data->>'from' and (outcome is null or outcome='waitlisted') for update;
+    if not found then return 'false'; end if;
+    arrival:=(req.requested_date+req.requested_time) at time zone 'Europe/London';
+    departure:=pubmax_private.ordinary_table_end(arrival,p_venues);
+    perform 1 from public.venue_areas where id=area and venue_id=any(p_venues) for update;
+    if not found or departure<=now() or pubmax_private.outing_table_free(area,arrival,departure,p_venues,null,req.id)<req.party_size
+      then return 'false'; end if;
+    update public.table_requests set area_id=area,outcome='accepted',outcome_at=now() where id=ticket;
+    return to_jsonb(found);
+  end if;
+  if op='join' then
+    perform pg_advisory_xact_lock(hashtextextended(venue,349));
+    delete from pubmax_private.walk_ins where venue_id=any(p_venues) and joined_at<now()-interval '1 day';
+    if exists(select from pubmax_private.walk_ins where venue_id=any(p_venues) and id=ticket and seats=(p_data->>'size')::integer)
+      then return 'true'; end if;
+    if (select count(*) from pubmax_private.walk_ins where venue_id=any(p_venues) and closed_at is null
+      and joined_at>now()-interval '6 hours')>=100 then return 'false'; end if;
+    insert into pubmax_private.walk_ins(id,venue_id,seats) values(ticket,venue,(p_data->>'size')::integer)
+      on conflict do nothing;
+    return to_jsonb(found);
+  end if;
+  select * into party from pubmax_private.walk_ins where id=ticket and venue_id=any(p_venues) and closed_at is null for update;
+  if not found then return 'false'; end if;
+  if op='leave' and party.area_id is not distinct from area then
+    update pubmax_private.walk_ins set closed_at=now() where id=ticket;
+    return 'true';
+  end if;
+  if op='seat' and party.area_id is null and party.joined_at>now()-interval '4 hours' then
+    perform 1 from public.venue_areas where id=area and venue_id=any(p_venues) for update;
+    if not found or pubmax_private.outing_table_free(area,now(),now()+interval '2 hours',p_venues,null)<party.seats then return 'false'; end if;
+    update pubmax_private.walk_ins set area_id=area,seated_at=now() where id=ticket;
+    return 'true';
+  end if;
+  return 'false';
+end $$;
+
+revoke all on function pubmax_private.check_table_capacity(),pubmax_private.keep_occupied_area(),public.table_service(text[],jsonb)
+  from public,anon,authenticated;
+grant execute on function public.table_service(text[],jsonb) to service_role;
+do $$ begin
+  if exists (select from pg_roles where rolname='posthog_reader') then
+    revoke all on pubmax_private.table_service, pubmax_private.walk_ins from posthog_reader;
+    revoke all on function public.table_service(text[],jsonb) from posthog_reader;
+  end if;
+end $$;
+commit;

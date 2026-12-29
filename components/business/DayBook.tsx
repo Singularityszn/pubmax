@@ -8,7 +8,6 @@ import { useBusinessRead, type BusinessRead } from "@/components/business/useBus
 import { Button } from "@/components/ui/button";
 import type { DayBook as Book, DayNeed, DayStock, DayTabs } from "@/lib/dayBook";
 import { formatMoneyPence } from "@/lib/formatGbp";
-import { TABLE_REQUESTS_LIVE } from "@/lib/tableRequests";
 
 import "./businessDay.css";
 
@@ -102,8 +101,7 @@ const lostParts = ({ tabs, tables, stock, nights }: Book) => [
   stock.ready || !stock.failed ? null : "your stock",
   nights.ready || !nights.failed ? null : "what is on",
 ].filter((part): part is string => part !== null);
-// Until a drinker can ask for a table, a pub with none waiting has no figure to read.
-const tablesWaiting = ({ tables }: Book) => (tables.ready && tables.waiting !== null && (TABLE_REQUESTS_LIVE || tables.waiting > 0) ? tables.waiting : null);
+const tablesWaiting = ({ tables }: Book) => (tables.ready && tables.waiting !== null && tables.waiting > 0 ? tables.waiting : null);
 const nothingNeeds = ({ today, tabs, stock, tables, needs }: Book) => needs.length === 0 && today && tabs.ready && stock.ready && tables.ready;
 /** True when the day has a figure, a line or a row to show. */
 function shows(book: Book): boolean {
