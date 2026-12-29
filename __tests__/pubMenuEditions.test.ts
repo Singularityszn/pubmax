@@ -108,3 +108,28 @@ it("preserves the Welsh menu measures and keeps assumptions out of comparison pr
     { ...lower, drinkLabel: "cointreau flavoured dessert" },
   ])).toEqual([]);
 });
+
+it("keeps the Borough High Street menu glasses separate from wine and pint comparisons", () => {
+  const id = "venue-uk-w90830735";
+  const menu = editions([id], ["2026-12-29T08:03:43.565Z"]);
+  const rows = parseUkPriceBundleRows(packUkPriceBundleRows(menu));
+  const drinks = venueDisplayMenuUpdates(rows);
+  expect(drinks).toHaveLength(70);
+  expect(authoritativeBundleRows(rows)).toEqual([]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(rows.some(listedBeerPintRow)).toBe(false);
+  expect(drinks.filter((drink) => drink.drinkName === "Panuelo Blanco, Spain")
+    .map((drink) => [drink.servingSize, drink.priceGbp])).toEqual(expect.arrayContaining([
+    ["125ml", 5], ["175ml", 6], ["250ml", 7.75], ["Bottle", 22.5],
+  ]));
+  expect(drinks).toContainEqual(expect.objectContaining({
+    drinkName: "Bottega Gold Prosecco, Italy", servingSize: "Not stated", priceGbp: 45,
+  }));
+  const glass = menu.find((row) => row.servingSize === "175ml")!;
+  expect(parseUkPriceBundleRows([
+    { ...glass, observedAt: "2026-12-30" },
+    { ...glass, venueId: lords },
+    { ...glass, menuOnly: undefined },
+  ])).toEqual([]);
+  expect(venueMenuNote(id)).toContain("no effective date");
+});

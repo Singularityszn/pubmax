@@ -8,6 +8,24 @@ function pours(category: string, size: string, names: readonly string[]): Printe
 }
 
 export const datedMenuServings: readonly [string, DatedMenu][] = [
+  ["https://stchristopherspub.co.uk/wp-content/uploads/2026/06/StChristophersPub_DrinksMenu.pdf", {
+    venue: "venue-uk-w90830735", observedAt: "2026-12-29T08:03:43.565Z",
+    measures: ["125ml", "175ml", "250ml"].flatMap((size) => pours("wine", size, [
+      "Panuelo Blanco, Spain",
+      "Reign of Terroir Chenin Blanc Swartland, South Africa",
+      "Marchesi Ervani Pinot Grigio IGT Pavia, Italy",
+      "La Campagne Chardonnay, Pays d’Oc, France",
+      "Picpoul de Pinet, Réserve Mirou, France",
+      "Spy Valley Satellite Sauvignon Blanc NZ Marlborough, New Zealand",
+      "Belvino Pinot Grigio Rosato, IGT Pavia, Italy",
+      "Wicked Lady White Zinfandel, California, USA",
+      "Panuelo Tinto, Spain",
+      "Solstice Shiraz, Italy",
+      "Casa Vista Merlot, Central Valley, Chile",
+      "Rare Vineyards Pinot Noir, Vin de France, France",
+      "Alma Mora Malbec, San Juan, Argentina",
+    ])),
+  }],
   ["https://www.the-chequers-ettington.co.uk/s/Drinks-Menu.pdf", {
     venue: "venue-uk-w218162795", observedAt: "2026-11-30T23:20:29.967Z",
     measures: [

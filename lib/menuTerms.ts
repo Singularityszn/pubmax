@@ -433,6 +433,7 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  ["venue-uk-w90830735", "St Christopher’s drinks menu has no effective date. Some drinks rotate. Check current prices and serving sizes at the bar."],
   ["venue-uk-w979332633", "Y Talbot’s August 2026 menu gives glasses in ml. Some other wine prices have no size. Check the serving at the bar."],
   ["venue-uk-w601313370", "The White Lion in Cerrigydrudion lists mixers separately. The July 2026 menu omits sizes for draught and alcohol-free beers and ciders."],
   ["venue-uk-w169291627", "Ye Three Lords’ January 2026 menu says prices can rise on event nights. Guest taps change. The 30% takeaway discount is for single cans."],
