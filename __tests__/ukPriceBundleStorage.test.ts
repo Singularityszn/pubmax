@@ -122,6 +122,26 @@ describe("UK price storage", () => {
       category: "wine", drinkLabel: "Prosecco", menuOnly: true,
     };
     const menu = [
+      {
+        ...listed, venueId: "venue-uk-w123982212", publisher: "crownmarnhull.com",
+        sourceUrl: "https://www.crownmarnhull.com/_files/ugd/48fdc7_ca86a281c95a420e978fde956f935449.pdf",
+        category: "wine", drinkLabel: "Prosecco, Lunetta Spumante - Veneto, Italy", servingSize: "200ml", priceGbp: 9, menuOnly: true,
+      },
+      {
+        ...listed, venueId: "venue-uk-w123982212", publisher: "crownmarnhull.com",
+        sourceUrl: "https://www.crownmarnhull.com/_files/ugd/48fdc7_ca86a281c95a420e978fde956f935449.pdf",
+        category: "alcohol-free", drinkLabel: "Clear Horizon 0.0%", servingSize: "Pint", priceGbp: 6.1, menuOnly: true,
+      },
+      {
+        ...listed, venueId: "venue-uk-n12699215396", publisher: "marketstreethotel.co.uk",
+        sourceUrl: "https://www.marketstreethotel.co.uk/media/nor-loft-champagne-and-drinks-menu.pdf",
+        category: "wine", drinkLabel: "Port of Leith Tawny Port, Portugal", servingSize: "50ml", priceGbp: 6.5, menuOnly: true,
+      },
+      {
+        ...listed, venueId: "venue-1hkvco4", publisher: "blueboarlondon.com",
+        sourceUrl: "https://blueboarlondon.com/app/uploads/2026/11/1BBP-Drinks-Menu-KCAL-Folder-23.11.26-D.pdf",
+        category: "alcohol-free", drinkLabel: "HEINEKEN 0.0%", servingSize: "Pint", priceGbp: 7.5, menuOnly: true,
+      },
       { ...henrys, drinkLabel: "Muscat - France", category: "wine", servingSize: "50ml", priceGbp: 5.95 },
       { ...henrys, drinkLabel: "Schweppes Tonic", category: "soft-drink", servingSize: "150ml", priceGbp: 2.95 },
       { ...henrys, drinkLabel: "Ginger Beer", category: "soft-drink", servingSize: "375ml", priceGbp: 5.25 },
