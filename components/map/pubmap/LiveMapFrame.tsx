@@ -301,7 +301,13 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
   }
 
   return (
-    <MapDeals map={model.session.liveMap} london={cityId === "london" && !ukNationalBrowse} search={arrivalSearch}>
+    <MapDeals
+      map={model.session.liveMap}
+      mapFailure={model.viewport.mapCanvasUnavailable ? { retry: retryMapCanvas }
+        : model.session.mapCanvasErrored ? { retry: null } : null}
+      london={cityId === "london" && !ukNationalBrowse}
+      search={arrivalSearch}
+    >
     <BudgetContext value={mapBudget(renderedBasePubs)}>
     <main id="main" className={app.className}>
       {app.navigation}

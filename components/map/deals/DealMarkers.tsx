@@ -3,20 +3,15 @@
 import { useEffect } from "react";
 import { Marker, type Map as PubMap } from "maplibre-gl";
 import { paintedPins } from "@/components/map/canvas/paintedPins";
-import { offerSlotKey, type OfferSlot } from "@/lib/operatorOffers";
-import { venueMapUrl } from "@/lib/venueMapUrl";
-
-export function dealHref(deal: OfferSlot) {
-  const { venueId, lat, lng } = deal.pub;
-  return `${venueMapUrl(venueId)}&at=${lat},${lng}&offer=${offerSlotKey(deal)}`;
-}
+import type { OfferSlot } from "@/lib/operatorOffers";
+import { dealHref } from "./dealHref";
 
 const POSITIONS: [number, number][] = [
   [0, 0], [0, -30], [0, 30], [-26, 0], [26, 0], [-22, -24], [22, -24], [-22, 24], [22, 24],
 ];
 
 /** Reserve space for every painted price before placing a badge, including prices at other pubs. */
-export function DealMarkers({ map, live }: { map: PubMap; live: OfferSlot[] }) {
+export default function DealMarkers({ map, live }: { map: PubMap; live: OfferSlot[] }) {
   useEffect(() => {
     const markers = new Map<string, Marker>();
     const clear = () => {

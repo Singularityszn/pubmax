@@ -17,7 +17,10 @@ export function DealsChip({ mobile = false }: { mobile?: boolean }) {
     : <Chip {...props}>Deals</Chip>;
 }
 
-export function MapDeals({ map, london, search, children }: {
+export type DealMapFailure = { retry: (() => void) | null };
+
+export function MapDeals({ map, mapFailure, london, search, children }: {
+  mapFailure: DealMapFailure | null;
   map: PubMap | null; london: boolean; search: string; children: ReactNode;
 }) {
   const [area, setArea] = useState(() => london ? mapAlertReturnArea("/map" + search) : null);
@@ -31,7 +34,8 @@ export function MapDeals({ map, london, search, children }: {
   return (
     <DealsContext value={{ show: () => setOpen(true), active }}>
       {children}
-      {open || active ? <Deals map={map} london={london} open={open} active={active} close={close} area={area} /> : null}
+      {open || active ? <Deals map={mapFailure ? null : map} mapFailure={mapFailure}
+        london={london} open={open} active={active} close={close} area={area} /> : null}
     </DealsContext>
   );
 }
