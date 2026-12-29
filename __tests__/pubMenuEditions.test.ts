@@ -231,3 +231,42 @@ it("binds ordinary measures and unlabelled port columns to their earlier menu", 
   };
   expect(authoritativeBundleRows(parseUkPriceBundleRows([mixed]))).toHaveLength(1);
 });
+
+it("shows the Clapham taps and Lant Street wine measures without adding another beer pint", () => {
+  const coach = "venue-e7wfn7";
+  const gladstone = "venue-xdrh5t";
+  const menu = editions([coach, gladstone], ["2026-12-29T09:47:45.114Z", "2026-12-29T04:13:29.561Z"]);
+  expect(menu).toHaveLength(72);
+  const rows = parseUkPriceBundleRows(packUkPriceBundleRows(menu));
+  const drinks = venueDisplayMenuUpdates(rows);
+  expect(drinks).toHaveLength(72);
+  expect(drinks.filter((drink) => drink.venueKey === coach)).toHaveLength(43);
+  const pints = authoritativeBundleRows(rows).filter(listedBeerPintRow);
+  expect(pints).toHaveLength(12);
+  expect(pints.every((row) => row.venueId === coach && row.servingSize === "Pint")).toBe(true);
+  expect(Math.min(...pints.map((row) => row.priceGbp))).toBe(5);
+  expect(pints).toContainEqual(expect.objectContaining({ drinkLabel: "Siren Memento Cask", priceGbp: 5 }));
+  expect(pints).toContainEqual(expect.objectContaining({ drinkLabel: "Amstel", priceGbp: 6.8 }));
+
+  const assumed = rows.filter((row) => row.servingSize === "Pint (assumed)");
+  expect(assumed.map((row) => row.drinkLabel).sort()).toEqual(["Corona 0.0", "Guinness 0.0", "Lucky Saint"]);
+  expect(assumed.every((row) => row.menuOnly && row.category === "alcohol-free")).toBe(true);
+  expect(namedBundleMenuUpdates(assumed)).toEqual([]);
+  for (const [venueKey, drinkName, servingSize, priceGbp, category] of [
+    [coach, "Heineken", "Bottle or can", 5, "beer"],
+    [coach, "Crafty Apple Cider", "Pint", 6.6, "other"],
+    [coach, "Wiper & True Kaleidoscope AF", "Pint", 6.5, "alcohol-free"],
+    [coach, "Côtes de Provence Rosé", "Large glass", 12.8, "wine"],
+    [gladstone, "Prosecco Portenova", "125ml", 7.5, "wine"],
+    [gladstone, "Le Pionnier Blanc", "250ml", 9.5, "wine"],
+    [gladstone, "Sangiovese Allegri", "Bottle", 26, "wine"],
+    [gladstone, "Nozeco Sparkling White", "Bottle", 30, "alcohol-free"],
+  ] as const) {
+    expect(drinks).toContainEqual(expect.objectContaining({ venueKey, drinkName, servingSize, priceGbp, category }));
+  }
+  for (const label of ["Sangiovese Allegri", "Le Pionnier Blanc"]) {
+    expect(rows.some((row) => row.drinkLabel === label && row.servingSize === "175ml")).toBe(false);
+  }
+  expect(venueMenuNote(coach)).toContain("assumed");
+  expect(venueMenuNote(gladstone)).toContain("125ml");
+});
