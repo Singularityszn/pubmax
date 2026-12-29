@@ -23,8 +23,9 @@ function editions(venues = [lords, lion, queen, surprise], readings = [
   return parseSiteHarvestLedgerText(text.split("\n").filter((line) =>
     venues.some((id) => line.includes(id))).join("\n"))
     .filter((row) => readings.includes(row.observedAt ?? ""))
-    .map(({ venueId, name, host, sourceUrl, observedAt, category, drinkLabel, servingSize, priceGbp, menuOnly }) => ({
+    .map(({ venueId, name, host, sourceUrl, observedAt, category, drinkLabel, servingSize, priceGbp, menuOnly, priceColumn }) => ({
       venueId, name, publisher: host, sourceUrl, observedAt, category, drinkLabel, servingSize, priceGbp, menuOnly,
+      ...(priceColumn === undefined ? {} : { priceColumn }),
       lane: "site-harvest", standing: "listed",
     }));
 }
@@ -132,4 +133,63 @@ it("keeps the Borough High Street menu glasses separate from wine and pint compa
     { ...glass, menuOnly: undefined },
   ])).toEqual([]);
   expect(venueMenuNote(id)).toContain("no effective date");
+});
+
+it("keeps Letheringsett's earlier menu out of pint and wine comparisons", () => {
+  const id = "venue-uk-w131345429";
+  const menu = editions([id], ["2026-12-29T09:56:34.260Z"]);
+  const rows = parseUkPriceBundleRows(packUkPriceBundleRows(menu));
+  const drinks = venueDisplayMenuUpdates(rows);
+  expect(drinks).toHaveLength(206);
+  expect(authoritativeBundleRows(rows)).toEqual([]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(rows.some(listedBeerPintRow)).toBe(false);
+  expect(drinks.filter((drink) => drink.drinkName === "Guinness")
+    .map((drink) => [drink.servingSize, drink.priceGbp])).toEqual([["Half pint", 3.3]]);
+  expect(drinks).toContainEqual(expect.objectContaining({
+    drinkName: "Guinness 0.0%", category: "alcohol-free", servingSize: "568ml", priceGbp: 6.2,
+  }));
+  expect(drinks.filter((drink) => drink.drinkName === "Ferreira Tawny NV")
+    .map((drink) => drink.priceColumn).sort()).toEqual([1, 2, 3]);
+  const pint = menu.find((row) => row.category === "beer" && row.servingSize === "Pint")!;
+  expect(parseUkPriceBundleRows([
+    { ...pint, venueId: lords },
+    { ...pint, observedAt: "2026-12-30" },
+    { ...pint, menuOnly: undefined },
+    { ...pint, drinkLabel: "Guinness" },
+  ])).toEqual([]);
+  expect(venueMenuNote(id)).toContain("created in 2025 and has no effective date");
+});
+
+// Most sizes need no special allowance. They still belong to an earlier menu.
+it("binds ordinary measures and unlabelled port columns to their earlier menu", () => {
+  const menu = editions(["venue-uk-w131345429"], ["2026-12-29T09:56:34.260Z"]);
+  const half = menu.find((row) => row.drinkLabel === "Guinness" && row.servingSize === "Half pint")!;
+  const port = menu.find((row) => row.drinkLabel === "Ferreira Tawny NV" && row.priceColumn === 1)!;
+  expect(parseUkPriceBundleRows([half, port])).toHaveLength(2);
+  const invalid = parseUkPriceBundleRows([
+    { ...half, venueId: lords }, { ...half, menuOnly: undefined },
+    { ...port, venueId: lords }, { ...port, menuOnly: undefined },
+    { ...port, priceColumn: 4 }, { ...port, drinkLabel: "House red" },
+  ]);
+  expect(invalid).toEqual([]);
+  const reread = { ...half, observedAt: "2026-12-30", menuOnly: undefined };
+  expect(parseUkPriceBundleRows([half, reread, { ...reread, menuOnly: true }, port])
+    .map((row) => row.drinkLabel)).toEqual(["Guinness", "Ferreira Tawny NV"]);
+  expect(parseUkPriceBundleRows([
+    reread,
+    { ...reread, sourceUrl: half.sourceUrl!.replace("//www.", "//") },
+    { ...reread, sourceUrl: half.sourceUrl + "?v=1#page=7" },
+    { ...reread, sourceUrl: half.sourceUrl!.replace("kings-head-drinks-menu.pdf", "%6Bings-head-drinks-menu.pdf") },
+    { ...reread, drinkLabel: "Amstel", servingSize: "Pint", sourceUrl: half.sourceUrl + " " },
+    { ...reread, sourceUrl: half.sourceUrl!.replace("www.", "").replace("drinks-", "dr%69nks-") },
+    { ...reread, sourceUrl: half.sourceUrl!.replace(".pdf", "%2E%70df") },
+    { ...port, observedAt: reread.observedAt, venueId: lords },
+  ])).toEqual([]);
+  const mixed = {
+    ...reread, venueId: "venue-uk-w218162795", name: "The Chequers Inn", publisher: "the-chequers-ettington.co.uk",
+    sourceUrl: "https://www.the-chequers-ettington.co.uk/s/Drinks-Menu.pdf", observedAt: "2026-11-30T23:20:29.967Z",
+    drinkLabel: "Butty Bach", servingSize: "pint", priceGbp: 4.6,
+  };
+  expect(authoritativeBundleRows(parseUkPriceBundleRows([mixed]))).toHaveLength(1);
 });
