@@ -1,2 +1,3 @@
-// The map shell's door to the canvas. lib/mapWarmup.ts says why it is separate.
 export { default } from "@/components/PubMapCanvas";
+export { startMapWorkersOnMapRoute } from "@/components/map/canvas/mapWorkers";
+export { warmMapEngine } from "@/lib/mapEngineWarm";

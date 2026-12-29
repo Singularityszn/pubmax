@@ -173,7 +173,7 @@ const mapCanvasWarmState: MapCanvasWarmState = { status: "idle" };
 
 // The tab bar and the map route import the same canvas through different
 // chunks. Reuse a completed import without making the map wait for a warmup.
-let warmedCanvas: typeof import("@/components/PubMapCanvas") | undefined;
+let warmedCanvas: typeof import("@/components/map/mapCanvasEntry") | undefined;
 
 export function warmedMapCanvas() {
   return warmedCanvas;
@@ -193,7 +193,7 @@ function warmMapCanvasModule(): void {
       globalThis.setTimeout(callback, 2_000);
     },
     load: async () => {
-      warmedCanvas = await import("@/components/PubMapCanvas");
+      warmedCanvas = await import("@/components/map/mapCanvasEntry");
     },
     state: mapCanvasWarmState,
   });
@@ -295,7 +295,7 @@ export function warmMapRoute<T extends string>(
 }
 
 /**
- * Arriving ON the map: warm only the MapLibre canvas module.
+ * Arriving ON the map: load the canvas from the map shell.
  *
  * The shell and PubMap share a map-only canvas loader. Turbopack builds an
  * `import()` for the modules already loaded where it is written, and this file
@@ -325,5 +325,11 @@ export function warmMapFirstPaint(load: () => Promise<unknown>): void {
 /** Convenience: first-paint warm for a known city id. */
 export function warmCityMapFirstPaint(cityId: string, load: () => Promise<unknown>): void {
   void cityId;
+  // An intent import can finish before the URL changes. Once the map mounts,
+  // start its worker and price font while the rest of PubMap downloads.
+  if (warmedCanvas && typeof window !== "undefined" && shouldWarmMapIntent(window.navigator)) {
+    warmedCanvas.startMapWorkersOnMapRoute();
+    warmedCanvas.warmMapEngine();
+  }
   warmMapFirstPaint(load);
 }
