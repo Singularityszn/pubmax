@@ -791,6 +791,11 @@ share the tests according to `scripts/ci/vitest-shard-durations.json`.
 Only an explicit single-runner decision skips all three. A missing decision
 keeps all three runners.
 
+Count the runner requests for each PR separately from elapsed time. A small
+selection uses five jobs in this workflow. These are freshness, lint and
+types, RLS, security and the final CI check. A split selection adds three
+test jobs. Queue time can change even when the selection stays the same.
+
 Code PRs exercise the permission matrix and
 session policies against disposable PostgreSQL. Changes to the database,
 its harness or its PostgreSQL tests run all the database proofs.
