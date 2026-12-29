@@ -43,6 +43,23 @@ it("keeps the dated Guinness quote on the Peterborough branch", () => {
   }));
 });
 
+it("keeps the two Tank & Paddle branches and their undated Guinness reads distinct", () => {
+  const gaps = pack("guinndex_gaps");
+  const rows = listingPackRows(pack("guinndex"), gaps);
+  for (const [venueId, slug, priceGbp, observedAt] of [
+    ["venue-uk-n259248888", "tank-and-paddle-minster", 7.8, "2026-12-28T11:47:24.700Z"],
+    ["venue-uk-n2979737106", "tank-and-paddle-bishopsgate", 7.55, "2026-12-28T11:47:15.450Z"],
+  ] as const) {
+    const branch = rows.filter((row) => row.venueId === venueId);
+    expect(branch).toEqual([expect.objectContaining({
+      sourceUrl: `https://guinndex.co.uk/pub/${slug}`, drinkLabel: "Guinness", priceGbp, observedAt,
+      priceSource: "stonegate_api", dateBasis: "read", servingSize: "Pint", originalServing: null,
+      sizeBasis: "user-default-pint", assumedPint: true,
+    })]);
+    expect(Date.parse(observedAt)).toBeLessThanOrEqual(Date.parse(gaps.readAt));
+  }
+});
+
 it("keeps the Barnsley pint and excludes conditional and nightclub prices", () => {
   const rows = listingPackRows(pack("pubexchange"), pack("pubexchange_gaps"));
   expect(rows).toContainEqual(expect.objectContaining({
