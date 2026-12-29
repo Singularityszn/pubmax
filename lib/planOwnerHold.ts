@@ -232,7 +232,10 @@ export function giveBackOwnerPlan(
     }
     // Once the owner is back, the device's half is theirs, and a tab that comes later changes nothing in it.
     const theirs = shows ?? (held?.ended ? {} : null);
+    let clearedVisitorRoute = false;
     if (local && held && !held.back && theirs) {
+      // The open form can still show a visitor's route even when no older Plan replaces it.
+      clearedVisitorRoute = !shows && PLAN_LOCAL_KEYS.some((key) => local.getItem(key) !== null);
       const values: Values = Object.fromEntries(PLAN_LOCAL_KEYS.map((key) => [key, theirs[key] ?? null]));
       commit([
         ...(readFrontRecord(local, held.front) ? [[local, frontRecord(held.front), JSON.stringify(values)]] as const : []),
@@ -251,7 +254,7 @@ export function giveBackOwnerPlan(
       const older = held.waiting.find((id) => id !== current && holds(halves, id));
       const returns = older !== undefined && openRequests === 0 && !holds(halves, current);
       const settled = held.settled && (returns || (held.back && (tabFront === current || !tabWorks)));
-      moved = turnTo(local, session, { ...held, back: true, settled }, tabFront, returns ? older : current);
+      moved = turnTo(local, session, { ...held, back: true, settled }, tabFront, returns ? older : current) || clearedVisitorRoute;
       if (!moved && openRequests === 0 && !tabHasWork(session)) {
         moved = PLAN_LOCAL_KEYS.some((key) => local.getItem(key) !== null && local.getItem(key) !== onScreen[key]);
       }

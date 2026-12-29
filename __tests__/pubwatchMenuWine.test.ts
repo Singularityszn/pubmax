@@ -4,10 +4,39 @@ import { applyDrinkPriceUpdatesToMenu } from "@/lib/drinkPriceUpdates";
 import { namedBundleMenuUpdates, venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { readHarvestOverlayPrices } from "@/lib/harvestOverlayPrices.server";
 import { isPubWatchMenuWine } from "@/lib/harvest/pubwatch";
+import { selectListedPourObservations } from "@/lib/landingNonBeerEligibility";
 import { authoritativeBundleRows, bundlePricesForCategory, parseUkPriceBundleRows, strongestBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { venueListedDrinkRows } from "@/lib/venueListedDrinks";
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
+
+it.each([
+  ["venue-1embrnu", "Cintila White", "Zibibbo 'Vitese'", "175ml", 7.2],
+  ["venue-uk-w501752233", "Merlot, Organic, Vina La Puya", "Shiraz, Pitchfork", "175ml", 7.4],
+  ["venue-uk-w350336654", "Wild Garden Chenin Blanc", "Pinot Grigio", "125ml", 8],
+] as const)("retains both names when one PubWatch row quotes two wines at %s", async (id, first, second, servingSize, priceGbp) => {
+  const { byVenue } = await ukPriceBundleRowsByVenue();
+  const matching = byVenue.get(id)?.filter((row) =>
+    row.category === "wine" && row.publisher === "PubWatch UK" &&
+    row.servingSize === servingSize && row.priceGbp === priceGbp &&
+    (row.drinkLabel === first || row.drinkLabel === second),
+  );
+  expect(matching?.map((row) => row.drinkLabel).sort()).toEqual([first, second].sort());
+});
+
+it("uses the cheapest glass when the same PubWatch reading lists another wine", async () => {
+  const { byVenue } = await ukPriceBundleRowsByVenue();
+  const wines = byVenue.get("venue-1embrnu")!.filter((row) => row.category === "wine");
+  const listed = selectListedPourObservations(wines, new Map([["venue-1embrnu", { borough: "Brent" }]]), () => true);
+  expect(listed.wine["venue-1embrnu"]).toMatchObject({
+    drink: "Braucol Syrah", servingSize: "175ml", pricePence: 650, observedAt: "2026-12-15",
+  });
+  for (const id of ["venue-1embrnu", "venue-uk-w501752233", "venue-uk-w350336654"]) {
+    const glasses = byVenue.get(id)!.filter((row) => row.category === "wine" && row.publisher === "PubWatch UK");
+    expect(glasses).toHaveLength(3);
+    expect(glasses.map((row) => row.observedAt)).toEqual(Array(3).fill("2026-12-15"));
+  }
+});
 
 it("shows a named bottle on its UK pub menu without creating a listed pint", async () => {
   const result = await readHarvestOverlayPrices("venue-uk-w38616056");

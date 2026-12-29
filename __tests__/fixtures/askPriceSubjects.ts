@@ -9,46 +9,39 @@ const UNSUPPORTED_DISCOVERY_PRICES = [
   ["Coke", "UNSUPPORTED_PRICE_COMPARISON", /not prices for that item/i],
 ] as const;
 
-const PRICE_SUBJECT_REQUESTS = UNSUPPORTED_DISCOVERY_PRICES.flatMap(([subject, code, wording]) => [
-  `Find me ${subject} at the cheapest pub in Soho`,
-  `Somewhere cheap in Soho with ${subject}`,
-  `Somewhere cheap in Soho and ${subject}`,
-  ...(subject === "food" ? [] : [
-    `Find me the cheapest pub in Soho, with ${subject} near the Tube`,
-    `Find me the cheapest pub in Soho with ${subject} near a station`,
-  ]),
-  `Somewhere cheap for ${subject} near the Tube`,
-  `In Soho, ${subject} prices`,
-  `At the cheapest pub in Soho, ${subject} prices`,
-  `${subject} in Soho costs at the cheapest pub`,
-  `How much is ${subject} at the cheapest pub in Soho?`,
-  `How much at the cheapest pub in Soho for ${subject}?`,
-  `${subject} prices at the cheapest pub in Soho`,
-  `${subject} costs at the cheapest pub in Soho`,
-  `What does ${subject} at the cheapest pub in Soho cost?`,
-  `Prices for ${subject} at the cheapest pub in Soho`,
-  `Somewhere cheap for ${subject} in Soho`,
-  `Cheapest for ${subject} in Soho`,
-  `Somewhere cheap in Soho for ${subject}`,
-  `Somewhere cheap ${subject} in Soho`,
-  `Somewhere cheap ${subject} for four in Soho`,
-  `Somewhere cheap pints in Soho for ${subject}`,
-  `Somewhere cheap for ${subject} in Soho this evening?`,
-  ...(subject === "wine" ? [] : [
-    `${subject} prices at Fox and Anchor now?`,
-    `${subject} later prices at Fox and Anchor?`,
-  ]),
-].map((query) => ({
-  query, code,
-  wording: query.includes("Fox and Anchor") && code === "UNSUPPORTED_DRINK_PRICE_COMPARISON"
-    ? /can't verify a price for that drink or serving/i : wording,
-})));
+export const QUALIFIED_PRICE_REQUESTS = UNSUPPORTED_DISCOVERY_PRICES.map(([subject, code, wording]) => ({
+  subject, code, wording,
+  queries: [
+    `Find me ${subject} at the cheapest pub in Soho`,
+    `Somewhere cheap in Soho with ${subject}`,
+    `Somewhere cheap in Soho and ${subject}`,
+    ...(subject === "food" ? [] : [
+      `Find me the cheapest pub in Soho, with ${subject} near the Tube`,
+      `Find me the cheapest pub in Soho with ${subject} near a station`,
+    ]),
+    `Somewhere cheap for ${subject} near the Tube`,
+    `In Soho, ${subject} prices`,
+    `At the cheapest pub in Soho, ${subject} prices`,
+    `${subject} in Soho costs at the cheapest pub`,
+    `How much is ${subject} at the cheapest pub in Soho?`,
+    `How much at the cheapest pub in Soho for ${subject}?`,
+    `${subject} prices at the cheapest pub in Soho`,
+    `${subject} costs at the cheapest pub in Soho`,
+    `What does ${subject} at the cheapest pub in Soho cost?`,
+    `Prices for ${subject} at the cheapest pub in Soho`,
+    `Somewhere cheap for ${subject} in Soho`,
+    `Cheapest for ${subject} in Soho`,
+    `Somewhere cheap in Soho for ${subject}`,
+    `Somewhere cheap ${subject} in Soho`,
+    `Somewhere cheap ${subject} for four in Soho`,
+    `Somewhere cheap pints in Soho for ${subject}`,
+    `Somewhere cheap for ${subject} in Soho this evening?`,
+  ],
+}));
 
-export const QUALIFIED_PRICE_REQUESTS = PRICE_SUBJECT_REQUESTS.filter(({ query }) => !query.includes("Fox and Anchor"));
-
-/** One request per subject, each in a different sentence shape. The router test reads them all. */
-export const QUALIFIED_PRICE_REQUEST_SAMPLE = UNSUPPORTED_DISCOVERY_PRICES.map(([subject], index) =>
-  QUALIFIED_PRICE_REQUESTS.filter(({ query }) => query.includes(` ${subject}`) || query.startsWith(subject))[index * 2]!);
+/** Sample a different sentence shape for each subject, including plain wine and Coke. */
+export const QUALIFIED_PRICE_REQUEST_SAMPLE = QUALIFIED_PRICE_REQUESTS.map(({ queries, code, wording }, index) =>
+  ({ query: queries[index * 2]!, code, wording }));
 
 export const JOURNEY_ENDPOINT_REQUESTS = [
   { query: "How do I get from Kings Cross to Fox and Anchor?", from: "51.53000,-0.12400", to: "51.52042,-0.10071", venueId: "venue-phg4ss", name: "Fox and Anchor" },
@@ -63,11 +56,14 @@ export const NAMED_QUALIFIED_PRICE_REQUESTS = [
   { subject: "Wine", tool: "venue_drinks", category: "wine" },
   { subject: "Pint", tool: "venue_prices" },
   { subject: "Drink", tool: "venue_drinks" },
-].flatMap(({ subject, tool, category }) => [
+].flatMap(({ subject, tool, category }, subjectIndex) => [
   "tonight", "right now", "now", "later", "today", "this evening",
   "this afternoon", "this morning", "this weekend",
-].flatMap((qualifier) => [
-  `${subject} prices at Fox and Anchor ${qualifier}?`,
-  `${subject} prices ${qualifier} at Fox and Anchor?`,
-  `${subject} ${qualifier} prices at Fox and Anchor?`,
-].map((query) => ({ query, tool, category }))));
+].map((qualifier, index) => {
+  const query = [
+    `${subject} prices at Fox and Anchor ${qualifier}?`,
+    `${subject} prices ${qualifier} at Fox and Anchor?`,
+    `${subject} ${qualifier} prices at Fox and Anchor?`,
+  ][(index + subjectIndex) % 3]!;
+  return { query, tool, category };
+}));

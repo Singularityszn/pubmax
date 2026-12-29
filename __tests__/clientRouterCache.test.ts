@@ -242,11 +242,10 @@ const DOOR_PAGES: Record<string, Array<[how: string, code: string]>> = {
   ],
 };
 
-const UNARGUED_DOORS = Object.entries(PER_SESSION_SERVER_PAGES).flatMap(([file, { doors }]) =>
-  Object.entries(DOOR_PAGES)
-    .filter(([door]) => !doors.includes(door))
-    .flatMap(([door, pages]) => pages.map(([how, code]) => [file, door, how, code] as const)),
-);
+const UNARGUED_DOORS = Object.entries(PER_SESSION_SERVER_PAGES).map(([file, { doors }]) => ({
+  file,
+  forbidden: Object.entries(DOOR_PAGES).filter(([door]) => !doors.includes(door)),
+})).filter(({ forbidden }) => forbidden.length);
 
 describe("invariant 1 - no page renders per-account content on the server", () => {
   it.each([
@@ -264,12 +263,13 @@ describe("invariant 1 - no page renders per-account content on the server", () =
     expect(await lintRules("app/fence-fixture/page.tsx", code)).toContain(CREDENTIAL_READ);
   });
 
-  it.each(UNARGUED_DOORS)(
-    "still refuses the argued exception %s reading %s %s",
-    async (file, _door, _how, code) => {
-      expect(await lintRules(file, code)).toContain(CREDENTIAL_READ);
-    },
-  );
+  it.each(UNARGUED_DOORS)("refuses other credential reads on $file", async ({ file, forbidden }) => {
+    for (const [door, pages] of forbidden) {
+      for (const [how, code] of pages) {
+        expect.soft(await lintRules(file, code), `${door} ${how}`).toContain(CREDENTIAL_READ);
+      }
+    }
+  });
 });
 
 describe("following a page's imports", () => {
@@ -334,11 +334,9 @@ export default function Page() {
 const ROUTER_REFRESH = "router-cache/no-router-refresh";
 
 describe("invariant 2 - no surface expects the server to re-render after a write", () => {
-  it.each(
-    ["components/FenceFixture.tsx", "app/fence-fixture/SaveButton.tsx"].flatMap((file) =>
-      [...REFRESHING_COMPONENTS, ...PASSED_ROUTERS].map(([spelling, code]) => [spelling, file, code] as const),
-    ),
-  )("refuses a refresh through %s in %s", async (_spelling, file, code) => {
-    expect(await lintRules(file, code)).toContain(ROUTER_REFRESH);
+  it.each([...REFRESHING_COMPONENTS, ...PASSED_ROUTERS])("refuses a refresh through %s", async (_spelling, code) => {
+    for (const file of ["components/FenceFixture.tsx", "app/fence-fixture/SaveButton.tsx"]) {
+      expect.soft(await lintRules(file, code), file).toContain(ROUTER_REFRESH);
+    }
   });
 });

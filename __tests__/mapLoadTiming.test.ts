@@ -19,7 +19,7 @@ vi.mock("@/lib/analyticsStartup", () => ({
     return () => { cancelled = true; };
   },
 }));
-vi.mock("posthog-js", () => ({
+vi.mock("posthog-js/dist/module.slim", () => ({
   get default() {
     return {
     set_config: (config: Record<string, unknown>) => { posthogState.optedOut = config.capture_pageleave !== true; },

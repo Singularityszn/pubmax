@@ -1,3 +1,5 @@
+import { datedMenuServings, type PrintedMeasure } from "@/lib/datedMenuServings";
+
 /** Keep the printed amount and show any terms that affect a visit. */
 const littleMill = "venue-uk-w670306544";
 const boteco = "venue-uk-n1591177495";
@@ -26,12 +28,12 @@ export const crownMarnhullMenu = "https://www.crownmarnhull.com/_files/ugd/48fdc
 export const norLoftMenu = "https://www.marketstreethotel.co.uk/media/nor-loft-champagne-and-drinks-menu.pdf";
 const blueBoarMenu = "https://blueboarlondon.com/app/uploads/2026/11/1BBP-Drinks-Menu-KCAL-Folder-23.11.26-D.pdf";
 
-type PrintedMeasure = readonly [category: string, serving: string, name: string];
-type ServingMenu = { venue: string; measures: readonly PrintedMeasure[] };
+type ServingMenu = { venue: string; observedAt?: string; measures: readonly PrintedMeasure[] };
 
 const bellAndCrownZeals = "venue-uk-n4898407400";
 
 const servingMenus = new Map<string, ServingMenu>([
+  ...datedMenuServings,
   ["https://cdn-bellandcrown.b-cdn.net/wp-content/uploads/2026/07/BC-Drinks.pdf", {
     venue: bellAndCrownZeals,
     measures: [
@@ -431,6 +433,12 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  ["venue-uk-w979332633", "Y Talbot’s August 2026 menu gives glasses in ml. Some other wine prices have no size. Check the serving at the bar."],
+  ["venue-uk-w601313370", "The White Lion in Cerrigydrudion lists mixers separately. The July 2026 menu omits sizes for draught and alcohol-free beers and ciders."],
+  ["venue-uk-w169291627", "Ye Three Lords’ January 2026 menu says prices can rise on event nights. Guest taps change. The 30% takeaway discount is for single cans."],
+  ["venue-uk-w174015901", "Old Red Lion’s September 2026 menu includes rotating cask beers. Ask which beers and cider flavours are available."],
+  ["venue-uk-w286088040", "The Queen Elizabeth lists glass and pint measures for soft drinks. Check which size the single Sprite and Fanta price covers."],
+  ["venue-tih8y3", "Some prices come from The Surprise’s autumn 2026 list. The December list omits these drinks or measures. Check availability at the bar."],
   [bellAndCrownZeals, "The Bell & Crown’s July 2026 list includes Mahou, Thatchers Gold and Kicking Goat. The December list has different taps. Check what’s on today."],
   ["venue-uk-w849476803", "These prices are from The Rostrevor Inn, home of Crawford’s Bar at 33–35 Bridge Street."],
   [napoleons, "Napoleons is for visitors aged 18 and over. Register at reception. Bring photo ID if you look under 25. Ask about entry charges."],
@@ -450,7 +458,7 @@ const menuNotes = new Map<string, string>([
   ["venue-uk-w696102275", "The Cat & Custard Pot adds an optional 12.5% service charge."],
   [boteco, "Boteco do Brasil in Glasgow adds a 10% service charge to the bill."],
   [crucible, "The Crucible is for over 18s. Non-members need a £5 guest pass per person per visit. Table hire costs extra."],
-  ["venue-uk-n806171946", "Three Jolly Sailors adds an optional 12% service charge for tables of eight or more."],
+  ["venue-uk-n806171946", "Three Jolly Sailors adds an optional 12% service charge for tables of eight or more. Oat milk costs 80p extra, coffee syrups £1 each and coffee liqueurs £2.80 per measure. Doubling any spirit costs £3 extra."],
   ["venue-uk-w284422200", "Bottled Coke costs 50p extra at Finnegan’s Inn. The mixer price is separate."],
   [littleMill, "The Little Mill Inn publishes a sample wine list. Check prices and availability with the pub."],
   ["venue-uk-n14514322701", "At Bar Dos, the 10% service charge is optional."],
@@ -542,7 +550,8 @@ function namedMenuRestriction(sourceUrl: string, drinkLabel: string, category: u
 
 export function menuOnlyVenue({ sourceUrl, drinkLabel, category, servingSize, observedAt }: Record<string, unknown>): string | undefined {
   const menu = typeof sourceUrl === "string" ? servingMenus.get(sourceUrl) : undefined;
-  if (menu && hasPrintedMeasure(menu, category, servingSize, drinkLabel)) return menu.venue;
+  if (menu && (menu.observedAt === undefined || menu.observedAt === observedAt) &&
+      hasPrintedMeasure(menu, category, servingSize, drinkLabel)) return menu.venue;
   if (sourceUrl === kingsHeadDrinks && isWinchmoreWineCode(category, servingSize)) return kingsHeadWinchmore;
   if (sourceUrl === "https://angelinnpub.co.uk/wp-content/uploads/2026/09/Wine-List-September-2026.pdf" &&
       servingSize === "Not stated") return shoebury;

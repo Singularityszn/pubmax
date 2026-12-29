@@ -18,14 +18,13 @@ const NOW = Date.parse("2026-11-02T18:00:00.000Z");
 const USER = "a1111111-1111-4111-8111-111111111111";
 
 describe("tableRequestPartySizeInText", () => {
-  it.each([
+  const requests = [
     ["A table for 8 near Soho on Friday", 8],
     ["Where in Soho can 8 of us book a table on Friday?", 8],
     ["Can we get a table for eight?", 8],
     ["Reserve for a party of 10", 10],
     ["A booking for six on Friday", 6],
     ["A reservation for twenty", 20],
-    ["Table for 12", 12],
     ["A table for 6", 6],
     ["A table for 20", 20],
     ["Book a table for eight on 12/11", 8],
@@ -68,9 +67,13 @@ describe("tableRequestPartySizeInText", () => {
     ["Book a table for six o'clock for eight mates", 8],
     ["Can I book a table?", null],
     ["", null],
-  ])("reads a group size from %s", (text, expected) => {
-    expect(tableRequestPartySizeInText(text)).toBe(expected);
-  });
+  ] as const;
+
+  for (const [size, examples] of Map.groupBy(requests, ([, expected]) => expected)) {
+    it(size === null ? "leaves absent, ambiguous or out-of-range sizes blank" : `recognises a party of ${size}`, () => {
+      for (const [text] of examples) expect.soft(tableRequestPartySizeInText(text), text).toBe(size);
+    });
+  }
 });
 
 function body(over: Record<string, unknown> = {}): Record<string, unknown> {

@@ -223,12 +223,11 @@ jobs:
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel" --silent ||
             echo "::warning::GitHub refused the cancel. Every job will finish."
 
-  # Review the diff and run related tests on one runner. The merge queue
-  # runs the bridge compiler and builds the commit that will land.
+  # A PR reviews its diff on the runner that already inspected the checkout.
   production-build:
-    name: ${{ github.event_name == 'pull_request' && 'Review and related tests' || 'Production build' }}
+    name: Production build
     needs: [queue-proof]
-    if: ${{ !cancelled() && github.event_name != 'schedule' }}
+    if: ${{ !cancelled() && github.event_name != 'schedule' && github.event_name != 'pull_request' }}
     # GitHub-hosted for every event: the build needs more memory than the Mac
     # pool provides. See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
@@ -279,18 +278,18 @@ jobs:
         with:
           node-version: 22
 
-      # REVIEW SCOPE. A merged commit on main cannot be rewritten, so only a
-      # pull request reads its CI-step fix commits. The merge queue does not
-      # run it. Keep every branch, commit and tree for ancestry and path checks.
-      # The PR checkout has both tips. Git can fetch older file contents on demand.
-      - name: Fetch the full history for the review scope
+      # Pushes run these steps here. PRs reuse both anchors in Freshness
+      # and check each CI fix commit before it can land on main.
+      - &review-history
+        name: Fetch the full history for the review scope
         if: github.event_name == 'pull_request' || github.event_name == 'push'
         timeout-minutes: 6
         env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/ci/with-git-token.sh git fetch --no-tags --quiet --unshallow --filter=blob:none origin '+refs/heads/*:refs/remotes/origin/*'
 
-      - name: Check changed-file scope
+      - &review-scope
+        name: Check changed-file scope
         if: github.event_name == 'pull_request' || github.event_name == 'push'
         timeout-minutes: 5
         env:
@@ -301,15 +300,6 @@ jobs:
           args=(--base "$REVIEW_BASE_SHA" --head "$REVIEW_HEAD_SHA")
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then args+=(--ci-commits --target "refs/remotes/origin/$REVIEW_TARGET_REF"); fi
           node scripts/check_review_scope.mjs "${args[@]}"
-
-      # Reports test growth as a job summary and a warning. It never fails the job.
-      - name: Report test growth
-        if: github.event_name == 'pull_request'
-        continue-on-error: true
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/ci/test-delta.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
 
       # BUILD CACHE (docs/CI_RUNBOOK.md, "Build cache and type check"). Next keeps Turbopack's
       # build work in .next/cache, and a hosted runner starts empty, so every
@@ -339,17 +329,10 @@ jobs:
             next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       - name: Install dependencies
-        if: (steps.scope.outputs.scope != 'docs' || github.event_name == 'pull_request') && (needs.queue-proof.outputs.passed != 'true' || steps.build-cache.outputs.cache-hit != 'true')
+        if: steps.scope.outputs.scope != 'docs' && (needs.queue-proof.outputs.passed != 'true' || steps.build-cache.outputs.cache-hit != 'true')
         run: |
           npm ci
           npm run deps:install-scripts
-
-      - name: Run related tests
-        if: github.event_name == 'pull_request'
-        env:
-          NODE_OPTIONS: "--max-old-space-size=6144"
-          PUBMAX_RLS_NO_PG: "1"
-        run: node scripts/verify-changed.mjs --pr-tests 1/3
 
       # TYPESCRIPT 6 (captain, 2 Nov 2026). It is the bridge compiler Next
       # builds with, over the full tsconfig; `next typegen` writes the route
@@ -405,18 +388,17 @@ jobs:
 
       - *stop-failed-queue-run
 
-  # The other two shares of a pull request's related tests. A change that
-  # reaches little test time runs in "Review and related tests" alone, and
-  # these runners stop before they install anything.
+  # Freshness runs small selections itself. A missing plan still reserves all three runners.
   related-tests:
     name: Related tests (${{ matrix.shard }}/3)
-    if: github.event_name == 'pull_request'
+    needs: freshness
+    if: github.event_name == 'pull_request' && needs.freshness.outputs.split != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [2, 3]
+        shard: [1, 2, 3]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -425,29 +407,21 @@ jobs:
           # Two commits: the merge and its base, for the changed files below.
           fetch-depth: 2
 
-      - name: Check whether the tests need this runner
-        id: plan
-        run: node scripts/verify-changed.mjs --pr-tests-split | tee -a "$GITHUB_OUTPUT"
-
       - name: Restore job-local caches
-        if: steps.plan.outputs.split == 'true'
         uses: ./.github/actions/pubmax-job-local-caches
 
       - name: Setup Node
-        if: steps.plan.outputs.split == 'true'
         timeout-minutes: 5
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
       - name: Install dependencies
-        if: steps.plan.outputs.split == 'true'
         run: |
           npm ci
           npm run deps:install-scripts
 
       - name: Run related tests
-        if: steps.plan.outputs.split == 'true'
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
           PUBMAX_RLS_NO_PG: "1"
@@ -455,13 +429,13 @@ jobs:
 
   # The unit shards start at once, beside lint and the production build: they
   # build their own slim data and read nothing those jobs make. Each of the
-  # five shards (three until 24 Dec 2026) collects coverage for its share of the
+  # four shards collects coverage for its share of the
   # suite into a blob report, and the Coverage job merges the blobs and
   # enforces the thresholds in vitest.config.mts. A shard's own share cannot
   # meet them, so the shards turn thresholds off and the merge holds the
   # whole-suite gate.
   unit-tests:
-    name: Unit tests (${{ matrix.shard }}/3)
+    name: Unit tests (${{ matrix.shard }}/4)
     needs: [queue-proof]
     if: &full-checks ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'pull_request' && github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
@@ -469,7 +443,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     permissions:
       contents: read
       actions: write
@@ -542,7 +516,7 @@ jobs:
         run: >-
           npm run coverage --
           --without-postgres
-          --shard=${{ matrix.shard }}/3
+          --shard=${{ matrix.shard }}/4
           --coverage.thresholds.statements=0
           --coverage.thresholds.branches=0
           --coverage.thresholds.functions=0
@@ -1196,6 +1170,8 @@ jobs:
       # A new branch scans everything the head reaches. Only the weekly
       # and manual runs fetch every ref.
       - name: gitleaks
+        id: gitleaks
+        background: true
         if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
         # A 312-commit price batch took more than 15 minutes to fetch and scan.
         # Keep the 45-minute job limit and leave time for the other scanners.
@@ -1288,6 +1264,9 @@ jobs:
             --exclude uk_base/public/data \
             app lib components scripts proxy.ts next.config.mjs
 
+      - name: Wait for the secret scan
+        wait-all: true
+
       - name: Fail when a needed job failed or was cancelled
         if: ${{ always() }}
         env:
@@ -1315,6 +1294,8 @@ jobs:
     permissions:
       contents: read
       actions: write
+    outputs:
+      split: ${{ steps.plan.outputs.split }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1336,6 +1317,10 @@ jobs:
           HEAD_SHA: ${{ github.event.merge_group.head_sha }}
           GH_TOKEN: ${{ github.token }}
         run: scripts/ci/with-git-token.sh git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"
+      - name: Check whether related tests need extra runners
+        id: plan
+        if: github.event_name == 'pull_request'
+        run: node scripts/verify-changed.mjs --pr-tests-split >> "$GITHUB_OUTPUT"
       - name: Classify the freshness change
         id: scope
         env:
@@ -1360,8 +1345,11 @@ jobs:
               END { print changed ? "true" : "false" }')"
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
+      - name: Restore job-local caches
+        if: github.event_name == 'pull_request' && steps.plan.outputs.split == 'false'
+        uses: ./.github/actions/pubmax-job-local-caches
       - name: Setup Node
-        if: steps.scope.outputs.run == 'true'
+        if: steps.scope.outputs.run == 'true' || github.event_name == 'pull_request'
         timeout-minutes: 5
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -1371,6 +1359,35 @@ jobs:
         run: |
           node scripts/check_freshness.mjs --artifacts-only
           node scripts/check-production-store-freshness.mjs
+
+      # Use the same review as a push. Keep the two-parent comparison for
+      # related tests even after the review fetch has extended the history.
+      - *review-history
+      - *review-scope
+      # Reports test growth as a job summary and a warning. It never fails the job.
+      - name: Report test growth
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/test-delta.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
+
+      - name: Install dependencies
+        timeout-minutes: 3
+        if: github.event_name == 'pull_request' && steps.plan.outputs.split == 'false'
+        run: |
+          npm ci
+          npm run deps:install-scripts
+
+      - name: Run related tests
+        timeout-minutes: 5
+        if: github.event_name == 'pull_request' && steps.plan.outputs.split == 'false'
+        env:
+          NODE_OPTIONS: "--max-old-space-size=6144"
+          PUBMAX_RLS_NO_PG: "1"
+        run: node scripts/verify-changed.mjs --pr-tests 1/1
+
       - *stop-failed-queue-run
 
   # COVERAGE. Each unit shard collects coverage for its share of the suite into

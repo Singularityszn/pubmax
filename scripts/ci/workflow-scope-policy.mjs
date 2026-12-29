@@ -4,14 +4,14 @@ import { browserJobCondition } from "./githubExpressions.ts";
 import { STOP_QUEUE_RUN } from "./workflow-release-policy.mjs";
 
 const needsOf = (job) => job.needs === undefined ? [] : Array.isArray(job.needs) ? job.needs : [job.needs];
-const scopeCondition = (condition, scope, shard = 1, { failed = false, event = "push" } = {}) => Boolean(runInNewContext(`(${String(condition ?? true).trim().replace(/^\$\{\{([\s\S]*)\}\}$/, "$1").replace(/(needs|steps)\.([\w-]+)/g, '$1["$2"]')})`, {
-  steps: { scope: { outputs: { scope } }, "build-cache": { outputs: {} } },
+const scopeCondition = (condition, scope, shard = 1, { failed = false, event = "push", split } = {}) => Boolean(runInNewContext(`(${String(condition ?? true).trim().replace(/^\$\{\{([\s\S]*)\}\}$/, "$1").replace(/(needs|steps)\.([\w-]+)/g, '$1["$2"]')})`, {
+  steps: { scope: { outputs: { scope, run: scope === "data" ? "true" : "false" } }, plan: { outputs: { split } }, "build-cache": { outputs: {} } },
   needs: { "queue-proof": { result: "success", outputs: {} }, "unit-tests": { result: "success", outputs: {} } },
   matrix: { shard }, github: { event_name: event, ref: "refs/pull/1/merge" },
   success: () => !failed, failure: () => failed, cancelled: () => false, always: () => true,
 }, { timeout: 1000 }));
 
-function jobsThatRun(jobs, event, proof, outcomes = {}) {
+function jobsThatRun(jobs, event, proof, outcomes = {}, outputs = {}) {
   const results = {};
   const pending = Object.keys(jobs);
   while (pending.length > 0) {
@@ -34,7 +34,7 @@ function jobsThatRun(jobs, event, proof, outcomes = {}) {
     const runs = Boolean(holds) && (/\b(always|cancelled|success|failure)\(/.test(expression) || allSucceeded());
     if (!runs) results[id] = { result: "skipped", outputs: {} };
     else if (id === "queue-proof") results[id] = { result: proof.result, outputs: { passed: proof.passed } };
-    else results[id] = { result: outcomes[id] ?? "success", outputs: id === "change-scope" ? { scope: "code", layout: "ui" } : {} };
+    else results[id] = { result: outcomes[id] ?? "success", outputs: id === "change-scope" ? { scope: "code", layout: "ui" } : outputs[id] ?? {} };
   }
   return Object.keys(results).filter((id) => results[id].result !== "skipped").sort();
 }
@@ -77,7 +77,6 @@ export function scopePolicy(workflows, check) {
           else if (where === "ci.yml / lint-and-types" && entry.name === "Save the ESLint cache") expected = false;
           else if (where === "ci.yml / lint-and-types") expected = ["Restore the ESLint cache", "Lint", "Lint the pages without the cache", "Run the source gates", "Typecheck"].includes(entry.name) ? types : true;
           else if (["ci.yml / reliability-smoke", "ci.yml / plan-auth"].includes(where)) expected = types;
-          else if (where === "ci.yml / production-build" && ["Run related tests", "Report test growth"].includes(entry.name)) expected = false;
           else if (where === "ci.yml / production-build" && ["Restore job-local caches", "Setup Node", "Fetch the full history for the review scope", "Check changed-file scope", "Wait for the type check and the build"].includes(entry.name)) expected = true;
           else if (where === "ci.yml / production-build" && ["Install dependencies", "Copy the checkout for the type check", "Generate the route types", "Typecheck (TypeScript 6)"].includes(entry.name)) expected = types;
           else if (where === "ci.yml / unit-tests") {
@@ -104,16 +103,25 @@ export function scopePolicy(workflows, check) {
       for (const entry of steps) assert.equal(scopeCondition(entry.if, scope), true, entry.name);
     }
   });
-  check("ci.yml", "PRs use focused tests, wait for no other job first and hold no heavy runner", () => {
+  check("ci.yml", "PRs reserve extra runners only when the related tests need them", () => {
     const { jobs } = all["ci.yml"];
-    const focused = ["check", "freshness", "lint-and-types", "production-build", "related-tests", "rls-session", "security"];
-    assert.deepEqual(jobsThatRun(jobs, "pull_request"), focused);
-    const build = jobs["production-build"];
-    for (const scope of ["code", "data", "docs"]) {
-      const steps = build.steps.filter((entry) => scopeCondition(entry.if, scope, 1, { event: "pull_request" })).map((entry) => entry.name);
-      assert.deepEqual(steps, ["Checkout", "Classify the change", "Restore job-local caches", "Setup Node",
-        "Fetch the full history for the review scope", "Check changed-file scope", "Report test growth",
-        "Install dependencies", "Run related tests", "Wait for the type check and the build"]);
+    const focused = ["check", "freshness", "lint-and-types", "related-tests", "rls-session", "security"];
+    for (const split of ["true", "false", undefined]) {
+      const running = jobsThatRun(jobs, "pull_request", undefined, {}, { freshness: { split } });
+      const single = split === "false";
+      assert.deepEqual(running, single ? focused.filter((id) => id !== "related-tests") : focused);
+      for (const scope of ["code", "data", "docs"]) {
+        const steps = jobs.freshness.steps
+          .filter((entry) => scopeCondition(entry.if, scope, 1, { event: "pull_request", split }))
+          .map((entry) => entry.name);
+        assert.deepEqual(steps, [
+          "Checkout", "Check whether related tests need extra runners", "Classify the freshness change",
+          ...(single ? ["Restore job-local caches"] : []), "Setup Node",
+          ...(scope === "data" ? ["Check every tracked feed"] : []),
+          "Fetch the full history for the review scope", "Check changed-file scope", "Report test growth",
+          ...(single ? ["Install dependencies", "Run related tests"] : []),
+        ]);
+      }
     }
   });
   // RLS and Security CI report on every push: their last step fails the check
