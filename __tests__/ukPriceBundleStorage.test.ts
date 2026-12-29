@@ -62,6 +62,35 @@ describe("UK price storage", () => {
     expect(authoritativeBundleRows(parsed)).toMatchObject([listed]);
   });
 
+  it("keeps pitcher totals and the printed wine and spirit measures out of pint comparisons", () => {
+    const servings = [
+      ["beer", "Guinness", "4 pint pitcher", 24.8],
+      ["other", "Inch’s Cider", "4 pint pitcher", 13.6],
+      ["alcohol-free", "Heineken 0.0", "4 pint pitcher", 18],
+      ["wine", "Prosecco", "Single serve", 7.2],
+      ["wine", "Rose Wine", "187ml", 5.5],
+      ["wine", "IL CORTIGIANO PROSECCO", "200ml", 10.5],
+      ["wine", "Coliman", "375ml carafe", 24.6],
+      ["wine", "Pinot Gris", "375ml bottle", 39],
+      ["wine", "Sauternes", "37.5cl bottle", 52],
+      ["wine", "Tokaji", "50cl bottle", 62],
+      ["wine", "Colheita", "75cl bottle", 172],
+      ["wine", "Taittinger Brut Reserve", "1.5L bottle", 196],
+      ["gin", "Gin Mare", "50ml", 13],
+      ["rum", "Havana", "50ml", 12],
+      ["whisky", "Talisker", "50ml", 12],
+      ["vodka", "Grey Goose", "50ml", 16],
+    ] as const;
+    const menu = servings.map(([category, drinkLabel, servingSize, priceGbp]) => ({
+      ...listed, category, drinkLabel, servingSize, priceGbp, menuOnly: true,
+    }));
+    const invalid = menu.map((row) => ({ ...row, category: "coffee" }));
+    const valid = parseUkPriceBundleRows(packUkPriceBundleRows([...menu, ...invalid, listed]));
+
+    expect(valid).toMatchObject([...menu, listed]);
+    expect(authoritativeBundleRows(valid)).toMatchObject([listed]);
+  });
+
   it("keeps the standalone Pub Exchange importer in sync with the app", () => {
     const rows = [listed, estimate, { ...listed, menuOnly: true, servingSize: "Bottle" }];
     const result = spawnSync("python3", ["-I", "-c", [

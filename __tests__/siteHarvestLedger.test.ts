@@ -213,6 +213,30 @@ describe("site harvest ledger", () => {
     expect(siteHarvestLedgerDuplicateKeys(menu, owners)).toEqual([]);
   });
 
+  it("retains the Stag's pitcher total separately from its unmeasured draught beer", () => {
+    const text = readFileSync(join(process.cwd(), "data/uk_prices/operator_menus_2026_12.jsonl"), "utf8");
+    const menu = parseSiteHarvestLedgerText(text).filter((row) =>
+      row.venueId === "venue-uk-w221020361" && row.observedAt === "2026-12-28T20:02:05.293Z",
+    );
+    const pitchers = menu.filter((row) => row.servingSize === "4 pint pitcher");
+    expect(pitchers).toHaveLength(11);
+    expect(pitchers.every((row) => row.menuOnly && !isRecordedPintPrice(row))).toBe(true);
+    expect(pitchers).toContainEqual(expect.objectContaining({ drinkLabel: "Murphy’s", priceGbp: 20 }));
+    const draught = menu.filter((row) => row.servingSize === "unknown");
+    expect(draught).toHaveLength(4);
+    expect(draught.every((row) => isRecordedPintPrice(row))).toBe(true);
+    expect(draught).toContainEqual(expect.objectContaining({
+      drinkLabel: "Murphy’s", priceGbp: 4.99, sizeBasis: "user-default-pint",
+    }));
+    expect(menu).toContainEqual(expect.objectContaining({
+      drinkLabel: "Inch’s Riversider", servingSize: "Pint (assumed)", menuOnly: true,
+    }));
+    expect(menu).toContainEqual(expect.objectContaining({
+      drinkLabel: "Lazer Crush 0.0", category: "alcohol-free", servingSize: "Prepackaged", menuOnly: true,
+    }));
+    expect(siteHarvestLedgerDuplicateKeys(menu, owners)).toEqual([]);
+  });
+
   it("committed soft-drink ledger excludes robot-refused pages and known alcoholic mislabels", () => {
     const text = readFileSync(
       join(process.cwd(), "data/uk_prices/site_harvest.jsonl"),
