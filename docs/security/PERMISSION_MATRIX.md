@@ -705,6 +705,7 @@ removes pair access and records synchronously, without waiting for the expiry jo
 
 An invitation goes to the account that holds the exact handle. The account accepts in Business.
 Removing a staff member or revoking or deleting the granting operator ends their access. A later invitation needs a new acceptance.
+The server can read the roster but can change it only through `manage_pub_staff`. That function locks the current claim when an operator invites or removes a member or a member accepts. Shift writes recheck the grant and the effective operator claim across venue aliases.
 Private service records stay with the operator. A stock move keeps the staff account that made it.
 
 | Action | Verified operator | Manager | Bartender | Pending, removed or other account |

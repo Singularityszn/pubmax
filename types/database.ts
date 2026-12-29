@@ -11440,6 +11440,17 @@ export type Database = {
           going_count: number;
         }[];
       };
+      manage_pub_staff: {
+        Args: {
+          p_venues: string[] | null;
+          p_actor: string | null;
+          p_action: string | null;
+          p_id: string | null;
+          p_account?: string | null;
+          p_role?: string | null;
+        };
+        Returns: boolean;
+      };
       mark_social_notification_read: {
         Args: {
           p_viewer: string | null;
