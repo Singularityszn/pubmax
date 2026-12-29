@@ -3,7 +3,7 @@
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
-import { businessCaller, shiftPub } from "@/lib/businessAccess.server";
+import { businessCaller, shiftPub, shiftResponse } from "@/lib/businessAccess.server";
 import { readBusinessPrices } from "@/lib/businessPrices.server";
 import { log } from "@/lib/log";
 import { assertServerEnv } from "@/lib/serverEnv";
@@ -17,7 +17,7 @@ export async function GET(request: Request): Promise<Response> {
   if (!pub.ok) return pub.response;
   try {
     const prices = await readBusinessPrices(pub.venueId);
-    return jsonNoStore(typeof pub.writer === "string" ? prices : { drinks: prices.drinks, sent: [] });
+    return shiftResponse(pub, "tabs", jsonNoStore(typeof pub.writer === "string" ? prices : { drinks: prices.drinks, sent: [] }));
   } catch (error) {
     log("error", "business.prices_failed", { error: error instanceof Error ? error.message : String(error) });
     return publicApiError("We could not load your prices just now.", "STORE_UNAVAILABLE", 503, { retryable: true });

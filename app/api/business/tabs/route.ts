@@ -24,7 +24,7 @@
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson } from "@/lib/boundedRequest.server";
-import { businessCaller, shiftPub } from "@/lib/businessAccess.server";
+import { businessCaller, shiftPub, shiftResponse } from "@/lib/businessAccess.server";
 import { changeBusinessTab, readBusinessTabs, withTotal } from "@/lib/businessTabs.server";
 import { log } from "@/lib/log";
 import { cleanTabChange, cleanTabKey, cleanTabLabel, TAB_LABEL_MAX, TABS_OPEN_MAX } from "@/lib/pubTabs";
@@ -57,7 +57,8 @@ export async function GET(request: Request): Promise<Response> {
   const pub = await shiftPub(caller.accountId, asked.get("venueId"), "tabs");
   if (!pub.ok) return pub.response;
   try {
-    return jsonNoStore(await readBusinessTabs(pub.venueId, typeof pub.writer === "string" && asked.get("tabs") !== "open"));
+    const data = await readBusinessTabs(pub.venueId, typeof pub.writer === "string" && asked.get("tabs") !== "open");
+    return shiftResponse(pub, "tabs", jsonNoStore(data));
   } catch (error) {
     return failed(error, "We could not load your tabs just now.");
   }
@@ -77,7 +78,7 @@ async function change(request: Request, act: (venueId: string, key: string, body
   const key = cleanTabKey(body.key);
   if (!key) return publicApiError("Send the key of this attempt.", "INVALID_TAB_KEY", 400);
   try {
-    return await act(pub.venueId, key, body, pub.writer);
+    return shiftResponse(pub, "tabs", await act(pub.venueId, key, body, pub.writer));
   } catch (error) {
     return failed(error, "That did not save. Try again.");
   }

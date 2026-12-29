@@ -35,9 +35,10 @@ const memory: Store = {
   async invite(venueId, claim, accountId, role) {
     const current = await venueOperatorsStore().getForAccountVenue(claim.accountId, venueId);
     if (current?.id !== claim.id || current.verificationState !== "verified") return false;
-    const rows = await memory.read({ venueId }) ?? [];
+    await memory.read({ venueId });
+    const rows = [...grants.values()].filter((row) => row.venueId === venueId);
     if (claim.verificationState !== "verified" || rows.length >= 60 ||
-      [...grants.values()].some((row) => row.venueId === venueId && row.accountId === accountId)) return false;
+      rows.some((row) => row.accountId === accountId)) return false;
     const id = randomUUID();
     grants.set(id, { id, claim, venueId, claimId: claim.id, keeper: claim.accountId, accountId, role, accepted: false });
     return true;
@@ -113,7 +114,7 @@ export async function memoryKeeper(writer: PubWriter, venueId: string, count = f
   if (typeof writer === "string") return writer;
   const row = grants.get(writer.grant);
   if (!row?.accepted || row.accountId !== writer.actor || row.venueId !== venueId || row.keeper !== writer.keeper
-    || (count && row.role !== "manager") || !await currentGrant(row)) throw new Error("Shift ended");
+    || (count && row.role !== "manager") || !await currentGrant(row) || grants.get(writer.grant) !== row || row.claim.verificationState !== "verified") throw new Error("Shift ended");
   return writer.keeper;
 }
 
