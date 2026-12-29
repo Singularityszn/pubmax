@@ -8,6 +8,7 @@ import StockOrders from "@/components/business/StockOrders";
 import StockSetup from "@/components/business/StockSetup";
 import StockStepper from "@/components/business/StockStepper";
 import { countShown, type LineCount } from "@/components/business/stockCount";
+import { ORDERS_HEADING_ID } from "@/components/business/stockLoop";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import { useFocusHome } from "@/components/business/useFocusHome";
 import { useStockCounts } from "@/components/business/useStockCounts";
@@ -108,7 +109,7 @@ function StockCount({ counts, onTap, onRetry, reloading, around, orders, ask, wa
   useEffect(() => {
     if (answered.current === ask.turn || waiting) return;
     answered.current = ask.turn;
-    const place = section.current?.parentElement?.querySelector<HTMLElement>(ask.id ? `[data-line="${ask.id}"]` : "#business-orders") ?? section.current;
+    const place = section.current?.parentElement?.querySelector<HTMLElement>(ask.id ? `[data-line="${ask.id}"]` : `#${ORDERS_HEADING_ID}`) ?? section.current;
     place?.focus();
   });
   const lines = counts.map((count) => count.line);

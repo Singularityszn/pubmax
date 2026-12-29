@@ -428,3 +428,19 @@ it("reads the list again when the day book sends the person to a line, and lands
   await answer(sent("GET")[2]!, null);
   expect([told(), figure(), document.activeElement?.id]).toEqual([true, "1.2", "business-orders"]);
 });
+
+it("takes the guide to the live orders heading without creating a draft for fully stocked lines", async () => {
+  await act(async () => { root.render(<BusinessStock venueId="pub-1" pubName="The Zed" ask={{ id: null, turn: 0 }}
+    setup={{ onClose: vi.fn(), onCosts: vi.fn() }} />); });
+  await show();
+  await answer(sent("GET").at(-1)!, list(LINE));
+  await answer(sent("GET", "/api/business/orders").at(-1)!, json(200, { ready: true, orders: [] }));
+  const heading = node.querySelector<HTMLElement>(".businessOrders h2")!;
+  expect(heading.textContent).toBe("To order");
+  expect(node.querySelector(".businessSetup [aria-controls]")?.getAttribute("aria-controls")).toBe(heading.id);
+  heading.scrollIntoView = vi.fn();
+  await press("Review orders");
+  expect(document.activeElement).toBe(heading);
+  expect(drafts()).toEqual([]);
+  expect(sent("POST", "/api/business/orders")).toHaveLength(0);
+});
