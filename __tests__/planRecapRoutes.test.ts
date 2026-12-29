@@ -21,7 +21,8 @@ vi.mock("@/lib/authServer", () => ({
 import { GET as READ_RECAP, POST as SAVE_RECAP } from "@/app/api/plans/[id]/recap/route";
 import { POST as CONFIRM_STORY } from "@/app/api/night-stories/[id]/publish-confirmations/route";
 import { POST as PROPOSE_STORY } from "@/app/api/night-stories/[id]/publish-proposals/route";
-import { __resetNightMemoryStore, addStoryMoment, createNightStory, getNightStoryWorkspace, listNightMemories, listNightMoments, readPublishedRecapSource, removeNightMoment } from "@/lib/nightMemoryStore";
+import { __resetNightMemoryStore, acceptStoryContribution, addStoryMoment, createNightStory, declineStoryContributionResult, getNightStoryWorkspace, listNightMemories, listNightMoments, readPublishedRecapSource, removeNightMoment, upsertStoryContributor } from "@/lib/nightMemoryStore";
+import { __resetMemoryProfiles, profileStore } from "@/lib/profileStore";
 import { memoryPlans } from "@/lib/planMemory.server";
 import { pintDropsStore } from "@/lib/pintDropsStore";
 import { pendingPlanRecapFromCompletion } from "@/lib/planRecap";
@@ -35,6 +36,7 @@ const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 describe("completed Plan recap promotion", () => {
   beforeEach(() => {
     __resetMemoryPlans();
+    __resetMemoryProfiles();
     __resetNightMemoryStore();
     __resetPendingPlanRecapStore();
   });
@@ -181,6 +183,29 @@ describe("completed Plan recap promotion", () => {
     expect((await (await call(older!.night, "user-1")).json()).kept).toEqual({ memoryId: memory.id, storyId: album!.id, words: { title: "Night 1", captions: ["", "", ""] }, draft: null });
     expect((await (await call(newer!.night, "user-1")).json()).kept).toMatchObject({ memoryId: latest.memory.id, storyId: null });
     expect((await (await call(older!.night, "user-2")).json()).kept).toEqual({ memoryId: null, storyId: null, words: null, draft: null });
+
+    // Both hosts used the Plan's title. Only an accepted invite adds the other album to the choice.
+    await profileStore().createOwned("alex", "user-2");
+    const friend = await (await call(older!.night, "user-2", older!.recap)).json();
+    const own = await createNightStory("user-2", { memoryId: friend.memory.id, title: "Night 1" });
+    const invite = () => upsertStoryContributor("user-1", album!.id, { handle: "alex" });
+    const forAlex = async () => (await (await call(older!.night, "user-2")).json()).kept;
+    expect((await invite())?.status).toBe("invited");
+    expect(JSON.stringify(await forAlex())).not.toContain(album!.id);
+    expect(await getNightStoryWorkspace("user-2", album!.id)).toBeNull();
+    await acceptStoryContribution("user-2", album!.id);
+    const joined = await forAlex();
+    expect(joined.storyId).toBe(own!.id);
+    expect(joined.albums).toHaveLength(2);
+    expect(joined.albums).toEqual(expect.arrayContaining([
+      { id: own!.id, title: "Night 1", host: true },
+      { id: album!.id, title: "Night 1", host: false },
+    ]));
+    expect(JSON.stringify((await (await call(newer!.night, "user-2")).json()).kept)).not.toContain(album!.id);
+    await invite();
+    expect((await declineStoryContributionResult("user-2", album!.id)).ok).toBe(true);
+    expect(JSON.stringify(await forAlex())).not.toContain(album!.id);
+    expect(await getNightStoryWorkspace("user-2", album!.id)).toBeNull();
 
     const again = await call(older!.night, "user-1", { ...older!.recap, title: "Blank from another phone" });
     expect(await again.json()).toMatchObject({ existing: true, memory: { id: memory.id } });
