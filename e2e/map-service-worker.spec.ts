@@ -103,6 +103,15 @@ test("target worker replaces the pre-fix controller and purges poisoned tiles", 
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await resetServiceWorkerState(page);
+  const cdp = await context.newCDPSession(page);
+  const reloadWithCurrentWorker = async () => {
+    // Under request interception Chrome can force a fresh install on reload,
+    // even at the same script URL. Keep the worker we just activated.
+    await cdp.send("ServiceWorker.setForceUpdateOnPageLoad", {
+      forceUpdateOnPageLoad: false,
+    });
+    await page.reload();
+  };
   // Context-wide, so the workers' own fetches are answered too.
   await context.route(MAP_STYLE, (route) =>
     route.fulfill({
@@ -145,7 +154,7 @@ test("target worker replaces the pre-fix controller and purges poisoned tiles", 
     });
     await navigator.serviceWorker.ready;
   }, activeLegacyUrl);
-  await page.reload();
+  await reloadWithCurrentWorker();
   await expect
     .poll(
       () =>
@@ -281,7 +290,6 @@ test("target worker replaces the pre-fix controller and purges poisoned tiles", 
     legacyState.all.some((name) => name.includes("legacy-waiting-")),
   ).toBe(true);
 
-  const cdp = await context.newCDPSession(page);
   const origin = new URL(page.url()).origin;
   const usage = await cdp.send("Storage.getUsageAndQuota", { origin });
   await cdp.send("Storage.overrideQuotaForOrigin", {
@@ -433,7 +441,7 @@ test("target worker replaces the pre-fix controller and purges poisoned tiles", 
     oldTileUrls: [],
   });
 
-  await page.reload();
+  await reloadWithCurrentWorker();
   await expect
     .poll(
       () =>
