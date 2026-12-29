@@ -28,12 +28,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("can free an old private hold without changing the guest reply", async () => {
+it.each([8, null])("can release and restore a private hold in a room with %s seats", async seats => {
   const row: DueTableRequest = { id: "one", date: "2026-12-29", time: "18:55", due: true, outcome: "accepted", confirmed: false, areaId: "room", fixture: null,
     name: "Sam", partySize: 8, contactKind: "email", contactValue: "test@example.org", note: null, createdAt: "" };
   const answer = vi.fn(async () => true);
   const show = (row: DueTableRequest) => act(async () => root.render(<DidTheyCome pub={{ venueId: "pub", name: "The pub", area: "", state: "verified" }}
-    areas={[{ id: "room", name: "Room", seats: 8, state: "free", stateAt: new Date(at).toISOString(), revision: 0 }]} inbox={{ ...inbox, requests: [row] }} answers={{ holds: [], answer, keep: answer, confirm: answer, answered: [] }} />));
+    areas={[{ id: "room", name: "Room", seats, state: "free", stateAt: new Date(at).toISOString(), revision: 0 }]} inbox={{ ...inbox, requests: [row] }} answers={{ holds: [], answer, keep: answer, confirm: answer, answered: [] }} />));
   await show(row);
   const select = host.querySelector<HTMLSelectElement>('[aria-label="Area: Sam"]');
   expect(select).not.toBeNull();

@@ -221,6 +221,7 @@ function KeepArea({ request, areas, now, onKeep }: { request: DueTableRequest; a
   const stay = tableHold(request.date, request.time, request.fixture !== null, request.reservationUntil);
   // No `areaId` at all means the pub cannot keep an area yet.
   if (request.areaId === undefined || areas.length === 0 || !keepsArea(request.outcome) || !stay || stay.until <= now) return null;
+  const privateArea = !request.confirmed && request.reservationUntil === undefined;
   const choose = async (areaId: string | null) => {
     setState("saving");
     setState(await onKeep(request, areaId) ? "idle" : "failed");
@@ -233,7 +234,7 @@ function KeepArea({ request, areas, now, onKeep }: { request: DueTableRequest; a
           <option value="" disabled={request.confirmed === true}>
             {request.areaId && !request.confirmed ? "Free the seats" : "Choose an area"}
           </option>
-          {areas.filter(area => area.id === request.areaId || (area.state === "free" && ((request.privateOnly && area.seats === null) || (area.seats ?? 0) >= request.partySize)))
+          {areas.filter(area => area.id === request.areaId || (area.state === "free" && ((privateArea && area.seats === null) || (area.seats ?? 0) >= request.partySize)))
             .map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
         </select>
       </label>

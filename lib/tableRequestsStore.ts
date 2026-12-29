@@ -31,6 +31,7 @@ import {
   type TableRequestFields,
   type TableRequestOutcome,
 } from "@/lib/tableRequests";
+import { everyRow } from "@/lib/pubRows.server";
 import { londonClockInstant } from "@/lib/londonWallTime";
 import { londonDayKey } from "@/lib/londonHour";
 import { floorFor, resetFloors, fitsArea, memoryTableStays } from "@/lib/tableServiceStore";
@@ -52,8 +53,6 @@ const STORE_TAG = "table-requests";
 const MAX_TABLE_REQUEST_ROWS = 50;
 /** One day's requests and the unanswered ones still to come, at most. Past it the day's read fails: it never counts part of the rows. */
 const DAY_REQUESTS_MAX = 500;
-/** The older requests still waiting or keeping seats, at most. Past it the read fails: a short list would hide one. */
-const MAX_WAITING_ROWS = 500;
 /** The account export's read of the requester's own rows, at most. */
 const MAX_OWNER_ROWS = 200;
 
@@ -449,12 +448,14 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
           const since = earliestHoldDay(Date.now());
           // Releasing an area must not hide a group that still needs a reply.
           // Include the same active outcomes whether or not they have seats.
-          const active = await emailed().or("outcome.is.null,outcome.in.(waitlisted,accepted,came)")
-            .gte("requested_date", since).limit(MAX_WAITING_ROWS + 1);
-          if (active.error) throw new Error(active.error.message);
-          if (!active.data || active.data.length > MAX_WAITING_ROWS) throw new Error("Incomplete table requests");
+          const active = await everyRow((from, to) => emailed()
+            .or("outcome.is.null,outcome.in.(waitlisted,accepted,came)").gte("requested_date", since)
+            .order("id").range(from, to));
           const seen = new Set(rows.map(row => row.id));
-          rows.push(...active.data.filter(row => !seen.has(row.id)));
+          for (const row of active) {
+            if (!seen.has(row.id)) rows.push(row);
+            seen.add(row.id);
+          }
         }
         const requests = rows.map(row => fromRow(row as Record<string, unknown>))
           .filter((request): request is TableRequest => request !== null && request.delivery === "emailed")
