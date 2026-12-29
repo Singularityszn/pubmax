@@ -10,7 +10,7 @@ import type { BusinessPub } from "@/lib/businessPubs";
 import { londonClockLabel, londonDayKey } from "@/lib/londonHour";
 import { discardBody } from "@/lib/responseBody";
 import { formatSummonTime } from "@/lib/summonMates";
-import { activeHold, keepsArea, tableHold, type AreaHold } from "@/lib/tableHolds";
+import { keepsArea, tableHold, type AreaHold } from "@/lib/tableHolds";
 import { tableRequestReply, type OperatorTableRequest, type TableRequestOutcome } from "@/lib/tableRequests";
 import type { VenueArea } from "@/lib/venueAreas";
 
@@ -86,8 +86,13 @@ type Listed = { pub: BusinessPub; inbox: TableInbox; answers: TableAnswers; area
 /** Groups whose time has come. Shown while there is one to answer for, or one that still keeps an area. */
 export function DidTheyCome({ pub, inbox, answers, areas }: Listed) {
   const oldest = londonDayKey(inbox.at - ASK_FOR_DAYS * DAY_MS);
+  const ongoing = (request: DueTableRequest) => {
+    if (request.outcome !== "came") return false;
+    const stay = tableHold(request.date, request.time, request.fixture !== null, request.reservationUntil);
+    return !!stay && stay.until > inbox.at;
+  };
   const asking = inbox.requests.filter((request) => request.due && request.date >= oldest
-    && (answers.answered.includes(request.id) || request.outcome === null || request.outcome === "waitlisted" || request.outcome === "accepted" || activeHold(request, inbox.at) !== null));
+    && (answers.answered.includes(request.id) || request.outcome === null || request.outcome === "waitlisted" || request.outcome === "accepted" || ongoing(request)));
   return asking.length > 0 ? (
     <section className="businessRequests" aria-labelledby="business-came">
       <h2 id="business-came">Did they come?</h2>
@@ -215,7 +220,6 @@ function KeepArea({ request, areas, now, onKeep }: { request: DueTableRequest; a
   const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
   const stay = tableHold(request.date, request.time, request.fixture !== null, request.reservationUntil);
   // No `areaId` at all means the pub cannot keep an area yet.
-  if (!request.areaId && request.outcome === "accepted" && !request.privateOnly) return null;
   if (request.areaId === undefined || areas.length === 0 || !keepsArea(request.outcome) || !stay || stay.until <= now) return null;
   const choose = async (areaId: string | null) => {
     setState("saving");
@@ -224,7 +228,7 @@ function KeepArea({ request, areas, now, onKeep }: { request: DueTableRequest; a
   return (
     <>
       <label className="businessField">
-        Area
+        {request.outcome === "accepted" && !request.confirmed ? "Private area" : "Area"}
         <select aria-label={`Area: ${request.name}`} value={request.areaId ?? ""} disabled={state === "saving"} onChange={(event) => void choose(event.target.value || null)}>
           <option value="" disabled={request.confirmed === true}>
             {request.areaId && !request.confirmed ? "Free the seats" : "Choose an area"}
