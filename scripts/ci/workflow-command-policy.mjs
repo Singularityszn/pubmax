@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { STOP_QUEUE_RUN } from "./workflow-release-policy.mjs";
 
 function downloadPolicy(workflows, check) {
   for (const id of ["security", "rls-session"]) check(`ci.yml / ${id}`, "active pinned installers use verified sources and content-addressed caches", () => {
@@ -49,10 +48,14 @@ export function commandPolicy(workflows, check) {
     assert.equal(fetch.if, "github.event_name == 'merge_group'");
     assert.deepEqual(fetch.env, { ...range, GH_TOKEN: "${{ github.token }}" });
     assert.equal(detection.needs, undefined);
-    const gated = detection.steps.slice(detection.steps.indexOf(classify) + 1).filter((entry) => entry.name !== STOP_QUEUE_RUN);
-    assert.deepEqual(gated.map((entry) => entry.name), ["Setup Node", "Check every tracked feed"]);
-    for (const entry of gated) assert.equal(entry.if, "steps.scope.outputs.run == 'true'");
-    assert.deepEqual(detection.steps.filter((entry) => entry.uses).map((entry) => entry.uses.split("@")[0]), ["actions/checkout", "actions/setup-node"]);
+    const named = (name) => detection.steps.find((entry) => entry.name === name);
+    assert.equal(named("Check every tracked feed").if, "steps.scope.outputs.run == 'true'");
+    assert.equal(named("Setup Node").if, "steps.scope.outputs.run == 'true' || github.event_name == 'pull_request'");
+    for (const name of ["Restore job-local caches", "Install dependencies", "Run related tests"]) {
+      assert.equal(named(name).if, "github.event_name == 'pull_request' && steps.plan.outputs.split == 'false'");
+    }
+    assert.deepEqual(detection.steps.filter((entry) => entry.uses).map((entry) => entry.uses.split("@")[0]),
+      ["actions/checkout", "./.github/actions/pubmax-job-local-caches", "actions/setup-node"]);
   });
   check("ci.yml / freshness", "each merge group cancels the runs of replaced groups and cannot fail on it", () => {
     const job = all["ci.yml"].jobs.freshness;

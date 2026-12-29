@@ -33,7 +33,7 @@ export function releasePolicy(workflows, check) {
       assert.equal(step(build, "Build").run.trim(), "npm run build");
       // The build starts beside lint and still runs on a proved main push, to save the build cache.
       assert.deepEqual(needsOf(build), ["queue-proof"]);
-      assert.equal(build.if, "${{ !cancelled() && github.event_name != 'schedule' }}");
+      assert.equal(build.if, "${{ !cancelled() && github.event_name != 'schedule' && github.event_name != 'pull_request' }}");
       for (const id of ["lint-and-types", "unit-tests"]) assert.deepEqual(needsOf(ci[id]), ["queue-proof"]);
       assert.equal(ci["unit-tests"].strategy?.["max-parallel"], undefined);
       assert(build.steps.indexOf(step(build, "Generate the route types")) < build.steps.indexOf(step(build, "Typecheck (TypeScript 6)")));
@@ -108,7 +108,7 @@ export function releasePolicy(workflows, check) {
       const cacheMissing = "(needs.queue-proof.outputs.passed != 'true' || steps.build-cache.outputs.cache-hit != 'true')";
       assert.equal(restore.id, "build-cache");
       assert.equal(restore.with?.["lookup-only"], "${{ needs.queue-proof.outputs.passed == 'true' }}");
-      assert.equal(step(job, "Install dependencies").if, `(steps.scope.outputs.scope != 'docs' || github.event_name == 'pull_request') && ${cacheMissing}`);
+      assert.equal(step(job, "Install dependencies").if, `steps.scope.outputs.scope != 'docs' && ${cacheMissing}`);
       assert.equal(step(job, "Build").if, `steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request' && ${cacheMissing}`);
       assert(job.steps.indexOf(step(job, "Name the build cache for today")) < job.steps.indexOf(restore));
       assert.match(restore.uses, /^actions\/cache\/restore@[0-9a-f]{40}$/);
@@ -270,8 +270,8 @@ export function releasePolicy(workflows, check) {
     assert.equal(step(ci.check, "Confirm main requires the merge queue").if, "${{ !cancelled() && github.event_name == 'pull_request' }}");
     // Every share of the related tests has one runner, and each runner reads the same split.
     const related = ci["related-tests"];
-    assert.equal(step(ci["production-build"], "Run related tests").run, "node scripts/verify-changed.mjs --pr-tests 1/3");
-    assert.deepEqual(related.strategy?.matrix?.shard, [2, 3]);
+    assert.equal(step(ci.freshness, "Run related tests").run, "node scripts/verify-changed.mjs --pr-tests 1/1");
+    assert.deepEqual(related.strategy?.matrix?.shard, [1, 2, 3]);
     assert.deepEqual(needsOf(related), ["freshness"]);
     const plan = step(ci.freshness, "Check whether related tests need extra runners");
     assert.equal(plan.id, "plan");
@@ -280,7 +280,11 @@ export function releasePolicy(workflows, check) {
     assert.equal(ci.freshness.outputs.split, "${{ steps.plan.outputs.split }}");
     assert.equal(related.if, "github.event_name == 'pull_request' && needs.freshness.outputs.split != 'false'");
     assert.equal(step(related, "Run related tests").run, "node scripts/verify-changed.mjs --pr-tests ${{ matrix.shard }}/3");
-    assert.deepEqual(step(related, "Run related tests").env, step(ci["production-build"], "Run related tests").env);
+    assert.deepEqual(step(related, "Run related tests").env, step(ci.freshness, "Run related tests").env);
+    for (const job of [related, ci.freshness]) {
+      assert.equal(step(job, "Run related tests")["continue-on-error"], undefined);
+      assert.equal(step(job, "Install dependencies").run.trim(), "npm ci\nnpm run deps:install-scripts");
+    }
     for (const entry of related.steps) assert.equal(entry.if, undefined, entry.name);
     assert.equal(step(ci["rls-session"], "Run effective RLS session tests").run,
       "npm run test:rls ${{ github.event_name == 'pull_request' && '-- --focused' || '' }}");
