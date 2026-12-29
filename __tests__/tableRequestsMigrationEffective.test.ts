@@ -230,7 +230,7 @@ describe.skipIf(skipReason !== null)("0219 table requests", () => {
         (select reservation_revision from public.table_requests where id='${id}'),'${STRANGER_USER}')`;
     const add = (date: string, outcome: string | null, delivery = "emailed") => {
       const id = db().sql(asServiceRole(insert(ALICE_USER, { delivery, delivered: delivery === "emailed" }) + " returning id"));
-      db().sql(`update public.table_requests set requested_date = '${date}', outcome = ${quote(outcome)},
+      db().sql(`update public.table_requests set requested_date = '${date}', requested_time='00:00', outcome = ${quote(outcome)},
         outcome_at = ${outcome ? "now()" : "null"} where id = '${id}'`);
       return id;
     };
@@ -238,6 +238,10 @@ describe.skipIf(skipReason !== null)("0219 table requests", () => {
       expect(db().sql(asServiceRole(answer(add(date, from), from, to))), `${date} ${from} ${to}`)
         .toBe(canAnswerTableRequest(from, to, date, today) ? "1" : "0");
     }
+    const early = add(today, "accepted");
+    db().sql(`update public.table_requests set requested_time='23:59:59.999999' where id='${early}'`);
+    expect(db().sql(asServiceRole(answer(early, "accepted", "came")))).toBe("0");
+    expect(db().sql(asServiceRole(answer(early, "accepted", "missed")))).toBe("0");
     const id = add(tomorrow, null);
     expect(db().sql(asServiceRole(answer(id, null, "accepted", "venue-elsewhere")))).toBe("0");
     expect(db().sql(asServiceRole(answer(add(tomorrow, null, "pending"), null, "accepted")))).toBe("0");
@@ -370,6 +374,27 @@ describe.skipIf(skipReason !== null)("0349 table service", () => {
 });
 
 describe.skipIf(skipReason !== null)("0349 edge cases", () => {
+  it("keeps the seat check after the operator marks a confirmed group present", () => {
+    const venue = "arrived";
+    const ids = `array['${venue}']`;
+    db().sql(`insert into public.venue_operators(account_id,venue_id,verification_state,evidence_kind)
+      values ('${ALICE_USER}','${venue}','verified','phone')`);
+    const add = (room: string, seats: string) => db().sql(asServiceRole(
+      `select id from public.add_venue_area('${venue}',${ids},'${room}',${seats})`));
+    const areaId = add("Room", "8"), garden = add("Garden", "null"), snug = add("Snug", "8");
+    const id = db().sql(asServiceRole(insert(STRANGER_USER).replace(VENUE, venue)
+      .replace("'2026-11-14'", "current_date+1") + " returning id"));
+    const data = { type: "confirm", operator: ALICE_USER, id, areaId, revision: 0, from: null };
+    expect(db().sql(asServiceRole(`select public.table_service(${ids},'${JSON.stringify(data)}')`))).toBe("true");
+    db().sql(`update public.table_requests set outcome='came' where id='${id}'`);
+    const move = (to: string) => db().sql(asServiceRole(`select count(*) from public.hold_table_request(
+      '${id}',${ids},'${areaId}','${to}',2,'${ALICE_USER}')`));
+    expect(move(garden)).toBe("0");
+    db().sql(`update public.venue_areas set state='full' where id='${garden}'`);
+    expect(move(garden)).toBe("0");
+    expect(move(snug)).toBe("1");
+  });
+
   it("keeps the promised times when the pub publishes a match later", () => {
     const venue = "late-screen";
     const ids = `array['${venue}']`;

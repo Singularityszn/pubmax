@@ -119,6 +119,7 @@ export type TableRequest = TableRequestFields & {
  * point. Never the requester's account id.
  */
 export type OperatorTableRequest = {
+  privateOnly?: boolean;
   id: string;
   revision?: number;
   name: string;

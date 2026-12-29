@@ -226,6 +226,7 @@ async function forGuest(request: Request, rawVenue: string, mineOnly: boolean) {
       storedVenueIds(pub.venueId),
       identity ? tableRequestsStore().listForRequester(identity.id) : null,
     ]);
+    if (floor === undefined && !mine?.requests.some(row => row.reservationRevision !== undefined)) return jsonNoStore({ open: false, requests: [] });
     if (mine?.status === "degraded") return tableUnavailable();
     const open = Boolean(TABLE_REQUESTS_LIVE && floor?.open);
     const now = Date.now();
@@ -275,12 +276,15 @@ export async function GET(request: Request): Promise<Response> {
     operatorProposalsStore().listAcceptedForVenue(pub.venueId, londonDayKey(Date.now() - 86_400_000)).catch(() => null),
     tableFloor.read(pub.venueId).catch(() => null),
   ]);
-  if (!floor || (!published && read.requests.some(row => row.areaId !== undefined))) {
+  if (floor === null || (floor === undefined && read.requests.some(row => row.reservationRevision !== undefined)) || (!published && read.requests.some(row => row.areaId !== undefined))) {
     return jsonNoStore({ status: "degraded", requests: [], brief: null });
   }
   const matches = matchesShown(published ?? []);
   const requests = read.status === "ready"
-    ? read.requests.map((request) => toOperatorTableRequest(request, matchAtTable(request.date, request.time, matches))) : [];
+    ? read.requests.map((request) => {
+      const shown = toOperatorTableRequest(request, matchAtTable(request.date, request.time, matches));
+      return floor === undefined ? { ...shown, privateOnly: true } : shown;
+    }) : [];
   const brief = operatorBrief(
     read.status === "ready" ? requests : null,
     visits?.status === "ready" ? visits.reports : null,
