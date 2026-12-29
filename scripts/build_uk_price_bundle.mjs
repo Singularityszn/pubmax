@@ -132,19 +132,19 @@ export function curatedOwners(pubs) {
   return owners;
 }
 
-/**
- * The venue each harvested ref is served as: its curated owner, and for a ref
- * that left the base layer, whatever serves the pub it was redrawn as, so a
- * price read before the redraw stays on the pub it was read for.
- */
+// A missing ref can occur on every line of a menu. New location evidence must still get a fresh search.
 export function siteHarvestOwners(harvestRows, pubs, owners, served = new Set(pubs.map((pub) => pub.ref))) {
   const resolved = new Map(owners);
+  let lastMiss;
   for (const ledgerRow of harvestRows) {
     const ref =
       typeof ledgerRow?.venueId === "string" ? ledgerRow.venueId.replace(/^venue-uk-/, "") : null;
     if (!ref || served.has(ref) || resolved.has(ref)) continue;
+    if (lastMiss && lastMiss.venueId === ledgerRow.venueId && lastMiss.name === ledgerRow.name &&
+        lastMiss.lat === ledgerRow.lat && lastMiss.lng === ledgerRow.lng) continue;
     const successor = redrawnBasePub(ledgerRow, pubs);
     if (successor) resolved.set(ref, owners.get(successor.ref) ?? `venue-uk-${successor.ref}`);
+    else lastMiss = ledgerRow;
   }
   return resolved;
 }
@@ -375,25 +375,25 @@ export function osmPubIdentities(snapshotPubs, reviewedOwners, cityRows = []) {
   return identities;
 }
 
-/**
- * Whether a ledger row's source page names a branch that is not its pub. The
- * pub is named by the name the crawl matched (the row's own) and by the
- * snapshot's current name, with the snapshot's locality, address and website,
- * and the row is refused only when the page names neither.
- */
-function rowNamesAnotherBranch(row, pubIdentities) {
+// Club and bar checks use per-row evidence. Only the normal branch check can reuse the last menu.
+function rowNamesAnotherBranch(row, pubIdentities, last) {
   const snapshot = pubIdentities.get(row.osmId) ?? {};
   const club = clubMenuMatch(row, snapshot);
   if (club !== null) return !club;
   const matchedBar = barMenuMatch(row, snapshot.bar);
   if (matchedBar !== null) return !matchedBar;
+  const prior = last.row;
+  if (prior && prior.osmId === row.osmId && prior.venueId === row.venueId &&
+      prior.sourceUrl === row.sourceUrl && prior.name === row.name) return last.otherBranch;
   // A merged building can use the surviving pub’s exact URL, never a
   // sibling URL or a branch name inferred from the town.
   const identity = snapshot.twinWebsite === row.sourceUrl && row.venueId === ukBaseVenueId(row.osmId)
     ? { ...snapshot, website: snapshot.twinWebsite } : snapshot;
   const identities = [{ ...identity, name: row.name ?? null }];
   if (typeof snapshot.name === "string" && snapshot.name !== row.name) identities.push(snapshot);
-  return identities.every((identity) => pageNamesAnotherBranch(row.sourceUrl, identity));
+  last.row = row;
+  last.otherBranch = identities.every((identity) => pageNamesAnotherBranch(row.sourceUrl, identity));
+  return last.otherBranch;
 }
 
 /**
@@ -418,7 +418,7 @@ export function addSiteHarvestRows(
 ) {
   const findBorough = boundaries ? boroughLookup(boundaries) : null;
   const subtypeCache = new Map();
-  // A menu may have hundreds of prices. Only the URL decision is shared.
+  const lastMenu = {};
   const checkedUrls = new Map();
   for (const ledgerRow of harvestRows) {
     const row = withReviewedVenue(normalizeSiteHarvestLedgerRow(ledgerRow), venueAliases);
@@ -429,7 +429,7 @@ export function addSiteHarvestRows(
       continue;
     }
     // RULE 5: a page that names another branch is that branch's price.
-    if (rowNamesAnotherBranch(row, pubIdentities)) {
+    if (rowNamesAnotherBranch(row, pubIdentities, lastMenu)) {
       report.droppedOtherBranch += 1;
       continue;
     }
