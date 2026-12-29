@@ -370,6 +370,25 @@ describe.skipIf(skipReason !== null)("0349 table service", () => {
 });
 
 describe.skipIf(skipReason !== null)("0349 edge cases", () => {
+  it("honours a screening filed under another pub ID when moving a group", () => {
+    const venue = "screen-now", alias = "screen-before";
+    const venues = `array['${venue}','${alias}']`;
+    db().sql(`insert into public.venue_operators(account_id,venue_id,verification_state,evidence_kind)
+      values ('${ALICE_USER}','${venue}','verified','phone');
+      insert into public.operator_proposals (venue_id,account_id,type,status,payload)
+      values ('${alias}','${ALICE_USER}','event','accepted',jsonb_build_object('screening','match','title','Match',
+        'startsAt','18:00 London time','onDate',current_date+2))`);
+    const area = db().sql(asServiceRole(`select id from public.add_venue_area('${venue}',${venues},'Main',8)`));
+    const add = (time: string) => db().sql(asServiceRole(insert(STRANGER_USER).replace(VENUE, venue)
+      .replace("'2026-11-14', '19:30'", `current_date+2, '${time}'`) + " returning id"));
+    const first = add("18:00"), second = add("20:15");
+    db().sql(`update public.table_requests set outcome='accepted',outcome_at=now() where id in ('${first}','${second}')`);
+    const hold = (id: string) => db().sql(asServiceRole(`select count(*) from public.hold_table_request(
+      '${id}',${venues},null,'${area}',1,'${ALICE_USER}')`));
+    expect(hold(first)).toBe("1");
+    expect(hold(second)).toBe("0");
+  });
+
   it("refuses a revoked or shadowed operator inside the transaction, including a replay", () => {
     const venue = "claim-race", alias = "former-id";
     const venues = `array['${venue}','${alias}']`;

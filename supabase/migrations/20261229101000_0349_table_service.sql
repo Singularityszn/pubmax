@@ -99,8 +99,10 @@ drop function public.hold_table_request(uuid,text[],uuid,uuid);
 create function public.hold_table_request(
   p_id uuid, p_venue_ids text[], p_from uuid, p_area_id uuid, p_revision integer, p_operator text
 ) returns setof public.table_requests
-language sql security definer set search_path = '' as $$
-  update public.table_requests r
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform set_config('pubmaxx.table_venues', p_venue_ids::text, true);
+  return query update public.table_requests r
   set area_id = p_area_id
   where r.id = p_id and r.venue_id = any (p_venue_ids) and r.delivery = 'emailed'
     and (select pubmax_private.table_operator(p_venue_ids,p_operator)) is not null
@@ -110,7 +112,7 @@ language sql security definer set search_path = '' as $$
     and (p_area_id is null or exists (
       select 1 from public.venue_areas a where a.id = p_area_id and a.venue_id = any (p_venue_ids)))
   returning r.*;
-$$;
+end $$;
 revoke all on function public.answer_table_request(uuid,text[],text,text,integer,text),
   public.hold_table_request(uuid,text[],uuid,uuid,integer,text) from public,anon,authenticated;
 grant execute on function public.answer_table_request(uuid,text[],text,text,integer,text),
@@ -171,7 +173,7 @@ begin
   if not found then return null; end if;
   -- Older private notes on areas with no seat count are not reservations.
   if a.seats is null and not new.reservation_confirmed then return new; end if;
-  venues:=array[new.venue_id,a.venue_id];
+  venues:=array[new.venue_id,a.venue_id] || coalesce(nullif(current_setting('pubmaxx.table_venues',true),'')::text[],'{}');
   arrival:=(new.requested_date+new.requested_time) at time zone 'Europe/London';
   if pubmax_private.outing_table_free(a.id,arrival,pubmax_private.ordinary_table_end(arrival,venues),venues,null,new.id)<new.party_size
     then return null; end if;
@@ -185,7 +187,8 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if exists(select from pubmax_private.walk_ins where area_id=old.id and closed_at is null and seated_at>now()-interval '2 hours')
     or exists(select from public.table_requests where area_id=old.id and outcome in ('accepted','came')
-      and pubmax_private.ordinary_table_end((requested_date+requested_time) at time zone 'Europe/London',array[venue_id,old.venue_id])>now())
+      and pubmax_private.ordinary_table_end((requested_date+requested_time) at time zone 'Europe/London',
+        array[venue_id,old.venue_id] || coalesce(nullif(current_setting('pubmaxx.table_venues',true),'')::text[],'{}'))>now())
     or exists(select from pubmax_private.outing_dates d where d.table_area=old.id and (d.info->>'end')::bigint>extract(epoch from now())*1000
       and (d.table_status='accepted' or d.table_status='held' and d.starts_at>now())) then return null; end if;
   return old;
@@ -261,6 +264,11 @@ begin
   end if;
   claim:=pubmax_private.table_operator(p_venues,p_data->>'operator');
   if claim is null then return 'false'; end if;
+  perform set_config('pubmaxx.table_venues',p_venues::text,true);
+  if op='remove_area' then
+    delete from public.venue_areas where id=area and venue_id=any(p_venues);
+    return to_jsonb(found);
+  end if;
   if op in ('open','close') then
     if op='open' then
       perform 1 from public.venue_areas where venue_id=any(p_venues) and seats>=6 order by id limit 1 for share;
