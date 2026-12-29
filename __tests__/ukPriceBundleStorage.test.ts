@@ -146,7 +146,11 @@ describe("UK price storage", () => {
     expect(authoritativeBundleRows(parseUkPriceBundleRows(packUkPriceBundleRows([glass])))).toHaveLength(1);
   });
 
-  it("keeps the alcohol-free pint, wine and soft drink measures on their own menus", () => {
+  it("keeps older taps, alcohol-free pints, wines and soft drink measures on their own menus", () => {
+    const zeals = {
+      ...listed, venueId: "venue-uk-n4898407400", name: "Bell & Crown", publisher: "cdn-bellandcrown.b-cdn.net",
+      sourceUrl: "https://cdn-bellandcrown.b-cdn.net/wp-content/uploads/2026/07/BC-Drinks.pdf", menuOnly: true,
+    };
     const henrys = {
       ...listed, venueId: "venue-uk-w617645074", publisher: "sirhenrys.co.uk",
       sourceUrl: "https://www.sirhenrys.co.uk/_files/ugd/3d23b7_6017f6d2f9b64b678da6439878c95abb.pdf", menuOnly: true,
@@ -157,6 +161,9 @@ describe("UK price storage", () => {
       category: "wine", drinkLabel: "Prosecco", menuOnly: true,
     };
     const menu = [
+      { ...zeals, drinkLabel: "Mahou 4.8%", priceGbp: 6.8 },
+      { ...zeals, category: "other", drinkLabel: "Thatchers Gold 4.5%", priceGbp: 6 },
+      { ...zeals, category: "other", drinkLabel: "Kicking Goat Cider 4.8%", priceGbp: 6 },
       {
         ...listed, venueId: "venue-uk-w123982212", publisher: "crownmarnhull.com",
         sourceUrl: "https://www.crownmarnhull.com/_files/ugd/48fdc7_ca86a281c95a420e978fde956f935449.pdf",
