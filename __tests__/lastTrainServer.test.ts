@@ -78,7 +78,7 @@ describe("last-train server seams", () => {
     );
   });
 
-  it("aggregates disrupted lines, and ignores good service and the overnight Service Closed only", () => {
+  it("ignores normal service, special timetables and overnight closures without hiding delays", () => {
     const statuses = [
       {
         id: "victoria",
@@ -93,7 +93,15 @@ describe("last-train server seams", () => {
       {
         id: "central",
         name: "Central",
-        lineStatuses: [{ statusSeverityDescription: "Severe Delays" }],
+        lineStatuses: [
+          { statusSeverityDescription: "Special Service" },
+          { statusSeverityDescription: "Severe Delays" },
+        ],
+      },
+      {
+        id: "greater-anglia",
+        name: "Greater Anglia",
+        lineStatuses: [{ statusSeverityDescription: "Special Service" }],
       },
       {
         id: "district",
