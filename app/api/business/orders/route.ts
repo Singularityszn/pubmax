@@ -71,12 +71,19 @@ async function change(request: Request, act: (venueId: string, body: Body, accou
 }
 
 export async function POST(request: Request): Promise<Response> {
-  return change(request, async (venueId, { supplier, lines, key, insteadOf }, accountId) => {
+  return change(request, async (venueId, { supplier, lines, key, insteadOf, includeOrder }, accountId) => {
     const saved = await saveOrder(venueId, accountId, supplier, lines, key, insteadOf);
     if (saved === "invalid") return INVALID_ORDER();
     if (saved === "changed") return publicApiError("Your stock list has changed. Check the order again.", "STOCK_CHANGED", 409);
     if (saved === "twice") return publicApiError("Two of those lines are the same product. Order it once.", "INVALID_ORDER", 400);
     if (saved === "full") return publicApiError(`A pub holds ${SUPPLIER_ORDERS_OPEN_MAX} open orders. Receive or cancel one first.`, "ORDERS_FULL", 400);
+    // A retry can find an order already sent or closed on another phone.
+    if (includeOrder === true) {
+      const current = await readBusinessOrders(venueId);
+      const order = current.orders.find((row) => row.id === saved.id);
+      if (!order) return publicApiError("Check the latest orders before sending.", "ORDER_CHANGED", 409);
+      return jsonNoStore({ id: saved.id, order }, { status: 201 });
+    }
     return jsonNoStore(saved, { status: 201 });
   });
 }

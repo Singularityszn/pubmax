@@ -220,6 +220,10 @@ describe("a pub's supplier orders", () => {
     const { id } = (await first.json()) as { id: string };
     expect(await again.json()).toEqual({ id });
     expect((await read()).orders).toHaveLength(1);
+    // A retry must not turn an order sent on another phone back into a draft.
+    expect((await patch({ id, revision: 1, status: "sent" })).status).toBe(200);
+    const retry = await send(POST, "POST", { ...order, includeOrder: true });
+    expect(await retry.json()).toMatchObject({ id, order: { id, status: "sent", revision: 2 } });
     // An order needs a key that names its attempt.
     for (const bad of [undefined, "short", 12345678, "two words here"]) {
       expect(await (await send(POST, "POST", { ...order, key: bad })).json()).toMatchObject({ code: "INVALID_ORDER" });

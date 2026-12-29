@@ -213,14 +213,6 @@ export function arrivalsWaiting(arrivals: readonly Arrival[], stockBegan: number
   return new Set(arrivals.filter((arrival) => arrival.at > stockBegan).flatMap((arrival) => arrival.keys));
 }
 
-/** The order a saved draft becomes, as the server holds it, so it shows before the next read. */
-export function savedOrder(id: string, supplier: string | null, items: OrderDraft["items"], now: string): SupplierOrder {
-  return {
-    id, supplier, status: "draft", revision: 1, createdAt: now, sentAt: null, closedAt: null,
-    lines: items.map((item) => ({ lineKey: stockLineKey(item.name, item.pack), name: item.name, pack: item.pack, ordered: item.packs, received: null })),
-  };
-}
-
 /** The order after a change this screen saved. `received` is by line key. */
 export function movedOrder(order: SupplierOrder, to: "sent" | "cancelled" | "received", now: string, received?: Readonly<Record<string, number>>): SupplierOrder {
   const packs = received && Object.fromEntries(order.lines.map(({ lineKey }) => [lineKey, received[lineKey] ?? 0]));

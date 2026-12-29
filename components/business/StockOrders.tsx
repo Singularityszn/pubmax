@@ -6,7 +6,7 @@ import SaveTrouble from "@/components/business/SaveTrouble";
 import StockStepper from "@/components/business/StockStepper";
 import { moment } from "@/components/business/moment";
 import {
-  arrivalsWaiting, attemptKey, isHeld, movedOrder, onStockList, orderEntries, orderStateWords, savedOrder, withOrder,
+  arrivalsWaiting, attemptKey, isHeld, movedOrder, onStockList, orderEntries, orderStateWords, withOrder,
   type Arrival, type OrderEntry,
 } from "@/components/business/stockLoop";
 import type { StockLoop } from "@/components/business/useStockLoop";
@@ -68,12 +68,13 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
    * Saves a draft as an order. The key is made once here: "Try again" sends this same request.
    */
   function save(entry: Extract<OrderEntry, { kind: "draft" }>, supplier = entry.supplier) {
-    const body = { venueId, supplier, insteadOf: supplier === entry.supplier ? undefined : entry.supplier, lines: entry.items.map((item) => ({ id: item.id, packs: item.packs, lineKey: stockLineKey(item.name, item.pack) })), key: attemptKey() };
+    const body = { venueId, includeOrder: true, supplier, insteadOf: supplier === entry.supplier ? undefined : entry.supplier, lines: entry.items.map((item) => ({ id: item.id, packs: item.packs, lineKey: stockLineKey(item.name, item.pack) })), key: attemptKey() };
     void saves.start(saveId(entry), { path: ORDERS, method: "POST", body }, (answer) => {
-      const id = (answer as { id?: unknown } | null)?.id;
-      if (typeof id !== "string") return;
-      const order = savedOrder(id, supplier, entry.items, now());
-      focusNext.current = articleId(id);
+      const saved = answer as { id?: string; order?: SupplierOrder } | null;
+      const order = saved?.order;
+      if (!order || order.id !== saved?.id) return;
+      if (!isOpenOrder(order.status)) kept(order.id);
+      focusNext.current = articleId(order.id);
       loop.changeOrders((held) => withOrder(held, order));
       setComparing((current) => current === saveId(entry) ? null : current);
     });
@@ -232,7 +233,6 @@ function OrderActions({ markSent, whatsapp, email, copy, save, saving, held, arr
   }
   return (
     <>
-      <div className="businessOrderSend">{whatsapp("businessLink", "WhatsApp")}{email}{copy}</div>
       {arrived ? (
         <div className="businessActions">
           <Button shape="pill" type="button" variant="secondary" size="large" id={arrived.id} disabled={held} onClick={arrived.onClick}>It arrived</Button>
