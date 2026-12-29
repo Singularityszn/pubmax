@@ -33,9 +33,8 @@ ruleset. `Browser tests check` is not required.
 Each check is one job where the work fits in one job (owner decision, 5 Dec
 2026). The free plan runs 20 hosted jobs at once for the organization. With
 about ten pull requests open, each job waited 8 to 22 minutes for a runner and
-then ran for 1 to 8 minutes. So small jobs ride in a larger job: `Review scope`
-and `Typecheck (TypeScript 6)` in `Production build`, `Data validation` in
-`Lint and typecheck`. `Coverage` is a job of its own (24 Dec 2026): it runs
+then ran for 1 to 8 minutes. Small PRs run review scope and related tests in `Freshness check`.
+The production build runs TypeScript 6. `Lint and typecheck` validates the data. `Coverage` is a job of its own (24 Dec 2026): it runs
 while the browser jobs finish, so `CI check` has no work left after the last
 job. `RLS session check` and `Security CI check` need `Merge queue proof`, so each ends with the same
 summary step as `CI check`. That step runs after a failed
@@ -781,13 +780,33 @@ new base, new checks and its own queue run. Fold the stack into its bottom PR:
 layer with a migration, auth, RLS or money change out of the fold and merge it alone.
 
 A PR keeps security, freshness, data validation, review scope, lint
-and TypeScript 7 under their usual file rules. `Review and related tests`
-uses the first parent of the PR merge commit to select changed tests, tests
-that import changed code and tests that name changed paths. The first runner
-checks the committed map on every PR. The freshness job uses its checkout to
-calculate the same split. If the tests take at most a minute of measured time,
-GitHub skips the two extra runners. Otherwise `Related tests (2/3)` and `(3/3)`
-run two thirds of the tests, split by `scripts/ci/vitest-shard-durations.json`. Code PRs exercise the permission matrix and
+and TypeScript 7 under their usual file rules. The `Freshness check` job
+reviews the PR and reports test growth. It compares the PR merge commit with
+its first parent to select changed tests, tests that import changed code
+and tests that name changed paths. Every PR also checks the committed map.
+
+When the selected tests take at most a minute of measured time, the same
+runner installs dependencies and runs the tests. Otherwise three runners
+share the tests according to `scripts/ci/vitest-shard-durations.json`.
+Only an explicit single-runner decision skips all three. A missing decision
+keeps all three runners.
+
+Count the runner requests for each PR separately from elapsed time. A small
+selection uses five jobs in this workflow. These are freshness, lint and
+types, RLS, security and the final CI check. A split selection adds three
+test jobs. Queue time can change even when the selection stays the same.
+
+The 20-minute Freshness limit covers the whole job once a runner starts.
+Each step shares the remaining time. The step limits stop a stalled command
+early. They do not reserve time or extend the job. A timeout fails the PR.
+If this job runs long, compare the queue wait with the times for checkout,
+review, feed validation, install and tests. If the tests alone take more
+than a minute, check the selected files against the measured shard times.
+Refresh the times with the [shard instructions](#unit-test-shards)
+when a suite absorbs other files. Use the same files on each side when
+comparing the change. The set selected by the PR can change with the diff.
+
+Code PRs exercise the permission matrix and
 session policies against disposable PostgreSQL. Changes to the database,
 its harness or its PostgreSQL tests run all the database proofs.
 
@@ -827,8 +846,8 @@ An empty diff and every event other than a pull request read `ui`. The [browser 
 | --- | --- | --- | --- |
 | CI / Lint and typecheck: lint and both TypeScript 7 checks | skipped (ESLint reads no `.md`) | run (a JSON pack can be imported by TypeScript) | run |
 | CI / Lint and typecheck: data validation | runs | runs | runs |
-| CI / Review and related tests: review scope, test growth and related tests | runs | runs | runs |
-| CI / Related tests (2-3/3): the other two shares of the related tests | skip before scheduling if the listed tests take at most a minute | same | same |
+| CI / Freshness check, review scope and test growth | runs | runs | runs |
+| CI / Related tests | Freshness runs small selections. Three runners share larger selections. | same | same |
 | CI / production build, TypeScript 6, unit shards, coverage, local Supabase jobs and browser law pins | not run on pull requests (merge queue) | same | same |
 | CI / CI check (required) | reports | reports | reports |
 | Browser tests / Change scope | runs only with the `layout-pins` label (Linux, classifier only) | same | same |

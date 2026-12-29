@@ -90,12 +90,16 @@ describe("POST /api/plans/generate", () => {
     { query: "3 pubs in Soho", cityId: "not-a-city" },
     { query: "3 pubs in Soho", cityId: "manchester" },
     { intake: generationIntake({ area: { kind: "night-patch", id: "hackney" } }) },
-  ])("charges no paid lane on a deterministic refusal or a valid plan: %j", async (input) => {
+  ])("charges no paid lane on a deterministic refusal: %j", async (input) => {
     const rejected = await POST(new Request("http://localhost/api/plans/generate", {
       method: "POST", body: JSON.stringify(input),
     }));
     expect(rejected.status).toBeGreaterThanOrEqual(400);
     expect(isLimitedMock.mock.calls[0]?.[0]).toMatch(/^plan-generate:/);
+    expect(chargedPaidLane()).toBe(false);
+  });
+
+  it("prepares a valid plan without charging the paid lane", async () => {
     loadConciergeVenuesMock.mockResolvedValueOnce([
       generatedVenue("v1"), generatedVenue("v2"), generatedVenue("v3"),
     ]);
@@ -106,7 +110,7 @@ describe("POST /api/plans/generate", () => {
     expect(chargedPaidLane()).toBe(false);
   });
 
-  it.each([
+  const pricedRoutes = [
     ...[
       ["pizza afterwards", "pints under £5, under £20 per person"],
       ["pizza afterwards", "pints under £5", "under £20 per person"],
@@ -247,46 +251,60 @@ describe("POST /api/plans/generate", () => {
       { query: `3 pubs in Clapham, pints under£5, under£20 per person, ${food} later`, total: 2000, ceiling: 500 },
       { query: "3 pubs in Clapham", context: { foodNeeds: [food, "pints under£5", "pub route budget of£20"] }, total: 2000, ceiling: 500 },
     ]),
-  ])("keeps price subjects separate from venue food preferences: %j", async ({ total, ceiling, ...input }) => {
+    ...["Rose and Crown", "Hare plus Hounds", "Fox & Hounds"].flatMap((venue) => [
+      { query: `3 pubs in Clapham, £5 for a pint at ${venue} serving pizza`, total: null, ceiling: 500 },
+      { query: `3 pubs in Clapham, pint at ${venue} under£5`, total: null, ceiling: 500 },
+      { query: `3 pubs in Clapham, £5 pint at ${venue}`, total: null, ceiling: 500 },
+      ...[`£5 pint at ${venue} with food`, `pint at ${venue} under£5`, `£5 pint at ${venue}`].map((phrase) => ({
+        query: "3 pubs in Clapham", context: { foodNeeds: [phrase] }, total: null, ceiling: 500,
+      })),
+    ]),
+    { query: "3 pubs in Clapham", context: { foodNeeds: ["£5 pint at pubs with pizza"] }, total: null, ceiling: 500 },
+    { query: "3 pubs in Clapham, £5 pint at pubs with pizza", total: null, ceiling: 500 },
+  ];
+  const budgets = Map.groupBy(pricedRoutes, (row) =>
+    `${"context" in row ? "food preferences" : "query"}, total ${row.total ?? "unset"}, pint limit ${row.ceiling ?? "unset"}`);
+
+  it.each([...budgets])("keeps price subjects separate from food in the %s", async (_budget, requests) => {
     const now = PLAN_GENERATION_TEST_NOW;
     const clock = vi.spyOn(Date, "now").mockReturnValue(now);
     try {
       const actual = await vi.importActual<typeof import("@/lib/concierge/venues.server")>("@/lib/concierge/venues.server");
       const venues = await actual.loadConciergeVenues("london");
-      loadConciergeVenuesMock.mockResolvedValueOnce(venues);
-      const prepared = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
-        method: "POST", body: JSON.stringify(input),
-      }), now);
-      loadConciergeVenuesMock.mockResolvedValueOnce(venues);
-      const response = await POST(new Request("http://localhost/api/plans/generate", {
-        method: "POST", body: JSON.stringify(input),
-      }));
-      const body = await response.json();
-      expect({ preparation: "prepared" in prepared ? 200 : prepared.response.status, post: response.status }, JSON.stringify(body))
-        .toEqual({ preparation: 200, post: 200 });
-      if (!("prepared" in prepared)) throw new Error(JSON.stringify(await prepared.response.json()));
-      expect(prepared.prepared.context.budgetLimitPence).toBe(total);
-      expect(body.inferredContext.budgetLimitPence).toBe(total);
-      expect(body.stops).toHaveLength(3);
       const evidence = await planPriceEvidenceForVenues(venues, now);
-      for (const { venue } of prepared.prepared.candidates) {
-        const price = evidence.get(venue.id)!;
+      for (const { total, ceiling, ...input } of requests) {
+        const label = JSON.stringify(input);
+        loadConciergeVenuesMock.mockResolvedValueOnce(venues);
+        const prepared = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
+          method: "POST", body: label,
+        }), now);
+        if (!("prepared" in prepared)) throw new Error(`${label}: ${await prepared.response.text()}`);
+        loadConciergeVenuesMock.mockResolvedValueOnce(venues);
+        const { status, body } = await generate(input);
+        expect(status, label).toBe(200);
+        expect(prepared.prepared.context.budgetLimitPence, label).toBe(total);
+        expect(body.inferredContext.budgetLimitPence, label).toBe(total);
+        expect(body.stops, label).toHaveLength(3);
         if (ceiling !== null) {
-          expect(priceEvidenceUsableForCeiling(price)).toBe(true);
-          expect(price.pence).toBeLessThanOrEqual(ceiling);
-        }
-      }
-      for (const [index, stop] of body.stops.entries()) {
-        for (const candidate of [stop, ...stop.alternatives]) {
-          if (ceiling !== null) {
-            const price = evidence.get(candidate.venueId)!;
-            expect(priceEvidenceUsableForCeiling(price)).toBe(true);
-            expect(price.pence).toBeLessThanOrEqual(ceiling);
-            expect(candidate.estimatedPintPricePence).toBe(price.pence);
+          for (const { venue } of prepared.prepared.candidates) {
+            const price = evidence.get(venue.id)!;
+            expect(priceEvidenceUsableForCeiling(price), label).toBe(true);
+            expect(price.pence, label).toBeLessThanOrEqual(ceiling);
           }
-          if (total !== null) {
-            const route = body.stops.map((selected: { venueId: string }, position: number) => position === index ? candidate : selected);
-            expect(route.reduce((sum: number, selected: { venueId: string }) => sum + evidence.get(selected.venueId)!.pence!, 0)).toBeLessThanOrEqual(total);
+        }
+        for (const [index, stop] of body.stops.entries()) {
+          for (const candidate of [stop, ...stop.alternatives]) {
+            if (ceiling !== null) {
+              const price = evidence.get(candidate.venueId)!;
+              expect(priceEvidenceUsableForCeiling(price), label).toBe(true);
+              expect(price.pence, label).toBeLessThanOrEqual(ceiling);
+              expect(candidate.estimatedPintPricePence, label).toBe(price.pence);
+            }
+            if (total !== null) {
+              const route = body.stops.map((selected: { venueId: string }, position: number) => position === index ? candidate : selected);
+              const cost = route.reduce((sum: number, selected: { venueId: string }) => sum + evidence.get(selected.venueId)!.pence!, 0);
+              expect(cost, label).toBeLessThanOrEqual(total);
+            }
           }
         }
       }
