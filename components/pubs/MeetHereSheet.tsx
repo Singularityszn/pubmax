@@ -238,13 +238,14 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   if (link) return (
     <NightShareSheet
       title={TITLE} heading={pub.name} when={nightWhen(draft.startTime)} line={line} text={text}
-      link={link} problem={problem} busy={busy} surface="meet_here" verifyLink={verifyLink}
+      link={link} problem={problem} busy={busy} surface="meet_here" verifyLink={verifyLink} onCopyBusy={setBusy}
       onCancel={!guest && !draft.shared && !kept ? callOff : undefined}
       onRetry={make}
-      onShared={(said) => {
+      onShared={(said, dismissed) => {
+        if (!active.current) return;
         markShared();
         if (guest && draft.planId) markGuestPlanShared(draft.planId);
-        finish(said);
+        if (!dismissed) finish(said);
       }}
       onClose={close}
     />

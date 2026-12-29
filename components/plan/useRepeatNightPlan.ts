@@ -159,6 +159,8 @@ export function useRepeatNightPlan(
         }, { requiresIdentity: !guestHost });
         const created = await response.json().catch(() => null) as PlanCreationResponse | null;
         if (signal.aborted) return { ok: false, message: FAILED };
+        // A first validation refusal made no Plan. A refused retry cannot rule out the original save.
+        if (!sourceId && !replay && response.status === 400 && typeof created?.error === "string") save({ request: null });
         const id = created?.plan?.plan?.id;
         if (!response.ok || !isPlanId(id) || id === sourceId) return { ok: false, message: errorMessageFrom(created, FAILED) };
         trackPlanCreation(created?.created, created?.plan?.stops);

@@ -13,7 +13,7 @@ import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { recordShare } from "@/lib/shareSheet";
 
 /** The private invite: the night, one line, and two ways to send the link. */
-export default function NightShareSheet({ title, heading, when, line, text, link, problem, busy, surface = "plan", verifyLink, onCancel, onRetry, onShared, onClose }: {
+export default function NightShareSheet({ title, heading, when, line, text, link, problem, busy, surface = "plan", verifyLink, onCopyBusy, onCancel, onRetry, onShared, onClose }: {
   title: string; heading: string; when: string; line: string; text: string;
   /** Empty while the link is being made. */
   link: string;
@@ -21,10 +21,12 @@ export default function NightShareSheet({ title, heading, when, line, text, link
   /** Where the share started, for `content_shared`. */
   surface?: ContentShareSurface;
   verifyLink?: () => Promise<boolean>;
+  /** A host can minimise this sheet while the clipboard still owns the write. */
+  onCopyBusy?: (pending: boolean) => void;
   onCancel?: () => void;
   onRetry: () => void;
   /** What to tell the host. We see WhatsApp open or a link copied, never a message sent. */
-  onShared: (said: string) => void;
+  onShared: (said: string, dismissed?: boolean) => void;
   onClose: () => void;
 }) {
   const [failed, setFailed] = useState("");
@@ -67,8 +69,12 @@ export default function NightShareSheet({ title, heading, when, line, text, link
         trackEvent("plan_invite_sent", { channel: "whatsapp" });
         onShared("Pick who gets it in WhatsApp.");
       } else {
+        onCopyBusy?.(true);
         await copy();
-        if (!present.current) return;
+        if (!present.current) {
+          if (onCopyBusy) onShared("Invite link copied.", true);
+          return;
+        }
         recordShare(surface, "copy");
         trackEvent("plan_invite_link_copied");
         onShared("Invite link copied.");
@@ -76,6 +82,7 @@ export default function NightShareSheet({ title, heading, when, line, text, link
     } catch {
       setFailed(channel === "copy" ? "Couldn’t copy the link. Try again." : "WhatsApp didn’t open. Copy the link instead.");
     } finally {
+      if (channel === "copy") onCopyBusy?.(false);
       setSharing(false);
     }
   }
