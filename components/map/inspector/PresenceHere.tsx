@@ -37,8 +37,7 @@ export default function PresenceHere({
             color: "var(--state-active-ink)",
           }}
         >
-          <MapPin size={16} aria-hidden="true" /> You&rsquo;re here
-          <Button
+          <MapPin size={16} aria-hidden="true" /> You&rsquo;re here<Button
             type="button"
             variant="ghost"
             onClick={leavePresenceHere}

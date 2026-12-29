@@ -236,8 +236,7 @@ export default function ControlRail({
       {mode === "build" ? (
         <p className="buildHint">
           Tap pubs on the map or use the Add stops list in the route panel.{" "}
-          {builtCount} stop{builtCount === 1 ? "" : "s"} picked.
-          {builtCount > 0 ? (
+          {builtCount} stop{builtCount === 1 ? "" : "s"} picked.{builtCount > 0 ? (
             <button className="clearBtn" onClick={onClearBuilt}>
               <Trash2 size={ICON_SIZE.inline} /> Clear
             </button>

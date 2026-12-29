@@ -54,8 +54,7 @@ export default function VenuePlacesDetails({ venue, websiteLink = false, dogInHe
   const list = copied.length > 1 ? `${copied.slice(0, -1).join(", ")} and ${copied.at(-1)}` : copied[0];
   return (
     <div className="venuePlacesDetails">
-      {rating ? <p>Google rating: {rating.value.toFixed(1)} / 5{count?.observedAt === rating.observedAt ? ` · ${count.value.toLocaleString("en-GB")} ratings` : ""}
-        <small className="venuePlacesDetailsCredit">Google Places</small>
+      {rating ? <p>Google rating: {rating.value.toFixed(1)} / 5{count?.observedAt === rating.observedAt ? ` · ${count.value.toLocaleString("en-GB")} ratings` : ""}<small className="venuePlacesDetailsCredit">Google Places</small>
       </p> : null}
       {count && count.observedAt !== rating?.observedAt ? <p>{count.value.toLocaleString("en-GB")} ratings<small className="venuePlacesDetailsCredit">Google Places</small>
       </p> : null}

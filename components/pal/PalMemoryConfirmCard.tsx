@@ -38,8 +38,7 @@ export default function PalMemoryConfirmCard({ proposal, onDismiss, onConfirmed 
     <div className="palChatProposal">
       {saved ? <p role="status">{proposal.relation === "delete" ? "Forgotten" : "Saved"}: {proposal.value}</p> : <>
         <button type="button" className="palChatProposalConfirm pressable" disabled={saving} onClick={() => { void confirm(); }}>
-          {saving ? "Saving…" : proposal.label}
-          {proposal.relation === "update" && proposal.supersedesValue ? <span className="palChatProposalReplaces">Replaces: {proposal.supersedesValue}</span> : null}
+          {saving ? "Saving…" : proposal.label}{proposal.relation === "update" && proposal.supersedesValue ? <span className="palChatProposalReplaces">Replaces: {proposal.supersedesValue}</span> : null}
         </button>
         <button type="button" className="palChatProposalDismiss pressable" disabled={saving} onClick={onDismiss}>Dismiss</button>
       </>}

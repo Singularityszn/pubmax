@@ -1003,8 +1003,7 @@ function SocialPageAccountState({
               </p>
               {quietFeedFailure || (feedStatus === "error" && posts.length > 0) ? (
                 <p className="socialFeedInlineError" role="status">
-                  Couldn&rsquo;t refresh posts.
-                  <Button type="button" variant="secondary" aria-disabled={refreshing || loadingMore} aria-busy={refreshing} onClick={requestExplicitFeedRefresh}>Retry</Button>
+                  Couldn&rsquo;t refresh posts.<Button type="button" variant="secondary" aria-disabled={refreshing || loadingMore} aria-busy={refreshing} onClick={requestExplicitFeedRefresh}>Retry</Button>
                 </p>
               ) : null}
               {!feedAnswered && posts.length === 0 ? (

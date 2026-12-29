@@ -70,8 +70,7 @@ export default function PalVoiceTranscript({
       <p className="palVoiceEmpty">
         {live
           ? `Talk to ${palName}. Your words and the answers show up here.`
-          : "Start voice chat and the conversation shows up here, so you can read along."}
-        <span>Try “Cheap pints near Soho” or “Show me the map”.</span>
+          : "Start voice chat and the conversation shows up here, so you can read along."}<span>Try “Cheap pints near Soho” or “Show me the map”.</span>
       </p>
     );
   }
@@ -81,8 +80,7 @@ export default function PalVoiceTranscript({
       {lines.map((line) => (
         <li key={line.id} className={`palVoiceLine palVoiceLine--${line.speaker}`}>
           <span className="palVoiceSpeaker">
-            {line.speaker === "you" ? "You" : palName}
-            {line.via === "typed" ? (
+            {line.speaker === "you" ? "You" : palName}{line.via === "typed" ? (
               <small><Keyboard size={14} aria-hidden="true" /> typed</small>
             ) : null}
           </span>
