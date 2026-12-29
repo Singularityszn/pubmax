@@ -58,13 +58,6 @@ export default function RecapKeep(props: Props) {
 
 type Work = "keep" | AlbumAction;
 
-function albumDetail(choices: NonNullable<KeptNight["albums"]>, index: number) {
-  const choice = choices[index]!;
-  const label = choice.host ? "Your album" : "Shared with you";
-  const duplicate = choices.some((item) => item.id !== choice.id && item.title === choice.title && item.host === choice.host);
-  return duplicate ? `${label} · Album ${index + 1}` : label;
-}
-
 function useDeviceWords(blank: PendingPlanRecap): NightWords | null {
   const stored = useSyncExternalStore(
     (listener) => subscribePendingPlanRecap(blank.planId, listener),
@@ -183,10 +176,10 @@ function MemberKeep({ blank, kept: loaded, places }: { blank: PendingPlanRecap; 
       {album.phase === "choosing" ? (
         <NightSheet title={album.action === "share" ? "Where’s your photo?" : "Pick an album"} onClose={closeAlbum}>
           <ul className="nightSheet__list">
-            {album.choices.map((choice, index) => (
+            {album.choices.map((choice) => (
               <li key={choice.id}>
                 <NightFact icon={choice.host ? Images : UsersRound} title={choice.title}
-                  detail={albumDetail(album.choices, index)}
+                  detail={[choice.host ? "Your album" : "Shared with you", choice.hint].filter(Boolean).join(" · ")}
                   onClick={() => dispatchAlbum({ type: "pick", storyId: choice.id })} />
               </li>
             ))}

@@ -21,6 +21,11 @@ type View = { name: "gather" | "people" | "share" } | { name: "photo"; id: strin
 
 const LOAD_FAILED = "These photos could not be loaded.";
 
+function albumHeading(view: View, workspace: StoryWorkspace | null, owner: string | undefined, title: string) {
+  if (view.name === "share") return "Share a night";
+  return owner || workspace?.story.title || title;
+}
+
 export type NightAlbumProps = {
   storyId: string;
   title: string;
@@ -177,8 +182,8 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
 
   const current = view.name === "photo" ? photos.findIndex((photo) => photo.id === view.id) : -1;
   const photo = photos[current];
-  const owner = photo ? people.find((person) => person.photos.includes(photo)) : undefined;
-  const heading = view.name === "share" ? "Share a night" : photo && owner ? owner.name : workspace?.story.title || title;
+  const owner = photo ? people.find((person) => person.photos.includes(photo))?.name : undefined;
+  const heading = albumHeading(view, workspace, owner, title);
 
   function step(offset: number) {
     const next = photos[current + offset];
