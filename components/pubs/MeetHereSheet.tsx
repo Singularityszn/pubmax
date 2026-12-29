@@ -121,7 +121,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   const offerPhoto = bounds.min >= "2026-12-27" && now < PHOTO_AT;
   const line = note ?? (photo ? PHOTO_LINE : "Who’s in?");
   const start = meetingStart(draft, input, now);
-  const shut = !draft.planId && start && listedShutAt(start, openingHours);
+  const shut = !!start && listedShutAt(start, openingHours);
   const warning = planNewYearHoursNote(start);
   // A tab can stay open through midnight. Retire the shortcut and any elapsed start without polling.
   useEffect(() => {
@@ -226,8 +226,9 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
     {previous}
   </>;
 
-  if (!start && (draft.planId || draft.request)) return (
-    <ElapsedMeeting planId={draft.planId} busy={busy} message={text} problem={problem} copied={copied}
+  if ((!start || shut) && (draft.planId || draft.request)) return (
+    <MeetingReceipt closedTime={shut ? nightWhen(draft.startTime) : null} planHref={planHref}
+      planId={draft.planId} busy={busy} message={text} problem={problem} copied={copied}
       copy={copyMessage} recover={recover} close={close}
       restart={async () => {
         if (busy || draft.planId) return;
@@ -260,7 +261,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
       <MeetHerePub pub={pub} />
       <MeetingTimeFields input={input} edit={edit} min={bounds.min} max={max} offerPhoto={offerPhoto}
         savedTime={draft.planId ? draft.startTime : null} pending={!!draft.request} busy={busy}
-        shut={Boolean(shut)} valid={valid} warning={warning} />
+        shut={shut} valid={valid} warning={warning} />
       <label className="nightSheet__field">Message for the group
         <textarea rows={2} maxLength={200} value={line} disabled={busy} onChange={event => { setNote(event.target.value); setCopied(""); }} />
       </label>
@@ -311,19 +312,24 @@ function MeetHereProgress({ pending, problem, planId }: { pending: boolean; prob
   );
 }
 
-function ElapsedMeeting({ planId, busy, message, problem, copied, copy, recover, close, restart }: {
+function MeetingReceipt({ closedTime, planHref, planId, busy, message, problem, copied, copy, recover, close, restart }: {
+  closedTime: string | null; planHref: Route;
   planId: string | null; busy: boolean; message: string; problem: string; copied: string;
   copy: () => void; recover: () => void; close: () => void; restart: () => void;
 }) {
   return (
     <NightSheet title={TITLE} onClose={close}>
-      <p>The meeting time has passed.</p>
-      {planId ? <Link<string> className="nightAction" href={`/plan/${planId}` as Route} prefetch={false}>See your plan</Link> : <>
-        <p className="meetHereMessage">{message}</p>
+      {closedTime ? <p>You picked {closedTime}. The listed hours say it’s shut then.</p>
+        : <p>The meeting time has passed.</p>}
+      {planId ? <>
+        <Link<string> className="nightAction" href={`/plan/${planId}` as Route} prefetch={false}>See your plan</Link>
+        {closedTime && <Link<string> className="nightAction" href={planHref} prefetch={false}>Plan another night</Link>}
+      </> : <>
+        {!closedTime && <p className="meetHereMessage">{message}</p>}
         {problem && <p role="status">{problem}</p>}
         <Button size="large" shape="pill" disabled={busy} onClick={recover}>Check saved plan</Button>
-        <button type="button" className="nightAction" onClick={copy}>Copy message without a link</button>
-        {copied && <p role="status">{copied}</p>}
+        {!closedTime && <button type="button" className="nightAction" onClick={copy}>Copy message without a link</button>}
+        {!closedTime && copied && <p role="status">{copied}</p>}
         <button type="button" className="nightAction" disabled={busy} onClick={restart}>Start another invite</button>
       </>}
     </NightSheet>
