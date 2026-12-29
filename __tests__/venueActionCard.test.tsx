@@ -273,6 +273,9 @@ describe("table request arrival", () => {
     await refresh(true);
     expect(tableRead).toHaveBeenCalledTimes(2);
     await input('input[autocomplete="name"]', "Sam");
+    tableRead.mockResolvedValueOnce(booking());
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(document.querySelector<HTMLInputElement>('input[autocomplete="name"]')?.value).toBe("Sam");
     await refresh(false);
     expect(document.querySelector('button[type="submit"]')?.hasAttribute("disabled")).toBe(true);
     await submit();

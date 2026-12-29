@@ -97,12 +97,16 @@ export default function TableRequestDialog({
   initialPartySize,
   source = "sheet",
   accepting = true,
+  onEditing,
+  otherRequest,
 }: {
   venue: Venue;
   onClose: () => void;
   initialPartySize?: number;
   source?: "pal" | "sheet";
   accepting?: boolean;
+  onEditing?: (editing: boolean) => void;
+  otherRequest?: boolean;
 }) {
   const { configured, user } = useAuth();
   const titleId = useId();
@@ -148,7 +152,10 @@ export default function TableRequestDialog({
     });
   }, [gate]);
 
-  const update = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
+  const update = (patch: Partial<Draft>) => {
+    onEditing?.(true);
+    setDraft((current) => ({ ...current, ...patch }));
+  };
 
   async function send(): Promise<void> {
     const focused = document.activeElement;
@@ -205,6 +212,7 @@ export default function TableRequestDialog({
       const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
       if (response.ok && body?.outcome === "sent") {
         trackEvent("table_request_sent", { source, outcome: "sent" });
+        onEditing?.(false);
         setStage({ kind: "sent" });
         return;
       }
@@ -369,6 +377,7 @@ export default function TableRequestDialog({
               </label>
               <p className="tableRequestHint">We give this to the pub and show it to nobody else.</p>
             </fieldset>
+            {otherRequest && <p role="status">You have another request here. Close this form and open Tables to check it.</p>}
             {!accepting && <p role="status">New requests are unavailable. Your details are still here.</p>}
             {error ? (
               <p id={errorId} className="tableRequestError" role="alert">

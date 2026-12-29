@@ -145,6 +145,24 @@ async function checkAudience(
   return current === undefined ? { outcome: "retryable" } : { outcome: "not_sent", reason: "no_operator" };
 }
 
+async function confirmRecipients(
+  venue: string, audience: Audience, addresses: string[], deps: TableRequestDeliveryDeps, store: TableRequestsStore,
+  requestId: string, keyedId?: string,
+): Promise<TableRequestDeliveryOutcome | null> {
+  try {
+    const fresh = (await operatorAddresses(audience.accounts, deps)).sort();
+    if (fresh.length !== addresses.length || fresh.some((value, index) => value !== addresses[index])) {
+      if (keyedId) return { outcome: "uncertain" };
+      await discardQuietly(store, requestId);
+      return { outcome: "not_sent", reason: "no_operator_address" };
+    }
+  } catch {
+    if (!keyedId) await discardQuietly(store, requestId);
+    return { outcome: "retryable" };
+  }
+  return checkAudience(venue, audience, store, requestId, keyedId);
+}
+
 export async function deliverTableRequest(
   fields: TableRequestFields,
   venueName: string,
@@ -219,7 +237,7 @@ export async function deliverTableRequest(
       return { outcome: "retryable" };
     }
   }
-  const refused = await checkAudience(fields.venueId, audience, store, requestId, keyedId);
+  const refused = await confirmRecipients(fields.venueId, audience, addresses, deps, store, requestId, keyedId);
   if (refused) return refused;
 
   const message = tableRequestOperatorEmail(venueName, fields);

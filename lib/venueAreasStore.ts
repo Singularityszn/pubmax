@@ -44,6 +44,10 @@ export function memoryAreaVenue(id: string): string | undefined {
   return byId.get(id)?.venueId;
 }
 
+export function memoryHasGroupArea(ids: readonly string[]): boolean {
+  return [...byId.values()].some(row => ids.includes(row.venueId) && (row.seats ?? 0) >= 6);
+}
+
 export function memoryAreaSeats(id: string): number | null {
   const area = byId.get(id);
   return area?.state === "free" ? area.seats : 0;
