@@ -442,7 +442,7 @@ export function createSlimShardLoader(
     if (hashesFor !== settledManifest) {
       hashesFor = settledManifest;
       hashByUrl = new Map(
-        (settledManifest?.shards ?? []).flatMap((s) => (s.hash ? [[s.url, s.hash] as const] : [])),
+        (settledManifest?.shards ?? []).flatMap((s) => (s.rowsHash ? [[s.url, s.rowsHash] as const] : [])),
       );
     }
     return hashByUrl.get(url);

@@ -352,7 +352,7 @@ async function signInForPlan(page: Page, auth: Awaited<ReturnType<typeof setup>>
 
 // The visitor's tab hears of nothing while the browser has it closed. Its stored Plan is still there when it loads again.
 for (const [meanwhile, width, theme] of [['signs in, out and in again', 1440, 'light'], ['returns twice', 390, 'dark'], ['signs in after an update of the app', 1440, 'dark']] as const) {
-  test(`a visitor's Plan in a discarded tab never reaches A, who ${meanwhile} in another tab`, async ({ page }) => {
+  test(`a visitor's Plan in a discarded tab never reaches A, who ${meanwhile} in another tab`, async ({ page, ownClientIp }) => {
     const auth = await setup(page, width, theme);
     await settledPlan(page, '/plan', 'A');
     await signOutForReal(page, auth);
@@ -372,6 +372,9 @@ for (const [meanwhile, width, theme] of [['signs in, out and in again', 1440, 'l
 
     const other = await page.context().newPage();
     const otherAuth = await openTab(other, width);
+    await other.route('**/api/plans/generate', route => route.fallback({
+      headers: { ...route.request().headers(), 'x-real-ip': ownClientIp },
+    }));
     await signInForPlan(other, otherAuth);
     if (meanwhile === 'returns twice') {
       await signOutForReal(other, otherAuth);

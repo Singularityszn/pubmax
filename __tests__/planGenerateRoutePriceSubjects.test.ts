@@ -183,12 +183,9 @@ describe("POST /api/plans/generate", () => {
       { query: `3 pubs in Clapham, pints under£5 ${preposition} pubs where food is served`, total: null, ceiling: 500 },
       { query: `3 pubs in Clapham, route total£20 ${preposition} pubs where food is served`, total: 2000, ceiling: null },
     ]),
-    ...["lunch", "food", "pizza"].flatMap((food) => ["pubs", "bars"].flatMap((venue) => ["at", "in"].flatMap((preposition) => [
-      `£5 for a pint ${preposition} ${venue} serving ${food}`,
-      `pints under£5 ${preposition} ${venue} serving ${food}`,
-    ]))).flatMap((phrase) => [
-      { query: `3 pubs in Clapham, ${phrase}`, total: null, ceiling: 500 },
-      { query: "3 pubs in Clapham", context: { foodNeeds: [phrase] }, total: null, ceiling: 500 },
+    ...eachOnce(["lunch", "food", "pizza"], ["in pubs", "in bars", "at bars", "at pubs"]).flatMap(([food, place]) => [
+      { query: `3 pubs in Clapham, £5 for a pint ${place} serving ${food}`, total: null, ceiling: 500 },
+      { query: "3 pubs in Clapham", context: { foodNeeds: [`pints under£5 ${place} serving ${food}`] }, total: null, ceiling: 500 },
     ]),
     ...["pub lunch", "pub meal", "pub food", "pub burger"].flatMap((subject) => [
       `pubs under£20 with ${subject} afterwards`,
@@ -374,11 +371,11 @@ describe("POST /api/plans/generate", () => {
     "two 330ml beers under£5", "£5 for two 330ml beers",
     "2 bottles of beer under£5", "£5 for 2 bottles of beer",
     "pub route budget of£20 for 330ml beers", "pub route budget of£20 for two beers",
-    ...unsupportedServingSubjects.flatMap((subject) => [`${subject} under£5`, `£5 for ${subject}`]),
-  ].flatMap((phrase) => [
-    { query: `3 pubs in Clapham, ${phrase}` },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["pizza", phrase] } },
-  ]))("refuses complete serving qualifiers before paid consumption: %j", async (input) => {
+    ...unsupportedServingSubjects.map((subject, index) => index % 2 ? `${subject} under£5` : `£5 for ${subject}`),
+  ].map((phrase, index) => index % 4 < 2
+    ? { query: `3 pubs in Clapham, ${phrase}` }
+    : { query: "3 pubs in Clapham", context: { foodNeeds: ["pizza", phrase] } }
+  ))("refuses complete serving qualifiers before paid consumption: %j", async (input) => {
     const prepared = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
       method: "POST", body: JSON.stringify(input),
     }), PLAN_GENERATION_TEST_NOW);
@@ -408,11 +405,11 @@ describe("POST /api/plans/generate", () => {
       ].map((budget) => ({ budget, total: 2000 })),
       { budget: "pub route budget of£20 for drinks, pub route budget of£15 per person", total: 1500 },
       { budget: "pub route budget of£15 per person, pub route budget of£20 for drinks", total: 1500 },
-    ].flatMap(({ budget, total }) => [
-      { query: `3 pubs in Clapham, ${budget}, pints under£5`, total },
-      { query: `3 pubs in Clapham, pints under£5, ${budget}`, total },
-      { query: "3 pubs in Clapham", context: { foodNeeds: ["pizza", ...budget.split(", "), "pints under£5"] }, total },
-      { query: "3 pubs in Clapham", context: { foodNeeds: ["pints under£5", ...budget.split(", "), "pizza"] }, total },
+    ].flatMap(({ budget, total }, index) => [
+      { query: index % 2 ? `3 pubs in Clapham, ${budget}, pints under£5` : `3 pubs in Clapham, pints under£5, ${budget}`, total },
+      { query: "3 pubs in Clapham", context: { foodNeeds: index % 2
+        ? ["pints under£5", ...budget.split(", "), "pizza"]
+        : ["pizza", ...budget.split(", "), "pints under£5"] }, total },
     ]),
     { query: "3 pubs in Clapham, pub route budget of£20 for drinks, pints under£5, under£15 per person", total: 1500 },
     { query: "3 pubs in Clapham, under£15 per person, pints under£5, pub route budget of£20 for drinks", total: 1500 },

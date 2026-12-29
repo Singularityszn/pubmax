@@ -15,6 +15,18 @@ const bind = () => bindDeviceAccountOwner("user-a", localStorage, sessionStorage
 const asked = () => ownerPlansToChoose(localStorage, sessionStorage, "user-a");
 const answer = (plan: "front" | "waiting", shown = asked()!) => chooseOwnerPlan(localStorage, sessionStorage, "user-a", shown[plan]);
 
+it("refreshes an open Plan when the returning owner clears a visitor's only route", () => {
+  bind();
+  setAsideDeviceOwnerPlan(localStorage, sessionStorage, true);
+  markGuestTab(localStorage, sessionStorage, true);
+  localStorage.setItem(ROUTE, "visitor's Soho route");
+  showTabPlan(localStorage, sessionStorage, readComposerAcceptanceRecords().local);
+  const before = readPlanOwnerHold().revision;
+  bind();
+  expect(localStorage.getItem(ROUTE)).toBeNull();
+  expect(readPlanOwnerHold().revision).toBeGreaterThan(before);
+});
+
 it("never writes over the Plan that came back, from a tab that still holds the one another tab saved", () => {
   localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "user-a");
   localStorage.setItem(ROUTE, "Soho route");
