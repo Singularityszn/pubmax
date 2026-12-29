@@ -439,6 +439,8 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  ["venue-uk-w143471965", "The Runner’s November 2025 menu lists syrup at 50p and an extra espresso shot at 80p. Check current prices at the bar."],
+  ["venue-uk-w523401631", "Gomshall Mill lists tonic at £3.60 extra with either alcohol-free spirit. The menu has no effective date. Check current prices at the bar."],
   ["venue-uk-w131345429", "The menu file was created in 2025 and has no effective date. The Guinness pint was listed later. Check prices and port measures at the bar."],
   ["venue-uk-w90830735", "St Christopher’s drinks menu has no effective date. Some drinks rotate. Check current prices and serving sizes at the bar."],
   ["venue-uk-w979332633", "Y Talbot’s August 2026 menu gives glasses in ml. Some other wine prices have no size. Check the serving at the bar."],

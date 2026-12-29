@@ -135,6 +135,44 @@ it("keeps the Borough High Street menu glasses separate from wine and pint compa
   expect(venueMenuNote(id)).toContain("no effective date");
 });
 
+it("adds the missing drinks at The Runner and Gomshall Mill without changing their comparisons", () => {
+  const runner = "venue-uk-w143471965";
+  const mill = "venue-uk-w523401631";
+  const menu = editions([runner, mill], ["2026-12-29T10:42:18.481Z", "2026-12-29T11:21:24.215Z"]);
+  const rows = parseUkPriceBundleRows(packUkPriceBundleRows(menu));
+  const drinks = venueDisplayMenuUpdates(rows);
+  expect(menu).toHaveLength(259);
+  expect(drinks).toHaveLength(259);
+  expect(drinks.filter((drink) => drink.venueKey === runner)).toHaveLength(97);
+  expect(authoritativeBundleRows(rows)).toEqual([]);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(rows.some(listedBeerPintRow)).toBe(false);
+
+  for (const [venueKey, drinkName, servingSize, priceGbp, category] of [
+    [runner, "Cold Latte", "Not stated", 4.95, "coffee"],
+    [runner, "Espresso", "Solo", 2.7, "coffee"],
+    [runner, "The Runner Mai Tai", "Not stated", 9.5, "cocktail"],
+    [runner, "Mango Mule", "Not stated", 6.5, "alcohol-free"],
+    [mill, "Bombay Sapphire", "25ml", 4.7, "gin"],
+    [mill, "Stormhoek Pure Shiraz 0%", "175ml", 5.75, "alcohol-free"],
+    [mill, "Fonseca Bin 27", "125ml", 7.95, "wine"],
+  ] as const) {
+    expect(drinks).toContainEqual(expect.objectContaining({ venueKey, drinkName, servingSize, priceGbp, category }));
+  }
+  for (const name of ["Espresso", "Bombay Sapphire"]) {
+    const serving = menu.find((row) => row.drinkLabel === name)!;
+    expect(parseUkPriceBundleRows([
+      { ...serving, venueId: lords },
+      { ...serving, observedAt: "2026-12-30" },
+      { ...serving, sourceUrl: "https://example.org/menu.pdf" },
+      { ...serving, drinkLabel: "House drink" },
+      { ...serving, menuOnly: undefined },
+    ])).toEqual([]);
+  }
+  expect(venueMenuNote(runner)).toContain("extra espresso shot");
+  expect(venueMenuNote(mill)).toContain("£3.60");
+});
+
 it("keeps Letheringsett's earlier menu out of pint and wine comparisons", () => {
   const id = "venue-uk-w131345429";
   const menu = editions([id], ["2026-12-29T09:56:34.260Z"]);
