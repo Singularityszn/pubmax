@@ -148,21 +148,6 @@ export type OrderEntry =
 
 const supplierKey = (supplier: string | null): string => (supplier === null ? "" : supplier.trim().toLowerCase());
 
-export function uncoveredStock(
-  lines: readonly StockLine[], orders: readonly SupplierOrder[], waiting: ReadonlySet<string> = new Set(),
-): StockLine[] {
-  const coming = new Map<string, number>();
-  for (const order of orders) {
-    if (!isOpenOrder(order.status)) continue;
-    for (const line of order.lines) coming.set(line.lineKey, (coming.get(line.lineKey) ?? 0) + line.ordered);
-  }
-  return lines.filter((line) => !waiting.has(stockLineKey(line.name, line.pack))).map((line) => {
-    const held = line.onHandTenths ?? line.countTenths ?? null;
-    const packs = coming.get(stockLineKey(line.name, line.pack)) ?? 0;
-    return held === null || packs === 0 ? line : { ...line, onHandTenths: held + packs * 10 };
-  });
-}
-
 /**
  * What "To order" shows, in supplier order with the landlord last. A supplier
  * keeps its place whatever happens to its order: saved, sent, arrived.
@@ -176,7 +161,16 @@ export function uncoveredStock(
 export function orderEntries(
   lines: readonly StockLine[], orders: readonly SupplierOrder[], pubName: string, stay: ReadonlySet<string>, waiting: ReadonlySet<string> = new Set(),
 ): { entries: OrderEntry[]; earlier: SupplierOrder[] } {
-  const uncovered = uncoveredStock(lines, orders, waiting);
+  const coming = new Map<string, number>();
+  for (const order of orders) {
+    if (!isOpenOrder(order.status)) continue;
+    for (const line of order.lines) coming.set(line.lineKey, (coming.get(line.lineKey) ?? 0) + line.ordered);
+  }
+  const uncovered = lines.filter((line) => !waiting.has(stockLineKey(line.name, line.pack))).map((line) => {
+    const held = line.onHandTenths ?? line.countTenths ?? null;
+    const packs = coming.get(stockLineKey(line.name, line.pack)) ?? 0;
+    return held === null || packs === 0 ? line : { ...line, onHandTenths: held + packs * 10 };
+  });
   const entries: OrderEntry[] = [
     ...orders.filter((order) => isOpenOrder(order.status) || stay.has(order.id)).map((order) => ({
       kind: "order" as const, id: order.id, supplier: order.supplier, order,
