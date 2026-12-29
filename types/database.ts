@@ -5473,6 +5473,58 @@ export type Database = {
         };
         Relationships: [];
       };
+      pub_staff: {
+        Row: {
+          id: string;
+          claim_id: string;
+          keeper_id: string;
+          venue_id: string;
+          account_id: string;
+          role: string;
+          accepted: boolean;
+        };
+        Insert: {
+          id?: string;
+          claim_id: string;
+          keeper_id: string;
+          venue_id: string;
+          account_id: string;
+          role: string;
+          accepted?: boolean;
+        };
+        Update: {
+          id?: string;
+          claim_id?: string;
+          keeper_id?: string;
+          venue_id?: string;
+          account_id?: string;
+          role?: string;
+          accepted?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_staff_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pub_staff_claim_id_fkey";
+            columns: ["claim_id"];
+            isOneToOne: false;
+            referencedRelation: "venue_operators";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pub_staff_keeper_id_fkey";
+            columns: ["keeper_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pub_stock_lines: {
         Row: {
           id: string;
@@ -13624,6 +13676,17 @@ export type Database = {
           visits: number;
           kind: string;
         }[];
+      };
+      work_pub_shift: {
+        Args: {
+          p_grant: string | null;
+          p_actor: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_action: string | null;
+          p_input: Json;
+        };
+        Returns: Json;
       };
       write_add_link_invite: {
         Args: {

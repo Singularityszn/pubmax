@@ -698,3 +698,20 @@ authorised projection exports only currently visible connections. Only visible
 mutual connections can outlive that deadline. Dismissal removes the connection
 and keeps a short terminal marker only until choices close. Deletion
 removes pair access and records synchronously, without waiting for the expiry job.
+
+## Pub staff
+
+An invitation goes to the account that holds the exact handle. The account accepts in Business.
+Removing a staff member or revoking or deleting the granting operator ends their access. A later invitation needs a new acceptance.
+Private service records stay with the operator. A stock move keeps the staff account that made it.
+
+| Action | Verified operator | Manager | Bartender | Pending, removed or other account |
+| --- | --- | --- | --- | --- |
+| Invite staff, read the roster or remove access | Yes | No | No | No |
+| Respond to an invitation or leave a team | Own invitation | Own role | Own role | Own invitation only |
+| Open and serve tabs, read listed prices | Yes | Yes | Yes | No |
+| Read and save counts | Yes | Yes | No | No |
+| Read suppliers, orders, costs, closed tabs, contacts or takings | Yes | No | No | No |
+| Use a browser role to read or write staff rows or run shift functions | No | No | No | No |
+
+The route checks are in `businessTabsRoutes.test.ts`. The database proof is in `pubStaffMigrationEffective.test.ts`.

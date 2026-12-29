@@ -1,4 +1,4 @@
-// A pub's tabs: only its verified operator reads or changes them, many stay
+// A pub's tabs: only its operator and accepted staff can serve them. Many stay
 // open at once, a change from a stale phone loses nothing, an attempt that
 // arrives twice is written once, and a pub with no tabs table yet reads as not
 // ready.
@@ -26,6 +26,10 @@ vi.mock("@/lib/venueAliases", async (importOriginal) => ({
   storedVenueIds: async (id: string) => [id],
 }));
 
+import { GET as listPubs, POST as changeStaff } from "@/app/api/business/pubs/route";
+import { GET as readStock, PATCH as countStock, DELETE as dropStock } from "@/app/api/business/stock/route";
+import { GET as summary } from "@/app/api/business/summary/route";
+import { profileStore } from "@/lib/profileStore";
 import { GET, PATCH, POST } from "@/app/api/business/tabs/route";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
@@ -407,5 +411,71 @@ describe("a pub's tabs", () => {
       expect(refused.status).toBe(503);
       expect(await refused.json()).toMatchObject({ code: "TABS_NOT_READY" });
     }
+  });
+});
+
+describe("a pub gives another account only the work it accepts", () => {
+  const staff = (action: string, fields: Record<string, unknown> = {}) =>
+    send(changeStaff, "POST", { venueId: PUB, action, ...fields });
+  const pubs = async () => (await listPubs(new Request("https://pubmaxxing.com/api/business/pubs"))).json();
+  const pubRead = () => new Request(`https://pubmaxxing.com/api/business/stock?venueId=${PUB}`);
+  const join = async (role: string) => {
+    const handle = role === "manager" ? "cellarcrew" : "barcrew";
+    await profileStore().createOwned(handle, handle);
+    state.caller = "alice";
+    expect((await staff("invite", { role, handle: handle + "!" })).status).toBe(400);
+    expect((await staff("invite", { role, handle })).ok).toBe(true);
+    expect((await staff("invite", { role: "manager", handle })).status).toBe(409);
+    state.caller = handle;
+    const [{ id }] = (await pubs()).shifts;
+    expect((await read(PUB)).status).toBe(403);
+    state.caller = "bob";
+    expect((await staff("accept", { id })).ok).toBe(false);
+    expect((await staff("remove", { venueId: RIVAL, id })).ok).toBe(false);
+    state.caller = handle;
+    expect((await staff("accept", { id, role: "manager" })).ok).toBe(true);
+    expect((await pubs()).shifts).toEqual([expect.objectContaining({ role, accepted: true })]);
+    return id;
+  };
+
+  it("binds an invitation to one account and pub, and keeps the pub’s tabs after removal", async () => {
+    const id = await join("bartender");
+    expect((await read(RIVAL)).status).toBe(403);
+    expect((await readStock(pubRead())).status).toBe(403);
+    expect((await summary(pubRead())).status).toBe(403);
+    expect((await staff("invite", { handle: "barcrew", role: "manager" })).status).toBe(403);
+    const tab = await changed(await open("Snug"), { type: "add", lines: [GUINNESS] });
+    const closed = await changed(tab, { type: "close" });
+    expect((await tabs()).closed).toEqual([]);
+    expect((await change(closed, { type: "void" })).status).toBe(404);
+    state.caller = "alice";
+    expect((await staff("remove", { id })).ok).toBe(true);
+    expect((await tabs()).closed[0]?.totalPence).toBe(1240);
+    state.caller = "barcrew";
+    expect((await read(PUB)).status).toBe(403);
+    expect((await staff("accept", { id })).ok).toBe(false);
+    expect((await send(POST, "POST", { venueId: PUB, label: "Again" })).status).toBe(403);
+  });
+
+  it("lets a manager count, but never delete or see suppliers, and ends access when the granting operator leaves", async () => {
+    await pubStockStore().add(PUB, "alice", [{ name: "Ale", pack: "11 gal keg", supplier: "Private Co", parTenths: 30, tied: false }]);
+    const line = (await pubStockStore().read(PUB))[0]!;
+    await join("manager");
+    const list = await readStock(pubRead());
+    expect(list.status).toBe(200);
+    expect(await list.text()).not.toContain("Private Co");
+    const count = await send(countStock, "PATCH", { venueId: PUB, id: line.id, key: "ale|11 gal keg", countTenths: 12, seen: 0, attempt: "count:abcdefgh" });
+    expect(count.status).toBe(200);
+    expect(await count.text()).not.toContain("Private Co");
+    expect((await pubStockStore().read(PUB))[0]?.countTenths).toBe(12);
+    expect((await send(dropStock, "DELETE", { venueId: PUB, id: line.id })).status).toBe(403);
+    expect((await send(countStock, "PATCH", { venueId: PUB, id: line.id, line })).status).toBe(403);
+    expect((await readStock(new Request(pubRead().url + "&line=" + line.id))).status).toBe(403);
+    const stale = await send(countStock, "PATCH", { venueId: PUB, id: line.id, key: "ale|11 gal keg", countTenths: 15, seen: 0, attempt: "count:abcdefgh2" });
+    expect(stale.status).toBe(409);
+    expect(await stale.text()).not.toContain("Private Co");
+    await revoke("alice", PUB);
+    expect((await readStock(pubRead())).status).toBe(403);
+    expect((await read(PUB)).status).toBe(403);
   });
 });

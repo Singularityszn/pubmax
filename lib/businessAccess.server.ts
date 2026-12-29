@@ -3,6 +3,7 @@ import "server-only";
 import { publicApiError } from "@/lib/apiError";
 import { callerAuthIdentity } from "@/lib/authServer";
 import { isLimited } from "@/lib/pintDrops";
+import { currentGrant, pubStaffStore, type PubWriter } from "@/lib/pubStaffStore";
 import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
 import { resolveWritableVenueId } from "@/lib/venueWriteTarget.server";
 
@@ -26,8 +27,19 @@ export async function businessCaller(
   return { ok: true, accountId: identity.id };
 }
 
-/** The pub, when this account is its verified operator. A pub that does not exist answers like one somebody else runs. */
-export async function operatedPub(accountId: string, asked: unknown): Promise<{ ok: true; venueId: string } | Refused> {
+const denied = (): Refused => ({ ok: false, response: publicApiError("Only an approved operator of this pub can do that.", "NOT_VERIFIED_OPERATOR", 403) });
+
+type Access = { ok: true; venueId: string; writer: PubWriter } | Refused;
+
+export function operatedPub(accountId: string, asked: unknown): Promise<Access> {
+  return checkPub(accountId, asked);
+}
+
+export function shiftPub(accountId: string, asked: unknown, work: "tabs" | "count"): Promise<Access> {
+  return checkPub(accountId, asked, work);
+}
+
+async function checkPub(accountId: string, asked: unknown, work?: "tabs" | "count"): Promise<Access> {
   if (typeof asked !== "string" || !asked.trim() || asked.length > VENUE_ID_MAX) {
     return { ok: false, response: publicApiError("Choose a pub.", "INVALID_REQUEST", 400) };
   }
@@ -35,8 +47,15 @@ export async function operatedPub(accountId: string, asked: unknown): Promise<{ 
   if (!target.ok && target.status === 503) {
     return { ok: false, response: publicApiError(target.error, "STORE_UNAVAILABLE", 503, { retryable: true }) };
   }
-  if (!target.ok || !(await venueOperatorsStore().isVerifiedOperator(accountId, target.venueId))) {
-    return { ok: false, response: publicApiError("Only an approved operator of this pub can do that.", "NOT_VERIFIED_OPERATOR", 403) };
+  if (!target.ok) return denied();
+  const { venueId } = target;
+  if (await venueOperatorsStore().isVerifiedOperator(accountId, venueId)) return { ...target, writer: accountId };
+  if (!work) return denied();
+  try {
+    const [grant] = await pubStaffStore().read({ accountId, venueId }) ?? [];
+    if (!grant?.accepted || (work === "count" && grant.role !== "manager") || !await currentGrant(grant)) return denied();
+    return { ...target, writer: { grant: grant.id, actor: accountId, keeper: grant.keeper } };
+  } catch {
+    return { ok: false, response: publicApiError("We could not check your access. Try again.", "STORE_UNAVAILABLE", 503) };
   }
-  return target;
 }

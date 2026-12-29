@@ -1,0 +1,104 @@
+-- An operator invites one account to work at one pub. Losing the claim ends
+-- its grants. Staff never become operators or enter a pub's list of writers.
+begin;
+
+create table public.pub_staff (
+  id uuid primary key default gen_random_uuid(),
+  claim_id uuid not null references public.venue_operators(id) on delete cascade,
+  keeper_id uuid not null references auth.users(id) on delete cascade,
+  venue_id text not null check (char_length(venue_id) between 1 and 120),
+  account_id uuid not null references auth.users(id) on delete cascade,
+  role text not null check (role in ('manager', 'bartender')),
+  accepted boolean not null default false,
+  unique (venue_id, account_id)
+);
+create index pub_staff_claim_idx on public.pub_staff (claim_id);
+create index pub_staff_account_idx on public.pub_staff (account_id);
+create index pub_staff_keeper_idx on public.pub_staff (keeper_id);
+alter table public.pub_staff enable row level security;
+create policy pub_staff_client_deny on public.pub_staff as restrictive
+  for all to anon, authenticated using (false) with check (false);
+revoke all on public.pub_staff from public, anon, authenticated, service_role;
+grant select, delete on public.pub_staff to service_role;
+grant insert (claim_id, venue_id, account_id, role), update (accepted) on public.pub_staff to service_role;
+
+create function public.guard_pub_staff() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_table_name = 'venue_operators' then
+    delete from public.pub_staff where claim_id = old.id;
+    return new;
+  end if;
+  select account_id::uuid into new.keeper_id from public.venue_operators where id = new.claim_id and verification_state = 'verified'
+    and account_id <> new.account_id::text for share;
+  if not found then raise exception 'No verified operator' using errcode = '42501'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(new.venue_id, 348));
+  if (select count(*) from public.pub_staff where venue_id = new.venue_id) >= 60 then
+    raise exception 'Staff limit reached' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+create trigger pub_staff_invitation before insert on public.pub_staff
+  for each row execute function public.guard_pub_staff();
+create trigger pub_staff_end after update on public.venue_operators
+  for each row when (new.verification_state <> 'verified' or new.account_id <> old.account_id or new.venue_id <> old.venue_id)
+  execute function public.guard_pub_staff();
+
+-- A tab belongs to its operator even after a member of staff leaves. A stock
+-- move already carries the personal attribution, with ON DELETE SET NULL.
+create function public.pub_staff_move_author() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.written_by := coalesce(nullif(current_setting('pubmaxx.shift_actor', true), '')::uuid, new.written_by);
+  return new;
+end $$;
+create trigger pub_staff_move_author before insert on public.pub_stock_moves
+  for each row execute function public.pub_staff_move_author();
+
+-- Recheck the exact grant at write time. Taking the grant and the claim FOR
+-- SHARE orders removal against a write already in flight. A new invitation
+-- has a different id and cannot revive a stale write.
+create function public.work_pub_shift(p_grant uuid, p_actor uuid, p_venue_ids text[], p_writers uuid[], p_action text, p_input jsonb)
+returns jsonb language plpgsql security definer set search_path = '' set pubmaxx.shift_actor = '' as $$
+declare
+  keeper uuid;
+  staff_role text;
+  opened public.pub_tabs;
+begin
+  select c.account_id::uuid, s.role into keeper, staff_role
+    from public.pub_staff s join public.venue_operators c on c.id = s.claim_id
+    where s.id = p_grant and s.account_id = p_actor and s.accepted and s.venue_id = p_venue_ids[1]
+      and c.venue_id = any(p_venue_ids) and c.verification_state = 'verified' and c.account_id::uuid = any(p_writers)
+    for share of c, s;
+  if not found then raise exception 'No current shift' using errcode = '42501'; end if;
+  perform set_config('pubmaxx.shift_actor', p_actor::text, true);
+  if p_action = 'open' then
+    select * into opened from public.open_pub_tab(p_venue_ids[1], p_venue_ids, p_writers, keeper,
+      p_input->>'p_label', (p_input->>'p_max')::integer, (p_input->>'p_key')::uuid);
+    if not found then return null; end if;
+    return to_jsonb(opened);
+  elsif p_action = 'change' then
+    return public.change_pub_tab_stock(p_venue_ids, p_writers, keeper,
+      (p_input->>'p_id')::uuid, (p_input->>'p_revision')::integer, p_input->>'p_status', p_input->'p_lines',
+      (p_input->>'p_key')::uuid, p_input->'p_pours');
+  elsif p_action = 'count' and staff_role = 'manager' then
+    return to_jsonb(public.count_pub_stock_line(p_venue_ids[1], p_venue_ids, p_writers, keeper,
+      (p_input->>'p_line_id')::uuid, p_input->>'p_line_key', (p_input->>'p_tenths')::integer,
+      (p_input->>'p_seen')::bigint, false, p_input->>'p_key'));
+  end if;
+  raise exception 'Not on this shift' using errcode = '42501';
+end $$;
+
+revoke all on function public.guard_pub_staff(), public.pub_staff_move_author(),
+  public.work_pub_shift(uuid, uuid, text[], uuid[], text, jsonb) from public, anon, authenticated;
+grant execute on function public.work_pub_shift(uuid, uuid, text[], uuid[], text, jsonb) to service_role;
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'posthog_reader') then
+    revoke all on public.pub_staff from posthog_reader;
+    revoke all on function public.guard_pub_staff(), public.pub_staff_move_author(),
+      public.work_pub_shift(uuid, uuid, text[], uuid[], text, jsonb) from posthog_reader;
+  end if;
+end $$;
+
+commit;

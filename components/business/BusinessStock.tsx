@@ -91,7 +91,7 @@ function StockSection({ venueId, pubName, ask, setup }: StockProps) {
   );
 }
 
-function StockCount({ counts, onTap, onRetry, reloading, around, orders, ask, waiting }: {
+export function StockCount({ counts, onTap, onRetry, reloading, around, orders, ask, waiting }: {
   counts: LineCount[]; onTap: (id: string, byTenths: number) => void; onRetry: (id: string) => void; reloading: boolean;
   ask: StockAsk;
   /** The read that `ask` asked for is still out, or nobody knows yet what is already ordered. */

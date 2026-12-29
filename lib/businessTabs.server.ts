@@ -6,6 +6,7 @@ import { log } from "@/lib/log";
 import { SPIRIT_MEASURE_ML } from "@/lib/pubCosts";
 import { costsNotReady, pubCostsStore } from "@/lib/pubCostsStore";
 import { changeTab, roundPrices, tabTotalPence, tradingNightStart, type BusinessTabs, type RoundPrice, type Tab, type TabChange } from "@/lib/pubTabs";
+import type { PubWriter } from "@/lib/pubStaffStore";
 import { pubTabsStore, tabsNotReady } from "@/lib/pubTabsStore";
 import { tabLineChanges, tabPours, type PubRecipes } from "@/lib/tabSales";
 
@@ -66,7 +67,7 @@ export async function readBusinessTabs(venueId: string, closedToo: boolean, now:
  * store reads that from the stock record, never from a recipe. A fault in the stock never stops the tab change.
  * THROWS when the price list cannot be read.
  */
-export async function changeBusinessTab(venueId: string, accountId: string, id: string, revision: number, key: string, change: TabChange): Promise<TabOutcome> {
+export async function changeBusinessTab(venueId: string, accountId: PubWriter, id: string, revision: number, key: string, change: TabChange): Promise<TabOutcome> {
   const round = change.type === "add" ? change.lines : null;
   const [listed, recipes] = round ? await Promise.all([readBusinessPrices(venueId), pubRecipes(venueId)]) : [null, null];
   const pence = listed && new Map(listed.drinks.map((drink) => [drink.field, Math.round(drink.price * 100)]));

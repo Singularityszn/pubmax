@@ -26,6 +26,7 @@ import {
   movedSinceCount, onHandTenths, stockLineKey, STOCK_LINES_MAX,
   type StockLine, type StockLineInput, type StockMove, type StockMoveKind, type StockMoveRecord,
 } from "@/lib/pubStock";
+import { memoryKeeper, shiftWrite, type PubWriter } from "@/lib/pubStaffStore";
 import { everyRow, pubRows, visible } from "@/lib/pubRows.server";
 import { admin, createDualBackendStore, isMissingDatabaseFunction, missingTables } from "@/lib/storeBackend";
 
@@ -56,7 +57,7 @@ export type PubStockStore = {
    * Saves the count and adds its `count` move together. `key` is the product and pack the caller counted: a line
    * that is another product or pack now is "missing", so a count never lands on a line that was renamed under it.
    */
-  count(venueId: string, accountId: string, id: string, key: string, countTenths: number, options?: StockCountOptions): Promise<StockCounted>;
+  count(venueId: string, accountId: PubWriter, id: string, key: string, countTenths: number, options?: StockCountOptions): Promise<StockCounted>;
   /** Removes the line and its moves. */
   remove(venueId: string, id: string): Promise<boolean>;
   /**
@@ -163,7 +164,8 @@ const memoryStore: PubStockStore = {
     if (!same) heldMoves = heldMoves.filter((move) => move.lineId !== id);
     return "saved";
   },
-  async count(venueId, accountId, id, key, countTenths, { seen, ifNeverCounted, attempt } = {}) {
+  async count(venueId, writer, id, key, countTenths, { seen, ifNeverCounted, attempt } = {}) {
+    const accountId = await memoryKeeper(writer, venueId, true);
     const row = (await pubRows(venueId)).writers.includes(accountId) ? await heldLine(venueId, id) : undefined;
     if (!row || stockLineKey(row.name, row.pack) !== key) return "missing";
     // The same attempt sent again: the first try saved it.
@@ -286,6 +288,12 @@ const durableStore: PubStockStore = {
     const line = visible(admin().from("pub_stock_lines").update({ count_tenths: countTenths, counted_at: new Date().toISOString() }).eq("id", id).eq("line_key", key), pub);
     const saved = await (ifNeverCounted ? line.is("count_tenths", null) : line).select("id");
     if (saved.error?.code === COUNT_NEEDS_ITS_MOVE) throw Object.assign(new Error(error.message), { code: error.code });
+    if (typeof accountId !== "string") {
+      const seq = await shiftWrite(accountId, pub, "count", {
+        p_line_id: id, p_line_key: key, p_tenths: countTenths, p_seen: seen ?? null, p_key: attempt ?? null,
+      });
+      return typeof seq !== "number" ? "missing" : seq === 0 ? "stale" : { lastMove: seq };
+    }
     if (rows(saved).length > 0) return { lastMove: 0 };
     return ifNeverCounted && rows(await visible(admin().from("pub_stock_lines").select("id").eq("id", id).eq("line_key", key), pub).limit(1)).length > 0 ? "counted" : "missing";
   },

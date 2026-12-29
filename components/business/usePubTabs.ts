@@ -28,7 +28,7 @@ const without = <T,>(held: Record<string, T>, id: string): Record<string, T> =>
 /** A pub's tabs for the bar: read again on a timer and when the page shows, while `shown`, and changed one tap at a time. */
 export function usePubTabs(venueId: string, shown: boolean, onChanged: () => void) {
   // The screen shows the open tabs, so it asks for no closed tab.
-  const { data, began, refresh } = useBusinessRead<BusinessTabs>(`/api/business/tabs?venueId=${encodeURIComponent(venueId)}&tabs=open`, REFRESH_MS, false, !shown);
+  const { data, began, refresh, failed } = useBusinessRead<BusinessTabs>(`/api/business/tabs?venueId=${encodeURIComponent(venueId)}&tabs=open`, REFRESH_MS, false, !shown);
   const [mine, setMine] = useState<Record<string, OwnTab>>({});
   const [troubles, setTroubles] = useState<Record<string, TabTrouble>>({});
   const [saving, setSaving] = useState<Record<string, true>>({});
@@ -58,6 +58,7 @@ export function usePubTabs(venueId: string, shown: boolean, onChanged: () => voi
     (trouble.kind === "changed" && trouble.tab.status !== "open") || open.some((tab) => tab.id === trouble.tab.id)), [troubles, open]);
 
   return {
+    failed, refresh, waiting: data === null,
     /** Null until the first read, and when the pub has no tabs table yet. */
     tabs: useMemo(() => (data?.ready ? { ...data, open } : null), [data, open]),
     /** What went wrong with the last change to a tab, for each tab the person has not been told about. */

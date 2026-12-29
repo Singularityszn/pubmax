@@ -24,10 +24,11 @@
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson } from "@/lib/boundedRequest.server";
-import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
+import { businessCaller, shiftPub } from "@/lib/businessAccess.server";
 import { changeBusinessTab, readBusinessTabs, withTotal } from "@/lib/businessTabs.server";
 import { log } from "@/lib/log";
 import { cleanTabChange, cleanTabKey, cleanTabLabel, TAB_LABEL_MAX, TABS_OPEN_MAX } from "@/lib/pubTabs";
+import type { PubWriter } from "@/lib/pubStaffStore";
 import { pubTabsStore, tabsNotReady } from "@/lib/pubTabsStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 
@@ -35,7 +36,7 @@ assertServerEnv();
 
 const TAB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BODY_MAX_BYTES = 16 * 1024;
-/** Several staff share one account's budget on a busy night. */
+/** Per account, including a busy night behind the bar. */
 const CHANGES_A_MINUTE = 120;
 const REVISION_MAX = 2_147_483_647;
 
@@ -53,16 +54,16 @@ export async function GET(request: Request): Promise<Response> {
   const caller = await businessCaller(request, "business-tabs", 60, { read: true });
   if (!caller.ok) return caller.response;
   const asked = new URL(request.url).searchParams;
-  const pub = await operatedPub(caller.accountId, asked.get("venueId"));
+  const pub = await shiftPub(caller.accountId, asked.get("venueId"), "tabs");
   if (!pub.ok) return pub.response;
   try {
-    return jsonNoStore(await readBusinessTabs(pub.venueId, asked.get("tabs") !== "open"));
+    return jsonNoStore(await readBusinessTabs(pub.venueId, typeof pub.writer === "string" && asked.get("tabs") !== "open"));
   } catch (error) {
     return failed(error, "We could not load your tabs just now.");
   }
 }
 
-async function change(request: Request, act: (venueId: string, key: string, body: Body, accountId: string) => Promise<Response>): Promise<Response> {
+async function change(request: Request, act: (venueId: string, key: string, body: Body, accountId: PubWriter) => Promise<Response>): Promise<Response> {
   const caller = await businessCaller(request, "business-tabs-change", CHANGES_A_MINUTE);
   if (!caller.ok) return caller.response;
   let body: Body;
@@ -71,12 +72,12 @@ async function change(request: Request, act: (venueId: string, key: string, body
   } catch {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
-  const pub = await operatedPub(caller.accountId, body.venueId);
+  const pub = await shiftPub(caller.accountId, body.venueId, "tabs");
   if (!pub.ok) return pub.response;
   const key = cleanTabKey(body.key);
   if (!key) return publicApiError("Send the key of this attempt.", "INVALID_TAB_KEY", 400);
   try {
-    return await act(pub.venueId, key, body, caller.accountId);
+    return await act(pub.venueId, key, body, pub.writer);
   } catch (error) {
     return failed(error, "That did not save. Try again.");
   }
@@ -87,6 +88,7 @@ export async function POST(request: Request): Promise<Response> {
     const label = cleanTabLabel(body.label);
     if (!label) return publicApiError(`Name the table or the place, in ${TAB_LABEL_MAX} characters or fewer.`, "INVALID_TAB_LABEL", 400);
     const tab = await pubTabsStore().open(venueId, accountId, label, key);
+    if (tab && tab.status !== "open" && typeof accountId !== "string") return NO_TAB();
     return tab
       ? jsonNoStore({ tab: withTotal(tab) }, { status: 201 })
       : publicApiError(`A pub keeps ${TABS_OPEN_MAX} tabs open. Close one first.`, "TABS_FULL", 400);
@@ -101,6 +103,7 @@ export async function PATCH(request: Request): Promise<Response> {
       return publicApiError("Send the change and the revision of the tab you read.", "INVALID_TAB_CHANGE", 400);
     }
     const answer = await changeBusinessTab(venueId, accountId, id, revision, key, wanted);
+    if (typeof accountId !== "string" && answer.outcome === "conflict" && answer.tab.status !== "open") return NO_TAB();
     switch (answer.outcome) {
       case "saved":
       case "repeated":

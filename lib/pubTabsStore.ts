@@ -31,6 +31,7 @@ import { createHash, randomUUID } from "crypto";
 
 import { everyRow, pubRows, visible } from "@/lib/pubRows.server";
 import { log } from "@/lib/log";
+import { memoryKeeper, shiftWrite, type PubWriter } from "@/lib/pubStaffStore";
 import type { StockMove } from "@/lib/pubStock";
 import { heldMovesSinceCount, pubStockStore } from "@/lib/pubStockStore";
 import { TABS_OPEN_MAX, type Tab, type TabLine } from "@/lib/pubTabs";
@@ -55,7 +56,7 @@ export type PubTabsStore = {
    */
   between(venueId: string, from: string, to: string): Promise<Tab[]>;
   /** The tab this attempt opened, the first time or again. Null when the pub has TABS_OPEN_MAX tabs open. */
-  open(venueId: string, accountId: string, label: string, key: string): Promise<Tab | null>;
+  open(venueId: string, accountId: PubWriter, label: string, key: string): Promise<Tab | null>;
   /**
    * Writes `next(tab)` only while the tab is open at `revision`. `repeated` is an attempt the tab already
    * took: nothing is written again. `conflict` carries the tab as it stands when another change came first
@@ -63,7 +64,7 @@ export type PubTabsStore = {
    * given. `missing` is a tab this pub does not hold. `accountId` is the member of staff who makes the change:
    * the stock moves of a saved change name them.
    */
-  change(venueId: string, accountId: string, id: string, revision: number, key: string, next: (tab: Tab) => TabState): Promise<TabChanged>;
+  change(venueId: string, accountId: PubWriter, id: string, revision: number, key: string, next: (tab: Tab) => TabState): Promise<TabChanged>;
 };
 
 const missingTable = missingTables("pub_tabs");
@@ -142,7 +143,8 @@ const memoryStore: PubTabsStore = {
     return found.map(shown);
   },
   // The pub's opens take turns, as `open_pub_tab` locks the pub: an attempt sent twice at one instant opens one tab, and two cannot pass the limit together.
-  open: (venueId, accountId, label, key) => inTurn(`open:${venueId}`, async () => {
+  open: (venueId, writer, label, key) => inTurn(`open:${venueId}`, async () => {
+    const accountId = await memoryKeeper(writer, venueId);
     const seen = await seenTabs(venueId);
     const opened = seen.find((row) => row.openKey === key);
     if (opened) return shown(opened);
@@ -154,7 +156,8 @@ const memoryStore: PubTabsStore = {
     held.push(row);
     return shown(row);
   }),
-  change: (venueId, accountId, id, revision, key, next) => inTurn(id, async () => {
+  change: (venueId, writer, id, revision, key, next) => inTurn(id, async () => {
+    const accountId = await memoryKeeper(writer, venueId);
     const row = (await pubRows(venueId)).writers.includes(accountId) ? (await seenTabs(venueId)).find((other) => other.id === id) : undefined;
     if (!row) return { outcome: "missing" };
     const seen = shown(row);
@@ -224,6 +227,10 @@ const durableStore: PubTabsStore = {
   // The database looks for the key, counts and inserts under one lock for the pub, so two requests at once cannot pass the limit.
   async open(venueId, accountId, label, key) {
     const { ids, writers } = await pubRows(venueId);
+    if (typeof accountId !== "string") {
+      const opened = await shiftWrite(accountId, { ids, writers }, "open", { p_label: label, p_max: TABS_OPEN_MAX, p_key: key });
+      return opened ? tab(opened as Row) : null;
+    }
     const { data, error } = await admin().rpc("open_pub_tab", {
       p_venue_id: venueId, p_venue_ids: ids, p_writers: writers, p_written_by: accountId, p_label: label, p_max: TABS_OPEN_MAX, p_key: key,
     });
@@ -245,8 +252,13 @@ const durableStore: PubTabsStore = {
       p_venue_ids: pub.ids, p_writers: pub.writers, p_id: id, p_revision: revision, p_status: wanted.status,
       p_lines: wanted.lines as unknown as Json, p_key: key,
     };
+    const pours = (wanted.pours ?? []) as unknown as Json;
+    if (typeof accountId !== "string") {
+      const answer = await shiftWrite(accountId, pub, "change", { ...change, p_pours: pours }) as { outcome: "saved" | "repeated" | "conflict"; tab: Row } | null;
+      return answer ? { outcome: answer.outcome, tab: tab(answer.tab) } : { outcome: "missing" };
+    }
     let saved = Date.now() < noStockFunctionUntil && !putsBack(seen.lines, wanted) ? null
-      : await admin().rpc("change_pub_tab_stock", { ...change, p_written_by: accountId, p_pours: (wanted.pours ?? []) as unknown as Json });
+      : await admin().rpc("change_pub_tab_stock", { ...change, p_written_by: accountId, p_pours: pours });
     if (saved?.error && isMissingDatabaseFunction(saved.error)) {
       noStockFunctionUntil = Date.now() + STOCK_FUNCTION_ASKED_AGAIN_MS;
       saved = null;
