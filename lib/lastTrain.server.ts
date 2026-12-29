@@ -45,9 +45,8 @@ import {
   matchesDayType,
   minutesUntilDeparture,
   SERVICE_DAY_ROLLBACK_HOUR,
-  serviceDayTypeForDate,
   walkMinutesForKm,
-  type DayType,
+  type TflDayType as DayType,
   type LastTrain,
   type LastTrainResult,
   type NearestPub,
@@ -72,7 +71,7 @@ import {
   type KnownJourney,
   type Schedule,
 } from "@/lib/tflTimetableRead.server";
-import { HOLIDAY_TIMETABLE_NOTE, tflTimetableApplies } from "@/lib/tflTimetableDays";
+import { HOLIDAY_TIMETABLE_NOTE, tflServiceDayType, tflTimetableApplies } from "@/lib/tflTimetableDays";
 import { peekPricedVenues } from "@/lib/venuePriceIndex";
 import {
   awaitCachedValueForRequest,
@@ -636,7 +635,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
   // trains belong to the PREVIOUS calendar day's service (TfL encodes them as
   // hour>=24 on the prior day's schedule). Resolve the timetable against that
   // service day-type, not the raw weekday, or we drop the real last train.
-  const dayType = serviceDayTypeForDate(now);
+  const dayType = tflServiceDayType(now);
   // Raw wall-clock minutes, for minutesUntilDeparture's own frame handling.
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   // Service-day frame (00:20 is 1460), the frame timetable ranks are in.

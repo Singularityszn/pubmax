@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { tflServiceDayType } from "@/lib/tflTimetableDays";
 
 import {
   dayTypeForDate,
@@ -17,7 +18,17 @@ describe("matchesDayType", () => {
     expect(matchesDayType("Monday - Thursday", "mon-thu")).toBe(true);
     expect(matchesDayType("Friday", "fri")).toBe(true);
     expect(matchesDayType("Saturday", "sat")).toBe(true);
-    expect(matchesDayType("Saturday (also Good Friday)", "sat")).toBe(true);
+    const saturday = "Saturday (also Good Friday)";
+    expect(matchesDayType(saturday, "sat")).toBe(true);
+    expect(matchesDayType(saturday, "fri")).toBe(false);
+    expect(matchesDayType("GOOD FRIDAY", "fri")).toBe(false);
+    expect(matchesDayType(saturday, tflServiceDayType(new Date(2027, 2, 26, 20)))).toBe(true);
+    expect(matchesDayType(saturday, tflServiceDayType(new Date(2027, 2, 20, 0, 15)))).toBe(false);
+    expect(tflServiceDayType(new Date(2027, 2, 27, 3, 59))).toBe("good-fri");
+    expect(tflServiceDayType(new Date(2027, 2, 27, 4))).toBe("sat");
+    expect(matchesDayType("Friday (except Good Friday)", "good-fri")).toBe(false);
+    expect(matchesDayType("Friday", "good-fri")).toBe(false);
+    expect(matchesDayType("Friday (except Good Friday)", "fri")).toBe(true);
     expect(matchesDayType("Sunday", "sun")).toBe(true);
     expect(matchesDayType("MONDAY - THURSDAY", "mon-thu")).toBe(true);
   });

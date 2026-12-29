@@ -52,6 +52,7 @@ export function lineColour(lineId: string): string {
 // The four TfL timetable "day types". Weekday timetables collapse Mon-Thu into a
 // single schedule; Fri, Sat and Sun each get their own (late-night services differ).
 export type DayType = "mon-thu" | "fri" | "sat" | "sun";
+export type TflDayType = DayType | "good-fri";
 
 // The day-type for a given Date, from its weekday. The caller passes a Date that
 // already represents "now in London" (the route uses the Europe/London locale),
@@ -103,13 +104,14 @@ export function isDailyScheduleName(scheduleName: string | undefined): boolean {
 // TfL is inconsistent about phrasing, so we look for the day name(s) rather than an
 // exact match. For Mon-Thu we accept any of the four weekday names appearing.
 // A "Daily" timetable holds one day only (lib/tflDailyTimetable.ts). The reader
-// of TfL keeps one only when it is for the service day, so it matches every day.
-export function matchesDayType(scheduleName: string, dt: DayType): boolean {
-  const name = scheduleName.toLowerCase();
+// of TfL keeps one only when it is for the service day. A holiday still needs its own name.
+export function matchesDayType(scheduleName: string, dt: TflDayType): boolean {
+  const name = scheduleName.trim().toLowerCase();
+  if (dt === "good-fri") return /^(?:good\s+friday|saturday\s*\(\s*also\s+good\s+friday\s*\))$/.test(name);
   if (isDailyScheduleName(name)) return true;
   switch (dt) {
     case "fri":
-      return name.includes("friday");
+      return name.replace(/\bgood\s+friday\b/g, "").includes("friday");
     case "sat":
       return name.includes("saturday");
     case "sun":
