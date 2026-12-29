@@ -319,7 +319,9 @@ it("keeps a reader signed in while ambient reads and the browser's refreshes run
 });
 
 it("blocks another browser refresh until refused cookie persistence succeeds", async () => {
-  vi.useFakeTimers();
+  // A refused response can schedule its retry after a one-off timer drain.
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  vi.setTimerTickMode("nextTimerAsync");
   let cookieToken = gotrueSession();
   let acceptedWrites = 0;
   const persistence = createResumePersistence();
@@ -340,14 +342,11 @@ it("blocks another browser refresh until refused cookie persistence succeeds", a
   await expectPhoto(await serve(readCookie()));
   const first = await refresh("gotrue-0");
   const firstPersist = persistence.persist({ access_token: "fixture-access-token", refresh_token: "gotrue-1", user: { id: USER_ID } }, null);
-  await vi.runAllTimersAsync();
   await expect(firstPersist).resolves.toBe(false);
   expect(await first.json()).toMatchObject({ refresh_token: "gotrue-1" });
   expect(cookieToken).toBe("gotrue-0");
 
-  const blocked = refresh("gotrue-1");
-  await vi.runAllTimersAsync();
-  expect((await blocked).status).toBe(503);
+  expect((await refresh("gotrue-1")).status).toBe(503);
   expect(gotrue.active).toBe("gotrue-1");
   expect((await browserFetch("https://social-media.test/auth/v1/user", {
     headers: { authorization: "Bearer fixture-user-token" },
@@ -355,17 +354,13 @@ it("blocks another browser refresh until refused cookie persistence succeeds", a
   await expectPhoto(await serve(readCookie()));
 
   acceptedWrites = 1;
-  const second = refresh("gotrue-1");
-  await vi.runAllTimersAsync();
-  expect(await (await second).json()).toMatchObject({ refresh_token: "gotrue-2" });
+  const second = await refresh("gotrue-1");
+  expect(await second.json()).toMatchObject({ refresh_token: "gotrue-2" });
   const secondPersist = persistence.persist({ access_token: "fixture-access-token", refresh_token: "gotrue-2", user: { id: USER_ID } }, null);
-  await vi.runAllTimersAsync();
   await expect(secondPersist).resolves.toBe(false);
   expect(cookieToken).toBe("gotrue-1");
 
-  const blockedAgain = refresh("gotrue-2");
-  await vi.runAllTimersAsync();
-  expect((await blockedAgain).status).toBe(503);
+  expect((await refresh("gotrue-2")).status).toBe(503);
   expect(gotrue.active).toBe("gotrue-2");
   await expectPhoto(await serve(readCookie()));
   expect(gotrue.revoked).toBe(false);

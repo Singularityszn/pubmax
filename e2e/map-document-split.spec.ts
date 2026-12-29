@@ -12,7 +12,7 @@
 // arrival at mount, so if the rewrite ever stopped happening the drinker would
 // get London instead - and nothing would say so.
 
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/ownClientIp";
 
 // A place the shipped index knows (public/data/uk_base/places.json), well
 // outside every curated city so the arrival is not answered as one.
