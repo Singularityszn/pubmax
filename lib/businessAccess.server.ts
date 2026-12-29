@@ -3,6 +3,7 @@ import "server-only";
 import { publicApiError } from "@/lib/apiError";
 import { callerAuthIdentity } from "@/lib/authServer";
 import { isLimited } from "@/lib/pintDrops";
+import { SHIFT_HEADER } from "@/lib/pubStaff";
 import { currentGrant, pubStaffStore, type PubWriter } from "@/lib/pubStaffStore";
 import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
 import { resolveWritableVenueId } from "@/lib/venueWriteTarget.server";
@@ -35,19 +36,21 @@ export function operatedPub(accountId: string, asked: unknown): Promise<Access> 
   return checkPub(accountId, asked);
 }
 
-export function shiftPub(accountId: string, asked: unknown, work: "tabs" | "count"): Promise<Access> {
-  return checkPub(accountId, asked, work);
+export function shiftPub(request: Request, accountId: string, asked: unknown, work: "tabs" | "count"): Promise<Access> {
+  return checkPub(accountId, asked, work, request.headers.get(SHIFT_HEADER));
 }
 
 /** An in-flight read can outlive a shift. A replacement invitation is a new grant. */
 export async function shiftResponse(pub: Extract<Access, { ok: true }>, work: "tabs" | "count", response: Response) {
-  if (typeof pub.writer === "string") return response;
-  const active = await shiftPub(pub.writer.actor, pub.venueId, work);
+  const { writer } = pub;
+  const active = typeof writer === "string"
+    ? await operatedPub(writer, pub.venueId)
+    : await checkPub(writer.actor, pub.venueId, work, writer.grant);
   if (!active.ok) return active.response;
-  return typeof active.writer !== "string" && active.writer.grant === pub.writer.grant ? response : denied().response;
+  return active.venueId === pub.venueId ? response : denied().response;
 }
 
-async function checkPub(accountId: string, asked: unknown, work?: "tabs" | "count"): Promise<Access> {
+async function checkPub(accountId: string, asked: unknown, work?: "tabs" | "count", invitation: string | null = null): Promise<Access> {
   if (typeof asked !== "string" || !asked.trim() || asked.length > VENUE_ID_MAX) {
     return { ok: false, response: publicApiError("Choose a pub.", "INVALID_REQUEST", 400) };
   }
@@ -57,11 +60,13 @@ async function checkPub(accountId: string, asked: unknown, work?: "tabs" | "coun
   }
   if (!target.ok) return denied();
   const { venueId } = target;
-  if (await venueOperatorsStore().isVerifiedOperator(accountId, venueId)) return { ...target, writer: accountId };
+  if (invitation === null) {
+    return await venueOperatorsStore().isVerifiedOperator(accountId, venueId) ? { ...target, writer: accountId } : denied();
+  }
   if (!work) return denied();
   try {
     const [grant] = await pubStaffStore().read({ accountId, venueId }) ?? [];
-    if (!grant?.accepted || (work === "count" && grant.role !== "manager") || !await currentGrant(grant)) return denied();
+    if (!grant?.accepted || grant.id !== invitation || (work === "count" && grant.role !== "manager") || !await currentGrant(grant)) return denied();
     return { ...target, writer: { grant: grant.id, actor: accountId, keeper: grant.keeper } };
   } catch {
     return { ok: false, response: publicApiError("We could not check your access. Try again.", "STORE_UNAVAILABLE", 503) };

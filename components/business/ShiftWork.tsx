@@ -2,7 +2,7 @@
 
 import { StockCount } from "@/components/business/BusinessStock";
 import PubTabs from "@/components/business/PubTabs";
-import { useBusinessRead } from "@/components/business/useBusinessRead";
+import { ShiftId, useBusinessRead } from "@/components/business/useBusinessRead";
 import { PubPricesProvider } from "@/components/business/usePubPrices";
 import { useStockCounts } from "@/components/business/useStockCounts";
 import { Button } from "@/components/ui/button";
@@ -23,15 +23,17 @@ function ManagerCount({ venueId }: { venueId: string }) {
 
 export default function ShiftWork({ shift, onClose }: { shift: Shift; onClose: () => void }) {
   return (
-    <div className="businessPub">
-      <header className="businessHead">
-        <div><h1>{shift.name}</h1><p>{STAFF_ROLES[shift.role]}</p></div>
-        <Button type="button" variant="ghost" onClick={onClose}>Back to shifts</Button>
-      </header>
-      <PubPricesProvider venueId={shift.venueId}>
-        <PubTabs venueId={shift.venueId} shown handle={null} onChanged={() => {}} />
-      </PubPricesProvider>
-      {shift.role === "manager" && <ManagerCount venueId={shift.venueId} />}
-    </div>
+    <ShiftId.Provider value={shift.id}>
+      <div className="businessPub">
+        <header className="businessHead">
+          <div><h1>{shift.name}</h1><p>{STAFF_ROLES[shift.role]}</p></div>
+          <Button type="button" variant="ghost" onClick={onClose}>Back to shifts</Button>
+        </header>
+        <PubPricesProvider venueId={shift.venueId}>
+          <PubTabs venueId={shift.venueId} shown handle={null} onChanged={() => {}} />
+        </PubPricesProvider>
+        {shift.role === "manager" && <ManagerCount venueId={shift.venueId} />}
+      </div>
+    </ShiftId.Provider>
   );
 }
