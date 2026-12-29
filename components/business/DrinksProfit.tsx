@@ -29,10 +29,10 @@ function ProfitForDay({ venueId, today }: { venueId: string; today: string }) {
         <p role="status">We could not check your figures. <button type="button" className="businessLink" onClick={refresh}>Try again</button></p>
       ) : !profit ? <p role="status">Checking your figures…</p> : (
         <>
-          <p>{profit.source === "till" ? "From your till, including closed tabs." : day === today ? "From closed tabs only. Unrecorded pours use today’s recipes." : "Closed tabs only. A final till report is needed for waste and profit after waste."}</p>
+          <p>{profit.source === "till" ? "From your till, including closed tabs." : day === today ? "From closed tabs only. Unconfirmed pours leave costs unknown." : "Closed tabs only. A final till report is needed for waste and profit after waste."}</p>
           <ul>{rows.map(([label, value]) => <li key={label}><span>{label}</span><strong>{amount(value)}</strong></li>)}</ul>
           <p>Estimate at {VAT_PERCENT[currency]}% VAT. Costs use invoices up to that day. Excludes wages, rent and overheads.</p>
-          {profit.missing.length > 0 && <p>Missing costs or measures for {profit.missing.join(", ")}.</p>}
+          {profit.missing.length > 0 && <p>Check the pours, costs and measures for {profit.missing.join(", ")}.</p>}
           {profit.review?.length > 0 && <p>Counted during service. Check these lines separately: {profit.review.join(", ")}.</p>}
           {profit.differences.length > 0 && <>
             <h3>Count differences</h3>

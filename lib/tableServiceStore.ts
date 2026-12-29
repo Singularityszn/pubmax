@@ -2,7 +2,8 @@ import "server-only";
 
 import { admin, selectStore } from "@/lib/storeBackend";
 import { keepsArea, tableHold } from "@/lib/tableHolds";
-import type { TableRequest } from "@/lib/tableRequests";
+import { TABLE_REQUEST_MAX_DAYS_AHEAD, type TableRequest } from "@/lib/tableRequests";
+import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
 import { WALK_IN_STAY, seatsLeft, type FloorChange, type TableFloor, type WalkIn } from "@/lib/tableService";
 import { storedVenueIds } from "@/lib/venueAliases";
 import { memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
@@ -10,8 +11,14 @@ import type { OperatorClaim } from "@/lib/venueOperators";
 import { memoryAreaSeats, memoryAreaVenue } from "@/lib/venueAreasStore";
 
 type Toggle = Extract<FloorChange, { type: "open" | "close" }> & { operator: string };
-type Command = Exclude<FloorChange, { type: "open" | "close" }> | Toggle | { type: "withdraw"; id: string; requester: string } | { type: "read" };
-type Run = (ids: string[], action: Command) => Promise<TableFloor | boolean | null>;
+type Change = Exclude<FloorChange, { type: "open" | "close" }> | Toggle | { type: "withdraw"; id: string; requester: string };
+type Binding = "bound" | "closed" | "changed";
+type Audience = { revision: number; claims: [account: string, claim: string, created: string, reviewed: string | null][] };
+type Command = Change | { type: "read" } | { type: "bind"; id: string; audience: string | null }
+  | { type: "delivery"; id: string | null; limit: number };
+type Result = TableFloor | Audience | boolean | Binding | null;
+type Run = (ids: string[], action: Command) => Promise<Result>;
+const attempts = new Map<string, { audience: string | null; expires: number }>();
 const floors = new Map<string, TableFloor>();
 const optIns = new Map<string, OperatorClaim>();
 const closed = new Map<string, number>();
@@ -19,6 +26,7 @@ const closed = new Map<string, number>();
 export function resetFloors() {
   floors.clear();
   optIns.clear();
+  attempts.clear();
   closed.clear();
 }
 
@@ -77,10 +85,38 @@ async function toggle(venue: string, floor: TableFloor, action: Toggle) {
   return true;
 }
 
+function bindAttempt(id: string, audience: string | null, now: number, existing: boolean): Binding {
+  for (const [key, receipt] of attempts) if (receipt.expires <= now) attempts.delete(key);
+  const held = attempts.get(id);
+  if (held) return held.audience === null ? "closed" : held.audience === audience ? "bound" : "changed";
+  if (existing) return "changed";
+  const { year, month, day } = londonWallParts(new Date(now));
+  const expires = audience ? now + 24 * hour : londonWallTimeToUtcMs(year, month, day + TABLE_REQUEST_MAX_DAYS_AHEAD + 1, 0);
+  attempts.set(id, { audience, expires });
+  return audience ? "bound" : "closed";
+}
+
+async function deliveryAudience(venue: string, key: string | null, limit: number, now: number): Promise<Audience | false> {
+  const receipt = key && attempts.get(key);
+  if (receipt && !receipt.audience && receipt.expires > now) return false;
+  const floor = await activeFloor(venue, now);
+  if (!floor.open) return false;
+  const accounts = (await memoryVenueOperatorStore.verifiedOperatorAccountIds(venue)).sort().slice(0, limit);
+  const claims: Audience["claims"] = [];
+  for (const account of accounts) {
+    const claim = await memoryVenueOperatorStore.getForAccountVenue(account, venue);
+    if (claim?.verificationState !== "verified") return false;
+    claims.push([account, claim.id, claim.createdAt, claim.reviewedAt ?? null]);
+  }
+  return { revision: floor.revision, claims };
+}
+
 function memory(requests: Map<string, TableRequest>): Run {
   return async (ids, action) => {
     const venue = ids[0]!;
     const now = Date.now();
+    if (action.type === "delivery") return deliveryAudience(venue, action.id, action.limit, now);
+    if (action.type === "bind") return bindAttempt(action.id, action.audience, now, requests.has(action.id));
     const floor = await activeFloor(venue, now);
     switch (action.type) {
       case "read": return structuredClone(floor);
@@ -133,7 +169,7 @@ const durable: Run = async (ids, action) => {
   const { data, error } = await admin().rpc("table_service", { p_venues: ids, p_data: action });
   if (error?.code === "PGRST202") return null;
   if (error) throw new Error(error.message);
-  return data as TableFloor | boolean | null;
+  return data as Result;
 };
 
 export function floorFor(requests: Map<string, TableRequest>) {
@@ -141,9 +177,20 @@ export function floorFor(requests: Map<string, TableRequest>) {
   return {
     async read(venue: string) {
       const data = await run(venue, { type: "read" });
-      return data && typeof data === "object" ? data : null;
+      return data && typeof data === "object" && "parties" in data ? data : null;
     },
-    async change(venue: string, action: Exclude<Command, { type: "read" }>) {
+    async audience(venue: string, id: string | null, limit: number) {
+      const data = await run(venue, { type: "delivery", id, limit });
+      if (data === false || data === null) return null;
+      if (typeof data !== "object" || !("claims" in data) || !Array.isArray(data.claims)) throw new Error("Table audience unavailable");
+      return data;
+    },
+    async bind(venue: string, id: string, audience: string | null) {
+      const data = await run(venue, { type: "bind", id, audience });
+      if (data !== "bound" && data !== "closed" && data !== "changed") throw new Error("Table retry unavailable");
+      return data;
+    },
+    async change(venue: string, action: Change) {
       return await run(venue, action) === true;
     },
   };

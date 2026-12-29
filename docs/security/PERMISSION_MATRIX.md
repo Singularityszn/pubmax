@@ -73,6 +73,9 @@ Following a calendar lasts until unfollow, account removal or cleanup of the las
 
 Migration 0349 keeps opt-ins and walk-ins private. The public response includes only whether the pub takes requests. Signed-in guests also see their own replies without contact details. Only a verified operator can see the queue or turn requests on.
 The opt-in ends when the claim that enabled requests loses verification. Each operator reply must match the revision that the operator saw.
+Only the table service can access the private retry record. A closed request leaves an opaque retry ID and expiry without guest contact details.
+For an open request, a digest binds the attempt to the original recipients. Delivery checks the verified recipients again before sending.
+Expired retry records are cleared on the next keyed attempt.
 
 Migration 0336 gives browser roles no grant on `venue_areas` or its two functions. An account with a claim nobody has approved is any other account. The Plan read carries no name, handle, Plan id, link or other stop. `helpers/venueAreaPermissionCases.ts` extends the effective matrix at the route and database doors. `venueAreasMigrationEffective.test.ts` checks the transition, the races, the limit and the rollback. Migration 0339 adds the area a pub keeps for a table request. Browser roles hold no grant on `hold_table_request`, and `tableRequestsMigrationEffective.test.ts` checks its rule, its race and its rollback.
 
@@ -727,7 +730,8 @@ The route checks are in `businessTabsRoutes.test.ts`. The database proof is in `
 
 The import and day routes check the verified operator of the requested pub. Staff grants give no access to these figures.
 Migration 0350 denies browser roles access to all its tables and functions. The service role reads reports written by
-current operators and saves a final report through `save_pub_till_day`. One transaction stores the matched drink totals
+current operators and saves a final report through `save_pub_till_day`. The database locks and rechecks the operator’s effective claim
+before reserving the day. One transaction stores the matched drink totals
 and takes any additional pours from eligible stock lines after checking the sales and returns on the closed tabs.
 A pub can save one report per day, even across a change of operator. The report keeps that day’s cost and waste
 figures. A late import adjusts the expected stock at a later count without changing the actual count.

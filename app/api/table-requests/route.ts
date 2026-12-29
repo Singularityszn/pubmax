@@ -122,9 +122,6 @@ async function requestedPub(
 }
 
 export async function POST(request: Request): Promise<Response> {
-  // A form left open from before the switch still posts: keep nothing it sent, and say so.
-  if (!TABLE_REQUESTS_LIVE) return jsonNoStore({ outcome: "not_sent" });
-
   const requester = await resolveContributionIdentity(request);
   if (!requester.ok) return gateRefusal(requester);
 
@@ -165,23 +162,12 @@ export async function POST(request: Request): Promise<Response> {
   const pub = await requestedPub(validation.fields.venueId);
   if (!pub.ok) return pub.response;
 
-  let optInRevision: number;
-  try {
-    const floor = await tableFloor.read(pub.venueId);
-    if (!floor?.open) return jsonNoStore({ outcome: "not_sent" });
-    optInRevision = floor.revision;
-  } catch {
-    return tableUnavailable();
-  }
   const venueKey = `table-request-venue:${pub.venueId}`;
   if (await isLimited(venueKey, venueKey, VENUE_HOURLY_LIMIT, HOUR_MS)) return rateLimited();
 
   const delivery = await deliverTableRequest(
     { ...validation.fields, venueId: pub.venueId },
     pub.name,
-    optInRevision,
-    undefined,
-    undefined,
     tableRequestKey(body.requestKey),
   );
   log("info", "table_request.answered", {
@@ -189,6 +175,9 @@ export async function POST(request: Request): Promise<Response> {
     outcome: delivery.outcome,
     ...(delivery.outcome === "not_sent" ? { reason: delivery.reason } : {}),
   });
+  if (delivery.outcome === "changed") {
+    return publicApiError("This request has changed. Start a new request.", "TABLE_REQUEST_CHANGED", 409);
+  }
   if (delivery.outcome === "retryable") {
     return publicApiError("We could not confirm delivery. Try again.", "DELIVERY_UNAVAILABLE", 503, {
       retryable: true,

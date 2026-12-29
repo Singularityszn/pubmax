@@ -75,6 +75,9 @@ vi.mock("@/lib/venueAliases", () => ({
 vi.mock("@/lib/venueIndex", () => ({
   lookupCanonicalVenue: async (id: string) => {
     if (id === "venue-down") return { status: "unavailable", canonicalId: id };
+    if (id === "venue-lamb") {
+      return { status: "found", canonicalId: id, venue: { id, name: "The Lamb", borough: "Camden", lat: 51.5, lng: -0.1, kind: "pub" } };
+    }
     if (id === "venue-crown") {
       return { status: "found", canonicalId: id, venue: { id, name: "The Crown", borough: "Camden", lat: 51.5, lng: -0.1, kind: "pub" } };
     }
@@ -607,4 +610,67 @@ it("stops delivery if the claim ends while an operator address is resolving", as
   expect(await (await POST(post(request()))).json()).toEqual({ outcome: "not_sent" });
   expect(state.sent).toHaveLength(0);
   expect((await memoryTableRequestsStore.listForRequester(ALICE)).requests).toHaveLength(0);
+});
+
+describe("request keys and changes at the pub", () => {
+  const venue = "venue-crown";
+  const submit = (extra = {}) => POST(post(request({ requestKey: "pub-turnover-aaaaaaaaaaaaaaaa", ...extra })));
+  const toggle = (type: "open" | "close", revision: number) =>
+    tableFloor.change(venue, { type, revision, operator: OPERATOR });
+
+  it("replays a successful send after the pub pauses", async () => {
+    await verifyOperator(OPERATOR, venue);
+    expect((await submit()).status).toBe(201);
+    expect(await toggle("close", 1)).toBe(true);
+    expect(await (await submit()).json()).toEqual({ outcome: "sent" });
+    expect(state.sent).toHaveLength(1);
+  });
+
+  it("replays a refusal after the pub opens without storing guest contact details", async () => {
+    await verifyOperator(OPERATOR, venue, false);
+    expect(await (await submit()).json()).toEqual({ outcome: "not_sent" });
+    expect(await toggle("open", 0)).toBe(true);
+    const lookup = vi.spyOn(memoryVenueOperatorStore, "verifiedOperatorAccountIds").mockRejectedValueOnce(new Error("Unavailable"));
+    try {
+      expect(await (await submit()).json()).toEqual({ outcome: "not_sent" });
+      expect(lookup).not.toHaveBeenCalled();
+    } finally {
+      lookup.mockRestore();
+    }
+    expect(state.sent).toHaveLength(0);
+    expect((await memoryTableRequestsStore.listForRequester(ALICE)).requests).toEqual([]);
+  });
+
+  it("never redirects a pending attempt to changed details, a different pub or a later opt-in", async () => {
+    await verifyOperator(OPERATOR, venue);
+    await verifyOperator(STRANGER, "venue-lamb");
+    state.addresses.set(STRANGER, "new@example.test");
+    state.sendResult = "error";
+    expect((await submit()).status).toBe(503);
+    state.sendResult = "sent";
+    expect((await submit({ name: "Different guest" })).status).toBe(409);
+    expect((await submit({ venueId: "venue-lamb" })).status).toBe(409);
+    expect(await toggle("close", 1)).toBe(true);
+    expect(await toggle("open", 2)).toBe(true);
+    expect((await submit()).status).toBe(503);
+    expect(state.sent).toHaveLength(1);
+  });
+
+  it("refuses the old audience when a second operator loses verification during address lookup", async () => {
+    await verifyOperator(OPERATOR, venue);
+    await verifyOperator(STRANGER, venue);
+    const second = (await memoryVenueOperatorStore.getForAccountVenue(STRANGER, venue))!;
+    const lookup = vi.mocked(operatorAccounts.operatorAccountAddress).mockImplementation(async id => {
+      if (id !== STRANGER) return OPERATOR_ADDRESS;
+      await memoryVenueOperatorStore.setState(second.id, "revoked", second.createdAt);
+      return "departed@example.test";
+    });
+    try {
+      await submit();
+      expect(state.sent).toHaveLength(0);
+      expect((await tableFloor.read(venue))?.open).toBe(true);
+    } finally {
+      lookup.mockRestore();
+    }
+  });
 });

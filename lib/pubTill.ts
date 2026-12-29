@@ -12,7 +12,7 @@ export type TillReport = {
 };
 export type TillPreview = {
   kind: "till"; stamp: string; report: TillReport; saved: boolean;
-  questions: { key: string; field: string; ingredient: string; quantity: number; choice: "take" | "keep" | null }[];
+  questions: { key: string; field: string; ingredient: string; quantity: number; choice: number | null }[];
   stock: { name: string; pack: string; packs: number; skip: string | null }[];
 };
 export type DrinksProfit = {

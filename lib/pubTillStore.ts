@@ -39,7 +39,7 @@ const memory: Store = {
     if (held.some((entry) => pub.ids.includes(entry.venue) && entry.day.day === day.day)) return reportOf(pub, day.day) ? "exists" : "changed";
     const result = holdTillMoves(pub, day, moves);
     if (result === "saved") held.push({
-      venue, writer, report, day, counted: new Map(moves.filter((move) => move.counted).map((move) => [move.id, move.micro])),
+      venue: pub.ids[0]!, writer, report, day, counted: new Map(moves.filter((move) => move.counted).map((move) => [move.id, move.micro])),
     });
     return result;
   },
@@ -95,7 +95,7 @@ const durable: Store = {
   async save(venue, writer, day, report, moves, closed) {
     const { ids, writers } = await pubRows(venue);
     const { data, error } = await admin().rpc("save_pub_till_day", {
-      p_venue_id: venue, p_venue_ids: ids, p_writers: writers, p_written_by: writer, p_day: day.day,
+      p_venue_id: ids[0]!, p_venue_ids: ids, p_writers: writers, p_written_by: writer, p_day: day.day,
       p_report: report, p_moves: moves, p_closed: closed,
     });
     if (error) throw error;

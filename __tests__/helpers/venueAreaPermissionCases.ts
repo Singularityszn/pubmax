@@ -62,10 +62,14 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
         for (const statement of [
           "select count(*) from public.venue_areas",
           "select count(*) from pubmax_private.table_service",
+          "select count(*) from pubmax_private.table_request_attempts",
+          `select pubmax_private.table_requests_open(array['${PUB}'])`,
           "select count(*) from pubmax_private.walk_ins",
           `select count(*) from public.answer_table_request(gen_random_uuid(),array['${PUB}'],null,'accepted',0)`,
           `select count(*) from public.hold_table_request(gen_random_uuid(),array['${PUB}'],null,null,0)`,
           `select public.table_service(array['${PUB}'],'{"type":"read"}')`,
+          `select public.table_service(array['${PUB}'],'{"type":"delivery","limit":3}')`,
+          `select public.table_service(array['${PUB}'],'{"type":"bind","id":"${TABLE}"}')`,
           `select count(*) from public.add_venue_area('${PUB}', array['${PUB}'], 'Mine', null)`,
           `select count(*) from public.set_venue_area_state(gen_random_uuid(), array['${PUB}'], 'free', 0, 'full')`,
         ]) {

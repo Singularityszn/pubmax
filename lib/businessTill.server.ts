@@ -24,12 +24,12 @@ function pricesOn(costs: Costs, day: string) {
 /** Cost all drinks, but only deduct the pours that did not already pass through a tab. */
 function measure(
   venue: string, day: TradingDay, sales: Sale[], costs: Costs, booked: Awaited<ReturnType<typeof bookedPours>>,
-  historical = false, choices?: unknown,
+  choices?: unknown,
 ) {
   const prices = pricesOn(costs, day.day);
   const recipes = { links: costs.links, specs: costs.specs ?? [], spiritMeasureMl: costs.spiritMeasureMl ?? SPIRIT_MEASURE_ML[currencyForVenueId(venue)] };
   const deductions = new Map<string, number>();
-  const questions = new Map<string, TillPreview["questions"][number]>();
+  const questions: TillPreview["questions"] = [];
   let incomplete = false;
   const lines = sales.map((sale): TillLine => {
     const { field, sold } = sale;
@@ -37,38 +37,42 @@ function measure(
     const recipe = drinkRecipe(field, recipes.links, recipes.specs, recipes.spiritMeasureMl);
     const shares = packsPoured(recipe);
     const complete = pours.length === (recipe.parts?.length ?? 1);
-    let unbooked = sold;
-    let missingPart = false;
-    const take = (product: string, micro: number) => deductions.set(product, (deductions.get(product) ?? 0) + micro);
+    const tillOnly = sold - sale.fromTabs;
+    const recorded = new Map<string, number>();
     const used = new Map<string, number>();
-    for (const round of booked.values()) {
+    let bookedDrinks = 0;
+    for (const round of booked.rounds.values()) {
       if (round.field !== field) continue;
-      unbooked -= round.quantity;
+      bookedDrinks += round.quantity;
       for (const [product, micro] of round.products) {
+        recorded.set(product, (recorded.get(product) ?? 0) + round.quantity);
         used.set(product, (used.get(product) ?? 0) + Math.round(micro) / 1e7);
-      }
-      // A smaller recorded recipe may be complete, or the cellar may have
-      // missed a product. Only the operator can distinguish those cases.
-      const matches = [...round.products.keys()].every((product) => pours.some((pour) => pour.product === product));
-      if (matches) for (const { product, micro } of pours) {
-        if (round.products.has(product)) continue;
-        const key = createHash("sha256").update(JSON.stringify([field, product, micro])).digest("hex");
-        const answer = choices && typeof choices === "object" ? (choices as Record<string, unknown>)[key] : null;
-        const choice = answer === "take" || answer === "keep" ? answer : null;
-        const quantity = (questions.get(key)?.quantity ?? 0) + round.quantity;
-        questions.set(key, { key, field, ingredient: product.replace("|", " · "), quantity, choice });
-        if (!choice) missingPart = true;
-        if (choice !== "take") continue;
-        take(product, micro * round.quantity);
-        used.set(product, (used.get(product) ?? 0) + micro * round.quantity / 1e7);
       }
     }
     if (!complete && sold > 0) incomplete = true;
-    if (unbooked > 0) {
-      for (const { productKey, packs } of shares) used.set(productKey, (used.get(productKey) ?? 0) + packs * unbooked);
-      for (const { product, micro } of pours) take(product, micro * unbooked);
+    for (const { productKey, packs } of shares) {
+      if (tillOnly) used.set(productKey, (used.get(productKey) ?? 0) + packs * tillOnly);
     }
-    const unknown = (!complete && sold > 0) || missingPart || (historical && unbooked > 0);
+    // A tab with no pour for a product could have used an older recipe,
+    // lost its stock line or failed to book. Only confirmed servings count.
+    let unknown = (!complete && sold > 0) || booked.uncertain.has(field);
+    let confirmed = 0;
+    for (const { product, micro } of pours) {
+      const quantity = sale.fromTabs - (recorded.get(product) ?? 0);
+      let extra = 0;
+      if (quantity > 0) {
+        const key = createHash("sha256").update(JSON.stringify([field, product, micro, quantity])).digest("hex");
+        const answer = choices && typeof choices === "object" ? (choices as Record<string, unknown>)[key] : null;
+        const choice = typeof answer === "number" && Number.isInteger(answer) && answer >= 0 && answer <= quantity ? answer : null;
+        questions.push({ key, field, ingredient: product.replace("|", " · "), quantity, choice });
+        if (choice === null) unknown = true;
+        extra = choice ?? 0;
+        confirmed = Math.max(confirmed, extra);
+        if (extra) used.set(product, (used.get(product) ?? 0) + micro * extra / 1e7);
+      }
+      if (tillOnly + extra > 0) deductions.set(product, (deductions.get(product) ?? 0) + micro * (tillOnly + extra));
+    }
+    if (bookedDrinks + confirmed < sale.fromTabs) unknown = true;
     const cost = !unknown && [...used.keys()].every((product) => prices.has(product))
       ? Math.round([...used].reduce((sum, [product, packs]) => sum + prices.get(product)! * packs, 0)) : null;
     return { ...sale, cost };
@@ -78,7 +82,7 @@ function measure(
     day: day.day, lines, gross: total("gross"), refunds: total("refunds"), fromTabs: total("fromTabs"),
     cost: lines.some((line) => line.cost === null) ? null : total("cost"),
   };
-  return { report, deductions, incomplete, questions: [...questions.values()] };
+  return { report, deductions, incomplete, questions };
 }
 
 function matchSales(rows: Exclude<ReturnType<typeof readTill>, string>["rows"], fields: unknown, tabs: SoldDrink[], costs: Costs): Sale[] | string {
@@ -133,8 +137,10 @@ export async function importTill(venue: string, writer: string, text: string, bo
   const sales = matchSales(sheet.rows, body.fields, drinksSold(closed), costs);
   if (typeof sales === "string") return { needs: sales };
   if (!costs.specs) return { needs: "The pub’s recipes are not ready yet." };
-  const { report, deductions, incomplete, questions } = measure(venue, day, sales, costs, await bookedPours(closed, stock), false, body.choices);
-  if (body.confirm === true && questions.some((item) => !item.choice)) return { needs: "Check the ingredients missing from the tab pours first." };
+  const booked = await bookedPours(closed, stock);
+  if (booked.uncertain.size) return { needs: `Some tab changes for ${[...booked.uncertain][0]} have no stock record. We cannot tell which pours to count. Check the tab and stock by hand. Nothing was saved.` };
+  const { report, deductions, incomplete, questions } = measure(venue, day, sales, costs, booked, body.choices);
+  if (body.confirm === true && questions.some((item) => item.choice === null)) return { needs: "Check the number of servings for each ingredient first." };
   if (incomplete) return { needs: "Check the pack and serving for each ingredient in Prices before taking stock off." };
   const stockRead = movements(day, stock, deductions);
   if (typeof stockRead === "string") return { needs: stockRead };
@@ -166,8 +172,7 @@ export async function readDrinksProfit(venue: string, day: TradingDay): Promise<
   const sales = drinksSold(closed).map((row) => ({
     field: row.field, sold: row.quantity, gross: row.pence, fromTabs: row.quantity, refunds: 0,
   }));
-  const historical = day.to <= new Date().toISOString();
-  const { report } = measure(venue, day, sales, costs, await bookedPours(closed, stock), historical);
+  const { report } = measure(venue, day, sales, costs, await bookedPours(closed, stock));
   return dailyFigures(venue, day, costs, stock, report, "tabs", []);
 }
 

@@ -330,7 +330,8 @@ describe.skipIf(skipReason !== null)("0349 table service", () => {
     expect(db().sql(confirm(winner === a ? b : a))).toBe("true");
     const file = "20261229101000_0349_table_service";
     db().applyFile(join(process.cwd(), `supabase/migrations/rollback/${file}_rollback.sql`));
-    expect(db().sql("select count(*) from pg_proc where proname='table_service'")).toBe("0");
+    expect(db().sql("select count(*) from pg_proc where proname in ('table_service','table_requests_open')")).toBe("0");
+    expect(db().sql("select to_regclass('pubmax_private.table_request_attempts') is null")).toBe("t");
     expect(db().sql(`select outcome from public.table_requests where id='${winner}'`)).toBe("declined");
 
     // 0339 allowed both private holds. Neither can promise a seat on upgrade.
@@ -378,6 +379,41 @@ describe.skipIf(skipReason !== null)("0349 edge cases", () => {
     expect(open(STRANGER_USER, 2)).toBe("true");
     db().sql(`delete from public.venue_operators where venue_id='${venue}' and account_id='${STRANGER_USER}'`);
     expect(read()).toEqual({ open: false, revision: 4, parties: [] });
+  });
+
+  it("lets a canonical operator reopen when the alias claim is shadowed", () => {
+    const venue = "canonical-venue", alias = "alias-venue";
+    const service = (body: object) => JSON.parse(db().sql(asServiceRole(
+      `select public.table_service(array['${venue}','${alias}'],'${JSON.stringify(body)}')`)));
+    db().sql(`insert into public.venue_operators(account_id,venue_id,verification_state,evidence_kind)
+      values ('${ALICE_USER}','${alias}','verified','phone')`);
+    expect(service({ type: "open", operator: ALICE_USER, revision: 0 })).toBe(true);
+    db().sql(`insert into public.venue_operators(account_id,venue_id,verification_state,evidence_kind)
+      values ('${ALICE_USER}','${venue}','pending','phone'), ('${STRANGER_USER}','${venue}','verified','phone')`);
+    const read = service({ type: "read" });
+    const delivery = () => service({ type: "delivery", limit: 3 });
+    expect(read.open).toBe(false);
+    expect(delivery()).toBe(false);
+    expect(service({ type: "open", operator: ALICE_USER, revision: read.revision })).toBe(false);
+    expect(service({ type: "open", operator: STRANGER_USER, revision: read.revision })).toBe(true);
+    expect(service({ type: "read" }).open).toBe(true);
+    expect(delivery()).toEqual({ revision: 2, claims: [[STRANGER_USER, expect.any(String), expect.any(String), null]] });
+  });
+
+  it("keeps one decision per retry ID without recording contact details or the account", async () => {
+    const bind = (id: string, audience: string | null) => asServiceRole(
+      `select public.table_service(array['key-test'],'${JSON.stringify({ type: "bind", id, audience })}')#>>'{}'`);
+    const id = db().sql("select gen_random_uuid()");
+    const digest = "a".repeat(64);
+    expect(db().sql(bind(id, null))).toBe("closed");
+    expect(db().sql(bind(id, digest))).toBe("closed");
+    expect(db().sql(`select to_jsonb(r)-'id'-'expires_at' from pubmax_private.table_request_attempts r where id='${id}'`))
+      .toBe('{"audience": null}');
+    const next = db().sql("select gen_random_uuid()");
+    const race = await db().concurrentResults([bind(next, digest), bind(next, "b".repeat(64))]);
+    expect(race.sort()).toEqual(["bound", "changed"]);
+    db().sql(`update pubmax_private.table_request_attempts set expires_at=now()-interval '1 day' where id='${id}'`);
+    expect(db().sql(bind(id, digest))).toBe("bound");
   });
 
   it("admits a walk-in after hidden parties leave the active list", () => {

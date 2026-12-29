@@ -17,6 +17,11 @@ afterAll(async () => { await pg?.stop(); });
 describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
   it("deducts once, rejects stale lines and invisible writers, and rolls back with no orphan pour", async () => {
     pg.sql(`insert into auth.users(id) values ('${owner}'), ('${other}')`);
+    const claim = (account: string, venue: string, status: string) => pg.sql(`
+      insert into public.venue_operators(account_id,venue_id,verification_state,evidence_kind)
+      values ('${account}','${venue}','${status}','phone')
+      on conflict (account_id,venue_id) do update set verification_state=excluded.verification_state`);
+    claim(owner, "pub", "verified");
     const id = pg.sql(`insert into public.pub_stock_lines(venue_id, written_by, name, supplier, pack, line_key, par_tenths)
       values ('pub', '${owner}', 'Red', 'Shop', '75 cl bottle', 'red|75 cl bottle', 10) returning id`);
     const count = (qty: number) => pg.sql(asServiceRole(`select public.count_pub_stock_line('pub', array['pub'], array['${owner}']::uuid[],
@@ -71,7 +76,17 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
     }
     const empty = (writer: string) => `select public.save_pub_till_day('second', array['second'], array['${writer}']::uuid[], '${writer}',
       '2025-04-04', '{"day":"2025-04-04","lines":[{"field":"Red","sold":3}]}', '[]', '{}'::uuid[])`;
-    expect(pg.sql(asServiceRole(empty(other)))).toBe("saved");
+    expect(pg.sql(asServiceRole(empty(other)))).toBe("changed");
+    claim(other, "old", "verified");
+    const underAlias = empty(other).replace("array['second']", "array['second','old']");
+    claim(other, "second", "verified");
+    claim(other, "second", "revoked");
+    expect(pg.sql(asServiceRole(underAlias))).toBe("changed");
+    expect(pg.sql(asServiceRole(underAlias.replace("'second','old'", "'old','second'")))).toBe("changed");
+    expect(pg.sql("select count(*) from public.pub_till_saved_days where venue_id='second'")).toBe("0");
+    pg.sql(`delete from public.venue_operators where venue_id='second' and account_id='${other}'`);
+    expect(pg.sql(asServiceRole(underAlias))).toBe("saved");
+    claim(owner, "second", "verified");
     pg.sql(`delete from auth.users where id = '${other}'`);
     expect(pg.sql(`select count(*) from public.pub_till_days where venue_id='second'`)).toBe("0");
     expect(pg.sql(asServiceRole(empty(owner)))).toBe("changed");

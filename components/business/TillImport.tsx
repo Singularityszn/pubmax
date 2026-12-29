@@ -25,7 +25,7 @@ function transition(flow: Flow, action: Action): Flow {
     return { ...flow, fields: flow.fields.map((field, i) => i === action.index ? action.field : field) };
   }
   if ((flow.step === "match" || flow.step === "check") && action.type === "check") {
-    const choices = Object.fromEntries((action.preview.questions ?? []).map(({ key, choice }) => [key, choice ?? ""]));
+    const choices = Object.fromEntries((action.preview.questions ?? []).map(({ key, choice }) => [key, String(choice ?? "")]));
     return { ...flow, step: "check", preview: action.preview, choices };
   }
   if (flow.step === "check") {
@@ -55,15 +55,16 @@ function TillForm({ venueId, onSaved, exit }: { venueId: string; onSaved: () => 
     change({ type: "match", text, sheet });
   }
   const questions = flow.step === "check" ? flow.preview.questions ?? [] : [];
-  const choices = flow.step === "check" ? flow.choices : undefined;
-  const needsChoice = questions.some(({ key }) => !choices?.[key]);
-  const recheck = questions.some(({ key, choice }) => !choice || choices?.[key] !== choice);
+  const answers = flow.step === "check" ? flow.choices : {};
+  const needsChoice = questions.some(({ key, quantity }) => !/^\d+$/.test(answers[key] ?? "") || Number(answers[key]) > quantity);
+  const recheck = needsChoice || questions.some(({ key, choice }) => Number(answers[key]) !== choice);
   async function ask() {
     if (asking.current || (flow.step !== "match" && flow.step !== "check")) return;
     asking.current = true;
     setBusy(true);
     setError(null);
     const confirm = flow.step === "check" && !recheck;
+    const choices = Object.fromEntries(questions.map(({ key }) => [key, Number(answers[key])]));
     const failure = confirm ? "We could not check the save. Try again. A day only saves once." : "We could not check the report. Try again.";
     try {
       const response = await authedActionFetch("/api/business/import", {
@@ -130,14 +131,12 @@ function TillForm({ venueId, onSaved, exit }: { venueId: string; onSaved: () => 
       {ready && <>
         <p>{money(flow.preview.report.gross - flow.preview.report.refunds)} after refunds. {flow.preview.report.fromTabs} {flow.preview.report.fromTabs === 1 ? "drink" : "drinks"} already on tabs.</p>
         <p>Check the pours against that day’s recipes. A refund returns money only.</p>
+        {questions.length > 0 && <p>These tab pours have no stock record for the ingredient shown. Check that day’s recipe. Enter 0 if you did not use it.</p>}
         {questions.map(({ key, field, ingredient, quantity }) => (
           <label key={key} className="businessField">
-            {field} · {quantity} on tabs without a recorded pour of {ingredient}. Did you use it?
-            <select disabled={busy} value={choices?.[key] ?? ""} onChange={(event) => change({ type: "choice", key, value: event.target.value })}>
-              <option value="" disabled>Check the recipe</option>
-              <option value="keep">No, keep the recorded pours</option>
-              <option value="take">Yes, include this ingredient</option>
-            </select>
+            {field} · {ingredient}. How many servings used it? Enter 0 to {quantity}.
+            <input type="number" inputMode="numeric" min={0} max={quantity} step={1} required disabled={busy} value={answers[key] ?? ""}
+              onChange={(event) => change({ type: "choice", key, value: event.target.value })} />
           </label>
         ))}
         {!recheck && flow.preview.stock.length > 0 && <ul>{flow.preview.stock.map(({ name, pack, packs, skip }) => (

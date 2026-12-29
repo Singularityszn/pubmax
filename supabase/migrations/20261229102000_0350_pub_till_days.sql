@@ -70,11 +70,18 @@ declare
   v_from timestamptz := (p_day + time '05:00') at time zone 'Europe/London';
   v_to timestamptz := ((p_day + 1) + time '05:00') at time zone 'Europe/London';
   v_rows integer;
+  v_state text;
 begin
-  if (p_venue_id = any (p_venue_ids)) is not true or (p_written_by = any (p_writers)) is not true
+  if (p_venue_id = p_venue_ids[1]) is not true or (p_written_by = any (p_writers)) is not true
     or v_to > now() or p_report->>'day' is distinct from p_day::text
     or jsonb_typeof(p_moves) is distinct from 'array' then return 'changed'; end if;
   perform pg_advisory_xact_lock(hashtextextended('till:' || p_venue_id || ':' || p_day::text, 0));
+  -- The current venue wins over an older alias, even if its claim was revoked.
+  -- Keep this claim locked through the day reservation and the stock writes.
+  select c.verification_state into v_state from public.venue_operators c
+    where c.account_id = p_written_by::text and c.venue_id = any (p_venue_ids)
+    order by array_position(p_venue_ids, c.venue_id) limit 1 for share;
+  if v_state is distinct from 'verified' then return 'changed'; end if;
   if exists (select 1 from public.pub_till_saved_days where venue_id = any (p_venue_ids) and trading_day = p_day) then
     if exists (select 1 from public.pub_till_days where venue_id = any (p_venue_ids)
       and trading_day = p_day and written_by = any (p_writers)) then return 'exists'; end if;
