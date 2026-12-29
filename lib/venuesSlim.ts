@@ -446,6 +446,12 @@ export function mirrorSlimRows(path: string, rows: SlimVenue[], revision?: strin
   void offlineCache.set(offlineKeyForPath(path), stored);
 }
 
+// A hash names a cell's rows under any snapshot, so its manifest names the snapshot.
+function snapshotCheck(options: SlimVenueLoadOptions) {
+  const digest = options.expectedPriceDatasetDigest;
+  return options.expectedHash === undefined ? { expectedSnapshot: digest } : { namedSnapshot: digest };
+}
+
 async function loadSlimVenuesFromPathUnshared(
   path: string,
   options: SlimVenueLoadOptions = {},
@@ -453,9 +459,7 @@ async function loadSlimVenuesFromPathUnshared(
 ): Promise<SlimVenueLoadResult> {
   const offlineKey = offlineKeyForPath(path);
   const checked = checksIdentity(options);
-  // A hash names a cell's rows under any snapshot, so its manifest names the snapshot.
-  const hashed = options.expectedHash !== undefined;
-  const expectedSnapshot = hashed ? undefined : options.expectedPriceDatasetDigest;
+  const { expectedSnapshot, namedSnapshot } = snapshotCheck(options);
   try {
     let data: unknown = await readSlimPayload(path, options, wire);
     let payload = normalizedRowsFromPayload(data, options.expectedRevision, expectedSnapshot, options.expectedHash);
@@ -501,7 +505,7 @@ async function loadSlimVenuesFromPathUnshared(
     const rows = omitClosedCuratedVenues(parsedRows);
     const served = offlineSnapshotIdentity(data);
     const { revision } = served;
-    const digest = (hashed ? options.expectedPriceDatasetDigest : undefined) ?? served.digest;
+    const digest = namedSnapshot ?? served.digest;
     if (complete && rows.length > 0) {
       const existing = digest ? null : await offlineCache.get<{ d?: unknown }>(offlineKey);
       if (digest || !existing?.d) {
