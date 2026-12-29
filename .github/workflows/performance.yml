@@ -1,7 +1,13 @@
 name: Performance
 
+# DISABLED in the repository settings since 13 December 2026. Do not enable it
+# as it is: `pubmax-mac` has no registered runner, and the sweep fails on LCP
+# and server time that no hosted runner repeats. Page weight is checked in
+# ci.yml (e2e/page-weight.spec.ts). docs/PERFORMANCE_BUDGETS.md, "The full
+# sweep is off", lists what this workflow needs before it runs again.
+#
 # The performance budget sweep, moved out of ci.yml on 15 September 2026 so it
-# runs nightly on main (and on demand) instead of on every pull request. See docs/PERFORMANCE_BUDGETS.md.
+# runs nightly on main (and on demand) instead of on every pull request.
 
 on:
   schedule:

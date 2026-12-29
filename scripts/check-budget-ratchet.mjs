@@ -22,11 +22,44 @@
 // Usage: node scripts/check-budget-ratchet.mjs [baseRef]
 
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
+import { getRouteRegex } from "next/dist/shared/lib/router/utils/route-regex.js";
+import { sortPages } from "next/dist/shared/lib/router/utils/sortable-routes.js";
 
 const BUDGET_FILE = "perf/route-budgets.json";
-const METRICS = ["serverRenderMs", "jsDecodedKB", "requests", "lcpMs"];
-const baseRef = process.argv[2] ?? process.env.PUBMAX_BUDGET_BASE_REF ?? "origin/main";
+// `weighedKB` is the page weight check's own record of a page
+// (docs/PERFORMANCE_BUDGETS.md, "The page weight check").
+const METRICS = ["serverRenderMs", "jsDecodedKB", "requests", "lcpMs", "weighedKB"];
+function fetchBase(ref) {
+  const shallow = execFileSync("git", ["rev-parse", "--is-shallow-repository"], { encoding: "utf8" }).trim() === "true";
+  execFileSync("git", ["fetch", "--no-tags", ...(shallow ? ["--depth=1"] : []), "origin", ref], { stdio: "ignore" });
+}
+
+function defaultBase() {
+  if (process.env.GITHUB_ACTIONS !== "true") return "origin/main";
+  const name = process.env.GITHUB_EVENT_NAME;
+  if (name === "workflow_dispatch") {
+    fetchBase("main");
+    return "FETCH_HEAD";
+  }
+  // The first parent can contain earlier changes in this same batch.
+  const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+  const base = {
+    push: event.before,
+    pull_request: event.pull_request?.base?.sha,
+    merge_group: event.merge_group?.base_sha,
+  }[name];
+  if (!/^[a-f0-9]{40}$/.test(base) || /^0+$/.test(base)) {
+    throw new Error(`No valid base revision for ${name}`);
+  }
+  try {
+    execFileSync("git", ["cat-file", "-e", `${base}^{commit}`], { stdio: "ignore" });
+  } catch {
+    fetchBase(base);
+  }
+  return base;
+}
+const baseRef = process.argv[2] ?? process.env.PUBMAX_BUDGET_BASE_REF ?? defaultBase();
 
 function readBase() {
   try {
@@ -34,16 +67,43 @@ function readBase() {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });
-    return JSON.parse(raw);
+    const base = JSON.parse(raw);
+    if (!Array.isArray(base?.routes) || !base.routes.length) throw new Error("No base routes found");
+    return base;
   } catch (error) {
-    // A base we cannot read is not a pass and it is not a failure either: it is
-    // a check that did not run, and it says so rather than going quiet.
-    console.log(
-      `[budget-ratchet] could not read ${BUDGET_FILE} at ${baseRef}, so nothing was compared.\n` +
+    console.error(
+      `[budget-ratchet] could not read ${BUDGET_FILE} at ${baseRef}.\n` +
         `  ${(error && error.message ? String(error.message) : String(error)).split("\n")[0]}`,
     );
-    return null;
+    process.exit(1);
   }
+}
+
+// Every page the app serves, as its pattern: "app/(group)/a/[id]/page.tsx" is "/a/[id]".
+// A parallel slot or an intercepting route shows another page and is not one of its own.
+function pagePatterns() {
+  const files = execFileSync("git", ["ls-files", "-z", "--", "app"], { encoding: "utf8" }).split("\0");
+  const patterns = new Set();
+  for (const file of files) {
+    if (!/(^|\/)page\.(tsx|ts|jsx|js|mdx)$/.test(file)) continue;
+    const parts = file.split("/").slice(1, -1);
+    if (parts.some((part) => part.startsWith("@") || part.startsWith("(.") || part.startsWith("_"))) continue;
+    patterns.add(`/${parts.filter((part) => !part.startsWith("(")).join("/")}`);
+  }
+  return patterns;
+}
+
+// Only the first match serves the URL. A catch-all can also match a more specific route.
+function patternsWithNoRow(patterns, rows) {
+  const routes = sortPages([...patterns]).map((pattern) => ({ pattern, re: getRouteRegex(pattern).re }));
+  const remaining = new Set(patterns);
+  for (const row of rows) {
+    if (row.redirectsTo) continue;
+    const pathname = decodeURI(new URL(row.settledPath ?? row.path, "https://pubmaxxing.com").pathname);
+    const match = routes.find(({ re }) => re.test(pathname));
+    if (match) remaining.delete(match.pattern);
+  }
+  return [...remaining].sort();
 }
 
 function routesByPath(budgets) {
@@ -59,11 +119,14 @@ function declaredRaises(route) {
   return map;
 }
 
-function checkRoute(path, before, after, failures, accepted) {
+function checkRoute(path, before, after, failures, accepted, firstRecording) {
   const declared = declaredRaises(after);
   for (const metric of METRICS) {
-    const from = before[metric];
-    const to = after[metric];
+    // A page with no record is held to its ceiling, so a record added later is
+    // a raise. Only the change that first records the weights may add them.
+    const from =
+      metric === "weighedKB" && !firstRecording ? before.weighedKB ?? before.jsDecodedKB : before[metric];
+    const to = metric === "weighedKB" && before.weighedKB !== undefined ? after.weighedKB ?? after.jsDecodedKB : after[metric];
     if (typeof from !== "number" || typeof to !== "number") continue;
     if (to <= from) continue;
 
@@ -71,9 +134,9 @@ function checkRoute(path, before, after, failures, accepted) {
     if (!raise) {
       failures.push(
         `${path} ${metric}: ceiling raised from ${from} to ${to} with no record. ` +
-          `A budget raised to make a red build green is not a budget ` +
-          `(docs/PERFORMANCE_BUDGETS.md). Fix the route, or add a ceilingRaises ` +
-          `entry naming the metric, from, to, measured and why.`,
+          `A budget raised to make a red build green is not a budget. Make the ` +
+          `route lighter. A raise needs the captain's word ` +
+          `(docs/PERFORMANCE_BUDGETS.md, "Changing a number").`,
       );
       continue;
     }
@@ -109,6 +172,10 @@ function checkRoute(path, before, after, failures, accepted) {
     );
   }
 
+  // Both the pin timing and the rendered-map checks depend on this address.
+  if (before.pinReady?.path && after.pinReady?.path !== before.pinReady.path) {
+    failures.push(`${path} pinReady.path: keep the measured route ${before.pinReady.path}.`);
+  }
   const beforePin = before.pinReady?.targetMs;
   const afterPin = after.pinReady?.targetMs;
   if (typeof beforePin === "number" && typeof afterPin === "number" && afterPin > beforePin) {
@@ -121,7 +188,6 @@ function checkRoute(path, before, after, failures, accepted) {
 
 function main() {
   const base = readBase();
-  if (!base) process.exit(0);
   const head = JSON.parse(readFileSync(BUDGET_FILE, "utf8"));
 
   const before = routesByPath(base);
@@ -129,6 +195,28 @@ function main() {
   const failures = [];
   const notes = [];
   const accepted = [];
+  // Only the format transition can seed records. The list stays even when it is empty.
+  const firstRecording = base.unweighed === undefined && Array.isArray(head.unweighed) &&
+    ![...before.values()].some((route) => typeof route.weighedKB === "number");
+
+  if (after.size !== head.routes.length) failures.push("Each budget URL must occur exactly once.");
+  for (const [path, route] of after) {
+    if (route.pinReady) {
+      for (const address of [path, route.pinReady.path]) {
+        const sample = after.get(address);
+        if (!sample || sample.redirectsTo || (sample.settledPath ?? address) !== address) {
+          failures.push(`${address}: keep the rendered map measurement on this URL.`);
+        }
+      }
+    }
+    if ((before.get(path)?.pinReady || route.pinReady !== undefined) && !Number.isFinite(route.pinReady?.targetMs)) {
+      failures.push(`${path} pinReady.targetMs: expected a finite number.`);
+    }
+    for (const metric of METRICS) {
+      if (metric === "weighedKB" && route[metric] === undefined) continue;
+      if (!Number.isFinite(route[metric])) failures.push(`${path} ${metric}: expected a finite number.`);
+    }
+  }
 
   for (const [path, beforeRoute] of before) {
     const afterRoute = after.get(path);
@@ -139,6 +227,9 @@ function main() {
       );
       continue;
     }
+    if (!beforeRoute.redirectsTo && afterRoute.redirectsTo) {
+      accepted.push(`${path}: a redirect replaces a script measurement. Check the destination and the loss of coverage.`);
+    }
     if (beforeRoute.readySelector !== afterRoute.readySelector) {
       notes.push(
         `${path}: readySelector changed from "${beforeRoute.readySelector}" to ` +
@@ -146,8 +237,31 @@ function main() {
           `figures are not comparable to the ones before it.`,
       );
     }
-    checkRoute(path, beforeRoute, afterRoute, failures, accepted);
+    checkRoute(path, beforeRoute, afterRoute, failures, accepted, firstRecording);
   }
+
+  // A page with no row has no limit, and nothing fails when it grows. The file
+  // lists the pages that have none, so the gap is in sight and cannot grow quietly.
+  if (base.unweighed !== undefined && !Array.isArray(head.unweighed)) {
+    failures.push('Keep "unweighed" as an array, even when no exceptions remain.');
+  }
+  const unweighed = new Set(head.unweighed ?? []);
+  const noRow = patternsWithNoRow(pagePatterns(), after.values());
+  for (const pattern of noRow) {
+    if (unweighed.has(pattern)) continue;
+    failures.push(
+      `${pattern}: this page has no row that measures its scripts in ${BUDGET_FILE}, so nothing limits its weight. ` +
+        `Add a row for one address of the page: copy the row of a page like it, then write its weight with ` +
+        `PAGE_WEIGHT_RECORD=1 npx playwright test e2e/page-weight.spec.ts --project=chromium. ` +
+        `To leave a page with no limit needs the captain's word.`,
+    );
+  }
+  for (const pattern of unweighed) {
+    if (!noRow.includes(pattern)) failures.push(`${pattern}: listed in "unweighed", but it has a row measuring its scripts or is no longer a page. Take it off the list.`);
+  }
+  // The change that first writes the list records the gap that was already there.
+  const leftOut = base.unweighed ? [...unweighed].filter((pattern) => !base.unweighed.includes(pattern)) : [];
+  for (const pattern of leftOut) accepted.push(`${pattern}: a page was left with no weight limit ("unweighed").`);
 
   const added = [...after.keys()].filter((path) => !before.has(path));
   if (added.length > 0) notes.push(`${added.length} route(s) newly budgeted: ${added.join(", ")}`);
@@ -158,9 +272,21 @@ function main() {
 
   if (accepted.length > 0) {
     console.log(
-      `\n[budget-ratchet] ${accepted.length} ceiling(s) went UP with a record, which is ` +
-        `allowed and is meant to be read:\n${accepted.map((entry) => `  - ${entry}`).join("\n")}\n`,
+      `\n[budget-ratchet] ${accepted.length} budget exception(s) need review. Each exception needs ` +
+        `the captain's word:\n` +
+        `${accepted.map((entry) => `  - ${entry}`).join("\n")}\n`,
     );
+    // The run passes, so the raise is put where a reviewer of the run must see it.
+    if (process.env.GITHUB_ACTIONS) {
+      for (const entry of accepted) console.log(`::warning title=Budget exceptions::${entry}`);
+    }
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      appendFileSync(
+        process.env.GITHUB_STEP_SUMMARY,
+        `### Budget exceptions\n\nEach exception needs the captain's word. Check that he gave it.\n\n` +
+          `${accepted.map((entry) => `- ${entry}`).join("\n")}\n\n`,
+      );
+    }
   }
 
   if (failures.length > 0) {
@@ -170,7 +296,7 @@ function main() {
     );
     process.exit(1);
   }
-  console.log(`[budget-ratchet] no ceiling was raised against ${baseRef}.`);
+  if (accepted.length === 0) console.log(`[budget-ratchet] no ceiling was raised against ${baseRef}.`);
 }
 
 main();
