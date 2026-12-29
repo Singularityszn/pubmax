@@ -33,7 +33,7 @@ import {
 import { londonDayKey } from "@/lib/londonHour";
 import { operatorBrief } from "@/lib/operatorBrief";
 import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
-import { matchAtTable, matchesShown } from "@/lib/tableHolds";
+import { earliestHoldDay, matchAtTable, matchesShown, tableHold } from "@/lib/tableHolds";
 import { visitReportsStore } from "@/lib/visitReportsStore";
 import { log } from "@/lib/log";
 import { isLimited } from "@/lib/pintDrops";
@@ -41,7 +41,7 @@ import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { deliverTableRequest } from "@/lib/tableRequestDelivery.server";
 import { TABLE_REQUEST_OUTCOMES, TABLE_REQUESTS_LIVE, tableRequestKey, toOperatorTableRequest, validateTableRequest } from "@/lib/tableRequests";
-import { guestStayEnded, readFloorChange, tableRevision, type GuestTable } from "@/lib/tableService";
+import { guestCancellationClosed, readFloorChange, tableRevision, type GuestTable } from "@/lib/tableService";
 import { storedVenueIds } from "@/lib/venueAliases";
 import { tableFloor, tableRequestsStore } from "@/lib/tableRequestsStore";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
@@ -226,12 +226,23 @@ async function forGuest(request: Request, rawVenue: string, mineOnly: boolean) {
     ]);
     if (mine?.status === "degraded") return tableUnavailable();
     const open = Boolean(TABLE_REQUESTS_LIVE && floor?.open);
-    const today = londonDayKey(Date.now() - 3 * 60 * 60 * 1000);
+    const now = Date.now();
+    const today = earliestHoldDay(now);
     const visible = (mine?.requests ?? []).filter(row => row.delivery === "emailed" && ids.includes(row.venueId) && row.date >= today);
+    // Only the extra hour of a screening can outlast guest cancellation.
+    const screeningHour = visible.some(({ date, time }) => guestCancellationClosed(date, time, now)
+      && (tableHold(date, time, true)?.until ?? 0) > now);
+    const matches = screeningHour
+      ? await operatorProposalsStore().listAcceptedForVenue(pub.venueId, londonDayKey(now - 86_400_000)).then(matchesShown).catch(() => null)
+      : [];
     const requests = visible.map((row): GuestTable => {
       const { id, date, time, partySize, outcome } = row;
       const confirmed = outcome === "accepted" && row.confirmed === true && Boolean(row.areaId);
-      return { id, date, time, partySize, ...(guestStayEnded(date, time, Date.now()) ? { ended: true } : {}), outcome: outcome === "accepted" && !confirmed ? null : outcome, confirmed };
+      const closed = guestCancellationClosed(date, time, now);
+      const screening = matches === null || matchAtTable(date, time, matches) !== null;
+      const ended = closed && (tableHold(date, time, screening)?.until ?? 0) <= now;
+      return { id, date, time, partySize, ...(ended ? { ended: true } : closed ? { cancellationClosed: true } : {}),
+        outcome: outcome === "accepted" && !confirmed ? null : outcome, confirmed };
     });
     return jsonNoStore({ open, requests });
   } catch {

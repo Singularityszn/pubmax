@@ -112,6 +112,8 @@ vi.mock("@/lib/emailProvider", async (importOriginal) => {
 import { GET, POST } from "@/app/api/table-requests/route";
 import * as operatorAccounts from "@/lib/operatorAccountAddress.server";
 import { __resetPintDrops } from "@/lib/pintDrops";
+import { londonClockInstant } from "@/lib/londonWallTime";
+import { memoryOperatorProposalStore } from "@/lib/operatorProposalsStore";
 import { londonCalendarDate } from "@/lib/privateIdentity";
 import { __resetTableRequests, memoryTableRequestsStore, tableFloor } from "@/lib/tableRequestsStore";
 import { venueAreasStore } from "@/lib/venueAreasStore";
@@ -707,6 +709,23 @@ describe("request keys and changes at the pub", () => {
     }
   });
 
+  it("uses only the remaining stay when moving a party", async () => {
+    await verifyOperator(OPERATOR, venue);
+    const area = (await venueAreasStore().add(venue, "Darts", 8))!;
+    for (const time of ["18:00", "19:30"]) {
+      expect((await POST(post(request({ time })))).status).toBe(201);
+      const row = (await memoryTableRequestsStore.listForRequester(ALICE)).requests.find(r => r.time === time)!;
+      await memoryTableRequestsStore.answer(row.id, venue, OPERATOR, null, "accepted");
+      const move = () => memoryTableRequestsStore.hold(row.id, venue, OPERATOR, null, area.id, 1);
+      if (time === "18:00") expect(await move()).not.toBeNull();
+      else {
+        expect(await move()).toBeNull();
+        const clock = vi.spyOn(Date, "now").mockReturnValue(londonClockInstant(TOMORROW, "20:15")!);
+        try { expect(await move()).not.toBeNull(); } finally { clock.mockRestore(); }
+      }
+    }
+  });
+
   it("keeps attendance open for staff after a guest's stay ends", async () => {
     await verifyOperator(OPERATOR, venue);
     expect((await submit({ time: "12:00" })).status).toBe(201);
@@ -717,6 +736,17 @@ describe("request keys and changes at the pub", () => {
       expect((await PATCH(post({ venueId: venue, withdraw: id }))).status).toBe(409);
       const mine = await (await GET(read(venue + "&guest=1&mine=1"))).json();
       expect(mine.requests).toMatchObject([{ id, outcome: null, ended: true }]);
+      clock.mockReturnValue(londonClockInstant(TOMORROW, "14:15")!);
+      const show = vi.spyOn(memoryOperatorProposalStore, "listAcceptedForVenue").mockResolvedValue([{
+        id: "match", venueId: venue, accountId: OPERATOR, status: "accepted", type: "event", createdAt: "",
+        payload: { screening: "match", title: "Match", onDate: TOMORROW, startsAt: "12:00 London time" },
+      }]);
+      try {
+        const during = await (await GET(read(venue + "&guest=1&mine=1"))).json();
+        expect(during.requests[0]).toMatchObject({ id, cancellationClosed: true });
+        expect(during.requests[0].ended).toBeFalsy();
+        expect((await PATCH(post({ venueId: venue, withdraw: id }))).status).toBe(409);
+      } finally { show.mockRestore(); }
     } finally {
       clock.mockRestore();
     }

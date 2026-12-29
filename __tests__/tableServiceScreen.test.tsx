@@ -48,6 +48,8 @@ it("records attendance from a waiting list after the requested stay", async () =
     areas={[]} inbox={{ ...inbox, requests: [row] }} answers={{ holds: [], answer, keep: answer, confirm: answer, answered: [] }} />));
   const came = host.querySelector<HTMLButtonElement>('[aria-label="They came: Sam"]');
   expect(came).not.toBeNull();
+  expect(host.querySelector('[aria-label="Decline: Sam"]')).not.toBeNull();
+  expect(host.querySelector('[aria-label="Waitlist: Sam"]')).toBeNull();
   await act(async () => came!.click());
   expect(answer).toHaveBeenCalledWith(row, "came");
 });

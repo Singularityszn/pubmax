@@ -150,7 +150,9 @@ function RequestRow({ pub, request, answers, areas, now }: {
   const note = outcome === "accepted" && !request.confirmed;
   const settled = outcome !== null && outcome !== "waitlisted" && !note && !(due && outcome === "accepted");
   const awaitingReply = note || outcome === null || outcome === "waitlisted";
-  const choices = !due || outcome === "declined" ? REPLY : awaitingReply && stay && stay.until > now ? [...CAME, ...REPLY] : CAME;
+  const active = stay && stay.until > now;
+  const replies = active ? REPLY : REPLY.filter(([to]) => to === "declined");
+  const choices = !due || outcome === "declined" ? REPLY : awaitingReply ? [...CAME, ...replies] : CAME;
   const choose = async (to: TableRequestOutcome) => {
     setState("saving");
     const saved = await answers.answer(request, to);
@@ -182,7 +184,7 @@ function RequestRow({ pub, request, answers, areas, now }: {
           <>
             {outcome === "waitlisted" && <p role="status">On the waiting list</p>}
             {note && <p role="status">Private note. The guest has no confirmation here.</p>}
-            {stay && stay.until > now && (outcome === null || outcome === "waitlisted" || note) &&
+            {active && awaitingReply &&
               <AreaChoice areas={areas} holds={answers.holds.filter(hold => hold.requestId !== request.id)} from={Math.max(now, stay.from)} until={stay.until} size={request.partySize} busy={state === "saving"} label="Confirm a table"
                 onSelect={areaId => void confirm(areaId)} />}
             {choices.filter(([to]) => to !== outcome).map(([to, label]) => (

@@ -18,8 +18,8 @@ import "./tableRequest.css";
 
 type Refresh = { onRefresh: () => void; checking: boolean };
 
-function canCancel({ outcome, ended }: GuestTable) {
-  if (ended) return false;
+function canCancel({ outcome, ended, cancellationClosed }: GuestTable) {
+  if (ended || cancellationClosed) return false;
   return outcome === null || outcome === "accepted" || outcome === "waitlisted";
 }
 

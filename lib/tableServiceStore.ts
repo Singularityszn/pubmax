@@ -5,7 +5,7 @@ import { memoryOperatorProposalStore } from "@/lib/operatorProposalsStore";
 import { keepsArea, tableHold, matchAtTable, matchesShown } from "@/lib/tableHolds";
 import { TABLE_REQUEST_MAX_DAYS_AHEAD, type TableRequest } from "@/lib/tableRequests";
 import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
-import { WALK_IN_STAY, guestStayEnded, seatsLeft, type FloorChange, type TableFloor, type WalkIn } from "@/lib/tableService";
+import { WALK_IN_STAY, guestCancellationClosed, seatsLeft, type FloorChange, type TableFloor, type WalkIn } from "@/lib/tableService";
 import { storedVenueIds } from "@/lib/venueAliases";
 import { memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
 import type { OperatorClaim } from "@/lib/venueOperators";
@@ -57,14 +57,16 @@ export function fitsArea(requests: Map<string, TableRequest>, stayFor: StayFor, 
     const start = Date.parse(party.seatedAt);
     stays.push({ areaId: area, from: start, until: start + WALK_IN_STAY, partySize: party.size });
   }
-  return seatsLeft(area, seats, from, until, stays) >= size;
+  // A move, a confirmation and a walk-in all compete for the time still left.
+  const start = Math.max(from, Date.now());
+  return start < until && seatsLeft(area, seats, start, until, stays) >= size;
 }
 
 function withdraw(requests: Map<string, TableRequest>, ids: string[], action: Extract<Change, { type: "withdraw" }>) {
   const row = requests.get(action.id);
   if (!row || row.delivery !== "emailed" || !ids.includes(row.venueId) || row.requesterUserId !== action.requester) return false;
   if (row.outcome !== null && row.outcome !== "accepted" && row.outcome !== "waitlisted") return false;
-  if (guestStayEnded(row.date, row.time, Date.now())) return false;
+  if (guestCancellationClosed(row.date, row.time, Date.now())) return false;
   requests.set(row.id, { ...row, outcome: "cancelled", areaId: null, confirmed: false, reservationRevision: (row.reservationRevision ?? 0) + 1 });
   return true;
 }
@@ -131,7 +133,7 @@ function confirmRequest(
   const revision = row.reservationRevision ?? 0;
   const stay = stayFor(row);
   if (action.revision !== revision || row.confirmed || !stay || stay.until <= now || row.outcome !== action.from || !ids.includes(memoryAreaVenue(action.areaId) ?? "")
-    || !fitsArea(requests, stayFor, action.areaId, row.partySize, Math.max(stay.from, now), stay.until, row.id)) return false;
+    || !fitsArea(requests, stayFor, action.areaId, row.partySize, stay.from, stay.until, row.id)) return false;
   requests.set(row.id, { ...row, outcome: "accepted", areaId: action.areaId, confirmed: true, reservationRevision: revision + 1 });
   return true;
 }
