@@ -145,17 +145,23 @@ describe("a map whose packs disagree with the baked revision", () => {
   it("recovers a stale cell cache entry without accepting rows from the wrong pack", async () => {
     const { createSlimShardLoader, drain } = await productionLoader();
     const bodies = londonPacks({ manifest: BAKED, core: BAKED, cell: BAKED });
-    const manifest = bodies["/data/venues_slim.manifest.json"] as { shards: { hash?: string }[] };
+    const manifest = bodies["/data/venues_slim.manifest.json"] as { priceDatasetDigest?: string; shards: { rowsHash?: string }[] };
     const hash = "b9f953e3f0fa1234";
-    defined(manifest.shards[1]).hash = hash;
+    // The rows the hash names were written under an earlier price snapshot.
+    const [earlier, current] = ["A".repeat(22), "B".repeat(22)];
+    manifest.priceDatasetDigest = current;
+    defined(manifest.shards[1]).rowsHash = hash;
+    bodies["/data/venues_slim.core.json"] = { revision: BAKED, d: current, rows: [row("core-1", 51.5, -0.12)] };
     const path = "/data/venues_slim.cell.e.json";
-    bodies[path] = { hash, rows: [row("current", 51.48, 0.05)] };
-    bodies[`${path}?h=${hash}`] = { hash: "705c3aa5de211234", rows: [row("old", 51.48, 0.05)] };
+    bodies[path] = { revision: "previous", d: earlier, hash, rows: [row("current", 51.48, 0.05)] };
+    bodies[`${path}?h=${hash}`] = { d: current, hash: "705c3aa5de211234", rows: [row("old", 51.48, 0.05)] };
     serve({ bodies });
     const loader = createSlimShardLoader("london");
     await loader.initialResult(OPENING);
     expect((await loader.inBounds(OUTER)).map((venue) => venue.id)).toEqual(["current"]);
     expect(requests.filter((url) => url.startsWith(path))).toHaveLength(2);
+    // The manifest names the snapshot of the rows it vouches for.
+    expect(stored.get(`venues_slim:v2:${path}?h=${hash}`)).toMatchObject({ d: current });
     expect(drain()).toEqual([]);
   });
 

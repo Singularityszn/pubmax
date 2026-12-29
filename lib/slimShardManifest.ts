@@ -13,8 +13,8 @@ export type ShardEntry = {
   bbox: ShardBbox;
   partition?: "borough" | "kind" | "grid";
   borough?: string;
-  /** The cell's content hash. The cell is asked for under it, not the deploy revision. */
-  hash?: string;
+  /** The hash of the cell's rows. The cell is asked for under it, not the deploy revision. */
+  rowsHash?: string;
 };
 
 export type ShardManifest = {
@@ -53,7 +53,7 @@ function parseShardEntry(value: unknown): ShardEntry | null {
     && shard.partition !== "kind" && shard.partition !== "grid") return null;
   if (shard.partition === "borough" && typeof shard.borough !== "string") return null;
   if ((shard.partition === "kind" || shard.partition === "grid") && shard.borough !== undefined) return null;
-  if (shard.hash !== undefined && (shard.core || typeof shard.hash !== "string" || !/^[a-f0-9]{16}$/.test(shard.hash))) return null;
+  if (shard.rowsHash !== undefined && (shard.core || typeof shard.rowsHash !== "string" || !/^[a-f0-9]{16}$/.test(shard.rowsHash))) return null;
 
   return {
     id: shard.id,
@@ -63,7 +63,7 @@ function parseShardEntry(value: unknown): ShardEntry | null {
     bbox: shard.bbox,
     ...(shard.partition !== undefined ? { partition: shard.partition } : {}),
     ...(typeof shard.borough === "string" ? { borough: shard.borough } : {}),
-    ...(typeof shard.hash === "string" ? { hash: shard.hash } : {}),
+    ...(typeof shard.rowsHash === "string" ? { rowsHash: shard.rowsHash } : {}),
   };
 }
 

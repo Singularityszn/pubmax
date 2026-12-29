@@ -238,9 +238,8 @@ const GRID_PACK_DEADLINE_MS = 2_500;
 
 // Match shardContentHash in the builder, including the codec and its field order.
 // A reconstructed cell must earn the same cache key as a downloaded cell.
-async function cellMatches(rows: SlimVenue[], digest: string, expected: string): Promise<boolean> {
-  const content = { ...compactFairPintPayload(rows), d: digest };
-  const bytes = new TextEncoder().encode(JSON.stringify(content));
+async function cellMatches(rows: SlimVenue[], expected: string): Promise<boolean> {
+  const bytes = new TextEncoder().encode(JSON.stringify(compactFairPintPayload(rows)));
   const hash = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(hash, 0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("") === expected;
 }
@@ -262,8 +261,8 @@ async function checkedGridCells(data: unknown, manifest: ShardManifest) {
     cells.set(shard.url, group.venues);
   }
   if (groups.size) return null;
-  const checks = await Promise.all(shards.map(({ url, hash, core }) =>
-    hash ? cellMatches(cells.get(url)!, priceDatasetDigest, hash) : core,
+  const checks = await Promise.all(shards.map(({ url, rowsHash, core }) =>
+    rowsHash ? cellMatches(cells.get(url)!, rowsHash) : core,
   ));
   return checks.every(Boolean) ? cells : null;
 }
@@ -454,9 +453,12 @@ async function loadSlimVenuesFromPathUnshared(
 ): Promise<SlimVenueLoadResult> {
   const offlineKey = offlineKeyForPath(path);
   const checked = checksIdentity(options);
+  // A hash names a cell's rows under any snapshot, so its manifest names the snapshot.
+  const hashed = options.expectedHash !== undefined;
+  const expectedSnapshot = hashed ? undefined : options.expectedPriceDatasetDigest;
   try {
     let data: unknown = await readSlimPayload(path, options, wire);
-    let payload = normalizedRowsFromPayload(data, options.expectedRevision, options.expectedPriceDatasetDigest, options.expectedHash);
+    let payload = normalizedRowsFromPayload(data, options.expectedRevision, expectedSnapshot, options.expectedHash);
     if (
       checked &&
       (!payload || !payload.complete)
@@ -467,7 +469,7 @@ async function loadSlimVenuesFromPathUnshared(
         ? `${path}${path.includes("?") ? "&" : "?"}v=${encodeURIComponent(MAP_DATA_REVISION)}`
         : path;
       data = await readSlimPayload(retryPath, options, wire, "no-store");
-      payload = normalizedRowsFromPayload(data, options.expectedRevision, options.expectedPriceDatasetDigest, options.expectedHash);
+      payload = normalizedRowsFromPayload(data, options.expectedRevision, expectedSnapshot, options.expectedHash);
     }
     if (
       !payload ||
@@ -476,7 +478,7 @@ async function loadSlimVenuesFromPathUnshared(
       const fallback = await readOfflineFallback(
         offlineKey,
         options.expectedRevision,
-        options.expectedPriceDatasetDigest,
+        expectedSnapshot,
       );
       if (fallback) return { rows: omitClosedCuratedVenues(fallback), status: "ready" };
       const skewed = !payload ? revisionSkewedRows(data, options.expectedRevision) : null;
@@ -497,7 +499,9 @@ async function loadSlimVenuesFromPathUnshared(
     }
     const { rows: parsedRows, complete } = payload;
     const rows = omitClosedCuratedVenues(parsedRows);
-    const { revision, digest } = offlineSnapshotIdentity(data);
+    const served = offlineSnapshotIdentity(data);
+    const { revision } = served;
+    const digest = (hashed ? options.expectedPriceDatasetDigest : undefined) ?? served.digest;
     if (complete && rows.length > 0) {
       const existing = digest ? null : await offlineCache.get<{ d?: unknown }>(offlineKey);
       if (digest || !existing?.d) {
@@ -514,7 +518,7 @@ async function loadSlimVenuesFromPathUnshared(
     const fallback = await readOfflineFallback(
       offlineKey,
       options.expectedRevision,
-      options.expectedPriceDatasetDigest,
+      expectedSnapshot,
     );
     if (fallback) return { rows: omitClosedCuratedVenues(fallback), status: "ready" };
     throw error;
