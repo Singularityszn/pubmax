@@ -1637,7 +1637,6 @@ span.socialPostAvatar {
 }
 
 .socialPostComments time {
-  margin-left: 6px;
   color: var(--ink-soft);
   font-size: var(--text-xs);
 }
