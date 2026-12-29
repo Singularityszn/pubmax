@@ -113,3 +113,5 @@
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
 }
+/* The finder is taller than the wait line. The wait holds one screen so that the rows under it do not jump when the finder arrives. */
+.pubOffersPending { min-block-size: 100svh; }
