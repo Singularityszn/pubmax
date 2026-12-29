@@ -15,6 +15,38 @@ const nativeFetch = globalThis.fetch;
 let session: RlsSession | null = null;
 let GET: typeof import("@/app/api/pint-drops/route").GET;
 
+// Who sees a drop, signed in. One pub and one borough for each drop.
+const PEOPLE = ["mx_author", "mx_gone", "mx_stranger", "mx_follower", "mx_mutual", "mx_blocked"] as const;
+type Person = (typeof PEOPLE)[number];
+const MATRIX_DROPS = {
+  public: { author: "mx_author", venue: "venue-lukeav", borough: "Westminster", status: "visible", visibility: "public" },
+  friends: { author: "mx_author", venue: "venue-1226a9v", borough: "Islington", status: "visible", visibility: "friends" },
+  hidden: { author: "mx_author", venue: "venue-tsa0sp", borough: "Lambeth", status: "hidden", visibility: "public" },
+  retired: { author: "mx_author", venue: "venue-ox29s4", borough: "Southwark", status: "visible", visibility: "public" },
+  gonePublic: { author: "mx_gone", venue: "venue-1cti8so", borough: "Tower Hamlets", status: "visible", visibility: "public" },
+  goneFriends: { author: "mx_gone", venue: "venue-1p7446h", borough: "Greenwich", status: "visible", visibility: "friends" },
+} as const;
+type MatrixDrop = keyof typeof MATRIX_DROPS;
+const MATRIX_KEYS = Object.keys(MATRIX_DROPS) as MatrixDrop[];
+const follows = { reads: 0, fail: false };
+
+function matrixId(group: number, row: number): string {
+  return `c1980000-0000-4000-${8003 + group}-${String(row + 1).padStart(12, "0")}`;
+}
+const userOf = (person: Person) => matrixId(0, PEOPLE.indexOf(person));
+const profileOf = (person: Person) => matrixId(1, PEOPLE.indexOf(person));
+const matrixDropId = (drop: MatrixDrop) => matrixId(2, MATRIX_KEYS.indexOf(drop));
+
+/** One read of the public route with the person's own token: the matrix drops and the author's boroughs. */
+async function seenBy(person: Person | null, query: string): Promise<{ drops: MatrixDrop[]; areas?: string[] }> {
+  const headers = person ? { Authorization: `Bearer matrix-${userOf(person)}` } : undefined;
+  const response = await GET(new Request(`http://localhost/api/pint-drops?${query}`, { headers }));
+  expect(response.status).toBe(200);
+  const feed = (await response.json()) as PublicFeed;
+  const ids = feed.drops.map((drop) => drop.id);
+  return { drops: MATRIX_KEYS.filter((drop) => ids.includes(matrixDropId(drop))), areas: feed.passportAreas };
+}
+
 function dropId(authorIndex: number, row: number): string {
   return `c1980000-0000-4000-8000-${String(authorIndex * 10 + row).padStart(12, "0")}`;
 }
@@ -49,6 +81,18 @@ beforeAll(async () => {
     vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
       const requested = input instanceof Request ? input.url : String(input);
       if (new URL(requested).origin !== origin) throw new Error("Pint privacy proof forbids external HTTP");
+      const { pathname } = new URL(requested);
+      // The harness has no auth server. A matrix token names its own account and nothing else.
+      if (pathname === "/auth/v1/user") {
+        const sent = new Headers(input instanceof Request ? input.headers : init?.headers).get("authorization");
+        const id = /^Bearer matrix-([0-9a-f-]{36})$/.exec(sent ?? "")?.[1];
+        return Promise.resolve(Response.json(id ? { id, aud: "authenticated", role: "authenticated" } : {}, { status: id ? 200 : 401 }));
+      }
+      if (pathname.endsWith("/follows")) {
+        follows.reads += 1;
+        // The client retries a 503 for seconds. A 500 fails at once.
+        if (follows.fail) return Promise.resolve(Response.json({ message: "follows are down" }, { status: 500 }));
+      }
       const local = requested.replace(`${restBaseUrl}/rest/v1`, restBaseUrl);
       return nativeFetch(input instanceof Request ? new Request(local, input) : local, init);
     });
@@ -78,6 +122,26 @@ beforeAll(async () => {
     sql(`insert into public.pint_drops
       (id,handle,venue_id,drink,price_gbp,passed_down_note,era,provenance,status,visibility,created_at)
       values ('${dropId(2, 1)}','unrelated_public_author','${LIVE_VENUE}','',null,'Unrelated observation','','anecdote','visible','public','2026-01-05T12:00:00Z');`);
+    sql(PEOPLE.map((person) => `insert into auth.users(id) values ('${userOf(person)}');
+      insert into public.profiles(id,user_id,handle,display_name)
+      values ('${profileOf(person)}','${userOf(person)}','${person}','Matrix person');`).join("\n"));
+    sql(MATRIX_KEYS.map((key, index) => {
+      const drop = MATRIX_DROPS[key];
+      return `insert into public.pint_drops
+        (id,handle,venue_id,drink,price_gbp,passed_down_note,era,provenance,status,visibility,created_at,author_retired_at)
+        values ('${matrixDropId(key)}','${drop.author}','${drop.venue}','',null,'Matrix observation','','anecdote',
+          '${drop.status}','${drop.visibility}','2026-02-0${index + 1}T12:00:00Z',${key === "retired" ? "'2026-03-01T12:00:00Z'" : "null"});`;
+    }).join("\n"));
+    // The follower follows one way. The mutual and the blocked person follow both ways, and both authors block the blocked person.
+    const edges = (["mx_author", "mx_gone"] as const).flatMap((author) => [
+      ["mx_follower", author], ["mx_mutual", author], [author, "mx_mutual"], ["mx_blocked", author], [author, "mx_blocked"],
+    ] as const);
+    sql(`insert into public.follows(follower_id,followee_id) values
+      ${edges.map(([from, to]) => `('${profileOf(from)}','${profileOf(to)}')`).join(",")};
+      insert into public.social_blocks(blocker_profile_id,blocked_profile_id)
+      values ('${profileOf("mx_author")}','${profileOf("mx_blocked")}'), ('${profileOf("mx_gone")}','${profileOf("mx_blocked")}');
+      insert into public.private_social_accounts(clerk_user_id,supabase_user_id,profile_id,ownership_state)
+      values ('matrix-gone','${userOf("mx_gone")}','${profileOf("mx_gone")}','suspended');`);
   } catch (error) {
     await session.stop();
     session = null;
@@ -115,5 +179,52 @@ describe.skipIf(skipReason !== null)("durable public Pint Drop author privacy", 
     expect(feed.drops.find((drop) => drop.id === dropId(2, 1)))
       .toMatchObject({ handle: "unrelated_public_author" });
     expect(feed).not.toHaveProperty("passportAreas");
+  });
+});
+
+describe.skipIf(skipReason !== null)("durable Pint Drop visibility for each viewer", () => {
+  // A hidden drop and a withdrawn account's drops reach nobody here. This read has never read blocks.
+  const EVERYONE: MatrixDrop[] = ["public", "retired"];
+  const FRIENDS: MatrixDrop[] = ["public", "friends", "retired"];
+  const VIEWERS: [string, Person | null, MatrixDrop[]][] = [
+    ["a signed-out visitor", null, EVERYONE],
+    ["a stranger", "mx_stranger", EVERYONE],
+    ["a one-way follower", "mx_follower", EVERYONE],
+    ["a mutual follower", "mx_mutual", FRIENDS],
+    ["a blocked mutual follower", "mx_blocked", FRIENDS],
+    ["the author", "mx_author", FRIENDS],
+  ];
+
+  it.each(VIEWERS)("shows %s the same drops in the pub, city and author reads", async (_name, person, expected) => {
+    expect((await seenBy(person, "city=london")).drops).toEqual(expected);
+    for (const drop of MATRIX_KEYS) {
+      const pub = await seenBy(person, `venueId=${MATRIX_DROPS[drop].venue}`);
+      expect(pub.drops).toEqual(expected.includes(drop) ? [drop] : []);
+    }
+    // A retired drop loses its name, so only its author reads it by name. It adds no borough.
+    const named = expected.filter((drop) => drop !== "retired" || person === "mx_author");
+    const areas = expected.filter((drop) => drop !== "retired").map((drop) => MATRIX_DROPS[drop].borough).sort();
+    expect(await seenBy(person, "city=london&author=mx_author")).toEqual({ drops: named, areas });
+  });
+
+  it("reads the follow lists only when a friends drop of another person is a candidate", async () => {
+    follows.reads = 0;
+    await seenBy("mx_stranger", `venueId=${MATRIX_DROPS.public.venue}`);
+    await seenBy("mx_mutual", "city=manchester");
+    await seenBy("mx_author", `venueId=${MATRIX_DROPS.friends.venue}`);
+    expect(follows.reads).toBe(0);
+    await seenBy("mx_mutual", `venueId=${MATRIX_DROPS.friends.venue}`);
+    expect(follows.reads).toBeGreaterThan(0);
+  });
+
+  it("hides a friends drop from a mutual follower when the follow lists cannot be read", async () => {
+    follows.fail = true;
+    try {
+      expect((await seenBy("mx_mutual", "city=london")).drops).toEqual(EVERYONE);
+      expect(await seenBy("mx_mutual", "city=london&author=mx_author")).toEqual({ drops: ["public"], areas: ["Westminster"] });
+      expect((await seenBy("mx_author", `venueId=${MATRIX_DROPS.friends.venue}`)).drops).toEqual(["friends"]);
+    } finally {
+      follows.fail = false;
+    }
   });
 });

@@ -134,6 +134,7 @@ async function resolveViewer(request: Request): Promise<Awaited<ReturnType<typeo
     return await resolveViewerContextFromRequest(
       request,
       params.get("viewer") ?? params.get("handle"),
+      "follows-when-needed",
     );
   } catch (err) {
     log("warn", "pint_drops.viewer_follow_lookup_failed", {

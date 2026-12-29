@@ -45,7 +45,7 @@ function allowQueryViewerFallback(): boolean {
 export async function resolveViewerContextFromRequest(
   request: Request,
   queryViewer?: string | null,
-  mode: "with-follows" | "handle-only" = "with-follows",
+  mode: "with-follows" | "handle-only" | "follows-when-needed" = "with-follows",
 ): Promise<ViewerContext | undefined> {
   const resolved = await resolveViewerFromRequest(request);
   let handle = resolved.handle ? normalizeViewerHandle(resolved.handle) : "";
@@ -56,6 +56,10 @@ export async function resolveViewerContextFromRequest(
 
   if (!handle) return undefined;
   if (mode === "handle-only") return { handle };
+  if (mode === "follows-when-needed") {
+    let lists: Promise<ViewerContext> | undefined;
+    return { handle, followLists: () => (lists ??= withMutuals(handle)) };
+  }
 
   try {
     const [following, mutuals] = await Promise.all([
@@ -67,6 +71,19 @@ export async function resolveViewerContextFromRequest(
       followingHandles: new Set(following.map(normalizeViewerHandle).filter(Boolean)),
       mutualHandles: new Set(mutuals.map(normalizeViewerHandle).filter(Boolean)),
     };
+  } catch {
+    return { handle };
+  }
+}
+
+/**
+ * The friends rule reads mutuals only. A failed read leaves the viewer with
+ * none, so a friends drop stays hidden, as it does after a failed eager read.
+ */
+async function withMutuals(handle: string): Promise<ViewerContext> {
+  try {
+    const mutuals = await followStore().listMutuals(handle);
+    return { handle, mutualHandles: new Set(mutuals.map(normalizeViewerHandle).filter(Boolean)) };
   } catch {
     return { handle };
   }

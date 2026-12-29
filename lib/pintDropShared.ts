@@ -203,4 +203,10 @@ export type ViewerContext = {
   mutualHandles?: ReadonlySet<string>;
   /** Normalised handles the viewer follows (its followees). Ranking only. */
   followingHandles?: ReadonlySet<string>;
+  /**
+   * Reads the follow lists, once, when an answer needs them. A context that
+   * carries this has no `mutualHandles` yet, so the rule hides every friends
+   * drop of another person until a reader calls it and uses what it returns.
+   */
+  followLists?: () => Promise<ViewerContext>;
 };

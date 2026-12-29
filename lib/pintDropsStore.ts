@@ -40,6 +40,7 @@ import {
 import { droppingHeldPrices } from "@/lib/heldLoggedPrices";
 import { log } from "@/lib/log";
 import { oneKeyPerAccount } from "@/lib/oneKeyPerAccount.server";
+import { publicSurfaceDrops } from "@/lib/pintDropFollowLists";
 import { requireVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
 import { badgeVisitTally, type BadgeVisits } from "@/lib/visitBadges";
 import { demoDropsFor, demoPintDrops, demoPintDropsForCity } from "@/lib/pintDropSeeds";
@@ -62,7 +63,6 @@ import {
 import {
   addPintDrop,
   ANON_HANDLE_LABEL,
-  canViewOnPublicSurface,
   confirmPintDrop,
   listConfirmedPintDrops,
   isPubliclyReadableDrop,
@@ -869,13 +869,10 @@ function authorHistory(author: AuthorIdentity, viewer?: ViewerContext, ownRead =
   const tally = badgeVisitTally();
   return {
     async add(rows: readonly PersistableDrop[]) {
-      const permitted = asAuthorDrops(rows, author).filter(
-        (drop) =>
-          matchesAuthorFilter(drop, author.current, viewer) &&
-          visibilityOf(drop) !== "legacy" &&
-          canViewOnPublicSurface(drop, viewer),
+      const candidates = asAuthorDrops(rows, author).filter(
+        (drop) => matchesAuthorFilter(drop, author.current, viewer) && visibilityOf(drop) !== "legacy",
       );
-      const published = await dropWithdrawnFromViewer(permitted, viewer);
+      const published = await dropWithdrawnFromViewer(await publicSurfaceDrops(candidates, viewer), viewer);
       tally.add(published);
       for (const drop of published) {
         if (ownRead || matchesAttributedAuthor(drop, author.current)) visited.add(drop.venueId);
@@ -1008,12 +1005,10 @@ export const memoryPintDropStore: PintDropStore = {
     // ledger's listLegacyForVenue, not the feed), matching the Supabase backend's
     // `.neq("visibility","legacy")`. Friends is then gated on the viewer's follow
     // graph; public + anonymous always pass (anonymous handle withheld at toDTO).
-    const permitted = rows.filter(
-      (d) =>
-        visibilityOf(d) !== "legacy" &&
-        canViewOnPublicSurface(d, viewer) &&
-        (!author || matchesAuthorFilter(d, author.current, viewer)),
+    const candidates = rows.filter(
+      (d) => visibilityOf(d) !== "legacy" && (!author || matchesAuthorFilter(d, author.current, viewer)),
     );
+    const permitted = await publicSurfaceDrops(candidates, viewer);
     const published = await oneKeyPerAccount(await dropWithdrawnFromViewer(permitted, viewer));
     return {
       drops: newestFirstCapped(published).map((d) => toDTO(withVerifiedReportCount(d))),
@@ -1603,11 +1598,11 @@ const durablePintDropStore: PintDropStore = {
     // gate on the viewer's follow graph. Unscoped reads also city-scope organic
     // rows by venue id prefix (venue-mcr- ↔ Manchester).
     const organic = (data ?? []).map(pintDropFromRow);
-    const permitted = (author ? asAuthorDrops(organic, author) : organic)
+    const candidates = (author ? asAuthorDrops(organic, author) : organic)
       .concat(seeds)
       .filter((d) => venueId || dropMatchesCityScope(d.venueId, cityId))
-      .filter((d) => canViewOnPublicSurface(d, viewer))
       .filter((d) => !author || matchesAuthorFilter(d, author.current, viewer));
+    const permitted = await publicSurfaceDrops(candidates, viewer);
     const published = await oneKeyPerAccount(await dropWithdrawnFromViewer(permitted, viewer));
     const capped = newestFirstCapped(published);
     return {
