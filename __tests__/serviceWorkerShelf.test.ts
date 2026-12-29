@@ -477,3 +477,99 @@ describe("a return visit to the map", () => {
     expect(previous.at(-1)).toContain("old-189.js");
   });
 });
+
+describe("a press of Plan a night from a pub card", () => {
+  const PLAN_HTML =
+    '<link rel="stylesheet" href="/_next/static/chunks/plan.css?dpl=one"/>' +
+    '<script src="/_next/static/chunks/plan.js?dpl=one" async=""></script>';
+  const planFiles = (): Array<[string, Response]> => [
+    ["/_next/static/chunks/plan.css?dpl=one", new Response("css")],
+    ["/_next/static/chunks/plan.js?dpl=one", new Response("js")],
+  ];
+
+  // A map page says this when a pub card shows.
+  function sayHoldPlan(listener: Listener) {
+    const lifetime: Promise<unknown>[] = [];
+    listener({ data: { type: "pubmax:hold-plan" }, waitUntil: (work: Promise<unknown>) => lifetime.push(work) });
+    return Promise.all(lifetime);
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("holds the Plan page and its build files once, however many cards ask", async () => {
+    const { listeners, records, doFetch } = rolloutWorkerHarness({
+      entries: {},
+      respond: (path) => {
+        const answer = basic(path === "/plan" ? PLAN_HTML : path);
+        if (path === "/plan") answer.headers.set("content-type", "text/html; charset=utf-8");
+        return answer;
+      },
+    });
+
+    await sayHoldPlan(listeners.get("message")!);
+
+    expect(records.get(SHELF)?.get("https://pubmaxxing.com/plan")?.response.headers.get(SAVED_AT)).toBe(String(NOW));
+    expect([...(records.get(ASSETS)?.keys() ?? [])].sort()).toEqual(planFiles().map(([path]) => `https://pubmaxxing.com${path}`));
+    expect(doFetch).toHaveBeenCalledTimes(3);
+    await sayHoldPlan(listeners.get("message")!);
+    expect(doFetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("fetches nothing for a person who asked for less data", async () => {
+    const { listeners, fakeSelf, doFetch } = rolloutWorkerHarness({ entries: {}, respond: (path) => basic(path) });
+    Object.assign(fakeSelf, { navigator: { connection: { saveData: true } } });
+
+    await sayHoldPlan(listeners.get("message")!);
+
+    expect(doFetch).not.toHaveBeenCalled();
+  });
+
+  it("answers the press at once from the held page, whatever the query", async () => {
+    const shelf = shelvedShell(PLAN_HTML, MINUTE_MS);
+    const network = stalledNetwork();
+    const { listeners } = rolloutWorkerHarness({
+      entries: { [SHELF]: [["/plan", shelf]], [ASSETS]: planFiles() },
+      pendingResponse: network.pending,
+    });
+
+    const navigation = navigate(listeners.get("fetch")!, "/plan?build=1");
+
+    expect(await settledWithin(navigation.response!, 0)).toBe(true);
+    expect(await navigation.response).toBe(shelf);
+  });
+
+  it("waits for the network when the warm-up stopped before the last file", async () => {
+    const network = stalledNetwork();
+    const { listeners } = rolloutWorkerHarness({
+      entries: { [SHELF]: [["/plan", shelvedShell(PLAN_HTML, MINUTE_MS)]], [ASSETS]: planFiles().slice(0, 1) },
+      pendingResponse: network.pending,
+    });
+
+    const navigation = navigate(listeners.get("fetch")!, "/plan?build=1");
+
+    expect(await settledWithin(navigation.response!, TIMEOUT_MS - 1)).toBe(false);
+    const live = new Response("live plan");
+    network.resolve(live);
+    expect(await navigation.response).toBe(live);
+  });
+
+  it("still shows the offline page, not the held form, when the press finds no network", async () => {
+    const { listeners } = rolloutWorkerHarness({
+      entries: {
+        [SHELF]: [["/plan", shelvedShell(PLAN_HTML, MINUTE_MS)], ["/offline.html", new Response("offline page")]],
+        [ASSETS]: planFiles(),
+      },
+    });
+
+    const navigation = navigate(listeners.get("fetch")!, "/plan?build=1");
+
+    expect(await ((await navigation.response) as Response).text()).toBe("offline page");
+  });
+});

@@ -4,6 +4,7 @@ import { ICON_SIZE } from "@/lib/iconScale";
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { useWarmPlanPage } from "@/components/plan/useWarmPlanPage";
 import { Button } from "@/components/ui/button";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { trackEvent } from "@/lib/analytics";
@@ -45,6 +46,8 @@ export default function MapPlanAction({ linkedId, onPlan, pin, inPlan }: Props) 
     seen.current = true;
     trackEvent("map_pin_plan_shown");
   }, [enabled, pin, ready]);
+  // "Plan a night" is a full page load. "Add to plan" builds beside the map and loads nothing.
+  useWarmPlanPage(enabled && ready && inPlan === undefined);
 
   if (!ready || !onPlan) return null;
   const start = () => {

@@ -29,6 +29,9 @@
  *    Its own script decides where to go. Queries can redirect in proxy.ts.
  *  - A /map document twin (a town, a share card) renders per request, so no
  *    CDN copy bounds its shelf's age. It always waits for the network.
+ *  - /plan is one document for every query (app/plan/page.tsx), so it answers
+ *    as the plain /map shell does. Nothing shelves it at install: a map page
+ *    asks for it when a pub card shows (components/plan/useWarmPlanPage.ts).
  */
 (function (scope) {
   "use strict";
@@ -41,6 +44,7 @@
   const SHELL_FRESH_FOR_MS = {
     "/": 60 * 60 * 1000,
     "/map": 60 * 60 * 1000,
+    "/plan": 60 * 60 * 1000,
   };
 
   // When this browser saved a shelved shell. The host's Date header cannot
@@ -93,6 +97,8 @@
   // A page says this before it reloads onto another deployment
   // (lib/deploymentSkewRecovery.ts), and reloads when the worker has answered.
   const STALE_SAY = "pubmax:held-page-stale";
+  // A map page says this when a pub card shows: hold the Plan page for a press of "Plan a night".
+  const HOLD_PLAN_SAY = "pubmax:hold-plan";
 
   const AREA_CACHE = "pubmax-offline-areas-v1";
   const AREA_SCRIPT = "/offline-area.js?v=1";
@@ -204,10 +210,10 @@
       // install the worker stores the ones the shelved /map shell loads by
       // itself. They are still in the browser's HTTP cache, so this normally
       // costs no network. Save-Data skips it, and /map then waits for the
-      // network as before.
-      async holdMapAssets() {
+      // network as before. `ask` shapes the request for a file no cache holds.
+      async holdAssets(path = "/map", ask = (url) => url) {
         if (scope.navigator?.connection?.saveData) return;
-        const shelved = await (await deps.caches.open(deps.shellCache)).match("/map");
+        const shelved = await (await deps.caches.open(deps.shellCache)).match(path);
         if (!shelved) return;
         const cache = await deps.caches.open(deps.assetCache);
         const named = shellAssetUrls(await shelved.clone().text());
@@ -215,8 +221,24 @@
         // trim may delete it there.
         await Promise.allSettled([...named].map(async (url) => {
           if (await cache.match(url)) return;
-          await deps.store(cache, url, await deps.matchAsset(new URL(url, scope.location.origin).href) ?? await deps.fetch(url));
+          await deps.store(cache, url, await deps.matchAsset(new URL(url, scope.location.origin).href) ?? await deps.fetch(ask(url)));
         }));
+      },
+
+      // A person who opens a pub card may press "Plan a night", a full page
+      // load. This fetches the Plan document unless a fresh copy is shelved,
+      // then its build files, all at low priority: the card's own picture and
+      // the map's tiles go first. A second ask in the hour costs no network.
+      async holdPlan() {
+        if (scope.navigator?.connection?.saveData) return;
+        const quiet = (path) => new Request(new URL(path, scope.location.origin).href, { priority: "low" });
+        if (!(await freshShelf(new URL("/plan", scope.location.origin)))) {
+          const response = await deps.fetch(quiet("/plan"));
+          if (response.status !== 200 || response.redirected ||
+              !/^text\/html(?:;|$)/i.test(response.headers.get("content-type") || "")) return;
+          await (await deps.caches.open(deps.shellCache)).put("/plan", stamped(response));
+        }
+        await this.holdAssets("/plan", quiet);
       },
 
       // Makes room by dropping earlier builds' files, the oldest build first.
@@ -247,6 +269,7 @@
       },
 
       onMessage(event) {
+        if (event.data?.type === HOLD_PLAN_SAY) event.waitUntil(this.holdPlan().catch(() => undefined));
         const port = event.ports?.[0];
         if (!port) return;
         if (event.data?.type === STALE_SAY) {
@@ -294,7 +317,7 @@
           if (quick) return quick;
           failed = true;
           if (!(await stalled)) return;
-        } else if (url.pathname === "/map") {
+        } else if (url.pathname === "/map" || url.pathname === "/plan") {
           const quick = early && await completeShell();
           if (quick) return quick;
         }

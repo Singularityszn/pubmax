@@ -27,7 +27,7 @@
  *       → cache-first, kept and trimmed the same way
  *   navigations
  *       → bare /app-entry: a fresh, self-contained launch document at once
- *       → bare / and plain /map: a fresh shelf whose build files are held, at once
+ *       → bare /, plain /map and /plan: a fresh shelf whose build files are held, at once
  *       → navigation preload (else fetch), network-first
  *         → shelved shell after a timeout, only while within its revalidate window
  *         → route-specific offline fallback (README.md, "Offline pages")
@@ -135,7 +135,7 @@ self.addEventListener("install", (event) => {
           }),
         ),
       ),
-    ).then(() => shelf?.holdMapAssets()).catch(() => undefined),
+    ).then(() => shelf?.holdAssets()).catch(() => undefined),
   );
   if (isPreFixActiveWorker()) {
     event.waitUntil(self.skipWaiting());
@@ -211,7 +211,7 @@ function isEligiblePlanCacheUrl(url) {
 function isEligibleShellCacheUrl(url) {
   // Store the launch document only when used. Ordinary visits never prefetch it.
   return url.origin === self.location.origin && (
-    SHELL_URLS.includes(url.pathname) || (url.pathname === "/app-entry" && !url.search)
+    SHELL_URLS.includes(url.pathname) || url.pathname === "/plan" || (url.pathname === "/app-entry" && !url.search)
   );
 }
 
@@ -806,7 +806,7 @@ async function handleNavigation(event, request, url, network) {
       const exact = await matchCacheFamily(SHELL_CACHE, url.href, {
         ignoreSearch: true,
       });
-      if (exact) return exact;
+      if (exact && url.pathname !== "/plan") return exact;
     }
     const offline = await matchCacheFamily(SHELL_CACHE, OFFLINE_URL, {
       ignoreSearch: true,
