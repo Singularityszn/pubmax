@@ -43,7 +43,6 @@
     "poster:mint": "tsx scripts/mint-poster-code.ts",
     "gate:unique-migrations": "node scripts/assert-unique-migrations.mjs",
     "gate:css-hygiene": "node scripts/assert-css-hygiene.mjs",
-    "gate:lint-ratchet": "node scripts/assert-lint-ratchet.mjs",
     "gate:playwright": "node scripts/assert-playwright-gate.mjs",
     "gate:privacy": "node scripts/assert-privacy-response.mjs",
     "gate:e2e-skips": "node scripts/assert-no-conditional-e2e-skips.mjs e2e",

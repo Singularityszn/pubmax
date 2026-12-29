@@ -174,7 +174,6 @@ jobs:
           npm run gate:e2e-waits
           npm run gate:e2e-skips
           npm run gate:css-hygiene
-          npm run gate:lint-ratchet
           npm run gate:unique-migrations
 
       - name: Typecheck

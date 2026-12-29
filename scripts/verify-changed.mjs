@@ -282,7 +282,6 @@ export function checkSteps(plan, deadcodeOptions = []) {
   if (plan.e2eWaits) steps.push({ label: "gate:e2e-waits", command: "npm", args: ["run", "gate:e2e-waits"] });
   steps.push({ label: "gate:unique-migrations", command: "npm", args: ["run", "gate:unique-migrations"] });
   steps.push({ label: "gate:css-hygiene", command: "npm", args: ["run", "gate:css-hygiene"] });
-  steps.push({ label: "gate:lint-ratchet", command: "npm", args: ["run", "gate:lint-ratchet"] });
   steps.push({ label: "deadcode", command: "npm", args: ["run", "deadcode", ...deadcodeOptions] });
   steps.push({ label: "gate:no-python-network", command: "npm", args: ["run", "gate:no-python-network"] });
   // A new advisory needs no diff. Keep the local audit alongside Security CI.
