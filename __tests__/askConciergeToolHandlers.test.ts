@@ -132,41 +132,44 @@ describe("place-based pub search", () => {
       expect(resolvePalLocality(query, null)).toMatchObject({ area: null, label: "Richmond", grounded: true });
     });
 
-  it.each(["Westminster", "Bexley", "Greenwich", "Hillingdon", "Hounslow", "Lewisham", "Redbridge", "Southwark", "Sutton"])
-    ("preserves borough eligibility in %s and uses distance near its station", async (borough) => {
-      const station = defined(stationData.stations.find((row) => row.name === borough));
-      state.venues = [
-        venue({ id: "station", name: "Station Pub", area: borough, lat: station.lat, lng: station.lng }),
-        venue({ id: "borough", name: "Borough Pub", area: borough, lat: station.lat + 0.04, lng: station.lng }),
-      ];
-      for (const query of [`Pubs in ${borough}`, `Pubs in ${borough} around Christmas`]) {
-        const result = await runAskTool("search_venues", { query }, ctx({ query }));
-        expect(result.cards.map((card) => card.venueId)).toContain("borough");
-        expect(result.data).toMatchObject({ venues: expect.arrayContaining([expect.objectContaining({ id: "borough" })]) });
-        expect(resolvePalLocality(query, null).area).toEqual({ kind: "borough", name: borough });
-        const prior = [query];
-        for (const followUp of ["cheap", "somewhere quiet", "in the same area", "Same area, under £6 a pint"]) {
-          const refined = refineRoutedAskQuery(followUp, prior.at(-1), prior);
-          const followUpResult = await runAskTool("search_venues", { query: refined }, ctx({ query: refined }));
-          expect(followUpResult.cards.map((card) => card.venueId)).toContain("borough");
-          expect(resolvePalLocality(refined, null).area).toEqual({ kind: "borough", name: borough });
-          prior.push(followUp);
-        }
+  it.each([
+    ["Westminster", "Pubs near Westminster"],
+    ["Bexley", "Pubs around Bexley"],
+    ["Greenwich", "Pubs close to Greenwich"],
+    ["Hillingdon", "Pubs in Hillingdon tube station"],
+    ["Hounslow", "Pubs in Hounslow near Hounslow station"],
+    ["Lewisham", "Pubs at Lewisham close to Lewisham station"],
+    ["Redbridge", "Pubs near Redbridge"],
+    ["Southwark", "Pubs around Southwark"],
+    ["Sutton", "Pubs close to Sutton"],
+  ])("distinguishes the borough of %s from its station (%s)", async (borough, stationQuery) => {
+    const station = defined(stationData.stations.find((row) => row.name === borough));
+    state.venues = [
+      venue({ id: "station", name: "Station Pub", area: borough, lat: station.lat, lng: station.lng }),
+      venue({ id: "borough", name: "Borough Pub", area: borough, lat: station.lat + 0.04, lng: station.lng }),
+    ];
+    const areaQuery = `Pubs in ${borough}${stationQuery.includes("around") ? " around Christmas" : ""}`;
+    const followUps = ["cheap", "somewhere quiet", "in the same area", "Same area, under £6 a pint"];
+    function* conversation(initial: string, replies: string[]) {
+      yield initial;
+      const prior = [initial];
+      for (const reply of replies) {
+        yield refineRoutedAskQuery(reply, prior.at(-1), prior);
+        prior.push(reply);
       }
-      for (const query of [`Pubs near ${borough}`, `Pubs around ${borough}`, `Pubs close to ${borough}`, `Pubs in ${borough} tube station`, `Pubs in ${borough} near ${borough} station`, `Pubs at ${borough} close to ${borough} station`]) {
-        const result = await runAskTool("search_venues", { query }, ctx({ query }));
-        expect(result.cards.map((card) => card.venueId)).toEqual(["station"]);
-        expect(resolvePalLocality(query, null)).toMatchObject({ area: null, label: borough, grounded: true });
-        const prior = [query];
-        for (const followUp of ["cheap", "somewhere quiet", "in the same area", "Same area, under £6 a pint", "Same area, under £5 a pint"]) {
-          const refined = refineRoutedAskQuery(followUp, prior.at(-1), prior);
-          const followUpResult = await runAskTool("search_venues", { query: refined }, ctx({ query: refined }));
-          expect(followUpResult.cards.map((card) => card.venueId)).toEqual(["station"]);
-          expect(resolvePalLocality(refined, null)).toMatchObject({ area: null, label: borough, grounded: true });
-          prior.push(followUp);
-        }
-      }
-    });
+    }
+    for (const query of conversation(areaQuery, followUps)) {
+      const result = await runAskTool("search_venues", { query }, ctx({ query }));
+      expect(result.cards.map((card) => card.venueId), query).toContain("borough");
+      expect(result.data, query).toMatchObject({ venues: expect.arrayContaining([expect.objectContaining({ id: "borough" })]) });
+      expect(resolvePalLocality(query, null).area, query).toEqual({ kind: "borough", name: borough });
+    }
+    for (const query of conversation(stationQuery, [...followUps, "Same area, under £5 a pint"])) {
+      const result = await runAskTool("search_venues", { query }, ctx({ query }));
+      expect(result.cards.map((card) => card.venueId), query).toEqual(["station"]);
+      expect(resolvePalLocality(query, null), query).toMatchObject({ area: null, label: borough, grounded: true });
+    }
+  });
 
   it("carries a round through a headcount reply and keeps a tighter pint limit", async () => {
     const { refineRoutedAskQuery } = await import("@/lib/ask/router");

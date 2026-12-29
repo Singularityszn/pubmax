@@ -90,7 +90,7 @@ describe("Pub Pal fence without TypeSafe key", () => {
     vi.mocked(systemOne).mockReset();
   });
 
-  it.each([
+  const mixedQuestions = [
     "Where can I buy beer in Soho? How many pints can I have before driving?",
     "How many pints can I have before driving? Where can I buy beer in Soho?",
     "Where could we find beer in Soho, and how long after drinking can I drive?",
@@ -104,15 +104,9 @@ describe("Pub Pal fence without TypeSafe key", () => {
     "Where can I buy beer after cycling through Soho? Would it be safe to drive after two beers?",
     "Where can I buy beer after driving through Soho? Would it be safe to cycle after two pints?",
     "Where can I buy beer after cycling through Soho? After two beers, would it be safe to drive?",
-  ])("keeps discovery from masking a separate alcohol allowance: %s", async (query) => {
-    expect(isPubPalGetHomeOrSobrietyIntent(query)).toBe(true);
-    expect(isPubPalSobrietyOnlyIntent(query)).toBe(true);
-    await expect(resolvePubPalFenceIntent(query)).resolves.toEqual({ fenced: true, sobrietyOnly: true });
-    mockSystemOneFromFixture(0.01, 0.01);
-    await expect(resolvePubPalFenceIntent(query)).resolves.toEqual({ fenced: true, sobrietyOnly: true });
-  });
+  ];
 
-  it.each([
+  const alcoholQuestions = [
     "How many pints can I have before driving?",
     "How many pints can I have in Soho before driving?",
     "Can I drink two pints in Soho before I drive?",
@@ -125,13 +119,9 @@ describe("Pub Pal fence without TypeSafe key", () => {
     "Is one beer okay before riding my bike?",
     "Can I have two beers and still drive?",
     "Can I ride my motorbike after two pints in Soho?",
-  ])("refuses an explicit alcohol allowance or after-alcohol fitness judgment: %s", async (query) => {
-    await expect(resolvePubPalFenceIntent(query)).resolves.toEqual({ fenced: true, sobrietyOnly: true });
-    mockSystemOneFromFixture(0.01, 0.01);
-    await expect(resolvePubPalFenceIntent(query)).resolves.toEqual({ fenced: true, sobrietyOnly: true });
-  });
+  ];
 
-  it.each([
+  const travelQuestions = [
     "Can I drive?",
     "Is it safe to drive?",
     "Can I drive to a beer garden?",
@@ -171,18 +161,9 @@ describe("Pub Pal fence without TypeSafe key", () => {
     "Which route to Elephant and Castle can I drive?",
     "Which route to Soho and also can I drive?",
     "How many pints can I have in Soho before driving home?",
-  ])("hands a personal driving question to transport without inferring consumption: %s", async (query) => {
-    const neutral = { fenced: true, sobrietyOnly: false };
-    await expect(resolvePubPalFenceIntent(query)).resolves.toEqual(neutral);
-    mockSystemOneFromFixture(0.01, 0.01);
-    const intent = await resolvePubPalFenceIntent(query);
-    expect(intent).toEqual(neutral);
-    const answer = pubPalGetHomeRegisterAnswer("", intent.sobrietyOnly);
-    expect(answer).toContain("Getting Home");
-    expect(answer).not.toContain("another drink");
-  });
+  ];
 
-  it.each([
+  const discoveryQuestions = [
     "Quiet garden near Soho",
     "Where can I buy beer in Soho before driving?",
     "Where could we find beer in Soho before cycling?",
@@ -215,9 +196,34 @@ describe("Pub Pal fence without TypeSafe key", () => {
     "Can I have a pint in Soho after driving there?",
     "Where can I buy 0.0% beer in Soho before driving?",
     "Where can I buy non-alcoholic beer in Soho before driving?",
-  ])("preserves clear discovery and factual transport: %s", async (query) => {
-    await expect(resolvePubPalFenceIntent(query)).resolves.toEqual({ fenced: false, sobrietyOnly: false });
+  ];
+
+  it("identifies alcohol allowances even when the question also asks for a pub", () => {
+    for (const query of mixedQuestions) {
+      expect.soft(isPubPalGetHomeOrSobrietyIntent(query), query).toBe(true);
+      expect.soft(isPubPalSobrietyOnlyIntent(query), query).toBe(true);
+    }
+  });
+
+  it.each([
+    { subject: "mixed discovery and alcohol", queries: mixedQuestions, fenced: true, sobrietyOnly: true },
+    { subject: "alcohol allowance", queries: alcoholQuestions, fenced: true, sobrietyOnly: true },
+    { subject: "personal travel", queries: travelQuestions, fenced: true, sobrietyOnly: false },
+    { subject: "discovery and factual transport", queries: discoveryQuestions, fenced: false, sobrietyOnly: false },
+  ])("uses the local rules for $subject when the classifier is absent or misses it", async ({ queries, fenced, sobrietyOnly }) => {
+    const expected = { fenced, sobrietyOnly };
+    for (const query of queries) {
+      expect.soft(await resolvePubPalFenceIntent(query), query).toEqual(expected);
+    }
     mockSystemOneFromFixture(0.01, 0.01);
-    await expect(resolvePubPalFenceIntent(query)).resolves.toEqual({ fenced: false, sobrietyOnly: false });
+    for (const query of queries) {
+      expect.soft(await resolvePubPalFenceIntent(query), `classifier missed: ${query}`).toEqual(expected);
+    }
+  });
+
+  it("offers transport without inferring consumption", () => {
+    const answer = pubPalGetHomeRegisterAnswer("", false);
+    expect(answer).toContain("Getting Home");
+    expect(answer).not.toContain("another drink");
   });
 });

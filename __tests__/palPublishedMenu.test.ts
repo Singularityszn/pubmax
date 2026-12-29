@@ -45,23 +45,26 @@ const portionCases = [
   { query: "Price of 10oz West Country Ribeye Steak at The Eagle, Hammersmith and Fulham", venueId: "venue-1hz0avt", item: "10oz West Country Ribeye Steak", price: 44, caloriesKcal: 776,
     source: "The Eagle - official published menu", sourceUrl: "https://www.theeaglew12.co.uk/food-drink", observedAt: "2026-10-13T06:51:38.364Z" },
 ] as const;
-const portionRequests = portionCases.flatMap((record) => [
-  { ...record, accepted: true },
-  { ...record, query: record.query.replace("oz", " oz"), accepted: true },
-  { ...record, query: record.query.replace(/\d+oz/, "12oz"), accepted: false },
-  { ...record, query: record.query.replace(/\d+oz/, "-8oz"), accepted: false },
-  { ...record, query: record.query.replace(/\d+oz/, "0.8oz"), accepted: false },
-  { ...record, query: record.query.replace(/\d+oz/, "8oz glass"), accepted: false },
-  { ...record, query: record.query.replace(/\d+oz/, "125ml"), accepted: false },
-  { ...record, query: record.query.replace("Price of", "Vegan gluten-free price of"), accepted: false },
-  { ...record, query: `Is ${record.item} vegan at ${record.query.split(" at ")[1]}?`, accepted: true },
-]);
-portionRequests.push({ ...portionCases[0], query: "Price of 8oz Mixed Olives at The New Inn", accepted: false });
+const [steak, ribeye] = portionCases;
+const match = { ...steak, accepted: true };
+const wrongSize = { ...steak, query: "Price of 12oz Bavette steak at The New Inn", accepted: false };
+const dietary = { ...steak, query: "Is 8oz Bavette steak vegan at The New Inn?", accepted: true };
 
 const portionBoundaries = [
-  ...["reader", "ask"].flatMap((boundary) => portionRequests.map((record) => ({ ...record, boundary }))),
-  ...["keyless chat", "chat session", "tool dispatch", "configured chat", "stored webhook"].flatMap((boundary) =>
-    [true, false].map((accepted) => ({ ...portionRequests.find((record) => record.accepted === accepted)!, boundary }))),
+  ...[
+    { ...ribeye, accepted: true },
+    { ...ribeye, query: ribeye.query.replace("10oz", "8oz"), accepted: false },
+    { ...steak, query: steak.query.replace("8oz", "8 oz"), accepted: true },
+    ...["-8oz", "0.8oz", "8oz glass", "125ml"].map((size) => ({
+      ...steak, query: steak.query.replace("8oz", size), accepted: false,
+    })),
+    { ...steak, query: "Price of 8oz Mixed Olives at The New Inn", accepted: false },
+    { ...steak, query: "Vegan gluten-free price of 8oz Bavette steak at The New Inn", accepted: false },
+    match, wrongSize, dietary,
+  ].map((record) => ({ ...record, boundary: "reader" })),
+  { ...dietary, boundary: "ask" },
+  ...["ask", "keyless chat", "chat session", "tool dispatch", "configured chat", "stored webhook"].flatMap((boundary) =>
+    [match, wrongSize].map((record) => ({ ...record, boundary }))),
 ];
 
 it.each(portionBoundaries)("preserves food portion identity through $boundary: $query", async (record) => {

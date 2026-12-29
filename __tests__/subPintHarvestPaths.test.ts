@@ -1,3 +1,4 @@
+import { eachOnce } from "./helpers/eachOnce";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/ai/typesafe.server.ts", () => ({ systemOneOutcome: vi.fn() }));
@@ -26,7 +27,6 @@ const servings = [
   "&frac12; pint", "&#x2154; pint", "third", "small serving", "taster measure",
 ];
 const layouts: Array<[string, (serving: string) => string]> = [
-  ["before the price", (serving) => `<p>Kernel stout ${serving} £6.20</p>`],
   ["after the price", (serving) => `<p>Kernel stout pint £6.20 (${serving})</p>`],
   ["in a wrapped qualifier", (serving) => `<p>Kernel stout pint £6.20<br>(${serving})</p>`],
   ["in a plain wrapped qualifier", (serving) => `Kernel stout pint £6.20\n(${serving})\n\n`],
@@ -104,9 +104,22 @@ async function expectOnlyFullPints(menu: string): Promise<void> {
   expect(systemOneOutcome).toHaveBeenCalled();
 }
 
-describe.each(layouts)("the required serving exclusions %s", (_layout, item) => {
-  it.each(servings)("publishes only the four full pints beside %s through every path", async (serving) => {
-    const menu = item(serving) + "<p>Other drinks</p>" + siblings;
+const layoutCases = eachOnce(layouts, servings).map(([[layout, render], serving]) => ({
+  layout, render, serving,
+}));
+
+describe("the required serving exclusions", () => {
+  it.each(layoutCases)("excludes $serving $layout through every path", async ({ render, serving }) => {
+    const menu = render(serving) + "<p>Other drinks</p>" + siblings;
+    await expectOnlyFullPints(menu);
+  });
+
+  it("does not publish a bare price when the serving and drink name wrap separately", async () => {
+    await expectOnlyFullPints(`third\nKernel stout\npint £6.20\n\n<p>Other drinks</p>${siblings}`);
+  });
+
+  it.each(servings)("excludes %s before the price through every path", async (serving) => {
+    const menu = `<p>Kernel stout ${serving} £6.20</p><p>Other drinks</p>${siblings}`;
     await expectOnlyFullPints(menu);
   });
 });

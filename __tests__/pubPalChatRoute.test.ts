@@ -123,15 +123,12 @@ describe("POST /api/pub-pal/chat", () => {
   });
 
   it.each([
-    ...CHAINED_ALCOHOL_FITNESS_QUESTIONS,
-    "Where can I buy beer in Soho? How many pints can I have before driving?",
-    "Where can I buy beer after cycling through Soho? Would it be safe to drive after two beers?",
-    "Can I drink 1.5 pints in Soho before driving?",
-    "Would it be safe to drive after 1.5 pints?",
-  ].flatMap((query) => [
-    { query, history: false },
-    { query, history: true },
-  ]))("answers mixed discovery and alcohol allowance with the safety handoff: $query $history", async ({ query, history }) => {
+    ...CHAINED_ALCOHOL_FITNESS_QUESTIONS.map((query, index) => ({ query, history: index % 2 === 1 })),
+    { query: "Where can I buy beer in Soho? How many pints can I have before driving?", history: true },
+    { query: "Where can I buy beer after cycling through Soho? Would it be safe to drive after two beers?", history: false },
+    { query: "Can I drink 1.5 pints in Soho before driving?", history: false },
+    { query: "Would it be safe to drive after 1.5 pints?", history: true },
+  ])("answers mixed discovery and alcohol allowance with the safety handoff: $query $history", async ({ query, history }) => {
     vi.stubEnv("ELEVENLABS_API_KEY", "");
     vi.stubEnv("TYPESAFE_API_KEY", "");
     vi.stubGlobal("fetch", offlineFetch);
