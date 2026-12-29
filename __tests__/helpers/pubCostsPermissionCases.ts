@@ -28,22 +28,26 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
     const tables = await import("@/app/api/table-requests/route");
     const team = "/api/business/pubs";
     const change = (bearer: string, body: Record<string, unknown>) => pubs.POST(request(team, { bearer, body: { venueId: PUB, ...body } }));
-    const asStaff = () => request(`/api/business/tabs?venueId=${PUB}`, { bearer: actors.BEARER_BOB });
+    const tabPath = `/api/business/tabs?venueId=${PUB}`;
     runs(ALICE, "verified");
     expect((await change(actors.BEARER_ALICE, { action: "invite", role: "bartender", handle: "bobpm" })).status).toBe(200);
     const roster = await pubs.GET(request(`${team}?staff=${PUB}`, { bearer: actors.BEARER_ALICE }));
     const { members } = await roster.json();
     expect(members).toEqual([{ id: expect.any(String), handle: "bobpm", role: "bartender", accepted: false }]);
     const id = members[0].id;
+    const asStaff = (body?: Record<string, unknown>) => {
+      const req = request(tabPath, { bearer: actors.BEARER_BOB, body });
+      req.headers.set("x-pub-shift", id);
+      return req;
+    };
     const shifts = await (await pubs.GET(request(team, { bearer: actors.BEARER_BOB }))).json();
     expect(shifts.shifts).toContainEqual(expect.objectContaining({ id, venueId: PUB, accepted: false }));
     expect((await tabs.GET(asStaff())).status).toBe(403);
     expect((await change(actors.BEARER_BOB, { action: "accept", id })).status).toBe(200);
+    expect((await tabs.GET(request(tabPath, { bearer: actors.BEARER_BOB }))).status).toBe(403);
     expect((await tabs.GET(asStaff())).status).toBe(200);
     for (const get of [costs.GET, orders.GET, day.GET, tables.GET]) expect((await get(asStaff())).status).toBe(403);
-    const open = await tabs.POST(request("/api/business/tabs", {
-      bearer: actors.BEARER_BOB, body: { venueId: PUB, key: crypto.randomUUID(), label: "Snug" },
-    }));
+    const open = await tabs.POST(asStaff({ venueId: PUB, key: crypto.randomUUID(), label: "Snug" }));
     expect(open.status).toBe(201);
     expect((await change(actors.BEARER_ALICE, { action: "remove", id })).status).toBe(200);
     expect((await tabs.GET(asStaff())).status).toBe(403);
