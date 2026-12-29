@@ -20,7 +20,8 @@ vi.mock("@/lib/planCrewIdentity", async (importOriginal) => {
 import { POST as CREATE } from "@/app/api/plans/route";
 import { GET as READ, PATCH } from "@/app/api/plans/[id]/route";
 import { PUT as CLAIM } from "@/app/api/plans/[id]/session/route";
-import { GUEST_PLAN_ADDRESS_DAY_LIMIT, GUEST_PLAN_ADDRESS_LIMIT, GUEST_PLAN_ADDRESS_WINDOW_MS, GUEST_PLAN_DEVICE_LIMIT, GUEST_PLAN_LIFE_DAYS, GUEST_PLAN_SITE_LIMIT, GUEST_PLAN_SITE_WINDOW_MS } from "@/lib/guestPlan";
+import { GUEST_PLAN_ADDRESS_DAY_LIMIT, GUEST_PLAN_ADDRESS_LIMIT, GUEST_PLAN_ADDRESS_WINDOW_MS, GUEST_PLAN_DEVICE_LIMIT, GUEST_PLAN_SITE_LIMIT, GUEST_PLAN_SITE_WINDOW_MS } from "@/lib/guestPlan";
+import { GUEST_PLAN_LIFE_DAYS } from "@/lib/guestPlanNight";
 import { PLAN_COVER_FIELD } from "@/lib/planCover";
 import { planMemberCookieName } from "@/lib/planMemberCapability";
 import { ACCOUNTLESS_SEAT_ROUTES } from "@/lib/planSeatAccount.server";
@@ -147,6 +148,29 @@ it("saves a Plan with no account, stores no name, and keeps the seat's secret in
     expect(cookie).toContain("HttpOnly");
     expect(JSON.stringify(saved.body)).not.toContain(decodeURIComponent(cookie.split(";")[0]!.split("=")[1]!));
   }
+});
+
+it("checks a lost save only for the same browser and request, without creating another Plan", async () => {
+  const key = `plan-save-${crypto.randomUUID()}`;
+  const saved = await guestSave("", key);
+  const check = (cookie: string, title = "Friday near Bank") => CREATE(new Request("http://localhost/api/plans", {
+    method: "POST", headers: { cookie, "idempotency-key": key },
+    body: JSON.stringify({ checkSave: {
+      title, startTime: "2026-07-11T17:30:00.000Z",
+      stops: [{ venueId: "venue-xjf3n0" }, { venueId: "venue-16pnwmm" }],
+    } }),
+  }));
+  const stranger = await guestSave();
+  const missing = await check(stranger.cookie);
+  expect(missing.status).toBe(404);
+  expect(missing.headers.getSetCookie()).toHaveLength(0);
+  expect((await guestSave(stranger.cookie, key)).body.created).toBe(true);
+  expect((await check(saved.cookie, "A different plan")).status).toBe(409);
+  const recovered = await check(saved.cookie);
+  expect(recovered.status).toBe(201);
+  expect(await recovered.json()).toMatchObject({
+    created: false, plan: { plan: { id: saved.id } }, memberToken: PLAN_HTTP_ONLY_SESSION,
+  });
 });
 
 it("lets only the browser that saved a Plan with no account change it", async () => {

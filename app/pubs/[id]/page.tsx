@@ -147,7 +147,10 @@ function pubPlanHref(venue: Venue): Route | null {
 function PubMeetHere({ venue }: { venue: Venue }) {
   const planHref = pubPlanHref(venue);
   if (!planHref) return null;
-  return <MeetHereTonight pub={{ venueId: venue.id, name: venue.name }} openingHours={venue.openingHours} planHref={planHref} />;
+  return <MeetHereTonight
+    pub={{ venueId: venue.id, name: venue.name, address: venue.address, imageUrl: venue.imageUrl }}
+    openingHours={venue.openingHours} planHref={planHref}
+  />;
 }
 
 function PubPlanLink({ venue }: { venue: Venue }) {
@@ -636,13 +639,14 @@ async function renderPub(venue: Venue) {
   const story = venueStory(venue);
   const priceRecord = <PriceRecordSection venue={priceVenue} bundle={bundle} publishedPrice={publishedPrice} />;
   const isPub = isPubVenueKind(venue.kind);
+  const isPubOrBar = isPub || venue.kind === "bar";
   const mapHref = venueMapUrl(venue.id);
 
   const directions = venueDirectionsUrl({ lat: venue.latitude, lng: venue.longitude }, null, { mode: "walking" });
   return (
     <LedgerLiveProvider venueId={venue.id}><PubVisitProvider venueId={isPub ? venue.id : null} venueName={venue.name}><main id="main" className="pubPage">
       <SiteNav active="pubs" />
-      {isPubVenueKind(venue.kind) || venue.kind === "bar" ? <JsonLd data={venueJsonLd(venue, listed, listedPintShown(listedPint, finished))} /> : null}
+      {isPubOrBar ? <JsonLd data={venueJsonLd(venue, listed, listedPintShown(listedPint, finished))} /> : null}
       <PubMapClickScript />
       <WarmMapWhenIdle href={mapHref} />
       <BookingClickAnalytics venueId={venue.id} />
@@ -654,14 +658,14 @@ async function renderPub(venue: Venue) {
           titleId="pub-title"
           answer={
             <div className="pubPage__answer">
-              {(isPubVenueKind(venue.kind) || venue.kind === "bar") && <DogPolicy venue={venue} />}
+              {isPubOrBar && <DogPolicy venue={venue} />}
               <PubPint venueId={venue.id} shown={shown} finished={finished} stored={storedPint(listedPint, publishedLane?.lane === "estimate"
                 ? priceStandingFor({ estimate: publishedLane.estimate }).priceGbp : null)} />
               {isPub && <PubPageActions key={venue.id} pub={{
                 id: venue.id, name: venue.name, latitude: venue.latitude, longitude: venue.longitude,
                 priceGbp: listedPint?.priceGbp ?? null,
               }} listsCheaper={nearest.length > 0} sendsMessages logHref={venuePriceContributionUrl(venue.id)} shownPriceGbp={observedPint(shown, listedPint?.priceGbp ?? null)} />}
-              {isPub || priceLink || venue.menuUrl || band || listed || venue.address ? (
+              {[isPub, priceLink, venue.menuUrl, band, listed, venue.address].some(Boolean) ? (
                 <ul className="pubPage__facts" aria-label="At a glance">
                   {priceLink ? <li>{priceLink}</li> : null}
                   {venue.menuUrl ? (

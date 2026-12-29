@@ -6,12 +6,12 @@ import { callerUserId } from "@/lib/authServer";
 import { parseCityId, DEFAULT_CITY_ID } from "@/lib/cities";
 import { inferNightContext } from "@/lib/nightPlanning";
 import { isLimited } from "@/lib/pintDrops";
-import { cleanPlanAnchor } from "@/lib/plan";
+import { cleanCreatePlan, cleanPlanAnchor } from "@/lib/plan";
 import { closedStopLine, planStopResolver } from "@/lib/planRoute";
 import { resolvePlanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { claimPlanMembership } from "@/lib/planCrewIdentity";
-import { planMemberIdentityResult, planRequestDigest, planStore, replayPlanCreation } from "@/lib/planStore";
+import { createRequestHash, type PlanWriteError, planMemberIdentityResult, planRequestDigest, planStore, replayPlanCreation } from "@/lib/planStore";
 import {
   readPlanGroundingClaimsV2,
   verifyAnchoredPlanGroundingProofV2,
@@ -197,9 +197,20 @@ async function createPlan(request: Request, host: PlanSaveHost): Promise<Respons
   if (!idempotencyKey) return publicApiError(PLAN_IDEMPOTENCY_ERROR.error, PLAN_IDEMPOTENCY_ERROR.code, 400);
   const signingUnavailable = planSigningPreflightResponse();
   if (signingUnavailable) return signingUnavailable;
+  if ("checkSave" in body) {
+    const saved = body.checkSave;
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return publicApiError("Invalid save.", "INVALID_REQUEST", 400);
+    return await host.refusal(idempotencyKey) ?? createClassicPlan(request, host, saved as Record<string, unknown>, idempotencyKey, true);
+  }
   if (!("shortlist" in body)) return await host.refusal(idempotencyKey) ?? createClassicPlan(request, host, body, idempotencyKey);
   if (!host.userId) return publicApiError("Sign in to start a vote.", "UNAUTHENTICATED", 401);
   return createShortlist(request, host, body.shortlist, body.startTime, body.title, idempotencyKey);
+}
+
+function classicPlanError(error: PlanWriteError) {
+  if (error === "invalid") return publicApiError("Add a start time, your name, and at least one venue.", "PLAN_CREATE_INVALID", 400);
+  if (error === "conflict") return publicApiError("That request key was already used for a different Plan.", "PLAN_IDEMPOTENCY_CONFLICT", 409);
+  return publicApiError("Could not create the Plan.", "PLAN_CREATE_UNAVAILABLE", 503, { retryable: error === "error" });
 }
 
 async function createClassicPlan(
@@ -207,6 +218,7 @@ async function createClassicPlan(
   host: PlanSaveHost,
   body: Record<string, unknown>,
   idempotencyKey: string,
+  checkOnly = false,
 ): Promise<Response> {
   const rawCity = typeof body.cityId === "string" ? body.cityId : undefined;
   const cityId = rawCity ? parseCityId(rawCity) : DEFAULT_CITY_ID;
@@ -266,20 +278,15 @@ async function createClassicPlan(
       anchorGrounded = true;
     }
   }
-  const result = await planStore().create(
-    { ...body, stops, creatorName: host.displayName },
-    { ...host.idempotency(idempotencyKey), idempotencyStops, ...(groundingProofDigest ? { groundingProofDigest } : {}), ...(anchor ? { anchor } : {}) },
-  );
-  if (!result.ok) {
-    return publicApiError(
-      result.error === "invalid" ? "Add a start time, your name, and at least one venue."
-        : result.error === "conflict" ? "That request key was already used for a different Plan."
-          : "Could not create the Plan.",
-      result.error === "invalid" ? "PLAN_CREATE_INVALID" : result.error === "conflict" ? "PLAN_IDEMPOTENCY_CONFLICT" : "PLAN_CREATE_UNAVAILABLE",
-      result.error === "invalid" ? 400 : result.error === "conflict" ? 409 : 503,
-      { retryable: result.error === "error" },
-    );
-  }
+  const input = { ...body, stops, creatorName: host.displayName };
+  const options = { ...host.idempotency(idempotencyKey), idempotencyStops, ...(groundingProofDigest ? { groundingProofDigest } : {}), ...(anchor ? { anchor } : {}) };
+  // The meeting may already have started. A receipt lookup must never make a late Plan.
+  const clean = checkOnly ? cleanCreatePlan(input) : null;
+  const result = checkOnly
+    ? clean && await replayPlanCreation(options.idempotencyKey, createRequestHash(clean, options))
+    : await planStore().create(input, options);
+  if (!result) return publicApiError("No matching save was found in this browser.", "PLAN_SAVE_MISSING", 404);
+  if (!result.ok) return classicPlanError(result.error);
   const grounded = anchor
     ? anchorGrounded
     : result.created
