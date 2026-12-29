@@ -109,7 +109,7 @@ vi.mock("@/lib/emailProvider", async (importOriginal) => {
   };
 });
 
-import { GET, POST } from "@/app/api/table-requests/route";
+import { GET, PATCH, POST } from "@/app/api/table-requests/route";
 import * as operatorAccounts from "@/lib/operatorAccountAddress.server";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { londonClockInstant } from "@/lib/londonWallTime";
@@ -513,7 +513,6 @@ it("needs the pub's opt-in before sending and only lets the person who asked can
   await verifyOperator(OPERATOR, "venue-crown", false);
   expect(await (await POST(post(request()))).json()).toEqual({ outcome: "not_sent" });
   expect(state.sent).toHaveLength(0);
-  const { PATCH } = await import("@/app/api/table-requests/route");
   const toggle = () => PATCH(post({ venueId: "venue-crown", floor: { type: "open", revision: 0 } }));
   expect((await PATCH(post("42"))).status).toBe(400);
   expect((await PATCH(post({ venueId: "venue-crown", floor: { type: "withdraw", requester: ALICE } }))).status).toBe(400);
@@ -529,7 +528,6 @@ it("needs the pub's opt-in before sending and only lets the person who asked can
   expect(JSON.stringify(mine)).not.toContain(SAM_CONTACT);
   const id = mine.requests[0].id;
   const cancel = () => PATCH(post({ venueId: "venue-crown", withdraw: id }));
-  const { venueAreasStore } = await import("@/lib/venueAreasStore");
   const area = await venueAreasStore().add("venue-crown", "Dining room", 8);
   state.caller = OPERATOR;
   const wait = () => PATCH(post({ venueId: "venue-crown", id, from: null, to: "waitlisted" }));
@@ -538,6 +536,14 @@ it("needs the pub's opt-in before sending and only lets the person who asked can
   expect((await confirm()).status).toBe(200);
   expect((await confirm()).status).toBe(409);
   state.caller = ALICE;
+  // A live confirmation must outlast the account export's newest 200 rows.
+  const newer = Date.now() + 1000;
+  for (let i = 0; i < 201; i++) {
+    const pending = await memoryTableRequestsStore.create({ venueId: i ? "venue-elsewhere" : "venue-crown",
+      requesterUserId: ALICE, name: "Sam", partySize: 8, date: TOMORROW, time: "19:00", note: null, contactKind: "email", contactValue: SAM_CONTACT }, newer + i);
+    if (i) await memoryTableRequestsStore.markEmailed(pending.id, newer + i);
+  }
+  expect((await memoryTableRequestsStore.listForRequester(ALICE)).requests).toHaveLength(200);
   const reply = await guest();
   expect(reply).toMatchObject({ requests: [{ outcome: "accepted", confirmed: true }] });
   expect(JSON.stringify(reply)).not.toContain(area!.id);
@@ -550,8 +556,6 @@ it("needs the pub's opt-in before sending and only lets the person who asked can
 });
 
 it.each(["read", "confirm"])("refuses a %s if the operator loses access during the request", async action => {
-  const { PATCH } = await import("@/app/api/table-requests/route");
-  const { venueAreasStore } = await import("@/lib/venueAreasStore");
   const venueId = "venue-crown";
   await verifyOperator(OPERATOR, venueId);
   await verifyOperator(STRANGER, venueId, false);
@@ -591,8 +595,6 @@ it("never treats a lost session on a guest reload as an empty list of bookings",
 });
 
 it("keeps an old operator note private until the pub explicitly confirms seats", async () => {
-  const { venueAreasStore } = await import("@/lib/venueAreasStore");
-  const { PATCH } = await import("@/app/api/table-requests/route");
   const venueId = "venue-crown";
   await verifyOperator(OPERATOR, venueId);
   const area = await venueAreasStore().add(venueId, "Legacy room", 8);
@@ -621,7 +623,6 @@ it("keeps an old operator note private until the pub explicitly confirms seats",
 });
 
 it("ends opt-in with the verified claim and requires the next operator to enable requests", async () => {
-  const { PATCH } = await import("@/app/api/table-requests/route");
   const venueId = "venue-crown";
   await verifyOperator(OPERATOR, venueId);
   const claim = (await memoryVenueOperatorStore.getForAccountVenue(OPERATOR, venueId))!;
@@ -740,7 +741,6 @@ describe("request keys and changes at the pub", () => {
     await verifyOperator(OPERATOR, venue);
     expect((await submit({ time: "12:00" })).status).toBe(201);
     const [{ id }] = (await (await GET(read(venue + "&guest=1&mine=1"))).json()).requests;
-    const { PATCH } = await import("@/app/api/table-requests/route");
     const early = londonClockInstant(TOMORROW, "11:59")!;
     expect(await memoryTableRequestsStore.answer(id, venue, OPERATOR, null, "came", 0, early)).toBeNull();
     const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse(TOMORROW + "T17:00:00Z"));
