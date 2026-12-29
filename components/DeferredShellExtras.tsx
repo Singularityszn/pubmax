@@ -22,6 +22,7 @@ import CellarNotice from "@/components/CellarNotice";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import NativeBackGesture from "@/components/native/NativeBackGesture";
+import { useOwnedActivePlan } from "@/components/night/useOwnedActivePlan";
 import { isBusinessPath } from "@/lib/businessRoute";
 import { finishFirstRunJoin } from "@/lib/firstRunJoin";
 import { endGuestPlanAskOutsideItsLogin, guestPlanAsked } from "@/lib/guestPlanAsk";
@@ -82,6 +83,12 @@ const PlanMutationOutboxHost = nextDynamic(
   () => import("@/components/plan/PlanMutationOutboxHost").catch(nothing),
   { loading: () => null },
 );
+
+// Mounting the dynamic card starts its download, even when the card returns null.
+function ActiveNightModeCard() {
+  const plan = useOwnedActivePlan();
+  return plan ? <NightModeCard /> : null;
+}
 
 export default function DeferredShellExtras() {
   const [ready, setReady] = useState(false);
@@ -145,7 +152,7 @@ export default function DeferredShellExtras() {
   return (
     <>
       {outbox}
-      {ready || endingRequested ? <NightModeCard /> : null}
+      {ready || endingRequested ? <ActiveNightModeCard /> : null}
       {ready ? (
         <>
           <MorningReentryCard />
