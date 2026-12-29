@@ -154,29 +154,34 @@ const mapCanvasWarmState: MapCanvasWarmState = { status: "idle" };
 // Keep mapCanvasEntry exclusive to the map route. Importing it from the tab
 // bar makes Turbopack send the map shell's modules again on a direct visit.
 type CanvasModule = typeof import("@/components/PubMapCanvas");
-let intentCanvas: Promise<CanvasModule> | undefined;
-let routeCanvas: Promise<CanvasModule> | undefined;
+let canvas: Promise<CanvasModule> | undefined;
 
-// Give a running tab download a chance to finish, but never let a stalled
-// speculative request hold the map until the shell's readiness timeout.
-async function canvasForVisit(load: () => Promise<CanvasModule>): Promise<CanvasModule> {
-  if (!intentCanvas) return load();
+function startCanvas(load: () => Promise<CanvasModule>) {
+  const request = load();
+  canvas = request;
+  void request.catch(() => {
+    if (canvas === request) canvas = undefined;
+  });
+  return request;
+}
+
+// A tab warmup or a previous visit may still be downloading the canvas.
+// Only a new visit can replace a stalled request. Never retry on a timer alone.
+export async function loadRouteCanvas(load: () => Promise<CanvasModule>): Promise<CanvasModule> {
+  const pending = canvas;
+  if (!pending) return startCanvas(load);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const stalled = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, 2_000);
   });
   try {
-    return (await Promise.race([intentCanvas.catch(() => undefined), stalled])) ?? load();
+    const ready = await Promise.race([pending.catch(() => undefined), stalled]);
+    if (ready) return ready;
+    if (canvas === pending) canvas = undefined;
+    return canvas ?? startCanvas(load);
   } finally {
     clearTimeout(timer);
   }
-}
-
-export function loadRouteCanvas(load: () => Promise<CanvasModule>) {
-  return routeCanvas ??= canvasForVisit(load).catch((error) => {
-    routeCanvas = undefined;
-    throw error;
-  });
 }
 
 function warmMapCanvasModule(): void {
@@ -192,7 +197,7 @@ function warmMapCanvasModule(): void {
       // rather than competing with source-page hydration.
       globalThis.setTimeout(callback, 2_000);
     },
-    load: () => routeCanvas ?? (intentCanvas = import("@/components/PubMapCanvas")),
+    load: () => canvas ?? startCanvas(() => import("@/components/PubMapCanvas")),
     state: mapCanvasWarmState,
   });
 }
