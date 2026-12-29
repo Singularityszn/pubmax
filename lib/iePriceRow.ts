@@ -89,13 +89,14 @@ function packagedServing(row: Record<string, unknown>) {
   };
   const draught = /\b(?:draughts?|drafts?|taps?|casks?|kegs?)\b/i;
   const own = container(item);
-  if (own && draught.test(item)) return "mixed";
-  if (own) return item;
-  if (isPintServingField(item)) return null;
-  // A package such as Long Neck or Stubby is not an unsized draught product.
-  if (!absentSize(item) && !isPrintedPintSize(item)) return item;
   const group = container(section);
-  if (!group || !draught.test(section)) return group;
+  if (own && !draught.test(item)) return item;
+  // Keep specific containers, such as Long Neck, ahead of generic headings.
+  if (!own && !absentSize(item) && !isPrintedPintSize(item)) return item;
+  // A pint is a volume. It cannot turn a bottled section into tap beer.
+  if (group && !draught.test(section)) return group;
+  if (own) return "mixed";
+  if (!group || (isPintServingField(item) && !isPrintedPintSize(item))) return null;
   // In a mixed section, use the item's printed dispense method. A null
   // original means the source had no such evidence, even if the stored
   // serving has a generic tap descriptor or a default pint.

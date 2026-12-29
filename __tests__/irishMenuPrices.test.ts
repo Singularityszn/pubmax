@@ -523,17 +523,11 @@ it("does not read the zeroes in a beer name as a group price", () => {
   expect(currentBaseListedPint([listed!])).toBeNull();
 });
 
-it("keeps time limits and group prices out of a single Irish pint", () => {
-  for (const sourceSection of [
-    "During live matches", "While the match is on", "Match nights", "Live games", "Kick-off to final whistle",
-    "2 pints for €8", "Three pints for 12", "6 bottles for €23", "Two cocktails for one",
-    "2 x Guinness €8", "Buy two get one free", "Happy hour 17-19", "2 pints €8",
-  ]) {
-    const offer = { ...sourcePint, sourceSection, priceEur: 8 };
-    expect(iePriceRow(offer), sourceSection).toBeNull();
-    expectNoOrdinaryOffer([offer]);
-  }
-});
+it.each(["5 p.m. onwards", "5 P. M.", "11.30 a.m.", "17h00 onwards", "5pm to close", "17:00", "after work"])(
+  "keeps the timed Guinness price %s out of the ordinary menu", (when) => {
+    expectNoOrdinaryOffer([{ ...sourcePint, drinkLabel: `Guinness (${when})`, priceEur: 6 }]);
+  },
+);
 
 it.each([
   { sourceSection: "6X PINTS" }, { drinkLabel: "Guinness 6X pints" }, { sourceSection: "With a valid room key" },
@@ -553,8 +547,11 @@ it.each([
   expectNoOrdinaryOffer([source]);
 });
 
-it("holds ticketed and multiplied prices before they reach a single Irish pint", () => {
+it("keeps access, time and multiple-item restrictions out of ordinary pints", () => {
   for (const sourceSection of [
+    "During live matches", "While the match is on", "Match nights", "Live games", "Kick-off to final whistle",
+    "2 pints for €8", "Three pints for 12", "6 bottles for €23", "Two cocktails for one",
+    "2 x Guinness €8", "Buy two get one free", "Happy hour 17-19", "2 pints €8",
     "With valid event ticket", "Ticket holders", "Show your wristband", "On presentation of a valid pass",
     "Pint × 2 €8", "Pintx2", "Guinness x 2", "Pints x two", "Drinks ×3", "2 × drinks", "Pints for two",
   ]) {

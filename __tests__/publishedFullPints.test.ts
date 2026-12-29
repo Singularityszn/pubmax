@@ -197,6 +197,27 @@ it("keeps the rating references for copies of the same receipt", () => {
   }
 });
 
+it("treats a pint as volume and keeps packaged Irish beer off the pin", () => {
+  const row = {
+    venueId: "venue-ie-w237752111", host: "bridgest.ie", sourceUrl: "https://bridgest.ie/drinks.html",
+    observedAt: "2026-12-25", category: "beer", drinkLabel: "Guinness", servingSize: "Pint",
+  };
+  for (const priceEur of [1.95, 6.9]) {
+    for (const unit of ["Pint", "568 ml", "568ml", "1 pt", "PT", "1 pint"]) {
+      const draught = iePriceRow({ ...row, priceEur, sourceSection: "Draught", package: unit })!;
+      expect(currentBaseListedPint([draught])?.priceGbp, unit).toBe(priceEur);
+      for (const sourceSection of ["BOTTLES", "Bottled Beer & Cider", "Cans", "Packaged", "Bottles & Cans"]) {
+        const bottle = iePriceRow({ ...row, priceEur, sourceSection, package: unit })!;
+        expect(currentBaseListedPint([bottle]), [priceEur, unit, sourceSection].join("/")).toBeNull();
+        expect(localMenuPint(row.venueId, [bottle], { id: "guinness", label: "Guinness" })).toBeNull();
+        expect(bottle.servingSize).toMatch(/bottle|can/i);
+        expect(bottle.assumedPint).toBeUndefined();
+        expect(basePubMenu(row.venueId, [bottle])[0]?.priceGbp).toBe(priceEur);
+      }
+    }
+  }
+});
+
 it("lists unqualified packaged drinks under Alco-Pops but checks a restricted heading", () => {
   const source = {
     venueId: "venue-ie-w283771391", host: "bleedinghorse.ie", sourceUrl: "https://bleedinghorse.ie/drinks-menu/",
