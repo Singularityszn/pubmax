@@ -33,6 +33,14 @@ function beerKey({ name, servingSize }: Pick<BeerLine, "name" | "servingSize">):
   return `${name.trim().toLowerCase().replace(/\s+/g, " ")}\0${pint ? "pint" : serving}`;
 }
 
+/** Keep historical votes under their original menu and serving identifiers. */
+export type IrishPintRatings = {
+  /** An absent value uses the current serving. Null preserves an unsized rating. */
+  pintRatingSize?: string | null;
+  /** Older listed copies of a single receipt can have their own ratings. */
+  pintRatingCopies?: Pick<Drink, "id" | "name">[];
+};
+
 /** Read only the unit that surrounds a full pint name. Keep the printed label for ratings. */
 export function irishPintName(label: string) {
   const name = label.trim().replace(/^(?:pt\.?|pint(?: of)?)\s+/i, "")

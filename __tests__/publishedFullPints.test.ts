@@ -197,6 +197,18 @@ it("keeps the rating references for copies of the same receipt", () => {
   }
 });
 
+it("lists unqualified packaged drinks under Alco-Pops but checks a restricted heading", () => {
+  const source = {
+    venueId: "venue-ie-w283771391", host: "bleedinghorse.ie", sourceUrl: "https://bleedinghorse.ie/drinks-menu/",
+    observedAt: "2026-12-29", category: "other", drinkLabel: "WKD", servingSize: "330ml", priceEur: 6.5,
+  };
+  const plain = iePriceRow({ ...source, sourceSection: "Alco-Pops" })!;
+  expect(plain).not.toBeNull();
+  expect(basePubMenu(source.venueId, [plain])[0]?.name).toBe("WKD");
+  expect(currentBaseListedPint([plain])).toBeNull();
+  expect(iePriceRow({ ...source, sourceSection: "Alco-Pops with any main" })).toBeNull();
+});
+
 it("never promotes a conditional €1.95 Irish menu amount as a cheap pint", () => {
   const row = {
     venueId: "venue-ie-w237752111", host: "bridgest.ie", sourceUrl: "https://bridgest.ie/drinks.html",

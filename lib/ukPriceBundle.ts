@@ -31,7 +31,7 @@ import {
   hasValidOperatorDetails,
   isValidBundleDrinkSubtypeForRow,
 } from "@/lib/bundleDrinkFields";
-import { irishBeerPintKey } from "@/lib/newestBeerPrice";
+import { irishBeerPintKey, type IrishPintRatings } from "@/lib/newestBeerPrice";
 import {
   type EstimatedPriceInput, type ListedPriceInput,
   type PriceStanding, type PriceStandingDecision,
@@ -64,7 +64,7 @@ const UK_PRICE_BUNDLE_LANES = [
 ] as const;
 export type UkPriceBundleLane = (typeof UK_PRICE_BUNDLE_LANES)[number];
 
-export type UkPriceBundleRow = {
+export type UkPriceBundleRow = IrishPintRatings & {
   /** The venue this price is about: a curated venue id or a `venue-uk-` id. */
   venueId: string;
   /** The pub's own name as its lane stated it, for a report a human reads. */
@@ -90,9 +90,6 @@ export type UkPriceBundleRow = {
   abv?: number;
   servingSize?: string;
   assumedPint?: true; // A pint by default, with no measure printed on the menu.
-  pintRatingSize?: string | null; // An Irish pint can keep its original rating. Null means an unsized rating.
-  /** Other published identities folded into a single Irish serving. */
-  pintRatingCopies?: { id: string; name: string }[];
   priceColumn?: number;
   /** Display-only listings do not supply price comparisons or estimates. */
   menuOnly?: true;
