@@ -17,6 +17,9 @@
 }
 
 .mapRecoveryPanel > strong { display: block; }
+/* While the page shows the opening prices it drew itself (public/theme-init.js),
+   the panel does not say that there are none. It keeps its title and actions. */
+html[data-map-preview="on"]:not([data-map-preview-discs="off"]) .mapRecoveryPanel [data-no-prices] { display: none; }
 .mapStage:has(.mapRecoveryPanel) .mapLoading :is(.mapLoadingCopy, .mapLoadingProgress) { visibility: hidden; }
 .mapRecoveryRows { display: grid; gap: 8px; }
 .mapRecoveryActions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -44,4 +47,5 @@
     overflow-y: hidden;
   }
   .mapRecoveryPanel .mapRecoveryRows { align-content: start; min-height: 0; overflow-y: auto; }
+  html[data-map-preview="on"]:not([data-map-preview-discs="off"]) .mapRecoveryPanel:has([data-no-prices]) { height: auto; }
 }
