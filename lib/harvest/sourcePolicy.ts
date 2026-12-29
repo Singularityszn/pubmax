@@ -166,6 +166,28 @@ function stonegateMenuUrl(url: URL): boolean {
   return route.test(path) || STONEGATE_PRICE_OFFERS.has(special?.[1] ?? "");
 }
 
+/** Only descend one level from a Stonegate index. Its entries cannot authorise a menu read. */
+export function isHarvestableStonegateSitemap(
+  url: string, index: string, locations: readonly string[],
+): boolean {
+  if (!isHarvestableChainMenuUrl(index, "stonegate-menu-prices")) return false;
+  const { origin } = new URL(index);
+  const prefix = origin + "/sitemaps/";
+  if (index !== origin + "/sitemap.xml" || !url.startsWith(prefix) || !locations.includes(url)) return false;
+
+  const file = url.slice(prefix.length);
+  switch (origin) {
+    case "https://www.beatone.co.uk":
+      return file === "brand.xml" || /^venue-bao-[a-f0-9]{27}\.xml$/.test(file);
+    case "https://www.heritagepubs.co.uk":
+    case "https://www.socialpubandkitchen.co.uk":
+    case "https://www.tankandpaddle.co.uk":
+      return file === "brand.xml" || /^venue-sg-venue-\d{3,4}\.xml$/.test(file);
+    default:
+      return false;
+  }
+}
+
 function stonegateBranch(value: string, host: string): string | undefined {
   if (!isHarvestableChainMenuUrl(value, "stonegate-menu-prices")) return;
   const url = new URL(value);

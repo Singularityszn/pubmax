@@ -130,6 +130,14 @@ describe("borough price evidence", () => {
     expect(boroughPubRowData(pub).price).toEqual({ label: "£3.00", variant: "current", band });
   });
 
+  it("shares the indexed pint even when older price rows do not name its publisher", () => {
+    const pub = { ...dataset.venues[0]!, bundlePint: true as const, prices: [],
+      cheapestPint: "Listed bitter", measure: "pint", priceSource: "Pintchecker", priceObservedAt: "2026-01-12" };
+    expect(boroughPubRowData(pub, 0).share).toMatchObject({ drinkLabel: "Listed bitter", priceGbp: 3.5 });
+    expect(boroughPubRowData({ ...pub, priceSource: undefined }, 0).share).toBeFalsy();
+    expect(boroughPubRowData({ ...pub, priceObservedAt: undefined }, 0).share).toBeFalsy();
+  });
+
   it("renders a cocktail anchor without a pint band", async () => {
     dataset.venues = [{ ...dataset.venues[0]!, kind: "bar", anchorLabel: "Cocktail", cheapestPrice: 12, cheapestPint: "Cocktail" }];
     const document = new JSDOM(renderToStaticMarkup(await BoroughPage({ params: Promise.resolve({ slug: "westminster" }) }))).window.document;
@@ -144,6 +152,7 @@ describe("borough price evidence", () => {
     const row = document.querySelector(".boroughPubRows > li")!;
     expect(row.textContent).toContain("£3.50");
     expect(row.textContent).toContain("Selected lager · Pint");
+    expect(row.querySelector("button")?.getAttribute("aria-label")).toBe("Send to mates: The Selected Arms");
     expect(row.querySelector('a[target="_blank"]')).toBeNull();
     expect(row.querySelector("time")).toBeNull();
     expect(row.textContent).not.toContain("Equal-price cider");
@@ -181,6 +190,7 @@ describe("borough price evidence", () => {
     const document = new JSDOM(renderToStaticMarkup(await BoroughPage({ params: Promise.resolve({ slug: "westminster" }) }))).window.document;
     const rows = Array.from(document.querySelectorAll(".boroughPubRows > li"));
     expect(rows.map((row) => row.querySelector(".rowListTitleLink")?.textContent)).toEqual(["The Selected Arms", "Half Arms", "Unknown Arms"]);
+    expect(rows.map(row => Boolean(row.querySelector(".sharePintButton")))).toEqual([true, false, false]);
     const unknown = rows[2]!;
     expect(unknown.textContent).toContain("£2.00");
     expect(unknown.textContent).not.toContain("Serving not recorded");

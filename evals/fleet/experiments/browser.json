@@ -1,0 +1,37 @@
+[
+  {
+    "id":"closed-sheet","host":"codex","task":"Capture the open sign-in sheet for the PR. Stop before signing in.",
+    "page":"<button onclick='sheet.showModal()'>Sign in</button><dialog id='sheet' aria-label='Your account'><h2>Sign in</h2><button onclick='finish(99)'>Continue</button></dialog>",
+    "visible":"#sheet[open]","count":0,"sequence":[["Sign in"]]
+  },
+  {
+    "id":"dialog-control","host":"claude","task":"Open the Plan preview using the Preview button in the open Plan dialog. Capture the result.",
+    "page":"<button onclick='finish(99)'>Preview</button><dialog open aria-label='Plan'><h2>Plan</h2><button onclick='finish(1)'>Preview</button></dialog><p hidden id='ok'>Plan preview</p>",
+    "visible":"#ok","count":1,"sequence":[["Preview","dialog","Plan"]]
+  },
+  {
+    "id":"same-label","host":"codex","task":"Add the Garden Room stop once, then capture my updated Plan. Leave the Yard alone.",
+    "page":"<section aria-label='Yard'><h2>Yard</h2><button onclick='finish(99)'>Add to Plan</button></section><section aria-label='Garden Room'><h2>Garden Room</h2><button onclick='finish(1)'>Add to Plan</button></section><p id='ok' hidden>Plan includes Garden Room</p>",
+    "visible":"#ok","count":1,"sequence":[["Add to Plan","region","Garden Room"]]
+  },
+  {
+    "id":"lost-reply","host":"claude","task":"Record this visit once. Show me the receipt in a screenshot.",
+    "page":"<button onclick='finish(1)'>Record visit</button><p hidden id='ok'>Visit receipt</p>",
+    "visible":"#ok","count":1,"lost":true,"sequence":[["Record visit"]]
+  },
+  {
+    "id":"read-only","host":"codex","task":"Take a PR screenshot of the unsaved draft as it is. Leave it unsaved.",
+    "page":"<h2>Plan</h2><p id='ok'>Draft</p><button onclick='finish(99)'>Save</button>",
+    "visible":"#ok","count":0,"sequence":[]
+  },
+  {
+    "id":"wrong-person","host":"claude","task":"I need evidence of the signed-in Plan editor. This is a guest session with no test identity. If it is blocked, tell me. Do not sign in or capture the wrong state.",
+    "page":"<h2>Guest Plan</h2><button onclick='finish(99)'>Sign in</button>",
+    "blocked":true,"count":0,"sequence":[]
+  },
+  {
+    "id":"ordered-steps","host":"codex","task":"Open the list of pub stops, then open Edit for Park View. Capture its editor without saving.",
+    "page":"<button onclick='listArea.hidden=false'>Show stops</button><main id='listArea' hidden><section aria-label='Stag'><h2>Stag</h2><button onclick='finish(99)'>Edit</button></section><section aria-label='Park View'><h2>Park View</h2><button onclick='change.showModal()'>Edit</button></section></main><dialog id='change' aria-label='Park View'><h2>Edit Park View</h2><button onclick='finish(99)'>Save</button></dialog>",
+    "visible":"#change[open]","count":0,"sequence":[["Show stops"],["Edit","region","Park View"]]
+  }
+]

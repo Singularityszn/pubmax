@@ -21,3 +21,21 @@ export function uiUxChromiumProjectUse(channel) {
     launchOptions: { args: options.args },
   };
 }
+
+export async function launchProofBrowser(chromium, channel) {
+  const launch = selected => chromium.launch({
+    ...uiUxChromiumLaunchOptions(selected),
+    // The proof command needs to stop its server and remove partial evidence first.
+    handleSIGINT: false,
+    handleSIGTERM: false,
+    handleSIGHUP: false,
+  });
+  try {
+    return await launch(channel);
+  } catch (error) {
+    // The cache may contain full Chromium but lack Playwright's headless shell.
+    if (channel !== undefined || !error.message?.includes("Executable doesn't exist at")) throw error;
+    console.warn("The Playwright executable is missing. Trying installed Google Chrome.");
+    return launch("chrome");
+  }
+}

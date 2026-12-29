@@ -202,20 +202,19 @@ async function readActionRows(id: string) {
   return admin.from(ACTIONS).select("id,type,stop_position,ending,created_at,route_revision,venue_id").eq("plan_id", id).order("created_at");
 }
 
+const PLAN_ROW_COLUMNS = "id,title,start_time,created_at,status,route_revision,night_context,ending,anchor_venue_id,anchor_source,plan_outcome,route_ready_at,social_owner_account_id,owner_user_id";
+
+/** The legacy Plan row. One GET reads it once: the state read and the existence check ask for the same row. */
+function legacyPlanRow(id: string) {
+  return oncePerPlanRequest(`legacy-plan-row:${id}`, async () => requireSupabaseAdmin().from(PLANS).select(PLAN_ROW_COLUMNS)
+    .eq("id", id).is("social_owner_account_id", null).maybeSingle());
+}
+
 async function readSupabasePlanState(
   id: string,
   socialOwnerAccountId: string | null,
-): Promise<PlanState | null> {
+): Promise<{ state: PlanState; ownerUserId: unknown } | null> {
   const admin = requireSupabaseAdmin();
-  let planQuery = admin.from(PLANS)
-    .select("id,title,start_time,created_at,status,route_revision,night_context,ending,anchor_venue_id,anchor_source,plan_outcome,route_ready_at,social_owner_account_id")
-    .eq("id", id);
-  planQuery = socialOwnerAccountId === null
-    ? planQuery.is("social_owner_account_id", null)
-    : planQuery.eq("social_owner_account_id", socialOwnerAccountId);
-  const { data: planRow, error } = await planQuery.maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!planRow) return null;
   const readStops = async () => {
     const result = await admin.from(STOPS)
       .select("venue_id,venue_name,position,selected_drink_price_evidence")
@@ -224,21 +223,25 @@ async function readSupabasePlanState(
     return admin.from(STOPS).select("venue_id,venue_name,position")
       .eq("plan_id", id).order("position");
   };
+  const row = socialOwnerAccountId === null ? legacyPlanRow(id)
+    : admin.from(PLANS).select(PLAN_ROW_COLUMNS).eq("id", id).eq("social_owner_account_id", socialOwnerAccountId).maybeSingle();
+  // The stops, crew and actions do not wait for the Plan row. A missing or failed row answers before they are used.
+  const beside = Promise.all([readStops(), readCrewRows(id), readActionRows(id)]);
+  beside.catch(() => undefined);
+  const { data: planRow, error } = await row;
+  if (error) throw new Error(error.message);
+  if (!planRow) return null;
   const [
     { data: stopRows, error: stopsError },
     { data: memberRows, error: membersError },
     { data: actionRows, error: actionsError },
-  ] = await Promise.all([
-    readStops(),
-    readCrewRows(id),
-    readActionRows(id),
-  ]);
+  ] = await beside;
   if (stopsError || membersError || actionsError) {
     throw new Error(stopsError?.message ?? membersError?.message ?? actionsError?.message);
   }
   const rawContext = (planRow as Record<string, unknown>).night_context;
   const context = storedNightContext(rawContext);
-  return {
+  return { ownerUserId: planRow.owner_user_id, state: {
     plan: planWithStoredDetails(planFromRow(planRow as Record<string, unknown>), rawContext),
     stops: await revalidatePlanStops((stopRows ?? []).map((row) => stopFromRow(row as Record<string, unknown>)), context),
     crew: socialOwnerAccountId === null
@@ -255,7 +258,7 @@ async function readSupabasePlanState(
       ...("venue_id" in row && typeof row.venue_id === "string" ? { venueId: row.venue_id } : {}),
     })),
     ending: (planRow as Record<string, unknown>).ending as CrawlEnding | null ?? null,
-  };
+  } };
 }
 
 export const supabasePlanStore: PlanStore = {
@@ -310,8 +313,8 @@ export const supabasePlanStore: PlanStore = {
   async read(id) {
     if (!isPlanId(id)) return { status: "absent" };
     try {
-      const state = await readSupabasePlanState(id, null);
-      return state ? await unexpiredPlanRead(state) : { status: "absent" };
+      const read = await readSupabasePlanState(id, null);
+      return read ? await unexpiredPlanRead(read.state, read.ownerUserId) : { status: "absent" };
     } catch (error) {
       console.error("[plans] read failed:", error instanceof Error ? error.message : error);
       return { status: "unavailable" };
@@ -941,10 +944,7 @@ export type PlanStateLookupResult = { ok: true; plan: PlanState | null } | { ok:
 export function supabaseLegacyPlanExists(id: string): Promise<{ ok: true; exists: boolean; expired?: true } | { ok: false; error: "error" }> {
   return oncePerPlanRequest(`legacy-plan:${id}`, async () => {
     try {
-      const { data, error } = await requireSupabaseAdmin().from(PLANS).select(PLAN_LIFE_COLUMNS)
-        .eq("id", id)
-        .is("social_owner_account_id", null)
-        .maybeSingle();
+      const { data, error } = await legacyPlanRow(id);
       return error ? { ok: false, error: "error" } : planRowExpired(data) ? { ok: true, exists: false, expired: true } : { ok: true, exists: Boolean(data) };
     } catch {
       return { ok: false, error: "error" };
@@ -1176,10 +1176,7 @@ export async function socialBoundPlanStateResult(
   }
   if (!isSupabaseConfigured()) return { ok: false, error: "error" };
   try {
-    return {
-      ok: true,
-      plan: await readSupabasePlanState(id, expectedOwnerAccountId),
-    };
+    return { ok: true, plan: (await readSupabasePlanState(id, expectedOwnerAccountId))?.state ?? null };
   } catch {
     return { ok: false, error: "error" };
   }

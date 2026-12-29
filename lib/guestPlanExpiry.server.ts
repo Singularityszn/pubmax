@@ -47,10 +47,12 @@ export async function hasNoOwner(planId: string): Promise<boolean> {
   return !data?.owner_user_id;
 }
 
-/** The state read of a Plan. The owner is read only once the Plan's time has passed. */
+/** The state read of a Plan. A caller that read the Plan row passes its owner. Otherwise the owner is read once the Plan's time has passed. */
 export async function unexpiredPlanRead(
   state: PlanState,
+  ownerUserId?: unknown,
   now = Date.now(),
 ): Promise<{ status: "found"; state: PlanState } | { status: "expired" }> {
-  return pastLife(state.plan, now) && await hasNoOwner(state.plan.id) ? { status: "expired" } : { status: "found", state };
+  if (!pastLife(state.plan, now)) return { status: "found", state };
+  return (ownerUserId === undefined ? await hasNoOwner(state.plan.id) : !ownerUserId) ? { status: "expired" } : { status: "found", state };
 }

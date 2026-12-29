@@ -44,7 +44,7 @@ logged. **Plan** is a night out with stops. **Pal** is the Pub Pal assistant.
    `supabase/AGENTS.md`.
 3. **Killing by pattern.** Never `pkill` or `killall`. Stop only a PID you started. Use a private port.
 4. **Sharing `.next`.** A concurrent `next dev` and `next build` corrupt `.next`. For production QA, build and
-   serve with `NEXT_DIST_DIR=.next-prod`.
+   serve with the same private `NEXT_DIST_DIR`, such as `.next-prod`.
 5. **Fetching around the fence.** No script or route fetches a harvested URL without `sourcePolicy`.
 
 ## Hit every surface
@@ -61,6 +61,13 @@ of these applied:
 
 ## Dev
 
+- Read a local skill with `npm run --silent agent:skill -- <name>`. Use the exact name.
+  Check `.agents/skills` in the project first. Shared skills such as `asd-ste100` and `code-review`
+  live under `~/.agents/skills`. Use the host catalog only if both lack the skill.
+- In zsh, quote literal paths and URLs. Use `find` for optional files. An unmatched wildcard stops the whole command.
+  Save the exit code in `rc`. Assigning to `path` changes `PATH`, and `status` is read-only.
+- Read the current file before editing it. Use `&&` when a later command needs an earlier step to succeed.
+
 - When you resume an interrupted task, check the latest request, your local changes, current `origin/main`
   and any linked PR before installing packages or starting a build. Confirm which requirements the code
   already meets. A merged PR can cover only part of the task. Continue the remaining work, including any
@@ -72,12 +79,19 @@ of these applied:
   Never share `node_modules` between worktrees.
 - `npm run dev` runs with no secrets: in-memory stores and grounded structured-only heritage answers.
   `.env.local` adds Supabase and model keys. See `.env.example`.
-- To drive the app in a browser and take evidence, follow `e2e/AGENTS.md`.
+- Consult `.agents/skills/verify-pubmax/SKILL.md` before answering a question about the project's browser or proof conventions.
+  This includes where to put a temporary browser script and how to build and serve a capture, even when you know the answer.
+  Use the same guide for browser interactions, captures and evidence. Follow `e2e/AGENTS.md` to drive the app.
+  If the immediate task is to run a module, resolve an import or find matching tests, solve that setup step without the guide.
+  Node resolves imports from the script's directory. Run temporary scripts from the checkout's ignored `artifacts/` folder.
 - Do not commit `next-env.d.ts` or tooling churn. A build or `validate-data` restamps
   `public/data`. Unless your change rebuilds data on purpose, run `git restore public/data` before you stage.
 - Change `allowScripts` only with its reason in `scripts/ci/install-script-allowlist.mjs`.
 
 ## Verifying
+
+- To reproduce PR scope checks, run `node scripts/check_review_scope.mjs --base <base> --head <head> --ci-commits --target <target-ref>`.
+  Use the event revisions and fetched target branch. A net diff can hide an earlier CI repair.
 
 - For changes that add or edit venue, price or other harvested data, require four checks: independent location evidence for each venue match (never name or domain alone); drink and serving evidence for each price (a half, bottle, add-on or non-pint serving never supplies a pint price); identical output from two rebuilds of the same source; and a browser sample that reads the generated output as a visitor sees it. Source permission and age handling stay with their existing owners.
 - Before you push, run `npm run verify:no-mistakes:changed`: the lint, typecheck and tests that your change reaches.
@@ -137,7 +151,8 @@ of these applied:
 - An area `AGENTS.md` holds only traps that the code cannot show, in under 4 KB. No incident stories, dates
   or PR numbers. The PR is the history. Long rules live in `docs/rules/`. Read one only for the rule you change.
 - When a decision changes, rewrite or delete the old text. Do not append.
-- Talk to the captain in Simplified Technical English. Follow `.agents/skills/ste/SKILL.md`.
+- Talk to the captain in Simplified Technical English. Use the shared `asd-ste100` skill for technical writing.
+  The project `ste` checker requires an explicit request.
 
 ## Rule and Enforcement Table
 

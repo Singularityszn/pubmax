@@ -36,7 +36,7 @@ describe("Wetherspoons directory dataset", () => {
     }>(GEOJSON_PATHS[0]);
 
     expect(geo.type).toBe("FeatureCollection");
-    expect(geo.features).toHaveLength(826);
+    expect(geo.features).toHaveLength(828);
 
     let outsideUk = 0;
     for (const feature of geo.features) {
