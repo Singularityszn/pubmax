@@ -326,9 +326,9 @@ export function warmMapFirstPaint(load: () => Promise<unknown>): void {
 export function warmCityMapFirstPaint(cityId: string, load: () => Promise<unknown>): void {
   void cityId;
   // An intent import can finish before the URL changes. Once the map mounts,
-  // start its worker and price font while the rest of PubMap downloads.
+  // fetch the worker script and price font while the rest of PubMap downloads.
   if (warmedCanvas && typeof window !== "undefined" && shouldWarmMapIntent(window.navigator)) {
-    warmedCanvas.startMapWorkersOnMapRoute();
+    warmedCanvas.warmMapWorkerScript();
     warmedCanvas.warmMapEngine();
   }
   warmMapFirstPaint(load);
