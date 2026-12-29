@@ -232,14 +232,14 @@ it("binds ordinary measures and unlabelled port columns to their earlier menu", 
   expect(authoritativeBundleRows(parseUkPriceBundleRows([mixed]))).toHaveLength(1);
 });
 
-it("shows the Clapham taps and Lant Street wine measures without adding another beer pint", () => {
+it("keeps all 31 Lant Street wine list prices and compares only the 12 Clapham beer pints", () => {
   const coach = "venue-e7wfn7";
   const gladstone = "venue-xdrh5t";
   const menu = editions([coach, gladstone], ["2026-12-29T09:47:45.114Z", "2026-12-29T04:13:29.561Z"]);
-  expect(menu).toHaveLength(72);
+  expect(menu).toHaveLength(74);
   const rows = parseUkPriceBundleRows(packUkPriceBundleRows(menu));
   const drinks = venueDisplayMenuUpdates(rows);
-  expect(drinks).toHaveLength(72);
+  expect(drinks).toHaveLength(74);
   expect(drinks.filter((drink) => drink.venueKey === coach)).toHaveLength(43);
   const pints = authoritativeBundleRows(rows).filter(listedBeerPintRow);
   expect(pints).toHaveLength(12);
@@ -265,7 +265,9 @@ it("shows the Clapham taps and Lant Street wine measures without adding another 
     expect(drinks).toContainEqual(expect.objectContaining({ venueKey, drinkName, servingSize, priceGbp, category }));
   }
   for (const label of ["Sangiovese Allegri", "Le Pionnier Blanc"]) {
-    expect(rows.some((row) => row.drinkLabel === label && row.servingSize === "175ml")).toBe(false);
+    // The operator list replaces the two older directory glasses for this category.
+    const glasses = rows.filter((row) => row.venueId === gladstone && row.drinkLabel === label && row.servingSize === "175ml");
+    expect(glasses).toMatchObject([{ priceGbp: 7.25, publisher: "thegladpub.co.uk", category: "wine" }]);
   }
   expect(venueMenuNote(coach)).toContain("assumed");
   expect(venueMenuNote(gladstone)).toContain("125ml");
