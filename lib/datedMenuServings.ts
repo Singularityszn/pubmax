@@ -159,4 +159,84 @@ export const datedMenuServings: readonly [string, DatedMenu][] = [
       ["alcohol-free", "Pint", "Heineken 0.0"],
     ],
   }],
+  ["https://ytalbot.com/wp-content/uploads/2026/08/Wine-and-drinks-Aug-2026.pdf", {
+    venue: "venue-uk-w979332633", observedAt: "2026-12-29T06:48:17.689Z",
+    measures: [
+      ...pours("wine", "175ml", [
+        "Ladera Verde Sauvignon Blanc", "Ladera Verde Merlot", "La Cabane Reserve Marsanne Viognier",
+        "Lautarul Pinot Noir", "Preciso Pinot Grigio", "Côtes du Rhône, Vieilles Vignes",
+        "Eagle Creek Zinfandel Rosé", "Le Sautarel Rosé",
+      ]),
+      ...pours("wine", "250ml", [
+        "Ladera Verde Sauvignon Blanc", "Ladera Verde Merlot", "La Cabane Reserve Marsanne Viognier",
+        "Lautarul Pinot Noir", "Preciso Pinot Grigio", "Côtes du Rhône, Vieilles Vignes",
+        "Eagle Creek Zinfandel Rosé", "Le Sautarel Rosé",
+      ]),
+      ...pours("wine", "125ml", [
+        "La Cabane Reserve Marsanne Viognier", "Lautarul Pinot Noir", "Preciso Pinot Grigio",
+        "Côtes du Rhône, Vieilles Vignes", "Eagle Creek Zinfandel Rosé", "Le Sautarel Rosé",
+        "COTEAUX DU LAYON, SAINT-AUBIN",
+      ]),
+      ...pours("wine", "50ml", [
+        "Tanners late Bottled Vintage Port", "Triana Pedro Ximénez, Jerez",
+        "Tio Pepe Fino Palomino Sherry",
+      ]),
+      ...pours("other", "Not stated", [
+        "cointreau", "martell cognac", "remy martin",
+      ]),
+      ...pours("soft-drink", "Not stated", [
+        "cawston press Elderflower", "britvic Orange Juice", "j2o",
+      ]),
+      ...pours("rum", "Not stated", [
+        "captain morgan dark", "dark skies",
+      ]),
+      ["other", "Pint", "Aspall"],
+      ...pours("beer", "Pint", [
+        "Alpacalypse", "Carling", "Guest ales", "Pravha", "Worthington", "MADRI",
+      ]),
+      ...pours("whisky", "Not stated", [
+        "penderyn madeira finish", "tomatin 12 yr old",
+      ]),
+    ],
+  }],
+  ["https://gwestyllewgwyn.uk/wp-content/uploads/2026/07/BAR-412-Llew-Gwyn-105x297-4pp-V4-15.07.26.pdf", {
+    venue: "venue-uk-w601313370", observedAt: "2026-12-29T06:48:30.907Z",
+    measures: [
+      ...pours("gin", "25ml", [
+        "Gordons Gin", "Gordons Pink Gin", "Bombay Sapphire", "Aber Falls Marmalade Gin",
+        "Aber Falls Rhubarb & Ginger Gin", "Hendricks Gin", "Whitley Neill Raspberry",
+      ]),
+      ...pours("wine", "50ml", [
+        "Cockburns Ruby Port", "Harveys Bristol Cream",
+      ]),
+      ["vodka", "25ml", "Smirnoff Vodka"],
+      ...pours("rum", "25ml", [
+        "Captain Morgan Spiced Rum", "Bacardi", "Barti Spiced Rum", "The Kraken",
+      ]),
+      ...pours("whisky", "25ml", [
+        "Jack Daniels", "Aber Falls Whiskey", "The Famous Grouse", "Bells", "Jamesons", "Glenfiddich",
+        "Penderyn", "Whyte Mackay",
+      ]),
+      ["soft-drink", "Carton", "Juice"],
+      ...pours("wine", "175ml", [
+        "Oyster Catcher Merlot", "Finca Del Alta Malbec", "Barramundi Shiraz", "Wildwood Zinfandel Rosé",
+        "Oyster Catcher Sauvignon Blanc", "Il Caggio Pinot Grigio Rosé", "Il Caggio Pinot Grigio White",
+        "Barramundi Chardonnay", "Seven Degrees Marlborough Sauvignon Blanc",
+      ]),
+      ...pours("wine", "250ml", [
+        "Oyster Catcher Merlot", "Finca Del Alta Malbec", "Barramundi Shiraz", "Wildwood Zinfandel Rosé",
+        "Oyster Catcher Sauvignon Blanc", "Il Caggio Pinot Grigio Rosé", "Il Caggio Pinot Grigio White",
+        "Barramundi Chardonnay", "Seven Degrees Marlborough Sauvignon Blanc",
+      ]),
+      ...pours("wine", "125ml", [
+        "Finca Del Alta Malbec", "Barramundi Shiraz", "Wildwood Zinfandel Rosé",
+        "Oyster Catcher Sauvignon Blanc", "Il Caggio Pinot Grigio Rosé", "Barramundi Chardonnay",
+        "Seven Degrees Marlborough Sauvignon Blanc",
+      ]),
+      ["alcohol-free", "20cl", "Mini Murviedro Sparkling 0%"],
+      ...pours("beer", "Pint (assumed)", [
+        "Foster’s", "Cruzcampo", "Neck Oil", "John Smith’s", "Cask Ale",
+      ]),
+    ],
+  }],
 ];

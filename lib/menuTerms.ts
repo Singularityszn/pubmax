@@ -433,6 +433,8 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  ["venue-uk-w979332633", "Y Talbot’s August 2026 menu gives glasses in ml. Some other wine prices have no size. Check the serving at the bar."],
+  ["venue-uk-w601313370", "The White Lion in Cerrigydrudion lists mixers separately. The July 2026 menu omits sizes for draught and alcohol-free beers and ciders."],
   ["venue-uk-w169291627", "Ye Three Lords’ January 2026 menu says prices can rise on event nights. Guest taps change. The 30% takeaway discount is for single cans."],
   ["venue-uk-w174015901", "Old Red Lion’s September 2026 menu includes rotating cask beers. Ask which beers and cider flavours are available."],
   ["venue-uk-w286088040", "The Queen Elizabeth lists glass and pint measures for soft drinks. Check which size the single Sprite and Fanta price covers."],
