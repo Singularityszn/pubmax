@@ -15,7 +15,6 @@
 
 import {
   useCallback,
-  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -29,6 +28,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { Session, User } from "@supabase/supabase-js";
 
 import AuthAccountBannedNotice from "@/components/auth/AuthAccountBannedNotice";
+import { useDeferredFirstChange } from "@/components/auth/useDeferredFirstChange";
 import { useOwnerPlanHold } from "@/components/auth/useOwnerPlanHold";
 import { useUnconfirmedSignOut } from "@/components/auth/useUnconfirmedSignOut";
 import { afterGuestPlanCheck, guestPlanCheckedFirst } from "@/lib/guestPlanCheck";
@@ -259,18 +259,6 @@ const NOBODY_IDENTITY: CanonicalIdentityState = {
   status: "resolved",
   identity: null,
 };
-
-// The provider settles while a page below may still wait for its code. A
-// context change at urgent priority makes React discard that page's server HTML
-// and render it again. So the first change is deferred: React commits it only
-// after every waiting page has hydrated. Every later change is urgent, because
-// a deferred account change lets one commit show the departed account while the
-// live store already names the new one.
-function useDeferredFirstChange<T>(value: T): T {
-  const [mountedValue] = useState(value);
-  const deferredValue = useDeferredValue(value);
-  return deferredValue === mountedValue ? deferredValue : value;
-}
 
 export function AuthProvider({
   children,
@@ -1791,7 +1779,7 @@ export function AuthProvider({
     invalidateContributionAuth,
     getCurrentUserId,
   ]);
-  const publishedValue = useDeferredFirstChange(value);
+  const publishedValue = useDeferredFirstChange(value, pathname);
 
   return (
     <AuthContext.Provider value={publishedValue}>

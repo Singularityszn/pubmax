@@ -2,6 +2,7 @@
 
 import { lazy, Suspense, type ComponentProps } from "react";
 
+import { PLAN_STREAM_PENDING_ID } from "@/components/auth/useDeferredFirstChange";
 import { loadPlanComposer } from "@/components/plan/loadPlanComposer";
 import { PlanOpening, PlanPaintedHold } from "@/components/plan/PlanPubReturn";
 import { useClientReady } from "@/lib/useClientReady";
@@ -29,7 +30,12 @@ const Composer = lazy(async () => {
 
 /** The document paints this just before the form it carries, so a clean visit sees no opening line there. */
 function ComposerWait() {
-  return useClientReady() ? <PlanOpening /> : <PlanPaintedHold />;
+  return useClientReady() ? <PlanOpening /> : (
+    <>
+      <span id={PLAN_STREAM_PENDING_ID} hidden />
+      <PlanPaintedHold />
+    </>
+  );
 }
 
 export default function PlanComposerEntry(props: ComponentProps<typeof Composer>) {
