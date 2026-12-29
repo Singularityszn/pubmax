@@ -44,6 +44,7 @@ import { holbornHappyHour } from "@/lib/holbornClubOffers";
 import { roxyHappyHour } from "@/lib/roxyOffers";
 import { oculistDeals } from "@/lib/brightonClubOffers";
 import { winterDrinksOffers } from "@/lib/winterDrinksOffers";
+import { pubWatchWeeklyOffers } from "@/lib/pubWatchWeeklyOffers";
 import { regionalMenuOffers } from "@/lib/regionalMenuOffers";
 import { operatorMenuHours } from "@/lib/operatorMenuHours";
 import { winterTimedOffers } from "@/lib/winterTimedOffers";
@@ -416,6 +417,7 @@ const publishedSchedules: PubOffer[] = [
   ...winterPubOffers,
   ...winterBarOffers,
   ...winterDrinksOffers,
+  ...pubWatchWeeklyOffers,
   oculistDeals,
   roxyHappyHour,
   holbornHappyHour,
