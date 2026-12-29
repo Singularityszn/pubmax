@@ -71,10 +71,7 @@ export default function NightShareSheet({ title, heading, when, line, text, link
       } else {
         onCopyBusy?.(true);
         await copy();
-        if (!present.current) {
-          if (onCopyBusy) onShared("Invite link copied.", true);
-          return;
-        }
+        if (!present.current && onCopyBusy) return onShared("Invite link copied.", true);
         recordShare(surface, "copy");
         trackEvent("plan_invite_link_copied");
         onShared("Invite link copied.");
