@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import Link from "next/link";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 
@@ -52,6 +51,13 @@ const PAGE_DESCRIPTION =
   `${SITE_PRODUCT_DESCRIPTION} Free to browse. Nobody pays to rank.`;
 
 export const metadata = infoPageMetadata("/about", PAGE_TITLE, PAGE_DESCRIPTION);
+
+// THIS DOCUMENT IS PRERENDERED (recorded in proxy.ts beside the other
+// CDN-cached documents). Nothing per-request may be read here and nothing
+// personal may reach it. The cheapest pint moves with the London day, so the
+// hour is the refresh it needs.
+export const dynamic = "force-static";
+export const revalidate = 3600;
 
 // One address for the whole site (lib/siteContact.ts) — /about, /privacy and
 // /terms must never quote different inboxes, and only this one is monitored.
@@ -115,7 +121,6 @@ export default async function AboutPage() {
   const pintIndexSummary = indexSummary(pintIndexRows);
   const ukCoverage = loadUkDirectoryCoverage();
   const round = stats ? roundOfFour(stats.averagePint) : null;
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   // The root layout publishes both referenced identities.
   const jsonLd = {
@@ -134,7 +139,7 @@ export default async function AboutPage() {
           hardened injector (components/seo/JsonLd), which escapes every
           HTML-significant character before the body is inlined, so a future
           dynamic field here can never break out of the script element. */}
-      <JsonLd data={jsonLd} nonce={nonce} />
+      <JsonLd data={jsonLd} />
 
       {/* Wordmark + way out: same SiteNav shell as /pint-index and /plan. */}
       <SiteNav />

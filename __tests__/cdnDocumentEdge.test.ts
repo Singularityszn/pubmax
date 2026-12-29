@@ -91,7 +91,7 @@ describe("the CDN documents on the canonical host", () => {
   });
 
   it("keeps the trailing-slash 308 and every other document on the proxy", () => {
-    for (const path of ["/tonight", "/today", "/map/", "/tonight/", "/near/", "/nearby/", "/login", "/u/you", "/places", "/map/london", "/nearby/extra", "/todays", "/plan/0f8b7d2e-3c4a-4b5d-8e6f-1a2b3c4d5e6f", "/pal/chat", "/planner", "/palette"]) {
+    for (const path of ["/tonight", "/today", "/map/", "/tonight/", "/near/", "/nearby/", "/login", "/u/you", "/places", "/map/london", "/nearby/extra", "/todays", "/plan/0f8b7d2e-3c4a-4b5d-8e6f-1a2b3c4d5e6f", "/pal/chat", "/planner", "/palette", "/about/", "/about/press", "/abouts"]) {
       expect(matches(`${CANONICAL}${path}`), path).toBe(true);
     }
   });
