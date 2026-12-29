@@ -102,6 +102,14 @@ describe.skipIf(postgresSkipReason())("calculated orders (0351)", () => {
     for (const [role, sub] of [["anon", null], ["authenticated", STAFF]] as const) {
       expect((await pg.attempt(asBrowserRole(role, sub, draft("comparison-1")))).ok).toBe(false);
     }
+    pg.sql(`insert into public.venue_operators(account_id,venue_id,verification_state,evidence_kind)
+      values ('${CELLAR}','${PUB}','verified','phone')`);
+    expect(pg.sql(add(["Stout"], CELLAR, [CELLAR], 150, 30))).toBe("1");
+    const duplicate = pg.sql(`select id from public.pub_stock_lines where written_by='${CELLAR}'`);
+    pg.sql(count(duplicate, 30, CELLAR, [CELLAR]));
+    expect(run("comparison-1")).toBe("changed");
+    pg.sql(`delete from public.pub_stock_lines where id='${duplicate}';
+      delete from public.venue_operators where account_id='${CELLAR}'`);
     const first = run("comparison-1");
     expect(first).toMatch(/^[0-9a-f-]{36}$/);
     expect(run("comparison-2")).toBe("changed");

@@ -26,7 +26,7 @@ import {
   type OrderLine, type OrderStatus, type SupplierOrder,
 } from "@/lib/pubOrders";
 import { pubRows, visible } from "@/lib/pubRows.server";
-import { packsToOrder, stockLineKey } from "@/lib/pubStock";
+import { packsToOrder, STOCK_LINES_MAX, stockLineKey } from "@/lib/pubStock";
 import { pubStockStore } from "@/lib/pubStockStore";
 import { admin, createDualBackendStore, isMissingDatabaseFunction, missingTables } from "@/lib/storeBackend";
 
@@ -37,6 +37,7 @@ type NewLine = Omit<OrderLine, "received">;
 export type PubOrdersStore = {
   /** Open orders, newest first, then the newest closed ones. */
   list(venueId: string): Promise<SupplierOrder[]>;
+  byId(venueId: string, id: string): Promise<SupplierOrder | null>;
   /** The order this pub saved with that attempt key, or null. */
   saved(venueId: string, key: string): Promise<string | null>;
   /**
@@ -75,10 +76,17 @@ function seenOrders({ ids, writers }: Awaited<ReturnType<typeof pubRows>>): Held
 // The stock write can yield. Keep a second change to this order behind it until it commits or fails.
 const pending = new Map<string, Promise<OrderChange>>();
 
+function copyOrder({ id, supplier, status, lines, revision, createdAt, sentAt, closedAt }: SupplierOrder): SupplierOrder {
+  return { id, supplier, status, lines: lines.map((line) => ({ ...line })), revision, createdAt, sentAt, closedAt };
+}
+
 const memoryStore: PubOrdersStore = {
   async list(venueId) {
-    return shown(seenOrders(await pubRows(venueId)).map(({ id, supplier, status, lines, revision, createdAt, sentAt, closedAt }) =>
-      ({ id, supplier, status, lines: lines.map((line) => ({ ...line })), revision, createdAt, sentAt, closedAt })));
+    return shown(seenOrders(await pubRows(venueId)).map(copyOrder));
+  },
+  async byId(venueId, id) {
+    const row = seenOrders(await pubRows(venueId)).find((item) => item.id === id);
+    return row ? copyOrder(row) : null;
   },
   async saved(venueId, key) {
     return seenOrders(await pubRows(venueId)).find((row) => row.key === key)?.id ?? null;
@@ -91,6 +99,7 @@ const memoryStore: PubOrdersStore = {
     const sameAttempt = seen.find((row) => row.key === key);
     if (sameAttempt) return sameAttempt.id;
     if (draft) {
+      if (stock.length > STOCK_LINES_MAX || new Set(stock.map((line) => stockLineKey(line.name, line.pack))).size !== stock.length) return "changed";
       const incoming = seen.filter((order) => isOpenOrder(order.status)).flatMap((order) => order.lines);
       for (const [index, item] of lines.entries()) {
         const line = stock.find(({ id }) => id === draft.ids[index]);
@@ -161,6 +170,10 @@ const durableStore: PubOrdersStore = {
     if (result.error) throw Object.assign(new Error(result.error.message), { code: result.error.code });
     if (!Array.isArray(result.data)) throw new Error("Expected a list of supplier orders.");
     return result.data.map((row) => order(row as Row));
+  },
+  async byId(venueId, id) {
+    const [row] = rows(await visible(admin().from("pub_supplier_orders").select(COLUMNS).eq("id", id), await pubRows(venueId)).limit(1));
+    return row ? order(row as Row) : null;
   },
   async saved(venueId, key) {
     return rows<{ id: string }>(await visible(admin().from("pub_supplier_orders").select("id").eq("key", key), await pubRows(venueId)).limit(1))[0]?.id ?? null;
