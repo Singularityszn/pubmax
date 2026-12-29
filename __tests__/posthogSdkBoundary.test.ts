@@ -69,7 +69,7 @@ function settle(ms = 300): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-let posthog: (typeof import("posthog-js"))["default"];
+let posthog: (typeof import("posthog-js/dist/module.slim"))["default"];
 
 beforeAll(async () => {
   vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", TOKEN);
@@ -90,6 +90,14 @@ beforeAll(async () => {
 
   // The SDK reads remote config from the config.js script, which jsdom never
   // runs. Seed the global that script fills, so the server says "all on".
+  // Supply the browser observer that the CDN would load. The real SDK must
+  // register it and remove private attribution before sending the metric.
+  const onLCP = vi.fn<(report: (metric: unknown) => void) => void>();
+  vi.stubGlobal("__PosthogExtensions__", {
+    postHogWebVitalsCallbacksByFlavor: {
+      "web-vitals-with-attribution": { onLCP, onCLS: vi.fn(), onFCP: vi.fn(), onINP: vi.fn() },
+    },
+  });
   Object.assign(window, {
     _POSTHOG_REMOTE_CONFIG: { [TOKEN]: { config: PERMISSIVE_REMOTE_CONFIG, siteApps: [] } },
   });
@@ -121,11 +129,14 @@ beforeAll(async () => {
   });
   syncPosthogConsent(true);
   window.dispatchEvent(new Event("pubmax:pin-reveal"));
-  posthog = (await import("posthog-js")).default;
+  posthog = (await import("posthog-js/dist/module.slim")).default;
   await vi.waitFor(() => expect(posthog.__loaded).toBe(true));
 
   const { capturePosthogPageview } = await import("@/lib/posthogClient");
   capturePosthogPageview("/map", ANON);
+  onLCP.mock.calls.at(-1)?.[0]({
+    name: "LCP", value: 1234, rating: "good", attribution: { element: "private-hero-text" },
+  });
   document.body.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 5, clientY: 5 }));
   const stepPanel = document.createElement("section");
   stepPanel.className = "outingSteps";
@@ -155,9 +166,12 @@ afterAll(() => {
 });
 
 describe("PostHog SDK boundary (real posthog-js, stubbed fetch)", () => {
-  it("never sends the account id, the landing query or the auth fragment", () => {
+  it("sends Web Vitals without private attribution, account IDs or sign-in links", () => {
     expect(sent.length).toBeGreaterThan(0);
+    const vitals = emittedEvents().find(({ event }) => event === "$web_vitals");
+    expect(vitals?.properties.$web_vitals_LCP_value).toBe(1234);
     for (const request of decodedRequests()) {
+      expect(request).not.toContain("private-hero-text");
       expect(request).not.toContain(ACCOUNT_ID);
       expect(request).not.toContain("SECRETTOKEN");
       expect(request).not.toContain("authAttempt");
