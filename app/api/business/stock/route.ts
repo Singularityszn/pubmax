@@ -65,19 +65,19 @@ export async function GET(request: Request): Promise<Response> {
   if (!caller.ok) return caller.response;
   const asked = new URL(request.url).searchParams;
   const line = asked.get("line");
-  const pub = line === null ? await shiftPub(caller.accountId, asked.get("venueId"), "count")
+  const pub = line === null ? await shiftPub(request, caller.accountId, asked.get("venueId"), "count")
     : await operatedPub(caller.accountId, asked.get("venueId"));
   if (!pub.ok) return pub.response;
   try {
     if (line !== null) {
       const moves = LINE_ID.test(line) ? await readStockMoves(pub.venueId, line) : null;
-      return moves ? jsonNoStore(moves) : NO_LINE();
+      return moves ? await shiftResponse(pub, "count", jsonNoStore(moves)) : NO_LINE();
     }
     if (typeof pub.writer !== "string") {
       const lines = (await pubStockStore().read(pub.venueId)).map(forCount);
-      return shiftResponse(pub, "count", jsonNoStore({ ready: true, lines }));
+      return await shiftResponse(pub, "count", jsonNoStore({ ready: true, lines }));
     }
-    return jsonNoStore(await readBusinessStock(pub.venueId));
+    return await shiftResponse(pub, "count", jsonNoStore(await readBusinessStock(pub.venueId)));
   } catch (error) {
     return failed(error, "We could not load your stock just now.");
   }
@@ -93,11 +93,11 @@ async function change(request: Request, act: (venueId: string, body: Body, accou
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
   const pub = request.method === "PATCH" && body.line === undefined
-    ? await shiftPub(caller.accountId, body.venueId, "count")
+    ? await shiftPub(request, caller.accountId, body.venueId, "count")
     : await operatedPub(caller.accountId, body.venueId);
   if (!pub.ok) return pub.response;
   try {
-    return shiftResponse(pub, "count", await act(pub.venueId, body, caller.accountId, pub.writer));
+    return await shiftResponse(pub, "count", await act(pub.venueId, body, caller.accountId, pub.writer));
   } catch (error) {
     return failed(error, "That did not save. Try again.");
   }

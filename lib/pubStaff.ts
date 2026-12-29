@@ -1,3 +1,5 @@
+export const SHIFT_HEADER = "x-pub-shift";
+
 export const STAFF_ROLES = { bartender: "Bartender", manager: "Manager" } as const;
 export type StaffRole = keyof typeof STAFF_ROLES;
 export type Shift = { id: string; venueId: string; name: string; area: string; role: StaffRole; accepted: boolean };
