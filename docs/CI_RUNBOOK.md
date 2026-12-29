@@ -52,7 +52,9 @@ job in its workflow.
 The browser law pins are part of `CI check`: a red pin fails the merge. They
 run in every merge group and on a main push that no green merge queue run
 proved. They do not run on a pull request. The page weight check runs with
-them (`docs/PERFORMANCE_BUDGETS.md`, "The page weight check").
+them (`docs/PERFORMANCE_BUDGETS.md`, "The page weight check"). The same job
+then holds every core screen on a phone to the screen rules, at normal and at
+large text.
 
 `Browser tests check` in `e2e.yml` covers the layout pins. It runs only on the
 nightly or on a pull request with the `layout-pins` label, so other pull
