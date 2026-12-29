@@ -100,8 +100,7 @@ npx playwright test e2e/page-weight.spec.ts --project=chromium
   over its limit fails the check. A `weighedKB` or ceiling that rises, or a
   `weighedKB` added to a page that had none, fails `npm run gate:budget-ratchet`
   unless the row carries a `ceilingRaises` record. A raise with a record
-  passes. The gate then prints it as a warning on the run and under "A budget
-  was raised" in the job summary, on the pull request and in the merge queue.
+  passes. The gate then prints it as a warning on the run and under "Budget exceptions" in the job summary, on the pull request and in the merge queue.
   People: a raise needs the captain's word. The gate cannot tell who wrote a
   record, so the reviewer of a run with that warning checks that he gave it.
 - **A loose limit fails.** A limit more than 20 KB above its page is lowered in
@@ -120,7 +119,8 @@ npx playwright test e2e/page-weight.spec.ts --project=chromium
   needs the captain's word. A listed pattern that has a measurement, or is gone, fails.
 - **A redirect row must redirect.** A row with `redirectsTo` is not weighed.
   The check asks for it without following redirects and fails unless it
-  answers a redirect to that place.
+  answers a redirect to that place. Replacing a script measurement with a
+  redirect probe also triggers a warning, even if the destination has a row.
 - **The script tags of the HTML are not the figure.** They miss what a page
   imports while it starts, and they include the `nomodule` polyfills that no
   current browser downloads.
@@ -752,7 +752,7 @@ A raise needs the captain's word. The gate cannot check that: it checks that
 the record exists and is true to the file. The `from` is checked against the
 base branch's actual ceiling, so it cannot be written from memory. A raise with
 a record still prints in the job log, as a warning on the run and in the job
-summary under "A budget was raised", because allowed is not the same as
+summary under "Budget exceptions", because allowed is not the same as
 unremarked. The record stays in the file afterwards, which is what makes the
 next reader able to ask whether the debt was ever paid.
 

@@ -212,6 +212,9 @@ function main() {
       );
       continue;
     }
+    if (!beforeRoute.redirectsTo && afterRoute.redirectsTo) {
+      accepted.push(`${path}: a redirect replaces a script measurement. Check the destination and the loss of coverage.`);
+    }
     if (beforeRoute.readySelector !== afterRoute.readySelector) {
       notes.push(
         `${path}: readySelector changed from "${beforeRoute.readySelector}" to ` +
@@ -254,18 +257,18 @@ function main() {
 
   if (accepted.length > 0) {
     console.log(
-      `\n[budget-ratchet] ${accepted.length} ceiling(s) went UP with a record. A raise needs ` +
-        `the captain's word, and this gate cannot tell who wrote the record:\n` +
+      `\n[budget-ratchet] ${accepted.length} budget exception(s) need review. Each exception needs ` +
+        `the captain's word:\n` +
         `${accepted.map((entry) => `  - ${entry}`).join("\n")}\n`,
     );
     // The run passes, so the raise is put where a reviewer of the run must see it.
     if (process.env.GITHUB_ACTIONS) {
-      for (const entry of accepted) console.log(`::warning title=A budget was raised::${entry}`);
+      for (const entry of accepted) console.log(`::warning title=Budget exceptions::${entry}`);
     }
     if (process.env.GITHUB_STEP_SUMMARY) {
       appendFileSync(
         process.env.GITHUB_STEP_SUMMARY,
-        `### A budget was raised\n\nA raise needs the captain's word. Check that he gave it.\n\n` +
+        `### Budget exceptions\n\nEach exception needs the captain's word. Check that he gave it.\n\n` +
           `${accepted.map((entry) => `- ${entry}`).join("\n")}\n\n`,
       );
     }
@@ -278,7 +281,7 @@ function main() {
     );
     process.exit(1);
   }
-  console.log(`[budget-ratchet] no ceiling was raised against ${baseRef}.`);
+  if (accepted.length === 0) console.log(`[budget-ratchet] no ceiling was raised against ${baseRef}.`);
 }
 
 main();

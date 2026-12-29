@@ -124,6 +124,17 @@ describe("check-budget-ratchet", () => {
     expect(run().status).toBe(0);
   });
 
+  it("warns when a redirect replaces a script sample even if the destination is covered", () => {
+    const rows = [route("/"), route("/map")];
+    writeBudgets([...rows, route("/old", { settledPath: "/map" })]);
+    git("add", "-A");
+    git("commit", "-qm", "measured alias");
+    writeBudgets([...rows, route("/old", { redirectsTo: "/map" })]);
+    const result = run("main", { GITHUB_ACTIONS: "true" });
+    expect(result.status).toBe(0);
+    expect(result.output).toContain("::warning title=Budget exceptions::/old: a redirect replaces a script measurement");
+  });
+
   it("credits only the rendered destination, never a redirect response", () => {
     mkdirSync(join(repo, "app/pubs/[id]"), { recursive: true });
     writeFileSync(join(repo, "app/pubs/[id]/page.tsx"), "");
