@@ -1,13 +1,17 @@
 import type { Route } from "next";
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 
 import SignInScene from "@/components/auth/SignInScene";
 import { AskForCall } from "@/components/business/BusinessTalk";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { CONTACT_EMAIL } from "@/lib/siteContact";
 
 import "./businessWelcome.css";
+
+const SampleShift = lazyPanel(() => import("@/components/business/SampleShift"), "The demo did not load.", <p role="status">Opening the demo…</p>);
 
 /** Each line is something the product does today. Looks, directions and plans are counts of each, never of separate people. */
 const HELP: readonly { title: string; text: string }[] = [
@@ -69,6 +73,19 @@ const THEMES = ["light", "dark"] as const;
 
 /** What a pub gets, what it costs and how it gets in. Everybody who is not signed in at /business meets this. */
 export default function BusinessWelcome({ signUp }: { signUp: Route }) {
+  const [demo, setDemo] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const returning = useRef(false);
+  useEffect(() => {
+    if (demo) returning.current = true;
+    else if (returning.current) trigger.current?.focus();
+  }, [demo]);
+  if (demo) return (
+    <>
+      <button className="businessLink" type="button" onClick={() => setDemo(false)}>Leave demo</button>
+      <SampleShift signUp={signUp} />
+    </>
+  );
   return (
     <>
       <div className="businessWelcome">
@@ -76,13 +93,13 @@ export default function BusinessWelcome({ signUp }: { signUp: Route }) {
         <Screen
           as="div"
           title="Get more people into your pub"
-          lede="People use PUBMAXX to choose where to drink. We help them find you, and show you how it’s going."
+          lede="Help people find you. Keep tabs, count stock and see what to order."
         >
           <div className="businessWelcomeAction">
             <Button asChild size="large" shape="pill" data-primary-action="">
               <Link<string> href={signUp}>Set up your pub</Link>
             </Button>
-            <AskForCall />
+            <button ref={trigger} className="businessLink" type="button" onClick={() => setDemo(true)}>Try a shift</button>
           </div>
         </Screen>
       </div>
@@ -94,7 +111,7 @@ export default function BusinessWelcome({ signUp }: { signUp: Route }) {
               alt="A pub’s page, with table requests to answer and the last 7 days in numbers" />
           </picture>
         ))}
-        <figcaption>This is an example pub. Table requests are coming soon.</figcaption>
+        <figcaption>This is an example pub.</figcaption>
       </figure>
       <section className="businessHelp" aria-labelledby="business-help">
         <h2 id="business-help">How we help</h2>

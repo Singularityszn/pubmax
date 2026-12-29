@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import StockLineMoves from "@/components/business/StockLineMoves";
 import StockList from "@/components/business/StockList";
 import StockOrders from "@/components/business/StockOrders";
+import StockSetup from "@/components/business/StockSetup";
 import StockStepper from "@/components/business/StockStepper";
 import { countShown, type LineCount } from "@/components/business/stockCount";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
@@ -20,16 +21,18 @@ import "./stock.css";
 export type StockAsk = { id: string | null; turn: number };
 
 /** The pub's stock: count it, see what to order, keep the list. Only the pub's operator ever sees this. */
-export default function BusinessStock({ venueId, pubName, ask }: {
+type StockProps = {
   venueId: string;
   pubName: string;
-  /** The day book sends the person to a line, or to what to order. */
   ask: StockAsk;
-}) {
-  return <StockSection key={venueId} venueId={venueId} pubName={pubName} ask={ask} />;
+  setup?: { onClose: () => void; onCosts: () => void };
+};
+
+export default function BusinessStock(props: StockProps) {
+  return <StockSection key={props.venueId} {...props} />;
 }
 
-function StockSection({ venueId, pubName, ask }: { venueId: string; pubName: string; ask: StockAsk }) {
+function StockSection({ venueId, pubName, ask, setup }: StockProps) {
   const { data, failed, refresh, at, began } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
   // A read the person asked for: they changed the list or pressed "Try again". `asked` is true until a read ends.
   // `stale` says that such a read failed and none has worked since, so the list may not show the person's change.
@@ -71,6 +74,7 @@ function StockSection({ venueId, pubName, ask }: { venueId: string; pubName: str
   const orders = (hold: string | null) => <StockOrders venueId={venueId} lines={lines} stockBegan={began} pubName={pubName} loop={loop} hold={hold} />;
   return (
     <div className="businessStock" ref={area}>
+      {setup && <StockSetup lines={lines} orders={loop.orders} pending={reloading || own.stale || counts.some((count) => count.draft !== null)} {...setup} />}
       {reloading ? <p role="status" className="businessStockRead">Updating stock…</p> : own.stale ? (
         <div className="businessRetry businessStockRead" role="status">
           <p>We could not load your stock just now.</p>
@@ -133,7 +137,7 @@ function StockCount({ counts, onTap, onRetry, reloading, around, orders, ask, wa
             </>
           );
           return (
-            <li key={line.id} data-line={line.id} data-home tabIndex={-1}>
+            <li key={line.id} id={`stock-count-${line.id}`} data-line={line.id} data-home tabIndex={-1}>
               <span>{line.name}</span>
               {around ? around(line, body) : body}
             </li>

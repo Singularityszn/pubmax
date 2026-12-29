@@ -63,8 +63,8 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
   );
   return (
     <section className="businessStockList" aria-labelledby="business-stock-list">
-      <h2 id="business-stock-list">Your stock list</h2>
-      {stock.lines.length === 0 ? <p>List what you keep in stock. Count it and we work out what to order.</p> : null}
+      <h2 tabIndex={-1} id="business-stock-list">Your stock list</h2>
+      {stock.lines.length === 0 ? <p>Paste cells from Excel, choose a CSV file or add a line by hand. You’ll see each line before you save.</p> : null}
       {stock.lines.length > 0 ? (
         <ul>
           {stock.lines.map((line) => (open === line.id ? <li key={line.id}>{form(line)}</li> : (
