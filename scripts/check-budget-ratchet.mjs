@@ -172,6 +172,10 @@ function checkRoute(path, before, after, failures, accepted, firstRecording) {
     );
   }
 
+  // Both the pin timing and the rendered-map checks depend on this address.
+  if (before.pinReady?.path && after.pinReady?.path !== before.pinReady.path) {
+    failures.push(`${path} pinReady.path: keep the measured route ${before.pinReady.path}.`);
+  }
   const beforePin = before.pinReady?.targetMs;
   const afterPin = after.pinReady?.targetMs;
   if (typeof beforePin === "number" && typeof afterPin === "number" && afterPin > beforePin) {

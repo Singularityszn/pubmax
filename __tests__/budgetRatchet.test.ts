@@ -246,7 +246,7 @@ describe("check-budget-ratchet", () => {
     expect(run().status).toBe(1);
   });
 
-  it("refuses the /map pin-ready target being taken back up", () => {
+  it("keeps the city map pin check on its measured route and refuses a higher target", () => {
     const pin = {
       path: "/map/london",
       targetMs: 2500,
@@ -263,6 +263,11 @@ describe("check-budget-ratchet", () => {
 
     expect(result.status).toBe(1);
     expect(result.output).toContain("raised from 2500 to 4000");
+
+    writeBudgets([route("/"), route("/map", { pinReady: { ...pin, path: "/map" } })]);
+    const moved = run();
+    expect(moved.status).toBe(1);
+    expect(moved.output).toContain("/map pinReady.path: keep the measured route /map/london");
 
     for (const changed of [undefined, { ...pin, targetMs: "4000" }]) {
       writeBudgets([route("/"), route("/map", { pinReady: changed })]);
