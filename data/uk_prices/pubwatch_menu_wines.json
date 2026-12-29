@@ -6308,6 +6308,42 @@
       "servingSize": "187ml",
       "printedMeasure": "187ml",
       "printedName": "Jack Rabbit Shiraz"
+    },
+    {
+      "venueId": "venue-uk-w172055438",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-black-lion--w172055438",
+      "category": "wine",
+      "drinkLabel": "Zibibbo 'Vitese'",
+      "drinkSubtype": "wine-white",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15",
+      "servingSize": "175ml",
+      "printedMeasure": "175ml",
+      "printedName": "Zibibbo 'Vitese'"
+    },
+    {
+      "venueId": "venue-uk-w501752233",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-bowland-bridge--masons-arms--w501752233",
+      "category": "wine",
+      "drinkLabel": "Shiraz, Pitchfork",
+      "drinkSubtype": "wine-red",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15",
+      "servingSize": "175ml",
+      "printedMeasure": "175ml",
+      "printedName": "Shiraz, Pitchfork"
+    },
+    {
+      "venueId": "venue-uk-w350336654",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/rural-west-midlands--lygon-wine-bar--w350336654",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "priceGbp": 8.0,
+      "observedAt": "2026-12-15",
+      "servingSize": "125ml",
+      "printedMeasure": "125ml",
+      "printedName": "Pinot Grigio"
     }
   ]
 }

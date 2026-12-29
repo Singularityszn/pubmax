@@ -9,6 +9,20 @@ import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { venueListedDrinkRows } from "@/lib/venueListedDrinks";
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
 
+it.each([
+  ["venue-1embrnu", "Cintila White", "Zibibbo 'Vitese'", "175ml", 7.2],
+  ["venue-uk-w501752233", "Merlot, Organic, Vina La Puya", "Shiraz, Pitchfork", "175ml", 7.4],
+  ["venue-uk-w350336654", "Cape Coast Wild Garden Chenin Blanc", "Pinot Grigio", "125ml", 8],
+] as const)("retains both names when one PubWatch row quotes two wines at %s", async (id, first, second, servingSize, priceGbp) => {
+  const { byVenue } = await ukPriceBundleRowsByVenue();
+  const matching = byVenue.get(id)?.filter((row) =>
+    row.category === "wine" && row.publisher === "PubWatch UK" &&
+    row.servingSize === servingSize && row.priceGbp === priceGbp &&
+    (row.drinkLabel === first || row.drinkLabel === second),
+  );
+  expect(matching?.map((row) => row.drinkLabel).sort()).toEqual([first, second].sort());
+});
+
 it("shows a named bottle on its UK pub menu without creating a listed pint", async () => {
   const result = await readHarvestOverlayPrices("venue-uk-w38616056");
   expect(result.listedPrice).toBeUndefined();
