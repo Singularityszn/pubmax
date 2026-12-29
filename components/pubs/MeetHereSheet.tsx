@@ -242,6 +242,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
       <label className="nightSheet__field">Message for the group
         <textarea rows={2} maxLength={200} value={line} disabled={busy} onChange={event => { setNote(event.target.value); setCopied(""); }} />
       </label>
+      {draft.planId && !busy && <Link<string> className="nightAction" href={planHref} prefetch={false}>Plan another night</Link>}
       {guest && !draft.planId && <p className="nightScreen__soft">No sign-up needed. Keep this browser to manage your plan.</p>}
       {problem && <>
         <p role="alert">{problem}</p>
