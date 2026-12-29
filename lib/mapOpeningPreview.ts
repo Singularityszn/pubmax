@@ -208,6 +208,22 @@ export function groundOffsetPx(
 }
 
 /**
+ * A ground-plane offset as the camera draws it in a map `height` tall: screen
+ * pixels from the point the camera looks at, and the scale a mark standing
+ * there is drawn at. The CSS plane does the same to the discs and the prices.
+ */
+export function projectGround(ground: { x: number; y: number }, pitchDeg: number, height: number) {
+  const pitch = (pitchDeg * Math.PI) / 180;
+  const distance = MAP_CAMERA_DISTANCE_IN_HEIGHTS * height;
+  const depth = distance - ground.y * Math.sin(pitch);
+  return {
+    x: (ground.x * distance) / depth,
+    y: (ground.y * Math.cos(pitch) * distance) / depth,
+    scale: distance / depth,
+  };
+}
+
+/**
  * The screen position MapLibre gives a point at `camera` in a `width` ×
  * `height` map: the same projection the CSS plane performs, written out so a
  * test can hold the plane, the engine and this arithmetic to one answer.
@@ -223,14 +239,8 @@ export function projectAtCamera(
   height: number,
   offsetY = 0,
 ): { x: number; y: number } {
-  const ground = groundOffsetPx(lng, lat, camera);
-  const pitch = (camera.pitch * Math.PI) / 180;
-  const distance = MAP_CAMERA_DISTANCE_IN_HEIGHTS * height;
-  const depth = distance - ground.y * Math.sin(pitch);
-  return {
-    x: width / 2 + (ground.x * distance) / depth,
-    y: height / 2 + offsetY + (ground.y * Math.cos(pitch) * distance) / depth,
-  };
+  const at = projectGround(groundOffsetPx(lng, lat, camera), camera.pitch, height);
+  return { x: width / 2 + at.x, y: height / 2 + offsetY + at.y };
 }
 
 /**
