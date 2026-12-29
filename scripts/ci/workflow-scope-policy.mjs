@@ -11,7 +11,7 @@ const scopeCondition = (condition, scope, shard = 1, { failed = false, event = "
   success: () => !failed, failure: () => failed, cancelled: () => false, always: () => true,
 }, { timeout: 1000 }));
 
-function jobsThatRun(jobs, event, proof, outcomes = {}) {
+function jobsThatRun(jobs, event, proof, outcomes = {}, outputs = {}) {
   const results = {};
   const pending = Object.keys(jobs);
   while (pending.length > 0) {
@@ -34,7 +34,7 @@ function jobsThatRun(jobs, event, proof, outcomes = {}) {
     const runs = Boolean(holds) && (/\b(always|cancelled|success|failure)\(/.test(expression) || allSucceeded());
     if (!runs) results[id] = { result: "skipped", outputs: {} };
     else if (id === "queue-proof") results[id] = { result: proof.result, outputs: { passed: proof.passed } };
-    else results[id] = { result: outcomes[id] ?? "success", outputs: id === "change-scope" ? { scope: "code", layout: "ui" } : {} };
+    else results[id] = { result: outcomes[id] ?? "success", outputs: id === "change-scope" ? { scope: "code", layout: "ui" } : outputs[id] ?? {} };
   }
   return Object.keys(results).filter((id) => results[id].result !== "skipped").sort();
 }
@@ -104,10 +104,14 @@ export function scopePolicy(workflows, check) {
       for (const entry of steps) assert.equal(scopeCondition(entry.if, scope), true, entry.name);
     }
   });
-  check("ci.yml", "PRs use focused tests, wait for no other job first and hold no heavy runner", () => {
+  check("ci.yml", "PRs reserve extra runners only when the related tests need them", () => {
     const { jobs } = all["ci.yml"];
     const focused = ["check", "freshness", "lint-and-types", "production-build", "related-tests", "rls-session", "security"];
     assert.deepEqual(jobsThatRun(jobs, "pull_request"), focused);
+    for (const split of ["true", "false"]) {
+      const jobsForPlan = jobsThatRun(jobs, "pull_request", undefined, {}, { freshness: { split } });
+      assert.deepEqual(jobsForPlan, split === "true" ? focused : focused.filter((id) => id !== "related-tests"));
+    }
     const build = jobs["production-build"];
     for (const scope of ["code", "data", "docs"]) {
       const steps = build.steps.filter((entry) => scopeCondition(entry.if, scope, 1, { event: "pull_request" })).map((entry) => entry.name);

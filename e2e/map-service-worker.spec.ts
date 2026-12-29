@@ -14,7 +14,7 @@ test.describe.configure({ mode: "serial" });
 // has to be THIS script: once the route below is lifted, every /map load
 // registers it, so a target at any other URL is replaced by a second rollout
 // during the reload, which purges the target's tiles while the map is drawing.
-const APP_WORKER_URL = "/sw.js?v=local&cache-policy=plan-preview-safe-v2";
+const APP_WORKER_URL = "/sw.js?v=local&cache-policy=plan-preview-safe-v2&message-previews=1";
 
 // The basemap is served locally. The workers cache, purge and serve planet
 // tile URLs on the tile host, which is what this spec is about; what is drawn
@@ -124,9 +124,8 @@ test("target worker replaces the pre-fix controller and purges poisoned tiles", 
   );
   const workerRoute = /\/sw\.js\?v=/;
   let appRegistrationRefused = false;
-  await context.route(workerRoute, (route) => {
+  await context.route(workerRoute, async (route) => {
     const version = new URL(route.request().url()).searchParams.get("v");
-    if (route.request().url().includes(APP_WORKER_URL)) appRegistrationRefused = true;
     if (version?.startsWith("legacy-")) {
       return route.fulfill({
         status: 200,
@@ -134,7 +133,8 @@ test("target worker replaces the pre-fix controller and purges poisoned tiles", 
         body: legacyWorker,
       });
     }
-    return route.abort("blockedbyclient");
+    await route.abort("blockedbyclient");
+    if (route.request().url().endsWith(APP_WORKER_URL)) appRegistrationRefused = true;
   });
 
   await page.goto("/offline.html");
@@ -340,7 +340,7 @@ test("target worker replaces the pre-fix controller and purges poisoned tiles", 
     })
     .toBe(true);
   await context.unroute(workerRoute);
-  const targetWorkerUrl = APP_WORKER_URL;
+  const targetWorkerUrl = new URL(APP_WORKER_URL, origin).href;
   const takeover = await page.evaluate(async (scriptUrl) => {
     const states: string[] = [];
     const controllerChanged = new Promise<void>((resolve) => {
@@ -356,7 +356,7 @@ test("target worker replaces the pre-fix controller and purges poisoned tiles", 
       states.push(candidate.state);
       candidate.addEventListener("statechange", () => states.push(candidate.state));
     }
-    await controllerChanged;
+    if (navigator.serviceWorker.controller?.scriptURL !== scriptUrl) await controllerChanged;
     if (candidate && candidate.state !== "activated") {
       await new Promise<void>((resolve, reject) => {
         const timeout = setTimeout(
@@ -380,7 +380,7 @@ test("target worker replaces the pre-fix controller and purges poisoned tiles", 
     };
   }, targetWorkerUrl);
 
-  expect(takeover.controller).toContain(APP_WORKER_URL);
+  expect(takeover.controller).toBe(targetWorkerUrl);
   expect(takeover.states).toContain("installed");
   expect(takeover.states).toContain("activated");
   expect(takeover.waiting).toBeNull();
@@ -450,7 +450,7 @@ test("target worker replaces the pre-fix controller and purges poisoned tiles", 
         ),
       { timeout: 15_000 },
     )
-    .toContain(APP_WORKER_URL);
+    .toBe(targetWorkerUrl);
   const recoveredTile = await page.evaluate(async (url) => {
     const response = await fetch(url);
     return { status: response.status, size: (await response.arrayBuffer()).byteLength };

@@ -272,11 +272,16 @@ export function releasePolicy(workflows, check) {
     const related = ci["related-tests"];
     assert.equal(step(ci["production-build"], "Run related tests").run, "node scripts/verify-changed.mjs --pr-tests 1/3");
     assert.deepEqual(related.strategy?.matrix?.shard, [2, 3]);
-    assert.equal(related.if, "github.event_name == 'pull_request'");
+    assert.deepEqual(needsOf(related), ["freshness"]);
+    const plan = step(ci.freshness, "Check whether related tests need extra runners");
+    assert.equal(plan.id, "plan");
+    assert.equal(plan.if, "github.event_name == 'pull_request'");
+    assert.equal(plan.run, 'node scripts/verify-changed.mjs --pr-tests-split >> "$GITHUB_OUTPUT"');
+    assert.equal(ci.freshness.outputs.split, "${{ steps.plan.outputs.split }}");
+    assert.equal(related.if, "github.event_name == 'pull_request' && needs.freshness.outputs.split != 'false'");
     assert.equal(step(related, "Run related tests").run, "node scripts/verify-changed.mjs --pr-tests ${{ matrix.shard }}/3");
     assert.deepEqual(step(related, "Run related tests").env, step(ci["production-build"], "Run related tests").env);
-    const split = related.steps.indexOf(step(related, "Check whether the tests need this runner"));
-    for (const entry of related.steps.slice(split + 1)) assert.equal(entry.if, "steps.plan.outputs.split == 'true'", entry.name);
+    for (const entry of related.steps) assert.equal(entry.if, undefined, entry.name);
     assert.equal(step(ci["rls-session"], "Run effective RLS session tests").run,
       "npm run test:rls ${{ github.event_name == 'pull_request' && '-- --focused' || '' }}");
   });
