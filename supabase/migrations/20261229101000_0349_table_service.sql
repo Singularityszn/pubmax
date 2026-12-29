@@ -177,7 +177,8 @@ begin
   select * into a from public.venue_areas where id=new.area_id for update;
   if not found then return null; end if;
   -- Older private notes on areas with no seat count are not reservations.
-  if a.seats is null and not new.reservation_confirmed then return new; end if;
+  if a.state='free' and a.seats is null and new.reservation_until is null and not new.reservation_confirmed
+    then return new; end if;
   venues:=array[new.venue_id,a.venue_id] || coalesce(nullif(current_setting('pubmaxx.table_venues',true),'')::text[],'{}');
   arrival:=(new.requested_date+new.requested_time) at time zone 'Europe/London';
   if new.reservation_until is not null and new.reservation_until<=clock_timestamp() then return null; end if;

@@ -164,7 +164,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
     if (!held || held.delivery !== "emailed" || !keepsArea(held.outcome) || areaId === from) return null;
     if (!venues.includes(held.venueId) || currentArea(held) !== from || (held.reservationRevision ?? 0) !== revision) return null;
     if (areaId !== null && !venues.includes(memoryAreaVenue(areaId) ?? "")) return null;
-    if (areaId && (held.confirmed || memoryAreaSeats(areaId) !== null)) {
+    if (areaId && (held.confirmed || held.reservationUntil !== undefined || memoryAreaSeats(areaId) !== null)) {
       const stay = stayFor(held);
       if (!stay || !fitsArea(byId, stayFor, areaId, held.partySize, stay.from, stay.until, id)) return null;
     }
