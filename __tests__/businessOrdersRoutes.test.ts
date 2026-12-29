@@ -91,6 +91,7 @@ describe("a pub's supplier orders", () => {
     })));
     const lines = (await stock.read(PUB)).map(({ id, name, pack }) => ({ id, packs: 1, lineKey: stockLineKey(name, pack) }));
     expect(lines).toHaveLength(60);
+    for (const line of lines) await stock.count(PUB, "alice", line.id, line.lineKey, 10);
     const { id } = await (await send(POST, "POST", { venueId: PUB, supplier: "North", lines })).json();
     const received = (await read()).orders[0]!.lines.map(({ lineKey }) => ({ lineKey, packs: 1 }));
     expect((await patch({ id, revision: 1, received })).status).toBe(200);
@@ -427,6 +428,8 @@ it("rechecks the shortage before saving a comparison and replays only the origin
     lines: [{ id: guinness, packs: 2, lineKey: GUINNESS }] };
   await stock.count(PUB, "alice", guinness, GUINNESS, 30);
   expect((await send(POST, "POST", draft)).status).toBe(409);
+  const previousClient = { venueId: PUB, supplier: "Fennel & Hart", lines: draft.lines };
+  expect((await send(POST, "POST", previousClient)).status).toBe(409);
   expect((await read()).orders).toHaveLength(0);
   await stock.count(PUB, "alice", guinness, GUINNESS, 10);
   const requests = [draft, { ...draft, key: key() }];
