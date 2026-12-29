@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/ai/typesafe.server.ts", () => ({ systemOneOutcome: vi.fn() }));
 
@@ -104,11 +104,16 @@ async function expectOnlyFullPints(menu: string): Promise<void> {
   expect(systemOneOutcome).toHaveBeenCalled();
 }
 
-describe.each(layouts)("the required serving exclusions %s", (_layout, item) => {
-  it.each(servings)("publishes only the four full pints beside %s through every path", async (serving) => {
-    const menu = item(serving) + "<p>Other drinks</p>" + siblings;
-    await expectOnlyFullPints(menu);
-  });
+it.each(layouts)("excludes every small serving %s through each harvest path", async (_layout, render) => {
+  for (const serving of servings) {
+    vi.stubEnv("TYPESAFE_API_KEY", "");
+    vi.mocked(systemOneOutcome).mockClear();
+    try {
+      await expectOnlyFullPints(render(serving) + "<p>Other drinks</p>" + siblings);
+    } catch (cause) {
+      throw new Error(`Unexpected harvest for ${serving}`, { cause });
+    }
+  }
 });
 
 it.each([

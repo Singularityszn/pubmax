@@ -1,8 +1,8 @@
 // No API route may spend a paid provider for a caller with no session unless
 // the deployment ceiling stands in front of it (thermonuclear review P1-3).
 //
-// Every route under app/api is imported, and a route whose import loads a paid
-// client must carry a probe below: a real request, sent with no session, that
+// Import all routes without a probe together. None may load a paid client.
+// Each probed route gets a real request, sent with no session, that
 // has to get its expected answer without any paid call. Most answers are a
 // refusal; a route open to anonymous callers by design, such as an image
 // report on a seeded profile, answers for real, and so does a route whose
@@ -480,17 +480,6 @@ const PAID_ROUTES: PaidRouteCase[] = [
   cronProbe("purge-social-media"),
 ];
 
-/**
- * Anonymous paid routes that still skip the deployment ceiling, each with the
- * task that owns closing it. This list may only shrink: an entry that stops
- * spending without a session must be deleted.
- */
-const KNOWN_UNGUARDED_ANONYMOUS_PAID_ROUTES: Array<{
-  route: string;
-  owner: string;
-  call: () => Promise<Response>;
-}> = [];
-
 function isPaidHost(host: string): boolean {
   return PAID_PROVIDER_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
 }
@@ -516,25 +505,6 @@ const PAID_CLIENTS: Record<string, string> = {
   "@/lib/harvest/firecrawl": "Firecrawl",
 };
 
-/** The paid clients a fresh import of this route loads. */
-async function paidClientsLoadedBy(route: string): Promise<string[]> {
-  const loaded = new Set<string>();
-  vi.resetModules();
-  for (const [specifier, provider] of Object.entries(PAID_CLIENTS)) {
-    vi.doMock(specifier, async (load) => {
-      loaded.add(provider);
-      return load();
-    });
-  }
-  await import(/* @vite-ignore */ path.join(ROOT, route));
-  return [...loaded].sort();
-}
-
-const PROBED_ROUTES = new Set([
-  ...PAID_ROUTES.map(({ route }) => route),
-  ...KNOWN_UNGUARDED_ANONYMOUS_PAID_ROUTES.map(({ route }) => route),
-]);
-
 describe("an API route called without a session", () => {
   let paidFetch: ReturnType<typeof vi.fn>;
 
@@ -557,14 +527,34 @@ describe("an API route called without a session", () => {
     vi.unstubAllEnvs();
   });
 
-  it.each(API_ROUTES)("%s has an anonymous probe if it loads a paid client", async (route) => {
-    const paidClients = await paidClientsLoadedBy(route);
+  const probed = new Set(PAID_ROUTES.map(({ route }) => route));
+  const unprobed = API_ROUTES.filter((route) => !probed.has(route));
+  const batchSize = 50;
+  const batches = Array.from({ length: Math.ceil(unprobed.length / batchSize) }, (_, index) => ({
+    routes: unprobed.slice(index * batchSize, (index + 1) * batchSize),
+  }));
 
-    expect(
-      paidClients.length === 0 || PROBED_ROUTES.has(route),
-      `add a probe body for ${route} (it loads ${paidClients.join(", ")})`,
-    ).toBe(true);
-  }, 120_000);
+  it.each(batches)("requires anonymous probes for routes that load paid clients (batch %#)", async ({ routes }) => {
+    vi.resetModules();
+    const loaded = new Set<string>();
+    for (const [specifier, provider] of Object.entries(PAID_CLIENTS)) {
+      vi.doMock(specifier, async (load) => {
+        loaded.add(provider);
+        return load();
+      });
+    }
+    try {
+      // The first paid import anywhere in this graph is a failure. A probed
+      // route would mask later imports of the same client, so keep it out.
+      for (const route of routes) {
+        await import(/* @vite-ignore */ path.join(ROOT, route));
+        expect([...loaded], `add an anonymous probe for ${route}`).toEqual([]);
+      }
+    } finally {
+      for (const specifier of Object.keys(PAID_CLIENTS)) vi.doUnmock(specifier);
+      vi.resetModules();
+    }
+  });
 
   it.each(PAID_ROUTES)("$route answers a real request with no session and no paid call", async ({ route, call, answer }) => {
     expect(API_ROUTES).toContain(route);

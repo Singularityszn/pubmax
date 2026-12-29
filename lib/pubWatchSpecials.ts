@@ -246,7 +246,7 @@ export const pubWatchSpecials: PubOffer[] = [
     title: "Tuesday real ales for £2.80 from 6pm",
     terms: "All real ales. Pint assumed. Check the finish time.",
     windows: [],
-    dayDeals: [{ days: [2] }],
+    dayDeals: [{ days: [2], happyHour: true }],
     exceptions: holidays,
   },
   {
@@ -301,7 +301,7 @@ export const pubWatchSpecials: PubOffer[] = [
     title: "All draught pints for £3",
     terms: "Sunday to Thursday, listed all day. Check opening hours.",
     windows: [],
-    dayDeals: [{ days: [0, 1, 2, 3, 4] }],
+    dayDeals: [{ days: [0, 1, 2, 3, 4], happyHour: true }],
     exceptions: holidays,
   },
   {

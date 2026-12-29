@@ -4,6 +4,10 @@ name: Speed score
 # and fails on a drop larger than the measured noise. One job builds each side
 # once and scores all four pages. It is not a required check.
 # docs/PERFORMANCE_BUDGETS.md, "The speed score", owns the method.
+#
+# The job also weighs every budgeted page of the pull request's build, so a
+# heavier page is red here before anyone queues the pull request. The merge
+# queue runs the same check and is the gate ("The page weight check").
 
 on:
   pull_request:
@@ -13,6 +17,8 @@ on:
       - "components/**"
       - "lib/**"
       - "public/**"
+      # Browser code imports data files, so a larger one is more script.
+      - "data/**"
       - "!app/api/**"
       - "!lib/harvest/**"
       - "!**/*.md"
@@ -22,6 +28,9 @@ on:
       - "proxy.ts"
       - "scripts/speed-score.mjs"
       - ".github/workflows/speed-score.yml"
+      - "perf/route-budgets.json"
+      - "e2e/page-weight.spec.ts"
+      - "e2e/helpers/perfMeasurement.ts"
   # A dispatch compares the commit with itself four times: the noise.
   workflow_dispatch:
 
@@ -34,7 +43,8 @@ concurrency:
 
 jobs:
   compare:
-    name: Speed score
+    # The check of a pull request carries this name, so a red one says what to read.
+    name: Page weight and speed score
     runs-on: ubuntu-24.04
     # One full round of the four pages takes about 13 minutes and a slowdown is measured
     # twice. A dispatch runs four rounds.
@@ -87,7 +97,23 @@ jobs:
       - name: Wait for both builds
         wait: [build, build-base]
 
+      # Playwright starts the build made above and builds nothing.
+      - name: Weigh the pages
+        id: weigh
+        env:
+          PW_PREBUILT: "1"
+          PW_NEXT_DIST_DIR: .next-speed
+          PW_SKIP_KEYLESS_WEBSERVER: "1"
+          PUBMAX_E2E_KEYLESS: "1"
+          PUBMAX_TRACKED_OUTPUTS: public/data
+          UI_UX_BROWSER_CHANNEL: chrome
+          # The base build, so a failure names the files that this pull request changed.
+          PAGE_WEIGHT_BASE_STATIC: ${{ env.BASE_DIR }}/.next-speed/static
+        run: npx playwright test e2e/page-weight.spec.ts --project=chromium --workers=1
+
       - name: Compare the scores
+        # A heavier page does not stop the scores.
+        if: ${{ success() || steps.weigh.conclusion == 'failure' }}
         env:
           ROUNDS: ${{ github.event_name == 'pull_request' && '1' || '4' }}
         run: node scripts/speed-score.mjs compare "$BASE_DIR" . --rounds "$ROUNDS"
