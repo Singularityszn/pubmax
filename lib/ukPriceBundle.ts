@@ -537,8 +537,7 @@ function hasValidMenuRestriction(row: Record<string, unknown>, source?: PriceSou
       hasRestrictedMenuMeasure(restrictedVenue, row.category, row.servingSize, row.drinkLabel);
   }
   if (clubPrice) return isClubMenuPrice(row);
-  // A reviewed menu can print several prices without naming their sizes.
-  // Preserve their positions, but never use them as measured pours.
+  // Keep unlabelled columns in print order and out of measured comparisons.
   if (row.lane === "site-harvest") {
     if (!isNonEmptyString(row.publisher)) return false;
     return row.priceColumn !== undefined ? hasValidPriceColumn(row) : isOperatorMenuOnlyServing(row.category, row.servingSize);
@@ -633,12 +632,13 @@ export function ukPriceBundleStorageRow(row: UkPriceBundleRow) {
 export function createUkPriceBundleRowParser() {
   const cache: SourceCache = {};
   return (row: unknown): UkPriceBundleRow | null => {
-    if (isHeldUkPriceBundleRow(row, cache)) {
-      const normalized = { ...row, observedAt: typeof row.observedAt === "string" ? row.observedAt : "" };
+    const normalized = row && typeof row === "object" ? { ...row } : null;
+    if (isHeldUkPriceBundleRow(normalized, cache)) {
+      if (typeof normalized.observedAt !== "string") normalized.observedAt = "";
       if (normalized.standing === "listed") {
         normalized.basis ??= null;
         normalized.sampleSize ??= null;
-      } else cache.last = undefined;
+      }
       if (!isCategoryQuarantined(normalized)) return normalized;
     }
     cache.last = undefined;
