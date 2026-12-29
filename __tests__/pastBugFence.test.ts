@@ -18,6 +18,9 @@ describe("constructs that broke the product before", () => {
   it.each([
     ['<Image src={src} alt="" fill />', 1],
     ['<VenueImage src={src} alt="" width={960} height={540} priority />', 1],
+    ['<Image src={src} alt="" width={960} height={540} preload />', 1],
+    ['<Image src="/i.png" alt="" priority width={wide >= 768 ? 32 : 24} height={24} />', 0],
+    ['<PintImage size={16} fill={on ? "currentColor" : "none"} />', 0],
     ['<Image src={src} alt="" fill sizes="100vw" />', 0],
     ['<Image src="/i.png" alt="" width={24} height={24} fill={false} />', 0],
     ['<PintImage size={16} fill="currentColor" />', 0],
@@ -30,6 +33,7 @@ describe("constructs that broke the product before", () => {
     ['<script defer src="/map-first-paint-init.js" />', 1],
     ['<script async src="/map-first-paint-init.js" />', 0],
     ['<script src="/init.js" async={false} />', 1],
+    ['<script {...attrs} src="/init.js" />', 0],
     ['<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />', 0],
   ])("a script tag runs after a client navigation: %s", async (code, count) => {
     expect(await refused("script-source", `const a = ${code};`, PANEL)).toBe(count);
@@ -43,6 +47,7 @@ describe("constructs that broke the product before", () => {
     ["<p>{drop.venueName ?? drop.venueId}</p>", PANEL, 1],
     ["<img alt={drop.venueName || drop.venueId} src={drop.photo} />", PANEL, 1],
     ["<div>{venueId && <VenueCard id={venueId} />}</div>", PANEL, 0],
+    ["<p>{drop && drop.venueId}</p>", PANEL, 1],
     ["<div>{drop.venueId ?? drop.venueName}</div>", PANEL, 1],
     ["<p>{drop.venueName}</p>", PANEL, 0],
     ["<p>{names[venueId]}</p>", PANEL, 0],
