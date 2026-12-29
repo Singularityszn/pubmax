@@ -29,8 +29,8 @@ export async function GET(request: Request): Promise<Response> {
   const day = askedTradingDay(asked.get("day"), now);
   if (!day) return publicApiError("Choose today or an earlier day.", "INVALID_REQUEST", 400);
   try {
-    const before = await pubRows(pub.venueId);
-    const result = asked.get("profit") === "1"
+    const before = asked.get("profit") === "1" ? await pubRows(pub.venueId) : undefined;
+    const result = before
       ? { profit: await readDrinksProfit(pub.venueId, day) } : { book: await readDayBook(pub.venueId, day, now) };
     return await operatorResponse(caller.accountId, pub.venueId, jsonNoStore(result), before);
   } catch (error) {
