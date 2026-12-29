@@ -59,9 +59,11 @@ npx playwright test e2e/page-weight.spec.ts --project=chromium
   (`lib/mapWarmup.ts`, `lib/prefetchVenue.ts`). Those warms start on timers,
   and Chrome's own estimate of the connection drops on a busy runner. The check
   does not see a warm that grows.
-- **The map.** `/map` also waits for its `pubmax:pins-visible` mark. It is
-  weighed alone: beside twelve other pages on software graphics the map
-  sometimes never marked its pins. The other pages load seven at once.
+- **The map.** The check serves a local style and one blank tile because it
+  blocks external requests. It waits for the `pubmax:pins-visible` mark and
+  checks the canvas is still visible after the page settles. It measures the
+  app's scripts, excluding live tile traffic. The map loads alone so that
+  other pages do not delay its pins. The other pages load seven at once.
 - **The ready element is the settled screen.** After a page settles, the check
   looks for the row's `readySelector` again and fails if it is gone. A selector
   that matches a passing state, such as "Checking your account", makes the

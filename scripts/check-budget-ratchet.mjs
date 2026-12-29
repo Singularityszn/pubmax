@@ -46,15 +46,15 @@ function readBase() {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });
-    return JSON.parse(raw);
+    const base = JSON.parse(raw);
+    if (!Array.isArray(base?.routes) || !base.routes.length) throw new Error("No base routes found");
+    return base;
   } catch (error) {
-    // A base we cannot read is not a pass and it is not a failure either: it is
-    // a check that did not run, and it says so rather than going quiet.
-    console.log(
-      `[budget-ratchet] could not read ${BUDGET_FILE} at ${baseRef}, so nothing was compared.\n` +
+    console.error(
+      `[budget-ratchet] could not read ${BUDGET_FILE} at ${baseRef}.\n` +
         `  ${(error && error.message ? String(error.message) : String(error)).split("\n")[0]}`,
     );
-    return null;
+    process.exit(1);
   }
 }
 
@@ -162,7 +162,6 @@ function checkRoute(path, before, after, failures, accepted, firstRecording) {
 
 function main() {
   const base = readBase();
-  if (!base) process.exit(0);
   const head = JSON.parse(readFileSync(BUDGET_FILE, "utf8"));
 
   const before = routesByPath(base);
@@ -173,6 +172,9 @@ function main() {
   const firstRecording = ![...before.values()].some((route) => typeof route.weighedKB === "number");
 
   for (const [path, route] of after) {
+    if ((before.get(path)?.pinReady || route.pinReady !== undefined) && !Number.isFinite(route.pinReady?.targetMs)) {
+      failures.push(`${path} pinReady.targetMs: expected a finite number.`);
+    }
     for (const metric of METRICS) {
       if (metric === "weighedKB" && route[metric] === undefined) continue;
       if (!Number.isFinite(route[metric])) failures.push(`${path} ${metric}: expected a finite number.`);

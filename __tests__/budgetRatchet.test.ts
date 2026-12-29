@@ -47,9 +47,9 @@ function route(path: string, over: Record<string, unknown> = {}): Record<string,
   };
 }
 
-function run(): { status: number; output: string } {
+function run(base = "main"): { status: number; output: string } {
   try {
-    const output = execFileSync("node", [SCRIPT, "main"], {
+    const output = execFileSync("node", [SCRIPT, base], {
       cwd: repo,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
@@ -74,6 +74,12 @@ beforeEach(() => {
 afterEach(() => rmSync(repo, { recursive: true, force: true }));
 
 describe("check-budget-ratchet", () => {
+
+  it("fails if it cannot compare against the base revision", () => {
+    const result = run("missing-revision");
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("could not read perf/route-budgets.json at missing-revision");
+  });
 
   it("refuses a ceiling taken up with no record", () => {
     writeBudgets([route("/", { requests: 99 }), route("/map")]);
@@ -158,6 +164,13 @@ describe("check-budget-ratchet", () => {
 
     expect(result.status).toBe(1);
     expect(result.output).toContain("raised from 2500 to 4000");
+
+    for (const changed of [undefined, { ...pin, targetMs: "4000" }]) {
+      writeBudgets([route("/"), route("/map", { pinReady: changed })]);
+      const invalid = run();
+      expect(invalid.status).toBe(1);
+      expect(invalid.output).toContain("/map pinReady.targetMs: expected a finite number");
+    }
   });
 });
 

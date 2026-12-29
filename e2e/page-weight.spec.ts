@@ -5,6 +5,7 @@ import { expect, test, type Browser } from "@playwright/test";
 
 import { PERFORMANCE_BUDGETS, type BudgetMethod } from "../lib/performanceBudgets";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { loadPerfRoute, measurePerfRedirect, preparePerfPage, readPageCosts, waitForQuietNetwork, type PerfRoute } from "./helpers/perfMeasurement";
 
 // The page weight check (docs/PERFORMANCE_BUDGETS.md, "The page weight check").
@@ -47,6 +48,7 @@ async function weigh(browser: Browser, origin: string, route: Row): Promise<void
   const context = await browser.newContext({ serviceWorkers: "block" });
   const page = await context.newPage();
   await page.route((url) => url.origin !== origin, (request) => request.abort());
+  if (route.pinReady) await installDeterministicMapBasemap(page, { singleRasterTile: true });
   // The reader has asked for less data, so the app warms nothing for a later
   // page (lib/mapWarmup.ts, lib/prefetchVenue.ts). Those warms start on timers. Chrome's own
   // estimate of the connection also changes on a busy runner.
@@ -64,16 +66,18 @@ async function weigh(browser: Browser, origin: string, route: Row): Promise<void
   await page.waitForFunction(() => performance.getEntriesByName("pubmax:analytics-ready").length > 0);
   // Settled: the network is quiet, the page is idle after it, and no script arrived since the last look.
   let kb = Number.NaN;
-  while (true) {
+  await expect(async () => {
     const quiet = await waitForQuietNetwork(page, METHOD);
     const arriving = quiet.drained ? [] : quiet.stillOpen.filter((url) => /\.m?js(\?|$)/.test(url));
     await page.evaluate(() => new Promise((idle) => requestIdleCallback(idle)));
-    const now = (await page.evaluate(readPageCosts, null)).jsDecodedKB;
-    if (now === kb && arriving.length === 0) break;
-    kb = now;
-  }
+    const previous = kb;
+    kb = (await page.evaluate(readPageCosts, null)).jsDecodedKB;
+    expect(arriving).toEqual([]);
+    expect(kb).toBe(previous);
+  }).toPass();
   // A page that left its ready state while it settled was weighed as some other screen.
   await expect.soft(page.locator(route.readySelector).first(), `${route.path} no longer shows ${route.readySelector}`).toBeVisible();
+  if (route.pinReady) await expect(page.locator("canvas.maplibregl-canvas").first()).toBeVisible();
   weighed.set(route.path, { kb, files: await page.evaluate(listScripts) });
   await context.close();
 }
