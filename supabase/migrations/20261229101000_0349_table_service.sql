@@ -249,10 +249,14 @@ begin
     return '"bound"';
   end if;
   if op='withdraw' then
-    update public.table_requests set outcome='cancelled',outcome_at=now(),area_id=null
+    -- A concurrent confirmation can hold this row across the deadline.
+    select * into req from public.table_requests
       where id=ticket and venue_id=any(p_venues) and requester_user_id=(p_data->>'requester')::uuid
-        and delivery='emailed' and (outcome is null or outcome in ('accepted','waitlisted'))
-        and ((requested_date+requested_time) at time zone 'Europe/London') + interval '2 hours' > clock_timestamp();
+        and delivery='emailed' and (outcome is null or outcome in ('accepted','waitlisted')) for update;
+    if not found or ((req.requested_date+req.requested_time) at time zone 'Europe/London')
+        + interval '2 hours' <= clock_timestamp() then return 'false'; end if;
+    update public.table_requests set outcome='cancelled',outcome_at=now(),area_id=null
+      where id=req.id;
     return to_jsonb(found);
   end if;
   claim:=pubmax_private.table_operator(p_venues,p_data->>'operator');

@@ -301,6 +301,18 @@ describe("table request arrival", () => {
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Cancel table");
   });
 
+  it("ends a waiting list entry without reporting an ongoing confirmation as finished", async () => {
+    await showBooking();
+    for (const [outcome, label] of [["waitlisted", "Table time has passed"], ["accepted", "Confirmed"]]) {
+      tableRead.mockResolvedValueOnce(Response.json({ open: false, requests: [{
+        id: "mine", date: "2026-12-30", time: "19:30", partySize: 8, confirmed: outcome === "accepted", outcome, ended: true,
+      }] }));
+      await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+      expect(document.querySelector('[role="status"]')?.textContent).toBe(label);
+      expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("Cancel table");
+    }
+  });
+
   it("keeps a confirmation available while new submissions are paused", async () => {
     tables.live = false;
     await showBooking();

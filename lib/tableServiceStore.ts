@@ -1,7 +1,8 @@
 import "server-only";
 
 import { admin, selectStore } from "@/lib/storeBackend";
-import { keepsArea, tableHold } from "@/lib/tableHolds";
+import { memoryOperatorProposalStore } from "@/lib/operatorProposalsStore";
+import { keepsArea, tableHold, matchAtTable, matchesShown } from "@/lib/tableHolds";
 import { TABLE_REQUEST_MAX_DAYS_AHEAD, type TableRequest } from "@/lib/tableRequests";
 import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
 import { WALK_IN_STAY, guestStayEnded, seatsLeft, type FloorChange, type TableFloor, type WalkIn } from "@/lib/tableService";
@@ -33,14 +34,22 @@ const hour = 3_600_000;
 const live = (party: WalkIn, now: number) => party.seatedAt
   ? Date.parse(party.seatedAt) + WALK_IN_STAY > now : Date.parse(party.joinedAt) + 4 * hour > now;
 
+// Hosted table allocations require Supabase. The memory backend shares
+// places between the ordinary requests, screenings and walk-ins it supports.
+export async function memoryTableStays(venue: string) {
+  const matches = matchesShown(await memoryOperatorProposalStore.listAcceptedForVenue(venue));
+  return ({ date, time }: Pick<TableRequest, "date" | "time">) => tableHold(date, time, matchAtTable(date, time, matches) !== null);
+}
+type StayFor = Awaited<ReturnType<typeof memoryTableStays>>;
+
 // The busiest instant, not the total number of groups across the whole stay.
-export function fitsArea(requests: Map<string, TableRequest>, area: string, size: number, from: number, until: number, except?: string) {
+export function fitsArea(requests: Map<string, TableRequest>, stayFor: StayFor, area: string, size: number, from: number, until: number, except?: string) {
   const seats = memoryAreaSeats(area);
   if (!seats) return false;
   const stays = [];
   for (const row of requests.values()) {
     if (row.id === except || row.areaId !== area || !keepsArea(row.outcome)) continue;
-    const stay = tableHold(row.date, row.time, false);
+    const stay = stayFor(row);
     if (stay) stays.push({ ...stay, areaId: area, partySize: row.partySize });
   }
   for (const floor of floors.values()) for (const party of floor.parties) {
@@ -115,14 +124,14 @@ async function deliveryAudience(venue: string, key: string | null, limit: number
 }
 
 function confirmRequest(
-  requests: Map<string, TableRequest>, ids: string[], action: Extract<FloorChange, { type: "confirm" }>, now: number,
+  requests: Map<string, TableRequest>, stayFor: StayFor, ids: string[], action: Extract<FloorChange, { type: "confirm" }>, now: number,
 ) {
   const row = requests.get(action.id);
   if (!row || row.delivery !== "emailed" || !ids.includes(row.venueId)) return false;
   const revision = row.reservationRevision ?? 0;
-  const stay = tableHold(row.date, row.time, false);
+  const stay = stayFor(row);
   if (action.revision !== revision || row.confirmed || !stay || stay.until <= now || row.outcome !== action.from || !ids.includes(memoryAreaVenue(action.areaId) ?? "")
-    || !fitsArea(requests, action.areaId, row.partySize, Math.max(stay.from, now), stay.until, row.id)) return false;
+    || !fitsArea(requests, stayFor, action.areaId, row.partySize, Math.max(stay.from, now), stay.until, row.id)) return false;
   requests.set(row.id, { ...row, outcome: "accepted", areaId: action.areaId, confirmed: true, reservationRevision: revision + 1 });
   return true;
 }
@@ -134,6 +143,7 @@ function memory(requests: Map<string, TableRequest>): Run {
     if (action.type === "delivery") return memoryHasGroupArea(ids) && deliveryAudience(venue, action.id, action.limit, now);
     if (action.type === "bind") return bindAttempt(action.id, action.audience, now, requests.has(action.id));
     if (action.type === "withdraw") return withdraw(requests, ids, action);
+    const stayFor = action.type === "confirm" || action.type === "seat" ? await memoryTableStays(venue) : () => null;
     const floor = await activeFloor(venue, now);
     if (action.type === "read") return { ...structuredClone(floor), open: floor.open && memoryHasGroupArea(ids) };
     if (action.type === "open" && !memoryHasGroupArea(ids)) return false;
@@ -160,12 +170,12 @@ function memory(requests: Map<string, TableRequest>): Run {
           return true;
         }
         if (party.areaId || !ids.includes(memoryAreaVenue(action.areaId) ?? "")
-          || !fitsArea(requests, action.areaId, party.size, now, now + WALK_IN_STAY)) return false;
+          || !fitsArea(requests, stayFor, action.areaId, party.size, now, now + WALK_IN_STAY)) return false;
         party.areaId = action.areaId;
         party.seatedAt = new Date(now).toISOString();
         return true;
       }
-      case "confirm": return confirmRequest(requests, ids, action, now);
+      case "confirm": return confirmRequest(requests, stayFor, ids, action, now);
     }
   };
 }

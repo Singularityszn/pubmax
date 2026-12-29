@@ -32,8 +32,8 @@ import {
   type TableRequestOutcome,
 } from "@/lib/tableRequests";
 import { londonDayKey } from "@/lib/londonHour";
-import { floorFor, resetFloors, fitsArea } from "@/lib/tableServiceStore";
-import { earliestHoldDay, keepsArea, tableHold } from "@/lib/tableHolds";
+import { floorFor, resetFloors, fitsArea, memoryTableStays } from "@/lib/tableServiceStore";
+import { earliestHoldDay, keepsArea } from "@/lib/tableHolds";
 import {
   admin,
   createDualBackendStore,
@@ -156,6 +156,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
   },
 
   async hold(id, venueId, operator, from, areaId, revision = 0) {
+    const stayFor = await memoryTableStays(venueId);
     const venues = await storedVenueIds(venueId);
     if ((await memoryVenueOperatorStore.getForAccountVenue(operator, venueId))?.verificationState !== "verified") return null;
     const held = byId.get(id);
@@ -163,8 +164,8 @@ export const memoryTableRequestsStore: TableRequestsStore = {
     if (!venues.includes(held.venueId) || currentArea(held) !== from || (held.reservationRevision ?? 0) !== revision) return null;
     if (areaId !== null && !venues.includes(memoryAreaVenue(areaId) ?? "")) return null;
     if (areaId && (held.confirmed || memoryAreaSeats(areaId) !== null)) {
-      const stay = tableHold(held.date, held.time, false);
-      if (!stay || !fitsArea(byId, areaId, held.partySize, stay.from, stay.until, id)) return null;
+      const stay = stayFor(held);
+      if (!stay || !fitsArea(byId, stayFor, areaId, held.partySize, stay.from, stay.until, id)) return null;
     }
     const updated = { ...held, areaId, reservationRevision: revision + 1, confirmed: Boolean(areaId && currentArea(held) && held.confirmed) };
     byId.set(id, updated);
