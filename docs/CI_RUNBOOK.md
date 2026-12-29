@@ -796,6 +796,16 @@ selection uses five jobs in this workflow. These are freshness, lint and
 types, RLS, security and the final CI check. A split selection adds three
 test jobs. Queue time can change even when the selection stays the same.
 
+The 20-minute Freshness limit covers the whole job once a runner starts.
+Each step shares the remaining time. The step limits stop a stalled command
+early. They do not reserve time or extend the job. A timeout fails the PR.
+If this job runs long, compare the queue wait with the times for checkout,
+review, feed validation, install and tests. If the tests alone take more
+than a minute, check the selected files against the measured shard times.
+Refresh the times with the [shard instructions](#unit-test-shards)
+when a suite absorbs other files. Use the same files on each side when
+comparing the change. The set selected by the PR can change with the diff.
+
 Code PRs exercise the permission matrix and
 session policies against disposable PostgreSQL. Changes to the database,
 its harness or its PostgreSQL tests run all the database proofs.
