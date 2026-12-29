@@ -146,11 +146,13 @@ function RequestRow({ pub, request, answers, areas, now }: {
   const [changing, setChanging] = useState(false);
   const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
   const { due, outcome } = request;
-  const stay = tableHold(request.date, request.time, request.fixture !== null);
+  const stay = tableHold(request.date, request.time, request.fixture !== null, request.reservationUntil);
   const note = outcome === "accepted" && !request.confirmed;
   const settled = outcome !== null && outcome !== "waitlisted" && !note && !(due && outcome === "accepted");
   const awaitingReply = note || outcome === null || outcome === "waitlisted";
-  const choices = !due || outcome === "declined" ? REPLY : awaitingReply && stay && stay.until > now ? [...CAME, ...REPLY] : CAME;
+  const active = stay && stay.until > now;
+  const replies = active ? REPLY : REPLY.filter(([to]) => to === "declined");
+  const choices = !due || outcome === "declined" ? REPLY : awaitingReply ? [...CAME, ...replies] : CAME;
   const choose = async (to: TableRequestOutcome) => {
     setState("saving");
     const saved = await answers.answer(request, to);
@@ -182,7 +184,7 @@ function RequestRow({ pub, request, answers, areas, now }: {
           <>
             {outcome === "waitlisted" && <p role="status">On the waiting list</p>}
             {note && <p role="status">Private note. The guest has no confirmation here.</p>}
-            {stay && stay.until > now && (outcome === null || outcome === "waitlisted" || note) &&
+            {active && awaitingReply &&
               <AreaChoice areas={areas} holds={answers.holds.filter(hold => hold.requestId !== request.id)} from={Math.max(now, stay.from)} until={stay.until} size={request.partySize} busy={state === "saving"} label="Confirm a table"
                 onSelect={areaId => void confirm(areaId)} />}
             {choices.filter(([to]) => to !== outcome).map(([to, label]) => (
@@ -205,7 +207,7 @@ function RequestRow({ pub, request, answers, areas, now }: {
 /** The area the pub keeps for a group it expects: one of its own, or none. Gone once the stay is over. */
 function KeepArea({ request, areas, now, onKeep }: { request: DueTableRequest; areas: readonly VenueArea[]; now: number; onKeep: Keep }) {
   const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
-  const stay = tableHold(request.date, request.time, request.fixture !== null);
+  const stay = tableHold(request.date, request.time, request.fixture !== null, request.reservationUntil);
   // No `areaId` at all means the pub cannot keep an area yet.
   if (request.areaId === undefined || areas.length === 0 || !keepsArea(request.outcome) || !stay || stay.until <= now) return null;
   const choose = async (areaId: string | null) => {

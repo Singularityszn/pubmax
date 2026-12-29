@@ -8779,6 +8779,7 @@ export type Database = {
           outcome_at: string | null;
           area_id: string | null;
           reservation_confirmed: boolean;
+          reservation_until: string | null;
           reservation_revision: number;
         };
         Insert: {
@@ -8800,6 +8801,7 @@ export type Database = {
           outcome_at?: string | null;
           area_id?: string | null;
           reservation_confirmed?: boolean;
+          reservation_until?: string | null;
           reservation_revision?: number;
         };
         Update: {
@@ -8821,6 +8823,7 @@ export type Database = {
           outcome_at?: string | null;
           area_id?: string | null;
           reservation_confirmed?: boolean;
+          reservation_until?: string | null;
           reservation_revision?: number;
         };
         Relationships: [

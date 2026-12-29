@@ -60,6 +60,8 @@ revoke all on pubmax_private.table_service, pubmax_private.walk_ins from public,
 
 -- Pre-existing accepted rows and area assignments are private notes, even if there is room.
 alter table public.table_requests add column reservation_confirmed boolean not null default false,
+  -- Subsequent edits to the screening programme cannot change a promised slot.
+  add column reservation_until timestamptz,
   add column reservation_revision integer not null default 0 check (reservation_revision>=0),
   drop constraint table_requests_outcome_check,
   add constraint table_requests_outcome_check check (outcome in ('accepted','declined','came','missed','waitlisted','cancelled'));
@@ -134,7 +136,7 @@ returns integer language sql stable set search_path = '' as $$
       from pubmax_private.outing_dates d where d.table_area=p_area and d.table_id is distinct from p_except
         and d.starts_at < p_end and (d.table_status='accepted' or d.table_status='held' and d.starts_at>now())
     union all
-    select t.arrival,pubmax_private.ordinary_table_end(t.arrival,p_venues),r.party_size
+    select t.arrival,coalesce(r.reservation_until,pubmax_private.ordinary_table_end(t.arrival,p_venues)),r.party_size
       from public.table_requests r
       cross join lateral (select (r.requested_date+r.requested_time) at time zone 'Europe/London' as arrival) t
       where r.area_id=p_area and r.id is distinct from p_ordinary and r.outcome in ('accepted','came')
@@ -165,7 +167,10 @@ begin
     is distinct from (old.area_id,old.outcome,old.reservation_confirmed) then
     new.reservation_revision:=old.reservation_revision+1;
   end if;
-  if new.area_id is null or new.outcome is null or new.outcome not in ('accepted','came') then return new; end if;
+  if new.area_id is null or new.outcome is null or new.outcome not in ('accepted','came') then
+    new.reservation_until:=null;
+    return new;
+  end if;
   if tg_op='UPDATE' and old.area_id=new.area_id and old.outcome in ('accepted','came')
     and (old.party_size,old.requested_date,old.requested_time)=(new.party_size,new.requested_date,new.requested_time)
     then return new; end if;
@@ -175,7 +180,9 @@ begin
   if a.seats is null and not new.reservation_confirmed then return new; end if;
   venues:=array[new.venue_id,a.venue_id] || coalesce(nullif(current_setting('pubmaxx.table_venues',true),'')::text[],'{}');
   arrival:=(new.requested_date+new.requested_time) at time zone 'Europe/London';
-  if pubmax_private.outing_table_free(a.id,arrival,pubmax_private.ordinary_table_end(arrival,venues),venues,null,new.id)<new.party_size
+  if new.reservation_until is not null and new.reservation_until<=clock_timestamp() then return null; end if;
+  if pubmax_private.outing_table_free(a.id,greatest(arrival,clock_timestamp()),
+    coalesce(new.reservation_until,pubmax_private.ordinary_table_end(arrival,venues)),venues,null,new.id)<new.party_size
     then return null; end if;
   return new;
 end $$;
@@ -187,8 +194,8 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if exists(select from pubmax_private.walk_ins where area_id=old.id and closed_at is null and seated_at>now()-interval '2 hours')
     or exists(select from public.table_requests where area_id=old.id and outcome in ('accepted','came')
-      and pubmax_private.ordinary_table_end((requested_date+requested_time) at time zone 'Europe/London',
-        array[venue_id,old.venue_id] || coalesce(nullif(current_setting('pubmaxx.table_venues',true),'')::text[],'{}'))>now())
+      and coalesce(reservation_until,pubmax_private.ordinary_table_end((requested_date+requested_time) at time zone 'Europe/London',
+        array[venue_id,old.venue_id] || coalesce(nullif(current_setting('pubmaxx.table_venues',true),'')::text[],'{}')))>now())
     or exists(select from pubmax_private.outing_dates d where d.table_area=old.id and (d.info->>'end')::bigint>extract(epoch from now())*1000
       and (d.table_status='accepted' or d.table_status='held' and d.starts_at>now())) then return null; end if;
   return old;
@@ -288,11 +295,13 @@ begin
       and (outcome is null or outcome in ('waitlisted','accepted')) for update;
     if not found then return 'false'; end if;
     arrival:=(req.requested_date+req.requested_time) at time zone 'Europe/London';
-    departure:=pubmax_private.ordinary_table_end(arrival,p_venues);
     perform 1 from public.venue_areas where id=area and venue_id=any(p_venues) for update;
-    if not found or departure<=now() or pubmax_private.outing_table_free(area,arrival,departure,p_venues,null,req.id)<req.party_size
+    if not found then return 'false'; end if;
+    departure:=coalesce(req.reservation_until,pubmax_private.ordinary_table_end(arrival,p_venues));
+    if departure<=clock_timestamp() or pubmax_private.outing_table_free(area,greatest(arrival,clock_timestamp()),departure,p_venues,null,req.id)<req.party_size
       then return 'false'; end if;
-    update public.table_requests set area_id=area,outcome='accepted',outcome_at=now(),reservation_confirmed=true where id=ticket;
+    update public.table_requests set area_id=area,outcome='accepted',outcome_at=clock_timestamp(),
+      reservation_confirmed=true,reservation_until=departure where id=ticket and departure>clock_timestamp();
     return to_jsonb(found);
   end if;
   if op='join' then
@@ -318,8 +327,10 @@ begin
   end if;
   if op='seat' and party.area_id is null then
     perform 1 from public.venue_areas where id=area and venue_id=any(p_venues) for update;
-    if not found or pubmax_private.outing_table_free(area,now(),now()+interval '2 hours',p_venues,null)<party.seats then return 'false'; end if;
-    update pubmax_private.walk_ins set area_id=area,seated_at=now() where id=ticket;
+    arrival:=clock_timestamp();
+    if not found or party.joined_at<=arrival-interval '4 hours'
+      or pubmax_private.outing_table_free(area,arrival,arrival+interval '2 hours',p_venues,null)<party.seats then return 'false'; end if;
+    update pubmax_private.walk_ins set area_id=area,seated_at=arrival where id=ticket;
     return 'true';
   end if;
   return 'false';

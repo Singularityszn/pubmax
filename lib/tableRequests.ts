@@ -106,6 +106,7 @@ export type TableRequest = TableRequestFields & {
   reservationRevision?: number;
   /** Only a capacity-checked confirmation promises a place. Older holds were private notes. */
   confirmed?: boolean;
+  reservationUntil?: number;
   outcome: TableRequestOutcome | null;
   /** The area the pub keeps for this group. Absent until the hold column exists (0339). */
   areaId?: string | null;
@@ -129,6 +130,7 @@ export type OperatorTableRequest = {
   contactValue: string;
   /** Only a capacity-checked confirmation promises a place. Older holds were private notes. */
   confirmed?: boolean;
+  reservationUntil?: number;
   outcome: TableRequestOutcome | null;
   /** The area the pub keeps for this group. Absent until the pub can keep one. */
   areaId?: string | null;
@@ -186,6 +188,7 @@ export function toOperatorTableRequest(request: TableRequest, fixture: string | 
     contactValue: request.contactValue,
     outcome: request.outcome,
     revision: request.reservationRevision ?? 0,
+    ...(request.reservationUntil === undefined ? {} : { reservationUntil: request.reservationUntil }),
     ...(request.confirmed === undefined ? {} : { confirmed: request.confirmed }),
     ...(request.areaId === undefined ? {} : { areaId: request.areaId }),
     fixture,

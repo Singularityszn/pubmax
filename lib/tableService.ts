@@ -18,9 +18,10 @@ export type GuestTable = {
   outcome: TableRequestOutcome | null;
   confirmed: boolean;
   ended?: boolean;
+  cancellationClosed?: boolean;
 };
 /** Guest withdrawal stops at the end of the ordinary two-hour stay. */
-export function guestStayEnded(date: string, time: string, now: number): boolean {
+export function guestCancellationClosed(date: string, time: string, now: number): boolean {
   const stay = tableHold(date, time, false);
   return !stay || stay.until <= now;
 }
