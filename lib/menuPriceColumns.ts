@@ -1,6 +1,6 @@
 import { isBranchBeerMenu, isTapBoardCategory } from "@/lib/branchPriceSource";
 import { observationOrderOf } from "@/lib/priceObservationDate";
-import { isValidUkPriceBundleRow, isCategoryQuarantined, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { isListedMenuRow, isValidUkPriceBundleRow, isCategoryQuarantined, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 
 // Earlier operator captures recorded numbered columns without a menu flag.
@@ -24,10 +24,34 @@ function completeOperatorColumns(rows: readonly UkPriceBundleRow[]): Set<UkPrice
   return reviewed;
 }
 
+// PubWatch can quote only the first wine price on a menu. If the newer
+// operator list gives the same amount in a complete set of columns, show it
+// once. Keep measured glasses, other readings and the original source rows.
+function withoutRepeatedWinePrices(
+  rows: readonly UkPriceBundleRow[], columns: ReadonlySet<UkPriceBundleRow>,
+): readonly UkPriceBundleRow[] {
+  if (!columns.size) return rows;
+  const first = new Map<string, number>();
+  const key = (row: UkPriceBundleRow) => JSON.stringify([row.venueId, row.drinkLabel, row.priceGbp]);
+  for (const row of columns) {
+    if (row.category !== "wine" || row.priceColumn !== 1 || !row.menuOnly || !isListedMenuRow(row)) continue;
+    const id = key(row);
+    first.set(id, Math.max(first.get(id) ?? -Infinity, Date.parse(row.observedAt)));
+  }
+  if (!first.size) return rows;
+  return rows.filter((row) => {
+    if (row.category !== "wine" || row.servingSize || row.priceColumn !== undefined || !row.drinkLabel) return true;
+    if (row.lane !== "listing-site" || row.publisher !== "PubWatch UK" || !row.sourceUrl?.startsWith("https://pubwatchuk.co.uk/")) return true;
+    const newer = first.get(key(row));
+    return newer === undefined || !(newer > Date.parse(row.observedAt));
+  });
+}
+
 export function operatorColumnsForDisplay(rows: readonly UkPriceBundleRow[]): readonly UkPriceBundleRow[] {
-  if (!rows.some((row) => row.priceColumn !== undefined && !row.menuOnly)) return rows;
+  if (!rows.some((row) => row.priceColumn !== undefined && (!row.menuOnly || row.category === "wine"))) return rows;
   const reviewed = completeOperatorColumns(rows);
-  return rows.map((row) => reviewed.has(row) && !row.menuOnly ? { ...row, menuOnly: true } : row);
+  return withoutRepeatedWinePrices(rows, reviewed).map((row) =>
+    reviewed.has(row) && !row.menuOnly ? { ...row, menuOnly: true } : row);
 }
 
 type Quote = UkPriceBundleRow | DrinkPriceUpdate;
@@ -85,13 +109,14 @@ function sameAmountKey(row: Quote): string {
 export function withoutEarlierMenuCopies(prices: readonly UkPriceBundleRow[]): readonly UkPriceBundleRow[] {
   const rows = currentBranchServings(prices);
   if (!rows.some((row) => row.priceColumn === 1)) return rows;
+  const columns = completeOperatorColumns(rows);
   const first = new Map<string, number>();
-  for (const row of completeOperatorColumns(rows)) {
+  for (const row of columns) {
     if (row.priceColumn !== 1) continue;
     const key = sameAmountKey(row);
     first.set(key, Math.max(first.get(key) ?? -Infinity, Date.parse(row.observedAt)));
   }
-  return rows.filter((row) => {
+  return withoutRepeatedWinePrices(rows, columns).filter((row) => {
     if (row.lane !== "drink-price-update" || row.servingSize || !row.drinkLabel) return true;
     const newer = first.get(sameAmountKey(row));
     return newer === undefined || !(newer > Date.parse(row.observedAt));

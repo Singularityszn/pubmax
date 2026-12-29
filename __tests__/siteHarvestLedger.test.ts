@@ -240,6 +240,19 @@ describe("site harvest ledger", () => {
     expect(siteHarvestLedgerDuplicateKeys(menu, owners)).toEqual([]);
   });
 
+  it("keeps Sir Henry's £4.90 pint when its drinks list replaces the generic stout", () => {
+    const text = readFileSync(join(process.cwd(), "data/uk_prices/operator_menus_2026_12.jsonl"), "utf8");
+    const menu = parseSiteHarvestLedgerText(text).filter((row) =>
+      row.venueId === "venue-uk-w617645074" && row.observedAt === "2026-12-29T00:23:58.436Z",
+    );
+    const stout = menu.filter((row) => row.drinkLabel === "Iron Wharf Stout");
+    expect(stout).toContainEqual(expect.objectContaining({ servingSize: "Half pint", priceGbp: 3.25, menuOnly: true }));
+    const pint = stout.find((row) => row.servingSize === "Pint");
+    expect(pint?.priceGbp).toBe(4.9);
+    expect(pint?.category && isRecordedPintPrice({ ...pint, category: pint.category, standing: "listed" })).toBe(true);
+    expect(siteHarvestLedgerDuplicateKeys(menu, owners)).toEqual([]);
+  });
+
   it("keeps the 175ml glasses when the Assheton Arms menu takes precedence over directory entries", () => {
     const text = readFileSync(join(process.cwd(), "data/uk_prices/operator_menus_2026_12.jsonl"), "utf8");
     const menu = parseSiteHarvestLedgerText(text).filter((row) =>
