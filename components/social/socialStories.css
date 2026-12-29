@@ -206,9 +206,6 @@
 .storyCompose__discard { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .storyCompose__discard strong { flex: 1 0 100%; }
 
-.socialStories__failed { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
-.socialStories__failed button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--color-text); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
-
 .storyViewer__author, .storyViewer__pub { color: inherit; text-decoration: none; }
 .storyViewer__author { min-height: 44px; pointer-events: auto; }
 .storyViewer__author small { margin-inline-start: 8px; font-weight: 500; opacity: .8; }
