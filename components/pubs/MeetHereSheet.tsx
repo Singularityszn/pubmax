@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import VenueImage from "@/components/media/VenueImage";
 import NightShareSheet from "@/components/plan/NightShareSheet";
@@ -18,8 +18,11 @@ import { londonDateTimeInputFromIso } from "@/lib/planIntake";
 import { planNewYearHoursNote } from "@/lib/planPresentation";
 import { nightWhen, repeatNightInviteText, repeatNightPlanBody } from "@/lib/repeatNight";
 
+import "./meetHereSheet.css";
+
 const TITLE = "Invite friends here";
 const PHOTO_TIME = "2026-12-31T20:26";
+const PHOTO_AT = Date.parse(PHOTO_TIME + ":00Z");
 const PHOTO_LINE = "One last photo together in 2026?";
 
 export type MeetHereClosed = { said: string; planId?: string } | null;
@@ -31,12 +34,12 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   planHref: Route;
   onClose: (closed: MeetHereClosed) => void;
 }) {
-  const [now] = useState(Date.now);
+  const [now, setNow] = useState(Date.now);
   const guest = userId === null;
   const { draft, invite, change, cancel, markShared } = useRepeatNightPlan(
     `pubmax-meet-here:${userId ?? "guest"}:${pub.venueId}`,
     { pub: { venueId: pub.venueId, name: pub.name, area: "" }, startTime: meetHereStartIso(new Date(now)) ?? "" },
-    undefined, guest,
+    undefined, { guestHost: guest },
   );
   const [input, setInput] = useState(() => londonDateTimeInputFromIso(draft.startTime) ?? "");
   const [note, setNote] = useState<string | null>(null);
@@ -49,12 +52,23 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   const bounds = hostOnDateBounds(now);
   const max = guest ? londonDateTimeInputFromIso(new Date(guestPlanHorizon(now)).toISOString())! : bounds.max + "T23:59";
   const photo = input === PHOTO_TIME;
-  const offerPhoto = bounds.min >= "2026-12-27" && now < Date.parse(PHOTO_TIME + ":00Z");
+  const offerPhoto = bounds.min >= "2026-12-27" && now < PHOTO_AT;
   const line = note ?? (photo ? PHOTO_LINE : "Who’s in?");
   const [date = "", time = ""] = input.split("T");
   const start = hostOnDateStartIso(date, time, now);
   const shut = !draft.planId && start && listedShutAt(start, openingHours);
   const warning = planNewYearHoursNote(start);
+  // A tab can stay open through midnight. Retire the shortcut and any elapsed start without polling.
+  useEffect(() => {
+    const expiry = Math.min(start ? Date.parse(start) : Infinity, offerPhoto ? PHOTO_AT : Infinity);
+    const refresh = () => setNow(Date.now());
+    const timer = expiry - now < 2_147_483_647 ? window.setTimeout(refresh, expiry - now) : undefined;
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [now, offerPhoto, start]);
   const text = start ? repeatNightInviteText(pub.name, start, line, pub.address) : "";
   const valid = !!start && !shut && input <= max;
 
@@ -67,7 +81,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   async function make() {
     if (saving.current || shut) return;
     const iso = hostOnDateStartIso(date, time, Date.now());
-    if (!iso || input > max || iso !== start) return setProblem("That time has passed. Pick another time.");
+    if (!iso || input > max || iso !== start) return setNow(Date.now());
     saving.current = true;
     setBusy(true);
     setProblem("");
@@ -108,7 +122,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
     setKept(result.kept === true);
   }
 
-  if (link) return (
+  if (link && start) return (
     <NightShareSheet
       title={TITLE} heading={pub.name} when={nightWhen(draft.startTime)} line={line} text={text}
       link={link} problem={problem} busy={busy} surface="meet_here"
@@ -129,13 +143,18 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
         {busy ? "Making your link…" : draft.planId ? "Show invite link" : "Make invite link"}
       </Button>
       {draft.planId
-        ? <Link<string> className="nightAction" href={`/plan/${draft.planId}`} prefetch={false}>See your plan</Link>
+        ? <Link<string> className="nightAction" href={`/plan/${draft.planId}` as Route} prefetch={false}>See your plan</Link>
         : <Link<string> className="nightAction" href={planHref} prefetch={false}>Plan a night instead</Link>}
     </>}>
-      <div className="nightSheet__card">
-        {pub.imageUrl && <VenueImage sources={[{ url: pub.imageUrl, provenance: "chain" }]} alt="" venueName={pub.name} sizes="360px" />}
-        <strong>{pub.name}</strong>
-        {pub.address && <p>{pub.address}</p>}
+      <div className="meetHerePub">
+        {pub.imageUrl && <div className="meetHerePub__photo">
+          <VenueImage sources={[{ url: pub.imageUrl, provenance: "chain" }]} alt="" venueName={pub.name}
+            credit="icon" fill fit="cover" frame="cover" sizes="80px" maxWidth={384} unavailableFallback={null} />
+        </div>}
+        <div className="nightFact__words">
+          <strong>{pub.name}</strong>
+          {pub.address && <span>{pub.address}</span>}
+        </div>
       </div>
       {draft.planId ? <p>{nightWhen(draft.startTime)}</p> : <>
         <label className="nightSheet__field">When (London time)
@@ -156,7 +175,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
       {problem && <>
         <p role="alert">{problem}</p>
         {valid && <>
-          <p>{text}</p>
+          <p className="meetHereMessage">{text}</p>
           <button type="button" className="nightAction" onClick={() => void copyMessage()}>Copy message without a link</button>
           {copied && <p role="status">{copied}</p>}
         </>}

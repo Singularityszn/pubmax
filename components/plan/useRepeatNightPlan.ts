@@ -76,7 +76,10 @@ function readDraft(key: string): RepeatNightDraft | null {
   }
 }
 
-export function useRepeatNightPlan(storageKey: string, initial: { pub: RepeatPub; more?: RepeatPub[]; startTime: string }, sourceId?: string, guestHost = false) {
+export function useRepeatNightPlan(
+  storageKey: string, initial: { pub: RepeatPub; more?: RepeatPub[]; startTime: string },
+  sourceId?: string, { guestHost = false }: { guestHost?: boolean } = {},
+) {
   const reset = (): RepeatNightDraft => ({ ...initial, more: initial.more ?? [], planId: null, shared: false, request: null });
   const [draft, setDraft] = useState<RepeatNightDraft>(
     () => {

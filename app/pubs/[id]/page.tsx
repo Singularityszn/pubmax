@@ -665,7 +665,7 @@ async function renderPub(venue: Venue) {
                 id: venue.id, name: venue.name, latitude: venue.latitude, longitude: venue.longitude,
                 priceGbp: listedPint?.priceGbp ?? null,
               }} listsCheaper={nearest.length > 0} sendsMessages logHref={venuePriceContributionUrl(venue.id)} shownPriceGbp={observedPint(shown, listedPint?.priceGbp ?? null)} />}
-              {isPub || priceLink || venue.menuUrl || band || listed || venue.address ? (
+              {[isPub, priceLink, venue.menuUrl, band, listed, venue.address].some(Boolean) ? (
                 <ul className="pubPage__facts" aria-label="At a glance">
                   {priceLink ? <li>{priceLink}</li> : null}
                   {venue.menuUrl ? (
