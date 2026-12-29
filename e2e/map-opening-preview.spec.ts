@@ -41,10 +41,11 @@ async function coldFirstVisit(page: Page) {
           return { id: Number(el.dataset.clusterId), x: r.x + r.width / 2, y: r.y + r.height / 2 };
         });
         const probe = (window as Window & {
-          __pubmaxPaintedMapTapPoints?: { frame: () => { kind: string; id: string; x: number; y: number }[] };
+          __pubmaxPaintedMapTapPoints?: { frame: () => { kind: string; id: string; x: number; y: number; priceGbp?: number }[] };
         }).__pubmaxPaintedMapTapPoints;
+        // A disc with no price prints its count, and the document draws prices only.
         const painted = (probe?.frame() ?? [])
-          .filter((p) => p.kind === "cluster")
+          .filter((p) => p.kind === "cluster" && p.priceGbp)
           .map((p) => ({ id: Number(p.id), x: p.x, y: p.y }));
         const donuts = [...document.querySelectorAll<HTMLElement>(".donut-cluster-marker")].map((el) => {
           const r = el.getBoundingClientRect();
@@ -71,6 +72,20 @@ async function readReveal(page: Page): Promise<Reveal> {
   return page.evaluate(() => (window as unknown as { __reveal: Reveal }).__reveal);
 }
 
+/**
+ * Every priced disc the engine painted on screen is a disc the document drew, at the
+ * same place, sampled together when the loading frame leaves.
+ */
+function expectEngineDiscsWhereTheDocumentDrewThem(reveal: Reveal) {
+  expect(reveal.painted.length).toBeGreaterThan(0);
+  for (const painted of reveal.painted) {
+    const twin = reveal.discs.find((disc) => disc.id === painted.id);
+    expect(twin, `cluster ${painted.id}`).toBeDefined();
+    expect(Math.abs(twin!.x - painted.x), `x of ${painted.id}`).toBeLessThan(1.5);
+    expect(Math.abs(twin!.y - painted.y), `y of ${painted.id}`).toBeLessThan(1.5);
+  }
+}
+
 test.describe("the document's opening prices", () => {
   test("show from the first paint on a phone and hand over to the engine's discs in place", async ({ page }) => {
     test.setTimeout(120_000);
@@ -93,15 +108,7 @@ test.describe("the document's opening prices", () => {
       expansion.resolve();
     }
 
-    // Every disc the engine painted on screen is a disc the document drew, at
-    // the same place, sampled together when the loading frame leaves.
-    expect(reveal.painted.length).toBeGreaterThan(0);
-    for (const painted of reveal.painted) {
-      const twin = reveal.discs.find((disc) => disc.id === painted.id);
-      expect(twin, `cluster ${painted.id}`).toBeDefined();
-      expect(Math.abs(twin!.x - painted.x), `x of ${painted.id}`).toBeLessThan(1.5);
-      expect(Math.abs(twin!.y - painted.y), `y of ${painted.id}`).toBeLessThan(1.5);
-    }
+    expectEngineDiscsWhereTheDocumentDrewThem(reveal);
     // The other direction, that the document draws no disc the engine would
     // not, is not read off this probe: it reports only marks a tap could reach,
     // so a disc behind the chrome is missing from it. That half is the frame
@@ -129,6 +136,43 @@ test.describe("the document's opening prices", () => {
     expect(handoff!.ground!.top).toBeLessThanOrEqual(0);
     expect(handoff!.ground!.right).toBeGreaterThanOrEqual(390);
     expect(handoff!.ground!.bottom).toBeGreaterThanOrEqual(844);
+  });
+
+  test("show for another city from its own file, at its own camera, and hand over at the reveal", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await coldFirstVisit(page);
+    // The app is held back while the document's own layer is read.
+    const app = Promise.withResolvers<void>();
+    await page.route("**/_next/static/chunks/**", async (route) => {
+      if (route.request().resourceType() === "script") await app.promise;
+      await route.continue();
+    });
+    try {
+      // Oxford opens close enough for the painted-pin probe to answer for its priced discs.
+      await page.goto("/map/oxford", { waitUntil: "commit" });
+      const note = page.locator(".mapEarlyNote");
+      await expect(note).toBeVisible();
+      const covered = await note.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return [...document.querySelectorAll<HTMLElement>(".mapEarlyFigure, .mapOpeningPreviewDisc")]
+          .filter((price) => price.checkVisibility())
+          .map((price) => price.getBoundingClientRect())
+          .filter((price) => price.left < box.right && price.right > box.left && price.top < box.bottom && price.bottom > box.top)
+          .length;
+      });
+      expect(covered, "prices under the loading note").toBe(0);
+    } finally {
+      app.resolve();
+    }
+    await expect(page.locator("html")).toHaveAttribute("data-map-preview", /on|done/);
+    expectEngineDiscsWhereTheDocumentDrewThem(await readReveal(page));
+    // A frame that differed from the document's would have ended the preview before the reveal.
+    const [done, visible] = await page.evaluate(() => [
+      performance.getEntriesByName("pubmax:opening-preview-done")[0]?.startTime ?? null,
+      performance.getEntriesByName("pubmax:pins-visible")[0]?.startTime ?? null,
+    ]);
+    expect(done).not.toBeNull();
+    expect(done!).toBeGreaterThanOrEqual(visible! - 1);
   });
 
   test("show again on a return phone visit, but not once a saved filter changes the map", async ({ page }) => {

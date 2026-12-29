@@ -1,5 +1,6 @@
 import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import "@/components/map/logIntentFallback.css";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { X } from "lucide-react";
 import { useState } from "react";
 
@@ -82,7 +83,7 @@ export function LogIntentFallback({
               onClick={onDismiss}
               aria-label="Close the pub picker"
             >
-              <X size={16} aria-hidden="true" />
+              <X size={ICON_SIZE.control} aria-hidden="true" />
             </button>
           ) : null}
         </div>

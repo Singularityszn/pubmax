@@ -451,6 +451,28 @@ describe("a shared /map?sel= link to a dropped base id", () => {
     expect(ukBaseSelectionSuccessor(maps, THE_SPORTSMAN.curated)).toBeNull();
   });
 
+  it("opens the combined London menu only when the pin repeats the owner's dated pint", () => {
+    const id = "venue-uk-n264796527";
+    const owner = "venue-ox29s4";
+    const pub = { id, curatedVenueId: owner, listedPint: [500, "2026-12-15"] };
+    const listing = {
+      bundlePint: true,
+      fairPint: [500, "https://example.org/bar", "2026-12-15T00:00:00.000Z"],
+      priceObservedAt: "2026-12-15",
+    } as const;
+    const loaded = new Map([[owner, listing]]);
+
+    expect(reviewedLondonOwnerFor(id, pub, loaded)).toBe(owner);
+    expect(reviewedLondonOwnerFor(id, pub, new Map())).toBe("");
+    expect(reviewedLondonOwnerFor(id, pub, new Map([[owner, {}]]))).toBe("");
+    expect(reviewedLondonOwnerFor(id, { ...pub, curatedVenueId: "venue-other" }, loaded)).toBe("");
+    for (const listedPint of [[505, "2026-12-15"], [500, "2026-12-14"], [500, ""], ["500", "2026-12-15"]]) {
+      expect(reviewedLondonOwnerFor(id, { ...pub, listedPint }, loaded)).toBe("");
+    }
+    const unlisted = { ...listing, bundlePint: undefined };
+    expect(reviewedLondonOwnerFor(id, pub, new Map([[owner, unlisted]]))).toBe("");
+  });
+
   it("opens a reviewed London owner only for its exact base pub once both have loaded", async () => {
     vi.stubGlobal(
       "fetch",
@@ -462,14 +484,14 @@ describe("a shared /map?sel= link to a dropped base id", () => {
     const owner = "venue-1g1ttqf";
     const calf = { id: "venue-uk-n248921525", curatedVenueId: "venue-1ye2id6" };
     const pub = { id: base, curatedVenueId: owner };
-    const loaded = new Set([owner, calf.curatedVenueId]);
+    const loaded = new Map([[owner, {}], [calf.curatedVenueId, {}]]);
 
     expect(reviewedLondonOwnerFor(base, pub, loaded)).toBe(owner);
     expect(reviewedLondonOwnerFor(calf.id, calf, loaded)).toBe(calf.curatedVenueId);
     expect(ukBaseSelectionSuccessor(maps, base, owner)).toEqual({ kind: "curated", venueId: owner });
 
     expect(reviewedLondonOwnerFor(base, null, loaded)).toBe("");
-    expect(reviewedLondonOwnerFor(base, pub, new Set<string>())).toBe("");
+    expect(reviewedLondonOwnerFor(base, pub, new Map())).toBe("");
     expect(reviewedLondonOwnerFor(calf.id, pub, loaded)).toBe("");
     expect(reviewedLondonOwnerFor(base, { id: base, curatedVenueId: calf.curatedVenueId }, loaded)).toBe("");
     expect(reviewedLondonOwnerFor(base, { ...pub, listedPint: [650, "2026-12-01"] }, loaded)).toBe("");

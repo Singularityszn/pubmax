@@ -28,11 +28,6 @@
   line-height: var(--leading-normal);
 }
 
-/* Row text lines up with the heading above, not a row-padding in from it. */
-.pintArrivalAreas > .rowListItem {
-  margin-inline: calc(-1 * var(--space-2));
-}
-
 .pintArrivalAreaName {
   overflow-wrap: break-word;
 }

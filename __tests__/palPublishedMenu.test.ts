@@ -376,6 +376,9 @@ it.each([
   "Two Guinness 0% and two lemonades in Camden",
   "Four people, two rounds of Peroni 0.0 each in Camden under £100",
   "Burger and a pint of Guinness in London on Tuesday at 7pm",
+  "Two-for-one drinks on Guinness in London tomorrow",
+  "Free drinks on Peroni in London tomorrow",
+  "Two-for-one alcohol-free drinks in London tomorrow",
   "Lunch and a pint in Nottingham",
 ])("never substitutes a different drink or a smaller serving for %s", async (query) => {
   const result = await answerMenuSearch({ cityId: "london", query, now: Date.parse("2026-12-28T11:00Z") }, menuSearch(query)!);
@@ -387,4 +390,16 @@ it.each([
   "Four people, two rounds of Peroni each at The Eagle in Camden",
 ])("refuses to drop a round or a named pub from %s", (query) => {
   expect(menuSearch(query)).toMatchObject({ unclear: true });
+});
+
+it("distinguishes a free drink offer from an alcohol-free drink", async () => {
+  expect(menuSearch("Any free drinks in London tomorrow?")).toMatchObject({ filters: ["freeDrink"] });
+  expect(menuSearch("Free drink with a pie in London")).toMatchObject({ filters: ["freeDrink"], meal: "pie" });
+  expect(menuSearch("Free pint with a burger")).toMatchObject({ filters: ["freeDrink"], meal: "burger", drink: "pint" });
+  expect(menuSearch("Two-for-one cocktails in London")).toMatchObject({ filters: ["twoForOne"] });
+  expect(menuSearch("Alcohol-free drinks in London")).toBeNull();
+  const query = "Free drinks without a purchase in London";
+  const result = await answerMenuSearch({ cityId: "london", query }, menuSearch(query)!);
+  expect(result.cards).toHaveLength(0);
+  expect(result.answer).toContain("without conditions");
 });

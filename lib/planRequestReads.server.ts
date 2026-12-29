@@ -8,7 +8,7 @@ import "server-only";
 // the same question, so the answer is shared.
 //
 // The answers live for one request and never cross to another. Only GET handlers
-// use this, because a write must read its own change.
+// and a page render use this, because a write must read its own change.
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
@@ -21,7 +21,12 @@ export function withPlanRequestReads<Args extends unknown[]>(
   return (...args) => requestReads.run(new Map(), () => handler(...args));
 }
 
-/** Inside a wrapped GET, ask once per key. Anywhere else, every call asks. */
+/** A page render has no handler to wrap, so the page holds the answers of one render and runs each read with them. */
+export function withPlanPageReads<T>(reads: Map<string, Promise<unknown>>, read: () => Promise<T>): Promise<T> {
+  return requestReads.run(reads, read);
+}
+
+/** Inside a wrapped GET or a page read, ask once per key. Anywhere else, every call asks. */
 export function oncePerPlanRequest<T>(key: string, read: () => Promise<T>): Promise<T> {
   const reads = requestReads.getStore();
   if (!reads) return read();

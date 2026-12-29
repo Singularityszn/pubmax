@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import thresholdsTable from "@/public/data/price_bands/thresholds.json";
 
 import {
+  createPubPinBuilder,
   priceBucket,
   pubsToGeoJSON,
   routeLegTimes,
@@ -110,6 +111,25 @@ describe("routeToLine", () => {
 
 describe("pubsToGeoJSON", () => {
   const signals = new Map<string, VenueSignal>();
+
+  it("keeps the right pub's price through search, a new Pint Drop and clearing the search", () => {
+    const build = createPubPinBuilder();
+    const pubs = [makeVenue({ id: "a", cheapestPrice: 5 }), makeVenue({ id: "b", cheapestPrice: 6 })];
+    const matches = new Set(["b"]);
+    const updated = new Map([["a", { hasPintDrops: true, latestContributorPrice: 4.5 }]]);
+    const first = build(pubs, signals, null);
+    const search = build(pubs, signals, null, null, null, null, null, null, null, 0, matches);
+    const drop = build(pubs, updated, null, null, null, null, null, null, null, 0, matches);
+    const cleared = build(pubs, updated, null);
+    const reordered = build([...pubs].reverse(), updated, null);
+
+    const pin = (data: GeoJSON.FeatureCollection) => data.features[0]?.properties;
+    expect(pin(first)).toMatchObject({ id: "a", priceLabel: "£5.00", serves: true });
+    expect(pin(search)).toMatchObject({ id: "a", priceLabel: "£5.00", serves: false });
+    expect(pin(drop)).toMatchObject({ id: "a", priceLabel: "£4.50", serves: false });
+    expect(pin(cleared)).toMatchObject({ id: "a", priceLabel: "£4.50", serves: true });
+    expect(pin(reordered)).toMatchObject({ id: "b", priceLabel: "£6.00", serves: true });
+  });
 
   it("marks serves=false when a favoritePint returns no beer price, or a search does not answer the pub", () => {
     const venue = makeVenue({ id: "no-beer" });

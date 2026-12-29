@@ -106,6 +106,7 @@ describe("Plan another visit, on a diary row", () => {
     await tapPlan({ ...ENTRY, review: "Owner only", rating: 5 as const });
     expect(navigate).toHaveBeenCalledWith("/plan");
     expect(readPlanDraftEnvelope(sessionStorage)?.draft).toEqual({
+      cityId: "london",
       title: "", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
       stops: [{ key: 1, venueId: "venue-1", venueName: "The Dove" }],
     });

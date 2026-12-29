@@ -2,6 +2,7 @@
 
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { BookMarked, Check, Copy, Link2 } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -235,7 +236,7 @@ export default function SaveCrawlStory({ stops, defaultTitle }: SaveCrawlStoryPr
         style={{ marginTop: 0, marginBottom: "12px" }}
         onClick={() => setOpen(true)}
       >
-        <BookMarked size={14} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
+        <BookMarked size={ICON_SIZE.inline} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
         Save as story
       </button>
     );
@@ -334,9 +335,9 @@ export default function SaveCrawlStory({ stops, defaultTitle }: SaveCrawlStoryPr
       <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
         <button type="button" className="addStopBtn" style={{ marginTop: 0 }} onClick={copyStoryLink}>
           {copied ? (
-            <Check size={14} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
+            <Check size={ICON_SIZE.inline} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
           ) : (
-            <Copy size={14} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
+            <Copy size={ICON_SIZE.inline} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
           )}
           {copied ? "Copied" : "Copy share link"}
         </button>
@@ -350,7 +351,7 @@ export default function SaveCrawlStory({ stops, defaultTitle }: SaveCrawlStoryPr
           disabled={saving}
           aria-busy={saving}
         >
-          <Link2 size={14} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
+          <Link2 size={ICON_SIZE.inline} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
           {saving ? "Saving…" : "Save a permanent link"}
         </button>
         <button

@@ -38,6 +38,7 @@ vi.mock("@/lib/planSessionCapability", () => ({
     role: capability.role,
   }),
   planCapabilityEvent: (id: string) => `pubmax:plan-capability:${id}`,
+  PLAN_SEAT_UNCHANGED: "seat-unchanged",
   readPlanCapabilitySnapshot: () => `${capability.token}|1|${capability.role}`,
   restorePlanCapability: vi.fn().mockResolvedValue(null),
   writePlanCapability: vi.fn(),

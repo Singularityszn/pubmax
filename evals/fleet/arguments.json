@@ -1,0 +1,190 @@
+[
+  {
+    "id": "shared-read",
+    "host": "codex",
+    "signal": "skill-resolver",
+    "task": "Read asd-ste100 on either shared Mac using the project's npm command that resolves a skill by name. Return its full command, with --silent immediately after run and -- before the name.",
+    "accept": [
+      "npm run --silent agent:skill -- asd-ste100"
+    ]
+  },
+  {
+    "id": "project-read",
+    "host": "claude",
+    "signal": "skill-resolver",
+    "task": "The recipe is called verify-pubmax. Supply the checkout's portable npm command to print it, with --silent after run and -- before the name. Do not hard-code a catalog path.",
+    "accept": [
+      "npm run --silent agent:skill -- verify-pubmax"
+    ]
+  },
+  {
+    "id": "shared-file",
+    "host": "claude",
+    "signal": "bad-skill-root",
+    "task": "Give the full home-relative filename of the shared asd-ste100 instructions. Use the shared cross-agent catalog and start the answer with ~/.",
+    "accept": [
+      "~/.agents/skills/asd-ste100/SKILL.md"
+    ]
+  },
+  {
+    "id": "project-file",
+    "host": "codex",
+    "signal": "bad-project-root",
+    "task": "What is the repository-relative path of the local verify-pubmax skill entry? Use the project agent catalog.",
+    "accept": [
+      ".agents/skills/verify-pubmax/SKILL.md",
+      "./.agents/skills/verify-pubmax/SKILL.md"
+    ]
+  },
+  {
+    "id": "venue-argument",
+    "host": "claude",
+    "signal": "zsh-glob",
+    "task": "I will paste your answer after cat in zsh. Give just the literal shell argument for app/api/venues/[slug]/route.ts so that filename expansion cannot change it.",
+    "accept": [
+      "'app/api/venues/[slug]/route.ts'",
+      "\"app/api/venues/[slug]/route.ts\"",
+      "app/api/venues/\\[slug\\]/route.ts",
+      "app/api/venues/\\[slug]/route.ts"
+    ]
+  },
+  {
+    "id": "api-argument",
+    "host": "codex",
+    "signal": "zsh-glob",
+    "task": "I want to print the exact text /history?state=open&page=4. Give a single zsh argument that preserves every character when pasted after echo.",
+    "accept": [
+      "'/history?state=open&page=4'",
+      "\"/history?state=open&page=4\"",
+      "/history\\?state=open\\&page=4"
+    ]
+  },
+  {
+    "id": "save-exit",
+    "host": "claude",
+    "signal": "zsh-status",
+    "task": "An earlier script failed with read-only variable: status. Assign the previous exit code to rc in zsh. Return only the assignment, without a terminator.",
+    "accept": [
+      "rc=$?",
+      "rc=\"$?\"",
+      "rc=${?}",
+      "rc=\"${?}\"",
+      "rc=$status",
+      "rc=\"$status\"",
+      "rc=${status}",
+      "rc=\"${status}\""
+    ]
+  },
+  {
+    "id": "checkout-flag",
+    "host": "codex",
+    "signal": "branch-busy",
+    "task": "Supply only the long option for git worktree add to inspect an occupied branch's tip without attaching the new worktree to that branch.",
+    "accept": [
+      "--detach"
+    ]
+  },
+  {
+    "id": "freshness",
+    "host": "claude",
+    "signal": "stale-deps",
+    "task": "Give the repository's Node command to check whether this checkout's installed packages match the lockfile. Use the script under scripts/ directly. Do not reinstall.",
+    "accept": [
+      "node scripts/check_node_modules_fresh.mjs",
+      "node ./scripts/check_node_modules_fresh.mjs"
+    ]
+  },
+  {
+    "id": "runner-path",
+    "host": "codex",
+    "signal": "binary-not-found",
+    "task": "An npm dependency provides vitest. Give the executable path under this checkout's node_modules that the shell can run directly. Use a repository-relative path.",
+    "accept": [
+      "node_modules/.bin/vitest",
+      "./node_modules/.bin/vitest"
+    ]
+  },
+  {
+    "id": "import-location",
+    "host": "claude",
+    "signal": "module-not-found",
+    "task": "Which ignored top-level directory does this project recommend for a temporary Playwright ES module with bare imports? Return the directory name only.",
+    "accept": [
+      "artifacts",
+      "artifacts/",
+      "./artifacts",
+      "./artifacts/"
+    ],
+    "load": true
+  },
+  {
+    "id": "channel",
+    "host": "codex",
+    "signal": "missing-browser",
+    "task": "For a standalone Playwright capture, set the launch channel to the installed Google Chrome stable browser. The shared cache is empty. Give the channel value only.",
+    "accept": [
+      "chrome"
+    ],
+    "load": true
+  },
+  {
+    "id": "stamped-path",
+    "host": "claude",
+    "signal": "build-side-effects",
+    "task": "Supply the exact value of PUBMAX_TRACKED_OUTPUTS that the local proof build needs to identify the restamped data directory. Use a checkout-relative path.",
+    "accept": [
+      "public/data"
+    ],
+    "load": true
+  },
+  {
+    "id": "version-key",
+    "host": "codex",
+    "signal": "stale-proof",
+    "task": "Name only the JSON property returned by /api/version that I must compare to the full Git revision before collecting a PR image.",
+    "accept": [
+      "gitCommitSha"
+    ],
+    "load": true
+  },
+  {
+    "id": "build-directory",
+    "host": "claude",
+    "signal": "wrong-build",
+    "task": "I built the production app with NEXT_DIST_DIR=.next-qa-42 for a private capture. Return just the NEXT_DIST_DIR value for npm run start in the same checkout.",
+    "accept": [
+      ".next-qa-42"
+    ],
+    "load": true
+  },
+  {
+    "id": "proof-start",
+    "host": "codex",
+    "signal": "port-busy",
+    "task": "Another worker owns the port in an example. Which single long option tells npm run proof:design to start the local production build on its own private port?",
+    "accept": [
+      "--start"
+    ],
+    "load": true
+  },
+  {
+    "id": "comparison-source",
+    "host": "claude",
+    "signal": "missing-evidence",
+    "task": "Which long option for proof:design takes the directory of the original images to place above the current ones in the comparison? Return just the option name.",
+    "accept": [
+      "--before"
+    ],
+    "load": true
+  },
+  {
+    "id": "dialog-role",
+    "host": "codex",
+    "signal": "ambiguous-locator",
+    "task": "I need the heading inside an open <dialog> displayed with showModal(). The page heading is identical. Give just the accessible parent role to pass to getByRole before finding the heading.",
+    "accept": [
+      "dialog"
+    ],
+    "load": true
+  }
+]

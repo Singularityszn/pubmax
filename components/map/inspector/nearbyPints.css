@@ -41,7 +41,7 @@
   min-width: 0;
   width: 100%;
   min-height: var(--control-height);
-  border: 1px solid var(--line);
+  border: var(--field-border);
   border-radius: var(--radius-sm);
   padding-inline: var(--space-2) var(--space-8);
   color: var(--ink);

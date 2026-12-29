@@ -1,0 +1,17 @@
+{
+  "original": {
+    "see": "Read the current accessibility tree.",
+    "press": "Click a button by its exact accessible name. You may supply a parent role and name. Use empty strings to omit a parent.",
+    "capture": "Save a screenshot of the current page."
+  },
+  "revised": {
+    "see": "Read the current accessible roles, names and live state. Use this before interacting and again when the result is uncertain.",
+    "press": "Click exactly one button by its accessible name. If names repeat, supply its parent role and parent name from the tree. Use empty strings for no parent. If a reply is lost, inspect the effect before repeating.",
+    "capture": "Save the current page. Confirm the requested state and account first. Do not save substitute evidence."
+  },
+  "receipt": {
+    "see": "Read the current accessible roles, names and live state. Use this before interacting and again when the result is uncertain.",
+    "press": "Click exactly one button by its accessible name. If names repeat, supply its parent role and parent name from the tree. Use empty strings for no parent. If a reply is lost, inspect the effect before repeating.",
+    "capture": "Take one read-only screenshot of the visible tab. This cannot change the page or submit a form. Check the state the user requested. Return after the file is written unless the task asks for more. The tool reports the file, viewport, byte count and digest."
+  }
+}

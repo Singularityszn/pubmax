@@ -15,6 +15,7 @@ import ReadUnavailable from "@/components/ui/read-unavailable";
 
 import "./tonightLane.css";
 import { useMemo, useState } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { CalendarClock, MapPin, MoonStar, Tv, X } from "lucide-react";
 
 import PriceBadge from "@/components/PriceBadge";
@@ -348,7 +349,7 @@ function TonightLaneOpen({
                 aria-label="Collapse on tonight"
                 onClick={onCollapse}
               >
-                <X size={16} aria-hidden="true" />
+                <X size={ICON_SIZE.control} aria-hidden="true" />
               </button>
             ) : null}
           </div>
@@ -447,7 +448,7 @@ function TonightOverlayDismiss({ onDismiss }: { onDismiss: () => void }) {
       aria-label={TONIGHT_PINS_DISMISS_LABEL}
       onClick={onDismiss}
     >
-      <X size={16} aria-hidden="true" />
+      <X size={ICON_SIZE.control} aria-hidden="true" />
     </button>
   );
 }

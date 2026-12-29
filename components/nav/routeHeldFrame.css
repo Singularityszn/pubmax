@@ -27,8 +27,7 @@
   width: 4.5rem;
   height: calc(var(--text-xs) * var(--leading-snug));
   padding-block: 3px;
-  /* The kicker's own margin plus the head's gap. */
-  margin-bottom: calc(var(--space-2) + var(--space-3));
+  margin-bottom: var(--space-3);
 }
 
 .routeHeldFrameTitle {

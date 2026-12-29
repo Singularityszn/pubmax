@@ -96,8 +96,8 @@
   min-width: 0;
   min-height: 46px;
   box-sizing: border-box;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--line);
+  padding: var(--field-padding);
+  border: var(--field-border);
   border-radius: var(--radius);
   background: var(--panel);
   color: var(--ink);

@@ -56,7 +56,7 @@ async function readContributions(handle: string, year: number, signal: AbortSign
 
 async function readAccount(handle: string | null, signal: AbortSignal): Promise<Account> {
   const [diary, drops] = await Promise.all([
-    readJson("/api/diary", signal, true),
+    readJson("/api/diary?tags=0", signal, true),
     handle ? readJson(`/api/pint-drops?author=${encodeURIComponent(handle)}`, signal, true) : null,
   ]);
   // An account that still owes a handle has no Diary yet. That is an answer.

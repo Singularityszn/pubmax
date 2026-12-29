@@ -93,7 +93,7 @@ proof-gated jobs run. The freshness gate does not run on a main push.
 `npm run lint:workflows` holds which jobs run for each event.
 
 `Coverage` merges coverage after successful unit shards. A pull request has no
-shards. Every merge group runs all three and enforces the combined thresholds.
+shards. Every merge group runs all four and enforces the combined thresholds.
 
 Security CI blocks merging through `Security CI check` and runs in the queue.
 See [Security CI is blocking](#security-ci-is-blocking). Playwright runs with
@@ -510,13 +510,13 @@ quarantine exclusions.
 Each workflow has its own concurrency group. A newer pull request head supersedes that pull request's older runs of the same workflow, so rerun the latest workflow run for the current head. The nightly browser suite, manual dispatches and merge queue runs each get a separate concurrency group (`run-<run_id>`). Main pushes and scheduled runs of `ci.yml` also get a group of their own. GitHub keeps only one waiting run per group, so the old per-ref group dropped waiting main pushes. There is no repo-wide group and no shared browser queue.
 
 `ci.yml` starts lint, `production-build` (with the TypeScript 6 check) and the
-three unit shards at once (captain, 2 Nov 2026). None of them reads what another makes: the build and
+four unit shards at once. None of them reads what another makes: the build and
 the unit shards build their own data. Before that day the build waited for
 lint, which put the two end to end on the slowest chain, and the suite ran in
 two shards that finished up to 3 minutes apart. Each shard runs
 `npm run coverage -- --without-postgres` on its share of the suite with
 coverage thresholds off and writes a Vitest blob report. `Coverage` runs
-after all three shards: it merges the blobs with
+after all four shards. It merges the blobs with
 `npx vitest --merge-reports=blob-reports --coverage` and enforces the
 thresholds in `vitest.config.mts` over the whole suite. So CI runs the unit
 suite once, not once in the shards and again for coverage.
@@ -642,11 +642,11 @@ process. Four hosted runners each ran both pools on one shard (probe runs
 seconds. The test count and the coverage figures did not change. The peak
 memory of a shard rose from about 2 GB to about 4 GB of the runner's 16 GB.
 
-Some suites keep one process per file. They are the `process` project:
+Two projects keep one process per file.
 
-- The PostgreSQL suites. Each owns a cluster and its child processes, and they
-  are not proved on threads.
-- The suites in `TIMEZONE_SUITES` (`lib/timezoneSuiteFence.mjs`). A thread
+- The `postgres` project prepares the migrated database once per run. Each
+  suite gets an isolated cluster. A supplied RLS template takes precedence.
+- The `process` project runs the suites in `TIMEZONE_SUITES` (`lib/timezoneSuiteFence.mjs`). A thread
   holds a copy of `process.env`, so a test that sets `TZ` on a thread keeps the
   time zone of the host and passes without a check of its subject. The lint
   rule `timezone-suite/process` refuses that assignment in every other test
@@ -783,10 +783,11 @@ layer with a migration, auth, RLS or money change out of the fold and merge it a
 A PR keeps security, freshness, data validation, review scope, lint
 and TypeScript 7 under their usual file rules. `Review and related tests`
 uses the first parent of the PR merge commit to select changed tests, tests
-that import changed code and tests that name changed paths. When those
-tests take more than a minute of measured time, `Related tests (2/3)` and `(3/3)`
-run two thirds of them, split by `scripts/ci/vitest-shard-durations.json`. It checks the
-committed map on every PR. Code PRs exercise the permission matrix and
+that import changed code and tests that name changed paths. The first runner
+checks the committed map on every PR. The freshness job uses its checkout to
+calculate the same split. If the tests take at most a minute of measured time,
+GitHub skips the two extra runners. Otherwise `Related tests (2/3)` and `(3/3)`
+run two thirds of the tests, split by `scripts/ci/vitest-shard-durations.json`. Code PRs exercise the permission matrix and
 session policies against disposable PostgreSQL. Changes to the database,
 its harness or its PostgreSQL tests run all the database proofs.
 
@@ -827,7 +828,7 @@ An empty diff and every event other than a pull request read `ui`. The [browser 
 | CI / Lint and typecheck: lint and both TypeScript 7 checks | skipped (ESLint reads no `.md`) | run (a JSON pack can be imported by TypeScript) | run |
 | CI / Lint and typecheck: data validation | runs | runs | runs |
 | CI / Review and related tests: review scope, test growth and related tests | runs | runs | runs |
-| CI / Related tests (2-3/3): the other two shares of the related tests | stop at once unless the listed tests take over a minute | same | same |
+| CI / Related tests (2-3/3): the other two shares of the related tests | skip before scheduling if the listed tests take at most a minute | same | same |
 | CI / production build, TypeScript 6, unit shards, coverage, local Supabase jobs and browser law pins | not run on pull requests (merge queue) | same | same |
 | CI / CI check (required) | reports | reports | reports |
 | Browser tests / Change scope | runs only with the `layout-pins` label (Linux, classifier only) | same | same |

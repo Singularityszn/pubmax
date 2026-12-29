@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowLeftRight, ChevronDown } from "lucide-react";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import PendingLink from "@/components/nav/PendingLink";
@@ -178,7 +179,7 @@ export default function NearbyPints({ venueId, rows, preferred }: PintChoice & {
       trackEvent("pub_comparison_viewed");
     }
   }}>
-    <summary><ArrowLeftRight size={18} aria-hidden="true" />Compare nearby pints</summary>
+    <summary><ArrowLeftRight size={ICON_SIZE.inline} aria-hidden="true" />Compare nearby pints</summary>
     {visited ? <section aria-label="Nearby pint comparison">
       {choices && hasSelection
         ? <BeerChoices venueId={venueId} preferred={preferred} names={choices.map((row) => row.name)} />

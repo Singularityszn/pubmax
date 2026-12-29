@@ -65,7 +65,7 @@ async function readJson(url: string, signal: AbortSignal): Promise<unknown> {
 
 async function readTab<K extends MyListTab>(tab: K, handle: string, signal: AbortSignal): Promise<Lists[K] | null> {
   if (tab === "all") {
-    const [diary, wanted] = await Promise.all([readJson("/api/diary", signal), readJson("/api/wanted?open=1", signal)]) as
+    const [diary, wanted] = await Promise.all([readJson("/api/diary?tags=0", signal), readJson("/api/wanted?open=1", signal)]) as
       [{ status: string; entries: PersonalRecords["entries"] }, { status: string; wanteds: PersonalRecords["wanteds"] }];
     if (diary.status !== "ready" || wanted.status !== "ready" || !Array.isArray(diary.entries) || !Array.isArray(wanted.wanteds)) return null;
     return { entries: diary.entries, wanteds: wanted.wanteds } as Lists[K];

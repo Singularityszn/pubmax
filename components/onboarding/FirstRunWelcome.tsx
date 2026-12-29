@@ -3,6 +3,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowUpRight, ChevronRight, LocateFixed, MapPin, Navigation, Search, X } from "lucide-react";
 
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
@@ -113,7 +114,7 @@ export default function FirstRunWelcome({
         </header>
 
         <button type="button" className="firstRunWelcomeGlass firstRunWelcomePlace" onClick={showNext}>
-          <MapPin size={15} aria-hidden="true" />
+          <MapPin size={ICON_SIZE.inline} aria-hidden="true" />
           <span aria-live="polite">{photo.caption}</span>
           <span className="firstRunWelcomeDots" aria-hidden="true">
             {WELCOME_PHOTOS.map(({ id }) => <i key={id} data-current={id === photo.id || undefined} />)}
@@ -129,10 +130,10 @@ export default function FirstRunWelcome({
           <p className="firstRunWelcomeLede">Check prices, find a London pub and get your mates there.</p>
           <div className="firstRunWelcomeActions">
             <Button type="button" variant="primary" size="large" shape="pill" onClick={onLocate}>
-              <Navigation size={18} aria-hidden="true" /> Find pubs near me
+              <Navigation size={ICON_SIZE.inline} aria-hidden="true" /> Find pubs near me
             </Button>
             <button type="button" className="firstRunWelcomeQuiet" ref={chooseArea} onClick={onOpenAreas}>
-              <Search size={17} aria-hidden="true" /> Choose an area
+              <Search size={ICON_SIZE.inline} aria-hidden="true" /> Choose an area
             </button>
           </div>
           <p className="firstRunWelcomePrivacy">{LOCATION_PRIMER.promise}</p>
@@ -186,9 +187,9 @@ function AreaSheet({ state, onLocate, onClose, onPickPatch }: {
             {NIGHT_PATCHES.map((patch) => (
               <li key={patch.id}>
                 <button type="button" onClick={() => onPickPatch(patch.id)}>
-                  <MapPin size={20} aria-hidden="true" />
+                  <MapPin size={ICON_SIZE.inline} aria-hidden="true" />
                   <span><strong>{patch.label}</strong> <small>Explore from here</small></span>
-                  <ChevronRight size={18} aria-hidden="true" />
+                  <ChevronRight size={ICON_SIZE.inline} aria-hidden="true" />
                 </button>
               </li>
             ))}
@@ -196,7 +197,7 @@ function AreaSheet({ state, onLocate, onClose, onPickPatch }: {
         </div>
         <footer>
           <Button type="button" variant="secondary" size="large" shape="pill" disabled={requesting} onClick={onLocate}>
-            <LocateFixed size={18} aria-hidden="true" /> {requesting ? "Finding your location…" : "Use my location"}
+            <LocateFixed size={ICON_SIZE.inline} aria-hidden="true" /> {requesting ? "Finding your location…" : "Use my location"}
           </Button>
           <p className="firstRunAreaPrivacy">{LOCATION_PRIMER.privacy}</p>
         </footer>

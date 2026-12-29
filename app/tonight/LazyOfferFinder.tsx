@@ -5,5 +5,5 @@ import "@/components/offers/offers.css";
 export default lazyPanel(
   () => import("./OfferFinder"),
   "Couldn’t load the offers.",
-  <p className="vibesEmpty" role="status">Checking offers…</p>,
+  <p className="vibesEmpty pubOffersPending" role="status">Checking offers…</p>,
 );

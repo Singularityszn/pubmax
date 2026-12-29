@@ -10,6 +10,7 @@ import {
   type ParsedPlanDraft,
   type StoredPlanDraft,
 } from "@/lib/planDraft";
+import { DAY_MS } from "@/lib/dayMs";
 import { arbitratePlanDrafts, recoverPlanDrafts } from "@/lib/planDraftArbitration";
 import {
   createPlanIntakeDraft,
@@ -128,6 +129,8 @@ describe("V2 Plan draft migration", () => {
       origin: "template",
       legacy: false,
     });
+    expect(readPlanDraftEnvelope(storage, NOW + DAY_MS - 1)?.storageVersion).toBe(2);
+    expect(readPlanDraftEnvelope(storage, NOW + DAY_MS)).toBeNull();
   });
 
   it("falls back to populated legacy work without inventing savedAt", () => {
@@ -137,6 +140,13 @@ describe("V2 Plan draft migration", () => {
       savedAt: null,
       expiresAt: null,
       legacy: true,
+    });
+    const storage = memoryStorage();
+    writePlanDraftEnvelope(storedPlan(), "template", storage, NOW);
+    const laterWork = JSON.stringify({ ...storedPlan(), title: "Later night" });
+    expect(parsePlanDraftEnvelope(storage.getItem(PLAN_DRAFT_V2_KEY), laterWork, NOW + DAY_MS)).toMatchObject({
+      legacy: true,
+      draft: { title: "Later night" },
     });
   });
 });

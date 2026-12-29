@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ListFilter } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,7 @@ export function compareDrinkFor(venue: Pick<Venue, "cheapestPint">, map: { brand
 export default function VenueCompareDrink({ drink, onCompare }: { drink: CompareDrink; onCompare: (drink: CompareDrink) => void }) {
   return (
     <Button type="button" variant="secondary" className="w-full" data-compare-drink={drink.brandId ?? "lane"} onClick={() => onCompare(drink)}>
-      <ListFilter size={18} aria-hidden="true" />
+      <ListFilter size={ICON_SIZE.inline} aria-hidden="true" />
       Compare {drink.label} prices
     </Button>
   );

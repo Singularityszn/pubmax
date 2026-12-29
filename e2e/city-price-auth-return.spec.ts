@@ -117,7 +117,9 @@ for (const { city, drink, newTab } of [
     }).toString();
     await callbackPage.goto(landing.toString());
     // A new account passes through the handle page on its way back to the pub.
-    await callbackPage.waitForURL((url) => url.pathname === `/map/${city}`);
+    await callbackPage.waitForURL((url) =>
+      url.pathname === `/map/${city}` && !url.hash && !url.searchParams.has("_authCallback") && !url.searchParams.has("_authAttempt"),
+    );
 
     await expect
       .poll(() =>

@@ -3,7 +3,8 @@
   "cases": [
     { "id": "price-coronet", "venueId": "venue-60y3sa", "query": "How much is a pint at The Coronet?", "value": null, "source": null },
     { "id": "price-millers-well", "venueId": "venue-10paqy", "query": "What is the pint price at The Millers Well?", "value": null, "source": null },
-    { "id": "price-harp", "venueId": "venue-1bz7oic", "query": "How much is a pint at The Harp?", "value": null, "source": null },
+    { "id": "price-harp", "venueId": "venue-1bz7oic", "query": "How much is a pint at The Harp?", "value": 7.00, "source": "The Pub Exchange" },
+    { "id": "price-golden-tooth", "venueId": "venue-14i0cfc", "query": "How much is a pint at The Golden Tooth?", "value": null, "source": null },
     { "id": "price-devereux", "venueId": "venue-gdct33", "query": "What is the pint price at The Devereux?", "value": null, "source": null },
     { "id": "price-amersham-arms", "venueId": "venue-suz5fl", "query": "How much is a pint at The Amersham Arms?", "value": 5.05, "source": "The Guinness Map" },
     { "id": "price-lewisham-tavern", "venueId": "venue-1t0js2d", "query": "How much is a pint at Lewisham Tavern?", "value": null, "source": null },

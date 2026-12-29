@@ -14,6 +14,7 @@ import {
   MAP_OPENING_PREVIEW_TURN_EVENT,
   readPublishedOpeningFrame,
   type MapOpeningFrame,
+  type OpeningCameraPose,
 } from "@/lib/mapOpeningPreview";
 import type { OpeningPreviewDisc } from "@/lib/mapOpeningPreviewDiscs";
 import { largestCoveredTurn, type OpeningGround } from "@/lib/mapOpeningSnapshot";
@@ -182,9 +183,12 @@ export default function MapOpeningPreview({
   discs,
   ground = null,
   groundSoft,
+  camera = MAP_OPENING_PREVIEW_CAMERA,
 }: {
   discs: readonly OpeningPreviewDisc[];
   ground?: OpeningGround | null;
+  /** The camera the discs are laid out for: the city's opening camera. */
+  camera?: OpeningCameraPose;
   /** The soft copy of a ground picture, by that picture's address (lib/mapOpeningGroundSoft.json). */
   groundSoft?: Readonly<Record<string, string>>;
 }) {
@@ -219,7 +223,7 @@ export default function MapOpeningPreview({
     };
     const check = (frame: MapOpeningFrame | null) => {
       // The last map's picture shows this reader's own map, not the discs. Only another camera ends it.
-      if (!frame || (last ? frameCameraMatchesPreview(frame) : frameMatchesPreview(frame, discs))) return;
+      if (!frame || (last ? frameCameraMatchesPreview(frame, camera) : frameMatchesPreview(frame, discs, camera))) return;
       // The map will draw other prices from the same camera (a fuller venue
       // index has landed): the discs go, but the picture under them is still
       // the ground the map draws, so it stays until the map shows. Leaving it
@@ -227,7 +231,7 @@ export default function MapOpeningPreview({
       if (
         ground &&
         document.documentElement.dataset.mapGround &&
-        frameCameraMatchesPreview(frame)
+        frameCameraMatchesPreview(frame, camera)
       ) {
         document.documentElement.dataset.mapPreviewDiscs = "off";
         return;
@@ -247,12 +251,12 @@ export default function MapOpeningPreview({
     const onTurn = (event: Event) => {
       const bearing = (event as CustomEvent<number>).detail;
       if (typeof bearing !== "number" || !Number.isFinite(bearing)) return;
-      let turn = bearing - MAP_OPENING_PREVIEW_CAMERA.bearing;
+      let turn = bearing - camera.bearing;
       if (ground && document.documentElement.dataset.mapGround === "on") {
         // A phone's camera is padded to its free map. The wide picture covers the whole turn.
         turn = largestCoveredTurn(
           ground.rect,
-          MAP_OPENING_PREVIEW_CAMERA.pitch,
+          camera.pitch,
           window.innerWidth,
           window.innerHeight,
           turn,
@@ -289,10 +293,10 @@ export default function MapOpeningPreview({
       window.removeEventListener(MAP_OPENING_PREVIEW_TURN_EVENT, onTurn);
       window.removeEventListener(MAP_OPENING_FRAME_EVENT, onFrame);
     };
-  }, [discs, ground]);
+  }, [discs, ground, camera]);
 
   if (discs.length === 0) return null;
-  const pitch = `${MAP_OPENING_PREVIEW_CAMERA.pitch}deg`;
+  const pitch = `${camera.pitch}deg`;
   // The phone camera's padding (lib/phoneOpeningFrame.ts); mapOpeningPreview.css applies it on a phone only.
   const offsetY = `${PHONE_OPENING_OFFSET_Y}px`;
   return (

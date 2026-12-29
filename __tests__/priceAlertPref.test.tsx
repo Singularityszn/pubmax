@@ -10,6 +10,9 @@ const fixture = vi.hoisted(() => ({
   next: null as string | null,
   pushSupport: "supported" as "supported" | "unsupported" | "blocked",
   register: vi.fn(),
+  platform: null as "ios" | "android" | null,
+  permission: vi.fn(),
+  registerDevice: vi.fn(),
   fetch: vi.fn(),
 }));
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: fixture.userId ? { id: fixture.userId } : null }) }));
@@ -22,7 +25,19 @@ vi.mock("@/components/auth/SignInButton", () => ({ default: ({ next }: { next?: 
   return createElement("button", { type: "button", "data-next": next }, "Sign in");
 } }));
 vi.mock("@/lib/webPush", () => ({ registerWebPush: fixture.register, webPushSupport: () => fixture.pushSupport }));
-vi.mock("@/lib/nativePlatform", () => ({ isNativeApp: () => false }));
+vi.mock("@/lib/nativePlatform", () => ({ isNativeApp: () => !!fixture.platform, nativePlatform: () => fixture.platform }));
+vi.mock("@capacitor/push-notifications", () => {
+  let registered: (token: { value: string }) => void;
+  return { PushNotifications: {
+    checkPermissions: async () => ({ receive: fixture.registerDevice.mock.calls.length ? "granted" : "prompt" }),
+    requestPermissions: fixture.permission,
+    register: async () => registered({ value: fixture.registerDevice() }),
+    addListener: async (event: string, listener: typeof registered) => {
+      if (event === "registration") registered = listener;
+      return { remove: async () => {} };
+    },
+  } };
+});
 vi.mock("@/lib/authedFetch", async (original) => ({ ...(await original<typeof import("@/lib/authedFetch")>()), authedActionFetch: fixture.fetch }));
 vi.mock("@/lib/authProviderRevision", async (original) => ({ ...(await original<typeof import("@/lib/authProviderRevision")>()), providerOwnsSession: () => fixture.owns }));
 
@@ -102,7 +117,10 @@ it("does not save an alert to another account when registration finishes after a
   container.remove();
 });
 
-it("asks a guest to choose an area and returns to the same pub without requesting push", async () => {
+it.each([
+  { venueId: "venue-11wwbzz", venueName: "The Elephants Head", next: "/map?sel=venue-11wwbzz&priceAlert=1&priceAlertArea=camden" },
+  { venueId: null, venueName: "the map", next: "/map?priceAlert=1&priceAlertArea=camden" },
+])("asks a guest to choose an area and returns to $venueName without requesting push", async ({ venueId, venueName, next }) => {
   fixture.userId = null;
   fixture.sessionPhase = null;
   fixture.pushSupport = "supported";
@@ -113,14 +131,15 @@ it("asks a guest to choose an area and returns to the same pub without requestin
   const root = createRoot(container);
   const button = (name: string) => [...container.querySelectorAll("button")].find((item) => item.textContent === name);
   try {
-    await act(async () => root.render(createElement(PriceAlertOffer, { venueId: "venue-11wwbzz", venueName: "The Elephants Head" })));
-    await act(async () => button("Tell me about pints under £5")!.click());
+    await act(async () => root.render(createElement(PriceAlertOffer, { venueId, venueName })));
+    if (venueId) await act(async () => button("Tell me about pints under £5")!.click());
     expect(button("Sign in")).toBeUndefined();
 
     const area = container.querySelector("select")!;
     await act(async () => { area.value = "camden"; area.dispatchEvent(new Event("change", { bubbles: true })); });
-    expect(fixture.next).toBe("/map?sel=venue-11wwbzz&priceAlert=1&priceAlertArea=camden");
-    expect(container.textContent).toContain("return to The Elephants Head with Camden selected");
+    if (venueId) expect(fixture.next).toBe(next);
+    else expect(new URL(container.querySelector("a")!.href).searchParams.get("from")).toBe(next);
+    expect(container.textContent).toContain(`return to ${venueName} with Camden selected`);
     expect(container.textContent).toContain("alert stays off until you choose Turn alert on");
     expect(fixture.register).not.toHaveBeenCalled();
     expect(fixture.fetch).not.toHaveBeenCalled();
@@ -232,5 +251,57 @@ it("keeps Want to Visit available when notification setup is cancelled", async (
   } finally {
     await act(async () => root.unmount());
     container.remove();
+  }
+});
+
+it.each(["ios", "android"] as const)("enables a price alert on %s only after permission and never requests it to turn off", async (platform) => {
+  fixture.owns = true;
+  fixture.sessionPhase = null;
+  fixture.userId = "account-a";
+  fixture.platform = platform;
+  fixture.register.mockReset();
+  fixture.permission.mockReset().mockResolvedValueOnce({ receive: "denied" }).mockResolvedValue({ receive: "granted" });
+  const token = platform === "ios" ? "AB".repeat(32) : "AbC_1:FCM-token";
+  fixture.registerDevice.mockReset().mockReturnValue(token);
+  fixture.fetch.mockReset().mockImplementation(async (_url, init) => Response.json({ enabled: init.method === "POST" }));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const press = (name: string) => act(async () => {
+    [...container.querySelectorAll("button")].find(button => button.textContent === name)!.click();
+    await vi.dynamicImportSettled();
+  });
+  try {
+    await act(async () => root.render(createElement(PriceAlertPref)));
+    const select = container.querySelector("select")!;
+    await act(async () => { select.value = "camden"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(fixture.permission).not.toHaveBeenCalled();
+    await press("Turn alert on");
+    expect(fixture.registerDevice).not.toHaveBeenCalled();
+    expect(fixture.fetch).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain("phone");
+    await press("Turn alert on");
+    expect(fixture.register).not.toHaveBeenCalled();
+    expect(JSON.parse(fixture.fetch.mock.calls[1]![1].body)).toEqual({
+      area: "camden", thresholdPence: 500, token: platform + ":" + (platform === "ios" ? token.toLowerCase() : token),
+    });
+    const next = platform === "ios" ? "cd".repeat(32) : "AbC_2:FCM-token";
+    fixture.registerDevice.mockReturnValue(next);
+    const { startNativePushSession } = await import("@/lib/nativePush");
+    fixture.fetch.mockResolvedValueOnce(Response.json({ refreshed: true }));
+    const stop = startNativePushSession("account-a", false);
+    await vi.dynamicImportSettled();
+    stop();
+    expect(fixture.fetch.mock.calls.filter(([, init]) => init.method === "POST")).toHaveLength(2);
+    expect(JSON.parse(fixture.fetch.mock.calls[2]![1].body)).toEqual({
+      previousToken: platform + ":" + (platform === "ios" ? token.toLowerCase() : token),
+      token: platform + ":" + next,
+    });
+    await press("Turn off");
+    expect(fixture.registerDevice).toHaveBeenCalledTimes(2);
+    expect(fixture.permission).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fixture.fetch.mock.calls[3]![1].body)).toEqual({ enabled: false });
+  } finally {
+    await act(async () => root.unmount());
+    fixture.platform = null;
   }
 });

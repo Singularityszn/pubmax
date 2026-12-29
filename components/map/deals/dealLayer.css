@@ -1,0 +1,93 @@
+.mapDealsDialog {
+  width: min(26rem, calc(100vw - var(--space-6)));
+  max-height: 84dvh;
+  margin: auto;
+  padding: var(--space-4);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  color: var(--ink);
+  background: var(--panel-raised);
+  box-shadow: var(--shadow-float);
+}
+
+.mapDealsDialog::backdrop {
+  background: color-mix(in srgb, var(--ink-deep) 42%, transparent);
+}
+
+.mapDealsDialog[open] {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mapDealsDialog header,
+.mapDealRow,
+.mapDealsChoices {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.mapDealsChoices {
+  flex-wrap: wrap;
+  justify-content: start;
+}
+
+.mapDealsDialog :is(h2, h3, p) {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.mapDealsDialog h2 {
+  font-size: var(--text-xl);
+}
+
+.mapDealsDialog h3 {
+  font-size: var(--text-base);
+}
+
+.mapDealsDialog p, .mapDealRow {
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.mapDealsDialog p {
+  color: var(--color-text-muted);
+}
+
+.mapDealRow {
+  color: var(--ink);
+  text-decoration: none;
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
+}
+
+.mapDealRow > span {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.mapDealRow small {
+  font-weight: 700;
+  color: var(--brass-ink);
+}
+
+.mapDealRow:hover strong {
+  text-decoration: underline;
+}
+
+.mapDealMarker {
+  padding: var(--space-1) var(--space-2);
+  border: 2px solid var(--paper);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-float);
+  background: var(--brass);
+  color: var(--color-on-accent);
+  font-size: var(--text-xs);
+  line-height: 1.15;
+  font-weight: 800;
+  text-decoration: none;
+}

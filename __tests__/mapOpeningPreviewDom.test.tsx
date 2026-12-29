@@ -11,7 +11,9 @@ import MapOpeningPreview from "@/components/map/MapOpeningPreview";
 import {
   MAP_OPENING_FRAME_EVENT,
   MAP_OPENING_PREVIEW_CAMERA,
+  openingCameraFor,
   type MapOpeningFrame,
+  type OpeningCameraPose,
 } from "@/lib/mapOpeningPreview";
 import type { OpeningPreviewDisc } from "@/lib/mapOpeningPreviewDiscs";
 import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
@@ -236,6 +238,21 @@ describe("the pre-paint gate in public/theme-init.js", () => {
     expect(localStorage.getItem("pubmax:map-opening-location:v1")).toBeNull();
     expect(document.documentElement.dataset.mapPreview).toBe("on");
   });
+
+  it("shows another city's prices only when that city's document asks, and only on a first visit", () => {
+    const ask = (page: object) => (page as { __pubmaxOpenCityPreview: () => void }).__pubmaxOpenCityPreview();
+    delete document.documentElement.dataset.mapGround;
+    const first = runThemeInit("/map/manchester", "?utm_source=poster");
+    expect(document.documentElement.dataset.mapPreview).toBeUndefined();
+    ask(first);
+    expect(document.documentElement.dataset.mapPreview).toBe("on");
+    expect(document.documentElement.dataset.mapGround).toBeUndefined();
+
+    delete document.documentElement.dataset.mapPreview;
+    localStorage.setItem(FIRST_PINS_SEEN_KEY, "1");
+    ask(runThemeInit("/map/manchester"));
+    expect(document.documentElement.dataset.mapPreview).toBeUndefined();
+  });
 });
 
 describe("the early search gate in public/theme-init.js", () => {
@@ -266,9 +283,9 @@ describe("MapOpeningPreview", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 
-  async function mount(discs: OpeningPreviewDisc[] = [DISC], ground: OpeningGround | null = null) {
+  async function mount(discs: OpeningPreviewDisc[] = [DISC], ground: OpeningGround | null = null, camera?: OpeningCameraPose) {
     root = createRoot(host);
-    await act(() => root!.render(createElement(MapOpeningPreview, { discs, ground })));
+    await act(() => root!.render(createElement(MapOpeningPreview, { discs, ground, camera })));
   }
 
   it("stands down when the map reveals its own pins over drawn streets", async () => {
@@ -293,6 +310,16 @@ describe("MapOpeningPreview", () => {
       window.dispatchEvent(new CustomEvent(MAP_OPENING_FRAME_EVENT, { detail: moved }));
     });
     expect(document.documentElement.dataset.mapPreview).toBe("done");
+  });
+
+  it("holds for a frame drawn from its own city's camera", async () => {
+    const camera = openingCameraFor("manchester");
+    document.documentElement.dataset.mapPreview = "on";
+    await mount([DISC], null, camera);
+    await act(() => {
+      window.dispatchEvent(new CustomEvent(MAP_OPENING_FRAME_EVENT, { detail: { features: [], camera } }));
+    });
+    expect(document.documentElement.dataset.mapPreview).toBe("on");
   });
 
   it("stands down after a ceiling when the streets never report", async () => {

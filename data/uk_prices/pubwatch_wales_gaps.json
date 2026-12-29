@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-19T16:52:44.375Z",
+  "readAt": "2026-12-28T11:23:20.798Z",
   "counts": {
     "pagesRead": 39,
     "pricedPages": 33,
     "droppedUnnamed": 0,
-    "rows": 100
+    "rows": 101
   },
   "rows": [
     {
@@ -952,6 +952,15 @@
       "category": "other",
       "drinkLabel": "Cider",
       "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w1372243038",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--four-alls--w1372243038",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
+      "observedAt": "2026-12-15"
     }
   ]
 }

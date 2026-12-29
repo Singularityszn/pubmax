@@ -17,7 +17,7 @@
 
 .authOptions {
   display: grid;
-  gap: 0.65rem;
+  gap: var(--space-3);
   width: 100%;
   max-width: 26rem;
   min-width: 0;
@@ -54,7 +54,7 @@
 
 .authMagicLink {
   display: grid;
-  gap: 0.4rem;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -68,17 +68,17 @@
    buttons — one bounded stack, every control the same width. */
 .authMagicLinkRow {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.4rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .authMagicLinkInput {
-  min-width: 9rem;
-  min-height: 44px;
+  min-width: 0;
+  min-height: var(--control-height);
   width: 100%;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--line);
+  padding: var(--field-padding);
+  border: var(--field-border);
   border-radius: var(--radius);
   background: var(--panel);
   color: var(--ink);
@@ -310,14 +310,6 @@
     display: inline;
   }
 
-  /* Stack the email field + CTA so "Email me a link" never mid-glyph clips
-     next to the input in a ~26rem empty-state card. */
-  .authMagicLinkRow {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 0.45rem;
-  }
-
   .authMagicLinkButton {
     width: 100%;
     max-width: 100%;
@@ -346,10 +338,6 @@
 
   .authSignInLabelShort {
     display: none;
-  }
-
-  .authMagicLinkRow {
-    display: grid;
   }
 
   .authMagicLinkButton {
@@ -402,10 +390,6 @@
 
   .authSignInLabelShort {
     display: none;
-  }
-
-  .authMagicLinkRow {
-    display: grid;
   }
 
   .authMagicLinkButton {

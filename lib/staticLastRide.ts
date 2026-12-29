@@ -10,7 +10,7 @@ import "server-only";
 
 import { clockMinutes } from "@/lib/clock";
 import { haversineKm } from "@/lib/haversine";
-import type { LastRideProviderId, LastRideResult } from "@/lib/lastRide";
+import { LAST_RIDE_OPERATOR, type LastRideProviderId, type LastRideResult } from "@/lib/lastRide";
 import { londonWallClockDate } from "@/lib/londonWallTime";
 import {
   computeLastPintDecision,
@@ -22,6 +22,7 @@ import {
   type JourneyTime,
   type NearestPub,
 } from "@/lib/tfl";
+import { holidayTimetableNote, staticTimetableApplies } from "@/lib/tflTimetableDays";
 
 type StaticStation = {
   id: string;
@@ -108,7 +109,6 @@ export function createStaticLastRide(config: StaticLastRideConfig) {
       staticFallback: true,
       provider,
       modeLabel,
-      provenance,
     };
 
     const nearest = nearestStation(lat, lng, stations);
@@ -130,10 +130,38 @@ export function createStaticLastRide(config: StaticLastRideConfig) {
         }),
         nearestPubs: [],
         ...shared,
+        provenance,
       };
     }
 
+    const station = {
+      id: nearest.id,
+      name: nearest.name,
+      distanceM: Math.round(nearest.distanceM),
+    };
     const localNow = londonWallClockDate(now);
+    if (!staticTimetableApplies(localNow, provider)) {
+      // The usual caption can itself contain a time, such as 23:00 for the Subway.
+      return {
+        station,
+        trains: [],
+        departures: [],
+        decision: computeLastPintDecision({
+          minutesUntilLastTrain: null,
+          walkMinutesEstimate: walkMinutesForKm(nearest.distanceKm),
+          stationName: nearest.name,
+          lineNames: nearest.lines,
+          disruptionOnNeededLine: true,
+          disruptionSummary: holidayTimetableNote(LAST_RIDE_OPERATOR[provider], modeLabel),
+          destinationLabel,
+          live: true,
+          now,
+        }),
+        nearestPubs,
+        ...shared,
+      };
+    }
+
     const { clock, pastMidnight } = formatLastJourney(
       typicalLast[serviceDayTypeForDate(localNow)],
     );
@@ -146,11 +174,7 @@ export function createStaticLastRide(config: StaticLastRideConfig) {
     );
 
     return {
-      station: {
-        id: nearest.id,
-        name: nearest.name,
-        distanceM: Math.round(nearest.distanceM),
-      },
+      station,
       trains: lines.map((line) => ({ ...line, clock, pastMidnight })),
       // The typical last is the only "scheduled" time per line: no invented
       // mid-evening cadence.
@@ -173,6 +197,7 @@ export function createStaticLastRide(config: StaticLastRideConfig) {
       }),
       nearestPubs,
       ...shared,
+      provenance,
     };
   }
 

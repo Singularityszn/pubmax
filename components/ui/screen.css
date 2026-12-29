@@ -35,6 +35,10 @@
   text-wrap: pretty;
 }
 
+.screenActions:empty {
+  display: none;
+}
+
 .screenActions {
   display: flex;
   flex-wrap: wrap;

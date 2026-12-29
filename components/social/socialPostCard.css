@@ -239,6 +239,14 @@
   height: 48px;
 }
 
+/* Only a wide post card shows a word beside the comment icon. */
+@media (min-width: 641px) {
+  .socialPostCard .socialPostAction--comment > svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
 /* Cheers is a chip: the heart and the count. The button keeps a 44px target. */
 .socialPostActions__row .socialPostAction--cheer {
   position: relative;

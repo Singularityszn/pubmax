@@ -65,6 +65,17 @@ describe("UK base ids", () => {
 });
 
 describe("parseUkBaseShard", () => {
+  it("corrects the Watergates door number only while that bar has the old map address", () => {
+    const old = "17, Watergate Street, Chester, CH1 2LB";
+    const source = ["n5581329427", "Watergates Bar", old, 53.19013, -2.89235, "", "bar"];
+    const values = [source, ["n9", ...source.slice(1)], [source[0], "Leche House", ...source.slice(2)],
+      [source[0], source[1], "11 Watergate Street", ...source.slice(3)]];
+    const pubs = values.map((row) => defined(parseUkBaseShard({ pubs: [row] })[0]));
+    expect(pubs.map((p) => p.address)).toEqual([
+      "11-15 Watergate Street, Chester, CH1 2LB", old, old, "11 Watergate Street",
+    ]);
+  });
+
   it("shows an estimate only after public price absence is known", () => {
     const [pub] = parseUkBaseShard({
       estimateBases: ["nearby", "locality", "regional_baseline"],

@@ -33,12 +33,6 @@
   margin: 0;
 }
 
-/* Rows run to the gutter's edge, so the text in them lines up with the
-   heading above rather than sitting a row-padding in from it. */
-.boroughRows .rowListItem {
-  margin-inline: calc(-1 * var(--space-2));
-}
-
 .boroughRow .rowListTitle {
   font-size: var(--text-base);
 }
@@ -318,4 +312,10 @@
   color: var(--color-text);
   font-weight: 600;
   text-underline-offset: 3px;
+}
+
+.boroughRows .sharePint {
+  overflow-wrap: anywhere;
+  position: relative;
+  z-index: 1;
 }

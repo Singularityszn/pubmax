@@ -1,0 +1,6 @@
+{
+  "read_file":"Read one file relative to the repository or under ~/. Use read_skill for a named skill.",
+  "list_files":"List the available files in the repository and home directory.",
+  "edit_file":"First read the target with read_file. Only then replace the given text in that file.",
+  "read_skill":"Read the requested skill by name. Use the project copy, then shared, then host. The result identifies the active copy. Do not request unrelated skills."
+}

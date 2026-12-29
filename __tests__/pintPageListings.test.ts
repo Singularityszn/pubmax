@@ -33,13 +33,26 @@ it("accepts a named price on the pub's own listing with a dated receipt and no g
   expect(pintPageListings({ ...only, rows: [{ ...item, servingSize: "Pint", priceGbp: 1.95 }] })).toHaveLength(1);
 });
 
-it("fills a gap from a public pub page and keeps cider distinct from beer", async () => {
+it("fills a missing beer price from the pub page when no dated pint competes", async () => {
+  const { rows } = await ukPriceBundleRowsFor("venue-17bpd6j");
+  const stella = rows.find((row) => row.drinkLabel === "STELLA")!;
+  expect(stella).toMatchObject({ priceGbp: 4.5, publisher: "Pint Prices", category: "beer" });
+  expect(stella.servingSize).toBeUndefined();
+  expect(authoritativeBundleRows(rows)).toContain(stella);
+});
+
+it("keeps the Butlers Wharf menu without displacing a dated pint or treating cider as beer", async () => {
   const id = "venue-ox29s4";
   const { rows } = await ukPriceBundleRowsFor(id);
   const pravha = rows.find((row) => row.drinkLabel === "PRAVHA")!;
   expect(pravha).toMatchObject({ priceGbp: 5.95, publisher: "Pint Prices", category: "beer" });
   expect(pravha.servingSize).toBeUndefined();
-  expect(authoritativeBundleRows(rows)).toContain(pravha);
+  expect(pravha.menuOnly).toBe(true);
+  expect(isListedMenuRow(pravha)).toBe(true);
+  expect(authoritativeBundleRows(rows)).not.toContain(pravha);
+  expect(authoritativeBundleRows(rows)).toContainEqual(expect.objectContaining({
+    publisher: "PubWatch UK", drinkLabel: "Lager", servingSize: "Pint", priceGbp: 5, observedAt: "2026-12-15",
+  }));
   const index = directoryMenuIndex([], [], pack);
   expect(index.matches(pravha)).toBe(true);
   for (const change of [{ priceGbp: 1.95 }, { servingSize: "Pint" }, { observedAt: "2026-11-19" },

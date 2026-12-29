@@ -166,6 +166,28 @@ function stonegateMenuUrl(url: URL): boolean {
   return route.test(path) || STONEGATE_PRICE_OFFERS.has(special?.[1] ?? "");
 }
 
+/** Only descend one level from a Stonegate index. Its entries cannot authorise a menu read. */
+export function isHarvestableStonegateSitemap(
+  url: string, index: string, locations: readonly string[],
+): boolean {
+  if (!isHarvestableChainMenuUrl(index, "stonegate-menu-prices")) return false;
+  const { origin } = new URL(index);
+  const prefix = origin + "/sitemaps/";
+  if (index !== origin + "/sitemap.xml" || !url.startsWith(prefix) || !locations.includes(url)) return false;
+
+  const file = url.slice(prefix.length);
+  switch (origin) {
+    case "https://www.beatone.co.uk":
+      return file === "brand.xml" || /^venue-bao-[a-f0-9]{27}\.xml$/.test(file);
+    case "https://www.heritagepubs.co.uk":
+    case "https://www.socialpubandkitchen.co.uk":
+    case "https://www.tankandpaddle.co.uk":
+      return file === "brand.xml" || /^venue-sg-venue-\d{3,4}\.xml$/.test(file);
+    default:
+      return false;
+  }
+}
+
 function stonegateBranch(value: string, host: string): string | undefined {
   if (!isHarvestableChainMenuUrl(value, "stonegate-menu-prices")) return;
   const url = new URL(value);
@@ -174,10 +196,35 @@ function stonegateBranch(value: string, host: string): string | undefined {
   return slug === "sitemap.xml" ? undefined : slug;
 }
 
+// This sole pub uses its own hostname instead of a branch slug. Pin the one
+// reviewed document on the shared publisher. No other homepage inherits it.
+const SOHO_HOME = "https://www.kingsarms-soho.co.uk";
+const SOHO_DRINKS = "https://24-social.com/stonegate/0VzKJgPbwtrMiQJ8zPdj/domains/47/menus/19102/lgbtq-_drinksmenu-3_e_kingsarms_web.pdf";
+
+type StonegatePdfTarget = {
+  url: string;
+  host: string;
+  venueId?: string;
+  name?: string;
+  address?: string;
+  kind?: string;
+  chain?: boolean;
+  postcode?: string | null;
+};
+
 /** This document host serves many operators. Only the selected branch's exact link has permission. */
 export function isHarvestableStonegatePdf(
-  url: string, target: { url: string; host: string }, referrer: string, links: readonly string[],
+  url: string, target: StonegatePdfTarget, referrer: string, links: readonly string[], pageText = "",
 ): boolean {
+  if (target.host === "kingsarms-soho.co.uk" || url === SOHO_DRINKS) {
+    return target.host === "kingsarms-soho.co.uk" && target.venueId === "venue-uk-w475721718" &&
+      target.name === "King's Arms" && target.address === "23, Poland Street, London, W1F 8QJ" &&
+      target.kind === "pub" && target.chain === false && target.postcode === "W1F 8QJ" &&
+      (target.url === SOHO_HOME || target.url === SOHO_HOME + "/") && referrer === SOHO_HOME + "/menus" &&
+      isHarvestableChainMenuUrl(target.url, "stonegate-menu-prices") &&
+      isHarvestableChainMenuUrl(referrer, "stonegate-menu-prices") && /\bW1F\s*8QJ\b/i.test(pageText) &&
+      url === SOHO_DRINKS && links.includes(url);
+  }
   if (!/^https:\/\/24-social\.com\/stonegate\/[A-Za-z0-9]+\/domains\/\d+\/menus\/\d+\/[\w-][\w.-]*\.pdf$/i.test(url)) return false;
   const branch = stonegateBranch(target.url, target.host);
   return !!branch && stonegateBranch(referrer, target.host) === branch && links.includes(url);

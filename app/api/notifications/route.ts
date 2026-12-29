@@ -48,7 +48,8 @@ export async function GET(request: Request): Promise<Response> {
   if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {
     return publicApiError(SOCIAL_ROLLBACK_ERROR, SOCIAL_ROLLBACK_CODE, 503);
   }
-  const asserted = new URL(request.url).searchParams.get("handle") ?? "";
+  const { searchParams } = new URL(request.url);
+  const asserted = searchParams.get("handle") ?? "";
   const handle = await resolveMessageHandle(request, asserted);
   if (!handle && normalizeHandle(asserted)) return inboxUnavailable("handle lookup failed");
   if (!handle) return jsonNoStore({ notifications: [], unread: 0, mapFixes: [], mapFixesComplete: false }, { status: 200 });
@@ -58,9 +59,13 @@ export async function GET(request: Request): Promise<Response> {
   if (!ownership.allowed) {
     return publicApiErrorFromStatus(ownership.error, ownership.status);
   }
+  // Only a complete read lets Activity mark map fixes as seen on the device.
+  const includeMapFixes = searchParams.get("mapFixes") !== "0";
   const [inbox, mapFixes, crewInvitations] = await Promise.all([
     notificationsStore().list(handle).catch(inboxUnavailable),
-    ownership.callerUserId ? listMapFixOutcomes(ownership.callerUserId) : Promise.resolve({ outcomes: [], complete: false }),
+    ownership.callerUserId && includeMapFixes
+      ? listMapFixOutcomes(ownership.callerUserId)
+      : { outcomes: [], complete: false },
     ownership.callerUserId ? readActivityCrewInvitations(request, ownership.callerUserId).catch(() => []) : [],
   ]);
   if (inbox instanceof Response) return inbox;
@@ -102,6 +107,8 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const id = readString(body.id);
-  const inbox = await notificationsStore().markRead(handle, id).catch(inboxUnavailable);
+  const mode = body.id === undefined && body.returnInbox === false ? "minimal" : "inbox";
+  const inbox = await notificationsStore().markRead(handle, id, mode).catch(inboxUnavailable);
+  if (inbox === null) return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   return inbox instanceof Response ? inbox : jsonNoStore(inbox, { status: 200 });
 }

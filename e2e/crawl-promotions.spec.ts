@@ -142,8 +142,6 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
       await expectMapLoadingFrameReleased(page);
       await expect(page.locator(".mapCanvasWrap[data-route-stops]")).toHaveAttribute("data-route-stops", String(STOP_IDS.length));
       await expect(page.getByRole("button", { name: "Show whole walk", exact: true })).toBeVisible();
-      await expect(page.locator(".mapDrawer.springDrawer.open")).toHaveCount(0);
-      await page.getByRole("button", { name: "Edit stops", exact: true }).click();
       await expectSoleDesktopDrawer(page, "planner");
       const planner = desktopPlannerDrawer(page);
       await expect(planStops(planner)).toHaveCount(STOP_IDS.length);

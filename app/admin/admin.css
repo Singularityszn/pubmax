@@ -48,9 +48,9 @@
 
 .admin-bar input {
   flex: 1 1 220px;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  padding: var(--field-padding);
+  border: var(--field-border);
+  border-radius: var(--radius);
   background: var(--panel-raised);
   color: var(--ink);
   font: inherit;
@@ -368,9 +368,9 @@
 .admin-field input,
 .admin-field textarea,
 .admin-field select {
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  padding: var(--field-padding);
+  border: var(--field-border);
+  border-radius: var(--radius);
   background: var(--panel-raised);
   color: var(--ink);
   font: inherit;

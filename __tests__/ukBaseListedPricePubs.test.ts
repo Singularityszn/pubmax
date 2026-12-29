@@ -104,4 +104,11 @@ it("a shard that stores each day once reads the same pints as one that repeats i
   expect(packed.listedDays).toEqual(["2026-03-20", "2026-06-26"]);
   expect(parseUkBaseShard({ pubs, ...packed })).toEqual(parseUkBaseShard({ pubs, listedPints }));
   expect(parseUkBaseShard({ pubs, ...packed, listedDays: [] }).every((pub) => !pub.listedPint)).toBe(true);
+
+  // Give a frequent date a one-digit index even when it is the last day.
+  const older = Object.fromEntries(Array.from({ length: 10 }, (_, i) =>
+    [`w${i}`, [535, `2026-01-1${i}`] as [number, string]]));
+  const manyDays = packUkBaseListedPints({ ...older, ...listedPints });
+  expect(manyDays.listedDays[0]).toBe("2026-06-26");
+  expect(parseUkBaseShard({ pubs, ...manyDays })).toEqual(parseUkBaseShard({ pubs, listedPints }));
 });

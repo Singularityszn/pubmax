@@ -7,6 +7,12 @@
   font-size: var(--text-lg);
   color: var(--ink);
 }
+.pubOfferShortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
 .pubOfferFilters {
   display: grid;
   gap: var(--space-2);
@@ -30,7 +36,7 @@
   background: var(--panel-raised);
   color: var(--ink);
   border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
+  border: var(--field-border);
 }
 .pubOfferGrid {
   display: grid;
@@ -112,4 +118,8 @@
   gap: var(--space-2);
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
+}
+.pubOfferSlot {
+  display: flow-root;
+  min-block-size: clamp(0px, 100svh - var(--offer-top, 100svh), 100svh);
 }

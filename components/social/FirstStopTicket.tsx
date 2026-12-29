@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -65,7 +66,7 @@ export default function FirstStopTicket({ viewerHandle, posts, compared, rows }:
       <p>{mine} {mate ? `They gave it ${mate.rating}/5.` : "Fancy going back?"}</p>
       <div className="firstStopTicket__foot">
         <Button asChild shape="pill">
-          <Link<string> prefetch={false} href={href}>Plan a night <ArrowRight aria-hidden="true" size={18} /></Link>
+          <Link<string> prefetch={false} href={href}>Plan a night <ArrowRight aria-hidden="true" size={ICON_SIZE.inline} /></Link>
         </Button>
       </div>
     </section>

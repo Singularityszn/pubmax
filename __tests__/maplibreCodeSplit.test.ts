@@ -69,7 +69,7 @@ describe("maplibre cold-open code split", () => {
     // ignore-scripts skips predev/prebuild, so both steps live in the commands
     // npm actually runs. The fresh check stays ahead of next dev.
     expect(packageJson.scripts.dev).toBe(
-      "node scripts/check_node_modules_fresh.mjs && npm run prepare:maplibre-worker && npm run build:places-enrichment && npm run build:offer-packs && next dev --webpack",
+      "node scripts/check_node_modules_fresh.mjs && npm run prepare:maplibre-worker && npm run build:places-enrichment && npm run build:offer-packs && npm run build:coffee-pilot && next dev --webpack",
     );
     expect(packageJson.scripts.build).toMatch(/^npm run build:inputs && /);
     expect(packageJson.scripts["build:inputs"]).toMatch(/^npm run prepare:maplibre-worker && /);

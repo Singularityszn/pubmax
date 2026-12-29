@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { MapPin, Send } from "lucide-react";
 
 import {
@@ -201,7 +202,7 @@ export default function UnsupportedAreaPreview({
               onClick={submit}
               disabled={!effectiveArea || state === "sending"}
             >
-              <Send size={14} aria-hidden="true" />
+              <Send size={ICON_SIZE.inline} aria-hidden="true" />
               {state === "sending" ? "Sending…" : "Send"}
             </button>
             {state === "error" ? (

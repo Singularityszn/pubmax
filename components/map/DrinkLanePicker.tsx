@@ -11,6 +11,7 @@ import {
 import DrinkCoverage, { type MapDrinkCoverage } from "@/components/map/DrinkCoverage";
 import TwentyBuysChip from "@/components/map/twentyBuys/TwentyBuysChip";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { GlassWater, X } from "lucide-react";
 
 import { IconButton } from "@/components/ui/icon-button";
@@ -160,7 +161,7 @@ export default function DrinkLanePicker({
           <span>What are you drinking?</span>
           {onClose ? (
             <IconButton variant="ghost" className="drinkLanePickerClose" aria-label="Close drink choices" onClick={onClose}>
-              <X size={16} aria-hidden="true" />
+              <X size={ICON_SIZE.control} aria-hidden="true" />
             </IconButton>
           ) : null}
         </div>

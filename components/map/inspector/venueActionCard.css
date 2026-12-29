@@ -16,6 +16,10 @@
   container: venue-actions / inline-size;
 }
 
+.venueActionCardActions button > svg {
+  flex-shrink: 0;
+}
+
 .venueActionCardActions .venueActionMoreToggle {
   flex: 0 0 auto;
 }
@@ -42,6 +46,11 @@
 
   .venueActionMoreToggle > span {
     display: none;
+  }
+
+  .venueActionMoreToggle > svg {
+    width: 20px;
+    height: 20px;
   }
 }
 
@@ -143,6 +152,11 @@
 
   .mobileSharedSheetFooter .venueActionMoreToggle > span {
     display: none;
+  }
+
+  .mobileSharedSheetFooter .venueActionMoreToggle > svg {
+    width: 20px;
+    height: 20px;
   }
 
   /* The row keeps the peek's grid and type; it loses the rules and the

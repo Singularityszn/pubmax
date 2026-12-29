@@ -2,6 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { CalendarDays, LockKeyhole, MapPin, Share2 } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 
@@ -209,7 +210,7 @@ function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
           ) : (
             <>
               <Button size="large" shape="pill" data-primary-action="" disabled={busy || checking} onClick={() => void openInvite()}>
-                <Share2 size={20} aria-hidden="true" />{checking ? "Checking pubs…" : busy ? "Saving…" : draft.shared ? "Share again" : "Choose guests"}
+                <Share2 size={ICON_SIZE.inline} aria-hidden="true" />{checking ? "Checking pubs…" : busy ? "Saving…" : draft.shared ? "Share again" : "Choose guests"}
               </Button>
               {draft.planId
                 ? <Link<string> className="nightAction" href={`/plan/${draft.planId}#share` as Route} prefetch={false}>Open Plan and vote on times</Link>

@@ -150,7 +150,7 @@ import {
 } from "@/lib/planStopCount";
 import { DEFAULT_PLAN_COMPOSER_TITLE, planHasRoute, type PlanState } from "@/lib/plan";
 import { USUAL_LOT_PLAN_TITLE } from "@/lib/planTitles";
-import { canonicalPlanDraftForWrite, planDraftCityId, parsePlanDraft, parsePlanDraftEnvelope, PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope, type PlanDraftWriteResult, type StoredPlanDraft } from "@/lib/planDraft";
+import { canonicalPlanDraftForWrite, planDraftCityId, parsePlanDraftCopies, PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope, type PlanDraftWriteResult, type StoredPlanDraft } from "@/lib/planDraft";
 import { consumePlanManualArrivalIntent, initialPlanManualArrivalStops, namePlanStopsFromPubList, resolvePlanManualArrival } from "@/lib/planManualArrival";
 import { parsePlanRouteDraftV2, reconcilePlanRouteDrafts, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, type ParsedPlanRouteDraft } from "@/lib/planRouteDraft";
 import { PLANNING_INTENT_SOURCES, parsePlanningIntent, readPlanningIntent, settlePlanningIntent, type PlanningIntentSource } from "@/lib/planningIntent";
@@ -727,17 +727,12 @@ function readComposerDraftBytes(storage: Storage | null, v1Key: string, v2Key: s
   try { v1 = storage?.getItem(v1Key); } catch {}
   try { v2 = storage?.getItem(v2Key); } catch {}
   const pair = v1 !== undefined && v2 !== undefined ? { v1, v2 } : null;
-  return { v1: v1 ?? null, v2: v2 ?? null, pair };
+  return { v1, v2, pair };
 }
 
 function readComposerSessionDraft() {
   const session = readComposerDraftBytes(safeSessionStorage(), PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY);
-  const now = Date.now();
-  return {
-    plan: session.pair ? parsePlanDraftEnvelope(session.v2, session.v1, now) : null,
-    legacyDraft: parsePlanDraft(session.v1, now),
-    legacyDraftMissing: session.pair?.v1 === null,
-  };
+  return parsePlanDraftCopies(session.v2, session.v1);
 }
 
 /** Drops the approval of a route. The night's name and the mark of a pub picked in its area (`reason`) approve nothing. */
@@ -789,7 +784,7 @@ function readComposerRouteDraft(bytes = readComposerDraftBytes(safeLocalStorage(
   otherSavedAt: string | null;
   pair: ComposerDraftPair | null;
 } {
-  const { v1, v2, pair } = bytes;
+  const { v1 = null, v2 = null, pair } = bytes;
   const route = parsePlanRouteDraft(v1);
   const { envelope, conflicting, ambiguous } = reconcilePlanRouteDrafts(v2, v1);
   const otherSavedAt = ambiguous ? parsePlanRouteDraftV2(v2)?.savedAt ?? null : null;
@@ -1849,7 +1844,7 @@ type ComposerDraftFields = {
  */
 function initialComposerDraftFields(
   handoff: ComposerHydration | null,
-  recoveredDraft: ReturnType<typeof parsePlanDraft>,
+  recoveredDraft: StoredPlanDraft | null,
 ): ComposerDraftFields {
   const startTime = handoff?.startsAt ?? recoveredDraft?.startTime;
   return {
@@ -1961,7 +1956,7 @@ function PlanComposerForm({
   more,
   planCleared,
 }: {
-  recoveredDraft: ReturnType<typeof parsePlanDraft>;
+  recoveredDraft: StoredPlanDraft | null;
   recoveredRouteDraft: StoredRouteDraft | null;
   recoveredIntake: PlanIntakeDraft;
   recoveredPreviewToCopy: ComposerPreviewCopy | null;
@@ -2377,7 +2372,7 @@ function PlanComposerForm({
   const destinationCity = canPersist ? explicitPlanCity(window.location.search) : null;
   const acceptedCityId = planBuilderCity({ selected: selectedCityId, destination: manualArrival.notice ? null : destinationCity, manual: manualArrival.cityId, handoff: manualArrival.notice ? null : hydratedHandoff?.acceptedAnchor?.cityId, draft: planDraftCityId(recoveredDraft) });
   const builderArea = matchingPlanArea(destinationArea, acceptedCityId);
-  const persistedCityId = selectedCityId || destinationCity || manualMapArrival || recoveredDraft?.cityId || builderArea || ownCrawl ? acceptedCityId : undefined;
+  const persistedCityId = selectedCityId || destinationCity || manualMapArrival || recoveredDraft?.cityId || builderArea || ownCrawl ? acceptedCityId : planDraftCityId({ stops }) ?? undefined;
   const hasDrink = Boolean(explicitNightContext?.drinkCategory || explicitNightContext?.zeroProof);
   const described = useMemo(() => hasDrink && night.description.trim() ? inferNightContext(night.description).context : null, [hasDrink, night.description]);
   const newOrder = described?.drinkCategory || described?.drinkServing || described?.zeroProof ? described : null;
@@ -4267,9 +4262,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
         pair: routeV1 !== undefined && routeV2 !== undefined ? { v1: routeV1, v2: routeV2 } : null,
       });
       const recovery = projectComposerRecovery({
-        plan: v1 !== undefined && v2 !== undefined ? parsePlanDraftEnvelope(v2, v1) : null,
-        legacyDraft: parsePlanDraft(v1 ?? null),
-        legacyDraftMissing: v1 === null,
+        ...parsePlanDraftCopies(v2, v1),
         intake: parsePlanIntakeDraftWithMetadata(records.local?.[PLAN_INTAKE_STORAGE_KEY] ?? null),
         planningIntent: parsePlanningIntent(records.session?.[PLANNING_INTENT_STORAGE_KEY] ?? ""),
       }, routeRecovery);

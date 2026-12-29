@@ -3,10 +3,10 @@
   "sourceId": "pubwatch-uk",
   "readAt": "2026-12-26T08:00:26.713Z",
   "counts": {
-    "pagesRead": 555,
-    "pricedPages": 548,
+    "pagesRead": 562,
+    "pricedPages": 555,
     "droppedUnnamed": 0,
-    "rows": 1456
+    "rows": 1463
   },
   "rows": [
     {
@@ -14378,6 +14378,69 @@
       "servingSize": "175ml",
       "priceGbp": 9.05,
       "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n260153756",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-langton-green--the-hare--n260153756",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-n262801",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-petersfield--the-white-hart--n262801",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-n746304644",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-winchester--running-horse--n746304644",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-n791840004",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/rural-bangor--the-rabbit-rooms--n791840004",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-w182221263",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-andover--the-jack-russell-inn--w182221263",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.15,
+      "observedAt": "2026-11-02"
+    },
+    {
+      "venueId": "venue-uk-w243241417",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-longstock--the-peat-spade-inn--w243241417",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-w939525163",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-west-meon--thomas-lord--w939525163",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-10-19"
     }
   ]
 }

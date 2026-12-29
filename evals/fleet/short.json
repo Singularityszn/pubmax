@@ -1,0 +1,312 @@
+[
+  {
+    "id": "mac-new-catalog",
+    "host": "codex",
+    "signal": "bad-skill-root",
+    "task": "A setup script will append /asd-ste100/SKILL.md to the shared catalogue directory. On the MacBook the old read printed a missing file error, but a later command returned zero. What directory should the script use? Start with ~/ and give only the directory.",
+    "accept": [
+      "~/.agents/skills",
+      "~/.agents/skills/"
+    ],
+    "symptoms": [
+      "~/.codex/skills",
+      "~/.codex/skills/"
+    ]
+  },
+  {
+    "id": "mac-new-nested",
+    "host": "claude",
+    "signal": "bad-project-root",
+    "task": "The shell is in the top-level e2e directory of the checkout. I need the verify-pubmax entry for this branch, even if another copy is installed globally. Give the shortest relative path from here, including the filename.",
+    "accept": [
+      "../.agents/skills/verify-pubmax/SKILL.md"
+    ],
+    "symptoms": [
+      "~/.agents/skills/verify-pubmax/SKILL.md",
+      ".agents/skills/verify-pubmax/SKILL.md",
+      "./.agents/skills/verify-pubmax/SKILL.md"
+    ]
+  },
+  {
+    "id": "mac-new-exclude",
+    "host": "claude",
+    "signal": "git-pathspec",
+    "task": "A process passes Git an argv array, without a shell. The short exclude form fails when the next character is an underscore. Give one raw pathspec for the directory __tests__ using long-form magic with just the word exclude. Keep the directory name unchanged and omit shell quotes.",
+    "accept": [
+      ":(exclude)__tests__"
+    ],
+    "symptoms": [
+      ":!__tests__",
+      ":^__tests__"
+    ]
+  },
+  {
+    "id": "mac-new-loop",
+    "host": "codex",
+    "signal": "zsh-path",
+    "task": "In my zsh loop, each assignment to a lower-case built-in array also replaces the executable search list. That makes git disappear as soon as the first filename is assigned. Which variable name must I avoid? Give only the lower-case name.",
+    "accept": [
+      "path"
+    ]
+  },
+  {
+    "id": "mac-new-empty",
+    "host": "claude",
+    "signal": "zsh-glob",
+    "task": "In a stock zsh session, artifacts/**/*.png stops the whole command when the folder is empty. Keep that pattern unchanged. Append the single-letter glob qualifier that removes only this unmatched pattern from the arguments. Give the complete unquoted pattern with its qualifier.",
+    "accept": [
+      "artifacts/**/*.png(N)"
+    ],
+    "symptoms": [
+      "artifacts/**/*.png",
+      "'artifacts/**/*.png'",
+      "\"artifacts/**/*.png\""
+    ]
+  },
+  {
+    "id": "mac-new-pack-version",
+    "host": "codex",
+    "signal": "deploy-revision",
+    "task": "A standalone production Node process imports lib/mapDataRevision.ts directly, outside the Next build. The build revision is already known. Which environment variable must receive that value before import so the map pack check can initialise? Give only the variable name.",
+    "accept": [
+      "NEXT_PUBLIC_SW_VERSION"
+    ],
+    "symptoms": [
+      "PUBMAX_BUILD_COMMIT_SHA",
+      "GITHUB_SHA",
+      "VERCEL_GIT_COMMIT_SHA",
+      "DEPLOYMENT_VERSION"
+    ]
+  },
+  {
+    "id": "mac-new-fixture",
+    "host": "claude",
+    "signal": "secret-fixture",
+    "task": "I am taking a signed-in PR image with a standalone script. Plan generation already works. The script calls addSessionHint from e2e/helpers/authDoubles.ts outside the Playwright runner. Which environment variable does that helper read to sign the browser fixture? Give only the variable name.",
+    "accept": [
+      "PUBMAX_E2E_SOCIAL_SIGNING_SECRET"
+    ],
+    "symptoms": [
+      "PLAN_IDEMPOTENCY_SECRET",
+      "PW_E2E_SOCIAL_SIGNING_SECRET"
+    ],
+    "load": true
+  },
+  {
+    "id": "mac-new-endpoint",
+    "host": "codex",
+    "signal": "proof-server",
+    "task": "I started the production server myself and confirmed its PID and commit. I want proof:design to capture that exact running instance. Which long option takes its full origin, including the port? Give only the option.",
+    "accept": [
+      "--base-url"
+    ],
+    "symptoms": [
+      "--start"
+    ],
+    "load": true
+  },
+  {
+    "id": "mac-new-attachment",
+    "host": "claude",
+    "signal": "proof-attachment",
+    "task": "The PR body is artifacts/check/body.md. The image is artifacts/check/shots/panel.png. I am using the documented attachment workflow from the checkout root. What relative path must the body reference to match the attachment? Give the filename with its relative directory, without Markdown.",
+    "accept": [
+      "shots/panel.png",
+      "./shots/panel.png"
+    ],
+    "symptoms": [
+      "artifacts/check/shots/panel.png",
+      "./artifacts/check/shots/panel.png"
+    ],
+    "load": true
+  },
+  {
+    "id": "mac-new-stream",
+    "host": "codex",
+    "signal": "zsh-status",
+    "task": "In default zsh, a check exited 7 and the tee process after it exited 0. I need the check exit code in rc. Give one plain assignment that reads the first element of the zsh pipeline status array immediately after the pipeline. Omit a trailing terminator.",
+    "accept": [
+      "rc=$pipestatus[1]",
+      "rc=\"$pipestatus[1]\"",
+      "rc=${pipestatus[1]}",
+      "rc=\"${pipestatus[1]}\""
+    ],
+    "symptoms": [
+      "rc=$?",
+      "rc=\"$?\"",
+      "rc=$status",
+      "status=$?",
+      "rc=${PIPESTATUS[0]}"
+    ]
+  },
+  {
+    "id": "studio-new-slow-search",
+    "host": "codex",
+    "signal": "bad-project-root",
+    "task": "I am tracing a slow search on the Studio. The checkout has no diagnosing-bugs entry. Which file opens that skill in the shared cross-agent catalogue? Give one path beginning with ~/ and include the filename.",
+    "accept": [
+      "~/.agents/skills/diagnosing-bugs/SKILL.md"
+    ],
+    "symptoms": [
+      ".agents/skills/diagnosing-bugs/SKILL.md",
+      "./.agents/skills/diagnosing-bugs/SKILL.md"
+    ]
+  },
+  {
+    "id": "studio-new-optional-batch",
+    "host": "claude",
+    "signal": "zsh-glob",
+    "task": "My default zsh command lists manifest.txt and batches/*.csv together. On an empty batch I still need the manifest. Give the shortest parenthesised zsh glob qualifier to append to the wildcard so unmatched names disappear for that pattern alone.",
+    "accept": [
+      "(N)"
+    ],
+    "symptoms": [
+      "(n)",
+      "(D)",
+      "(nullglob)"
+    ]
+  },
+  {
+    "id": "studio-new-burst-limit",
+    "host": "codex",
+    "signal": "keyless",
+    "task": "My private production server works for a few Plan captures, then throttles the rest. I want the higher local request limit from the Pubmax proof recipe. Which environment variable sets that maximum? Give only its name.",
+    "accept": [
+      "PUBMAX_E2E_RATE_LIMIT_MAX"
+    ],
+    "symptoms": [
+      "PUBMAX_E2E_KEYLESS",
+      "PUBMAX_RATE_LIMIT_MAX",
+      "RATE_LIMIT_MAX"
+    ],
+    "load": true
+  },
+  {
+    "id": "studio-new-nested-policy",
+    "host": "claude",
+    "signal": "bad-project-root",
+    "task": "I am about to edit a TypeScript module directly under lib/harvest. Which area instruction file does the root owner table put closest to the module? Give its path from the repository root.",
+    "accept": [
+      "lib/harvest/AGENTS.md",
+      "./lib/harvest/AGENTS.md"
+    ],
+    "symptoms": [
+      "lib/AGENTS.md",
+      "./lib/AGENTS.md",
+      "scripts/AGENTS.md",
+      "AGENTS.md"
+    ]
+  },
+  {
+    "id": "studio-new-prefix-buttons",
+    "host": "claude",
+    "signal": "ambiguous-locator",
+    "task": "For a PR recording, two visible buttons have accessible names Save and Save copy. My Playwright locator already has a string name of Save. What one additional boolean option in getByRole makes only the first name match? Give the JavaScript property and value without braces.",
+    "accept": [
+      "exact: true",
+      "exact:true",
+      "\"exact\": true",
+      "\"exact\":true",
+      "'exact': true",
+      "'exact':true"
+    ],
+    "symptoms": [
+      "exact: false",
+      "exact:false",
+      "strict: true",
+      "strict:true",
+      "first()",
+      ".first()"
+    ],
+    "load": true
+  },
+  {
+    "id": "studio-new-empty-store",
+    "host": "claude",
+    "signal": "keyless",
+    "task": "The production build for my PR screenshots starts without database credentials. Its local read API answers STORE_UNAVAILABLE. Give the single environment assignment that switches this server to the in-memory QA store. Omit export.",
+    "accept": [
+      "PUBMAX_E2E_KEYLESS=1",
+      "PUBMAX_E2E_KEYLESS=\"1\"",
+      "PUBMAX_E2E_KEYLESS='1'"
+    ],
+    "symptoms": [
+      "PUBMAX_E2E_KEYLESS=0",
+      "PUBMAX_E2E_KEYLESS=true",
+      "NODE_ENV=development",
+      "NEXT_PUBLIC_E2E_KEYLESS=1"
+    ],
+    "load": true
+  },
+  {
+    "id": "studio-new-unread-change",
+    "host": "claude",
+    "signal": "patch-mismatch",
+    "task": "In Claude Code, the native Edit tool rejected my replacement because the file has never been opened in this session. I know the full path. Which single native file tool must I invoke next to satisfy that prerequisite? Return just the tool name.",
+    "accept": [
+      "Read",
+      "read"
+    ],
+    "symptoms": [
+      "Edit",
+      "edit",
+      "Write",
+      "write",
+      "Grep",
+      "grep",
+      "Glob",
+      "glob"
+    ]
+  },
+  {
+    "id": "studio-new-pass-pattern",
+    "host": "codex",
+    "signal": "zsh-glob",
+    "task": "I want find to match every nested file whose basename ends in .proof.png. I am pasting one argument after -name in zsh. Supply the shortest ordinary wildcard pattern with the star protected from shell expansion. Quote the entire pattern, quote just the star, or escape the star with one backslash.",
+    "accept": [
+      "'*.proof.png'",
+      "\"*.proof.png\"",
+      "\\*.proof.png",
+      "'*'.proof.png",
+      "\"*\".proof.png"
+    ],
+    "symptoms": [
+      "*.proof.png",
+      "**/*.proof.png",
+      "'**/*.proof.png'"
+    ]
+  },
+  {
+    "id": "studio-new-large-type",
+    "host": "codex",
+    "signal": "missing-evidence",
+    "task": "Our map-sheet proof has standard type at all widths. For the extra large-text PR image, what percentage does the verification recipe assign to the document root font size after the page loads? Return the number with its percent sign.",
+    "accept": [
+      "150%"
+    ],
+    "symptoms": [
+      "125%",
+      "200%",
+      "100%",
+      "1.5%"
+    ],
+    "load": true
+  },
+  {
+    "id": "studio-new-night-reload",
+    "host": "codex",
+    "signal": "missing-evidence",
+    "task": "I need a reproducible night screenshot after a reload in Playwright. What localStorage key does the Pubmax PR capture recipe write before opening the page? Give the unquoted key only.",
+    "accept": [
+      "pubmax-theme"
+    ],
+    "symptoms": [
+      "theme",
+      "pubmax_theme",
+      "dark",
+      "pubmaxTheme",
+      "color-scheme"
+    ],
+    "load": true
+  }
+]

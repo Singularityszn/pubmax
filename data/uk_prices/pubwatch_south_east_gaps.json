@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-26T07:37:25.772Z",
+  "readAt": "2026-12-26T07:39:15.464Z",
   "counts": {
     "pagesRead": 399,
     "pricedPages": 338,
     "droppedUnnamed": 0,
-    "rows": 1028
+    "rows": 1033
   },
   "rows": [
     {
@@ -9810,6 +9810,54 @@
       "servingSize": "175ml",
       "priceGbp": 5.5,
       "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1139624516",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-feathered-nest--n1139624516",
+      "category": "wine",
+      "drinkLabel": "Chardonnay, De Loach Russian River (Coravin)",
+      "servingSize": "125ml",
+      "priceGbp": 18,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white"
+    },
+    {
+      "venueId": "venue-uk-n5776764640",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-cotton-mill--n5776764640",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-08-04"
+    },
+    {
+      "venueId": "venue-uk-w586117496",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--venue-5--w586117496",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc (Marcel Martin, France)",
+      "servingSize": "175ml",
+      "priceGbp": 8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white"
+    },
+    {
+      "venueId": "venue-uk-w586117496",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--venue-5--w586117496",
+      "category": "wine",
+      "drinkLabel": "Shiraz (Roos Estate, Australia)",
+      "servingSize": "175ml",
+      "priceGbp": 8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red"
+    },
+    {
+      "venueId": "venue-uk-w790871427",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-bull-at-benenden--w790871427",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-10-19"
     }
   ]
 }

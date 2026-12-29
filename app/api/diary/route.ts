@@ -1,7 +1,7 @@
 // The Diary, Phase 1: a drinker's own dated log of pub visits.
 //
 //   GET                                       -> 200 { status, entries } (owner only, newest day first;
-//                                                each entry carries `withTags` when somebody is tagged);
+//                                                `?tags=0` omits `withTags` and `withTagList`);
 //                                                200 { status: "onboarding_required", error } while a gate stands in front of it
 //   POST { venueId, visitedOn?, rating?, review?, usualDrink?, withWho?, shareToLot? }
 //                                             -> 201 { entry, shared, tagsSent? }
@@ -86,17 +86,18 @@ export async function GET(request: Request): Promise<Response> {
   if (!owner.ok) return contributionReadRefusalResponse(owner);
 
   try {
-    const month = new URL(request.url).searchParams.get("wrapped");
+    const { searchParams } = new URL(request.url);
+    const month = searchParams.get("wrapped");
     if (month !== null) {
       const { monthlyWrappedResponse } = await import("@/lib/monthlyWrapped.server");
       return await monthlyWrappedResponse(request, owner, month);
     }
     const result = await diaryStore().listForOwner(owner.accountId);
-    const [tagged, privateIds] = await Promise.all([
-      withTagsOn(owner.accountId, result.entries),
+    const [visits, privateIds] = await Promise.all([
+      searchParams.get("tags") === "0" ? result.entries : withTagsOn(owner.accountId, result.entries),
       privateVisits(result.entries),
     ]);
-    const entries = tagged.map(entry => privateIds.has(entry.venueId) ? { ...entry, privateVisit: true } : entry);
+    const entries = visits.map(entry => privateIds.has(entry.venueId) ? { ...entry, privateVisit: true } : entry);
     return jsonNoStore({ ...result, entries }, { status: 200 });
   } catch (err) {
     log("error", "diary.list_failed", {

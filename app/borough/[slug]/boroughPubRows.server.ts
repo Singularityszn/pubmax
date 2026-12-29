@@ -1,5 +1,6 @@
 import "server-only";
 
+import { guidePintShare, GUIDE_SHARE_LIMIT } from "@/lib/guidePintShare";
 import { displayDrinkName } from "@/components/listing/displayCase";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { mapSearchPostcode } from "@/lib/mapSearchIndex";
@@ -13,6 +14,7 @@ import { venueBundlePrices, venuePriceLane, venueSourcedPrice } from "@/lib/venu
 import { formatPrice, type Venue } from "@/lib/venues";
 
 export type BoroughPubListRow = {
+  share?: ReturnType<typeof guidePintShare>;
   id: string;
   name: string;
   pintLabel: string | null;
@@ -26,7 +28,7 @@ export async function boroughDirectoryEntry(pub: Venue) {
   return { id: pub.id, name: pub.name, address, grade: listing?.grade };
 }
 
-export function boroughPubRowData(pub: Venue): BoroughPubListRow {
+export function boroughPubRowData(pub: Venue, index?: number): BoroughPubListRow {
   // Only an absent lane means "No price". This bundled read has no Pint Drops.
   const lane = venuePriceLane(
     pub,
@@ -55,9 +57,13 @@ export function boroughPubRowData(pub: Venue): BoroughPubListRow {
   const band = lane?.lane === "anchor" || !pintServing
     ? null : priceBand(figure, priceBandAreaForVenue(pub.id));
   const evidence = typeof figure === "number" ? venuePriceEvidence(pub, figure, true) : null;
+  const listed = lane?.lane === "listed" || lane?.lane === "sourced" ||
+    (lane?.lane === "baseline" && (pub.bundlePint || lane.standing === "listed" || lane.listedIndex));
   return {
     id: pub.id,
     name: pub.name,
+    share: index !== undefined && index < GUIDE_SHARE_LIMIT && pintServing && listed
+      ? guidePintShare(pub, evidence) : undefined,
     pintLabel: !evidence && pub.cheapestPint ? displayDrinkName(pub.cheapestPint) : null,
     price: lane === null ? null : {
       label: formatPrice(figure),

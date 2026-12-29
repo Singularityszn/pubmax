@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronLeft, ChevronRight, MapPin, Minus, Plus, RefreshCw, Ticket, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
@@ -71,9 +72,9 @@ function Route({ stops, firstLocked, onRemove, onReorder, pubs, legs }: PickerPr
           </span>
           <span className="planPick__stop"><strong>{venueName}</strong><small>{i === 0 ? "Meet here" : planWalkText(legs[i - 1])}</small></span>
           {i >= first && <>
-            <IconButton type="button" variant="ghost" disabled={i === first} aria-label={`Move ${venueName} up`} onClick={() => onReorder(i, i - 1)}><ArrowUp size={18} /></IconButton>
-            <IconButton type="button" variant="ghost" disabled={i === stops.length - 1} aria-label={`Move ${venueName} down`} onClick={() => onReorder(i, i + 1)}><ArrowDown size={18} /></IconButton>
-            <IconButton type="button" variant="ghost" aria-label={`Remove ${venueName}`} onClick={() => onRemove(key)}><Minus size={18} /></IconButton>
+            <IconButton type="button" variant="ghost" disabled={i === first} aria-label={`Move ${venueName} up`} onClick={() => onReorder(i, i - 1)}><ArrowUp size={ICON_SIZE.control} /></IconButton>
+            <IconButton type="button" variant="ghost" disabled={i === stops.length - 1} aria-label={`Move ${venueName} down`} onClick={() => onReorder(i, i + 1)}><ArrowDown size={ICON_SIZE.control} /></IconButton>
+            <IconButton type="button" variant="ghost" aria-label={`Remove ${venueName}`} onClick={() => onRemove(key)}><Minus size={ICON_SIZE.control} /></IconButton>
           </>}
         </li>
       ))}
@@ -189,9 +190,9 @@ function PickerDialog(props: PickerProps & { onClose: (review: boolean) => void 
       <div className="planPick__panels" data-preview={preview}>
         <section className="planPick__panel planPick__browse">
           <div className="planPick__bar">
-            <IconButton type="button" aria-label="Back to map and list" onClick={() => dialog.current?.close()}><ArrowLeft size={19} /></IconButton>
+            <IconButton type="button" aria-label="Back to map and list" onClick={() => dialog.current?.close()}><ArrowLeft size={ICON_SIZE.control} /></IconButton>
             <strong><MapPin size={16} /> {area}</strong>
-            <Button ref={plan} type="button" variant="ghost" onClick={() => showPreview(true)}>Plan <Ticket size={17} /></Button>
+            <Button ref={plan} type="button" variant="ghost" onClick={() => showPreview(true)}>Plan <Ticket size={ICON_SIZE.inline} /></Button>
           </div>
           <div className="planPick__title">
             <small>{replacing ? `Replace ${replacing}` : `Pub ${current + 1} of ${pubs.length}`}</small>
@@ -230,11 +231,11 @@ function PickerDialog(props: PickerProps & { onClose: (review: boolean) => void 
             })}
           </div>
           {many && <div className="planPick__nav">
-            <IconButton type="button" variant="ghost" aria-label="Previous pub" onClick={() => move(-1)}><ChevronLeft size={18} /></IconButton>
+            <IconButton type="button" variant="ghost" aria-label="Previous pub" onClick={() => move(-1)}><ChevronLeft size={ICON_SIZE.control} /></IconButton>
             {pubs.map((p, i) => (
               <button type="button" key={p.id} aria-label={`Pub ${i + 1}, ${p.name}`} aria-current={i === current} onClick={() => move(i - current)} />
             ))}
-            <IconButton type="button" variant="ghost" aria-label="Next pub" onClick={() => move(1)}><ChevronRight size={18} /></IconButton>
+            <IconButton type="button" variant="ghost" aria-label="Next pub" onClick={() => move(1)}><ChevronRight size={ICON_SIZE.control} /></IconButton>
           </div>}
           <div className="planPick__hint" role="status">
             <span className="planComposer__srOnly">{pub.name}. </span>
@@ -243,16 +244,16 @@ function PickerDialog(props: PickerProps & { onClose: (review: boolean) => void 
           <div className="planPick__actions">
             <Button type="button" variant={added ? "secondary" : "inverse"} shape="pill" size="large" onClick={pick}
               disabled={unavailable}>
-              {added ? locked || replacing ? "In plan" : <>Remove <Minus size={18} /></> : replacing ? "Swap pub" : <>Add to plan <Plus size={18} /></>}
+              {added ? locked || replacing ? "In plan" : <>Remove <Minus size={ICON_SIZE.inline} /></> : replacing ? "Swap pub" : <>Add to plan <Plus size={ICON_SIZE.inline} /></>}
             </Button>
-            {stops.length > 0 && <Button type="button" variant={added ? "inverse" : "secondary"} shape="pill" size="large" onClick={finish} aria-label={`Review plan with ${count}`}>Next · {count} <ArrowRight size={18} /></Button>}
+            {stops.length > 0 && <Button type="button" variant={added ? "inverse" : "secondary"} shape="pill" size="large" onClick={finish} aria-label={`Review plan with ${count}`}>Next · {count} <ArrowRight size={ICON_SIZE.inline} /></Button>}
           </div>
         </section>
         <section className="planPick__panel planPick__preview">
           <div className="planPick__bar">
-            <Button ref={back} type="button" variant="ghost" onClick={() => showPreview(false)}><ArrowLeft size={17} /> Pubs</Button>
+            <Button ref={back} type="button" variant="ghost" onClick={() => showPreview(false)}><ArrowLeft size={ICON_SIZE.inline} /> Pubs</Button>
             <strong>Plan preview</strong>
-            <IconButton type="button" aria-label="Close picker" onClick={() => dialog.current?.close()}><X size={18} /></IconButton>
+            <IconButton type="button" aria-label="Close picker" onClick={() => dialog.current?.close()}><X size={ICON_SIZE.control} /></IconButton>
           </div>
           <div className="planPick__title">
             <small>{route && stops.length ? "Your route" : "Live preview"}</small>
@@ -294,7 +295,7 @@ export default function PlanPubPicker(props: PickerProps) {
   return (
     <>
       <Button ref={trigger} type="button" variant="inverse" shape="pill" size="large" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <Ticket size={19} /> Pick pubs in {props.area} <ChevronRight size={18} />
+        <Ticket size={ICON_SIZE.inline} /> Pick pubs in {props.area} <ChevronRight size={ICON_SIZE.inline} />
       </Button>
       {/* Moving the area rail across the phone breakpoint would dislodge a modal from the top layer. */}
       {open && createPortal(<PickerDialog {...props} onClose={close} />, document.body)}

@@ -25,12 +25,16 @@
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rename, rm, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
+import { createInterface } from "node:readline";
+import { stripVTControlCharacters } from "node:util";
 
 import sharp from "sharp";
 
+import { readWorkingTreeCommitSha } from "../lib/dataRevision.mjs";
+import { reservePorts } from "./e2e/reserve-ports.mjs";
 import {
   contactSheetColumns,
   contactSheetLayout,
@@ -39,7 +43,7 @@ import {
   proofShotFile,
   THEME_STORAGE_KEY,
 } from "./lib/designProof.mjs";
-import { uiUxChromiumLaunchOptions } from "./lib/uiUxBattleTestBrowser.mjs";
+import { launchProofBrowser } from "./lib/uiUxBattleTestBrowser.mjs";
 
 const SHEET_FILE = "contact-sheet.png";
 
@@ -49,18 +53,17 @@ async function loadChromium() {
   return (await import("playwright")).chromium;
 }
 
-async function waitForServer(baseUrl, timeoutMs) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(`${baseUrl}/api/version`);
-      if (response.ok) return;
-    } catch {
-      // Not listening yet.
-    }
-    await new Promise((done) => setTimeout(done, 500));
+async function checkRevision(baseUrl, expected, child, signal) {
+  const response = await fetch(`${baseUrl}/api/version`, {
+    redirect: "error", signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
+  });
+  if (!response.ok) throw new Error(`Version check failed at ${baseUrl} (HTTP ${response.status}).`);
+  const version = await response.json();
+  if (child && (child.exitCode !== null || child.signalCode !== null)) throw new Error("The proof server stopped.");
+  if (version.ok !== true || version.gitCommitSha !== expected || readWorkingTreeCommitSha()?.trim() !== expected) {
+    throw new Error(`Server or checkout does not match ${expected}. Rebuild and run the proof from its checkout.`);
   }
-  throw new Error(`no server answered at ${baseUrl} within ${timeoutMs / 1000}s`);
+  return version;
 }
 
 /**
@@ -68,8 +71,12 @@ async function waitForServer(baseUrl, timeoutMs) {
  * every request, so it never says the document was prerendered; a proof shot
  * from it would show development-only chrome and unoptimised CSS.
  */
-async function assertProductionServer(baseUrl) {
-  const response = await fetch(`${baseUrl}/`);
+async function assertProductionServer(baseUrl, signal) {
+  const response = await fetch(`${baseUrl}/`, {
+    redirect: "error", signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+  });
+  await response.body?.cancel();
+  if (!response.ok) throw new Error(`The home page answered HTTP ${response.status}.`);
   if (!response.headers.get("x-nextjs-prerender") && !response.headers.get("x-vercel-cache")) {
     throw new Error(
       `${baseUrl}/ was not served from a production build (no prerender header). ` +
@@ -88,17 +95,32 @@ function startServer(port) {
     PUBMAX_E2E_RATE_LIMIT_MAX: process.env.PUBMAX_E2E_RATE_LIMIT_MAX ?? "10000",
     NEXT_PUBLIC_SW_VERSION: process.env.NEXT_PUBLIC_SW_VERSION ?? "local",
   };
-  const child = spawn("npm", ["run", "start", "--", "--port", String(port)], {
+  const child = spawn("npm", ["run", "start", "--", "--hostname", "127.0.0.1", "--port", String(port)], {
     env,
-    stdio: ["ignore", "inherit", "inherit"],
+    stdio: ["ignore", "pipe", "inherit"],
     detached: true,
   });
-  return () => {
-    try {
-      process.kill(-child.pid, "SIGTERM");
-    } catch {
-      // Already gone.
-    }
+  // Another checkout can already be serving the same commit on this port.
+  // Only the child we started can signal that its own bind succeeded.
+  const ready = Promise.withResolvers();
+  const timeout = setTimeout(() => ready.reject(new Error("The proof server did not start within 120s.")), 120_000);
+  createInterface({ input: child.stdout }).on("line", (line) => {
+    console.log(line);
+    if (/\bReady in \d/.test(stripVTControlCharacters(line))) ready.resolve();
+  });
+  child.once("error", ready.reject);
+  child.once("exit", (code, signal) => ready.reject(new Error(`The proof server exited before startup (${code ?? signal}).`)));
+  return {
+    child,
+    ready: ready.promise.finally(() => clearTimeout(timeout)),
+    stop() {
+      if (!child.pid || child.exitCode !== null || child.signalCode !== null) return;
+      try {
+        process.kill(-child.pid, "SIGTERM");
+      } catch (error) {
+        if (error.code !== "ESRCH") throw error;
+      }
+    },
   };
 }
 
@@ -115,6 +137,8 @@ async function settle(page, settleMs) {
     await page.waitForTimeout(200);
   }
   await page.waitForTimeout(settleMs);
+  // The opening map can still cover the live controls after network and animation idle.
+  await page.locator("html[data-map-boot], .mapStage .mapLoading, .mapSkeleton").first().waitFor({ state: "detached" });
 }
 
 async function shoot(browser, baseUrl, shot, outDir, options) {
@@ -142,6 +166,11 @@ async function shoot(browser, baseUrl, shot, outDir, options) {
     { key: THEME_STORAGE_KEY, value: theme },
   );
   const page = await context.newPage();
+  const origin = new URL(baseUrl).origin;
+  let leftOrigin = false;
+  page.on("framenavigated", frame => {
+    if (frame === page.mainFrame() && new URL(frame.url()).origin !== origin) leftOrigin = true;
+  });
   try {
     const response = await page.goto(`${baseUrl}${shot.page.path}`, { waitUntil: "load", timeout: 90_000 });
     if (!response || response.status() >= 400) {
@@ -150,7 +179,7 @@ async function shoot(browser, baseUrl, shot, outDir, options) {
     await settle(page, options.settleMs);
     const file = join(outDir, shot.file);
     await page.screenshot({ path: file, fullPage: options.fullPage });
-    console.log(`wrote ${file}`);
+    if (leftOrigin) throw new Error(`${shot.page.path} left the verified origin during capture.`);
   } finally {
     await context.close();
   }
@@ -161,7 +190,10 @@ function escapeXml(text) {
 }
 
 async function tileFor(file) {
-  if (!existsSync(file)) return null;
+  if (!existsSync(file)) {
+    console.warn(`Missing comparison image ${file}. Its cell is blank.`);
+    return null;
+  }
   const { width, height } = await sharp(file).metadata();
   return { file, width, height };
 }
@@ -204,33 +236,66 @@ async function writeContactSheet(outDir, pages, beforeDir, maxTileHeight) {
     .composite(composites)
     .png()
     .toFile(file);
-  console.log(`wrote ${file}`);
 }
 
 async function main() {
   const options = parseDesignProofArgs(process.argv.slice(2));
+  const expected = readWorkingTreeCommitSha()?.trim();
+  if (!expected) throw new Error("Run the proof in the Git checkout that produced the build.");
   const outDir = resolve(options.outDir ?? join("artifacts", "design-proof", new Date().toISOString().replace(/[:.]/g, "-")));
+  const before = options.before ? resolve(options.before) : null;
+  if (before && !existsSync(before)) throw new Error(`--before folder ${before} does not exist`);
   await mkdir(outDir, { recursive: true });
-  const port = options.port ?? 30_000 + (process.pid % 10_000);
-  const baseUrl = options.baseUrl ?? `http://127.0.0.1:${port}`;
-  const stopServer = options.start ? startServer(port) : () => {};
+  if (before) {
+    const [a, b] = await Promise.all([stat(before), stat(outDir)]);
+    if (!a.isDirectory()) throw new Error("--before must be a folder.");
+    if (a.dev === b.dev && a.ino === b.ino) throw new Error("Use separate before and after folders.");
+  }
+  const staging = await mkdtemp(join(outDir, ".capture-"));
+  let server;
   let browser = null;
+  const controller = new AbortController();
+  const { signal } = controller;
+  const interrupt = () => {
+    if (signal.aborted) return;
+    controller.abort();
+    server?.stop();
+    void browser?.close().catch(() => {});
+  };
+  const interrupts = ["SIGINT", "SIGTERM", "SIGHUP"];
+  for (const name of interrupts) process.on(name, interrupt);
   try {
-    await waitForServer(baseUrl, options.start ? 120_000 : 10_000);
-    await assertProductionServer(baseUrl);
-    const chromium = await loadChromium();
-    browser = await chromium.launch(uiUxChromiumLaunchOptions(process.env.UI_UX_BROWSER_CHANNEL));
-    for (const shot of designProofShots(options.pages)) {
-      await shoot(browser, baseUrl, shot, outDir, options);
+    let baseUrl = options.baseUrl;
+    if (options.start) {
+      const reservation = options.port ? null : await reservePorts(1);
+      const port = options.port ?? reservation.ports[0];
+      await reservation?.release();
+      signal.throwIfAborted();
+      server = startServer(port);
+      await server.ready;
+      baseUrl = `http://127.0.0.1:${port}`;
     }
-    const before = options.before ? resolve(options.before) : null;
-    if (before && !existsSync(before)) throw new Error(`--before folder ${before} does not exist`);
-    await writeContactSheet(outDir, options.pages, before, 1800);
-    const version = await fetch(`${baseUrl}/api/version`).then((response) => response.text());
-    console.log(`server ${baseUrl}: ${version}`);
+    await checkRevision(baseUrl, expected, server?.child, signal);
+    await assertProductionServer(baseUrl, signal);
+    browser = await launchProofBrowser(await loadChromium(), process.env.UI_UX_BROWSER_CHANNEL);
+    signal.throwIfAborted();
+    for (const shot of designProofShots(options.pages)) {
+      await shoot(browser, baseUrl, shot, staging, options);
+    }
+    await writeContactSheet(staging, options.pages, before, 1800);
+    const version = await checkRevision(baseUrl, expected, server?.child, signal);
+    for (const name of await readdir(staging)) {
+      signal.throwIfAborted();
+      await rename(join(staging, name), join(outDir, name));
+      console.log(`wrote ${join(outDir, name)}`);
+    }
+    console.log("Fresh browser sessions start signed out with onboarding dismissed and reduced motion requested.");
+    console.log("Capture signed-in flows, first visits and motion separately.");
+    console.log(`server ${baseUrl}: ${JSON.stringify(version)}`);
   } finally {
-    await browser?.close();
-    stopServer();
+    server?.stop();
+    await Promise.all([rm(staging, { recursive: true, force: true }), browser?.close()]);
+    for (const name of interrupts) process.off(name, interrupt);
   }
 }
 

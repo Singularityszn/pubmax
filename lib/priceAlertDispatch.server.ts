@@ -23,13 +23,19 @@ export type PriceAlertDelivery = {
   send: (token: string, payload: PriceAlertPayload, userId: string) => Promise<PriceAlertDeliveryOutcome>;
 };
 export type PriceAlertDeliveryOutcome = "retryable" | "delivered" | "terminal" | "unknown";
+const RETRYABLE_NATIVE_ERRORS = new Set([
+  "apns_connect_failed", "TooManyRequests", "InternalServerError", "ServiceUnavailable", "Shutdown",
+  "fcm_quota_exceeded", "fcm_resource_exhausted", "fcm_unavailable", "fcm_internal",
+]);
+
 export function priceAlertDeliveryOutcome(result: PushDispatchSummary): PriceAlertDeliveryOutcome {
   const item = result.results[0];
   if (!item) return "unknown";
   if (item.status === "sent") return "delivered";
   if (item.status === "invalid") return "terminal";
   if (item.status === "skipped") return "retryable";
-  const status = /^web_push_(\d{3})$/.exec(item.reason ?? "")?.[1];
+  if (item.reason && RETRYABLE_NATIVE_ERRORS.has(item.reason)) return "retryable";
+  const status = /^(?:web_push|apns)_(\d{3})$/.exec(item.reason ?? "")?.[1];
   if (!status) return "unknown";
   const code = Number(status);
   return code === 429 || code >= 500 ? "retryable" : "terminal";

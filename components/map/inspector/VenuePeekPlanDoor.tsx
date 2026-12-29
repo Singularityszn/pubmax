@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -56,7 +57,7 @@ export default function VenuePeekPlanDoor({
       aria-pressed={door.inCrawl}
       onClick={() => onToggleStop(venueId)}
     >
-      {door.inCrawl ? <Check size={18} aria-hidden="true" /> : null}
+      {door.inCrawl ? <Check size={ICON_SIZE.inline} aria-hidden="true" /> : null}
       {door.label}
     </Button>
   );

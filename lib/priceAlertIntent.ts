@@ -15,12 +15,12 @@ export type PriceAlertReturnIntent = {
   search: string;
 };
 
-/** Build a map return that names the selected pub and an explicit London area. */
-export function priceAlertSignInReturnTo(venueId: string, areaSlug: string): Route | null {
+/** Build a map return that keeps the chosen London area, with or without a selected pub. */
+export function priceAlertSignInReturnTo(venueId: string | null, areaSlug: string): Route | null {
   const area = londonAreaSlug(areaSlug);
-  if (!SAFE_VENUE_ID.test(venueId) || !area) return null;
+  if ((venueId !== null && !SAFE_VENUE_ID.test(venueId)) || !area) return null;
   const params = new URLSearchParams({
-    sel: venueId,
+    ...(venueId && { sel: venueId }),
     [PRICE_ALERT_RETURN_PARAM]: "1",
     [PRICE_ALERT_AREA_PARAM]: area,
   });
@@ -32,20 +32,22 @@ export function safePriceAlertReturnTo(raw: string | null | undefined): Route | 
   const address = /^\/map\?([^#\\]*)$/.exec(raw ?? "");
   if (!address) return null;
   const params = new URLSearchParams(address[1]);
-  const keys = [...params.keys()];
   const venueId = params.get("sel");
   const areaSlug = params.get(PRICE_ALERT_AREA_PARAM);
   if (
-    keys.length !== 3 ||
-    new Set(keys).size !== 3 ||
-    params.getAll("sel").length !== 1 ||
-    params.getAll(PRICE_ALERT_RETURN_PARAM).length !== 1 ||
-    params.getAll(PRICE_ALERT_AREA_PARAM).length !== 1 ||
+    params.size !== (venueId === null ? 2 : 3) ||
     params.get(PRICE_ALERT_RETURN_PARAM) !== "1" ||
-    !venueId ||
     !areaSlug
   ) return null;
   return priceAlertSignInReturnTo(venueId, areaSlug);
+}
+
+/** An alert return without a pub belongs to the Deals panel. */
+export function mapAlertReturnArea(path: string): string | null {
+  const safe = safePriceAlertReturnTo(path);
+  if (!safe) return null;
+  const params = new URLSearchParams(safe.split("?")[1]);
+  return params.has("sel") ? null : params.get(PRICE_ALERT_AREA_PARAM);
 }
 
 /** Consume an alert return only for the exact selected pub and a London map. */

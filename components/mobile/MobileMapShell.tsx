@@ -1,7 +1,9 @@
 "use client";
 
+import { DealsChip } from "@/components/map/deals/MapDeals";
 import { useMapBudget } from "@/components/map/twentyBuys/BudgetContext";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronDown, Ellipsis, LocateOff, SlidersHorizontal, X } from "lucide-react";
 
 import DestinationMapChip from "@/components/map/DestinationMapChip";
@@ -330,6 +332,7 @@ export default function MobileMapShell({
                   <ChevronDown size={16} aria-hidden="true" />
                 </ExploreFilter>
               ) : null}
+              <DealsChip mobile />
               {activeQuery ? filtersButton : null}
               <DestinationMapChip cityLabel={cityLabel} overlay={overlay} onOpen={set} />
               {limitedCoverage ? null : (
@@ -358,7 +361,7 @@ export default function MobileMapShell({
               <p className="mobileMapNearMeAlertText">{nearMeError}</p>
               <button type="button" className="mobileMapNearMeAlertDismiss" aria-label="Dismiss the Near me message"
                 onClick={onDismissNearMeError}>
-                <X size={16} aria-hidden="true" />
+                <X size={ICON_SIZE.control} aria-hidden="true" />
               </button>
               <button type="button" className="mobileMapNearMeAlertArea" onClick={() => {
                 onDismissNearMeError();

@@ -31,3 +31,21 @@ it("builds the packs in a production build that has no deploy revision yet", asy
     vi.unstubAllEnvs();
   }
 });
+
+it("only marks timed drink offers live, including overnight, until expiry or an excluded day", async () => {
+  const { mapDrinkDeals } = await import("@/lib/mapDrinkDeals");
+  const pub = {
+    ...publishedOffers[0]!, title: "Two cocktails for £12", checkedAt: "2026-12-12", endDate: undefined,
+    windows: [{ days: [2], start: "21:00", end: "01:00" }],
+    exceptions: {}, dayDeals: [{ days: [2], title: "£3 pints" }],
+  };
+  const at = (when: string, overrides = {}) => mapDrinkDeals([{ ...pub, ...overrides }], Date.parse(when + "Z"));
+  expect(at("2026-12-29T20:59").live).toHaveLength(0);
+  expect(at("2026-12-29T20:59").upcoming[0]?.title).toBe(pub.title);
+  expect(at("2026-12-29T21:00").live).toHaveLength(1);
+  expect(at("2026-12-30T00:59").live).toHaveLength(1);
+  expect(at("2026-12-30T01:00").live).toHaveLength(0);
+  expect(at("2026-12-30T00:01", { exceptions: { "2026-12-30": [] } }).live).toHaveLength(0);
+  expect(at("2026-12-29T21:30", { checkedAt: "2026-09-15" }).live).toHaveLength(0);
+  expect(at("2026-12-29T21:30", { title: "Two pizzas for £10" }).live).toHaveLength(0);
+});

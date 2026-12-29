@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 
 import { COMMUNITY_SHEET_FIXTURE_VENUE_ID } from "./helpers/communitySheetFixture";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
@@ -189,6 +190,12 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     await engine.expectIntercepted();
     await expect(fallback(page)).toBeVisible({ timeout: 45_000 });
     const blockedRequests = engine.requests();
+
+    await page.getByRole("button", { name: "Deals", exact: true }).click();
+    const deals = page.getByRole("dialog", { name: "Drink deals" });
+    await expect(deals.getByRole("button", { name: "Retry map" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(deals).toBeHidden();
 
     blocking = false;
 

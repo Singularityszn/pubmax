@@ -15,6 +15,7 @@ const STEPS = {
   "build:ie-price-bundle": [],
   "build:places-enrichment": [],
   "build:offer-packs": [],
+  "build:coffee-pilot": [],
   "build:slim": [],
   "build:city-slim": [],
   // Reads the committed reviewed keys that uk-base replaces.
@@ -25,7 +26,7 @@ const STEPS = {
   "build:uk-base": ["build:slim", "build:city-slim", "build:beer-prices"],
   "build:discover-board": ["build:uk-price-index", "build:reviewed-listings", "build:map-search", "build:uk-base"],
   "build:uk-town-pints": ["build:uk-price-index", "build:places-enrichment", "build:uk-base"],
-  "build:map-opening": ["build:uk-price-index", "build:reviewed-listings", "build:map-search", "build:uk-base"],
+  "build:map-opening": ["build:city-slim", "build:uk-price-index", "build:reviewed-listings", "build:map-search", "build:uk-base"],
 };
 
 const started = new Set();

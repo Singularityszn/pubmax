@@ -5,9 +5,9 @@
   color: var(--ink);
 }
 .vibesLayout {
-  width: min(100%, 1080px);
+  width: min(100%, calc(1080px + 2 * var(--page-gutter)));
   margin: var(--space-3) auto 0;
-  padding: 0 var(--space-4);
+  padding-inline: var(--page-gutter);
 }
 .vibesNights, .vibesPicks { min-width: 0; }
 .vibesHostedLink { grid-column: 1 / -1; margin-block: var(--space-3); }
@@ -68,14 +68,15 @@
 .vibesPeriodFull { display: flex; }
 .vibesPeriod { gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-sm); background: var(--panel); }
 .vibesNightsList, .vibesPickGrid, .vibesMatesTonight ul { list-style: none; margin: 0; padding: 0; }
-.vibesNight { padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+.vibesNight { padding: var(--space-3) 0; border-bottom: 1px solid var(--line-soft); }
 .vibesNight:last-child { border-bottom: 0; }
 .vibesDate { display: none; }
-.vibesNightCard, .vibesPickLink { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; }
-.vibesCover { position: relative; width: 84px; height: 84px; border-radius: var(--radius); overflow: hidden; background: var(--panel); }
+.vibesPickRow, .vibesNight { --vibes-thumb: 84px; }
+.vibesNightCard, .vibesPickLink { display: grid; grid-template-columns: var(--vibes-thumb) minmax(0, 1fr); gap: var(--space-3); }
+.vibesCover { position: relative; width: var(--vibes-thumb); height: var(--vibes-thumb); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
 .vibesCover > img, .vibesCover .venueImage, .vibesCover .venueImage img { width: 100%; height: 100%; object-fit: cover; margin: 0; }
 .vibesCover:has(.venueImage--empty) { height: auto; align-self: start; }
-.vibesCover .venueImage--empty { height: auto; min-height: 84px; padding: var(--space-1); text-align: center; }
+.vibesCover .venueImage--empty { height: auto; min-height: var(--vibes-thumb); padding: var(--space-1); text-align: center; }
 .vibesCover .venueImage--empty > span { display: flex; flex-direction: column; gap: var(--space-1); line-height: 1.1; }
 .vibesCover .tonightPlanArt { display: grid; width: 100%; height: 100%; place-items: center; background: var(--panel); color: var(--ink-soft); }
 .vibesCover .tonightPlanArt svg { width: 100%; height: 100%; fill: none; stroke: var(--hairline-strong); stroke-width: 1.5; }
@@ -113,18 +114,17 @@
 .vibesDayGroup { margin-top: var(--space-3); }
 .vibesDayTitle { margin: 0 0 var(--space-1); font-size: var(--text-base); font-weight: 700; }
 .vibesDayTitle span { color: var(--muted); font-weight: 500; }
-.vibesPickRow { min-width: 0; padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+.vibesPickRow { min-width: 0; padding: var(--space-3) 0; border-bottom: 1px solid var(--line-soft); }
 .vibesPickRow:last-child { border-bottom: 0; }
 .vibesPickLink { color: inherit; text-decoration: none; }
 .vibesAsk { padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--panel); color: var(--ink); font-size: var(--text-xs); line-height: var(--leading-snug); font-weight: 700; }
 .vibesRowBody > .vibesAsk { display: inline-block; margin-top: var(--space-2); }
-.vibesCredits { margin: var(--space-2) 0 0 98px; font-size: var(--text-2xs); color: var(--muted); }
+.vibesCredits { margin: var(--space-2) 0 0; margin-inline-start: calc(var(--vibes-thumb) + var(--space-3)); font-size: var(--text-2xs); color: var(--muted); }
 .vibesCredits a { color: var(--ink); text-decoration: underline; text-underline-offset: var(--space-1); }
 .vibesRail { display: none; }
 .vibesBack { display: inline-block; margin-top: var(--space-3); }
 
 @media (min-width: 768px) {
-  .vibesLayout { padding: 0 var(--space-6); }
   .vibesFirstNight, .vibesNext .vibesNightCard {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     padding: var(--space-4);
@@ -136,7 +136,8 @@
 }
 @media (min-width: 1024px) {
   .vibesPage { padding-bottom: var(--space-10); }
-  .vibesLayout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: var(--space-12); row-gap: var(--space-6); grid-template-rows: auto 1fr; margin-top: var(--space-8); padding: 0; width: min(calc(100% - var(--space-12)), 1080px); }
+  .vibesLayout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: var(--space-12); row-gap: var(--space-6); margin-top: var(--space-8); }
+  .vibesHostedLink { margin-block: 0; }
   .vibesFirstNight, .vibesNext .vibesNightCard { gap: var(--space-10); padding-right: var(--space-8); }
   .vibesNights > .vibesSectionHead h2 { margin-right: auto; }
   .vibesNights > .vibesSectionHead { margin-bottom: var(--space-6); }
@@ -157,15 +158,10 @@
   .vibesPicks > .vibesSectionHead { display: flex; }
   .vibesCity { margin: 0; }
   .vibesPickGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--space-6); }
-  .vibesPickGrid .vibesPickLink { grid-template-columns: 64px minmax(0, 1fr); gap: var(--space-3); }
-  .vibesPickGrid .vibesCover { width: 64px; height: 64px; }
-  .vibesPickGrid .vibesCover:has(.venueImage--empty), .vibesMatesTonight .vibesCover:has(.venueImage--empty) { height: auto; }
-  .vibesPickGrid .vibesCredits { margin-left: 76px; }
-  .vibesRail { display: block; min-width: 0; grid-column: 2; grid-row: 2; }
+  .vibesPickRow { --vibes-thumb: 64px; }
+  .vibesRail { display: block; min-width: 0; grid-column: 2; }
   .vibesMatesTonight { margin-top: 0; }
   .vibesMatesTonight h2 { font-size: var(--text-lg); }
-  .vibesMatesTonight .vibesPickLink { grid-template-columns: 64px minmax(0, 1fr); gap: var(--space-3); }
-  .vibesMatesTonight .vibesCover { width: 64px; height: 64px; }
   .vibesMatesTonight .vibesRowTitle { font-size: var(--text-sm); }
 }
 .vibesDestination { margin-top: var(--space-2); }

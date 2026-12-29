@@ -58,17 +58,17 @@ export async function GET(request: Request): Promise<Response> {
     readCurrentCommunityPriceActorCoverage(parsed.venueIds, contributor.actor, contributor.accountId, now),
   ]);
   if (coverage.degraded) return jsonNoStore({ status: "degraded", mission: null });
-  // Which pubs already have a confirmed Pint Drop. ONE read for
-  // the whole page. A failed read answers no dated pubs, which only removes a
-  // tie-break: the mission on offer is still a real one, never an invented one.
+  // Each venue contributes at most one candidate. Confirmations only break ties.
   let dated = new Set<string>();
-  try {
-    dated = await pintDropsStore().listConfirmedVenueIds(parsed.venueIds, now);
-  } catch (err) {
-    log("warn", "price_missions.confirmation_read_failed", {
-      route: "GET /api/price-missions",
-      error: err instanceof Error ? err.message : String(err),
-    });
+  if (parsed.venueIds.length > 1) {
+    try {
+      dated = await pintDropsStore().listConfirmedVenueIds(parsed.venueIds, now);
+    } catch (err) {
+      log("warn", "price_missions.confirmation_read_failed", {
+        route: "GET /api/price-missions",
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
   }
   const rows: VenueMissionRows[] = priced.map((row) => ({
     ...row,

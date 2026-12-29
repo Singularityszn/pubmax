@@ -6188,6 +6188,126 @@
       "priceGbp": 5,
       "observedAt": "2026-12-15",
       "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n2058789622",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/nottingham--the-magic-garden--n2058789622",
+      "category": "wine",
+      "drinkLabel": "Cabernet Sauvignon (Tekena)",
+      "drinkSubtype": "wine-red",
+      "priceGbp": 7.6,
+      "observedAt": "2026-12-15",
+      "servingSize": "medium",
+      "printedMeasure": "medium (volume not s",
+      "printedName": "Cabernet Sauvignon (Tekena)"
+    },
+    {
+      "venueId": "venue-uk-n2058789622",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/nottingham--the-magic-garden--n2058789622",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio (Wicked Lady)",
+      "drinkSubtype": "wine-white",
+      "priceGbp": 7.6,
+      "observedAt": "2026-12-15",
+      "servingSize": "medium",
+      "printedMeasure": "medium (volume not s",
+      "printedName": "Pinot Grigio (Wicked Lady)"
+    },
+    {
+      "venueId": "venue-uk-n292705417",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-hydrant--n292705417",
+      "category": "wine",
+      "drinkLabel": "Sonberg Shiraz, Western Cape, South Africa",
+      "drinkSubtype": "wine-red",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15",
+      "servingSize": "medium",
+      "printedMeasure": "medium",
+      "printedName": "Sonberg Shiraz, Western Cape, South Africa"
+    },
+    {
+      "venueId": "venue-uk-n5629018858",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--tequila-mockingbird--n5629018858",
+      "category": "wine",
+      "drinkLabel": "Merlot (Chile)",
+      "drinkSubtype": "wine-red",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15",
+      "servingSize": "small",
+      "printedMeasure": "small glass",
+      "printedName": "Merlot (Chile)"
+    },
+    {
+      "venueId": "venue-uk-n5629018858",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--tequila-mockingbird--n5629018858",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio (Italy)",
+      "drinkSubtype": "wine-white",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15",
+      "servingSize": "small",
+      "printedMeasure": "small glass",
+      "printedName": "Pinot Grigio (Italy)"
+    },
+    {
+      "venueId": "venue-uk-w110753811",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-lucky-saint--w110753811",
+      "category": "wine",
+      "drinkLabel": "NV Vino Bianco (Garganega/Pinot Grigio, Vinicola Serena)",
+      "drinkSubtype": "wine-white",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15",
+      "servingSize": "small",
+      "printedMeasure": "small",
+      "printedName": "NV Vino Bianco (Garganega/Pinot Grigio, Vinicola Serena)"
+    },
+    {
+      "venueId": "venue-uk-w110753811",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-lucky-saint--w110753811",
+      "category": "wine",
+      "drinkLabel": "NV Vino Rosso (Sangiovese/Merlot, Vinicola Serena)",
+      "drinkSubtype": "wine-red",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15",
+      "servingSize": "small",
+      "printedMeasure": "small",
+      "printedName": "NV Vino Rosso (Sangiovese/Merlot, Vinicola Serena)"
+    },
+    {
+      "venueId": "venue-uk-w156614989",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--soho-residence--w156614989",
+      "category": "wine",
+      "drinkLabel": "Red Blend, Domus (Veneto, Italy NV)",
+      "drinkSubtype": "wine-red",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15",
+      "servingSize": "small",
+      "printedMeasure": "small (ml not stated",
+      "printedName": "Red Blend, Domus (Veneto, Italy NV)"
+    },
+    {
+      "venueId": "venue-uk-w156614989",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--soho-residence--w156614989",
+      "category": "wine",
+      "drinkLabel": "White Blend, Domus (Veneto, Italy NV)",
+      "drinkSubtype": "wine-white",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15",
+      "servingSize": "small",
+      "printedMeasure": "small (ml not stated",
+      "printedName": "White Blend, Domus (Veneto, Italy NV)"
+    },
+    {
+      "venueId": "venue-uk-w957263156",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-north-west--hare-and-hounds--w957263156",
+      "category": "wine",
+      "drinkLabel": "Jack Rabbit Shiraz",
+      "drinkSubtype": "wine-red",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15",
+      "servingSize": "187ml",
+      "printedMeasure": "187ml",
+      "printedName": "Jack Rabbit Shiraz"
     }
   ]
 }

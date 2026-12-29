@@ -509,7 +509,7 @@ html:has(.nightPill) {
   width: 100%;
   min-height: 44px;
   padding: 9px 10px;
-  border: 1px solid var(--line);
+  border: var(--field-border);
   border-radius: var(--radius);
   background: var(--panel-raised);
   color: var(--ink);

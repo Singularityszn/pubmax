@@ -168,13 +168,24 @@ The native payload shows only the follower's name or handle and routes to their 
 ## Price alerts
 
 The [feature guide](../README.md#features) owns setup, supported clients,
-matching limits and browser subscription replacement. Price alerts require
-the VAPID configuration above and migrations 0251, 0269, 0272 and 0273 under
+matching limits and device replacement. Browser alerts require VAPID.
+The iOS and Android apps use APNs and FCM respectively. See the
+[native setup guide](STORE_READINESS.md) for signing and Firebase setup.
+All clients use migrations 0251, 0269, 0272 and 0273 under
 `supabase/migrations/`. Their rollbacks are under `supabase/migrations/rollback/`.
 Migration application and deployment require the captain's separate instructions.
 
-`registerWebPush()` obtains the subscription without adding a public-broadcast
-registration. `/api/price-alert` stores it through `lib/priceAlertStore.ts`.
+An explicit opt-in obtains a browser subscription or a native device token.
+`/api/price-alert` saves it through `lib/priceAlertStore.ts` only. The server
+checks the native provider configuration before replacing a working alert.
+On a phone, the signed-in session listens for token changes. It refreshes a
+saved device on launch without asking for permission. The server changes only
+the token, and only while the account owns the previous destination. A refresh
+cannot create a preference or take another account's registration. Signing out
+clears the local binding.
+The sender strips the `ios:` or `android:` prefix before dispatch. A tap on
+a `price_alert` opens the matching pub on the map. Turning off a price alert
+leaves Plan, message and public notification registrations alone.
 The [permission matrix](security/PERMISSION_MATRIX.md) owns access rules.
 The [privacy notice](../app/privacy/page.tsx) owns storage and retention disclosures.
 
@@ -197,7 +208,7 @@ and leaves the preference pending. The scan records listing identities once
 per snapshot before activating pending preferences against that baseline.
 A listing qualifies only when its first discovery follows the preference's
 activation cutoff, `enabled_at`.
-The source observation date remains the date disclosed in the notification.
+The notification displays the price and pub name. The source date stays internal.
 An already claimed listing does not prevent the scan from trying later candidates.
 
 Delivery claims prevent repeat events and enforce the feature guide's daily

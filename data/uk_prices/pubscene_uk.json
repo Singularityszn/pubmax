@@ -1,7 +1,7 @@
 {
   "source": "PubScene",
   "sourceId": "pubscene-uk",
-  "readAt": "2026-12-25T21:34:02.169Z",
+  "readAt": "2026-12-28T16:00:01.913Z",
   "rows": [
     {
       "venueId": "venue-uk-w221020361",
@@ -111,6 +111,121 @@
         "fhrsId": "219989",
         "heading": "Cheapest verified pints",
         "menuDate": "2026-09-09"
+      }
+    },
+    {
+      "venueId": "venue-uk-w1096685013",
+      "venueName": "The Barking Cat",
+      "osmId": "way/1096685013",
+      "sourceUrl": "https://pubscene.co.uk/towns/poole",
+      "drinkLabel": "Catharsis (cask session IPA)",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 4.7,
+      "currency": "GBP",
+      "observedAt": "2026-12-28",
+      "readAt": "2026-12-28T16:00:01.913Z",
+      "receiptSha256": "529fd49a72926a922c3b82259a769d9a7d0cb2446ede9df079fb1bfc62263dd1",
+      "checkedAge": "Reported 2026-12-28",
+      "evidence": {
+        "display": "3BCThe Barking Cat AlehouseCatharsis (cask session IPA)28 Dec 2026£4.70",
+        "fhrsId": "1353073",
+        "heading": "Cheapest verified pints",
+        "reportDate": "2026-12-28",
+        "rank": 3
+      }
+    },
+    {
+      "venueId": "venue-uk-w1096685013",
+      "venueName": "The Barking Cat",
+      "osmId": "way/1096685013",
+      "sourceUrl": "https://pubscene.co.uk/towns/poole",
+      "drinkLabel": "Copper (cask)",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 4.7,
+      "currency": "GBP",
+      "observedAt": "2026-12-28",
+      "readAt": "2026-12-28T16:00:01.913Z",
+      "receiptSha256": "529fd49a72926a922c3b82259a769d9a7d0cb2446ede9df079fb1bfc62263dd1",
+      "checkedAge": "Reported 2026-12-28",
+      "evidence": {
+        "display": "4BCThe Barking Cat AlehouseCopper (cask)28 Dec 2026£4.70",
+        "fhrsId": "1353073",
+        "heading": "Cheapest verified pints",
+        "reportDate": "2026-12-28",
+        "rank": 4
+      }
+    },
+    {
+      "venueId": "venue-uk-w1096685013",
+      "venueName": "The Barking Cat",
+      "osmId": "way/1096685013",
+      "sourceUrl": "https://pubscene.co.uk/towns/poole",
+      "drinkLabel": "Fairytale of Brew York 2026 (cask milk stout)",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 5.8,
+      "currency": "GBP",
+      "observedAt": "2026-12-28",
+      "readAt": "2026-12-28T16:00:01.913Z",
+      "receiptSha256": "529fd49a72926a922c3b82259a769d9a7d0cb2446ede9df079fb1bfc62263dd1",
+      "checkedAge": "Reported 2026-12-28",
+      "evidence": {
+        "display": "9BCThe Barking Cat AlehouseFairytale of Brew York 2026 (cask milk stout)28 Dec 2026£5.80",
+        "fhrsId": "1353073",
+        "heading": "Cheapest verified pints",
+        "reportDate": "2026-12-28",
+        "rank": 9
+      }
+    },
+    {
+      "venueId": "venue-uk-w1096685013",
+      "venueName": "The Barking Cat",
+      "osmId": "way/1096685013",
+      "sourceUrl": "https://pubscene.co.uk/towns/poole",
+      "drinkLabel": "Tenth Harvest (cask saison)",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 5.8,
+      "currency": "GBP",
+      "observedAt": "2026-12-28",
+      "readAt": "2026-12-28T16:00:01.913Z",
+      "receiptSha256": "529fd49a72926a922c3b82259a769d9a7d0cb2446ede9df079fb1bfc62263dd1",
+      "checkedAge": "Reported 2026-12-28",
+      "evidence": {
+        "display": "10BCThe Barking Cat AlehouseTenth Harvest (cask saison)28 Dec 2026£5.80",
+        "fhrsId": "1353073",
+        "heading": "Cheapest verified pints",
+        "reportDate": "2026-12-28",
+        "rank": 10
+      }
+    },
+    {
+      "venueId": "venue-uk-w1096685013",
+      "venueName": "The Barking Cat",
+      "osmId": "way/1096685013",
+      "sourceUrl": "https://pubscene.co.uk/towns/poole",
+      "drinkLabel": "London Brick Rye IPA (cask)",
+      "category": "beer",
+      "servingSize": "Pint",
+      "basis": "pint",
+      "priceGbp": 6.2,
+      "currency": "GBP",
+      "observedAt": "2026-12-28",
+      "readAt": "2026-12-28T16:00:01.913Z",
+      "receiptSha256": "529fd49a72926a922c3b82259a769d9a7d0cb2446ede9df079fb1bfc62263dd1",
+      "checkedAge": "Reported 2026-12-28",
+      "evidence": {
+        "display": "12BCThe Barking Cat AlehouseLondon Brick Rye IPA (cask)28 Dec 2026£6.20",
+        "fhrsId": "1353073",
+        "heading": "Cheapest verified pints",
+        "reportDate": "2026-12-28",
+        "rank": 12
       }
     }
   ]

@@ -183,15 +183,35 @@ export function straightLineWalkableKm(points: readonly { lat: number; lng: numb
   return walked > MAX_PLAN_ROUTE_WALKING_KM ? null : walked;
 }
 
-// The leg the walker actually walks: the street walk where the table holds
-// the pair, else the straight line. The leg and route caps and the visit
-// windows read this; straightLineWalkingKm stays the straight line it says.
-function walkKm<T>(
+type Leg = { straightKm: number; walkKm: number; usesStreet: boolean };
+
+function measureLeg<T>(
   left: GroundedPlanRouteCandidate<T>,
   right: GroundedPlanRouteCandidate<T>,
   constraints: Pick<GroundedPlanRouteConstraints, "streetWalkKm">,
-): number {
-  return constraints.streetWalkKm?.(left.venueId, right.venueId) ?? distanceKm(left, right);
+): Leg {
+  const straightKm = distanceKm(left, right);
+  const streetKm = constraints.streetWalkKm?.(left.venueId, right.venueId) ?? null;
+  return { straightKm, walkKm: streetKm ?? straightKm, usesStreet: streetKm !== null };
+}
+
+// One beam only: at most MAX_ROUTE_SEARCH_CANDIDATES plus a fixed anchor.
+function beamLegs<T>(constraints: GroundedPlanRouteConstraints) {
+  type Stop = GroundedPlanRouteCandidate<T>;
+  const legs = new Map<Stop, Map<Stop, Leg>>();
+  return (left: Stop, right: Stop): Leg => {
+    let row = legs.get(left);
+    if (!row) {
+      row = new Map();
+      legs.set(left, row);
+    }
+    let leg = row.get(right);
+    if (!leg) {
+      leg = measureLeg(left, right, constraints);
+      row.set(right, leg);
+    }
+    return leg;
+  };
 }
 
 function legWalkingMinutes(km: number): number {
@@ -201,19 +221,19 @@ function legWalkingMinutes(km: number): number {
 function routeTiming<T>(
   route: readonly GroundedPlanRouteCandidate<T>[],
   constraints: Pick<GroundedPlanRouteConstraints, "routeWindow" | "streetWalkKm">,
+  legFor: typeof measureLeg<T>,
 ): PlanRouteTiming | null {
   if (route.length < MIN_PLAN_STOP_COUNT || route.length > MAX_PLAN_STOP_COUNT) return null;
   const routeWindow = constraints.routeWindow;
-  const streetLegs = route.slice(1).map((candidate, index) =>
-    constraints.streetWalkKm?.(route[index]!.venueId, candidate.venueId) ?? null);
-  const legs = route.slice(1).map((candidate, index) => streetLegs[index] ?? distanceKm(route[index]!, candidate));
-  const streetCount = streetLegs.filter((km) => km !== null).length;
+  const measured = route.slice(1).map((candidate, index) => legFor(route[index]!, candidate, constraints));
+  const legs = measured.map((leg) => leg.walkKm);
+  const streetCount = measured.filter((leg) => leg.usesStreet).length;
   const walkingBasis: PlanWalkingBasis = streetCount === 0
     ? "straight-line"
     : streetCount === legs.length ? "street" : "mixed";
   const walked = legs.reduce((total, km) => total + km, 0);
   if (legs.some((km) => km > MAX_PLAN_ROUTE_SEGMENT_KM) || walked > MAX_PLAN_ROUTE_WALKING_KM) return null;
-  const distance = route.slice(1).reduce((total, candidate, index) => total + distanceKm(route[index]!, candidate), 0);
+  const distance = measured.reduce((total, leg) => total + leg.straightKm, 0);
   const walkingMinutes = legs.reduce((total, km) => total + legWalkingMinutes(km), 0);
   const uncertainty = PLAN_TRANSFER_UNCERTAINTY_MINUTES * legs.length;
   const scheduledRouteMinutes = PLAN_STOP_MINUTES * route.length + walkingMinutes + uncertainty;
@@ -261,13 +281,14 @@ type EvaluatedRoute<T> = {
 function evaluateRoute<T>(
   route: readonly GroundedPlanRouteCandidate<T>[],
   constraints: GroundedPlanRouteConstraints,
+  legFor = measureLeg<T>,
 ): EvaluatedRoute<T> | null {
   if (constraints.oneStopPerOperator && repeatsOperator(route)) return null;
   if (constraints.budgetLimitPence !== null) {
     if (!route.every((candidate) => priceEvidenceUsableForCeiling(candidate.price))) return null;
     if (route.reduce((total, candidate) => total + candidate.price.pence!, 0) > constraints.budgetLimitPence) return null;
   }
-  const timing = routeTiming(route, constraints);
+  const timing = routeTiming(route, constraints, legFor);
   if (!timing) return null;
   const visits = timing.visitWindows;
   if (!route.every((candidate, position) => constraints.accessibilityNeeds.every((need) =>
@@ -477,6 +498,7 @@ function beamBestRoute<T>(
   constraints: GroundedPlanRouteConstraints,
 ): EvaluatedRoute<T> | null {
   let best: EvaluatedRoute<T> | null = null;
+  const legFor = beamLegs<T>(constraints);
   for (const route of beamRoutePrefixes(seeds, additions, {
     target,
     width: ROUTE_BEAM_WIDTH,
@@ -484,9 +506,9 @@ function beamBestRoute<T>(
     oneStopPerOperator: constraints.oneStopPerOperator === true,
     maxLegKm: MAX_PLAN_ROUTE_SEGMENT_KM,
     maxWalkKm: MAX_PLAN_ROUTE_WALKING_KM,
-    walkKm: (left, right) => walkKm(left, right, constraints),
+    walkKm: (left, right) => legFor(left, right).walkKm,
   })) {
-    const evaluated = evaluateRoute(route, constraints);
+    const evaluated = evaluateRoute(route, constraints, legFor);
     if (evaluated && better(evaluated, best)) best = evaluated;
   }
   return best;

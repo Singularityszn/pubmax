@@ -201,6 +201,9 @@ export function planCapabilityEvent(planId: string): string {
   return `pubmax-plan-member-change:${planId}`;
 }
 
+/** The detail of the capability event when a seat check ends with no seat. Nothing was written or cleared. */
+export const PLAN_SEAT_UNCHANGED = "seat-unchanged";
+
 export function planAccountClaimEvent(planId: string): string {
   return `pubmax-plan-account-claim:${planId}`;
 }
@@ -381,7 +384,7 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
       if (left) restoredWithout.add(planId);
       if (reason === "invite-reply" && inviteMiss?.planId === planId) inviteMiss = null;
       // A written token already sent this event, and each event is a new seat to the crew.
-      if (left) window.dispatchEvent(new Event(planCapabilityEvent(planId)));
+      if (left) window.dispatchEvent(new CustomEvent(planCapabilityEvent(planId), { detail: PLAN_SEAT_UNCHANGED }));
     }
     if (restorationAbort.get(planId) === controller) restorationAbort.delete(planId);
   });

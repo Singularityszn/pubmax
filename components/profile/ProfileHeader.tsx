@@ -2,6 +2,7 @@
 
 import { PROFILE_CRAWLS_SECTION } from "@/lib/authorCrawlList";
 import type { Route } from "next";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Camera, MapPin } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode } from "react";
@@ -249,7 +250,7 @@ function ProfileHeaderCard({
             <span className="profileAvatarFrame">
               {avatar}
               <button type="button" className="profileAvatarCamera" aria-label="Change profile photo" onClick={onChangePhoto}>
-                <Camera size={16} aria-hidden="true" />
+                <Camera size={ICON_SIZE.control} aria-hidden="true" />
               </button>
             </span>
           ) : avatar}

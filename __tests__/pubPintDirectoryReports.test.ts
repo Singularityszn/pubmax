@@ -54,6 +54,35 @@ it("uses PinPint town tables only to discover pubs, never as individual price ev
   expect(() => openDataSourceUrl("pint-tracker-ni", "/pint-prices/london/", "discovery")).toThrow();
 });
 
+it("uses the six Northern Ireland counties and the national table only to find Pint Tracker towns", () => {
+  const id = "pint-tracker-ni";
+  const counties = ["antrim", "armagh", "derry", "down", "fermanagh", "tyrone"];
+  for (const path of [...counties.map((county) => "/pubs/county/" + county), "/cheapest-pint/northern-ireland"]) {
+    const url = openDataSourceUrl(id, path, "discovery");
+    expect(url.href).toBe("https://www.pinttracker.com" + path);
+    expect(() => openDataSourceUrl(id, path)).toThrow();
+    expect(isHarvestableDrinkUpdateUrl(url.href)).toBe(false);
+    expect(collect([{ ...tracker, sourceUrl: url.href }], id, "Pint Tracker")).toEqual([]);
+  }
+  for (const path of [
+    "/pubs/county/dublin", "/pubs/county/tyrone/reviews", "/pubs/county/derry?edit=1",
+    "/pubs/county/antrim#ratings", "/pubs/county/armagh/profile", "/cheapest-pint/ireland",
+    "/cheapest-pint/northern-ireland/more", "/pubs/belfast", "//elsewhere.test/pubs/county/down",
+  ]) {
+    expect(() => openDataSourceUrl(id, path, "discovery")).toThrow();
+  }
+});
+
+it.each([
+  "armoy", "balnamore", "bushmills", "castlewellan", "church-bay", "coleraine", "downpatrick", "glenavy", "portstewart",
+])("accepts GBP rows on the public %s town table only", (town) => {
+  const sourceUrl = "https://www.pinttracker.com/pubs/" + town;
+  expect(openDataSourceUrl("pint-tracker-ni", sourceUrl).href).toBe(sourceUrl);
+  expect(() => openDataSourceUrl("pint-tracker-ni", sourceUrl + "/reviews")).toThrow();
+  const price = { ...tracker, sourceUrl };
+  expect(collect([price, { ...price, currency: "EUR" }], "pint-tracker-ni", "Pint Tracker")).toEqual([price]);
+});
+
 it("keeps the Pint Tracker date and only takes Northern Ireland GBP pints", () => {
   const prices = [tracker, { ...tracker, servingSize: "Half pint" }, { ...tracker, currency: "EUR" },
     { ...tracker, sourceUrl: "https://www.pinttracker.com/pubs/dublin" }, { ...tracker, receiptSha256: "" }];

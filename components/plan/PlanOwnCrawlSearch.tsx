@@ -1,3 +1,4 @@
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Plus, Search } from "lucide-react";
 import { useId, useState } from "react";
 
@@ -41,7 +42,7 @@ export default function PlanOwnCrawlSearch({
     <section className="planOwnCrawl__search" aria-label={replacing ? `Replace ${replacing}` : starting ? "Pubs" : "Add pubs"}>
       <label htmlFor={inputId}>{replacing ? "Find a replacement pub" : "Find a pub"}</label>
       <div className="planOwnCrawl__searchField">
-        <Search size={20} aria-hidden="true" />
+        <Search size={ICON_SIZE.inline} aria-hidden="true" />
         <input
           id={inputId}
           type="search"
@@ -78,7 +79,7 @@ export default function PlanOwnCrawlSearch({
                   <strong>{pub.name}</strong>
                   <small id={`plan-pub-address-${pub.id}`}>{pub.address ?? pub.locality ?? pub.borough}</small>
                 </span>
-                {starting ? null : <Plus size={20} aria-hidden="true" />}
+                {starting ? null : <Plus size={ICON_SIZE.inline} aria-hidden="true" />}
               </button>
             </li>
           ))}

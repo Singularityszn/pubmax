@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Search, X } from "lucide-react";
 
 import { useAuth } from "@/components/auth/authContext";
@@ -40,12 +41,12 @@ export default function MapTopBar({
         <div className="mapTopSearch">
           <button type="button" className="mapTopSearchTrigger" aria-expanded={searchOpen}
             aria-label={`${query || `Search${hint}`}, search the map`} onClick={onSearch}>
-            <Search size={20} aria-hidden="true" />
+            <Search size={ICON_SIZE.inline} aria-hidden="true" />
             <span>{query || <>Search<span className="mapTopSearchHint">{hint}</span></>}</span>
           </button>
           {onClear ? (
             <button type="button" className="mapTopSearchClear" aria-label="Clear pub search" onClick={onClear}>
-              <X size={16} aria-hidden="true" />
+              <X size={ICON_SIZE.control} aria-hidden="true" />
             </button>
           ) : filters}
         </div>

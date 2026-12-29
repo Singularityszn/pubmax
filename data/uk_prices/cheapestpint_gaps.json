@@ -602,6 +602,16 @@
       "servingSize": "Pint",
       "priceGbp": 4.5,
       "observedAt": "2026-09-26"
+    },
+    {
+      "venueId": "venue-13iy0ax",
+      "venueName": "The Holden",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-charles-holden,-198-high-st,-london,-england-sw19-2bh,-uk",
+      "category": "beer",
+      "drinkLabel": "Bud Light",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2024-03-22"
     }
   ]
 }

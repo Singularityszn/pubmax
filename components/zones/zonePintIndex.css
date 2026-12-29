@@ -128,7 +128,7 @@ button.zonePintCell:active {
 }
 
 .zonePintCellHint {
-  font-size: 0.58rem;
+  font-size: var(--text-2xs);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   opacity: 0.72;

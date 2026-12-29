@@ -40,7 +40,7 @@ import {
   summonText,
   venueSummonUrl,
 } from "@/lib/summonMates";
-import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import { londonDateTimeInputToIso } from "@/lib/planIntake";
 import { startPlanDraft } from "@/lib/startPlanDraft";
@@ -272,7 +272,7 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
       return;
     }
     const result = startPlanDraft([{ id: venue.id, name: venue.name }], () =>
-      window.confirm("Replace your unfinished plan with this pub and time? Cancel to keep your plan."), { startTime: start });
+      window.confirm("Replace your unfinished plan with this pub and time? Cancel to keep your plan."), { cityId: cityIdFromVenueId(venue.id) ?? "london", startTime: start });
     if (result === "started") window.location.assign(PLAN_MANUAL_ENTRY_HREF);
     if (result === "withheld") setError("Sign in to finish the plan already on this device.");
     if (result === "unsaved") setError("Couldn’t save this plan. You can still share a link.");

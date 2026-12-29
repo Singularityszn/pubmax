@@ -1,8 +1,15 @@
-import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { DEFAULT_CITY_ID, enabledCityContainingPoint, type CityId } from "@/lib/cities";
+import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import type { CrawlMode } from "@/lib/venues";
+
+export function planPubCity(id: string, latitude: number, longitude: number): CityId | null {
+  return isNationalBaseVenueId(id)
+    ? enabledCityContainingPoint(latitude, longitude)?.id ?? null
+    : cityIdFromVenueId(id) ?? DEFAULT_CITY_ID;
+}
 
 export function linkedPlanPubId(pub: UkBasePub): string | undefined {
   if (pub.unnamed || !pub.name.trim() || isVerifiedClosedVenue(pub.id) || !isPublicRankablePub(pub)) return;

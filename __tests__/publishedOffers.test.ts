@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { dayDealsForVisit, offerDate, offerSlotKey, offerSlots, slotsForVisit } from "@/lib/operatorOffers";
 import { untimedBranchOffers, untimedDealVenueIds } from "@/lib/branchSpecialOffers";
+import { matchesOfferFilter } from "@/lib/offerFacts";
 import { publishedOffers } from "@/lib/publishedOffers";
 
 const now = Date.parse("2026-12-19T13:00:00Z");
@@ -29,6 +30,30 @@ it("keeps the Portcullis weekend prices separate from the untimed children's men
   expect(offerSlots(venue, "2027-01-08", morning)).toEqual([]);
   expect(offerSlots(venue, "2027-01-30", morning)).toEqual([]);
   expect(untimedBranchOffers(venue.venueId)?.deals[0]?.title).toContain("£5.95");
+});
+
+it("shows The Lemon Tree's cocktail pair only during weekday happy hour", () => {
+  const pub = publishedOffers.find((offer) => offer.venueId === "venue-11iolkd")!;
+  expect(pub).toMatchObject({
+    name: "The Lemon Tree", area: "Covent Garden", source: "https://www.lemontreecoventgarden.com/cocktails",
+  });
+  const checked = Date.parse("2026-12-29T12:00:00Z");
+  for (const date of ["2026-12-29", "2026-12-30", "2027-01-04", "2027-01-07", "2027-01-08"]) {
+    const at = (time: string) => slotsForVisit(pub, date, time, checked);
+    expect(at("16:59")).toEqual([]);
+    const first = at("17:00");
+    expect(first).toHaveLength(1);
+    expect(first[0]?.title).toContain("Two cocktails for £9.95");
+    expect(first[0]?.terms).toContain("£7.95 each");
+    expect(matchesOfferFilter(first[0]!, "happyHour")).toBe(true);
+    expect(matchesOfferFilter(first[0]!, "twoForOne")).toBe(false);
+    expect(matchesOfferFilter(first[0]!, "pintDeal")).toBe(false);
+    expect(at("19:29")).toEqual(first);
+    expect(at("19:30")).toEqual([]);
+  }
+  for (const date of ["2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-28"]) {
+    expect(offerSlots(pub, date, checked)).toEqual([]);
+  }
 });
 
 it("shows Kelu aperitivo only during its public bar hours", () => {
@@ -146,4 +171,19 @@ it("keeps entry conditions separate and never prices a meal from an upgrade", as
   expect(offerFacts({ title: "Lunch", terms: "Minimum spend of £50 per table." }).minimum).toBe(true);
   expect(offerFacts({ title: "Lunch", terms: "A deposit may apply." }).deposit).toBeNull();
   expect(offerFacts({ title: "Burger and a drink from £13", terms: "Pint upgrade £2 extra." }).total).toBeNull();
+});
+
+it("keeps conditional drink offers separate from alcohol-free drinks, food and ordinary prices", () => {
+  const matches = (title: string, filter = "freeDrink") => matchesOfferFilter({ title, terms: "" }, filter);
+  expect(matches("Free pint with any pie")).toBe(true);
+  expect(matches("A free pint for open mic performers")).toBe(true);
+  expect(matches("Members get their ninth draught pint free")).toBe(true);
+  for (const title of ["Two alcohol-free cocktails for £10", "Free pintxo with a glass of wine",
+    "Free entry and £4 pints", "No free drinks", "Free drink upgrade", "Alcohol free beer"]) {
+    expect(matches(title)).toBe(false);
+  }
+  expect(matches("Two-for-one cocktails", "twoForOne")).toBe(true);
+  expect(matches("Two for one pizzas and full-price drinks", "twoForOne")).toBe(false);
+  expect(matches("Two cocktails for £12", "twoForOne")).toBe(false);
+  expect(matches("Burger and a pint for £12", "pintDeal")).toBe(false);
 });

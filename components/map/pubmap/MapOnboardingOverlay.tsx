@@ -1,3 +1,4 @@
+import { ICON_SIZE } from "@/lib/iconScale";
 import { X } from "lucide-react";
 import { useRef } from "react";
 
@@ -44,7 +45,7 @@ export function MapOnboardingOverlay({
           onClick={onDismiss}
           aria-label="Close"
         >
-          <X size={16} />
+          <X size={ICON_SIZE.control} />
         </button>
         <p className="eyebrow">New here?</p>
         <h2 id="onboardingTitle">Start with a story</h2>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useLayoutEffect, useRef, type ReactNode } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronRight, LocateFixed, List, X } from "lucide-react";
 
 import VenueDirectionsButton from "@/components/map/inspector/VenueDirectionsButton";
@@ -113,7 +114,7 @@ export default function ExploreMapDock({
 
   const listDoor = (
     <Button type="button" variant="secondary" shape="pill" className="exploreFindPubsDoor" aria-pressed={listOpen} onClick={onList}>
-      <List size={18} aria-hidden="true" />
+      <List size={ICON_SIZE.inline} aria-hidden="true" />
       {listOpen ? "Back to map" : "Find pubs"}
     </Button>
   );

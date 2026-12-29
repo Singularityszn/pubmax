@@ -1,6 +1,7 @@
 "use client";
 
 import { VesselGlyph } from "@/components/brand/VesselGlyph";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ImagePlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PLAN_COVER_PRESETS, type PendingPlanCover } from "@/components/plan/planCoverPreset";
@@ -25,7 +26,7 @@ export default function PlanCoverSlot({ onPendingCover, disabled = false }: { on
     <section className="planCoverSlot" aria-label="Plan cover">
       <div className="planCoverSlot__hero" style={{ backgroundColor: PLAN_COVER_PRESETS[selected]?.color ?? PLAN_COVER_PRESETS[0].color }}>
         {preview ? <div className="planCoverSlot__photo" role="img" aria-label="Selected cover" style={{ backgroundImage: `url("${preview}")` }} /> : <VesselGlyph className="planCoverSlot__art" kind={PLAN_COVER_PRESETS[selected]?.kind ?? "beer"} arch />}
-        <label className="planCoverSlot__upload"><ImagePlus size={19} aria-hidden="true" /><input aria-label="Upload cover photo" type="file" disabled={disabled} accept={PROFILE_IMAGE_PICKER_ACCEPT} onChange={(event) => {
+        <label className="planCoverSlot__upload"><ImagePlus size={ICON_SIZE.control} aria-hidden="true" /><input aria-label="Upload cover photo" type="file" disabled={disabled} accept={PROFILE_IMAGE_PICKER_ACCEPT} onChange={(event) => {
           const next = event.target.files?.[0] ?? null;
           if (next) { chooseFile(next); }
           event.target.value = "";

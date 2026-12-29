@@ -2,6 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Armchair, CircleCheck, Clock3, Globe2, LockKeyhole, UserRoundCheck, UsersRound, X } from "lucide-react";
 import { useState, type Ref } from "react";
 
@@ -84,7 +85,7 @@ export default function CrewHost({ crew, openCrawl, requests, reviewing, busy, s
                     <li key={request.requestId} className="nightScreen__applicant">
                       <NightFaces count={1} />
                       <Link<string> href={`/u/${encodeURIComponent(request.requesterHandle)}` as Route} prefetch={false}>{name}</Link>
-                      <IconButton aria-label={`Decline ${name}`} disabled={busy} onClick={() => onDecide(request, "decline")}><X size={18} aria-hidden="true" /></IconButton>
+                      <IconButton aria-label={`Decline ${name}`} disabled={busy} onClick={() => onDecide(request, "decline")}><X size={ICON_SIZE.control} aria-hidden="true" /></IconButton>
                       <Button shape="pill" aria-label={`Accept ${name}`} disabled={busy || left === 0} onClick={() => onDecide(request, "accept")}>Accept</Button>
                     </li>
                   );
@@ -105,7 +106,7 @@ export default function CrewHost({ crew, openCrawl, requests, reviewing, busy, s
             {answer}
             <Button asChild size="large" shape="pill" data-primary-action="">
               <Link<string> href={`${crewPath(crew.crewId)}?requests=1`} prefetch={false}>
-                <UsersRound size={20} aria-hidden="true" />{waiting ? `View ${waiting} ${waiting === 1 ? "request" : "requests"}` : "View requests"}
+                <UsersRound size={ICON_SIZE.inline} aria-hidden="true" />{waiting ? `View ${waiting} ${waiting === 1 ? "request" : "requests"}` : "View requests"}
               </Link>
             </Button>
             {toggle}

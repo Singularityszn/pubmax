@@ -56,7 +56,7 @@
 .venueCorrectionNote input {
   min-height: var(--control-height);
   padding: 0 var(--control-pad-x);
-  border: 1px solid var(--line);
+  border: var(--field-border);
   border-radius: var(--control-radius);
   background: var(--panel-raised);
   color: var(--ink);

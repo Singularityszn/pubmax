@@ -21,7 +21,9 @@ async function loadListingBaseline(complete: boolean) {
   const bundle = complete ? null : await ukPriceBundleRowsByVenue();
   if (bundle && bundle.status !== "ready") throw new Error("Listed prices are unavailable");
   const byId = new Map(bundle ? fingerprintedListedPriceRows([...bundle.byVenue.values()].flat()).map((row) => [listedPriceAlertId(row), row]) : []);
-  const ids = [...byId.keys()].sort((a, b) => Date.parse(byId.get(b)!.observedAt) - Date.parse(byId.get(a)!.observedAt) || (a < b ? -1 : a > b ? 1 : 0));
+  const ids = Array.from(byId, ([id, row]) => ({ id, observedAtMs: Date.parse(row.observedAt) }))
+    .sort((a, b) => b.observedAtMs - a.observedAtMs || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .map(({ id }) => id);
   return { byId, ids };
 }
 

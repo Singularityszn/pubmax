@@ -56,13 +56,16 @@ function otherExchangePint(row, sourceId) {
     namedComparisonDrinkKey(row.drinkLabel) && !/guinness/i.test(row.drinkLabel);
 }
 
-/** A separate Guinness can remain on the menu only if every pin so far
- * comes from the partial list. Any other pin rules it out in either order. */
-export function recordDatedPin(row, sourceId, priced, exchangeOnly) {
+/** Keep the partial source only while it supplies every dated pint at this pub.
+ * A direct price or a second source rules out a supplement in either order. */
+export function recordDatedPin(row, sourceId, priced, solePartialSource) {
   if (!pricesAPin(row)) return;
   const key = ownReadingKey(row.venueId, row.category);
-  if (!otherExchangePint(row, sourceId)) exchangeOnly.delete(key);
-  else if (!priced.has(key)) exchangeOnly.add(key);
+  const guinnessReport = sourceId === "guinness-map-uk" && row.publisher === "The Guinness Map" &&
+    row.drinkLabel === "Guinness" && row.servingSize === "Pint";
+  const partial = guinnessReport || otherExchangePint(row, sourceId);
+  if (partial && !priced.has(key)) solePartialSource.set(key, sourceId);
+  else if (!partial || solePartialSource.get(key) !== sourceId) solePartialSource.delete(key);
   priced.add(key);
 }
 

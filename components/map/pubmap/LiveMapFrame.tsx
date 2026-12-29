@@ -1,5 +1,6 @@
 "use client";
 
+import { MapDeals } from "@/components/map/deals/MapDeals";
 import { BudgetContext, mapBudget } from "@/components/map/twentyBuys/BudgetContext";
 import dynamic from "next/dynamic";
 import { Component, type ReactNode } from "react";
@@ -300,6 +301,13 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
   }
 
   return (
+    <MapDeals
+      map={model.session.liveMap}
+      mapFailure={model.viewport.mapCanvasUnavailable ? { retry: retryMapCanvas }
+        : model.session.mapCanvasErrored ? { retry: null } : null}
+      london={cityId === "london" && !ukNationalBrowse}
+      search={arrivalSearch}
+    >
     <BudgetContext value={mapBudget(renderedBasePubs)}>
     <main id="main" className={app.className}>
       {app.navigation}
@@ -318,5 +326,6 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
       {app.panels}
     </main>
     </BudgetContext>
+    </MapDeals>
   );
 }

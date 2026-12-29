@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Search, X } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils";
@@ -26,7 +27,7 @@ export function SearchField({ className, value, onChange, label = "Search pubs",
           globals.css: a utility class loses to the global :focus-visible and
           UA rules it has to beat. See .houseSearchField there. */}
       <input ref={inputRef} className="min-w-0 flex-1 border-0 bg-transparent text-base text-[var(--color-text)] outline-none" type="search" aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} {...props} />
-      {value ? <IconButton variant="ghost" className="-mr-2" aria-label="Clear search" onClick={clear}><X size={16} /></IconButton> : null}
+      {value ? <IconButton variant="ghost" className="-mr-2" aria-label="Clear search" onClick={clear}><X size={ICON_SIZE.control} /></IconButton> : null}
     </label>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Check } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -111,7 +112,7 @@ export default function OwnAddLink({ target, accountId, initialToken }: { target
           <figcaption className="confirmFollowQrNote">Or let them scan it. It opens the same link.</figcaption>
         </figure>
         <button type="button" className="confirmFollowPrimary" onClick={share}>
-          {copied ? <><Check size={18} aria-hidden="true" /> Link copied</> : "Share your link"}
+          {copied ? <><Check size={ICON_SIZE.inline} aria-hidden="true" /> Link copied</> : "Share your link"}
         </button>
         <span className="confirmFollowCopyStatus" role="status">{copied ? "Link copied" : notice}</span>
         <Button asChild variant="ghost">

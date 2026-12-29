@@ -17,6 +17,7 @@
   cursor: pointer;
 }
 .pubToolsPage > summary::-webkit-details-marker { display: none; }
+.pubToolsPage > summary > svg { flex-shrink: 0; }
 .pubToolsPage[open] > summary > svg { rotate: 180deg; }
 .pubComparisonForm, .pubComparisonResults, .pubToolsMethod { margin-block-start: var(--space-8); }
 .pubComparisonOutcome { margin-block: var(--space-4); padding-block: var(--space-4); border-block: 1px solid var(--hairline-strong); }
@@ -32,7 +33,7 @@
 .pubToolsPage input, .pubToolsPage select, .pubToolsPage textarea, .pubComparisonDrinkSelect {
   width: 100%; min-height: var(--control-height); padding: var(--space-3);
   font: inherit; font-size: var(--text-base); color: var(--ink); background: var(--paper);
-  border: 1px solid var(--line); border-radius: var(--control-radius); box-sizing: border-box;
+  border: var(--field-border); border-radius: var(--control-radius); box-sizing: border-box;
 }
 .pubToolsPage input[type="number"] { max-width: 8rem; }
 .pubToolsPage select { text-overflow: ellipsis; }

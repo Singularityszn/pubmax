@@ -375,8 +375,7 @@ type AcceptedArrivalInput,
 } from "@/lib/mapAcceptance";
 import { VENUE_ACCEPTANCE_STORAGE_ERROR } from "@/lib/venueAcceptance";
 import VenuePeekPlanDoor from "@/components/map/inspector/VenuePeekPlanDoor";
-import { cityIdFromVenueId } from "@/lib/cityVenueIds";
-import { crawlInProgress, linkedPlanPubId, phoneVenuePlanDoor } from "@/lib/venuePlanDoor";
+import { crawlInProgress, linkedPlanPubId, phoneVenuePlanDoor, planPubCity } from "@/lib/venuePlanDoor";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import VenueActionSummary, { VenueActionFavoritePintPrice, VenueActionLensPrice } from "@/components/map/inspector/VenueActionSummary";
 import VenueCheaperNearby from "@/components/map/VenueCheaperNearby";
@@ -1538,7 +1537,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   }, [selectedVenue, cityId, activeMapDrinkLane]);
 
   const buildingCrawl = crawlInProgress({ mode, builtCount: builtIds.length });
-  const linkedPlan = (id?: string) => id && !buildingCrawl ? () => acceptStop1(id, cityIdFromVenueId(id) ?? "london") : undefined;
+  const linkedPlan = (id: string | undefined, lat: number, lng: number) =>
+    id && !buildingCrawl ? () => acceptStop1(id, planPubCity(id, lat, lng) ?? cityId) : undefined;
   const handleUkBasePubClick = useCallback(
     (pub: UkBasePub, pinPrice?: string | null) => {
       const open = () => {
@@ -3450,7 +3450,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       const linkedId = linkedPlanPubId(selectedBasePub);
       return (
         <UnverifiedPubSheet
-          pub={localBeer.selected(selectedBasePub)} priceRequested={hasCategoryPriceIntent} onPlan={linkedId && desktopSplitListVisible ? () => { toggleBuiltStop(linkedId); return true; } : linkedPlan(linkedId)} inPlan={desktopSplitListVisible ? builtIds.includes(linkedId ?? "") : undefined}
+          pub={localBeer.selected(selectedBasePub)} priceRequested={hasCategoryPriceIntent} onPlan={linkedId && desktopSplitListVisible ? () => { toggleBuiltStop(linkedId); return true; } : linkedPlan(linkedId, selectedBasePub.lat, selectedBasePub.lng)} inPlan={desktopSplitListVisible ? builtIds.includes(linkedId ?? "") : undefined}
           dropPrice={pintDrops.dropTrustOf(selectedBasePub.id)} dropReadStatus={pintDrops.venueDropStatus.get(selectedBasePub.id) ?? "idle"}
           communityPrices={communityPrices}
           experienceLens={experienceLens} drinkLensCategory={mapDrinkLensCategory}
@@ -3896,7 +3896,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         pin={explorePin && {
           ...explorePin,
           onPlan: explorePin.id && explorePin.isPub && !buildingCrawl
-            ? () => acceptStop1(explorePin.id) : linkedPlan(explorePin.linkedId),
+            ? () => acceptStop1(explorePin.id) : linkedPlan(explorePin.linkedId, explorePin.latitude, explorePin.longitude),
         }}
         onDismissPin={() => setExplorePin(undefined)}
         mapNotice={renderMapSurfaceToast()}

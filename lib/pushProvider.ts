@@ -13,6 +13,7 @@
 
 import "server-only";
 
+import { createPrivateKey } from "node:crypto";
 import { connect as http2Connect, constants as http2Constants } from "node:http2";
 import { sendNotification } from "web-push";
 
@@ -21,6 +22,7 @@ import { signEs256Jwt } from "@/lib/es256Jwt.server";
 import {
   fcmPushProvider,
   isFcmConfigurationPresent,
+  isFcmConfigured,
   noopFcmPushProvider,
 } from "@/lib/fcmPushProvider";
 import type { PushPlatform } from "@/lib/pushTokenStore";
@@ -207,6 +209,16 @@ function getCachedJwt(config: ApnsConfig, nowMs: number, cache: Map<string, JwtC
 /** Read + validate APNs env into a config. Throws (loud) if a key is missing.
  * `APNS_ENV` must select the host explicitly so production device tokens can
  * never be sent to the sandbox endpoint by omission. */
+export function isNativePushConfigured(platform: "ios" | "android"): boolean {
+  if (platform === "android") return isFcmConfigured();
+  try {
+    const key = createPrivateKey(resolveApnsConfig().privateKey);
+    return key.asymmetricKeyType === "ec" && key.asymmetricKeyDetails?.namedCurve === "prime256v1";
+  } catch {
+    return false;
+  }
+}
+
 function resolveApnsConfig(): ApnsConfig {
   const keyId = process.env.APNS_KEY_ID;
   const teamId = process.env.APNS_TEAM_ID;

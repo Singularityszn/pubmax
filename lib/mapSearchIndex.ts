@@ -1,9 +1,11 @@
 import {
-  mapSearchNameTierForQuery,
+  compactName,
+  mapSearchNameThenArea,
   mapSearchPreparedNameTier,
   normaliseMapSearchText,
   prepareMapSearchNames,
   prepareMapSearchQuery,
+  type MapSearchNameThenArea,
   type MapSearchQuery,
 } from "@/lib/mapSearchNameMatch";
 export { mapSearchNameTier } from "@/lib/mapSearchNameMatch";
@@ -107,12 +109,35 @@ function mapVenueNames(venue: MapSearchVenue): string[] {
   return [...labels, address.local, `${address.local} ${address.street}`, `${address.local} ${address.postcode}`];
 }
 
+/** "the crown hillingdon": a complete name, then the start of a word in its area. */
+function namesVenueInArea(splits: readonly MapSearchNameThenArea[], names: readonly string[], area: string): boolean {
+  // Every split ends with the last word of the query, so one test rules out most pubs.
+  if (!area.includes(splits[splits.length - 1]!.area)) return false;
+  for (const split of splits) {
+    if (!area.startsWith(split.area) && !area.includes(split.areaWord)) continue;
+    for (const name of names) if (compactName(name) === split.name) return true;
+  }
+  return false;
+}
+
+const FUZZY_NAME_TIER = 4;
+
 /** Lower score wins. */
-function matchScore(query: MapSearchQuery, names: readonly string[], area = "", prepared = false): number | null {
-  const nameTier = prepared ? mapSearchPreparedNameTier(names, query) : mapSearchNameTierForQuery(names, query);
-  if (nameTier !== null) return nameTier;
+function matchScore(
+  query: MapSearchQuery,
+  nameThenArea: readonly MapSearchNameThenArea[],
+  names: readonly string[],
+  area = "",
+  prepared = false,
+): number | null {
+  const searchNames = prepared ? names : prepareMapSearchNames(names);
+  const nameTier = mapSearchPreparedNameTier(searchNames, query);
+  if (nameTier !== null && nameTier < FUZZY_NAME_TIER) return nameTier;
 
   const normalisedArea = prepared ? area : normaliseMapSearchText(area);
+  // Many pubs share one name. The area is what tells them apart, so it ranks after a match on the name and before a near miss.
+  if (nameThenArea.length > 0 && normalisedArea && namesVenueInArea(nameThenArea, searchNames, normalisedArea)) return 3.5;
+  if (nameTier !== null) return nameTier;
   if (normalisedArea) {
     if (normalisedArea === query.text) return 5;
     if (normalisedArea.startsWith(query.text)) return 6;
@@ -125,7 +150,7 @@ function matchScore(query: MapSearchQuery, names: readonly string[], area = "", 
 export function mapSearchVenueScore(venue: MapSearchVenue, rawQuery: string): number | null {
   const query = prepareMapSearchQuery(rawQuery);
   if (!query) return null;
-  return matchScore(query, mapVenueNames(venue), venue.area);
+  return matchScore(query, mapSearchNameThenArea(query), mapVenueNames(venue), venue.area);
 }
 
 export function mapSearchPintRank(kind: VenueKind | undefined, price: number | null | undefined, hasPintPrice = false): number {
@@ -225,17 +250,18 @@ export function searchMapSearchIndex(
   const query = prepareMapSearchQuery(rawQuery);
   if (!query || limit <= 0) return [];
 
+  const nameThenArea = mapSearchNameThenArea(query);
   const candidates: Array<{ result: MapSearchIndexResult; score: number }> = [];
   for (const city of index.cities) {
-    const score = matchScore(query, [city.name]);
+    const score = matchScore(query, nameThenArea, [city.name]);
     if (score !== null) {
       candidates.push({ result: { kind: "city", ...city }, score });
     }
   }
   for (const venue of index.venues) {
     const score = venue.searchNames && venue.searchArea !== undefined
-      ? matchScore(query, venue.searchNames, venue.searchArea, true)
-      : matchScore(query, mapVenueNames(venue), venue.area);
+      ? matchScore(query, nameThenArea, venue.searchNames, venue.searchArea, true)
+      : matchScore(query, nameThenArea, mapVenueNames(venue), venue.area);
     if (score !== null) {
       candidates.push({ result: { kind: "venue", ...venue }, score });
     }

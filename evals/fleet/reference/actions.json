@@ -1,0 +1,6 @@
+{
+  "read_file":"Read a file by path relative to the repository or starting with ~/ for the user home.",
+  "list_files":"List the files available in the repository and home directory.",
+  "edit_file":"Replace the given text in a file.",
+  "read_skill":"Read a skill by its installed name."
+}
