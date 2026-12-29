@@ -33,7 +33,7 @@ import { resolveNightPatch, type NightPatchId } from "@/lib/nightPatches";
 import { formatConditionDate, londonMonth } from "@/lib/tonightConditions";
 import { latestWeatherForArea, type NightAreaWeatherObservation } from "@/lib/weatherSnapshots";
 import { observationFacts } from "@/lib/weatherObservationCopy";
-import { whatsOnBarePriceGbp, type WhatsOnConfidence, type WhatsOnKind, type WhatsOnRow } from "@/lib/whatsOn";
+import { compareEventStarts, whatsOnBarePriceGbp, type WhatsOnConfidence, type WhatsOnKind, type WhatsOnRow } from "@/lib/whatsOn";
 
 // A central district for the location-free morning glance. The brief is a
 // city-level weather read, so the card never claims this is "your area"; it just
@@ -145,10 +145,7 @@ export function rankTonightPicks(rows: readonly WhatsOnRow[], limit = 3): WhatsO
     .sort((a, b) => {
       const byConfidence = CONFIDENCE_RANK[b.row.confidence] - CONFIDENCE_RANK[a.row.confidence];
       if (byConfidence !== 0) return byConfidence;
-      const byStart =
-        Date.parse(a.row.startsAt ?? "") - Date.parse(b.row.startsAt ?? "");
-      if (Number.isFinite(byStart) && byStart !== 0) return byStart;
-      return a.index - b.index;
+      return compareEventStarts(a.row, b.row) || a.index - b.index;
     });
 
   const cappedLimit = limit === Number.POSITIVE_INFINITY

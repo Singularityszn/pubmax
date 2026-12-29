@@ -147,6 +147,7 @@ describe("rankTonightPicks", () => {
       makeRow({ id: "listed-late", title: "Late music", confidence: "listed", startsAt: "2026-07-18T21:00:00+01:00" }),
       makeRow({ id: "confirmed", title: "Confirmed quiz", confidence: "confirmed", startsAt: "2026-07-18T20:00:00+01:00" }),
       makeRow({ id: "derived", title: "Early deal", confidence: "derived", startsAt: "2026-07-18T18:00:00+01:00" }),
+      makeRow({ id: "untimed", title: "A quiz", confidence: "listed", startsAt: undefined }),
       makeRow({ id: "listed-early", title: "Listed quiz", confidence: "listed", startsAt: "2026-07-18T19:00:00+01:00" }),
     ];
     expect(rankTonightPicks(rows, 3).map((r) => r.id)).toEqual([
