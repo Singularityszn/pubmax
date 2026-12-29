@@ -12,6 +12,7 @@ import {
   groundOffsetPx,
   MAP_OPENING_PREVIEW_CAMERA,
   openingMarks,
+  type OpeningCameraPose,
 } from "@/lib/mapOpeningPreview";
 import { slimVenuesToPins } from "@/lib/slimPins";
 import type { SlimVenue } from "@/lib/venuesSlim";
@@ -52,9 +53,11 @@ export function openingVenueFeatures(rows: readonly SlimVenue[]) {
  * kind the map shows by default, no drops, no lens, no favourite pint. A disc
  * with no price prints its count, which is not a price, so it is left out.
  */
-export function openingPreviewDiscs(rows: readonly SlimVenue[]): OpeningPreviewDisc[] {
-  const camera = MAP_OPENING_PREVIEW_CAMERA;
-  const clusters = openingMarks(openingVenueFeatures(rows).features).filter((mark) => mark.count > 1);
+export function openingPreviewDiscs(
+  rows: readonly SlimVenue[],
+  camera: OpeningCameraPose = MAP_OPENING_PREVIEW_CAMERA,
+): OpeningPreviewDisc[] {
+  const clusters = openingMarks(openingVenueFeatures(rows).features, camera).filter((mark) => mark.count > 1);
   const discs: OpeningPreviewDisc[] = [];
   for (const cluster of clusters) {
     if (!(cluster.props.minPrice < CLUSTER_PRICE_NONE)) continue;

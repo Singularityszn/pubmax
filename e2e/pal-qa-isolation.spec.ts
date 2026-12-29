@@ -209,7 +209,14 @@ test('a mounted private recap postcard retires on an account switch', { tag: '@d
       },
     });
     expect(completion.ok()).toBe(true);
-    await page.goto(`/plan/${id}/recap`);
+    // The dev server compiles the recap route on its first read, after sign-in resolves.
+    const [recap] = await Promise.all([
+      page.waitForResponse(response =>
+        response.request().method() === 'GET' && response.url().endsWith(`/api/plans/${id}/recap`)),
+      page.goto(`/plan/${id}/recap`),
+    ]);
+    expect(recap.status()).toBe(200);
+    expect(await recap.json()).toMatchObject({ visibility: 'member', completed: true });
     const postcard=page.getByTestId('pal-postcard');
     await expect(page.getByRole('heading',{name:'A postcard from Ripley',exact:true})).toBeVisible();
     const visited = plan.stops.slice(0, 2).map(stop => stop.venueName);

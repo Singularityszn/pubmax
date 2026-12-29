@@ -67,13 +67,16 @@ export async function stationBasePints(station: Station, foundIds: readonly stri
       && item.priceGbp === pence / 100 && item.observedAt.slice(0, 10) === day
       && pintObservationTime(item.observedAt) !== null && item.publisher?.trim()
       && item.sourceUrl && item.drinkLabel?.trim());
-    if (!row?.drinkLabel) return [];
+    if (!row?.drinkLabel || !row.publisher) return [];
     return [{
       venue: pub,
       price: row.priceGbp,
       distanceMetres,
       street: false,
-      evidence: { drinkLabel: formatDrinkTagName(row.drinkLabel), servingSize: "Pint", observedAt: row.observedAt },
+      evidence: {
+        drinkLabel: formatDrinkTagName(row.drinkLabel), servingSize: "Pint", observedAt: row.observedAt,
+        priceGbp: row.priceGbp, publisher: { label: row.publisher, url: row.sourceUrl }, sourceKind: "listed" as const,
+      },
     }];
   }).sort((a, b) => a.price - b.price || a.venue.name.localeCompare(b.venue.name));
 }

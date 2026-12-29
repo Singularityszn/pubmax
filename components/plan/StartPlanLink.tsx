@@ -19,7 +19,7 @@ export default function StartPlanLink({ stops, children, draftTitle, ...props }:
   const onMap = cityAwareMapPath("london", new URLSearchParams({ mode: "build", pubs: stops.map((stop) => stop.id).join(",") })) as Route;
   function start(event: MouseEvent) {
     const result = startPlanDraft(stops, () =>
-      window.confirm("You’ve already started a plan. Replace it with this one? Cancel to keep yours."), { title: draftTitle });
+      window.confirm("You’ve already started a plan. Replace it with this one? Cancel to keep yours."), { cityId: "london", title: draftTitle });
     if (result === "started" || result === "withheld") return;
     event.preventDefault();
     if (result === "unsaved") router.push<string>(onMap);

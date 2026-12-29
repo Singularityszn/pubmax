@@ -1,0 +1,6 @@
+{
+  "skill": "verify-pubmax",
+  "read": "Read the available project skill by name before acting when its description applies.",
+  "select": "Pick the next operation for the user's task. Each letter is one complete action. Return the letter in answer.",
+  "direct": "Return only the requested argument or command in answer. Do not include formatting."
+}

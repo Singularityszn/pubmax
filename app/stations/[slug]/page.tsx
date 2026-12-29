@@ -15,6 +15,8 @@ import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
 import { pricedLandingJsonLd } from "@/lib/pricedLanding";
 import { readCityVenueIndex, venueMapUrl } from "@/lib/venueIndex";
 import { notFound } from "next/navigation";
+import SharePintButton from "@/components/share/SharePintButton";
+import { guidePintShare, GUIDE_SHARE_LIMIT } from "@/lib/guidePintShare";
 import SiteNav from "@/components/nav/SiteNav";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 
@@ -177,6 +179,7 @@ export default async function StationPage({ params }: Props) {
       kicker={`London · Zone ${station.zone}`}
       title={title}
       titleId="stationHeading"
+      share={{ title: `Pubs near ${stationDisplayName(station.name)}`, path: `/stations/${slug}` as Route }}
       lede={cheapest ? <><CheapestAnswerText answer={cheapest} />{stale ? " Check this older price at the bar." : null}</> : answer}
       mapHref={mapHref ?? "/map"}
       mapLabel={!mapHref ? "Open the map" : pubs.length ? "Show this pint on the map" : "Show the closest place"}
@@ -187,13 +190,17 @@ export default async function StationPage({ params }: Props) {
       {pubs.length > 0 && <>
         <p>We measure the 1 km radius in a straight line. The walk can be longer.</p>
         <RowList label={`Pubs near ${station.name}`} className="boroughRows listingRead">
-          {pubs.map(({ venue, price, distanceMetres, street, evidence }) => {
+          {pubs.map(({ venue, price, distanceMetres, street, evidence }, index) => {
+            const share = index < GUIDE_SHARE_LIMIT ? guidePintShare(venue, evidence) : null;
             const section = "lat" in venue ? "pub-drinks-title" : "ledger";
             const distance = stationDistance(distanceMetres);
             const minutes = walkMinutesFromKm(distanceMetres / 1000);
             return <RowListItem key={venue.id} href={`/pubs/${encodeURIComponent(venue.id)}#${section}` as Route} title={venue.name}
               meta={`${distance} ${street ? "estimated walk" : "straight line"} · about ${minutes} min${street ? " on foot" : " (straight-line estimate)"}`}
-              detail={evidence ? <><p>{evidence.drinkLabel ?? "Drink not recorded"}{evidence.servingSize ? ` · ${evidence.servingSize}` : ""}</p></> : undefined}
+              detail={evidence ? <>
+                <p>{evidence.drinkLabel ?? "Drink not recorded"}{evidence.servingSize ? ` · ${evidence.servingSize}` : ""}</p>
+                {share && <SharePintButton share={share} label="Send to mates" />}
+              </> : undefined}
               trailing={formatPrice(price)} />;
           })}
         </RowList>

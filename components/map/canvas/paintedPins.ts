@@ -40,8 +40,10 @@ export type PaintedPin = { shape: "pill" | "glyph"; coordinates: GeoJSON.Positio
 /** The painted pub pins and the shape each one is drawn in. */
 export function paintedPins(
   map: Pick<maplibregl.Map, "getLayer" | "queryRenderedFeatures">,
+  includeBase = false,
 ): Map<string, PaintedPin> {
-  const layers = PUB_PIN_LAYERS.filter((id) => Boolean(map.getLayer(id)));
+  const ids = includeBase ? [...PUB_PIN_LAYERS, "uk-base-pill-selected", "uk-base-point", "uk-base-unnamed-point"] : PUB_PIN_LAYERS;
+  const layers = ids.filter((id) => Boolean(map.getLayer(id)));
   const pins = new Map<string, PaintedPin>();
   if (layers.length === 0) return pins;
   for (const feature of map.queryRenderedFeatures({ layers })) {

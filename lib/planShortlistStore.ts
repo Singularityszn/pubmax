@@ -1,6 +1,7 @@
 import "server-only";
 
 import { planScheduledEndMs } from "@/lib/inviteExpiry";
+import { isPlanId } from "@/lib/planId";
 import { shortlistView, type PlanShortlist, type ShortlistMutation, type ShortlistView } from "@/lib/planShortlist";
 import { mutateMemoryPlanShortlist, readMemoryPlanShortlist, saveMemoryShortlistOptions } from "@/lib/planStore";
 import { matchFixtureKey, matchFixtures, matchScreenings, screeningConfirmations } from "@/lib/sport/matchDay.server";
@@ -78,14 +79,21 @@ export async function readPlanShortlist(id: string, token?: string, voterHash?: 
   return readPlanShortlistWithRetry(id, token, voterHash, 2);
 }
 
-async function readPlanShortlistWithRetry(id: string, token: string | undefined, voterHash: string | undefined, retries: number): Promise<ReadResult> {
+/**
+ * The Plan page reads the shortlist row beside the Plan. The view of a row can save a schedule change,
+ * so it waits for `live`: a link to a Plan that is gone, private or past its life saves nothing.
+ */
+export async function readPlanShortlistBeside(id: string, live: Promise<boolean>): Promise<ReadResult> {
+  return isPlanId(id) ? readPlanShortlistWithRetry(id, undefined, undefined, 2, live) : { status: "missing" };
+}
+
+async function readPlanShortlistWithRetry(id: string, token: string | undefined, voterHash: string | undefined, retries: number, live?: Promise<boolean>): Promise<ReadResult> {
   try {
     const backend = selectStore("memory" as const, "supabase" as const);
     if (backend === "memory") {
       const record = readMemoryPlanShortlist(id, token);
-      return record
-        ? { status: "found", view: await currentShortlistView(id, record.shortlist, voterHash), inviteToken: record.inviteToken, organiserId: record.organiserId, expired: Date.parse(record.shortlist.expiresAt) <= Date.now() }
-        : { status: "missing" };
+      if (!record || (live && !(await live))) return { status: "missing" };
+      return { status: "found", view: await currentShortlistView(id, record.shortlist, voterHash), inviteToken: record.inviteToken, organiserId: record.organiserId, expired: Date.parse(record.shortlist.expiresAt) <= Date.now() };
     }
 
     const query = admin().from(TABLE).select("organiser_id,options,expires_at,confirmed,votes,plans!inner(invite_token)")
@@ -93,11 +101,11 @@ async function readPlanShortlistWithRetry(id: string, token: string | undefined,
     if (token) query.eq("plans.invite_token", token);
     const { data, error } = await query.maybeSingle();
     if (error) return { status: "unavailable" };
-    if (!data) return { status: "missing" };
+    if (!data || (live && !(await live))) return { status: "missing" };
     const row = data as unknown as ShortlistRow & { plans: { invite_token: string } };
     return { status: "found", view: await currentShortlistView(id, fromRow(row), voterHash), inviteToken: row.plans.invite_token, organiserId: row.organiser_id, expired: Date.parse(row.expires_at) <= Date.now() };
   } catch (error) {
-    if (error instanceof ShortlistScheduleConflict && retries > 0) return readPlanShortlistWithRetry(id, token, voterHash, retries - 1);
+    if (error instanceof ShortlistScheduleConflict && retries > 0) return readPlanShortlistWithRetry(id, token, voterHash, retries - 1, live);
     return { status: "unavailable" };
   }
 }

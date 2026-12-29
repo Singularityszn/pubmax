@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import type { CityId } from "@/lib/cities";
-import { cityIdFromVenueId } from "@/lib/cityVenueIds";
+import { planPubCity } from "@/lib/venuePlanDoor";
 import type { MapPlanDrinkPresentation } from "@/lib/mapPlanDrinkPresentation";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
@@ -19,7 +19,7 @@ const PLAN_REFUSED: Record<"withheld" | "unsaved", string> = {
 export default function MapPlanHandoff({
   route, builtIds, cityId, drink, children,
 }: {
-  route: readonly PlanDraftStop[];
+  route: readonly (PlanDraftStop & { latitude: number; longitude: number })[];
   builtIds: readonly string[];
   cityId: CityId;
   drink: MapPlanDrinkPresentation | null;
@@ -43,9 +43,10 @@ export default function MapPlanHandoff({
   if (drink && !drink.beerId && (drink.refined || drink.category === "other")) return children ?? null;
 
   function openPlan(answer?: "add" | "replace") {
-    if (!complete || tooMany || opening) return;
+    const first = route[0];
+    if (!complete || !first || tooMany || opening) return;
     const carry = carryMapPlan(route.map(({ id, name }) => ({ id, name })), {
-      cityId: cityIdFromVenueId(route[0]?.id ?? "") ?? cityId, answer,
+      cityId: planPubCity(first.id, first.latitude, first.longitude) ?? cityId, answer,
       drinkCategory: drink?.category ?? "beer", beerId: drink?.beerId,
     });
     setAsked(carry.status === "asks" ? { others: carry.others, canAdd: carry.canAdd, stops: stopsKey } : null);

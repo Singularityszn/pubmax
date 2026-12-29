@@ -19,6 +19,10 @@ const cavells = "venue-uk-w103835230";
 const leedsBar = "https://napoleons-casinos.co.uk/the-casinos/leeds/food-and-drink/drinks-menu/";
 const ciderAndShandy = new Set(["ASPALL CYDER", "CARLING BLACK FRUITS", "CARLING SHANDY", "WORTHINGTONS SHANDY"]);
 
+const asshetonArms = "venue-uk-w325726412";
+const asshetonWines = new Set([
+  "IL CORTIGIANO PROSECCO", "LUNETTA PROSECCO ROSÉ EXTRA DRY, ITALY", "LAURENT-PERRIER LA CUVÉE CHAMPAGNE, FRANCE",
+]);
 const waitingRoom = "venue-uk-w884349986";
 const sparklingWines = new Set([
   "PROSECCO BRUT, RUGGERI, ITALY", "PROSECCO BRUT ROSE, RUGGERI, ITALY", "SASSOMORO, RED SPARKLING,ITALY",
@@ -445,6 +449,9 @@ export function menuOnlyVenue({ sourceUrl, drinkLabel, category, servingSize, ob
   if (sourceUrl === "https://www.foxatwillian.co.uk/media/5vibf50h/the-fox-drinks-menu.pdf" && drinkLabel === "Rose et Or Chateau Minuty") return willian;
   // Only the measured wines and priced bottles on this list have ordinary prices.
   if (sourceUrl === georgeStreetMenu && (category !== "wine" || servingSize === "Not stated")) return georgeStreet;
+  if (sourceUrl === "https://www.jamesplaces.com/assheton-arms/wp-content/uploads/sites/11/2026/12/07364-Assheton-Arms-Drinks-Menu-Update-July26-WEB.pdf" &&
+      servingSize === "200ml" && category === "wine" &&
+      typeof drinkLabel === "string" && asshetonWines.has(drinkLabel)) return asshetonArms;
   if (sourceUrl === "https://chezburtonwaitingroom.com/wine-list/" &&
       typeof drinkLabel === "string" && sparklingWines.has(drinkLabel)) return waitingRoom;
   if (sourceUrl === leedsBar && typeof drinkLabel === "string" && ciderAndShandy.has(drinkLabel)) return napoleons;
@@ -503,7 +510,7 @@ export function hasRestrictedMenuMeasure(
   if (venueId === brooklyn) return size === "70cl" &&
     (category === "vodka" || category === "rum" || category === "whisky" || category === "other");
   if (venueId === lindisfarne && category === "other") return size === "Spritz" || size === "50ml";
-  if (venueId === waitingRoom) return category === "wine" && size === "200ml";
+  if (venueId === waitingRoom || venueId === asshetonArms) return category === "wine" && size === "200ml";
   if (venueId === backLane) return category === "wine" && ["125ml", "175ml", "Carafe"].includes(size);
   if (venueId === willian) return category === "wine" && size === "125ml";
   if (venueId === vineyard) return category === "shot" && size === "Tray of 5 shots";

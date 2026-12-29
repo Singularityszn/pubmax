@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/last-merseyrail/route";
 import { merseyrail } from "@/lib/merseyrail";
@@ -45,7 +45,10 @@ describe("typical last train + decision", () => {
 });
 
 describe("GET /api/last-merseyrail", () => {
-  it("returns 200 with a station for Liverpool centre coords", async () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("returns 200 with a station for Liverpool centre coords on an ordinary day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-07-07T19:00:00Z") });
     const res = await GET(
       new Request("http://localhost/api/last-merseyrail?lat=53.4046&lng=-2.9802"),
     );

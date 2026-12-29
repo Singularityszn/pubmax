@@ -1,5 +1,6 @@
 "use client";
 
+import { DealsChip } from "@/components/map/deals/MapDeals";
 import { useMapBudget } from "@/components/map/twentyBuys/BudgetContext";
 import { GlassWater, Route } from "lucide-react";
 import {
@@ -619,6 +620,7 @@ export default function MapToolbar({
           leaveMap={searchProps?.leaveMap}
           locationBusy={locationBusy}
         />
+        {isMobile === false && <DealsChip />}
         {desktopDiscovery}
         {budgetChip}
       </div>
