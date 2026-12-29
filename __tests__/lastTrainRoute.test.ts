@@ -7,7 +7,7 @@ import { defined } from "@/__tests__/helpers/defined";
 // The route picks its stations from the bundled pack. Each test names its own.
 const pack = vi.hoisted(() => ({ stations: [] as object[] }));
 vi.mock("@/lib/tflStations.server", () => ({ nearestTflStations: () => pack.stations }));
-function useStations(stations: object[]): void {
+function setStations(stations: object[]): void {
   pack.stations = stations;
 }
 
@@ -30,7 +30,7 @@ function mockLastTrainResponses(
   station: MockStation | MockStation[] = OXFORD_CIRCUS_FIXTURE,
 ): void {
   const stations = Array.isArray(station) ? station : [station];
-  useStations(stations.map((stop) => ({
+  setStations(stations.map((stop) => ({
     ...stop,
     distance: 0,
     lines: [{ id: "victoria", name: "Victoria" }],
@@ -75,7 +75,7 @@ function mockLastTrainResponses(
 
 beforeEach(() => {
   vi.restoreAllMocks();
-  useStations([]);
+  setStations([]);
   __resetStableValueCache();
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -95,7 +95,7 @@ function mockMultiLineResponses(
   scheduleName: string,
   statuses: Record<string, string> = {},
 ): void {
-  useStations([
+  setStations([
     {
       id: "940GZZLUOXC",
       commonName: "Oxford Circus",
@@ -383,7 +383,7 @@ describe("GET /api/last-train", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-10T12:00:00.000Z"));
 
-    useStations([
+    setStations([
       {
         id: "940GZZLUOXC",
         commonName: "Oxford Circus",
@@ -506,7 +506,7 @@ describe("GET /api/last-train", () => {
     // Saturday 00:15 Europe/London (BST): still Friday night's service window.
     vi.setSystemTime(new Date("2026-07-10T23:15:00.000Z"));
 
-    useStations([
+    setStations([
       {
         id: "940GZZLUOXC",
         commonName: "Oxford Circus",
@@ -606,7 +606,7 @@ describe("GET /api/last-train", () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date(nowIso));
 
-      useStations([
+      setStations([
         {
           id: "940GZZLUOXC",
           commonName: "Oxford Circus",

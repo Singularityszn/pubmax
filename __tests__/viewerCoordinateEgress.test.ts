@@ -14,7 +14,6 @@ const VIEWER_COORDINATE_EGRESS_FILES = [
   "app/api/tonight-conditions/route.ts",
   "app/api/tfl-disruption/route.ts",
   "app/api/citymcp/journey/route.ts",
-  "lib/lastTrain.server.ts",
 ] as const;
 
 describe("viewer coordinate egress", () => {

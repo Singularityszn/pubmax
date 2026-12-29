@@ -12,7 +12,7 @@ import {
 // The route picks its stations from the bundled pack. Each test names its own.
 const pack = vi.hoisted(() => ({ stations: [] as object[] }));
 vi.mock("@/lib/tflStations.server", () => ({ nearestTflStations: () => pack.stations }));
-function useStations(stations: object[]): void {
+function setStations(stations: object[]): void {
   pack.stations = stations;
 }
 
@@ -21,7 +21,7 @@ const originalSupabaseUrl = process.env.SUPABASE_URL;
 const originalSupabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 function mockFastStationResponse(): void {
-  useStations([
+  setStations([
     {
       id: "940GZZLUOXC",
       commonName: "Oxford Circus",
@@ -56,7 +56,7 @@ describe("GET /api/last-train latency boundary", () => {
 
   it("starts the reads together and gives an honest answer within two seconds when TfL stalls", async () => {
     const calls: string[] = [];
-    useStations([
+    setStations([
       {
         id: "940GZZLUOXC",
         commonName: "Oxford Circus",
