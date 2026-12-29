@@ -401,7 +401,9 @@ export function computeBadges(
   ];
 }
 
-function binaryBadges(list: readonly ProfileDrop[], stats: ProfileStats): Badge[] {
+type BinaryBadge = Badge & { id: "first-pint" | "cheap-legend" | "heritage-walker" };
+
+function binaryBadges(list: readonly ProfileDrop[], stats: ProfileStats): BinaryBadge[] {
   const pints = stats.pintsLogged;
   const cheapLegend = list.some((d) => {
     const price = pintPriceOf(d);
@@ -466,7 +468,7 @@ export function nextBadgeProgress(
   const list = Array.isArray(drops) ? drops : [];
 
   // Per-badge quest shape: the threshold plus honest copy for the chip.
-  const quests: Record<string, { current: number; target: number; label: string }> = {
+  const quests: Record<BinaryBadge["id"], Omit<BadgeProgress, "badge">> = {
     "first-pint": {
       current: Math.min(pints, 1),
       target: 1,
