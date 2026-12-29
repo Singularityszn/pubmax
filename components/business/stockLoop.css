@@ -151,3 +151,23 @@
   gap: var(--space-1);
   padding-block: var(--space-2);
 }
+
+.supplierCompare,
+.supplierCompare > div,
+.supplierCompare form {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.supplierCompare > div,
+.supplierCompare form {
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.supplierCompare .businessLink,
+.businessOrders article > .businessLink {
+  justify-self: start;
+}

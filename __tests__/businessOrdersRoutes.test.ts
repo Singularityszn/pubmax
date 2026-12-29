@@ -14,6 +14,7 @@ vi.mock("@/lib/venueAliases", async (importOriginal) => ({
 }));
 
 import { GET, PATCH, POST } from "@/app/api/business/orders/route";
+import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { canMoveOrder, SUPPLIER_ORDERS_OPEN_MAX, type OrderStatus, type SupplierOrder } from "@/lib/pubOrders";
 import { __resetPubOrders, pubOrdersStore } from "@/lib/pubOrdersStore";
@@ -64,6 +65,7 @@ beforeEach(async () => {
   __resetVenueOperators();
   __resetPubStock();
   __resetPubOrders();
+  __resetPubCosts();
   await verify("alice", PUB);
   await verify("bob", RIVAL);
 });
@@ -365,4 +367,25 @@ it("does not order a different product under a reused stock ID", async () => {
   const lines = [{ id: guinness, lineKey: BEST, packs: 2 }];
   expect((await send(POST, "POST", { venueId: PUB, supplier: "Fennel & Hart", lines })).status).toBe(409);
   expect((await read()).orders).toEqual([]);
+});
+
+it("keeps supplier prices private and allows a different supplier only for an untied draft that has not changed", async () => {
+  const { guinness } = await stocked();
+  const line = { product: "Guinness", supplier: "North", pack: "11 gal keg", quantity: 2, costPence: 26000, invoiceDate: "2026-11-02" };
+  await pubCostsStore().addLines(PUB, "alice", [line, { ...line, costPence: 40000, invoiceDate: "2026-11-01" }]);
+  const compare = () => GET(new Request(`${URL}?venueId=${PUB}&compare=1`));
+  state.caller = "bob";
+  expect((await compare()).status).toBe(403);
+  state.caller = "alice";
+  expect(await (await compare()).json()).toEqual({ prices: [
+    { key: GUINNESS, supplier: "North", quantity: 2, costPence: 26000, invoiceDate: "2026-11-02" },
+  ] });
+  const order = { venueId: PUB, supplier: "North", insteadOf: "Fennel & Hart", lines: [{ id: guinness, packs: 1, lineKey: GUINNESS }] };
+  expect((await send(POST, "POST", { ...order, insteadOf: "Old supplier" })).status).toBe(409);
+  expect((await send(POST, "POST", order)).status).toBe(201);
+  expect((await read()).orders[0]?.supplier).toBe("North");
+  await pubStockStore().edit(PUB, guinness, { name: "Guinness", pack: "11 gal keg", parTenths: 30, supplier: "Fennel & Hart", tied: true });
+  expect((await send(POST, "POST", order)).status).toBe(409);
+  expect((await send(POST, "POST", { ...order, lines: [{ id: guinness, packs: 1 }] })).ok).toBe(false);
+  expect((await read()).orders).toHaveLength(1);
 });

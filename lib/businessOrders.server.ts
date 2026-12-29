@@ -4,9 +4,23 @@ import {
   cleanOrderRequest, cleanOrderSupplier, cleanReceived,
   type BusinessOrders, type OrderStatus,
 } from "@/lib/pubOrders";
+import { pubCostsStore } from "@/lib/pubCostsStore";
+import type { SupplierPrice } from "@/lib/pubOrders";
 import { ordersNotReady, pubOrdersStore, type OrderChange } from "@/lib/pubOrdersStore";
 import { cleanAttemptKey, stockLineKey } from "@/lib/pubStock";
 import { pubStockStore } from "@/lib/pubStockStore";
+
+/** Only compare the most recent invoice for the exact product and pack at each supplier. */
+export async function readSupplierPrices(venueId: string): Promise<SupplierPrice[]> {
+  const { lines } = await pubCostsStore().read(venueId);
+  const latest = new Map<string, SupplierPrice>();
+  for (const { supplier, product, pack, quantity, costPence, invoiceDate } of lines) {
+    const key = stockLineKey(product, pack);
+    const pair = JSON.stringify([supplier.trim().toLowerCase(), key]);
+    if (!latest.has(pair)) latest.set(pair, { key, supplier, quantity, costPence, invoiceDate });
+  }
+  return [...latest.values()];
+}
 
 /** The pub's orders. THROWS when they cannot be read, except before migration 0346, which reads as not ready. */
 export async function readBusinessOrders(venueId: string): Promise<BusinessOrders> {
@@ -27,7 +41,7 @@ export async function readBusinessOrders(venueId: string): Promise<BusinessOrder
  * changed since. "twice" when two of the lines are one product.
  */
 export async function saveOrder(
-  venueId: string, accountId: string, rawSupplier: unknown, rawLines: unknown, rawKey: unknown,
+  venueId: string, accountId: string, rawSupplier: unknown, rawLines: unknown, rawKey: unknown, insteadOf?: unknown,
 ): Promise<{ id: string } | "invalid" | "changed" | "twice" | "full"> {
   const supplier = cleanOrderSupplier(rawSupplier);
   const asked = cleanOrderRequest(rawLines);
@@ -36,12 +50,15 @@ export async function saveOrder(
   // The attempt comes first: a saved order does not depend on the stock list as it is now.
   const before = await pubOrdersStore().saved(venueId, key);
   if (before) return { id: before };
+  const original = insteadOf === undefined ? supplier : cleanOrderSupplier(insteadOf);
+  if (insteadOf !== undefined && (!original || !supplier || asked.some((line) => !line.lineKey))) return "invalid";
   const stock = await pubStockStore().read(venueId);
   const current = new Map(stock.map((line) => [line.id, line]));
   for (const { id, lineKey } of asked) {
-    if (lineKey === undefined) continue;
     const line = current.get(id);
-    if (!line || stockLineKey(line.name, line.pack) !== lineKey || (line.tied ? null : line.supplier.trim().toLowerCase()) !== (supplier?.toLowerCase() ?? null)) return "changed";
+    if (line?.tied && supplier !== null) return "changed";
+    if (lineKey === undefined) continue;
+    if (!line || stockLineKey(line.name, line.pack) !== lineKey || (line.tied ? null : line.supplier.trim().toLowerCase()) !== (original?.toLowerCase() ?? null)) return "changed";
   }
   const lines = asked.map(({ id, packs }) => {
     const line = current.get(id);

@@ -12,7 +12,7 @@ import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
-import { changeOrder, readBusinessOrders, saveOrder } from "@/lib/businessOrders.server";
+import { changeOrder, readBusinessOrders, readSupplierPrices, saveOrder } from "@/lib/businessOrders.server";
 import { log } from "@/lib/log";
 import { cleanOrderRevision, SUPPLIER_ORDERS_OPEN_MAX } from "@/lib/pubOrders";
 import { ordersNotReady } from "@/lib/pubOrdersStore";
@@ -44,6 +44,7 @@ export async function GET(request: Request): Promise<Response> {
   const pub = await operatedPub(caller.accountId, new URL(request.url).searchParams.get("venueId"));
   if (!pub.ok) return pub.response;
   try {
+    if (new URL(request.url).searchParams.get("compare") === "1") return jsonNoStore({ prices: await readSupplierPrices(pub.venueId) });
     return jsonNoStore(await readBusinessOrders(pub.venueId));
   } catch (error) {
     return failed(error, "We could not load your orders just now.");
@@ -70,8 +71,8 @@ async function change(request: Request, act: (venueId: string, body: Body, accou
 }
 
 export async function POST(request: Request): Promise<Response> {
-  return change(request, async (venueId, { supplier, lines, key }, accountId) => {
-    const saved = await saveOrder(venueId, accountId, supplier, lines, key);
+  return change(request, async (venueId, { supplier, lines, key, insteadOf }, accountId) => {
+    const saved = await saveOrder(venueId, accountId, supplier, lines, key, insteadOf);
     if (saved === "invalid") return INVALID_ORDER();
     if (saved === "changed") return publicApiError("Your stock list has changed. Check the order again.", "STOCK_CHANGED", 409);
     if (saved === "twice") return publicApiError("Two of those lines are the same product. Order it once.", "INVALID_ORDER", 400);

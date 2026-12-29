@@ -276,7 +276,7 @@ it("offers no draft while the orders never loaded, says so with Try again, and s
   expect(drafts()).toEqual([]);
 });
 
-it("marks the order sent when Try again saves the draft that a message began", async () => {
+it("keeps the order as a draft after a lost save until the pub confirms it sent the message", async () => {
   // Stout is 2 packs under par. The person taps Email on its draft: the draft is saved first.
   const draft = [...node.querySelectorAll(".businessOrders article")].find((article) => article.textContent!.includes("Save this order"))!;
   await act(async () => { [...draft.querySelectorAll<HTMLElement>("a")].find((link) => link.textContent === "Email")!.click(); });
@@ -285,7 +285,9 @@ it("marks the order sent when Try again saves the draft that a message began", a
   await press("Try again");
   expect(sent("POST", "/api/business/orders")[1]!.body).toEqual(sent("POST", "/api/business/orders")[0]!.body);
   await answer(sent("POST", "/api/business/orders")[1]!, json(201, { id: "1d6a2eb5-6e74-4340-8335-683cce45362c" }));
-  // The message went out, so the saved order is marked sent.
+  // Opening a mail composer, even when the save needed a retry, says nothing about delivery.
+  expect(sent("PATCH", "/api/business/orders")).toHaveLength(0);
+  await press("Mark as sent");
   expect(sent("PATCH", "/api/business/orders").map((call) => call.body)).toEqual([expect.objectContaining({ id: "1d6a2eb5-6e74-4340-8335-683cce45362c", status: "sent" })]);
 });
 
