@@ -1205,16 +1205,18 @@ export function planStore(): PlanStore {
   return selectStore(memoryPlanStore, supabasePlanStore);
 }
 
-export async function replayPlanCreation(key: string, requestHash: string): Promise<PlanCreateResult | null> {
+export async function replayPlanCreation(key: string, requestHash: string, ownerUserId?: string): Promise<PlanCreateResult | null> {
   try {
     const store = planStore();
     const keyHash = planIdempotencyDigest("plan-create-key", key);
     let receipt: { requestHash: string | null; planId: string } | undefined;
     if (store === memoryPlanStore) {
       receipt = planMemory.createRequests.get(keyHash);
+      if (receipt && ownerUserId !== undefined && memoryPlans.get(receipt.planId)?.ownerUserId !== ownerUserId) return null;
     } else {
-      const { data, error } = await requireSupabaseAdmin().from(PLANS)
-        .select("id,creation_request_hash").eq("creation_key_hash", keyHash).maybeSingle();
+      const query = requireSupabaseAdmin().from(PLANS)
+        .select("id,creation_request_hash").eq("creation_key_hash", keyHash);
+      const { data, error } = await (ownerUserId === undefined ? query : query.eq("owner_user_id", ownerUserId)).maybeSingle();
       if (error) return { ok: false, error: "error" };
       if (data) receipt = { requestHash: data.creation_request_hash, planId: data.id };
     }

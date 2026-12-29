@@ -16,12 +16,16 @@ import { verifyCallerAuth } from "@/lib/authServer";
 import { isCrossSiteRequest } from "@/lib/crossSiteRequest";
 import { hasNoOwner } from "@/lib/guestPlanExpiry.server";
 import { reserveRateLimit, type RateLimitReservation } from "@/lib/pintDrops";
-import { guestBrowser } from "@/lib/planGuestReply.server";
+import { guestBrowser, readGuestId } from "@/lib/planGuestReply.server";
 import { planSaveAccount } from "@/lib/planInviteRsvpAccount.server";
 import { planSignInRequiredResponse } from "@/lib/planSeatAccount.server";
 import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { planIdempotencyDigest, planIdempotentUuid, planStore } from "@/lib/planStore";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
+
+function guestSaveKey(browserId: string, requestKey: string): string {
+  return planIdempotencyDigest("plan-guest-create", `${browserId}:${requestKey}`);
+}
 
 /** Who saves a Plan: an account with a handle, or nobody when the request carries no sign-in at all. */
 export type PlanSaveHost = {
@@ -34,6 +38,8 @@ export type PlanSaveHost = {
    * from another browser makes another Plan and never hands out this one's host seat.
    */
   idempotency: (requestKey: string) => { idempotencyKey: string; idempotencyCreator?: string };
+  /** An earlier save in this browser can be replayed only if this account already owns it. */
+  guestReplayKey?: (requestKey: string) => string;
   /** The seat's secret as the response body carries it. With no account that is a placeholder: the secret stays in its cookie. */
   bodyToken: (memberToken: string) => string;
   /**
@@ -57,10 +63,12 @@ export async function planSaveHost(request: Request): Promise<{ host: PlanSaveHo
     return isCrossSiteRequest(request) ? { response: publicApiError("Request origin is not allowed.", "FORBIDDEN", 403) } : { host: guestPlanHost(request) };
   }
   const { userId, displayName } = saver.account;
+  const browserId = readGuestId(request);
   return {
     host: {
       userId, displayName,
       idempotency: (idempotencyKey) => ({ idempotencyKey, idempotencyCreator: userId }),
+      guestReplayKey: browserId ? (key) => guestSaveKey(browserId, key) : undefined,
       bodyToken: (memberToken) => memberToken,
       refusal: async () => null,
       settle: async (response) => response,
@@ -70,7 +78,7 @@ export async function planSaveHost(request: Request): Promise<{ host: PlanSaveHo
 
 function guestPlanHost(request: Request): PlanSaveHost {
   const browser = guestBrowser(request);
-  const storeKey = (requestKey: string) => planIdempotencyDigest("plan-guest-create", `${browser.id}:${requestKey}`);
+  const storeKey = (requestKey: string) => guestSaveKey(browser.id, requestKey);
   const places: RateLimitReservation[] = [];
   return {
     userId: null,
