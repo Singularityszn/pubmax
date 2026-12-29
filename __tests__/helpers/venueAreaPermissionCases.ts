@@ -194,6 +194,16 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
         select '${CAROL}', '${PUB}', 'Zed, answered', 6, '${today}', '18:00', 'email', 'zed@example.test', 'emailed', now(), 'declined', now()
         from generate_series(1, 60)`);
       expect(await listed(WAITING_TABLE)).toMatchObject({ name: "Zed, waiting", outcome: null });
+      truth(`insert into public.table_requests (requester_user_id, venue_id, requester_name, party_size, requested_date,
+        requested_time, contact_kind, contact_value, delivery, delivered_at)
+        select '${CAROL}', '${PUB}', 'Extra waiting', 6, date '${today}' + 1, '18:00', 'email', 'extra@example.test', 'emailed', now()
+        from generate_series(1, 499)`);
+      try {
+        expect(await listed(TABLE)).toMatchObject({ outcome: "accepted", areaId: null });
+        expect(await listed(WAITING_TABLE)).toMatchObject({ outcome: null });
+      } finally {
+        truth(`delete from public.table_requests where venue_id='${PUB}' and requester_name='Extra waiting'`);
+      }
     });
 
     it("keeps the waiting list with the operator and a withdrawal with the account that asked", async () => {
