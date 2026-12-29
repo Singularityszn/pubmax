@@ -14,6 +14,57 @@ function pours(category: string, size: string, names: readonly string[]): Printe
 }
 
 export const datedMenuServings: readonly [string, DatedMenu][] = [
+  ["https://runninghorsepub.co.uk/wp-content/uploads/2025/11/The-Runner-Drinks-Menu-Nov-2025.pdf", {
+    venue: "venue-uk-w143471965", observedAt: "2026-12-29T10:42:18.481Z",
+    scope: "named-servings",
+    measures: [
+      ["coffee", "Not stated", "Cold Latte"],
+      ["coffee", "Solo", "Espresso"],
+      ["gin", "25ml", "Whitley Neil"],
+      ["soft-drink", "Regular", "Selection of Fruit Juice"],
+      ...pours("whisky", "25ml", [
+        "Jameson", "Jack Daniels", "Jack Daniels Fire", "Jack Daniels Honey", "Markers Mark",
+      ]),
+      ...pours("wine", "50ml", [
+        "Arkell’s Special Reserve", "Harveys Bristol Cream",
+      ]),
+    ],
+  }],
+  ["https://gomshallmill.co.uk/wp-content/uploads/2021/05/drinks-list.pdf", {
+    venue: "venue-uk-w523401631", observedAt: "2026-12-29T11:21:24.215Z",
+    scope: "named-servings",
+    measures: [
+      ...pours("gin", "25ml", [
+        "Mermaid", "Mermaid Pink", "Mermaid Zest", "Silent Pool Original", "Silent Pool Kaffir Lime",
+        "Silent Pool Rare Citrus", "Silent Pool Rose Expression", "Tipsy Original",
+        "Tipsy Strawberry & Pink Peppercorn", "Tipsy East African Mango & Cucumber", "Tipsy Signature Sloe",
+        "Bombay Sapphire", "Chase Pink Grapefruit & Pomelo", "Chase Rhubarb & Bramley Apple", "Hendricks",
+        "Salcombe Distillery Rose Saint Marie", "Salcombe Distillery Start Point", "Sipsmith London Dry",
+        "Tanqueray London Dry", "Tanqueray No. Ten", "Whitley Neill Black Cherry", "Whitley Neill Pink Grapefruit",
+        "Whitley Neill Raspberry", "Whitley Neill Rhubarb & Ginger", "Whitley Neill Blood Orange",
+      ]),
+      ...pours("rum", "25ml", [
+        "52 North No.8 Spiced", "52 North Chocolate Caramel Liqueur", "52 North Yuzu Lime Liqueur",
+        "Bacardi Carta Blanca", "Captain Morgan's Dark", "Captain Morgan's Spiced Gold", "Malibu",
+        "The Kraken Black Spiced",
+      ]),
+      ...pours("vodka", "25ml", [
+        "Absolut Blue", "Absolut Vanilla", "Grey Goose L’original", "Smirnoff Red Label",
+      ]),
+      ...pours("whisky", "25ml", [
+        "Glenfiddich, 12 Years Old", "Glenfiddich, 15 Years Old", "Jack Daniels", "Jameson Irish",
+        "Johnnie Walker's Black Label Blended Scotch", "Jura, 10 Years Old", "Laphroaig, 10 Years Old",
+        "Maker's Mark", "Monkey Shoulder", "Talisker Single Malt, 10 Years Old", "Tullamore Dew",
+        "XR Knob Creek Rye", "Woodford Reserve",
+      ]),
+      ...pours("wine", "125ml", [
+        "Albury Vineyard's Surrey Hills Cuvée", "Albury Vineyard's Surrey Organic Rosé", "Bel Canto Prosecco NV",
+        "Fiammetta Prosecco Rosé NV", "Luis Felipe Edwards ‘Late Harvest’ Viognier/ Sauvignon Blanc",
+        "Fonseca Bin 27",
+      ]),
+      ["wine", "50ml", "Fernando de Castilla, Manzanilla"],
+    ],
+  }],
   ["https://www.kingsheadnorfolk.co.uk/media/f3fenzbl/kings-head-drinks-menu.pdf", {
     venue: "venue-uk-w131345429", observedAt: "2026-12-29T09:56:34.260Z",
     scope: "whole-menu",
