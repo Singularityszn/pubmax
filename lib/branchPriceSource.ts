@@ -10,10 +10,10 @@ export function isTapBoardCategory(category: unknown): boolean {
 
 // Keep each measure as printed. A shared jug has one total price, and
 // neither "Std" nor "Large" tells us how many millilitres the bar pours.
-const spiritMeasures = ["S", "D", "Std", "Large", "Single", "Double"] as const;
+const spiritMeasures = ["S", "D", "Std", "Large", "Single", "Double", "50ml"] as const;
 const menuSizes = new Map<string, readonly string[]>([
-  ["beer", ["Schooner", "Stein", "Pitcher", "5 litre mini keg", "2pt pitcher", "4 pints", "6 pints"]],
-  ["other", ["Pint (assumed)", "Schooner", "Stein", "2pt pitcher", "568ml", "Pot", ...spiritMeasures]],
+  ["beer", ["Schooner", "Stein", "Pitcher", "5 litre mini keg", "2pt pitcher", "4 pint pitcher", "4 pints", "6 pints"]],
+  ["other", ["Pint (assumed)", "Schooner", "Stein", "2pt pitcher", "4 pint pitcher", "568ml", "Pot", ...spiritMeasures]],
   ["cocktail", ["Half serve", "Sharing serve", "Carafe", "Carafe, serves 4", "Std", "Glass", "Jug", "Pitcher"]],
   ["shot", ["Shot", "Shooter", "6 shots"]],
   ["coffee", ["Single", "Double", "Small", "Regular", "Large", "For 1", "For 2"]],
@@ -21,9 +21,10 @@ const menuSizes = new Map<string, readonly string[]>([
     "S", "L", "Small", "Medium", "Large", "Glass", "Bottle", "Small glass", "Medium glass", "Large glass",
     "200ml bottle", "750ml bottle", "Quarter bottle", "Half bottle", "Magnum", "Jereboam", "75cl Bottle",
     "20cl", "37.5cl", "50cl", "75cl", "75ml", "100ml", "1 litre",
-    "3 x 100ml, one category per person", "Single serve bottle",
+    "3 x 100ml, one category per person", "Single serve bottle", "Single serve", "187ml",
+    "375ml carafe", "375ml bottle", "37.5cl bottle", "50cl bottle", "75cl bottle", "1.5L bottle",
   ]],
-  ["alcohol-free", ["Pint (assumed)", "Each", "S", "D", "Gin & tonic", "Mocktail", "Goblet"]],
+  ["alcohol-free", ["Pint (assumed)", "Each", "S", "D", "Gin & tonic", "Mocktail", "Goblet", "4 pint pitcher"]],
   ["gin", [...spiritMeasures, "Gin & tonic"]],
   ["whisky", [...spiritMeasures, "Flight of 3"]],
   ["rum", spiritMeasures],

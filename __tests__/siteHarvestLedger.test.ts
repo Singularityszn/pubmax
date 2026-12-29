@@ -213,6 +213,61 @@ describe("site harvest ledger", () => {
     expect(siteHarvestLedgerDuplicateKeys(menu, owners)).toEqual([]);
   });
 
+  it("retains the Stag's pitcher total separately from its unmeasured draught beer", () => {
+    const text = readFileSync(join(process.cwd(), "data/uk_prices/operator_menus_2026_12.jsonl"), "utf8");
+    const menu = parseSiteHarvestLedgerText(text).filter((row) =>
+      row.venueId === "venue-uk-w221020361" && row.observedAt === "2026-12-28T20:02:05.293Z",
+    );
+    const pitchers = menu.filter((row) => row.servingSize === "4 pint pitcher");
+    expect(pitchers).toHaveLength(11);
+    expect(pitchers.every((row) => row.menuOnly)).toBe(true);
+    const countsAsPint = (row: (typeof menu)[number]) =>
+      !!row.category && isRecordedPintPrice({ ...row, category: row.category, standing: "listed" });
+    expect(pitchers.some(countsAsPint)).toBe(false);
+    expect(pitchers).toContainEqual(expect.objectContaining({ drinkLabel: "Murphy’s", priceGbp: 20 }));
+    const draught = menu.filter((row) => row.servingSize === "unknown");
+    expect(draught).toHaveLength(4);
+    expect(draught.every(countsAsPint)).toBe(true);
+    expect(draught).toContainEqual(expect.objectContaining({
+      drinkLabel: "Murphy’s", priceGbp: 4.99, sizeBasis: "user-default-pint",
+    }));
+    expect(menu).toContainEqual(expect.objectContaining({
+      drinkLabel: "Inch’s Riversider", servingSize: "Pint (assumed)", menuOnly: true,
+    }));
+    expect(menu).toContainEqual(expect.objectContaining({
+      drinkLabel: "Lazer Crush 0.0", category: "alcohol-free", servingSize: "Prepackaged", menuOnly: true,
+    }));
+    expect(siteHarvestLedgerDuplicateKeys(menu, owners)).toEqual([]);
+  });
+
+  it("keeps the 175ml glasses when the Assheton Arms menu takes precedence over directory entries", () => {
+    const text = readFileSync(join(process.cwd(), "data/uk_prices/operator_menus_2026_12.jsonl"), "utf8");
+    const menu = parseSiteHarvestLedgerText(text).filter((row) =>
+      row.venueId === "venue-uk-w325726412" && row.observedAt === "2026-12-28T17:59:27.117Z",
+    );
+    for (const label of ["CA DI PONTI GRILLO, SICILY", "LES OLIVIERS MERLOT/MOURVEDRE, FRANCE"]) {
+      const servings = menu.filter((row) => row.drinkLabel === label);
+      expect(servings).toHaveLength(3);
+      expect(servings).toContainEqual(expect.objectContaining({ servingSize: "175ml", priceGbp: 7.3 }));
+      expect(servings).toContainEqual(expect.objectContaining({ servingSize: "250ml", priceGbp: 10.2 }));
+      expect(servings).toContainEqual(expect.objectContaining({ servingSize: "Bottle", priceGbp: 27.95 }));
+    }
+  });
+
+  it("retains all eight Walmer Castle pints when the source repeats seven prices", () => {
+    const text = readFileSync(join(process.cwd(), "data/uk_prices/operator_menus_2026_12.jsonl"), "utf8");
+    const pints = parseSiteHarvestLedgerText(text).filter((row) =>
+      row.venueId === "venue-uk-w362240472" && row.observedAt === "2026-12-28T23:51:52.353Z" &&
+      row.category === "beer" && row.servingSize === "Pint",
+    );
+    expect(pints).toHaveLength(8);
+    expect(pints).toContainEqual(expect.objectContaining({ drinkLabel: "HEART BREAKER", priceGbp: 5 }));
+    expect(pints).toContainEqual(expect.objectContaining({ drinkLabel: "1936 BIÈRE, Appenzell", priceGbp: 7.7 }));
+    expect(pints.map((row) => row.priceGbp)).toEqual(expect.arrayContaining([
+      5, 6.5, 6.8, 7.7, 7.8, 7.9, 8.2, 8.3,
+    ]));
+  });
+
   it("committed soft-drink ledger excludes robot-refused pages and known alcoholic mislabels", () => {
     const text = readFileSync(
       join(process.cwd(), "data/uk_prices/site_harvest.jsonl"),
