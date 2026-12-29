@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import stationPack from "@/data/tfl_rail_stations.json";
 
 import {
-  latestJourneyForDay,
+  lastJourneysForDay,
   nextFromSchedulesAfter,
   serviceFrameNowMinutes,
   stableCacheControl,
@@ -15,21 +15,37 @@ import { nearestTflStationAtAnyDistance, nearestTflStations } from "@/lib/tflSta
 import { mergeTimetableSchedules } from "@/lib/tflTimetableRead.server";
 
 describe("last-train server seams", () => {
-  it("selects latest matching journey and keeps after-midnight service latest", () => {
-    const latest = latestJourneyForDay(
+  it("takes the earliest of the last trains across directions, as at Knightsbridge", () => {
+    // Piccadilly line at Knightsbridge: the last westbound train is 00:37 and the last eastbound is 00:28.
+    const span = lastJourneysForDay(
       [
-        { name: "Monday - Friday", lastJourney: { hour: "23", minute: "58" } },
-        { name: "Monday - Friday", lastJourney: { hour: "24", minute: "17" } },
-        { name: "Saturday", lastJourney: { hour: "25", minute: "10" } },
+        { name: "Daily", direction: "inbound", lastJourney: { hour: "24", minute: "37" } },
+        { name: "Daily", direction: "outbound", lastJourney: { hour: "24", minute: "28" } },
       ],
       "mon-thu",
     );
 
-    expect(latest).toEqual({ hour: "24", minute: "17" });
+    expect(span).toEqual({ first: 24 * 60 + 28, last: 24 * 60 + 37 });
   });
 
-  it("merges all schedules from timetable disambiguation options", async () => {
+  it("takes the latest journey inside one direction and only the day's schedules", () => {
+    const schedules = [
+      // An early positioning run is not the direction's last train.
+      { name: "Monday - Thursday", direction: "inbound", lastJourney: { hour: "5", minute: "42" } },
+      { name: "Monday - Thursday", direction: "inbound", lastJourney: { hour: "24", minute: "54" } },
+      { name: "Monday - Thursday", direction: "outbound", lastJourney: { hour: "23", minute: "53" } },
+      { name: "Friday", direction: "inbound", lastJourney: { hour: "27", minute: "18" } },
+      { name: "Friday", direction: "outbound", lastJourney: { hour: "27", minute: "32" } },
+    ];
+
+    expect(lastJourneysForDay(schedules, "mon-thu")).toEqual({ first: 23 * 60 + 53, last: 24 * 60 + 54 });
+    expect(lastJourneysForDay(schedules, "fri")).toEqual({ first: 27 * 60 + 18, last: 27 * 60 + 32 });
+    expect(lastJourneysForDay(schedules, "sun")).toBeNull();
+  });
+
+  it("keeps the direction of every schedule from timetable disambiguation options", async () => {
     const resolve = vi.fn(async (uri: string) => ({
+      ...(uri === "/north" ? { direction: "inbound" } : {}),
       timetable: {
         routes: [{ schedules: [{ name: uri, lastJourney: { hour: 23, minute: 30 } }] }],
       },
@@ -45,7 +61,19 @@ describe("last-train server seams", () => {
     );
 
     expect(resolve).toHaveBeenCalledTimes(2);
-    expect(schedules.map((schedule) => schedule.name)).toEqual(["/north", "/south"]);
+    // TfL names the direction. An answer with no name is a direction of its own.
+    expect(schedules.map(({ name, direction }) => [name, direction])).toEqual([["/north", "inbound"], ["/south", "/south"]]);
+  });
+
+  it("gives the line no schedule when one direction has no answer", async () => {
+    const schedules = await mergeTimetableSchedules(
+      { disambiguation: { disambiguationOptions: [{ uri: "/north" }, { uri: "/south" }] } },
+      async (uri) => (uri === "/north"
+        ? { direction: "inbound", timetable: { routes: [{ schedules: [{ name: "Daily", lastJourney: { hour: 24, minute: 37 } }] }] } }
+        : null),
+    );
+
+    expect(schedules).toEqual([]);
   });
 
   it("orders upcoming timetable departures and lists none once all have gone", () => {

@@ -14,10 +14,12 @@ import {
 
 // TfL sends hour/minute as strings ("24", "34"); coerce defensively.
 export type KnownJourney = { hour?: number | string; minute?: number | string };
-export type Schedule = { name?: string; lastJourney?: KnownJourney };
+/** `direction` is the direction of travel that the schedule's trains take from the station. */
+export type Schedule = { name?: string; lastJourney?: KnownJourney; direction?: string };
 type Route = { schedules?: Schedule[] };
 type DisambiguationOption = { uri?: string };
 type TimetableResponse = {
+  direction?: string;
   timetable?: { routes?: Route[] };
   disambiguation?: { disambiguationOptions?: DisambiguationOption[] };
 };
@@ -55,22 +57,24 @@ export async function timetableForDay(
   return routes ? { ...outcome.data, timetable: { routes } } : outcome.data;
 }
 
+// Every schedule keeps its direction of travel. TfL names it on the answer.
+// An answer with no name counts as a direction of its own, so the caller never
+// takes two directions for one.
 export async function mergeTimetableSchedules(
   direct: TimetableResponse,
   resolveOption: (uri: string) => Promise<TimetableResponse | null>,
 ): Promise<Schedule[]> {
-  const routes = direct.timetable?.routes ?? [];
-  if (routes.length > 0) return routes.flatMap((route) => route.schedules ?? []);
+  const inDirection = (answer: TimetableResponse | null, fallback: string): Schedule[] =>
+    (answer?.timetable?.routes ?? []).flatMap((route) =>
+      (route.schedules ?? []).map((schedule) => ({ ...schedule, direction: answer?.direction ?? fallback })),
+    );
+  if ((direct.timetable?.routes ?? []).length > 0) return inDirection(direct, "");
 
   const options = (direct.disambiguation?.disambiguationOptions ?? []).filter(
     (option): option is DisambiguationOption & { uri: string } => Boolean(option.uri),
   );
   const resolvedOptions = await Promise.all(options.map((option) => resolveOption(option.uri)));
-  const schedules: Schedule[] = [];
-  for (const resolved of resolvedOptions) {
-    for (const route of resolved?.timetable?.routes ?? []) {
-      schedules.push(...(route.schedules ?? []));
-    }
-  }
-  return schedules;
+  const directions = resolvedOptions.map((resolved, index) => inDirection(resolved, options[index]!.uri));
+  // A direction with no answer leaves the earliest last train unknown. The line gets no time.
+  return directions.some((schedules) => schedules.length === 0) ? [] : directions.flat();
 }

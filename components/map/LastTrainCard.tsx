@@ -29,7 +29,7 @@ import {
   type LastTrainResult,
 } from "@/lib/tfl";
 import { lineDisplayLabel } from "@/lib/tflDisruption";
-import { latestLastTrain } from "@/lib/tonightGetHome";
+import { lastTrainSpan } from "@/lib/tonightGetHome";
 import type { VenueKind } from "@/lib/venues";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 
@@ -261,6 +261,7 @@ function DecisionBlock({
   mode,
   provider,
   leaveBy,
+  lastTrainsDiffer,
   countdownPhrase,
   shareState,
   onShare,
@@ -270,6 +271,7 @@ function DecisionBlock({
   mode: string;
   provider: string | undefined;
   leaveBy: string | null;
+  lastTrainsDiffer: boolean;
   countdownPhrase: string | null;
   shareState: "idle" | "shared" | "error";
   onShare: () => void;
@@ -283,7 +285,7 @@ function DecisionBlock({
       </p>
       {showLeaveBy ? (
         <p style={styles.leaveBy}>
-          Leave by {leaveBy} for the last {mode}
+          Leave by {leaveBy} for the {lastTrainsDiffer ? "earliest last" : "last"} {mode}
           {countdownPhrase ? <span style={styles.countdown}> · {countdownPhrase}</span> : null}.
         </p>
       ) : null}
@@ -394,6 +396,7 @@ export default function LastTrainCard({
   const readyData =
     displayState.status === "ready" ? (displayState.data as LastRideResult) : undefined;
   const mode = modeWord(readyData, cityId);
+  const span = lastTrainSpan(readyData?.trains);
   const staticStation = staticStationLine(cityId, lat, lng);
 
   // Tick the live countdown every 30s while there's an active leave-by time.
@@ -414,9 +417,9 @@ export default function LastTrainCard({
       decision: decision.decision,
       stationName: readyData?.station.name ?? decision.stationName,
       leaveByClock: leaveBy,
-      // Name the train the leave-by decision was computed from: the LATEST
-      // across lines, never trains[0], which is the earliest.
-      lastServiceClock: latestLastTrain(readyData?.trains)?.clock ?? null,
+      // `first` is the train the leave-by decision was computed from.
+      lastServiceClock: span?.first ?? null,
+      laterServiceClock: span?.last,
       modeWord: mode,
       operator: readyData?.provider && LAST_RIDE_OPERATOR[readyData.provider],
     });
@@ -439,18 +442,14 @@ export default function LastTrainCard({
 
       {displayState.status === "loading" ? (
         <>
-          {staticStation ? (
-            <p style={styles.note}>{staticStation}</p>
-          ) : null}
+          {staticStation ? <p style={styles.note}>{staticStation}</p> : null}
           <p style={styles.note}>Checking live {mode}s from near {venueName ?? "here"}…</p>
         </>
       ) : null}
 
       {displayState.status === "empty" ? (
         <>
-          {staticStation ? (
-            <p style={styles.note}>{staticStation}</p>
-          ) : null}
+          {staticStation ? <p style={styles.note}>{staticStation}</p> : null}
           <p style={styles.note}>{emptyNoteForCity(cityId)}</p>
         </>
       ) : null}
@@ -463,6 +462,7 @@ export default function LastTrainCard({
           mode={mode}
           provider={readyData?.provider}
           leaveBy={leaveBy}
+          lastTrainsDiffer={Boolean(span?.last)}
           countdownPhrase={countdownPhrase}
           shareState={shareState}
           onShare={shareToCrew}
@@ -492,7 +492,7 @@ export default function LastTrainCard({
               <span aria-hidden="true" style={{ ...styles.dot, background: train.colour }} />
               <span style={styles.lineName}>{lastServiceLineLabel(train.lineName, mode)}</span>
               <span style={styles.clock}>
-                {train.clock}
+                {train.laterClock ? `${train.clock}–${train.laterClock}` : train.clock}
                 {train.pastMidnight ? <span style={styles.tomorrow}> (tomorrow)</span> : null}
               </span>
             </li>

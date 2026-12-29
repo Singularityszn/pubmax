@@ -148,8 +148,11 @@ export type LastTrain = {
   lineId: string;
   lineName: string;
   colour: string;
+  /** The earliest of the last trains across the line's directions. */
   clock: string;
   pastMidnight: boolean;
+  /** The last train of the direction that runs latest, when the directions differ. */
+  laterClock?: string;
   /** Original TfL timetable hour, retained to resolve a repeated DST hour. */
   serviceHour?: number;
 };
@@ -552,7 +555,10 @@ export type LastPintShareInput = {
   // without a last-train time.
   leaveByClock: string | null;
   // The last-service wall clock ("23:42"), if known — the anchor fact.
+  // The earliest one when lines or directions differ.
   lastServiceClock?: string | null;
+  // The latest last-service wall clock, when it differs from the earliest.
+  laterServiceClock?: string | null;
   // "train" | "tram" | "subway" — from the city's mode word.
   modeWord: string;
   // Who to check when there is no last-service time. TfL when absent.
@@ -578,7 +584,7 @@ function shareToneTag(kind: LastPintDecisionKind): string {
 
 // Build the crew message text. Pure — no window, no navigator.
 export function buildLastPintShareText(input: LastPintShareInput): string {
-  const { decision, stationName, leaveByClock, lastServiceClock, modeWord, operator = "TfL" } = input;
+  const { decision, stationName, leaveByClock, lastServiceClock, laterServiceClock, modeWord, operator = "TfL" } = input;
   const mode = modeWord || "train";
   const lines: string[] = [];
 
@@ -588,9 +594,12 @@ export function buildLastPintShareText(input: LastPintShareInput): string {
     lines.push(`Last ${mode} home from ${stationName}. Couldn't check live times.`);
     lines.push(shareToneTag("live_data_unavailable"));
   } else {
-    const anchor = lastServiceClock
+    const span = lastServiceClock && laterServiceClock
+      ? `Last ${mode}s home: ${lastServiceClock} to ${laterServiceClock} from ${stationName}.`
+      : null;
+    const anchor = span ?? (lastServiceClock
       ? `Last ${mode} home: ${lastServiceClock} from ${stationName}.`
-      : `Last ${mode} home from ${stationName}.`;
+      : `Last ${mode} home from ${stationName}.`);
     lines.push(anchor);
     lines.push(`Leave by ${leaveByClock}.`);
     lines.push(shareToneTag(decision));

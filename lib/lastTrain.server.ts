@@ -22,8 +22,8 @@ import "server-only";
 //       `GET /StopPoint/{id}/Arrivals` with a timetable fallback per line.
 //       The stable scope skips Arrivals and the decision so the card can
 //       prefetch scheduled times.
-//  3. Pick the LATEST lastJourney across all matching schedules/routes for the line
-//     (a station can host several branches; the drinker cares about the last one).
+//  3. Per direction, pick the LATEST lastJourney across its matching schedules.
+//     The line's time is the EARLIEST of those: the drinker can need any direction.
 //  4. Both scopes use `GET /Line/{ids}/Status` to exclude reported closures
 //     and suspensions. `tflTimetableApplies` determines whether the normal
 //     timetable covers the service day.
@@ -134,9 +134,9 @@ function toInt(value: number | string | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-// Total minutes-since-midnight of a lastJourney, used only to pick the LATEST one.
+// Total minutes-since-midnight of a lastJourney, used only to order journeys.
 // After-midnight hours (>=24) sort naturally after evening times, which is exactly
-// what we want ("the last train" is the one with the largest hour:minute).
+// what we want (a direction's last train has the largest hour:minute).
 function journeyRank(j: KnownJourney): number | null {
   const hour = toInt(j.hour);
   const minute = toInt(j.minute);
@@ -171,28 +171,27 @@ async function collectSchedules(
   return awaitCachedValueForRequest(producer, signal, []);
 }
 
-export function latestJourneyForDay(
+// A direction's last train is its latest journey. A person can need either
+// direction, so `first` is the earliest of those and `last` the latest.
+export function lastJourneysForDay(
   schedules: Schedule[],
   dayType: DayType,
-): KnownJourney | null {
-  let best: KnownJourney | null = null;
-  let bestRank = -Infinity;
+): { first: number; last: number } | null {
+  const byDirection = new Map<string | undefined, number>();
   for (const schedule of schedules) {
     if (!schedule.name || !matchesDayType(schedule.name, dayType)) continue;
     if (!schedule.lastJourney) continue;
     const rank = journeyRank(schedule.lastJourney);
     if (rank === null) continue;
-    if (rank > bestRank) {
-      bestRank = rank;
-      best = schedule.lastJourney;
-    }
+    byDirection.set(schedule.direction, Math.max(rank, byDirection.get(schedule.direction) ?? rank));
   }
-  return best;
+  if (byDirection.size === 0) return null;
+  return { first: Math.min(...byDirection.values()), last: Math.max(...byDirection.values()) };
 }
 
-// The latest lastJourney for one line at one station on today's day-type, formatted
-// for the card. Returns null if the line has no schedule matching today (or TfL
-// failed for it). The caller simply omits that line.
+// One line's last trains at one station on today's day-type, formatted for the
+// card. `clock` is the earliest across directions. Returns null if the line has
+// no schedule matching today (or TfL failed for it). The caller omits that line.
 async function lastTrainForLine(
   lineId: string,
   lineName: string,
@@ -202,15 +201,16 @@ async function lastTrainForLine(
 ): Promise<LastTrain | null> {
   const schedules = await collectSchedules(lineId, stationId, signal);
 
-  const best = latestJourneyForDay(schedules, dayType);
-  if (!best) return null;
+  const span = lastJourneysForDay(schedules, dayType);
+  if (!span) return null;
 
-  const hour = toInt(best.hour);
-  const minute = toInt(best.minute);
-  if (hour === null || minute === null) return null;
-
-  const { clock, pastMidnight } = formatLastJourney({ hour, minute });
-  return { lineId, lineName, colour: lineColour(lineId), clock, pastMidnight, serviceHour: hour };
+  const hour = Math.floor(span.first / 60);
+  const { clock, pastMidnight } = formatLastJourney({ hour, minute: span.first % 60 });
+  const later = formatLastJourney({ hour: Math.floor(span.last / 60), minute: span.last % 60 }).clock;
+  return {
+    lineId, lineName, colour: lineColour(lineId), clock, pastMidnight, serviceHour: hour,
+    ...(span.last > span.first ? { laterClock: later } : {}),
+  };
 }
 
 // How many upcoming departures to show per line (user story 20: "next 2-3").
@@ -689,11 +689,11 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
 
   const { walkMinutesEstimate, walkBasis } = walkToStation({ lat, lng }, nearest);
 
-  // Minutes until the last train that matters: the LATEST across all resolved
-  // lines (any one of them gets the drinker home), measured from "now" by ACTUAL
-  // clock time (C2). minutesUntilDeparture wraps a past-midnight train forward
-  // only while we're still in the evening. A train that has already left tonight
-  // reads negative (departed/withdrawn), never ~24h ahead.
+  // Minutes until the last train that matters: the EARLIEST across all resolved
+  // lines and directions (the drinker can need any of them), measured from "now"
+  // by ACTUAL clock time (C2). minutesUntilDeparture wraps a past-midnight train
+  // forward only while we're still in the evening. A train that has already left
+  // tonight reads negative (departed/withdrawn), never ~24h ahead.
   let minutesUntilLastTrain: number | null = null;
   for (const t of trains) {
     const mins = minutesUntilDeparture(
@@ -703,7 +703,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
       nowInstant,
       t.serviceHour,
     );
-    if (minutesUntilLastTrain === null || mins > minutesUntilLastTrain) minutesUntilLastTrain = mins;
+    if (minutesUntilLastTrain === null || mins < minutesUntilLastTrain) minutesUntilLastTrain = mins;
   }
 
   const decision = computeLastPintDecision({

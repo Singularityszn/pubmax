@@ -152,6 +152,14 @@ describe("buildLastPintShareText", () => {
       .toContain("No last train time from Angel tonight. Check TfL and sort a backup way home.");
   });
 
+  it("names the span of last trains when directions differ, and one time when they do not", () => {
+    const base = { decision: "order_one_more", stationName: "Knightsbridge", leaveByClock: "00:25", modeWord: "train" } as const;
+    expect(buildLastPintShareText({ ...base, lastServiceClock: "00:28", laterServiceClock: "00:37" }))
+      .toContain("Last trains home: 00:28 to 00:37 from Knightsbridge.\nLeave by 00:25.");
+    expect(buildLastPintShareText({ ...base, lastServiceClock: "00:28", laterServiceClock: null }))
+      .toContain("Last train home: 00:28 from Knightsbridge.\nLeave by 00:25.");
+  });
+
   it("degrades honestly when live data was unavailable (no invented time)", () => {
     const text = buildLastPintShareText({
       decision: "live_data_unavailable",
