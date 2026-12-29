@@ -63,6 +63,10 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
     const servingSize = row.priceColumn === undefined ? row.servingSize : columnPriceLabel(row.priceColumn);
     const update: DrinkPriceUpdate = { venueKey: row.venueId, drinkName: row.drinkLabel, category: row.category, priceGbp: row.priceGbp, source: { label: row.publisher, url: row.sourceUrl, licence: "Published menu price facts" }, observedAt: row.observedAt ?? "", lane: "publisher", ...(servingSize ? { servingSize } : {}) };
     if (row.abv !== undefined) update.abv = row.abv;
+    // A tap descriptor can already be part of the drink name. Wine headings are separate.
+    if (row.printedStyle && !row.drinkLabel.toLowerCase().includes(row.printedStyle.toLowerCase())) {
+      update.style = row.printedStyle.charAt(0) + row.printedStyle.slice(1).toLowerCase();
+    }
     if (row.menuOnly) update.menuOnly = true;
     if (row.priceColumn !== undefined) update.priceColumn = row.priceColumn;
     // A glass and a bottle of one drink need their own rating ref. Coffee and

@@ -28,7 +28,7 @@ import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
   bundleRowDedupeDrinkKey,
-  hasValidOperatorAbv,
+  hasValidOperatorDetails,
   isValidBundleDrinkSubtypeForRow,
 } from "@/lib/bundleDrinkFields";
 import {
@@ -89,7 +89,7 @@ export type UkPriceBundleRow = {
   operatorCount?: number;
   /** Printed name, up to 80 characters. Category-only prices have no label. */
   drinkLabel?: string;
-  /** Percentage printed beside this serving on the operator menu. */
+  printedStyle?: string;
   abv?: number;
   /** Source-stated serving, such as 125ml or Btl; absence means unknown volume. */
   servingSize?: string;
@@ -581,7 +581,7 @@ function isHeldUkPriceBundleRow(value: unknown, cache?: SourceCache): value is U
   const source = priceSource(row.sourceUrl, cache?.last);
   if (row.standing === "listed" && (!source || source.url !== row.sourceUrl)) return false;
   if (cache) cache.last = row.standing === "listed" ? source : undefined;
-  if (!hasValidEstimateArgument(row) || !hasValidOperatorAbv(row, source)) return false;
+  if (!hasValidEstimateArgument(row) || !hasValidOperatorDetails(row, source)) return false;
   if (row.drinkLabel !== undefined) {
     if (typeof row.drinkLabel !== "string" || row.drinkLabel.length === 0) return false;
     if (row.drinkLabel.length > UK_PRICE_BUNDLE_DRINK_LABEL_MAX) return false;

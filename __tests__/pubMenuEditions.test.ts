@@ -286,6 +286,18 @@ it("keeps all 31 Lant Street wine list prices and compares only the 12 Clapham b
   expect.soft(drinks.find((drink) => drink.drinkName === "Guinness 0.0")?.abv).toBe(0);
   const wineList = rows.filter((row) => row.venueId === gladstone && row.category === "wine");
   expect.soft(wineList).toHaveLength(30);
+  const assembled = applyDrinkPriceUpdatesToMenu(gladstone, [], drinks);
+  for (const [style, count] of [["White", 13], ["Red", 10], ["Sparkling", 4], ["Rosé", 3]] as const) {
+    const glasses = assembled.filter((item) => item.category === "wine" && item.style === style);
+    expect.soft(glasses).toHaveLength(count);
+    if (style === "Rosé") expect.soft(glasses.every((item) => item.name === "Pinot Grigio Ramato Il Barco")).toBe(true);
+  }
+  const [rosé] = wineList.filter((row) => row.drinkSubtype === "wine-rose");
+  expect.soft(parseUkPriceBundleRows([
+    { ...rosé, printedStyle: "RED" }, { ...rosé, printedStyle: "Something else" },
+    { ...rosé, printedStyle: "ROSÉ", drinkSubtype: undefined },
+    { ...rosé, printedStyle: "ROSÉ", lane: "listing-site" },
+  ])).toEqual([]);
   for (const [drinkSubtype, count] of [["wine-white", 13], ["wine-red", 10], ["wine-sparkling", 4], ["wine-rose", 3]] as const) {
     expect.soft(wineList.filter((row) => row.drinkSubtype === drinkSubtype)).toHaveLength(count);
   }
@@ -346,7 +358,7 @@ it("limits an operator's printed details to the corresponding wine or pour", () 
   const cache = new Map<string, string | null>();
   const rosé = { drinkLabel: "Pinot Grigio", printedStyle: "ROSÉ", printedAbv: 11 };
   expect(operatorBundleDrinkFields(rosé, "wine", cache)).toEqual({
-    drinkLabel: "Pinot Grigio", drinkSubtype: "wine-rose", abv: 11,
+    drinkLabel: "Pinot Grigio", drinkSubtype: "wine-rose", printedStyle: "ROSÉ", abv: 11,
   });
   for (const printedStyle of [undefined, "House specials"]) {
     expect(operatorBundleDrinkFields({ drinkLabel: "Pinot Grigio", printedStyle }, "wine", cache)).toEqual({
