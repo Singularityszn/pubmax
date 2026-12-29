@@ -27,11 +27,82 @@ export const norLoftMenu = "https://www.marketstreethotel.co.uk/media/nor-loft-c
 const blueBoarMenu = "https://blueboarlondon.com/app/uploads/2026/11/1BBP-Drinks-Menu-KCAL-Folder-23.11.26-D.pdf";
 
 type PrintedMeasure = readonly [category: string, serving: string, name: string];
-type ServingMenu = { venue: string; measures: readonly PrintedMeasure[] };
+type ServingMenu = { venue: string; observedAt?: string; measures: readonly PrintedMeasure[] };
 
 const bellAndCrownZeals = "venue-uk-n4898407400";
 
 const servingMenus = new Map<string, ServingMenu>([
+  // These additional archive servings share a URL with ordinary prices.
+  // Limit each restriction to its original reading so later editions stay independent.
+  ["https://www.the-chequers-ettington.co.uk/s/Drinks-Menu.pdf", {
+    venue: "venue-uk-w218162795", observedAt: "2026-11-30T23:20:29.967Z",
+    measures: [
+      ...[
+        "Bombay Sapphire", "Cotswolds Wildflower", "Salcombe Start Point", "Monkey 47", "Gin Mare",
+        "Whitley Neil Rhubarb & Ginger", "Whitley Neil Raspberry", "Sipsmith Sloe", "Malfy Lemon",
+        "Malfy Blood Orange", "Mermaid Pink", "Suntory Roku", "Tanqueray", "Beefeater",
+      ].map((name): PrintedMeasure => ["gin", "25ml", name]),
+      ...[
+        "Woodford Reserve Bourbon", "Nikka From The Barrel", "Ballantines", "Cotswolds Single Malt",
+        "The Naked Grouse", "Bruichladdich", "Bowmore Darkest 12yo", "Auchentoshan Three Wood",
+        "Jack Daniels", "Jura 10yo", "Jameson", "Monkey Shoulder",
+      ].map((name): PrintedMeasure => ["whisky", "25ml", name]),
+      ...[
+        "Havana Club 7yo", "Diplomatico Reserva Exclusiva", "Havana Club Anejo Especial",
+        "Appleton Estate Signature Blend", "Bumbu", "The Kraken Black Spiced", "Havana Club 3yo",
+        "Bacardi Rum Carta Blanca", "Koko Kanu", "Captain Morgan Spiced",
+      ].map((name): PrintedMeasure => ["rum", "25ml", name]),
+      ...[
+        "Black Cow", "Ramsbury", "Finlandia",
+      ].map((name): PrintedMeasure => ["vodka", "25ml", name]),
+    ],
+  }],
+  ["https://www.thetalbotbrockley.co.uk/s/Drinks-Menu.pdf", {
+    venue: "venue-uk-w211942078", observedAt: "2026-11-30T23:20:29.636Z",
+    measures: [
+      ...[
+        "Nikka Straight from the Barrel", "Suntory Hakushu 12yr", "Eagle Rare 10yr", "EH Colonel Taylor",
+        "Four Roses", "Four Roses Small Batch", "Woodford Reserve", "Woodford Reserve Double Oaked",
+        "Macallan 18yr", "Oban 14yr", "Highland Park 12yr", "Bowmore 12yr", "Bunnahabhain 12yr", "Jameson",
+        "Four Roses Single Barrel", "Mellow Corn", "Old Forester", "Rittenhouse Rye", "Sazerac Rye",
+        "Dalmore 12yr", "Robert Burns", "Laphroaig 10yr", "Glenkinchie 12yr", "Johnnie Walker Black Label",
+        "Maker’s Mark",
+      ].map((name): PrintedMeasure => ["whisky", "25ml", name]),
+      ...[
+        "Diplomatico Reserva Exclusiva", "Havana Club 7 year", "Cut to the Spice",
+        "Plantation Pineapple Stiggins Fancy", "Ron Zacapa Centenario 23 year", "Goslings Black Seal",
+        "East London Liquor Co", "Havana Club 3 year", "Koko Kanu",
+      ].map((name): PrintedMeasure => ["rum", "25ml", name]),
+      ...[
+        "Belvedere", "Chase Rhubard", "Reyka", "Zubrowka", "JJ Whitley Artisanal", "Absolut Citron",
+        "Absolut Pear",
+      ].map((name): PrintedMeasure => ["vodka", "25ml", name]),
+      ...[
+        "Hendrick’s", "Gin Mare", "The Botanist", "Aviation", "Mattiana", "Wessex", "JJ Whitley",
+        "Hayman’s Old Tom", "Hayman’s Sloe", "Bombay Sapphire Bramble", "Hayman’s London Dry",
+      ].map((name): PrintedMeasure => ["gin", "25ml", name]),
+    ],
+  }],
+  ["https://thebrownswood.co.uk/drinks-menu/", {
+    venue: "venue-1vse4lh", observedAt: "2026-11-30T23:20:07.972Z",
+    measures: [
+      ["cocktail", "Single", "Bloody Mary"],
+      ["cocktail", "Double", "Bloody Mary"],
+      ...[
+        "Ramsbury", "Respirited", "Absolut", "Sacred",
+      ].map((name): PrintedMeasure => ["vodka", "25ml", name]),
+      ...[
+        "Colonel Fox", "Four Pillars Rare", "Haymans Dry", "Haymans Sloe", "Hendricks",
+        "Malfy Con Arancia Blood Orange", "Malfy Con Rosa Pink Grapefruit", "Mermaid Pink Gin", "Ramsbury",
+        "Haymans Exotic",
+      ].map((name): PrintedMeasure => ["gin", "25ml", name]),
+      ...[
+        "Benromach 10yo", "Evan Williams", "Lagavulin islay single malt / 16 years",
+        "Laphroaig single malt / 10 years", "Bushmills", "Compass Box", "Elijah Craig", "F.E.W Bourbon",
+        "Glenfiddich single malt / 12 years", "Glenmorangie single malt / 10 years", "Woven",
+      ].map((name): PrintedMeasure => ["whisky", "25ml", name]),
+    ],
+  }],
   ["https://cdn-bellandcrown.b-cdn.net/wp-content/uploads/2026/07/BC-Drinks.pdf", {
     venue: bellAndCrownZeals,
     measures: [
@@ -542,7 +613,8 @@ function namedMenuRestriction(sourceUrl: string, drinkLabel: string, category: u
 
 export function menuOnlyVenue({ sourceUrl, drinkLabel, category, servingSize, observedAt }: Record<string, unknown>): string | undefined {
   const menu = typeof sourceUrl === "string" ? servingMenus.get(sourceUrl) : undefined;
-  if (menu && hasPrintedMeasure(menu, category, servingSize, drinkLabel)) return menu.venue;
+  if (menu && (menu.observedAt === undefined || menu.observedAt === observedAt) &&
+      hasPrintedMeasure(menu, category, servingSize, drinkLabel)) return menu.venue;
   if (sourceUrl === kingsHeadDrinks && isWinchmoreWineCode(category, servingSize)) return kingsHeadWinchmore;
   if (sourceUrl === "https://angelinnpub.co.uk/wp-content/uploads/2026/09/Wine-List-September-2026.pdf" &&
       servingSize === "Not stated") return shoebury;
