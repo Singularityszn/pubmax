@@ -1,4 +1,6 @@
 import { expect, it } from "vitest";
+import { readHarvestOverlayPrices } from "@/lib/harvestOverlayPrices.server";
+import { matchesOfferFilter } from "@/lib/offerFacts";
 import { dayDealsForVisit, offerSlotKey, offerSlots, slotsForVisit } from "@/lib/operatorOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
 import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
@@ -108,4 +110,33 @@ it("keeps the three £7 Stamford cocktails on their own days without timed slots
     expect(offerSlots(copper, date, january)).toEqual([]);
   }
   expect(dayDealsForVisit(copper, "2027-01-09", january)).toEqual([]);
+});
+
+it("skips unconfirmed festive hours for both daily cards and timed offers", () => {
+  const now = Date.parse("2026-12-30T10:00:00Z");
+  const pints = venue("venue-uk-w1046982029");
+  const pairs = venue("venue-uk-n11524533257");
+  const cocktails = venue("venue-uk-n5077807786");
+  for (const pub of [pints, pairs, cocktails]) {
+    expect(publishedOffers.filter((entry) => entry.venueId === pub.venueId)).toHaveLength(1);
+    for (const date of ["2026-12-31", "2027-01-01"]) {
+      expect(offerSlots(pub, date, now)).toEqual([]);
+      expect(dayDealsForVisit(pub, date, now)).toEqual([]);
+    }
+  }
+  expect(dayDealsForVisit(cocktails, "2026-12-30", now)).toHaveLength(1);
+  expect(slotsForVisit(pairs, "2027-01-02", "15:00", now)).toHaveLength(1);
+  expect(slotsForVisit(pairs, "2027-01-02", "17:00", now)).toEqual([]);
+});
+
+it("keeps a Lisburn pair out of ordinary drink prices and single-pint filters", async () => {
+  const lark = venue("venue-uk-n11524533257");
+  const [pair] = slotsForVisit(lark, "2027-01-08", "16:00", january);
+  expect(pair!.terms).toContain("two Coors £9");
+  expect(matchesOfferFilter(pair!, "happyHour")).toBe(true);
+  expect(matchesOfferFilter(pair!, "pintDeal")).toBe(false);
+  expect(matchesOfferFilter(pair!, "twoForOne")).toBe(false);
+  const { drinkMenu = [] } = await readHarvestOverlayPrices(lark.venueId, []);
+  expect(drinkMenu.some((drink) => drink.category === "beer")).toBe(true);
+  expect(drinkMenu.some((drink) => drink.name === "Two Coors" && drink.priceGbp === 9)).toBe(false);
 });
