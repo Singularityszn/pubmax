@@ -23,13 +23,14 @@ export async function keepGuestPlan(planId: string): Promise<boolean> {
 }
 
 /**
- * After a sign-in: keeps only the Plan whose own "Sign in" line opened it, and
- * only in time. Any other sign-in on this browser takes nothing, so a second
- * person who signs in here does not walk off with the first person's Plans.
- * The ask ends last, so the Plan's line does not ask again while the claim is under way.
+ * After a sign-in: keeps only the Plan whose own "Sign in" line opened it, only
+ * for the account that came through that sign-in, and only in time. Any other
+ * sign-in on this browser takes nothing, so a second person who signs in here
+ * does not walk off with the first person's Plans. The ask ends last, so the
+ * Plan's line does not ask again while the claim is under way.
  */
-export async function keepGuestPlanAskedFor(): Promise<void> {
-  const ask = guestPlanAsked();
-  if (ask?.inTime) await keepGuestPlan(ask.id);
+export async function keepGuestPlanAskedFor(userId: string): Promise<void> {
+  const ask = guestPlanAsked(userId);
+  if (ask?.proved) await keepGuestPlan(ask.id);
   endGuestPlanAsk();
 }
