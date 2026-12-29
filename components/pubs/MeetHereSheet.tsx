@@ -194,8 +194,10 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   }
 
   function close() {
-    if (busy || !draft.planId) return onMinimise();
-    finish("Plan saved.");
+    if (!busy && draft.planId && !start) return finish("Plan saved.");
+    // Keep the host's words in this editor. A reopened link needs a fresh Plan read.
+    if (!busy) setLink("");
+    onMinimise();
   }
 
   async function recover() {
