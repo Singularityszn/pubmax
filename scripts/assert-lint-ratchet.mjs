@@ -11,7 +11,10 @@ const CSS = "scripts/css-prefix-order-baseline.json";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
 const flag = process.argv.indexOf("--base");
-const base = flag > 0 ? process.argv[flag + 1] : git("merge-base", "HEAD", "origin/main").trim();
+// CI checks out the merge commit of a pull request with one parent of history. Its first
+// parent is the base.
+const defaultBase = () => (process.env.GITHUB_ACTIONS ? "HEAD^1" : git("merge-base", "HEAD", "origin/main").trim());
+const base = flag > 0 ? process.argv[flag + 1] : defaultBase();
 
 const lintCounts = (lint) =>
   Object.fromEntries(
