@@ -21,7 +21,7 @@
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
-import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
+import { businessCaller, operatedPub, operatorResponse } from "@/lib/businessAccess.server";
 import { importCostSheet, importSheet } from "@/lib/businessImport.server";
 import { importTill } from "@/lib/businessTill.server";
 import { log } from "@/lib/log";
@@ -70,9 +70,10 @@ export async function POST(request: Request): Promise<Response> {
     const outcome = kind === "till" ? await importTill(pub.venueId, caller.accountId, text, body) : kind === "costs"
       ? await importCostSheet(pub.venueId, caller.accountId, text, body)
       : await importSheet(pub.venueId, caller.accountId, text, { mapping, supplier, pack }, confirm === true, body.preview);
-    if (typeof outcome === "string") return REFUSALS[outcome]();
-    if ("needs" in outcome) return publicApiError(outcome.needs, "ANSWER_NEEDED", 400);
-    return jsonNoStore(outcome, { status: outcome.saved ? 201 : 200 });
+    const response = typeof outcome === "string" ? REFUSALS[outcome]()
+      : "needs" in outcome ? publicApiError(outcome.needs, "ANSWER_NEEDED", 400)
+        : jsonNoStore(outcome, { status: outcome.saved ? 201 : 200 });
+    return kind === "till" ? await operatorResponse(caller.accountId, pub.venueId, response) : response;
   } catch (error) {
     if (kind === "till" && tillNotReady(error)) return publicApiError("Till reports are not ready yet.", "STORE_UNAVAILABLE", 503);
     if (stockNotReady(error)) return publicApiError("Stock is not ready yet.", "STOCK_NOT_READY", 503);

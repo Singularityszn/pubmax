@@ -5,7 +5,7 @@ import type { Tab } from "@/lib/pubTabs";
 import { pubTillStore } from "@/lib/pubTillStore";
 import { tabStockLineKey } from "@/lib/tabPourEvidence.server";
 
-type Round = { field: string; quantity: number; missing: string[]; products: Map<string, number> };
+type Round = { field: string; quantity: number; missing: Map<string, number>; products: Map<string, number> };
 
 /** Only the servings still on the tab count. A missing round predates
  * recording. It might already have moved stock, so never deduct it again. */
@@ -36,8 +36,9 @@ export async function bookedPours(tabs: Tab[]) {
     for (const [product, micro] of Object.entries(products)) {
       used.set(product, Math.round(micro / original * quantity));
     }
-    const missing = expected.filter(product => !used.has(product));
-    for (const product of missing) {
+    const missing = new Map<string, number>();
+    for (const product of expected) {
+      if (used.has(product)) continue;
       const field = gaps.get(line.field) ?? new Map<string, Map<number, number>>();
       const measures = field.get(product) ?? new Map<number, number>();
       // A round may have booked only one of its ingredients. Use the spec
@@ -45,11 +46,12 @@ export async function bookedPours(tabs: Tab[]) {
       const ml = recipeMl?.[product];
       const packs = ml ? packsPoured({ parts: [{ productKey: product, ml }] })[0]?.packs : undefined;
       const serving = intended?.[product] ? intended[product] / original : (packs ?? 0) * 1e7;
+      missing.set(product, serving);
       measures.set(serving, (measures.get(serving) ?? 0) + quantity);
       field.set(product, measures);
       gaps.set(line.field, field);
     }
-    if (used.size) rounds.push({ field: line.field, quantity, missing, products: used });
+    rounds.push({ field: line.field, quantity, missing, products: used });
   }
   for (const { field, quantity } of lines.values()) {
     if (quantity) legacy.set(field, (legacy.get(field) ?? 0) + quantity);

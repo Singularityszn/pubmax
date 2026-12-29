@@ -739,10 +739,11 @@ and takes any additional pours from eligible stock lines after checking the sale
 A pub can save one report per day, even across a change of operator. The report keeps that day’s cost and waste
 figures. A late import adjusts the expected stock at a later count without changing the actual count.
 The pub keeps no till file, customer details or receipt reference.
-When a line is removed or renamed, a marker for the line keeper and day flags missing waste. Only current keepers’ markers count.
+When a stock line with recorded waste is removed or renamed, a marker retains only the venue and trading day.
+This keeps the waste figure unknown across a change of operator without retaining the amount or the keeper’s identity.
 A tab keeps the booked products and quantities for its remaining servings, even when a stock line changes or disappears.
 Older servings without this record have unknown costs. An import never deducts them again.
-Deleting the account removes its tabs, reports and waste markers. The anonymous day lock keeps only the venue, date and
+Deleting the account removes its tabs and reports. Anonymous waste markers remain. The anonymous day lock keeps only the venue, date and
 usage by stock line already covered by a count. Only the save function writes it. The differences function reads it to
 reconcile later counts. Existing stock changes stay with the stock line. The permission matrix checks
 the change of operator. `pubTillMigrationEffective.test.ts` covers grants, concurrent writes and rollback.

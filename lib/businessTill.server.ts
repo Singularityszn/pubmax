@@ -11,7 +11,6 @@ import { drinksSold, type SoldDrink } from "@/lib/pubTabs";
 import { pubTabsStore } from "@/lib/pubTabsStore";
 import { readTill, type DrinksProfit, type TillLine, type TillPreview, type TillReport } from "@/lib/pubTill";
 import { pubTillStore, type TillMove } from "@/lib/pubTillStore";
-import { tabPours } from "@/lib/tabSales";
 import { bookedPours } from "@/lib/tillPours.server";
 
 type Sale = Omit<TillLine, "cost">;
@@ -36,7 +35,8 @@ function checkPours(
   const known = [...groups.values()].reduce((total, n) => total + n, 0);
   if (known > quantity) throw new Error("Cannot match missing servings to a tab");
   if (micro && known < quantity) groups.set(micro, (groups.get(micro) ?? 0) + quantity - known);
-  let extra = 0, taken = 0, pending = false;
+  const resolved = new Set<number>();
+  let taken = 0, pending = false;
   for (const [size, count] of groups) {
     if (size <= 0) {
       pending = true;
@@ -47,27 +47,44 @@ function checkPours(
     const label = groups.size > 1 || size !== micro ? ` · ${Number((size / 1e7).toPrecision(7))} pack per serving` : "";
     questions.push({ key, field, ingredient: product.replace("|", " · ") + label, quantity: count, choice });
     pending ||= choice === null;
-    extra += choice ?? 0;
-    taken += Math.round((choice ?? 0) * size);
+    if (choice === count) resolved.add(size);
+    taken += (choice ?? 0) * size;
   }
-  return { extra, taken, pending };
+  return { resolved, taken, pending };
 }
 
 function tabUsage(field: string, rounds: Awaited<ReturnType<typeof bookedPours>>["rounds"]) {
   const recorded = new Map<string, number>();
   const partial = new Map<string, number>();
   const used = new Map<string, number>();
+  const unbooked: Map<string, number>[] = [];
   let bookedDrinks = 0;
   for (const round of rounds) {
     if (round.field !== field) continue;
+    if (!round.products.size) {
+      unbooked.push(round.missing);
+      continue;
+    }
     bookedDrinks += round.quantity;
-    for (const key of round.missing) partial.set(key, (partial.get(key) ?? 0) + round.quantity);
+    for (const key of round.missing.keys()) partial.set(key, (partial.get(key) ?? 0) + round.quantity);
     for (const [product, micro] of round.products) {
       recorded.set(product, (recorded.get(product) ?? 0) + round.quantity);
       used.set(product, (used.get(product) ?? 0) + micro / 1e7);
     }
   }
-  return { recorded, partial, used, bookedDrinks };
+  return { recorded, partial, used, bookedDrinks, unbooked };
+}
+
+// A full choice covers each round that required that pour. Two ingredients
+// from one round cannot prove a second drink. An unlinked round can be
+// covered only by a choice covering every unmatched serving of a current link.
+function coveredRounds(
+  unbooked: Map<string, number>[], resolved: Map<string, Set<number>>, measures: Map<string, number>,
+) {
+  return unbooked.every(missing => {
+    if (missing.size) return [...missing].some(([product, size]) => resolved.get(product)?.has(size));
+    return [...measures].some(([product, size]) => size > 0 && resolved.get(product)?.has(size));
+  });
 }
 
 /** Cost all drinks, but only deduct the pours that did not already pass through a tab. */
@@ -82,12 +99,11 @@ function measure(
   let incomplete = false;
   const lines = sales.map((sale): TillLine => {
     const { field, sold } = sale;
-    const pours = tabPours([{ field, was: 0, now: 1, unitPence: 0 }], recipes);
     const recipe = drinkRecipe(field, recipes.links, recipes.specs, recipes.spiritMeasureMl);
     const shares = packsPoured(recipe);
-    const complete = pours.length === (recipe.parts?.length ?? 1);
+    const complete = shares.length === (recipe.parts?.length ?? 1);
     const tillOnly = sold - sale.fromTabs;
-    const { recorded, partial, used, bookedDrinks } = tabUsage(field, booked.rounds);
+    const { recorded, partial, used, bookedDrinks, unbooked } = tabUsage(field, booked.rounds);
     if (!complete && sold > 0) incomplete = true;
     for (const { productKey, packs } of shares) {
       if (tillOnly) used.set(productKey, (used.get(productKey) ?? 0) + packs * tillOnly);
@@ -96,25 +112,24 @@ function measure(
     // Keep the original ingredient in the review even after a recipe edit.
     // Only today's recipe can supply a quantity for sales outside the tabs.
     const gaps = booked.gaps.get(field);
-    const measures = new Map(pours.map(({ product, micro }) => [product, micro]));
+    const measures = new Map(shares.map(({ productKey, packs }) => [productKey, packs * 1e7]));
     for (const key of gaps?.keys() ?? []) if (!measures.has(key)) measures.set(key, 0);
     let unknown = (!complete && sold > 0) || unverified > 0;
-    let covered = bookedDrinks;
+    const resolved = new Map<string, Set<number>>();
     for (const [product, micro] of measures) {
       // A directly linked drink can replace a recipe. A different ingredient
       // on that round does not account for a missing part of the original.
       const accounted = recipe.parts || !micro ? (recorded.get(product) ?? 0) : bookedDrinks - (partial.get(product) ?? 0);
       const history = gaps?.get(product);
       const quantity = sale.fromTabs - unverified - accounted;
-      const { extra, taken, pending } = checkPours(field, product, micro, quantity, history, choices, questions);
+      const { resolved: sizes, taken, pending } = checkPours(field, product, micro, quantity, history, choices, questions);
       if (pending) unknown = true;
-      // A missing mixer might belong to a serving with beer already booked.
-      covered = Math.max(covered, accounted + extra);
+      resolved.set(product, sizes);
       if (taken) used.set(product, (used.get(product) ?? 0) + taken / 1e7);
       const deduction = micro * tillOnly + taken;
       if (deduction) deductions.set(product, (deductions.get(product) ?? 0) + deduction);
     }
-    if (covered < sale.fromTabs) unknown = true;
+    if (!coveredRounds(unbooked, resolved, measures)) unknown = true;
     const cost = !unknown && [...used.keys()].every((product) => prices.has(product))
       ? Math.round([...used].reduce((sum, [product, packs]) => sum + prices.get(product)! * packs, 0)) : null;
     return { ...sale, cost, ...(unverified ? { unverified } : {}) };
@@ -124,6 +139,8 @@ function measure(
     day: day.day, lines, gross: total("gross"), refunds: total("refunds"), fromTabs: total("fromTabs"),
     cost: lines.some((line) => line.cost === null) ? null : total("cost"),
   };
+  // Round once per product across all servings and drinks in the export.
+  for (const [product, amount] of deductions) deductions.set(product, Math.round(amount));
   return { report, deductions, incomplete, questions };
 }
 

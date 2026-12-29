@@ -40,12 +40,17 @@ export function shiftPub(request: Request, accountId: string, asked: unknown, wo
   return checkPub(accountId, asked, work, request.headers.get(SHIFT_HEADER));
 }
 
+export async function operatorResponse(accountId: string, venueId: string, response: Response) {
+  const active = await operatedPub(accountId, venueId);
+  if (!active.ok) return active.response;
+  return active.venueId === venueId ? response : denied().response;
+}
+
 /** An in-flight read can outlive a shift. A replacement invitation is a new grant. */
 export async function shiftResponse(pub: Extract<Access, { ok: true }>, work: "tabs" | "count", response: Response) {
   const { writer } = pub;
-  const active = typeof writer === "string"
-    ? await operatedPub(writer, pub.venueId)
-    : await checkPub(writer.actor, pub.venueId, work, writer.grant);
+  if (typeof writer === "string") return operatorResponse(writer, pub.venueId, response);
+  const active = await checkPub(writer.actor, pub.venueId, work, writer.grant);
   if (!active.ok) return active.response;
   return active.venueId === pub.venueId ? response : denied().response;
 }

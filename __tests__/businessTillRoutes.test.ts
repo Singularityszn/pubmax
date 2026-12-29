@@ -276,3 +276,53 @@ it.each(["recipe", "direct"])("keeps a missing ingredient at the size served aft
   expect(final.report.cost).toBe(120);
   expect((await day.bring(choices, final.stamp)).status).toBe(201);
 });
+
+it("rounds a till-only quantity once for the whole product", async () => {
+  const product = "gin|700 ml bottle";
+  await stock.add(pub, "alice", [{ name: "Gin", pack: "700 ml bottle", supplier: "Shop", parTenths: 10, tied: false }]);
+  await costs.setSpec(pub, "alice", "Gin", [{ productKey: product, ml: 25 }]);
+  await close();
+  at("15");
+  const preview = await (await sales("14", drink("Gin", 7)).bring()).json();
+  expect(preview.stock).toMatchObject([{ packs: 0.25 }]);
+});
+
+it("costs distinct unbooked rounds of the same drink without counting a mixer twice", async () => {
+  const field = "House drink";
+  for (const row of await stock.read(pub)) await stock.remove(pub, row.id);
+  at("15");
+  await costs.setSpec(pub, "alice", field, [{ productKey: key("beer"), ml: 330 }]);
+  await add([drink(field)], [pour(field, "beer")]);
+  await costs.setSpec(pub, "alice", field, [{ productKey: key("soda"), ml: 330 }]);
+  await add([drink(field, 2)], [pour(field, "soda")]);
+  await close();
+  await stock.add(pub, "alice", ["beer", "soda"].map(name =>
+    ({ name, pack: "330 ml bottle", supplier: "Shop", parTenths: 10, tied: false })));
+  await costs.setSpec(pub, "alice", field, [{ productKey: key("water"), ml: 330 }]);
+  at("16");
+  const day = sales("15", drink(field, 2));
+  const first = await (await day.bring()).json();
+  const choices = Object.fromEntries(first.questions.map((q: { key: string; ingredient: string }) =>
+    [q.key, q.ingredient.startsWith("water") ? 0 : 1]));
+  const preview = await (await day.bring(choices)).json();
+  expect(preview.stock).toHaveLength(2);
+  expect(preview.report.cost).toBe(240);
+});
+
+it.each(["profit", "preview"])("withholds the %s when operator access ends during a read", async view => {
+  await costs.linkDrink(pub, "alice", "Beer, bottle", key("beer"));
+  await close();
+  at("24");
+  const day = sales("23", drink("Beer, bottle"));
+  const operators = venueOperatorsStore();
+  const claim = (await operators.getForAccountVenue("alice", pub))!;
+  vi.spyOn(pubTillStore(), "read").mockImplementationOnce(async () => {
+    await operators.setState(claim.id, "revoked", claim.createdAt);
+    return null;
+  });
+  const response = view === "profit"
+    ? await GET(new Request(`https://pubmaxxing.com/api/business/day?venueId=${pub}&day=2026-08-23&profit=1`))
+    : await day.bring();
+  expect(response.status).toBe(403);
+  expect(await response.json()).toMatchObject({ code: "NOT_VERIFIED_OPERATOR" });
+});
