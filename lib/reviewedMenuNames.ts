@@ -1,3 +1,4 @@
+import { crownMarnhullMenu, norLoftMenu, princeWilliamMenu, sirHenrysMenu } from "@/lib/menuTerms";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 type PrintedNames = {
@@ -10,6 +11,43 @@ type PrintedNames = {
 // The original section establishes drink type for these house names and unusual spellings.
 // Match the exact source, venue and serving so the exception cannot transfer to a different list.
 const names = new Map<string, PrintedNames>([
+  ["venue-uk-w123982212", {
+    source: crownMarnhullMenu,
+    category: "coffee", sizes: ["Not stated"],
+    names: ["Liqueur Floater Coffee"],
+  }],
+  ["venue-uk-n12699215396", {
+    source: norLoftMenu,
+    category: "coffee", sizes: ["Not stated"],
+    names: [
+      "Irish Coffee (Jameson Irish Whiskey)",
+      "Scotch Coffee (Johnnie Walker Black Label)",
+      "Caribbean Coffee (Kraken Rum)",
+      "Calypso Coffee (Goslings Rum)",
+    ],
+  }],
+  ["venue-uk-w617645074", {
+    source: sirHenrysMenu,
+    category: "coffee", sizes: ["Not stated"],
+    names: [
+      "Caffé Macchiato",
+      "Floated Cream Coffee",
+      "Irish Coffee (25ml Jameson’s, brown sugar)",
+      "Calypso (25ml Tia Maria, brown sugar)",
+      "Royal Coffee (25ml Baileys, brown sugar)",
+      "Jamaican Coffee (25ml Dark Rum, brown sugar)",
+      "Italian Coffee (25ml Disaronno, brown sugar)",
+      "French Coffee (25ml Courvoisier, brown sugar)",
+    ],
+  }],
+  ["venue-uk-n7046989586", {
+    source: princeWilliamMenu,
+    category: "coffee", sizes: ["Not stated"],
+    names: [
+      "Americano, Black",
+      "Americano, With Milk",
+    ],
+  }],
   ["venue-3c9n8b", {
     source: "https://ballsbrothersminstercourt.co.uk/wp-content/uploads/Minster-Court-Drinks-Booklet-City-2026-2.pdf",
     category: "alcohol-free", sizes: ["Not stated"],

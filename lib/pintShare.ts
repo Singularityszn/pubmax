@@ -49,6 +49,7 @@ export type PintShareInput = {
 };
 
 export type PintShare = {
+  drinkLabel?: string;
   venueId: string;
   name: string;
   area: string | null;
@@ -93,7 +94,8 @@ export function pintShareFrom(input: PintShareInput): PintShare | null {
 
 /** "£2.99 a pint at The Crosse Keys." */
 export function buildPintShareText(share: PintShare): string {
-  return `${formatMoney(share.priceGbp, currencyForVenueId(share.venueId))} a pint at ${share.name}.`;
+  const pint = share.drinkLabel ? `a pint of ${share.drinkLabel}` : "a pint";
+  return `${formatMoney(share.priceGbp, currencyForVenueId(share.venueId))} ${pint} at ${share.name}.`;
 }
 
 /** The pub page can show a pint before the interactive map loads. */

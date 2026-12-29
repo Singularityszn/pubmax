@@ -1,4 +1,9 @@
 export const OFFER_FILTERS = {
+  freeDrink: "Free drink offers",
+  twoForOne: "Two for one",
+  pintDeal: "Pint deals",
+  happyHour: "Happy hours",
+  members: "Member deals",
   meal: "Meal and drink",
   walkIn: "Walk-ins welcome",
   deposit: "Deposit required",
@@ -8,7 +13,7 @@ export const OFFER_FILTERS = {
 } as const;
 
 export type OfferFilter = keyof typeof OFFER_FILTERS;
-type OfferCopy = { title: string; terms: string };
+type OfferCopy = { title: string; terms: string; pintDeal?: boolean };
 
 const FOOD = /\b(?:burgers?|pizza|roasts?|lunch|dinner|meals?|steaks?|wings|fish and chips|sandwich|breakfast|curry)\b/i;
 const DRINK = /\b(?:drinks?|pints?|lager|beer|wine|cocktails?|cider|prosecco)\b/i;
@@ -41,6 +46,22 @@ export function offerFacts({ title, terms }: OfferCopy) {
 
 export function matchesOfferFilter(offer: OfferCopy, filter: string): boolean {
   if (!filter) return true;
+  const { title } = offer;
+  // Match the benefit in the title, never a condition such as "excludes free drinks".
+  switch (filter) {
+    case "freeDrink":
+      return /^(?:a )?free (?:pint|drink|soft drink)(?: or (?:soft drink|glass of wine))? (?:with|for) /i.test(title)
+        || /^(?:meal deal with a free soft drink|members get their ninth draught pint free|cask club · buy six cask pints and get a free pint)$/i.test(title);
+    case "twoForOne": {
+      const item = title.split(/(?:^| and | or |saturday )(?:two[ -]for[ -]one|2[ -]for[ -]1) (?:on )?/i)[1];
+      if (!item) return false;
+      const drink = item.replace(/^(?:selected |all |saturday |house favourite |£[\d.]+ )?(?:alcohol-free )?/i, "");
+      return /^(?:cocktails?|mocktails?|drinks?|beers?|pints?|wine|prosecco|gin|coronas?|spritzes|margaritas?|rum punch|long island iced teas?)\b/i.test(drink);
+    }
+    case "pintDeal": return offer.pintDeal === true;
+    case "happyHour": return /\bhappy hours?\b/i.test(title);
+    case "members": return /\b(?:members?|loyalty|cask club)\b/i.test(title);
+  }
   const facts = offerFacts(offer);
   switch (filter) {
     case "meal": return facts.meal;
