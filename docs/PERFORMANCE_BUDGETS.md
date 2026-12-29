@@ -111,12 +111,13 @@ npx playwright test e2e/page-weight.spec.ts --project=chromium
   can grow back unseen.
 - **A page with no row fails the ratchet gate.** `npm run gate:budget-ratchet`
   reads the page patterns from the `app` folder, so every pull request is
-  checked and no build is needed. A row weighs its own page, or the pattern
-  its address fits: `/borough/westminster` weighs `/borough/[slug]`. The
-  `unweighed` list in the budget file names the patterns that have no row yet.
+  checked and no build is needed. Only the measured destination counts.
+  For example, `/borough/westminster` covers `/borough/[slug]`. A redirect
+  check alone earns no coverage. The `unweighed` list in the budget file
+  names the patterns that have no script measurement yet.
   It records a gap and is not a permission: the list comes down as rows are
   added. A pattern added to it passes with the same warning as a raise, so it
-  needs the captain's word. A listed pattern that has a row, or is gone, fails.
+  needs the captain's word. A listed pattern that has a measurement, or is gone, fails.
 - **A redirect row must redirect.** A row with `redirectsTo` is not weighed.
   The check asks for it without following redirects and fails unless it
   answers a redirect to that place.
@@ -845,9 +846,8 @@ been measured here. `scripts/check-budget-ratchet.mjs` already refuses the REMOV
 budgeted route, on the reasoning that an unmeasured route reads as a pass and
 never fails again; it had no rule for a crawlable route that was never added.
 
-`/map/{city}` is the one family with no row of its own, and deliberately: `/map`
-is budgeted, and a second ceiling over the same map would be two answers about
-one surface.
+`/map/london` represents `/map/{city}`. It shares the map shell ceilings with
+`/map` and has its own script record because the two pages load different scripts.
 
 These ten were seeded on a laptop under the tracked throttle rather than on the
 runner, so their ceilings are set in FAMILY with `/about` and `/pubs` the way

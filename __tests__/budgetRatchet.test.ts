@@ -82,16 +82,26 @@ describe("check-budget-ratchet", () => {
     expect(result.output).toContain("could not read perf/route-budgets.json at missing-revision");
   });
 
-  it("checks the full push when its last commit leaves a raised ceiling alone", () => {
+  it("refuses to replace a budgeted page with a new URL", () => {
+    writeBudgets([route("/"), route("/map?v=2", { requests: 99 })]);
+    expect(run().output).toContain("/map: removed from the budget file");
+  });
+
+  it.each(["push", "pull_request", "merge_group"] as const)("checks the whole %s even if its last commit leaves a raise alone", (name) => {
     const before = git("rev-parse", "HEAD").trim();
     writeBudgets([route("/", { requests: 99 }), route("/map")]);
     git("commit", "-qam", "raise");
     git("commit", "-q", "--allow-empty", "-m", "second change");
-    const event = join(repo, "push.json");
-    writeFileSync(event, JSON.stringify({ before }));
+    const event = join(repo, "event.json");
+    const payload = {
+      push: { before },
+      pull_request: { pull_request: { base: { sha: before } } },
+      merge_group: { merge_group: { base_sha: before } },
+    };
+    writeFileSync(event, JSON.stringify(payload[name]));
     const result = run("", {
       GITHUB_ACTIONS: "true",
-      GITHUB_EVENT_NAME: "push",
+      GITHUB_EVENT_NAME: name,
       GITHUB_EVENT_PATH: event,
     });
     expect(result.status).toBe(1);
@@ -111,6 +121,19 @@ describe("check-budget-ratchet", () => {
     expect(result.status).toBe(1);
     expect(result.output).toContain("/pubs/[...rest]: this page has no row");
     writeBudgets([...rows, route("/pubs/one/two")]);
+    expect(run().status).toBe(0);
+  });
+
+  it("credits only the rendered destination, never a redirect response", () => {
+    mkdirSync(join(repo, "app/pubs/[id]"), { recursive: true });
+    writeFileSync(join(repo, "app/pubs/[id]/page.tsx"), "");
+    git("add", "-A");
+    const rows = [route("/"), route("/map")];
+    for (const redirect of [{ redirectsTo: "/map" }, { settledPath: "/map" }]) {
+      writeBudgets([...rows, route("/pubs/old", redirect)]);
+      expect(run().output).toContain("/pubs/[id]: this page has no row");
+    }
+    writeBudgets([...rows, route("/archive", { settledPath: "/pubs/one" })]);
     expect(run().status).toBe(0);
   });
 

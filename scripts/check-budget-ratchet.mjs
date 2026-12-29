@@ -37,19 +37,27 @@ function fetchBase(ref) {
 
 function defaultBase() {
   if (process.env.GITHUB_ACTIONS !== "true") return "origin/main";
-  if (process.env.GITHUB_EVENT_NAME === "push") {
-    const { before } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
-    if (!/^[a-f0-9]{40}$/.test(before)) throw new Error("Missing pre-push revision");
-    try {
-      execFileSync("git", ["cat-file", "-e", `${before}^{commit}`], { stdio: "ignore" });
-    } catch {
-      fetchBase(before);
-    }
-    return before;
+  const name = process.env.GITHUB_EVENT_NAME;
+  if (name === "workflow_dispatch") {
+    fetchBase("main");
+    return "FETCH_HEAD";
   }
-  if (process.env.GITHUB_EVENT_NAME !== "workflow_dispatch") return "HEAD^1";
-  fetchBase("main");
-  return "FETCH_HEAD";
+  // The first parent can contain earlier changes in this same batch.
+  const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+  const base = {
+    push: event.before,
+    pull_request: event.pull_request?.base?.sha,
+    merge_group: event.merge_group?.base_sha,
+  }[name];
+  if (!/^[a-f0-9]{40}$/.test(base) || /^0+$/.test(base)) {
+    throw new Error(`No valid base revision for ${name}`);
+  }
+  try {
+    execFileSync("git", ["cat-file", "-e", `${base}^{commit}`], { stdio: "ignore" });
+  } catch {
+    fetchBase(base);
+  }
+  return base;
 }
 const baseRef = process.argv[2] ?? process.env.PUBMAX_BUDGET_BASE_REF ?? defaultBase();
 
@@ -86,11 +94,12 @@ function pagePatterns() {
 }
 
 // Only the first match serves the URL. A catch-all can also match a more specific route.
-function patternsWithNoRow(patterns, paths) {
+function patternsWithNoRow(patterns, rows) {
   const routes = sortPages([...patterns]).map((pattern) => ({ pattern, re: getRouteRegex(pattern).re }));
   const remaining = new Set(patterns);
-  for (const path of paths) {
-    const pathname = decodeURI(new URL(path, "https://pubmaxxing.com").pathname);
+  for (const row of rows) {
+    if (row.redirectsTo) continue;
+    const pathname = decodeURI(new URL(row.settledPath ?? row.path, "https://pubmaxxing.com").pathname);
     const match = routes.find(({ re }) => re.test(pathname));
     if (match) remaining.delete(match.pattern);
   }
@@ -219,18 +228,18 @@ function main() {
     failures.push('Keep "unweighed" as an array, even when no exceptions remain.');
   }
   const unweighed = new Set(head.unweighed ?? []);
-  const noRow = patternsWithNoRow(pagePatterns(), after.keys());
+  const noRow = patternsWithNoRow(pagePatterns(), after.values());
   for (const pattern of noRow) {
     if (unweighed.has(pattern)) continue;
     failures.push(
-      `${pattern}: this page has no row in ${BUDGET_FILE}, so nothing limits its weight. ` +
+      `${pattern}: this page has no row that measures its scripts in ${BUDGET_FILE}, so nothing limits its weight. ` +
         `Add a row for one address of the page: copy the row of a page like it, then write its weight with ` +
         `PAGE_WEIGHT_RECORD=1 npx playwright test e2e/page-weight.spec.ts --project=chromium. ` +
         `To leave a page with no limit needs the captain's word.`,
     );
   }
   for (const pattern of unweighed) {
-    if (!noRow.includes(pattern)) failures.push(`${pattern}: listed in "unweighed", but it has a row or is no longer a page. Take it off the list.`);
+    if (!noRow.includes(pattern)) failures.push(`${pattern}: listed in "unweighed", but it has a row measuring its scripts or is no longer a page. Take it off the list.`);
   }
   // The change that first writes the list records the gap that was already there.
   const leftOut = base.unweighed ? [...unweighed].filter((pattern) => !base.unweighed.includes(pattern)) : [];
