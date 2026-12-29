@@ -13,7 +13,7 @@ export const OFFER_FILTERS = {
 } as const;
 
 export type OfferFilter = keyof typeof OFFER_FILTERS;
-type OfferCopy = { title: string; terms: string; pintDeal?: boolean };
+type OfferCopy = { title: string; terms: string; pintDeal?: boolean; happyHour?: boolean };
 
 const FOOD = /\b(?:burgers?|pizza|roasts?|lunch|dinner|meals?|steaks?|wings|fish and chips|sandwich|breakfast|curry)\b/i;
 const DRINK = /\b(?:drinks?|pints?|lager|beer|wine|cocktails?|cider|prosecco)\b/i;
@@ -47,7 +47,7 @@ export function offerFacts({ title, terms }: OfferCopy) {
 export function matchesOfferFilter(offer: OfferCopy, filter: string): boolean {
   if (!filter) return true;
   const { title } = offer;
-  // Match the benefit in the title, never a condition such as "excludes free drinks".
+  // Match the listed benefit or its explicit flag, never conditions such as "excludes free drinks".
   switch (filter) {
     case "freeDrink":
       return /^(?:a )?free (?:pint|drink|soft drink)(?: or (?:soft drink|glass of wine))? (?:with|for) /i.test(title)
@@ -59,7 +59,7 @@ export function matchesOfferFilter(offer: OfferCopy, filter: string): boolean {
       return /^(?:cocktails?|mocktails?|drinks?|beers?|pints?|wine|prosecco|gin|coronas?|spritzes|margaritas?|rum punch|long island iced teas?)\b/i.test(drink);
     }
     case "pintDeal": return offer.pintDeal === true;
-    case "happyHour": return /\bhappy hours?\b/i.test(title);
+    case "happyHour": return offer.happyHour === true || /\bhappy hours?\b/i.test(title);
     case "members": return /\b(?:members?|loyalty|cask club)\b/i.test(title);
   }
   const facts = offerFacts(offer);

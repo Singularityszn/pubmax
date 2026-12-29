@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { dayDealsForVisit, offerDate, offerSlotKey, offerSlots, slotsForVisit } from "@/lib/operatorOffers";
+import { dayDealChosen, dayDealsForVisit, offerDate, offerSlotKey, offerSlots, slotsForVisit } from "@/lib/operatorOffers";
 import { untimedBranchOffers, untimedDealVenueIds } from "@/lib/branchSpecialOffers";
 import { matchesOfferFilter } from "@/lib/offerFacts";
 import { publishedOffers } from "@/lib/publishedOffers";
@@ -73,6 +73,9 @@ it("keeps the £2 pint days in Syston and Durham out of timed sessions", () => {
   expect(dayDealsForVisit(syston, "2027-01-07", before)).toEqual([]);
   const [wednesdayDeal] = dayDealsForVisit(durham, wednesday, before);
   expect(wednesdayDeal?.terms).toContain("10%");
+  expect(matchesOfferFilter(deal!, "happyHour")).toBe(false);
+  expect(matchesOfferFilter(wednesdayDeal!, "happyHour")).toBe(true);
+  expect(dayDealChosen(wednesdayDeal!, "2027-01-06:Selected pints for £2 until 4pm")).toBe(true);
   expect(dayDealsForVisit(durham, wednesday, cutoff)).toEqual([]);
   expect(dayDealsForVisit(durham, "2027-01-07", before)).toHaveLength(1);
   expect(dayDealsForVisit(durham, "2027-01-08", before)).toEqual([]);
