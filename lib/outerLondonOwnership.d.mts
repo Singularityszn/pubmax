@@ -19,6 +19,11 @@ export function outerLondonOwnerForPub(
   venueAliases?: Readonly<Record<string, string>>,
 ): string | null;
 
+export function outerLondonOwnerIndex(
+  curatedVenues: readonly OuterLondonCuratedVenue[],
+  venueAliases?: Readonly<Record<string, string>>,
+): (pub: OuterLondonPub) => string | null;
+
 export type LondonOsmCandidate = [osmId: string, owner: string, nearest?: string | null];
 export function londonOsmCandidates(
   venues: readonly OuterLondonCuratedVenue[],

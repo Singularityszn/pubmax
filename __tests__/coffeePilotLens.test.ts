@@ -24,22 +24,14 @@ import {
 } from "@/lib/coffeePilot";
 import { loadCoffeePilotCafes } from "@/lib/coffeePilotLoader";
 import { type LondonVenue } from "@/lib/londonVenueShards";
+import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
+import { buildCoffeePilotPack } from "@/scripts/build_coffee_pilot";
 import { COFFEE_PILOT_FILE } from "../scripts/lib/coffeePilotRows.mjs";
 
 const ROOT = resolve(__dirname, "..");
 const pilotFile = JSON.parse(readFileSync(join(ROOT, COFFEE_PILOT_FILE), "utf8")) as {
   rows: { venueId: string; venueName: string; drink: string; priceGbp: number; sourceUrl: string; observedAt: string }[];
 };
-
-/** Serves `public/` the way the browser would, so the loader reads the real packs. */
-function publicFetch(fail?: (url: string) => boolean): typeof fetch {
-  return (async (input: RequestInfo | URL) => {
-    const url = String(input);
-    if (fail?.(url)) return new Response("nope", { status: 503 });
-    const body = readFileSync(join(ROOT, "public", url.replace(/^\//, "")), "utf8");
-    return new Response(body, { status: 200, headers: { "content-type": "application/json" } });
-  }) as typeof fetch;
-}
 
 const cafe = (overrides: Partial<LondonVenue> = {}): LondonVenue => ({
   id: "venue-osm-n1",
@@ -101,8 +93,13 @@ describe("coffee pilot cafes", () => {
 });
 
 describe("loadCoffeePilotCafes", () => {
-  it("places every committed cafe with every committed price", async () => {
-    const cafes = await loadCoffeePilotCafes(publicFetch());
+  it("places every committed cafe and price with one revisioned read", async () => {
+    const requests: string[] = [];
+    const cafes = await loadCoffeePilotCafes(async (url) => {
+      requests.push(String(url));
+      return Response.json(buildCoffeePilotPack());
+    });
+    expect(requests).toEqual([`/data/coffee-pilot.json?v=${encodeURIComponent(MAP_DATA_REVISION)}`]);
     const venueIds = new Set(pilotFile.rows.map((item) => item.venueId));
     expect(cafes.map((item) => item.id).sort()).toEqual([...venueIds].sort());
     for (const item of pilotFile.rows) {

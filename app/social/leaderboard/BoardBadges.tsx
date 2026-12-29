@@ -1,3 +1,4 @@
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronDown, ChevronLeft, ChevronRight, Grid3X3, HatGlasses, LockKeyhole, PanelsTopLeft, UserRoundPlus } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 
@@ -193,9 +194,9 @@ function BadgeDialog({ badges, mates, count, initial, onClose }: Props & {
           <div><h2 id="badge-title">Badges</h2><span>{count}</span></div>
           <button type="button" aria-label={grid ? "Show one badge" : "Show all badges"}
             onClick={() => setMode(grid ? "single" : "grid")}>
-            {grid ? <PanelsTopLeft /> : <Grid3X3 />}
+            {grid ? <PanelsTopLeft size={ICON_SIZE.control} /> : <Grid3X3 size={ICON_SIZE.control} />}
           </button>
-          <button type="button" aria-label="Close badges" onClick={onClose}><ChevronDown /></button>
+          <button type="button" aria-label="Close badges" onClick={onClose}><ChevronDown size={ICON_SIZE.control} /></button>
         </header>
         <div className="badgeStage" data-grid={grid || undefined} onPointerDown={begin} onPointerUp={end}
           onPointerMove={event => {
@@ -214,19 +215,19 @@ function BadgeDialog({ badges, mates, count, initial, onClose }: Props & {
         </div>
         {!grid && <div className="badgeInfo" aria-live="polite">
           <div className="badgePager">
-            <button type="button" disabled={index === 0} aria-label="Previous badge" onClick={() => choose(index-1)}><ChevronLeft /></button>
+            <button type="button" disabled={index === 0} aria-label="Previous badge" onClick={() => choose(index-1)}><ChevronLeft size={ICON_SIZE.control} /></button>
             <h3>{item.label}</h3>
-            <button type="button" disabled={index === badges.items.length-1} aria-label="Next badge" onClick={() => choose(index+1)}><ChevronRight /></button>
+            <button type="button" disabled={index === badges.items.length-1} aria-label="Next badge" onClick={() => choose(index+1)}><ChevronRight size={ICON_SIZE.control} /></button>
           </div>
           <p>{item.earned ? item.description : quest?.label ?? goal(item.id)}</p>
           {!item.earned && <span className="badgeLocked"><LockKeyhole size={16} /> Locked</span>}
         </div>}
         {mode === "single" && item.earned && <div className="badgeActions">
           <Button type="button" variant="inverse" size="large" shape="pill" onClick={wear}>
-            <HatGlasses size={21} /> {wearing ? "Take it off" : "Wear it"}
+            <HatGlasses size={ICON_SIZE.inline} /> {wearing ? "Take it off" : "Wear it"}
           </Button>
           {mates.length > 0 && <Button type="button" variant="secondary" size="large" shape="pill" onClick={() => setMode("share")}>
-            <UserRoundPlus size={20} /> Show a mate
+            <UserRoundPlus size={ICON_SIZE.inline} /> Show a mate
           </Button>}
         </div>}
         {mode === "share" && item.earned && badges.handle && badges.owner && (

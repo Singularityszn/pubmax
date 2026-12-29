@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import {
   Footprints,
   LocateFixed,
@@ -82,7 +83,7 @@ export default function VenueGettingThere({
           rel="noopener noreferrer"
           aria-label="Open venue in Google Maps without sharing your location"
         >
-          <Navigation size={14} aria-hidden="true" />
+          <Navigation size={ICON_SIZE.inline} aria-hidden="true" />
           Open venue in Maps
         </a>
       </section>
@@ -109,7 +110,7 @@ export default function VenueGettingThere({
             rel="noopener noreferrer"
             aria-label="Open directions from your location in Google Maps"
           >
-            <Navigation size={14} aria-hidden="true" />
+            <Navigation size={ICON_SIZE.inline} aria-hidden="true" />
             Maps
           </a>
           <button

@@ -6,10 +6,24 @@ import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
+
+    // Capacitor loads explicit instances last. Without Google's generated app ID,
+    // the default plugin throws in FirebaseMessaging.getInstance() after permission.
+    @CapacitorPlugin(name = "PushNotifications")
+    public static final class UnconfiguredPush extends Plugin {
+        @Override
+        @PluginMethod
+        public void checkPermissions(PluginCall call) {
+            call.unavailable("Firebase is not configured for this build.");
+        }
+    }
 
     /**
      * THE OFFLINE PAGE CANNOT RELEASE THE SPLASH ON ANDROID, SO THE SHELL DOES.
@@ -30,6 +44,9 @@ public class MainActivity extends BridgeActivity {
      */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        if (getResources().getIdentifier("google_app_id", "string", getPackageName()) == 0) {
+            bridgeBuilder.addPluginInstance(new UnconfiguredPush());
+        }
         registerPlugin(PageSystemBars.class);
         registerPlugin(OutingStepsPlugin.class);
         registerPlugin(SignPostcardPlugin.class);

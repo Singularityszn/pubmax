@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { CalendarPlus, Star } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -192,7 +193,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
     ? cityAwareMapPath(cityIdFromVenueId(exactVenueId), new URLSearchParams({ mode: "build", plan: "1", pubs: exactVenueId })) : null;
   const score = review ? (
     <span className="socialPostScore" role="img" aria-label={`${post.author.handle ? `@${post.author.handle}` : HIDDEN_NAME_AUTHOR_LABEL} scored ${venueName ?? "this pub"} ${formatSocialReviewRating(review.rating)} out of 5`}>
-      {lane ? <Star size={15} fill="currentColor" aria-hidden="true" /> : null}{formatSocialReviewRating(review.rating)}
+      {lane ? <Star size={ICON_SIZE.meta} fill="currentColor" aria-hidden="true" /> : null}{formatSocialReviewRating(review.rating)}
     </span>
   ) : null;
   const ticket = exactVenueId && venueName ? <SocialPubTicket post={post} onMedia={hasMedia} /> : null;
@@ -215,7 +216,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
       {interactive ? (
         <div className="socialPostOnward">
           <button type="button" aria-haspopup="dialog" onClick={(event) => reactionRef.current?.openComments(event.currentTarget)}>View comments</button>
-          {planHref ? <Link<string> prefetch={false} href={planHref}><CalendarPlus size={18} aria-hidden="true" /> Plan here</Link> : null}
+          {planHref ? <Link<string> prefetch={false} href={planHref}><CalendarPlus size={ICON_SIZE.inline} aria-hidden="true" /> Plan here</Link> : null}
         </div>
       ) : null}
       {lane ? <PostWhy lane={lane} post={post} areaName={area?.name ?? null} /> : null}

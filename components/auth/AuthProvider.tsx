@@ -40,6 +40,7 @@ import { oauthOpensInSystemBrowser, openOAuthInSystemBrowser } from "@/lib/nativ
 import { activateNativeEmailLinks, readNativeEmailCallback } from "@/lib/nativeEmailLinks";
 import { completeNativeEmailLink, discardNativeEmailAttempt, nativeEmailAuthConfig, prepareNativeEmailReceipt, requestNativeEmailLink } from "@/lib/nativeEmailAuth";
 import { readNativeEmailReceipt, removeNativeEmailReceipt } from "@/lib/nativeEmailPkce";
+import { startNativePushSession } from "@/lib/nativePush";
 import { nativePlatform } from "@/lib/nativePlatform";
 import { completeNativeIOSOAuth } from "@/lib/nativeIOSOAuth";
 import {
@@ -427,10 +428,9 @@ export function AuthProvider({
   useUnconfirmedSignOut(useCallback(() => {
     if (accountActionInFlight.current === 0) updateSession(null, "SIGNED_OUT");
   }, [updateSession]));
-  useEffect(() => {
-    if (!session || !nativePlatform() || !planPushEnabled(session.user.id)) return;
-    void import("@/lib/nativePush").then(({ refreshNativePlanPushRegistration }) => refreshNativePlanPushRegistration()).catch(() => undefined);
-  }, [session]);
+  useEffect(() => session && nativePlatform()
+    ? startNativePushSession(session.user.id, planPushEnabled(session.user.id))
+    : undefined, [session]);
   // React Strict Mode replays effects in development. Reuse one completion so
   // the callback tokens are never applied twice by the replayed mount effect.
   const callbackSessionInFlight = useRef<

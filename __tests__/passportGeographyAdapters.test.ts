@@ -160,6 +160,12 @@ for (const [name, store] of [["memory", memoryPintDropStore], ["Supabase", supab
       expect(await store.listVisibleAuthorVenueIds(author, { handle: "local_follower", followingHandles: new Set([author]) }))
         .toEqual(["venue-eltcmh"]);
       expect(await store.listVisibleAuthorVenueIds(author, undefined, "manchester")).toEqual(["venue-mcr-local"]);
+      seed(7, { venueId: "venue-mcr-private", visibility: "anonymous" });
+      const cities = ["manchester", "london"] as const;
+      expect(await store.listVisibleAuthorVenueIdsInCities(author, mutual, cities))
+        .toEqual(["venue-mcr-local", "venue-eltcmh", "venue-wrpmzq"]);
+      expect(await store.listOwnVenueIdsInCities(author, cities))
+        .toEqual(["venue-mcr-local", "venue-mcr-private", "venue-anonymous", "venue-eltcmh", "venue-retired", "venue-wrpmzq"]);
     });
 
     it("counts badge visits over the whole history, once per pub per London day on every page", async () => {
@@ -196,4 +202,6 @@ it("propagates a later Supabase page failure instead of returning partial geogra
   for (let i = 0; i < 501; i++) seed(i);
   database.failLaterPage = true;
   await expect(supabasePintDropStore.listVisibleAuthorVenueIds(author)).rejects.toThrow("Disposable second-page failure");
+  await expect(supabasePintDropStore.listOwnVenueIdsInCities(author, ["london", "cambridge"]))
+    .rejects.toThrow("Disposable second-page failure");
 });

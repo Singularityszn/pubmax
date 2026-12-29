@@ -36,6 +36,18 @@ function extensionKey<T>(extension: Extension<T>): string {
   return extension.key;
 }
 
+// Keep every tie for the last place. Only these contenders need the full
+// ordering by score, distance and venue ids.
+function contenders<T>(extensions: Extension<T>[], width: number): Extension<T>[] {
+  if (extensions.length <= width) return extensions;
+  const firstScore = extensions[0]!.score;
+  if (extensions.every((entry) => entry.score === firstScore)) return extensions;
+  const scores = Float64Array.from(extensions, (entry) => entry.score).sort();
+  const cutoff = scores[scores.length - width]!;
+  if (scores[0] === cutoff || Number.isNaN(scores.at(-1))) return extensions;
+  return extensions.filter((entry) => entry.score >= cutoff);
+}
+
 /**
  * Grow routes from one-stop seeds, one pub at a time, keeping the best
  * `width` prefixes by score, then walk, then venue ids. Each prefix carries
@@ -48,7 +60,12 @@ export function beamRoutePrefixes<T>(
   additions: readonly GroundedPlanRouteCandidate<T>[],
   rules: PlanRouteBeamRules<T>,
 ): GroundedPlanRouteCandidate<T>[][] {
-  const budget = rules.budgetLimitPence;
+  // The cheapest-route search uses a ceiling high enough to admit every
+  // priced route. Skip spend checks only if even the dearest pint fits at every stop.
+  const limit = rules.budgetLimitPence;
+  const budget = limit !== null && [...seeds, ...additions].every(({ price }) =>
+    priceEvidenceUsableForCeiling(price) && price.pence! * rules.target <= limit)
+    ? null : limit;
   const cheapest = budget === null ? [] : [...additions]
     .sort((left, right) => left.price.pence! - right.price.pence!);
   let beam: Prefix<T>[] = seeds.flatMap((seed) => budget !== null && !priceEvidenceUsableForCeiling(seed.price) ? [] : [{
@@ -90,10 +107,10 @@ export function beamRoutePrefixes<T>(
         next.push({ parent, candidate, score: parent.score + candidate.score, distance, pence });
       }
     }
-    next.sort((left, right) => right.score - left.score
+    const ranked = contenders(next, rules.width).sort((left, right) => right.score - left.score
       || left.distance - right.distance
       || extensionKey(left).localeCompare(extensionKey(right), "en-GB"));
-    beam = next.slice(0, rules.width).map(({ parent, candidate, score, distance, pence, key }) => ({
+    beam = ranked.slice(0, rules.width).map(({ parent, candidate, score, distance, pence, key }) => ({
       route: [...parent.route, candidate],
       score,
       distance,

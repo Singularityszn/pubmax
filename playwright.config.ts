@@ -523,7 +523,7 @@ export default defineConfig({
       {
         cwd: PUBLIC_EVIDENCE_PHASE ? PUBLIC_EVIDENCE_ROOT : undefined,
         command: DISPOSABLE_DEV_SERVER
-          ? `npm run prepare:maplibre-worker && npm run build:places-enrichment && npm run build:offer-packs && next dev --port ${PORT} --hostname localhost`
+          ? `npm run prepare:maplibre-worker && npm run build:places-enrichment && npm run build:offer-packs && npm run build:coffee-pilot && next dev --port ${PORT} --hostname localhost`
           : buildThenStart(`${startServer(PORT)}${DISPOSABLE_PLAN_DB ? " --hostname 127.0.0.1" : ""}`),
         // Trusted Plan claims never touch the keyless escape hatch: give each run a
         // fresh process-only signing key via env so it stays out of the command argv.

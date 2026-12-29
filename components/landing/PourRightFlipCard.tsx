@@ -3,6 +3,7 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import Link from "next/link";
 import { buildPourBoroughMapHref } from "@/lib/landingPourLinks";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { RotateCw } from "lucide-react";
 
 import {
@@ -225,7 +226,7 @@ export default function PourRightFlipCard({
           aria-label={flipped ? "Show boroughs" : "Compare drinks"}
           onClick={() => setFlipped((current) => !current)}
         >
-          <RotateCw size={14} aria-hidden="true" />
+          <RotateCw size={ICON_SIZE.control} aria-hidden="true" />
         </button>
       </div>
 
