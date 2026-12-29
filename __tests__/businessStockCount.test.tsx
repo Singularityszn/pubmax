@@ -401,6 +401,21 @@ it("does not offer to send a retry already sent on another phone", async () => {
   expect(order.textContent).not.toContain("Mark as sent");
 });
 
+it("holds an order received on another phone until a fresh count answers the retry", async () => {
+  await press("Save this order");
+  await answer(sent("POST", "/api/business/orders")[0]!, null);
+  await press("Try again");
+  const order = { ...DRAFT, status: "received", revision: 3, closedAt: ORDER.sentAt,
+    lines: [{ ...DRAFT.lines[0]!, received: 2 }] };
+  await answer(sent("POST", "/api/business/orders")[1]!, json(201, { id: order.id, order }));
+  expect(drafts()).toEqual([]);
+  await answer(sent("GET").at(-1)!, null);
+  expect(drafts()).toEqual([]);
+  await show();
+  await answer(sent("GET").at(-1)!, list(LINE, { ...STOUT, countTenths: 20, onHandTenths: 20, lastMove: 6 }));
+  expect(drafts()).toEqual([["1Stout, 11 gal keg"]]);
+});
+
 it("leaves a draft unsent when Copy fails", async () => {
   await press("Save this order");
   await answer(sent("POST", "/api/business/orders")[0]!, json(201, { id: DRAFT.id, order: DRAFT }));

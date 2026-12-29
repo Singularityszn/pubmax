@@ -75,7 +75,7 @@ function StockSection({ venueId, pubName, ask, setup, active = true }: StockProp
   const orders = (hold: string | null) => <StockOrders active={active} venueId={venueId} lines={lines} stockBegan={began} pubName={pubName} loop={loop} hold={hold} />;
   return (
     <div className="businessStock" ref={area}>
-      {setup && <StockSetup lines={lines} orders={loop.orders} pending={reloading || own.stale || counts.some((count) => count.draft !== null)} {...setup} />}
+      {setup && <StockSetup lines={lines} orders={loop.orders} pending={reloading || own.stale || loop.receipts.length > 0 || counts.some((count) => count.draft !== null)} {...setup} />}
       {reloading ? <p role="status" className="businessStockRead">Updating stock…</p> : own.stale ? (
         <div className="businessRetry businessStockRead" role="status">
           <p>We could not load your stock just now.</p>

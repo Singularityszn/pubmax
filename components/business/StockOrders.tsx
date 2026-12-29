@@ -4,10 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 
 import SaveTrouble from "@/components/business/SaveTrouble";
 import StockStepper from "@/components/business/StockStepper";
-import { moment } from "@/components/business/moment";
 import {
   arrivalsWaiting, attemptKey, isHeld, movedOrder, onStockList, orderEntries, orderStateWords, withOrder,
-  type Arrival, type OrderEntry,
+  type OrderEntry,
 } from "@/components/business/stockLoop";
 import type { StockLoop } from "@/components/business/useStockLoop";
 import { lazyPanel } from "@/components/map/lazyPanel";
@@ -44,8 +43,7 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
   const [asking, setAsking] = useState<string | null>(null);
   const [copy, setCopy] = useState<{ id: string; ok: boolean } | null>(null);
   const focusNext = useRef<string | null>(null);
-  const [arrivals, setArrivals] = useState<readonly Arrival[]>([]);
-  const waiting = arrivalsWaiting([...arrivals, ...loop.receipts], stockBegan);
+  const waiting = arrivalsWaiting(loop.receipts, stockBegan);
   const ready = loop.orders?.ready === true;
   const { entries, earlier } = orderEntries(lines, ready ? loop.orders!.orders : [], pubName, stay, waiting);
   const uncounted = lines.filter((line) => line.countTenths === null).length;
@@ -73,6 +71,7 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
       const saved = answer as { id?: string; order?: SupplierOrder } | null;
       const order = saved?.order;
       if (!order || order.id !== saved?.id) return;
+      if (order.status === "received") loop.noteArrival(order.lines.filter((line) => line.received).map((line) => line.lineKey));
       if (!isOpenOrder(order.status)) kept(order.id);
       focusNext.current = articleId(order.id);
       loop.changeOrders((held) => withOrder(held, order));
@@ -91,7 +90,7 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
     // nothing itself: the read after the save brings what each line holds. Until it lands, no draft asks for these lines.
     return saves.start(order.id, { path: ORDERS, method: "PATCH", body }, () => {
       const keys = Object.entries(received).filter(([, packs]) => packs > 0).map(([lineKey]) => lineKey);
-      setArrivals((held) => [...held.filter((arrival) => arrival.at > stockBegan), { keys, at: moment() }]);
+      loop.noteArrival(keys);
       loop.changeOrders((held) => withOrder(held, movedOrder(order, "received", now(), received)));
       kept(order.id);
       setReceiving(null);
