@@ -16,7 +16,7 @@ let session: RlsSession | null = null;
 let GET: typeof import("@/app/api/pint-drops/route").GET;
 
 // Who sees a drop, signed in. One pub and one borough for each drop.
-const PEOPLE = ["mx_author", "mx_gone", "mx_stranger", "mx_follower", "mx_mutual", "mx_blocked"] as const;
+const PEOPLE = ["mx_author", "mx_gone", "mx_stranger", "mx_follower", "mx_mutual", "mx_blocked", "mx_muted"] as const;
 type Person = (typeof PEOPLE)[number];
 const MATRIX_DROPS = {
   public: { author: "mx_author", venue: "venue-lukeav", borough: "Westminster", status: "visible", visibility: "public" },
@@ -28,7 +28,8 @@ const MATRIX_DROPS = {
 } as const;
 type MatrixDrop = keyof typeof MATRIX_DROPS;
 const MATRIX_KEYS = Object.keys(MATRIX_DROPS) as MatrixDrop[];
-const follows = { reads: 0, fail: false };
+// "out" is the list of people the viewer follows. "in" is the list of people who follow the viewer.
+const follows: { reads: number; fail: "" | "all" | "out" | "in" } = { reads: 0, fail: "" };
 
 function matrixId(group: number, row: number): string {
   return `c1980000-0000-4000-${8003 + group}-${String(row + 1).padStart(12, "0")}`;
@@ -90,8 +91,11 @@ beforeAll(async () => {
       }
       if (pathname.endsWith("/follows")) {
         follows.reads += 1;
+        const list = new URL(requested).searchParams.has("follower_id") ? "out" : "in";
         // The client retries a 503 for seconds. A 500 fails at once.
-        if (follows.fail) return Promise.resolve(Response.json({ message: "follows are down" }, { status: 500 }));
+        if (follows.fail === "all" || follows.fail === list) {
+          return Promise.resolve(Response.json({ message: "follows are down" }, { status: 500 }));
+        }
       }
       const local = requested.replace(`${restBaseUrl}/rest/v1`, restBaseUrl);
       return nativeFetch(input instanceof Request ? new Request(local, input) : local, init);
@@ -132,14 +136,20 @@ beforeAll(async () => {
         values ('${matrixDropId(key)}','${drop.author}','${drop.venue}','',null,'Matrix observation','','anecdote',
           '${drop.status}','${drop.visibility}','2026-02-0${index + 1}T12:00:00Z',${key === "retired" ? "'2026-03-01T12:00:00Z'" : "null"});`;
     }).join("\n"));
-    // The follower follows one way. The mutual and the blocked person follow both ways, and both authors block the blocked person.
-    const edges = (["mx_author", "mx_gone"] as const).flatMap((author) => [
+    // The follower follows one way. The mutual, blocked and muted people follow both ways.
+    // Both authors block the blocked person. Both authors and the muted person mute each other.
+    const authors = ["mx_author", "mx_gone"] as const;
+    const edges = authors.flatMap((author) => [
       ["mx_follower", author], ["mx_mutual", author], [author, "mx_mutual"], ["mx_blocked", author], [author, "mx_blocked"],
+      ["mx_muted", author], [author, "mx_muted"],
     ] as const);
     sql(`insert into public.follows(follower_id,followee_id) values
       ${edges.map(([from, to]) => `('${profileOf(from)}','${profileOf(to)}')`).join(",")};
       insert into public.social_blocks(blocker_profile_id,blocked_profile_id)
       values ('${profileOf("mx_author")}','${profileOf("mx_blocked")}'), ('${profileOf("mx_gone")}','${profileOf("mx_blocked")}');
+      insert into public.social_mutes(muter_profile_id,muted_profile_id) values
+      ${authors.flatMap((author) => [[author, "mx_muted"], ["mx_muted", author]] as const)
+        .map(([from, to]) => `('${profileOf(from)}','${profileOf(to)}')`).join(",")};
       insert into public.private_social_accounts(clerk_user_id,supabase_user_id,profile_id,ownership_state)
       values ('matrix-gone','${userOf("mx_gone")}','${profileOf("mx_gone")}','suspended');`);
   } catch (error) {
@@ -183,7 +193,8 @@ describe.skipIf(skipReason !== null)("durable public Pint Drop author privacy", 
 });
 
 describe.skipIf(skipReason !== null)("durable Pint Drop visibility for each viewer", () => {
-  // A hidden drop and a withdrawn account's drops reach nobody here. This read has never read blocks.
+  // A hidden drop and a withdrawn account's drops reach nobody here.
+  // This read has never read blocks or mutes. Those two rows record what it does today, not the wanted rule.
   const EVERYONE: MatrixDrop[] = ["public", "retired"];
   const FRIENDS: MatrixDrop[] = ["public", "friends", "retired"];
   const VIEWERS: [string, Person | null, MatrixDrop[]][] = [
@@ -191,7 +202,8 @@ describe.skipIf(skipReason !== null)("durable Pint Drop visibility for each view
     ["a stranger", "mx_stranger", EVERYONE],
     ["a one-way follower", "mx_follower", EVERYONE],
     ["a mutual follower", "mx_mutual", FRIENDS],
-    ["a blocked mutual follower", "mx_blocked", FRIENDS],
+    ["a blocked mutual follower (today's behaviour, not the wanted rule)", "mx_blocked", FRIENDS],
+    ["a muted mutual follower (today's behaviour, not the wanted rule)", "mx_muted", FRIENDS],
     ["the author", "mx_author", FRIENDS],
   ];
 
@@ -217,14 +229,15 @@ describe.skipIf(skipReason !== null)("durable Pint Drop visibility for each view
     expect(follows.reads).toBeGreaterThan(0);
   });
 
-  it("hides a friends drop from a mutual follower when the follow lists cannot be read", async () => {
-    follows.fail = true;
+  // The lists are read together as one mutual list. One of them failing alone fails that read.
+  it.each(["all", "out", "in"] as const)("hides a friends drop from a mutual follower when the follow read fails (%s)", async (fail) => {
+    follows.fail = fail;
     try {
       expect((await seenBy("mx_mutual", "city=london")).drops).toEqual(EVERYONE);
       expect(await seenBy("mx_mutual", "city=london&author=mx_author")).toEqual({ drops: ["public"], areas: ["Westminster"] });
       expect((await seenBy("mx_author", `venueId=${MATRIX_DROPS.friends.venue}`)).drops).toEqual(["friends"]);
     } finally {
-      follows.fail = false;
+      follows.fail = "";
     }
   });
 });

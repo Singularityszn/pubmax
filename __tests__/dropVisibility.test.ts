@@ -155,6 +155,32 @@ describe("visibility gate — canViewOnPublicSurface", () => {
     expect(canViewOnPublicSurface(d, anonViewer)).toBe(false);
   });
 
+  // The list read skips the follow lists when the rule shows every candidate without them.
+  // That is only right while a list can add a drop and can never take one away.
+  it("a follow list can show a drop and can never hide one", () => {
+    const handles = ["author_ale", "mate_bob", "rando"];
+    const lists = [undefined, new Set<string>(), new Set(["author_ale"]), new Set(["mate_bob", "rando"]), new Set(handles)];
+    const drops = (["public", "anonymous", "friends", "legacy", undefined] as const).flatMap((visibility) =>
+      handles.map((handle) => makeDrop({ visibility, handle })),
+    );
+    const hidden: string[] = [];
+    let shownWithoutLists = 0;
+    for (const drop of drops) {
+      for (const handle of [undefined, null, "", ...handles]) {
+        if (!canViewOnPublicSurface(drop, { handle })) continue;
+        shownWithoutLists += 1;
+        for (const mutualHandles of lists) {
+          for (const followingHandles of lists) {
+            if (canViewOnPublicSurface(drop, { handle, mutualHandles, followingHandles })) continue;
+            hidden.push(`${drop.visibility} drop of ${drop.handle} from ${handle}: ${[...(mutualHandles ?? [])]} / ${[...(followingHandles ?? [])]}`);
+          }
+        }
+      }
+    }
+    expect(shownWithoutLists).toBeGreaterThan(30);
+    expect(hidden).toEqual([]);
+  });
+
   it("isAuthor matches on normalised handles, never on a blank viewer", () => {
     expect(isAuthor({ handle: "author_ale" }, { handle: "@Author_Ale" })).toBe(true);
     expect(isAuthor({ handle: "author_ale" }, { handle: "" })).toBe(false);
@@ -192,6 +218,36 @@ describe("store.listVisible — server-side visibility filtering", () => {
     const ids = dtos.map((d) => d.id);
     expect(ids).toEqual(expect.arrayContaining(["pub", "anon", "fr"]));
     expect(ids).not.toContain("leg");
+  });
+
+  it("a viewer who has not read the follow lists reads them once, and only for a friends drop of another person", async () => {
+    const lazy = (handle: string, lists: ViewerContext) => ({ handle, followLists: vi.fn(async () => lists) });
+    addPintDrop(makeDrop({ id: "pub", visibility: "public" }));
+    addPintDrop(makeDrop({ id: "anon", visibility: "anonymous" }));
+    addPintDrop(makeDrop({ id: "leg", visibility: "legacy" }));
+    const noNeed = lazy("mate_bob", mutual);
+    expect((await memoryPintDropStore.listVisible("the-crown", noNeed)).map((d) => d.id)).toEqual(expect.arrayContaining(["pub", "anon"]));
+    expect(noNeed.followLists).not.toHaveBeenCalled();
+
+    addPintDrop(makeDrop({ id: "fr", visibility: "friends" }));
+    const own = lazy("author_ale", author);
+    expect((await memoryPintDropStore.listVisible("the-crown", own)).map((d) => d.id)).toContain("fr");
+    expect(own.followLists).not.toHaveBeenCalled();
+
+    const friend = lazy("mate_bob", mutual);
+    expect((await memoryPintDropStore.listVisible("the-crown", friend)).map((d) => d.id)).toContain("fr");
+    expect((await memoryPintDropStore.listVisibleAuthorHistory("author_ale", friend)).venueIds).toEqual(["the-crown"]);
+    expect(friend.followLists).toHaveBeenCalledTimes(2);
+
+    // A one-way follower, and a mutual follower whose follow read failed, get the handle-only answer.
+    for (const lists of [oneWayFollower, { handle: "mate_bob" }]) {
+      const viewer = lazy("mate_bob", lists);
+      const ids = (await memoryPintDropStore.listVisible("the-crown", viewer)).map((d) => d.id);
+      expect(ids).toEqual(expect.arrayContaining(["pub", "anon"]));
+      expect(ids).not.toContain("fr");
+      expect(ids).not.toContain("leg");
+      expect(viewer.followLists).toHaveBeenCalledTimes(1);
+    }
   });
 
   it("the author sees own public/anonymous/friends, but NOT legacy on the public surface", async () => {

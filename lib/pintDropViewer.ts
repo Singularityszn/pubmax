@@ -79,6 +79,8 @@ export async function resolveViewerContextFromRequest(
 /**
  * The friends rule reads mutuals only. A failed read leaves the viewer with
  * none, so a friends drop stays hidden, as it does after a failed eager read.
+ * The eager read also hides it when its separate following read fails alone.
+ * This one has no such read, so a mutual follower still sees the drop then.
  */
 async function withMutuals(handle: string): Promise<ViewerContext> {
   try {
