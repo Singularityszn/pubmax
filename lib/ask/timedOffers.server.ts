@@ -3,10 +3,17 @@ import { clockTime } from "./clockTime";
 import { offerDays, offerTimeLabel, slotsForVisit } from "@/lib/operatorOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
 import { askedDays, whenPhrase, type WhatsOnQuery } from "@/lib/concierge/whatsOn";
+import { isBeforeNightServiceEnd } from "@/lib/nightServiceDay";
+import { NIGHT_SERVICE_END_HOUR } from "@/lib/nightServiceHours";
 import type { AskToolContext, AskToolResult } from "./toolContract";
 
 export function offerWindow(asked: WhatsOnQuery | null, time: string | null, now: number) {
   const days = offerDays(now);
+  // The small hours of tonight fall on the next calendar date.
+  if (time && Number(time.slice(0, 2)) < NIGHT_SERVICE_END_HOUR && !isBeforeNightServiceEnd(new Date(now))
+    && (!asked?.window || asked.window === "tonight")) {
+    return { dates: days.slice(1, 2), scope: "tonight" };
+  }
   if (!asked?.window) {
     return time ? { dates: days.slice(0, 1), scope: "today" }
       : { dates: days, scope: "over the next seven days" };
