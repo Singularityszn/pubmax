@@ -8,7 +8,7 @@ import { advanceUrlSync } from "./helpers/crawlUrlSync";
 import { openMobileFilterRefinements, openMobileMapLayers } from "./helpers/mobileMapShell";
 
 test.beforeEach(async ({ page }) => {
-  await installDeterministicMapBasemap(page);
+  await installDeterministicMapBasemap(page, { singleRasterTile: true });
 });
 
 async function dismissMapOnboarding(page: Page) {
@@ -74,7 +74,7 @@ for (const drink of ["beer", "wine", "gin"] as const) {
     const landed = page.waitForURL(new URL(href!, page.url()).href);
     await shared.click();
     await landed;
-    await page.reload();
+    await page.reload({ waitUntil: "domcontentloaded" });
     expect(new URL(page.url()).searchParams.get("drink")).toBe(drink);
     await expect(async () => {
       if (await toggle.getAttribute("aria-pressed") !== "true") await toggle.click();

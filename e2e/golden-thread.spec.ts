@@ -1,17 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/ownClientIp";
 import { watchPageErrors } from "./helpers/pageErrors";
 
-// Golden Thread E2E (GH #34). A READ-ONLY check that the per-venue price-story
-// block renders on the venue surface when a pub is selected via the non-canvas
-// URL path (/map?sel=<venueId>) — NO WebGL interaction, NO map clicks, and no
-// mutation (it never POSTs a drop). Style mirrors e2e/social-loop.spec.ts:
-// watchPageErrors, status-200, a stable selector, and every content assertion
-// guarded so the suite is green on BOTH a populated venue and an empty-data
-// venue (the honest empty state is a valid render, never a failure).
-
-// A known seed venue id (lib/pintDropSeeds.ts). Seeds merge into every read
-// path, so this pub carries dataset baseline prices + seeded drops on both the
-// in-memory and Supabase backends — the venue detail sheet has content to show.
+// The Prospect of Whitby has a listed price and a seeded Pint Drop in the browser suite.
 const SEED_VENUE_ID = "venue-16pnwmm";
 
 test("venue price-story block renders when a pub is selected via ?sel (§34)", async ({ page }) => {
@@ -27,9 +17,6 @@ test("venue price-story block renders when a pub is selected via ?sel (§34)", a
   const response = await page.goto(`/map?sel=${SEED_VENUE_ID}`);
   expect(response?.status()).toBe(200);
 
-  // The venue detail sheet opens once the dataset fetch resolves (independent of
-  // WebGL). Wait web-first for EITHER the inspector or the map's own loaded
-  // state, so we never branch on a mid-load snapshot.
   const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
   await expect(venueSheet).toBeVisible();
   const inspector = venueSheet.locator(".venueInspector");
@@ -37,24 +24,11 @@ test("venue price-story block renders when a pub is selected via ?sel (§34)", a
 
   await expect(inspector).toBeVisible();
 
-  // The selected seed must resolve into the one coordinated venue sheet. The
-  // Golden Thread block then renders its resolved story or honest empty state.
   await venueSheet.getByRole("tab", { name: "Prices", exact: true }).click();
   await expect(venueSheet.locator(".mobileSharedSheet")).toHaveClass(/sheet-half/);
   await expect(priceStory).toHaveCount(1);
 
-  // The section is always titled, populated or empty.
   await expect(priceStory.getByText("Price history", { exact: true })).toBeVisible();
-
-  // If a baseline/community price resolved, the footnote provenance legend is
-  // shown; if the venue is truly empty, the honest empty note is shown. One of
-  // the two always holds — assert their union so both states pass.
-  const footnote = priceStory.locator(".vpsFootnote");
-  const emptyNote = priceStory.locator("p.muted");
-  await expect
-    .poll(async () => (await footnote.count()) + (await emptyNote.count()))
-    .toBeGreaterThan(0);
-
-  // No uncaught page errors on the read-only journey.
+  await expect(priceStory.locator(".vpsPricePair")).toContainText(/£\d+\.\d{2}/);
   expect(errors).toEqual([]);
 });
