@@ -42,6 +42,15 @@ export type WetherspoonsPub = {
     opening_time?: string;
     closing_time?: string;
   }>;
+  holidayOpeningTimes?: Array<{
+    holiday_type: string;
+    holiday_details: Array<{
+      day: string;
+      date: string;
+      opening_time: string | null;
+      closing_time: string | null;
+    }> | null;
+  }> | null;
   facilities: string[];
   regions: string[];
   statuses: string[];

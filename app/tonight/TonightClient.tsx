@@ -24,7 +24,6 @@ import { mergeTonightListingRows, type TonightOutAnswer } from "@/lib/tonightOut
 import { londonServiceDayBounds } from "@/lib/whatsOn";
 import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
 import type { ZonePintIndex } from "@/lib/zones";
-import { useIdleTabWarm } from "@/components/nav/useIdleTabWarm";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { vibesDay } from "@/lib/vibes";
@@ -424,7 +423,6 @@ export default function TonightClient({ opening, city, to, place, initialListing
   const publicListings = usePublicTonightListings();
   const { whatsOn, out } = publicListings;
   useEffect(() => { trackEvent("tonight_screen_view"); }, []);
-  useIdleTabWarm(true, warmOffers);
 
   const mates = useMemo(() => new Set(social?.userId === userId ? social?.mates : []), [social, userId]);
   const held = sameNightSeed(initialListings, baseNow);

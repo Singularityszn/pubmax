@@ -15,6 +15,14 @@ export type LastRideProviderId =
   | "spt-subway"
   | "merseyrail";
 
+/** The operator a person checks when we hold no time for the night. */
+export const LAST_RIDE_OPERATOR: Record<LastRideProviderId, string> = {
+  tfl: "TfL",
+  metrolink: "Metrolink",
+  "spt-subway": "SPT",
+  merseyrail: "Merseyrail",
+};
+
 /** Same payload as LastTrainResult, plus optional provider provenance for UI. */
 export type LastRideResult = LastTrainResult & {
   provider?: LastRideProviderId;

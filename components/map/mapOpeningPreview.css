@@ -380,3 +380,28 @@ html:is([data-map-preview="on"], [data-map-preview="last"]) .mapLoading {
   align-content: end;
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
 }
+
+/* With no street picture the prices stand on the loading paper, and one of
+   them can land on the status line at the foot. The early layer's own note
+   takes the line's place there, as a chip over the prices. The slow line
+   keeps its place: it says more than the note does. */
+@supports selector(:popover-open) {
+  html[data-map-preview="on"]:not([data-map-ground]):has(.mapEarly) :is(.mapSkeletonCopy, .mapLoadingCopy:not(:has(.mapLoadingSlow))) {
+    opacity: 0;
+  }
+
+  html[data-map-preview="on"]:not([data-map-ground]):not(:has(.mapLoadingSlow)) .mapEarlyNote {
+    display: block;
+    z-index: 1;
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 121px);
+    left: 50%;
+    translate: -50%;
+    white-space: nowrap;
+    box-shadow: 0 0 0 1px var(--line-soft);
+  }
+
+  html[data-map-preview="on"]:not([data-map-ground]):has(.mapLoadingSlow) .mapEarlyNote {
+    display: none;
+  }
+}

@@ -4,16 +4,17 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 
-export default function StoryDialog({ label, className, onClose, returnFocus, children }: {
+export default function StoryDialog({ label, className, onClose, returnFocus, captureEscape = false, children }: {
   label: string;
   className: string;
   onClose: () => void;
+  captureEscape?: boolean;
   returnFocus?: () => HTMLElement | null;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   // Android Back arrives as Escape on the window, which a native dialog never hears.
-  useDismissOnEscape(true, onClose, ref);
+  useDismissOnEscape(true, onClose, ref, captureEscape);
 
   useEffect(() => {
     const dialog = ref.current;

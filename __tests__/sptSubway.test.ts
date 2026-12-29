@@ -28,6 +28,21 @@ describe("typical last subway + decision", () => {
     expect(result.decision?.live).toBe(true);
   });
 
+  it("withholds every clock on a holiday, including the Scottish substitute for 2 January", () => {
+    for (const day of ["2027-12-25", "2027-01-04"]) {
+      const now = new Date(`${day}T20:00:00Z`);
+      const result = sptSubway.computeLastRide({ lat: 55.8609, lng: -4.2514, now });
+      expect(result.trains).toEqual([]);
+      expect(result.departures).toEqual([]);
+      expect(result.provenance).toBeUndefined();
+      expect(result.decision).toMatchObject({
+        decision: "train_risk",
+        leaveByIso: null,
+        disruptionSummary: expect.stringContaining("SPT"),
+      });
+    }
+  });
+
   it("returns train_risk when the typical last subway has already gone", () => {
     // Wednesday 23:10 Europe/London — past Mon–Thu typical last (23:00).
     const now = new Date("2026-07-08T22:10:00.000Z");

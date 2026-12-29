@@ -57,6 +57,7 @@ data/generated/reviewed_listings.json
 data/generated/uk_price_index.bin
 data/generated/uk_base_shard_hints.bin
 data/generated/london_map_opening.json
+data/generated/city_map_openings.json
 data/generated/social_feed_prices.json
 data/generated/street_rounds.json
 data/generated/listed_alcohol_free.json

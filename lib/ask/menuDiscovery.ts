@@ -26,10 +26,15 @@ export function menuSearch(query: string) {
     const word = (format[1] ?? format[2]!).toLowerCase();
     return { kind: "alcoholFree", format: word.startsWith("can") ? "can" : word.startsWith("bott") ? "bottle" : "draught" } as const;
   }
-  const meal = query.match(MEAL)?.[1]?.toLowerCase();
+  let meal = query.match(MEAL)?.[1]?.toLowerCase();
   const drink = query.match(DRINK)?.[1]?.toLowerCase();
   const filters: OfferFilter[] = [];
-  if (meal && drink) filters.push("meal");
+  if (/\bfree (?:soft drinks?|drinks?|pints?)\b/i.test(query) && !/\b(?:alcohol|gluten|sugar|dairy)[ -]free\b/i.test(query)) {
+    filters.push("freeDrink");
+    if (!meal && /\bpies?\b/i.test(query)) meal = "pie";
+  } else if (drink && /\b(?:two[ -]for[ -]one|2[ -]for[ -]1)\b/i.test(query)) {
+    filters.push("twoForOne");
+  } else if (meal && drink) filters.push("meal");
   if (/\b(?:walk-ins?|walk ins|walk in (?:pubs?|bars?|without)|can (?:i|we) (?:just )?walk in|without (?:a )?booking|no booking)\b/i.test(query)) filters.push("walkIn");
   if (/\bdeposits?\b/i.test(query)) filters.push(/\b(?:(?:no|without (?:a )?)\s*deposits?|deposit-free)\b/i.test(query) ? "noDeposit" : "deposit");
   if (/\bmin(?:imum)? (?:bar )?spend\b/i.test(query)) {

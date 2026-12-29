@@ -190,6 +190,12 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     await expect(fallback(page)).toBeVisible({ timeout: 45_000 });
     const blockedRequests = engine.requests();
 
+    await page.getByRole("button", { name: "Deals", exact: true }).click();
+    const deals = page.getByRole("dialog", { name: "Drink deals" });
+    await expect(deals.getByRole("button", { name: "Retry map" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(deals).toBeHidden();
+
     blocking = false;
 
     // React caches a rejected lazy for ever, so a retry that reused it would
