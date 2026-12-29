@@ -376,6 +376,9 @@ it.each([
   "Two Guinness 0% and two lemonades in Camden",
   "Four people, two rounds of Peroni 0.0 each in Camden under £100",
   "Burger and a pint of Guinness in London on Tuesday at 7pm",
+  "Two-for-one drinks on Guinness in London tomorrow",
+  "Free drinks on Peroni in London tomorrow",
+  "Two-for-one alcohol-free drinks in London tomorrow",
   "Lunch and a pint in Nottingham",
 ])("never substitutes a different drink or a smaller serving for %s", async (query) => {
   const result = await answerMenuSearch({ cityId: "london", query, now: Date.parse("2026-12-28T11:00Z") }, menuSearch(query)!);

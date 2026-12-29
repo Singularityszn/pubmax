@@ -108,9 +108,9 @@ async function offerSearch(ctx: AskToolContext, request: Extract<MenuSearch, { k
   if (request.kind === "offer" && request.filters.includes("freeDrink") && /\b(?:no (?:purchase|spend|strings)|without|unconditional|completely free|totally free)\b/i.test(query)) {
     return answer("whats_on", "I couldn’t confirm a free drink without conditions.");
   }
-  if (search.meal && (namesZeroBeer(query) || venueRequirementsInText(query).some(
+  if (namesZeroBeer(query) || venueRequirementsInText(query).some(
     item => item.kind === "drink" && item.match.by === "brand",
-  ))) return answer("whats_on", "I couldn’t confirm that specific drink with the meal.");
+  )) return answer("whats_on", "I couldn’t confirm that specific drink in a published offer.");
   const time = clockTime(query, now);
   const { dates, scope } = offerWindow(detectWhatsOnIntent("deals " + query), time, now);
   if (/\b(?:late|midnight|noon|midday|after|before|until|till)\b/i.test(query) ||
