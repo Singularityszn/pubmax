@@ -136,7 +136,22 @@ it("keeps a Lisburn pair out of ordinary drink prices and single-pint filters", 
   expect(matchesOfferFilter(pair!, "happyHour")).toBe(true);
   expect(matchesOfferFilter(pair!, "pintDeal")).toBe(false);
   expect(matchesOfferFilter(pair!, "twoForOne")).toBe(false);
-  const { drinkMenu = [] } = await readHarvestOverlayPrices(lark.venueId, []);
+  const { drinkMenu = [], listedPrice } = await readHarvestOverlayPrices(lark.venueId, []);
   expect(drinkMenu.some((drink) => drink.category === "beer")).toBe(true);
-  expect(drinkMenu.some((drink) => drink.name === "Two Coors" && drink.priceGbp === 9)).toBe(false);
+  expect(drinkMenu.some((drink) => /Coors/i.test(drink.name) && [4.5, 9].includes(drink.priceGbp))).toBe(false);
+  expect(listedPrice).toMatchObject({ priceGbp: 5, drinkLabel: "Lager" });
+});
+
+it.each([
+  "venue-uk-w104281176", "venue-uk-w135185640", "venue-uk-n749415399", "venue-uk-w519614939",
+])("finds the £4 happy hour at %s without guessing its closing time", (id) => {
+  const pub = venue(id);
+  for (const date of ["2027-01-08", "2027-01-09"]) {
+    const cards = dayDealsForVisit(pub, date, january).filter((card) => matchesOfferFilter(card, "happyHour"));
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.title).toContain("Selected drinks for £4");
+    expect(cards[0]?.terms).toContain("from 4pm until closing");
+    expect(slotsForVisit(pub, date, "17:00", january)).toEqual([]);
+  }
+  expect(dayDealsForVisit(pub, "2027-01-10", january)).toEqual([]);
 });
