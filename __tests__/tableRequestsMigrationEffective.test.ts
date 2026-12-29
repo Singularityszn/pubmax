@@ -393,6 +393,15 @@ describe.skipIf(skipReason !== null)("0349 edge cases", () => {
     db().sql(`update public.venue_areas set state='full' where id='${garden}'`);
     expect(move(garden)).toBe("0");
     expect(move(snug)).toBe("1");
+    const heldUntil = () => db().sql(`select reservation_until from public.table_requests where id='${id}'`);
+    const end = heldUntil();
+    expect(end).not.toBe("");
+    expect(db().sql(asServiceRole(`select count(*) from public.hold_table_request(
+      '${id}',${ids},'${snug}',null,3,'${ALICE_USER}')`))).toBe("1");
+    expect(heldUntil()).toBe(end);
+    expect(db().sql(asServiceRole(`select count(*) from public.hold_table_request(
+      '${id}',${ids},null,'${areaId}',4,'${ALICE_USER}')`))).toBe("1");
+    expect(heldUntil()).toBe(end);
   });
 
   it("keeps the promised times when the pub publishes a match later", () => {

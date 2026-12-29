@@ -204,7 +204,7 @@ function RequestRow({ pub, request, answers, areas, now }: {
         {outcome === "accepted" && request.confirmed && <button type="button" className="businessLink" disabled={state === "saving"}
           onClick={() => void choose("cancelled")}>Cancel table</button>}
         {state === "failed" ? <p role="alert">That did not save. Check the request and available seats.</p> : null}
-        {changing || note ? null : <KeepArea request={request} areas={areas} now={now} onKeep={answers.keep} />}
+        {changing ? null : <KeepArea request={request} areas={areas} now={now} onKeep={answers.keep} />}
       </div>
     </li>
   );
@@ -215,6 +215,7 @@ function KeepArea({ request, areas, now, onKeep }: { request: DueTableRequest; a
   const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
   const stay = tableHold(request.date, request.time, request.fixture !== null, request.reservationUntil);
   // No `areaId` at all means the pub cannot keep an area yet.
+  if (!request.areaId && request.outcome === "accepted" && !request.privateOnly) return null;
   if (request.areaId === undefined || areas.length === 0 || !keepsArea(request.outcome) || !stay || stay.until <= now) return null;
   const choose = async (areaId: string | null) => {
     setState("saving");
@@ -225,8 +226,8 @@ function KeepArea({ request, areas, now, onKeep }: { request: DueTableRequest; a
       <label className="businessField">
         Area
         <select aria-label={`Area: ${request.name}`} value={request.areaId ?? ""} disabled={state === "saving"} onChange={(event) => void choose(event.target.value || null)}>
-          <option value="" disabled={!request.privateOnly && request.outcome === "accepted" && Boolean(request.areaId)}>
-            {request.outcome === "came" ? "Free the seats" : "Choose an area"}
+          <option value="" disabled={request.confirmed === true}>
+            {request.areaId && !request.confirmed ? "Free the seats" : "Choose an area"}
           </option>
           {areas.filter(area => area.id === request.areaId || (area.state === "free" && ((request.privateOnly && area.seats === null) || (area.seats ?? 0) >= request.partySize)))
             .map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}

@@ -218,7 +218,11 @@ export function floorFor(requests: Map<string, TableRequest>) {
     },
     async removeArea(venue: string, operator: string, areaId: string) {
       const result = await run(venue, { type: "remove_area", operator, areaId });
-      return result === null ? null : result === true;
+      if (result !== null) return result === true;
+      // A stale RPC cache on a current database must never allow a direct delete.
+      const { error } = await admin().from("table_requests").select("reservation_revision").limit(0);
+      if (error?.code !== "42703") throw new Error("Cannot verify the area permissions");
+      return null;
     },
     async change(venue: string, action: Change) {
       return await run(venue, action) === true;

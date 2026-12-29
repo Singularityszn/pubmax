@@ -92,6 +92,10 @@ export async function DELETE(request: Request): Promise<Response> {
     if (typeof id !== "string" || !AREA_ID.test(id)) return publicApiError("Choose an area.", "INVALID_REQUEST", 400);
     const removed = await tableFloor.removeArea(venueId, operator, id);
     // A deployment can precede 0349. Never retry a refused deletion.
-    return jsonNoStore({ removed: removed ?? await venueAreasStore().remove(venueId, id) });
+    if (removed !== null) return jsonNoStore({ removed });
+    const current = await operatedPub(operator, venueId);
+    if (!current.ok) return current.response;
+    if (current.venueId !== venueId) return publicApiError("Choose a pub.", "INVALID_REQUEST", 400);
+    return jsonNoStore({ removed: await venueAreasStore().remove(venueId, id) });
   });
 }

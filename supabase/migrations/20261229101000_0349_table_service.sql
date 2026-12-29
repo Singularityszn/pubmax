@@ -167,10 +167,11 @@ begin
     is distinct from (old.area_id,old.outcome,old.reservation_confirmed) then
     new.reservation_revision:=old.reservation_revision+1;
   end if;
-  if new.area_id is null or new.outcome is null or new.outcome not in ('accepted','came') then
+  if new.outcome is null or new.outcome not in ('accepted','came') then
     new.reservation_until:=null;
     return new;
   end if;
+  if new.area_id is null then return new; end if;
   if tg_op='UPDATE' and old.area_id=new.area_id and old.outcome in ('accepted','came')
     and (old.party_size,old.requested_date,old.requested_time)=(new.party_size,new.requested_date,new.requested_time)
     then return new; end if;
