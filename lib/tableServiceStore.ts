@@ -4,7 +4,7 @@ import { admin, selectStore } from "@/lib/storeBackend";
 import { keepsArea, tableHold } from "@/lib/tableHolds";
 import { TABLE_REQUEST_MAX_DAYS_AHEAD, type TableRequest } from "@/lib/tableRequests";
 import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
-import { WALK_IN_STAY, seatsLeft, type FloorChange, type TableFloor, type WalkIn } from "@/lib/tableService";
+import { WALK_IN_STAY, guestStayEnded, seatsLeft, type FloorChange, type TableFloor, type WalkIn } from "@/lib/tableService";
 import { storedVenueIds } from "@/lib/venueAliases";
 import { memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
 import type { OperatorClaim } from "@/lib/venueOperators";
@@ -55,6 +55,7 @@ function withdraw(requests: Map<string, TableRequest>, ids: string[], action: Ex
   const row = requests.get(action.id);
   if (!row || row.delivery !== "emailed" || !ids.includes(row.venueId) || row.requesterUserId !== action.requester) return false;
   if (row.outcome !== null && row.outcome !== "accepted" && row.outcome !== "waitlisted") return false;
+  if (guestStayEnded(row.date, row.time, Date.now())) return false;
   requests.set(row.id, { ...row, outcome: "cancelled", areaId: null, confirmed: false, reservationRevision: (row.reservationRevision ?? 0) + 1 });
   return true;
 }

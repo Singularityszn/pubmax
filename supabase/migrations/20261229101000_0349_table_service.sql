@@ -251,7 +251,8 @@ begin
   if op='withdraw' then
     update public.table_requests set outcome='cancelled',outcome_at=now(),area_id=null
       where id=ticket and venue_id=any(p_venues) and requester_user_id=(p_data->>'requester')::uuid
-        and delivery='emailed' and (outcome is null or outcome in ('accepted','waitlisted'));
+        and delivery='emailed' and (outcome is null or outcome in ('accepted','waitlisted'))
+        and ((requested_date+requested_time) at time zone 'Europe/London') + interval '2 hours' > clock_timestamp();
     return to_jsonb(found);
   end if;
   claim:=pubmax_private.table_operator(p_venues,p_data->>'operator');

@@ -707,6 +707,21 @@ describe("request keys and changes at the pub", () => {
     }
   });
 
+  it("keeps attendance open for staff after a guest's stay ends", async () => {
+    await verifyOperator(OPERATOR, venue);
+    expect((await submit({ time: "12:00" })).status).toBe(201);
+    const [{ id }] = (await (await GET(read(venue + "&guest=1&mine=1"))).json()).requests;
+    const { PATCH } = await import("@/app/api/table-requests/route");
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse(TOMORROW + "T17:00:00Z"));
+    try {
+      expect((await PATCH(post({ venueId: venue, withdraw: id }))).status).toBe(409);
+      const mine = await (await GET(read(venue + "&guest=1&mine=1"))).json();
+      expect(mine.requests).toMatchObject([{ id, outcome: null, ended: true }]);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it("stops delivery when the address changes during the same attempt", async () => {
     await verifyOperator(OPERATOR, venue);
     vi.mocked(operatorAccounts.operatorAccountAddress).mockResolvedValueOnce("obsolete@example.test");
