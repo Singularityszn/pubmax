@@ -44,7 +44,7 @@ export async function bookedPours(tabs: Tab[]) {
       // saved with it for the others, even if the drink is now a direct link.
       const ml = recipeMl?.[product];
       const packs = ml ? packsPoured({ parts: [{ productKey: product, ml }] })[0]?.packs : undefined;
-      const serving = Math.round(intended?.[product] ? intended[product] / original : (packs ?? 0) * 1e7);
+      const serving = intended?.[product] ? intended[product] / original : (packs ?? 0) * 1e7;
       measures.set(serving, (measures.get(serving) ?? 0) + quantity);
       field.set(product, measures);
       gaps.set(line.field, field);

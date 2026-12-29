@@ -35,7 +35,7 @@ function checkPours(
   const groups = new Map(history);
   const known = [...groups.values()].reduce((total, n) => total + n, 0);
   if (known > quantity) throw new Error("Cannot match missing servings to a tab");
-  if (known < quantity) groups.set(micro, (groups.get(micro) ?? 0) + quantity - known);
+  if (micro && known < quantity) groups.set(micro, (groups.get(micro) ?? 0) + quantity - known);
   let extra = 0, taken = 0, pending = false;
   for (const [size, count] of groups) {
     if (size <= 0) {
@@ -44,13 +44,30 @@ function checkPours(
     }
     const key = createHash("sha256").update(JSON.stringify([field, product, size, count])).digest("hex");
     const choice = servingCount(choices, key, count);
-    const label = groups.size > 1 || size !== micro ? ` · ${size / 1e7} pack per serving` : "";
+    const label = groups.size > 1 || size !== micro ? ` · ${Number((size / 1e7).toPrecision(7))} pack per serving` : "";
     questions.push({ key, field, ingredient: product.replace("|", " · ") + label, quantity: count, choice });
     pending ||= choice === null;
     extra += choice ?? 0;
-    taken += (choice ?? 0) * size;
+    taken += Math.round((choice ?? 0) * size);
   }
   return { extra, taken, pending };
+}
+
+function tabUsage(field: string, rounds: Awaited<ReturnType<typeof bookedPours>>["rounds"]) {
+  const recorded = new Map<string, number>();
+  const partial = new Map<string, number>();
+  const used = new Map<string, number>();
+  let bookedDrinks = 0;
+  for (const round of rounds) {
+    if (round.field !== field) continue;
+    bookedDrinks += round.quantity;
+    for (const key of round.missing) partial.set(key, (partial.get(key) ?? 0) + round.quantity);
+    for (const [product, micro] of round.products) {
+      recorded.set(product, (recorded.get(product) ?? 0) + round.quantity);
+      used.set(product, (used.get(product) ?? 0) + micro / 1e7);
+    }
+  }
+  return { recorded, partial, used, bookedDrinks };
 }
 
 /** Cost all drinks, but only deduct the pours that did not already pass through a tab. */
@@ -70,36 +87,26 @@ function measure(
     const shares = packsPoured(recipe);
     const complete = pours.length === (recipe.parts?.length ?? 1);
     const tillOnly = sold - sale.fromTabs;
-    const recorded = new Map<string, number>();
-    const partial = new Map<string, number>();
-    const used = new Map<string, number>();
-    let bookedDrinks = 0;
-    for (const round of booked.rounds) {
-      if (round.field !== field) continue;
-      bookedDrinks += round.quantity;
-      for (const key of round.missing) partial.set(key, (partial.get(key) ?? 0) + round.quantity);
-      for (const [product, micro] of round.products) {
-        recorded.set(product, (recorded.get(product) ?? 0) + round.quantity);
-        used.set(product, (used.get(product) ?? 0) + micro / 1e7);
-      }
-    }
+    const { recorded, partial, used, bookedDrinks } = tabUsage(field, booked.rounds);
     if (!complete && sold > 0) incomplete = true;
     for (const { productKey, packs } of shares) {
       if (tillOnly) used.set(productKey, (used.get(productKey) ?? 0) + packs * tillOnly);
     }
     const unverified = booked.legacy.get(field) ?? 0;
-    // A current recipe can resolve a missing ingredient only when the
-    // operator can still review that ingredient explicitly.
+    // Keep the original ingredient in the review even after a recipe edit.
+    // Only today's recipe can supply a quantity for sales outside the tabs.
     const gaps = booked.gaps.get(field);
-    const unresolved = [...(gaps?.keys() ?? [])].some(key => !pours.some(pour => pour.product === key));
-    let unknown = (!complete && sold > 0) || unverified > 0 || unresolved;
+    const measures = new Map(pours.map(({ product, micro }) => [product, micro]));
+    for (const key of gaps?.keys() ?? []) if (!measures.has(key)) measures.set(key, 0);
+    let unknown = (!complete && sold > 0) || unverified > 0;
     let covered = bookedDrinks;
-    for (const { product, micro } of pours) {
+    for (const [product, micro] of measures) {
       // A directly linked drink can replace a recipe. A different ingredient
       // on that round does not account for a missing part of the original.
-      const accounted = recipe.parts ? (recorded.get(product) ?? 0) : bookedDrinks - (partial.get(product) ?? 0);
+      const accounted = recipe.parts || !micro ? (recorded.get(product) ?? 0) : bookedDrinks - (partial.get(product) ?? 0);
+      const history = gaps?.get(product);
       const quantity = sale.fromTabs - unverified - accounted;
-      const { extra, taken, pending } = checkPours(field, product, micro, quantity, gaps?.get(product), choices, questions);
+      const { extra, taken, pending } = checkPours(field, product, micro, quantity, history, choices, questions);
       if (pending) unknown = true;
       // A missing mixer might belong to a serving with beer already booked.
       covered = Math.max(covered, accounted + extra);

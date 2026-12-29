@@ -195,7 +195,7 @@ it("does not count a former operator's hidden waste as zero", async () => {
   expect(await pubTillStore().wasteGap(pub, "2026-08-15")).toBe(false);
 });
 
-it("leaves the cost unknown after an unbooked ingredient disappears from the recipe", async () => {
+it("requires an explicit choice when the missing mixer is removed from the recipe", async () => {
   at("16");
   const field = "Shandy";
   const parts = ["beer", "soda"].map(name => ({ productKey: key(name), ml: 165 }));
@@ -207,8 +207,29 @@ it("leaves the cost unknown after an unbooked ingredient disappears from the rec
   const day = sales("16", drink(field));
   const preview = await (await day.bring()).json();
   expect(preview.report.cost).toBeNull();
-  expect((await day.bring({}, preview.stamp)).status).toBe(201);
-  expect(await day.profit()).toMatchObject({ cost: null, grossProfit: null, missing: [field] });
+  expect(preview.questions).toMatchObject([{ ingredient: expect.stringContaining("soda"), quantity: 1 }]);
+  expect((await day.bring({}, preview.stamp)).status).toBe(400);
+  const choices = { [preview.questions[0].key]: 1 };
+  const final = await (await day.bring(choices)).json();
+  expect(final.stock).toMatchObject([{ name: "soda", packs: 0.5 }]);
+  expect((await day.bring(choices, final.stamp)).status).toBe(201);
+  expect(await day.profit()).toMatchObject({ cost: 120 });
+  expect((await stock.read(pub)).find(row => row.name === "soda")!.onHandTenths).toBe(95);
+});
+
+it("does not round a missing round twice when staff confirm all seven servings", async () => {
+  const field = "Gin";
+  const product = "gin|700 ml bottle";
+  at("12");
+  await costs.setSpec(pub, "alice", field, [{ productKey: product, ml: 25 }]);
+  await add([drink(field, 7)], [{ field, unitPence: 600, product, micro: 2_500_000 }]);
+  await close();
+  await stock.add(pub, "alice", [{ name: "Gin", pack: "700 ml bottle", supplier: "Shop", parTenths: 10, tied: false }]);
+  at("13");
+  const day = sales("12", drink(field, 7));
+  const preview = await (await day.bring()).json();
+  const final = await (await day.bring({ [preview.questions[0].key]: 7 })).json();
+  expect(final.stock).toMatchObject([{ packs: 0.25 }]);
 });
 
 it.each([false, true])("uses the original missing measure when a stock line is added, mixed=%s", async mixed => {
