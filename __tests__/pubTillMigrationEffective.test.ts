@@ -97,6 +97,11 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
     expect(pg.sql(asServiceRole(hiddenDay))).toBe("changed");
     expect(pg.sql(asServiceRole(`select public.pub_till_waste_unknown(array['pub'],array['${owner}']::uuid[],'2025-04-03')`))).toBe("t");
     expect(pg.sql(asServiceRole(`select public.pub_till_waste_unknown(array['pub'],array['${owner}']::uuid[],current_date + 2)`))).toBe("f");
+    // A pre-migration tab can be gone while its sale remains on shared stock.
+    const orphan = pg.sql(`insert into public.pub_stock_moves(line_id,kind,tenths,key,created_at)
+      values ('${id}','sale',-10,'tab:${hidden}:glass:1-1:attempt','2025-04-03 19:00Z') returning id`);
+    expect(pg.sql(asServiceRole(save()))).toBe("changed");
+    pg.sql(`delete from public.pub_stock_moves where id='${orphan}'`);
     const results = await Promise.all([pg.attempt(asServiceRole(save())), pg.attempt(asServiceRole(save()))]);
     expect(results.every((result) => result.ok)).toBe(true);
     expect(pg.sql(asServiceRole(save()))).toBe("exists");

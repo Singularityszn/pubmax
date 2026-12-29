@@ -180,3 +180,16 @@ it("blocks a duplicate deduction when a tab owner leaves before the import", asy
   expect(await response.text()).not.toContain("Private group");
   expect((await stock.read(pub))[0]!.onHandTenths).toBe(90);
 });
+
+it("does not count a former operator's hidden waste as zero", async () => {
+  const operators = venueOperatorsStore();
+  const claim = await operators.claim({ accountId: "bob", venueId: pub, evidenceKind: "phone", evidenceNote: "Call" });
+  await operators.setState(claim.id, "verified", claim.createdAt);
+  await stock.add(pub, "bob", [{ name: "Wine", supplier: "Shop", pack: "330 ml bottle", parTenths: 10, tied: false }]);
+  const line = (await stock.read(pub)).find(row => row.name === "Wine")!;
+  at("14");
+  await stock.move(pub, "bob", [{ lineId: line.id, lineKey: key("wine"), kind: "waste", tenths: -10, key: "broken-bottle" }]);
+  await operators.setState(claim.id, "revoked", claim.createdAt);
+  expect(await pubTillStore().wasteGap(pub, "2026-08-14")).toBe(true);
+  expect(await pubTillStore().wasteGap(pub, "2026-08-15")).toBe(false);
+});

@@ -83,6 +83,18 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select not exists (select from public.pub_till_saved_days where venue_id = any(p_venues) and trading_day = p_day)
     and not exists (select from public.pub_tabs where venue_id = any(p_venues)
       and status = 'open' and opened_at < ((p_day + 1) + time '05:00') at time zone 'Europe/London')
+    -- If a tab was deleted before the day locks existed, its closing date
+    -- is unknown. A surviving debit could belong to any day from that pour
+    -- until installation. Later days have explicit deletion markers.
+    and not exists (
+      select from pubmax_private.pub_till_start s
+      join public.pub_stock_lines l on l.venue_id = any(p_venues)
+      join public.pub_stock_moves m on m.line_id = l.id
+      where (p_day + time '05:00') at time zone 'Europe/London' < s.installed_at
+        and m.created_at < ((p_day + 1) + time '05:00') at time zone 'Europe/London'
+        and m.kind = 'sale' and m.tenths < 0 and m.key like 'tab:%'
+        and not exists (select from public.pub_tabs t where t.id::text = split_part(m.key, ':', 2)
+          and t.venue_id = any(p_venues)))
     and p_closed = array(select id from public.pub_tabs where venue_id = any(p_venues)
       and status = 'closed' and closed_at >= (p_day + time '05:00') at time zone 'Europe/London'
       and closed_at < ((p_day + 1) + time '05:00') at time zone 'Europe/London' order by id);

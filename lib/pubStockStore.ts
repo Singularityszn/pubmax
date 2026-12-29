@@ -95,14 +95,16 @@ let heldMoves: HeldMove[] = [];
 let lastSeq = 0;
 
 const missingWaste = new Set<string>();
-function forgetMoves({ id, venueId, writtenBy }: Held) {
+function forgetMoves({ id, venueId }: Held) {
   for (const move of movesOf(id)) {
-    if (move.kind === "waste") missingWaste.add(JSON.stringify([venueId, writtenBy, tradingDayAt(new Date(move.at)).day]));
+    if (move.kind === "waste") missingWaste.add(JSON.stringify([venueId, tradingDayAt(new Date(move.at)).day]));
   }
   heldMoves = heldMoves.filter((move) => move.lineId !== id);
 }
 export function heldWasteGap({ ids, writers }: Awaited<ReturnType<typeof pubRows>>, day: string) {
-  return ids.some((venue) => writers.some((writer) => missingWaste.has(JSON.stringify([venue, writer, day]))));
+  return ids.some(venue => missingWaste.has(JSON.stringify([venue, day])))
+    || held.some(line => ids.includes(line.venueId) && !writers.includes(line.writtenBy)
+      && movesOf(line.id).some(move => move.kind === "waste" && tradingDayAt(new Date(move.at)).day === day));
 }
 
 const seenBy = ({ ids, writers }: Awaited<ReturnType<typeof pubRows>>): Held[] =>

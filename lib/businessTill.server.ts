@@ -21,6 +21,11 @@ function pricesOn(costs: Costs, day: string) {
   return new Map(costProducts(costs.lines.filter((line) => line.invoiceDate <= day)).map((row) => [row.key, row.packCostPence]));
 }
 
+function servingCount(choices: unknown, key: string, limit: number) {
+  const answer = choices && typeof choices === "object" ? (choices as Record<string, unknown>)[key] : null;
+  return typeof answer === "number" && Number.isInteger(answer) && answer >= 0 && answer <= limit ? answer : null;
+}
+
 /** Cost all drinks, but only deduct the pours that did not already pass through a tab. */
 function measure(
   venue: string, day: TradingDay, sales: Sale[], costs: Costs, booked: Awaited<ReturnType<typeof bookedPours>>,
@@ -57,20 +62,20 @@ function measure(
     let unknown = (!complete && sold > 0) || unverified > 0;
     let covered = bookedDrinks;
     for (const { product, micro } of pours) {
-      const quantity = sale.fromTabs - unverified - (recorded.get(product) ?? 0);
+      // A direct sale consumes exactly one product, even when the link has
+      // changed. Recipes can still need another ingredient for the same drink.
+      const accounted = recipe.parts ? (recorded.get(product) ?? 0) : bookedDrinks;
+      const quantity = sale.fromTabs - unverified - accounted;
       let extra = 0;
       if (quantity > 0) {
         const key = createHash("sha256").update(JSON.stringify([field, product, micro, quantity])).digest("hex");
-        const answer = choices && typeof choices === "object" ? (choices as Record<string, unknown>)[key] : null;
-        const choice = typeof answer === "number" && Number.isInteger(answer) && answer >= 0 && answer <= quantity ? answer : null;
+        const choice = servingCount(choices, key, quantity);
         questions.push({ key, field, ingredient: product.replace("|", " · "), quantity, choice });
         if (choice === null) unknown = true;
         extra = choice ?? 0;
         // Only the same ingredient proves disjoint servings. A mixer could
         // belong to a drink already counted through its beer.
-        covered = Math.max(covered, (recorded.get(product) ?? 0) + extra);
-        // For a direct drink link the product is the serving, not an ingredient.
-        if (!recipe.parts && bookedDrinks + extra === sale.fromTabs) covered = sale.fromTabs;
+        covered = Math.max(covered, accounted + extra);
         if (extra) used.set(product, (used.get(product) ?? 0) + micro * extra / 1e7);
       }
       if (tillOnly + extra > 0) deductions.set(product, (deductions.get(product) ?? 0) + micro * (tillOnly + extra));

@@ -609,7 +609,9 @@ describe("a till day reconciles what the cellar actually booked", () => {
     at("03T12:00");
     const request = till(2, "02");
     const first = await (await bring(request)).json();
-    expect(first.questions).toMatchObject([{ quantity: 2, choice: null }]);
+    expect(first.questions).toMatchObject([{ quantity: 1, choice: null }]);
+    const tooMany = { [first.questions[0].key]: 2 };
+    expect((await bring({ ...request, choices: tooMany, stamp: first.stamp, confirm: true })).status).toBe(400);
     const choices = { [first.questions[0].key]: 1 };
     const { stamp } = await (await bring({ ...request, choices })).json();
     expect((await bring({ ...request, choices, confirm: true, stamp })).status).toBe(201);
@@ -700,11 +702,9 @@ describe("a till day reconciles what the cellar actually booked", () => {
     const request = till(1, date);
     const first = await (await bring(request)).json();
     expect(first.stock).toEqual([]);
-    expect(first.report.cost).toBeNull();
-    expect(first.questions).toMatchObject([{ quantity: 1, choice: null }]);
-    const choices = { [first.questions[0].key]: 0 };
-    const { stamp } = await (await bring({ ...request, choices })).json();
-    expect((await bring({ ...request, choices, confirm: true, stamp })).status).toBe(201);
+    expect(first.report.cost).toBe(120);
+    expect(first.questions).toEqual([]);
+    expect((await bring({ ...request, confirm: true, stamp: first.stamp })).status).toBe(201);
     expect(await profit(date)).toMatchObject({ cost: 120, missing: [] });
   });
 
