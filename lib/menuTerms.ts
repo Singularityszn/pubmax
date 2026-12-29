@@ -30,6 +30,25 @@ type PrintedMeasure = readonly [category: string, serving: string, name: string]
 type ServingMenu = { venue: string; measures: readonly PrintedMeasure[] };
 
 const servingMenus = new Map<string, ServingMenu>([
+  ["https://www.alfieswinchester.com/wp-content/uploads/sites/145/2026/01/2026-WINTER-WINE-MENU-1.pdf", {
+    venue: "venue-uk-w310741308",
+    measures: [
+      "VALDEMOREDA VIURA",
+      "VIALETTO PINOT GRIGIO DOC",
+      "THORNHILL CHARDONNAY",
+      "ESPRIT MARIN PICPOUL DE PINET",
+      "FEATHERDROP BAY SAUVIGNON BLANC",
+      "MORANDE COLECCION PRIVADA MERLOT",
+      "JEALOUSY PINOT NOIR",
+      "BODEGA NORTON FINCA LA COLONIA COLECCION MALBEC",
+      "TEMPIO PROSECCO DOC",
+      "SESSOLA PINOT GRIGIO ROSATO",
+      "NYETIMBER CLASSIC CUVEE",
+      "CUVEE FLORETTE COTES DE PROVENCE",
+      "M DE MINUTY COTES DE PROVENCE",
+      "VEUVE CLICQUOT BRUT YELLOW LABEL CHAMPAGNE",
+    ].map((name): PrintedMeasure => ["wine", "750ml", name]),
+  }],
   [sirHenrysMenu, {
     venue: "venue-uk-w617645074",
     measures: [
@@ -69,6 +88,15 @@ const menusByVenue = new Map(Array.from(servingMenus.values(), (menu) => [menu.v
 
 function hasPrintedMeasure(menu: ServingMenu | undefined, category: unknown, size: unknown, label: unknown): boolean {
   return menu?.measures.some(([type, serving, name]) => type === category && serving === size && name === label) ?? false;
+}
+
+const kingsHeadWinchmore = "venue-1iz0h7y";
+const kingsHeadDrinks = "https://www.thekingsheadn21.co.uk/food-drink/";
+
+// Keep the pub’s wine codes exactly as printed. The menu gives no volumes for them.
+function isWinchmoreWineCode(category: unknown, size: unknown): boolean {
+  if (category === "alcohol-free") return size === "S" || size === "B";
+  return category === "wine" && (size === "S" || size === "M" || size === "L" || size === "B" || size === "MG" || size === "Mg");
 }
 
 const asshetonArms = "venue-uk-w325726412";
@@ -393,6 +421,10 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 export function venueMenuNote(venueId: string | undefined): string | null {
+  if (venueId === kingsHeadWinchmore) return "The wine list uses letter codes. Ask the bar for glass and bottle sizes.";
+  if (venueId === "venue-uk-w118719811") {
+    return "The Bell uses a sample menu for some alcohol-free drinks. Check the 125ml Nooh rosé price as the winter list differs. The 12.5% service charge is optional for groups of four or more.";
+  }
   if (venueId === "venue-1hkvco4") return "Blue Boar includes VAT. The 12.5% service charge is optional.";
   if (venueId === "venue-uk-n623428274") return "The Riverfront’s 12.5% service charge is optional. Ask the bar for wine glass sizes.";
   if (venueId === "venue-uk-n12699215396") return "Nor’ Loft’s 10% service charge is optional. Each whisky flight includes three 25ml measures.";
@@ -493,6 +525,7 @@ const menus = new Map([
 export function menuOnlyVenue({ sourceUrl, drinkLabel, category, servingSize, observedAt }: Record<string, unknown>): string | undefined {
   const menu = typeof sourceUrl === "string" ? servingMenus.get(sourceUrl) : undefined;
   if (menu && hasPrintedMeasure(menu, category, servingSize, drinkLabel)) return menu.venue;
+  if (sourceUrl === kingsHeadDrinks && isWinchmoreWineCode(category, servingSize)) return kingsHeadWinchmore;
   if (sourceUrl === "https://angelinnpub.co.uk/wp-content/uploads/2026/09/Wine-List-September-2026.pdf" &&
       servingSize === "Not stated") return shoebury;
   if (sourceUrl === sideHustleDinner && typeof drinkLabel === "string" && seasonalMargaritas.has(drinkLabel)) return sideHustle;
@@ -545,6 +578,7 @@ export function hasRestrictedMenuMeasure(
 ): boolean {
   if (typeof size !== "string") return false;
   if (hasPrintedMeasure(menusByVenue.get(venueId), category, size, drinkLabel)) return true;
+  if (venueId === kingsHeadWinchmore) return isWinchmoreWineCode(category, size);
   if (venueId === tiltedWig) return category === "soft-drink" && size === "Pot";
   if (venueId === bristolKaraoke && category !== "wine") {
     if (category === "cocktail") return size === "1L";
