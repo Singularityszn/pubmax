@@ -102,10 +102,10 @@ describe("history: price selection", () => {
         id: "venue-history",
         prices: rows.map((row, index) => pintRow(row.beer, row, index)),
       });
-      const beers = menu.filter((drink) => drink.category === "beer")
-        .map((drink) => `${drink.name.trim().toLowerCase().replace(/\s+/g, " ")}|${drink.servingSize ?? "pint"}`);
-      expect(beers.length).toBeGreaterThan(0);
-      expect(new Set(beers).size).toBe(beers.length);
+      const normalize = (name: string) => name.trim().toLowerCase().replace(/\s+/g, " ");
+      const expected = new Set(rows.map((row) => normalize(row.beer)));
+      const beers = menu.filter((drink) => drink.category === "beer").map((drink) => normalize(drink.name));
+      expect(beers.sort()).toEqual([...expected].sort());
     }));
   });
 });

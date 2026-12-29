@@ -58,9 +58,9 @@ describe("London time: one instant per wall time, and the small hours belong to 
       expect(tomorrow.from).toBe(today.until);
       expect(now).toBeLessThan(Date.parse(weekend.until));
       const length = (window: { from: string; until: string }) => Date.parse(window.until) - Date.parse(window.from);
-      expect(length(today)).toBeLessThanOrEqual(25 * HOUR);
-      expect(length(tomorrow)).toBeLessThanOrEqual(25 * HOUR);
-      expect(length(weekend)).toBeLessThanOrEqual(37 * HOUR);
+      expect([23, 24, 25]).toContain(length(today) / HOUR);
+      expect([23, 24, 25]).toContain(length(tomorrow) / HOUR);
+      expect([35, 36, 37]).toContain(length(weekend) / HOUR);
       expect(Date.parse(weekend.until) - now).toBeLessThanOrEqual(7 * DAY + HOUR);
     }));
   });
