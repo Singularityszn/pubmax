@@ -171,9 +171,9 @@ type RouteWarmExpiry = { at: number; whole: boolean };
 const routeWarmExpiries = new WeakMap<Set<string>, Map<string, RouteWarmExpiry>>();
 const mapCanvasWarmState: MapCanvasWarmState = { status: "idle" };
 
-// The tab bar and the map route import the same canvas through different
-// chunks. Reuse a completed import without making the map wait for a warmup.
-let warmedCanvas: typeof import("@/components/map/mapCanvasEntry") | undefined;
+// Keep mapCanvasEntry exclusive to the map route. Importing it from the tab
+// bar makes Turbopack send the map shell's modules again on a direct visit.
+let warmedCanvas: typeof import("@/components/PubMapCanvas") | undefined;
 
 export function warmedMapCanvas() {
   return warmedCanvas;
@@ -193,7 +193,7 @@ function warmMapCanvasModule(): void {
       globalThis.setTimeout(callback, 2_000);
     },
     load: async () => {
-      warmedCanvas = await import("@/components/map/mapCanvasEntry");
+      warmedCanvas = await import("@/components/PubMapCanvas");
     },
     state: mapCanvasWarmState,
   });
@@ -298,9 +298,9 @@ export function warmMapRoute<T extends string>(
  * Arriving ON the map: warm only the MapLibre canvas module.
  *
  * The shell and PubMap share a map-only canvas loader. Turbopack builds an
- * `import()` for the modules already loaded where it is written, and this file
- * also loads on every route through the tab bar, so a canvas import written
- * here would download again the modules the map shell has already loaded.
+ * `import()` for the modules already loaded where it is written. The tab bar
+ * can warm the canvas on any route. On a cold visit only the map shell knows
+ * which dependencies are already in its bundle.
  *
  * See docs/rules/lib-venues-areas-listings-and-nights.md for the data warming contract.
  */
