@@ -93,17 +93,24 @@ it("counts a guest once across both weeks at the same pub and keeps small groups
     const { code } = await store.issueCode(guest, pub, null, at);
     await store.useCode(code, pub, FIRST, at);
   };
+  // Tuesday. The two completed weeks run from 14 to 27 December.
   for (const guest of ["one", "two", "three", "four", "five"]) {
-    await visit(guest, 7);
-    await visit(guest, 0, guest === "five" ? "venue-lamb" : PUB);
+    await visit(guest, 15);
+    await visit(guest, 2, guest === "five" ? "venue-lamb" : PUB);
   }
-  await visit("one", 1);
-  await visit("six", 14);
-  await visit("six", 0);
+  await visit("one", 8);
+  await visit("six", 16);
+  await visit("six", 3);
   expect((await readBusinessSummary(PUB, now)).returning).toBeNull();
-  await visit("five", 0);
+  await visit("five", 2);
   const summary = await readBusinessSummary(PUB, now);
   expect(summary.returning).toBe(5);
-  expect(summary.figures.find(({ key }) => key === "visits")).toMatchObject({ total: 7, previous: 5 });
+  expect(summary.figures.find(({ key }) => key === "visits")).toMatchObject({ total: 6, previous: 1 });
+  await visit("one", 1);
+  await visit("six", 0);
+  const refreshed = await readBusinessSummary(PUB, now);
+  expect(refreshed.returning).toBe(5);
+  expect(refreshed.figures.find(({ key }) => key === "visits")).toMatchObject({ total: 8, previous: 1 });
+  expect((await readBusinessSummary(PUB, Date.parse("2027-01-04T00:00:00Z"))).returning).toBeNull();
   expect(JSON.stringify(summary)).not.toContain("five");
 });

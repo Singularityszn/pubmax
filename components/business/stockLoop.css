@@ -152,6 +152,10 @@
   padding-block: var(--space-2);
 }
 
+.businessStockDate {
+  white-space: nowrap;
+}
+
 .supplierCompare,
 .supplierCompare > div,
 .supplierCompare form {

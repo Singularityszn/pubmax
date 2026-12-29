@@ -10,6 +10,7 @@ import "server-only";
 
 import { randomInt, randomUUID } from "crypto";
 
+import type { businessWindow } from "@/lib/businessSummary";
 import { londonDayKey } from "@/lib/londonHour";
 import {
   isPubRewardKind,
@@ -62,7 +63,7 @@ const held = {
   codes: [] as HeldCode[],
 };
 
-type VisitWindow = { previous: string; current: string; today: string };
+type VisitWindow = ReturnType<typeof businessWindow>;
 
 /** Only the two totals and intersection leave the store. One guest can visit on many days. */
 function visitCounter(window: VisitWindow) {
@@ -71,10 +72,9 @@ function visitCounter(window: VisitWindow) {
   const totals = { current: 0, previous: 0 };
   return {
     add(id: string, day: string) {
-      if (day < window.previous || day > window.today) return;
-      const week = day < window.current ? "previous" : "current";
-      totals[week]++;
-      (week === "current" ? current : previous).add(id);
+      if (day >= window.previous && day <= window.today) totals[day < window.current ? "previous" : "current"]++;
+      if (day < window.completed.from || day >= window.completed.until) return;
+      (day < window.completed.middle ? previous : current).add(id);
     },
     read() {
       let returning = 0;
@@ -172,7 +172,7 @@ const durableStore: PubRewardsStore = {
     const counter = visitCounter(window);
     for (let from = 0; ; from += PAGE) {
       const page = rows(await whereVenueIdIn(admin().from("pub_visits").select("user_id,visit_day"), ids)
-        .gte("visit_day", window.previous).lte("visit_day", window.today)
+        .gte("visit_day", window.completed.from).lte("visit_day", window.today)
         .order("visit_day").order("user_id").order("venue_id").range(from, from + PAGE - 1));
       for (const row of page) counter.add(row.user_id, row.visit_day);
       if (page.length < PAGE) return counter.read();
