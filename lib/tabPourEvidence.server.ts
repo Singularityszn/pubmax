@@ -10,11 +10,11 @@ export const tabStockLineKey = (line: Pick<TabLine, "field" | "unitPence">) =>
 // The key holds the original positions. Quantity is the number still on the
 // tab. Products hold the total booked for the original round, in millionths
 // of a tenth of a pack. An empty object means nothing was booked.
-export type TabRound = { key: string; quantity: number; expected: string[]; intended: Record<string, number>; products: Record<string, number> };
+export type TabRound = { key: string; quantity: number; expected: string[]; recipeMl: Record<string, number>; intended: Record<string, number>; products: Record<string, number> };
 
 const held = new Map<string, Map<string, TabRound>>();
 
-export function changeHeldRounds(tab: string, attempt: string, changes: TabLineChange[], expected: (line: TabLineChange) => Pick<TabRound, "expected" | "intended">) {
+export function changeHeldRounds(tab: string, attempt: string, changes: TabLineChange[], expected: (line: TabLineChange) => Pick<TabRound, "expected" | "recipeMl" | "intended">) {
   const rounds = held.get(tab) ?? new Map<string, TabRound>();
   for (const change of changes) {
     const { was, now } = change;

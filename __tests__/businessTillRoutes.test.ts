@@ -12,7 +12,7 @@ import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
 import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
 import { __resetPubTabs, pubTabsStore } from "@/lib/pubTabsStore";
-import { pubTillStore } from "@/lib/pubTillStore";
+import { __resetPubTill, pubTillStore } from "@/lib/pubTillStore";
 import type { TabPour } from "@/lib/tabSales";
 import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
 
@@ -47,6 +47,7 @@ beforeEach(async () => {
   __resetVenueOperators();
   __resetPubCosts();
   __resetPubTabs();
+  __resetPubTill();
   __resetPubStock();
   const operators = venueOperatorsStore();
   const claim = await operators.claim({ accountId: "alice", venueId: pub, evidenceKind: "phone", evidenceNote: "Ring the bar" });
@@ -229,4 +230,28 @@ it.each([false, true])("uses the original missing measure when a stock line is a
   const final = await (await day.bring(choices)).json();
   expect(final.stock).toMatchObject([{ packs: mixed ? 0.5 : 1 }]);
   expect(final.report.cost).toBe(mixed ? 60 : 120);
+});
+
+it.each(["recipe", "direct"])("keeps a missing ingredient at the size served after a %s change", async mode => {
+  const field = "Soda, bottle";
+  at("21");
+  await costs.setSpec(pub, "alice", field, ["beer", "soda"].map(name => ({ productKey: key(name), ml: 165 })));
+  await add([drink(field)], [pour(field, "beer", 5_000_000)]);
+  await close();
+  at("22");
+  if (mode === "direct") {
+    await costs.setSpec(pub, "alice", field, null);
+    await costs.linkDrink(pub, "alice", field, key("soda"));
+  } else {
+    await costs.setSpec(pub, "alice", field, [{ productKey: key("beer"), ml: 165 }, { productKey: key("soda"), ml: 330 }]);
+  }
+  const day = sales("21", drink(field));
+  const preview = await (await day.bring()).json();
+  expect(preview.questions).toHaveLength(1);
+  expect((await day.bring({}, preview.stamp)).ok).toBe(false);
+  const choices = { [preview.questions[0].key]: 1 };
+  const final = await (await day.bring(choices)).json();
+  expect(final.stock).toMatchObject([{ name: "soda", packs: 0.5 }]);
+  expect(final.report.cost).toBe(120);
+  expect((await day.bring(choices, final.stamp)).status).toBe(201);
 });

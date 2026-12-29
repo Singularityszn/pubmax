@@ -1,10 +1,11 @@
 import "server-only";
 
+import { packsPoured } from "@/lib/pubCosts";
 import type { Tab } from "@/lib/pubTabs";
 import { pubTillStore } from "@/lib/pubTillStore";
 import { tabStockLineKey } from "@/lib/tabPourEvidence.server";
 
-type Round = { field: string; quantity: number; products: Map<string, number> };
+type Round = { field: string; quantity: number; missing: string[]; products: Map<string, number> };
 
 /** Only the servings still on the tab count. A missing round predates
  * recording. It might already have moved stock, so never deduct it again. */
@@ -20,7 +21,7 @@ export async function bookedPours(tabs: Tab[]) {
   }
   const records = await pubTillStore().pours(tabs.map((tab) => tab.id));
   if (records.length > 10_000) throw new Error("Too many rounds for one day");
-  for (const { key, quantity, expected, intended, products } of records) {
+  for (const { key, quantity, expected, recipeMl, intended, products } of records) {
     const [, tab, price, place] = key.split(":");
     const line = lines.get(`${tab}:${price}`);
     const [first, last] = place!.split("-").map(Number) as [number, number];
@@ -28,23 +29,27 @@ export async function bookedPours(tabs: Tab[]) {
     if (!line || !Number.isInteger(quantity) || quantity < 1 || quantity > line.quantity || quantity > original) {
       throw new Error("Cannot match a pour to its tab");
     }
+    // A writer without a recipe snapshot cannot establish what was missing.
+    if (!expected) continue;
     line.quantity -= quantity;
     const used = new Map<string, number>();
     for (const [product, micro] of Object.entries(products)) {
       used.set(product, Math.round(micro / original * quantity));
     }
-    // Older writers cannot prove their original recipe. An empty product
-    // key cannot match a current ingredient and keeps their cost unknown.
-    const missing = (expected ?? [""]).filter(product => !used.has(product));
+    const missing = expected.filter(product => !used.has(product));
     for (const product of missing) {
       const field = gaps.get(line.field) ?? new Map<string, Map<number, number>>();
       const measures = field.get(product) ?? new Map<number, number>();
-      const serving = Math.round((intended?.[product] ?? 0) / original);
+      // A round may have booked only one of its ingredients. Use the spec
+      // saved with it for the others, even if the drink is now a direct link.
+      const ml = recipeMl?.[product];
+      const packs = ml ? packsPoured({ parts: [{ productKey: product, ml }] })[0]?.packs : undefined;
+      const serving = Math.round(intended?.[product] ? intended[product] / original : (packs ?? 0) * 1e7);
       measures.set(serving, (measures.get(serving) ?? 0) + quantity);
       field.set(product, measures);
       gaps.set(line.field, field);
     }
-    if (used.size) rounds.push({ field: line.field, quantity, products: used });
+    if (used.size) rounds.push({ field: line.field, quantity, missing, products: used });
   }
   for (const { field, quantity } of lines.values()) {
     if (quantity) legacy.set(field, (legacy.get(field) ?? 0) + quantity);

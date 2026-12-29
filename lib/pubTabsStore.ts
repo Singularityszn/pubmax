@@ -91,11 +91,12 @@ async function bookStock(venueId: string, accountId: string, tabId: string, key:
   const changes = tabLineChanges(before, next.status === "open" ? next.lines : []);
   const specs = changes.some(row => row.now > row.was) ? (await pubCostsStore().pours(venueId))?.specs : null;
   changeHeldRounds(tabId, key, changes, ({ field, unitPence }) => {
-    const expected = specs?.find(row => row.field === field)?.parts.map(part => part.productKey) ?? [];
+    const parts = specs?.find(row => row.field === field)?.parts ?? [];
+    const recipeMl = Object.fromEntries(parts.map(part => [part.productKey, part.ml]));
     const pours = next.pours?.filter(row => row.field === field && row.unitPence === unitPence) ?? [];
     const intended: Record<string, number> = {};
     for (const row of pours) intended[row.product] = (intended[row.product] ?? 0) + row.micro;
-    return { expected: [...new Set([...expected, ...Object.keys(intended)])], intended };
+    return { expected: Object.keys({ ...recipeMl, ...intended }), recipeMl, intended };
   });
   const moves: StockMove[] = [];
   const booked = changes.some((line) => line.now < line.was) ? await heldMovesSinceCount(venueId, `tab:${tabId}:`) : [];

@@ -30,6 +30,8 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
       pg.sql(asServiceRole(`select public.record_till_round(${writers}, '${tab}', ${revision}, '${lines.length ? "open" : "closed"}',
         '${JSON.stringify(lines)}', ${attempt}, '${JSON.stringify(products)}')->>'outcome'`));
     const read = () => JSON.parse(pg.sql(asServiceRole(`select public.pub_till_pours(array['${tab}']::uuid[])`)));
+    pg.sql(`insert into public.pub_drink_specs (venue_id,field,parts,written_by)
+      values ('bar','Shandy','[{"productKey":"lime|330 ml bottle","ml":15}]','${operator}')`);
     const first = [drink("Shandy", 2)];
     const parts = [part("Shandy", "beer"), part("Shandy", "soda"), part("Shandy", "missing")];
     expect(change(0, first, parts, `'${operator}'`)).toBe("saved");
@@ -38,11 +40,14 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
       pg.sql(asServiceRole(`select public.count_pub_stock_line('bar', ${writers}, '${id}', '${product}|330 ml bottle', 90)`));
     }
     expect(change(1, [drink("Shandy", 1)], [])).toBe("saved");
+    pg.sql(`delete from public.pub_drink_specs where venue_id='bar'`);
     expect(change(2, [...first, drink("Beer", 1)], [part("Beer", "beer")])).toBe("saved");
     expect(read()).toEqual([]);
     expect(change(3, [], [])).toBe("saved");
     const evidence = read();
     expect(evidence).toHaveLength(3);
+    expect(evidence.find((round: { key: string }) => round.key.includes(":1-2:")).recipeMl)
+      .toEqual({ "lime|330 ml bottle": 15 });
     expect(evidence.find((round: { key: string }) => round.key.includes(":1-2:")).expected)
       .toContain("missing|330 ml bottle");
     expect(evidence).toEqual(expect.arrayContaining([

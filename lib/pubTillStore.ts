@@ -125,3 +125,5 @@ const durable: Store = {
 };
 
 export const pubTillStore = createDualBackendStore(memory, durable);
+
+export function __resetPubTill() { held.length = 0; }
