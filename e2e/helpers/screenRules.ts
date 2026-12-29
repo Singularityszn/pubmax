@@ -1,12 +1,14 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
- * Two rules every screen keeps, stated once:
+ * Four rules every screen keeps, stated once:
  *
  * 1. No visible control is covered by something else.
  * 2. A page never says it has no prices while it shows one.
+ * 3. The page does not scroll sideways.
+ * 4. No box cuts its text, unless the box asks for an ellipsis or a line limit.
  *
- * Both read the painted page, so a screen needs no list of its own controls.
+ * All read the painted page, so a screen needs no list of its own controls.
  */
 
 const CONTROLS = [
@@ -161,6 +163,8 @@ export async function coveredControls(
       // composer, so a control they cover is judged again in the middle of
       // the screen, but only if a swipe on it reaches the page: a scroll box
       // that contains its overscroll keeps the page still.
+      // A sticky strip that has not stuck yet scrolls with the page, and one
+      // that has stuck reads as covered again after the scroll.
       if (!atRest && hits?.length && hits.every((hit) => {
         const bar = hit.closest(".mobileTabBar, .palChatComposer");
         return bar !== null && ["fixed", "sticky"].includes(getComputedStyle(bar).position);
@@ -170,7 +174,7 @@ export async function coveredControls(
           !Array.from((function* () { for (let node: Element | null = element; node; node = node.parentElement) yield node; })())
             .some((node) => {
               const style = getComputedStyle(node);
-              return ["absolute", "fixed", "sticky"].includes(style.position) ||
+              return ["absolute", "fixed"].includes(style.position) ||
                 (/(auto|scroll)/.test(style.overflowY) && style.overscrollBehaviorY !== "auto");
             })) {
         window.scrollBy({ top: rect.top + rect.height / 2 - innerHeight / 2, behavior: "instant" });
@@ -236,10 +240,63 @@ async function priceContradictions(page: Page): Promise<string[]> {
   });
 }
 
-/** Hold one settled screen to both rules. */
+/**
+ * Describe each way the content does not fit: a page that scrolls sideways,
+ * or text that runs past a box which hides the rest.
+ *
+ * A box that scrolls hides nothing, because a person can reach the rest. A box
+ * that asks for an ellipsis or a line limit cuts on purpose. A box of a few
+ * pixels holds text for a screen reader only.
+ */
+async function unfitContent(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    const sideways = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth;
+    if (sideways > 1) found.push(`page scrolls sideways by ${Math.round(sideways)}px`);
+    const hides = (value: string) => value === "hidden" || value === "clip";
+    const name = (element: Element) =>
+      `${element.tagName.toLowerCase()}${Array.from(element.classList).slice(0, 2).map((value) => `.${value}`).join("")}`;
+    const seen = new Set<string>();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const parent = node.parentElement;
+      const text = node.textContent?.replace(/\s+/g, " ").trim();
+      if (!parent || !text || parent.closest("script, style, noscript, option, svg, [inert], [aria-hidden=true]")) continue;
+      if (!parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const boxes = Array.from(range.getClientRects()).filter((box) => box.width > 1 && box.height > 1);
+      let fixed = false;
+      for (let box: Element | null = parent; box && boxes.length > 0 && !fixed; box = box.parentElement) {
+        const style = getComputedStyle(box);
+        fixed = style.position === "fixed";
+        const clip = box.getBoundingClientRect();
+        if (clip.width <= 2 || clip.height <= 2) break;
+        const across = hides(style.overflowX) && style.textOverflow !== "ellipsis";
+        const down = hides(style.overflowY) && style.webkitLineClamp === "none" && style.textOverflow !== "ellipsis";
+        const cut = boxes.some((line) =>
+          (across && (line.left < clip.left - 1 || line.right > clip.right + 1)) ||
+          (down && (line.top < clip.top - 1 || line.bottom > clip.bottom + 1)));
+        if (cut) {
+          const entry = `"${text.slice(0, 40)}" cut by ${name(box)}`;
+          if (!seen.has(entry)) found.push(entry);
+          seen.add(entry);
+          break;
+        }
+        // Past a box that cuts on purpose, or one that scrolls, the text owes nothing.
+        if (style.overflowX !== "visible" || style.overflowY !== "visible") break;
+      }
+    }
+    return found;
+  });
+}
+
+/** Hold one settled screen to the rules. */
 export async function expectScreenRules(page: Page, options: ScreenRuleOptions = {}): Promise<void> {
   await expect(async () => {
     expect(await coveredControls(page.locator(CONTROLS), options), "controls covered by something else").toEqual([]);
     expect(await priceContradictions(page), '"no prices" beside a shown price').toEqual([]);
+    expect(await unfitContent(page), "content that does not fit").toEqual([]);
   }).toPass({ timeout: 10_000 });
 }

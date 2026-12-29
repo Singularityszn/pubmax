@@ -75,6 +75,8 @@ type RuledScreen = {
   fixtures?: (page: Page) => Promise<void>;
   /** The overlay this screen opens on purpose. It may cover what is behind it. */
   openOverlay?: string;
+  /** Only a phone has this screen. */
+  phoneOnly?: boolean;
 };
 
 async function installMapFixtures(page: Page, tubeLines: string[] = []): Promise<void> {
@@ -110,6 +112,12 @@ async function searchReady(page: Page): Promise<void> {
   await expect(page.getByRole("listbox", { name: "Search suggestions" }).getByRole("option").first()).toBeVisible();
 }
 
+async function filtersReady(page: Page): Promise<void> {
+  await expectMapLoadingFrameReleased(page);
+  await (await mobileMapShellControl(page, "filters")).click();
+  await expect(page.locator(".mobileMapFilters")).toBeVisible();
+}
+
 const readyOn = (selector: string) => (page: Page) =>
   expect(page.locator(selector).first()).toBeVisible({ timeout: 20_000 });
 
@@ -122,10 +130,6 @@ async function venueSheetReady(page: Page): Promise<void> {
   const sheet = page.locator(".mapDrawer.right.open");
   await expect(sheet).toBeVisible();
   await expect(sheet.locator("[data-venue-hero-price]")).toContainText("£");
-}
-
-async function largeTextHomeReady(page: Page): Promise<void> {
-  await page.addStyleTag({ content: "html { font-size: 150% !important; }" });
 }
 
 async function answeredPalReady(page: Page): Promise<void> {
@@ -143,10 +147,11 @@ async function emptyPalReady(page: Page): Promise<void> {
 }
 
 const RULED_SCREENS: RuledScreen[] = [
-  { name: "Home with large text", path: "/?home=1", ready: largeTextHomeReady },
+  { name: "Home", path: "/?home=1", ready: readyOn("h1") },
   { name: "Map", path: "/map", ready: expectMapLoadingFrameReleased, fixtures: (page) => installMapFixtures(page) },
   { name: "Map with tube delays and a price limit", path: "/map?max=5.00", ready: tubeDelaysReady, fixtures: installTubeDelays },
   { name: "Search", path: "/map", ready: searchReady, fixtures: (page) => installMapFixtures(page), openOverlay: ".mapSearchSuggestPanel" },
+  { name: "Map filters", path: "/map", ready: filtersReady, fixtures: (page) => installMapFixtures(page), openOverlay: ".mobileSharedSheet", phoneOnly: true },
   { name: "Venue sheet with prices", path: "/map?sel=venue-p7p18j", ready: venueSheetReady, fixtures: (page) => installMapFixtures(page), openOverlay: ".mapDrawer.right.open" },
   { name: "Pub with prices", path: "/pubs/venue-p7p18j", ready: pubPriceReady },
   { name: "Pub without prices", path: "/pubs/venue-60y3sa", ready: pubPriceReady },
@@ -157,23 +162,44 @@ const RULED_SCREENS: RuledScreen[] = [
   { name: "Plan", path: "/plan", ready: readyOn('main.planPage h1:has-text("Plan a night")'), signedIn: true, openOverlay: ".planCreateOverlay" },
 ];
 
-for (const viewport of [
-  { width: 390, height: 844 },
-  { width: 768, height: 1024 },
-  { width: 1440, height: 900 },
-]) {
-  for (const screen of RULED_SCREENS) {
-    test(`${screen.name} keeps the screen rules at ${viewport.width}`, async ({ page }) => {
-      await page.setViewportSize(viewport);
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await screen.fixtures?.(page);
-      if (screen.signedIn) await signInForPlanner(page);
-      const errors = watchPageErrors(page);
-      const response = await page.goto(screen.path);
-      expect(response?.status()).toBe(200);
-      await screen.ready(page);
-      if (!screen.path.startsWith("/map")) expect(errors).toEqual([]);
-      await expectScreenRules(page, { openOverlay: screen.openOverlay });
-    });
+function ruledScreens(viewports: { width: number; height: number }[], textScale: "large" | null): void {
+  for (const viewport of viewports) {
+    for (const screen of RULED_SCREENS.filter((ruled) => viewport.width <= 640 || !ruled.phoneOnly)) {
+      test(`${screen.name} keeps the screen rules at ${viewport.width}`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await screen.fixtures?.(page);
+        if (screen.signedIn) await signInForPlanner(page);
+        const errors = watchPageErrors(page);
+        const response = await page.goto(screen.path);
+        expect(response?.status()).toBe(200);
+        if (textScale) await expect(page.locator("html")).toHaveAttribute("data-text-scale", textScale);
+        await screen.ready(page);
+        if (!screen.path.startsWith("/map")) expect(errors).toEqual([]);
+        await expectScreenRules(page, { openOverlay: screen.openOverlay });
+      });
+    }
   }
 }
+
+ruledScreens([{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }], null);
+
+// A phone has the least room, so large text is held there. The root size is
+// set before the first script runs, because the app reads it as the page loads.
+test.describe("with large text", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      const enlarge = () => {
+        if (!document.documentElement) return false;
+        document.documentElement.style.fontSize = "150%";
+        return true;
+      };
+      if (!enlarge()) {
+        new MutationObserver((_, observer) => {
+          if (enlarge()) observer.disconnect();
+        }).observe(document, { childList: true });
+      }
+    });
+  });
+  ruledScreens([{ width: 390, height: 844 }], "large");
+});
