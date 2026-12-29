@@ -1,0 +1,38 @@
+import "server-only";
+
+// The nearest stations to a pub, from the bundled station pack.
+//
+// The last-train route used to ask TfL's station search for each pub's point.
+// A search that TfL holds no copy of takes longer than the route may wait, so
+// most first views of a pub had no times. The pack answers at once, and one
+// station's timetable then serves every pub near it.
+//
+// The answer must stay the one TfL's search gives: the same stations, in the
+// same order, with the same distance. `scripts/build_tfl_rail_stations.mjs`
+// rebuilds the pack when TfL changes a station or a line.
+
+import pack from "@/data/tfl_rail_stations.json";
+import { coarsenViewerPoint } from "@/lib/geo";
+import { haversineMeters } from "@/lib/greatCircle.mjs";
+
+const STATION_RADIUS_M = 1500;
+// lib/stationWalkAccess picks the shortest street walk among the first few.
+const STATION_CANDIDATES = 5;
+// TfL measures on a sphere of radius 6,376.5 km and lib/greatCircle on 6,371 km.
+// TfL's figure ranks the stations and is the distance the card prints.
+const TFL_DISTANCE_SCALE = 6376.5 / 6371;
+
+export type TflStation = (typeof pack.stations)[number] & { distance: number };
+
+/** The stations within reach of a point, nearest first, measured from the rounded point as TfL was asked. */
+export function nearestTflStations(point: { lat: number; lng: number }): TflStation[] {
+  const from = coarsenViewerPoint(point);
+  return pack.stations
+    .map((station) => ({
+      ...station,
+      distance: haversineMeters(from.lat, from.lng, station.lat, station.lon) * TFL_DISTANCE_SCALE,
+    }))
+    .filter((station) => station.distance <= STATION_RADIUS_M)
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, STATION_CANDIDATES);
+}

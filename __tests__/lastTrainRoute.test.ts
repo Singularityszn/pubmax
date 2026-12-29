@@ -4,6 +4,13 @@ import { GET } from "@/app/api/last-train/route";
 import { __resetStableValueCache } from "@/lib/stableValueCache.server";
 import { defined } from "@/__tests__/helpers/defined";
 
+// The route picks its stations from the bundled pack. Each test names its own.
+const pack = vi.hoisted(() => ({ stations: [] as object[] }));
+vi.mock("@/lib/tflStations.server", () => ({ nearestTflStations: () => pack.stations }));
+function useStations(stations: object[]): void {
+  pack.stations = stations;
+}
+
 const realFetch = global.fetch;
 const ORIGINAL_SUPABASE_URL = process.env.SUPABASE_URL;
 const ORIGINAL_SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -23,20 +30,13 @@ function mockLastTrainResponses(
   station: MockStation | MockStation[] = OXFORD_CIRCUS_FIXTURE,
 ): void {
   const stations = Array.isArray(station) ? station : [station];
+  useStations(stations.map((stop) => ({
+    ...stop,
+    distance: 0,
+    lines: [{ id: "victoria", name: "Victoria" }],
+  })));
   global.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.includes("/StopPoint?")) {
-      return new Response(
-        JSON.stringify({
-          stopPoints: stations.map((stop) => ({
-            ...stop,
-            distance: 0,
-            lines: [{ id: "victoria", name: "Victoria" }],
-          })),
-        }),
-        { status: 200, headers: { "content-type": "application/json" } },
-      );
-    }
     if (url.includes("/Line/victoria/Timetable/")) {
       return new Response(
         JSON.stringify({
@@ -75,6 +75,7 @@ function mockLastTrainResponses(
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  useStations([]);
   __resetStableValueCache();
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -94,6 +95,16 @@ function mockMultiLineResponses(
   scheduleName: string,
   statuses: Record<string, string> = {},
 ): void {
+  useStations([
+    {
+      id: "940GZZLUOXC",
+      commonName: "Oxford Circus",
+      distance: 0,
+      lat: 51.5,
+      lon: -0.12,
+      lines: lines.map(({ id, name }) => ({ id, name })),
+    },
+  ]);
   global.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     const json = (body: unknown) =>
@@ -101,20 +112,6 @@ function mockMultiLineResponses(
         status: 200,
         headers: { "content-type": "application/json" },
       });
-    if (url.includes("/StopPoint?")) {
-      return json({
-        stopPoints: [
-          {
-            id: "940GZZLUOXC",
-            commonName: "Oxford Circus",
-            distance: 0,
-            lat: 51.5,
-            lon: -0.12,
-            lines: lines.map(({ id, name }) => ({ id, name })),
-          },
-        ],
-      });
-    }
     for (const line of lines) {
       if (url.includes(`/Line/${line.id}/Timetable/`)) {
         return json({
@@ -331,13 +328,10 @@ describe("GET /api/last-train when trains are not running", () => {
 });
 
 describe("GET /api/last-train", () => {
-  it("coarsens a viewer point before forwarding it to TfL", async () => {
-    global.fetch = vi.fn(async () =>
-      new Response(JSON.stringify({ stopPoints: [] }), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      }),
-    );
+  it("keeps the viewer's point away from TfL", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-10T22:00:00.000Z"));
+    mockLastTrainResponses("24", "30");
 
     const res = await GET(
       new Request(
@@ -347,12 +341,26 @@ describe("GET /api/last-train", () => {
     );
 
     expect(res.status).toBe(200);
-    const stopPointCall = vi.mocked(global.fetch).mock.calls
-      .map(([input]) => String(input))
-      .find((url) => url.includes("/StopPoint?"));
-    expect(stopPointCall).toContain("lat=51.507&lon=-0.128");
-    expect(stopPointCall).not.toContain("51.50741234");
-    expect(stopPointCall).not.toContain("-0.12785678");
+    const calls = vi.mocked(global.fetch).mock.calls.map(([input]) => String(input));
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.filter((url) => /lat=|lon=|51\.507|0\.127/.test(url))).toEqual([]);
+  });
+
+  it("gives a pub with no station in reach the map's station and no time, without asking TfL", async () => {
+    global.fetch = vi.fn(async () => new Response("should not be called", { status: 500 }));
+
+    const res = await GET(
+      new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12&scope=stable", {
+        headers: { "x-forwarded-for": "198.51.100.28" },
+      }),
+    );
+    const body = await res.json();
+
+    expect(body.staticFallback).toBe(true);
+    expect(body.trains).toEqual([]);
+    expect(body.departures).toEqual([]);
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
   it("fails closed for non-London coordinates instead of querying TfL or London static stations", async () => {
@@ -375,25 +383,18 @@ describe("GET /api/last-train", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-10T12:00:00.000Z"));
 
+    useStations([
+      {
+        id: "940GZZLUOXC",
+        commonName: "Oxford Circus",
+        distance: 210,
+        lat: 51.515,
+        lon: -0.142,
+        lines: [{ id: "victoria", name: "Victoria" }],
+      },
+    ]);
     global.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.includes("/StopPoint?")) {
-        return new Response(
-          JSON.stringify({
-            stopPoints: [
-              {
-                id: "940GZZLUOXC",
-                commonName: "Oxford Circus",
-                distance: 210,
-                lat: 51.515,
-                lon: -0.142,
-                lines: [{ id: "victoria", name: "Victoria" }],
-              },
-            ],
-          }),
-          { status: 200, headers: { "content-type": "application/json" } },
-        );
-      }
       if (url.includes("direction=outbound")) {
         return new Response(
           JSON.stringify({
@@ -505,25 +506,18 @@ describe("GET /api/last-train", () => {
     // Saturday 00:15 Europe/London (BST): still Friday night's service window.
     vi.setSystemTime(new Date("2026-07-10T23:15:00.000Z"));
 
+    useStations([
+      {
+        id: "940GZZLUOXC",
+        commonName: "Oxford Circus",
+        distance: 210,
+        lat: 51.515,
+        lon: -0.142,
+        lines: [{ id: "victoria", name: "Victoria" }],
+      },
+    ]);
     global.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.includes("/StopPoint?")) {
-        return new Response(
-          JSON.stringify({
-            stopPoints: [
-              {
-                id: "940GZZLUOXC",
-                commonName: "Oxford Circus",
-                distance: 210,
-                lat: 51.515,
-                lon: -0.142,
-                lines: [{ id: "victoria", name: "Victoria" }],
-              },
-            ],
-          }),
-          { status: 200, headers: { "content-type": "application/json" } },
-        );
-      }
       if (url.includes("/Line/victoria/Timetable/")) {
         return new Response(
           JSON.stringify({
@@ -588,7 +582,6 @@ describe("GET /api/last-train", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
 
     calls = vi.mocked(global.fetch).mock.calls.map(([input]) => String(input));
-    expect(calls.filter((url) => url.includes("/StopPoint?"))).toHaveLength(1);
     expect(calls.filter((url) => url.includes("/Line/victoria/Timetable/"))).toHaveLength(1);
     expect(calls.filter((url) => url.includes("/Arrivals"))).toHaveLength(1);
     expect(calls.filter((url) => url.includes("/Status"))).toHaveLength(1);
@@ -613,25 +606,18 @@ describe("GET /api/last-train", () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date(nowIso));
 
+      useStations([
+        {
+          id: "940GZZLUOXC",
+          commonName: "Oxford Circus",
+          distance: 0,
+          lat: 51.5,
+          lon: -0.12,
+          lines: [{ id: "victoria", name: "Victoria" }],
+        },
+      ]);
       global.fetch = vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
-        if (url.includes("/StopPoint?")) {
-          return new Response(
-            JSON.stringify({
-              stopPoints: [
-                {
-                  id: "940GZZLUOXC",
-                  commonName: "Oxford Circus",
-                  distance: 0,
-                  lat: 51.5,
-                  lon: -0.12,
-                  lines: [{ id: "victoria", name: "Victoria" }],
-                },
-              ],
-            }),
-            { status: 200, headers: { "content-type": "application/json" } },
-          );
-        }
         if (url.includes("/Line/victoria/Timetable/")) {
           return new Response(
             JSON.stringify({

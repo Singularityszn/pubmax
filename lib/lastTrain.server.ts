@@ -9,8 +9,8 @@ import "server-only";
 // to the station for a final pint by the platform. Covers user stories 19-24.
 //
 // Strategy
-//  1. Nearest station: TfL Unified API `GET /StopPoint?lat&lon&stopTypes&radius&modes`
-//     returns stations nearest-first, each with the lines that serve it.
+//  1. Nearest station: lib/tflStations.server.ts lists the stations nearest
+//     first from the bundled pack, each with the lines that serve it.
 //  2. Per line (capped at LINE_CAP to respect the ~50 req/min keyless rate limit):
 //     - Last train: `GET /Line/{lineId}/Timetable/{stationId}` → today's day-type
 //       schedule's `lastJourney`. TfL's plain timetable call sometimes returns a
@@ -33,8 +33,8 @@ import "server-only";
 //  6. Nearest pubs: haversine (lib/haversine.ts) against the bundled venue index,
 //     sorted by distance to the station, top 3 with id/name/price.
 //
-// If the station lookup fails, the route returns HTTP 200 with an `error`
-// and no times. It can still name a station from the local map.
+// If TfL gives no answer for the station, the route returns HTTP 200 with an
+// `error` and no times. It still names the station from the local map.
 
 import { clockMinutes } from "@/lib/clock";
 import { publicApiError } from "@/lib/apiError";
@@ -55,7 +55,6 @@ import {
   type WalkBasis,
 } from "@/lib/tfl";
 import { CITIES, pointInCityBounds } from "@/lib/cities";
-import { coarsenViewerPoint } from "@/lib/geo";
 import { haversineKm } from "@/lib/haversine";
 import { londonWallClockDate } from "@/lib/londonWallTime";
 import { isLastRideLimited } from "@/lib/lastRideRateLimit";
@@ -63,6 +62,7 @@ import { cachedStableValue } from "@/lib/stableValueCache.server";
 import { nearestStaticStation } from "@/lib/staticStations";
 import { chooseByStreetWalk, streetWalkMetres } from "@/lib/stationWalkAccess";
 import { tflGet } from "@/lib/tflClient.server";
+import { nearestTflStations, type TflStation } from "@/lib/tflStations.server";
 import { dailyTimetableDay } from "@/lib/tflDailyTimetable";
 import { closureReachesLastTrains, lineStatusesFromBody } from "@/lib/tflDisruption";
 import { isTflLineDisruption } from "@/lib/tflLineStatus";
@@ -81,19 +81,9 @@ import {
 } from "@/lib/lastTrainStableCache.server";
 import { lastTrainServiceRank } from "@/lib/tonightGetHome";
 
-const STATION_RADIUS_M = 1500;
-// Broad coverage: metro + national-rail stations, across the modes a Londoner
-// heading home actually uses. modes narrows StopPoint results to real options.
-const STOP_TYPES = "NaptanMetroStation,NaptanRailStation";
-const MODES = "tube,dlr,elizabeth-line,overground";
 // Cap the timetable fan-out so a busy interchange (many lines) can't blow the
 // keyless rate limit; four lines is plenty for a "head home" glance.
 const LINE_CAP = 4;
-
-// TfL lists stations nearest first along the straight line. The route keeps
-// the first few so lib/stationWalkAccess can pick the shortest street walk
-// among them; the answer is still one station.
-const STATION_CANDIDATES = 5;
 // TfL publishes no timetable for these modes. Asking for one gets an empty
 // answer, which is not a failed check.
 const MODES_WITHOUT_TIMETABLE = new Set(["overground", "elizabeth-line", "national-rail"]);
@@ -117,10 +107,7 @@ type StopPoint = {
   lat?: number;
   lon?: number;
 };
-type StopPointResponse = { stopPoints?: StopPoint[] };
 
-
-const STATION_CACHE_TTL_MS = 30 * 60_000;
 const TIMETABLE_CACHE_TTL_MS = 6 * 60 * 60_000;
 // Long enough for the stable read and the live read of one card to share a call.
 const STATUS_CACHE_TTL_MS = 60_000;
@@ -131,35 +118,6 @@ const STATUS_CACHE_TTL_MS = 60_000;
 // work and the rate limiter still sit outside it. Keep completed reads at
 // the deadline. A missing status alone does not invalidate the timetable.
 const LAST_TRAIN_ROUTE_BUDGET_MS = 1_800;
-
-async function nearestStation(
-  lat: number,
-  lng: number,
-  signal?: AbortSignal,
-): Promise<StopPoint | null> {
-  if (signal?.aborted) return null;
-  const egressPoint = coarsenViewerPoint({ lat, lng });
-  const key = `${egressPoint.lat.toFixed(3)}:${egressPoint.lng.toFixed(3)}`;
-  const producer = cachedStableValue(
-    "stations",
-    key,
-    STATION_CACHE_TTL_MS,
-    () => runSharedProducer(async (signal) => {
-      const stopUrl =
-        `/StopPoint?lat=${egressPoint.lat}&lon=${egressPoint.lng}` +
-        `&stopTypes=${STOP_TYPES}&radius=${STATION_RADIUS_M}&modes=${MODES}`;
-      const stops = await tflGet<StopPointResponse>(stopUrl, {
-        retries: 0,
-        timeoutMs: LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
-        signal,
-      });
-      return (stops?.stopPoints ?? []).filter((stop) => Boolean(stop.id)).slice(0, STATION_CANDIDATES);
-    }),
-    (stations) => stations.length > 0,
-  );
-  const candidates = await awaitCachedValueForRequest(producer, signal, []);
-  return chooseByStreetWalk({ lat, lng }, candidates);
-}
 
 // TfL Arrivals: one entry per vehicle currently predicted for this stop.
 type ArrivalPrediction = {
@@ -575,10 +533,19 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
   // access logs or edge caches.
   const destinationLabel = null;
 
-  // 1) Keep station fallbacks out of shared HTTP caches so the next request can retry TfL.
-  const nearest = await nearestStation(lat, lng, routeController.signal);
-  if (!nearest?.id) {
-    const staticStation = nearestStaticStation(lat, lng);
+  // Fail closed. With no answer from TfL for the station, or no station in
+  // reach, the card gets a station from our map and no time. No shared HTTP
+  // cache holds this, so the next request asks TfL again.
+  const withoutTimes = (known?: TflStation): Response => {
+    const staticStation = known
+      ? {
+          ...known,
+          name: known.commonName,
+          lines: known.lines.slice(0, LINE_CAP).map((line) => line.name),
+          distanceM: known.distance,
+          distanceKm: known.distance / 1_000,
+        }
+      : nearestStaticStation(lat, lng);
     if (staticStation) {
       const walkMinutesEstimate = walkMinutesForKm(staticStation.distanceKm);
       // Optional venue context is cache-only. A cold dataset read must never
@@ -628,7 +595,10 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
       nearestPubs: [],
       generatedAt: new Date().toISOString(),
     });
-  }
+  };
+
+  const nearest = chooseByStreetWalk({ lat, lng }, nearestTflStations({ lat, lng }));
+  if (!nearest) return withoutTimes();
 
   const nowInstant = new Date();
   const now = londonWallClockDate(nowInstant);
@@ -691,6 +661,11 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     ),
     lineDisruptions(lineIds, nowInstant, routeController.signal),
   ]);
+  // No timetable, no departure and no status: TfL did not answer for this station.
+  const tflSilent = status === STATUS_UNAVAILABLE
+    && lastTrainResults.every((train) => train === null)
+    && departureResults.every((line) => line.times.length === 0);
+  if (tflSilent) return withoutTimes(nearest);
 
   // Venue enrichment is optional and cache-only. A cold dataset read must not
   // start inside this bounded response path, even when critical reads finish

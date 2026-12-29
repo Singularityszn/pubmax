@@ -7,6 +7,7 @@ import {
   stableCacheControl,
   summarizeLineStatuses,
 } from "@/lib/lastTrain.server";
+import { nearestTflStations } from "@/lib/tflStations.server";
 import { mergeTimetableSchedules } from "@/lib/tflTimetableRead.server";
 
 describe("last-train server seams", () => {
@@ -108,5 +109,21 @@ describe("last-train server seams", () => {
 
     const evening = summarizeLineStatuses(statuses, new Date("2026-07-12T19:00:00.000Z"));
     expect(evening.summary).toBe("Jubilee: Service Closed · Central: Severe Delays · District: Part Closure");
+  });
+
+  it("lists a pub's stations as TfL's own search does: its order, its distance and its reach", () => {
+    // TfL's answer for this point on 29 Dec 2026, radius 1,500 m.
+    const stations = nearestTflStations({ lat: 51.525, lng: -0.105 });
+    expect(stations.map((station) => [station.id, Math.round(station.distance)])).toEqual([
+      ["940GZZLUFCN", 528],
+      ["910GFRNDXR", 615],
+      ["940GZZLUBBN", 716],
+      ["940GZZLUAGL", 851],
+      ["940GZZLUCHL", 879],
+    ]);
+    // TfL measures from the rounded point, so a pub in the same cell gets the same figures.
+    expect(nearestTflStations({ lat: 51.5252, lng: -0.1049 })).toEqual(stations);
+    // The nearest station to this pub is 1.7 km away.
+    expect(nearestTflStations({ lat: 51.4683976, lng: -0.3245885 })).toEqual([]);
   });
 });
