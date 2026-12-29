@@ -149,6 +149,29 @@ it("saves a Plan with no account, stores no name, and keeps the seat's secret in
   }
 });
 
+it("checks a lost save only for the same browser and request, without creating another Plan", async () => {
+  const key = `plan-save-${crypto.randomUUID()}`;
+  const saved = await guestSave("", key);
+  const check = (cookie: string, title = "Friday near Bank") => CREATE(new Request("http://localhost/api/plans", {
+    method: "POST", headers: { cookie, "idempotency-key": key },
+    body: JSON.stringify({ checkSave: {
+      title, startTime: "2026-07-11T17:30:00.000Z",
+      stops: [{ venueId: "venue-xjf3n0" }, { venueId: "venue-16pnwmm" }],
+    } }),
+  }));
+  const stranger = await guestSave();
+  const missing = await check(stranger.cookie);
+  expect(missing.status).toBe(404);
+  expect(missing.headers.getSetCookie()).toHaveLength(0);
+  expect((await guestSave(stranger.cookie, key)).body.created).toBe(true);
+  expect((await check(saved.cookie, "A different plan")).status).toBe(409);
+  const recovered = await check(saved.cookie);
+  expect(recovered.status).toBe(201);
+  expect(await recovered.json()).toMatchObject({
+    created: false, plan: { plan: { id: saved.id } }, memberToken: PLAN_HTTP_ONLY_SESSION,
+  });
+});
+
 it("lets only the browser that saved a Plan with no account change it", async () => {
   const key = `plan-save-${crypto.randomUUID()}`;
   const saved = await guestSave("", key);

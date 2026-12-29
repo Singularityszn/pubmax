@@ -135,7 +135,7 @@ function validatedCreateAnchor(
  * replay with a different proof or anchor is a conflict, while a plain create
  * (no proof, no anchor) keeps its historical hash exactly.
  */
-function createRequestHash(clean: CleanPlanInput, options: PlanCreateOptions): string {
+export function createRequestHash(clean: CleanPlanInput, options: PlanCreateOptions): string {
   if (options.shortlist) return options.shortlist.requestHash;
   const stableStops = options.idempotencyStops ?? clean.stops;
   const creatorName = options.idempotencyCreator ?? clean.creatorName;

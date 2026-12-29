@@ -63,14 +63,15 @@ async function meetHereCancelToken(
   return going || maybe ? { ok: false, message: KEPT, kept: true } : { ok: true, token };
 }
 
-function readDraft(key: string): RepeatNightDraft | null {
+function readDraft(key: string, recoverPending: boolean): RepeatNightDraft | null {
   try {
     const draft = JSON.parse(safeStorageGet(safeSessionStorage(), key) ?? "null") as RepeatNightDraft | null;
     return draft && typeof draft.pub?.venueId === "string" && typeof draft.pub.name === "string"
       && (draft.planId === null || isPlanId(draft.planId))
       && (draft.more === undefined || (Array.isArray(draft.more) && draft.more.every(stop =>
         typeof stop?.venueId === "string" && typeof stop.name === "string")))
-      && Date.parse(draft.startTime) > Date.now() ? draft : null;
+      && (Date.parse(draft.startTime) > Date.now() || (recoverPending && !draft.planId
+        && typeof draft.request?.key === "string" && typeof draft.request.body === "string")) ? draft : null;
   } catch {
     return null;
   }
@@ -83,7 +84,7 @@ export function useRepeatNightPlan(
   const reset = (): RepeatNightDraft => ({ ...initial, more: initial.more ?? [], planId: null, shared: false, request: null });
   const [draft, setDraft] = useState<RepeatNightDraft>(
     () => {
-      const previous = readDraft(storageKey);
+      const previous = readDraft(storageKey, !sourceId);
       if (!previous || previous.planId === sourceId || (previous.more ?? []).length !== (initial.more?.length ?? 0)) return reset();
       if (!sourceId && previous.pub.venueId !== initial.pub.venueId) return reset();
       return { ...previous, more: previous.more ?? [] };
@@ -102,6 +103,32 @@ export function useRepeatNightPlan(
     }
     setDraft(held.current);
   }, [storageKey]);
+
+  /** A lost response can outlive the meeting time. Never retry a create after the start. */
+  async function checkSave(): Promise<Result<object>> {
+    const { request, planId } = held.current;
+    const signal = readProviderAccountSignal();
+    const failed = { ok: false as const, message: "Couldn’t check this save. Try again." };
+    if (!request || planId || sourceId) return failed;
+    try {
+      const response = await authedActionFetch("/api/plans", {
+        method: "POST", signal,
+        headers: { "content-type": "application/json", "idempotency-key": request.key },
+        body: JSON.stringify({ checkSave: JSON.parse(request.body) }),
+      }, { requiresIdentity: !guestHost });
+      const saved = await response.json() as PlanCreationResponse;
+      if (signal.aborted || request !== held.current.request) return failed;
+      if (!response.ok) return { ok: false, message: errorMessageFrom(saved, failed.message) };
+      const id = saved.plan?.plan?.id;
+      if (saved.created !== false || !isPlanId(id) || typeof saved.memberToken !== "string") return failed;
+      writePlanCapability(id, { token: saved.memberToken, collaborationAuthorized: true, role: "host" });
+      if (guestHost) rememberGuestPlan(id);
+      save({ planId: id, request: null });
+      return { ok: true };
+    } catch {
+      return failed;
+    }
+  }
 
   /** A restored Plan can be shared again. Only the sheet that made it can cancel on early close. */
   const invite = useCallback(async (planBody: Record<string, unknown>): Promise<Result<{ url: string; token: string; night: PlanState; made: boolean }>> => {
@@ -252,5 +279,5 @@ export function useRepeatNightPlan(
     return result;
   }
 
-  return { draft, invite, change, cancel, markShared: useCallback(() => save({ shared: true }), [save]) };
+  return { draft, invite, checkSave, change, cancel, markShared: useCallback(() => save({ shared: true }), [save]) };
 }

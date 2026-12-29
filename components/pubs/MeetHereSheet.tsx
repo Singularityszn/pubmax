@@ -83,7 +83,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
 }) {
   const [now, setNow] = useState(Date.now);
   const guest = userId === null;
-  const { draft, invite, change, cancel, markShared } = useRepeatNightPlan(
+  const { draft, invite, checkSave, change, cancel, markShared } = useRepeatNightPlan(
     `pubmax-meet-here:${userId ?? "guest"}:${pub.venueId}`,
     { pub: { venueId: pub.venueId, name: pub.name, area: "" }, startTime: meetHereStartIso(new Date(now)) ?? "" },
     undefined, { guestHost: guest },
@@ -122,7 +122,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [now, offerPhoto, start]);
-  const text = start ? repeatNightInviteText(pub.name, start, line, pub.address) : "";
+  const text = repeatNightInviteText(pub.name, start ?? draft.startTime, line, pub.address);
   const valid = !!start && !shut && input <= max;
 
   function edit(value: string) {
@@ -163,8 +163,18 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   }
 
   function close() {
-    if (busy || (!draft.planId && (!draft.request || start))) return onMinimise();
+    if (busy || !draft.planId) return onMinimise();
     onClose(draft.planId ? { said: "Plan saved.", planId: draft.planId } : null);
+  }
+
+  async function recover() {
+    if (saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    const result = await checkSave();
+    saving.current = false;
+    setBusy(false);
+    setProblem(result.ok ? "" : result.message);
   }
 
   async function callOff() {
@@ -181,14 +191,16 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   if (paused) return null;
   if (minimised) return <MeetHereProgress pending={busy} problem={problem} planId={draft.planId} />;
 
-  if (!start && (draft.planId || draft.request)) {
-    return (
-      <NightSheet title={TITLE} onClose={close}>
-        <p>The meeting time has passed.</p>
-        {draft.planId && <Link<string> className="nightAction" href={`/plan/${draft.planId}` as Route} prefetch={false}>See your plan</Link>}
-      </NightSheet>
-    );
-  }
+  if (!start && (draft.planId || draft.request)) return (
+    <ElapsedMeeting planId={draft.planId} busy={busy} message={text} problem={problem} copied={copied}
+      copy={copyMessage} recover={recover} close={close}
+      restart={async () => {
+        if (busy || draft.planId) return;
+        await cancel();
+        setNote(null);
+        edit(londonDateTimeInputFromIso(meetHereStartIso(new Date()) ?? "") ?? "");
+      }} />
+  );
   if (link) return (
     <NightShareSheet
       title={TITLE} heading={pub.name} when={nightWhen(draft.startTime)} line={line} text={text}
@@ -240,5 +252,24 @@ function MeetHereProgress({ pending, problem, planId }: { pending: boolean; prob
       {pending ? "Updating your plan…" : problem || "Plan saved."}
       {!pending && planId ? <> <Link<string> className="pubPage__more" href={`/plan/${planId}` as Route} prefetch={false}>See your plan</Link></> : null}
     </p>
+  );
+}
+
+function ElapsedMeeting({ planId, busy, message, problem, copied, copy, recover, close, restart }: {
+  planId: string | null; busy: boolean; message: string; problem: string; copied: string;
+  copy: () => void; recover: () => void; close: () => void; restart: () => void;
+}) {
+  return (
+    <NightSheet title={TITLE} onClose={close}>
+      <p>The meeting time has passed.</p>
+      {planId ? <Link<string> className="nightAction" href={`/plan/${planId}` as Route} prefetch={false}>See your plan</Link> : <>
+        <p className="meetHereMessage">{message}</p>
+        {problem && <p role="status">{problem}</p>}
+        <Button size="large" shape="pill" disabled={busy} onClick={recover}>Check saved plan</Button>
+        <button type="button" className="nightAction" onClick={copy}>Copy message without a link</button>
+        {copied && <p role="status">{copied}</p>}
+        <button type="button" className="nightAction" disabled={busy} onClick={restart}>Start another invite</button>
+      </>}
+    </NightSheet>
   );
 }
