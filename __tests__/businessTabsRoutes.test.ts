@@ -425,7 +425,7 @@ describe("a pub gives another account only the work it accepts", () => {
   const staff = (action: string, fields: Record<string, unknown> = {}) =>
     send(changeStaff, "POST", { venueId: PUB, action, ...fields });
   const pubs = async () => (await listPubs(new Request("https://pubmaxxing.com/api/business/pubs"))).json();
-  const pubRead = () => new Request(`https://pubmaxxing.com/api/business/stock?venueId=${PUB}`, { headers: headers() });
+  const pubRead = (line?: string) => new Request(`https://pubmaxxing.com/api/business/stock?venueId=${PUB}${line ? "&line=" + line : ""}`, { headers: headers() });
   const join = async (role: string) => {
     const handle = role === "manager" ? "cellarcrew" : "barcrew";
     await profileStore().createOwned(handle, handle);
@@ -572,7 +572,7 @@ describe("a pub gives another account only the work it accepts", () => {
     expect((await pubStockStore().read(PUB))[0]?.countTenths).toBe(12);
     expect((await send(dropStock, "DELETE", { venueId: PUB, id: line.id })).status).toBe(403);
     expect((await send(countStock, "PATCH", { venueId: PUB, id: line.id, line })).status).toBe(403);
-    expect((await readStock(new Request(pubRead().url + "&line=" + line.id))).status).toBe(403);
+    expect((await readStock(pubRead(line.id))).status).toBe(403);
     const stale = await send(countStock, "PATCH", { venueId: PUB, id: line.id, key: "ale|11 gal keg", countTenths: 15, seen: 0, attempt: "count:abcdefgh2" });
     expect(stale.status).toBe(409);
     expect(await stale.text()).not.toContain("Private Co");

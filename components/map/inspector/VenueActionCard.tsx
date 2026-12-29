@@ -14,6 +14,7 @@ import type { ContributionGateStatus } from "@/lib/contributionGateStatus";
 import { readProviderAccountRevision, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 import type { GuestTables } from "@/lib/tableService";
 import { authedFetch, compositeActionSignal } from "@/lib/authedFetch";
+import { subscribeVisiblePolling } from "@/lib/visiblePolling";
 import { discardBody } from "@/lib/responseBody";
 import { TABLE_REQUEST_ACTION_LABEL, TABLE_REQUESTS_LIVE } from "@/lib/tableRequests";
 import { consumeTableRequestIntent } from "@/lib/tableRequestIntent";
@@ -86,7 +87,7 @@ export default function VenueActionCard({
   const tableKey = `${venue.id}:${accountRevision}:${userId ?? ""}`;
   const result = tables.key === tableKey ? tables.result : undefined;
   const askingAgain = newRequest === tableKey;
-  const showForm = result?.open && (!result.requests.length || askingAgain);
+  const showForm = askingAgain || (result?.open && !result.requests.length);
   const gateStatus: ContributionGateStatus | null = !tableOpen || !showForm || loading ? null
     : !user ? "sign_in_required" : !handle ? "onboarding_required" : null;
 
@@ -129,14 +130,20 @@ export default function VenueActionCard({
     return () => { active = false; };
   }, [venue.id, pub]);
 
+  useEffect(() => {
+    if (tableOpen && checkTables && !loading) return subscribeVisiblePolling(refreshTables, 30_000, () => {}, 0);
+  }, [tableOpen, checkTables, loading, refreshTables]);
+
   // Check only on demand. A closed pub never asks anyone to sign in.
   useEffect(() => {
-    if (!tableOpen || askingAgain) return;
+    if (!tableOpen) return;
     const controller = new AbortController();
     const accept = (data: GuestTables | null) => {
       if (controller.signal.aborted) return;
       const intent = consumeTableRequestIntent(window.location.search, venue.id, pub);
       if (intent && (!data?.open || (userId && handle))) clearTableAsk(intent.search);
+      // Keep the guest's draft mounted if the pub pauses while they type.
+      if (data?.open && !data.requests.length && userId && handle) setNewRequest(tableKey);
       setTables({ key: tableKey, check, result: data });
     };
     if (!checkTables) queueMicrotask(() => accept({ open: false, requests: [] }));
@@ -155,7 +162,7 @@ export default function VenueActionCard({
         .then(accept, () => accept(null));
     }
     return () => controller.abort();
-  }, [tableOpen, askingAgain, check, checkTables, tableKey, loading, userId, handle, venue.id, pub]);
+  }, [tableOpen, check, checkTables, tableKey, loading, userId, handle, venue.id, pub]);
 
   const card = (
     <div
@@ -260,6 +267,7 @@ export default function VenueActionCard({
         <TableRequestDialog
           key={tableKey}
           venue={venue}
+          accepting={result?.open === true}
           initialPartySize={initialPartySize}
           source={initialPartySize === undefined ? "sheet" : "pal"}
           onClose={closeGate}

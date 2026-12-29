@@ -9,7 +9,6 @@ import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { discardBody } from "@/lib/responseBody";
 import { tableRequestDayLabel } from "@/lib/tableRequests";
 import type { GuestTable, GuestTables } from "@/lib/tableService";
-import { subscribeVisiblePolling } from "@/lib/visiblePolling";
 import { firstBookingUrl } from "@/lib/bookingUrl";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
@@ -77,10 +76,6 @@ function MyTable({ venueId, row, onRefresh, checking }: { venueId: string; row: 
 export default function TableSoonDialog({ venue, onClose, data, onRequest, onRefresh, checking }: {
   venue: Venue; onClose: () => void; data?: GuestTables | null; onRequest: () => void;
 } & Refresh) {
-  const active = data?.requests.some(row => row.outcome !== "cancelled");
-  useEffect(() => {
-    if (active) return subscribeVisiblePolling(onRefresh, 30_000, () => {}, 0);
-  }, [active, onRefresh]);
   const titleId = useId();
   const dialogRef = useRef<HTMLElement | null>(null);
   useDismissOnEscape(true, onClose, dialogRef, false, true, true);

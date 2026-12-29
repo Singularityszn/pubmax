@@ -205,19 +205,35 @@ export async function deliverTableRequest(
     return { outcome: "retryable" };
   }
 
+  // A claim can keep its ID while its recipient changes. Freeze the set of
+  // provider keys separately once address resolution succeeds.
+  const recipients = addresses.sort().map(to => ({
+    to, idempotencyKey: `table-request:${requestId}:${createHash("sha256").update(to).digest("hex")}`,
+  }));
+  if (keyedId) {
+    const receipt = tableRequestIdForKey(keyedId, "delivery-recipients");
+    const digest = createHash("sha256").update(JSON.stringify(recipients.map(row => row.idempotencyKey))).digest("hex");
+    try {
+      if (await tableFloor.bind(fields.venueId, receipt, digest) !== "bound") return { outcome: "uncertain" };
+    } catch {
+      return { outcome: "retryable" };
+    }
+  }
   const refused = await checkAudience(fields.venueId, audience, store, requestId, keyedId);
   if (refused) return refused;
 
   const message = tableRequestOperatorEmail(venueName, fields);
+  const ageAtSend = now + Math.max(0, Date.now() - startedAt) - Date.parse(stored.createdAt);
+  if (!Number.isFinite(ageAtSend) || ageAtSend < 0 || ageAtSend >= MAX_PENDING_RETRY_AGE_MS) return { outcome: "uncertain" };
   const results = await emailProvider
     .send(
-      addresses.map((to) => ({
+      recipients.map(({ to, idempotencyKey }) => ({
         to,
         subject: message.subject,
         text: message.text,
         html: message.html,
         ...(fields.contactKind === "email" ? { replyTo: fields.contactValue } : {}),
-        idempotencyKey: `table-request:${requestId}:${createHash("sha256").update(to).digest("hex")}`,
+        idempotencyKey,
       })),
     )
     .catch(() => []);

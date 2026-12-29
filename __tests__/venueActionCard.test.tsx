@@ -263,6 +263,31 @@ describe("table request arrival", () => {
     await act(async () => button.click());
   };
 
+  it("checks an empty closed pub again and pauses a draft without discarding it", async () => {
+    tableAuth.configured = true;
+    tableAuth.user = { id: "reader", email: "reader@example.test" };
+    tableAuth.handle = "reader";
+    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
+    const refresh = async (open: boolean) => {
+      tableRead.mockResolvedValueOnce(Response.json({ open, requests: [] }));
+      await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    };
+    dynamicDialog.component = TableSoonDialog as React.ComponentType<never>;
+    tableRead.mockResolvedValueOnce(Response.json({ open: false, requests: [] }));
+    await show();
+    dynamicDialog.component = TableRequestDialog as React.ComponentType<never>;
+    await refresh(true);
+    expect(tableRead).toHaveBeenCalledTimes(2);
+    await input('input[autocomplete="name"]', "Sam");
+    await refresh(false);
+    expect(document.querySelector('button[type="submit"]')?.hasAttribute("disabled")).toBe(true);
+    await submit();
+    expect(tableFetch).not.toHaveBeenCalled();
+    await refresh(true);
+    expect(document.querySelector<HTMLInputElement>('input[autocomplete="name"]')?.value).toBe("Sam");
+    expect(document.querySelector('button[type="submit"]')?.hasAttribute("disabled")).toBe(false);
+  });
+
   it("keeps a confirmation available while new submissions are paused", async () => {
     tables.live = false;
     await showBooking();
