@@ -91,7 +91,7 @@ export function LoginPageFooter({ from, legalLead }: { from: string | null; lega
     () => false);
   return (
     <footer className="loginPageFoot">
-      <Link<string> href={href} replace={backToDraft} className="loginPageQuietLink" onNavigate={(event) => {
+      <Link<string> href={href} prefetch={href.startsWith("/map") ? false : null} replace={backToDraft} className="loginPageQuietLink" onNavigate={(event) => {
         cancelPubVisit(safeLocalStorage(), from);
         const token = pubSaveToken(from);
         if (token) clearPubSave(safeLocalStorage(), token);
