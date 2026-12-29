@@ -458,7 +458,7 @@ const menuNotes = new Map<string, string>([
   ["venue-uk-w696102275", "The Cat & Custard Pot adds an optional 12.5% service charge."],
   [boteco, "Boteco do Brasil in Glasgow adds a 10% service charge to the bill."],
   [crucible, "The Crucible is for over 18s. Non-members need a £5 guest pass per person per visit. Table hire costs extra."],
-  ["venue-uk-n806171946", "Three Jolly Sailors adds an optional 12% service charge for tables of eight or more."],
+  ["venue-uk-n806171946", "Three Jolly Sailors adds an optional 12% service charge for tables of eight or more. Oat milk costs 80p extra, coffee syrups £1 each and coffee liqueurs £2.80 per measure. Doubling any spirit costs £3 extra."],
   ["venue-uk-w284422200", "Bottled Coke costs 50p extra at Finnegan’s Inn. The mixer price is separate."],
   [littleMill, "The Little Mill Inn publishes a sample wine list. Check prices and availability with the pub."],
   ["venue-uk-n14514322701", "At Bar Dos, the 10% service charge is optional."],

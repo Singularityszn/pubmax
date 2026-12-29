@@ -159,6 +159,8 @@ it.each([
   ["venue-uk-n2612902271", "10% service charge is optional"],
   ["venue-uk-n6573433987", "includes a draught mixer"],
   ["venue-uk-n806171946", "optional 12% service charge for tables of eight or more"],
+  ["venue-uk-n806171946", "Oat milk costs 80p extra, coffee syrups £1 each and coffee liqueurs £2.80 per measure."],
+  ["venue-uk-n806171946", "Doubling any spirit costs £3 extra."],
   ["venue-uk-n6286763837", "£5 guest pass per person per visit"],
   ["venue-uk-w284422200", "Bottled Coke costs 50p extra"],
 ])("gives the extra menu terms at %s without increasing the printed price", (id, note) => {
