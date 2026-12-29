@@ -15,7 +15,7 @@ import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
 import { changeOrder, readBusinessOrders, readSupplierPrices, saveOrder } from "@/lib/businessOrders.server";
 import { log } from "@/lib/log";
 import { cleanOrderRevision, SUPPLIER_ORDERS_OPEN_MAX } from "@/lib/pubOrders";
-import { ordersNotReady } from "@/lib/pubOrdersStore";
+import { ordersNotReady, pubOrdersStore } from "@/lib/pubOrdersStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 
 assertServerEnv();
@@ -79,8 +79,7 @@ export async function POST(request: Request): Promise<Response> {
     if (saved === "full") return publicApiError(`A pub holds ${SUPPLIER_ORDERS_OPEN_MAX} open orders. Receive or cancel one first.`, "ORDERS_FULL", 400);
     // A retry can find an order already sent or closed on another phone.
     if (includeOrder === true) {
-      const current = await readBusinessOrders(venueId);
-      const order = current.orders.find((row) => row.id === saved.id);
+      const order = await pubOrdersStore().byId(venueId, saved.id);
       if (!order) return publicApiError("Check the latest orders before sending.", "ORDER_CHANGED", 409);
       return jsonNoStore({ id: saved.id, order }, { status: 201 });
     }

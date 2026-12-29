@@ -16,7 +16,7 @@ vi.mock("@/lib/venueAliases", async (importOriginal) => ({
 import { GET, PATCH, POST } from "@/app/api/business/orders/route";
 import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
-import { canMoveOrder, SUPPLIER_ORDERS_OPEN_MAX, type OrderStatus, type SupplierOrder } from "@/lib/pubOrders";
+import { canMoveOrder, SUPPLIER_ORDERS_CLOSED_SHOWN, SUPPLIER_ORDERS_OPEN_MAX, type OrderStatus, type SupplierOrder } from "@/lib/pubOrders";
 import { __resetPubOrders, pubOrdersStore } from "@/lib/pubOrdersStore";
 import { orderDrafts, stockLineKey } from "@/lib/pubStock";
 import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
@@ -279,6 +279,10 @@ describe("a pub's supplier orders", () => {
     await verify("alice", PUB);
     state.caller = "dana";
 
+    const stale = await send(POST, "POST", { venueId: PUB, includeOrder: true, supplier: "North",
+      insteadOf: "Fennel & Hart", lines: [{ id: old, packs: 3, lineKey: GUINNESS }] });
+    expect(stale.status).toBe(409);
+    expect((await read()).orders).toHaveLength(0);
     // An order names a product once. Two lines of one product say why, not that the pub is full.
     const twice = await send(POST, "POST", { venueId: PUB, supplier: "Fennel & Hart", lines: [{ id: old, packs: 1 }, { id: used, packs: 1 }] });
     expect(twice.status).toBe(400);
@@ -329,6 +333,27 @@ describe("a pub's supplier orders", () => {
     expect((await patch({ id: phoned.id, revision: 1, received: [{ lineKey: GUINNESS, packs: 1 }] })).status).toBe(200);
     expect(await onHand()).toMatchObject({ Guinness: 14 });
     expect((await order("Fennel & Hart", [{ id: guinness, packs: 1 }])).status).toBe(201);
+  });
+
+  it("returns the saved status even when a retry is older than the recent orders list", async () => {
+    state.caller = "alice";
+    const { guinness } = await stocked();
+    const body = { venueId: PUB, supplier: "Fennel & Hart", lines: [{ id: guinness, packs: 3 }], key: key() };
+    const store = pubOrdersStore();
+    const { id } = await (await send(POST, "POST", body)).json();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-10-01"));
+      expect(await store.move(PUB, "alice", id, "cancelled", 1)).toBe("saved");
+    } finally { vi.useRealTimers(); }
+    const line = { lineKey: GUINNESS, name: "Guinness", pack: "11 gal keg", ordered: 1 };
+    for (let i = 0; i < SUPPLIER_ORDERS_CLOSED_SHOWN; i++) {
+      const next = await store.create(PUB, "alice", "North", [line], key());
+      expect(await store.move(PUB, "alice", next!, "cancelled", 1)).toBe("saved");
+    }
+    expect((await read()).orders.some((row) => row.id === id)).toBe(false);
+    expect(await (await send(POST, "POST", { ...body, includeOrder: true })).json())
+      .toMatchObject({ id, order: { id, status: "cancelled" } });
   });
 
   it("shows a later operator of the same pub none of the earlier operator's orders", async () => {

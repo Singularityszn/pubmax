@@ -27,13 +27,19 @@ begin
     where o.venue_id = any(p_venue_ids) and o.written_by = any(v_writers) and o.key = p_key;
   if found then return v_id::text; end if;
 
+  -- Take the stock list lock used by add and edit (0333), then inspect every
+  -- visible line. Reinstating a second operator can reveal a duplicate product.
+  perform pg_advisory_xact_lock(hashtextextended(p_venue_ids[1], 333));
   -- Receipts lock the order before the lines. Counts and pours lock the lines by id.
   perform 1 from public.pub_supplier_orders o
     where o.venue_id = any(p_venue_ids) and o.written_by = any(v_writers) and o.status in ('draft','sent')
     order by o.id for update;
   perform 1 from public.pub_stock_lines s
-    where s.venue_id = any(p_venue_ids) and s.written_by = any(v_writers) and s.id = any(p_ids)
+    where s.venue_id = any(p_venue_ids) and s.written_by = any(v_writers)
     order by s.id for update;
+  if (select count(*) > 150 or count(*) <> count(distinct s.line_key)
+      from public.pub_stock_lines s where s.venue_id = any(p_venue_ids) and s.written_by = any(v_writers))
+    then return 'changed'; end if;
   with incoming as (
     select item->>'line_key' as product, sum((item->>'ordered')::integer) as packs
     from public.pub_supplier_orders o cross join lateral jsonb_array_elements(o.lines) item
