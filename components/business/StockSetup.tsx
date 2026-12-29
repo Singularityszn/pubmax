@@ -28,7 +28,7 @@ export default function StockSetup({ lines, orders, pending, onClose, onCosts }:
         <h2 id="business-setup">Your first stock check</h2>
         <button type="button" className="businessLink" onClick={onClose}>Hide guide</button>
       </div>
-      {!lines.length ? (
+      {pending ? <p>Check the saved stock below before you continue.</p> : !lines.length ? (
         <>
           <p>1 of 3 · Copy your stock list from Excel, including the headings. Par is how many packs you want to keep.</p>
           <div className="businessActions">
@@ -43,12 +43,12 @@ export default function StockSetup({ lines, orders, pending, onClose, onCosts }:
         </>
       ) : (
         <>
-          <p>{pending ? "Check that your counts have saved." : !orders ? "Check your orders below." :
+          <p>{!orders ? "Check your orders below." :
             !orders.ready ? "Orders are not available yet. You can still count your stock." :
             low ? "3 of 3 · Check the packs below par. Save an order before you send it." :
             saved ? "You’ve counted your stock and saved an order." :
             "3 of 3 · Every line is at or above par. There’s nothing to order."}</p>
-          {!pending && orders?.ready && (low || saved) ? <button type="button" className="businessLink" onClick={() => jump("business-orders")}>Review orders</button> : null}
+          {orders?.ready && (low || saved) ? <button type="button" className="businessLink" onClick={() => jump("business-orders")}>Review orders</button> : null}
         </>
       )}
       <button type="button" className="businessLink" onClick={onCosts}>Bring in supplier costs under Prices</button>
