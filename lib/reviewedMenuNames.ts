@@ -1,4 +1,4 @@
-import { crownMarnhullMenu, norLoftMenu, princeWilliamMenu, sirHenrysMenu } from "@/lib/menuTerms";
+import { crownMarnhullMenu, menuOnlyVenue, norLoftMenu, princeWilliamMenu, sirHenrysMenu } from "@/lib/menuTerms";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 type PrintedNames = {
@@ -230,6 +230,10 @@ export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boole
     return row.menuOnly === true ? row.servingSize === "Bottle" : row.servingSize === "175ml" || row.servingSize === "250ml";
   }
   if (!row.menuOnly || row.priceColumn !== undefined) return false;
+  // Y Talbot prints some complete names in lowercase. Use the exact edition and named serving.
+  if (row.venueId === "venue-uk-w979332633" && row.servingSize === "Not stated" && label === row.drinkLabel) {
+    return menuOnlyVenue(row) === row.venueId;
+  }
   const item = names.get(row.venueId);
   return !!item && item.source === row.sourceUrl && item.category === row.category &&
     item.sizes.includes(row.servingSize) && item.names.includes(label);
