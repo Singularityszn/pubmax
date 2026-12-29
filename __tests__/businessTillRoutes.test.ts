@@ -342,7 +342,7 @@ it("blocks a final import if a historic ingredient has no known pack size", asyn
   expect(await pubTillStore().read(pub, "2026-08-08")).toBeNull();
 });
 
-it("withholds a saved report if its owner loses access during the count check", async () => {
+it.each([false, true])("withholds a saved report after revocation, temporary access=%s", async temporary => {
   const operators = venueOperatorsStore();
   const claim = await operators.claim({ accountId: "bob", venueId: pub, evidenceKind: "phone", evidenceNote: "Call" });
   await operators.setState(claim.id, "verified", claim.createdAt);
@@ -355,9 +355,46 @@ it("withholds a saved report if its owner loses access during the count check", 
     profit: { source: "till", day: day.day, gross: 600, refunds: 0, net: 500, cost: 120, grossProfit: 380,
       waste: null, afterWaste: null, missing: [], differences: [], review: [] } };
   expect(await store.save(pub, "bob", day, report, [], [])).toBe("saved");
+  if (temporary) {
+    await operators.setState(claim.id, "revoked", claim.createdAt);
+    const read = store.read;
+    vi.spyOn(store, "read").mockImplementationOnce(async (...args) => {
+      vi.spyOn(operators, "verifiedOperatorAccountIds").mockResolvedValueOnce(["alice", "bob"]);
+      return read(...args);
+    });
+  }
   vi.spyOn(store, "differences").mockImplementationOnce(async () => {
     await operators.setState(claim.id, "revoked", claim.createdAt);
     return new Map();
   });
   expect(await sales("24").profit()).toBeUndefined();
+});
+
+it("allocates odd pennies once across the whole day", async () => {
+  await close();
+  await costs.addLines(pub, "alice", [{ product: "soda", supplier: "Shop", pack: "330 ml bottle",
+    quantity: 1, costPence: 121, invoiceDate: "2026-08-02" }]);
+  for (const field of ["Red", "Blue"]) await costs.setSpec(pub, "alice", field, [{ productKey: key("soda"), ml: 165 }]);
+  at("25");
+  const day = sales("24", drink("Red"), drink("Blue"));
+  const preview = await (await day.bring()).json();
+  expect(preview.stock).toMatchObject([{ packs: 1 }]);
+  expect(preview.report.cost).toBe(121);
+  expect(preview.report.lines.map((line: { cost: number }) => line.cost).sort()).toEqual([60, 61]);
+});
+
+it("adds seven separate missing pours before rounding the stock deduction", async () => {
+  const product = "gin|700 ml bottle";
+  await costs.setSpec(pub, "alice", "Gin", [{ productKey: product, ml: 25 }]);
+  at("25");
+  for (let i = 1; i <= 7; i++) {
+    await add([drink("Gin", i)], [{ field: "Gin", unitPence: 600, product, micro: 357143 }]);
+  }
+  await close();
+  await stock.add(pub, "alice", [{ name: "Gin", pack: "700 ml bottle", supplier: "Shop", parTenths: 10, tied: false }]);
+  at("26");
+  const day = sales("25", drink("Gin", 7));
+  const preview = await (await day.bring()).json();
+  const final = await (await day.bring({ [preview.questions[0].key]: 7 })).json();
+  expect(final.stock).toMatchObject([{ packs: 0.25 }]);
 });

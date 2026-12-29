@@ -45,7 +45,11 @@ export async function bookedPours(tabs: Tab[]) {
       // saved with it for the others, even if the drink is now a direct link.
       const ml = recipeMl?.[product];
       const packs = ml ? packsPoured({ parts: [{ productKey: product, ml }] })[0]?.packs : undefined;
-      const serving = intended?.[product] ? intended[product] / original : (packs ?? 0) * 1e7;
+      const recorded = (intended?.[product] ?? 0) / original;
+      const exact = (packs ?? 0) * 1e7;
+      // Recover the unrounded recipe share only if it agrees with the
+      // original serving. A changed recipe cannot override recorded stock.
+      const serving = !recorded || Math.round(exact) === recorded ? exact : recorded;
       missing.set(product, serving);
       measures.set(serving, (measures.get(serving) ?? 0) + quantity);
       field.set(product, measures);

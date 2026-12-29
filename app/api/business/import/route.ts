@@ -29,7 +29,7 @@ import { IMPORT_KINDS, IMPORT_ROWS_MAX, IMPORT_TEXT_MAX, IMPORT_TOO_BIG, NOT_A_S
 import { COST_LINES_HELD_MAX, costsNotReady } from "@/lib/pubCostsStore";
 import { stockNotReady } from "@/lib/pubStockStore";
 import { tillNotReady } from "@/lib/pubTillStore";
-import { pubRows } from "@/lib/pubRows.server";
+import { pubRows, withReportReaders } from "@/lib/pubRows.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 
 assertServerEnv();
@@ -69,7 +69,7 @@ export async function POST(request: Request): Promise<Response> {
   if (text.length > IMPORT_TEXT_MAX) return TOO_LONG();
   try {
     const before = kind === "till" ? await pubRows(pub.venueId) : undefined;
-    const outcome = before ? await importTill(pub.venueId, caller.accountId, text, body, before) : kind === "costs"
+    const outcome = before ? await withReportReaders(pub.venueId, before, () => importTill(pub.venueId, caller.accountId, text, body, before)) : kind === "costs"
       ? await importCostSheet(pub.venueId, caller.accountId, text, body)
       : await importSheet(pub.venueId, caller.accountId, text, { mapping, supplier, pack }, confirm === true, body.preview);
     const response = typeof outcome === "string" ? REFUSALS[outcome]()

@@ -88,6 +88,18 @@ function coveredRounds(
   });
 }
 
+// Allocate whole pennies by largest remainder. Splitting a bottle between
+// drinks must not change the cost of the day.
+function allocatePennies(lines: TillLine[]) {
+  const priced = lines.filter((line): line is TillLine & { cost: number } => line.cost !== null);
+  const total = Math.round(priced.reduce((sum, line) => sum + line.cost, 0));
+  const whole = priced.reduce((sum, line) => sum + Math.floor(line.cost), 0);
+  const fraction = (value: number) => value - Math.floor(value);
+  priced.sort((a, b) => fraction(b.cost) - fraction(a.cost) || a.field.localeCompare(b.field));
+  priced.forEach((line, index) => { line.cost = Math.floor(line.cost) + Number(index < total - whole); });
+  return priced.length === lines.length ? total : null;
+}
+
 /** Cost all drinks, but only deduct the pours that did not already pass through a tab. */
 function measure(
   venue: string, day: TradingDay, sales: Sale[], costs: Costs, booked: Awaited<ReturnType<typeof bookedPours>>,
@@ -132,13 +144,13 @@ function measure(
     }
     if (!coveredRounds(unbooked, resolved, measures)) unknown = true;
     const cost = !unknown && [...used.keys()].every((product) => prices.has(product))
-      ? Math.round([...used].reduce((sum, [product, packs]) => sum + prices.get(product)! * packs, 0)) : null;
+      ? [...used].reduce((sum, [product, packs]) => sum + prices.get(product)! * packs, 0) : null;
     return { ...sale, cost, ...(unverified ? { unverified } : {}) };
   });
-  const total = (key: "gross" | "refunds" | "cost" | "fromTabs") => lines.reduce((sum, line) => sum + (line[key] ?? 0), 0);
+  const total = (key: "gross" | "refunds" | "fromTabs") => lines.reduce((sum, line) => sum + (line[key] ?? 0), 0);
   const report: TillReport = {
     day: day.day, lines, gross: total("gross"), refunds: total("refunds"), fromTabs: total("fromTabs"),
-    cost: lines.some((line) => line.cost === null) ? null : total("cost"),
+    cost: allocatePennies(lines),
   };
   // Round once per product across all servings and drinks in the export.
   for (const [product, amount] of deductions) deductions.set(product, Math.round(amount));

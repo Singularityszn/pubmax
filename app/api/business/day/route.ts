@@ -14,7 +14,7 @@ import { readDrinksProfit } from "@/lib/businessTill.server";
 import { askedTradingDay } from "@/lib/dayBook";
 import { readDayBook } from "@/lib/dayBook.server";
 import { log } from "@/lib/log";
-import { pubRows } from "@/lib/pubRows.server";
+import { pubRows, withReportReaders } from "@/lib/pubRows.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 
 assertServerEnv();
@@ -31,7 +31,7 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const before = asked.get("profit") === "1" ? await pubRows(pub.venueId) : undefined;
     const result = before
-      ? { profit: await readDrinksProfit(pub.venueId, day) } : { book: await readDayBook(pub.venueId, day, now) };
+      ? { profit: await withReportReaders(pub.venueId, before, () => readDrinksProfit(pub.venueId, day)) } : { book: await readDayBook(pub.venueId, day, now) };
     return await operatorResponse(caller.accountId, pub.venueId, jsonNoStore(result), before);
   } catch (error) {
     log("error", "business.day_failed", { error: error instanceof Error ? error.message : String(error) });

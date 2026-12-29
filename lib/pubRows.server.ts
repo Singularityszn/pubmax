@@ -9,6 +9,8 @@
 
 import "server-only";
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import { whereVenueIdIn } from "@/lib/storeBackend";
 import { storedVenueIds } from "@/lib/venueAliases";
 import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
@@ -19,9 +21,24 @@ const PAGE = 1000;
 /** Every id the pub was stored under, and the accounts whose rows it reads. */
 export type PubRows = { ids: string[]; writers: string[] };
 
+// A temporarily restored claim must not add private data partway through
+// a shared report. Each store still checks current access on its own read.
+const reportReaders = new AsyncLocalStorage<{ venueId: string; before: PubRows }>();
+
+export function withReportReaders<T>(venueId: string, before: PubRows, read: () => Promise<T>): Promise<T> {
+  return reportReaders.run({ venueId, before }, read);
+}
+
 /** THROWS when the pub's operators cannot be read, so a fault never opens another operator's rows. */
 export async function pubRows(venueId: string): Promise<PubRows> {
   const [ids, writers] = await Promise.all([storedVenueIds(venueId), venueOperatorsStore().verifiedOperatorAccountIds(venueId)]);
+  const report = reportReaders.getStore();
+  if (report?.venueId === venueId) {
+    const { before } = report;
+    if (writers.some(id => !before.writers.includes(id)) || ids.some(id => !before.ids.includes(id))) {
+      throw new Error("The pub team changed during the report");
+    }
+  }
   return { ids, writers };
 }
 
