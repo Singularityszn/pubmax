@@ -2,17 +2,14 @@ import type { NightStoryInboxItem } from "@/lib/nightMemoryStore";
 
 export type RecapAlbum = { id: string; title: string; host: boolean; hint?: string };
 
-// Inbox order changes on every edit. Even albums started in the same minute
-// need a reference that stays with the album, never its position in the list.
+// Extend a fixed prefix on collisions. Picking different digits as albums
+// come and go can give a new album the reference of one still in the list.
 function shortReference(id: string, others: RecapAlbum[]) {
-  let code = id.slice(-4);
-  let ties = others.filter((other) => other.id.endsWith(code));
-  for (let i = 0; ties.length && i < id.length; i++) {
-    const remaining = ties.filter((other) => other.id[i] === id[i]);
-    if (remaining.length < ties.length) code += id[i];
-    ties = remaining;
-  }
-  return code.toUpperCase();
+  const code = id.replaceAll("-", "");
+  const peers = others.map((other) => other.id.replaceAll("-", ""));
+  let length = 8;
+  while (length < code.length && peers.some((peer) => peer.startsWith(code.slice(0, length)))) length += 4;
+  return code.slice(0, length).toUpperCase();
 }
 
 export function recapAlbums(joined: Pick<NightStoryInboxItem, "id" | "title" | "createdAt" | "membership">[]): RecapAlbum[] {

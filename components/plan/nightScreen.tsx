@@ -102,7 +102,7 @@ export function NightSheet({ title, onClose, children, actions }: {
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  useDismissOnEscape(true, onClose, ref);
+  useDismissOnEscape(true, onClose, ref, false, false, true);
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
