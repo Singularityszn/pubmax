@@ -89,6 +89,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
     { pub: { venueId: pub.venueId, name: pub.name, area: "" }, startTime: meetHereStartIso(new Date(now)) ?? "" },
     undefined, { guestHost: guest },
   );
+  const [previousPlanId, setPreviousPlanId] = useState(lastSaved ?? restored);
   const [input, setInput] = useState(() => londonDateTimeInputFromIso(draft.startTime) ?? "");
   const [note, setNote] = useState<string | null>(null);
   const [link, setLink] = useState("");
@@ -145,6 +146,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
       if (!draft.planId && iso !== draft.startTime) await change({ startTime: iso });
       const body = repeatNightPlanBody({ pub: draft.pub, startIso: iso, hostName: guest ? GUEST_HOST_NAME : hostName ?? "" });
       if (!body) return setProblem("Couldn’t make this invite. Try planning a night instead.");
+      setPreviousPlanId(null);
       const result = await invite(body);
       if (result.ok) setLink(result.url);
       else setProblem(result.message);
@@ -190,8 +192,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   }
 
   if (paused) return null;
-  const previousPlanId = lastSaved ?? restored;
-  const previous = previousPlanId && !draft.planId ? (
+  const previous = previousPlanId && !draft.planId && !draft.request && !busy ? (
     <Link<string> className={minimised ? "pubPage__more" : "nightAction"} href={`/plan/${previousPlanId}` as Route} prefetch={false}>
       See your plan
     </Link>
