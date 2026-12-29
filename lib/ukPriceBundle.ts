@@ -21,6 +21,7 @@
 // we hold asks for the whole set and prints the standing beside every row.
 
 import { isClubMenuPrice, isClubMenuSource, reviewedBaseClub } from "@/lib/ukBaseClubs";
+import { archivedMenuDocument } from "@/lib/datedMenuServings";
 import { hasRestrictedMenuColumn, hasRestrictedMenuMeasure, menuOnlyVenue } from "@/lib/menuTerms";
 import { isBranchBeerMenu, isOperatorMenuOnlyServing, hasValidDirectoryRestriction, isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
@@ -520,7 +521,8 @@ function hasValidEstimateArgument(row: Record<string, unknown>): boolean {
   return row.standing === "estimate" && Number.isInteger(row.operatorCount) && (row.operatorCount as number) > 0;
 }
 
-function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
+function hasValidMenuRestriction(row: Record<string, unknown>, source?: PriceSource): boolean {
+  if (source?.archive && (source.url !== source.archive.url || row.observedAt !== source.archive.observedAt)) return false;
   const clubPrice = reviewedBaseClub(row.venueId) || isClubMenuSource(row.sourceUrl);
   const restrictedVenue = menuOnlyVenue(row);
   if (row.menuOnly === undefined) return !clubPrice && !restrictedVenue;
@@ -528,22 +530,19 @@ function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
       !isNonEmptyString(row.drinkLabel) || !isNonEmptyString(row.observedAt) || !Number.isFinite(Date.parse(row.observedAt))) return false;
   if (restrictedVenue) {
     if (row.venueId !== restrictedVenue || row.lane !== "site-harvest") return false;
-    if (typeof row.sourceUrl !== "string" || row.publisher !== new URL(row.sourceUrl).hostname.replace(/^www\./, "")) return false;
+    if (!source || row.publisher !== source.publisher) return false;
     if (row.priceColumn !== undefined) return hasValidPriceColumn(row) &&
-      hasRestrictedMenuColumn(restrictedVenue, row.sourceUrl, row.category, row.priceColumn, row.drinkLabel);
+      hasRestrictedMenuColumn(restrictedVenue, source.url, row.category, row.priceColumn, row.drinkLabel);
     return isOperatorMenuOnlyServing(row.category, row.servingSize) ||
       hasRestrictedMenuMeasure(restrictedVenue, row.category, row.servingSize, row.drinkLabel);
   }
   if (clubPrice) return isClubMenuPrice(row);
-  // A reviewed menu can print several prices without naming their sizes.
-  // Preserve their positions, but never use them as measured pours.
+  // Keep unlabelled columns in print order and out of measured comparisons.
   if (row.lane === "site-harvest") {
     if (!isNonEmptyString(row.publisher)) return false;
-    if (row.priceColumn !== undefined) return hasValidPriceColumn(row);
-    return isOperatorMenuOnlyServing(row.category, row.servingSize);
+    return row.priceColumn !== undefined ? hasValidPriceColumn(row) : isOperatorMenuOnlyServing(row.category, row.servingSize);
   }
-  if (row.lane !== "listing-site") return false;
-  return hasValidDirectoryRestriction(row);
+  return row.lane === "listing-site" && hasValidDirectoryRestriction(row);
 }
 
 function hasValidPriceColumn(row: Record<string, unknown>): boolean {
@@ -559,29 +558,29 @@ export function isValidUkPriceBundleRow(value: unknown): value is UkPriceBundleR
   return isNonEmptyString(observedAt) && Number.isFinite(Date.parse(observedAt));
 }
 
-function hasValidListedSource(row: Record<string, unknown>, last?: { url: string | undefined }): boolean {
-  if (!isNonEmptyString(row.sourceUrl)) return false;
+type PriceSource = { url: string; publisher: string; archive: ReturnType<typeof archivedMenuDocument> };
+type SourceCache = { last?: PriceSource };
+
+// Only the document is reusable. Two prices can have different readings.
+function priceSource(source: unknown, previous?: PriceSource): PriceSource | undefined {
+  if (!isNonEmptyString(source)) return;
+  if (source === previous?.url) return previous;
   try {
-    const source = row.sourceUrl; // A getter can change between the blank check, validation and the row copy.
-    if (typeof source === "string" && source === last?.url) return true;
     const url = new URL(source);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return false;
-    if (last) last.url = typeof source === "string" ? source : undefined;
-    return true;
-  } catch {
-    return false;
-  }
+    if (url.protocol !== "https:" && url.protocol !== "http:") return;
+    return { url: source, publisher: url.hostname.replace(/^www\./, ""), archive: archivedMenuDocument(url) };
+  } catch { return; }
 }
 
 /** A row we can show. Its date only orders it, so a missing or bad date never drops it. */
-function isHeldUkPriceBundleRow(value: unknown, last?: { url: string | undefined }): value is UkPriceBundleRow {
+function isHeldUkPriceBundleRow(value: unknown, cache?: SourceCache): value is UkPriceBundleRow {
   if (!value || typeof value !== "object") return false;
   const row = value as Record<string, unknown>;
   if (!isNonEmptyString(row.venueId) || !isNonEmptyString(row.category)) return false;
   if (!isFinitePrice(row.priceGbp) || !isUkPriceBundleLane(row.lane)) return false;
-  if (row.standing === "listed") {
-    if (!hasValidListedSource(row, last)) return false;
-  } else if (last) last.url = undefined;
+  const source = priceSource(row.sourceUrl, cache?.last);
+  if (row.standing === "listed" && (!source || source.url !== row.sourceUrl)) return false;
+  if (cache) cache.last = row.standing === "listed" ? source : undefined;
   if (!hasValidEstimateArgument(row)) return false;
   if (row.drinkLabel !== undefined) {
     if (typeof row.drinkLabel !== "string" || row.drinkLabel.length === 0) return false;
@@ -597,7 +596,7 @@ function isHeldUkPriceBundleRow(value: unknown, last?: { url: string | undefined
     if (!isValidBundleDrinkSubtypeForRow(row.category, row.drinkSubtype)) return false;
     if (typeof row.drinkLabel !== "string" || !row.drinkLabel.trim()) return false;
   }
-  if (!hasValidMenuRestriction(row) || !hasValidPriceColumn(row)) return false;
+  if (!hasValidMenuRestriction(row, source) || !hasValidPriceColumn(row)) return false;
   if (!hasValidLondonBasePlace(row)) return false;
   return row.standing === "confirmed" || row.standing === "listed" || row.standing === "estimate";
 }
@@ -631,17 +630,18 @@ export function ukPriceBundleStorageRow(row: UkPriceBundleRow) {
 }
 
 export function createUkPriceBundleRowParser() {
-  const last = { url: undefined };
+  const cache: SourceCache = {};
   return (row: unknown): UkPriceBundleRow | null => {
-    if (isHeldUkPriceBundleRow(row, last)) {
-      const normalized = { ...row, observedAt: typeof row.observedAt === "string" ? row.observedAt : "" };
+    const normalized = row && typeof row === "object" ? { ...row } : null;
+    if (isHeldUkPriceBundleRow(normalized, cache)) {
+      if (typeof normalized.observedAt !== "string") normalized.observedAt = "";
       if (normalized.standing === "listed") {
         normalized.basis ??= null;
         normalized.sampleSize ??= null;
-      } else last.url = undefined;
+      }
       if (!isCategoryQuarantined(normalized)) return normalized;
     }
-    last.url = undefined;
+    cache.last = undefined;
     return null;
   };
 }

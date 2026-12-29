@@ -30,6 +30,17 @@ describe("UK price storage", () => {
     expect(expandUkPriceBundleRows(packUkPriceBundleRows([]))).toEqual([]);
   });
 
+  it("uses the same field values for validation and display in the previous array format", () => {
+    let reads = 0;
+    const legacy = {
+      ...listed,
+      get observedAt() { return ++reads === 1 ? listed.observedAt : "2099-01-01"; },
+    };
+    const parsed = parseUkPriceBundleRows([legacy, listed]);
+    expect(parsed).toMatchObject([listed, listed]);
+    expect(reads).toBe(1);
+  });
+
   it("reads the previous array and applies identical row checks and price authority to both formats", () => {
     const rows = [listed, estimate, { ...listed, priceGbp: "1.79" }];
     const original = parseUkPriceBundleRows(rows);
