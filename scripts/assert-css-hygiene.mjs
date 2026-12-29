@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import postcss from "postcss";
 
@@ -69,31 +69,17 @@ const ruleBaseline = {
 };
 
 // The compiled CSS dropped an unprefixed backdrop-filter that came before its -webkit- twin.
-// These are the counts of blocks that predate the check. A count only goes down.
+// These are the counts of declarations that predate the check. A count only goes down.
 const prefixOrderBaseline = {
-  "app/globals.css": 2,
-  "app/historic/historic.css": 1,
+  "app/globals.css": 1,
   "app/materials.css": 1,
-  "app/messages/messages.css": 1,
-  "app/plan/plan.css": 2,
-  "app/social/leaderboard/boardChart.css": 1,
   "components/auth/arrivalWelcome.css": 2,
-  "components/auth/loginPage.css": 1,
   "components/command/commandPalette.css": 1,
-  "components/map/cityStatusBanner.css": 3,
+  "components/map/cityStatusBanner.css": 2,
   "components/map/citySuggestBanner.css": 1,
   "components/map/mapVenueList.css": 1,
-  "components/map/nationalPubInvite.css": 1,
   "components/map/pubmap/bandOnboardingChip.css": 2,
-  "components/map/tonightLane.css": 4,
-  "components/map/venueSheet.css": 2,
-  "components/messages/messagePhotos.css": 1,
-  "components/plan/planPubPicker.css": 1,
-  "components/plan/planTuneSheet.css": 1,
-  "components/profile/passportStamps.css": 1,
-  "components/profile/profileImageCropper.css": 1,
-  "components/recap/recapWashingLine.css": 1,
-  "components/wild/pubSign.css": 1
+  "components/map/tonightLane.css": 4
 };
 
 function files(dir) {
@@ -117,15 +103,15 @@ for (const file of [...files("app"), ...files("components")]) {
     const seen = new Set();
     rule.each((node) => {
       if (node.type !== "decl") return;
-      if (node.prop.startsWith("-webkit-") && seen.has(node.prop.slice(8))) misordered.push(node.source.start.line);
+      if (node.prop === "-webkit-backdrop-filter" && seen.has("backdrop-filter")) misordered.push(node.source.start.line);
       seen.add(node.prop);
     });
   });
   const allowed = prefixOrderBaseline[file] ?? 0;
   if (misordered.length > allowed) {
-    failures.push(`${file}:${misordered.join(",")}: Write the -webkit- declaration before its unprefixed twin, or the build drops the unprefixed one.`);
+    failures.push(`${file}:${misordered.join(",")}: Write -webkit-backdrop-filter before backdrop-filter, or the build drops the unprefixed one.`);
   } else if (misordered.length < allowed) {
-    failures.push(`${file}: ${misordered.length} blocks have the prefix order wrong; lower prefixOrderBaseline from ${allowed}.`);
+    failures.push(`${file}: ${misordered.length} declarations have the prefix order wrong; lower prefixOrderBaseline from ${allowed}.`);
   }
   if (file.startsWith("components/ui/")) continue;
   const remaining = { ...ruleBaseline[file] };
@@ -141,6 +127,9 @@ for (const file of [...files("app"), ...files("components")]) {
     if (match && !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === match[2] && match[2] >= today) return;
     failures.push(`${file}:${line}: Do not restyle UI primitives here. Use components/ui/ variants and docs/DESIGN_SYSTEM.md. Add a reasoned, unexpired css-hygiene-ok exception if approved.`);
   });
+}
+for (const file of Object.keys(prefixOrderBaseline)) {
+  if (!existsSync(file)) failures.push(`${file}: remove this missing file from prefixOrderBaseline.`);
 }
 if (failures.length) {
   console.error(failures.join("\n"));

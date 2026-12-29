@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import tsParser from "@typescript-eslint/parser";
 import nextVitals from "eslint-config-next/core-web-vitals";
@@ -20,7 +20,7 @@ import { DEAL_HONESTY_FENCE_CONFIG, dealSurfaceFiles } from "./lib/dealHonestyLi
 import { ROUTER_CACHE_FENCE_CONFIG } from "./lib/routerCacheFence.mjs";
 import { namedFiles, STATUS_WRITER_FENCE_CONFIG } from "./lib/statusWriterFence.mjs";
 import { TIMEZONE_SUITE_FENCE_CONFIG } from "./lib/timezoneSuiteFence.mjs";
-import { PAST_BUG_FENCE_CONFIG } from "./lib/pastBugFence.mjs";
+import { PAST_BUG_FENCE_CONFIG, suppressionCeilingErrors } from "./lib/pastBugFence.mjs";
 
 const goneAvatarSurfaces = avatarExclusionFiles.filter((file) => !existsSync(new URL(file, import.meta.url)));
 if (goneAvatarSurfaces.length > 0) {
@@ -43,6 +43,11 @@ const missingPriceReadFiles = priceReadAllowanceFiles.filter((file) => !existsSy
 if (missingPriceReadFiles.length > 0) {
   throw new Error(`Remove stale price-read allowances for missing files: ${missingPriceReadFiles.join(", ")}`);
 }
+
+const suppressionErrors = suppressionCeilingErrors(
+  JSON.parse(readFileSync(new URL("eslint-suppressions.json", import.meta.url), "utf8")),
+);
+if (suppressionErrors.length > 0) throw new Error(suppressionErrors.join("\n"));
 
 // Retired rollout flags. Every block that sets no-restricted-syntax spreads
 // these, because a later block replaces the rule's options for its files.

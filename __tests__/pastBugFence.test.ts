@@ -3,6 +3,8 @@ import path from "node:path";
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
+import { suppressionCeilingErrors } from "@/lib/pastBugFence.mjs";
+
 const eslint = new ESLint({ cwd: process.cwd() });
 
 async function refused(rule: string, code: string, file: string) {
@@ -21,6 +23,12 @@ describe("constructs that broke the product before", () => {
     ['const [handle, setHandle] = useState("");\nuseEffect(() => setHandle(localStorage.getItem("handle") ?? ""), []);', 0],
     ["const [open] = useState(() => props.window.open);", 0],
     ["function Row({ document }) { const [title] = useState(() => document.title); return title; }", 0],
+    ["const Row = ({ document }) => { const [title] = useState(() => document.title); return title; };", 0],
+    ["const [flag] = useState(() => (window as any).__FLAG__);", 1],
+    [
+      "function Panel({ getInitial }) { const [v] = useState(() => getInitial()); useEffect(() => { window.scrollTo(0, 0); }, []); return v; }",
+      0,
+    ],
   ])("a state initialiser may not read the browser: %s", async (code, count) => {
     expect(await refused("hydration-state", code, PANEL)).toBe(count);
   });
@@ -28,7 +36,11 @@ describe("constructs that broke the product before", () => {
   it.each([
     ['const rows = await fetch("/api/crawls").then((r) => r.json()).catch(() => []);', PANEL, 1],
     ["async function load() { try { return await read(); } catch { return []; } }", PANEL, 1],
+    ["async function load() { try { return await read(); } catch (error) { console.error(error); return []; } }", PANEL, 1],
+    ["const rows = await read().catch(() => [] as Row[]);", PANEL, 1],
+    ["const rows = await read().catch(() => { return []; });", PANEL, 1],
     ["async function load() { try { return await read(); } catch { return { status: 'failed' }; } }", PANEL, 0],
+    ["function stored(text) { try { return JSON.parse(text); } catch { return []; } }", PANEL, 0],
     ["async function load() { try { return await read(); } catch { return []; } }", "app/api/crawls/route.ts", 0],
   ])("a failed read is not an empty list: %s in %s", async (code, file, count) => {
     expect(await refused("failed-read-as-empty", code, file)).toBe(count);
@@ -54,6 +66,8 @@ describe("constructs that broke the product before", () => {
   it.each([
     ["<p>{drop.venueId}</p>", PANEL, 1],
     ["<img alt={drop.venueId} src={drop.photo} />", PANEL, 1],
+    ["<p>{venueId}</p>", PANEL, 1],
+    ["<p>{drop?.venueId}</p>", PANEL, 1],
     ["<p>{drop.venueName}</p>", PANEL, 0],
     ["<li key={drop.venueId}>{drop.venueName}</li>", PANEL, 0],
     ["<p>{row.venueId}</p>", "app/admin/Rows.tsx", 0],
@@ -65,6 +79,7 @@ describe("constructs that broke the product before", () => {
     ["const label = `from £${price.toFixed(2)}`;", "lib/planCopy.ts", 1],
     ['const label = "€" + price;', "lib/planCopy.ts", 1],
     ["const a = <b>£{price}</b>;", PANEL, 1],
+    ['const label = name + ": £" + price;', "lib/planCopy.ts", 1],
     ["const label = formatMoney(price, currency);", "lib/planCopy.ts", 0],
     ['const label = "Under £5";', "lib/planCopy.ts", 0],
     ["const label = `£${value.toFixed(2)}`;", "lib/formatGbp.ts", 0],
@@ -78,6 +93,9 @@ describe("constructs that broke the product before", () => {
     ["const hour = new Date().getUTCHours();", "lib/lastOrders.ts", 0],
     ["const month = calendar.getMonth(date);", "lib/lastOrders.ts", 0],
     ["const late = new Date().getHours() >= 23;", PANEL, 0],
+    ['"use client";\nconst late = new Date().getHours() >= 23;', "app/tonight/Clock.tsx", 0],
+    ['const at = date.toLocaleTimeString("en-GB", { hour: "2-digit" });', "lib/lastOrders.ts", 1],
+    ['const at = date.toLocaleTimeString("en-GB", { hour: "2-digit", timeZone: "Europe/London" });', "lib/lastOrders.ts", 0],
   ])("server code reads London time: %s in %s", async (code, file, count) => {
     expect(await refused("local-clock", code, file)).toBe(count);
   });
@@ -89,5 +107,15 @@ describe("constructs that broke the product before", () => {
     ['if (process.env.NODE_ENV === "production") failClosed();', "lib/deploymentEnv.ts", 0],
   ])("a preview is not production: %s in %s", async (code, file, count) => {
     expect(await refused("node-env-production", code, file)).toBe(count);
+  });
+
+  it("the list of old sites only gets shorter", () => {
+    expect(suppressionCeilingErrors({ "lib/a.ts": { "react-hooks/rules-of-hooks": { count: 1 } } })).toContainEqual(
+      expect.stringContaining("may not suppress react-hooks/rules-of-hooks"),
+    );
+    expect(suppressionCeilingErrors({ "lib/a.ts": { "past-bug/local-clock": { count: 10_000 } } })).toContainEqual(
+      expect.stringContaining("past-bug/local-clock is suppressed at 10000 sites"),
+    );
+    expect(suppressionCeilingErrors({})).toContainEqual(expect.stringContaining("Lower its ceiling"));
   });
 });
