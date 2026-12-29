@@ -13,7 +13,11 @@ type OfferWindow = DealSchedule & {
 // dealId is authored data that tells apart deals sharing one interval at the same pub.
 type TimedOffer = OfferWindow & { pintDeal?: boolean; fromDate?: string; throughDate?: string; dealId?: string };
 
-type DayOffer = Pick<OfferWindow, "title" | "terms" | "source" | "checkedAt"> & { until?: string };
+type DayOffer = Pick<OfferWindow, "title" | "terms" | "source" | "checkedAt"> & {
+  until?: string;
+  // A source can label the offer as happy hour without giving full hours. Shared links use the original title.
+  happyHour?: true;
+};
 
 export type PubOffer = {
   venueId: string;
@@ -106,6 +110,7 @@ export function dayDealsForVisit(pub: PubOffer, date: string, now: number) {
   ).map((deal) => ({
     pub, date, title: deal.title ?? pub.title, terms: deal.terms ?? pub.terms, source: deal.source ?? pub.source,
     ...(deal.checkedAt ? { checkedAt: deal.checkedAt } : {}),
+    ...(deal.happyHour ? { happyHour: true } : {}),
   }));
 }
 

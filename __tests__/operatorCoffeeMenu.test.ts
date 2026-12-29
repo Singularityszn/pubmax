@@ -94,7 +94,7 @@ it("keeps both sizes of a combined black and white Americano without treating th
   ]);
 });
 
-it.each([
+const plainCoffee = [
   "Dirty Chai Latte", "Cream Floater Coffee", "Flavoured Latte", "Café Macchiato",
   "Gingerbread cappuccino", "Pumpkin spiced latte", "GINGER & CINNAMON LATTE", "STICKY TOFFEE LATTE",
   "Americano (black)", "Americano (milk)", "White Chocolate Mocha",
@@ -103,12 +103,9 @@ it.each([
   "Doppio", "DOUBLE ESPRESSO MACHIATO",
   "Classic Iced Latte", "Matcha Iced Latte", "Pistachio Iced Latte", "Tiramisu Iced Latte",
   "Toffee Iced Latte", "Ube Vanilla Iced Latte", "Pot of Filter Coffee", "Iced Coffee / Latte", "Mocha (milk or dark)",
-])("keeps the printed drink %s separate from liqueur coffees", (label) => {
-  expect(venueDisplayMenuUpdates([coffee(label)])).toMatchObject([{ drinkName: label }]);
-  expect(venueDisplayMenuUpdates([coffee(label + " with whisky")])).toEqual([]);
-});
+];
 
-it.each(["White Coffee Liqueur", "Espresso Martini", "Turkish Coffee Liqueur", "Irish Coffee", "Baileys Calypso Coffee",
+const mixedDrinks = ["White Coffee Liqueur", "Espresso Martini", "Turkish Coffee Liqueur", "Irish Coffee", "Baileys Calypso Coffee",
   "Iced Oat Vanilla Latte with rum", "Tiramisu Iced Coffee Liqueur", "Iced Biscoff® Latte Martini",
   "Jimmy's Iced Coffee Original 275ml with vodka",
   "Americano with Milk and rum", "Americano with Milk Liqueur",
@@ -119,8 +116,11 @@ it.each(["White Coffee Liqueur", "Espresso Martini", "Turkish Coffee Liqueur", "
   "Liqueur Floater Coffee", "Floater Coffee with rum", "Americano Coffee with whisky",
   "Pumpkin Spice Latte with rum", "Vault City Boo-Berry Pumpkin Spice Latte",
   "Large latte with whisky", "Black/Americano Coffee with brandy", "Coffee and cake", "Caramel latte syrup",
-])("keeps mixed or alcoholic %s out of plain coffee listings", (label) => {
-  expect(venueDisplayMenuUpdates([coffee(label)])).toEqual([]);
+];
+
+it("keeps the plain coffees on a menu that also lists mixed drinks, liqueurs and extras", () => {
+  const menu = [...plainCoffee, ...plainCoffee.map((label) => label + " with whisky"), ...mixedDrinks];
+  expect(venueDisplayMenuUpdates(menu.map((label) => coffee(label))).map((row) => row.drinkName)).toEqual(plainCoffee);
 });
 
 it("shows Element's named alcohol-free drinks without including cocktails made with spirits", () => {

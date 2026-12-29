@@ -33,9 +33,8 @@ ruleset. `Browser tests check` is not required.
 Each check is one job where the work fits in one job (owner decision, 5 Dec
 2026). The free plan runs 20 hosted jobs at once for the organization. With
 about ten pull requests open, each job waited 8 to 22 minutes for a runner and
-then ran for 1 to 8 minutes. So small jobs ride in a larger job: `Review scope`
-and `Typecheck (TypeScript 6)` in `Production build`, `Data validation` in
-`Lint and typecheck`. `Coverage` is a job of its own (24 Dec 2026): it runs
+then ran for 1 to 8 minutes. Small PRs run review scope and related tests in `Freshness check`.
+The production build runs TypeScript 6. `Lint and typecheck` validates the data. `Coverage` is a job of its own (24 Dec 2026): it runs
 while the browser jobs finish, so `CI check` has no work left after the last
 job. `RLS session check` and `Security CI check` need `Merge queue proof`, so each ends with the same
 summary step as `CI check`. That step runs after a failed
@@ -52,7 +51,10 @@ job in its workflow.
 
 The browser law pins are part of `CI check`: a red pin fails the merge. They
 run in every merge group and on a main push that no green merge queue run
-proved. They do not run on a pull request.
+proved. They do not run on a pull request. The page weight check runs with
+them (`docs/PERFORMANCE_BUDGETS.md`, "The page weight check"). The same job
+then holds every core screen on a phone to the screen rules, at normal and at
+large text.
 
 `Browser tests check` in `e2e.yml` covers the layout pins. It runs only on the
 nightly or on a pull request with the `layout-pins` label, so other pull
@@ -234,7 +236,8 @@ macOS exceptions and their reasons. They run on the self-hosted `pubmax-mac` poo
 (see "Self-hosted Mac runners" below):
 
 - The `Performance budget` job of `performance.yml`. Its route budgets were
-  measured on macOS.
+  measured on macOS. The workflow is disabled, and the pool has no runner for
+  it (`docs/PERFORMANCE_BUDGETS.md`, "The full sweep is off").
 
 The `PINNED_LINUX` list in the same file owns hosted Ubuntu image pins.
 The layout pins and the nightly full-suite jobs use `ubuntu-24.04` (captain,
@@ -781,13 +784,33 @@ new base, new checks and its own queue run. Fold the stack into its bottom PR:
 layer with a migration, auth, RLS or money change out of the fold and merge it alone.
 
 A PR keeps security, freshness, data validation, review scope, lint
-and TypeScript 7 under their usual file rules. `Review and related tests`
-uses the first parent of the PR merge commit to select changed tests, tests
-that import changed code and tests that name changed paths. The first runner
-checks the committed map on every PR. The freshness job uses its checkout to
-calculate the same split. If the tests take at most a minute of measured time,
-GitHub skips the two extra runners. Otherwise `Related tests (2/3)` and `(3/3)`
-run two thirds of the tests, split by `scripts/ci/vitest-shard-durations.json`. Code PRs exercise the permission matrix and
+and TypeScript 7 under their usual file rules. The `Freshness check` job
+reviews the PR and reports test growth. It compares the PR merge commit with
+its first parent to select changed tests, tests that import changed code
+and tests that name changed paths. Every PR also checks the committed map.
+
+When the selected tests take at most a minute of measured time, the same
+runner installs dependencies and runs the tests. Otherwise three runners
+share the tests according to `scripts/ci/vitest-shard-durations.json`.
+Only an explicit single-runner decision skips all three. A missing decision
+keeps all three runners.
+
+Count the runner requests for each PR separately from elapsed time. A small
+selection uses five jobs in this workflow. These are freshness, lint and
+types, RLS, security and the final CI check. A split selection adds three
+test jobs. Queue time can change even when the selection stays the same.
+
+The 20-minute Freshness limit covers the whole job once a runner starts.
+Each step shares the remaining time. The step limits stop a stalled command
+early. They do not reserve time or extend the job. A timeout fails the PR.
+If this job runs long, compare the queue wait with the times for checkout,
+review, feed validation, install and tests. If the tests alone take more
+than a minute, check the selected files against the measured shard times.
+Refresh the times with the [shard instructions](#unit-test-shards)
+when a suite absorbs other files. Use the same files on each side when
+comparing the change. The set selected by the PR can change with the diff.
+
+Code PRs exercise the permission matrix and
 session policies against disposable PostgreSQL. Changes to the database,
 its harness or its PostgreSQL tests run all the database proofs.
 
@@ -827,8 +850,8 @@ An empty diff and every event other than a pull request read `ui`. The [browser 
 | --- | --- | --- | --- |
 | CI / Lint and typecheck: lint and both TypeScript 7 checks | skipped (ESLint reads no `.md`) | run (a JSON pack can be imported by TypeScript) | run |
 | CI / Lint and typecheck: data validation | runs | runs | runs |
-| CI / Review and related tests: review scope, test growth and related tests | runs | runs | runs |
-| CI / Related tests (2-3/3): the other two shares of the related tests | skip before scheduling if the listed tests take at most a minute | same | same |
+| CI / Freshness check, review scope and test growth | runs | runs | runs |
+| CI / Related tests | Freshness runs small selections. Three runners share larger selections. | same | same |
 | CI / production build, TypeScript 6, unit shards, coverage, local Supabase jobs and browser law pins | not run on pull requests (merge queue) | same | same |
 | CI / CI check (required) | reports | reports | reports |
 | Browser tests / Change scope | runs only with the `layout-pins` label (Linux, classifier only) | same | same |
@@ -862,7 +885,8 @@ gh api repos/Singularityszn/pubmax/actions/runs/<run-id>/jobs --jq '.jobs[] | [.
 | Weather cache PR | `weather-refresh.yml` |
 | Heritage facts PR, monthly (Wikidata + Historic England + offline historic index rebuild and freshness stamp) | `heritage-refresh.yml` |
 | London Tavily pass PR | `tavily-london-nightly.yml` (see `docs/TAVILY_LONDON_NIGHTLY.md`) |
-| Performance budgets | `performance.yml` |
+| Page weight of every budgeted page: the gate in every merge group, an early warning on pull requests that change browser code | `ci.yml` (`Browser law pins`), `speed-score.yml` (`Page weight and speed score`) |
+| Full performance sweep (disabled) | `performance.yml` |
 | Speed score against the base (pull requests) and of the live site (deploys) | `speed-score.yml`, `prod-smoke.yml` |
 | Freshness gate, daily | `ci.yml` (`Freshness check`) |
 | Security CI, Mondays | `ci.yml` (`Security CI check`) |

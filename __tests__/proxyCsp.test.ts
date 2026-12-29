@@ -22,12 +22,16 @@ import {
  * `/login` is the identity door: if the nonce ever leaks away from it, sign-in
  * is running under `script-src 'unsafe-inline'`.
  */
-function policyFor(path = "/login"): string {
-  const response = securityProxy(
+function documentResponse(path: string) {
+  return securityProxy(
     new NextRequest(`https://pubmaxxing.com${path}`, {
       headers: { host: "pubmaxxing.com" },
     }),
   );
+}
+
+function policyFor(path = "/login"): string {
+  const response = documentResponse(path);
   const policy = response.headers.get("Content-Security-Policy");
   expect(policy).toBeTruthy();
   return policy as string;
@@ -162,6 +166,7 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
   ];
   const CDN_CACHED = [...CDN_CACHED_EXACT, ...CDN_CACHED_SEO];
   // One from each family the decision explicitly keeps strict.
+  const SIGNED_IN = ["/u/you", "/messages", "/admin"];
   const NONCED = [
     "/login",
     "/signin",
@@ -172,9 +177,7 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
     "/social",
     "/tonight",
     "/today",
-    "/u/you",
-    "/messages",
-    "/admin",
+    ...SIGNED_IN,
     "/admin/community-prices",
     "/plan/0f8b7d2e-3c4a-4b5d-8e6f-1a2b3c4d5e6f",
     "/places",
@@ -196,24 +199,6 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
     "/routes",
     "/routes/victorian-soho/extra",
   ];
-  // The signed-in surfaces, named apart from the family list above: a route
-  // that resolves a session in its document is the one thing the widening may
-  // never reach, whatever it would buy.
-  const SIGNED_IN = ["/u/you", "/messages", "/admin"];
-
-  it.each(SIGNED_IN)("%s is never a cached document", (path) => {
-    expect(CDN_CACHED_DOCUMENT_PATHS.has(path)).toBe(false);
-    const scriptSrc = directive(policyFor(path), "script-src") ?? "";
-    expect(scriptSrc).toMatch(/'nonce-[A-Za-z0-9+/=]+'/);
-    expect(scriptSrc).not.toContain("'unsafe-inline'");
-    const response = securityProxy(
-      new NextRequest(`https://pubmaxxing.com${path}`, {
-        headers: { host: "pubmaxxing.com" },
-      }),
-    );
-    expect(response.headers.get("x-middleware-request-x-nonce")).not.toBeNull();
-  });
-
   it("never lets a route pattern reach a signed-in surface", () => {
     for (const pattern of CDN_CACHED_DOCUMENT_ROUTES) {
       expect(pattern).not.toMatch(/^\/(u|messages|admin|social|onboarding|p)\//);
@@ -223,22 +208,19 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
   it.each(CDN_CACHED)(
     "%s takes 'unsafe-inline' and carries no nonce anywhere",
     (path) => {
-      const scriptSrc = directive(policyFor(path), "script-src") ?? "";
+      const response = documentResponse(path);
+      const scriptSrc = directive(response.headers.get("Content-Security-Policy") ?? "", "script-src") ?? "";
       expect(scriptSrc).toContain("'unsafe-inline'");
       expect(scriptSrc).not.toMatch(/'nonce-/);
-      // A nonce forwarded to the render would be stamped onto the prerendered
-      // HTML and then served to everyone, which is worse than none at all.
-      const response = securityProxy(
-        new NextRequest(`https://pubmaxxing.com${path}`, {
-          headers: { host: "pubmaxxing.com" },
-        }),
-      );
       expect(response.headers.get("x-middleware-request-x-nonce")).toBeNull();
     },
   );
 
   it.each(NONCED)("%s keeps a fresh nonce and refuses 'unsafe-inline'", (path) => {
-    const scriptSrc = directive(policyFor(path), "script-src") ?? "";
+    const response = documentResponse(path);
+    const scriptSrc = directive(response.headers.get("Content-Security-Policy") ?? "", "script-src") ?? "";
+    expect(CDN_CACHED_DOCUMENT_PATHS.has(path)).toBe(false);
+    expect(response.headers.get("x-middleware-request-x-nonce")).not.toBeNull();
     expect(scriptSrc).toMatch(/'nonce-[A-Za-z0-9+/=]+'/);
     expect(scriptSrc).not.toContain("'unsafe-inline'");
   });

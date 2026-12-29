@@ -242,7 +242,7 @@ export const pubWatchBundleOffers: PubOffer[] = [
     title: "Selected drinks for £4",
     terms: "Friday and Saturday from 4pm until closing. Includes house wine or a spirit with a mixer. Ask for measures.",
     windows: [],
-    dayDeals: [{ days: fridayAndSaturday }],
+    dayDeals: [{ days: fridayAndSaturday, happyHour: true }],
     exceptions: holidays,
   },
   {
@@ -268,7 +268,7 @@ export const pubWatchBundleOffers: PubOffer[] = [
     title: "Any two cocktails for £12",
     terms: "All day Thursday and Friday, excluding bank holidays.",
     windows: [],
-    dayDeals: [{ days: thursdayAndFriday }],
+    dayDeals: [{ days: thursdayAndFriday, happyHour: true }],
     exceptions: holidays,
   },
   {
@@ -281,7 +281,7 @@ export const pubWatchBundleOffers: PubOffer[] = [
     title: "Selected drinks for £4",
     terms: "Friday and Saturday from 4pm until closing. Ask which drinks and measures qualify.",
     windows: [],
-    dayDeals: [{ days: fridayAndSaturday }],
+    dayDeals: [{ days: fridayAndSaturday, happyHour: true }],
     exceptions: holidays,
   },
   {
@@ -294,7 +294,7 @@ export const pubWatchBundleOffers: PubOffer[] = [
     title: "Selected drinks for £4",
     terms: "Friday and Saturday from 4pm until closing. World lager (pint assumed), 175ml house wine, a spirit with a mixer or low and no alcohol bottles.",
     windows: [],
-    dayDeals: [{ days: fridayAndSaturday }],
+    dayDeals: [{ days: fridayAndSaturday, happyHour: true }],
     exceptions: holidays,
   },
   {
@@ -307,7 +307,7 @@ export const pubWatchBundleOffers: PubOffer[] = [
     title: "Prosecco for £15 a bottle",
     terms: "Friday to Sunday from 4pm. Any house wine also costs £15. Check the house wine measure and finish time.",
     windows: [],
-    dayDeals: [{ days: [0, 5, 6] }],
+    dayDeals: [{ days: [0, 5, 6], happyHour: true }],
     exceptions: holidays,
   },
 ];
