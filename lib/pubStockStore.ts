@@ -195,8 +195,9 @@ const memoryStore: PubStockStore = {
     return "saved";
   },
   async count(venueId, writer, id, key, countTenths, { seen, ifNeverCounted, attempt } = {}) {
+    const pub = await pubRows(venueId);
     const accountId = await memoryKeeper(writer, venueId, true);
-    const row = (await pubRows(venueId)).writers.includes(accountId) ? await heldLine(venueId, id) : undefined;
+    const row = pub.writers.includes(accountId) ? seenBy(pub).find((item) => item.id === id) : undefined;
     if (!row || stockLineKey(row.name, row.pack) !== key) return "missing";
     // The same attempt sent again: the first try saved it.
     if (attempt !== undefined && movesOf(id).some((move) => move.key === attempt)) return { lastMove: movesOf(id).at(-1)!.seq };

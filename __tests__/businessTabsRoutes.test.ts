@@ -33,6 +33,7 @@ import { profileStore } from "@/lib/profileStore";
 import { GET, PATCH, POST } from "@/app/api/business/tabs/route";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
+import { pubStaffStore } from "@/lib/pubStaffStore";
 import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
 import { TABS_OPEN_MAX, type BusinessTabs } from "@/lib/pubTabs";
 import { __resetPubTabs, pubTabsStore } from "@/lib/pubTabsStore";
@@ -455,6 +456,37 @@ describe("a pub gives another account only the work it accepts", () => {
     expect((await read(PUB)).status).toBe(403);
     expect((await staff("accept", { id })).ok).toBe(false);
     expect((await send(POST, "POST", { venueId: PUB, label: "Again" })).status).toBe(403);
+  });
+
+  it("keeps another operator's grant when the caller loses their claim before removal", async () => {
+    const id = await join("manager");
+    await verify("bob", PUB);
+    state.caller = "bob";
+    const store = pubStaffStore();
+    const change = store.change;
+    vi.spyOn(store, "change").mockImplementationOnce(async (...args) => {
+      await revoke("bob", PUB);
+      return change(...args);
+    });
+    expect((await staff("remove", { id })).status).toBe(409);
+    state.caller = "cellarcrew";
+    expect((await read(PUB)).status).toBe(200);
+    state.caller = "alice";
+    expect((await staff("remove", { id })).ok).toBe(true);
+  });
+
+  it("withholds the stock read if the manager loses the exact grant while the count loads", async () => {
+    await pubStockStore().add(PUB, "alice", [{ name: "PrivateAle", pack: "keg", supplier: "Brewer", parTenths: 20, tied: false }]);
+    const id = await join("manager");
+    const store = pubStockStore();
+    const load = store.read;
+    vi.spyOn(store, "read").mockImplementationOnce(async (venueId) => {
+      expect(await pubStaffStore().change(PUB, "alice", "remove", id)).toBe(true);
+      return load(venueId);
+    });
+    const result = await readStock(pubRead());
+    expect(result.status).toBe(403);
+    expect(await result.text()).not.toContain("PrivateAle");
   });
 
   it("lets a manager count, but never delete or see suppliers, and ends access when the granting operator leaves", async () => {

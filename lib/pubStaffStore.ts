@@ -6,6 +6,7 @@ import { profileStore } from "@/lib/profileStore";
 import type { PubRows } from "@/lib/pubRows.server";
 import type { StaffRole } from "@/lib/pubStaff";
 import { admin, createDualBackendStore, isUniqueViolation, missingTables } from "@/lib/storeBackend";
+import { storedVenueIds } from "@/lib/venueAliases";
 import type { OperatorClaim } from "@/lib/venueOperators";
 import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
 import type { Json } from "@/types/database";
@@ -26,23 +27,30 @@ const memory: Store = {
   async read({ venueId, accountId }) {
     const rows: Grant[] = [];
     for (const grant of grants.values()) {
-      if (grant.claim.verificationState !== "verified") { grants.delete(grant.id); continue; }
+      if (grant.claim.verificationState !== "verified" || !await currentGrant(grant)) { grants.delete(grant.id); continue; }
       if ((!venueId || grant.venueId === venueId) && (!accountId || grant.accountId === accountId)) rows.push(grant);
     }
     return rows;
   },
   async invite(venueId, claim, accountId, role) {
-    const rows = [...grants.values()].filter((row) => row.venueId === venueId && row.claim.verificationState === "verified");
-    if (rows.length >= 60 || rows.some((row) => row.accountId === accountId)) return false;
+    const current = await venueOperatorsStore().getForAccountVenue(claim.accountId, venueId);
+    if (current?.id !== claim.id || current.verificationState !== "verified") return false;
+    await memory.read({ venueId });
+    const rows = [...grants.values()].filter((row) => row.venueId === venueId);
+    if (claim.verificationState !== "verified" || rows.length >= 60 ||
+      rows.some((row) => row.accountId === accountId)) return false;
     const id = randomUUID();
     grants.set(id, { id, claim, venueId, claimId: claim.id, keeper: claim.accountId, accountId, role, accepted: false });
     return true;
   },
   async change(venueId, actor, action, id) {
+    if (action === "remove" && !await venueOperatorsStore().isVerifiedOperator(actor, venueId)) return false;
     const row = grants.get(id);
     if (!row || row.venueId !== venueId || (action !== "remove" && row.accountId !== actor)) return false;
-    if (action === "accept") row.accepted = true;
-    else grants.delete(id);
+    if (action === "accept") {
+      if (!await currentGrant(row) || grants.get(id) !== row) return false;
+      row.accepted = true;
+    } else grants.delete(id);
     return true;
   },
   async handles(accounts) {
@@ -71,18 +79,20 @@ const durable: Store = {
     }));
   },
   async invite(venueId, owner, accountId, role) {
-    const { error } = await admin().from("pub_staff").insert({ venue_id: venueId, claim_id: owner.id, account_id: accountId, role });
+    const { data, error } = await admin().rpc("manage_pub_staff", {
+      p_venues: await storedVenueIds(venueId), p_actor: owner.accountId, p_action: "invite", p_id: owner.id,
+      p_account: accountId, p_role: role,
+    });
     if (isUniqueViolation(error) || error?.code === "23514") return false;
     if (error) throw new Error(error.message);
-    return true;
+    return data === true;
   },
   async change(venueId, actor, action, id) {
-    const table = admin().from("pub_staff");
-    const write = action === "accept" ? table.update({ accepted: true }) : table.delete();
-    const atPub = write.eq("id", id).eq("venue_id", venueId);
-    const { data, error } = await (action === "remove" ? atPub : atPub.eq("account_id", actor)).select("id");
+    const { data, error } = await admin().rpc("manage_pub_staff", {
+      p_venues: await storedVenueIds(venueId), p_actor: actor, p_action: action, p_id: id,
+    });
     if (error) throw new Error(error.message);
-    return data?.length === 1;
+    return data === true;
   },
   async handles(accounts) {
     if (!accounts.length) return new Map();
@@ -104,7 +114,7 @@ export async function memoryKeeper(writer: PubWriter, venueId: string, count = f
   if (typeof writer === "string") return writer;
   const row = grants.get(writer.grant);
   if (!row?.accepted || row.accountId !== writer.actor || row.venueId !== venueId || row.keeper !== writer.keeper
-    || (count && row.role !== "manager") || !await currentGrant(row)) throw new Error("Shift ended");
+    || (count && row.role !== "manager") || !await currentGrant(row) || grants.get(writer.grant) !== row || row.claim.verificationState !== "verified") throw new Error("Shift ended");
   return writer.keeper;
 }
 

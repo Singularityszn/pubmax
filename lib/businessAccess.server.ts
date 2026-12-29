@@ -39,6 +39,14 @@ export function shiftPub(accountId: string, asked: unknown, work: "tabs" | "coun
   return checkPub(accountId, asked, work);
 }
 
+/** An in-flight read can outlive a shift. A replacement invitation is a new grant. */
+export async function shiftResponse(pub: Extract<Access, { ok: true }>, work: "tabs" | "count", response: Response) {
+  if (typeof pub.writer === "string") return response;
+  const active = await shiftPub(pub.writer.actor, pub.venueId, work);
+  if (!active.ok) return active.response;
+  return typeof active.writer !== "string" && active.writer.grant === pub.writer.grant ? response : denied().response;
+}
+
 async function checkPub(accountId: string, asked: unknown, work?: "tabs" | "count"): Promise<Access> {
   if (typeof asked !== "string" || !asked.trim() || asked.length > VENUE_ID_MAX) {
     return { ok: false, response: publicApiError("Choose a pub.", "INVALID_REQUEST", 400) };

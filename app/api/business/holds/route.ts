@@ -43,7 +43,7 @@ export async function PATCH(request: Request): Promise<Response> {
     return publicApiError("Choose a table request and an area.", "INVALID_REQUEST", 400);
   }
   try {
-    const held = await tableRequestsStore().hold(id, pub.venueId, from, to, revision);
+    const held = await tableRequestsStore().hold(id, pub.venueId, caller.accountId, from, to, revision);
     return held
       ? jsonNoStore({ areaId: held.areaId ?? null })
       : publicApiError("This request has changed. Look again.", "TABLE_REQUEST_CHANGED", 409);

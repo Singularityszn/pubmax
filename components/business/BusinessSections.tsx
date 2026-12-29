@@ -99,7 +99,7 @@ export default function BusinessSections({ pub, pubs, scanned, onChoose }: {
           </TabsContent>
           <TabsContent value="prices" keepMounted><Prices venueId={pub.venueId} shown={section === "prices"} /></TabsContent>
         </PubPricesProvider>
-        <TabsContent value="stock" keepMounted><Stock venueId={pub.venueId} pubName={pub.name} ask={stockAsk}
+        <TabsContent value="stock" keepMounted><Stock venueId={pub.venueId} pubName={pub.name} ask={stockAsk} active={section === "stock"}
           setup={setup && section === "stock" ? { onClose: () => setSetup(false), onCosts: () => open("prices") } : undefined} /></TabsContent>
         <TabsContent value="page" keepMounted><YourPage venueId={pub.venueId} offers={offers} /></TabsContent>
       </Tabs>

@@ -33,8 +33,9 @@ returns integer language sql stable set search_path = '' as $$
     from public.venue_areas a where a.id=p_area and a.venue_id=any(p_venues) and a.state='free' and a.seats is not null),0)
 $$;
 
-drop function public.hold_table_request(uuid,text[],uuid,uuid,integer);
-drop function public.answer_table_request(uuid,text[],text,text,integer);
+drop function public.hold_table_request(uuid,text[],uuid,uuid,integer,text);
+drop function public.answer_table_request(uuid,text[],text,text,integer,text);
+drop function pubmax_private.table_operator(text[],text);
 create function public.hold_table_request(
   p_id uuid, p_venue_ids text[], p_from uuid, p_area_id uuid
 ) returns setof public.table_requests

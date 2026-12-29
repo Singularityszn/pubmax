@@ -63,10 +63,11 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
           "select count(*) from public.venue_areas",
           "select count(*) from pubmax_private.table_service",
           "select count(*) from pubmax_private.table_request_attempts",
+          `select pubmax_private.table_operator(array['${PUB}'],'${ALICE}')`,
           `select pubmax_private.table_requests_open(array['${PUB}'])`,
           "select count(*) from pubmax_private.walk_ins",
-          `select count(*) from public.answer_table_request(gen_random_uuid(),array['${PUB}'],null,'accepted',0)`,
-          `select count(*) from public.hold_table_request(gen_random_uuid(),array['${PUB}'],null,null,0)`,
+          `select count(*) from public.answer_table_request(gen_random_uuid(),array['${PUB}'],null,'accepted',0,'${ALICE}')`,
+          `select count(*) from public.hold_table_request(gen_random_uuid(),array['${PUB}'],null,null,0,'${ALICE}')`,
           `select public.table_service(array['${PUB}'],'{"type":"read"}')`,
           `select public.table_service(array['${PUB}'],'{"type":"delivery","limit":3}')`,
           `select public.table_service(array['${PUB}'],'{"type":"bind","id":"${TABLE}"}')`,
@@ -213,6 +214,12 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
       const cancel = { withdraw: WAITING_TABLE };
       expect((await act(actors.BEARER_BOB, cancel)).status).toBe(409);
       expect((await act(actors.BEARER_CAROL, cancel)).status).toBe(200);
+      expect((await act(actors.BEARER_CAROL, cancel)).status).toBe(409);
+      expect((await act(actors.BEARER_ALICE, { id: LUNCH_TABLE, from: "accepted", to: "cancelled", revision: 0 })).status).toBe(200);
+      expect((await act(actors.BEARER_CAROL, { withdraw: LUNCH_TABLE })).status).toBe(409);
+      const latest = await guest(actors.BEARER_CAROL);
+      expect(latest.requests).toContainEqual(expect.objectContaining({ id: LUNCH_TABLE, outcome: "cancelled", confirmed: false }));
+      expect(JSON.stringify(latest)).not.toMatch(/Zed|example.test|joinedAt|areaId|requester/i);
       expect((await act(actors.BEARER_ALICE, { floor: { type: "leave", id, areaId: null } })).status).toBe(200);
       truth(`delete from pubmax_private.walk_ins where id='${id}'`);
     });

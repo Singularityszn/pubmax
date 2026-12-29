@@ -24,7 +24,7 @@
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson } from "@/lib/boundedRequest.server";
-import { businessCaller, operatedPub, shiftPub } from "@/lib/businessAccess.server";
+import { businessCaller, operatedPub, shiftPub, shiftResponse } from "@/lib/businessAccess.server";
 import { addStockFromInvoices, countStockLine, readBusinessStock, readStockMoves, recordStockMove } from "@/lib/businessStock.server";
 import { log } from "@/lib/log";
 import type { PubWriter } from "@/lib/pubStaffStore";
@@ -75,7 +75,7 @@ export async function GET(request: Request): Promise<Response> {
     }
     if (typeof pub.writer !== "string") {
       const lines = (await pubStockStore().read(pub.venueId)).map(forCount);
-      return jsonNoStore({ ready: true, lines });
+      return shiftResponse(pub, "count", jsonNoStore({ ready: true, lines }));
     }
     return jsonNoStore(await readBusinessStock(pub.venueId));
   } catch (error) {
@@ -97,7 +97,7 @@ async function change(request: Request, act: (venueId: string, body: Body, accou
     : await operatedPub(caller.accountId, body.venueId);
   if (!pub.ok) return pub.response;
   try {
-    return await act(pub.venueId, body, caller.accountId, pub.writer);
+    return shiftResponse(pub, "count", await act(pub.venueId, body, caller.accountId, pub.writer));
   } catch (error) {
     return failed(error, "That did not save. Try again.");
   }

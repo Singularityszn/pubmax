@@ -77,6 +77,7 @@ begin
     or jsonb_typeof(p_moves) is distinct from 'array' then return 'changed'; end if;
   perform pg_advisory_xact_lock(hashtextextended('till:' || p_venue_id || ':' || p_day::text, 0));
   -- The current venue wins over an older alias, even if its claim was revoked.
+  perform pg_advisory_xact_lock_shared(hashtextextended(p_written_by::text, 34801));
   -- Keep this claim locked through the day reservation and the stock writes.
   select c.verification_state into v_state from public.venue_operators c
     where c.account_id = p_written_by::text and c.venue_id = any (p_venue_ids)

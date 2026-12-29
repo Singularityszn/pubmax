@@ -26,6 +26,8 @@ const held = (tenths: number, move: number) => ({ ...LINE, countTenths: tenths, 
 const list = (...lines: unknown[]) => json(200, { ready: true, record: true, lines, fromInvoices: 0 });
 const ORDER = { id: "0d6a2eb5-6e74-4340-8335-683cce45362b", supplier: "Fennel & Hart", status: "sent", revision: 2, createdAt: "2026-12-26T10:00:00Z",
   sentAt: "2026-12-26T10:05:00Z", closedAt: null, lines: [{ lineKey: "guinness|11 gal keg", name: "Guinness", pack: "11 gal keg", ordered: 2, received: null }] };
+const DRAFT = { ...ORDER, id: "1d6a2eb5-6e74-4340-8335-683cce45362c", status: "draft", revision: 1, sentAt: null,
+  lines: [{ ...ORDER.lines[0]!, lineKey: "stout|11 gal keg", name: "Stout" }] };
 const alerts = () => [...node.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent);
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 /** Each request waits here until the test answers it. A read is a GET. A count is a PATCH, and so is a change to an order. */
@@ -277,15 +279,18 @@ it("offers no draft while the orders never loaded, says so with Try again, and s
 });
 
 it("keeps the order as a draft after a lost save until the pub confirms it sent the message", async () => {
-  // Stout is 2 packs under par. The person taps Email on its draft: the draft is saved first.
+  // Do not let an order leave the app until the server has accepted these quantities.
   const draft = [...node.querySelectorAll(".businessOrders article")].find((article) => article.textContent!.includes("Save this order"))!;
-  await act(async () => { [...draft.querySelectorAll<HTMLElement>("a")].find((link) => link.textContent === "Email")!.click(); });
+  expect(draft.querySelector("a")).toBeNull();
+  await press("Save this order");
   expect(sent("POST", "/api/business/orders")).toHaveLength(1);
   await answer(sent("POST", "/api/business/orders")[0]!, null);
   await press("Try again");
   expect(sent("POST", "/api/business/orders")[1]!.body).toEqual(sent("POST", "/api/business/orders")[0]!.body);
-  await answer(sent("POST", "/api/business/orders")[1]!, json(201, { id: "1d6a2eb5-6e74-4340-8335-683cce45362c" }));
-  // Opening a mail composer, even when the save needed a retry, says nothing about delivery.
+  await answer(sent("POST", "/api/business/orders")[1]!, json(201, { id: DRAFT.id, order: DRAFT }));
+  const saved = node.querySelector("#business-order-1d6a2eb5-6e74-4340-8335-683cce45362c")!;
+  expect(saved.querySelector("a[href^='mailto:']")).not.toBeNull();
+  expect(saved.textContent).toContain("Send by WhatsApp");
   expect(sent("PATCH", "/api/business/orders")).toHaveLength(0);
   await press("Mark as sent");
   expect(sent("PATCH", "/api/business/orders").map((call) => call.body)).toEqual([expect.objectContaining({ id: "1d6a2eb5-6e74-4340-8335-683cce45362c", status: "sent" })]);
@@ -385,14 +390,42 @@ it("never orders received packs again when the reply is lost and the stock read 
   expect(figure()).toBe("3.0");
 });
 
+it("does not offer to send a retry already sent on another phone", async () => {
+  await press("Save this order");
+  const post = sent("POST", "/api/business/orders")[0]!;
+  expect(post.body?.includeOrder).toBe(true);
+  await answer(post, json(201, { id: DRAFT.id, order: { ...DRAFT, status: "sent", revision: 2, sentAt: ORDER.sentAt } }));
+  const order = node.querySelector(`#business-order-${DRAFT.id}`)!;
+  expect(order.textContent).toContain("Sent");
+  expect(order.querySelector("a")).toBeNull();
+  expect(order.textContent).not.toContain("Mark as sent");
+});
+
+it("holds an order received on another phone until a fresh count answers the retry", async () => {
+  await press("Save this order");
+  await answer(sent("POST", "/api/business/orders")[0]!, null);
+  await press("Try again");
+  const order = { ...DRAFT, status: "received", revision: 3, closedAt: ORDER.sentAt,
+    lines: [{ ...DRAFT.lines[0]!, received: 2 }] };
+  await answer(sent("POST", "/api/business/orders")[1]!, json(201, { id: order.id, order }));
+  expect(drafts()).toEqual([]);
+  await answer(sent("GET").at(-1)!, null);
+  expect(drafts()).toEqual([]);
+  await show();
+  await answer(sent("GET").at(-1)!, list(LINE, { ...STOUT, countTenths: 20, onHandTenths: 20, lastMove: 6 }));
+  expect(drafts()).toEqual([["1Stout, 11 gal keg"]]);
+});
+
 it("leaves a draft unsent when Copy fails", async () => {
-  const draft = [...node.querySelectorAll(".businessOrders article")].find((article) => article.textContent!.includes("Save this order"))!;
+  await press("Save this order");
+  await answer(sent("POST", "/api/business/orders")[0]!, json(201, { id: DRAFT.id, order: DRAFT }));
+  const draft = node.querySelector("#business-order-1d6a2eb5-6e74-4340-8335-683cce45362c")!;
   const writeText = vi.fn().mockRejectedValue(new Error("denied"));
   vi.stubGlobal("navigator", { clipboard: { writeText } });
   try {
     await act(async () => { [...draft.querySelectorAll("button")].find((button) => button.textContent === "Copy")!.click(); });
     expect(writeText).toHaveBeenCalledOnce();
-    expect(sent("POST", "/api/business/orders")).toHaveLength(0);
+    expect(sent("PATCH", "/api/business/orders")).toHaveLength(0);
     expect(draft.querySelector('[role="alert"]')).not.toBeNull();
   } finally {
     vi.unstubAllGlobals();
@@ -429,4 +462,20 @@ it("reads the list again when the day book sends the person to a line, and lands
   await act(async () => { root.render(<BusinessStock venueId="pub-1" pubName="The Zed" ask={{ id: null, turn: 2 }} />); });
   await answer(sent("GET")[2]!, null);
   expect([told(), figure(), document.activeElement?.id]).toEqual([true, "1.2", "business-orders"]);
+});
+
+it("takes the guide to the live orders heading without creating a draft for fully stocked lines", async () => {
+  await act(async () => { root.render(<BusinessStock venueId="pub-1" pubName="The Zed" ask={{ id: null, turn: 0 }}
+    setup={{ onClose: vi.fn(), onCosts: vi.fn() }} />); });
+  await show();
+  await answer(sent("GET").at(-1)!, list(LINE));
+  await answer(sent("GET", "/api/business/orders").at(-1)!, json(200, { ready: true, orders: [] }));
+  const heading = node.querySelector<HTMLElement>(".businessOrders h2")!;
+  expect(heading.textContent).toBe("To order");
+  expect(node.querySelector(".businessSetup [aria-controls]")?.getAttribute("aria-controls")).toBe(heading.id);
+  heading.scrollIntoView = vi.fn();
+  await press("Review orders");
+  expect(document.activeElement).toBe(heading);
+  expect(drafts()).toEqual([]);
+  expect(sent("POST", "/api/business/orders")).toHaveLength(0);
 });

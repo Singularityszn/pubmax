@@ -9,6 +9,7 @@ import StockSetup from "@/components/business/StockSetup";
 import StockStepper from "@/components/business/StockStepper";
 import { countShown, type LineCount } from "@/components/business/stockCount";
 import TillImport from "@/components/business/TillImport";
+import { ORDERS_HEADING_ID } from "@/components/business/stockLoop";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import { useFocusHome } from "@/components/business/useFocusHome";
 import { useStockCounts } from "@/components/business/useStockCounts";
@@ -26,6 +27,7 @@ type StockProps = {
   venueId: string;
   pubName: string;
   ask: StockAsk;
+  active?: boolean;
   setup?: { onClose: () => void; onCosts: () => void };
 };
 
@@ -33,7 +35,7 @@ export default function BusinessStock(props: StockProps) {
   return <StockSection key={props.venueId} {...props} />;
 }
 
-function StockSection({ venueId, pubName, ask, setup }: StockProps) {
+function StockSection({ venueId, pubName, ask, setup, active = true }: StockProps) {
   const { data, failed, refresh, at, began } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
   // A read the person asked for: they changed the list or pressed "Try again". `asked` is true until a read ends.
   // `stale` says that such a read failed and none has worked since, so the list may not show the person's change.
@@ -72,10 +74,10 @@ function StockSection({ venueId, pubName, ask, setup }: StockProps) {
   if (!data) return <p role="status">Loading your stock…</p>;
   if (!data.ready) return <p role="status">Stock is not ready yet.</p>;
   const reloading = own.asked;
-  const orders = (hold: string | null) => <StockOrders venueId={venueId} lines={lines} stockBegan={began} pubName={pubName} loop={loop} hold={hold} />;
+  const orders = (hold: string | null) => <StockOrders active={active} venueId={venueId} lines={lines} stockBegan={began} pubName={pubName} loop={loop} hold={hold} />;
   return (
     <div className="businessStock" ref={area}>
-      {setup && <StockSetup lines={lines} orders={loop.orders} pending={reloading || own.stale || counts.some((count) => count.draft !== null)} {...setup} />}
+      {setup && <StockSetup lines={lines} ordersReady={loop.orders?.ready} pending={reloading || own.stale || loop.receipts.length > 0 || counts.some((count) => count.draft !== null)} {...setup} />}
       {reloading ? <p role="status" className="businessStockRead">Updating stock…</p> : own.stale ? (
         <div className="businessRetry businessStockRead" role="status">
           <p>We could not load your stock just now.</p>
@@ -95,6 +97,7 @@ function StockSection({ venueId, pubName, ask, setup }: StockProps) {
 export function StockCount({ till, counts, onTap, onRetry, reloading, around, orders, ask, waiting }: {
   till: ReactNode; counts: LineCount[]; onTap: (id: string, byTenths: number) => void; onRetry: (id: string) => void; reloading: boolean;
   ask: StockAsk;
+  active?: boolean;
   /** The read that `ask` asked for is still out, or nobody knows yet what is already ordered. */
   waiting: boolean;
   /** Puts the line's own controls around its count: one word after the name, and what it opens under the count. */
@@ -109,7 +112,7 @@ export function StockCount({ till, counts, onTap, onRetry, reloading, around, or
   useEffect(() => {
     if (answered.current === ask.turn || waiting) return;
     answered.current = ask.turn;
-    const place = section.current?.parentElement?.querySelector<HTMLElement>(ask.id ? `[data-line="${ask.id}"]` : "#business-orders") ?? section.current;
+    const place = section.current?.parentElement?.querySelector<HTMLElement>(ask.id ? `[data-line="${ask.id}"]` : `#${ORDERS_HEADING_ID}`) ?? section.current;
     place?.focus();
   });
   const lines = counts.map((count) => count.line);
