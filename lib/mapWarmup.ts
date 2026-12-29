@@ -171,6 +171,14 @@ type RouteWarmExpiry = { at: number; whole: boolean };
 const routeWarmExpiries = new WeakMap<Set<string>, Map<string, RouteWarmExpiry>>();
 const mapCanvasWarmState: MapCanvasWarmState = { status: "idle" };
 
+// The tab bar and the map route import the same canvas through different
+// chunks. Reuse a completed import without making the map wait for a warmup.
+let warmedCanvas: typeof import("@/components/PubMapCanvas") | undefined;
+
+export function warmedMapCanvas() {
+  return warmedCanvas;
+}
+
 function warmMapCanvasModule(): void {
   if (typeof window === "undefined") return;
   scheduleMapCanvasWarmup({
@@ -184,7 +192,9 @@ function warmMapCanvasModule(): void {
       // rather than competing with source-page hydration.
       globalThis.setTimeout(callback, 2_000);
     },
-    load: () => import("@/components/PubMapCanvas"),
+    load: async () => {
+      warmedCanvas = await import("@/components/PubMapCanvas");
+    },
     state: mapCanvasWarmState,
   });
 }

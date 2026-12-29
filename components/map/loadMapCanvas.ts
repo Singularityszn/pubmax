@@ -1,11 +1,11 @@
 import { afterBootEngine } from "@/components/map/bootEngineHold";
+import { warmedMapCanvas } from "@/lib/mapWarmup";
 
 let arrived = false;
 
-// Only map routes share these imports. The tab bar enters through lib/mapWarmup.
 export function loadMapCanvas() {
   return afterBootEngine()
-    .then(() => import("@/components/map/mapCanvasEntry"))
+    .then(() => warmedMapCanvas() ?? import("@/components/map/mapCanvasEntry"))
     .then((code) => {
       arrived = true;
       return code;
