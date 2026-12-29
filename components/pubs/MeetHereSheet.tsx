@@ -48,6 +48,13 @@ function MeetHerePub({ pub }: { pub: MeetingPub }) {
   );
 }
 
+function meetingStart(draft: RepeatNightDraft, input: string, now: number) {
+  // The displayed minute cannot identify the stored instant during the autumn clock change.
+  if (draft.planId || draft.request) return Date.parse(draft.startTime) > now ? draft.startTime : null;
+  const [date = "", time = ""] = input.split("T");
+  return hostOnDateStartIso(date, time, now);
+}
+
 function MeetingTimeNote({ shut, valid, warning }: { shut: boolean; valid: boolean; warning: string | null }) {
   if (shut) return <p role="alert">The listed hours say it’s shut then. Pick another time.</p>;
   if (!valid) return <p role="alert">Pick a future time within the dates shown.</p>;
@@ -112,8 +119,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   const photo = input === PHOTO_TIME;
   const offerPhoto = bounds.min >= "2026-12-27" && now < PHOTO_AT;
   const line = note ?? (photo ? PHOTO_LINE : "Who’s in?");
-  const [date = "", time = ""] = input.split("T");
-  const start = hostOnDateStartIso(date, time, now);
+  const start = meetingStart(draft, input, now);
   const shut = !draft.planId && start && listedShutAt(start, openingHours);
   const warning = planNewYearHoursNote(start);
   // A tab can stay open through midnight. Retire the shortcut and any elapsed start without polling.
@@ -140,7 +146,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
 
   async function make() {
     if (saving.current || shut) return;
-    const iso = hostOnDateStartIso(date, time, Date.now());
+    const iso = meetingStart(draft, input, Date.now());
     if (!iso || input > max || iso !== start) return setNow(Date.now());
     saving.current = true;
     setBusy(true);
@@ -260,7 +266,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
       {guest && !draft.planId && <p className="nightScreen__soft">No sign-up needed. Keep this browser to manage your plan.</p>}
       {problem && <>
         <p role="alert">{problem}</p>
-        {valid && <>
+        {!draft.planId && <>
           <p className="meetHereMessage">{text}</p>
           <button type="button" className="nightAction" onClick={() => void copyMessage()}>Copy message without a link</button>
           {copied && <p role="status">{copied}</p>}
