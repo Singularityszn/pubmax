@@ -103,18 +103,21 @@ export function fitsPintCeiling(price: PlanPriceEvidence | undefined, limitGbp: 
   return limitGbp === null || (price != null && priceEvidenceUsableForCeiling(price) && price.pence! <= Math.round(limitGbp * 100));
 }
 
+// A route search reads the London clock twice for every stop of every route it tries. Building the formatter was most of that work.
+const LONDON_CLOCK_FORMAT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: LONDON_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  weekday: "long",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
 function londonClock(iso: string): { weekday: string; minute: number; localDay: number } | null {
   if (validIso(iso) === null) return null;
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: LONDON_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(iso));
+  const parts = LONDON_CLOCK_FORMAT.formatToParts(new Date(iso));
   const weekday = parts.find((part) => part.type === "weekday")?.value;
   const year = Number(parts.find((part) => part.type === "year")?.value);
   const month = Number(parts.find((part) => part.type === "month")?.value);
