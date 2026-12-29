@@ -13,7 +13,8 @@
 // Run: node scripts/build_tfl_rail_stations.mjs [--dry-run] [--drop=<id>,<id>]
 // A run makes about 490 reads, 2.5 seconds apart, and takes about 25 minutes.
 // --drop names the station ids that TfL has removed. A person checks each one
-// at TfL first. Then update the count and id hash in __tests__/lastTrainServer.test.ts.
+// at TfL first. Then paste the printed count and content hash into
+// __tests__/lastTrainServer.test.ts.
 
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
@@ -154,8 +155,9 @@ async function main() {
     fetchedOn: new Date().toISOString().slice(0, 10),
     stations: [...stations.values()].sort((a, b) => (a.id < b.id ? -1 : 1)),
   };
-  const idHash = createHash("sha256").update(pack.stations.map((station) => station.id).join(",")).digest("hex");
-  console.log(`${pack.stations.length} stations on ${lines.length} lines, id hash ${idHash}`);
+  // Every field of every station, in order: a moved point or a lost line changes it.
+  const contentHash = createHash("sha256").update(JSON.stringify(pack.stations)).digest("hex");
+  console.log(`${pack.stations.length} stations on ${lines.length} lines, content hash ${contentHash}`);
   if (process.argv.includes("--dry-run")) return;
   await writeFile(OUT_PATH, `${JSON.stringify(pack)}\n`);
 }

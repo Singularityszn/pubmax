@@ -819,8 +819,8 @@ export default function PrivacyPage() {
             <dt>Transport for London</dt>
             <dd>
               When you ask for last-train help, our server finds your nearest station
-              from its own list of stations. It then asks TfL&rsquo;s public API at
-              <code>api.tfl.gov.uk</code> for that station&rsquo;s live arrivals and timetables
+              from its own list of stations. It then asks TfL&rsquo;s public API
+              at <code>api.tfl.gov.uk</code> for that station&rsquo;s live arrivals and timetables
               and for line-status information. TfL receives the station, not your coordinates.
               Opening nearby buses on a pub sheet sends that pub&rsquo;s public
               map coordinates, not your location, to find nearby stops and live

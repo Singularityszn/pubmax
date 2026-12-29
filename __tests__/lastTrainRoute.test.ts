@@ -317,6 +317,29 @@ describe("GET /api/last-train when trains are not running", () => {
     expect((await read("&scope=stable")).trains).toEqual([]);
   });
 
+  it.each(["", "&scope=stable"])("shows no held timetable when every TfL read fails 45 minutes after a good read%s", async (scope) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-11T21:00:00.000Z"));
+    mockLastTrainResponses("24", "30");
+    const answering = global.fetch;
+    const ask = () => GET(new Request(`http://localhost/api/last-train?lat=51.5&lng=-0.12${scope}`));
+    expect((await (await ask()).json()).trains).toMatchObject([{ clock: "00:30" }]);
+
+    // The line status alone fails. Arrivals still answers the live request, so its held timetable stays.
+    vi.setSystemTime(new Date("2026-07-11T21:45:00.000Z"));
+    global.fetch = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).includes("/Status") ? new Response("down", { status: 503 }) : answering(input));
+    if (!scope) expect((await (await ask()).json()).decision.leaveByIso).toBe("2026-07-11T23:30:00.000Z");
+
+    global.fetch = vi.fn(async () => new Response("down", { status: 503 }));
+    const res = await ask();
+    const body = await res.json();
+    expect(body).toMatchObject({ station: { id: "940GZZLUOXC" }, trains: [], departures: [], staticFallback: true });
+    expect(body.error).toMatch(/Couldn't reach TfL/);
+    expect(body.decision?.leaveByIso ?? null).toBeNull();
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
   it.each(["", "&scope=stable"])("leaves out a closed line and keeps the open one%s", async (scope) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-12T18:00:00.000Z"));

@@ -18,8 +18,8 @@ import "server-only";
 //       timetable; when it does we follow the offered direction URIs and merge
 //       their schedules. Hours roll past 24 for after-midnight / Night Tube
 //       services. formatLastJourney handles that.
-//     - The live request uses departure predictions from
-//       `GET /StopPoint/{id}/Arrivals` with a timetable fallback per line.
+//     - The live request uses departure predictions from one
+//       `GET /StopPoint/{id}/Arrivals` read with a timetable fallback per line.
 //       The stable scope skips Arrivals and the decision so the card can
 //       prefetch scheduled times.
 //  3. Per direction, pick the LATEST lastJourney across its matching schedules.
@@ -35,6 +35,8 @@ import "server-only";
 //
 // If TfL gives no answer for the station, the route returns HTTP 200 with an
 // `error` and no times. It still names the station from the bundled list.
+// A timetable held in memory is not an answer: with no line status and no
+// read answered in the request, the held last train is not shown.
 // A point with no station in reach gets its nearest station, the distance and
 // `stationOutOfReach`. TfL is not asked, so that answer carries no `error`.
 
@@ -144,16 +146,19 @@ function journeyRank(j: KnownJourney): number | null {
   return hour * 60 + minute;
 }
 
+/** A line's schedules at a station and the moment TfL gave them. */
+type TimetableCopy = { schedules: Schedule[]; readAt: number };
+const NO_TIMETABLE: TimetableCopy = { schedules: [], readAt: 0 };
+
 // Gather every schedule from a timetable response. If TfL handed back a
 // disambiguation (no routes, but direction options), follow each offered URI and
-// merge the schedules it yields. Bounded: at most the options TfL lists (2 for a
-// two-terminus line).
+// merge the schedules it yields. Bounded: one read for each direction.
 async function collectSchedules(
   lineId: string,
   stationId: string,
   signal?: AbortSignal,
-): Promise<Schedule[]> {
-  if (signal?.aborted) return [];
+): Promise<TimetableCopy> {
+  if (signal?.aborted) return NO_TIMETABLE;
   const day = dailyTimetableDay(new Date());
   const key = `${lineId}:${stationId}:${day.key}`;
   const producer = cachedStableValue(
@@ -163,12 +168,13 @@ async function collectSchedules(
     () => runSharedProducer(async (signal) => {
       const path = `/Line/${encodeURIComponent(lineId)}/Timetable/${encodeURIComponent(stationId)}`;
       const direct = await timetableForDay(path, day, signal);
-      if (!direct) return [];
-      return mergeTimetableSchedules(direct, (uri) => timetableForDay(uri, day, signal));
+      if (!direct) return NO_TIMETABLE;
+      const schedules = await mergeTimetableSchedules(direct, (uri) => timetableForDay(uri, day, signal));
+      return { schedules, readAt: Date.now() };
     }),
-    (schedules) => schedules.length > 0,
+    (copy) => copy.schedules.length > 0,
   );
-  return awaitCachedValueForRequest(producer, signal, []);
+  return awaitCachedValueForRequest(producer, signal, NO_TIMETABLE);
 }
 
 // A direction's last train is its latest journey. A person can need either
@@ -192,15 +198,12 @@ export function lastJourneysForDay(
 // One line's last trains at one station on today's day-type, formatted for the
 // card. `clock` is the earliest across directions. Returns null if the line has
 // no schedule matching today (or TfL failed for it). The caller omits that line.
-async function lastTrainForLine(
+function lastTrainForLine(
   lineId: string,
   lineName: string,
-  stationId: string,
+  schedules: Schedule[],
   dayType: DayType,
-  signal?: AbortSignal,
-): Promise<LastTrain | null> {
-  const schedules = await collectSchedules(lineId, stationId, signal);
-
+): LastTrain | null {
   const span = lastJourneysForDay(schedules, dayType);
   if (!span) return null;
 
@@ -230,15 +233,10 @@ function toLondonClock(d: Date): string {
   }).format(d);
 }
 
-async function nextDeparturesForLine(
+function nextDeparturesForLine(
   lineId: string,
-  stationId: string,
-  signal?: AbortSignal,
-): Promise<{ clock: string }[]> {
-  const arrivals = await tflGet<ArrivalPrediction[]>(
-    `/StopPoint/${encodeURIComponent(stationId)}/Arrivals`,
-    { signal },
-  );
+  arrivals: ArrivalPrediction[] | null,
+): { clock: string }[] {
   if (!arrivals) return [];
   return arrivals
     .filter((a) => a.lineId === lineId)
@@ -300,18 +298,18 @@ export function nextFromSchedulesAfter(
   });
 }
 
-// Missing predictions alone do not indicate a disruption.
-async function departuresForLine(
+// Missing predictions alone do not indicate a disruption. `schedules` is null
+// for a line with no TfL timetable.
+function departuresForLine(
   lineId: string,
   lineName: string,
-  stationId: string,
+  arrivals: ArrivalPrediction[] | null,
+  schedules: Schedule[] | null,
   dayType: DayType,
   nowMinutes: number,
-  signal?: AbortSignal,
-  hasTimetable = true,
-): Promise<NextDepartures> {
-  const live = await nextDeparturesForLine(lineId, stationId, signal);
-  if (live.length > 0 || !hasTimetable) {
+): NextDepartures {
+  const live = nextDeparturesForLine(lineId, arrivals);
+  if (live.length > 0 || !schedules) {
     return {
       lineId,
       lineName,
@@ -320,18 +318,16 @@ async function departuresForLine(
       live: true,
     };
   }
-  return scheduledDeparturesForLine(lineId, lineName, stationId, dayType, nowMinutes, signal);
+  return scheduledDeparturesForLine(lineId, lineName, schedules, dayType, nowMinutes);
 }
 
-async function scheduledDeparturesForLine(
+function scheduledDeparturesForLine(
   lineId: string,
   lineName: string,
-  stationId: string,
+  schedules: Schedule[],
   dayType: DayType,
   nowMinutes: number,
-  signal?: AbortSignal,
-): Promise<NextDepartures> {
-  const schedules = await collectSchedules(lineId, stationId, signal);
+): NextDepartures {
   const fallback = nextFromSchedulesAfter(schedules, dayType, nowMinutes);
   return {
     lineId,
@@ -389,6 +385,21 @@ async function lineDisruptions(
     (status) => status !== STATUS_UNAVAILABLE,
   );
   return awaitCachedValueForRequest(producer, signal, STATUS_UNAVAILABLE);
+}
+
+// No status and no time: TfL did not answer for this station. The same holds
+// with no status and no read answered in this request, because a timetable
+// held in memory cannot show that the line runs tonight.
+function tflGaveNoAnswer(
+  status: LineDisruptions,
+  trains: (LastTrain | null)[],
+  departures: NextDepartures[],
+  arrivalsAnswered: boolean,
+  timetableReadNow: boolean,
+): boolean {
+  if (status !== STATUS_UNAVAILABLE) return false;
+  const hasTimes = trains.some((train) => train !== null) || departures.some((line) => line.times.length > 0);
+  return !hasTimes || !(arrivalsAnswered || timetableReadNow);
 }
 
 export function summarizeLineStatuses(body: unknown, now: Date): LineDisruptions {
@@ -603,47 +614,34 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
   const untimed = linesWithoutTimetable(nearest);
   const timedLines = lines.filter((line) => !untimed.has(line.id as string));
 
-  const [lastTrainResults, departureResults, status] = await Promise.all([
-    Promise.all(
-        timedLines.map((line) =>
-        lastTrainForLine(
-          line.id as string,
-          line.name ?? (line.id as string),
-          nearest.id as string,
-          dayType,
-          routeController.signal,
-        ),
-      ),
-    ),
-    Promise.all(
-      (stableOnly ? timedLines : lines).map((line) =>
-        stableOnly
-          ? scheduledDeparturesForLine(
-              line.id as string,
-              line.name ?? (line.id as string),
-              nearest.id as string,
-              dayType,
-              serviceNowMinutes,
-              routeController.signal,
-            )
-          : departuresForLine(
-              line.id as string,
-              line.name ?? (line.id as string),
-              nearest.id as string,
-              dayType,
-              serviceNowMinutes,
-              routeController.signal,
-              !untimed.has(line.id as string),
-            ),
-      ),
-    ),
+  // One request reads each TfL address once: the line status, the station's
+  // Arrivals for every line, and one timetable for each line.
+  const arrivalsPath = `/StopPoint/${encodeURIComponent(nearest.id as string)}/Arrivals`;
+  const [copies, arrivals, status] = await Promise.all([
+    Promise.all(timedLines.map((line) => collectSchedules(line.id as string, nearest.id as string, routeController.signal))),
+    stableOnly || lines.length === 0
+      ? null
+      : tflGet<ArrivalPrediction[]>(arrivalsPath, { signal: routeController.signal }),
     lineDisruptions(lineIds, nowInstant, routeController.signal),
   ]);
-  // No timetable, no departure and no status: TfL did not answer for this station.
-  const tflSilent = status === STATUS_UNAVAILABLE
-    && lastTrainResults.every((train) => train === null)
-    && departureResults.every((line) => line.times.length === 0);
-  if (tflSilent) return withoutTimes(nearest);
+  const schedulesOf = new Map(timedLines.map((line, index) => [line.id as string, copies[index]!.schedules]));
+  const lastTrainResults = timedLines.map((line) =>
+    lastTrainForLine(line.id as string, line.name ?? (line.id as string), schedulesOf.get(line.id as string)!, dayType),
+  );
+  const departureResults = (stableOnly ? timedLines : lines).map((line) =>
+    departuresForLine(
+      line.id as string,
+      line.name ?? (line.id as string),
+      arrivals,
+      schedulesOf.get(line.id as string) ?? null,
+      dayType,
+      serviceNowMinutes,
+    ),
+  );
+  const timetableReadNow = copies.some((copy) => copy.schedules.length > 0 && copy.readAt >= nowInstant.getTime());
+  if (tflGaveNoAnswer(status, lastTrainResults, departureResults, arrivals !== null, timetableReadNow)) {
+    return withoutTimes(nearest);
+  }
 
   // Venue enrichment is optional and cache-only. A cold dataset read must not
   // start inside this bounded response path, even when critical reads finish
