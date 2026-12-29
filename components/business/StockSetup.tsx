@@ -44,10 +44,11 @@ export default function StockSetup({ lines, orders, pending, onClose, onCosts }:
       ) : (
         <>
           <p>{pending ? "Check that your counts have saved." : !orders ? "Check your orders below." :
+            !orders.ready ? "Orders are not available yet. You can still count your stock." :
             low ? "3 of 3 · Check the packs below par. Save an order before you send it." :
             saved ? "You’ve counted your stock and saved an order." :
             "3 of 3 · Every line is at or above par. There’s nothing to order."}</p>
-          {!pending && (low || saved) ? <button type="button" className="businessLink" onClick={() => jump("business-orders")}>Review orders</button> : null}
+          {!pending && orders?.ready && (low || saved) ? <button type="button" className="businessLink" onClick={() => jump("business-orders")}>Review orders</button> : null}
         </>
       )}
       <button type="button" className="businessLink" onClick={onCosts}>Bring in supplier costs under Prices</button>

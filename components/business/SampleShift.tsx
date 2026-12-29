@@ -87,7 +87,7 @@ export default function SampleShift({ signUp }: { signUp: Route }) {
           <dl aria-live="polite">
             {stock.map((line) => <div key={line.id}><dt>{line.name}</dt><dd>{line.onHandTenths} of {BOTTLES} bottles</dd></div>)}
           </dl>
-          <p>We draft an order for whole cases to bring you back to 10 bottles of each.</p>
+          <p>The draft uses whole cases to keep at least {BOTTLES} bottles of each drink in stock.</p>
         </div>
       </div>
       <div className="businessActions">
