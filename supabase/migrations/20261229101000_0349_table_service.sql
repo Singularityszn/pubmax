@@ -93,7 +93,7 @@ language sql security definer set search_path = '' as $$
     and reservation_revision=p_revision and outcome is not distinct from p_from and outcome is distinct from 'cancelled'
     and (p_to in ('accepted','declined','waitlisted','cancelled')
       or (p_to in ('came','missed') and outcome is distinct from 'declined'
-        and requested_date <= (now() at time zone 'Europe/London')::date))
+        and (requested_date+requested_time) at time zone 'Europe/London' <= clock_timestamp()))
   returning *;
 $$;
 

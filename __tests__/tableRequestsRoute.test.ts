@@ -712,6 +712,8 @@ describe("request keys and changes at the pub", () => {
       expect(await guest.json()).toMatchObject({ open: false, requests: [{ partySize: 8 }] });
       state.caller = OPERATOR;
       expect(await (await GET(read(venue))).json()).toMatchObject({ status: "degraded" });
+      floor.mockResolvedValueOnce(undefined);
+      expect(await (await GET(read(venue))).json()).toMatchObject({ status: "ready", requests: [{ privateOnly: true }] });
     } finally {
       floor.mockRestore();
     }
@@ -739,6 +741,8 @@ describe("request keys and changes at the pub", () => {
     expect((await submit({ time: "12:00" })).status).toBe(201);
     const [{ id }] = (await (await GET(read(venue + "&guest=1&mine=1"))).json()).requests;
     const { PATCH } = await import("@/app/api/table-requests/route");
+    const early = londonClockInstant(TOMORROW, "11:59")!;
+    expect(await memoryTableRequestsStore.answer(id, venue, OPERATOR, null, "came", 0, early)).toBeNull();
     const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse(TOMORROW + "T17:00:00Z"));
     try {
       expect((await PATCH(post({ venueId: venue, withdraw: id }))).status).toBe(409);

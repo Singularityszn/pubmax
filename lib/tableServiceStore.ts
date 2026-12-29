@@ -202,6 +202,7 @@ export function floorFor(requests: Map<string, TableRequest>) {
   return {
     async read(venue: string) {
       const data = await run(venue, { type: "read" });
+      if (data === null) return undefined; // 0349 is not installed.
       return data && typeof data === "object" && "parties" in data ? data : null;
     },
     async audience(venue: string, id: string | null, limit: number) {

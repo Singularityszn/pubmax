@@ -34,7 +34,7 @@ export function useTableAnswers(pub: BusinessPub, { refresh, change }: TableInbo
     change((held) => ({
       ...held,
       requests: held.requests.map(row => row.id === request.id && row.revision === request.revision
-        ? { ...row, ...patch, revision: (request.revision ?? 0) + 1 } : row),
+        ? { ...row, ...patch, revision: request.privateOnly ? 0 : (request.revision ?? 0) + 1 } : row),
     }));
   };
   const answer: Answer = async (request, to) => {
@@ -125,6 +125,7 @@ export default function TableRequests({ pub, inbox, answers, areas, heading }: L
 }
 
 type Choice = readonly [to: TableRequestOutcome, label: string];
+const PRIVATE: readonly Choice[] = [["accepted", "Accept"], ["declined", "Decline"]];
 const REPLY: readonly Choice[] = [["waitlisted", "Waitlist"], ["declined", "Decline"]];
 const CAME: readonly Choice[] = [["came", "They came"], ["missed", "They didn’t"]];
 const SAID: Record<TableRequestOutcome, string> = {
@@ -135,6 +136,12 @@ const SAID: Record<TableRequestOutcome, string> = {
   came: "They came",
   missed: "They didn’t come",
 };
+
+function answerChoices(request: DueTableRequest, awaitingReply: boolean, active: boolean): readonly Choice[] {
+  if (!request.due || request.outcome === "declined") return request.privateOnly ? PRIVATE : REPLY;
+  if (!awaitingReply || request.privateOnly) return CAME;
+  return [...CAME, ...REPLY.filter(([to]) => active || to === "declined")];
+}
 
 function RequestRow({ pub, request, answers, areas, now }: {
   pub: BusinessPub;
@@ -147,12 +154,11 @@ function RequestRow({ pub, request, answers, areas, now }: {
   const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
   const { due, outcome } = request;
   const stay = tableHold(request.date, request.time, request.fixture !== null, request.reservationUntil);
-  const note = outcome === "accepted" && !request.confirmed;
+  const note = outcome === "accepted" && !request.confirmed && !request.privateOnly;
   const settled = outcome !== null && outcome !== "waitlisted" && !note && !(due && outcome === "accepted");
   const awaitingReply = note || outcome === null || outcome === "waitlisted";
   const active = stay && stay.until > now;
-  const replies = active ? REPLY : REPLY.filter(([to]) => to === "declined");
-  const choices = !due || outcome === "declined" ? REPLY : awaitingReply ? [...CAME, ...replies] : CAME;
+  const choices = answerChoices(request, awaitingReply, Boolean(active));
   const choose = async (to: TableRequestOutcome) => {
     setState("saving");
     const saved = await answers.answer(request, to);
@@ -176,15 +182,15 @@ function RequestRow({ pub, request, answers, areas, now }: {
       <div className="businessAnswer">
         {settled && !changing ? (
           <>
-            <p role="status">{SAID[outcome]}</p>
+            <p role="status">{request.privateOnly && outcome === "accepted" ? "You said yes" : SAID[outcome]}</p>
             {outcome === "accepted" || outcome === "declined" ? <Contact pub={pub} request={request} outcome={outcome} /> : null}
-            {outcome === "accepted" || outcome === "cancelled" ? null : <button type="button" className="businessLink" aria-label={`Change your answer: ${request.name}`} onClick={() => setChanging(true)}>Change</button>}
+            {(outcome === "accepted" && !request.privateOnly) || outcome === "cancelled" ? null : <button type="button" className="businessLink" aria-label={`Change your answer: ${request.name}`} onClick={() => setChanging(true)}>Change</button>}
           </>
         ) : (
           <>
             {outcome === "waitlisted" && <p role="status">On the waiting list</p>}
             {note && <p role="status">Private note. The guest has no confirmation here.</p>}
-            {active && awaitingReply &&
+            {!request.privateOnly && active && awaitingReply &&
               <AreaChoice areas={areas} holds={answers.holds.filter(hold => hold.requestId !== request.id)} from={Math.max(now, stay.from)} until={stay.until} size={request.partySize} busy={state === "saving"} label="Confirm a table"
                 onSelect={areaId => void confirm(areaId)} />}
             {choices.filter(([to]) => to !== outcome).map(([to, label]) => (
@@ -219,10 +225,10 @@ function KeepArea({ request, areas, now, onKeep }: { request: DueTableRequest; a
       <label className="businessField">
         Area
         <select aria-label={`Area: ${request.name}`} value={request.areaId ?? ""} disabled={state === "saving"} onChange={(event) => void choose(event.target.value || null)}>
-          <option value="" disabled={request.outcome === "accepted" && Boolean(request.areaId)}>
+          <option value="" disabled={!request.privateOnly && request.outcome === "accepted" && Boolean(request.areaId)}>
             {request.outcome === "came" ? "Free the seats" : "Choose an area"}
           </option>
-          {areas.filter(area => area.id === request.areaId || (area.state === "free" && (area.seats ?? 0) >= request.partySize))
+          {areas.filter(area => area.id === request.areaId || (area.state === "free" && ((request.privateOnly && area.seats === null) || (area.seats ?? 0) >= request.partySize)))
             .map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
         </select>
       </label>

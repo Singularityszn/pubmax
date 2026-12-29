@@ -31,6 +31,7 @@ import {
   type TableRequestFields,
   type TableRequestOutcome,
 } from "@/lib/tableRequests";
+import { londonClockInstant } from "@/lib/londonWallTime";
 import { londonDayKey } from "@/lib/londonHour";
 import { floorFor, resetFloors, fitsArea, memoryTableStays } from "@/lib/tableServiceStore";
 import { earliestHoldDay, keepsArea } from "@/lib/tableHolds";
@@ -41,7 +42,7 @@ import {
   whereVenueIdIn,
 } from "@/lib/storeBackend";
 import { storedVenueIds } from "@/lib/venueAliases";
-import { memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
+import { memoryVenueOperatorStore, venueOperatorsStore } from "@/lib/venueOperatorsStore";
 import { memoryAreaSeats, memoryAreaVenue } from "@/lib/venueAreasStore";
 
 const TABLE = "table_requests";
@@ -98,6 +99,13 @@ function currentArea(request: TableRequest): string | null {
   return request.areaId && memoryAreaVenue(request.areaId) ? request.areaId : null;
 }
 
+function canReply(held: TableRequest, to: TableRequestOutcome, now: number) {
+  if (!canAnswerTableRequest(held.outcome, to, held.date, londonDayKey(now))) return false;
+  if (to !== "came" && to !== "missed") return true;
+  const start = londonClockInstant(held.date, held.time);
+  return start !== null && start <= now;
+}
+
 export const memoryTableRequestsStore: TableRequestsStore = {
   async findForRequester(id, requesterUserId) {
     const request = byId.get(id);
@@ -144,7 +152,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
     const held = byId.get(id);
     if (!held || held.delivery !== "emailed" || held.outcome !== from) return null;
     if (!(await storedVenueIds(venueId)).includes(held.venueId)) return null;
-    if (!canAnswerTableRequest(from, to, held.date, londonDayKey(now))) return null;
+    if (!canReply(held, to, now)) return null;
     if ((await memoryVenueOperatorStore.getForAccountVenue(operator, venueId))?.verificationState !== "verified") return null;
     if (byId.get(id) !== held || (held.reservationRevision ?? 0) !== revision) return null;
     const updated = {
@@ -291,6 +299,19 @@ function toRow(request: TableRequest) {
   };
 }
 
+// A missing RPC alone can mean a stale schema cache. Use 0326/0339 only
+// when the actual request predates the reservation columns too.
+async function privateNote(id: string, venueId: string, operator: string, revision: number) {
+  if (revision !== 0) return null;
+  const ids = await storedVenueIds(venueId);
+  const { data, error } = await admin().from(TABLE).select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data || "reservation_revision" in data) return null;
+  const row = fromRow(data);
+  if (!row || row.delivery !== "emailed" || !ids.includes(row.venueId)) return null;
+  return await venueOperatorsStore().isVerifiedOperator(operator, venueId) ? row : null;
+}
+
 export const supabaseTableRequestsStore: TableRequestsStore = {
   async findForRequester(id, requesterUserId) {
     return guard({
@@ -377,14 +398,16 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
     return guard({
       context: "answer",
       run: async () => {
-        const { data, error } = await admin().rpc("answer_table_request", {
-          p_id: id,
-          p_operator: operator,
-          p_venue_ids: await storedVenueIds(venueId),
-          p_revision: revision,
-          p_from: from,
-          p_to: to,
-        });
+        const args = { p_id: id, p_venue_ids: await storedVenueIds(venueId), p_from: from, p_to: to };
+        const current = { ...args, p_operator: operator, p_revision: revision };
+        let result = await admin().rpc("answer_table_request", current);
+        if (result.error?.code === "PGRST202") {
+          const row = await privateNote(id, venueId, operator, revision);
+          if (!row || to === "waitlisted" || to === "cancelled" || !canReply(row, to, Date.now())) return null;
+          // Generated types describe only the installed six-argument overload.
+          result = await admin().rpc("answer_table_request", args as typeof current);
+        }
+        const { data, error } = result;
         if (error) throw new Error(error.message);
         return data?.length ? fromRow(data[0] as Record<string, unknown>) : null;
       },
@@ -395,14 +418,16 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
     return guard({
       context: "hold",
       run: async () => {
-        const { data, error } = await admin().rpc("hold_table_request", {
-          p_id: id,
-          p_operator: operator,
-          p_venue_ids: await storedVenueIds(venueId),
-          p_revision: revision,
-          p_from: from,
-          p_area_id: areaId,
-        });
+        const args = { p_id: id, p_venue_ids: await storedVenueIds(venueId), p_from: from, p_area_id: areaId };
+        const current = { ...args, p_operator: operator, p_revision: revision };
+        let result = await admin().rpc("hold_table_request", current);
+        if (result.error?.code === "PGRST202") {
+          const row = await privateNote(id, venueId, operator, revision);
+          if (!row || row.areaId === undefined) return null;
+          // Generated types describe only the installed six-argument overload.
+          result = await admin().rpc("hold_table_request", args as typeof current);
+        }
+        const { data, error } = result;
         if (error) throw new Error(error.message);
         return data?.length ? fromRow(data[0] as Record<string, unknown>) : null;
       },

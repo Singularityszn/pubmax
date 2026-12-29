@@ -230,7 +230,7 @@ describe.skipIf(skipReason !== null)("0219 table requests", () => {
         (select reservation_revision from public.table_requests where id='${id}'),'${STRANGER_USER}')`;
     const add = (date: string, outcome: string | null, delivery = "emailed") => {
       const id = db().sql(asServiceRole(insert(ALICE_USER, { delivery, delivered: delivery === "emailed" }) + " returning id"));
-      db().sql(`update public.table_requests set requested_date = '${date}', outcome = ${quote(outcome)},
+      db().sql(`update public.table_requests set requested_date = '${date}', requested_time='00:00', outcome = ${quote(outcome)},
         outcome_at = ${outcome ? "now()" : "null"} where id = '${id}'`);
       return id;
     };
@@ -238,6 +238,10 @@ describe.skipIf(skipReason !== null)("0219 table requests", () => {
       expect(db().sql(asServiceRole(answer(add(date, from), from, to))), `${date} ${from} ${to}`)
         .toBe(canAnswerTableRequest(from, to, date, today) ? "1" : "0");
     }
+    const early = add(today, "accepted");
+    db().sql(`update public.table_requests set requested_time='23:59:59.999999' where id='${early}'`);
+    expect(db().sql(asServiceRole(answer(early, "accepted", "came")))).toBe("0");
+    expect(db().sql(asServiceRole(answer(early, "accepted", "missed")))).toBe("0");
     const id = add(tomorrow, null);
     expect(db().sql(asServiceRole(answer(id, null, "accepted", "venue-elsewhere")))).toBe("0");
     expect(db().sql(asServiceRole(answer(add(tomorrow, null, "pending"), null, "accepted")))).toBe("0");
