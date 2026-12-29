@@ -313,6 +313,9 @@ describe.skipIf(skipReason !== null)("0349 table service", () => {
     const areaId = db().sql(asServiceRole(`select id from public.add_venue_area('${floor}',array['${floor}'],'Room',8)`));
     const add = () => db().sql(asServiceRole(insert(ALICE_USER).replace(VENUE, floor)
       .replace("'2026-11-14', '19:30'", "((now()+interval '5 minute') at time zone 'Europe/London')::date,((now()+interval '5 minute') at time zone 'Europe/London')::time") + " returning id"));
+    const expired = db().sql(asServiceRole(insert(ALICE_USER).replace(VENUE, floor)
+      .replace("'2026-11-14'", "current_date - 2") + " returning id"));
+    expect(db().sql(service({ type: "withdraw", id: expired, requester: ALICE_USER }))).toBe("false");
     const a = add(), b = add();
     const confirm = (id: string) => service({ type: "confirm", id, from: null, areaId });
     const race = await db().concurrentResults([confirm(a), confirm(b)]);

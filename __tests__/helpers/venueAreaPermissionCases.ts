@@ -188,7 +188,7 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
       // A table the pub has not answered stays on the list behind any number of newer requests.
       truth(`insert into public.table_requests (id, requester_user_id, venue_id, requester_name, party_size, requested_date,
         requested_time, contact_kind, contact_value, delivery, delivered_at, created_at) values
-        ('${WAITING_TABLE}', '${CAROL}', '${PUB}', 'Zed, waiting', 6, '${today}', '21:00', 'email', 'zed@example.test', 'emailed', now(), now() - interval '2 days')`);
+        ('${WAITING_TABLE}', '${CAROL}', '${PUB}', 'Zed, waiting', 6, date '${today}' + 1, '21:00', 'email', 'zed@example.test', 'emailed', now(), now() - interval '2 days')`);
       truth(`insert into public.table_requests (requester_user_id, venue_id, requester_name, party_size, requested_date,
         requested_time, contact_kind, contact_value, delivery, delivered_at, outcome, outcome_at)
         select '${CAROL}', '${PUB}', 'Zed, answered', 6, '${today}', '18:00', 'email', 'zed@example.test', 'emailed', now(), 'declined', now()

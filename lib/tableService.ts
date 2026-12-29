@@ -1,3 +1,4 @@
+import { tableHold } from "@/lib/tableHolds";
 import type { TableRequestOutcome } from "@/lib/tableRequests";
 
 export type WalkIn = {
@@ -16,7 +17,14 @@ export type GuestTable = {
   time: string;
   outcome: TableRequestOutcome | null;
   confirmed: boolean;
+  ended?: boolean;
 };
+/** Guest withdrawal stops at the end of the ordinary two-hour stay. */
+export function guestStayEnded(date: string, time: string, now: number): boolean {
+  const stay = tableHold(date, time, false);
+  return !stay || stay.until <= now;
+}
+
 export type GuestTables = { open: boolean; requests: GuestTable[] };
 
 export type FloorChange =

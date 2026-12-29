@@ -18,7 +18,8 @@ import "./tableRequest.css";
 
 type Refresh = { onRefresh: () => void; checking: boolean };
 
-function canCancel({ outcome }: GuestTable) {
+function canCancel({ outcome, ended }: GuestTable) {
+  if (ended) return false;
   return outcome === null || outcome === "accepted" || outcome === "waitlisted";
 }
 
@@ -28,8 +29,8 @@ function MyTable({ venueId, row, onRefresh, checking }: { venueId: string; row: 
   const [stage, setStage] = useState<"idle" | "sure" | "saving" | "failed" | "cancelled">("idle");
   const outcome = stage === "cancelled" ? "cancelled" : row.outcome;
   const description = outcome === "cancelled" ? "Cancelled" : outcome === "declined" ? "Declined"
-    : outcome === "waitlisted" ? "On the waiting list" : outcome === "came" ? "Visited"
-      : outcome === "missed" ? "Missed" : row.confirmed ? "Confirmed" : "Waiting for the pub";
+    : outcome === "came" ? "Visited" : outcome === "missed" ? "Missed" : row.confirmed ? "Confirmed"
+      : row.ended ? "Table time has passed" : outcome === "waitlisted" ? "On the waiting list" : "Waiting for the pub";
   const uncertain = stage === "failed" && canCancel(row);
   const withdraw = async () => {
     if (pending.current) return;

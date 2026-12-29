@@ -41,7 +41,7 @@ import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { deliverTableRequest } from "@/lib/tableRequestDelivery.server";
 import { TABLE_REQUEST_OUTCOMES, TABLE_REQUESTS_LIVE, tableRequestKey, toOperatorTableRequest, validateTableRequest } from "@/lib/tableRequests";
-import { readFloorChange, tableRevision, type GuestTable } from "@/lib/tableService";
+import { guestStayEnded, readFloorChange, tableRevision, type GuestTable } from "@/lib/tableService";
 import { storedVenueIds } from "@/lib/venueAliases";
 import { tableFloor, tableRequestsStore } from "@/lib/tableRequestsStore";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
@@ -231,7 +231,7 @@ async function forGuest(request: Request, rawVenue: string, mineOnly: boolean) {
     const requests = visible.map((row): GuestTable => {
       const { id, date, time, partySize, outcome } = row;
       const confirmed = outcome === "accepted" && row.confirmed === true && Boolean(row.areaId);
-      return { id, date, time, partySize, outcome: outcome === "accepted" && !confirmed ? null : outcome, confirmed };
+      return { id, date, time, partySize, ...(guestStayEnded(date, time, Date.now()) ? { ended: true } : {}), outcome: outcome === "accepted" && !confirmed ? null : outcome, confirmed };
     });
     return jsonNoStore({ open, requests });
   } catch {
