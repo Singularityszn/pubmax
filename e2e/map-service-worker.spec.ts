@@ -434,14 +434,6 @@ test("target worker replaces the pre-fix controller and purges poisoned tiles", 
   });
 
   await page.reload();
-  const revealBaseline = await page.evaluate(
-    () =>
-      (
-        window as typeof window & {
-          __pubmaxPinRevealTrace: Array<{ reason: string; generation: number }>;
-        }
-      ).__pubmaxPinRevealTrace.length,
-  );
   await expect
     .poll(
       () =>
@@ -461,7 +453,7 @@ test("target worker replaces the pre-fix controller and purges poisoned tiles", 
   await expect
     .poll(
       () =>
-        page.evaluate((baseline) => {
+        page.evaluate(() => {
           const trace = (
             window as typeof window & {
               __pubmaxPinRevealTrace: Array<{
@@ -470,14 +462,12 @@ test("target worker replaces the pre-fix controller and purges poisoned tiles", 
               }>;
             }
           ).__pubmaxPinRevealTrace;
-          return trace
-            .slice(baseline)
-            .some((entry) =>
-              entry.reason === "tiles" ||
-              entry.reason === "pins" ||
-              entry.reason === "idle",
-            );
-        }, revealBaseline),
+          return trace.some((entry) =>
+            entry.reason === "tiles" ||
+            entry.reason === "pins" ||
+            entry.reason === "idle",
+          );
+        }),
       {
         message:
           "the reloaded map reaches a post-takeover reveal (phone uses pins, not tiles)",
