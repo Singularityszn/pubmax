@@ -5,7 +5,7 @@
 // the last-train route does not ask TfL's slow station search for each pub.
 // Times are never stored here: the route reads them live.
 //
-// Source: the `tfl-unified-api` row in lib/harvest/sourceRegistry.ts. A failed
+// Source: the `tfl-unified-api` row in lib/harvest/transportSources.ts. A failed
 // read, a search that gives no station or a list that lost a station stops the
 // run and writes nothing. No job runs this: data/freshness_registry.json
 // reports the pack's age.
