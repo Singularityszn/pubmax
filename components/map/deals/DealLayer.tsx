@@ -49,23 +49,9 @@ function DealRow({ deal, now }: { deal: OfferSlot; now: number }) {
   );
 }
 
-export default function DealLayer({ map, mapFailure, london, open, active, close, area }: {
-  mapFailure: DealMapFailure | null;
-  map: PubMap | null; london: boolean; open: boolean; active: boolean; close: (pins: boolean) => void; area: string | null;
-}) {
-  const [showAll, setShowAll] = useState(false);
-  const [alerts, setAlerts] = useState(Boolean(area));
+function useDealsInView(map: PubMap | null, view: ReturnType<typeof useMapView>, enabled: boolean) {
   const [pubs, setPubs] = useState<PubOffer[] | null>();
-  const needsDeals = !mapFailure && pubs === undefined;
-  const view = useMapView(map);
-  useEffect(() => {
-    if (area) {
-      const url = new URL(location.href);
-      url.searchParams.delete("priceAlert");
-      url.searchParams.delete("priceAlertArea");
-      history.replaceState(history.state, "", url);
-    }
-  }, [area]);
+  const needsDeals = enabled && pubs === undefined;
   useEffect(() => {
     if (!needsDeals) return;
     const controller = new AbortController();
@@ -94,12 +80,36 @@ export default function DealLayer({ map, mapFailure, london, open, active, close
     startsAt: new Date(slot.startsAt).toISOString(), endsAt: new Date(slot.endsAt).toISOString(),
   })), tick);
   const { live, upcoming } = useMemo(() => now === tick ? slots : mapDrinkDeals(visible, now), [now, slots, tick, visible]);
+  return {
+    live, upcoming, now,
+    ready: Boolean(map && view && tick && pubs),
+    failed: pubs === null,
+    retry: () => setPubs(undefined),
+  };
+}
+
+export default function DealLayer({ map, mapFailure, london, open, active, close, area }: {
+  mapFailure: DealMapFailure | null;
+  map: PubMap | null; london: boolean; open: boolean; active: boolean; close: (pins: boolean) => void; area: string | null;
+}) {
+  const [showAll, setShowAll] = useState(false);
+  const [alerts, setAlerts] = useState(Boolean(area));
+  const showingAlerts = london && alerts;
+  const view = useMapView(map);
+  useEffect(() => {
+    if (area) {
+      const url = new URL(location.href);
+      url.searchParams.delete("priceAlert");
+      url.searchParams.delete("priceAlertArea");
+      history.replaceState(history.state, "", url);
+    }
+  }, [area]);
+  const { live, upcoming, now, ready, failed, retry } = useDealsInView(map, view, !mapFailure && (active || !showingAlerts));
   const nearest = london && view ? nearestNightAreaForViewport("london", view.center) : null;
   const suggestion = nearest && view && haversineKm(view.center, [nearest.centre.lng, nearest.centre.lat]) <= nearest.radiusKm
     ? nearest : null;
   const dismiss = () => { setAlerts(false); close(active); };
   const rows = live.length ? live : upcoming;
-  const ready = Boolean(map && view && tick && pubs);
   return <>
     {active && map && ready && <DealMarkers map={map} live={live} />}
     {open && <StoryDialog captureEscape label="Drink deals" className="mapDealsDialog" onClose={dismiss}>
@@ -111,16 +121,16 @@ export default function DealLayer({ map, mapFailure, london, open, active, close
         <Button variant={alerts ? "ghost" : "secondary"} aria-pressed={!alerts} onClick={() => setAlerts(false)}><Tag size={16} />In view</Button>
         <Button variant={alerts ? "secondary" : "ghost"} aria-pressed={alerts} onClick={() => setAlerts(true)}><Bell size={16} />Pint alerts</Button>
       </div>}
-      {alerts && london ? <PriceAlertOffer venueId={null} venueName="the map" returnArea={area} suggestion={suggestion} />
+      {showingAlerts ? <PriceAlertOffer venueId={null} venueName="the map" returnArea={area} suggestion={suggestion} />
         : mapFailure ? <>
           <p role="alert">The map is unavailable. We can’t show deals in this view.</p>
           {mapFailure.retry
             ? <Button variant="secondary" onClick={mapFailure.retry}>Retry map</Button>
             : <Button variant="secondary" onClick={dismiss}>View nearby pubs</Button>}
         </> : <>
-        {pubs === null ? <>
+        {failed ? <>
           <p role="alert">Couldn’t load deals.</p>
-          <Button variant="secondary" onClick={() => setPubs(undefined)}>Try again</Button>
+          <Button variant="secondary" onClick={retry}>Try again</Button>
         </> : !ready ? <p role="status">{map ? "Checking deals…" : "Waiting for the map…"}</p> : <>
           <h3 aria-live="polite">{live.length ? `${live.length} live ${live.length === 1 ? "deal" : "deals"} in view` : "No live deals in view"}</h3>
           {live.length === 0 && <p>{upcoming.length ? "Coming up nearby" : "Move the map or zoom out to check another area."}</p>}
