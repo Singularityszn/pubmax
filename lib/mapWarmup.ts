@@ -17,7 +17,7 @@ type MapWarmFetchInit = {
 export type MapWarmDeps = {
   fetch: (url: string, init?: MapWarmFetchInit) => Promise<unknown>;
   navigator: unknown;
-  paths?: readonly string[];
+  paths: readonly string[];
   seen?: Set<string>;
 };
 
@@ -32,21 +32,14 @@ export type MapCanvasWarmDeps = {
   state: MapCanvasWarmState;
 };
 
-const MAP_INTENT_WARM_PATHS = [
-  "/data/venues_slim.manifest.json",
-  "/data/venues_slim.core.json",
-  "/data/london_pois.json",
-  "/data/tfl_lines.json",
-] as const;
-
 const BLOCKED_EFFECTIVE_TYPES = new Set(["slow-2g", "2g"]);
 const sessionSeen = new Set<string>();
 
 // The foreground venue loaders read every city's manifest and core under a
 // `?v=<revision>` key, so a warm must use the same URL to be reused.
-// Local builds and overlay paths keep their bare keys.
+// Local builds keep their bare keys.
 function venueWarmRequestPath(path: string): string {
-  if (MAP_DATA_REVISION === "local" || !/\/venues_slim(?:\.core|\.manifest)?\.json$/.test(path)) return path;
+  if (MAP_DATA_REVISION === "local") return path;
   return `${path}?v=${encodeURIComponent(MAP_DATA_REVISION)}`;
 }
 
@@ -54,25 +47,16 @@ function venueWarmRequestPath(path: string): string {
  * The venue index supplies the first pins. Hover, focus and touch can all
  * precede a cancelled navigation. Leave optional layers to the canvas.
  */
-function mapWarmPathsFor(href: string): { venueIndex: string[]; overlays: string[] } {
-  const path = href.split("?")[0] || href;
-  const city = getCity(/^\/map\/([^/]+)\/?$/.exec(path)?.[1]);
-  const overlays: string[] = [];
-  if (city.poisPath) overlays.push(city.poisPath);
-  if (city.transitLinesPath) overlays.push(city.transitLinesPath);
-  return {
-    venueIndex: [manifestPathFor(city.slimVenuesPath), guessedCoreShardUrl(city.slimVenuesPath)],
-    overlays,
-  };
-}
-
-/** Slim (+ optional POI/transit) paths to warm for a map href. */
 export function warmPathsForMapHref(
   href: string,
   { includeOverlays = true }: { includeOverlays?: boolean } = {},
 ): readonly string[] {
-  const { venueIndex, overlays } = mapWarmPathsFor(href);
-  return [...venueIndex.map(venueWarmRequestPath), ...(includeOverlays ? overlays : [])];
+  const path = href.split("?")[0] || href;
+  const city = getCity(/^\/map\/([^/]+)\/?$/.exec(path)?.[1]);
+  const paths = [manifestPathFor(city.slimVenuesPath), guessedCoreShardUrl(city.slimVenuesPath)].map(venueWarmRequestPath);
+  if (includeOverlays && city.poisPath) paths.push(city.poisPath);
+  if (includeOverlays && city.transitLinesPath) paths.push(city.transitLinesPath);
+  return paths;
 }
 
 export function shouldWarmMapIntent(nav: unknown): boolean {
@@ -102,19 +86,15 @@ export function opensOnPhoneMap(): boolean {
 export function warmMapIntentData({
   fetch: doFetch,
   navigator: nav,
-  paths = MAP_INTENT_WARM_PATHS,
+  paths,
   seen,
 }: MapWarmDeps): void {
   if (!shouldWarmMapIntent(nav)) return;
 
-  for (const assetPath of paths) {
-    const path = venueWarmRequestPath(assetPath);
+  for (const path of paths) {
     if (seen?.has(path)) continue;
-    if (takeEarlyWarmJson(assetPath.split("?")[0] ?? assetPath) !== undefined) {
-      seen?.add(path);
-      continue;
-    }
     seen?.add(path);
+    if (takeEarlyWarmJson(path.split("?")[0] ?? path) !== undefined) continue;
 
     try {
       void Promise.resolve(doFetch(path, { cache: "force-cache" })).catch(() => {
@@ -182,7 +162,7 @@ let routeCanvas: Promise<CanvasModule> | undefined;
 async function canvasForVisit(load: () => Promise<CanvasModule>): Promise<CanvasModule> {
   if (!intentCanvas) return load();
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const stalled = new Promise<undefined>((resolve) => {
+  const stalled = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, 2_000);
   });
   try {
@@ -288,10 +268,7 @@ export function warmNavRoute<T extends string>(
   }
   if (isMapRoute) {
     warmMapIntentData({
-      fetch: (url, init) =>
-        typeof fetch === "function"
-          ? fetch(url, init)
-          : Promise.reject(new Error("fetch unavailable")),
+      fetch: (url, init) => fetch(url, init),
       navigator: typeof navigator !== "undefined" ? navigator : undefined,
       paths: warmPathsForMapHref(pathname, { includeOverlays: false }),
       seen: sessionSeen,
