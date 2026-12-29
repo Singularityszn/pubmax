@@ -195,7 +195,9 @@ function main() {
   const failures = [];
   const notes = [];
   const accepted = [];
-  const firstRecording = ![...before.values()].some((route) => typeof route.weighedKB === "number");
+  // Only the format transition can seed records. The list stays even when it is empty.
+  const firstRecording = base.unweighed === undefined && Array.isArray(head.unweighed) &&
+    ![...before.values()].some((route) => typeof route.weighedKB === "number");
 
   if (after.size !== head.routes.length) failures.push("Each budget URL must occur exactly once.");
   for (const [path, route] of after) {

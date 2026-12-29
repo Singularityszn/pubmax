@@ -181,18 +181,18 @@ describe("check-budget-ratchet", () => {
   });
 
   it("lets the first change record page weights, then refuses a higher limit", () => {
-    writeBudgets([route("/", { weighedKB: 1400 }), route("/map")]);
+    writeBudgets([route("/", { weighedKB: 1400 }), route("/map")], []);
     expect(run().status).toBe(0);
     git("add", "-A");
     git("commit", "-qm", "recorded");
-    writeBudgets([route("/", { weighedKB: 1401 }), route("/map", { weighedKB: 1200 })]);
+    writeBudgets([route("/", { weighedKB: 1401 }), route("/map", { weighedKB: 1200 })], []);
     const result = run();
 
     expect(result.status).toBe(1);
     expect(result.output).toContain("/ weighedKB: ceiling raised from 1400 to 1401 with no record");
     expect(result.output).toContain("/map weighedKB: ceiling raised from 1000 to 1200 with no record");
 
-    writeBudgets([route("/", { weighedKB: "1401" }), route("/map")]);
+    writeBudgets([route("/", { weighedKB: "1401" }), route("/map")], []);
     const quoted = run();
     expect(quoted.status).toBe(1);
     expect(quoted.output).toContain("/ weighedKB: expected a finite number");
@@ -238,10 +238,12 @@ describe("check-budget-ratchet", () => {
     expect(stale.output).toContain('/new: listed in "unweighed", but it has a row');
   });
 
-  it("keeps warnings active when the last exception goes away", () => {
+  it("keeps the gate active when no exceptions or recorded weights remain", () => {
     const rows = [route("/"), route("/map")];
     writeBudgets(rows, []);
     git("commit", "-qam", "no exceptions");
+    writeBudgets([route("/", { weighedKB: 1200 }), route("/map")], []);
+    expect(run().output).toContain("/ weighedKB: ceiling raised from 1000 to 1200 with no record");
     writeBudgets(rows);
     expect(run().status).toBe(1);
   });
