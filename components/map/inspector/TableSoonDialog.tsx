@@ -73,13 +73,14 @@ function MyTable({ venueId, row, onRefresh, checking }: { venueId: string; row: 
   );
 }
 
-export default function TableSoonDialog({ venue, onClose, data, onRequest, onRefresh, checking }: {
+export default function TableSoonDialog({ origin, venue, onClose, data, onRequest, onRefresh, checking }: {
+  origin?: React.RefObject<HTMLElement | null>;
   venue: Venue; onClose: () => void; data?: GuestTables | null; onRequest: () => void;
 } & Refresh) {
   const titleId = useId();
   const dialogRef = useRef<HTMLElement | null>(null);
   useDismissOnEscape(true, onClose, dialogRef, false, true, true);
-  useFocusTrap(true, dialogRef, "strict-modal");
+  useFocusTrap(true, dialogRef, "strict-modal", origin);
   useEffect(() => {
     dialogRef.current?.focus({ preventScroll: true });
   }, []);

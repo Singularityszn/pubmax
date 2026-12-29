@@ -27,11 +27,11 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
     const drink = (field: string, quantity: number) => ({ field, name: field, unitPence: 600, quantity });
     const part = (field: string, name: string) => ({ field, unitPence: 600, product: name + "|330 ml bottle", micro: 10000000 });
     const change = (revision: number, lines: object[], products: object[], attempt = "gen_random_uuid()") =>
-      pg.sql(asServiceRole(`select public.change_pub_tab_stock(${writers}, '${tab}', ${revision}, '${lines.length ? "open" : "closed"}',
+      pg.sql(asServiceRole(`select public.record_till_round(${writers}, '${tab}', ${revision}, '${lines.length ? "open" : "closed"}',
         '${JSON.stringify(lines)}', ${attempt}, '${JSON.stringify(products)}')->>'outcome'`));
     const read = () => JSON.parse(pg.sql(asServiceRole(`select public.pub_till_pours(array['${tab}']::uuid[])`)));
     const first = [drink("Shandy", 2)];
-    const parts = [part("Shandy", "beer"), part("Shandy", "soda")];
+    const parts = [part("Shandy", "beer"), part("Shandy", "soda"), part("Shandy", "missing")];
     expect(change(0, first, parts, `'${operator}'`)).toBe("saved");
     expect(change(0, first, parts, `'${operator}'`)).toBe("repeated");
     for (const [id, product] of [[beer, "beer"], [soda, "soda"]]) {
@@ -43,6 +43,8 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
     expect(change(3, [], [])).toBe("saved");
     const evidence = read();
     expect(evidence).toHaveLength(3);
+    expect(evidence.find((round: { key: string }) => round.key.includes(":1-2:")).expected)
+      .toContain("missing|330 ml bottle");
     expect(evidence).toEqual(expect.arrayContaining([
       expect.objectContaining({ quantity: 1, key: expect.stringContaining(":1-2:"), products: { "beer|330 ml bottle": 10000000, "soda|330 ml bottle": 10000000 } }),
       expect.objectContaining({ quantity: 1, key: expect.stringContaining(":2-2:"), products: {} }),
@@ -74,6 +76,7 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
     const diff = `select difference from public.pub_till_differences(array['${id}']::uuid[], '2025-01-01', '2099-01-01')`;
     for (const [role, sub] of [["anon", null], ["authenticated", owner]] as const) {
       for (const query of [read, save(), diff, pours,
+        `select public.record_till_round(array['pub'],array['${owner}']::uuid[],'${owner}','${owner}',0,'open','[]','${other}','[]')`,
         "select public.pub_till_waste_unknown(array['pub'],'{}','2025-04-03')",
         "select public.pub_till_tabs_match(array['pub'],'2025-04-03','{}')", "select * from public.pub_till_saved_days", "select * from public.pub_till_waste_gaps"]) expect((await pg.attempt(asBrowserRole(role, sub, query))).ok).toBe(false);
     }
@@ -102,6 +105,13 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
       values ('${id}','sale',-10,'tab:${hidden}:glass:1-1:attempt','2025-04-03 19:00Z') returning id`);
     expect(pg.sql(asServiceRole(save()))).toBe("changed");
     pg.sql(`delete from public.pub_stock_moves where id='${orphan}'`);
+    const open = pg.sql(`insert into public.pub_tabs(venue_id,written_by,label,open_key,opened_at)
+      values ('pub','${other}','Bar',gen_random_uuid(),'2025-04-05 12:00Z') returning id`);
+    const shared = pg.sql(`insert into public.pub_stock_moves(line_id,kind,tenths,key,created_at)
+      values ('${id}','sale',-10,'tab:${open}:glass:1-1:attempt','2025-04-05 12:30Z') returning id`);
+    pg.sql(`delete from public.pub_tabs where id='${open}'`);
+    expect(pg.sql("select count(*) from public.pub_till_saved_days where venue_id='pub' and trading_day='2025-04-05'")).toBe("1");
+    pg.sql(`delete from public.pub_stock_moves where id='${shared}'`);
     const results = await Promise.all([pg.attempt(asServiceRole(save())), pg.attempt(asServiceRole(save()))]);
     expect(results.every((result) => result.ok)).toBe(true);
     expect(pg.sql(asServiceRole(save()))).toBe("exists");

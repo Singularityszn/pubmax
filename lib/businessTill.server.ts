@@ -59,7 +59,10 @@ function measure(
       if (tillOnly) used.set(productKey, (used.get(productKey) ?? 0) + packs * tillOnly);
     }
     const unverified = booked.legacy.get(field) ?? 0;
-    let unknown = (!complete && sold > 0) || unverified > 0;
+    // A current recipe can resolve a missing ingredient only when the
+    // operator can still review that ingredient explicitly.
+    const unresolved = [...(booked.gaps.get(field) ?? [])].some(key => !recipe.parts?.some(part => part.productKey === key));
+    let unknown = (!complete && sold > 0) || unverified > 0 || unresolved;
     let covered = bookedDrinks;
     for (const { product, micro } of pours) {
       // A direct sale consumes exactly one product, even when the link has

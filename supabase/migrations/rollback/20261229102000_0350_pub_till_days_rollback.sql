@@ -2,6 +2,7 @@
 -- Physical counts and tab stock moves remain. Reimporting needs the original
 -- exports. Existing tab servings will have unknown costs after a reapply.
 begin;
+drop function if exists public.record_till_round(text[],uuid[],uuid,uuid,integer,text,jsonb,uuid,jsonb,uuid);
 drop function if exists public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[]);
 drop trigger if exists pub_till_lost_tab on public.pub_tabs;
 drop function if exists public.pub_till_lost_tab();

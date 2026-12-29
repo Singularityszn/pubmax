@@ -193,3 +193,19 @@ it("does not count a former operator's hidden waste as zero", async () => {
   expect(await pubTillStore().wasteGap(pub, "2026-08-14")).toBe(true);
   expect(await pubTillStore().wasteGap(pub, "2026-08-15")).toBe(false);
 });
+
+it("leaves the cost unknown after an unbooked ingredient disappears from the recipe", async () => {
+  at("16");
+  const field = "Shandy";
+  const parts = ["beer", "soda"].map(name => ({ productKey: key(name), ml: 165 }));
+  await costs.setSpec(pub, "alice", field, parts);
+  await add([drink(field)], [pour(field, "beer", 5_000_000)]);
+  await close();
+  at("17");
+  await costs.setSpec(pub, "alice", field, parts.slice(0, 1));
+  const day = sales("16", drink(field));
+  const preview = await (await day.bring()).json();
+  expect(preview.report.cost).toBeNull();
+  expect((await day.bring({}, preview.stamp)).status).toBe(201);
+  expect(await day.profit()).toMatchObject({ cost: null, grossProfit: null, missing: [field] });
+});

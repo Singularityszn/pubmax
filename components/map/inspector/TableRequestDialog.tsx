@@ -92,6 +92,7 @@ function NotSent({ venue, request }: { venue: Venue; request: TableRequestFields
 }
 
 export default function TableRequestDialog({
+  origin,
   venue,
   onClose,
   initialPartySize,
@@ -100,6 +101,7 @@ export default function TableRequestDialog({
   onEditing,
   otherRequest,
 }: {
+  origin?: React.RefObject<HTMLElement | null>;
   venue: Venue;
   onClose: () => void;
   initialPartySize?: number;
@@ -136,7 +138,7 @@ export default function TableRequestDialog({
   const gateReturnRef = useRef<HTMLElement | null>(null);
 
   useDismissOnEscape(gate === null, onClose, dialogRef, false, true, true);
-  useFocusTrap(gate === null, dialogRef, "strict-modal", originRef);
+  useFocusTrap(gate === null, dialogRef, "strict-modal", origin ?? originRef);
   useEffect(() => {
     if (gate) return;
     // After the gate's own trap has given the page back.

@@ -31,6 +31,7 @@ import { randomUUID } from "crypto";
 
 import { everyRow, pubRows, visible } from "@/lib/pubRows.server";
 import { log } from "@/lib/log";
+import { pubCostsStore } from "@/lib/pubCostsStore";
 import { memoryKeeper, shiftWrite, type PubWriter } from "@/lib/pubStaffStore";
 import type { StockMove } from "@/lib/pubStock";
 import { heldMovesSinceCount, pubStockStore } from "@/lib/pubStockStore";
@@ -88,7 +89,12 @@ let held: Held[] = [];
 async function bookStock(venueId: string, accountId: string, tabId: string, key: string, before: readonly TabLine[], next: TabState): Promise<void> {
   if (next.status === "closed") return;
   const changes = tabLineChanges(before, next.status === "open" ? next.lines : []);
-  changeHeldRounds(tabId, key, changes);
+  const specs = changes.some(row => row.now > row.was) ? (await pubCostsStore().pours(venueId))?.specs : null;
+  changeHeldRounds(tabId, key, changes, ({ field, unitPence }) => {
+    const expected = specs?.find(row => row.field === field)?.parts.map(part => part.productKey) ?? [];
+    const pours = next.pours?.filter(row => row.field === field && row.unitPence === unitPence) ?? [];
+    return [...new Set([...expected, ...pours.map(row => row.product)])];
+  });
   const moves: StockMove[] = [];
   const booked = changes.some((line) => line.now < line.was) ? await heldMovesSinceCount(venueId, `tab:${tabId}:`) : [];
   for (const line of changes.filter((row) => row.now < row.was)) {
@@ -264,6 +270,16 @@ const durableStore: PubTabsStore = {
       p_lines: wanted.lines as unknown as Json, p_key: key,
     };
     const pours = (wanted.pours ?? []) as unknown as Json;
+    if (wanted.status === "open" && tabLineChanges(seen.lines, wanted.lines).some(item => item.now > item.was)) {
+      const actor = typeof accountId === "string" ? { p_actor: accountId } : { p_actor: accountId.actor, p_grant: accountId.grant };
+      const { data, error } = await admin().rpc("record_till_round", { ...change, ...actor, p_pours: pours });
+      if (!error || !isMissingDatabaseFunction(error)) {
+        refuse(error);
+        const answer = data as { outcome: "saved" | "repeated" | "conflict"; tab: Row } | null;
+        return answer ? { outcome: answer.outcome, tab: tab(answer.tab) } : { outcome: "missing" };
+      }
+    }
+    // Before 0350 each role still goes through its original guarded write.
     if (typeof accountId !== "string") {
       const answer = await shiftWrite(accountId, pub, "change", { ...change, p_pours: pours }) as { outcome: "saved" | "repeated" | "conflict"; tab: Row } | null;
       return answer ? { outcome: answer.outcome, tab: tab(answer.tab) } : { outcome: "missing" };

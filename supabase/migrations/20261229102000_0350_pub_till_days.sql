@@ -106,14 +106,22 @@ grant execute on function public.pub_till_tabs_match(text[],date,uuid[]) to serv
 create function public.pub_till_lost_tab() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
+  -- An open tab might have charged a surviving line at any point before
+  -- deletion. Reserve those possible trading days without identifying it.
+  if old.status = 'open' and not exists (
+    select from public.pub_stock_moves where kind = 'sale' and tenths < 0 and key like 'tab:' || old.id || ':%'
+  ) then return old; end if;
   insert into public.pub_till_saved_days(venue_id, trading_day)
-    values (old.venue_id, ((old.closed_at at time zone 'Europe/London') - interval '5 hours')::date)
+    select old.venue_id, d::date from generate_series(
+      ((coalesce(old.closed_at,old.opened_at) at time zone 'Europe/London') - interval '5 hours')::date::timestamp,
+      ((coalesce(old.closed_at,now()) at time zone 'Europe/London') - interval '5 hours')::date::timestamp,
+      interval '1 day') d
     on conflict do nothing;
   return old;
 end $$;
 revoke all on function public.pub_till_lost_tab() from public, anon, authenticated, service_role;
 create trigger pub_till_lost_tab before delete on public.pub_tabs
-  for each row when (old.status = 'closed') execute function public.pub_till_lost_tab();
+  for each row when (old.status in ('open','closed')) execute function public.pub_till_lost_tab();
 
 create function public.save_pub_till_day(
   p_venue_id text, p_venue_ids text[], p_writers uuid[], p_written_by uuid, p_day date,
@@ -234,6 +242,50 @@ create trigger pub_till_sale after insert on public.pub_stock_moves
   execute function public.pub_till_record_sale();
 revoke all on function public.pub_till_remember_rounds(), public.pub_till_record_sale() from public, anon, authenticated, service_role;
 
+-- Both owners and shifts use 0347. Keep its stock calculation intact and
+-- attach the intended ingredients to the saved round in that transaction.
+create function public.record_till_round(
+  p_venue_ids text[], p_writers uuid[], p_actor uuid, p_id uuid, p_revision integer, p_status text, p_lines jsonb,
+  p_key uuid, p_pours jsonb, p_grant uuid default null
+) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  answer jsonb;
+begin
+  if p_grant is not null then
+    answer := public.work_pub_shift(p_grant,p_actor,p_venue_ids,p_writers,'change',
+      jsonb_build_object('p_id',p_id,'p_revision',p_revision,'p_status',p_status,'p_lines',p_lines,'p_key',p_key,'p_pours',p_pours));
+  else
+    answer := public.change_pub_tab_stock(p_venue_ids,p_writers,p_actor,p_id,p_revision,p_status,p_lines,p_key,p_pours);
+  end if;
+  if answer->>'outcome' is distinct from 'saved' or p_status <> 'open' then return answer; end if;
+  with drinks as (
+    select distinct l->>'field' as field, l->>'unitPence' as price,
+      left(md5((l->>'field') || chr(31) || (l->>'unitPence')), 16) as line
+    from jsonb_array_elements(p_lines) l
+  ), expected as (
+    select d.line, coalesce(jsonb_agg(distinct k.product) filter(where k.product is not null), '[]') as products
+    from drinks d left join lateral (
+      select p->>'product' as product from jsonb_array_elements(p_pours) p
+        where p->>'field'=d.field and p->>'unitPence'=d.price
+      union all
+      select part->>'productKey' from jsonb_array_elements((
+        select s.parts from public.pub_drink_specs s where s.field=d.field and s.venue_id=any(p_venue_ids)
+          and s.written_by=any(p_writers)
+        order by array_position(p_venue_ids,s.venue_id), s.updated_at desc, s.written_by limit 1
+      )) part
+    ) k on true group by d.line
+  )
+  update public.pub_tabs t set till_rounds = t.till_rounds || coalesce((
+    select jsonb_object_agg(r.key, r.value || jsonb_build_object('expected', e.products))
+      from jsonb_each(t.till_rounds) r join expected e on e.line=split_part(r.key, ':', 3)
+      where split_part(r.key, ':', 5)=p_key::text and not r.value ? 'expected'
+    ), '{}') where t.id=p_id;
+  return answer;
+end $$;
+revoke all on function public.record_till_round(text[],uuid[],uuid,uuid,integer,text,jsonb,uuid,jsonb,uuid)
+  from public, anon, authenticated;
+grant execute on function public.record_till_round(text[],uuid[],uuid,uuid,integer,text,jsonb,uuid,jsonb,uuid) to service_role;
+
 create function public.pub_till_pours(p_tabs uuid[])
 returns jsonb language sql stable set search_path = '' as $$
   select coalesce(jsonb_agg(r.value || jsonb_build_object('key', r.key) order by r.key), '[]')
@@ -280,7 +332,9 @@ do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'posthog_reader') then
     revoke all on public.pub_till_days, public.pub_till_saved_days, public.pub_till_waste_gaps from posthog_reader;
-    revoke all on function public.pub_till_record_waste_gap(), public.pub_till_remember_rounds(),
+    revoke all on function public.record_till_round(text[],uuid[],uuid,uuid,integer,text,jsonb,uuid,jsonb,uuid),
+      public.pub_till_tabs_match(text[],date,uuid[]), public.pub_till_waste_unknown(text[],uuid[],date),
+      public.pub_till_lost_tab(), public.pub_till_record_waste_gap(), public.pub_till_remember_rounds(),
       public.pub_till_record_sale() from posthog_reader;
     revoke all on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[]),
       public.pub_till_pours(uuid[]), public.pub_till_differences(uuid[],timestamptz,timestamptz) from posthog_reader;

@@ -12993,6 +12993,21 @@ export type Database = {
         };
         Returns: Json;
       };
+      record_till_round: {
+        Args: {
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_actor: string | null;
+          p_id: string | null;
+          p_revision: number | null;
+          p_status: string | null;
+          p_lines: Json;
+          p_key: string | null;
+          p_pours: Json;
+          p_grant?: string | null;
+        };
+        Returns: Json;
+      };
       record_venue_daily_count: {
         Args: {
           p_venue_id: string | null;
