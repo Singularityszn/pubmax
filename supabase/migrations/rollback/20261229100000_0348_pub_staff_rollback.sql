@@ -6,6 +6,8 @@ drop function pubmax_private.shift_claim(text[],uuid);
 drop trigger pub_staff_move_author on public.pub_stock_moves;
 drop function public.pub_staff_move_author();
 drop trigger pub_staff_end on public.venue_operators;
+drop trigger pub_staff_new_claim on public.venue_operators;
+drop function pubmax_private.retire_alias_staff();
 drop table public.pub_staff;
 drop function public.guard_pub_staff();
 commit;

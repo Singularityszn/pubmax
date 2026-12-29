@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { hold } from "./helpers/crewAdmissionHarness";
+import { postgresPoll } from "./helpers/postgresPoll";
 import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const owner = randomUUID();
@@ -66,7 +68,7 @@ describe.skipIf(postgresSkipReason())("pub staff permissions (0348)", () => {
     expect(pg.sql("select count(*) from public.pub_tabs")).toBe("1");
   });
 
-  it("rejects an alias grant when the canonical claim changes after the writer list was read", () => {
+  it("rejects an alias grant when the canonical claim changes after the writer list was read", async () => {
     const keeper = randomUUID();
     const alias = randomUUID();
     pg.sql(`insert into auth.users (id) values ('${keeper}');
@@ -76,14 +78,27 @@ describe.skipIf(postgresSkipReason())("pub staff permissions (0348)", () => {
     expect(pg.sql(asServiceRole(`select public.manage_pub_staff(array[${ids}], '${keeper}', 'invite', '${alias}', '${staff}', 'manager')`))).toBe("t");
     const id = pg.sql("select id from public.pub_staff where venue_id='current'");
     expect(accept(id, ids)).toBe("t");
-    pg.sql(`insert into public.venue_operators (id, account_id, venue_id, verification_state, evidence_kind)
+    const check = await hold(`select public.manage_pub_staff(array[${ids}], '${keeper}', 'remove', '${randomUUID()}')`, "service_role", "commit", pg);
+    const inserted = pg.sqlAsync(`set application_name='staff_claim_replacement';
+      insert into public.venue_operators (id, account_id, venue_id, verification_state, evidence_kind)
         values ('${randomUUID()}', '${keeper}', 'current', 'pending', 'phone')`);
+    void inserted.catch(() => {});
+    try {
+      await postgresPoll(() => pg.sqlAsync(`select exists(select 1 from pg_stat_activity
+        where application_name='staff_claim_replacement' and wait_event_type='Lock' and cardinality(pg_blocking_pids(pid))>0)`)).toBe("t");
+    } finally {
+      await check.finish();
+    }
+    await inserted;
     expect(accept(id, ids)).toBe("f");
     expect(pg.sql(asServiceRole(`select public.manage_pub_staff(array[${ids}], '${keeper}', 'remove', '${id}')`))).toBe("f");
-    expect(pg.sql(`select count(*) from public.pub_staff where id='${id}'`)).toBe("1");
+    expect(pg.sql(`select count(*) from public.pub_staff where id='${id}'`)).toBe("0");
     denied(`select public.work_pub_shift('${id}', '${staff}', array['current','old'], array['${keeper}']::uuid[], 'open', '${JSON.stringify(open)}')`);
     expect(pg.sql("select count(*) from public.pub_tabs where venue_id='current'")).toBe("0");
-    expect(pg.sql(asServiceRole(`select public.manage_pub_staff(array[${ids}], '${staff}', 'leave', '${id}')`))).toBe("t");
+    const next = pg.sql("update public.venue_operators set verification_state='verified' where venue_id='current' returning id");
+    expect(pg.sql(asServiceRole(`select public.manage_pub_staff(array[${ids}], '${keeper}', 'invite', '${next}', '${staff}', 'manager')`))).toBe("t");
+    expect(pg.sql("select accepted from public.pub_staff where venue_id='current'")).toBe("f");
+    pg.sql("delete from public.pub_staff where venue_id='current'");
   });
 
   it("withdraws even a pending invitation when the verified account is deleted", () => {

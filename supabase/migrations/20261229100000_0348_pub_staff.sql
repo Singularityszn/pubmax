@@ -21,14 +21,33 @@ create policy pub_staff_client_deny on public.pub_staff as restrictive
 revoke all on public.pub_staff from public, anon, authenticated, service_role;
 grant select on public.pub_staff to service_role;
 
+-- A new canonical claim can supersede an alias without updating it.
+-- Serialize publication of the new row with use of the old claim, and
+-- retire obsolete grants so the new operator can invite the member again.
+create function pubmax_private.retire_alias_staff() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended(new.account_id, 34801));
+  delete from public.pub_staff s where s.venue_id = new.venue_id
+    and s.keeper_id::text = new.account_id and s.claim_id <> new.id;
+  return new;
+end $$;
+revoke all on function pubmax_private.retire_alias_staff() from public, anon, authenticated, service_role;
+create trigger pub_staff_new_claim after insert or update of account_id, venue_id on public.venue_operators
+  for each row execute function pubmax_private.retire_alias_staff();
+
 -- Take claims in a consistent order before a grant. A canonical claim wins
 -- even when an older venue id still has a verified row.
 create function pubmax_private.shift_claim(p_venues text[], p_account uuid)
-returns uuid language sql set search_path = '' as $$
-  select case when c.verification_state = 'verified' then c.id end
+returns uuid language plpgsql set search_path = '' as $$
+declare v_id uuid;
+begin
+  perform pg_advisory_xact_lock_shared(hashtextextended(p_account::text, 34801));
+  select case when c.verification_state = 'verified' then c.id end into v_id
   from public.venue_operators c where c.account_id=p_account::text and c.venue_id=any(p_venues)
-  order by array_position(p_venues, c.venue_id) limit 1 for share
-$$;
+  order by array_position(p_venues, c.venue_id) limit 1 for share;
+  return v_id;
+end $$;
 revoke all on function pubmax_private.shift_claim(text[],uuid) from public, anon, authenticated;
 
 create function public.manage_pub_staff(p_venues text[], p_actor uuid, p_action text, p_id uuid,
@@ -108,6 +127,8 @@ declare
   staff_role text;
   opened public.pub_tabs;
 begin
+  perform pg_advisory_xact_lock_shared(hashtextextended(a.id::text, 34801))
+    from unnest(p_writers) a(id) order by a.id;
   perform 1 from public.venue_operators c where c.venue_id = any(p_venue_ids) order by c.id for share;
   select array_agg(o.account_id::uuid) into p_writers from (
     select distinct on (c.account_id) c.account_id, c.verification_state
@@ -145,6 +166,7 @@ do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'posthog_reader') then
     revoke all on public.pub_staff from posthog_reader;
+    revoke all on function pubmax_private.retire_alias_staff() from posthog_reader;
     revoke all on function public.manage_pub_staff(text[],uuid,text,uuid,uuid,text),
       pubmax_private.shift_claim(text[],uuid) from posthog_reader;
     revoke all on function public.guard_pub_staff(), public.pub_staff_move_author(),
