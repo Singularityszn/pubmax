@@ -42,7 +42,6 @@ import { clientIp, hashIp } from "@/lib/supabase";
 import { deliverTableRequest } from "@/lib/tableRequestDelivery.server";
 import { TABLE_REQUEST_OUTCOMES, TABLE_REQUESTS_LIVE, tableRequestKey, toOperatorTableRequest, validateTableRequest } from "@/lib/tableRequests";
 import { guestCancellationClosed, readFloorChange, tableRevision, type GuestTable } from "@/lib/tableService";
-import { storedVenueIds } from "@/lib/venueAliases";
 import { tableFloor, tableRequestsStore } from "@/lib/tableRequestsStore";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { comparisonPubs, isBusinessVenue } from "@/lib/comparisonPubs.server";
@@ -221,17 +220,14 @@ async function forGuest(request: Request, rawVenue: string, mineOnly: boolean) {
   try {
     const identity = await callerAuthIdentity(request);
     if (mineOnly && !identity) return publicApiError("Sign in to check your tables.", "UNAUTHENTICATED", 401);
-    const [floor, ids, mine] = await Promise.all([
+    const since = earliestHoldDay(Date.now());
+    const [floor, visible] = await Promise.all([
       tableFloor.read(pub.venueId).catch(() => null),
-      storedVenueIds(pub.venueId),
-      identity ? tableRequestsStore().listForRequester(identity.id) : null,
+      identity ? tableRequestsStore().listForGuest(identity.id, pub.venueId, since) : [],
     ]);
-    if (floor === undefined && !mine?.requests.some(row => row.reservationRevision !== undefined)) return jsonNoStore({ open: false, requests: [] });
-    if (mine?.status === "degraded") return tableUnavailable();
+    if (floor === undefined && !visible.some(row => row.reservationRevision !== undefined)) return jsonNoStore({ open: false, requests: [] });
     const open = Boolean(TABLE_REQUESTS_LIVE && floor?.open);
     const now = Date.now();
-    const today = earliestHoldDay(now);
-    const visible = (mine?.requests ?? []).filter(row => row.delivery === "emailed" && ids.includes(row.venueId) && row.date >= today);
     // Only the extra hour of a screening can outlast guest cancellation.
     const screeningHour = visible.some(({ date, time, reservationUntil }) => !reservationUntil && guestCancellationClosed(date, time, now)
       && (tableHold(date, time, true)?.until ?? 0) > now);

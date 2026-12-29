@@ -82,6 +82,8 @@ export type TableRequestsStore = {
    * asks for that date or a later one. For a count: THROWS when it cannot be read, or holds more than DAY_REQUESTS_MAX rows.
    */
   listEmailedForDay(venueId: string, dates: readonly string[], openFrom: string | null): Promise<TableRequest[]>;
+  /** Every delivered request for this guest and pub in the booking window. */
+  listForGuest(requesterUserId: string, venueId: string, since: string): Promise<TableRequest[]>;
   /** The requester's own stored requests, newest first (the account export). Fail-soft (degraded, []). */
   listForRequester(requesterUserId: string, limit?: number): Promise<TableRequestsRead>;
 };
@@ -198,6 +200,14 @@ export const memoryTableRequestsStore: TableRequestsStore = {
       && (dates.includes(request.date) || (openFrom !== null && request.outcome === null && request.date >= openFrom)));
     if (found.length > DAY_REQUESTS_MAX) throw new Error(`More than ${DAY_REQUESTS_MAX} rows`);
     return found.map((request) => ({ ...request, areaId: currentArea(request) }));
+  },
+
+  async listForGuest(requesterUserId, venueId, since) {
+    const ids = await storedVenueIds(venueId);
+    return [...byId.values()]
+      .filter(row => row.requesterUserId === requesterUserId && ids.includes(row.venueId) && row.delivery === "emailed" && row.date >= since)
+      .sort(byNewest)
+      .map(row => ({ ...row, areaId: currentArea(row) }));
   },
 
   async listForRequester(requesterUserId, limit = MAX_OWNER_ROWS) {
@@ -474,6 +484,17 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
     if (error) throw new Error(error.message);
     if (data.length > DAY_REQUESTS_MAX) throw new Error(`More than ${DAY_REQUESTS_MAX} rows`);
     return data.map(row => fromRow(row as Record<string, unknown>)).filter((request): request is TableRequest => request?.delivery === "emailed");
+  },
+
+  async listForGuest(requesterUserId, venueId, since) {
+    const ids = await storedVenueIds(venueId);
+    const rows = await everyRow((from, to) => whereVenueIdIn(admin().from(TABLE).select("*"), ids)
+      .eq("requester_user_id", requesterUserId).eq("delivery", "emailed").gte("requested_date", since)
+      .order("id").range(from, to));
+    return rows.map(row => fromRow(row as Record<string, unknown>))
+      .filter((row): row is TableRequest => row?.requesterUserId === requesterUserId && ids.includes(row.venueId)
+        && row.delivery === "emailed" && row.date >= since)
+      .sort(byNewest);
   },
 
   async listForRequester(requesterUserId, limit = MAX_OWNER_ROWS) {
