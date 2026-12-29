@@ -25,15 +25,25 @@ const TFL_DISTANCE_SCALE = 6376.5 / 6371;
 
 export type TflStation = (typeof pack.stations)[number] & { distance: number };
 
-/** The stations within reach of a point, nearest first, measured from the rounded point as TfL was asked. */
-export function nearestTflStations(point: { lat: number; lng: number }): TflStation[] {
+/** Every station, nearest first, measured from the rounded point as TfL was asked. */
+function stationsByDistance(point: { lat: number; lng: number }): TflStation[] {
   const from = coarsenViewerPoint(point);
   return pack.stations
     .map((station) => ({
       ...station,
       distance: haversineMeters(from.lat, from.lng, station.lat, station.lon) * TFL_DISTANCE_SCALE,
     }))
+    .sort((a, b) => a.distance - b.distance);
+}
+
+/** The stations within reach of a point, nearest first. */
+export function nearestTflStations(point: { lat: number; lng: number }): TflStation[] {
+  return stationsByDistance(point)
     .filter((station) => station.distance <= STATION_RADIUS_M)
-    .sort((a, b) => a.distance - b.distance)
     .slice(0, STATION_CANDIDATES);
+}
+
+/** The nearest station at any distance, for a point with no station in reach. */
+export function nearestTflStationAtAnyDistance(point: { lat: number; lng: number }): TflStation {
+  return stationsByDistance(point)[0]!;
 }

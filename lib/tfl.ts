@@ -175,8 +175,10 @@ export type LastTrainResult = {
   departures?: NextDepartures[];
   decision?: LastPintDecision;
   nearestPubs?: NearestPub[];
-  /** True when station context came from bundled static data, not live TfL. */
+  /** True when TfL gave no answer and the station alone is shown, with no time. */
   staticFallback?: boolean;
+  /** True when no station is within reach. `station` is the nearest one, and TfL was not asked. */
+  stationOutOfReach?: boolean;
   /** The walk to the station, sent when the answer carries no decision. */
   walkMinutes?: number;
   /**

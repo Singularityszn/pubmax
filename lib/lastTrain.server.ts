@@ -34,7 +34,9 @@ import "server-only";
 //     sorted by distance to the station, top 3 with id/name/price.
 //
 // If TfL gives no answer for the station, the route returns HTTP 200 with an
-// `error` and no times. It still names the station from the local map.
+// `error` and no times. It still names the station from the bundled list.
+// A point with no station in reach gets its nearest station, the distance and
+// `stationOutOfReach`. TfL is not asked, so that answer carries no `error`.
 
 import { clockMinutes } from "@/lib/clock";
 import { publicApiError } from "@/lib/apiError";
@@ -59,10 +61,9 @@ import { haversineKm } from "@/lib/haversine";
 import { londonWallClockDate } from "@/lib/londonWallTime";
 import { isLastRideLimited } from "@/lib/lastRideRateLimit";
 import { cachedStableValue } from "@/lib/stableValueCache.server";
-import { nearestStaticStation } from "@/lib/staticStations";
 import { chooseByStreetWalk, streetWalkMetres } from "@/lib/stationWalkAccess";
 import { tflGet } from "@/lib/tflClient.server";
-import { nearestTflStations, type TflStation } from "@/lib/tflStations.server";
+import { nearestTflStationAtAnyDistance, nearestTflStations, type TflStation } from "@/lib/tflStations.server";
 import { dailyTimetableDay } from "@/lib/tflDailyTimetable";
 import { closureReachesLastTrains, lineStatusesFromBody } from "@/lib/tflDisruption";
 import { isTflLineDisruption } from "@/lib/tflLineStatus";
@@ -112,7 +113,7 @@ const TIMETABLE_CACHE_TTL_MS = 6 * 60 * 60_000;
 // Long enough for the stable read and the live read of one card to share a call.
 const STATUS_CACHE_TTL_MS = 60_000;
 
-// The card has a useful static station fallback, so a stalled TfL request must
+// The card can show the station with no time, so a stalled TfL request must
 // not occupy the browser or a serverless function for the platform timeout.
 // This is an upstream-response budget, not an end-to-end SLO: local response
 // work and the rate limiter still sit outside it. Keep completed reads at
@@ -533,72 +534,49 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
   // access logs or edge caches.
   const destinationLabel = null;
 
-  // Fail closed. With no answer from TfL for the station, or no station in
-  // reach, the card gets a station from our map and no time. No shared HTTP
-  // cache holds this, so the next request asks TfL again.
-  const withoutTimes = (known?: TflStation): Response => {
-    const staticStation = known
-      ? {
-          ...known,
-          name: known.commonName,
-          lines: known.lines.slice(0, LINE_CAP).map((line) => line.name),
-          distanceM: known.distance,
-          distanceKm: known.distance / 1_000,
-        }
-      : nearestStaticStation(lat, lng);
-    if (staticStation) {
-      const walkMinutesEstimate = walkMinutesForKm(staticStation.distanceKm);
-      // Optional venue context is cache-only. A cold dataset read must never
-      // start inside this bounded response path.
-      const nearestPubs = nearestPubsToStation(staticStation.lat, staticStation.lon);
-      const decision = computeLastPintDecision({
-        minutesUntilLastTrain: null,
-        walkMinutesEstimate,
-        stationName: staticStation.name,
-        lineNames: staticStation.lines,
-        disruptionOnNeededLine: false,
-        destinationLabel,
-        live: false,
-      });
-      return json({
-        error:
-          "Couldn't reach TfL just now. Showing the nearest known station from our map. Check live times before you head out.",
-        station: {
-          id: staticStation.id,
-          name: staticStation.name,
-          distanceM: Math.round(staticStation.distanceM),
-        },
-        trains: [],
-        departures: [],
-        ...(stableOnly ? {} : { decision }),
-        nearestPubs,
-        generatedAt: new Date().toISOString(),
-        staticFallback: true,
-      });
-    }
-
+  // Fail closed. With no answer from TfL for the station, the card gets the
+  // station from the bundled list and no time. No shared HTTP cache holds
+  // this, so the next request asks TfL again.
+  const withoutTimes = (known: TflStation): Response => {
+    const lineNames = known.lines.slice(0, LINE_CAP).map((line) => line.name);
     const decision = computeLastPintDecision({
       minutesUntilLastTrain: null,
-      walkMinutesEstimate: 0,
-      stationName: "Nearest station",
-      lineNames: [],
+      walkMinutesEstimate: walkMinutesForKm(known.distance / 1_000),
+      stationName: known.commonName,
+      lineNames,
       disruptionOnNeededLine: false,
       destinationLabel,
       live: false,
     });
     return json({
-      error: "Couldn't reach TfL just now. Check before you head out.",
-      station: null,
+      error:
+        "Couldn't reach TfL just now. Showing the nearest known station from our map. Check live times before you head out.",
+      station: { id: known.id, name: known.commonName, distanceM: Math.round(known.distance) },
       trains: [],
       departures: [],
       ...(stableOnly ? {} : { decision }),
-      nearestPubs: [],
+      // Optional venue context is cache-only. A cold dataset read must never
+      // start inside this bounded response path.
+      nearestPubs: nearestPubsToStation(known.lat, known.lon),
       generatedAt: new Date().toISOString(),
+      staticFallback: true,
     });
   };
 
   const nearest = chooseByStreetWalk({ lat, lng }, nearestTflStations({ lat, lng }));
-  if (!nearest) return withoutTimes();
+  if (!nearest) {
+    // No station in reach. TfL is not asked, so this is not an outage answer:
+    // it names the nearest station and its distance, and claims no time.
+    const far = nearestTflStationAtAnyDistance({ lat, lng });
+    return json({
+      station: { id: far.id, name: far.commonName, distanceM: Math.round(far.distance) },
+      trains: [],
+      departures: [],
+      nearestPubs: [],
+      generatedAt: new Date().toISOString(),
+      stationOutOfReach: true,
+    });
+  }
 
   const nowInstant = new Date();
   const now = londonWallClockDate(nowInstant);

@@ -169,7 +169,7 @@
       },
       "cadence": "episodic: every Tube, DLR, Elizabeth line and Overground station with its point and rail lines, read from api.tfl.gov.uk by hand. No job runs it. TfL changes a station or a line a few times a year at most, and times and closures stay live, so an old pack can only miss a new station or carry an old line name.",
       "stalenessBudgetHours": 2160,
-      "refreshWorkflow": "manual (npm run build:tfl-rail-stations). The builder stops and writes nothing when a read fails or when more than three committed stations are gone.",
+      "refreshWorkflow": "manual (npm run build:tfl-rail-stations). The builder stops and writes nothing when a read fails, when a station search gives no station or when a committed station is gone, unless --drop names that station.",
       "gate": "none (keyless); every read goes through the tfl-unified-api row in lib/harvest/sourcePolicy.ts"
     },
     {

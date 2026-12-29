@@ -5,8 +5,11 @@ import { __resetStableValueCache } from "@/lib/stableValueCache.server";
 import { defined } from "@/__tests__/helpers/defined";
 
 // The route picks its stations from the bundled pack. Each test names its own.
-const pack = vi.hoisted(() => ({ stations: [] as object[] }));
-vi.mock("@/lib/tflStations.server", () => ({ nearestTflStations: () => pack.stations }));
+const pack = vi.hoisted(() => ({ stations: [] as object[], beyondReach: {} as object }));
+vi.mock("@/lib/tflStations.server", () => ({
+  nearestTflStations: () => pack.stations,
+  nearestTflStationAtAnyDistance: () => pack.beyondReach,
+}));
 function setStations(stations: object[]): void {
   pack.stations = stations;
 }
@@ -346,22 +349,32 @@ describe("GET /api/last-train", () => {
     expect(calls.filter((url) => /lat=|lon=|51\.507|0\.127/.test(url))).toEqual([]);
   });
 
-  it("gives a pub with no station in reach the map's station and no time, without asking TfL", async () => {
-    global.fetch = vi.fn(async () => new Response("should not be called", { status: 500 }));
+  it.each(["&scope=stable", ""])(
+    "names the nearest station for a pub with none in reach, with no time, no outage wording and no TfL call (%s)",
+    async (scope) => {
+      setStations([]);
+      pack.beyondReach = { id: "910GRICHMND", commonName: "Richmond (London) Rail Station", distance: 1715.7, lines: [] };
+      global.fetch = vi.fn(async () => new Response("should not be called", { status: 500 }));
 
-    const res = await GET(
-      new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12&scope=stable", {
-        headers: { "x-forwarded-for": "198.51.100.28" },
-      }),
-    );
-    const body = await res.json();
+      const res = await GET(
+        new Request(`http://localhost/api/last-train?lat=51.4683976&lng=-0.3245885${scope}`, {
+          headers: { "x-forwarded-for": "198.51.100.28" },
+        }),
+      );
 
-    expect(body.staticFallback).toBe(true);
-    expect(body.trains).toEqual([]);
-    expect(body.departures).toEqual([]);
-    expect(global.fetch).not.toHaveBeenCalled();
-    expect(res.headers.get("cache-control")).toBe("no-store");
-  });
+      // No `error`, no `staticFallback` and no decision: nothing here says that TfL failed.
+      expect(await res.json()).toEqual({
+        station: { id: "910GRICHMND", name: "Richmond (London) Rail Station", distanceM: 1716 },
+        trains: [],
+        departures: [],
+        nearestPubs: [],
+        generatedAt: expect.any(String),
+        stationOutOfReach: true,
+      });
+      expect(global.fetch).not.toHaveBeenCalled();
+      expect(res.headers.get("cache-control")).toBe("no-store");
+    },
+  );
 
   it("fails closed for non-London coordinates instead of querying TfL or London static stations", async () => {
     global.fetch = vi.fn(async () => new Response("should not be called", { status: 500 }));

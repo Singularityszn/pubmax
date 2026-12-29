@@ -11,7 +11,7 @@ import {
 
 // The route picks its stations from the bundled pack. Each test names its own.
 const pack = vi.hoisted(() => ({ stations: [] as object[] }));
-vi.mock("@/lib/tflStations.server", () => ({ nearestTflStations: () => pack.stations }));
+vi.mock("@/lib/tflStations.server", () => ({ nearestTflStations: () => pack.stations, nearestTflStationAtAnyDistance: () => null }));
 function setStations(stations: object[]): void {
   pack.stations = stations;
 }

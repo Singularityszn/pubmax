@@ -6,12 +6,16 @@
 // Times are never stored here: the route reads them live.
 //
 // Source: the `tfl-unified-api` row in lib/harvest/sourceRegistry.ts. A failed
-// read, a thin answer or a list that lost stations stops the run and writes
-// nothing. No job runs this: data/freshness_registry.json reports the pack's age.
+// read, a search that gives no station or a list that lost a station stops the
+// run and writes nothing. No job runs this: data/freshness_registry.json
+// reports the pack's age.
 //
-// Run: node scripts/build_tfl_rail_stations.mjs [--dry-run] [--allow-removals]
+// Run: node scripts/build_tfl_rail_stations.mjs [--dry-run] [--drop=<id>,<id>]
 // A run makes about 490 reads, 2.5 seconds apart, and takes about 25 minutes.
+// --drop names the station ids that TfL has removed. A person checks each one
+// at TfL first. Then update the count and id hash in __tests__/lastTrainServer.test.ts.
 
+import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,10 +34,10 @@ const DELAY_MS = 2_500;
 const TIMEOUT_MS = 30_000;
 const RETRY_PAUSE_MS = 65_000;
 const MAX_ATTEMPTS = 5;
-const MIN_STATIONS = 460;
-// A run that loses more stations than this from the committed pack is a TfL
-// fault until a person says otherwise with --allow-removals.
-const MAX_REMOVED = 3;
+// A station that left TfL's answers is a TfL fault until a person names it here.
+const DROP = new Set(
+  (process.argv.find((arg) => arg.startsWith("--drop="))?.slice("--drop=".length) ?? "").split(",").filter(Boolean),
+);
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -93,7 +97,11 @@ async function stationsTheSearchGives(listed) {
     const search = await getJson(
       `/StopPoint?lat=${stop.lat}&lon=${stop.lon}&stopTypes=${[...STOP_TYPES].join(",")}&radius=200&modes=${MODES.join(",")}`,
     );
-    for (const found of search.stopPoints ?? []) stations.set(found.id, stationRecord(found));
+    const found = search.stopPoints ?? [];
+    if (found.length === 0 && !DROP.has(stop.id)) {
+      throw new Error(`TfL's search at ${stop.id} gave no station. Check TfL, then pass --drop=${stop.id}.`);
+    }
+    for (const record of found) stations.set(record.id, stationRecord(record));
     searched += 1;
     if (searched % 50 === 0) console.log(`${searched} of ${listed.size} searches`);
   }
@@ -101,12 +109,7 @@ async function stationsTheSearchGives(listed) {
 }
 
 async function committedStationIds() {
-  try {
-    return JSON.parse(await readFile(OUT_PATH, "utf8")).stations.map((station) => station.id);
-  } catch (error) {
-    if (error.code === "ENOENT") return [];
-    throw error;
-  }
+  return JSON.parse(await readFile(OUT_PATH, "utf8")).stations.map((station) => station.id);
 }
 
 async function main() {
@@ -124,7 +127,6 @@ async function main() {
     }
   }
   const stations = await stationsTheSearchGives(listed);
-  if (stations.size < MIN_STATIONS) throw new Error(`Expected ${MIN_STATIONS} stations or more, TfL listed ${stations.size}`);
   const onlyListed = [...listed.keys()].filter((id) => !stations.has(id));
   const onlySearched = [...stations.keys()].filter((id) => !listed.has(id));
   const before = await committedStationIds();
@@ -134,8 +136,9 @@ async function main() {
   console.log(`on a line list, not in the search, left out: ${onlyListed.join(", ") || "none"}`);
   console.log(`in the search, on no line list, kept: ${onlySearched.join(", ") || "none"}`);
   console.log(`added: ${added.join(", ") || "none"}. removed: ${removed.join(", ") || "none"}`);
-  if (removed.length > MAX_REMOVED && !process.argv.includes("--allow-removals")) {
-    throw new Error(`${removed.length} stations of the committed pack are gone. Check TfL, then pass --allow-removals.`);
+  const lost = removed.filter((id) => !DROP.has(id));
+  if (lost.length > 0) {
+    throw new Error(`Stations of the committed pack are gone: ${lost.join(", ")}. Check TfL, then pass --drop=${lost.join(",")}.`);
   }
   const pack = {
     _provenance: {
@@ -151,7 +154,8 @@ async function main() {
     fetchedOn: new Date().toISOString().slice(0, 10),
     stations: [...stations.values()].sort((a, b) => (a.id < b.id ? -1 : 1)),
   };
-  console.log(`${pack.stations.length} stations on ${lines.length} lines`);
+  const idHash = createHash("sha256").update(pack.stations.map((station) => station.id).join(",")).digest("hex");
+  console.log(`${pack.stations.length} stations on ${lines.length} lines, id hash ${idHash}`);
   if (process.argv.includes("--dry-run")) return;
   await writeFile(OUT_PATH, `${JSON.stringify(pack)}\n`);
 }

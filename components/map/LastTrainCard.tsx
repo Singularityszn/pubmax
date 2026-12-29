@@ -142,11 +142,12 @@ const DECISION_COLOUR: Record<LastPintDecisionKind, string> = {
 };
 
 const NO_LAST_TRAIN_TIME_NOTE = "No last train time here tonight. Check TfL before you head out.";
+const STATION_OUT_OF_REACH_NOTE = "No Tube, Overground, DLR or Elizabeth line station is a short walk from here. Check TfL before you head out.";
 
 // A TfL caption must describe only the times on screen, even if the live request fails.
 export function lastRideTimingCopy(
   cityId: CityId,
-  { trains, departures, decision, staticFallback, provenance }: LastRideResult,
+  { trains, departures, decision, staticFallback, stationOutOfReach, provenance }: LastRideResult,
 ): { note?: string; provenance?: string } {
   if (cityId !== "london") {
     return typeof provenance === "string" && provenance.trim() ? { provenance } : {};
@@ -156,7 +157,7 @@ export function lastRideTimingCopy(
       return { note: "Station from our map. Live train times unavailable until TfL responds again." };
     }
     if (decision) return {};
-    return { note: NO_LAST_TRAIN_TIME_NOTE };
+    return { note: stationOutOfReach ? STATION_OUT_OF_REACH_NOTE : NO_LAST_TRAIN_TIME_NOTE };
   }
   if (!departures?.some((line) => line.live)) {
     return { provenance: "Scheduled times from TfL, not a live feed." };
@@ -170,12 +171,11 @@ export function lastRideTimingCopy(
 // from, because that is what the reader is budgeting. Anything else keeps the
 // distance TfL reported, which is a straight line, so it stays approximate.
 function stationWalkCopy(
-  result: Pick<LastTrainResult, "station" | "decision" | "walkBasis" | "walkMinutes">,
+  result: Pick<LastTrainResult, "station" | "decision" | "walkBasis" | "walkMinutes" | "stationOutOfReach">,
 ): string | null {
+  if (result.stationOutOfReach) return `~${(result.station.distanceM / 1_000).toFixed(1)} km away`;
   const minutes = result.decision?.walkMinutesEstimate ?? result.walkMinutes;
-  if (result.walkBasis === "street" && typeof minutes === "number" && minutes > 0) {
-    return `${minutes} min walk`;
-  }
+  if (result.walkBasis === "street" && typeof minutes === "number" && minutes > 0) return `${minutes} min walk`;
   return result.station.distanceM > 0 ? `~${result.station.distanceM} m away` : null;
 }
 
