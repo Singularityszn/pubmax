@@ -47,7 +47,7 @@ import {
 } from "@/lib/locationDisclosure";
 import { CENTRAL_PATCH, NIGHT_PATCHES, type NightPatch } from "@/lib/nightPatches";
 import { forgetSurfaceSnapshot, loadSurfaceJson } from "@/lib/surfaceDataCache";
-import { summariseGetHome, type GetHomeSummary } from "@/lib/tonightGetHome";
+import type { GetHomeSummary } from "@/lib/tonightGetHome";
 import type { LastTrainResult } from "@/lib/tfl";
 
 import { TODAY_TEXT_BUTTON_CLASS } from "./todayTextButton";
@@ -120,6 +120,8 @@ export default function TodayGetThereStrip() {
     // State settles only inside the async resolution/catch (never synchronously
     // in the effect body): the "Checking..." state is already the null default.
     const controller = new AbortController();
+    // Start the formatter and the timetable together, only after an origin is chosen.
+    const formatter = import("@/lib/tonightGetHome").catch(() => null);
     void loadSurfaceJson<LastTrainResult>(
       `/api/last-train?lat=${lat}&lng=${lng}`,
       {
@@ -133,8 +135,11 @@ export default function TodayGetThereStrip() {
           ),
       },
       (body) => {
-        const summary = summariseGetHome(body);
-        setResult(summary ? { kind: "summary", summary } : { kind: "none" });
+        void formatter.then((module) => {
+          if (controller.signal.aborted) return;
+          const summary = module?.summariseGetHome(body);
+          setResult(summary ? { kind: "summary", summary } : { kind: "none" });
+        });
       },
     ).then((outcome) => {
       if (outcome === "failed" && !controller.signal.aborted) {

@@ -111,6 +111,18 @@ type StopPoint = {
   lon?: number;
 };
 
+function servingLines(station: StopPoint): StopPointLine[] {
+  const seen = new Set<string>();
+  const lines: StopPointLine[] = [];
+  for (const line of station.lines ?? []) {
+    if (!line.id || seen.has(line.id)) continue;
+    seen.add(line.id);
+    lines.push(line);
+    if (lines.length >= LINE_CAP) break;
+  }
+  return lines;
+}
+
 const TIMETABLE_CACHE_TTL_MS = 6 * 60 * 60_000;
 // Long enough for the stable read and the live read of one card to share a call.
 const STATUS_CACHE_TTL_MS = 60_000;
@@ -131,9 +143,8 @@ type ArrivalPrediction = {
 };
 
 function toInt(value: number | string | undefined): number | null {
-  if (value === undefined) return null;
-  const n = typeof value === "string" ? Number.parseInt(value, 10) : value;
-  return Number.isFinite(n) ? n : null;
+  const n = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
+  return typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null;
 }
 
 // Total minutes-since-midnight of a lastJourney, used only to order journeys.
@@ -142,13 +153,13 @@ function toInt(value: number | string | undefined): number | null {
 function journeyRank(j: KnownJourney): number | null {
   const hour = toInt(j.hour);
   const minute = toInt(j.minute);
-  if (hour === null || minute === null) return null;
+  if (hour === null || minute === null || minute >= 60) return null;
   return hour * 60 + minute;
 }
 
 /** A line's schedules at a station and the moment TfL gave them. */
-type TimetableCopy = { schedules: Schedule[]; readAt: number };
-const NO_TIMETABLE: TimetableCopy = { schedules: [], readAt: 0 };
+type TimetableCopy = { schedules: Schedule[]; span: ReturnType<typeof lastJourneysForDay>; readAt: number };
+const NO_TIMETABLE: TimetableCopy = { schedules: [], span: null, readAt: 0 };
 
 // Gather every schedule from a timetable response. If TfL handed back a
 // disambiguation (no routes, but direction options), follow each offered URI and
@@ -156,10 +167,12 @@ const NO_TIMETABLE: TimetableCopy = { schedules: [], readAt: 0 };
 async function collectSchedules(
   lineId: string,
   stationId: string,
+  dayType: DayType,
+  nowInstant: Date,
   signal?: AbortSignal,
 ): Promise<TimetableCopy> {
   if (signal?.aborted) return NO_TIMETABLE;
-  const day = dailyTimetableDay(new Date());
+  const day = dailyTimetableDay(nowInstant);
   const key = `${lineId}:${stationId}:${day.key}`;
   const producer = cachedStableValue(
     "timetables",
@@ -170,9 +183,10 @@ async function collectSchedules(
       const direct = await timetableForDay(path, day, signal);
       if (!direct) return NO_TIMETABLE;
       const schedules = await mergeTimetableSchedules(direct, (uri) => timetableForDay(uri, day, signal));
-      return { schedules, readAt: Date.now() };
+      const span = lastJourneysForDay(schedules, dayType);
+      return span ? { schedules, span, readAt: Date.now() } : NO_TIMETABLE;
     }),
-    (copy) => copy.schedules.length > 0,
+    (copy) => copy.span !== null,
   );
   return awaitCachedValueForRequest(producer, signal, NO_TIMETABLE);
 }
@@ -191,7 +205,9 @@ export function lastJourneysForDay(
     if (rank === null) continue;
     byDirection.set(schedule.direction, Math.max(rank, byDirection.get(schedule.direction) ?? rank));
   }
-  if (byDirection.size === 0) return null;
+  // A response can contain only another day's trains or no usable last journey.
+  // Never present the other direction's time as the last train for the line.
+  if (!byDirection.size || schedules.some((s) => !byDirection.has(s.direction))) return null;
   return { first: Math.min(...byDirection.values()), last: Math.max(...byDirection.values()) };
 }
 
@@ -201,10 +217,8 @@ export function lastJourneysForDay(
 function lastTrainForLine(
   lineId: string,
   lineName: string,
-  schedules: Schedule[],
-  dayType: DayType,
+  span: TimetableCopy["span"],
 ): LastTrain | null {
-  const span = lastJourneysForDay(schedules, dayType);
   if (!span) return null;
 
   const hour = Math.floor(span.first / 60);
@@ -602,14 +616,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
   const serviceNowMinutes = serviceFrameNowMinutes(now);
 
   // 2) Unique serving lines, capped, resolved concurrently.
-  const seen = new Set<string>();
-  const lines: StopPointLine[] = [];
-  for (const line of nearest.lines ?? []) {
-    if (!line.id || seen.has(line.id)) continue;
-    seen.add(line.id);
-    lines.push(line);
-    if (lines.length >= LINE_CAP) break;
-  }
+  const lines = servingLines(nearest);
   const lineIds = lines.map((l) => l.id as string);
   const untimed = linesWithoutTimetable(nearest);
   const timedLines = lines.filter((line) => !untimed.has(line.id as string));
@@ -618,15 +625,15 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
   // Arrivals for every line, and one timetable for each line.
   const arrivalsPath = `/StopPoint/${encodeURIComponent(nearest.id as string)}/Arrivals`;
   const [copies, arrivals, status] = await Promise.all([
-    Promise.all(timedLines.map((line) => collectSchedules(line.id as string, nearest.id as string, routeController.signal))),
+    Promise.all(timedLines.map((line) => collectSchedules(line.id as string, nearest.id as string, dayType, nowInstant, routeController.signal))),
     stableOnly || lines.length === 0
       ? null
       : tflGet<ArrivalPrediction[]>(arrivalsPath, { signal: routeController.signal }),
     lineDisruptions(lineIds, nowInstant, routeController.signal),
   ]);
   const schedulesOf = new Map(timedLines.map((line, index) => [line.id as string, copies[index]!.schedules]));
-  const lastTrainResults = timedLines.map((line) =>
-    lastTrainForLine(line.id as string, line.name ?? (line.id as string), schedulesOf.get(line.id as string)!, dayType),
+  const lastTrainResults = timedLines.map((line, index) =>
+    lastTrainForLine(line.id as string, line.name ?? (line.id as string), copies[index]!.span),
   );
   const departureResults = (stableOnly ? timedLines : lines).map((line) =>
     departuresForLine(

@@ -538,13 +538,7 @@ describe("GET /api/last-train", () => {
     expect(liveResponse.status).toBe(200);
   });
 
-  it.each([
-    { label: "both directions answer", outbound: true, trains: [
-      { lineId: "piccadilly", clock: "00:28", laterClock: "00:37" },
-      { lineId: "victoria", clock: "00:50" },
-    ], leaveByIso: "2026-07-07T23:28:00.000Z" },
-    { label: "the eastbound read fails", outbound: false, trains: [{ lineId: "victoria", clock: "00:50" }], leaveByIso: "2026-07-07T23:50:00.000Z" },
-  ])("sets the leave-by time from the earliest last train across directions and lines when $label", async ({ outbound, trains, leaveByIso }) => {
+  it.each(["complete", "offline", "missing minute", "bad minute", "wrong day"])("checks both directions before caching last trains: %s", async (outbound) => {
     vi.useFakeTimers();
     // Tuesday 22:00 Europe/London (BST).
     vi.setSystemTime(new Date("2026-07-07T21:00:00.000Z"));
@@ -553,19 +547,25 @@ describe("GET /api/last-train", () => {
       lines: [{ id: "piccadilly", name: "Piccadilly" }, { id: "victoria", name: "Victoria" }],
     }]);
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
-    const timetable = (direction: string, hour: string, minute: string) =>
-      json({ direction, timetable: { routes: [{ schedules: [{ name: "Monday - Thursday", lastJourney: { hour, minute } }] }] } });
+    const timetable = (direction: string, minute?: string, name = "Monday - Thursday") =>
+      json({ direction, timetable: { routes: [{ schedules: [{ name, lastJourney: { hour: "24", minute } }] }] } });
+    let recovered = false;
     global.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       // The last westbound train is 00:37 and the last eastbound is 00:28.
-      if (url.includes("direction=inbound")) return timetable("inbound", "24", "37");
-      if (url.includes("direction=outbound")) return outbound ? timetable("outbound", "24", "28") : new Response("down", { status: 503 });
+      if (url.includes("direction=inbound")) return timetable("inbound", "37");
+      if (url.includes("direction=outbound")) {
+        if (recovered || outbound === "complete") return timetable("outbound", "28");
+        if (outbound === "offline") return new Response("down", { status: 503 });
+        if (outbound === "bad minute") return timetable("outbound", "60");
+        return outbound === "wrong day" ? timetable("outbound", "28", "Friday") : timetable("outbound");
+      }
       if (url.includes("/Line/piccadilly/Timetable/")) {
         return json({ disambiguation: { disambiguationOptions: ["outbound", "inbound", "outbound"].map((direction) => ({
           uri: `/Line/piccadilly/Timetable/940GZZLUKNB?direction=${direction}`,
         })) } });
       }
-      if (url.includes("/Line/victoria/Timetable/")) return timetable("outbound", "24", "50");
+      if (url.includes("/Line/victoria/Timetable/")) return timetable("outbound", "50");
       if (url.includes("/Arrivals")) return json([]);
       if (url.includes("/Status")) {
         return json(["piccadilly", "victoria"].map((id) => ({ id, name: id, lineStatuses: [{ statusSeverityDescription: "Good Service" }] })));
@@ -573,14 +573,16 @@ describe("GET /api/last-train", () => {
       return new Response("not found", { status: 404 });
     });
 
-    const res = await GET(new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12", { headers: { "x-forwarded-for": "198.51.100.40" } }));
-    const body = await res.json();
-
-    expect(body.trains.map(({ lineId, clock, laterClock }: { lineId: string; clock: string; laterClock?: string }) =>
-      ({ lineId, clock, ...(laterClock ? { laterClock } : {}) }))).toEqual(trains);
-    expect(body.decision.leaveByIso).toBe(leaveByIso);
-    // TfL lists the eastbound address twice. It is read once.
-    expect(vi.mocked(global.fetch).mock.calls.filter(([input]) => String(input).includes("direction=outbound"))).toHaveLength(1);
+    const read = async () => (await GET(new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12"))).json();
+    const full = [{ lineId: "piccadilly", clock: "00:28", laterClock: "00:37" }, { lineId: "victoria", clock: "00:50" }];
+    const body = await read();
+    expect(body.trains).toMatchObject(outbound === "complete" ? full : full.slice(1));
+    expect(body.trains.at(-1)).not.toHaveProperty("laterClock");
+    expect(body.decision.leaveByIso).toBe(outbound === "complete" ? "2026-07-07T23:28:00.000Z" : "2026-07-07T23:50:00.000Z");
+    recovered = true;
+    expect((await read()).trains).toMatchObject(full);
+    const reads = vi.mocked(global.fetch).mock.calls.filter(([input]) => String(input).includes("direction=outbound"));
+    expect(reads).toHaveLength(outbound === "complete" ? 1 : 2);
   });
 
   it("resolves a post-midnight last train against the prior service day", async () => {
