@@ -65,21 +65,18 @@ const held = {
 
 type VisitWindow = ReturnType<typeof businessWindow>;
 
-/** Only the two totals and intersection leave the store. One guest can visit on many days. */
-function visitCounter(window: VisitWindow) {
+/** One guest can visit on many days. Only the size of the intersection leaves the store. */
+function returningGuests({ from, middle, until }: VisitWindow["completed"]) {
   const previous = new Set<string>();
   const current = new Set<string>();
-  const totals = { current: 0, previous: 0 };
   return {
     add(id: string, day: string) {
-      if (day >= window.previous && day <= window.today) totals[day < window.current ? "previous" : "current"]++;
-      if (day < window.completed.from || day >= window.completed.until) return;
-      (day < window.completed.middle ? previous : current).add(id);
+      if (day >= from && day < until) (day < middle ? previous : current).add(id);
     },
     read() {
       let returning = 0;
       for (const id of current) if (previous.has(id)) returning++;
-      return { ...totals, returning };
+      return returning;
     },
   };
 }
@@ -87,9 +84,14 @@ function visitCounter(window: VisitWindow) {
 const memoryStore: PubRewardsStore = {
   async visitTotals(venueId, window) {
     const ids = await storedVenueIds(venueId);
-    const counter = visitCounter(window);
-    for (const row of held.visits) if (ids.includes(row.venueId)) counter.add(row.userId, row.day);
-    return counter.read();
+    const guests = returningGuests(window.completed);
+    const totals = { current: 0, previous: 0 };
+    for (const { venueId: pub, day, userId } of held.visits) {
+      if (!ids.includes(pub)) continue;
+      if (day >= window.previous && day <= window.today) totals[day < window.current ? "previous" : "current"]++;
+      guests.add(userId, day);
+    }
+    return { ...totals, returning: guests.read() };
   },
   async listRewards(venueId) {
     const ids = await storedVenueIds(venueId);
@@ -166,23 +168,35 @@ function toReward(row: { id: string; kind: string; visits: number }): PubReward[
 
 const PAGE = 1000;
 
+/** Only completed weeks need guest ids. Today's scans cannot shift the rows between pages. */
+async function completedReturns(ids: string[], weeks: VisitWindow["completed"]) {
+  const guests = returningGuests(weeks);
+  let total: number | undefined;
+  for (let from = 0; ; ) {
+    const result = await whereVenueIdIn(admin().from("pub_visits").select("user_id,visit_day", { count: "exact" }), ids)
+      .gte("visit_day", weeks.from).lt("visit_day", weeks.until)
+      .order("visit_day").order("user_id").order("venue_id").range(from, from + PAGE - 1);
+    const page = rows(result);
+    if (result.count == null || (total !== undefined && result.count !== total)) throw new Error("Visit count unavailable or changed");
+    total = result.count;
+    for (const row of page) guests.add(row.user_id, row.visit_day);
+    from += page.length;
+    if (from === total) return guests.read();
+    if (!page.length || from > total) throw new Error("Incomplete visit report");
+  }
+}
+
 const durableStore: PubRewardsStore = {
   async visitTotals(venueId, window) {
     const ids = await storedVenueIds(venueId);
-    const counter = visitCounter(window);
-    let total: number | undefined;
-    for (let from = 0; ; ) {
-      const result = await whereVenueIdIn(admin().from("pub_visits").select("user_id,visit_day", { count: "exact" }), ids)
-        .gte("visit_day", window.completed.from).lte("visit_day", window.today)
-        .order("visit_day").order("user_id").order("venue_id").range(from, from + PAGE - 1);
-      const page = rows(result);
-      if (result.count == null || (total !== undefined && result.count !== total)) throw new Error("Visit count unavailable or changed");
-      total = result.count;
-      for (const row of page) counter.add(row.user_id, row.visit_day);
-      from += page.length;
-      if (from === total) return counter.read();
-      if (!page.length || from > total) throw new Error("Incomplete visit report");
-    }
+    const visits = () => whereVenueIdIn(admin().from("pub_visits").select("visit_day", { count: "exact", head: true }), ids);
+    const [current, previous, returning] = await Promise.all([
+      visits().gte("visit_day", window.current).lte("visit_day", window.today),
+      visits().gte("visit_day", window.previous).lt("visit_day", window.current),
+      completedReturns(ids, window.completed),
+    ]);
+    if (current.error || previous.error || current.count == null || previous.count == null) throw new Error("Visit count unavailable");
+    return { current: current.count, previous: previous.count, returning };
   },
   async listRewards(venueId) {
     return rows(await whereVenueIdIn(admin().from("pub_rewards").select("id,kind,visits").is("ended_at", null), await storedVenueIds(venueId)))
