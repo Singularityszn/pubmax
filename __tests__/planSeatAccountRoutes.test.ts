@@ -237,20 +237,19 @@ async function signature(response: Response): Promise<string> {
   return `${response.status} ${String(body?.code ?? "")} ${String(body?.visibility ?? "")} ${String(body?.active ?? "")} [${keys}]`;
 }
 
-function requestAs(row: Row, current: Fixture) {
-  return async (caller: Caller, token = current[row.seat]) =>
-    signature(await row.call(current, headersFor(row, current, caller, token)));
-}
-
 beforeEach(async () => {
   __resetMemoryProfiles();
   for (const handle of [HOST, GUEST, OTHER]) await accountWithHandle(handle);
 });
 
 describe.each(ROWS)("$route", (row) => {
+  async function request(caller: Caller, token?: string) {
+    const current = await fixture(caller !== "unclaimed", row.completed === true);
+    const headers = headersFor(row, current, caller, token ?? current[row.seat]);
+    return signature(await row.call(current, headers));
+  }
+
   it("reserves a claimed seat for its account", async () => {
-    const request = requestAs(row, await fixture(true, row.completed === true));
-    // Unauthorised calls must leave the same Plan usable by its owner.
     for (const caller of ["other", "signedOut", "revoked"] as const) {
       const seat = await request(caller);
       if (caller !== "other" && row.kind === "write" && !row.bearer) {
@@ -266,7 +265,6 @@ describe.each(ROWS)("$route", (row) => {
   });
 
   it("gives an unclaimed seat only the permitted reads and writes", async () => {
-    const request = requestAs(row, await fixture(false, row.completed === true));
     if (NO_ACCOUNT_ROUTES.includes(row.route)) {
       const wrongSeat = await request("unclaimed", GUESS_TOKEN);
       const seat = await request("unclaimed");

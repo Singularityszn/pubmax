@@ -527,8 +527,14 @@ describe("an API route called without a session", () => {
     vi.unstubAllEnvs();
   });
 
-  it("requires an anonymous probe for every route that loads a paid client", async () => {
-    const probed = new Set(PAID_ROUTES.map(({ route }) => route));
+  const probed = new Set(PAID_ROUTES.map(({ route }) => route));
+  const unprobed = API_ROUTES.filter((route) => !probed.has(route));
+  const batchSize = 50;
+  const batches = Array.from({ length: Math.ceil(unprobed.length / batchSize) }, (_, index) => ({
+    routes: unprobed.slice(index * batchSize, (index + 1) * batchSize),
+  }));
+
+  it.each(batches)("requires anonymous probes for routes that load paid clients (batch %#)", async ({ routes }) => {
     vi.resetModules();
     const loaded = new Set<string>();
     for (const [specifier, provider] of Object.entries(PAID_CLIENTS)) {
@@ -540,8 +546,7 @@ describe("an API route called without a session", () => {
     try {
       // The first paid import anywhere in this graph is a failure. A probed
       // route would mask later imports of the same client, so keep it out.
-      for (const route of API_ROUTES) {
-        if (probed.has(route)) continue;
+      for (const route of routes) {
         await import(/* @vite-ignore */ path.join(ROOT, route));
         expect([...loaded], `add an anonymous probe for ${route}`).toEqual([]);
       }

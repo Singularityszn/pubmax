@@ -217,13 +217,13 @@ describe("Pub Pal fence without TypeSafe key", () => {
     }
     mockSystemOneFromFixture(0.01, 0.01);
     for (const query of queries) {
-      expect.soft(await resolvePubPalFenceIntent(query), `classifier missed: ${query}`).toEqual(expected);
+      const intent = await resolvePubPalFenceIntent(query);
+      expect.soft(intent, `classifier missed: ${query}`).toEqual(expected);
+      if (fenced && !sobrietyOnly) {
+        const answer = pubPalGetHomeRegisterAnswer("", intent.sobrietyOnly);
+        expect.soft(answer, query).toContain("Getting Home");
+        expect.soft(answer, query).not.toContain("another drink");
+      }
     }
-  });
-
-  it("offers transport without inferring consumption", () => {
-    const answer = pubPalGetHomeRegisterAnswer("", false);
-    expect(answer).toContain("Getting Home");
-    expect(answer).not.toContain("another drink");
   });
 });

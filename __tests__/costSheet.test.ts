@@ -9,7 +9,6 @@ import { answersFrom, asksFigures, COST_SHEET_OPEN, costLineWords, costsMayHaveC
 import { resplitCostSheet, suggestCostSheet } from "@/lib/costSheetSuggest";
 import { readSheetRows, sheetCsv } from "@/lib/sheetText";
 
-import { eachOnce } from "./helpers/eachOnce";
 import { OWN_STOCK_SHEET, REAL_COST_SHEETS, type CostSheetStep } from "./helpers/costSheetFixtures";
 
 const TODAY = "2026-12-28";
@@ -52,16 +51,21 @@ describe("the answers decide every figure, and no heading does", () => {
   });
 
   // M1: "inc delivery" is not "inc VAT", "can vary" is not a can, and "Keg price inc VAT" answered both questions.
-  it.each(eachOnce([
-    "Price inc delivery", "Cost inc duty", "Value inc", "Cost (can vary)", "Keg price inc VAT",
-    "Price inc VAT", "Case price", "Bottle price", "Net", "Price ex VAT",
-  ], ["24 x 330ml", "11 gal keg", "70cl bottle"]))("asks both questions for %s and %s", (heading, pack) => {
-    const sheet = `Product,Pack,${heading}\nPeroni,${pack},25.20`;
-    const draft = suggestCostSheet(sheet, 20);
-    expect(draft).toMatchObject({ roles: ["product", "pack", "cost"], costFor: null, vat: null, figures: null });
-    expect(answersOf({ ...draft, supplier: "Booker", date: "2026-12-03" }, sheet)).toEqual({
-      needs: ["Say what the cost is for.", "Say whether VAT is in these costs."],
-    });
+  it("asks for the unit and VAT regardless of the cost heading or pack", () => {
+    const headings = [
+      "Price inc delivery", "Cost inc duty", "Value inc", "Cost (can vary)", "Keg price inc VAT",
+      "Price inc VAT", "Case price", "Bottle price", "Net", "Price ex VAT",
+    ];
+    for (const heading of headings) {
+      for (const pack of ["24 x 330ml", "11 gal keg", "70cl bottle"]) {
+        const sheet = `Product,Pack,${heading}\nPeroni,${pack},25.20`;
+        const draft = suggestCostSheet(sheet, 20);
+        expect.soft(draft, sheet).toMatchObject({ roles: ["product", "pack", "cost"], costFor: null, vat: null, figures: null });
+        expect.soft(answersOf({ ...draft, supplier: "Booker", date: "2026-12-03" }, sheet), sheet).toEqual({
+          needs: ["Say what the cost is for.", "Say whether VAT is in these costs."],
+        });
+      }
+    }
   });
 
   it("takes VAT off to the penny, at the rate the answer gives and at no other", () => {
