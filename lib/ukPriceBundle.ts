@@ -532,7 +532,7 @@ function hasValidMenuRestriction(row: Record<string, unknown>, source?: PriceSou
     if (row.venueId !== restrictedVenue || row.lane !== "site-harvest") return false;
     if (!source || row.publisher !== source.publisher) return false;
     if (row.priceColumn !== undefined) return hasValidPriceColumn(row) &&
-      hasRestrictedMenuColumn(restrictedVenue, row.sourceUrl, row.category, row.priceColumn, row.drinkLabel);
+      hasRestrictedMenuColumn(restrictedVenue, source.url, row.category, row.priceColumn, row.drinkLabel);
     return isOperatorMenuOnlyServing(row.category, row.servingSize) ||
       hasRestrictedMenuMeasure(restrictedVenue, row.category, row.servingSize, row.drinkLabel);
   }
