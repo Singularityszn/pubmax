@@ -27,6 +27,7 @@ import { decemberLondonOffers } from "@/lib/decemberLondonOffers";
 import { decemberOffers, holidays } from "@/lib/decemberOffers";
 import { decemberRegionalOffers } from "@/lib/decemberRegionalOffers";
 import { pubAndBarSpecials } from "@/lib/pubAndBarSpecials";
+import { pubWatchOffers } from "@/lib/pubWatchOffers";
 import { weeklyPubOffers } from "@/lib/weeklyPubOffers";
 import { localMenuOffers } from "@/lib/localMenuOffers";
 import { simmonsOffers } from "@/lib/simmonsOffers";
@@ -462,6 +463,7 @@ const publishedSchedules: PubOffer[] = [
   ...cornerstoneOffers,
   ...decemberDrinksOffers,
   ...simmonsOffers,
+  ...pubWatchOffers,
 ];
 
 // A schedule checked before Christmas with no holiday dates was checked only to 23 December.
