@@ -56,6 +56,70 @@ it("shows The Lemon Tree's cocktail pair only during weekday happy hour", () => 
   }
 });
 
+it("keeps the £2 pint days in Syston and Durham out of timed sessions", () => {
+  const syston = pub("n353088648");
+  const durham = publishedOffers.find((offer) => offer.venueId === "venue-dur-f57aer")!;
+  expect(syston).toMatchObject({ name: "Dog and Gun", area: "Syston" });
+  expect(durham).toMatchObject({ name: "Queen's Head", town: "Durham" });
+  const wednesday = "2027-01-06";
+  const before = Date.parse("2027-01-06T15:59:00Z");
+  const cutoff = Date.parse("2027-01-06T16:00:00Z");
+  for (const venue of [syston, durham]) {
+    expect(offerSlots(venue, wednesday, before)).toEqual([]);
+    expect(dayDealsForVisit(venue, wednesday, before)).toMatchObject([{ title: expect.stringContaining("£2") }]);
+  }
+  const [deal] = dayDealsForVisit(syston, wednesday, cutoff);
+  expect(deal?.terms).toContain("Murphy's");
+  expect(dayDealsForVisit(syston, "2027-01-07", before)).toEqual([]);
+  const [wednesdayDeal] = dayDealsForVisit(durham, wednesday, before);
+  expect(wednesdayDeal?.terms).toContain("10%");
+  expect(dayDealsForVisit(durham, wednesday, cutoff)).toEqual([]);
+  expect(dayDealsForVisit(durham, "2027-01-07", before)).toHaveLength(1);
+  expect(dayDealsForVisit(durham, "2027-01-08", before)).toEqual([]);
+});
+
+it("keeps the Piddle Inn's £2 happy hour off the full pint filter", () => {
+  const venue = pub("n5441363842");
+  expect(venue).toMatchObject({ name: "The Piddle Inn", area: "Piddletrenthide" });
+  const checked = Date.parse("2027-01-05T12:00:00Z");
+  const at = (time: string) => slotsForVisit(venue, "2027-01-05", time, checked);
+  expect(at("16:59")).toEqual([]);
+  const [slot] = at("17:00");
+  expect(slot?.title).toContain("£2");
+  expect(slot?.terms).toContain("Pint assumed for beer and cider");
+  expect(slot?.terms).toContain("£2.50");
+  expect(matchesOfferFilter(slot!, "happyHour")).toBe(true);
+  expect(matchesOfferFilter(slot!, "pintDeal")).toBe(false);
+  expect(at("17:59")).toEqual([slot]);
+  expect(at("18:00")).toEqual([]);
+  expect(offerSlots(venue, "2027-01-09", checked)).toEqual([]);
+});
+
+it("keeps the Old Inn's beer measures and garden condition together", () => {
+  const venue = pub("w259701793");
+  expect(venue).toMatchObject({ name: "The Old Inn", town: "Taunton" });
+  const [slot] = slotsForVisit(venue, "2027-01-04", "16:30", Date.parse("2027-01-04T16:00:00Z"));
+  expect(slot?.title).toContain("bottled beers for £3.50");
+  expect(slot?.terms).toContain("garden");
+  expect(slot?.terms).toContain("Pint assumed for draught beer");
+  expect(matchesOfferFilter(slot!, "pintDeal")).toBe(false);
+});
+
+it("distinguishes a £4.50 schooner from an explicitly priced pint", () => {
+  const date = "2027-01-05";
+  const checked = Date.parse("2027-01-05T10:00:00Z");
+  const greenMan = pub("w226743215");
+  const pavillion = pub("n659512226");
+  expect(greenMan).toMatchObject({ name: "The Green Man", area: "Edgware Road" });
+  expect(pavillion).toMatchObject({ name: "The Pavillion", area: "Sydenham" });
+  const [schooner] = slotsForVisit(greenMan, date, "13:00", checked);
+  const [pint] = slotsForVisit(pavillion, date, "13:00", checked);
+  expect(schooner?.terms).toContain("two thirds of a pint");
+  expect(matchesOfferFilter(schooner!, "pintDeal")).toBe(false);
+  expect(pint?.title).toContain("£3.10 a pint");
+  expect(matchesOfferFilter(pint!, "pintDeal")).toBe(true);
+});
+
 it("shows Kelu aperitivo only during its public bar hours", () => {
   const venue = pub("n14313523880");
   expect(venue).toMatchObject({
