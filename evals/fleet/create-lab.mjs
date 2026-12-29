@@ -26,7 +26,7 @@ const files = [
     "open.json", "pipeline.json", "recent.json", "recovery.json", "transfer.json", "workflows.json",
     "diagnostics.json", "field.json", "fresh.json", "short.json",
     ...["browser", "shell"].flatMap(name => [".json", ".mjs", "-tools.json"].map(ext => "experiments/" + name + ext)),
-    ...profile, ...profile.map(f => "reference/" + f)].map(f => "evals/fleet/" + f),
+    ...profile.map(f => "reference/" + f)].map(f => "evals/fleet/" + f),
 ];
 function write(name, bytes) {
   const path = join(target, name);
@@ -34,7 +34,8 @@ function write(name, bytes) {
   writeFileSync(path, bytes, { flag: "wx", mode: 0o600 });
 }
 const git = (...args) => execFileSync("git", args, { cwd: root });
-const shared = [...instructions, ...guides.filter(name => existsSync(join(root, name))), ...tools];
+const shared = [...instructions, ...guides.filter(name => existsSync(join(root, name))), ...tools,
+  ...profile.map(name => "evals/fleet/" + name)];
 const present = revision ? git("ls-tree", "-r", "--name-only", revision, "--", ...shared).toString().split("\n") : shared;
 if (!instructions.every(file => present.includes(file))) throw new Error("Baseline is missing the project instructions or skill");
 const entries = new Map([...files, ...shared].map(name => [name, readFileSync(join(root, name))]));
@@ -46,8 +47,8 @@ for (const name of shared) {
   if (present.includes(name)) entries.set("original/" + name, revision ? git("show", revision + ":" + name) : entries.get(name));
 }
 for (const name of profile) {
-  const path = "evals/fleet/" + (revision ? "reference/" : "") + name;
-  entries.set("original/evals/fleet/" + name, entries.get(path));
+  const path = "evals/fleet/" + name;
+  if (!present.includes(path)) entries.set("original/" + path, entries.get("evals/fleet/reference/" + name));
 }
 mkdirSync(dirname(target), { recursive: true });
 mkdirSync(target, { mode: 0o700 });

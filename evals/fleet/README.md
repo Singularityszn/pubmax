@@ -15,8 +15,9 @@ verification skill, tool implementations and package files. It leaves out other 
 
 An already exported lab contains these files at its root. Run the commands below from that directory.
 The lab keeps a second copy under `original/`. Both copies start identical. To compare with an older checkout,
-append a trusted full Git SHA to the export command. The exporter uses that revision's project files and tools
-with the reference system and tool descriptions. Run the older tool checks from the new lab so they share dependencies.
+append a trusted full Git SHA to the export command. The exporter uses that revision's project files, tools,
+system instructions and tool descriptions. If the revision predates a profile file, the exporter uses its reference copy.
+Run the older tool checks from the new lab so they share dependencies.
 
 | To change | Edit |
 | --- | --- |
