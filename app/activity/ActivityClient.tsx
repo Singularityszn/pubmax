@@ -31,7 +31,7 @@ import {
 import { clearingBell } from "@/lib/notificationBellRead";
 import { ACTIVITY_REFRESH_EVENT, type NotificationDTO, type NotificationKind } from "@/lib/notifications";
 import { discardBody } from "@/lib/responseBody";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 import { relativeTime } from "@/lib/relativeTime";
 import type { CrewInvitationInboxItem } from "@/lib/socialCrew";
 import { crewInvitePath } from "@/lib/socialCrewsUi";
