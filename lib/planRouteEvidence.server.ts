@@ -1,5 +1,6 @@
 import "server-only";
 
+import { datedHoursForPub } from "@/lib/wetherspoonsHours";
 import { fairPintEvidence } from "@/lib/fairPintPricing";
 import {
   type AccessEvidenceSource,
@@ -99,6 +100,7 @@ export async function planOpeningSchedulesForVenues(
     ) return [venue.id, null];
     return [venue.id, {
       venueListedOpen: !Array.isArray(match.statuses) || match.statuses.length === 0 || match.statuses.includes("Open"),
+      datedHours: datedHoursForPub(match),
       ranges: (match.regularOpeningTimes ?? []).flatMap((row) =>
         typeof row.day_of_the_week === "string"
         && typeof row.opening_time === "string"

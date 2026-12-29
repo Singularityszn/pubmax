@@ -1,5 +1,6 @@
 import { priceConfidence, type PriceConfidenceState } from "@/lib/priceConfidence";
 import type { PlanAccessibilityNeed } from "@/lib/planIntake";
+import { hoursOnDay, type DatedHours } from "@/lib/wetherspoonsHours";
 import { DAY_MS } from "@/lib/dayMs";
 
 const LONDON_TIME_ZONE = "Europe/London";
@@ -48,6 +49,7 @@ export type PlanAccessEvidence = {
 type WeeklyOpeningRange = WeeklyTimeRange;
 export type PlanOpeningSchedule = {
   ranges: WeeklyOpeningRange[];
+  datedHours?: DatedHours;
   source: EvidenceSource;
   venueListedOpen: boolean;
 };
@@ -142,17 +144,26 @@ function rangeMinute(value: string): number | null {
   return hour <= 29 && minute <= 59 ? hour * 60 + minute : null;
 }
 
-function containingRangeOccurrences(ranges: readonly WeeklyTimeRange[], iso: string): Set<string> {
+function containingRangeOccurrences(
+  ranges: readonly WeeklyTimeRange[],
+  iso: string,
+  datedHours?: DatedHours,
+): Set<string> | null {
   const clock = londonClock(iso);
   if (!clock) return new Set();
   const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const index = weekdays.indexOf(clock.weekday);
   if (index < 0) return new Set();
   const occurrences = new Set<string>();
+  let unknown = false;
   for (const offset of [0, -1]) {
-    const weekday = weekdays[(index + offset + 7) % 7];
-    for (const [rangeIndex, range] of ranges.entries()) {
-      if (range.weekday !== weekday) continue;
+    const weekday = weekdays[(index + offset + 7) % 7]!;
+    const sessions = hoursOnDay(ranges, datedHours, clock.localDay + offset, weekday);
+    if (sessions === null) {
+      if (offset === 0) unknown = true;
+      continue;
+    }
+    for (const [rangeIndex, range] of sessions.entries()) {
       const starts = rangeMinute(range.startsAt);
       const ends = rangeMinute(range.endsAt);
       if (starts === null || ends === null) continue;
@@ -163,11 +174,11 @@ function containingRangeOccurrences(ranges: readonly WeeklyTimeRange[], iso: str
       }
     }
   }
-  return occurrences;
+  return unknown && !occurrences.size ? null : occurrences;
 }
 
 function rangeContains(ranges: readonly WeeklyTimeRange[], iso: string): boolean {
-  return containingRangeOccurrences(ranges, iso).size > 0;
+  return Boolean(containingRangeOccurrences(ranges, iso)?.size);
 }
 
 export function accessNeedSatisfied(
@@ -186,15 +197,19 @@ export function accessNeedSatisfied(
   }
 }
 
-function intervalIsListedOpen(schedule: PlanOpeningSchedule, startsAt: string, endsAt: string): boolean {
+function intervalIsListedOpen(schedule: PlanOpeningSchedule, startsAt: string, endsAt: string): boolean | null {
   const startTimestamp = validIso(startsAt);
   const endTimestamp = validIso(endsAt);
   if (startTimestamp === null || endTimestamp === null || endTimestamp <= startTimestamp) return false;
-  const startOccurrences = containingRangeOccurrences(schedule.ranges, startsAt);
+  const startOccurrences = containingRangeOccurrences(schedule.ranges, startsAt, schedule.datedHours);
+  if (startOccurrences === null) return null;
+  if (!startOccurrences.size) return false;
   const endOccurrences = containingRangeOccurrences(
     schedule.ranges,
     new Date(endTimestamp - 1).toISOString(),
+    schedule.datedHours,
   );
+  if (endOccurrences === null) return null;
   return [...startOccurrences].some((occurrence) => endOccurrences.has(occurrence));
 }
 
@@ -238,12 +253,18 @@ export function assessOpeningSchedule(
   if (schedule.ranges.length === 0) {
     return { state: "unknown", source: schedule.source, warning: "The venue's regular opening hours are not listed." };
   }
-  if (!intervalIsListedOpen(schedule, visit.startsAt, visit.endsAt)) {
+  const open = intervalIsListedOpen(schedule, visit.startsAt, visit.endsAt);
+  if (open === null) {
+    return { state: "unknown", source: schedule.source, warning: "Opening hours are not checked for this visit." };
+  }
+  if (!open) {
     return { state: "listed_closed", source: schedule.source, warning: null };
   }
   return {
     state: "listed_open",
     source: schedule.source,
-    warning: "Listed recurring hours cover this visit, but holiday and one-off exceptions may differ; check before relying on it.",
+    warning: schedule.datedHours
+      ? "Listed hours cover this visit. Check with the pub before you go."
+      : "Listed recurring hours cover this visit, but holiday and one-off exceptions may differ; check before relying on it.",
   };
 }
