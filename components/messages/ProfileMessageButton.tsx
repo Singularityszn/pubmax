@@ -9,7 +9,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 
 import "@/app/messages/messages.css";
 

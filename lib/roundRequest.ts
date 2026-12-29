@@ -6,7 +6,7 @@ import {
   type AccountAuthSnapshot,
   type AccountBoundRequest,
 } from "@/lib/accountBoundFetch";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 
 export type RoundRequestIdentity =
   | Readonly<{ kind: "anonymous" }>

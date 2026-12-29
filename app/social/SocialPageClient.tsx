@@ -31,7 +31,7 @@ import { subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import type { DiscoverWalks } from "@/lib/openWalks";
 import { discardBody } from "@/lib/responseBody";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 import { socialHandleClaimHref } from "@/lib/accountClaimReturnTo";
 import { relativeTime } from "@/lib/relativeTime";
 import type { SocialAccessState } from "@/lib/socialAccess";

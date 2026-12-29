@@ -14,7 +14,7 @@ import {
   writeOptimisticSpills,
   type StoredOptimisticSpill,
 } from "@/lib/optimisticSpillPost";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 function removeUnsent(clientRequestId: string) {
