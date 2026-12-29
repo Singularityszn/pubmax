@@ -22,7 +22,6 @@ import CellarNotice from "@/components/CellarNotice";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import NativeBackGesture from "@/components/native/NativeBackGesture";
-import { useOwnedActivePlan } from "@/components/night/useOwnedActivePlan";
 import { isBusinessPath } from "@/lib/businessRoute";
 import { finishFirstRunJoin } from "@/lib/firstRunJoin";
 import { endGuestPlanAskOutsideItsLogin, guestPlanAsked } from "@/lib/guestPlanAsk";
@@ -39,10 +38,7 @@ const MessageOnlineHeartbeat = nextDynamic(() => import("@/components/messages/M
 const DEFERRED_SHELL_FALLBACK_MS = 30_000;
 const E2E_DEFER_SHELL_RELEASE_KEY = "pubmax:e2e-defer-shell:v1";
 
-const NightModeCard = nextDynamic(() => import("@/components/night/NightModeCard").catch(nothing), {
-  ssr: false,
-});
-const MorningReentryCard = nextDynamic(() => import("@/components/night/MorningReentryCard").catch(nothing), {
+const NightCards = nextDynamic(() => import("@/components/night/NightCards").catch(nothing), {
   ssr: false,
 });
 const PubPalSummon = nextDynamic(() => import("@/components/pubpal/PubPalSummon").catch(nothing), {
@@ -83,12 +79,6 @@ const PlanMutationOutboxHost = nextDynamic(
   () => import("@/components/plan/PlanMutationOutboxHost").catch(nothing),
   { loading: () => null },
 );
-
-// Mounting the dynamic card starts its download, even when the card returns null.
-function ActiveNightModeCard() {
-  const plan = useOwnedActivePlan();
-  return plan ? <NightModeCard /> : null;
-}
 
 export default function DeferredShellExtras() {
   const [ready, setReady] = useState(false);
@@ -152,13 +142,8 @@ export default function DeferredShellExtras() {
   return (
     <>
       {outbox}
-      {ready || endingRequested ? <ActiveNightModeCard /> : null}
-      {ready ? (
-        <>
-          <MorningReentryCard />
-          <PubPalSummon />
-        </>
-      ) : null}
+      {ready || endingRequested ? <NightCards showMorning={ready} /> : null}
+      {ready ? <PubPalSummon /> : null}
       {ready || tourRequested ? <FirstRunTour /> : null}
       {ready ? (
         <>
