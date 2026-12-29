@@ -2,6 +2,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import GuideShare from "@/components/GuideShare";
 import GuidePubClicks from "@/components/guides/GuidePubClicks";
 import StartPlanLink from "@/components/plan/StartPlanLink";
 import Screen from "@/components/ui/screen";
@@ -22,6 +23,7 @@ export default function BoroughScreen({
   stationLink = false,
   nightHref = null,
   singlePub = null,
+  share,
   children,
 }: {
   kicker: ReactNode;
@@ -34,6 +36,7 @@ export default function BoroughScreen({
   /** The planner with a first pub from this page. Not together with `stationLink`: the quiet row holds two doors. */
   nightHref?: Route | null;
   singlePub?: { id: string; name: string } | null;
+  share?: { title: string; path: Route };
   children?: ReactNode;
 }) {
   return (
@@ -53,6 +56,7 @@ export default function BoroughScreen({
           </StartPlanLink>
         ) : null}
         <Link prefetch={false} href="/near">Find my pint</Link>
+        {share && <GuideShare copyOnDesktop label="Share guide" {...share} text={`${share.title}. Where shall we meet?`} />}
         {stationLink ? <Link prefetch={false} href="/stations">Browse pubs by station</Link> : null}
       </>}
     >
