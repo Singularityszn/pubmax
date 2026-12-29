@@ -277,15 +277,18 @@ it("offers no draft while the orders never loaded, says so with Try again, and s
 });
 
 it("keeps the order as a draft after a lost save until the pub confirms it sent the message", async () => {
-  // Stout is 2 packs under par. The person taps Email on its draft: the draft is saved first.
+  // Do not let an order leave the app until the server has accepted these quantities.
   const draft = [...node.querySelectorAll(".businessOrders article")].find((article) => article.textContent!.includes("Save this order"))!;
-  await act(async () => { [...draft.querySelectorAll<HTMLElement>("a")].find((link) => link.textContent === "Email")!.click(); });
+  expect(draft.querySelector("a")).toBeNull();
+  await press("Save this order");
   expect(sent("POST", "/api/business/orders")).toHaveLength(1);
   await answer(sent("POST", "/api/business/orders")[0]!, null);
   await press("Try again");
   expect(sent("POST", "/api/business/orders")[1]!.body).toEqual(sent("POST", "/api/business/orders")[0]!.body);
   await answer(sent("POST", "/api/business/orders")[1]!, json(201, { id: "1d6a2eb5-6e74-4340-8335-683cce45362c" }));
-  // Opening a mail composer, even when the save needed a retry, says nothing about delivery.
+  const saved = node.querySelector("#business-order-1d6a2eb5-6e74-4340-8335-683cce45362c")!;
+  expect(saved.querySelector("a[href^='mailto:']")).not.toBeNull();
+  expect(saved.textContent).toContain("Send by WhatsApp");
   expect(sent("PATCH", "/api/business/orders")).toHaveLength(0);
   await press("Mark as sent");
   expect(sent("PATCH", "/api/business/orders").map((call) => call.body)).toEqual([expect.objectContaining({ id: "1d6a2eb5-6e74-4340-8335-683cce45362c", status: "sent" })]);
@@ -386,13 +389,15 @@ it("never orders received packs again when the reply is lost and the stock read 
 });
 
 it("leaves a draft unsent when Copy fails", async () => {
-  const draft = [...node.querySelectorAll(".businessOrders article")].find((article) => article.textContent!.includes("Save this order"))!;
+  await press("Save this order");
+  await answer(sent("POST", "/api/business/orders")[0]!, json(201, { id: "1d6a2eb5-6e74-4340-8335-683cce45362c" }));
+  const draft = node.querySelector("#business-order-1d6a2eb5-6e74-4340-8335-683cce45362c")!;
   const writeText = vi.fn().mockRejectedValue(new Error("denied"));
   vi.stubGlobal("navigator", { clipboard: { writeText } });
   try {
     await act(async () => { [...draft.querySelectorAll("button")].find((button) => button.textContent === "Copy")!.click(); });
     expect(writeText).toHaveBeenCalledOnce();
-    expect(sent("POST", "/api/business/orders")).toHaveLength(0);
+    expect(sent("PATCH", "/api/business/orders")).toHaveLength(0);
     expect(draft.querySelector('[role="alert"]')).not.toBeNull();
   } finally {
     vi.unstubAllGlobals();
