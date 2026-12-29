@@ -21,7 +21,8 @@ revoke all on pubmax_private.table_request_attempts from public,anon,authenticat
 
 create function pubmax_private.table_requests_open(p_venues text[]) returns boolean
 language sql stable set search_path = '' as $$
-  select exists(select from pubmax_private.table_service s join public.venue_operators c on c.id=s.claim_id
+  select exists(select from public.venue_areas where venue_id=any(p_venues) and seats>=6)
+    and exists(select from pubmax_private.table_service s join public.venue_operators c on c.id=s.claim_id
     where s.venue_id=p_venues[1] and c.verification_state='verified' and c.id=(select o.id from public.venue_operators o
       where o.account_id=c.account_id and o.venue_id=any(p_venues) order by array_position(p_venues,o.venue_id) limit 1))
 $$;
@@ -256,6 +257,10 @@ begin
   claim:=pubmax_private.table_operator(p_venues,p_data->>'operator');
   if claim is null then return 'false'; end if;
   if op in ('open','close') then
+    if op='open' then
+      perform 1 from public.venue_areas where venue_id=any(p_venues) and seats>=6 order by id limit 1 for share;
+      if not found then return 'false'; end if;
+    end if;
     insert into pubmax_private.table_service (venue_id) values (venue) on conflict do nothing;
     perform 1 from pubmax_private.table_service where venue_id=venue and revision=(p_data->>'revision')::integer for update;
     if not found or pubmax_private.table_requests_open(p_venues)=(op='open') then return 'false'; end if;

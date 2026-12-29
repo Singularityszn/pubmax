@@ -114,6 +114,7 @@ import * as operatorAccounts from "@/lib/operatorAccountAddress.server";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { londonCalendarDate } from "@/lib/privateIdentity";
 import { __resetTableRequests, memoryTableRequestsStore, tableFloor } from "@/lib/tableRequestsStore";
+import { venueAreasStore } from "@/lib/venueAreasStore";
 import { __resetVenueOperators, memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
 
 const TOMORROW = londonCalendarDate(Date.now() + 24 * 60 * 60 * 1000);
@@ -161,6 +162,7 @@ async function verifyOperator(accountId: string, venueId: string, open = true): 
     evidenceNote: "Ring the bar.",
   });
   await memoryVenueOperatorStore.setState(claim.id, "verified", claim.createdAt);
+  await venueAreasStore().add(venueId, "Main", 12);
   if (open) await tableFloor.change(venueId, { type: "open", revision: 0, operator: accountId });
 }
 
@@ -689,6 +691,27 @@ describe("request keys and changes at the pub", () => {
     expect(stopped.status).toBe(409);
     expect(await stopped.json()).toMatchObject({ code: "TABLE_DELIVERY_UNCERTAIN", retryable: false });
     expect(state.sent).toHaveLength(1);
+  });
+
+  it("keeps guest replies but withholds seating when the floor read fails", async () => {
+    await verifyOperator(OPERATOR, venue);
+    expect((await submit()).status).toBe(201);
+    const floor = vi.spyOn(tableFloor, "read").mockRejectedValue(new Error("Offline"));
+    try {
+      const guest = await GET(read(venue + "&guest=1&mine=1"));
+      expect(await guest.json()).toMatchObject({ open: false, requests: [{ partySize: 8 }] });
+      state.caller = OPERATOR;
+      expect(await (await GET(read(venue))).json()).toMatchObject({ status: "degraded" });
+    } finally {
+      floor.mockRestore();
+    }
+  });
+
+  it("stops delivery when the address changes during the same attempt", async () => {
+    await verifyOperator(OPERATOR, venue);
+    vi.mocked(operatorAccounts.operatorAccountAddress).mockResolvedValueOnce("obsolete@example.test");
+    expect((await submit()).status).toBe(409);
+    expect(state.sent).toHaveLength(0);
   });
 
   it("stops an uncertain retry when an operator changes address", async () => {

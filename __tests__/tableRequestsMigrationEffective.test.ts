@@ -417,6 +417,8 @@ describe.skipIf(skipReason !== null)("0349 edge cases", () => {
     db().sql(`insert into public.venue_operators(account_id,venue_id,verification_state,evidence_kind) values
       ('${ALICE_USER}','${venue}','verified','phone'), ('${STRANGER_USER}','${venue}','pending','phone')`);
     expect(open(STRANGER_USER, 0)).toBe("false");
+    expect(open(ALICE_USER, 0)).toBe("false");
+    const room = db().sql(asServiceRole(`select id from public.add_venue_area('${venue}',array['${venue}'],'Main',6)`));
     expect(open(ALICE_USER, 0)).toBe("true");
     expect(read()).toEqual({ open: true, revision: 1, parties: [] });
     db().sql(`update public.venue_operators set verification_state='revoked' where venue_id='${venue}' and account_id='${ALICE_USER}';
@@ -424,12 +426,16 @@ describe.skipIf(skipReason !== null)("0349 edge cases", () => {
     expect(read()).toEqual({ open: false, revision: 2, parties: [] });
     expect(open(STRANGER_USER, 0)).toBe("false");
     expect(open(STRANGER_USER, 2)).toBe("true");
+    db().sql(asServiceRole(`delete from public.venue_areas where id='${room}'`));
+    expect(read().open).toBe(false);
+    expect(service({ type: "delivery", limit: 3 })).toBe("false");
     db().sql(`delete from public.venue_operators where venue_id='${venue}' and account_id='${STRANGER_USER}'`);
     expect(read()).toEqual({ open: false, revision: 4, parties: [] });
   });
 
   it("lets a canonical operator reopen when the alias claim is shadowed", () => {
     const venue = "canonical-venue", alias = "alias-venue";
+    db().sql(asServiceRole(`select id from public.add_venue_area('${alias}',array['${alias}'],'Main',8)`));
     const service = (body: object) => JSON.parse(db().sql(asServiceRole(
       `select public.table_service(array['${venue}','${alias}'],'${JSON.stringify(body)}')`)));
     db().sql(`insert into public.venue_operators(account_id,venue_id,verification_state,evidence_kind)

@@ -8,7 +8,7 @@ import { WALK_IN_STAY, seatsLeft, type FloorChange, type TableFloor, type WalkIn
 import { storedVenueIds } from "@/lib/venueAliases";
 import { memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
 import type { OperatorClaim } from "@/lib/venueOperators";
-import { memoryAreaSeats, memoryAreaVenue } from "@/lib/venueAreasStore";
+import { memoryAreaSeats, memoryAreaVenue, memoryHasGroupArea } from "@/lib/venueAreasStore";
 
 type Change = (FloorChange & { operator: string }) | { type: "withdraw"; id: string; requester: string };
 type Binding = "bound" | "closed" | "changed";
@@ -113,15 +113,29 @@ async function deliveryAudience(venue: string, key: string | null, limit: number
   return { revision: floor.revision, claims };
 }
 
+function confirmRequest(
+  requests: Map<string, TableRequest>, ids: string[], action: Extract<FloorChange, { type: "confirm" }>, now: number,
+) {
+  const row = requests.get(action.id);
+  if (!row || row.delivery !== "emailed" || !ids.includes(row.venueId)) return false;
+  const revision = row.reservationRevision ?? 0;
+  const stay = tableHold(row.date, row.time, false);
+  if (action.revision !== revision || row.confirmed || !stay || stay.until <= now || row.outcome !== action.from || !ids.includes(memoryAreaVenue(action.areaId) ?? "")
+    || !fitsArea(requests, action.areaId, row.partySize, Math.max(stay.from, now), stay.until, row.id)) return false;
+  requests.set(row.id, { ...row, outcome: "accepted", areaId: action.areaId, confirmed: true, reservationRevision: revision + 1 });
+  return true;
+}
+
 function memory(requests: Map<string, TableRequest>): Run {
   return async (ids, action) => {
     const venue = ids[0]!;
     const now = Date.now();
-    if (action.type === "delivery") return deliveryAudience(venue, action.id, action.limit, now);
+    if (action.type === "delivery") return memoryHasGroupArea(ids) && deliveryAudience(venue, action.id, action.limit, now);
     if (action.type === "bind") return bindAttempt(action.id, action.audience, now, requests.has(action.id));
     if (action.type === "withdraw") return withdraw(requests, ids, action);
     const floor = await activeFloor(venue, now);
-    if (action.type === "read") return structuredClone(floor);
+    if (action.type === "read") return { ...structuredClone(floor), open: floor.open && memoryHasGroupArea(ids) };
+    if (action.type === "open" && !memoryHasGroupArea(ids)) return false;
     const claim = await memoryVenueOperatorStore.getForAccountVenue(action.operator, venue);
     if (claim?.verificationState !== "verified") return false;
     switch (action.type) {
@@ -150,16 +164,7 @@ function memory(requests: Map<string, TableRequest>): Run {
         party.seatedAt = new Date(now).toISOString();
         return true;
       }
-      case "confirm": {
-        const row = requests.get(action.id);
-        if (!row || row.delivery !== "emailed" || !ids.includes(row.venueId)) return false;
-        const revision = row.reservationRevision ?? 0;
-        const stay = tableHold(row.date, row.time, false);
-        if (action.revision !== revision || row.confirmed || !stay || stay.until <= now || row.outcome !== action.from || !ids.includes(memoryAreaVenue(action.areaId) ?? "")
-          || !fitsArea(requests, action.areaId, row.partySize, Math.max(stay.from, now), stay.until, row.id)) return false;
-        requests.set(row.id, { ...row, outcome: "accepted", areaId: action.areaId, confirmed: true, reservationRevision: revision + 1 });
-        return true;
-      }
+      case "confirm": return confirmRequest(requests, ids, action, now);
     }
   };
 }

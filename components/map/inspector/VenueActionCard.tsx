@@ -45,6 +45,17 @@ function readArrivalSearch(): string {
   return window.location.search;
 }
 
+type TableDraft = { key: string; previous: string[]; editing?: boolean };
+
+function tableView(result: GuestTables | null | undefined, draft: TableDraft | null, key: string) {
+  const writing = draft?.key === key;
+  return {
+    showForm: writing || (result?.open && !result.requests.length),
+    accepting: result?.open === true,
+    otherRequest: Boolean(writing && result?.requests.some(row => !draft.previous.includes(row.id))),
+  };
+}
+
 export default function VenueActionCard({
   venue,
   summary,
@@ -75,7 +86,7 @@ export default function VenueActionCard({
   const [tables, setTables] = useState<{ key: string; check: number; result?: GuestTables | null }>({ key: "", check: 0 });
   const [check, setCheck] = useState(0);
   const refreshTables = useCallback(() => setCheck(current => current + 1), []);
-  const [newRequest, setNewRequest] = useState<string | null>(null);
+  const [draft, setDraft] = useState<TableDraft | null>(null);
   const [summonVenueId, setSummonVenueId] = useState<string | null>(null);
   const [openMoreVenueId, setOpenMoreVenueId] = useState<string | null>(null);
   const moreActionsId = useId();
@@ -86,14 +97,13 @@ export default function VenueActionCard({
   const userId = user?.id;
   const tableKey = `${venue.id}:${accountRevision}:${userId ?? ""}`;
   const result = tables.key === tableKey ? tables.result : undefined;
-  const askingAgain = newRequest === tableKey;
-  const showForm = askingAgain || (result?.open && !result.requests.length);
+  const { showForm, accepting, otherRequest } = tableView(result, draft, tableKey);
   const gateStatus: ContributionGateStatus | null = !tableOpen || !showForm || loading ? null
     : !user ? "sign_in_required" : !handle ? "onboarding_required" : null;
 
   function askForTable(partySize?: number) {
     setInitialPartySize(partySize);
-    setNewRequest(null);
+    setDraft(null);
     setTables({ key: "", check: 0 });
     setTableVenueId(venue.id);
   }
@@ -122,7 +132,7 @@ export default function VenueActionCard({
       if (intent.partySize === null) clearTableAsk(intent.search);
       else {
         setInitialPartySize(intent.partySize);
-        setNewRequest(null);
+        setDraft(null);
         setTables({ key: "", check: 0 });
         setTableVenueId(venue.id);
       }
@@ -143,7 +153,14 @@ export default function VenueActionCard({
       const intent = consumeTableRequestIntent(window.location.search, venue.id, pub);
       if (intent && (!data?.open || (userId && handle))) clearTableAsk(intent.search);
       // Keep the guest's draft mounted if the pub pauses while they type.
-      if (data?.open && !data.requests.length && userId && handle) setNewRequest(tableKey);
+      // A newly delivered request takes the guest back to the list, even if
+      // this was a second request and the list was already populated.
+      if (data && userId && handle) setDraft(current => {
+        if (current?.key === tableKey) {
+          return !current.editing && data.requests.some(row => !current.previous.includes(row.id)) ? null : current;
+        }
+        return data.open && !data.requests.length ? { key: tableKey, previous: [] } : null;
+      });
       setTables({ key: tableKey, check, result: data });
     };
     if (!checkTables) queueMicrotask(() => accept({ open: false, requests: [] }));
@@ -260,14 +277,16 @@ export default function VenueActionCard({
         ) : null}
       </div>
       {tableOpen && !showForm ? (
-        <TableSoonDialog key={tableKey} venue={venue} onClose={closeGate} data={result} onRequest={() => setNewRequest(tableKey)}
+        <TableSoonDialog key={tableKey} venue={venue} onClose={closeGate} data={result} onRequest={() => setDraft({ key: tableKey, previous: result?.requests.map(row => row.id) ?? [] })}
           onRefresh={refreshTables} checking={tables.check !== check} />
       ) : null}
       {tableOpen && showForm && !gateStatus && !loading ? (
         <TableRequestDialog
           key={tableKey}
           venue={venue}
-          accepting={result?.open === true}
+          accepting={accepting}
+          onEditing={editing => setDraft(current => current?.key === tableKey ? { ...current, editing } : current)}
+          otherRequest={otherRequest}
           initialPartySize={initialPartySize}
           source={initialPartySize === undefined ? "sheet" : "pal"}
           onClose={closeGate}

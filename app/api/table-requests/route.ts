@@ -220,12 +220,12 @@ async function forGuest(request: Request, rawVenue: string, mineOnly: boolean) {
     const identity = await callerAuthIdentity(request);
     if (mineOnly && !identity) return publicApiError("Sign in to check your tables.", "UNAUTHENTICATED", 401);
     const [floor, ids, mine] = await Promise.all([
-      tableFloor.read(pub.venueId),
+      tableFloor.read(pub.venueId).catch(() => null),
       storedVenueIds(pub.venueId),
       identity ? tableRequestsStore().listForRequester(identity.id) : null,
     ]);
     if (mine?.status === "degraded") return tableUnavailable();
-    const open = Boolean(TABLE_REQUESTS_LIVE && floor?.open && (await venueOperatorsStore().verifiedOperatorAccountIds(pub.venueId)).length);
+    const open = Boolean(TABLE_REQUESTS_LIVE && floor?.open);
     const today = londonDayKey(Date.now() - 3 * 60 * 60 * 1000);
     const visible = (mine?.requests ?? []).filter(row => row.delivery === "emailed" && ids.includes(row.venueId) && row.date >= today);
     const requests = visible.map((row): GuestTable => {
@@ -262,7 +262,7 @@ export async function GET(request: Request): Promise<Response> {
     operatorProposalsStore().listAcceptedForVenue(pub.venueId, londonDayKey(Date.now() - 86_400_000)).catch(() => null),
     tableFloor.read(pub.venueId).catch(() => null),
   ]);
-  if (!published && read.requests.some(row => row.areaId !== undefined)) {
+  if (!floor || (!published && read.requests.some(row => row.areaId !== undefined))) {
     return jsonNoStore({ status: "degraded", requests: [], brief: null });
   }
   const matches = matchesShown(published ?? []);
