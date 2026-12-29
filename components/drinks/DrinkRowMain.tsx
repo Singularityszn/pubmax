@@ -33,6 +33,16 @@ export type DrinkRowMainProps = {
   venueName?: string;
 };
 
+function PreviousScore({ id, name }: Pick<Drink, "id" | "name">) {
+  const { summary, shownAverage } = useDrinkRating(id);
+  if (!summary || shownAverage === null) return null;
+  return (
+    <span className="ratingNote">
+      Earlier listing · {name} · {shownAverage.toFixed(1)}/5 ({summary.count} ratings)
+    </span>
+  );
+}
+
 export default function DrinkRowMain({ drink, meta, venueId, venueName }: DrinkRowMainProps) {
   const [open, setOpen] = useState(false);
   const serving = drink.provenance.lane === "drink-price-update"
@@ -72,6 +82,7 @@ export default function DrinkRowMain({ drink, meta, venueId, venueName }: DrinkR
           its contents do not: a closed detail holds no action and no stars, so
           nothing unopened is announced or reachable by tab. */}
       <div className="drinkRowDetail" id={detailId} hidden={!open}>
+        {open && drink.previousRatings?.map(({ id, name }) => <PreviousScore key={id} id={id} name={name} />)}
         {open ? (
           <DrinkRatingAction
             drinkName={drink.name}

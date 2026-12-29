@@ -106,6 +106,8 @@ export type Drink = {
   priceGbp: number;
   provenance: DrinkProvenance;
   ratingSummary?: DrinkRatingSummary;
+  /** Read-only scores for earlier menu listings that used distinct rating IDs. */
+  previousRatings?: readonly Pick<Drink, "id" | "name">[];
 };
 
 // ── Display metadata ─────────────────────────────────────────────────────────

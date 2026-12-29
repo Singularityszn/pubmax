@@ -399,11 +399,14 @@ it("puts imported Irish cider on the menu without setting the beer pin", () => {
 it("uses the container on the individual drink before an Irish section heading", () => {
   const brand = { id: "guinness", label: "Guinness" };
   for (const method of ["draught", "On tap", "Keg", "Cask", "draft"]) {
-    const row = iePriceRow({ ...sourcePint, package: method, sourceSection: "Draught and bottles",
-      servingSize: undefined, originalServing: null })!;
-    expect(currentBaseListedPint([row])?.assumedPint).toBe(true);
-    expect(localMenuPint(row.venueId, [row], brand)?.assumedPint).toBe(true);
-    expect(basePubMenu(row.venueId, [row])[0]?.provenance.assumedPint).toBe(true);
+    for (const detail of [{ package: method, servingSize: undefined, originalServing: null },
+      { originalServing: method }, { servingSize: method }]) {
+      const row = iePriceRow({ ...sourcePint, sourceSection: "Draught and bottles", ...detail })!;
+      expect(currentBaseListedPint([row])?.assumedPint, JSON.stringify(detail)).toBe(true);
+      expect(localMenuPint(row.venueId, [row], brand)?.assumedPint).toBe(true);
+      const menu = basePubMenu(row.venueId, [row]);
+      expect(menuBasketItems(row.venueId, [], menu)[0]?.serving).toBe("Pint, assumed");
+    }
   }
   for (const pack of ["can", "Bottle", "330ml can", "Draught and bottles"]) {
     const item = iePriceRow({ ...sourcePint, sourceSection: "Draught", package: pack,
@@ -536,6 +539,8 @@ it.each([
   { sourceSection: "6X PINTS" }, { drinkLabel: "Guinness 6X pints" }, { sourceSection: "With a valid room key" },
   { sourceSection: "Early Bird" }, { sourceSection: "Pre theatre menu" }, { sourceSection: "Booking required" },
   { sourceSection: "All pints 16:00 to 19:00" }, { sourceSection: "Weeknight specials" },
+  { sourceSection: "Daily 17.00–19.00" }, { sourceSection: "5 – 7 pm" }, { sourceSection: "Draught – w/food" },
+  { drinkLabel: "Heineken w/ meal" }, { sourceSection: "17h00 - 19h00" }, { sourceSection: "17-19" },
   { sourceSection: "2-course set menu" }, { sourceSection: "Included in a package" },
   { sourceSection: "Residents’ prices" }, { sourceSection: "Limited time" }, { sourceSection: "On presentation of ID" },
   { sourceSection: "Weeknight specials after 6" }, { sourceSection: "For guests paying by card" },

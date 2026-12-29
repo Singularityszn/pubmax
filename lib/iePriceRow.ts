@@ -95,7 +95,13 @@ function packagedServing(row: Record<string, unknown>) {
   // A package such as Long Neck or Stubby is not an unsized draught product.
   if (!absentSize(item) && !isPrintedPintSize(item)) return item;
   const group = container(section);
-  return group && draught.test(section) ? "mixed" : group;
+  if (!group || !draught.test(section)) return group;
+  // In a mixed section, use the item's printed dispense method. A null
+  // original means the source had no such evidence, even if the stored
+  // serving has a generic tap descriptor or a default pint.
+  const printed = row.originalServing === undefined ? row.servingSize : row.originalServing;
+  if (isPintServingField(printed) && !isPrintedPintSize(printed)) return null;
+  return "mixed";
 }
 
 export function iePriceRow(value: unknown): UkPriceBundleRow | null {
@@ -224,7 +230,13 @@ function orderedColumns(rows: UkPriceBundleRow[]) {
 
 /** Keep each receipt in the source bundle. Show a single comparable reading for each named Irish beer. */
 export function currentIrishMenuRows(rows: readonly UkPriceBundleRow[], now = Date.now()): readonly UkPriceBundleRow[] {
-  if (rows.length < 2 || !rows.some((row) => row.venueId?.startsWith("venue-ie-"))) return rows;
+  return selectIrishMenuRows(rows, now).selected;
+}
+
+/** Keep other rating identities with the pint that replaced their price. */
+export function selectIrishMenuRows(rows: readonly UkPriceBundleRow[], now: number) {
+  const earlier = new Map<UkPriceBundleRow, UkPriceBundleRow[]>();
+  if (rows.length < 2 || !rows.some((row) => row.venueId?.startsWith("venue-ie-"))) return { selected: rows, earlier };
   const positions = new Map<string, number>();
   const current: UkPriceBundleRow[] = [];
   function prefers(candidate: UkPriceBundleRow, held: UkPriceBundleRow): boolean {
@@ -252,7 +264,17 @@ export function currentIrishMenuRows(rows: readonly UkPriceBundleRow[], now = Da
     if (index === undefined) {
       positions.set(key, current.length);
       current.push(row);
-    } else if (prefers(row, current[index]!)) current[index] = row;
+    } else {
+      const held = current[index]!;
+      const replace = prefers(row, held);
+      const winner = replace ? row : held;
+      const aliases = earlier.get(held) ?? [];
+      aliases.push(replace ? held : row);
+      if (replace) earlier.delete(held);
+      earlier.set(winner, aliases);
+      current[index] = winner;
+    }
   }
-  return current.some((row) => row.priceColumn !== undefined) ? orderedColumns(current) : current;
+  const selected = current.some((row) => row.priceColumn !== undefined) ? orderedColumns(current) : current;
+  return { selected, earlier };
 }

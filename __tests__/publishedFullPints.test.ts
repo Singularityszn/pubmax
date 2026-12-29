@@ -192,7 +192,12 @@ it("combines plain Rockshore with its lager pint and retains the selected rating
     const first = iePriceRow({ ...drink, ...original, drinkLabel: "Rockshore" })!;
     const selected = basePubMenu(venueId, [newest])[0]!;
     for (const pair of [[newest, first], [first, newest]]) {
-      expect(basePubMenu(venueId, pair).map((d) => [d.id, d.name])).toEqual([[selected.id, drinkLabel]]);
+      const menu = basePubMenu(venueId, pair);
+      expect(menu.map((d) => [d.id, d.name])).toEqual([[selected.id, drinkLabel]]);
+      const [loser] = basePubMenu(venueId, [first]);
+      expect(menu[0]?.previousRatings).toEqual([{ id: loser!.id, name: "Rockshore" }]);
+      expect(basePubMenu(venueId, [...pair, first])[0]?.previousRatings).toEqual(menu[0]?.previousRatings);
+      expect(basePubMenu(venueId, [newest, newest])[0]?.previousRatings).toBeUndefined();
       const variants = [
         { drinkLabel: "Rockshore", servingSize: "half-pint" }, { drinkLabel: "Rockshore Cider" },
         { drinkLabel: "Rockshore Lager 0.0", category: "alcohol-free" }, { drinkLabel: "Rockshore Light" },
