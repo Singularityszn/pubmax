@@ -382,13 +382,13 @@ html:is([data-map-preview="on"], [data-map-preview="last"]) .mapLoading {
 }
 
 /* A city's prices stand on the loading paper, where the status line at the
-   foot can land on one. The early layer's note takes the line's place, on the
-   map plane at a place the build found clear of every price at any screen
-   height (lib/cityMapOpening.ts), so it turns and scales as the prices do.
-   The slow line keeps its place: it says more than the note does. A screen
-   shorter than the build looked at shows the prices alone. */
+   foot can land on one, so the line is never drawn while this layer shows. The
+   early layer's note stands in, on the map plane at a place the build found
+   clear of every price at any screen height (lib/cityMapOpening.ts). After
+   8 s the stall panel (MapRecovery.tsx) says the map is still loading and the
+   note goes. A screen shorter than the build looked at has no note. */
 @supports selector(:popover-open) {
-  html[data-map-preview="on"]:has(.mapEarlyCity) :is(.mapSkeletonCopy, .mapLoadingCopy:not(:has(.mapLoadingSlow))) {
+  html[data-map-preview="on"]:has(.mapEarlyCity) :is(.mapSkeletonCopy, .mapLoadingCopy) {
     opacity: 0;
   }
 }
