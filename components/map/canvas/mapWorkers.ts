@@ -9,15 +9,6 @@ maplibregl.setWorkerUrl(MAPLIBRE_WORKER_URL);
 
 let prewarmed = false;
 
-// Like the opening document, fill the cache without claiming a worker. If
-// navigation stops before a map mounts, no map.remove() would release it.
-export function warmMapWorkerScript(): void {
-  if (prewarmed || typeof fetch !== "function") return;
-  void fetch(MAPLIBRE_WORKER_URL, { mode: "same-origin" })
-    .then((response) => response.blob())
-    .catch(() => {});
-}
-
 // The worker module is the last read before the first pin. Asked for at
 // `new Map`, it queues behind the style's reads. Off a map route, a canvas
 // warmed on intent leaves the pool to the first map.

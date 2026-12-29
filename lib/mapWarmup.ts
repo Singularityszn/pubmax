@@ -295,7 +295,7 @@ export function warmMapRoute<T extends string>(
 }
 
 /**
- * Arriving ON the map: load the canvas from the map shell.
+ * Arriving ON the map: warm only the MapLibre canvas module.
  *
  * The shell and PubMap share a map-only canvas loader. Turbopack builds an
  * `import()` for the modules already loaded where it is written, and this file
@@ -325,11 +325,5 @@ export function warmMapFirstPaint(load: () => Promise<unknown>): void {
 /** Convenience: first-paint warm for a known city id. */
 export function warmCityMapFirstPaint(cityId: string, load: () => Promise<unknown>): void {
   void cityId;
-  // An intent import can finish before the URL changes. Once the map mounts,
-  // fetch the worker script and price font while the rest of PubMap downloads.
-  if (warmedCanvas && typeof window !== "undefined" && shouldWarmMapIntent(window.navigator)) {
-    warmedCanvas.warmMapWorkerScript();
-    warmedCanvas.warmMapEngine();
-  }
   warmMapFirstPaint(load);
 }
