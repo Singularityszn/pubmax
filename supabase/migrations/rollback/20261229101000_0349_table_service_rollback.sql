@@ -1,6 +1,8 @@
--- Stops requests and loses opt-ins, guest confirmations and anonymous walk-ins. Cancelled requests stay declined.
+-- Stops requests and loses retry receipts, opt-ins, guest confirmations and anonymous walk-ins. Cancelled requests stay declined.
 begin;
 drop function public.table_service(text[],jsonb);
+drop function pubmax_private.table_requests_open(text[]);
+drop table pubmax_private.table_request_attempts;
 drop trigger end_table_opt_in on public.venue_operators;
 drop function pubmax_private.end_table_opt_in();
 drop function pubmax_private.active_walk_in(timestamptz,timestamptz,timestamptz);

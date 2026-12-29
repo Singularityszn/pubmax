@@ -8,6 +8,25 @@ create table pubmax_private.table_service (
 );
 create index table_service_claim on pubmax_private.table_service(claim_id) where claim_id is not null;
 
+-- For a refusal keep only the opaque retry UUID until the last valid London booking day ends.
+-- An open attempt binds the original audience for the provider's one-day retry window.
+create table pubmax_private.table_request_attempts (
+  id uuid primary key,
+  audience text check (audience ~ '^[0-9a-f]{64}$'),
+  expires_at timestamptz not null
+);
+create index table_request_attempts_expiry on pubmax_private.table_request_attempts(expires_at);
+alter table pubmax_private.table_request_attempts enable row level security;
+revoke all on pubmax_private.table_request_attempts from public,anon,authenticated,service_role;
+
+create function pubmax_private.table_requests_open(p_venues text[]) returns boolean
+language sql stable set search_path = '' as $$
+  select exists(select from pubmax_private.table_service s join public.venue_operators c on c.id=s.claim_id
+    where s.venue_id=p_venues[1] and c.verification_state='verified' and c.id=(select o.id from public.venue_operators o
+      where o.account_id=c.account_id and o.venue_id=any(p_venues) order by array_position(p_venues,o.venue_id) limit 1))
+$$;
+revoke all on function pubmax_private.table_requests_open(text[]) from public,anon,authenticated;
+
 -- A revoked claim can be filed again with the same id. End its opt-in at revocation.
 create function pubmax_private.end_table_opt_in() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -165,6 +184,7 @@ declare
   ticket uuid:=(p_data->>'id')::uuid;
   area uuid:=(p_data->>'areaId')::uuid;
   actor public.venue_operators;
+  audience_key text;
   party pubmax_private.walk_ins;
   req public.table_requests;
   arrival timestamptz;
@@ -173,22 +193,53 @@ begin
   if venue is null then return null; end if;
   if op='read' then
     return jsonb_build_object(
-      'open',exists(select from pubmax_private.table_service s join public.venue_operators c on c.id=s.claim_id
-        where s.venue_id=venue and c.verification_state='verified' and c.id=(select o.id from public.venue_operators o
-          where o.account_id=c.account_id and o.venue_id=any(p_venues) order by array_position(p_venues,o.venue_id) limit 1)),
+      'open',pubmax_private.table_requests_open(p_venues),
       'revision',coalesce((select revision from pubmax_private.table_service where venue_id=venue),0),
       'parties',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'size',seats,
         'joinedAt',joined_at,'seatedAt',seated_at,'areaId',area_id) order by joined_at,id),'[]')
         from pubmax_private.walk_ins where venue_id=any(p_venues)
           and pubmax_private.active_walk_in(joined_at,seated_at,closed_at)));
   end if;
+  if op='delivery' then
+    if exists(select from pubmax_private.table_request_attempts where id=ticket and audience is null and expires_at>now())
+      then return 'false'; end if;
+    -- One snapshot for the opt-in and every recipient, using the current venue before any former id.
+    return coalesce((select jsonb_build_object('revision',s.revision,'claims',(
+      select coalesce(jsonb_agg(jsonb_build_array(c.account_id,c.id,c.created_at,c.reviewed_at) order by c.account_id),'[]')
+      from (
+        select * from (
+          select distinct on (account_id) account_id,id,created_at,reviewed_at,verification_state
+          from public.venue_operators where venue_id=any(p_venues)
+          order by account_id,array_position(p_venues,venue_id)
+        ) effective where verification_state='verified' order by account_id limit (p_data->>'limit')::integer
+      ) c
+    )) from pubmax_private.table_service s where s.venue_id=venue and pubmax_private.table_requests_open(p_venues)), 'false'::jsonb);
+  end if;
+  if op='bind' then
+    delete from pubmax_private.table_request_attempts where expires_at<=now();
+    -- Existing pre-migration pending sends have no audience proof. Never bind them to a new claim.
+    insert into pubmax_private.table_request_attempts(id,audience,expires_at)
+      select ticket,p_data->>'audience',
+        case when p_data->>'audience' is null
+          then ((now() at time zone 'Europe/London')::date+121)::timestamp at time zone 'Europe/London'
+          else now()+interval '24 hours' end
+      where not exists(select from public.table_requests where id=ticket)
+      on conflict do nothing;
+    select audience into audience_key from pubmax_private.table_request_attempts where id=ticket;
+    if not found then return '"changed"'; end if;
+    if audience_key is null then return '"closed"'; end if;
+    if audience_key is distinct from p_data->>'audience' then return '"changed"'; end if;
+    return '"bound"';
+  end if;
   if op in ('open','close') then
     select * into actor from public.venue_operators where account_id=p_data->>'operator' and venue_id=any(p_venues)
       order by array_position(p_venues,venue_id) limit 1 for share;
     if not found or actor.verification_state<>'verified' then return 'false'; end if;
     insert into pubmax_private.table_service (venue_id) values (venue) on conflict do nothing;
+    perform 1 from pubmax_private.table_service where venue_id=venue and revision=(p_data->>'revision')::integer for update;
+    if not found or pubmax_private.table_requests_open(p_venues)=(op='open') then return 'false'; end if;
     update pubmax_private.table_service set claim_id=case when op='open' then actor.id end,revision=revision+1
-      where venue_id=venue and revision=(p_data->>'revision')::integer and (claim_id is null)=(op='open');
+      where venue_id=venue;
     return to_jsonb(found);
   end if;
   if op='withdraw' then
@@ -246,7 +297,7 @@ revoke all on function pubmax_private.check_table_capacity(),pubmax_private.keep
 grant execute on function public.table_service(text[],jsonb) to service_role;
 do $$ begin
   if exists (select from pg_roles where rolname='posthog_reader') then
-    revoke all on pubmax_private.table_service, pubmax_private.walk_ins from posthog_reader;
+    revoke all on pubmax_private.table_service, pubmax_private.walk_ins, pubmax_private.table_request_attempts from posthog_reader;
     revoke all on function public.table_service(text[],jsonb),public.answer_table_request(uuid,text[],text,text,integer),
       public.hold_table_request(uuid,text[],uuid,uuid,integer) from posthog_reader;
   end if;
