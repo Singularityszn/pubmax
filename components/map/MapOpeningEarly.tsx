@@ -78,14 +78,25 @@ html:is([data-map-boot="pubs"],[data-map-boot="held"]) .mapLoading:not(:has(.map
 .mapEarlyDetail { overflow-wrap:anywhere; overscroll-behavior:contain; }
 `;
 
-export default function MapOpeningEarly({ venues, pitch = MAP_OPENING_PREVIEW_CAMERA.pitch }: { venues: readonly EarlyVenue[]; pitch?: number }) {
+const NOTE = "More pubs are loading.";
+
+/**
+ * `note` is a city's own place for the note on the map plane, or null when it
+ * has none (lib/cityMapOpening.ts). London passes nothing and keeps its corner.
+ */
+export default function MapOpeningEarly({ venues, pitch = MAP_OPENING_PREVIEW_CAMERA.pitch, note }: {
+  venues: readonly EarlyVenue[];
+  pitch?: number;
+  note?: { x: number; y: number } | null;
+}) {
   if (!venues.length) return null;
   return (
     <>
       <style>{css}</style>
-      <div className="mapEarly" aria-label="Priced pubs while the map loads" style={{ "--pitch": `${pitch}deg`, "--offset-y": `${PHONE_OPENING_OFFSET_Y}px` } as CSSProperties}>
-        <div className="mapEarlyNote">More pubs are loading.</div>
+      <div className={note === undefined ? "mapEarly" : "mapEarly mapEarlyCity"} aria-label="Priced pubs while the map loads" style={{ "--pitch": `${pitch}deg`, "--offset-y": `${PHONE_OPENING_OFFSET_Y}px` } as CSSProperties}>
+        {note === undefined ? <div className="mapEarlyNote">{NOTE}</div> : null}
         <div className="mapEarlyCamera"><div className="mapEarlyPlane">
+          {note ? <div className="mapEarlyNote" style={{ "--x": `${note.x}px`, "--y": `${note.y}px` } as CSSProperties}>{NOTE}</div> : null}
           {venues.map((venue, index) => (
             <button
               key={venue.id}

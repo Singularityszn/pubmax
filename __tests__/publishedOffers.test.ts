@@ -32,6 +32,30 @@ it("keeps the Portcullis weekend prices separate from the untimed children's men
   expect(untimedBranchOffers(venue.venueId)?.deals[0]?.title).toContain("£5.95");
 });
 
+it("shows The Lemon Tree's cocktail pair only during weekday happy hour", () => {
+  const pub = publishedOffers.find((offer) => offer.venueId === "venue-11iolkd")!;
+  expect(pub).toMatchObject({
+    name: "The Lemon Tree", area: "Covent Garden", source: "https://www.lemontreecoventgarden.com/cocktails",
+  });
+  const checked = Date.parse("2026-12-29T12:00:00Z");
+  for (const date of ["2026-12-29", "2026-12-30", "2027-01-04", "2027-01-07", "2027-01-08"]) {
+    const at = (time: string) => slotsForVisit(pub, date, time, checked);
+    expect(at("16:59")).toEqual([]);
+    const first = at("17:00");
+    expect(first).toHaveLength(1);
+    expect(first[0]?.title).toContain("Two cocktails for £9.95");
+    expect(first[0]?.terms).toContain("£7.95 each");
+    expect(matchesOfferFilter(first[0]!, "happyHour")).toBe(true);
+    expect(matchesOfferFilter(first[0]!, "twoForOne")).toBe(false);
+    expect(matchesOfferFilter(first[0]!, "pintDeal")).toBe(false);
+    expect(at("19:29")).toEqual(first);
+    expect(at("19:30")).toEqual([]);
+  }
+  for (const date of ["2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-28"]) {
+    expect(offerSlots(pub, date, checked)).toEqual([]);
+  }
+});
+
 it("shows Kelu aperitivo only during its public bar hours", () => {
   const venue = pub("n14313523880");
   expect(venue).toMatchObject({

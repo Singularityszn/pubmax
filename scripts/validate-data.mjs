@@ -1820,8 +1820,8 @@ function validateSlimShardBodies(
         rows = payload.rows.map((row) => expandFairPintPin(row, payload));
       }
       // Every cell but the core names its content hash.
-      if (exp.core ? got.hash !== undefined : got.hash !== payload?.hash || got.hash !== shardContentHash(payload)) {
-        errs.add(`shard "${exp.id}": hash ${got.hash} does not name its body`);
+      if (exp.core ? got.rowsHash !== undefined : got.rowsHash !== payload?.hash || got.rowsHash !== shardContentHash(payload)) {
+        errs.add(`shard "${exp.id}": hash ${got.rowsHash} does not name its body`);
       }
       const bytes = Buffer.byteLength(raw);
       totalBytes += bytes;
