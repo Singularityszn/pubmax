@@ -381,27 +381,34 @@ html:is([data-map-preview="on"], [data-map-preview="last"]) .mapLoading {
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
 }
 
-/* With no street picture the prices stand on the loading paper, and one of
-   them can land on the status line at the foot. The early layer's own note
-   takes the line's place there, as a chip over the prices. The slow line
-   keeps its place: it says more than the note does. */
+/* A city's prices stand on the loading paper, where the status line at the
+   foot can land on one, so the line is never drawn while this layer shows. The
+   early layer's note stands in, on the map plane at a place the build found
+   clear of every price at any screen height (lib/cityMapOpening.ts). After
+   8 s the stall panel (MapRecovery.tsx) says the map is still loading and the
+   note goes. A screen shorter than the build looked at has no note. */
 @supports selector(:popover-open) {
-  html[data-map-preview="on"]:not([data-map-ground]):has(.mapEarly) :is(.mapSkeletonCopy, .mapLoadingCopy:not(:has(.mapLoadingSlow))) {
+  html[data-map-preview="on"]:has(.mapEarlyCity) :is(.mapSkeletonCopy, .mapLoadingCopy) {
     opacity: 0;
   }
+}
 
-  html[data-map-preview="on"]:not([data-map-ground]):not(:has(.mapLoadingSlow)) .mapEarlyNote {
-    display: block;
-    z-index: 1;
-    top: auto;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 121px);
-    left: 50%;
-    translate: -50%;
-    white-space: nowrap;
-    box-shadow: 0 0 0 1px var(--line-soft);
-  }
+.mapEarlyCity .mapEarlyPlane .mapEarlyNote {
+  display: block;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px var(--line-soft);
+  transform: translate3d(var(--x), var(--y), 0) rotateZ(var(--map-preview-bearing, 0deg))
+    rotateX(calc(-1 * var(--pitch))) translate(-50%, -50%);
+}
 
-  html[data-map-preview="on"]:not([data-map-ground]):has(.mapLoadingSlow) .mapEarlyNote {
+html:has(.mapLoadingSlow) .mapEarlyCity .mapEarlyPlane .mapEarlyNote {
+  display: none;
+}
+
+@media (max-height: 539px), (min-width: 641px) and (max-height: 599px) {
+  .mapEarlyCity .mapEarlyPlane .mapEarlyNote {
     display: none;
   }
 }

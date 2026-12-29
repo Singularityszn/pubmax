@@ -14,11 +14,12 @@ import type { MapOpeningLayers as Layers } from "@/lib/mapOpeningPreview.server"
  * London's documents are named there. Another city's document asks it here,
  * because only a city with recorded prices carries these layers.
  */
-export default function MapOpeningLayers({ layers: { discs, ground, earlyVenues }, nonce, cityId = "london" }: {
+export default function MapOpeningLayers({ layers, nonce, cityId = "london" }: {
   layers: Layers | ReturnType<typeof cityMapOpeningLayers>;
   nonce?: string;
   cityId?: CityId;
 }) {
+  const { discs, ground, earlyVenues } = layers;
   const camera = openingCameraFor(cityId);
   return (
     <>
@@ -28,7 +29,7 @@ export default function MapOpeningLayers({ layers: { discs, ground, earlyVenues 
       <MapOpeningPreview discs={discs} ground={ground} groundSoft={groundSoft} camera={camera} />
       {earlyVenues.length > 0 ? (
         <>
-          <MapOpeningEarly venues={earlyVenues} pitch={camera.pitch} />
+          <MapOpeningEarly venues={earlyVenues} pitch={camera.pitch} note={"note" in layers ? layers.note : undefined} />
           {cityId === "london" ? <OpeningPanelControls nonce={nonce} /> : null}
         </>
       ) : null}

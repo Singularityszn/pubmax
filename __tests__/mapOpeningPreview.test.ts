@@ -3,13 +3,14 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { cityMapOpeningLayers } from "@/lib/cityMapOpening";
+import { cityMapOpeningLayers, openingNotePlace } from "@/lib/cityMapOpening";
 import { pubsToGeoJSON } from "@/lib/mapGeoJson";
 import {
   clusterAtZoom,
   frameMatchesPreview,
   MAP_OPENING_PREVIEW_CAMERA,
   openingDiscClaims,
+  projectGround,
   type MapOpeningFrame,
 } from "@/lib/mapOpeningPreview";
 import { MAP_EAGER_VENUE_INDEX_FILE } from "@/lib/mapEagerVenueIndexFile.mjs";
@@ -57,6 +58,23 @@ describe("opening priced venues", () => {
     expect(cityMapOpeningLayers("manchester", [recorded, bare]).earlyVenues).toEqual([
       expect.objectContaining({ id: "recorded", figure: "£4.50", drink: "Bitter", source: "menu", date: "2026-12-01", x: expect.closeTo(0), y: expect.closeTo(0) }),
     ]);
+  });
+
+  it("stands a city's loading note clear of every price at any screen height, or leaves it out", () => {
+    const prices = [{ x: 0, y: 0 }, { x: 40, y: 150 }, { x: -60, y: 90 }];
+    const note = openingNotePlace(prices, 42)!;
+    for (const height of [480, 844, 1600]) {
+      const at = projectGround(note, 42, height);
+      for (const price of prices) {
+        const mark = projectGround(price, 42, height);
+        // A 150 x 28 px note and a 44 px figure, each drawn at its own scale.
+        const apart = Math.abs(at.x - mark.x) >= 75 * at.scale + 22 * mark.scale ||
+          Math.abs(at.y - mark.y) >= 14 * at.scale + 22 * mark.scale;
+        expect(apart, `${height} px tall`).toBe(true);
+      }
+    }
+    const crowded = Array.from({ length: 400 }, (_, index) => ({ x: (index % 20) * 30 - 285, y: Math.floor(index / 20) * 30 - 250 }));
+    expect(openingNotePlace(crowded, 42)).toBeNull();
   });
 });
 
