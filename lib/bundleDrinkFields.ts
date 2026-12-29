@@ -3,6 +3,7 @@
 
 import type { DrinkCategory } from "@/lib/drinks";
 import { drinkSubtypeFromText, findSubtype } from "@/lib/drinkSubtypes";
+import { LOW_NO_MAX_ABV } from "@/lib/nonAlcoholicDrinks";
 
 // Reviewed PubWatch menu servings are not shorthand for a standard glass.
 const MENU_WINE_SERVINGS = new Set([
@@ -54,6 +55,41 @@ export function bundleDrinkFieldsFromPrintedName(
     subtypeCache?.set(key, drinkSubtype);
   }
   return drinkSubtype ? { drinkLabel, drinkSubtype } : { drinkLabel };
+}
+
+const printedStyles = new Map([
+  ["WHITE", "wine-white"], ["RED", "wine-red"], ["ROSÉ", "wine-rose"], ["SPARKLING", "wine-sparkling"],
+  // “Hazy” alone suggests IPA. The full descriptor names a pale ale.
+  ["Hazy pale", "beer-pale-ale"], ["Lager", "beer-lager"],
+]);
+
+/** A menu section can distinguish a rosé Pinot Grigio from a white one.
+ * Keep that choice and the printed strength local to this particular row. */
+export function operatorBundleDrinkFields(
+  row: { drinkLabel?: string; drinkName?: string; printedStyle?: string; printedAbv?: number },
+  category: string,
+  subtypeCache?: Map<string, string | null>,
+): { drinkLabel?: string; drinkSubtype?: string; printedStyle?: string; abv?: number } {
+  const fields = bundleDrinkFieldsFromPrintedName(row.drinkLabel ?? row.drinkName, category, subtypeCache);
+  const style = row.printedStyle && printedStyles.get(row.printedStyle);
+  const classified = style && fields.drinkLabel && isValidBundleDrinkSubtypeForRow(category, style)
+    ? { ...fields, drinkSubtype: style, printedStyle: row.printedStyle }
+    : fields;
+  return row.printedAbv === undefined ? classified : { ...classified, abv: row.printedAbv };
+}
+
+export function hasValidOperatorDetails(row: Record<string, unknown>, source?: { publisher: string }): boolean {
+  const { abv, category, drinkLabel, printedStyle } = row;
+  if (abv === undefined && printedStyle === undefined) return true;
+  if (row.lane !== "site-harvest" || row.standing !== "listed" || !source?.publisher || row.publisher !== source.publisher ||
+      typeof drinkLabel !== "string" || !drinkLabel.trim()) return false;
+  if (printedStyle !== undefined && (typeof printedStyle !== "string" || !printedStyles.has(printedStyle) ||
+      printedStyles.get(printedStyle) !== row.drinkSubtype)) return false;
+  if (abv === undefined) return true;
+  if (typeof abv !== "number" || !Number.isFinite(abv) || abv < 0 || abv > 100) return false;
+  if (category === "beer") return abv > LOW_NO_MAX_ABV;
+  if (category === "alcohol-free") return abv <= LOW_NO_MAX_ABV;
+  return true;
 }
 
 export function bundleRowDedupeDrinkKey(row: {

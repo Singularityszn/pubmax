@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import {
   bundleDrinkFieldsFromPrintedName,
   listingBundleDrinkFields,
+  operatorBundleDrinkFields,
 } from "@/lib/bundleDrinkFields";
 import {
   addBarMenuIdentities, addReviewedTwinOwners, barMenuMatch, baseRefForPrice,
@@ -452,11 +453,7 @@ export function addSiteHarvestRows(
       report.droppedUnresolvedVenue += 1;
       continue;
     }
-    const drinkFields = bundleDrinkFieldsFromPrintedName(
-      row.drinkLabel ?? row.drinkName ?? null,
-      row.category,
-      subtypeCache,
-    );
+    const drinkFields = operatorBundleDrinkFields(row, row.category, subtypeCache);
     push({
       venueId,
       name: row.name ?? null,
