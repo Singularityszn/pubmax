@@ -200,7 +200,6 @@ async function signInAgain(page: Page, auth: Awaited<ReturnType<typeof setup>>, 
   await addSessionHint(page, page.url(), account);
   await auth.signedInAs(account);
   await page.goto('/today');
-  await accountSurface(page, account);
   await expectTabOwner(page, account);
 }
 
