@@ -1,7 +1,7 @@
 {
   "source": "Guinndex UK, guinndex.co.uk",
   "sourceId": "guinndex-uk",
-  "readAt": "2026-12-28T11:41:44.959Z",
+  "readAt": "2026-12-28T11:48:59.450Z",
   "rows": [
     {
       "venueId": "venue-1057vj5",
@@ -9129,6 +9129,96 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-n12318859104",
+      "venueName": "Slug And Lettuce",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/slug-lettuce-mk-the-hub",
+      "priceGbp": 6.35,
+      "observedAt": "2026-12-28T11:46:38.151Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "stonegate_api",
+      "dateBasis": "read",
+      "sizeBasis": "user-default-pint",
+      "originalServing": null,
+      "assumedPint": true
+    },
+    {
+      "venueId": "venue-uk-n14178896101",
+      "venueName": "The Slug and Lettuce",
+      "london": true,
+      "sourceUrl": "https://guinndex.co.uk/pub/slug-lettuce-london-oxford-circus",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-28T11:46:28.933Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "stonegate_api",
+      "dateBasis": "read",
+      "sizeBasis": "user-default-pint",
+      "originalServing": null,
+      "assumedPint": true
+    },
+    {
+      "venueId": "venue-uk-n259248888",
+      "venueName": "Tank & Paddle Minster Court",
+      "london": true,
+      "sourceUrl": "https://guinndex.co.uk/pub/tank-and-paddle-minster",
+      "priceGbp": 7.8,
+      "observedAt": "2026-12-28T11:47:24.700Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "stonegate_api",
+      "dateBasis": "read",
+      "sizeBasis": "user-default-pint",
+      "originalServing": null,
+      "assumedPint": true
+    },
+    {
+      "venueId": "venue-uk-n2979737106",
+      "venueName": "Tank & Paddle",
+      "london": true,
+      "sourceUrl": "https://guinndex.co.uk/pub/tank-and-paddle-bishopsgate",
+      "priceGbp": 7.55,
+      "observedAt": "2026-12-28T11:47:15.450Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "stonegate_api",
+      "dateBasis": "read",
+      "sizeBasis": "user-default-pint",
+      "originalServing": null,
+      "assumedPint": true
+    },
+    {
+      "venueId": "venue-uk-n702773347",
+      "venueName": "The Cannick Tapps",
+      "london": true,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-cannick-tapps-london",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-28T11:48:02.242Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "stonegate_api",
+      "dateBasis": "read",
+      "sizeBasis": "user-default-pint",
+      "originalServing": null,
+      "assumedPint": true
+    },
+    {
+      "venueId": "venue-uk-w175158234",
+      "venueName": "The Long Acre",
+      "london": true,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-long-acre-covent-garden",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-28T11:48:59.450Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "stonegate_api",
+      "dateBasis": "read",
+      "sizeBasis": "user-default-pint",
+      "originalServing": null,
+      "assumedPint": true
     }
   ]
 }
