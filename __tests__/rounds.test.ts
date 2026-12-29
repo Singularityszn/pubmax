@@ -1,3 +1,4 @@
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { paymentProfileLink, roundTransfers } from "@/lib/roundSettlement";
 import { contributionTotal, suggestedShares } from "@/lib/eventContributions";
@@ -8,6 +9,8 @@ import {
   firstPartyPriceItems,
   readMoneyText,
 } from "@/lib/rounds";
+
+import { check } from "./invariants/history/support";
 
 describe("cleanNewRoundSpend - money trust boundary", () => {
   const base = {
@@ -183,6 +186,33 @@ describe("the group tab", () => {
       { handle: "ken", paidPence: 3000, sharePence: 1900, roundsBought: 1 },
       { handle: gone, paidPence: 1200, sharePence: 400, roundsBought: 1 },
     ]);
+  });
+
+  it("round shares add up to the spend when people join and leave", async () => {
+    const start = Date.parse(first);
+    const at = (minutes: number) => new Date(start + minutes * 60_000).toISOString();
+    const member = fc.record({ joined: fc.integer({ min: 0, max: 60 }), stay: fc.option(fc.integer({ min: 1, max: 240 }), { nil: null }) });
+    const spend = fc.record({ minute: fc.integer({ min: 0, max: 300 }), payer: fc.nat(), pence: fc.integer({ min: 1, max: 20_000 }) });
+    await check(fc.property(fc.array(member, { minLength: 1, maxLength: 6 }), fc.array(spend, { maxLength: 12 }), (people, turns) => {
+      const roster = people.map((person, index) => ({
+        handle: `p${index}`,
+        joinedAt: at(person.joined),
+        departedAt: person.stay === null ? null : at(person.joined + person.stay),
+      }));
+      const spends = turns.flatMap((turn, index) => {
+        const present = people.flatMap((person, who) =>
+          person.joined <= turn.minute && (person.stay === null || turn.minute < person.joined + person.stay) ? [who] : []);
+        if (present.length === 0) return [];
+        return [{ id: `s${index}`, payerHandle: `p${present[turn.payer % present.length]}`, recordedAt: at(turn.minute), totalPence: turn.pence }];
+      });
+      const tab = splitRoundTab(roster, spends);
+      const total = spends.reduce((sum, turn) => sum + turn.totalPence, 0);
+      expect(tab).not.toBeNull();
+      expect(tab!.totalPence).toBe(total);
+      expect(tab!.people.reduce((sum, person) => sum + person.sharePence, 0)).toBe(total);
+      expect(tab!.people.reduce((sum, person) => sum + person.paidPence, 0)).toBe(total);
+      for (const person of tab!.people) expect(Number.isInteger(person.sharePence) && person.sharePence >= 0).toBe(true);
+    }));
   });
 
   it("shares exactly what was spent when the group shrinks after spare pennies", () => {
