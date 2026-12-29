@@ -46,31 +46,32 @@ export default function OfflineReady() {
       // A blocked storage area leaves the in-memory signal as the fallback.
     }
 
-    const register = () => {
+    const register = async () => {
       if (registered) return;
       registered = true;
       const version = process.env.NEXT_PUBLIC_SW_VERSION?.trim();
       if (!version) return;
-      navigator.serviceWorker
-        .register(
-          `/sw.js?v=${encodeURIComponent(version)}&cache-policy=plan-preview-safe-v2&message-previews=1`,
-        )
-        .then((registration) => {
-          registration.addEventListener("updatefound", () => {
-            console.info(
-              "PUBMAXX: a new offline version is installing.",
-            );
-          });
-        })
-        .catch(() => {
-          // Offline support is progressive enhancement — never surface a
-          // registration failure to the user.
+      const workers = navigator.serviceWorker;
+      const script = `/sw.js?v=${encodeURIComponent(version)}&cache-policy=plan-preview-safe-v2&message-previews=1`;
+      try {
+        // An older tab's idle callback can replace a pending release with
+        // another copy of the worker that already controls this page.
+        if (workers.controller?.scriptURL === new URL(script, location.href).href) {
+          const current = await workers.getRegistration();
+          if (current?.installing || current?.waiting) return;
+        }
+        const registration = await workers.register(script);
+        registration.addEventListener("updatefound", () => {
+          console.info("PUBMAXX: a new offline version is installing.");
         });
+      } catch {
+        // Offline support is optional.
+      }
     };
 
     const registerWhenIdle = () => {
       if (registered) return;
-      const run = () => register();
+      const run = () => void register();
       if (typeof window.requestIdleCallback === "function") {
         window.requestIdleCallback(run, { timeout: OFFLINE_REGISTER_IDLE_TIMEOUT_MS });
       } else {

@@ -1,42 +1,14 @@
 /*
- * PUBMAXXING service worker — offline resilience (issue #32, PRD § The Spill).
- * Pubs (especially cellars) have terrible signal; the map must survive it.
+ * Pubmaxxing must keep working in a cellar without breaking a fresh deploy.
+ * OfflineReady supplies the build version. Activation migrates trusted entries
+ * and retires old Plan caches (sw-plan-cache.js) and assets (sw-shelf.js).
  *
- * Design rules (in order of importance):
- *  1. NEVER break a fresh deploy. Caches are keyed by a per-build VERSION
- *     (injected via the ?v= query on the registration URL — see
- *     components/OfflineReady.tsx and next.config.mjs). `activate` preserves
- *     trusted offline entries. See sw-plan-cache.js for Plan cache retirement.
- *  2. NEVER serve stale HTML for navigations. Navigations are network-first;
- *     the cache is only a fallback when the network is genuinely down, or
- *     when public/sw-shelf.js finds a shelved shell this browser has held for
- *     no longer than its page's own revalidate window, as the CDN may.
- *  3. NEVER cache API responses (GET or POST). Last-train times and pint
- *     prices must be live or absent — stale data here is a lie (honesty rule).
- *     Non-GET requests are never intercepted at all.
- *
- * Strategy table:
- *   /data/*.json (slim index, POIs, heritage)
- *       → stale-while-revalidate (versioned, bounded)
- *   tiles.openfreemap.org
- *       → stale-while-revalidate, trimmed at MAX_TILE_ENTRIES
- *   /_next/static/*
- *       → cache-first. This build's files all stay, and activation trims
- *         earlier builds' files (trimEarlierBuilds, public/sw-shelf.js)
- *   /vendor/maplibre/<version>/, /map-icons/?v=, /landing/map-opening/?v=
- *       → cache-first, kept and trimmed the same way
- *   navigations
- *       → bare /app-entry: a fresh, self-contained launch document at once
- *       → bare / and plain /map: a fresh shelf whose build files are held, at once
- *       → navigation preload (else fetch), network-first
- *         → shelved shell after a timeout, only while within its revalidate window
- *         → route-specific offline fallback (README.md, "Offline pages")
- *       A /map query that changes the document itself (MAP_DOCUMENT_QUERY_KEYS)
- *       is shelved under its exact query, never under the shared /map shell,
- *       and never answers from the shelf early.
- *   /api/* GETs
- *       → untouched (network-only); the app already renders honest
- *         empty/error states when these fail.
+ * A live document wins unless a complete, fresh shell can answer first.
+ * Only a network failure permits an expired offline fallback. See sw-shelf.js
+ * for freshness windows and the README for route-specific offline pages.
+ * Keep document-changing Map queries separate from the plain Map shell.
+ * Never intercept non-GET requests or cache API responses. Prices and train
+ * times from the API must be live or absent.
  */
 
 const WORKER_URL = new URL(self.location.href);
@@ -125,6 +97,7 @@ const crawlPack = self.crawlPack?.create({
 });
 
 self.addEventListener("install", (event) => {
+  if (event.addRoutes) event.waitUntil(routeHomeNavigation(event).catch(() => undefined));
   event.waitUntil(
     caches.open(SHELL_CACHE).then((cache) =>
       Promise.allSettled(
@@ -141,6 +114,21 @@ self.addEventListener("install", (event) => {
     event.waitUntil(self.skipWaiting());
   }
 });
+
+// A returning tab can arrive while the outgoing worker is stopping. Let
+// the browser start bare Home independently, keeping the offline handler
+// in the race. URLs with a query still follow their own redirect rules.
+async function routeHomeNavigation(event) {
+  const { protocol, hostname, port } = self.location;
+  await event.addRoutes({
+    condition: {
+      requestMethod: "GET",
+      requestMode: "navigate",
+      urlPattern: { protocol, hostname, port, pathname: "/", search: "" },
+    },
+    source: "race-network-and-fetch-handler",
+  });
+}
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
