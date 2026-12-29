@@ -18,9 +18,14 @@ type Store = {
   tabsMatch(venue: string, day: TradingDay, closed: string[]): Promise<boolean>;
   wasteGap(venue: string, day: string): Promise<boolean>;
   pours(tabs: string[]): Promise<TabRound[]>;
-  save(venue: string, writer: string, day: TradingDay, report: FinalReport, moves: TillMove[], closed: string[]): Promise<Result>;
+  save(venue: string, writer: string, day: TradingDay, report: FinalReport, moves: TillMove[], closed: string[], authors?: PubRows): Promise<Result>;
   differences(ids: string[], day: TradingDay): Promise<Map<string, number | null>>;
 };
+
+function sameAuthors(start: PubRows, current: PubRows) {
+  return start.ids[0] === current.ids[0] && start.ids.length === current.ids.length && start.ids.every(id => current.ids.includes(id))
+    && start.writers.length === current.writers.length && start.writers.every(id => current.writers.includes(id));
+}
 
 const missing = missingTables("pub_till_days", "pub_till_waste_gaps");
 export const tillNotReady = (error: unknown) => missing(error) || isMissingDatabaseFunction(error);
@@ -40,8 +45,9 @@ const memory: Store = {
   },
   async wasteGap(venue, day) { return heldWasteGap(await pubRows(venue), day); },
   async pours(tabs) { return heldTabRounds(tabs); },
-  async save(venue, writer, day, report, moves, closed) {
+  async save(venue, writer, day, report, moves, closed, authors) {
     const pub = await pubRows(venue);
+    if (authors && !sameAuthors(authors, pub)) return "changed";
     if (!pub.writers.includes(writer) || !heldTabsMatch(pub, day.from, day.to, closed)) return "changed";
     if (held.some((entry) => pub.ids.includes(entry.venue) && entry.day.day === day.day)) return reportOf(pub, day.day) ? "exists" : "changed";
     if (report.profit.waste !== null && heldWasteGap(pub, day.day)) return "changed";
@@ -106,8 +112,10 @@ const durable: Store = {
     if (!Array.isArray(data)) throw new Error("Cannot check the stock of the closed tabs");
     return data as TabRound[];
   },
-  async save(venue, writer, day, report, moves, closed) {
-    const { ids, writers } = await pubRows(venue);
+  async save(venue, writer, day, report, moves, closed, authors) {
+    const pub = await pubRows(venue);
+    if (authors && !sameAuthors(authors, pub)) return "changed";
+    const { ids, writers } = pub;
     const { data, error } = await admin().rpc("save_pub_till_day", {
       p_venue_id: ids[0]!, p_venue_ids: ids, p_writers: writers, p_written_by: writer, p_day: day.day,
       p_report: report, p_moves: moves, p_closed: closed,

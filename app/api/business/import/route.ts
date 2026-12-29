@@ -29,6 +29,7 @@ import { IMPORT_KINDS, IMPORT_ROWS_MAX, IMPORT_TEXT_MAX, IMPORT_TOO_BIG, NOT_A_S
 import { COST_LINES_HELD_MAX, costsNotReady } from "@/lib/pubCostsStore";
 import { stockNotReady } from "@/lib/pubStockStore";
 import { tillNotReady } from "@/lib/pubTillStore";
+import { pubRows } from "@/lib/pubRows.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 
 assertServerEnv();
@@ -67,13 +68,14 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof text !== "string" || !text.trim()) return publicApiError("Paste your list or choose a file.", "INVALID_REQUEST", 400);
   if (text.length > IMPORT_TEXT_MAX) return TOO_LONG();
   try {
-    const outcome = kind === "till" ? await importTill(pub.venueId, caller.accountId, text, body) : kind === "costs"
+    const before = kind === "till" ? await pubRows(pub.venueId) : undefined;
+    const outcome = before ? await importTill(pub.venueId, caller.accountId, text, body, before) : kind === "costs"
       ? await importCostSheet(pub.venueId, caller.accountId, text, body)
       : await importSheet(pub.venueId, caller.accountId, text, { mapping, supplier, pack }, confirm === true, body.preview);
     const response = typeof outcome === "string" ? REFUSALS[outcome]()
       : "needs" in outcome ? publicApiError(outcome.needs, "ANSWER_NEEDED", 400)
         : jsonNoStore(outcome, { status: outcome.saved ? 201 : 200 });
-    return kind === "till" ? await operatorResponse(caller.accountId, pub.venueId, response) : response;
+    return kind === "till" ? await operatorResponse(caller.accountId, pub.venueId, response, before) : response;
   } catch (error) {
     if (kind === "till" && tillNotReady(error)) return publicApiError("Till reports are not ready yet.", "STORE_UNAVAILABLE", 503);
     if (stockNotReady(error)) return publicApiError("Stock is not ready yet.", "STOCK_NOT_READY", 503);

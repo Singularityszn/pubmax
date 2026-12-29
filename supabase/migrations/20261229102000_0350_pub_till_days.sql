@@ -132,18 +132,21 @@ declare
   v_to timestamptz := ((p_day + 1) + time '05:00') at time zone 'Europe/London';
   v_rows integer;
   v_state text;
+  v_writer uuid;
 begin
   if (p_venue_id = p_venue_ids[1]) is not true or (p_written_by = any (p_writers)) is not true
     or v_to > now() or p_report->>'day' is distinct from p_day::text
     or jsonb_typeof(p_moves) is distinct from 'array' then return 'changed'; end if;
   perform pg_advisory_xact_lock(hashtextextended('till:' || p_venue_id || ':' || p_day::text, 0));
-  -- The current venue wins over an older alias, even if its claim was revoked.
-  perform pg_advisory_xact_lock_shared(hashtextextended(p_written_by::text, 34801));
-  -- Keep this claim locked through the day reservation and the stock writes.
-  select c.verification_state into v_state from public.venue_operators c
-    where c.account_id = p_written_by::text and c.venue_id = any (p_venue_ids)
-    order by array_position(p_venue_ids, c.venue_id) limit 1 for share;
-  if v_state is distinct from 'verified' then return 'changed'; end if;
+  -- Any author can supply a tab, count or invoice. Keep their effective
+  -- claims stable in a consistent lock order until the report commits.
+  for v_writer in select distinct unnest(p_writers) order by 1 loop
+    perform pg_advisory_xact_lock_shared(hashtextextended(v_writer::text, 34801));
+    select c.verification_state into v_state from public.venue_operators c
+      where c.account_id = v_writer::text and c.venue_id = any (p_venue_ids)
+      order by array_position(p_venue_ids, c.venue_id) limit 1 for share;
+    if v_state is distinct from 'verified' then return 'changed'; end if;
+  end loop;
   if exists (select 1 from public.pub_till_saved_days where venue_id = any (p_venue_ids) and trading_day = p_day) then
     if exists (select 1 from public.pub_till_days where venue_id = any (p_venue_ids)
       and trading_day = p_day and written_by = any (p_writers)) then return 'exists'; end if;

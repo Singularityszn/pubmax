@@ -93,6 +93,8 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
       from first_count c where id = '${id}'`);
     expect(pg.sql(asServiceRole(save(owner, "red|75 cl bottle", "2025-03-31")))).toBe("changed");
     expect(pg.sql(asServiceRole(save(other)))).toBe("changed");
+    const staleAuthors = save().replace(`array['${owner}']`, `array['${owner}','${other}']`);
+    expect(pg.sql(asServiceRole(staleAuthors))).toBe("changed");
     expect(pg.sql(asServiceRole(save(owner, "changed")))).toBe("changed");
     expect(pg.sql(read)).toBe("0");
     // The other operator closed a tab, then lost access. Its details are

@@ -14,6 +14,7 @@ import { readDrinksProfit } from "@/lib/businessTill.server";
 import { askedTradingDay } from "@/lib/dayBook";
 import { readDayBook } from "@/lib/dayBook.server";
 import { log } from "@/lib/log";
+import { pubRows } from "@/lib/pubRows.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 
 assertServerEnv();
@@ -28,9 +29,10 @@ export async function GET(request: Request): Promise<Response> {
   const day = askedTradingDay(asked.get("day"), now);
   if (!day) return publicApiError("Choose today or an earlier day.", "INVALID_REQUEST", 400);
   try {
+    const before = await pubRows(pub.venueId);
     const result = asked.get("profit") === "1"
       ? { profit: await readDrinksProfit(pub.venueId, day) } : { book: await readDayBook(pub.venueId, day, now) };
-    return await operatorResponse(caller.accountId, pub.venueId, jsonNoStore(result));
+    return await operatorResponse(caller.accountId, pub.venueId, jsonNoStore(result), before);
   } catch (error) {
     log("error", "business.day_failed", { error: error instanceof Error ? error.message : String(error) });
     return publicApiError("We could not load your day just now.", "STORE_UNAVAILABLE", 503, { retryable: true });

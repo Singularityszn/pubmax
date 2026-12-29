@@ -6,6 +6,7 @@ import { currencyForVenueId } from "@/lib/formatGbp";
 import { costProducts, drinkRecipe, packsPoured, SPIRIT_MEASURE_ML, VAT_PERCENT } from "@/lib/pubCosts";
 import { pubCostsStore, type PubCostsStore } from "@/lib/pubCostsStore";
 import { stockLineKey, STOCK_TENTHS_MAX, type StockLine } from "@/lib/pubStock";
+import type { PubRows } from "@/lib/pubRows.server";
 import { pubStockStore } from "@/lib/pubStockStore";
 import { drinksSold, type SoldDrink } from "@/lib/pubTabs";
 import { pubTabsStore } from "@/lib/pubTabsStore";
@@ -28,13 +29,11 @@ function servingCount(choices: unknown, key: string, limit: number) {
 /** Missing stock can be reconciled only at the original serving size.
  * Unlinked drinks have no measure on file and use the operator's new link. */
 function checkPours(
-  field: string, product: string, micro: number, quantity: number, history: Map<number, number> | undefined,
+  field: string, product: string, micro: number, inferred: number, history: Map<number, number> | undefined,
   choices: unknown, questions: TillPreview["questions"],
 ) {
   const groups = new Map(history);
-  const known = [...groups.values()].reduce((total, n) => total + n, 0);
-  if (known > quantity) throw new Error("Cannot match missing servings to a tab");
-  if (micro && known < quantity) groups.set(micro, (groups.get(micro) ?? 0) + quantity - known);
+  if (micro && inferred > 0) groups.set(micro, (groups.get(micro) ?? 0) + inferred);
   const resolved = new Set<number>();
   let taken = 0, pending = false;
   for (const [size, count] of groups) {
@@ -50,7 +49,7 @@ function checkPours(
     if (choice === count) resolved.add(size);
     taken += (choice ?? 0) * size;
   }
-  return { resolved, taken, pending };
+  return { resolved, taken, pending, missingSize: groups.has(0) };
 }
 
 function tabUsage(field: string, rounds: Awaited<ReturnType<typeof bookedPours>>["rounds"]) {
@@ -59,9 +58,11 @@ function tabUsage(field: string, rounds: Awaited<ReturnType<typeof bookedPours>>
   const used = new Map<string, number>();
   const unbooked: Map<string, number>[] = [];
   let bookedDrinks = 0;
+  let unlinked = 0;
   for (const round of rounds) {
     if (round.field !== field) continue;
     if (!round.products.size) {
+      if (!round.missing.size) unlinked += round.quantity;
       unbooked.push(round.missing);
       continue;
     }
@@ -72,7 +73,7 @@ function tabUsage(field: string, rounds: Awaited<ReturnType<typeof bookedPours>>
       used.set(product, (used.get(product) ?? 0) + micro / 1e7);
     }
   }
-  return { recorded, partial, used, bookedDrinks, unbooked };
+  return { recorded, partial, used, bookedDrinks, unbooked, unlinked };
 }
 
 // A full choice covers each round that required that pour. Two ingredients
@@ -103,7 +104,7 @@ function measure(
     const shares = packsPoured(recipe);
     const complete = shares.length === (recipe.parts?.length ?? 1);
     const tillOnly = sold - sale.fromTabs;
-    const { recorded, partial, used, bookedDrinks, unbooked } = tabUsage(field, booked.rounds);
+    const { recorded, partial, used, bookedDrinks, unbooked, unlinked } = tabUsage(field, booked.rounds);
     if (!complete && sold > 0) incomplete = true;
     for (const { productKey, packs } of shares) {
       if (tillOnly) used.set(productKey, (used.get(productKey) ?? 0) + packs * tillOnly);
@@ -117,12 +118,12 @@ function measure(
     let unknown = (!complete && sold > 0) || unverified > 0;
     const resolved = new Map<string, Set<number>>();
     for (const [product, micro] of measures) {
-      // A directly linked drink can replace a recipe. A different ingredient
-      // on that round does not account for a missing part of the original.
-      const accounted = recipe.parts || !micro ? (recorded.get(product) ?? 0) : bookedDrinks - (partial.get(product) ?? 0);
-      const history = gaps?.get(product);
-      const quantity = sale.fromTabs - unverified - accounted;
-      const { resolved: sizes, taken, pending } = checkPours(field, product, micro, quantity, history, choices, questions);
+      // A known missing pour already belongs to a round. Infer additional
+      // servings only for drinks without a link or a newly added mixer.
+      const added = recipe.parts ? bookedDrinks - (recorded.get(product) ?? 0) - (partial.get(product) ?? 0) : 0;
+      const { resolved: sizes, taken, pending, missingSize } =
+        checkPours(field, product, micro, unlinked + added, gaps?.get(product), choices, questions);
+      if (missingSize) incomplete = true;
       if (pending) unknown = true;
       resolved.set(product, sizes);
       if (taken) used.set(product, (used.get(product) ?? 0) + taken / 1e7);
@@ -181,7 +182,7 @@ function movements(day: TradingDay, stock: StockLine[], deductions: Map<string, 
 }
 
 /** The digest binds a confirmation to its exact drinks, costs, previous tabs and resulting stock changes. */
-export async function importTill(venue: string, writer: string, text: string, body: Record<string, unknown>):
+export async function importTill(venue: string, writer: string, text: string, body: Record<string, unknown>, authors: PubRows):
   Promise<TillPreview | { needs: string } | "already_imported" | "reads_differently"> {
   const sheet = readTill(text, currencyForVenueId(venue));
   if (typeof sheet === "string") return { needs: sheet };
@@ -210,7 +211,7 @@ export async function importTill(venue: string, writer: string, text: string, bo
   const stamp = createHash("sha256").update(JSON.stringify({ venue, text, final, moves, shown, keys, questions })).digest("hex");
   if (body.confirm === true) {
     if (stamp !== body.stamp) return "reads_differently";
-    const result = await pubTillStore().save(venue, writer, day, final, moves, keys);
+    const result = await pubTillStore().save(venue, writer, day, final, moves, keys, authors);
     if (result !== "saved") return result === "exists" ? "already_imported" : "reads_differently";
   }
   return { kind: "till", report, stamp, stock: shown, questions, saved: body.confirm === true };

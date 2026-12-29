@@ -287,7 +287,7 @@ it("rounds a till-only quantity once for the whole product", async () => {
   expect(preview.stock).toMatchObject([{ packs: 0.25 }]);
 });
 
-it("costs distinct unbooked rounds of the same drink without counting a mixer twice", async () => {
+it.each(["soda", "water"])("costs two distinct unbooked rounds after a change to %s", async current => {
   const field = "House drink";
   for (const row of await stock.read(pub)) await stock.remove(pub, row.id);
   at("15");
@@ -298,7 +298,7 @@ it("costs distinct unbooked rounds of the same drink without counting a mixer tw
   await close();
   await stock.add(pub, "alice", ["beer", "soda"].map(name =>
     ({ name, pack: "330 ml bottle", supplier: "Shop", parTenths: 10, tied: false })));
-  await costs.setSpec(pub, "alice", field, [{ productKey: key("water"), ml: 330 }]);
+  await costs.setSpec(pub, "alice", field, [{ productKey: key(current), ml: 330 }]);
   at("16");
   const day = sales("15", drink(field, 2));
   const first = await (await day.bring()).json();
@@ -325,4 +325,39 @@ it.each(["profit", "preview"])("withholds the %s when operator access ends durin
     : await day.bring();
   expect(response.status).toBe(403);
   expect(await response.json()).toMatchObject({ code: "NOT_VERIFIED_OPERATOR" });
+});
+
+it("blocks a final import if a historic ingredient has no known pack size", async () => {
+  at("08");
+  const field = "Shandy";
+  const beer = { productKey: key("beer"), ml: 165 };
+  await costs.setSpec(pub, "alice", field, [beer, { productKey: "soda|case", ml: 165 }]);
+  await add([drink(field)], [pour(field, "beer", 5_000_000)]);
+  await close();
+  await costs.setSpec(pub, "alice", field, [beer]);
+  at("09");
+  const day = sales("08", drink(field));
+  const preview = await (await day.bring()).json();
+  expect((await day.bring({}, preview.stamp)).ok).toBe(false);
+  expect(await pubTillStore().read(pub, "2026-08-08")).toBeNull();
+});
+
+it("withholds a saved report if its owner loses access during the count check", async () => {
+  const operators = venueOperatorsStore();
+  const claim = await operators.claim({ accountId: "bob", venueId: pub, evidenceKind: "phone", evidenceNote: "Call" });
+  await operators.setState(claim.id, "verified", claim.createdAt);
+  await close();
+  at("25");
+  const { tradingDayOn } = await import("@/lib/dayBook");
+  const day = tradingDayOn("2026-08-24")!;
+  const store = pubTillStore();
+  const report: Parameters<typeof store.save>[3] = { day: day.day, gross: 600, cost: 120, refunds: 0, fromTabs: 0, lines: [],
+    profit: { source: "till", day: day.day, gross: 600, refunds: 0, net: 500, cost: 120, grossProfit: 380,
+      waste: null, afterWaste: null, missing: [], differences: [], review: [] } };
+  expect(await store.save(pub, "bob", day, report, [], [])).toBe("saved");
+  vi.spyOn(store, "differences").mockImplementationOnce(async () => {
+    await operators.setState(claim.id, "revoked", claim.createdAt);
+    return new Map();
+  });
+  expect(await sales("24").profit()).toBeUndefined();
 });
