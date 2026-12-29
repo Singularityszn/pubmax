@@ -69,7 +69,7 @@ function settle(ms = 300): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-let posthog: (typeof import("posthog-js"))["default"];
+let posthog: (typeof import("posthog-js/dist/module.slim"))["default"];
 
 beforeAll(async () => {
   vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", TOKEN);
@@ -121,7 +121,7 @@ beforeAll(async () => {
   });
   syncPosthogConsent(true);
   window.dispatchEvent(new Event("pubmax:pin-reveal"));
-  posthog = (await import("posthog-js")).default;
+  posthog = (await import("posthog-js/dist/module.slim")).default;
   await vi.waitFor(() => expect(posthog.__loaded).toBe(true));
 
   const { capturePosthogPageview } = await import("@/lib/posthogClient");
