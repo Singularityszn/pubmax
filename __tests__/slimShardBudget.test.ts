@@ -144,8 +144,8 @@ it("builds full-revision cells within the fixed budgets and reads every venue lo
     // A matching snapshot alone cannot supply a cell with another content hash.
     vi.stubGlobal("fetch", (input: string) => serve(input));
     payloads.set("/data/venues_slim.json", canonical);
-    const changed = manifest.shards.find((shard: { hash?: string }) => shard.hash);
-    changed.hash = changed.hash === "aaaaaaaaaaaaaaaa" ? "bbbbbbbbbbbbbbbb" : "aaaaaaaaaaaaaaaa";
+    const changed = manifest.shards.find((shard: { rowsHash?: string }) => shard.rowsHash);
+    changed.rowsHash = changed.rowsHash === "aaaaaaaaaaaaaaaa" ? "bbbbbbbbbbbbbbbb" : "aaaaaaaaaaaaaaaa";
     const mismatch = createSlimShardLoader("london");
     await mismatch.inBounds(bounds);
     expect(mismatch.coverageComplete(bounds)).toBe(false);

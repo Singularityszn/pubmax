@@ -158,9 +158,9 @@
           minLat > bounds.north ||
           maxLat < bounds.south
         ) return;
-        var hashed = typeof shard.hash === "string" && /^[a-f0-9]{16}$/.test(shard.hash);
+        var hashed = typeof shard.rowsHash === "string" && /^[a-f0-9]{16}$/.test(shard.rowsHash);
         var shardPath = hashed
-          ? shard.url + "?h=" + shard.hash
+          ? shard.url + "?h=" + shard.rowsHash
           : activeRevision === "local"
           ? shard.url
           : shard.url + "?v=" + encodeURIComponent(activeRevision);
@@ -169,7 +169,7 @@
           return response.json().then(function (payload) {
             if (
               hashed
-                ? !payload || payload.hash !== shard.hash || !Array.isArray(payload.rows)
+                ? !payload || payload.hash !== shard.rowsHash || !Array.isArray(payload.rows)
                 : activeRevision !== "local" &&
                   (!payload || payload.revision !== activeRevision || !Array.isArray(payload.rows))
             ) {
