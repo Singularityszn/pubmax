@@ -72,7 +72,7 @@ async function change(request: Request, act: (venueId: string, body: Body, accou
 
 export async function POST(request: Request): Promise<Response> {
   return change(request, async (venueId, { supplier, lines, key, insteadOf, includeOrder }, accountId) => {
-    const saved = await saveOrder(venueId, accountId, supplier, lines, key, insteadOf);
+    const saved = await saveOrder(venueId, accountId, supplier, lines, key, insteadOf, includeOrder === true);
     if (saved === "invalid") return INVALID_ORDER();
     if (saved === "changed") return publicApiError("Your stock list has changed. Check the order again.", "STOCK_CHANGED", 409);
     if (saved === "twice") return publicApiError("Two of those lines are the same product. Order it once.", "INVALID_ORDER", 400);

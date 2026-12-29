@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import SaveTrouble from "@/components/business/SaveTrouble";
 import StockStepper from "@/components/business/StockStepper";
 import {
-  arrivalsWaiting, attemptKey, isHeld, movedOrder, onStockList, orderEntries, orderStateWords, withOrder,
+  arrivalsWaiting, attemptKey, ORDERS_HEADING_ID, isHeld, movedOrder, onStockList, orderEntries, orderStateWords, withOrder,
   type OrderEntry,
 } from "@/components/business/stockLoop";
 import type { StockLoop } from "@/components/business/useStockLoop";
@@ -113,8 +113,8 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
   const shown = wait === null ? entries : entries.filter((entry) => entry.kind === "order");
   if (wait === "" && !loop.ordersFailed && shown.length === 0 && earlier.length === 0) return null;
   return (
-    <section className="businessOrders" aria-labelledby="business-orders">
-      <h2 id="business-orders" tabIndex={-1}>To order</h2>
+    <section className="businessOrders" aria-labelledby={ORDERS_HEADING_ID}>
+      <h2 id={ORDERS_HEADING_ID} tabIndex={-1}>To order</h2>
       {loop.ordersFailed ? (
         <div className="businessRetry" role="status">
           <p>We could not load your orders just now.</p>

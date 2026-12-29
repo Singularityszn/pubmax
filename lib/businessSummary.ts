@@ -21,7 +21,7 @@ export type BusinessSummary = {
   since: string | null;
   figures: BusinessFigure[];
   /** Guests with confirmed visits in both completed Monday-to-Sunday weeks. Null below the reporting threshold. */
-  returning: number | null;
+  returning: number | null | "unavailable";
   /** Page opens for each day of both weeks. Null for a day before we counted. */
   opens: { day: string; total: number | null }[];
 };
@@ -55,7 +55,7 @@ export function summariseBusiness(input: {
   wanted: Pair;
   planned: Pair;
   came: Pair;
-  visits: Pair & { returning?: number };
+  visits: Pair & { returning?: number | "unavailable" };
   now: number;
 }): BusinessSummary {
   const { rows, since, wanted, planned, came, visits, now } = input;
@@ -71,7 +71,8 @@ export function summariseBusiness(input: {
   }));
   return {
     since,
-    returning: visits.returning !== undefined && visits.returning >= RETURNING_GUESTS_MIN ? visits.returning : null,
+    returning: visits.returning === "unavailable" || (visits.returning !== undefined && visits.returning >= RETURNING_GUESTS_MIN)
+      ? visits.returning : null,
     figures: [
       ...signals,
       { key: "wanted", total: wanted.current, previous: wanted.previous },

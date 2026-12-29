@@ -13288,6 +13288,20 @@ export type Database = {
         };
         Returns: boolean;
       };
+      save_pub_order_draft: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_written_by: string | null;
+          p_supplier: string | null;
+          p_original: string | null;
+          p_lines: Json;
+          p_ids: string[] | null;
+          p_key: string | null;
+          p_max_open: number | null;
+        };
+        Returns: string;
+      };
       set_crew_status: {
         Args: {
           p_plan_id: string | null;
