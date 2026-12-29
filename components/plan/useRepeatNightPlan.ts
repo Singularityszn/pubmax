@@ -88,10 +88,10 @@ export function useRepeatNightPlan(
     if (Date.parse(previous.startTime) <= Date.now()) {
       if (sourceId) return null;
       // Start a fresh meetup but keep the last receipt. An unanswered save still needs its original request.
-      if (previous.planId) return { previousPlanId: previous.planId, draft: reset() };
+      if (previous.planId) return { previousPlan: { id: previous.planId, startTime: previous.startTime }, draft: reset() };
       if (typeof previous.request?.key !== "string" || typeof previous.request.body !== "string") return null;
     }
-    return { previousPlanId: null, draft: { ...previous, more: previous.more ?? [] } };
+    return { previousPlan: null, draft: { ...previous, more: previous.more ?? [] } };
   });
   const [draft, setDraft] = useState<RepeatNightDraft>(() => restored?.draft ?? reset());
   const held = useRef(draft);
@@ -283,5 +283,5 @@ export function useRepeatNightPlan(
     return result;
   }
 
-  return { draft, previousPlanId: restored?.previousPlanId, invite, checkSave, change, cancel, markShared: useCallback(() => save({ shared: true }), [save]) };
+  return { draft, previousPlan: restored?.previousPlan, invite, checkSave, change, cancel, markShared: useCallback(() => save({ shared: true }), [save]) };
 }

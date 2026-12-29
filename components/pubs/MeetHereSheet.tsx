@@ -25,7 +25,8 @@ const PHOTO_TIME = "2026-12-31T20:26";
 const PHOTO_AT = Date.parse(PHOTO_TIME + ":00Z");
 const PHOTO_LINE = "One last photo together in 2026?";
 
-export type MeetHereClosed = { said: string; planId?: string } | null;
+type SavedMeeting = { id: string; startTime: string };
+export type MeetHereClosed = { said: string; plan?: SavedMeeting } | null;
 
 type MeetingPub = { venueId: string; name: string; address: string; imageUrl: string };
 
@@ -71,12 +72,12 @@ function MeetingTimeFields({ input, edit, min, max, offerPhoto, savedTime, pendi
   );
 }
 
-export default function MeetHereSheet({ userId, hostName, pub, openingHours, planHref, previousPlanId: lastSaved, minimised, paused, onMinimise, onClose }: {
+export default function MeetHereSheet({ userId, hostName, pub, openingHours, planHref, previousPlan: lastSaved, minimised, paused, onMinimise, onClose }: {
   userId: string | null; hostName: string | null;
   pub: MeetingPub;
   openingHours: WeeklyOpeningHours | undefined;
   planHref: Route;
-  previousPlanId?: string;
+  previousPlan?: SavedMeeting;
   minimised: boolean;
   paused: boolean;
   onMinimise: () => void;
@@ -84,12 +85,12 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
 }) {
   const [now, setNow] = useState(Date.now);
   const guest = userId === null;
-  const { draft, previousPlanId: restored, invite, checkSave, change, cancel, markShared } = useRepeatNightPlan(
+  const { draft, previousPlan: restored, invite, checkSave, change, cancel, markShared } = useRepeatNightPlan(
     `pubmax-meet-here:${userId ?? "guest"}:${pub.venueId}`,
     { pub: { venueId: pub.venueId, name: pub.name, area: "" }, startTime: meetHereStartIso(new Date(now)) ?? "" },
     undefined, { guestHost: guest },
   );
-  const [previousPlanId, setPreviousPlanId] = useState(lastSaved ?? restored);
+  const [previousPlan, setPreviousPlan] = useState(lastSaved ?? restored);
   const [input, setInput] = useState(() => londonDateTimeInputFromIso(draft.startTime) ?? "");
   const [note, setNote] = useState<string | null>(null);
   const [link, setLink] = useState("");
@@ -146,7 +147,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
       if (!draft.planId && iso !== draft.startTime) await change({ startTime: iso });
       const body = repeatNightPlanBody({ pub: draft.pub, startIso: iso, hostName: guest ? GUEST_HOST_NAME : hostName ?? "" });
       if (!body) return setProblem("Couldn’t make this invite. Try planning a night instead.");
-      setPreviousPlanId(null);
+      setPreviousPlan(null);
       const result = await invite(body);
       if (result.ok) setLink(result.url);
       else setProblem(result.message);
@@ -165,9 +166,14 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
     }
   }
 
+  function finish(said: string) {
+    const plan = draft.planId ? { id: draft.planId, startTime: draft.startTime } : undefined;
+    onClose({ said, plan });
+  }
+
   function close() {
     if (busy || !draft.planId) return onMinimise();
-    onClose(draft.planId ? { said: "Plan saved.", planId: draft.planId } : null);
+    finish("Plan saved.");
   }
 
   async function recover() {
@@ -192,9 +198,9 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   }
 
   if (paused) return null;
-  const previous = previousPlanId && !draft.planId && !draft.request && !busy ? (
-    <Link<string> className={minimised ? "pubPage__more" : "nightAction"} href={`/plan/${previousPlanId}` as Route} prefetch={false}>
-      See your plan
+  const previous = previousPlan && !draft.planId && !draft.request && !busy ? (
+    <Link<string> className={minimised ? "pubPage__more" : "nightAction"} href={`/plan/${previousPlan.id}` as Route} prefetch={false}>
+      See your earlier plan · {nightWhen(previousPlan.startTime)}
     </Link>
   ) : null;
   if (minimised) return <>
@@ -221,7 +227,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
       onShared={(said) => {
         markShared();
         if (guest && draft.planId) markGuestPlanShared(draft.planId);
-        onClose({ said, planId: draft.planId ?? undefined });
+        finish(said);
       }}
       onClose={close}
     />

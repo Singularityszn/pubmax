@@ -32,7 +32,7 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
   const [Sheet, setSheet] = useState<typeof MeetHereSheet | null>(null);
   const refused = useRef(false);
   function report(said: string) {
-    setClosed(previous => ({ said, planId: previous?.planId }));
+    setClosed(previous => ({ said, plan: previous?.plan }));
   }
   const requireAccount = usePlanActionAccount((said) => {
     refused.current = true;
@@ -97,7 +97,7 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
     if (phase === "minimised") return setPhase("shown");
     if (phase !== "idle") return;
     trackEvent("pub_meet_clicked");
-    if (!closed?.planId) setClosed(null);
+    if (!closed?.plan) setClosed(null);
     if (answered) go();
     else setPhase("asked");
   }
@@ -109,16 +109,16 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
         {editing && paused ? "Check account to continue" : phase === "asked" || phase === "leaving" ? "One moment…"
           : phase === "working" ? "Opening invite…" : phase === "minimised" ? "Back to your invite" : "Invite friends here"}
       </button>
-      {closed && !editing && (!closed.planId || !paused) ? (
+      {closed && !editing && (!closed.plan || !paused) ? (
         <p className="pubPage__said" role="status">
           {closed.said}
-          {closed.planId ? <> <Link<string> className="pubPage__more" href={`/plan/${closed.planId}` as Route} prefetch={false}>See your plan</Link></> : null}
+          {closed.plan ? <> <Link<string> className="pubPage__more" href={`/plan/${closed.plan.id}` as Route} prefetch={false}>See your plan</Link></> : null}
         </p>
       ) : null}
       {editing && Sheet && owner !== undefined ? (
         <Sheet
           key={owner ?? "guest"} userId={owner} paused={paused} hostName={handle} pub={pub} openingHours={openingHours} planHref={planHref}
-          previousPlanId={closed?.planId}
+          previousPlan={closed?.plan}
           minimised={phase === "minimised"} onMinimise={() => setPhase("minimised")}
           onClose={(next) => { setPhase("idle"); setClosed(next); }}
         />
