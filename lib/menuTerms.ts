@@ -29,7 +29,17 @@ const blueBoarMenu = "https://blueboarlondon.com/app/uploads/2026/11/1BBP-Drinks
 type PrintedMeasure = readonly [category: string, serving: string, name: string];
 type ServingMenu = { venue: string; measures: readonly PrintedMeasure[] };
 
+const bellAndCrownZeals = "venue-uk-n4898407400";
+
 const servingMenus = new Map<string, ServingMenu>([
+  ["https://cdn-bellandcrown.b-cdn.net/wp-content/uploads/2026/07/BC-Drinks.pdf", {
+    venue: bellAndCrownZeals,
+    measures: [
+      ["beer", "Pint", "Mahou 4.8%"],
+      ["other", "Pint", "Thatchers Gold 4.5%"],
+      ["other", "Pint", "Kicking Goat Cider 4.8%"],
+    ],
+  }],
   ["https://www.alfieswinchester.com/wp-content/uploads/sites/145/2026/01/2026-WINTER-WINE-MENU-1.pdf", {
     venue: "venue-uk-w310741308",
     measures: [
@@ -421,6 +431,7 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  [bellAndCrownZeals, "The Bell & Crown’s July 2026 list includes Mahou, Thatchers Gold and Kicking Goat. The December list has different taps. Check what’s on today."],
   ["venue-uk-w849476803", "These prices are from The Rostrevor Inn, home of Crawford’s Bar at 33–35 Bridge Street."],
   [napoleons, "Napoleons is for visitors aged 18 and over. Register at reception. Bring photo ID if you look under 25. Ask about entry charges."],
   [johnnys, "These prices are from July 2022. Johnny’s opens for events and private hire. Check opening times and ticket requirements before visiting."],

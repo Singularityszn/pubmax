@@ -6,6 +6,19 @@ const kingsCrossHappyHour = { days: [1, 2, 3, 4, 5], start: "15:00", end: "19:00
 
 export const decemberLondonOffers: PubOffer[] = [
   {
+    venueId: "venue-11iolkd",
+    name: "The Lemon Tree",
+    area: "Covent Garden", town: "London",
+    address: "4 Bedfordbury, London WC2N 4BP",
+    lat: 51.51, lng: -0.125694,
+    checkedAt: "2026-12-29T03:54:54.601Z",
+    source: "https://www.lemontreecoventgarden.com/cocktails",
+    title: "Two cocktails for £9.95 at happy hour",
+    terms: "Cocktails cost £7.95 each at the regular price. Ask the bar which two you can pair.",
+    windows: [{ days: [1, 2, 3, 4, 5], start: "17:00", end: "19:30" }],
+    exceptions: holidays,
+  },
+  {
     venueId: "venue-1h4pukm",
     name: "The Priory",
     area: "Crouch End", town: "London",

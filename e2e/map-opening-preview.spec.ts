@@ -141,8 +141,29 @@ test.describe("the document's opening prices", () => {
   test("show for another city from its own file, at its own camera, and hand over at the reveal", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await coldFirstVisit(page);
-    // Oxford opens close enough for the painted-pin probe to answer for its priced discs.
-    await page.goto("/map/oxford");
+    // The app is held back while the document's own layer is read.
+    const app = Promise.withResolvers<void>();
+    await page.route("**/_next/static/chunks/**", async (route) => {
+      if (route.request().resourceType() === "script") await app.promise;
+      await route.continue();
+    });
+    try {
+      // Oxford opens close enough for the painted-pin probe to answer for its priced discs.
+      await page.goto("/map/oxford", { waitUntil: "commit" });
+      const note = page.locator(".mapEarlyNote");
+      await expect(note).toBeVisible();
+      const covered = await note.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return [...document.querySelectorAll<HTMLElement>(".mapEarlyFigure, .mapOpeningPreviewDisc")]
+          .filter((price) => price.checkVisibility())
+          .map((price) => price.getBoundingClientRect())
+          .filter((price) => price.left < box.right && price.right > box.left && price.top < box.bottom && price.bottom > box.top)
+          .length;
+      });
+      expect(covered, "prices under the loading note").toBe(0);
+    } finally {
+      app.resolve();
+    }
     await expect(page.locator("html")).toHaveAttribute("data-map-preview", /on|done/);
     expectEngineDiscsWhereTheDocumentDrewThem(await readReveal(page));
     // A frame that differed from the document's would have ended the preview before the reveal.
