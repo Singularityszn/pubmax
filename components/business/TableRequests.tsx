@@ -10,7 +10,7 @@ import type { BusinessPub } from "@/lib/businessPubs";
 import { londonClockLabel, londonDayKey } from "@/lib/londonHour";
 import { discardBody } from "@/lib/responseBody";
 import { formatSummonTime } from "@/lib/summonMates";
-import { activeHold, keepsArea, tableHold, type AreaHold } from "@/lib/tableHolds";
+import { keepsArea, tableHold, type AreaHold } from "@/lib/tableHolds";
 import { tableRequestReply, type OperatorTableRequest, type TableRequestOutcome } from "@/lib/tableRequests";
 import type { VenueArea } from "@/lib/venueAreas";
 
@@ -86,8 +86,13 @@ type Listed = { pub: BusinessPub; inbox: TableInbox; answers: TableAnswers; area
 /** Groups whose time has come. Shown while there is one to answer for, or one that still keeps an area. */
 export function DidTheyCome({ pub, inbox, answers, areas }: Listed) {
   const oldest = londonDayKey(inbox.at - ASK_FOR_DAYS * DAY_MS);
+  const ongoing = (request: DueTableRequest) => {
+    if (request.outcome !== "came") return false;
+    const stay = tableHold(request.date, request.time, request.fixture !== null, request.reservationUntil);
+    return !!stay && stay.until > inbox.at;
+  };
   const asking = inbox.requests.filter((request) => request.due && request.date >= oldest
-    && (answers.answered.includes(request.id) || request.outcome === null || request.outcome === "waitlisted" || request.outcome === "accepted" || activeHold(request, inbox.at) !== null));
+    && (answers.answered.includes(request.id) || request.outcome === null || request.outcome === "waitlisted" || request.outcome === "accepted" || ongoing(request)));
   return asking.length > 0 ? (
     <section className="businessRequests" aria-labelledby="business-came">
       <h2 id="business-came">Did they come?</h2>
@@ -204,7 +209,7 @@ function RequestRow({ pub, request, answers, areas, now }: {
         {outcome === "accepted" && request.confirmed && <button type="button" className="businessLink" disabled={state === "saving"}
           onClick={() => void choose("cancelled")}>Cancel table</button>}
         {state === "failed" ? <p role="alert">That did not save. Check the request and available seats.</p> : null}
-        {changing || note ? null : <KeepArea request={request} areas={areas} now={now} onKeep={answers.keep} />}
+        {changing ? null : <KeepArea request={request} areas={areas} now={now} onKeep={answers.keep} />}
       </div>
     </li>
   );
@@ -223,10 +228,10 @@ function KeepArea({ request, areas, now, onKeep }: { request: DueTableRequest; a
   return (
     <>
       <label className="businessField">
-        Area
+        {request.outcome === "accepted" && !request.confirmed ? "Private area" : "Area"}
         <select aria-label={`Area: ${request.name}`} value={request.areaId ?? ""} disabled={state === "saving"} onChange={(event) => void choose(event.target.value || null)}>
-          <option value="" disabled={!request.privateOnly && request.outcome === "accepted" && Boolean(request.areaId)}>
-            {request.outcome === "came" ? "Free the seats" : "Choose an area"}
+          <option value="" disabled={request.confirmed === true}>
+            {request.areaId && !request.confirmed ? "Free the seats" : "Choose an area"}
           </option>
           {areas.filter(area => area.id === request.areaId || (area.state === "free" && ((request.privateOnly && area.seats === null) || (area.seats ?? 0) >= request.partySize)))
             .map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}

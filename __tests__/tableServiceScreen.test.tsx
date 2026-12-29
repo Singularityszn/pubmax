@@ -28,6 +28,32 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("can free an old private hold without changing the guest reply", async () => {
+  const row: DueTableRequest = { id: "one", date: "2026-12-29", time: "18:55", due: true, outcome: "accepted", confirmed: false, areaId: "room", fixture: null,
+    name: "Sam", partySize: 8, contactKind: "email", contactValue: "test@example.org", note: null, createdAt: "" };
+  const answer = vi.fn(async () => true);
+  const show = (row: DueTableRequest) => act(async () => root.render(<DidTheyCome pub={{ venueId: "pub", name: "The pub", area: "", state: "verified" }}
+    areas={[{ id: "room", name: "Room", seats: 8, state: "free", stateAt: new Date(at).toISOString(), revision: 0 }]} inbox={{ ...inbox, requests: [row] }} answers={{ holds: [], answer, keep: answer, confirm: answer, answered: [] }} />));
+  await show(row);
+  const select = host.querySelector<HTMLSelectElement>('[aria-label="Area: Sam"]');
+  expect(select).not.toBeNull();
+  expect(select!.options[0]?.disabled).toBe(false);
+  await act(async () => {
+    select!.value = "";
+    select!.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  expect(answer).toHaveBeenCalledWith(row, null);
+  const released = { ...row, areaId: null, revision: 2 };
+  await show(released);
+  const next = host.querySelector<HTMLSelectElement>('[aria-label="Area: Sam"]');
+  expect(next).not.toBeNull();
+  await act(async () => {
+    next!.value = "room";
+    next!.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  expect(answer).toHaveBeenLastCalledWith(released, "room");
+});
+
 it("can still decline a waiting party during their requested stay", async () => {
   const row: DueTableRequest = { id: "one", date: "2026-12-29", time: "18:55", due: true, outcome: "waitlisted", fixture: null,
     name: "Sam", partySize: 8, contactKind: "email", contactValue: "test@example.org", note: null, createdAt: "" };

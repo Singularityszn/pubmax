@@ -52,7 +52,7 @@ const STORE_TAG = "table-requests";
 const MAX_TABLE_REQUEST_ROWS = 50;
 /** One day's requests and the unanswered ones still to come, at most. Past it the day's read fails: it never counts part of the rows. */
 const DAY_REQUESTS_MAX = 500;
-/** The older requests a pub has not answered, at most. Past it the read fails: a short list would hide one. */
+/** The older requests still waiting or keeping seats, at most. Past it the read fails: a short list would hide one. */
 const MAX_WAITING_ROWS = 500;
 /** The account export's read of the requester's own rows, at most. */
 const MAX_OWNER_ROWS = 200;
@@ -157,7 +157,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
     if (byId.get(id) !== held || (held.reservationRevision ?? 0) !== revision) return null;
     const updated = {
       ...held, areaId: keepsArea(to) ? currentArea(held) : null, outcome: to, reservationRevision: revision + Number(to !== from),
-      reservationUntil: keepsArea(to) && currentArea(held) ? held.reservationUntil : undefined,
+      reservationUntil: keepsArea(to) ? held.reservationUntil : undefined,
       confirmed: to === "accepted" && held.confirmed === true && Boolean(currentArea(held)),
     };
     byId.set(id, updated);
@@ -176,7 +176,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
       const stay = stayFor(held);
       if (!stay || !fitsArea(byId, stayFor, areaId, held.partySize, stay.from, stay.until, id)) return null;
     }
-    const updated = { ...held, areaId, reservationUntil: areaId ? held.reservationUntil : undefined, reservationRevision: revision + 1, confirmed: Boolean(areaId && currentArea(held) && held.confirmed) };
+    const updated = { ...held, areaId, reservationRevision: revision + 1, confirmed: Boolean(areaId && currentArea(held) && held.confirmed) };
     byId.set(id, updated);
     return { ...updated };
   },
@@ -188,7 +188,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
       .filter((request) => venueIds.includes(request.venueId) && request.delivery === "emailed")
       .sort(byNewest)
       .filter((row, index) => index < MAX_TABLE_REQUEST_ROWS
-        || (row.date >= since && (row.outcome === null || row.outcome === "waitlisted" || (currentArea(row) && keepsArea(row.outcome)))))
+        || (row.date >= since && (row.outcome === null || row.outcome === "waitlisted" || keepsArea(row.outcome))))
       .map((request) => ({ ...request, areaId: currentArea(request) }));
     return { status: "ready", requests };
   },
@@ -447,19 +447,14 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
         const rows = data ?? [];
         if (rows.length === MAX_TABLE_REQUEST_ROWS) {
           const since = earliestHoldDay(Date.now());
-          // A request the pub has not answered and a table it keeps an area for stay on the list behind any
-          // number of newer requests. Before 0339 there is no area column to query and no hold to miss.
-          const [waiting, held] = await Promise.all([
-            emailed().or("outcome.is.null,outcome.eq.waitlisted").gte("requested_date", since).limit(MAX_WAITING_ROWS + 1),
-            "area_id" in rows[0]!
-              ? emailed().not("area_id", "is", null).in("outcome", ["accepted", "came"]).gte("requested_date", since).limit(MAX_TABLE_REQUEST_ROWS + 1)
-              : { data: [], error: null },
-          ]);
-          if (waiting.error ?? held.error) throw new Error((waiting.error ?? held.error)!.message);
-          if (!waiting.data || waiting.data.length > MAX_WAITING_ROWS) throw new Error("Incomplete waiting requests");
-          if (!held.data || held.data.length > MAX_TABLE_REQUEST_ROWS) throw new Error("Incomplete area holds");
+          // Releasing an area must not hide a group that still needs a reply.
+          // Include the same active outcomes whether or not they have seats.
+          const active = await emailed().or("outcome.is.null,outcome.in.(waitlisted,accepted,came)")
+            .gte("requested_date", since).limit(MAX_WAITING_ROWS + 1);
+          if (active.error) throw new Error(active.error.message);
+          if (!active.data || active.data.length > MAX_WAITING_ROWS) throw new Error("Incomplete table requests");
           const seen = new Set(rows.map(row => row.id));
-          rows.push(...[...waiting.data, ...held.data].filter(row => !seen.has(row.id)));
+          rows.push(...active.data.filter(row => !seen.has(row.id)));
         }
         const requests = rows.map(row => fromRow(row as Record<string, unknown>))
           .filter((request): request is TableRequest => request !== null && request.delivery === "emailed")
