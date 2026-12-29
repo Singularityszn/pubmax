@@ -70,11 +70,10 @@ export async function mergeTimetableSchedules(
     );
   if ((direct.timetable?.routes ?? []).length > 0) return inDirection(direct, "");
 
-  const options = (direct.disambiguation?.disambiguationOptions ?? []).filter(
-    (option): option is DisambiguationOption & { uri: string } => Boolean(option.uri),
-  );
-  const resolvedOptions = await Promise.all(options.map((option) => resolveOption(option.uri)));
-  const directions = resolvedOptions.map((resolved, index) => inDirection(resolved, options[index]!.uri));
+  // TfL lists each direction's address several times. Each is read once.
+  const uris = [...new Set((direct.disambiguation?.disambiguationOptions ?? []).flatMap((option) => option.uri || []))];
+  const resolvedOptions = await Promise.all(uris.map((uri) => resolveOption(uri)));
+  const directions = resolvedOptions.map((resolved, index) => inDirection(resolved, uris[index]!));
   // A direction with no answer leaves the earliest last train unknown. The line gets no time.
   return directions.some((schedules) => schedules.length === 0) ? [] : directions.flat();
 }

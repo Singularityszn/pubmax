@@ -54,12 +54,13 @@ describe("last-train server seams", () => {
     const schedules = await mergeTimetableSchedules(
       {
         disambiguation: {
-          disambiguationOptions: [{ uri: "/north" }, {}, { uri: "/south" }],
+          disambiguationOptions: [{ uri: "/north" }, {}, { uri: "/south" }, { uri: "/north" }],
         },
       },
       resolve,
     );
 
+    // TfL repeats an address in its list. Each is read once.
     expect(resolve).toHaveBeenCalledTimes(2);
     // TfL names the direction. An answer with no name is a direction of its own.
     expect(schedules.map(({ name, direction }) => [name, direction])).toEqual([["/north", "inbound"], ["/south", "/south"]]);

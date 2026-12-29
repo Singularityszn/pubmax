@@ -556,6 +556,8 @@ describe("GET /api/last-train", () => {
     expect(body.trains.map(({ lineId, clock, laterClock }: { lineId: string; clock: string; laterClock?: string }) =>
       ({ lineId, clock, ...(laterClock ? { laterClock } : {}) }))).toEqual(trains);
     expect(body.decision.leaveByIso).toBe(leaveByIso);
+    // TfL lists the eastbound address twice. It is read once.
+    expect(vi.mocked(global.fetch).mock.calls.filter(([input]) => String(input).includes("direction=outbound"))).toHaveLength(1);
   });
 
   it("resolves a post-midnight last train against the prior service day", async () => {
