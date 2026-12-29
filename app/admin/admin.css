@@ -232,6 +232,13 @@
   gap: 0.5rem;
 }
 
+.admin-actions > label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 /* The bill check queue: the lines a bill showed beside the bill itself. */
 .admin-bill-queue {
   grid-template-columns: minmax(0, 1fr);

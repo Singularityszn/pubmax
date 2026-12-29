@@ -911,6 +911,10 @@
   box-sizing: border-box;
 }
 
+.authUser:not(.authUserNav) > :is(.authName, .authSignOut) {
+  margin-inline-start: 0.55rem;
+}
+
 .authAvatar {
   width: 28px;
   height: 28px;
