@@ -7,14 +7,17 @@ import { useEffect, useRef, useState } from "react";
 import VenueImage from "@/components/media/VenueImage";
 import NightShareSheet from "@/components/plan/NightShareSheet";
 import { NightSheet } from "@/components/plan/nightScreen";
-import { useRepeatNightPlan } from "@/components/plan/useRepeatNightPlan";
+import { useRepeatNightPlan, type RepeatNightDraft } from "@/components/plan/useRepeatNightPlan";
 import { Button } from "@/components/ui/button";
+import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import type { WeeklyOpeningHours } from "@/lib/busyness";
 import { GUEST_HOST_NAME, guestPlanHorizon } from "@/lib/guestPlan";
 import { markGuestPlanShared } from "@/lib/guestPlanDevice";
 import { listedShutAt, meetHereStartIso } from "@/lib/meetHereTonight";
 import { hostOnDateBounds, hostOnDateStartIso } from "@/lib/openCrawl";
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
+import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
+import { refreshRepeatInvite } from "@/lib/planInviteTokenClient";
 import { planNewYearHoursNote } from "@/lib/planPresentation";
 import { nightWhen, repeatNightInviteText, repeatNightPlanBody } from "@/lib/repeatNight";
 
@@ -157,6 +160,18 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
     }
   }
 
+  async function verifyLink() {
+    const signal = readProviderAccountSignal();
+    const current = draft.planId && await refreshRepeatInvite(draft.planId, {
+      venueIds: [pub.venueId], startTime: draft.startTime,
+    }).catch(() => null);
+    if (!active.current || signal.aborted) return false;
+    if (current && planInviteShareUrl(current.token, window.location.href) === link) return true;
+    setLink("");
+    setProblem("Couldn’t confirm this invite. Check the plan before sharing.");
+    return false;
+  }
+
   async function copyMessage() {
     try {
       await navigator.clipboard.writeText(text);
@@ -198,11 +213,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   }
 
   if (paused) return null;
-  const previous = previousPlan && !draft.planId && !draft.request && !busy ? (
-    <Link<string> className={minimised ? "pubPage__more" : "nightAction"} href={`/plan/${previousPlan.id}` as Route} prefetch={false}>
-      See your earlier plan · {nightWhen(previousPlan.startTime)}
-    </Link>
-  ) : null;
+  const previous = earlierMeeting(previousPlan, draft, busy, minimised);
   if (minimised) return <>
     <MeetHereProgress pending={busy} problem={problem} planId={draft.planId} />
     {previous}
@@ -221,7 +232,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   if (link) return (
     <NightShareSheet
       title={TITLE} heading={pub.name} when={nightWhen(draft.startTime)} line={line} text={text}
-      link={link} problem={problem} busy={busy} surface="meet_here"
+      link={link} problem={problem} busy={busy} surface="meet_here" verifyLink={verifyLink}
       onCancel={!guest && !draft.shared && !kept ? callOff : undefined}
       onRetry={make}
       onShared={(said) => {
@@ -234,14 +245,9 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   );
 
   return (
-    <NightSheet title={TITLE} onClose={close} actions={<>
-      <Button size="large" shape="pill" disabled={busy || !valid} onClick={() => void make()}>
-        {busy ? "Making your link…" : draft.planId ? "Show invite link" : "Make invite link"}
-      </Button>
-      {busy ? null : draft.planId
-        ? <Link<string> className="nightAction" href={`/plan/${draft.planId}` as Route} prefetch={false}>See your plan</Link>
-        : <Link<string> className="nightAction" href={planHref} prefetch={false}>Plan a night instead</Link>}
-    </>}>
+    <NightSheet title={TITLE} onClose={close} actions={
+      <MeetingActions busy={busy} valid={valid} planId={draft.planId} planHref={planHref} make={make} />
+    }>
       {previous}
       <MeetHerePub pub={pub} />
       <MeetingTimeFields input={input} edit={edit} min={bounds.min} max={max} offerPhoto={offerPhoto}
@@ -261,6 +267,29 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
         </>}
       </>}
     </NightSheet>
+  );
+}
+
+function earlierMeeting(previousPlan: SavedMeeting | null | undefined, draft: RepeatNightDraft, busy: boolean, minimised: boolean) {
+  return previousPlan && !draft.planId && !draft.request && !busy ? (
+    <Link<string> className={minimised ? "pubPage__more" : "nightAction"} href={`/plan/${previousPlan.id}` as Route} prefetch={false}>
+      See your earlier plan · {nightWhen(previousPlan.startTime)}
+    </Link>
+  ) : null;
+}
+
+function MeetingActions({ busy, valid, planId, planHref, make }: {
+  busy: boolean; valid: boolean; planId: string | null; planHref: Route; make: () => void;
+}) {
+  return (
+    <>
+      <Button size="large" shape="pill" disabled={busy || !valid} onClick={() => void make()}>
+        {busy ? "Making your link…" : planId ? "Show invite link" : "Make invite link"}
+      </Button>
+      {busy ? null : planId
+        ? <Link<string> className="nightAction" href={`/plan/${planId}` as Route} prefetch={false}>See your plan</Link>
+        : <Link<string> className="nightAction" href={planHref} prefetch={false}>Plan a night instead</Link>}
+    </>
   );
 }
 

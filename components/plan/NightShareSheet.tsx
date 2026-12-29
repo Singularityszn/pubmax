@@ -2,7 +2,7 @@
 
 import { ICON_SIZE } from "@/lib/iconScale";
 import { LockKeyhole, MessageCircle } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { NightNote, NightSheet } from "@/components/plan/nightScreen";
 import { Button } from "@/components/ui/button";
@@ -13,13 +13,14 @@ import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { recordShare } from "@/lib/shareSheet";
 
 /** The private invite: the night, one line, and two ways to send the link. */
-export default function NightShareSheet({ title, heading, when, line, text, link, problem, busy, surface = "plan", onCancel, onRetry, onShared, onClose }: {
+export default function NightShareSheet({ title, heading, when, line, text, link, problem, busy, surface = "plan", verifyLink, onCancel, onRetry, onShared, onClose }: {
   title: string; heading: string; when: string; line: string; text: string;
   /** Empty while the link is being made. */
   link: string;
   problem: string; busy: boolean;
   /** Where the share started, for `content_shared`. */
   surface?: ContentShareSurface;
+  verifyLink?: () => Promise<boolean>;
   onCancel?: () => void;
   onRetry: () => void;
   /** What to tell the host. We see WhatsApp open or a link copied, never a message sent. */
@@ -27,36 +28,63 @@ export default function NightShareSheet({ title, heading, when, line, text, link
   onClose: () => void;
 }) {
   const [failed, setFailed] = useState("");
-  const [copying, setCopying] = useState(false);
-  const disabled = busy || copying || !link;
+  const [sharing, setSharing] = useState(false);
+  const present = useRef(true);
+  useEffect(() => {
+    present.current = true;
+    return () => { present.current = false; };
+  }, []);
+  const disabled = busy || sharing || !link;
   const trouble = failed || problem;
 
-  function whatsapp() {
-    if (!openExternalTab(whatsappShareHref(text, link))) return setFailed("WhatsApp didn’t open. Copy the link instead.");
-    recordShare(surface, "whatsapp");
-    trackEvent("plan_invite_sent", { channel: "whatsapp" });
-    onShared("Pick who gets it in WhatsApp.");
+  async function copy() {
+    const message = `${text} ${link}`;
+    if (!verifyLink) return navigator.clipboard.writeText(message);
+    // Safari needs the clipboard request inside the tap. Supply the text only after the Plan read.
+    if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+      const checked = verifyLink().then(ok => {
+        if (!ok || !present.current) throw new Error("Invite unavailable");
+        return new Blob([message], { type: "text/plain" });
+      });
+      await Promise.all([checked, navigator.clipboard.write([new ClipboardItem({ "text/plain": checked })])]);
+      return;
+    }
+    if (await verifyLink() && present.current) return navigator.clipboard.writeText(message);
+    throw new Error("Invite unavailable");
   }
 
-  async function copy() {
-    setCopying(true);
+  async function share(channel: "whatsapp" | "copy") {
+    if (disabled) return;
+    setSharing(true);
+    setFailed("");
     try {
-      await navigator.clipboard.writeText(`${text} ${link}`);
+      if (channel === "whatsapp") {
+        if (verifyLink && (!await verifyLink() || !present.current)) return;
+        if (!openExternalTab(whatsappShareHref(text, link), verifyLink ? "_self" : "_blank")) {
+          return setFailed("WhatsApp didn’t open. Copy the link instead.");
+        }
+        recordShare(surface, "whatsapp");
+        trackEvent("plan_invite_sent", { channel: "whatsapp" });
+        onShared("Pick who gets it in WhatsApp.");
+      } else {
+        await copy();
+        if (!present.current) return;
+        recordShare(surface, "copy");
+        trackEvent("plan_invite_link_copied");
+        onShared("Invite link copied.");
+      }
     } catch {
-      return setFailed("Couldn’t copy the link. Try again.");
+      setFailed(channel === "copy" ? "Couldn’t copy the link. Try again." : "WhatsApp didn’t open. Copy the link instead.");
     } finally {
-      setCopying(false);
+      setSharing(false);
     }
-    recordShare(surface, "copy");
-    trackEvent("plan_invite_link_copied");
-    onShared("Invite link copied.");
   }
 
   return (
     <NightSheet title={title} onClose={onClose}
       actions={problem && !link ? <Button size="large" shape="pill" disabled={busy} onClick={onRetry}>Try again</Button> : <>
-        <Button size="large" shape="pill" disabled={disabled} onClick={whatsapp}><MessageCircle size={ICON_SIZE.inline} aria-hidden="true" />Share on WhatsApp</Button>
-        <button type="button" className="nightAction" disabled={disabled} onClick={() => void copy()}>Copy invite link</button>
+        <Button size="large" shape="pill" disabled={disabled} onClick={() => void share("whatsapp")}><MessageCircle size={ICON_SIZE.inline} aria-hidden="true" />Share on WhatsApp</Button>
+        <button type="button" className="nightAction" disabled={disabled} onClick={() => void share("copy")}>Copy invite link</button>
         {onCancel && <button type="button" className="nightAction" disabled={disabled} onClick={onCancel}>Cancel this plan</button>}
       </>}>
       <div className="nightSheet__card">
