@@ -30,17 +30,20 @@ describe("POST /api/plans/generate", () => {
     }), PLAN_GENERATION_TEST_NOW);
   }
 
-  const laterMeals = ["a serving", "two servings"].flatMap((noun) =>
-    ["to share", "weighing 200g"].map((modifier) => `${noun} ${modifier} later`));
+  const laterMeals = [
+    "a serving to share later", "a serving weighing 200g later",
+    "two servings to share later", "two servings weighing 200g later",
+  ];
   const amenities = ["beer", "soft drinks", "locally brewed craft beverages", "beer & pizza"].flatMap((item) =>
     ["", "each regularly ", "with 2 bars ", "with a terrace and a garden "].map((prefix) => `${prefix}serving ${item}`));
 
-  it.each([...laterMeals, ...amenities])("keeps the route budget separate from %s", async (preference) => {
-    const later = laterMeals.includes(preference);
-    const location = later ? "3 pubs in Clapham" : "3 pubs in Soho";
+  it.each([
+    ...laterMeals.map((preference) => ({ preference, location: "3 pubs in Clapham", join: ", " })),
+    ...amenities.map((preference) => ({ preference, location: "3 pubs in Soho", join: " " })),
+  ])("keeps the route budget separate from $preference", async ({ preference, location, join }) => {
     const budget = "under£20 per person";
     const requests = [
-      { query: `${location}${later ? "," : ""} ${preference}, ${budget}` },
+      { query: `${location}${join}${preference}, ${budget}` },
       { query: `${location}, ${budget}, ${preference}` },
       ...[`${preference}, ${budget}`, `${budget}, ${preference}`]
         .filter((field) => field.length <= 40)

@@ -39,7 +39,7 @@ export const QUALIFIED_PRICE_REQUESTS = UNSUPPORTED_DISCOVERY_PRICES.map(([subje
   ],
 }));
 
-/** Use the subject itself. A substring lookup for wine also matched a glass of wine. */
+/** Sample a different sentence shape for each subject, including plain wine and Coke. */
 export const QUALIFIED_PRICE_REQUEST_SAMPLE = QUALIFIED_PRICE_REQUESTS.map(({ queries, code, wording }, index) =>
   ({ query: queries[index * 2]!, code, wording }));
 
