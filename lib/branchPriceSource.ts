@@ -21,7 +21,7 @@ const menuSizes = new Map<string, readonly string[]>([
     "S", "L", "Small", "Medium", "Large", "Glass", "Bottle", "Small glass", "Medium glass", "Large glass",
     "200ml bottle", "750ml bottle", "Quarter bottle", "Half bottle", "Magnum", "Jereboam", "75cl Bottle",
     "20cl", "37.5cl", "50cl", "75cl", "75ml", "100ml", "1 litre",
-    "3 x 100ml, one category per person", "Single serve bottle", "Single serve", "187ml", "200ml",
+    "3 x 100ml, one category per person", "Single serve bottle", "Single serve", "187ml",
     "375ml carafe", "375ml bottle", "37.5cl bottle", "50cl bottle", "75cl bottle", "1.5L bottle",
   ]],
   ["alcohol-free", ["Pint (assumed)", "Each", "S", "D", "Gin & tonic", "Mocktail", "Goblet", "4 pint pitcher"]],

@@ -69,7 +69,6 @@ describe("UK price storage", () => {
       ["alcohol-free", "Heineken 0.0", "4 pint pitcher", 18],
       ["wine", "Prosecco", "Single serve", 7.2],
       ["wine", "Rose Wine", "187ml", 5.5],
-      ["wine", "IL CORTIGIANO PROSECCO", "200ml", 10.5],
       ["wine", "Coliman", "375ml carafe", 24.6],
       ["wine", "Pinot Gris", "375ml bottle", 39],
       ["wine", "Sauternes", "37.5cl bottle", 52],
@@ -89,6 +88,27 @@ describe("UK price storage", () => {
 
     expect(valid).toMatchObject([...menu, listed]);
     expect(authoritativeBundleRows(valid)).toMatchObject([listed]);
+  });
+
+  it("accepts the Assheton Arms 200ml wines only with their printed names and venue", () => {
+    const wine = {
+      ...listed, category: "wine", drinkLabel: "IL CORTIGIANO PROSECCO", priceGbp: 10.5, menuOnly: true,
+      venueId: "venue-uk-w325726412", publisher: "jamesplaces.com", servingSize: "200ml",
+      sourceUrl: "https://www.jamesplaces.com/assheton-arms/wp-content/uploads/sites/11/2026/12/07364-Assheton-Arms-Drinks-Menu-Update-July26-WEB.pdf",
+    };
+    const menu = [
+      wine,
+      { ...wine, drinkLabel: "LUNETTA PROSECCO ROSÉ EXTRA DRY, ITALY", priceGbp: 11 },
+      { ...wine, drinkLabel: "LAURENT-PERRIER LA CUVÉE CHAMPAGNE, FRANCE", priceGbp: 14.5 },
+    ];
+    const parsed = parseUkPriceBundleRows(packUkPriceBundleRows([
+      ...menu, { ...wine, drinkLabel: "House red" }, { ...wine, venueId: listed.venueId },
+      { ...wine, sourceUrl: listed.sourceUrl, publisher: listed.publisher },
+      { ...wine, publisher: "other.test" }, { ...wine, menuOnly: undefined },
+    ]));
+
+    expect(parsed).toMatchObject(menu);
+    expect(authoritativeBundleRows(parsed)).toEqual([]);
   });
 
   it("keeps the standalone Pub Exchange importer in sync with the app", () => {
