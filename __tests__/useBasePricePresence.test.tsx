@@ -134,7 +134,7 @@ it("never restores an older absence after a report appeared and the local signal
   expect(host.textContent).toBe("present");
 });
 
-it("keeps an overlapping map read in flight and asks only for new or changed pubs beside it", async () => {
+it("keeps an overlapping map read in flight and checks only new or changed pubs next", async () => {
   const ids = Array.from({ length: 200 }, (_, n) => "venue-uk-n" + n);
   const first = Promise.withResolvers<Response>();
   const fetcher = vi.fn()
@@ -145,14 +145,14 @@ it("keeps an overlapping map read in flight and asks only for new or changed pub
   const next = [...ids.slice(1), "venue-uk-n200"];
   const evidence = new Map([[ids[1]!, "new report"]]);
   await act(async () => root.render(createElement(View, { ids: next, evidence })));
-  expect(fetcher).toHaveBeenCalledTimes(2);
+  expect(fetcher).toHaveBeenCalledTimes(1);
   expect(fetcher.mock.calls[0]?.[1].signal.aborted).toBe(false);
-  const second = new URL(fetcher.mock.calls[1]?.[0], "https://example.test");
-  expect(second.searchParams.getAll("venueId")).toEqual([ids[1], "venue-uk-n200"]);
   await act(async () => {
     first.resolve(Response.json({ presence: Object.fromEntries(ids.map(id => [id, "absent"])) }));
   });
   expect(fetcher).toHaveBeenCalledTimes(2);
+  const second = new URL(fetcher.mock.calls[1]?.[0], "https://example.test");
+  expect(second.searchParams.getAll("venueId")).toEqual([ids[1], "venue-uk-n200"]);
   expect(host.textContent?.split(",")).toEqual(["present", ...Array(199).fill("absent")]);
 });
 
@@ -175,18 +175,23 @@ it("puts the same answers on the pins whatever order the reads answer in", async
     let choices: number[] = [];
     let orders = 0;
     for (;;) {
-      const waiting: { asked: string[]; answer: PromiseWithResolvers<Response> }[] = [];
+      const waiting: { asked: string[]; answer: PromiseWithResolvers<Response>; afterLimit: boolean }[] = [];
       let limited = false;
       let recheckDue = false;
+      let answered = false;
+      let sentDuringRecheck = 0;
       vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
+        if (recheckDue) sentDuringRecheck += 1;
         const answer = Promise.withResolvers<Response>();
-        waiting.push({ asked: new URL(String(input), "http://localhost").searchParams.getAll("venueId"), answer });
+        waiting.push({ asked: new URL(String(input), "http://localhost").searchParams.getAll("venueId"), answer, afterLimit: limited });
         return answer.promise;
       });
       await act(async () => root.render(createElement(View, { ids, evidence: new Map() })));
       const widths: number[] = [];
       while (waiting.length || recheckDue) {
-        expect(waiting.length).toBeLessThanOrEqual(2);
+        // One read until the view has an answer, two after it, and one at a time after a rate limit.
+        expect(waiting.length, `order ${choices.join("")}`).toBeLessThanOrEqual(answered ? 2 : 1);
+        expect(waiting.filter((read) => read.afterLimit).length, `order ${choices.join("")}`).toBeLessThanOrEqual(1);
         widths.push(waiting.length + Number(recheckDue));
         const pick = choices[widths.length - 1] ?? 0;
         if (pick === waiting.length) {
@@ -201,10 +206,15 @@ it("puts the same answers on the pins whatever order the reads answer in", async
             limited = recheckDue = true;
             answer.resolve(new Response(null, { status: 429, headers: { "Retry-After": "1" } }));
           } else if (asked.length > 100 && asked.some((id) => read(id) === 3)) answer.resolve(new Response(null, { status: 400 }));
-          else answer.resolve(Response.json({ presence: Object.fromEntries(asked.map((id) => [id, truth(id)])) }));
+          else {
+            answered = true;
+            answer.resolve(Response.json({ presence: Object.fromEntries(asked.map((id) => [id, truth(id)])) }));
+          }
         });
       }
       expect(shown(), `order ${choices.join("")}`).toEqual(["answered", "unknown", "answered", "answered"]);
+      // No read leaves while the recheck waits.
+      expect(sentDuringRecheck, `order ${choices.join("")}`).toBe(0);
       orders += 1;
       // The next order: change the last choice that still has an untried answer.
       let step = widths.length - 1;
@@ -221,27 +231,67 @@ it("puts the same answers on the pins whatever order the reads answer in", async
   } finally { vi.useRealTimers(); }
 });
 
-it("sends nothing more for a view once the rate limit refused its recheck", async () => {
+it.each(["refused", "answered"] as const)("holds every read behind one recheck after a rate limit, recheck %s", async (recheck) => {
   vi.useFakeTimers();
   try {
-    const fetcher = vi.fn<typeof fetch>(async () => new Response(null, { status: 429, headers: { "Retry-After": "60" } }));
-    vi.stubGlobal("fetch", fetcher);
-    const ids = Array.from({ length: 500 }, (_, n) => `venue-uk-n${n}`);
+    const sent: { asked: string[]; answer: PromiseWithResolvers<Response> }[] = [];
+    vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
+      const answer = Promise.withResolvers<Response>();
+      sent.push({ asked: new URL(String(input), "http://localhost").searchParams.getAll("venueId"), answer });
+      return answer.promise;
+    });
+    const ids = Array.from({ length: 700 }, (_, n) => `venue-uk-n${n}`);
+    const answer = (at: number) => act(async () => {
+      sent[at]!.answer.resolve(Response.json({ presence: Object.fromEntries(sent[at]!.asked.map((id) => [id, "absent"])) }));
+    });
+    const refuse = (at: number) => act(async () => {
+      sent[at]!.answer.resolve(new Response(null, { status: 429, headers: { "Retry-After": "60" } }));
+    });
+    const firsts = () => sent.map(({ asked }) => asked[0]);
     await act(async () => root.render(createElement(View, { ids, evidence: new Map() })));
-    expect(fetcher).toHaveBeenCalledTimes(2);
-    await act(async () => { await vi.advanceTimersByTimeAsync(180_000); });
-    const asked = fetcher.mock.calls.flatMap(([input]) => new URL(String(input), "http://localhost").searchParams.getAll("venueId"));
-    expect(fetcher).toHaveBeenCalledTimes(4);
-    expect(asked).not.toContain(ids[400]);
-    expect(host.textContent).toBe(Array(500).fill("unknown").join(","));
+    await answer(0);
+    expect(firsts()).toEqual([ids[0], ids[200], ids[400]]);
+    // Both reads in flight meet the limit, five seconds apart.
+    await refuse(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
+    await refuse(2);
+    await act(async () => { await vi.advanceTimersByTimeAsync(54_999); });
+    expect(sent).toHaveLength(3);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+    expect(firsts().slice(3)).toEqual([ids[200]]);
+    if (recheck === "refused") {
+      await refuse(3);
+      await act(async () => { await vi.advanceTimersByTimeAsync(180_000); });
+      expect(sent).toHaveLength(4);
+      expect(host.textContent).toBe([...Array(200).fill("absent"), ...Array(500).fill("unknown")].join(","));
+      return;
+    }
+    // The limit lifted. The other refused read and the last read follow one at a time.
+    await answer(3);
+    expect(firsts().slice(4)).toEqual([ids[400]]);
+    await answer(4);
+    expect(firsts().slice(5)).toEqual([ids[600]]);
+    await answer(5);
+    expect(host.textContent).toBe(Array(700).fill("absent").join(","));
   } finally { vi.useRealTimers(); }
 });
 
-it("stops every read in flight when the map goes away", async () => {
-  const fetcher = vi.fn<typeof fetch>(() => new Promise<Response>(() => undefined));
-  vi.stubGlobal("fetch", fetcher);
-  const ids = Array.from({ length: 300 }, (_, n) => `venue-uk-n${n}`);
-  await act(async () => root.render(createElement(View, { ids, evidence: new Map() })));
+it("sends one read for a view until its first answer, and stops every read when the map goes away", async () => {
+  const sent: { asked: string[]; signal: AbortSignal; answer: PromiseWithResolvers<Response> }[] = [];
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+    const answer = Promise.withResolvers<Response>();
+    sent.push({ asked: new URL(String(input), "http://localhost").searchParams.getAll("venueId"), signal: init!.signal!, answer });
+    return answer.promise;
+  });
+  const view = (prefix: string) => Array.from({ length: 500 }, (_, n) => `venue-uk-${prefix}${n}`);
+  // A view the reader leaves before its first answer has sent one read.
+  await act(async () => root.render(createElement(View, { ids: view("a"), evidence: new Map() })));
+  await act(async () => root.render(createElement(View, { ids: view("b"), evidence: new Map() })));
+  expect(sent.map(({ asked, signal }) => [asked[0], signal.aborted])).toEqual([["venue-uk-a0", true], ["venue-uk-b0", false]]);
+  await act(async () => {
+    sent[1]!.answer.resolve(Response.json({ presence: Object.fromEntries(sent[1]!.asked.map((id) => [id, "absent"])) }));
+  });
+  expect(sent.slice(2).map(({ asked }) => asked[0])).toEqual(["venue-uk-b200", "venue-uk-b400"]);
   await act(async () => root.render(null));
-  expect(fetcher.mock.calls.map(([, init]) => init?.signal?.aborted)).toEqual([true, true]);
+  expect(sent.map(({ signal }) => signal.aborted)).toEqual([true, false, true, true]);
 });

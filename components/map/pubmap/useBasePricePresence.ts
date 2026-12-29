@@ -60,7 +60,7 @@ type Batch = {
 };
 type Job = { entries: [string, Read][]; batch?: Batch };
 
-/** Reads one view keeps in flight, the same bound as the provisional read beside it. */
+/** Reads one view keeps in flight once it has an answer, the same bound as the provisional read beside it. */
 const MAX_IN_FLIGHT = 2;
 
 function startBatch(entries: [string, Read][]): Batch {
@@ -112,57 +112,71 @@ export function useBasePricePresence(ids: readonly string[], evidence: ReadonlyM
       active.current = [...overlap.keys()];
       const queue: Job[] = [...overlap].map(([batch, entries]) => ({ entries, batch }));
       for (const entries of groupsOf(missing, mapReadChunkSize("base-price-presence"))) queue.push({ entries });
-      // False once a rate limit ends this view's reads. Pending while a recheck waits.
-      let open = Promise.resolve(true);
-      const worker = async () => {
-        while (await open && !signal.aborted) {
+      // One read at a time until this view has an answer, so a view the reader leaves at once costs one read.
+      // After a rate limit it stays one at a time, as it was before reads went out in pairs.
+      let width = 1;
+      let inFlight = 0;
+      let limited = false;
+      let rechecking = false;
+      let stopped = false;
+      const handle = async ({ entries, batch: reused }: Job) => {
+        const batch = reused ?? startBatch(entries);
+        if (!reused) active.current.push(batch);
+        let result = await batch.result;
+        if (signal.aborted) return;
+        active.current = active.current.filter((other) => other !== batch);
+        if (result?.limited) {
+          limited = true;
+          width = 1;
+          // A read refused while a recheck waits goes back in the queue. It sends nothing of its own.
+          if (rechecking) return void queue.unshift({ entries });
+          // Recheck once, only if this view is still current. A second refusal ends this view's reads.
+          rechecking = true;
+          const again = result.delay && await waitUnlessAborted(result.delay, signal)
+            ? await readBatch(entries.map(([id]) => id), signal)
+            : result;
+          if (signal.aborted) return;
+          rechecking = false;
+          if (again?.limited) return void (stopped = true);
+          result = again;
+        }
+        if (!result) return;
+        if (result.refused !== undefined) {
+          // An older server refuses a multi-group read. Ask again in its pieces.
+          if (singleGroupRetry("base-price-presence", result.refused, batch.entries.size)) queue.unshift({ entries });
+          return;
+        }
+        if (!limited) width = MAX_IN_FLIGHT;
+        const values = new Map<string, PublicPricePresence>();
+        for (const [id, entry] of entries) {
+          const value = result.values.get(id);
+          if (value) values.set(id, value);
+          if (value && value !== "unknown" && reads.get(id) === entry) {
+            entry.value = value;
+            entry.expiresAt = Date.now() + REUSE_MS;
+          }
+        }
+        setRead((current) => ({ key, values: new Map([...(current?.key === key ? current.values : []), ...values]) }));
+      };
+      // The check and the send share one synchronous step, so no read leaves after a refusal closed the way.
+      const pump = () => {
+        while (!signal.aborted && !stopped && inFlight < width) {
           const job = queue.shift();
           if (!job) return;
-          const { entries } = job;
           // A refusal from an older server can shrink the size mid-read.
           const size = mapReadChunkSize("base-price-presence");
-          if (!job.batch && entries.length > size) {
-            queue.unshift(...groupsOf(entries, size).map((piece) => ({ entries: piece })));
+          if (!job.batch && job.entries.length > size) {
+            queue.unshift(...groupsOf(job.entries, size).map((entries) => ({ entries })));
             continue;
           }
-          const batch = job.batch ?? startBatch(entries);
-          if (!job.batch) active.current.push(batch);
-          let result = await batch.result;
-          if (signal.aborted) return;
-          active.current = active.current.filter((other) => other !== batch);
-          if (result?.limited) {
-            // Stop the queue, then recheck once only if this view is still current.
-            const { delay } = result;
-            const recheck = (async () => {
-              if (!delay || !await waitUnlessAborted(delay, signal)) return "stop";
-              const again = await readBatch(entries.map(([id]) => id), signal);
-              return again?.limited ? "stop" : again;
-            })();
-            open = Promise.all([open, recheck]).then(([before, again]) => before && again !== "stop");
-            const again = await recheck;
-            if (again === "stop") return;
-            result = again;
-          }
-          if (signal.aborted) return;
-          if (!result) continue;
-          if (result.refused !== undefined) {
-            // An older server refuses a multi-group read. Ask again in its pieces.
-            if (singleGroupRetry("base-price-presence", result.refused, batch.entries.size)) queue.unshift({ entries });
-            continue;
-          }
-          const values = new Map<string, PublicPricePresence>();
-          for (const [id, entry] of entries) {
-            const value = result.values.get(id);
-            if (value) values.set(id, value);
-            if (value && value !== "unknown" && reads.get(id) === entry) {
-              entry.value = value;
-              entry.expiresAt = Date.now() + REUSE_MS;
-            }
-          }
-          setRead((current) => ({ key, values: new Map([...(current?.key === key ? current.values : []), ...values]) }));
+          inFlight += 1;
+          void handle(job).then(() => {
+            inFlight -= 1;
+            pump();
+          });
         }
       };
-      await Promise.all(Array.from({ length: MAX_IN_FLIGHT }, worker));
+      pump();
     })();
     return () => controller.abort();
   }, [key]);
