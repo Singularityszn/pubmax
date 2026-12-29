@@ -45,6 +45,8 @@ export type IrishPintRatings = {
 export function irishPintName(label: string) {
   const name = label.trim().replace(/^(?:pt\.?|pint(?: of)?)\s+/i, "")
     .replace(/\s*\((?:pint|pt\.?)\)$/i, "").trim();
+  // Map the exact Irish draught label to its search brand. Keep the printed label for the receipt.
+  if (/^coors\s+light$/i.test(name)) return "Coors";
   // Irish menus list this lager with or without "Lager". Keep its cider,
   // lighter and alcohol-free products distinct.
   if (/^rockshore(?: lager)?$/i.test(name)) return "Rockshore Lager";

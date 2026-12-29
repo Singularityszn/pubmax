@@ -34,7 +34,7 @@ function explicitlyUnmeasured(row: Record<string, unknown>, size: string, origin
   // Older imports used "unknown" for unresolved columns too. A source or a stated absence can resolve them.
   return row.originalServing === null || (typeof row.originalServing === "string" && absentSize(original)) ||
     (size.length > 0 && size.toLowerCase() !== "unknown" && absentSize(size)) ||
-    (isPintServingField(row.package) && !isPrintedPintSize(size));
+    (isPintServingField(row.package) && !isPrintedPintSize(row.package) && !isPrintedPintSize(size));
 }
 
 /** Resolve the visible unit independently from the unit a rating was recorded against. */
@@ -53,11 +53,16 @@ function irishServing(row: Record<string, unknown>) {
     return ratedServing(container, previous);
   }
   if (!absentSize(original) && !isPrintedPintSize(original)) {
-    if (/\d/.test(size) && !/\d/.test(original) && previousServingMatches(original, size)) return { servingSize: previous };
+    // A bare printed volume can confirm a more specific stored vessel.
+    if (/\d/.test(size) && previousServingMatches(original, size) && !previousServingMatches(size, original)) {
+      return { servingSize: previous };
+    }
     return ratedServing(original, previous);
   }
   if (!isPrintedPintSize(size) && !absentSize(size)) return { servingSize: previous };
-  const stated = isPrintedPintSize(original) ? original : !missing && !flagged && isPrintedPintSize(size) ? size : "";
+  const pack = typeof row.package === "string" ? row.package.trim() : "";
+  const stated = isPrintedPintSize(original) ? original : isPrintedPintSize(pack) ? pack :
+    !missing && !flagged && isPrintedPintSize(size) ? size : "";
   if (container && container !== "mixed") {
     // An exact package description wins over a generic pint column.
     const generic = /^(?:bottles?|bottled|btls?|cans?|canned|tins?|bottle or can)$/i.test(container);
@@ -141,7 +146,7 @@ export function iePriceRow(value: unknown): UkPriceBundleRow | null {
 
 // An unmarked legacy item can be a stated pint. A recorded absence overrides that convention.
 function statesPint(source: Record<string, unknown>) {
-  if (typeof source.originalServing === "string" && isPrintedPintSize(source.originalServing.trim())) return true;
+  if ([source.originalServing, source.package].some((value) => typeof value === "string" && isPrintedPintSize(value.trim()))) return true;
   return source.originalServing === undefined &&
     (source.sizeBasis === undefined || source.sizeBasis === "printed") &&
     (source.assumedPint === undefined || source.assumedPint === false);

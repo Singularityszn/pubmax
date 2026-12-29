@@ -148,6 +148,59 @@ it("shows one full Guinness reading at Guy’s Bar while preserving physical ser
   }
 });
 
+const galwayPint = {
+  venueId: "venue-ie-n9953660243", host: "anpucan.ie", sourceUrl: "https://anpucan.ie/wp-content/uploads/2026/09/Drinks-menu-0926.pdf",
+  category: "beer", sourceSection: "DRAUGHT", observedAt: "2026-12-29", drinkLabel: "Guinness", priceEur: 1.95,
+};
+
+it("finds the An Púcán Coors Light draught price without substituting its cheaper bottle", () => {
+  const brand = { id: "coors", label: "Coors" };
+  const source = { ...galwayPint, drinkLabel: "Coors Light" };
+  const rows = irishPricesByVenue([
+    { ...source, priceEur: 7.8, servingSize: "Pint", assumedPint: true, originalServing: null, sizeBasis: "user-default-pint" },
+    { ...source, priceEur: 6.5, servingSize: "Bottle", sourceSection: "BOTTLES" },
+    { ...source, priceEur: 5.5, servingSize: "Pint", drinkLabel: "Coors Light 0.0" },
+  ]).get(source.venueId)!;
+  expect(localMenuPint(source.venueId, rows, brand)).toMatchObject({
+    name: "Coors Light", priceGbp: 7.8, assumedPint: true,
+  });
+  expect(localMenuPint(source.venueId, rows.filter((row) => row.priceGbp !== 7.8), brand)).toBeNull();
+});
+
+it("uses a printed full pint in the package field when the serving fields have no measure", () => {
+  for (const pack of ["568 ml", "568ml", "1 pt", "Pint", "PT", "1 pint"]) {
+    const row = iePriceRow({ ...galwayPint, package: pack })!;
+    expect(row.servingSize, pack).toBe(pack);
+    expect(row.assumedPint).toBeUndefined();
+    expect(currentBaseListedPint([row])?.priceGbp).toBe(1.95);
+    expect(menuBasketItems(row.venueId, [], basePubMenu(row.venueId, [row]))[0]?.serving).toBe(pack);
+  }
+});
+
+it("preserves a measured container and its rating when the original serving only confirms the volume", () => {
+  for (const [servingSize, originalServing] of [
+    ["330 ml bottle", "330 ml"], ["500ml can", "50cl"], ["Bottle (0.33 l)", "33cl"], ["Glass 250ml", "25cl"],
+  ]) {
+    const raw = { ...galwayPint, priceEur: 5, servingSize };
+    const original = basePubMenu(raw.venueId, [iePriceRow(raw)!])[0]!;
+    const row = iePriceRow({ ...raw, originalServing })!;
+    expect(row.servingSize).toBe(servingSize);
+    const menu = basePubMenu(row.venueId, [row]);
+    expect(menu[0]?.id).toBe(original.id);
+    expect(menuBasketItems(row.venueId, [], menu)[0]?.serving).toBe(servingSize);
+    expect(currentBaseListedPint([row])).toBeNull();
+  }
+});
+
+it("keeps an unrecognised qualification on a package or serving out of ordinary prices", () => {
+  for (const field of ["package", "servingSize", "originalServing"]) {
+    for (const value of ["Draught (for conference delegates)", "568 ml for season pass holders", "Bottle, gala attendees"]) {
+      expect(iePriceRow({ ...galwayPint, servingSize: "Pint", [field]: value }), field).toBeNull();
+    }
+  }
+  expect(iePriceRow({ ...galwayPint, package: "Draught", servingSize: "Pint" })?.priceGbp).toBe(1.95);
+});
+
 it("keeps named Irish packages out of ordinary pint comparisons", () => {
   const original = {
     venueId: "venue-ie-n1809978651", host: "guysbarclifden.com", sourceUrl: "https://guysbarclifden.com/drinks-menu",
