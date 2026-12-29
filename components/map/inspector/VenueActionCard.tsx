@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { GlassWater, Megaphone, MoreHorizontal, Users } from "lucide-react";
 
@@ -81,6 +81,7 @@ export default function VenueActionCard({
   const arrivalSearch = useSyncExternalStore(subscribeArrivalSearch, readArrivalSearch, () => search?.toString() ?? "");
   // Kept by venue id, so selecting another pub never carries a half-typed
   // request or an open gate across.
+  const tableOrigin = useRef<HTMLElement | null>(null);
   const [tableVenueId, setTableVenueId] = useState<string | null>(null);
   const [initialPartySize, setInitialPartySize] = useState<number | undefined>();
   const [tables, setTables] = useState<{ key: string; check: number; result?: GuestTables | null }>({ key: "", check: 0 });
@@ -101,7 +102,8 @@ export default function VenueActionCard({
   const gateStatus: ContributionGateStatus | null = !tableOpen || !showForm || loading ? null
     : !user ? "sign_in_required" : !handle ? "onboarding_required" : null;
 
-  function askForTable(partySize?: number) {
+  function askForTable(button: HTMLElement, partySize?: number) {
+    tableOrigin.current = button;
     setInitialPartySize(partySize);
     setDraft(null);
     setTables({ key: "", check: 0 });
@@ -131,6 +133,7 @@ export default function VenueActionCard({
       if (!intent) return;
       if (intent.partySize === null) clearTableAsk(intent.search);
       else {
+        tableOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         setInitialPartySize(intent.partySize);
         setDraft(null);
         setTables({ key: "", check: 0 });
@@ -254,7 +257,7 @@ export default function VenueActionCard({
                 className="venueSheetStickyGhost"
                 aria-haspopup="dialog"
                 aria-label={`${TABLE_REQUEST_ACTION_LABEL} at ${venue.name}`}
-                onClick={() => askForTable()}
+                onClick={event => askForTable(event.currentTarget)}
               >
                 <Users size={16} aria-hidden="true" />
                 {TABLE_REQUEST_ACTION_LABEL}
@@ -277,11 +280,12 @@ export default function VenueActionCard({
         ) : null}
       </div>
       {tableOpen && !showForm ? (
-        <TableSoonDialog key={tableKey} venue={venue} onClose={closeGate} data={result} onRequest={() => setDraft({ key: tableKey, previous: result?.requests.map(row => row.id) ?? [] })}
+        <TableSoonDialog origin={tableOrigin} key={tableKey} venue={venue} onClose={closeGate} data={result} onRequest={() => setDraft({ key: tableKey, previous: result?.requests.map(row => row.id) ?? [] })}
           onRefresh={refreshTables} checking={tables.check !== check} />
       ) : null}
       {tableOpen && showForm && !gateStatus && !loading ? (
         <TableRequestDialog
+          origin={tableOrigin}
           key={tableKey}
           venue={venue}
           accepting={accepting}
