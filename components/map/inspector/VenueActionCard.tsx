@@ -63,7 +63,7 @@ export default function VenueActionCard({
   const { configured, loading, user, handle } = useAuth();
   const accountRevision = useSyncExternalStore(subscribeProviderIdentityRevision, readProviderAccountRevision, () => 0);
   const pub = isPubVenue(venue);
-  const checkTables = TABLE_REQUESTS_LIVE && configured;
+  const checkTables = configured && (TABLE_REQUESTS_LIVE || Boolean(user));
   const search = useSearchParams();
   // Map-owned history retains Next's marker, so router search can lag the address bar.
   const arrivalSearch = useSyncExternalStore(subscribeArrivalSearch, readArrivalSearch, () => search?.toString() ?? "");
@@ -150,7 +150,7 @@ export default function VenueActionCard({
             return null;
           }
           const data = await response.json() as GuestTables;
-          return typeof data?.open === "boolean" && Array.isArray(data.requests) ? data : null;
+          return typeof data?.open === "boolean" && Array.isArray(data.requests) ? { ...data, open: TABLE_REQUESTS_LIVE && data.open } : null;
         })
         .then(accept, () => accept(null));
     }

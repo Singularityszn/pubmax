@@ -263,6 +263,25 @@ describe("table request arrival", () => {
     await act(async () => button.click());
   };
 
+  it("keeps a confirmation available while new submissions are paused", async () => {
+    tables.live = false;
+    await showBooking();
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Cancel table");
+  });
+
+  it("follows a decline that the pub later changes to a confirmation", async () => {
+    await showBooking();
+    tableRead.mockResolvedValueOnce(Response.json({ open: false, requests: [{
+      id: "mine", date: "2026-12-30", time: "19:30", partySize: 8, confirmed: false, outcome: "declined",
+    }] }));
+    const resume = () => act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    await resume();
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Declined");
+    tableRead.mockResolvedValueOnce(booking());
+    await resume();
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Confirmed");
+  });
+
   it("shows the pub's cancellation after a 409 without closing the dialog", async () => {
     await showBooking();
     tableFetch.mockResolvedValueOnce(Response.json({}, { status: 409 }));

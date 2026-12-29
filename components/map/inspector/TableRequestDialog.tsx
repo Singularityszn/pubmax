@@ -63,6 +63,7 @@ type Draft = {
 type Stage =
   | { kind: "form" }
   | { kind: "sending" }
+  | { kind: "uncertain" }
   | { kind: "sent" }
   | { kind: "not_sent"; request: TableRequestFields };
 
@@ -210,6 +211,10 @@ export default function TableRequestDialog({
         setStage({ kind: "not_sent", request: validation.fields });
         return;
       }
+      if (response.status === 409 && body?.code === "TABLE_DELIVERY_UNCERTAIN") {
+        setStage({ kind: "uncertain" });
+        return;
+      }
       // The pub may already have the email, so only a retry under this key can tell.
       if (response.ok) {
         setStage({ kind: "form" });
@@ -261,6 +266,10 @@ export default function TableRequestDialog({
               {TABLE_REQUEST_SENT_LINE}
             </p>
           </div>
+        ) : stage.kind === "uncertain" ? (
+          <p className="tableRequestOutcomeLead" role="status">
+            We could not confirm delivery. Check with the pub before asking again.
+          </p>
         ) : stage.kind === "not_sent" ? (
           <NotSent venue={venue} request={stage.request} />
         ) : (

@@ -22,7 +22,11 @@ export async function GET(request: Request): Promise<Response> {
     if (team !== null) {
       const pub = await operatedPub(caller.accountId, team);
       if (!pub.ok) return pub.response;
-      return jsonNoStore({ members: await staffList(pub.venueId) });
+      const members = await staffList(pub.venueId);
+      const active = await operatedPub(caller.accountId, team);
+      if (!active.ok) return active.response;
+      if (active.venueId !== pub.venueId) return publicApiError("Check your pub again.", "STAFF_CHANGED", 409);
+      return jsonNoStore({ members });
     }
     const [pubs, shifts] = await Promise.all([readBusinessPubs(caller.accountId), myShifts(caller.accountId)]);
     return jsonNoStore({ pubs, canReviewClaims: isBusinessAdmin(caller.accountId), ...(shifts.length ? { shifts } : {}) });

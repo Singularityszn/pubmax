@@ -392,8 +392,8 @@ describe("POST /api/table-requests: the two ways out", () => {
       clock.mockReturnValue(start + 24 * 60 * 60 * 1000);
       state.sendResult = "sent";
       const response = await POST(post(payload));
-      expect(response.status).toBe(503);
-      expect(await response.json()).toMatchObject({ retryable: true });
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ code: "TABLE_DELIVERY_UNCERTAIN", retryable: false });
       expect(state.sent).toHaveLength(1);
       expect((await memoryTableRequestsStore.listForRequester(ALICE)).requests).toHaveLength(1);
     } finally {
@@ -685,7 +685,9 @@ describe("request keys and changes at the pub", () => {
     expect((await submit({ venueId: "venue-lamb" })).status).toBe(409);
     expect(await toggle("close", 1)).toBe(true);
     expect(await toggle("open", 2)).toBe(true);
-    expect((await submit()).status).toBe(503);
+    const stopped = await submit();
+    expect(stopped.status).toBe(409);
+    expect(await stopped.json()).toMatchObject({ code: "TABLE_DELIVERY_UNCERTAIN", retryable: false });
     expect(state.sent).toHaveLength(1);
   });
 

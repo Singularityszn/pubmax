@@ -77,7 +77,7 @@ function MyTable({ venueId, row, onRefresh, checking }: { venueId: string; row: 
 export default function TableSoonDialog({ venue, onClose, data, onRequest, onRefresh, checking }: {
   venue: Venue; onClose: () => void; data?: GuestTables | null; onRequest: () => void;
 } & Refresh) {
-  const active = data?.requests.some(canCancel);
+  const active = data?.requests.some(row => row.outcome !== "cancelled");
   useEffect(() => {
     if (active) return subscribeVisiblePolling(onRefresh, 30_000, () => {}, 0);
   }, [active, onRefresh]);

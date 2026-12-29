@@ -104,7 +104,8 @@ export async function PATCH(request: Request): Promise<Response> {
       return publicApiError("Send the change and the revision of the tab you read.", "INVALID_TAB_CHANGE", 400);
     }
     const answer = await changeBusinessTab(venueId, accountId, id, revision, key, wanted);
-    if (typeof accountId !== "string" && answer.outcome === "conflict" && answer.tab.status !== "open") return NO_TAB();
+    // A replay returns the current tab, which someone else may have closed.
+    if (typeof accountId !== "string" && "tab" in answer && answer.tab.status !== "open" && answer.outcome !== "saved") return NO_TAB();
     switch (answer.outcome) {
       case "saved":
       case "repeated":
