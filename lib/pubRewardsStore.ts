@@ -170,12 +170,18 @@ const durableStore: PubRewardsStore = {
   async visitTotals(venueId, window) {
     const ids = await storedVenueIds(venueId);
     const counter = visitCounter(window);
-    for (let from = 0; ; from += PAGE) {
-      const page = rows(await whereVenueIdIn(admin().from("pub_visits").select("user_id,visit_day"), ids)
+    let total: number | undefined;
+    for (let from = 0; ; ) {
+      const result = await whereVenueIdIn(admin().from("pub_visits").select("user_id,visit_day", { count: "exact" }), ids)
         .gte("visit_day", window.completed.from).lte("visit_day", window.today)
-        .order("visit_day").order("user_id").order("venue_id").range(from, from + PAGE - 1));
+        .order("visit_day").order("user_id").order("venue_id").range(from, from + PAGE - 1);
+      const page = rows(result);
+      if (result.count == null || (total !== undefined && result.count !== total)) throw new Error("Visit count unavailable or changed");
+      total = result.count;
       for (const row of page) counter.add(row.user_id, row.visit_day);
-      if (page.length < PAGE) return counter.read();
+      from += page.length;
+      if (from === total) return counter.read();
+      if (!page.length || from > total) throw new Error("Incomplete visit report");
     }
   },
   async listRewards(venueId) {
