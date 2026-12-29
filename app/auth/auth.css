@@ -911,8 +911,8 @@
   box-sizing: border-box;
 }
 
-.authUser:not(.authUserNav) > :is(.authName, .authSignOut) {
-  margin-inline-start: 0.55rem;
+.authUser:not(.authUserNav) > :is(.authAvatar, .authAvatarFallback, .authName) {
+  margin-inline-end: 0.55rem;
 }
 
 .authAvatar {

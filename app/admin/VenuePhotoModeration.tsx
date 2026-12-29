@@ -120,7 +120,7 @@ export default function VenuePhotoModeration({
                 >
                   {pendingIds.has(photo.id) ? "Working…" : "Keep visible"}
                 </button>
-                <label>Illegal content category
+                <label className="admin-inline-label">Illegal content category
                   <select value={categories[photo.id] ?? ""} onChange={(event) => setCategories((current) => ({ ...current, [photo.id]: event.target.value }))}>
                     <option value="">Choose a category</option>
                     <option value="child_abuse_imagery">Child abuse imagery</option>
