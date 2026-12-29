@@ -689,4 +689,72 @@ describe("GET /api/last-train", () => {
     // 481 m at 4.8 km/h.
     expect(body.decision.walkMinutesEstimate).toBe(6);
   });
+
+  it("takes the first listed station where the street table has no walk", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-24T20:00:00.000Z"));
+    mockLastTrainResponses("24", "30", [
+      { id: "910GSEVNSIS", commonName: "Seven Sisters Rail Station", lat: 51.582268, lon: -0.07527 },
+      { id: "940GZZLUSVS", commonName: "Seven Sisters Underground Station", lat: 51.58333, lon: -0.072584 },
+    ]);
+
+    const res = await GET(
+      new Request("http://localhost/api/last-train?lat=51.582&lng=-0.076", {
+        headers: { "x-forwarded-for": "198.51.100.39" },
+      }),
+    );
+    const body = await res.json();
+    expect(body.station).toMatchObject({ id: "910GSEVNSIS", name: "Seven Sisters Rail Station" });
+    expect(body.walkBasis).toBe("straight");
+  });
+
+  it.each([
+    { tfl: "answers", statusCode: 200 },
+    { tfl: "does not answer", statusCode: 503 },
+  ])("separates a station with no published last train from a TfL that $tfl", async ({ statusCode }) => {
+    // The Weaver line has no TfL timetable, so the route asks for none.
+    setStations([
+      {
+        id: "910GWLTWCEN",
+        commonName: "Walthamstow Central Rail Station",
+        distance: 180,
+        lat: 51.582919,
+        lon: -0.019815,
+        lines: [{ id: "weaver", name: "Weaver" }],
+        lineModeGroups: [{ modeName: "overground", lineIdentifier: ["weaver"] }],
+      },
+    ]);
+    global.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const ok = statusCode === 200;
+      if (url.includes("/Arrivals")) return new Response(ok ? "[]" : "down", { status: statusCode });
+      if (url.includes("/Line/weaver/Status")) {
+        const body = [{ id: "weaver", name: "Weaver", lineStatuses: [{ statusSeverityDescription: "Good Service" }] }];
+        return new Response(ok ? JSON.stringify(body) : "down", { status: statusCode });
+      }
+      return new Response("not found", { status: 404 });
+    });
+
+    const res = await GET(
+      new Request("http://localhost/api/last-train?lat=51.583&lng=-0.02", {
+        headers: { "x-forwarded-for": "198.51.100.40" },
+      }),
+    );
+    const body = await res.json();
+    expect(body.station).toMatchObject({ id: "910GWLTWCEN", distanceM: 180 });
+    expect(body).toMatchObject({ trains: [], departures: [] });
+    expect(vi.mocked(global.fetch).mock.calls.some(([input]) => String(input).includes("/Timetable/"))).toBe(false);
+    if (statusCode === 200) {
+      // The card says "No last train time here tonight", not "TfL unavailable".
+      expect(body.error).toBeUndefined();
+      expect(body.staticFallback).toBeUndefined();
+      expect(body.decision).toBeUndefined();
+      expect(body.walkMinutes).toBeGreaterThan(0);
+    } else {
+      expect(body.error).toMatch(/Couldn't reach TfL/);
+      expect(body.staticFallback).toBe(true);
+      expect(body.decision.decision).toBe("live_data_unavailable");
+      expect(res.headers.get("cache-control")).toBe("no-store");
+    }
+  });
 });

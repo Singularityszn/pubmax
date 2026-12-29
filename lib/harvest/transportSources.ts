@@ -13,10 +13,10 @@ export const transportSources: readonly HarvestSource[] = [
     access: {
       allowed: true,
       evidence:
-        "Read live on 29 Dec 2026: TfL's Transport Data Service terms (tfl.gov.uk/corporate/terms-and-conditions/transport-data-service) license the feeds on Open Government Licence v2.0 terms with TfL's amendments. They permit copying, adapting and commercial use. They require the statements 'Powered by TfL Open Data' and 'Contains OS data © Crown copyright and database rights 2016' with the Geomni UK Map data statement, and at most 500 calls a minute for each feed. The live last-train reads already use this API. Selected on 29 Dec 2026 for the station pack.",
+        "Read live on 29 Dec 2026: TfL's Transport Data Service terms (tfl.gov.uk/corporate/terms-and-conditions/transport-data-service) license the feeds on Open Government Licence v2.0 terms with TfL's amendments. They permit copying, adapting and commercial use. They require the statements 'Powered by TfL Open Data' and 'Contains OS data © Crown copyright and database rights 2016' and 'Geomni UK Map data © and database rights [2019]', and at most 500 calls a minute for each feed. The live last-train reads already use this API. Selected on 29 Dec 2026 for the station pack.",
       checkedOn: "2026-12-29",
     },
     notes:
-      "Read by scripts/build_tfl_rail_stations.mjs into data/tfl_rail_stations.json: one read for the line list and one for each line, at least a second apart. lib/dataCredits.ts carries the attribution.",
+      "Read by scripts/build_tfl_rail_stations.mjs into data/tfl_rail_stations.json: about 490 reads a run (the line list, each line's stations, and one station search at each station's point), 2.5 seconds apart. lib/dataCredits.ts carries the three attribution statements, and /credits shows them.",
   },
 ];

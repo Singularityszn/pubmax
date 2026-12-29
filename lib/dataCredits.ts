@@ -113,8 +113,9 @@ export const DATA_CREDITS: readonly DataCredit[] = [
     name: "Transport for London",
     sourceUrl: "https://tfl.gov.uk/info-for/open-data-users/",
     licence: null,
-    attribution: "Powered by TfL Open Data",
-    usedFor: "Last trains home, nearby bus departures, line disruption and the rail lines drawn on the map.",
+    attribution:
+      "Powered by TfL Open Data. Contains OS data © Crown copyright and database rights 2016 and Geomni UK Map data © and database rights [2019]",
+    usedFor: "Last trains home and the station they leave from, nearby bus departures, line disruption and the rail lines drawn on the map.",
     packMarks: [],
   },
   {

@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import stationPack from "@/data/tfl_rail_stations.json";
+
 import {
   latestJourneyForDay,
   nextFromSchedulesAfter,
@@ -125,5 +127,45 @@ describe("last-train server seams", () => {
     expect(nearestTflStations({ lat: 51.5252, lng: -0.1049 })).toEqual(stations);
     // The nearest station to this pub is 1.7 km away.
     expect(nearestTflStations({ lat: 51.4683976, lng: -0.3245885 })).toEqual([]);
+  });
+
+  it("holds the record TfL's search gives where TfL's line lists hold another", () => {
+    // TfL's answers on 29 Dec 2026.
+    const listed = (lat: number, lng: number) =>
+      nearestTflStations({ lat, lng }).map((station) => [station.id, Math.round(station.distance)]);
+    // Two records of one station, 220 m apart. Both are in the search.
+    expect(listed(51.582, -0.076)).toEqual([
+      ["910GSEVNSIS", 59],
+      ["940GZZLUSVS", 279],
+      ["910GSTOTNHM", 325],
+      ["910GSTMFDHL", 840],
+      ["940GZZLUTMH", 1284],
+    ]);
+    // Two records on the line lists. The search gives one.
+    expect(listed(51.464, -0.17)).toEqual([["910GCLPHMJC", 29]]);
+    // The search gives a record that no line list holds.
+    expect(listed(51.646, -0.384)).toEqual([["910GBUSHEY", 70], ["910GWATFDHS", 912]]);
+    expect(listed(51.664, -0.397)).toEqual([["910GWATFDJ", 75], ["910GWATFDHS", 1314]]);
+  });
+
+  it("gives a station its rail lines only, in TfL's order", () => {
+    // TfL lists bus routes 18, 205, 27 and 453 before the Tube lines at Baker Street.
+    const [bakerStreet] = nearestTflStations({ lat: 51.5226, lng: -0.1571 });
+    expect(bakerStreet?.id).toBe("940GZZLUBST");
+    expect(bakerStreet?.lines.map((line) => line.id)).toEqual([
+      "bakerloo",
+      "circle",
+      "hammersmith-city",
+      "jubilee",
+      "metropolitan",
+    ]);
+    const railModes = new Set(["tube", "dlr", "elizabeth-line", "overground", "national-rail"]);
+    const notRail = stationPack.stations.filter((station) => {
+      const railLines = new Set(
+        station.lineModeGroups.filter((group) => railModes.has(group.modeName)).flatMap((group) => group.lineIdentifier),
+      );
+      return station.lines.length === 0 || station.lines.some((line) => !railLines.has(line.id));
+    });
+    expect(notRail.map((station) => station.id)).toEqual([]);
   });
 });

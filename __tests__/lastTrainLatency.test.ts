@@ -95,6 +95,11 @@ describe("GET /api/last-train latency boundary", () => {
 
     await vi.advanceTimersByTimeAsync(2_000);
     const settledWithinBudget = response !== undefined;
+
+    // If a regression removes the deadline, let the route finish its timeout
+    // path so this test remains deterministic while the red assertion records
+    // the missed budget.
+    await vi.advanceTimersByTimeAsync(30_000);
     const completed = await request;
     const body = await completed.json();
 

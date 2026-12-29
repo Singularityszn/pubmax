@@ -8,8 +8,9 @@ import "server-only";
 // station's timetable then serves every pub near it.
 //
 // The answer must stay the one TfL's search gives: the same stations, in the
-// same order, with the same distance. `scripts/build_tfl_rail_stations.mjs`
-// rebuilds the pack when TfL changes a station or a line.
+// same order, with the same distance. The pack is a dated copy and no job
+// rebuilds it. `data/freshness_registry.json` reports its age, and a person
+// runs `npm run build:tfl-rail-stations` when TfL changes a station or a line.
 
 import pack from "@/data/tfl_rail_stations.json";
 import { coarsenViewerPoint } from "@/lib/geo";

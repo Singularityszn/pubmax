@@ -251,7 +251,7 @@ export default async function StationPage({ params }: Props) {
         <Link prefetch={false} href="/borough" className="listingLink">Compare pint prices across London</Link>
       </nav>
       <p><DataCreditsLink className="listingLink" /></p>
-      <p>Station data: Powered by TfL Open Data. Contains OS data © Crown copyright and database rights.</p>
+      <p>Station data: Powered by TfL Open Data. Contains OS data © Crown copyright and database rights 2016 and Geomni UK Map data © and database rights [2019].</p>
     </BoroughScreen>
   </main>;
 }
