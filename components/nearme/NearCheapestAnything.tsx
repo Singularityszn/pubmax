@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useId, useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { Footprints } from "lucide-react";
 
@@ -30,7 +30,11 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 import NearDrinkLimits, { useNearDrinkLimits } from "./NearDrinkLimits";
 import "./nearPlayful.css";
 
-function AnswerRow({ answer, pintCard }: { answer: NearDrinkAnswer; pintCard?: boolean }) {
+function AnswerRow({ answer, pintCard, walkIcon }: {
+  answer: NearDrinkAnswer;
+  pintCard?: boolean;
+  walkIcon?: ReactNode;
+}) {
   const distance = formatDistance(answer.distanceKm * 1000, {
     roundToMetres: 10,
     metres: (m) => m ? `${m} m` : "Under 10 m",
@@ -62,14 +66,41 @@ function AnswerRow({ answer, pintCard }: { answer: NearDrinkAnswer; pintCard?: b
           wine, a coffee or a cola has no band. Its measure sits beside it. */}
       <span className="nmnAnythingFigure">
         {formatGbp(answer.priceGbp)}
-        <span className="nmnAnythingMeasure"> · {nearDrinkMeasureLabel(answer.measure)}</span>
+        <span className="nmnAnythingMeasure">{` · ${nearDrinkMeasureLabel(answer.measure)}`}</span>
       </span>
       {answer.drinkLabel ? <span className="nmnAnythingDrink">{answer.drinkLabel}</span> : null}
       <span className="nmnAnythingMeta">
-        <Footprints size={14} aria-hidden="true" />
-        <span>{distance} in a straight line · {answer.walkMinutes} min walk (estimate)</span>
+        {walkIcon ?? <Footprints size={14} aria-hidden="true" />}
+        <span>{`${distance} in a straight line · ${answer.walkMinutes} min walk (estimate)`}</span>
       </span>
     </li>
+  );
+}
+
+function OtherListedPrices({ answers }: { answers: readonly NearDrinkAnswer[] }) {
+  // Keep every row in the page for browser search. Hundreds of rows can share one SVG.
+  const maskId = useId();
+  const walkIcon = (
+    <span
+      aria-hidden="true"
+      style={{ width: 14, height: 14, flexShrink: 0, backgroundColor: "currentColor", maskImage: `url(#${maskId})` }}
+    />
+  );
+  return (
+    <details className="nmnUnrankedPrices">
+      <summary>Other listed prices ({answers.length})</summary>
+      <p className="nmnAnythingNote">These serving sizes are not comparable, so these prices are not ranked.</p>
+      <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
+        <mask id={maskId} style={{ maskType: "alpha" }}>
+          <Footprints size={14} />
+        </mask>
+      </svg>
+      <ul className="nmnAnythingList">
+        {answers.map((answer, index) => (
+          <AnswerRow key={`${answer.id}-${index}`} answer={answer} walkIcon={walkIcon} />
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -152,15 +183,7 @@ function NearbyDrinkPrices({
                 {measured.map((answer) => <AnswerRow key={`${answer.measure}-${answer.id}`} answer={answer} pintCard={pintsOnly} />)}
               </ul>
             ) : null}
-            {unmeasured.length > 0 ? (
-              <details className="nmnUnrankedPrices">
-                <summary>Other listed prices ({unmeasured.length})</summary>
-                <p className="nmnAnythingNote">These serving sizes are not comparable, so these prices are not ranked.</p>
-                <ul className="nmnAnythingList">
-                  {unmeasured.map((answer, index) => <AnswerRow key={`${answer.id}-${index}`} answer={answer} />)}
-                </ul>
-              </details>
-            ) : null}
+            {unmeasured.length > 0 ? <OtherListedPrices answers={unmeasured} /> : null}
           </>
         )}
         {chip === "guinness" ? (
