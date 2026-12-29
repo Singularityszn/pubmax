@@ -13,7 +13,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "recordedPrice", "count": 1, "reason": "Lets a city map pin's own figure show before the map only when that pub's row records the same price with its drink and source."},
   ],
   "lib/publicPricePresence.server.ts": [
-    {"owner": "readPublicPricePresence", "count": 1, "reason": "Checks for any recorded price at a selected pub without ranking or claiming a comparable pint."},
+    {"owner": "detailHasPrice", "count": 1, "reason": "Checks for any recorded price at a selected pub without ranking or claiming a comparable pint."},
   ],
   "lib/ask/conciergeTools.server.ts": [
     {"owner": "toPricedPoints", "count": 1, "reason": "Carries the selected slim evidence into the Near ranker."},
