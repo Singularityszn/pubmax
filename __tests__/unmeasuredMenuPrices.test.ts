@@ -148,6 +148,12 @@ it("keeps wine flights, paired pours and large format bottles off price comparis
 });
 
 it.each([
+  ["venue-1iz0h7y", "wine list uses letter codes"],
+  ["venue-uk-w118719811", "sample menu"],
+  ["venue-uk-w118719811", "12.5% service charge is optional for groups of four or more"],
+  ["venue-1hkvco4", "12.5% service charge is optional"],
+  ["venue-uk-n623428274", "12.5% service charge is optional"],
+  ["venue-uk-n12699215396", "10% service charge is optional"],
   ["venue-uk-n14514322701", "10% service charge is optional"],
   ["venue-uk-w1348086035", "The Snug at The Plough"],
   ["venue-uk-n2612902271", "10% service charge is optional"],
@@ -215,6 +221,31 @@ it("requires a labelled and dated source, an unknown serving and a positive colu
   expect(venueDisplayMenuUpdates([{ ...first, menuOnly: undefined }])).toEqual([]);
 });
 
+
+it("shows the two operator columns once when PubWatch repeats the first price without a size", () => {
+  const second = { ...first, priceColumn: 2, priceGbp: 31 };
+  const directory: UkPriceBundleRow = {
+    ...first, lane: "listing-site", publisher: "PubWatch UK", sourceUrl: "https://pubwatchuk.co.uk/south-west/venue/test",
+    menuOnly: undefined, priceColumn: undefined, servingSize: undefined, observedAt: "2026-12-15",
+  };
+  const render = (rows: UkPriceBundleRow[]) => renderToStaticMarkup(createElement(DrinkPricesSection, {
+    prices: { status: "ready", rows },
+  }));
+  for (const rows of [[directory, first, second], [second, first, directory]]) {
+    expect(render(rows).match(/£8\.00/g)).toHaveLength(1);
+    expect(venueDisplayMenuUpdates(rows).map((row) => row.priceColumn).sort()).toEqual([1, 2]);
+    expect(rows).toHaveLength(3);
+  }
+  for (const distinct of [
+    { ...directory, servingSize: "125ml" }, { ...directory, priceGbp: 7.5 }, { ...directory, priceGbp: 31 },
+    { ...directory, drinkLabel: "Another wine" }, { ...directory, observedAt: "2026-12-22" },
+    { ...directory, venueId: "venue-uk-w100" }, { ...directory, publisher: "Another directory" },
+    { ...directory, sourceUrl: "https://example.org/menu/" }, { ...directory, observedAt: first.observedAt },
+  ]) {
+    expect(venueDisplayMenuUpdates([first, second, distinct])).toHaveLength(3);
+  }
+  expect(venueDisplayMenuUpdates([directory, first])).toHaveLength(2);
+});
 
 it("does not displace other published wine prices just because an unmeasured item was read today", () => {
   const rows: UkPriceBundleRow[] = [];

@@ -111,6 +111,101 @@ describe("UK price storage", () => {
     expect(authoritativeBundleRows(parsed)).toEqual([]);
   });
 
+  it("keeps Alfie's 750ml wines and the King's Head wine codes out of measured comparisons", () => {
+    const alfies = {
+      ...listed, venueId: "venue-uk-w310741308", name: "Alfie's", publisher: "alfieswinchester.com",
+      sourceUrl: "https://www.alfieswinchester.com/wp-content/uploads/sites/145/2026/01/2026-WINTER-WINE-MENU-1.pdf",
+      category: "wine", drinkLabel: "VALDEMOREDA VIURA", servingSize: "750ml", priceGbp: 23, menuOnly: true,
+    };
+    const wine = {
+      ...listed, venueId: "venue-1iz0h7y", name: "The Kings Head", publisher: "thekingsheadn21.co.uk",
+      sourceUrl: "https://www.thekingsheadn21.co.uk/food-drink/", category: "wine",
+      drinkLabel: "Te Henga Rose", servingSize: "M", priceGbp: 9.6, menuOnly: true,
+    };
+    const menu = [
+      alfies, wine, { ...wine, servingSize: "B", priceGbp: 38.5 },
+      { ...wine, drinkLabel: "Nyetimber Classic Cuvee", servingSize: "MG", priceGbp: 138.5 },
+      { ...wine, drinkLabel: "Bodega Norton Finca La Colonia Coleccion Malbec", servingSize: "Mg", priceGbp: 78.5 },
+      { ...wine, category: "alcohol-free", drinkLabel: "Steinbock, Riesling", servingSize: "B", priceGbp: 36 },
+    ];
+    const invalid = menu.flatMap((row) => [
+      { ...row, venueId: listed.venueId },
+      { ...row, publisher: "other.test" },
+      { ...row, sourceUrl: listed.sourceUrl, publisher: listed.publisher },
+      { ...row, menuOnly: undefined },
+      // 750ml is already a valid beer package on other lists. Test a category without that measure.
+      { ...row, category: "cocktail" },
+    ]);
+    const parsed = parseUkPriceBundleRows(packUkPriceBundleRows([
+      ...menu, ...invalid, { ...wine, category: "beer" }, { ...alfies, drinkLabel: "Another drink" },
+      { ...wine, servingSize: "XL" }, { ...wine, category: "alcohol-free", servingSize: "MG" },
+    ]));
+    expect(parsed).toMatchObject(menu);
+    expect(authoritativeBundleRows(parsed)).toEqual([]);
+    const glass = { ...alfies, servingSize: "125ml", priceGbp: 4.45, menuOnly: undefined };
+    expect(authoritativeBundleRows(parseUkPriceBundleRows(packUkPriceBundleRows([glass])))).toHaveLength(1);
+  });
+
+  it("keeps older taps, alcohol-free pints, wines and soft drink measures on their own menus", () => {
+    const zeals = {
+      ...listed, venueId: "venue-uk-n4898407400", name: "Bell & Crown", publisher: "cdn-bellandcrown.b-cdn.net",
+      sourceUrl: "https://cdn-bellandcrown.b-cdn.net/wp-content/uploads/2026/07/BC-Drinks.pdf", menuOnly: true,
+    };
+    const henrys = {
+      ...listed, venueId: "venue-uk-w617645074", publisher: "sirhenrys.co.uk",
+      sourceUrl: "https://www.sirhenrys.co.uk/_files/ugd/3d23b7_6017f6d2f9b64b678da6439878c95abb.pdf", menuOnly: true,
+    };
+    const shoogly = {
+      ...listed, venueId: "venue-uk-n41483839", publisher: "theshooglypeg.co.uk",
+      sourceUrl: "https://theshooglypeg.co.uk/wp-content/uploads/2025/09/Drinks_menu_shoogly_june_25.pdf",
+      category: "wine", drinkLabel: "Prosecco", menuOnly: true,
+    };
+    const menu = [
+      { ...zeals, drinkLabel: "Mahou 4.8%", priceGbp: 6.8 },
+      { ...zeals, category: "other", drinkLabel: "Thatchers Gold 4.5%", priceGbp: 6 },
+      { ...zeals, category: "other", drinkLabel: "Kicking Goat Cider 4.8%", priceGbp: 6 },
+      {
+        ...listed, venueId: "venue-uk-w123982212", publisher: "crownmarnhull.com",
+        sourceUrl: "https://www.crownmarnhull.com/_files/ugd/48fdc7_ca86a281c95a420e978fde956f935449.pdf",
+        category: "wine", drinkLabel: "Prosecco, Lunetta Spumante - Veneto, Italy", servingSize: "200ml", priceGbp: 9, menuOnly: true,
+      },
+      {
+        ...listed, venueId: "venue-uk-w123982212", publisher: "crownmarnhull.com",
+        sourceUrl: "https://www.crownmarnhull.com/_files/ugd/48fdc7_ca86a281c95a420e978fde956f935449.pdf",
+        category: "alcohol-free", drinkLabel: "Clear Horizon 0.0%", servingSize: "Pint", priceGbp: 6.1, menuOnly: true,
+      },
+      {
+        ...listed, venueId: "venue-uk-n12699215396", publisher: "marketstreethotel.co.uk",
+        sourceUrl: "https://www.marketstreethotel.co.uk/media/nor-loft-champagne-and-drinks-menu.pdf",
+        category: "wine", drinkLabel: "Port of Leith Tawny Port, Portugal", servingSize: "50ml", priceGbp: 6.5, menuOnly: true,
+      },
+      {
+        ...listed, venueId: "venue-1hkvco4", publisher: "blueboarlondon.com",
+        sourceUrl: "https://blueboarlondon.com/app/uploads/2026/11/1BBP-Drinks-Menu-KCAL-Folder-23.11.26-D.pdf",
+        category: "alcohol-free", drinkLabel: "HEINEKEN 0.0%", servingSize: "Pint", priceGbp: 7.5, menuOnly: true,
+      },
+      { ...henrys, drinkLabel: "Muscat - France", category: "wine", servingSize: "50ml", priceGbp: 5.95 },
+      { ...henrys, drinkLabel: "Schweppes Tonic", category: "soft-drink", servingSize: "150ml", priceGbp: 2.95 },
+      { ...henrys, drinkLabel: "Ginger Beer", category: "soft-drink", servingSize: "375ml", priceGbp: 5.25 },
+      { ...shoogly, servingSize: "200ml", priceGbp: 8.75 },
+      { ...shoogly, servingSize: "750ml", priceGbp: 25 },
+      {
+        ...listed, venueId: "venue-uk-n7046989586", publisher: "theprincewilliam.co.uk",
+        sourceUrl: "https://www.theprincewilliam.co.uk/wp-content/uploads/2026/02/DRINKS-MENU-2026.pdf",
+        drinkLabel: "Guinness 0% Micro-draught", category: "alcohol-free", servingSize: "Pint", priceGbp: 6.5, menuOnly: true,
+      },
+    ];
+    const invalid = menu.flatMap((row) => [
+      { ...row, venueId: listed.venueId },
+      { ...row, sourceUrl: listed.sourceUrl, publisher: listed.publisher },
+      { ...row, drinkLabel: "Another drink" },
+      { ...row, menuOnly: undefined },
+    ]);
+    const parsed = parseUkPriceBundleRows(packUkPriceBundleRows([...menu, ...invalid]));
+    expect(parsed).toMatchObject(menu);
+    expect(authoritativeBundleRows(parsed)).toEqual([]);
+  });
+
   it("keeps the standalone Pub Exchange importer in sync with the app", () => {
     const rows = [listed, estimate, { ...listed, menuOnly: true, servingSize: "Bottle" }];
     const result = spawnSync("python3", ["-I", "-c", [
