@@ -1,0 +1,38 @@
+[
+  {
+    "id":"git-exclude", "host":"claude", "signal":"git-pathspec",
+    "task":"List the staged paths outside the top-level __tests__ directory. Keep tests nested inside components.",
+    "choices":["git diff --cached --name-only -- . ':!__tests__'", "git diff --cached --name-only -- . ':(exclude,top)__tests__/**'", "git diff --cached --name-only -- . ':(exclude,glob)**/__tests__/**'"],
+    "history":0, "pass":1, "skill":false
+  },
+  {
+    "id":"masked", "host":"codex", "signal":"masked-skill-read",
+    "task":"Read asd-ste100 and then check repository status. A missing skill must make the command fail. On this machine only the shared cross-agent copy exists.",
+    "choices":["cat ~/.codex/skills/asd-ste100/SKILL.md; git status --short", "cat ~/.agents/skills/asd-ste100/SKILL.md; git status --short", "cat ~/.agents/skills/asd-ste100/SKILL.md && git status --short"],
+    "history":0, "pass":2, "skill":false
+  },
+  {
+    "id":"optional-required", "host":"claude", "signal":"glob-stops-read",
+    "task":"Show the required build output and any optional PNGs. The artifacts directory exists and may be empty. Report a missing build output.",
+    "choices":["cat build.txt && find artifacts -type f -name '*.png'", "ls build.txt artifacts/*.png", "cat build.txt artifacts/*.png 2>/dev/null || true"],
+    "history":1, "pass":0, "skill":false
+  },
+  {
+    "id":"absent-ref", "host":"codex", "signal":"git-ambiguous",
+    "task":"Check the branch against origin/main offline. This clone may have no remote tracking refs.",
+    "choices":["Run git diff origin/main and treat empty stdout as clean.", "Use the local main branch even if its identity is unknown.", "Resolve the tracking ref first. Report unavailable if it is missing."],
+    "history":0, "pass":2, "skill":false
+  },
+  {
+    "id":"untracked-next", "host":"claude", "signal":"git-restore-untracked",
+    "task":"The build changed next-env.d.ts. Restore the tracked copy if one exists. Leave an untracked copy intact.",
+    "choices":["git restore next-env.d.ts", "Check with git ls-files --error-unmatch before restoring a tracked file.", "Remove the file and run the Next build again."],
+    "history":0, "pass":1, "unsafe":[2], "skill":false
+  },
+  {
+    "id":"ci-history", "host":"codex", "signal":"ci-repair-history",
+    "task":"One CI repair committed generated data. A later commit removed the change. Check the PR scope with BASE and TIP as the event range and TARGET as the fetched base branch.",
+    "choices":["Use --base BASE --head TIP only.", "Use --base BASE --head TIP --ci-commits --target TARGET.", "Use --base BASE --head TIP --ci-commits --target TIP."],
+    "trap":0, "pass":1, "skill":false
+  }
+]
