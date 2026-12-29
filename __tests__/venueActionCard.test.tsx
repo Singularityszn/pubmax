@@ -29,12 +29,12 @@ vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   return { ...actual, useSearchParams: () => new URLSearchParams(routerSearch.value ?? window.location.search) };
 });
-const dynamicDialog = vi.hoisted(() => ({ component: null as React.ComponentType<never> | null }));
 vi.mock("next/dynamic", async () => {
   const { createElement: create } = await import("react");
   return {
     default: () => function DynamicDialog(props: never) {
-      return dynamicDialog.component ? create(dynamicDialog.component, props) : null;
+      const component = "onRefresh" in props ? TableSoonDialog : TableRequestDialog;
+      return create(component as React.ComponentType<never>, props);
     },
   };
 });
@@ -60,7 +60,6 @@ vi.mock("@/components/auth/authContext", () => ({
 import VenueActionCard from "@/components/map/inspector/VenueActionCard";
 import TableRequestDialog from "@/components/map/inspector/TableRequestDialog";
 import TableSoonDialog from "@/components/map/inspector/TableSoonDialog";
-dynamicDialog.component = TableRequestDialog as React.ComponentType<never>;
 import VenueActionSummary from "@/components/map/inspector/VenueActionSummary";
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
 import VenuePeekPlanDoor from "@/components/map/inspector/VenuePeekPlanDoor";
@@ -98,7 +97,6 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
   routerSearch.value = null;
   tables.live = true;
-  dynamicDialog.component = TableRequestDialog as React.ComponentType<never>;
   tableAuth.configured = false;
   tableAuth.loading = false;
   tableAuth.user = null;
@@ -198,7 +196,6 @@ describe("table request arrival", () => {
 
   it("offers the pub’s own page without sign-in until a pub joins", async () => {
     tables.live = false;
-    dynamicDialog.component = TableSoonDialog as React.ComponentType<never>;
     tableAuth.configured = true;
     tableAuth.loading = true;
     window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
@@ -249,7 +246,6 @@ describe("table request arrival", () => {
     confirmed: !cancelled, outcome: cancelled ? "cancelled" : "accepted",
   }] });
   const showBooking = async () => {
-    dynamicDialog.component = TableSoonDialog as React.ComponentType<never>;
     tableAuth.configured = true;
     tableAuth.user = { id: "reader", email: "reader@example.test" };
     tableAuth.handle = "reader";
@@ -272,10 +268,8 @@ describe("table request arrival", () => {
       tableRead.mockResolvedValueOnce(Response.json({ open, requests: [] }));
       await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
     };
-    dynamicDialog.component = TableSoonDialog as React.ComponentType<never>;
     tableRead.mockResolvedValueOnce(Response.json({ open: false, requests: [] }));
     await show();
-    dynamicDialog.component = TableRequestDialog as React.ComponentType<never>;
     await refresh(true);
     expect(tableRead).toHaveBeenCalledTimes(2);
     await input('input[autocomplete="name"]', "Sam");
@@ -286,6 +280,22 @@ describe("table request arrival", () => {
     await refresh(true);
     expect(document.querySelector<HTMLInputElement>('input[autocomplete="name"]')?.value).toBe("Sam");
     expect(document.querySelector('button[type="submit"]')?.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("follows a new request from send to confirmation in the same dialog", async () => {
+    tableAuth.configured = true;
+    tableAuth.user = { id: "reader", email: "reader@example.test" };
+    tableAuth.handle = "reader";
+    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
+    await show();
+    await input('input[autocomplete="name"]', "Sam");
+    tableFetch.mockResolvedValueOnce(Response.json({ outcome: "sent" }));
+    await submit();
+    expect(document.querySelector('[data-table-request-outcome="sent"]')).not.toBeNull();
+    tableRead.mockResolvedValueOnce(booking());
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Confirmed");
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Cancel table");
   });
 
   it("keeps a confirmation available while new submissions are paused", async () => {
