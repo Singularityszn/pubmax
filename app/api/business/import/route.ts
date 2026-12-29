@@ -1,4 +1,6 @@
-// A pub brings its stock list or its supplier costs in from its own sheet: cells pasted from a spreadsheet, or the text of a CSV file. For its verified operator only.
+// A verified operator brings in stock, costs or a final till report from a spreadsheet.
+//   POST { venueId, kind: "till", text, fields } -> 200 TillPreview. Confirm with the returned stamp.
+// The final till report includes closed tabs. Only extra pours move stock. One report per trading day.
 //   POST { venueId, kind: "stock", text, ...answers }                 -> 200 BusinessImport   what the sheet reads as. Nothing is written.
 //   POST { venueId, kind: "stock", text, ...answers, confirm: true }  -> 201 BusinessImport   with `saved`: added, already there, refused
 //   POST { venueId, kind: "costs", text, ...answers, key, shown }     -> 201 CostsImported    the lines stored, the rows left out, and `saved`
@@ -14,17 +16,19 @@
 //   when the server works out other lines it stores nothing (409 IMPORT_CHANGED). The screen shows the lines from the same function, lib/costSheet.ts.
 //   One sheet is written at a time for a pub: a second one at the same moment answers 409 IMPORT_BUSY, stores nothing and may go again with its key.
 //   `maxDuration` is the longest a write can run. A pub's turn is held for longer (TURN_HELD_MS in lib/businessImport.server.ts), so raise both together.
-// The sheet is read again on confirm, so only lines lib/pubImport.ts or lib/costSheet.ts read are written. No part of the sheet is kept.
+// The server reads the sheet again on confirm. No raw sheet is kept.
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
 import { importCostSheet, importSheet } from "@/lib/businessImport.server";
+import { importTill } from "@/lib/businessTill.server";
 import { log } from "@/lib/log";
 import { IMPORT_KINDS, IMPORT_ROWS_MAX, IMPORT_TEXT_MAX, IMPORT_TOO_BIG, NOT_A_SHEET, type ImportKind } from "@/lib/pubImport";
 import { COST_LINES_HELD_MAX, costsNotReady } from "@/lib/pubCostsStore";
 import { stockNotReady } from "@/lib/pubStockStore";
+import { tillNotReady } from "@/lib/pubTillStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 
 assertServerEnv();
@@ -36,6 +40,7 @@ const BODY_MAX_BYTES = 3 * IMPORT_TEXT_MAX + 8 * 1024;
 /** The text limit is not the row limit: a sheet of few rows and long cells is told which one it met. */
 const TOO_LONG = () => publicApiError(IMPORT_TOO_BIG, "IMPORT_TEXT_TOO_LONG", 413);
 const REFUSALS = {
+  already_imported: () => publicApiError("A till report for this day is already saved. Check it in Tonight.", "ATTEMPT_SEEN", 409),
   too_many_rows: () => publicApiError(`Bring in up to ${IMPORT_ROWS_MAX} rows at a time.`, "IMPORT_TOO_LONG", 413),
   not_a_sheet: () => publicApiError(NOT_A_SHEET, "NOT_A_SHEET", 400),
   stock_changed: () => publicApiError("Your stock list changed. Check your sheet again before saving.", "CONFLICT", 409),
@@ -62,13 +67,14 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof text !== "string" || !text.trim()) return publicApiError("Paste your list or choose a file.", "INVALID_REQUEST", 400);
   if (text.length > IMPORT_TEXT_MAX) return TOO_LONG();
   try {
-    const outcome = kind === "costs"
+    const outcome = kind === "till" ? await importTill(pub.venueId, caller.accountId, text, body) : kind === "costs"
       ? await importCostSheet(pub.venueId, caller.accountId, text, body)
       : await importSheet(pub.venueId, caller.accountId, text, { mapping, supplier, pack }, confirm === true, body.preview);
     if (typeof outcome === "string") return REFUSALS[outcome]();
     if ("needs" in outcome) return publicApiError(outcome.needs, "ANSWER_NEEDED", 400);
     return jsonNoStore(outcome, { status: outcome.saved ? 201 : 200 });
   } catch (error) {
+    if (kind === "till" && tillNotReady(error)) return publicApiError("Till reports are not ready yet.", "STORE_UNAVAILABLE", 503);
     if (stockNotReady(error)) return publicApiError("Stock is not ready yet.", "STOCK_NOT_READY", 503);
     if (costsNotReady(error)) return publicApiError("Costs are not ready yet.", "COSTS_NOT_READY", 503);
     log("error", "business.import_failed", { error: error instanceof Error ? error.message : String(error) });

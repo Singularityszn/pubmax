@@ -5738,6 +5738,82 @@ export type Database = {
           },
         ];
       };
+      pub_till_days: {
+        Row: {
+          venue_id: string;
+          written_by: string;
+          trading_day: string;
+          report: Json;
+          created_at: string;
+          counted_usage: Json;
+        };
+        Insert: {
+          venue_id: string;
+          written_by: string;
+          trading_day: string;
+          report: Json;
+          created_at?: string;
+          counted_usage?: Json;
+        };
+        Update: {
+          venue_id?: string;
+          written_by?: string;
+          trading_day?: string;
+          report?: Json;
+          created_at?: string;
+          counted_usage?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_till_days_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pub_till_saved_days: {
+        Row: {
+          venue_id: string;
+          trading_day: string;
+        };
+        Insert: {
+          venue_id: string;
+          trading_day: string;
+        };
+        Update: {
+          venue_id?: string;
+          trading_day?: string;
+        };
+        Relationships: [];
+      };
+      pub_till_waste_gaps: {
+        Row: {
+          venue_id: string;
+          trading_day: string;
+          written_by: string;
+        };
+        Insert: {
+          venue_id: string;
+          trading_day: string;
+          written_by: string;
+        };
+        Update: {
+          venue_id?: string;
+          trading_day?: string;
+          written_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_till_waste_gaps_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pub_visit_codes: {
         Row: {
           user_id: string;
@@ -12091,6 +12167,24 @@ export type Database = {
         };
         Returns: boolean;
       };
+      pub_till_differences: {
+        Args: {
+          p_lines: string[] | null;
+          p_from: string | null;
+          p_to: string | null;
+        };
+        Returns: {
+          line_id: string;
+          difference: number;
+        }[];
+      };
+      pub_till_pours: {
+        Args: {
+          p_lines: string[] | null;
+          p_tabs: string[] | null;
+        };
+        Returns: Json;
+      };
       public_contributor_leaderboard: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -13347,6 +13441,19 @@ export type Database = {
           p_max: number | null;
         };
         Returns: boolean;
+      };
+      save_pub_till_day: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_day: string | null;
+          p_report: Json;
+          p_moves: Json;
+          p_closed: string[] | null;
+        };
+        Returns: string;
       };
       set_crew_status: {
         Args: {

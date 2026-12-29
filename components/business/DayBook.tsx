@@ -4,6 +4,7 @@ import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 
+import DrinksProfit from "@/components/business/DrinksProfit";
 import { useBusinessRead, type BusinessRead } from "@/components/business/useBusinessRead";
 import { Button } from "@/components/ui/button";
 import type { DayBook as Book, DayNeed, DayStock, DayTabs } from "@/lib/dayBook";
@@ -16,7 +17,7 @@ const REFRESH_MS = 20_000;
 /** A run of taps on a tab asks for the day once, this long after the last one. */
 const SETTLE_MS = 2_000;
 
-type DayRead = BusinessRead<{ book: Book }>;
+type DayRead = BusinessRead<{ book: Book }> & { venueId: string };
 
 /**
  * The pub's day, read again on a timer while Tonight is open, when the count of waiting tables moves, and
@@ -39,7 +40,7 @@ export function useDayBook(venueId: string, shown: boolean, waiting: number): Da
     counted.current = waiting;
     refresh();
   }, [waiting, refresh]);
-  return { ...read, soon };
+  return { ...read, venueId, soon };
 }
 
 const some = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`);
@@ -90,6 +91,7 @@ export default function DayBook({ read, onGo }: {
     <section className="businessDay" aria-labelledby="business-day">
       <h2 id="business-day">Today</h2>
       {day}
+      {book?.tabs.ready && <DrinksProfit venueId={read.venueId} today={book.day} />}
     </section>
   );
 }

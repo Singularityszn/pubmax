@@ -1,0 +1,171 @@
+-- One final drinks report per trading day. The report includes closed tabs.
+-- Only pours above those tabs move stock. No till file or receipt is retained.
+begin;
+
+create table public.pub_till_days (
+  venue_id text not null check (char_length(venue_id) between 1 and 120),
+  written_by uuid not null references auth.users(id) on delete cascade,
+  trading_day date not null,
+  report jsonb not null check (jsonb_typeof(report) = 'object' and jsonb_typeof(report->'lines') = 'array'
+    and jsonb_array_length(report->'lines') between 1 and 500),
+  created_at timestamptz not null default now(),
+  -- Usage already reflected by a later count must only affect reconciliation.
+  counted_usage jsonb not null default '{}',
+  primary key (venue_id, trading_day)
+);
+create index pub_till_days_writer_idx on public.pub_till_days (written_by);
+create index pub_till_counted_usage_idx on public.pub_till_days using gin (counted_usage);
+alter table public.pub_till_days enable row level security;
+create policy pub_till_days_client_deny on public.pub_till_days
+  as restrictive for all to anon, authenticated using (false) with check (false);
+revoke all on public.pub_till_days from public, anon, authenticated, service_role;
+grant select on public.pub_till_days to service_role;
+
+-- A report leaves with its author. Keep only the anonymous day lock so the
+-- next operator cannot deduct it a second time.
+create table public.pub_till_saved_days (
+  venue_id text not null, trading_day date not null, primary key (venue_id, trading_day)
+);
+alter table public.pub_till_saved_days enable row level security;
+create policy pub_till_saved_days_client_deny on public.pub_till_saved_days
+  as restrictive for all to anon, authenticated using (false) with check (false);
+revoke all on public.pub_till_saved_days from public, anon, authenticated, service_role;
+
+-- A line reset removes its moves (0344). Remember which days lost evidence
+-- of waste, without keeping the product, amount or notes.
+create table public.pub_till_waste_gaps (
+  venue_id text not null, trading_day date not null,
+  written_by uuid not null references auth.users(id) on delete cascade,
+  primary key (venue_id, trading_day, written_by)
+);
+create index pub_till_waste_gaps_writer_idx on public.pub_till_waste_gaps (written_by);
+alter table public.pub_till_waste_gaps enable row level security;
+create policy pub_till_waste_gaps_client_deny on public.pub_till_waste_gaps
+  as restrictive for all to anon, authenticated using (false) with check (false);
+revoke all on public.pub_till_waste_gaps from public, anon, authenticated, service_role;
+grant select on public.pub_till_waste_gaps to service_role;
+
+create function public.pub_till_record_waste_gap() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'UPDATE' and new.line_key = old.line_key then return new; end if;
+  if to_regclass('public.pub_stock_moves') is not null and exists (select from auth.users where id = old.written_by) then
+    insert into public.pub_till_waste_gaps (venue_id, trading_day, written_by)
+      select distinct old.venue_id, ((m.created_at at time zone 'Europe/London') - interval '5 hours')::date, old.written_by
+      from public.pub_stock_moves m where m.line_id = old.id and m.kind = 'waste'
+      on conflict do nothing;
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end $$;
+revoke all on function public.pub_till_record_waste_gap() from public, anon, authenticated, service_role;
+create trigger pub_till_waste_gap before delete or update of line_key on public.pub_stock_lines
+  for each row execute function public.pub_till_record_waste_gap();
+
+create function public.save_pub_till_day(
+  p_venue_id text, p_venue_ids text[], p_writers uuid[], p_written_by uuid, p_day date,
+  p_report jsonb, p_moves jsonb, p_closed uuid[]
+) returns text language plpgsql security definer set search_path = '' as $$
+declare
+  v_from timestamptz := (p_day + time '05:00') at time zone 'Europe/London';
+  v_to timestamptz := ((p_day + 1) + time '05:00') at time zone 'Europe/London';
+  v_rows integer;
+begin
+  if (p_venue_id = any (p_venue_ids)) is not true or (p_written_by = any (p_writers)) is not true
+    or v_to > now() or p_report->>'day' is distinct from p_day::text
+    or jsonb_typeof(p_moves) is distinct from 'array' then return 'changed'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('till:' || p_venue_id || ':' || p_day::text, 0));
+  if exists (select 1 from public.pub_till_saved_days where venue_id = any (p_venue_ids) and trading_day = p_day) then
+    if exists (select 1 from public.pub_till_days where venue_id = any (p_venue_ids)
+      and trading_day = p_day and written_by = any (p_writers)) then return 'exists'; end if;
+    return 'changed';
+  end if;
+  if array(select id from public.pub_tabs where venue_id = any (p_venue_ids) and written_by = any (p_writers)
+    and status = 'closed' and closed_at >= v_from and closed_at < v_to order by id)
+    is distinct from p_closed then return 'changed'; end if;
+
+  -- Lock in the same order as the count and tab writers. A count taken during
+  -- or after this shift must never have its sales taken off again.
+  perform s.id from public.pub_stock_lines s
+    join jsonb_to_recordset(p_moves) as m(id uuid, product text, micro bigint, counted boolean) on s.id = m.id
+    where s.venue_id = any (p_venue_ids) and s.written_by = any (p_writers)
+      and s.line_key = m.product and (s.counted_at >= v_from) = coalesce(m.counted, false)
+      and m.micro between 1 and 9990000000
+    order by s.id for update of s;
+  get diagnostics v_rows = row_count;
+  if v_rows <> jsonb_array_length(p_moves) then return 'changed'; end if;
+
+  insert into public.pub_till_saved_days values (p_venue_id, p_day);
+  insert into public.pub_till_days(venue_id, written_by, trading_day, report, counted_usage)
+    select p_venue_id, p_written_by, p_day, p_report, coalesce(jsonb_object_agg(m.id::text, m.micro), '{}')
+    from jsonb_to_recordset(p_moves) as m(id uuid, micro bigint, counted boolean) where m.counted;
+  -- Use the last moment of service for the day book. Sequence, not time,
+  -- orders stock changes. A duplicate key aborts the whole report.
+  insert into public.pub_stock_moves(line_id, written_by, kind, tenths, key, note, created_at)
+    select m.id, p_written_by, 'sale', -m.micro / 1000000::numeric, 'till:' || p_day::text,
+      'Till · ' || p_day::text, v_to - interval '1 second'
+    from jsonb_to_recordset(p_moves) as m(id uuid, micro bigint, counted boolean) where not coalesce(m.counted, false);
+  return 'saved';
+exception when unique_violation then
+  return 'exists';
+end $$;
+
+-- Read only the rounds of the tabs in this report, including their put-backs.
+-- The key range uses the same index as 0347. An extra row signals overflow.
+create function public.pub_till_pours(p_lines uuid[], p_tabs uuid[])
+returns jsonb language sql stable set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', m.line_id, 'key', m.key,
+    'micro', (m.tenths * 1000000)::bigint) order by m.seq desc), '[]')
+  from (
+    select s.line_id, s.key, s.tenths, s.seq
+    from unnest(p_tabs) as t(id)
+    join public.pub_stock_moves s on s.key >= ('tab:' || t.id::text || ':') collate "C"
+      and s.key < ('tab:' || t.id::text || ';') collate "C"
+    where s.kind = 'sale' and s.line_id = any (p_lines)
+    limit 10001
+  ) m
+$$;
+
+-- Compare consecutive physical counts with the ledger and any intervening
+-- usage already covered by the later count. A day straddling a count cannot
+-- be split into individual sales. Leave that line unknown.
+create function public.pub_till_differences(p_lines uuid[], p_from timestamptz, p_to timestamptz)
+returns table(line_id uuid, difference bigint)
+language sql stable set search_path = '' as $$
+  select c.line_id, case when bool_or(a.unsplit) then null else
+    sum(c.tenths - greatest(0, round(b.tenths + coalesce((
+      select sum(m.tenths) from public.pub_stock_moves m where m.line_id = c.line_id
+        and m.seq > b.seq and m.seq < c.seq), 0) - coalesce(a.used, 0))))::bigint end
+  from public.pub_stock_moves c
+  join lateral (
+    select x.seq, x.tenths, x.created_at from public.pub_stock_moves x where x.line_id = c.line_id
+      and x.seq < c.seq and x.kind = 'count' order by x.seq desc limit 1
+  ) b on true
+  left join lateral (
+    select sum((d.counted_usage ->> c.line_id::text)::numeric / 1000000) as used,
+      bool_or(bounds.start_at <= b.created_at or bounds.end_at > c.created_at) as unsplit
+    from public.pub_till_days d
+    cross join lateral (select
+      (d.trading_day + time '05:00') at time zone 'Europe/London' as start_at,
+      ((d.trading_day + 1) + time '05:00') at time zone 'Europe/London' as end_at
+    ) bounds
+    where d.counted_usage ? c.line_id::text and bounds.end_at > b.created_at and bounds.start_at < c.created_at
+  ) a on true
+  where c.line_id = any (p_lines) and c.kind = 'count' and c.created_at >= p_from and c.created_at < p_to
+  group by c.line_id
+$$;
+revoke all on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[]),
+  public.pub_till_pours(uuid[],uuid[]), public.pub_till_differences(uuid[],timestamptz,timestamptz) from public, anon, authenticated;
+grant execute on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[]),
+  public.pub_till_pours(uuid[],uuid[]), public.pub_till_differences(uuid[],timestamptz,timestamptz) to service_role;
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'posthog_reader') then
+    revoke all on public.pub_till_days, public.pub_till_saved_days, public.pub_till_waste_gaps from posthog_reader;
+    revoke all on function public.pub_till_record_waste_gap() from posthog_reader;
+    revoke all on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[]),
+      public.pub_till_pours(uuid[],uuid[]), public.pub_till_differences(uuid[],timestamptz,timestamptz) from posthog_reader;
+  end if;
+end $$;
+
+commit;

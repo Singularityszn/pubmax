@@ -17,7 +17,7 @@ function ManagerCount({ venueId }: { venueId: string }) {
   if (!counts.length) return <p>There is no stock to count yet.</p>;
   return <div className="businessStock">
     <StockCount counts={counts} onTap={tap} onRetry={retry} reloading={false} waiting={false} ask={{ id: null, turn: 0 }}
-      around={null} orders={() => null} />
+      around={null} orders={() => null} till={null} />
   </div>;
 }
 

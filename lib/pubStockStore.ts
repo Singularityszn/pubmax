@@ -20,6 +20,7 @@
 import "server-only";
 
 import { randomUUID } from "crypto";
+import { tradingDayAt } from "@/lib/dayBook";
 import type { Database } from "@/types/database";
 
 import {
@@ -92,6 +93,17 @@ let held: Held[] = [];
 let heldMoves: HeldMove[] = [];
 let lastSeq = 0;
 
+const missingWaste = new Set<string>();
+function forgetMoves({ id, venueId, writtenBy }: Held) {
+  for (const move of movesOf(id)) {
+    if (move.kind === "waste") missingWaste.add(JSON.stringify([venueId, writtenBy, tradingDayAt(new Date(move.at)).day]));
+  }
+  heldMoves = heldMoves.filter((move) => move.lineId !== id);
+}
+export function heldWasteGap({ ids, writers }: Awaited<ReturnType<typeof pubRows>>, day: string) {
+  return ids.some((venue) => writers.some((writer) => missingWaste.has(JSON.stringify([venue, writer, day]))));
+}
+
 const seenBy = ({ ids, writers }: Awaited<ReturnType<typeof pubRows>>): Held[] =>
   held.filter((row) => ids.includes(row.venueId) && writers.includes(row.writtenBy));
 const seenLines = async (venueId: string): Promise<Held[]> => seenBy(await pubRows(venueId));
@@ -105,11 +117,11 @@ function lineInUse(lines: readonly Held[], lineKey: string): Held | undefined {
   const counted = (row: Held) => (row.countTenths === null ? 0 : movesOf(row.id).findLast((move) => move.kind === "count")?.seq ?? 0);
   return lines.filter((row) => stockLineKey(row.name, row.pack) === lineKey).sort((a, b) => counted(b) - counted(a))[0];
 }
-function hold(lineId: string, move: Pick<StockMove, "kind" | "tenths" | "orderId" | "note" | "key"> | { kind: "count"; tenths: number; key: string | null }): number {
+function hold(lineId: string, move: Pick<StockMove, "kind" | "tenths" | "orderId" | "note" | "key"> | { kind: "count"; tenths: number; key: string | null }, at = new Date().toISOString()): number {
   lastSeq += 1;
   heldMoves.push({
     id: randomUUID(), seq: lastSeq, lineId, kind: move.kind, tenths: move.tenths, key: move.key,
-    orderId: ("orderId" in move ? move.orderId : null) ?? null, note: ("note" in move ? move.note : null) ?? null, at: new Date().toISOString(),
+    orderId: ("orderId" in move ? move.orderId : null) ?? null, note: ("note" in move ? move.note : null) ?? null, at,
   });
   return lastSeq;
 }
@@ -126,6 +138,32 @@ export async function heldMovesSinceCount(venueId: string, prefix: string): Prom
       moves: movesOf(row.id).flatMap(({ seq, tenths, key }) => (seq > counted && key?.startsWith(prefix) ? [{ seq, tenths, key }] : [])),
     };
   });
+}
+
+/** The same newest-first record as pub_till_pours, including rounds before a count. */
+export function heldTabPours(ids: string[], tabs: string[]) {
+  const lines = new Set(ids);
+  const closed = new Set(tabs);
+  return heldMoves.flatMap(({ key, lineId, tenths, kind }) =>
+    kind === "sale" && lines.has(lineId) && key?.startsWith("tab:") && closed.has(key.split(":")[1]!)
+      ? [{ id: lineId, key, micro: Math.round(tenths * 1e6) }] : []).reverse();
+}
+
+/** Memory counterpart of save_pub_till_day. Check the entire batch before the first write. */
+export function holdTillMoves(
+  pub: Awaited<ReturnType<typeof pubRows>>, day: { day: string; from: string; to: string },
+  moves: readonly { id: string; product: string; micro: number; counted: boolean }[],
+): "exists" | "changed" | "saved" {
+  const key = `till:${day.day}`;
+  const lines = seenBy(pub);
+  for (const move of moves) {
+    const line = lines.find((row) => row.id === move.id && stockLineKey(row.name, row.pack) === move.product);
+    if (!line?.countedAt || (line.countedAt >= day.from) !== move.counted) return "changed";
+    if (movesOf(move.id).some((row) => row.key === key)) return "exists";
+  }
+  const at = new Date(Date.parse(day.to) - 1000).toISOString();
+  for (const move of moves) if (!move.counted) hold(move.id, { kind: "sale", tenths: -move.micro / 1_000_000, key, note: `Till · ${day.day}` }, at);
+  return "saved";
 }
 
 const memoryStore: PubStockStore = {
@@ -161,7 +199,7 @@ const memoryStore: PubStockStore = {
     // A count or a delivery of the old product or pack says nothing about the new one.
     const same = stockLineKey(row.name, row.pack) === key;
     Object.assign(row, line, same ? {} : { countTenths: null, countedAt: null });
-    if (!same) heldMoves = heldMoves.filter((move) => move.lineId !== id);
+    if (!same) forgetMoves(row);
     return "saved";
   },
   async count(venueId, writer, id, key, countTenths, { seen, ifNeverCounted, attempt } = {}) {
@@ -178,7 +216,7 @@ const memoryStore: PubStockStore = {
   async remove(venueId, id) {
     const row = await heldLine(venueId, id);
     held = held.filter((other) => other !== row);
-    if (row) heldMoves = heldMoves.filter((move) => move.lineId !== id);
+    if (row) forgetMoves(row);
     return Boolean(row);
   },
   async move(venueId, accountId, moves) {
@@ -271,6 +309,12 @@ const durableStore: PubStockStore = {
   },
   async count(venueId, accountId, id, key, countTenths, { seen, ifNeverCounted, attempt } = {}) {
     const pub = await pubRows(venueId);
+    if (typeof accountId !== "string") {
+      const seq = await shiftWrite(accountId, pub, "count", {
+        p_line_id: id, p_line_key: key, p_tenths: countTenths, p_seen: seen ?? null, p_key: attempt ?? null,
+      });
+      return typeof seq !== "number" ? "missing" : seq === 0 ? "stale" : { lastMove: seq };
+    }
     const { data, error } = await admin().rpc("count_pub_stock_line", {
       p_venue_id: venueId, p_venue_ids: pub.ids, p_writers: pub.writers, p_written_by: accountId, p_line_id: id, p_line_key: key, p_tenths: countTenths,
       ...(seen === undefined ? {} : { p_seen: seen }), ...(ifNeverCounted ? { p_only_uncounted: true } : {}),
@@ -288,12 +332,6 @@ const durableStore: PubStockStore = {
     const line = visible(admin().from("pub_stock_lines").update({ count_tenths: countTenths, counted_at: new Date().toISOString() }).eq("id", id).eq("line_key", key), pub);
     const saved = await (ifNeverCounted ? line.is("count_tenths", null) : line).select("id");
     if (saved.error?.code === COUNT_NEEDS_ITS_MOVE) throw Object.assign(new Error(error.message), { code: error.code });
-    if (typeof accountId !== "string") {
-      const seq = await shiftWrite(accountId, pub, "count", {
-        p_line_id: id, p_line_key: key, p_tenths: countTenths, p_seen: seen ?? null, p_key: attempt ?? null,
-      });
-      return typeof seq !== "number" ? "missing" : seq === 0 ? "stale" : { lastMove: seq };
-    }
     if (rows(saved).length > 0) return { lastMove: 0 };
     return ifNeverCounted && rows(await visible(admin().from("pub_stock_lines").select("id").eq("id", id).eq("line_key", key), pub).limit(1)).length > 0 ? "counted" : "missing";
   },
@@ -333,5 +371,6 @@ export const pubStockStore = createDualBackendStore(memoryStore, durableStore);
 export function __resetPubStock(): void {
   held = [];
   heldMoves = [];
+  missingWaste.clear();
   lastSeq = 0;
 }

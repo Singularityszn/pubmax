@@ -8,6 +8,7 @@ import StockOrders from "@/components/business/StockOrders";
 import StockSetup from "@/components/business/StockSetup";
 import StockStepper from "@/components/business/StockStepper";
 import { countShown, type LineCount } from "@/components/business/stockCount";
+import TillImport from "@/components/business/TillImport";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import { useFocusHome } from "@/components/business/useFocusHome";
 import { useStockCounts } from "@/components/business/useStockCounts";
@@ -82,7 +83,7 @@ function StockSection({ venueId, pubName, ask, setup }: StockProps) {
         </div>
       ) : null}
       {counts.length > 0 ? (
-        <StockCount counts={counts} onTap={tap} onRetry={retry} reloading={reloading} orders={orders}
+        <StockCount till={data.record ? <TillImport venueId={venueId} onSaved={reload} /> : null} counts={counts} onTap={tap} onRetry={retry} reloading={reloading} orders={orders}
           ask={ask} waiting={reloading || (ask.id === null && loop.orders === null && !loop.ordersFailed)}
           around={data.record ? (line, body) => <StockLineMoves key={stockLineKey(line.name, line.pack)} venueId={venueId} line={line} loop={loop} onLine={showLine}>{body}</StockLineMoves> : null} />
       ) : (loop.orders?.orders.length ?? 0) > 0 ? orders(reloading ? "" : null) : null}
@@ -91,8 +92,8 @@ function StockSection({ venueId, pubName, ask, setup }: StockProps) {
   );
 }
 
-export function StockCount({ counts, onTap, onRetry, reloading, around, orders, ask, waiting }: {
-  counts: LineCount[]; onTap: (id: string, byTenths: number) => void; onRetry: (id: string) => void; reloading: boolean;
+export function StockCount({ till, counts, onTap, onRetry, reloading, around, orders, ask, waiting }: {
+  till: ReactNode; counts: LineCount[]; onTap: (id: string, byTenths: number) => void; onRetry: (id: string) => void; reloading: boolean;
   ask: StockAsk;
   /** The read that `ask` asked for is still out, or nobody knows yet what is already ordered. */
   waiting: boolean;
@@ -118,6 +119,7 @@ export function StockCount({ counts, onTap, onRetry, reloading, around, orders, 
     <>
     <section className="businessStockCount" aria-labelledby="business-stock-count" ref={section} tabIndex={-1}>
       <h2 id="business-stock-count">Count</h2>
+      {till}
       <ul>
         {counts.map((state) => {
           const { line } = state;

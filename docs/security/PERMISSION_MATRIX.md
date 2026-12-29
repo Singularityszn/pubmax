@@ -721,3 +721,18 @@ Private service records stay with the operator. A stock move keeps the staff acc
 | Use a browser role to read or write staff rows or run shift functions | No | No | No | No |
 
 The route checks are in `businessTabsRoutes.test.ts`. The database proof is in `pubStaffMigrationEffective.test.ts`.
+
+
+### Till reports and drinks profit
+
+The import and day routes check the verified operator of the requested pub. Staff grants give no access to these figures.
+Migration 0350 denies browser roles access to all its tables and functions. The service role reads reports written by
+current operators and saves a final report through `save_pub_till_day`. One transaction stores the matched drink totals
+and takes any additional pours from eligible stock lines after checking the sales and returns on the closed tabs.
+A pub can save one report per day, even across a change of operator. The report keeps that day’s cost and waste
+figures. A late import adjusts the expected stock at a later count without changing the actual count.
+The pub keeps no till file, customer details or receipt reference.
+When a line is removed or renamed, a marker for the line keeper and day flags missing waste. Only current keepers’ markers count.
+Deleting the account removes its reports and waste markers. An anonymous venue and day lock survives to prevent repeat sales.
+Only the save function can read or write that lock. Existing stock changes stay with the stock line. The permission matrix checks
+the change of operator. `pubTillMigrationEffective.test.ts` covers grants, concurrent writes and rollback.

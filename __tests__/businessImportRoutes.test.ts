@@ -476,3 +476,273 @@ describe("a pub's sheet of supplier costs", () => {
     expect((await held(RIVAL)).sort()).toEqual((await held()).sort());
   });
 });
+
+describe("a closed trading day from the till", () => {
+  it("refuses a partial recipe and protects counts already taken after service", async () => {
+    const { GET: day } = await import("@/app/api/business/day/route");
+    state.caller = "alice";
+    const line = { name: "Gin", pack: "70 cl bottle", parTenths: 10, supplier: "Shop", tied: false };
+    const product = stockLineKey(line.name, line.pack);
+    const costs = pubCostsStore();
+    const stock = pubStockStore();
+    await stock.add(PUB, "alice", [line]);
+    const id = (await stock.read(PUB))[0]!.id;
+    await stock.count(PUB, "alice", id, product, 50);
+    await costs.addLines(PUB, "alice", [{ product: line.name, supplier: line.supplier, pack: line.pack, quantity: 1, costPence: 1300, invoiceDate: "2025-06-02" }]);
+    const text = "Day\tItem\tSold\tGross\tRefunds\n01/06/2025\tGIN\t4\t23.00\t0";
+    const request = { venueId: PUB, kind: "till", text, fields: ["House gin"] };
+    const recipe = [{ productKey: product, ml: 25 }];
+    await costs.setSpec(PUB, "alice", "House gin", [...recipe, { productKey: "missing|no-size", ml: 35 }]);
+    expect((await bring(request)).status).toBe(400);
+    await costs.setSpec(PUB, "alice", "House gin", recipe);
+    const { stamp, stock: shown } = await (await bring(request)).json();
+    expect(shown).toMatchObject([{ name: "Gin", skip: "Already counted after service." }]);
+    expect((await bring({ ...request, confirm: true, stamp })).status).toBe(201);
+    expect((await stock.read(PUB))[0]!.onHandTenths).toBe(50);
+    const response = await day(new Request(`https://pubmaxxing.com/api/business/day?venueId=${PUB}&day=2025-06-01&profit=1`));
+    expect(await response.json()).toMatchObject({ profit: { source: "till", gross: 2300, cost: null, grossProfit: null, missing: ["House gin"] } });
+  });
+
+  it("previews its pours and refunds, counts existing tabs once, and never books a second report", async () => {
+    const { pubTabsStore } = await import("@/lib/pubTabsStore");
+    const { GET: day } = await import("@/app/api/business/day/route");
+    const { randomUUID } = await import("node:crypto");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      state.caller = "alice";
+      vi.setSystemTime(new Date("2026-10-04T13:00Z"));
+      const stock = pubStockStore();
+      const costs = pubCostsStore();
+      const field = "Red, 250 ml";
+      const line = { name: "Red", pack: "75 cl bottle", parTenths: 10, supplier: "Shop", tied: false };
+      const product = stockLineKey(line.name, line.pack);
+      await stock.add(PUB, "alice", [line]);
+      const id = (await stock.read(PUB))[0]!.id;
+      await stock.count(PUB, "alice", id, product, 100);
+      await costs.addLines(PUB, "alice", [{ product: line.name, supplier: line.supplier, pack: line.pack, quantity: 1, costPence: 600, invoiceDate: "2026-10-04" }]);
+      await costs.linkDrink(PUB, "alice", field, product);
+      vi.setSystemTime(new Date("2026-10-05T15:00Z"));
+      const tab = await pubTabsStore().open(PUB, "alice", "Bar", randomUUID());
+      await pubTabsStore().change(PUB, "alice", tab!.id, 0, randomUUID(), () => ({
+        status: "open", lines: [{ field, name: field, quantity: 1, unitPence: 600 }],
+        pours: [{ field, unitPence: 600, product, micro: 3333333 }],
+      }));
+      await pubTabsStore().change(PUB, "alice", tab!.id, 1, randomUUID(), (current) => ({ status: "closed", lines: current.lines }));
+      vi.setSystemTime(new Date("2026-10-06T09:00Z"));
+      const text = "Day,Item,Sold,Gross,Refunds\n2026-10-05,RED250,3,18.00,1.20";
+      const request = { venueId: PUB, kind: "till", text, fields: [field] };
+      const preview = await bring(request);
+      expect(preview.status).toBe(200);
+      const { report, stamp } = await preview.json();
+      expect(report).toMatchObject({ gross: 1800, refunds: 120, cost: 600, fromTabs: 1 });
+      expect((await stock.read(PUB))[0]!.onHandTenths).toBe(97);
+      expect((await bring({ ...request, fields: [] })).status).toBe(400);
+      expect((await bring({ ...request, confirm: true, stamp: "changed" })).status).toBe(409);
+      expect((await bring({ ...request, text: text + "\n2026-10-05,RED250,3,18.00,1.20" })).status).toBe(400);
+      const save = { ...request, confirm: true, stamp };
+      expect((await bring(save)).status).toBe(201);
+      expect((await bring(save)).status).toBe(409);
+      expect((await stock.read(PUB))[0]!.onHandTenths).toBe(90);
+      const getProfit = () => day(new Request(`https://pubmaxxing.com/api/business/day?venueId=${PUB}&day=2026-10-05&profit=1`));
+      expect(await (await getProfit()).json()).toMatchObject({ profit: { net: 1400, grossProfit: 800, source: "till" } });
+      await stock.move(PUB, "alice", [{ lineId: id, lineKey: product, kind: "waste", tenths: -5, key: "broken-wine" }]);
+      await stock.count(PUB, "alice", id, product, 80);
+      const next = await day(new Request(`https://pubmaxxing.com/api/business/day?venueId=${PUB}&day=2026-10-06&profit=1`));
+      expect(await next.json()).toMatchObject({ profit: { source: "tabs", waste: 300, afterWaste: -300, differences: [{ name: "Red", tenths: -5 }] } });
+      state.caller = "bob";
+      expect((await getProfit()).status).toBe(403);
+      expect((await bring(request)).status).toBe(403);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("a till day reconciles what the cellar actually booked", () => {
+  const field = "House, bottle";
+  const line = { name: "House", pack: "330 ml bottle", parTenths: 10, supplier: "Shop", tied: false };
+  const key = stockLineKey(line.name, line.pack);
+  const at = (time: string) => vi.setSystemTime(new Date(`2026-09-${time}:00Z`));
+  const save = async (n: number, date: string, account = "alice") => {
+    state.caller = account;
+    const request = { venueId: PUB, kind: "till", fields: [field], text: `Day,Item,Sold,Gross,Refunds\n2026-09-${date},Beer,${n},${6 * n},0` };
+    const { stamp } = await (await bring(request)).json();
+    return bring({ ...request, confirm: true, stamp });
+  };
+  const profit = async (date: string) => {
+    const { GET: day } = await import("@/app/api/business/day/route");
+    const reply = await day(new Request(`https://pubmaxxing.com/api/business/day?venueId=${PUB}&day=2026-09-${date}&profit=1`));
+    return (await reply.json()).profit;
+  };
+  let id: string;
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    at("01T12:00");
+    await pubStockStore().add(PUB, "alice", [line]);
+    id = (await pubStockStore().read(PUB))[0]!.id;
+    await pubStockStore().count(PUB, "alice", id, key, 100);
+    await pubCostsStore().addLines(PUB, "alice", [{ product: line.name, supplier: line.supplier, pack: line.pack, quantity: 1, costPence: 120, invoiceDate: "2026-09-01" }]);
+    state.caller = "alice";
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("repairs an unbooked drink while respecting an earlier product and its return", async () => {
+    const { randomUUID } = await import("node:crypto");
+    const { pubTabsStore } = await import("@/lib/pubTabsStore");
+    const other = { ...line, name: "Old" };
+    const product = stockLineKey(other.name, other.pack);
+    await pubStockStore().add(PUB, "alice", [other]);
+    const old = (await pubStockStore().read(PUB)).find((row) => row.name === other.name)!;
+    await pubStockStore().count(PUB, "alice", old.id, product, 100);
+    await pubCostsStore().addLines(PUB, "alice", [{ product: other.name, supplier: other.supplier, pack: other.pack, quantity: 1, costPence: 200, invoiceDate: "2026-09-01" }]);
+    at("02T12:00");
+    const tabs = pubTabsStore();
+    const tab = await tabs.open(PUB, "alice", "Bar", randomUUID());
+    const set = (quantity: number, revision: number, micro = 0) => tabs.change(PUB, "alice", tab!.id, revision, randomUUID(), () => ({
+      status: "open", lines: [{ field, name: field, quantity, unitPence: 600 }],
+      pours: micro ? [{ field, unitPence: 600, product, micro }] : [],
+    }));
+    await set(2, 0, 20_000_000);
+    await set(1, 1);
+    await set(2, 2);
+    await tabs.change(PUB, "alice", tab!.id, 3, randomUUID(), (current) => ({ status: "closed", lines: current.lines }));
+    await pubCostsStore().linkDrink(PUB, "alice", field, key);
+    at("03T12:00");
+    expect((await save(2, "02")).status).toBe(201);
+    const lines = await pubStockStore().read(PUB);
+    expect(lines.map((row) => row.onHandTenths)).toEqual([90, 90]);
+    expect(await profit("02")).toMatchObject({ gross: 1200, cost: 320 });
+  });
+
+  it("reconciles a till pour in the next physical count without changing that count", async () => {
+    await pubCostsStore().linkDrink(PUB, "alice", field, key);
+    at("05T12:00");
+    await pubStockStore().count(PUB, "alice", id, key, 90);
+    expect((await profit("05")).differences).toHaveLength(1);
+    expect((await save(1, "04")).status).toBe(201);
+    expect((await pubStockStore().read(PUB))[0]!.onHandTenths).toBe(90);
+    expect((await profit("05")).differences).toEqual([]);
+  });
+
+  it("does not assign a full day's sales to either side of a count taken during service", async () => {
+    await pubCostsStore().linkDrink(PUB, "alice", field, key);
+    at("10T14:00");
+    await pubStockStore().count(PUB, "alice", id, key, 90);
+    at("11T12:00");
+    await pubStockStore().count(PUB, "alice", id, key, 80);
+    expect((await save(2, "10")).status).toBe(201);
+    for (const date of ["10", "11"]) expect(await profit(date)).toMatchObject({ differences: [], review: ["House"] });
+    expect((await pubStockStore().read(PUB))[0]!.onHandTenths).toBe(80);
+  });
+
+  it.each(["take", "keep"])("requires a deliberate %s decision when the recorded recipe has fewer ingredients", async (choice) => {
+    const { randomUUID } = await import("node:crypto");
+    const { pubTabsStore } = await import("@/lib/pubTabsStore");
+    const mixer = { ...line, name: "Lemonade" };
+    const product = stockLineKey(mixer.name, mixer.pack);
+    await pubStockStore().add(PUB, "alice", [mixer]);
+    const added = (await pubStockStore().read(PUB)).find((row) => row.name === mixer.name)!;
+    await pubStockStore().count(PUB, "alice", added.id, product, 100);
+    const parts = [{ productKey: key, ml: 165 }, { productKey: product, ml: 165 }];
+    await pubCostsStore().setSpec(PUB, "alice", "Shandy", choice === "take" ? parts : parts.slice(0, 1));
+    const date = choice === "take" ? "12" : "14";
+    at(`${date}T12:00`);
+    const tabs = pubTabsStore();
+    const tab = await tabs.open(PUB, "alice", "Bar", randomUUID());
+    await tabs.change(PUB, "alice", tab!.id, 0, randomUUID(), () => ({
+      status: "open", lines: [{ field: "Shandy", name: "Shandy", quantity: 1, unitPence: 600 }],
+      pours: [{ field: "Shandy", unitPence: 600, product: key, micro: 5_000_000 }],
+    }));
+    await tabs.change(PUB, "alice", tab!.id, 1, randomUUID(), (current) => ({ status: "closed", lines: current.lines }));
+    at("15T12:00");
+    await pubCostsStore().setSpec(PUB, "alice", "Shandy", parts);
+    const request = { venueId: PUB, kind: "till", fields: ["Shandy"], text: `Day,Item,Sold,Gross,Refunds\n2026-09-${date},Shandy,1,6.00,0` };
+    const first = await (await bring(request)).json();
+    expect(first.stock).toEqual([]);
+    expect((await bring({ ...request, confirm: true, stamp: first.stamp })).status).toBe(400);
+    const choices = { [first.questions[0].key]: choice };
+    const { stamp } = await (await bring({ ...request, choices })).json();
+    expect((await bring({ ...request, choices, confirm: true, stamp: first.stamp })).status).toBe(409);
+    expect((await bring({ ...request, choices, confirm: true, stamp })).status).toBe(201);
+    expect((await pubStockStore().read(PUB)).map((row) => row.onHandTenths)).toEqual([95, choice === "take" ? 95 : 100]);
+    expect(await profit(date)).toMatchObject(choice === "take" ? { cost: null, missing: ["Shandy"] } : { cost: 60 });
+  });
+
+  it("reconciles a later report without changing its saved finances", async () => {
+    const other = { ...line, name: "Other" };
+    await pubStockStore().add(PUB, "alice", [other]);
+    await pubCostsStore().linkDrink(PUB, "alice", field, stockLineKey(other.name, other.pack));
+    at("17T12:00");
+    await pubStockStore().count(PUB, "alice", id, key, 90);
+    at("18T12:00");
+    expect((await save(1, "17")).status).toBe(201);
+    const wednesday = await profit("17");
+    expect(wednesday.differences).toMatchObject([{ tenths: -10 }]);
+    await pubCostsStore().linkDrink(PUB, "alice", field, key);
+    expect((await save(1, "16")).status).toBe(201);
+    expect(await profit("17")).toEqual({ ...wednesday, differences: [] });
+  });
+
+  it("keeps the newer pour when a drink is removed and re-added after a count", async () => {
+    const { randomUUID } = await import("node:crypto");
+    const { pubTabsStore } = await import("@/lib/pubTabsStore");
+    await pubCostsStore().linkDrink(PUB, "alice", field, key);
+    at("19T12:00");
+    const tabs = pubTabsStore();
+    const tab = await tabs.open(PUB, "alice", "Bar", randomUUID());
+    const set = (quantity: number, revision: number, micro = 0) => tabs.change(PUB, "alice", tab!.id, revision, randomUUID(), () => ({
+      status: "open", lines: [{ field, name: field, quantity, unitPence: 600 }],
+      pours: micro ? [{ field, unitPence: 600, product: key, micro }] : [],
+    }));
+    await set(2, 0, 20_000_000);
+    await pubStockStore().count(PUB, "alice", id, key, 80);
+    await set(1, 1);
+    await set(2, 2, 10_000_000);
+    await tabs.change(PUB, "alice", tab!.id, 3, randomUUID(), (current) => ({ status: "closed", lines: current.lines }));
+    at("20T12:00");
+    expect(await profit("19")).toMatchObject({ source: "tabs", cost: 240 });
+    expect((await save(2, "19")).status).toBe(201);
+    expect(await profit("19")).toMatchObject({ source: "till", cost: 240 });
+    expect((await pubStockStore().read(PUB))[0]!.onHandTenths).toBe(70);
+  });
+
+  it("leaves waste unknown after a deleted line has taken away the evidence", async () => {
+    const other = { ...line, name: "Other" };
+    await pubStockStore().add(PUB, "alice", [other]);
+    await pubCostsStore().linkDrink(PUB, "alice", field, stockLineKey(other.name, other.pack));
+    at("21T12:00");
+    await pubStockStore().move(PUB, "alice", [{ lineId: id, lineKey: key, kind: "waste", tenths: -10, key: "broken-bottle" }]);
+    await pubStockStore().remove(PUB, id);
+    at("22T12:00");
+    expect((await save(1, "21")).status).toBe(201);
+    expect(await profit("21")).toMatchObject({ waste: null, afterWaste: null });
+  });
+
+  it("keeps waste and its cost after a line is deleted", async () => {
+    await pubCostsStore().linkDrink(PUB, "alice", field, key);
+    at("06T12:00");
+    await pubStockStore().move(PUB, "alice", [{ lineId: id, lineKey: key, kind: "waste", tenths: -10, key: "broken-bottle" }]);
+    at("07T12:00");
+    expect((await save(1, "06")).status).toBe(201);
+    const before = await profit("06");
+    expect(before).toMatchObject({ waste: 120, afterWaste: 260 });
+    await pubStockStore().remove(PUB, id);
+    expect(await profit("06")).toEqual(before);
+  });
+
+  it("hides a former operator's figures without allowing a duplicate day", async () => {
+    await pubCostsStore().linkDrink(PUB, "alice", field, key);
+    at("09T12:00");
+    expect((await save(1, "08")).status).toBe(201);
+    const store = venueOperatorsStore();
+    const alice = (await store.getForAccountVenue("alice", PUB))!;
+    await store.setState(alice.id, "revoked", alice.createdAt);
+    await verify("bob", PUB);
+    await pubStockStore().add(PUB, "bob", [line]);
+    await pubCostsStore().linkDrink(PUB, "bob", field, key);
+    expect((await save(1, "08", "bob")).status).toBe(409);
+    expect(await profit("08")).toMatchObject({ source: "tabs", gross: 0 });
+    await verify("alice", PUB);
+    expect(await profit("08")).toMatchObject({ source: "till", gross: 600 });
+  });
+});

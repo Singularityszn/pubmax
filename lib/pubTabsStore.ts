@@ -72,7 +72,7 @@ const missingTable = missingTables("pub_tabs");
 export const tabsNotReady = (error: unknown): boolean => missingTable(error) || isMissingDatabaseFunction(error);
 
 /** How the stock record names a tab line: by its drink and its price, as a tab tells its lines apart. Migration 0347 writes the same name. */
-const lineOf = (line: Pick<TabLine, "field" | "unitPence">) => createHash("md5").update(`${line.field}\u001f${line.unitPence}`).digest("hex").slice(0, 16);
+export const tabStockLineKey = (line: Pick<TabLine, "field" | "unitPence">) => createHash("md5").update(`${line.field}\u001f${line.unitPence}`).digest("hex").slice(0, 16);
 /** A tab line that holds fewer drinks after a change puts stock back. */
 const putsBack = (before: readonly TabLine[], next: TabState) =>
   next.status === "void" || (next.status === "open" && tabLineChanges(before, next.lines).some((line) => line.now < line.was));
@@ -93,14 +93,14 @@ async function bookStock(venueId: string, accountId: string, tabId: string, key:
   const booked = changes.some((line) => line.now < line.was) ? await heldMovesSinceCount(venueId, `tab:${tabId}:`) : [];
   for (const line of changes.filter((row) => row.now < row.was)) {
     for (const stock of booked) {
-      const mine = stock.moves.filter((move) => move.key.startsWith(`tab:${tabId}:${lineOf(line)}:`));
+      const mine = stock.moves.filter((move) => move.key.startsWith(`tab:${tabId}:${tabStockLineKey(line)}:`));
       const micro = tabPutBack(mine.map((move) => ({ seq: move.seq, key: move.key, micro: Math.round(move.tenths * 1_000_000) })), line.now);
-      if (micro > 0) moves.push({ lineId: stock.lineId, lineKey: stock.lineKey, kind: "sale", tenths: micro / 1_000_000, key: tabPutBackKey(tabId, lineOf(line), line.now, key) });
+      if (micro > 0) moves.push({ lineId: stock.lineId, lineKey: stock.lineKey, kind: "sale", tenths: micro / 1_000_000, key: tabPutBackKey(tabId, tabStockLineKey(line), line.now, key) });
     }
   }
   for (const pour of next.status === "open" ? next.pours ?? [] : []) {
     const line = changes.find((row) => row.field === pour.field && row.unitPence === pour.unitPence && row.now > row.was);
-    if (line) moves.push({ lineKey: pour.product, kind: "sale", tenths: -pour.micro / 1_000_000, key: tabSaleKey(tabId, lineOf(line), line.was + 1, line.now, key) });
+    if (line) moves.push({ lineKey: pour.product, kind: "sale", tenths: -pour.micro / 1_000_000, key: tabSaleKey(tabId, tabStockLineKey(line), line.was + 1, line.now, key) });
   }
   if (moves.length > 0) await pubStockStore().move(venueId, accountId, moves);
 }

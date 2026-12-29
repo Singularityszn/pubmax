@@ -461,16 +461,31 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       expect(before.tabs).toMatchObject({ takingsPence: taken, closed: 1, open: null, drinks: { total: 7 } });
       expect(before.stock).toMatchObject({ ready: true, soldTenths: 3 });
       expect(before.tables).toEqual({ ready: true, waiting: null, expected: { groups: 1, people: 8, held: 0 } });
+      const { POST: bring } = await import("@/app/api/business/import/route");
+      const till = (bearer: string, stamp?: string) => bring(request("/api/business/import", { bearer, method: "POST", body: {
+        venueId: PUB, kind: "till", text: "Day,Item,Sold,Gross,Refunds\n2025-02-02,P01,2,11.50,0", fields: [pint.field], stamp, confirm: Boolean(stamp),
+      } }));
+      const profit = (bearer: string) => dayBook(request(`/api/business/day?venueId=${PUB}&day=2025-02-02&profit=1`, { bearer }));
+      const preview = await till(actors.BEARER_ALICE);
+      expect(preview.status).toBe(200);
+      const { stamp } = await preview.json();
+      expect((await till(actors.BEARER_BOB, stamp)).status).toBe(403);
+      expect((await till(actors.BEARER_ALICE, stamp)).status).toBe(201);
+      expect((await till(actors.BEARER_ALICE, stamp)).status).toBe(409);
+      expect(await (await profit(actors.BEARER_ALICE)).json()).toMatchObject({ profit: { source: "till", gross: 1150 } });
+      expect(truth(`select written_by from public.pub_till_days where venue_id = '${PUB}'`)).toBe(ALICE);
       // The operator after her reads a day with none of her money, her drinks or her pours in it.
       runs(ALICE, "revoked");
       runs(BOB, "verified");
+      expect((await profit(actors.BEARER_ALICE)).status).toBe(403);
+      expect(await (await profit(actors.BEARER_BOB)).json()).toMatchObject({ profit: { source: "tabs", gross: 0 } });
       const hisDay = await day(actors.BEARER_BOB);
       expect(hisDay.tabs).toMatchObject({ takingsPence: 0, closed: 0, open: { count: 80, pence: 0 }, drinks: { total: 0, top: [] } });
       expect(hisDay.stock).toMatchObject({ ready: true, soldTenths: 0, lines: [] });
     });
 
     it("clears its rows", () => {
-      for (const table of ["pub_cost_lines", "pub_drink_costs", "pub_cost_settings", "pub_stock_lines", "pub_supplier_orders", "pub_drink_specs", "pub_tabs"]) truth(`delete from public.${table} where venue_id = '${PUB}'`);
+      for (const table of ["pub_cost_lines", "pub_drink_costs", "pub_cost_settings", "pub_stock_lines", "pub_supplier_orders", "pub_drink_specs", "pub_tabs", "pub_till_days"]) truth(`delete from public.${table} where venue_id = '${PUB}'`);
       truth(`delete from public.venue_operators where venue_id = '${PUB}' and account_id in ('${ALICE}', '${BOB}')`);
     });
   });
