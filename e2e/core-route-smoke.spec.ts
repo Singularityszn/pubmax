@@ -182,10 +182,11 @@ function ruledScreens(viewports: { width: number; height: number }[], textScale:
   }
 }
 
-ruledScreens([{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }], null);
+const RULED_VIEWPORTS = [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }];
+ruledScreens(RULED_VIEWPORTS, null);
 
-// A phone has the least room, so large text is held there. The root size is
-// set before the first script runs, because the app reads it as the page loads.
+// The root size is set before the first script runs, because the app reads it
+// as the page loads.
 test.describe("with large text", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
@@ -201,5 +202,5 @@ test.describe("with large text", () => {
       }
     });
   });
-  ruledScreens([{ width: 390, height: 844 }], "large");
+  ruledScreens(RULED_VIEWPORTS, "large");
 });

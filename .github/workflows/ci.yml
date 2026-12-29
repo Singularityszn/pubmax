@@ -872,6 +872,35 @@ jobs:
           --require-zero-skipped
           --skips-argued e2e/conditional-skips.allowlist.json
 
+      # The screen rules (e2e/helpers/screenRules.ts) hold every core screen on
+      # a phone, at normal and at large text. The other widths run with the
+      # layout pins. PW_PREBUILT serves the build that the step above made.
+      - name: Run the phone screen rules
+        if: steps.area.outputs.run == 'true'
+        env:
+          PUBMAX_TRACKED_OUTPUTS: public/data
+          NODE_OPTIONS: "--max-old-space-size=6144"
+          PUBMAX_E2E_KEYLESS: "1"
+          UI_UX_BROWSER_CHANNEL: chrome
+          PW_SKIP_KEYLESS_WEBSERVER: "1"
+          PW_PREBUILT: "1"
+          PLAYWRIGHT_JSON_OUTPUT_NAME: "playwright-screen-rules.json"
+        run: >-
+          npx playwright test
+          --reporter=list,json
+          --trace=retain-on-failure
+          e2e/core-route-smoke.spec.ts
+          --grep "keeps the screen rules at 390"
+          --project=chromium
+          --workers=1
+
+      - name: Gate the phone screen rules run
+        if: steps.area.outputs.run == 'true'
+        run: >-
+          node scripts/assert-playwright-gate.mjs playwright-screen-rules.json
+          --require-zero-skipped
+          --skips-argued e2e/conditional-skips.allowlist.json
+
       - name: Retain failed law-pinning evidence
         if: ${{ failure() && steps.area.outputs.run == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -879,6 +908,7 @@ jobs:
           name: browser-law-pins-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: |
             playwright-law-pins.json
+            playwright-screen-rules.json
             test-results/**/trace.zip
             test-results/**/error-context.md
           if-no-files-found: warn

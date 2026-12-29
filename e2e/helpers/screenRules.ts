@@ -309,6 +309,18 @@ async function unfitContent(page: Page): Promise<string[]> {
         if (style.position === "fixed") break;
       }
     }
+    // A closed menu paints its chosen option, which is no text node of the menu.
+    const pen = document.createElement("canvas").getContext("2d");
+    for (const menu of Array.from(document.querySelectorAll("select"))) {
+      const chosen = menu.selectedOptions[0]?.text.trim();
+      if (!pen || !chosen || menu.multiple || menu.size > 1) continue;
+      if (!menu.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const style = getComputedStyle(menu);
+      if (style.textOverflow === "ellipsis") continue;
+      pen.font = style.font;
+      const room = menu.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      if (room > 2 && pen.measureText(chosen).width > room + 1) found.add(`"${chosen.slice(0, 40)}" cut by ${name(menu)}`);
+    }
     return Array.from(found);
   });
 }
