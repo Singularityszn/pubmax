@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
-import type { BusinessOrders } from "@/lib/pubOrders";
+import { uncoveredStock } from "@/components/business/stockLoop";
+import { isOpenOrder, type BusinessOrders } from "@/lib/pubOrders";
 import { packsToOrder, type StockLine } from "@/lib/pubStock";
 
 const TEMPLATE = "Item,Supplier,Pack,Par,In stock\r\n";
@@ -14,8 +15,8 @@ export default function StockSetup({ lines, orders, pending, onClose, onCosts }:
   const home = useRef<HTMLElement>(null);
   useEffect(() => { home.current?.focus(); }, []);
   const missing = lines.filter((line) => line.countTenths === null);
-  const low = lines.some((line) => packsToOrder(line));
-  const saved = orders?.orders.some((order) => order.status !== "cancelled");
+  const low = uncoveredStock(lines, orders?.orders ?? []).some((line) => packsToOrder(line));
+  const saved = orders?.orders.some((order) => isOpenOrder(order.status));
   const jump = (target: string) => {
     const control = document.getElementById(target);
     control?.focus({ preventScroll: true });
@@ -43,8 +44,8 @@ export default function StockSetup({ lines, orders, pending, onClose, onCosts }:
       ) : (
         <>
           <p>{pending ? "Check that your counts have saved." : !orders ? "Check your orders below." :
-            saved ? "You’ve counted your stock and saved an order." :
             low ? "3 of 3 · Check the packs below par. Save an order before you send it." :
+            saved ? "You’ve counted your stock and saved an order." :
             "3 of 3 · Every line is at or above par. There’s nothing to order."}</p>
           {!pending && (low || saved) ? <button type="button" className="businessLink" onClick={() => jump("business-orders")}>Review orders</button> : null}
         </>
