@@ -1,6 +1,6 @@
 ---
 name: verify-pubmax
-description: Collect, check or present visual proof of PubMaxxing. Consult for browser interactions, accessible locators, PR captures and comparisons, including questions about the project's proof settings, script location and command options. Skip general module resolution, installing packages, test discovery, source edits and PR status.
+description: Consult before answering any question about Pubmax visual proof conventions, even when the answer is in the request or project rules. Covers temporary Playwright script locations, production build and start settings, browser actions, locators and evidence. Skip tasks that only run a module, resolve imports, install packages or find tests, even if the script or tests will later provide proof.
 ---
 
 # Verify PubMaxxing

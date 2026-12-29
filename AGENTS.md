@@ -79,9 +79,11 @@ of these applied:
   Never share `node_modules` between worktrees.
 - `npm run dev` runs with no secrets: in-memory stores and grounded structured-only heritage answers.
   `.env.local` adds Supabase and model keys. See `.env.example`.
-- Read `.agents/skills/verify-pubmax/SKILL.md` for visual proof, including browser interactions and questions about how to collect or present evidence.
-  Follow `e2e/AGENTS.md` to drive the app. Put temporary Playwright scripts in the ignored `artifacts/` directory.
-  Node resolves a package import from the script's directory.
+- Consult `.agents/skills/verify-pubmax/SKILL.md` before answering a question about the project's browser or proof conventions.
+  This includes where to put a temporary browser script and how to build and serve a capture, even when you know the answer.
+  Use the same guide for browser interactions, captures and evidence. Follow `e2e/AGENTS.md` to drive the app.
+  If the immediate task is to run a module, resolve an import or find matching tests, solve that setup step without the guide.
+  Node resolves imports from the script's directory. Run temporary scripts from the checkout's ignored `artifacts/` folder.
 - Do not commit `next-env.d.ts` or tooling churn. A build or `validate-data` restamps
   `public/data`. Unless your change rebuilds data on purpose, run `git restore public/data` before you stage.
 - Change `allowScripts` only with its reason in `scripts/ci/install-script-allowlist.mjs`.
