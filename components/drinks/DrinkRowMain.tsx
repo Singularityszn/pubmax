@@ -36,7 +36,7 @@ export type DrinkRowMainProps = {
 export default function DrinkRowMain({ drink, meta, venueId, venueName }: DrinkRowMainProps) {
   const [open, setOpen] = useState(false);
   const serving = drink.provenance.lane === "drink-price-update"
-    ? menuServingLabel(drink.category, drink.servingSize ?? null, drink.name, drink.provenance.source)
+    ? menuServingLabel(drink.category, drink.servingSize ?? null, drink.name, drink.provenance.source, "menu", drink.provenance.assumedPint, venueId)
     : drink.servingSize;
   const rating = useDrinkRating(drink.id, venueId);
   const detailId = `drink-detail-${useId()}`;

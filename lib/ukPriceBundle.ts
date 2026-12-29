@@ -31,11 +31,10 @@ import {
   hasValidOperatorDetails,
   isValidBundleDrinkSubtypeForRow,
 } from "@/lib/bundleDrinkFields";
+import { irishBeerPintKey } from "@/lib/newestBeerPrice";
 import {
-  type EstimatedPriceInput,
-  type ListedPriceInput,
-  type PriceStanding,
-  type PriceStandingDecision,
+  type EstimatedPriceInput, type ListedPriceInput,
+  type PriceStanding, type PriceStandingDecision,
   priceStandingFor,
   standingCarriesAuthority,
 } from "@/lib/priceTier";
@@ -50,8 +49,7 @@ export { UK_PRICE_BUNDLE_VERSION } from "@/lib/ukPriceBundleStorage";
 /**
  * Which lane a row came down. This is PROVENANCE, not authority: the standing
  * says how good the row is, and the lane says who produced it, so a coverage
- * report can name the lane that is thin without re-deciding what its rows are
- * worth.
+ * report can identify the source without re-evaluating its prices.
  */
 const UK_PRICE_BUNDLE_LANES = [
   // A pub's or a chain's own website, read by scripts/harvest/uk-prices.
@@ -87,12 +85,12 @@ export type UkPriceBundleRow = {
   sampleSize: number | null;
   /** How many operators an estimate's basis rests on. Owed by every non-beer estimate. */
   operatorCount?: number;
-  /** Printed name, up to 80 characters. Category-only prices have no label. */
-  drinkLabel?: string;
+  drinkLabel?: string; // Printed name, up to 80 characters. Category-only prices have no label.
   printedStyle?: string;
   abv?: number;
-  /** Source-stated serving, such as 125ml or Btl; absence means unknown volume. */
   servingSize?: string;
+  assumedPint?: true; // A pint by default, with no measure printed on the menu.
+  pintRatingSize?: string | null; // An Irish pint can keep its original rating. Null means an unsized rating.
   priceColumn?: number;
   /** Display-only listings do not supply price comparisons or estimates. */
   menuOnly?: true;
@@ -701,7 +699,8 @@ function bundlePriceInputs(rows: readonly UkPriceBundleRow[], now: number): {
 } {
   const kept = rows.filter((row) => !row.menuOnly && !isCategoryQuarantined(row));
   const listed = cheapestDrinkOfNewestReading(
-    kept.filter((row) => row.standing === "listed" && row.sourceUrl), bundleRowDrinkKey, (row) => row, now,
+    kept.filter((row) => row.standing === "listed" && row.sourceUrl),
+    (row) => irishBeerPintKey(row) ?? bundleRowDrinkKey(row), (row) => row, now,
     (row) => row.category === "beer" && row.lane === "listing-site" && isBranchBeerMenu(row.sourceUrl),
   );
   const estimate = cheapestDrinkOfNewestReading(
@@ -718,6 +717,7 @@ function bundlePriceInputs(rows: readonly UkPriceBundleRow[], now: number): {
           ...(listed.lane === "listing-site" ? { provenance: "third-party-reported" } : {}),
           ...(listed.drinkLabel !== undefined ? { drinkLabel: listed.drinkLabel } : {}),
           ...(listed.servingSize !== undefined ? { servingSize: listed.servingSize } : {}),
+          ...(listed.assumedPint ? { assumedPint: true } : {}),
         }
       : null,
     estimate: estimate

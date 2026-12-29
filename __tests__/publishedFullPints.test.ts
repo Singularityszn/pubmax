@@ -1,10 +1,19 @@
 import { expect, it } from "vitest";
-
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { DrinkPricesSection, pintsOutsideMenu } from "@/app/pubs/[id]/DrinkPricesSection";
+import { basePubMenu } from "@/lib/harvestOverlayPrices.server";
 import { parseUkBaseRestoreResponse } from "@/components/map/pubmap/useUkBaseStreaming";
-import { isRecordedPintPrice } from "@/lib/beerPintServing";
+import { beerMenuPints } from "@/lib/beerPagePints";
+import { isBeerPintBundleRow, isRecordedPintPrice } from "@/lib/beerPintServing";
 import { bundleHuntPints } from "@/lib/cheapestHunt";
 import { readCheapestPintPub } from "@/lib/harvest/cheapestPint";
-import { iePriceRow } from "@/lib/iePriceRow";
+import { iePriceRow, irishPricesByVenue } from "@/lib/iePriceRow";
+import { drinkFromPriceUpdate, isValidDrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
+import { localMenuPint } from "@/lib/localBeerPints.server";
+import { menuBasketItems } from "@/lib/menuBasket";
+import { menuServingLabel } from "@/lib/menuServingLabel";
+import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { applySlimListingPrices } from "@/lib/slimListedPints";
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
@@ -64,6 +73,249 @@ it("never promotes an inferred measure, conflicting label, conditional offer or 
   }
 });
 
+it("leaves the UK report unchanged when a volume contains extra spaces", () => {
+  const row = { ...item, venueId: "venue-uk-w237752111", drinkLabel: "Guinness", priceGbp: 5.7, observedAt: "2026-12-25" };
+  const report = { name: "Guinness", price: 6, receipt: { observedOn: "2026-11-01", publisher: null } };
+  expect(pintsOutsideMenu([{ ...row, servingSize: "568  ml" }], [report])).toEqual([report]);
+  expect(pintsOutsideMenu([{ ...row, servingSize: "568 ml" }], [report])).toEqual([]);
+});
+
+it("keeps UK cider reports separate when the operator's size is abbreviated", () => {
+  const cider = { ...item, category: "other", drinkLabel: "Inch’s Cider", observedAt: "2026-12-25", priceGbp: 6.5 };
+  for (const price of [6.5, 6.9]) {
+    const report = { name: "Inch’s Cider", price, receipt: { observedOn: "2026-11-01", publisher: null } };
+    for (const servingSize of ["pt", "1 pt", "568  ml", "Half", "Pint bottle"]) {
+      expect(pintsOutsideMenu([{ ...cider, servingSize }], [report])).toEqual([report]);
+    }
+    for (const servingSize of ["Pint", "568 ml"]) {
+      expect(pintsOutsideMenu([{ ...cider, servingSize }], [report])).toEqual([]);
+    }
+  }
+});
+
+it("recognises the Irish printed pint before or after the product and keeps the chosen name", () => {
+  const id = "venue-ie-n5023210251";
+  const brand = { id: "guinness", label: "Guinness" };
+  const source = {
+    venueId: id, name: "Whitethorn Bar", host: "moycarnlodge.ie", sourceUrl: "https://moycarnlodge.ie/menus/",
+    category: "beer", drinkLabel: "Pt. Guinness", servingSize: "pint", priceEur: 5.8, observedAt: "2026-12-25",
+  };
+  const readings = [source,
+    { ...source, drinkLabel: "Gl. Guinness", servingSize: "half-pint", priceEur: 3.5 },
+    { ...source, drinkLabel: "Pt. Guinness 0.0", category: "alcohol-free", priceEur: 5.6 },
+    { ...source, drinkLabel: "Pt. Rockshore Cider", priceEur: 6.3 },
+  ];
+  const rows = irishPricesByVenue(readings).get(id)!;
+  expect(basePubMenu(id, rows)).toHaveLength(4);
+  expect(localMenuPint(id, rows, brand)).toMatchObject({ priceGbp: 5.8, name: "Pt. Guinness" });
+  expect(currentBaseListedPint(rows)?.priceGbp).toBe(5.8);
+  expect(localMenuPint(id, rows.slice(1), brand)).toBeNull();
+  expect(currentBaseListedPint(rows.slice(1))).toBeNull();
+  for (const drinkLabel of ["Pt. Guinness", "Guinness(Pint)", "Guinness (Pint)", "Guinness (pt.)"]) {
+    const marked = iePriceRow({ ...source, drinkLabel })!;
+    const newer = iePriceRow({ ...source, drinkLabel: "Guinness", priceEur: 7, observedAt: "2026-12-26" })!;
+    expect(localMenuPint(id, [marked], brand)?.priceGbp).toBe(5.8);
+    for (const choices of [[marked, newer], [newer, marked]]) {
+      expect(basePubMenu(id, choices).map((p) => p.priceGbp)).toEqual([7]);
+      expect(currentBaseListedPint(choices)?.priceGbp).toBe(7);
+      expect(localMenuPint(id, choices, brand)?.priceGbp).toBe(7);
+    }
+    const uk = { ...marked, venueId: "venue-uk-n5023210251" };
+    expect(localMenuPint(uk.venueId, [uk], brand)).toBeNull();
+  }
+});
+
+it("shows one full Guinness reading at Guy’s Bar while preserving physical servings and raw receipt IDs", () => {
+  const id = "venue-ie-n1809978651";
+  const original = {
+    venueId: id, host: "guysbarclifden.com", sourceUrl: "https://guysbarclifden.com/drinks-menu",
+    category: "beer", drinkLabel: "Guinness", servingSize: "pint", priceEur: 6.5, observedAt: "2026-12-25",
+  };
+  const other = { ...original, drinkLabel: "Guinness(Pint)", observedAt: "2026-12-25T14:49:09.096Z" };
+  for (const pair of [[original, other], [other, original]]) {
+    const rows = irishPricesByVenue(pair).get(id)!;
+    expect(rows).toHaveLength(2);
+    const ratings = rows.map((row) => basePubMenu(id, [row])[0]!.id);
+    expect(new Set(ratings).size).toBe(2);
+    const menu = basePubMenu(id, rows);
+    expect(menu).toHaveLength(1);
+    expect(ratings).toContain(menu[0]?.id);
+    expect(menuBasketItems(id, [], menu).map((item) => item.unitPence)).toEqual([650]);
+    const page = renderToStaticMarkup(createElement(DrinkPricesSection, {
+      prices: { status: "ready", rows }, currency: "EUR",
+    }));
+    expect(page.match(/€6\.50/g)).toHaveLength(1);
+  }
+});
+
+it("keeps named Irish packages out of ordinary pint comparisons", () => {
+  const original = {
+    venueId: "venue-ie-n1809978651", host: "guysbarclifden.com", sourceUrl: "https://guysbarclifden.com/drinks-menu",
+    category: "beer", drinkLabel: "Guinness", originalServing: null, priceEur: 5, observedAt: "2026-12-25",
+  };
+  for (const pack of ["Long Neck", "longneck", "Long-neck", "330ml Long Neck", "Pint bottle", "Stubby"]) {
+    const row = iePriceRow({ ...original, package: pack })!;
+    expect(row.assumedPint, pack).toBeUndefined();
+    expect(currentBaseListedPint([row])).toBeNull();
+    expect(basePubMenu(row.venueId, [row])[0]?.servingSize).toBe(pack);
+  }
+  for (const pack of ["Long Neck", "Pint bottle", "Stubby"]) {
+    const row = iePriceRow({ ...original, package: pack, originalServing: undefined, servingSize: "Pint" })!;
+    expect(row.servingSize).toBe(pack);
+    expect(currentBaseListedPint([row])).toBeNull();
+  }
+});
+
+it("holds Irish multibuys even with a full pint column", () => {
+  const original = {
+    venueId: "venue-ie-n1809978651", host: "guysbarclifden.com", sourceUrl: "https://guysbarclifden.com/drinks-menu",
+    category: "beer", drinkLabel: "Guinness", originalServing: null, priceEur: 5, observedAt: "2026-12-25",
+  };
+  for (const sourceSection of ["Four for €20", "Five for 25", "six for the price of five", "4 for €20"]) {
+    expect(iePriceRow({ ...original, sourceSection, servingSize: "Pint" }), sourceSection).toBeNull();
+  }
+});
+
+it("combines plain Rockshore with its lager pint and retains the selected rating", () => {
+  for (const [venueId, sourceUrl, drinkLabel, priceEur] of [
+    ["venue-ie-n1809978651", "https://guysbarclifden.com/drinks-menu", "Rockshore Lager(Pint)", 6.8],
+    ["venue-ie-w696901408", "https://brannigansbar.ie/menu/", "ROCKSHORE LAGER", 7.3],
+  ] as const) {
+    const drink = {
+      venueId, host: new URL(sourceUrl).hostname, sourceUrl, drinkLabel, priceEur,
+      servingSize: "pint", category: "beer", observedAt: "2026-12-25T14:49:09.096Z",
+    };
+    const newest = iePriceRow(drink)!;
+    const original = venueId.startsWith("venue-ie-w")
+      ? { sourceUrl: "https://www.getpint.ie/pub/brannigan-s", host: "www.getpint.ie", sourceType: "getpint", observedAt: "2026-02-16" }
+      : { sourceType: "official_menu", observedAt: "2026-12-25" };
+    const first = iePriceRow({ ...drink, ...original, drinkLabel: "Rockshore" })!;
+    const selected = basePubMenu(venueId, [newest])[0]!;
+    for (const pair of [[newest, first], [first, newest]]) {
+      expect(basePubMenu(venueId, pair).map((d) => [d.id, d.name])).toEqual([[selected.id, drinkLabel]]);
+      const variants = [
+        { drinkLabel: "Rockshore", servingSize: "half-pint" }, { drinkLabel: "Rockshore Cider" },
+        { drinkLabel: "Rockshore Lager 0.0", category: "alcohol-free" }, { drinkLabel: "Rockshore Light" },
+      ].map((row) => iePriceRow({ ...drink, ...row })!);
+      expect(basePubMenu(venueId, [...pair, ...variants])).toHaveLength(5);
+    }
+  }
+});
+
+it("shows one Smithwick’s pint across operator spellings without changing the selected rating", () => {
+  for (const [id, website, otherName, price] of [
+    ["venue-ie-n1809978651", "https://guysbarclifden.com/drinks-menu", "Smithwicks(Pint)", 6.5],
+    ["venue-ie-w696901408", "https://brannigansbar.ie/menu/", "SMITHWICKS", 6.8],
+  ] as const) {
+    const drink = {
+      venueId: id, host: new URL(website).hostname, sourceUrl: website, drinkLabel: otherName, category: "beer",
+      servingSize: "pint", priceEur: price, observedAt: "2026-12-25T14:49:09.096Z",
+    };
+    const source = iePriceRow(drink)!;
+    const selected = basePubMenu(id, [source])[0]!;
+    const other = id.startsWith("venue-ie-w")
+      ? { sourceUrl: "https://www.getpint.ie/pub/brannigan-s", host: "www.getpint.ie", sourceType: "getpint", observedAt: "2026-02-16" }
+      : { sourceType: "official_menu", observedAt: "2026-12-25" };
+    for (const drinkLabel of ["Smithwick's", "Smithwick’s"]) {
+      const older = iePriceRow({ ...drink, ...other, drinkLabel })!;
+      expect(basePubMenu(id, [older])[0]!.id).not.toBe(selected.id);
+      for (const pair of [[older, source], [source, older]]) {
+        const menu = basePubMenu(id, pair);
+        expect(menu.map((d) => [d.id, d.name])).toEqual([[selected.id, otherName]]);
+        expect(menuBasketItems(id, [], menu).map((item) => item.unitPence)).toEqual([Math.round(price * 100)]);
+      }
+    }
+    const vintage = iePriceRow({ ...drink, drinkLabel: "Smithwick’s Pale Ale" })!;
+    const half = iePriceRow({ ...drink, drinkLabel: "Smithwick's", servingSize: "half-pint" })!;
+    expect(basePubMenu(id, [source, vintage, half])).toHaveLength(3);
+  }
+});
+
+it("compares equivalent printed Irish pints consistently and retains both source measures", () => {
+  const pub = {
+    venueId: "venue-ie-w237752111", host: "bridgest.ie", sourceUrl: "https://bridgest.ie/drinks.html",
+    observedAt: "2026-12-25", category: "beer", drinkLabel: "Guinness",
+  };
+  const pint = { ...pub, priceEur: 7, servingSize: "Pint" };
+  const ml = { ...pub, priceEur: 5, servingSize: "568 ml" };
+  const short = { ...pub, priceEur: 5, servingSize: "1 pt" };
+  const brand = { id: "guinness", label: "Guinness" };
+  for (const pair of [[pint, ml], [ml, pint], [{ ...ml, priceEur: 8 }, pint]]) {
+    const kept = irishPricesByVenue(pair).get(pub.venueId)!;
+    expect(kept).toEqual(pair.map(iePriceRow));
+    const winner = pair[0]!.priceEur === 8 ? pair[0]! : pint;
+    const expected = { priceGbp: winner.priceEur, servingSize: winner.servingSize };
+    expect(currentBaseListedPint(kept)).toMatchObject(expected);
+    expect(localMenuPint(pub.venueId, kept, brand)).toMatchObject(expected);
+  }
+  expect(currentBaseListedPint(irishPricesByVenue([pint, short]).get(pub.venueId)!))
+    .toMatchObject({ priceGbp: 7, servingSize: "Pint" });
+  const inferred = { ...pint, originalServing: null, assumedPint: true, sizeBasis: "user-default-pint" };
+  const volume = { ...ml, priceEur: 7 };
+  for (const rows of [[pint, volume, inferred], [inferred, volume, pint], [volume, inferred, pint]]) {
+    const kept = irishPricesByVenue(rows).get(pub.venueId)!;
+    expect(kept).toHaveLength(2);
+    expect(kept.map((row) => row.servingSize).sort()).toEqual(["568 ml", "Pint"]);
+    expect(kept.every((row) => !row.assumedPint)).toBe(true);
+    expect(currentBaseListedPint(kept)?.priceGbp).toBe(7);
+    expect(localMenuPint(pub.venueId, kept, brand)?.priceGbp).toBe(7);
+  }
+});
+
+it("compares Irish pint spellings with the menu tie rule without changing the winning serving", () => {
+  const pub = {
+    venueId: "venue-ie-w237752111", host: "bridgest.ie", sourceUrl: "https://bridgest.ie/drinks.html",
+    observedAt: "2026-12-25", category: "beer", drinkLabel: "Guinness",
+  };
+  const brand = { id: "guinness", label: "Guinness" };
+  for (const servingSize of ["1 pt", "pt", "568 ml", "568  ml", "568ml"]) {
+    for (const priceEur of [5, 7]) {
+      const printed = { ...pub, priceEur, servingSize };
+      const assumed = { ...pub, priceEur: 6, servingSize: "Pint", assumedPint: true,
+        originalServing: null, sizeBasis: "user-default-pint" };
+      for (const pair of [[assumed, printed], [printed, assumed]]) {
+        const rows = irishPricesByVenue(pair).get(pub.venueId)!;
+        const selected = priceEur > 6 ? printed : assumed;
+        for (const found of [currentBaseListedPint(rows), localMenuPint(pub.venueId, rows, brand)]) {
+          expect(found?.priceGbp).toBe(selected.priceEur);
+          expect(found?.servingSize).toBe(selected.servingSize);
+          expect(!!found?.assumedPint).toBe(selected === assumed);
+        }
+      }
+    }
+  }
+});
+
+it("recognises only a printed pint as evidence against the same source's default", () => {
+  const recorded = {
+    venueId: "venue-ie-w237752111", host: "bridgest.ie", sourceUrl: "https://bridgest.ie/drinks.html",
+    observedAt: "2026-12-25", category: "beer", drinkLabel: "Guinness", priceEur: 1.95, servingSize: "Pint",
+  };
+  const assumed = { ...recorded, originalServing: null, assumedPint: true, sizeBasis: "user-default-pint" };
+  const legacy = { ...recorded, originalServing: null };
+  for (const entries of [[legacy, assumed], [assumed, legacy]]) {
+    const rows = irishPricesByVenue(entries).get(recorded.venueId)!;
+    expect(currentBaseListedPint(rows)).toBeNull();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.assumedPint).toBe(true);
+  }
+});
+
+it.each(["568  ml", "1 pt", "pt", "568ml"])("retains a printed Irish %s and avoids quoting it twice", (servingSize) => {
+  const quote = {
+    venueId: "venue-ie-w237752111", host: "bridgest.ie", sourceUrl: "https://bridgest.ie/drinks.html",
+    observedAt: "2026-12-25", category: "beer", drinkLabel: "Guinness", priceEur: 5.7,
+  };
+  const rows = irishPricesByVenue([
+    { ...quote, servingSize: "Pint", originalServing: null, assumedPint: true, sizeBasis: "user-default-pint" },
+    { ...quote, servingSize, originalServing: servingSize, sizeBasis: "printed" },
+  ]).get(quote.venueId)!;
+  const report = { name: quote.drinkLabel, price: quote.priceEur, receipt: { observedOn: "2026-11-01", publisher: null } };
+  expect(pintsOutsideMenu(rows, [report])).toEqual([]);
+  expect(currentBaseListedPint(rows)?.servingSize).toBe(servingSize);
+  expect(localMenuPint(quote.venueId, rows, { id: "guinness", label: "Guinness" })?.servingSize).toBe(servingSize);
+});
+
 it("compares Irish pints without treating a bottle or an unstated measure as a pint", () => {
   const beer = {
     venueId: "venue-ie-w237752111", category: "beer", drinkLabel: "Heineken",
@@ -75,6 +327,111 @@ it("compares Irish pints without treating a bottle or an unstated measure as a p
   expect(currentBaseListedPint(smaller)).toBeNull();
   const pint = iePriceRow({ ...beer, servingSize: "pint", priceEur: 5.9 })!;
   expect(currentBaseListedPint([...smaller, pint])?.priceGbp).toBe(5.9);
+  const inferred = { ...beer, servingSize: "Pint", priceEur: 5.7,
+    assumedPint: true, originalServing: null, sizeBasis: "user-default-pint" };
+  const assumed = iePriceRow(inferred)!;
+  expect(currentBaseListedPint([assumed])).toMatchObject({ priceGbp: 5.7, assumedPint: true });
+  const withoutHost = iePriceRow({ ...inferred, host: undefined })!;
+  expect(currentBaseListedPint([withoutHost])?.assumedPint).toBe(true);
+  const printed = { ...beer, servingSize: "Pint", priceEur: 5.7 };
+  const measured = iePriceRow(printed)!;
+  const noPublisher = { ...printed, host: undefined };
+  for (const pair of [[inferred, printed], [printed, inferred], [inferred, noPublisher], [noPublisher, inferred]]) {
+    expect(irishPricesByVenue(pair).get(beer.venueId)).toEqual([measured]);
+  }
+  const guinness = { id: "guinness", label: "Guinness" };
+  const unmeasured = { ...inferred, drinkLabel: guinness.label };
+  for (const drinkLabel of ["GUINNESS", "guinness"]) {
+    const copy = { ...noPublisher, drinkLabel };
+    for (const pair of [[unmeasured, copy], [copy, unmeasured]]) {
+      const resolved = irishPricesByVenue(pair).get(beer.venueId)!;
+      expect(resolved).toHaveLength(1);
+      expect(venueDisplayMenuUpdates(resolved)).toHaveLength(1);
+      expect(localMenuPint(beer.venueId, resolved, guinness)?.priceGbp).toBe(5.7);
+      expect(resolved[0]?.assumedPint).toBeUndefined();
+    }
+  }
+  for (const distinct of [
+    { drinkLabel: "Heineken 0.0" }, { servingSize: "Pint bottle" }, { sourceUrl: "https://bridgest.ie/bar" },
+    { observedAt: "2026-12-24" }, { priceEur: 6.7 },
+  ]) {
+    const resolved = irishPricesByVenue([inferred, { ...printed, ...distinct }]).get(beer.venueId)!;
+    expect(resolved).toHaveLength(2);
+    expect(resolved[0]?.assumedPint).toBe(true);
+  }
+  const volume = { ...printed, servingSize: "568  ml" };
+  expect(irishPricesByVenue([inferred, volume]).get(beer.venueId)).toMatchObject([{ servingSize: "568  ml" }]);
+  const credited = venueDisplayMenuUpdates([measured])[0]!;
+  for (const assumedPint of ["false", "true", 1, false, null]) {
+    expect(isValidDrinkPriceUpdate({ ...credited, assumedPint })).toBe(false);
+  }
+  expect(isValidDrinkPriceUpdate({ ...credited, assumedPint: true })).toBe(true);
+  expect(isValidDrinkPriceUpdate({ ...credited, servingSize: "Half", itemId: undefined, assumedPint: true })).toBe(false);
+  const position = { sourcePage: 1, sourceSection: "Bar", sourceOutlet: "Main" };
+  const first = { ...inferred, ...position };
+  for (const distinct of [{ sourcePage: 2 }, { sourceSection: "Restaurant" }, { sourceOutlet: "Side" }]) {
+    const readings = irishPricesByVenue([first, { ...printed, ...position, ...distinct }]).get(beer.venueId)!;
+    expect(readings).toEqual([assumed, measured]);
+  }
+  expect(irishPricesByVenue([first, { ...printed, ...position }]).get(beer.venueId)).toEqual([measured]);
+  const previous = { ...measured, drinkLabel: "Guinness", observedAt: "2026-12-24", priceGbp: 6 };
+  for (const newer of [withoutHost, { ...assumed, priceGbp: 1.95 }]) {
+    expect(localMenuPint(beer.venueId, [previous, { ...newer, drinkLabel: "Guinness" }], guinness)?.priceGbp).toBe(6);
+  }
+  for (const drinkLabel of ["Guinness ", "guinness"]) {
+    expect(localMenuPint(beer.venueId, [previous, { ...measured, drinkLabel }], guinness)?.priceGbp).toBe(6);
+  }
+  expect(localMenuPint(beer.venueId, [previous, { ...measured, drinkLabel: "Guinness" }], guinness)?.priceGbp).toBe(5.7);
+  const ratingId = (row: UkPriceBundleRow) => drinkFromPriceUpdate(venueDisplayMenuUpdates([row])[0]!).id;
+  expect(ratingId(assumed)).toBe(ratingId(measured));
+  for (const servingSize of ["568 ml", "568  ml", "pt", "1 pt"]) {
+    const uncredited = { ...noPublisher, servingSize };
+    for (const pair of [[inferred, uncredited], [uncredited, inferred]]) {
+      const resolved = irishPricesByVenue(pair).get(beer.venueId)!;
+      const [update] = venueDisplayMenuUpdates(resolved);
+      const drink = drinkFromPriceUpdate(update!);
+      expect(drink.id).toBe(ratingId(assumed));
+      expect(drink.servingSize).toBe(servingSize);
+      expect(drink.provenance.assumedPint).toBeUndefined();
+      expect(isValidDrinkPriceUpdate({ ...update, pintRatingSize: "Pint bottle" })).toBe(false);
+      expect(isValidDrinkPriceUpdate({ ...update, pintRatingSize: "Half" })).toBe(false);
+      expect(isValidDrinkPriceUpdate({ ...update, venueKey: "venue-uk-w1" })).toBe(false);
+      expect(isValidDrinkPriceUpdate({ ...update, assumedPint: true })).toBe(false);
+    }
+    const stated = { ...printed, servingSize };
+    for (const pair of [[inferred, stated], [stated, inferred]]) {
+      const resolved = irishPricesByVenue(pair).get(beer.venueId)!;
+      const [update] = venueDisplayMenuUpdates(resolved);
+      const drink = drinkFromPriceUpdate(update!);
+      expect(drink.id).toBe(ratingId(iePriceRow(pair[0])!));
+      expect(menuBasketItems(beer.venueId, [], [drink])[0]?.serving).toBe(servingSize);
+      expect(menuServingLabel("beer", servingSize, beer.drinkLabel, beer.host, "menu", false, beer.venueId))
+        .toBe(servingSize);
+    }
+  }
+  for (const changed of [{ ...measured, priceGbp: 12.01 }, { ...assumed, priceGbp: 12.01 }]) {
+    const current = { ...changed, drinkLabel: guinness.label };
+    expect(localMenuPint(beer.venueId, [previous, current], guinness)?.priceGbp).toBe(6);
+    expect(localMenuPint(beer.venueId, [current], guinness)).toBeNull();
+  }
+  const low = { ...measured, priceGbp: 1.95, drinkLabel: guinness.label };
+  expect(localMenuPint(beer.venueId, [previous, low], guinness)?.priceGbp).toBe(1.95);
+  expect(isBeerPintBundleRow(assumed)).toBe(true);
+  expect(currentBaseListedPint([{ ...assumed, priceGbp: 1.95 }])).toBeNull();
+  expect(currentBaseListedPint([{ ...measured, priceGbp: 1.95 }])?.priceGbp).toBe(1.95);
+  const menu = (row: UkPriceBundleRow) =>
+    venueDisplayMenuUpdates([{ ...row, priceGbp: 1.95 }]).map((update) => drinkFromPriceUpdate(update));
+  expect(menu(assumed)).toHaveLength(1);
+  expect(beerMenuPints(menu(assumed))).toEqual([]);
+  expect(beerMenuPints(menu(measured))).toHaveLength(1);
+  expect(menuServingLabel("beer", assumed.servingSize!, assumed.drinkLabel, assumed.publisher, "menu", assumed.assumedPint))
+    .toBe("Pint (assumed)");
+  const drinks = venueDisplayMenuUpdates([assumed, pint]).map((update) => drinkFromPriceUpdate(update));
+  expect(menuBasketItems(beer.venueId, [], drinks).map((item) => item.serving)).toEqual(["Pint, assumed", "pint"]);
+  expect(iePriceRow({ ...inferred, servingSize: "half pint" })?.servingSize).toBe("half pint");
+  const cider = iePriceRow({ ...inferred, category: "other", drinkLabel: "Rockshore Cider" })!;
+  expect(cider).toMatchObject({ servingSize: "Pint", assumedPint: true });
+  expect(currentBaseListedPint([cider, ...smaller])).toBeNull();
 });
 
 it("rejects unmarked cheap amounts in a shard and displays a marked full pint", () => {

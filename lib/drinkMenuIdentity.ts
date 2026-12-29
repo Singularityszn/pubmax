@@ -8,7 +8,8 @@ export function sharesRatingAcrossServings(category: Drink["category"]): boolean
 /** A guest can select each measure independently without moving any ratings. */
 export function drinkMenuKey(drink: Drink): string {
   const serving = drink.servingSize?.trim();
-  return serving && drink.provenance.lane === "drink-price-update" && sharesRatingAcrossServings(drink.category)
+  const shared = sharesRatingAcrossServings(drink.category) || drink.provenance.sharedServingRating;
+  return serving && drink.provenance.lane === "drink-price-update" && shared
     ? JSON.stringify([drink.id, serving])
     : drink.id;
 }

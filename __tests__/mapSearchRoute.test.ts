@@ -83,13 +83,40 @@ describe("GET /api/map-search", () => {
     expect((await request("invalid")).status).toBe(400);
     const response = await request("213_-26");
     expect(response.status).toBe(200);
-    const { pints } = await response.json() as { pints: [string, number][] };
+    const { pints, servings = [] } = await response.json() as { pints: [string, number][]; servings?: [string, string][] };
     const id = "venue-ie-n10013398691";
     const menu = (await readHarvestOverlayPrices(id)).drinkMenu;
     const pint = menu?.find((drink) => drink.name === "Guinness" && drink.servingSize === "pint");
     expect(pint).toBeDefined();
     expect(pints).toContainEqual([id, Math.round(pint!.priceGbp * 100)]);
     expect(pints.every(([pub]) => pub.startsWith("venue-ie-"))).toBe(true);
+    expect(new Map(servings).has(id)).toBe(false);
+    const dublinMenu = "venue-ie-r14462907";
+    const assumed = (await readHarvestOverlayPrices(dublinMenu)).drinkMenu?.find(
+      (drink) => drink.name === "Guinness" && drink.servingSize === "Pint" && drink.provenance.assumedPint,
+    );
+    expect(assumed).toBeDefined();
+    expect(pints).toContainEqual([dublinMenu, Math.round(assumed!.priceGbp * 100)]);
+    expect(new Map(servings).get(dublinMenu)).toBe("Pint (assumed)");
+  });
+
+  it("keeps an undated Irish menu pint in the named map search without inventing a date", async () => {
+    const reader = await import("@/lib/iePriceBundle.server");
+    const { irishPricesByVenue } = await import("@/lib/iePriceRow");
+    const id = "venue-ie-n10013398691";
+    const operator = {
+      venueId: id, category: "beer", priceEur: 7, servingSize: "Pint", drinkLabel: "Guinness",
+      observedAt: "", host: "bridgest.ie", sourceUrl: "https://bridgest.ie/drinks.html", originalServing: "568 ml",
+    };
+    const price = irishPricesByVenue([operator, {
+      ...operator, sourceType: "getpint", priceEur: 8, observedAt: "2026-12-25", originalServing: "Pint",
+      host: "www.getpint.ie", sourceUrl: "https://www.getpint.ie/pub/bridge-street",
+    }]);
+    vi.spyOn(reader, "iePriceBundleReader").mockResolvedValue({ status: "ready", rowsFor: (key) => price.get(key) ?? [] });
+    const { GET } = await import("@/app/api/map-search/route");
+    const result = await GET(new Request("http://localhost/api/map-search?beer=guinness&pintCell=213_-26"));
+    expect(await result.json()).toMatchObject({ pints: [[id, 700]], servings: [[id, "568 ml"]] });
+    expect(price.get(id)?.[0]?.observedAt).toBe("");
   });
 
   it("returns intent and national pub hits", async () => {

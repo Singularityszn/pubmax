@@ -3,6 +3,7 @@ import "server-only";
 import { heldPubPrices, withPubSentRows, type SentPrice } from "@/lib/pubSentPrices.server";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { iePriceBundleReader } from "@/lib/iePriceBundle.server";
+import { currentIrishMenuRows } from "@/lib/iePriceRow";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { isIrelandBaseId, isUkBaseId } from "@/lib/ukBasePubs";
 import { currentBaseListedPint, ukBasePriceRows } from "@/lib/ukBasePublishedPrices";
@@ -35,14 +36,16 @@ export async function readHarvestOverlayPrices(venueId: string, approved?: reado
     ? currentBaseListedPint(rows)
     : runtimeBundlePricesForCategory(direct, BUNDLE_DEFAULT_CATEGORY).listed;
   const drinkMenu = isBase ? basePubMenu(venueId, rows) : [];
+  // The selected price can be valid even when its publisher has no displayable menu.
+  const sheetPrice = listedPrice?.assumedPint ? { ...listedPrice, servingSize: "Pint (assumed)" } : listedPrice;
   return {
     listedPriceStatus: status,
-    ...(listedPrice ? { listedPrice } : {}),
+    ...(sheetPrice ? { listedPrice: sheetPrice } : {}),
     ...(drinkMenu.length ? { drinkMenu } : {}),
   };
 }
 
 export function basePubMenu(venueId: string, rows: readonly UkPriceBundleRow[]) {
-  const updates = venueDisplayMenuUpdates(rows);
+  const updates = venueDisplayMenuUpdates(currentIrishMenuRows(rows));
   return newestMenuBeerPrices(applyDrinkPriceUpdatesToMenu(venueId, [], updates, updates.map((update) => update.venueKey)));
 }

@@ -96,7 +96,7 @@ import { birminghamMemberClubOsmIds } from "./lib/birminghamMemberClubs.mjs";
 const { bundleRowsByVenue, parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
 const { expandUkPriceBundleRows } = await tsImport("../lib/ukPriceBundleStorage.ts", import.meta.url);
 const { reviewedClubRows } = await tsImport("./lib/reviewedClubRows.ts", import.meta.url);
-const { iePriceRow } = await tsImport("../lib/iePriceRow.ts", import.meta.url);
+const { irishPricesByVenue } = await tsImport("../lib/iePriceRow.ts", import.meta.url);
 const { currentBaseListedPint, ukBasePriceRows, curatedReviewedPriceKeys } = await tsImport("../lib/ukBasePublishedPrices.ts", import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -205,25 +205,21 @@ function rowIsIreland(row) {
 }
 
 async function readIrelandPriceRows() {
-  const byVenue = new Map();
+  const entries = [];
   let files = [];
   try {
     files = (await readdir(IE_BATCH_DIR)).filter((name) => /^\d{4}-\d{2}-\d{2}(?:-[a-z0-9-]+)?\.jsonl$/.test(name)).sort();
   } catch {
-    return byVenue;
+    return new Map();
   }
   for (const name of files) {
     const text = await readFile(path.join(IE_BATCH_DIR, name), "utf8");
     for (const line of text.split("\n")) {
       if (!line.trim()) continue;
-      const row = iePriceRow(JSON.parse(line));
-      if (!row) continue;
-      const rows = byVenue.get(row.venueId) ?? [];
-      rows.push(row);
-      byVenue.set(row.venueId, rows);
+      entries.push(JSON.parse(line));
     }
   }
-  return byVenue;
+  return irishPricesByVenue(entries);
 }
 
 /**

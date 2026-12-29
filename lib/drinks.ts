@@ -58,6 +58,9 @@ export type DrinkProvenance = {
   observedAt: string | null;
   /** A menu-only listing cannot seed an order or price a comparison. */
   menuOnly?: true;
+  assumedPint?: true;
+  /** A clarified Irish serving still uses the earlier rating ID. */
+  sharedServingRating?: true;
   /** Position in the published list of amounts when the menu omits sizes. */
   priceColumn?: number;
   /** Explicit where a publisher label alone cannot identify the price lane. */
