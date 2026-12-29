@@ -475,6 +475,20 @@ describe("a pub gives another account only the work it accepts", () => {
     expect((await staff("remove", { id })).ok).toBe(true);
   });
 
+  it("withholds the stock read if the manager loses the exact grant while the count loads", async () => {
+    await pubStockStore().add(PUB, "alice", [{ name: "PrivateAle", pack: "keg", supplier: "Brewer", parTenths: 20, tied: false }]);
+    const id = await join("manager");
+    const store = pubStockStore();
+    const load = store.read;
+    vi.spyOn(store, "read").mockImplementationOnce(async (venueId) => {
+      expect(await pubStaffStore().change(PUB, "alice", "remove", id)).toBe(true);
+      return load(venueId);
+    });
+    const result = await readStock(pubRead());
+    expect(result.status).toBe(403);
+    expect(await result.text()).not.toContain("PrivateAle");
+  });
+
   it("lets a manager count, but never delete or see suppliers, and ends access when the granting operator leaves", async () => {
     await pubStockStore().add(PUB, "alice", [{ name: "Ale", pack: "11 gal keg", supplier: "Private Co", parTenths: 30, tied: false }]);
     const line = (await pubStockStore().read(PUB))[0]!;

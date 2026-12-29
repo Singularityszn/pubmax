@@ -144,8 +144,8 @@ const memoryStore: PubTabsStore = {
   },
   // The pub's opens take turns, as `open_pub_tab` locks the pub: an attempt sent twice at one instant opens one tab, and two cannot pass the limit together.
   open: (venueId, writer, label, key) => inTurn(`open:${venueId}`, async () => {
-    const accountId = await memoryKeeper(writer, venueId);
     const seen = await seenTabs(venueId);
+    const accountId = await memoryKeeper(writer, venueId);
     const opened = seen.find((row) => row.openKey === key);
     if (opened) return shown(opened);
     if (seen.filter((row) => row.status === "open").length >= TABS_OPEN_MAX) return null;
@@ -157,8 +157,10 @@ const memoryStore: PubTabsStore = {
     return shown(row);
   }),
   change: (venueId, writer, id, revision, key, next) => inTurn(id, async () => {
+    const visibleTabs = await seenTabs(venueId);
+    const pub = await pubRows(venueId);
     const accountId = await memoryKeeper(writer, venueId);
-    const row = (await pubRows(venueId)).writers.includes(accountId) ? (await seenTabs(venueId)).find((other) => other.id === id) : undefined;
+    const row = pub.writers.includes(accountId) ? visibleTabs.find((other) => other.id === id) : undefined;
     if (!row) return { outcome: "missing" };
     const seen = shown(row);
     if (row.changeKeys.includes(key)) return { outcome: "repeated", tab: seen };

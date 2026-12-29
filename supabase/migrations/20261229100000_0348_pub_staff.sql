@@ -27,7 +27,15 @@ grant select on public.pub_staff to service_role;
 create function pubmax_private.retire_alias_staff() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform pg_advisory_xact_lock(hashtextextended(new.account_id, 34801));
+  if tg_op = 'UPDATE' then
+    if old.account_id = new.account_id and old.venue_id = new.venue_id then return new; end if;
+    -- An update already owns the claim row. Do not wait in reverse lock order.
+    if not pg_try_advisory_xact_lock(hashtextextended(new.account_id, 34801)) then
+      raise exception 'Operator claim in use' using errcode='40001';
+    end if;
+  else
+    perform pg_advisory_xact_lock(hashtextextended(new.account_id, 34801));
+  end if;
   delete from public.pub_staff s where s.venue_id = new.venue_id
     and s.keeper_id::text = new.account_id and s.claim_id <> new.id;
   return new;
