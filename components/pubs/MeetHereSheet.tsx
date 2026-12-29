@@ -27,11 +27,36 @@ const PHOTO_LINE = "One last photo together in 2026?";
 
 export type MeetHereClosed = { said: string; planId?: string } | null;
 
-export default function MeetHereSheet({ userId, hostName, pub, openingHours, planHref, onClose }: {
+type MeetingPub = { venueId: string; name: string; address: string; imageUrl: string };
+
+function MeetHerePub({ pub }: { pub: MeetingPub }) {
+  return (
+    <div className="meetHerePub">
+      {pub.imageUrl && <div className="meetHerePub__photo">
+        <VenueImage sources={[{ url: pub.imageUrl, provenance: "chain" }]} alt="" venueName={pub.name}
+          credit="icon" fill fit="cover" frame="cover" sizes="80px" maxWidth={384} unavailableFallback={null} />
+      </div>}
+      <div className="nightFact__words">
+        <strong>{pub.name}</strong>
+        {pub.address && <span>{pub.address}</span>}
+      </div>
+    </div>
+  );
+}
+
+function MeetingTimeNote({ shut, valid, warning }: { shut: boolean; valid: boolean; warning: string | null }) {
+  if (shut) return <p role="alert">The listed hours say it’s shut then. Pick another time.</p>;
+  if (!valid) return <p role="alert">Pick a future time within the dates shown.</p>;
+  return warning ? <p>{warning} You may need a ticket.</p> : null;
+}
+
+export default function MeetHereSheet({ userId, hostName, pub, openingHours, planHref, minimised, onMinimise, onClose }: {
   userId: string | null; hostName: string | null;
-  pub: { venueId: string; name: string; address?: string | null; imageUrl: string };
+  pub: MeetingPub;
   openingHours: WeeklyOpeningHours | undefined;
   planHref: Route;
+  minimised: boolean;
+  onMinimise: () => void;
   onClose: (closed: MeetHereClosed) => void;
 }) {
   const [now, setNow] = useState(Date.now);
@@ -49,6 +74,11 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   const [kept, setKept] = useState(false);
   const [copied, setCopied] = useState("");
   const saving = useRef(false);
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
   const bounds = hostOnDateBounds(now);
   const max = guest ? londonDateTimeInputFromIso(new Date(guestPlanHorizon(now)).toISOString())! : bounds.max + "T23:59";
   const photo = input === PHOTO_TIME;
@@ -62,7 +92,8 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   useEffect(() => {
     const expiry = Math.min(start ? Date.parse(start) : Infinity, offerPhoto ? PHOTO_AT : Infinity);
     const refresh = () => setNow(Date.now());
-    const timer = expiry - now < 2_147_483_647 ? window.setTimeout(refresh, expiry - now) : undefined;
+    const delay = Math.max(0, expiry - Date.now());
+    const timer = Number.isFinite(delay) ? window.setTimeout(refresh, Math.min(delay, 2_147_483_647)) : undefined;
     document.addEventListener("visibilitychange", refresh);
     return () => {
       window.clearTimeout(timer);
@@ -73,6 +104,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   const valid = !!start && !shut && input <= max;
 
   function edit(value: string) {
+    setNow(Date.now());
     setInput(value);
     setProblem("");
     setCopied("");
@@ -109,6 +141,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   }
 
   function close() {
+    if (busy) return onMinimise();
     onClose(draft.planId ? { said: "Plan saved.", planId: draft.planId } : null);
   }
 
@@ -116,17 +149,21 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
     setBusy(true);
     setProblem("");
     const result = await cancel();
+    if (!active.current) return;
     if (result.ok) return onClose({ said: "Plan cancelled." });
     setBusy(false);
     setProblem(result.message);
     setKept(result.kept === true);
   }
 
+  // A dismissed request stays mounted. Reopening returns to the same save or cancellation.
+  if (minimised) return <MeetHereProgress pending={busy} problem={problem} planId={draft.planId} />;
+
   if (link && start) return (
     <NightShareSheet
       title={TITLE} heading={pub.name} when={nightWhen(draft.startTime)} line={line} text={text}
       link={link} problem={problem} busy={busy} surface="meet_here"
-      onCancel={!draft.shared && !kept ? callOff : undefined}
+      onCancel={!guest && !draft.shared && !kept ? callOff : undefined}
       onRetry={make}
       onShared={(said) => {
         markShared();
@@ -142,20 +179,11 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
       <Button size="large" shape="pill" disabled={busy || !valid} onClick={() => void make()}>
         {busy ? "Making your link…" : draft.planId ? "Show invite link" : "Make invite link"}
       </Button>
-      {draft.planId
+      {busy ? null : draft.planId
         ? <Link<string> className="nightAction" href={`/plan/${draft.planId}` as Route} prefetch={false}>See your plan</Link>
         : <Link<string> className="nightAction" href={planHref} prefetch={false}>Plan a night instead</Link>}
     </>}>
-      <div className="meetHerePub">
-        {pub.imageUrl && <div className="meetHerePub__photo">
-          <VenueImage sources={[{ url: pub.imageUrl, provenance: "chain" }]} alt="" venueName={pub.name}
-            credit="icon" fill fit="cover" frame="cover" sizes="80px" maxWidth={384} unavailableFallback={null} />
-        </div>}
-        <div className="nightFact__words">
-          <strong>{pub.name}</strong>
-          {pub.address && <span>{pub.address}</span>}
-        </div>
-      </div>
+      <MeetHerePub pub={pub} />
       {draft.planId ? <p>{nightWhen(draft.startTime)}</p> : <>
         <label className="nightSheet__field">When (London time)
           <input type="datetime-local" required min={bounds.min + "T00:00"} max={max}
@@ -165,9 +193,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
           One last photo · 31 Dec at 20:26
         </button>}
       </>}
-      {shut ? <p role="alert">The listed hours say it’s shut then. Pick another time.</p>
-        : !start || input > max ? <p role="alert">Pick a future time within the dates shown.</p>
-          : warning && <p>{warning} You may need a ticket.</p>}
+      <MeetingTimeNote shut={Boolean(shut)} valid={valid} warning={warning} />
       <label className="nightSheet__field">Message for the group
         <textarea rows={2} maxLength={200} value={line} disabled={busy} onChange={event => { setNote(event.target.value); setCopied(""); }} />
       </label>
@@ -181,5 +207,14 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
         </>}
       </>}
     </NightSheet>
+  );
+}
+
+function MeetHereProgress({ pending, problem, planId }: { pending: boolean; problem: string; planId: string | null }) {
+  return (
+    <p className="pubPage__said" role="status">
+      {pending ? "Updating your plan…" : problem || "Plan saved."}
+      {!pending && planId ? <> <Link<string> className="pubPage__more" href={`/plan/${planId}` as Route} prefetch={false}>See your plan</Link></> : null}
+    </p>
   );
 }

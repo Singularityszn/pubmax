@@ -15,11 +15,11 @@ import type { WeeklyOpeningHours } from "@/lib/busyness";
 import { planHandleClaimHref } from "@/lib/planAccountGate";
 
 /** `asked`: tapped before the account answered. `working`: the sheet is loading. `leaving`: on the way to sign-in. */
-type Phase = "idle" | "asked" | "working" | "shown" | "leaving";
+type Phase = "idle" | "asked" | "working" | "shown" | "minimised" | "leaving";
 
 /** Only load the invitation editor when asked. A guest can host from this browser. */
 export default function MeetHereTonight({ pub, openingHours, planHref }: {
-  pub: { venueId: string; name: string; address?: string | null; imageUrl: string };
+  pub: { venueId: string; name: string; address: string; imageUrl: string };
   openingHours: WeeklyOpeningHours | undefined;
   planHref: Route;
 }) {
@@ -37,6 +37,14 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
   }, undefined, false, true);
   // A tap can land before the account has answered. It waits for the answer, so nobody taps twice.
   const answered = viewer.signedOut || identityUnavailable || (viewer.signedIn && identityResolved);
+
+  const owner = user?.id ?? null;
+  const [previousOwner, setPreviousOwner] = useState(owner);
+  if (previousOwner !== owner) {
+    setPreviousOwner(owner);
+    setClosed(null);
+    if (phase === "shown" || phase === "minimised") setPhase("idle");
+  }
 
   function go() {
     refused.current = false;
@@ -76,6 +84,7 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
   }, [phase]);
 
   function press() {
+    if (phase === "minimised") return setPhase("shown");
     if (phase !== "idle") return;
     trackEvent("pub_meet_clicked");
     setClosed(null);
@@ -87,7 +96,7 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
   return (
     <>
       <button type="button" className="pubPage__action" data-pub-action="meet" aria-disabled={busy} onClick={press}>
-        {phase === "asked" || phase === "leaving" ? "One moment…" : phase === "working" ? "Opening invite…" : "Invite friends here"}
+        {phase === "asked" || phase === "leaving" ? "One moment…" : phase === "working" ? "Opening invite…" : phase === "minimised" ? "Back to your invite" : "Invite friends here"}
       </button>
       {closed ? (
         <p className="pubPage__said" role="status">
@@ -95,9 +104,10 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
           {closed.planId ? <> <Link<string> className="pubPage__more" href={`/plan/${closed.planId}` as Route} prefetch={false}>See your plan</Link></> : null}
         </p>
       ) : null}
-      {phase === "shown" && Sheet && (viewer.signedOut || (user && handle && identityResolved && !identityUnavailable)) ? (
+      {(phase === "shown" || phase === "minimised") && Sheet && (viewer.signedOut || (user && handle && identityResolved && !identityUnavailable)) ? (
         <Sheet
           key={user?.id ?? "guest"} userId={user?.id ?? null} hostName={handle} pub={pub} openingHours={openingHours} planHref={planHref}
+          minimised={phase === "minimised"} onMinimise={() => setPhase("minimised")}
           onClose={(next) => { setPhase("idle"); setClosed(next); }}
         />
       ) : null}

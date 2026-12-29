@@ -6,7 +6,7 @@ import { useCallback, useRef, useState } from "react";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
-import { forgetGuestPlan, rememberGuestPlan } from "@/lib/guestPlanDevice";
+import { rememberGuestPlan } from "@/lib/guestPlanDevice";
 import { isPlanId } from "@/lib/planId";
 import type { PlanState } from "@/lib/plan";
 import { isPlanInviteRsvpSummary } from "@/lib/planInvite";
@@ -238,7 +238,6 @@ export function useRepeatNightPlan(
       if (signal.aborted) return { ok: false, message: NOT_CANCELLED };
       if (response.status === 409) return { ok: false, message: KEPT, kept: true };
       if (!response.ok || body?.cancelled !== true) return { ok: false, message: errorMessageFrom(body, NOT_CANCELLED) };
-      if (guestHost) forgetGuestPlan(planId);
       clearPlanInviteToken(planId);
       issued.current = null;
       made.current = false;
