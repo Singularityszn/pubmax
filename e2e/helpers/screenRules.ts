@@ -270,7 +270,7 @@ async function unfitContent(page: Page): Promise<string[]> {
       if (!parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
-      const lines = Array.from(range.getClientRects()).filter((line) => line.width > 1 && line.height > 1);
+      let lines = Array.from(range.getClientRects()).filter((line) => line.width > 1 && line.height > 1);
       // An absolute box answers to its positioned ancestor, not to the boxes between.
       let free = false;
       for (let box: Element | null = parent; box && lines.length > 0; box = box.parentElement) {
@@ -306,18 +306,20 @@ async function unfitContent(page: Page): Promise<string[]> {
           (/(auto|scroll)/.test(style.overflowX) && box.scrollWidth > box.clientWidth) ||
           (/(auto|scroll)/.test(style.overflowY) && box.scrollHeight > box.clientHeight);
         if (scrolls || (hides(style.overflowX) && !across) || (hides(style.overflowY) && !down)) break;
+        // A line that this box hides whole is not on the screen for the boxes outside it.
+        if (hides(style.overflowX) || hides(style.overflowY)) lines = lines.filter(within);
         if (style.position === "fixed") break;
       }
     }
     // A closed menu paints its chosen option, which is no text node of the menu.
     const pen = document.createElement("canvas").getContext("2d");
     for (const menu of Array.from(document.querySelectorAll("select"))) {
-      const chosen = menu.selectedOptions[0]?.text.trim();
+      const chosen = menu.selectedOptions[0]?.label.trim();
       if (!pen || !chosen || menu.multiple || menu.size > 1) continue;
       if (!menu.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       const style = getComputedStyle(menu);
       if (style.textOverflow === "ellipsis") continue;
-      pen.font = style.font;
+      pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
       const room = menu.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       if (room > 2 && pen.measureText(chosen).width > room + 1) found.add(`"${chosen.slice(0, 40)}" cut by ${name(menu)}`);
     }
