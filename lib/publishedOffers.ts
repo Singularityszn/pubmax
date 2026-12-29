@@ -17,6 +17,7 @@ import { localNorthDays } from "@/lib/localNorthDays";
 import { localMidlandsDays } from "@/lib/localMidlandsDays";
 import { localNorthHours } from "@/lib/localNorthHours";
 import { localCardiffOffers } from "@/lib/localCardiffOffers";
+import { pubWatchBundleOffers } from "@/lib/pubWatchBundleOffers";
 import { winterSouthPubMenus } from "@/lib/winterSouthPubMenus";
 import { winterDayOnlyMenus } from "@/lib/winterDayOnlyMenus";
 import { winterNorthPubMenus } from "@/lib/winterNorthPubMenus";
@@ -445,6 +446,7 @@ const publishedSchedules: PubOffer[] = [
   ...localMidlandsDays,
   ...localNorthHours,
   ...localCardiffOffers,
+  ...pubWatchBundleOffers,
   ...regionalSouthHours,
   ...regionalMidlandsDays,
   ...regionalLondonAndWestDays,
