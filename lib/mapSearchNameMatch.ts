@@ -27,7 +27,7 @@ function oneNameEdit(left: string, right: string): boolean {
   );
 }
 
-function compactName(value: string): string {
+export function compactName(value: string): string {
   return value.replace(/^the /, "").replaceAll(" ", "");
 }
 
@@ -49,6 +49,23 @@ export function prepareMapSearchQuery(rawQuery: string): MapSearchQuery | null {
     wordPrefix: text.includes(" ") ? null : ` ${text}`,
     compact: compactName(text),
   };
+}
+
+export type MapSearchNameThenArea = { name: string; area: string; areaWord: string };
+
+// A query can have any number of words. No pub name has this many.
+const MAX_NAME_WORDS = 12;
+
+/** Each way to read a query as a complete name and then the start of an area: "the crown hill" is "crown" then "hill". */
+export function mapSearchNameThenArea(query: MapSearchQuery): MapSearchNameThenArea[] {
+  const splits: MapSearchNameThenArea[] = [];
+  if (query.wordPrefix !== null) return splits;
+  const text = query.text.replace(/^the /, "");
+  for (let space = text.indexOf(" "); space !== -1 && splits.length < MAX_NAME_WORDS; space = text.indexOf(" ", space + 1)) {
+    const area = text.slice(space + 1);
+    splits.push({ name: text.slice(0, space).replaceAll(" ", ""), area, areaWord: ` ${area}` });
+  }
+  return splits;
 }
 
 export function prepareMapSearchNames(labels: readonly string[]): string[] {
@@ -125,11 +142,7 @@ export function mapSearchPreparedNameTier(names: readonly (string | PreparedName
   return tier;
 }
 
-export function mapSearchNameTierForQuery(labels: readonly string[], query: MapSearchQuery): NameTier {
-  return mapSearchPreparedNameTier(prepareMapSearchNames(labels), query);
-}
-
 export function mapSearchNameTier(labels: readonly string[], rawQuery: string): NameTier {
   const query = prepareMapSearchQuery(rawQuery);
-  return query ? mapSearchNameTierForQuery(labels, query) : null;
+  return query ? mapSearchPreparedNameTier(prepareMapSearchNames(labels), query) : null;
 }

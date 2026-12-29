@@ -47,6 +47,7 @@
 // so a cold open still upgrades to realtime.
 
 import { ensureSupabaseBrowserForSession, getSupabaseBrowser, isAuthConfigured } from "@/lib/authClient";
+import { INITIAL_RECEIPT_BATCH, transitionReceiptBatch, type ReceiptEvent } from "@/lib/groupReceiptBatch";
 import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
 import { messagesInboxTopic, messagesThreadTopic } from "@/lib/messagesTopics";
 
@@ -64,6 +65,43 @@ export type MessagesSubscribeOptions = Readonly<{
   /** Told each time the delivery lane changes. */
   onStatus?: (status: MessagesLiveStatus) => void;
 }>;
+
+type ThreadOptions = MessagesSubscribeOptions & {
+  groupReceipts?: {
+    enabled: () => boolean;
+    refresh: (signal: AbortSignal, onTransientFailure: () => void) => Promise<void>;
+  };
+};
+
+const GROUP_RECEIPT_WINDOW_MS = 50;
+
+function groupReceiptBatch(group: NonNullable<ThreadOptions["groupReceipts"]>) {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let state = INITIAL_RECEIPT_BATCH;
+
+  function dispatch(event: ReceiptEvent): void {
+    if (controller.signal.aborted) return;
+    const next = transitionReceiptBatch(state, event);
+    state = next.state;
+    if (next.effect === "wait") {
+      timer = setTimeout(() => dispatch("deadline"), GROUP_RECEIPT_WINDOW_MS);
+    } else if (next.effect) {
+      if (!group.enabled()) return dispatch("finished");
+      let failed = false;
+      void group.refresh(controller.signal, () => { failed = true; })
+        .finally(() => dispatch(failed && next.effect === "read-combined" ? "recover" : "finished"));
+    }
+  }
+
+  return {
+    receive: () => dispatch("receipt"),
+    dispose() {
+      clearTimeout(timer);
+      controller.abort();
+    },
+  };
+}
 
 const JOIN_TIMEOUT_MS = 5_000;
 /** How many times a dropped channel is re-asked before the poll lane keeps it. */
@@ -159,7 +197,7 @@ function subscribeBroadcast(
   events: readonly string[],
   onSignal: LiveSignal,
   cadence: Cadence,
-  options: MessagesSubscribeOptions | undefined,
+  options: ThreadOptions | undefined,
 ): Unsubscribe {
   const poll = options?.poll;
   const onStatus = options?.onStatus;
@@ -216,6 +254,7 @@ function subscribeBroadcast(
   let joinTimer: ReturnType<typeof setTimeout> | null = null;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let channel: { unsubscribe?: () => unknown } | null = null;
+  let receipts: ReturnType<typeof groupReceiptBatch> | undefined;
   let removeChannel: ((channel: unknown) => unknown) | null = null;
   let client: NonNullable<ReturnType<typeof getSupabaseBrowser>> | null = null;
   let attempts = 0;
@@ -230,6 +269,8 @@ function subscribeBroadcast(
     // lib/realtime.ts), and that callback must find nothing left to drop.
     const dead = channel;
     channel = null;
+    receipts?.dispose();
+    receipts = undefined;
     if (dead && removeChannel) {
       try {
         void removeChannel(dead);
@@ -271,15 +312,19 @@ function subscribeBroadcast(
       // public key. The server broadcasts private too; the two must agree.
       const channelNext = next.channel(topic, { config: { private: true } });
       channel = channelNext;
+      const group = options?.groupReceipts;
+      receipts = group && groupReceiptBatch(group);
       for (const event of events) {
         channelNext.on("broadcast" as never, { event } as never, () => {
           // SIGNAL ONLY - the payload is ignored by construction (see header).
-          if (!disposed) onSignal();
+          if (disposed || channel !== channelNext) return;
+          if (event === "read" && group?.enabled()) receipts?.receive();
+          else onSignal();
         });
       }
       joinTimer = setTimeout(fallBackToPolling, JOIN_TIMEOUT_MS);
       channelNext.subscribe((state: string) => {
-        if (disposed) return;
+        if (disposed || channel !== channelNext) return;
         if (state === "SUBSCRIBED") {
           if (joinTimer) {
             clearTimeout(joinTimer);
@@ -333,13 +378,13 @@ function subscribeBroadcast(
 
 /**
  * Subscribe to ONE conversation: a `message` signal when a row lands, a `read`
- * signal when the other side reads what was waiting. Both are the same nudge to
- * the caller. A falsy conversationId yields a pure no-op.
+ * signal when the other side reads what was waiting. Only a known group
+ * can combine read signals. A falsy conversationId yields a pure no-op.
  */
 export function subscribeToMessages(
   conversationId: string,
   onSignal: LiveSignal,
-  options?: MessagesSubscribeOptions,
+  options?: ThreadOptions,
 ): Unsubscribe {
   if (!conversationId) return () => {};
   return subscribeBroadcast(

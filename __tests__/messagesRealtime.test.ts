@@ -147,6 +147,46 @@ describe("message realtime subscription", () => {
     expect(fixture.removeChannel).toHaveBeenCalledWith(fixture.channel);
   });
 
+  it("bounds group receipt reads and keeps a later signal even when an earlier read is slow", async () => {
+    const fixture = realtimeFixture();
+    getSupabaseBrowser.mockReturnValue(fixture.client);
+    const immediate = vi.fn();
+    const held = Promise.withResolvers<void>();
+    const refresh = vi.fn<(signal: AbortSignal) => Promise<void>>(() => held.promise);
+    let group = false;
+    const unsubscribe = subscribeToMessages("conversation-1", immediate, {
+      groupReceipts: { enabled: () => group, refresh },
+    });
+    fixture.emitStatus("SUBSCRIBED");
+    fixture.emit("read");
+    group = true;
+    fixture.emit("read");
+    vi.advanceTimersByTime(40);
+    for (let i = 0; i < 10; i++) fixture.emit("read");
+    fixture.emit("message");
+    expect(immediate).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(10);
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    for (let i = 0; i < 5; i++) {
+      fixture.emit("read");
+      vi.advanceTimersByTime(50);
+    }
+    expect(refresh).toHaveBeenCalledTimes(3);
+    held.resolve();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(refresh).toHaveBeenCalledTimes(4);
+
+    fixture.emit("read");
+    fixture.emitStatus("CHANNEL_ERROR");
+    expect(defined(refresh.mock.calls.at(-1))[0].aborted).toBe(true);
+    fixture.emit("read");
+    vi.advanceTimersByTime(50);
+    expect(refresh).toHaveBeenCalledTimes(4);
+    expect(immediate).toHaveBeenCalledTimes(2);
+    unsubscribe();
+  });
+
   it("goes live on SUBSCRIBED and keeps only the slow safety poll", () => {
     const fixture = realtimeFixture();
     const poll = vi.fn();

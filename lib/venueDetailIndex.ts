@@ -59,6 +59,8 @@ export function setVenueDetailCacheMaxForTests(max: number | null): void {
   venueDetailCacheMax = max ?? VENUE_DETAIL_CACHE_MAX_ENTRIES;
 }
 
+export type FoundVenueDetail = { status: "found"; venue: Venue; priceDatasetDigest?: string };
+
 /**
  * `retired` names a pub that left the map. Every reader treats it as `missing`
  * unless it opts in to show the tombstone: only /api/venue/[id] does, so the
@@ -66,7 +68,7 @@ export function setVenueDetailCacheMaxForTests(max: number | null): void {
  * a retired id as a live pub.
  */
 export type VenueDetailLookupResult =
-  | { status: "found"; venue: Venue; priceDatasetDigest?: string }
+  | FoundVenueDetail
   | { status: "retired"; venue: Venue }
   | { status: "missing" }
   | { status: "unavailable" };
