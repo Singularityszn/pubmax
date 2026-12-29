@@ -269,16 +269,11 @@ export function addLinkLanded(
 
 export type AddLinkNextStep = { href: Route; label: string };
 
-/**
- * Where a receipt sends somebody next. Three doors on purpose: the map is the
- * product, a pint is the thing they came for, and the friend they just added is
- * the reason they are here. The message door is the person's OWN profile,
- * because that is where the message control lives - opening a conversation is a
- * write (`POST /api/messages`), never a link.
- */
+/** The host chooses who to invite in Plan. Messaging starts on the profile because opening a conversation writes to it. */
 export function addLinkNextSteps(handle: string): AddLinkNextStep[] {
   const target = normalizeHandle(handle);
   return [
+    { href: "/plan", label: "Plan a night together" },
     { href: "/map", label: "Open the map" },
     { href: "/near", label: "Find a pint" },
     ...(target

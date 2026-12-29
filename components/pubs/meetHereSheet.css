@@ -1,0 +1,19 @@
+.meetHerePub {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.meetHerePub__photo {
+  position: relative;
+  flex: 0 0 80px;
+  aspect-ratio: 1;
+}
+
+.meetHerePub__photo:empty {
+  display: none;
+}
+
+.meetHereMessage {
+  white-space: pre-line;
+}

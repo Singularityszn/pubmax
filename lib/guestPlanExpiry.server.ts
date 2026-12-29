@@ -1,6 +1,6 @@
 import "server-only";
 
-import { guestPlanExpiresAt } from "@/lib/guestPlan";
+import { guestPlanExpiresAt } from "@/lib/guestPlanNight";
 import type { PlanState } from "@/lib/plan";
 import { type MemoryPlan, memoryPlans, planMemory } from "@/lib/planMemory.server";
 import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";

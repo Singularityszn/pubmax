@@ -10,7 +10,7 @@ import { publicApiError } from "@/lib/apiError";
 import { verifyCallerAuth } from "@/lib/authServer";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { isCrossSiteRequest } from "@/lib/crossSiteRequest";
-import { isUnderGuestPlanRule } from "@/lib/guestPlan";
+import { isUnderGuestPlanRule } from "@/lib/guestPlanNight";
 import { PLAN_SEAT_HEADER } from "@/lib/planSessionCapability";
 import { planMemberCapability } from "@/lib/planMemberCapability";
 import { planMemberSeatResult, planStateResult, type PlanMemberIdentity } from "@/lib/planStore";
