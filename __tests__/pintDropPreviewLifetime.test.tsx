@@ -148,12 +148,11 @@ describe("Pint Drop preview URL lifetime", () => {
   it.each([true, false])("removes a displayed refusal on account switch (open: %s)", async (open) => {
     const message = "You already logged a price here today.";
     await act(async () => { root.render(createElement(ComposerProbe, { open })); });
+    if (open) await act(async () => { await vi.dynamicImportSettled(); });
     io.post.mockResolvedValueOnce(new Response(JSON.stringify({ error: message }), { status: 409 }));
     await act(async () => { drops.setDropForm((form) => ({ ...form, price: "5.50", drink: "Pale ale" })); });
     await act(async () => { await drops.submitDrop({ preventDefault() {} } as never, "venue-1"); });
-    await vi.waitFor(() => {
-      expect(container.querySelector('[role="alert"]')?.textContent).toContain(message);
-    });
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(message);
     await act(async () => { setProviderIdentity("supabase", "preview-account-b"); });
     expect(container.textContent).not.toContain(message);
     expect(drops.dropMsg).toBeNull();
