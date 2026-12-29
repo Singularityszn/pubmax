@@ -10,7 +10,7 @@ const EVENING = new Date("2026-08-07T19:30:00.000Z");
 
 describe("inferNightContext", () => {
 
-  it.each([
+  const orders = [
     ["cheap wine in Soho for 2", "wine"],
     ["cocktails in Soho for 2", "cocktail"],
     ["whisky in Soho for 2", "whisky"],
@@ -205,10 +205,15 @@ describe("inferNightContext", () => {
     ["on prosecco till the crown under £30", "wine"],
     ["out on wine down Brick Lane under £30 each", "wine"],
     ["on cocktails up Carnaby Street under £15 each", "cocktail"],
-  ] as const)("retains the requested drink category in %s", (query, category) => {
-    const { context } = inferNightContext(query, EVENING);
-    expect(context.drinkCategory).toBe(category);
-  });
+  ] as const;
+
+  for (const [category, examples] of Map.groupBy(orders, ([, expected]) => expected)) {
+    it(`recognises ${category ?? "no particular drink"} across requests and exclusions`, () => {
+      for (const [query] of examples) {
+        expect.soft(inferNightContext(query, EVENING).context.drinkCategory, query).toBe(category);
+      }
+    });
+  }
 
   it("keeps a named allergen when the reader excludes a different one", () => {
     const { context } = inferNightContext("Allergic to nuts and milk not wheat, pints in Soho", EVENING);
@@ -239,11 +244,9 @@ describe("inferNightContext", () => {
     expect(result.context.daypart).toBe("late_night");
   });
 
-  it.each(["0.0 beer", "beer 0.0", "0.0 lager", "lager 0.0", "0.0 Guinness", "Guinness 0.0", "Heineken 0.0", "0.0 wine", "0.0% ABV beer", "alcohol-free beer", "no alcohol"])("preserves explicit alcohol-free intent from %s", (value) => {
-    expect(inferNightContext(`3 pubs in Clapham, ${value}`, EVENING).context.zeroProof).toBe(true);
-  });
-
-  it.each([
+  const zeroProofOrders = [
+    ...["0.0 beer", "beer 0.0", "0.0 lager", "lager 0.0", "0.0 Guinness", "Guinness 0.0", "Heineken 0.0",
+      "0.0 wine", "0.0% ABV beer", "alcohol-free beer", "no alcohol"].map((order) => `3 pubs in Clapham, ${order}`),
     "No alcohol tonight",
     "No alcohol for my friend and me in Camden",
     "I’m teetotal and my mate wants a pint in Camden",
@@ -391,11 +394,12 @@ describe("inferNightContext", () => {
     "A glass of milk in Camden",
     "Guinness 0% in Soho",
     "Mocktails in Soho",
-  ])("keeps the explicit alcohol-free request in %s", (query) => {
-    expect(inferNightContext(query, EVENING).context).toMatchObject({
-      zeroProof: true,
-      drinkCategory: null,
-    });
+  ];
+
+  it("keeps alcohol-free orders out of the alcoholic drink categories", () => {
+    for (const query of zeroProofOrders) {
+      expect.soft(inferNightContext(query, EVENING).context, query).toMatchObject({ zeroProof: true, drinkCategory: null });
+    }
   });
 });
 

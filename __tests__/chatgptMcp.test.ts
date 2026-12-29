@@ -93,7 +93,7 @@ async function planner() {
     ], planningConfidence: { warnings: ["Opening times need checking."] } }),
   });
 }
-it.each([
+const underageAudiences = [
   "adults excluding 16-year-olds but with a 17-year-old", "someone under 18", "adults without teenagers but with our 12-year-old", "children and no 16-year-olds",
   "a walk with teenagers", "minors", "we are under 18", "our daughter is 16", "our under-18s", "my 16-year-old", "a group aged 15", "I’m 17", "two adults and children",
   "a minor visiting London", "my son aged 16", "my 17yo son", "one of us is 16", "no teenagers but our daughter is 12",
@@ -103,7 +103,9 @@ it.each([
   "my son who is 16", "our daughter who’s 17", "my sister (aged 16)", "my daughter (16)", "my son who is aged 16",
   "my son, who is 16, isn’t coming but my nephew (15) is",
   "my son aged 16 stops for lunch", "my daughter is 16, free entry please",
-])("keeps a walk for %s alcohol-free even if the planner omits its drink context", async (audience) => {
+];
+
+it("keeps walks with minors alcohol-free even if the planner omits its drink context", async () => {
   const caller = new Request("http://localhost/api/mcp");
   let context;
   const client = await connect({
@@ -113,16 +115,19 @@ it.each([
       return Response.json({ grounded: true, stops: pubs.slice(0, 3).map(({ id }) => ({ venueId: id })) });
     }),
   });
-  const result = await client.callTool({ name: "pubmaxx_plan_evening", arguments: {
-    request: `Plan a three-stop walk for ${audience} in Camden, London`,
-  } });
-  expect(context).toMatchObject({ zeroProof: true, drinkCategory: null });
-  expect(result.structuredContent).toMatchObject({
-    zeroProof: true, drinkCategory: null, budget: { knownPence: 0, missingPrices: 3, priceBasis: "selected-drink" },
-    venues: pubs.slice(0, 3).map(() => ({ prices: [] })),
-    stopEvidence: pubs.slice(0, 3).map(() => ({ pintPrice: null, priceEvidence: null })),
-    warnings: expect.arrayContaining([expect.stringMatching(/admit.*under 18/i)]),
-  });
+  for (const audience of underageAudiences) {
+    context = undefined;
+    const result = await client.callTool({ name: "pubmaxx_plan_evening", arguments: {
+      request: `Plan a three-stop walk for ${audience} in Camden, London`,
+    } });
+    expect.soft(context, audience).toMatchObject({ zeroProof: true, drinkCategory: null });
+    expect.soft(result.structuredContent, audience).toMatchObject({
+      zeroProof: true, drinkCategory: null, budget: { knownPence: 0, missingPrices: 3, priceBasis: "selected-drink" },
+      venues: pubs.slice(0, 3).map(() => ({ prices: [] })),
+      stopEvidence: pubs.slice(0, 3).map(() => ({ pintPrice: null, priceEvidence: null })),
+      warnings: expect.arrayContaining([expect.stringMatching(/admit.*under 18/i)]),
+    });
+  }
 });
 
 it("retains evidence gaps and never promises the full bill from a partial price total", async () => {

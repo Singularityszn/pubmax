@@ -3,10 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // A Plan seat an account claimed acts only for that account. Every route under
 // /api/plans/[id] that takes a seat capability is walked with five callers:
 // the seat's own account, another signed-in account holding the stale cookies,
-// a revoked account holding them, a signed-out holder, and a seat with no account. Each
-// answer is compared with the same request carrying a seat token that names no
-// seat, so a refused seat answers exactly like a wrong one and is never an
-// existence oracle.
+// a revoked account holding them, a signed-out holder, and a seat with no account.
+// Check a required sign-in directly. Where a refusal could reveal a seat,
+// compare it with the answer for an unknown token.
 
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
@@ -238,52 +237,44 @@ async function signature(response: Response): Promise<string> {
   return `${response.status} ${String(body?.code ?? "")} ${String(body?.visibility ?? "")} ${String(body?.active ?? "")} [${keys}]`;
 }
 
-/** The caller's answer, and the same request with a seat token that names no seat. */
-async function answer(row: Row, caller: Caller): Promise<{ seat: string; wrongSeat: string }> {
-  const claimed = caller !== "unclaimed";
-  let current = await fixture(claimed, row.completed === true);
-  const seat = await signature(await row.call(current, headersFor(row, current, caller, current[row.seat])));
-  current = await fixture(claimed, row.completed === true);
-  const wrongSeat = await signature(await row.call(current, headersFor(row, current, caller, GUESS_TOKEN)));
-  return { seat, wrongSeat };
-}
-
 beforeEach(async () => {
   __resetMemoryProfiles();
   for (const handle of [HOST, GUEST, OTHER]) await accountWithHandle(handle);
 });
 
 describe.each(ROWS)("$route", (row) => {
-  it("serves the seat's own account", async () => {
-    const { seat, wrongSeat } = await answer(row, "own");
+  async function request(caller: Caller, token?: string) {
+    const current = await fixture(caller !== "unclaimed", row.completed === true);
+    const headers = headersFor(row, current, caller, token ?? current[row.seat]);
+    return signature(await row.call(current, headers));
+  }
+
+  it("reserves a claimed seat for its account", async () => {
+    for (const caller of ["other", "signedOut", "revoked"] as const) {
+      const seat = await request(caller);
+      if (caller !== "other" && row.kind === "write" && !row.bearer) {
+        expect(seat, caller).toMatch(caller === "signedOut" ? /^401 PLAN_SIGN_IN_REQUIRED / : /^401 /);
+      } else {
+        expect(seat, caller).toBe(await request(caller, GUESS_TOKEN));
+      }
+    }
+    const wrongSeat = await request("own", GUESS_TOKEN);
+    const seat = await request("own");
     expect(seat).not.toBe(wrongSeat);
     expect(seat).not.toMatch(/^(401|503) /);
   });
 
-  it("gives a seat with no account the reads and writes named for it, and nothing else", async () => {
-    const { seat, wrongSeat } = await answer(row, "unclaimed");
+  it("gives an unclaimed seat only the permitted reads and writes", async () => {
     if (NO_ACCOUNT_ROUTES.includes(row.route)) {
+      const wrongSeat = await request("unclaimed", GUESS_TOKEN);
+      const seat = await request("unclaimed");
       expect(seat).not.toBe(wrongSeat);
       expect(seat).not.toMatch(/^(401|503) /);
-    } else if (row.kind === "read" || row.route.endsWith("invite-rsvp")) expect(seat).toBe(wrongSeat);
-    else expect(seat).toMatch(/^401 PLAN_ACCOUNT_REQUIRED /);
-  });
-
-  it("grants another signed-in account nothing, answering as a wrong seat", async () => {
-    const { seat, wrongSeat } = await answer(row, "other");
-    expect(seat).toBe(wrongSeat);
-  });
-
-  it("grants a signed-out cookie holder nothing", async () => {
-    const { seat, wrongSeat } = await answer(row, "signedOut");
-    if (row.kind === "write" && !row.bearer) expect(seat).toMatch(/^401 PLAN_SIGN_IN_REQUIRED /);
-    else expect(seat).toBe(wrongSeat);
-  });
-
-  it("grants a revoked account with both stale cookies nothing", async () => {
-    const { seat, wrongSeat } = await answer(row, "revoked");
-    if (row.kind === "write" && !row.bearer) expect(seat).toMatch(/^401 /);
-    else expect(seat).toBe(wrongSeat);
+    } else if (row.kind === "read" || row.route.endsWith("invite-rsvp")) {
+      expect(await request("unclaimed")).toBe(await request("unclaimed", GUESS_TOKEN));
+    } else {
+      expect(await request("unclaimed")).toMatch(/^401 PLAN_ACCOUNT_REQUIRED /);
+    }
   });
 });
 
