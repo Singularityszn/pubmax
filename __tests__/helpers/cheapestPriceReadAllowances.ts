@@ -9,6 +9,9 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "lib/mapOpeningPreview.server.ts": [
     {"owner": "loadOpeningPricedVenues", "count": 4, "reason": "Joins a map pin's own figure to its matching versioned detail row and refuses missing or mismatched evidence."},
   ],
+  "lib/cityMapOpening.ts": [
+    {"owner": "recordedPrice", "count": 1, "reason": "Lets a city map pin's own figure show before the map only when that pub's row records the same price with its drink and source."},
+  ],
   "lib/publicPricePresence.server.ts": [
     {"owner": "readPublicPricePresence", "count": 1, "reason": "Checks for any recorded price at a selected pub without ranking or claiming a comparable pint."},
   ],

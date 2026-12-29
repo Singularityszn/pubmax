@@ -78,12 +78,12 @@ html:is([data-map-boot="pubs"],[data-map-boot="held"]) .mapLoading:not(:has(.map
 .mapEarlyDetail { overflow-wrap:anywhere; overscroll-behavior:contain; }
 `;
 
-export default function MapOpeningEarly({ venues }: { venues: readonly EarlyVenue[] }) {
+export default function MapOpeningEarly({ venues, pitch = MAP_OPENING_PREVIEW_CAMERA.pitch }: { venues: readonly EarlyVenue[]; pitch?: number }) {
   if (!venues.length) return null;
   return (
     <>
       <style>{css}</style>
-      <div className="mapEarly" aria-label="Priced pubs while the map loads" style={{ "--pitch": `${MAP_OPENING_PREVIEW_CAMERA.pitch}deg`, "--offset-y": `${PHONE_OPENING_OFFSET_Y}px` } as CSSProperties}>
+      <div className="mapEarly" aria-label="Priced pubs while the map loads" style={{ "--pitch": `${pitch}deg`, "--offset-y": `${PHONE_OPENING_OFFSET_Y}px` } as CSSProperties}>
         <div className="mapEarlyNote">More pubs are loading.</div>
         <div className="mapEarlyCamera"><div className="mapEarlyPlane">
           {venues.map((venue, index) => (

@@ -162,11 +162,14 @@
     picture.style.cssText = "left:" + last.box[0] + "px;top:" + last.box[1] + "px;width:" + last.box[2] + "px;height:" + last.box[3] + "px";
     window.__pubmaxLastMap = { picture: picture, bearing: last.bearing };
   }
+  function plainOrOnePub() {
+    var keys = new URLSearchParams(search).keys();
+    for (var key = keys.next(); !key.done; key = keys.next()) if (key.value !== "sel") return false;
+    return true;
+  }
   function openPreview() {
     var path = window.location.pathname;
-    if (path !== "/map" && path !== "/map/london") return;
-    var keys = new URLSearchParams(search).keys();
-    for (var key = keys.next(); !key.done; key = keys.next()) if (key.value !== "sel") return;
+    if ((path !== "/map" && path !== "/map/london") || !plainOrOnePub()) return;
     var phone = window.innerWidth <= 440 && window.innerHeight <= 960;
     if (localStorage.getItem("pubmax:first-pins-seen:v1") === "1") {
       if (search || localStorage.getItem("pubmax:map-opens-on-london:v1") !== "1") return;
@@ -195,6 +198,13 @@
     }
   }
   try { openPreview(); } catch {}
+  // Another city's document asks for its own opening prices (components/map/MapOpeningLayers.tsx).
+  // They show on a first visit only, and that city has no street picture.
+  window.__pubmaxOpenCityPreview = function () {
+    try {
+      if (plainOrOnePub() && localStorage.getItem("pubmax:first-pins-seen:v1") !== "1") document.documentElement.dataset.mapPreview = "on";
+    } catch {}
+  };
 
   try {
     var url = window.location;

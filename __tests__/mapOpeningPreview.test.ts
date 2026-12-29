@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { cityMapOpeningLayers } from "@/lib/cityMapOpening";
 import { pubsToGeoJSON } from "@/lib/mapGeoJson";
 import {
   clusterAtZoom,
@@ -45,6 +46,17 @@ describe("opening priced venues", () => {
       expect(result.map((venue) => [venue.id, venue.figure])).toEqual([["cheaper", "£3.00"]]);
     }
     expect(openingPricedVenues([story, row, cheaper], (id) => id !== "cheaper")).toEqual([]);
+  });
+
+  it("draws another city's figures at that city's camera, and only from a row that records its price", () => {
+    const recorded: SlimVenue = {
+      id: "recorded", name: "Recorded", lat: 53.48, lng: -2.24, borough: "Manchester",
+      cheapestPrice: 4.5, cheapestPint: "Bitter", priceSource: "menu", priceObservedAt: "2026-12-01",
+    };
+    const bare: SlimVenue = { ...recorded, id: "bare", lat: 53.56, cheapestPrice: 3, priceSource: undefined };
+    expect(cityMapOpeningLayers("manchester", [recorded, bare]).earlyVenues).toEqual([
+      expect.objectContaining({ id: "recorded", figure: "£4.50", drink: "Bitter", source: "menu", date: "2026-12-01", x: expect.closeTo(0), y: expect.closeTo(0) }),
+    ]);
   });
 });
 
