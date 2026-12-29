@@ -1,4 +1,4 @@
-import { princeWilliamMenu, sirHenrysMenu } from "@/lib/menuTerms";
+import { crownMarnhullMenu, norLoftMenu, princeWilliamMenu, sirHenrysMenu } from "@/lib/menuTerms";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 type PrintedNames = {
@@ -11,6 +11,21 @@ type PrintedNames = {
 // The original section establishes drink type for these house names and unusual spellings.
 // Match the exact source, venue and serving so the exception cannot transfer to a different list.
 const names = new Map<string, PrintedNames>([
+  ["venue-uk-w123982212", {
+    source: crownMarnhullMenu,
+    category: "coffee", sizes: ["Not stated"],
+    names: ["Liqueur Floater Coffee"],
+  }],
+  ["venue-uk-n12699215396", {
+    source: norLoftMenu,
+    category: "coffee", sizes: ["Not stated"],
+    names: [
+      "Irish Coffee (Jameson Irish Whiskey)",
+      "Scotch Coffee (Johnnie Walker Black Label)",
+      "Caribbean Coffee (Kraken Rum)",
+      "Calypso Coffee (Goslings Rum)",
+    ],
+  }],
   ["venue-uk-w617645074", {
     source: sirHenrysMenu,
     category: "coffee", sizes: ["Not stated"],
