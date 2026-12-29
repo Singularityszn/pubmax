@@ -1,0 +1,4 @@
+{
+  "before":"Read files in the checkout with cat in zsh. Supply just the file operands as one string, exactly as you would write them after cat. One or more relative paths or patterns, separated by spaces. No flags, commands or redirects.",
+  "after":"Read one or more files with cat in zsh. Supply only the file operands as one space-separated string. Quote literal paths. A missing wildcard prevents every read. List the files before reading an optional group, or use the (N) qualifier on optional patterns. No flags, commands or redirects."
+}

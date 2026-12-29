@@ -313,3 +313,9 @@
   font-weight: 600;
   text-underline-offset: 3px;
 }
+
+.boroughRows .sharePint {
+  overflow-wrap: anywhere;
+  position: relative;
+  z-index: 1;
+}

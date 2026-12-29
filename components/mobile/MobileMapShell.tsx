@@ -1,5 +1,6 @@
 "use client";
 
+import { DealsChip } from "@/components/map/deals/MapDeals";
 import { useMapBudget } from "@/components/map/twentyBuys/BudgetContext";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { ICON_SIZE } from "@/lib/iconScale";
@@ -331,6 +332,7 @@ export default function MobileMapShell({
                   <ChevronDown size={16} aria-hidden="true" />
                 </ExploreFilter>
               ) : null}
+              <DealsChip mobile />
               {activeQuery ? filtersButton : null}
               <DestinationMapChip cityLabel={cityLabel} overlay={overlay} onOpen={set} />
               {limitedCoverage ? null : (

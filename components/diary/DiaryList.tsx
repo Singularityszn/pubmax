@@ -283,7 +283,7 @@ export function DiaryEntryRow({
       return;
     }
     const draft = writePlanDraftEnvelope({
-      title: "", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
+      cityId: "london", title: "", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
       stops: [{ key: 1, venueId: entry.venueId, venueName: entry.venueName }],
     }, "manual", safeSessionStorage());
     navigate(draft.v2 ? "/plan" : venueMapUrl(entry.venueId));

@@ -553,6 +553,8 @@ export type LastPintShareInput = {
   lastServiceClock?: string | null;
   // "train" | "tram" | "subway" — from the city's mode word.
   modeWord: string;
+  // Who to check when there is no last-service time. TfL when absent.
+  operator?: string;
 };
 
 // One calm home-logistics line per state. None of these nudge "one more" as an
@@ -574,12 +576,12 @@ function shareToneTag(kind: LastPintDecisionKind): string {
 
 // Build the crew message text. Pure — no window, no navigator.
 export function buildLastPintShareText(input: LastPintShareInput): string {
-  const { decision, stationName, leaveByClock, lastServiceClock, modeWord } = input;
+  const { decision, stationName, leaveByClock, lastServiceClock, modeWord, operator = "TfL" } = input;
   const mode = modeWord || "train";
   const lines: string[] = [];
 
   if (decision === "train_risk" && !leaveByClock) {
-    lines.push(`No last ${mode} time from ${stationName} tonight. Check TfL and sort a backup way home.`);
+    lines.push(`No last ${mode} time from ${stationName} tonight. Check ${operator} and sort a backup way home.`);
   } else if (decision === "live_data_unavailable" || !leaveByClock) {
     lines.push(`Last ${mode} home from ${stationName}. Couldn't check live times.`);
     lines.push(shareToneTag("live_data_unavailable"));

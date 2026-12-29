@@ -7,6 +7,7 @@ import { createPlanIntakeDraft, writePlanIntakeDraft } from "@/lib/planIntake";
 import { readPlanOwnerHold, setAsideOwnerPlan } from "@/lib/planOwnerHold";
 import { writePlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
 import { carryMapPlan, startPlanDraft } from "@/lib/startPlanDraft";
+import { planPubCity } from "@/lib/venuePlanDoor";
 
 const savePlan = (venueName: string) => writePlanDraftEnvelope({
   title: "", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
@@ -23,7 +24,7 @@ it("never writes over a signed-out owner's plan that a full browser could not mo
   expect(readPlanOwnerHold().withheld).toBe(true);
 
   const confirmReplace = vi.fn(() => true);
-  expect(startPlanDraft([{ id: "venue-11iolkd", name: "The Lemon Tree" }], confirmReplace)).toBe("withheld");
+  expect(startPlanDraft([{ id: "venue-11iolkd", name: "The Lemon Tree" }], confirmReplace, { cityId: "london" })).toBe("withheld");
   expect(confirmReplace).not.toHaveBeenCalled();
   expect({ ...sessionStorage }).toEqual(before);
   expect(savedStops()).toEqual(["Owner's pub"]);
@@ -86,6 +87,20 @@ it("in a new tab, keeps the device's plan answers and never mixes two cities", (
   });
 });
 
+it("keeps the city of a national pub when the map offers another stop", () => {
+  onTestFinished(() => { localStorage.clear(); sessionStorage.clear(); });
+  const yates = { id: "venue-uk-n6449327779", name: "Yates" };
+  const cityId = planPubCity(yates.id, 53.47852, -2.23811) ?? "london";
+  expect(startPlanDraft([yates], () => true, { cityId })).toBe("started");
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft.cityId).toBe("manchester");
+  const leeds = [{ id: "venue-lds-1igp0ra", name: "The Unicorn Inn" }];
+  expect(carryMapPlan(leeds, { cityId: "leeds", answer: "add" })).toMatchObject({ status: "asks", canAdd: false });
+  expect(savedStops()).toEqual(["Yates"]);
+  const nearby = [{ id: "venue-mcr-iy010v", name: "Grove Alehouse" }];
+  expect(carryMapPlan(nearby, { cityId: "manchester", answer: "add" }).status).toBe("started");
+  expect(savedStops()).toEqual(["Yates", "Grove Alehouse"]);
+});
+
 it("drops the old suggested place name when replacing London stops with Dublin pubs", () => {
   onTestFinished(() => { localStorage.clear(); sessionStorage.clear(); });
   writePlanDraftEnvelope({
@@ -103,13 +118,13 @@ it("keeps the chosen one-pub meeting time, and leaves existing work alone on can
   onTestFinished(() => { localStorage.clear(); sessionStorage.clear(); });
   savePlan("Other pub");
   const stop = [{ id: "venue-1yd70c7", name: "The Lamb" }];
-  expect(startPlanDraft(stop, () => false, { startTime: "2026-12-27T19:45" })).toBe("kept");
+  expect(startPlanDraft(stop, () => false, { cityId: "london", startTime: "2026-12-27T19:45" })).toBe("kept");
   expect(savedStops()).toEqual(["Other pub"]);
-  expect(startPlanDraft(stop, () => true, { startTime: "2026-12-27T19:45" })).toBe("started");
+  expect(startPlanDraft(stop, () => true, { cityId: "london", startTime: "2026-12-27T19:45" })).toBe("started");
   expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
     title: "Sunday at The Lamb", startTime: "2026-12-27T19:45", stops: [{ venueId: "venue-1yd70c7" }],
   });
-  expect(startPlanDraft(stop, () => true, { title: "Meet at The Lamb" })).toBe("started");
+  expect(startPlanDraft(stop, () => true, { cityId: "london", title: "Meet at The Lamb" })).toBe("started");
   expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
     title: "Meet at The Lamb", startTime: "", stops: [{ venueId: "venue-1yd70c7" }],
   });
