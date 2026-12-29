@@ -68,8 +68,8 @@ function Week({ summary }: { summary: BusinessSummary }) {
       <div>
         <h3>Guests who came back</h3>
         <p>{summary.returning == null
-          ? `We show this once you’ve confirmed visits from at least ${RETURNING_GUESTS_MIN} of the same guests in both weeks.`
-          : `${summary.returning.toLocaleString("en-GB")} guests visited in the last 7 days and the 7 days before. Each guest counts once.`}</p>
+          ? `We show a count when at least ${RETURNING_GUESTS_MIN} guests visited in both of the last two full weeks, Monday to Sunday.`
+          : `${summary.returning.toLocaleString("en-GB")} guests visited in both of the last two full weeks, Monday to Sunday. Each guest counts once.`}</p>
         <a className="businessLink" href="#business-offers">Rewards for regulars</a>
       </div>
       <OpensChart opens={summary.opens} since={summary.since} />

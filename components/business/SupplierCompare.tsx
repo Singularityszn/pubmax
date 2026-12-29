@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import StockDate from "@/components/business/StockDate";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import { Button } from "@/components/ui/button";
 import { currencyForVenueId, formatMoneyPence } from "@/lib/formatGbp";
@@ -70,7 +71,7 @@ export default function SupplierCompare({ venueId, items, held, onSave }: {
             <div key={supplier}>
               <strong>{supplier} · {total === null ? `${matched.length} of ${items.length} lines priced` : money(total)}</strong>
               {matched.map(({ item, invoiceDate, amount }) =>
-                <p key={item.id}>{item.packs} × {item.name}, {item.pack} · {money(amount)} · {invoiceDate}</p>)}
+                <p key={item.id}>{item.packs} × {item.name}, {item.pack} · {money(amount)} · <StockDate day={invoiceDate} /></p>)}
               {total !== null ? save(supplier) : null}
             </div>
           ))}
