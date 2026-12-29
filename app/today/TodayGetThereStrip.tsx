@@ -60,7 +60,7 @@ type Origin =
   | { kind: "area"; lat: number; lng: number; areaLabel: string };
 
 type LocationStatus = "idle" | "requesting" | "unavailable";
-type Result = { kind: "summary"; summary: GetHomeSummary } | { kind: "none" } | null;
+type Result = { kind: "summary"; summary: GetHomeSummary } | { kind: "none" | "failed" } | null;
 
 /** Central London first: it is the answer for a reader who picks nothing. */
 const MANUAL_AREAS: readonly NightPatch[] = [CENTRAL_PATCH, ...NIGHT_PATCHES];
@@ -121,7 +121,10 @@ export default function TodayGetThereStrip() {
     // in the effect body): the "Checking..." state is already the null default.
     const controller = new AbortController();
     // Start the formatter and the timetable together, only after an origin is chosen.
-    const formatter = import("@/lib/tonightGetHome").catch(() => null);
+    const failed = () => {
+      if (!controller.signal.aborted) setResult({ kind: "failed" });
+    };
+    const formatter = import("@/lib/tonightGetHome").catch(failed);
     void loadSurfaceJson<LastTrainResult>(
       `/api/last-train?lat=${lat}&lng=${lng}`,
       {
@@ -136,16 +139,14 @@ export default function TodayGetThereStrip() {
       },
       (body) => {
         void formatter.then((module) => {
-          if (controller.signal.aborted) return;
-          const summary = module?.summariseGetHome(body);
+          if (!module || controller.signal.aborted) return;
+          const summary = module.summariseGetHome(body);
           setResult(summary ? { kind: "summary", summary } : { kind: "none" });
-        });
+        }).catch(failed);
       },
     ).then((outcome) => {
-      if (outcome === "failed" && !controller.signal.aborted) {
-        setResult({ kind: "none" });
-      }
-    });
+      if (outcome === "failed") failed();
+    }, failed);
     return () => controller.abort();
   }, [lat, lng]);
 
@@ -181,12 +182,14 @@ export default function TodayGetThereStrip() {
             </ReadyButton>
           </div>
         </div>
-      ) : origin && result?.kind === "none" ? (
+      ) : origin && result ? (
         <div className="todayGetThere">
           {originLine ? <p className="todayOriginLine">{originLine}</p> : null}
           <p className="todayCardEmpty">
-            Couldn&rsquo;t find a last train {origin.kind === "area" ? "there" : "near you"} just
-            now. Check TfL before you head out.
+            {result.kind === "failed"
+              ? "Couldn’t load last train times."
+              : `Couldn’t find a last train ${origin.kind === "area" ? "there" : "near you"} just now.`}{" "}
+            Check TfL before you head out.
           </p>
           <DisruptionLine lat={origin.lat} lng={origin.lng} />
           <div className="todayCardFootRow">

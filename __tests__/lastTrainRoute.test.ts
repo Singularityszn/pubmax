@@ -538,7 +538,7 @@ describe("GET /api/last-train", () => {
     expect(liveResponse.status).toBe(200);
   });
 
-  it.each(["complete", "offline", "missing minute", "bad minute", "wrong day"])("checks both directions before caching last trains: %s", async (outbound) => {
+  it.each(["complete", "offline", "missing minute", "bad minute", "bad hour", "wrong day"])("checks both directions before caching last trains: %s", async (outbound) => {
     vi.useFakeTimers();
     // Tuesday 22:00 Europe/London (BST).
     vi.setSystemTime(new Date("2026-07-07T21:00:00.000Z"));
@@ -547,16 +547,16 @@ describe("GET /api/last-train", () => {
       lines: [{ id: "piccadilly", name: "Piccadilly" }, { id: "victoria", name: "Victoria" }],
     }]);
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
-    const timetable = (direction: string, minute?: string, name = "Monday - Thursday") =>
-      json({ direction, timetable: { routes: [{ schedules: [{ name, lastJourney: { hour: "24", minute } }] }] } });
+    const timetable = (direction: string, minute?: string, name = "Monday - Thursday", hour = "24") =>
+      json({ direction, timetable: { routes: [{ schedules: [{ name, lastJourney: { hour, minute } }] }] } });
     let recovered = false;
     global.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      // The last westbound train is 00:37 and the last eastbound is 00:28.
       if (url.includes("direction=inbound")) return timetable("inbound", "37");
       if (url.includes("direction=outbound")) {
         if (recovered || outbound === "complete") return timetable("outbound", "28");
         if (outbound === "offline") return new Response("down", { status: 503 });
+        if (outbound === "bad hour") return timetable("outbound", "28", undefined, "99");
         if (outbound === "bad minute") return timetable("outbound", "60");
         return outbound === "wrong day" ? timetable("outbound", "28", "Friday") : timetable("outbound");
       }
@@ -566,7 +566,7 @@ describe("GET /api/last-train", () => {
         })) } });
       }
       if (url.includes("/Line/victoria/Timetable/")) return timetable("outbound", "50");
-      if (url.includes("/Arrivals")) return json([]);
+      if (url.includes("/Arrivals")) return json([{ lineId: "piccadilly", timeToStation: 120 }]);
       if (url.includes("/Status")) {
         return json(["piccadilly", "victoria"].map((id) => ({ id, name: id, lineStatuses: [{ statusSeverityDescription: "Good Service" }] })));
       }
@@ -577,6 +577,7 @@ describe("GET /api/last-train", () => {
     const full = [{ lineId: "piccadilly", clock: "00:28", laterClock: "00:37" }, { lineId: "victoria", clock: "00:50" }];
     const body = await read();
     expect(body.trains).toMatchObject(outbound === "complete" ? full : full.slice(1));
+    expect(body.departures).toContainEqual(expect.objectContaining({ lineId: "piccadilly", live: true, times: ["22:02"] }));
     expect(body.trains.at(-1)).not.toHaveProperty("laterClock");
     expect(body.decision.leaveByIso).toBe(outbound === "complete" ? "2026-07-07T23:28:00.000Z" : "2026-07-07T23:50:00.000Z");
     recovered = true;

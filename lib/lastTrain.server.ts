@@ -153,7 +153,7 @@ function toInt(value: number | string | undefined): number | null {
 function journeyRank(j: KnownJourney): number | null {
   const hour = toInt(j.hour);
   const minute = toInt(j.minute);
-  if (hour === null || minute === null || minute >= 60) return null;
+  if (hour === null || hour >= 24 + SERVICE_DAY_ROLLBACK_HOUR || minute === null || minute >= 60) return null;
   return hour * 60 + minute;
 }
 
@@ -173,7 +173,7 @@ async function collectSchedules(
 ): Promise<TimetableCopy> {
   if (signal?.aborted) return NO_TIMETABLE;
   const day = dailyTimetableDay(nowInstant);
-  const key = `${lineId}:${stationId}:${day.key}`;
+  const key = `${lineId}:${stationId}:${day.key}:${dayType}`;
   const producer = cachedStableValue(
     "timetables",
     key,

@@ -157,6 +157,21 @@ describe("the get-there card, as a reader uses it", () => {
     expect(sent()[0]).toBe("/api/last-train?lat=51.514&lng=-0.136");
   });
 
+  it("lets the reader clear the area if the train summary cannot load", async () => {
+    vi.doMock("@/lib/tonightGetHome", () => { throw new Error("Chunk unavailable"); });
+    try {
+      await tap(LOCATION_MANUAL_OPEN_LABEL);
+      await tap("Soho");
+      await act(async () => vi.dynamicImportSettled());
+      expect(text()).toContain("Couldn’t load last train times.");
+      await tap("Change area");
+      expect(text()).toContain(LOCATION_MANUAL_OPEN_LABEL);
+      expect(text()).not.toContain("Couldn’t load last train times.");
+    } finally {
+      vi.doUnmock("@/lib/tonightGetHome");
+    }
+  });
+
   it("answers for an area without asking the browser at all", async () => {
     await tap(LOCATION_MANUAL_OPEN_LABEL);
     await tap("Soho");
