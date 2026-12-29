@@ -60,7 +60,7 @@ export function bundleDrinkFieldsFromPrintedName(
 const printedStyles = new Map([
   ["WHITE", "wine-white"], ["RED", "wine-red"], ["ROSÉ", "wine-rose"], ["SPARKLING", "wine-sparkling"],
   // “Hazy” alone suggests IPA. The full descriptor names a pale ale.
-  ["Hazy pale", "beer-pale-ale"],
+  ["Hazy pale", "beer-pale-ale"], ["Lager", "beer-lager"],
 ]);
 
 /** A menu section can distinguish a rosé Pinot Grigio from a white one.

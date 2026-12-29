@@ -280,9 +280,9 @@ it("keeps all 31 Lant Street wine list prices and compares only the 12 Clapham b
   }));
 
   const amstel = drinks.find((drink) => drink.drinkName === "Amstel")!;
-  const original = drinkFromPriceUpdate({ ...amstel, abv: 4, priceGbp: 5.4 });
+  const original = drinkFromPriceUpdate({ ...amstel, style: undefined, abv: 4, priceGbp: 5.4 });
   const refreshed = applyDrinkPriceUpdatesToMenu(coach, [original], [amstel]);
-  expect.soft(refreshed).toMatchObject([{ name: "Amstel", abv: 4.1, priceGbp: 6.8 }]);
+  expect.soft(refreshed).toMatchObject([{ name: "Amstel", style: "Lager", abv: 4.1, priceGbp: 6.8 }]);
   expect.soft(drinks.find((drink) => drink.drinkName === "Guinness 0.0")?.abv).toBe(0);
   const wineList = rows.filter((row) => row.venueId === gladstone && row.category === "wine");
   expect.soft(wineList).toHaveLength(30);
