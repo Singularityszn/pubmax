@@ -393,6 +393,9 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 export function venueMenuNote(venueId: string | undefined): string | null {
+  if (venueId === "venue-1hkvco4") return "Blue Boar includes VAT. The 12.5% service charge is optional.";
+  if (venueId === "venue-uk-n623428274") return "The Riverfront’s 12.5% service charge is optional. Ask the bar for wine glass sizes.";
+  if (venueId === "venue-uk-n12699215396") return "Nor’ Loft’s 10% service charge is optional. Each whisky flight includes three 25ml measures.";
   if (venueId === sideHustle) return "Side Hustle listed two seasonal margaritas at £18 each in June 2024. Check availability. The 15% service charge is optional.";
   if (venueId === radioRooftop) return "Radio Rooftop’s wine vintages can change. The 13.5% service charge is optional. Flight prices cover all three servings.";
   if (venueId === "venue-uk-w442505198") return "Hasland Hops lists the same £5 price for a half and a full pint of Cruzecampo. Check the measure at the bar.";
