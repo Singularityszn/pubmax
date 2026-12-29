@@ -475,6 +475,37 @@ describe("a pub gives another account only the work it accepts", () => {
     expect((await staff("remove", { id })).ok).toBe(true);
   });
 
+  it("does not disclose a closed tab when a bartender retries a saved round", async () => {
+    await join("bartender");
+    const first = await open("Snug");
+    const key = randomUUID();
+    const pour = { type: "add", lines: [GUINNESS] };
+    const round = await changed(first, pour, key);
+    state.caller = "alice";
+    const next = await changed(round, pour);
+    await changed(next, { type: "close" });
+    state.caller = "barcrew";
+    const replay = await change(first, pour, PUB, key);
+    expect(replay.status).toBe(404);
+    expect(await replay.text()).not.toContain("Guinness");
+    state.caller = "alice";
+    expect((await change(first, pour, PUB, key)).status).toBe(200);
+  });
+
+  it("withholds the roster if the operator loses access while handles load", async () => {
+    await join("manager");
+    state.caller = "alice";
+    const store = pubStaffStore();
+    const handles = store.handles;
+    vi.spyOn(store, "handles").mockImplementationOnce(async (accounts) => {
+      await revoke("alice", PUB);
+      return handles(accounts);
+    });
+    const result = await listPubs(new Request("https://pubmaxxing.com/api/business/pubs?staff=" + PUB));
+    expect(result.status).toBe(403);
+    expect(await result.text()).not.toContain("cellarcrew");
+  });
+
   it("withholds the stock read if the manager loses the exact grant while the count loads", async () => {
     await pubStockStore().add(PUB, "alice", [{ name: "PrivateAle", pack: "keg", supplier: "Brewer", parTenths: 20, tied: false }]);
     const id = await join("manager");
