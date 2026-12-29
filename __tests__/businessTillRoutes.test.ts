@@ -440,3 +440,20 @@ it("recovers recipe shares for missing pours rounded by the batch", async () => 
   expect(final.stock).toMatchObject([{ packs: 0.5 }]);
   expect(final.report.cost).toBe(900);
 });
+
+it("reverses the full net sale on a later refund without returning the drink to stock", async () => {
+  const field = "Beer, bottle";
+  await costs.linkDrink(pub, "alice", field, key("beer"));
+  await close();
+  at("27");
+  for (const [date, figures, net, cost] of [["24", "1,6.75,0", 563, 120], ["25", "0,0,6.75", -563, 0]] as const) {
+    const text = `Day,Item,Sold,Gross,Refunds\n2026-08-${date},Beer,${figures}`;
+    const bring = (stamp?: string) => POST(new Request("https://pubmaxxing.com/api/business/import", {
+      method: "POST", body: JSON.stringify({ venueId: pub, kind: "till", fields: [field], text, confirm: !!stamp, stamp }),
+    }));
+    const preview = await (await bring()).json();
+    if (!cost) expect(preview.stock).toEqual([]);
+    expect((await bring(preview.stamp)).status).toBe(201);
+    expect(await sales(date).profit()).toMatchObject({ net, cost, grossProfit: net - cost });
+  }
+});

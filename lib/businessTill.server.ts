@@ -289,7 +289,9 @@ async function dailyFigures(
   // Only a final report preserves the waste of stock lines that were later removed.
   const historical = source === "tabs" && day.to <= new Date().toISOString();
   const waste = known && !historical ? lost.rounded : null;
-  const net = Math.round((gross - refunds) * 100 / (100 + VAT_PERCENT[currencyForVenueId(venue)]));
+  // A refund-only day must reverse a sale even at an exact half penny.
+  const balance = gross - refunds;
+  const net = Math.sign(balance) * new TillAmount(Math.abs(balance) * 100, 100 + VAT_PERCENT[currencyForVenueId(venue)]).rounded;
   const grossProfit = cost === null ? null : net - cost;
   return {
     day: day.day, source, gross, refunds, net, cost, grossProfit, waste,
