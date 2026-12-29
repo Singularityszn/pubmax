@@ -99,14 +99,17 @@ for (const file of [...files("app"), ...files("components")]) {
   if (count > limit) failures.push(`${file}: ${count} lines exceeds ${limit}; extract CSS to stay within 800 lines.`);
   const root = postcss.parse(css, { from: file });
   const misordered = [];
-  root.walkRules((rule) => {
+  const inOrder = (container) => {
     const seen = new Set();
-    rule.each((node) => {
+    container.each((node) => {
       if (node.type !== "decl") return;
-      if (node.prop === "-webkit-backdrop-filter" && seen.has("backdrop-filter")) misordered.push(node.source.start.line);
-      seen.add(node.prop);
+      const prop = node.prop.toLowerCase();
+      if (prop === "-webkit-backdrop-filter" && seen.has("backdrop-filter")) misordered.push(node.source.start.line);
+      seen.add(prop);
     });
-  });
+  };
+  root.walkRules(inOrder);
+  root.walkAtRules(inOrder);
   const allowed = prefixOrderBaseline[file] ?? 0;
   if (misordered.length > allowed) {
     failures.push(`${file}:${misordered.join(",")}: Write -webkit-backdrop-filter before backdrop-filter, or the build drops the unprefixed one.`);

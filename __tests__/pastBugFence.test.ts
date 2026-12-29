@@ -9,7 +9,9 @@ const eslint = new ESLint({ cwd: process.cwd() });
 
 async function refused(rule: string, code: string, file: string) {
   const results = await eslint.lintText(code, { filePath: path.resolve(file) });
-  return results.flatMap((result) => result.messages.filter((message) => message.ruleId === `past-bug/${rule}`)).length;
+  const messages = results.flatMap((result) => result.messages);
+  expect(messages.filter((message) => message.fatal)).toEqual([]);
+  return messages.filter((message) => message.ruleId === `past-bug/${rule}`).length;
 }
 
 const PANEL = "components/social/Panel.tsx";
@@ -29,6 +31,9 @@ describe("constructs that broke the product before", () => {
     ["const [later] = useState(() => { function read() { return localStorage.length; } return read; });", 0],
     ["const [rows] = useState(() => ids.map((id) => localStorage.getItem(id)));", 1],
     ["const [size] = useState(() => (() => window.innerWidth)());", 1],
+    ["declare function read(): number;\nconst [value] = useState(read);", 0],
+    ["const read = (id) => localStorage.getItem(id);\nconst [rows] = useState(() => ids.map(read));", 1],
+    ["const make = () => () => window.open(url);\nconst [open] = useState(make);", 0],
     [
       "function Panel({ getInitial }) { const [v] = useState(() => getInitial()); useEffect(() => { window.scrollTo(0, 0); }, []); return v; }",
       0,
@@ -45,6 +50,7 @@ describe("constructs that broke the product before", () => {
     ["const rows = await read().catch(() => { return []; });", PANEL, 1],
     ["async function load() { try { return await read(); } catch { return { status: 'failed' }; } }", PANEL, 0],
     ["function stored(text) { try { return JSON.parse(text); } catch { return []; } }", PANEL, 0],
+    ["async function stored(text) { try { return JSON.parse(text); } catch { await log(); return []; } }", PANEL, 0],
     ["async function load() { try { return await read(); } catch { return []; } }", "app/api/crawls/route.ts", 0],
   ])("a failed read is not an empty list: %s in %s", async (code, file, count) => {
     expect(await refused("failed-read-as-empty", code, file)).toBe(count);
@@ -73,6 +79,7 @@ describe("constructs that broke the product before", () => {
     ["<p>{venueId}</p>", PANEL, 1],
     ["<p>{drop?.venueId}</p>", PANEL, 1],
     ["<p>{drop.venueName}</p>", PANEL, 0],
+    ["<p>{names[venueId]}</p>", PANEL, 0],
     ["<li key={drop.venueId}>{drop.venueName}</li>", PANEL, 0],
     ["<p>{row.venueId}</p>", "app/admin/Rows.tsx", 0],
   ])("a person never reads an internal id: %s in %s", async (code, file, count) => {
@@ -100,6 +107,8 @@ describe("constructs that broke the product before", () => {
     ['"use client";\nconst late = new Date().getHours() >= 23;', "app/tonight/Clock.tsx", 0],
     ['const at = date.toLocaleTimeString("en-GB", { hour: "2-digit" });', "lib/lastOrders.ts", 1],
     ['const at = date.toLocaleTimeString("en-GB", { hour: "2-digit", timeZone: "Europe/London" });', "lib/lastOrders.ts", 0],
+    ['const at = date.toLocaleTimeString("en-GB", { "timeZone": "Europe/London" });', "lib/lastOrders.ts", 0],
+    ["const late = new Date().getHours() >= 23;", "lib/deploymentEnv.ts", 1],
   ])("server code reads London time: %s in %s", async (code, file, count) => {
     expect(await refused("local-clock", code, file)).toBe(count);
   });
@@ -107,6 +116,7 @@ describe("constructs that broke the product before", () => {
   it.each([
     ['if (process.env.NODE_ENV === "production") failClosed();', "lib/planStore.ts", 1],
     ['const local = process.env.NODE_ENV !== "production";', "app/api/ask/route.ts", 1],
+    ['const live = process.env["NODE_ENV"] === "production";', "lib/planStore.ts", 1],
     ['const dev = process.env.NODE_ENV === "development";', "lib/planStore.ts", 0],
     ['if (process.env.NODE_ENV === "production") failClosed();', "lib/deploymentEnv.ts", 0],
   ])("a preview is not production: %s in %s", async (code, file, count) => {
@@ -120,6 +130,7 @@ describe("constructs that broke the product before", () => {
     expect(suppressionCeilingErrors({ "lib/a.ts": { "past-bug/local-clock": { count: 10_000 } } })).toContainEqual(
       expect.stringContaining("past-bug/local-clock is suppressed at 10000 sites"),
     );
+    expect(suppressionCeilingErrors({ "lib/a.ts": { "past-bug/local-clock": {} as { count: number } } })).toHaveLength(1);
     expect(suppressionCeilingErrors({})).toContainEqual(expect.stringContaining("Lower its ceiling"));
   });
 });
