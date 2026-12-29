@@ -1,11 +1,42 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isHarvestableChainMenuUrl, isHarvestableOperatorUrl } from "@/lib/harvest/sourcePolicy";
+import { isHarvestableChainMenuUrl, isHarvestableOperatorUrl, isHarvestableStonegateSitemap } from "@/lib/harvest/sourcePolicy";
 import { coverageFetcher, linkedStonegatePdf } from "../scripts/harvest/uk-prices/londonCoverageFetch";
 
 const branch = "https://www.slugandlettuce.co.uk/bars/bristol-harbourside";
 const pdf = "https://24-social.com/stonegate/0VzKJgPbwtrMiQJ8zPdj/domains/62/menus/18667/drinks_menu-web.pdf";
 const referral = { finalUrl: branch + "/menus", body: '<a href="' + pdf + '">Drinks</a>' };
 const host = "slugandlettuce.co.uk";
+
+it("limits Stonegate sitemap discovery to the exact files listed by each operator", () => {
+  const heritage = "https://www.heritagepubs.co.uk";
+  const social = "https://www.socialpubandkitchen.co.uk";
+  const beAtOne = "https://www.beatone.co.uk";
+  const tankAndPaddle = "https://www.tankandpaddle.co.uk";
+  const venueFile = "/sitemaps/venue-sg-venue-1190.xml";
+  const barFile = "/sitemaps/venue-bao-081c921b61ee9d5a90ae7501066.xml";
+  for (const [origin, branchIndex] of [
+    [heritage, venueFile], [social, venueFile], [beAtOne, barFile], [tankAndPaddle, "/sitemaps/venue-sg-venue-1029.xml"],
+  ] as const) {
+    const index = origin + "/sitemap.xml";
+    const links = [origin + "/sitemaps/brand.xml", origin + branchIndex];
+    for (const link of links) {
+      expect(isHarvestableStonegateSitemap(link, index, links)).toBe(true);
+      expect(isHarvestableStonegateSitemap(link, index, [])).toBe(false);
+      expect(isHarvestableStonegateSitemap(link, origin + "/menus", links)).toBe(false);
+      expect(isHarvestableChainMenuUrl(link, "stonegate-menu-prices")).toBe(false);
+      expect(isHarvestableOperatorUrl(link)).toBe(false);
+    }
+  }
+  const unrelated = "https://www.slugandlettuce.co.uk/sitemaps/brand.xml";
+  expect(isHarvestableStonegateSitemap(unrelated, new URL("/sitemap.xml", branch).href, [unrelated])).toBe(false);
+
+  const url = heritage + venueFile;
+  for (const link of [
+    social + venueFile, heritage + barFile, url + "?preview", url + "#menu",
+    heritage + "/sitemaps/admin.xml", heritage + "/sitemaps/../sitemaps/brand.xml",
+    heritage + "/sitemaps/venue-sg-venue-order.xml", url + "/booking",
+  ]) expect(isHarvestableStonegateSitemap(link, heritage + "/sitemap.xml", [link]), link).toBe(false);
+});
 
 describe("links from a verified Stonegate branch", () => {
   it("accepts the published branch routes and prices, including Craft Union's canonical pub path", () => {
