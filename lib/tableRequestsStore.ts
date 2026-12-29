@@ -149,6 +149,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
     if (byId.get(id) !== held || (held.reservationRevision ?? 0) !== revision) return null;
     const updated = {
       ...held, areaId: keepsArea(to) ? currentArea(held) : null, outcome: to, reservationRevision: revision + Number(to !== from),
+      reservationUntil: keepsArea(to) && currentArea(held) ? held.reservationUntil : undefined,
       confirmed: to === "accepted" && held.confirmed === true && Boolean(currentArea(held)),
     };
     byId.set(id, updated);
@@ -167,7 +168,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
       const stay = stayFor(held);
       if (!stay || !fitsArea(byId, stayFor, areaId, held.partySize, stay.from, stay.until, id)) return null;
     }
-    const updated = { ...held, areaId, reservationRevision: revision + 1, confirmed: Boolean(areaId && currentArea(held) && held.confirmed) };
+    const updated = { ...held, areaId, reservationUntil: areaId ? held.reservationUntil : undefined, reservationRevision: revision + 1, confirmed: Boolean(areaId && currentArea(held) && held.confirmed) };
     byId.set(id, updated);
     return { ...updated };
   },
@@ -260,6 +261,7 @@ function fromRow(row: Record<string, unknown>): TableRequest | null {
     contactKind,
     contactValue,
     outcome: readOutcome(row.outcome),
+    ...(typeof row.reservation_until === "string" ? { reservationUntil: Date.parse(row.reservation_until) } : {}),
     ...("reservation_confirmed" in row ? { confirmed: row.reservation_confirmed === true } : {}),
     ...(typeof row.reservation_revision === "number" ? { reservationRevision: row.reservation_revision } : {}),
     // The column arrives with 0339. A row read before then has none.

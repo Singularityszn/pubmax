@@ -230,7 +230,7 @@ async function forGuest(request: Request, rawVenue: string, mineOnly: boolean) {
     const today = earliestHoldDay(now);
     const visible = (mine?.requests ?? []).filter(row => row.delivery === "emailed" && ids.includes(row.venueId) && row.date >= today);
     // Only the extra hour of a screening can outlast guest cancellation.
-    const screeningHour = visible.some(({ date, time }) => guestCancellationClosed(date, time, now)
+    const screeningHour = visible.some(({ date, time, reservationUntil }) => !reservationUntil && guestCancellationClosed(date, time, now)
       && (tableHold(date, time, true)?.until ?? 0) > now);
     const matches = screeningHour
       ? await operatorProposalsStore().listAcceptedForVenue(pub.venueId, londonDayKey(now - 86_400_000)).then(matchesShown).catch(() => null)
@@ -240,7 +240,7 @@ async function forGuest(request: Request, rawVenue: string, mineOnly: boolean) {
       const confirmed = outcome === "accepted" && row.confirmed === true && Boolean(row.areaId);
       const closed = guestCancellationClosed(date, time, now);
       const screening = matches === null || matchAtTable(date, time, matches) !== null;
-      const ended = closed && (tableHold(date, time, screening)?.until ?? 0) <= now;
+      const ended = closed && (tableHold(date, time, screening, row.reservationUntil)?.until ?? 0) <= now;
       return { id, date, time, partySize, ...(ended ? { ended: true } : closed ? { cancellationClosed: true } : {}),
         outcome: outcome === "accepted" && !confirmed ? null : outcome, confirmed };
     });

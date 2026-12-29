@@ -29,8 +29,8 @@ function MyTable({ venueId, row, onRefresh, checking }: { venueId: string; row: 
   const [stage, setStage] = useState<"idle" | "sure" | "saving" | "failed" | "cancelled">("idle");
   const outcome = stage === "cancelled" ? "cancelled" : row.outcome;
   const description = outcome === "cancelled" ? "Cancelled" : outcome === "declined" ? "Declined"
-    : outcome === "came" ? "Visited" : outcome === "missed" ? "Missed" : row.confirmed ? "Confirmed"
-      : row.ended ? "Table time has passed" : outcome === "waitlisted" ? "On the waiting list" : "Waiting for the pub";
+    : outcome === "came" ? "Visited" : outcome === "missed" ? "Missed"
+      : row.ended ? "Table time has passed" : row.confirmed ? "Confirmed" : outcome === "waitlisted" ? "On the waiting list" : "Waiting for the pub";
   const uncertain = stage === "failed" && canCancel(row);
   const withdraw = async () => {
     if (pending.current) return;

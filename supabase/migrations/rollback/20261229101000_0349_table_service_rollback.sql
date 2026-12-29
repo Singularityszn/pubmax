@@ -78,7 +78,7 @@ end $$;
 
 update public.table_requests set outcome='declined' where outcome='cancelled';
 update public.table_requests set outcome=null,outcome_at=null where outcome='waitlisted';
-alter table public.table_requests drop column reservation_confirmed, drop column reservation_revision, drop constraint table_requests_outcome_check,
+alter table public.table_requests drop column reservation_confirmed, drop column reservation_until, drop column reservation_revision, drop constraint table_requests_outcome_check,
   add constraint table_requests_outcome_check check (outcome in ('accepted','declined','came','missed'));
 drop table pubmax_private.walk_ins, pubmax_private.table_service;
 commit;

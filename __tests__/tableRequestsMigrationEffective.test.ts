@@ -370,6 +370,42 @@ describe.skipIf(skipReason !== null)("0349 table service", () => {
 });
 
 describe.skipIf(skipReason !== null)("0349 edge cases", () => {
+  it("keeps the promised times when the pub publishes a match later", () => {
+    const venue = "late-screen";
+    const ids = `array['${venue}']`;
+    db().sql(`insert into public.venue_operators(account_id,venue_id,verification_state,evidence_kind)
+      values ('${ALICE_USER}','${venue}','verified','phone')`);
+    const areaId = db().sql(asServiceRole(`select id from public.add_venue_area('${venue}',${ids},'Main',8)`));
+    const add = (time: string) => {
+      const id = db().sql(asServiceRole(insert(STRANGER_USER).replace(VENUE, venue)
+        .replace("'2026-11-14', '19:30'", `current_date+2, '${time}'`) + " returning id"));
+      const data = { type: "confirm", operator: ALICE_USER, id, areaId, revision: 0, from: null };
+      return db().sql(asServiceRole(`select public.table_service(${ids},'${JSON.stringify(data)}')`));
+    };
+    expect(add("18:00")).toBe("true");
+    db().sql(`insert into public.operator_proposals (venue_id,account_id,type,status,payload)
+      values ('${venue}','${ALICE_USER}','event','accepted',jsonb_build_object('screening','match','title','Match',
+        'startsAt','18:00 London time','onDate',current_date+2))`);
+    expect(add("19:59")).toBe("false");
+    expect(add("20:00")).toBe("true");
+  });
+
+  it("refuses a stay that ended after the transaction started", () => {
+    const venue = "elapsed-stay";
+    const ids = `array['${venue}']`;
+    db().sql(`insert into public.venue_operators(account_id,venue_id,verification_state,evidence_kind)
+      values ('${ALICE_USER}','${venue}','verified','phone')`);
+    const areaId = db().sql(asServiceRole(`select id from public.add_venue_area('${venue}',${ids},'Main',8)`));
+    const id = db().sql(asServiceRole(insert(STRANGER_USER).replace(VENUE, venue) + " returning id"));
+    const data = { type: "confirm", operator: ALICE_USER, id, areaId, revision: 0, from: null };
+    const result = db().sql(`begin;
+      with moment as (select (now()+(clock_timestamp()-now())/2-interval '2 hours') at time zone 'Europe/London' as arrival)
+      update public.table_requests set requested_date=arrival::date,requested_time=arrival::time from moment where id='${id}';
+      set local role service_role;
+      select public.table_service(${ids},'${JSON.stringify(data)}'); rollback;`);
+    expect(result).toBe("false");
+  });
+
   it("honours a screening filed under another pub ID when moving a group", () => {
     const venue = "screen-now", alias = "screen-before";
     const venues = `array['${venue}','${alias}']`;

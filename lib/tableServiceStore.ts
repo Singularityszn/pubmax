@@ -38,7 +38,8 @@ const live = (party: WalkIn, now: number) => party.seatedAt
 // places between the ordinary requests, screenings and walk-ins it supports.
 export async function memoryTableStays(venue: string) {
   const matches = matchesShown(await memoryOperatorProposalStore.listAcceptedForVenue(venue));
-  return ({ date, time }: Pick<TableRequest, "date" | "time">) => tableHold(date, time, matchAtTable(date, time, matches) !== null);
+  return ({ date, time, reservationUntil }: Pick<TableRequest, "date" | "time" | "reservationUntil">) =>
+    tableHold(date, time, matchAtTable(date, time, matches) !== null, reservationUntil);
 }
 type StayFor = Awaited<ReturnType<typeof memoryTableStays>>;
 
@@ -67,7 +68,7 @@ function withdraw(requests: Map<string, TableRequest>, ids: string[], action: Ex
   if (!row || row.delivery !== "emailed" || !ids.includes(row.venueId) || row.requesterUserId !== action.requester) return false;
   if (row.outcome !== null && row.outcome !== "accepted" && row.outcome !== "waitlisted") return false;
   if (guestCancellationClosed(row.date, row.time, Date.now())) return false;
-  requests.set(row.id, { ...row, outcome: "cancelled", areaId: null, confirmed: false, reservationRevision: (row.reservationRevision ?? 0) + 1 });
+  requests.set(row.id, { ...row, outcome: "cancelled", areaId: null, confirmed: false, reservationUntil: undefined, reservationRevision: (row.reservationRevision ?? 0) + 1 });
   return true;
 }
 
@@ -134,7 +135,7 @@ function confirmRequest(
   const stay = stayFor(row);
   if (action.revision !== revision || row.confirmed || !stay || stay.until <= now || row.outcome !== action.from || !ids.includes(memoryAreaVenue(action.areaId) ?? "")
     || !fitsArea(requests, stayFor, action.areaId, row.partySize, stay.from, stay.until, row.id)) return false;
-  requests.set(row.id, { ...row, outcome: "accepted", areaId: action.areaId, confirmed: true, reservationRevision: revision + 1 });
+  requests.set(row.id, { ...row, outcome: "accepted", areaId: action.areaId, confirmed: true, reservationUntil: stay.until, reservationRevision: revision + 1 });
   return true;
 }
 
