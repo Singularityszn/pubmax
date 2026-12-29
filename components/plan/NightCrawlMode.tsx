@@ -719,8 +719,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
                     onClick={() => void runAction("arrived")}
                     disabled={busy !== null}
                   >
-                    We are here
-                    <small>{finalStop ? "check in the last stop" : `check in stop ${heroPosition + 1}`}</small>
+                    We are here<small>{finalStop ? "check in the last stop" : `check in stop ${heroPosition + 1}`}</small>
                   </button>
                   <button
                     type="button"
@@ -729,8 +728,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
                     onClick={() => void runAction("skipped")}
                     disabled={busy !== null}
                   >
-                    Skip it
-                    <small>{finalStop ? "wrap the crawl" : "jump to the next"}</small>
+                    Skip it<small>{finalStop ? "wrap the crawl" : "jump to the next"}</small>
                   </button>
                 </div> : <p className="nightCrawl__note" data-tone="guidance">
                   Follow the route here. Join the crew from your host&rsquo;s invite link to check in and skip stops.
@@ -775,8 +773,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
       </div>
 
       {copy ? null : <a className="nightCrawl__escape" href={TFL_JOURNEY_PLANNER} target="_blank" rel="noreferrer">
-        <span aria-hidden="true">&#9166;</span> Get me home
-        <small>last train or a cab</small>
+        <span aria-hidden="true">&#9166;</span> Get me home<small>last train or a cab</small>
       </a>}
     </section>
     </PlanNightPresentation>

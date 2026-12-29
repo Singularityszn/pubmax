@@ -57,8 +57,7 @@ export default function VenuePlacesDetails({ venue, websiteLink = false, dogInHe
       {rating ? <p>Google rating: {rating.value.toFixed(1)} / 5{count?.observedAt === rating.observedAt ? ` · ${count.value.toLocaleString("en-GB")} ratings` : ""}
         <small className="venuePlacesDetailsCredit">Google Places</small>
       </p> : null}
-      {count && count.observedAt !== rating?.observedAt ? <p>{count.value.toLocaleString("en-GB")} ratings
-        <small className="venuePlacesDetailsCredit">Google Places</small>
+      {count && count.observedAt !== rating?.observedAt ? <p>{count.value.toLocaleString("en-GB")} ratings<small className="venuePlacesDetailsCredit">Google Places</small>
       </p> : null}
       {price ? <p>Price level: {PLACES_PRICE_LABELS[price.value]}
         <small className="venuePlacesDetailsCredit">Google Places</small>

@@ -16,6 +16,7 @@ import { PRICE_PULSE_FENCE_CONFIG } from "./lib/pricePulseLint.mjs";
 import { PRICE_READ_FENCE_CONFIG, priceReadAllowanceFiles } from "./lib/priceReadLint.mjs";
 import { AGENT_TOOLING_PATHS } from "./lib/agentToolingPaths.mjs";
 import { importFenceRule } from "./lib/importFenceLint.mjs";
+import { JSX_SPACING_FENCE_CONFIG } from "./lib/jsxSpacingLint.mjs";
 import { DEAL_HONESTY_FENCE_CONFIG, dealSurfaceFiles } from "./lib/dealHonestyLint.mjs";
 import { ROUTER_CACHE_FENCE_CONFIG } from "./lib/routerCacheFence.mjs";
 import { namedFiles, STATUS_WRITER_FENCE_CONFIG } from "./lib/statusWriterFence.mjs";
@@ -308,6 +309,7 @@ const eslintConfig = [
   // The client router cache is only safe while no page reads the request's
   // credential and nothing calls router.refresh(). See lib/routerCacheFence.mjs.
   ...VOICE_HONESTY_FENCE_CONFIG,
+  ...JSX_SPACING_FENCE_CONFIG,
   ...ENV_COVERAGE_FENCE_CONFIG,
   ...ROUTER_CACHE_FENCE_CONFIG,
   ...AVATAR_EXCLUSION_FENCE_CONFIG,

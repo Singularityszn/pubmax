@@ -281,8 +281,7 @@ function VenueDiaryLog({ venueId, venueName, restaurant }: DiaryLogPanelProps) {
               onChange={(event) => setTellYourLot(event.currentTarget.checked)}
             />
             <span>
-              Tell your lot
-              <small>
+              Tell your lot<small>
                 Your mutuals see one line saying you were here. Your rating,
                 words, usual and names stay private.
               </small>

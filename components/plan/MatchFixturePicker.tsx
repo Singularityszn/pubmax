@@ -32,8 +32,7 @@ export default function MatchFixturePicker({ value, onChange, disabled }: {
   if (!fixtures?.length) return <p role="status">{fixtures ? "No upcoming football fixtures are listed." : "Checking fixtures…"}</p>;
   const selected = fixtures.find((row) => row.key === value);
   return <>
-    <label>Football fixture
-      <span className="matchFixtureControl">
+    <label>Football fixture<span className="matchFixtureControl">
         <span aria-hidden="true">{selected?.title ?? "Choose a match"}</span>
         <ChevronDown size={16} aria-hidden="true" />
         <select name="fixture" required value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
