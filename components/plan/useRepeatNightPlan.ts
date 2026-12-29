@@ -63,15 +63,14 @@ async function meetHereCancelToken(
   return going || maybe ? { ok: false, message: KEPT, kept: true } : { ok: true, token };
 }
 
-function readDraft(key: string, recoverPending: boolean): RepeatNightDraft | null {
+function readDraft(key: string): RepeatNightDraft | null {
   try {
     const draft = JSON.parse(safeStorageGet(safeSessionStorage(), key) ?? "null") as RepeatNightDraft | null;
     return draft && typeof draft.pub?.venueId === "string" && typeof draft.pub.name === "string"
       && (draft.planId === null || isPlanId(draft.planId))
       && (draft.more === undefined || (Array.isArray(draft.more) && draft.more.every(stop =>
         typeof stop?.venueId === "string" && typeof stop.name === "string")))
-      && (Date.parse(draft.startTime) > Date.now() || (recoverPending && !draft.planId
-        && typeof draft.request?.key === "string" && typeof draft.request.body === "string")) ? draft : null;
+      && Number.isFinite(Date.parse(draft.startTime)) ? draft : null;
   } catch {
     return null;
   }
@@ -82,14 +81,19 @@ export function useRepeatNightPlan(
   sourceId?: string, { guestHost = false }: { guestHost?: boolean } = {},
 ) {
   const reset = (): RepeatNightDraft => ({ ...initial, more: initial.more ?? [], planId: null, shared: false, request: null });
-  const [draft, setDraft] = useState<RepeatNightDraft>(
-    () => {
-      const previous = readDraft(storageKey, !sourceId);
-      if (!previous || previous.planId === sourceId || (previous.more ?? []).length !== (initial.more?.length ?? 0)) return reset();
-      if (!sourceId && previous.pub.venueId !== initial.pub.venueId) return reset();
-      return { ...previous, more: previous.more ?? [] };
-    },
-  );
+  const [restored] = useState(() => {
+    const previous = readDraft(storageKey);
+    if (!previous || previous.planId === sourceId || (previous.more ?? []).length !== (initial.more?.length ?? 0)) return null;
+    if (!sourceId && previous.pub.venueId !== initial.pub.venueId) return null;
+    if (Date.parse(previous.startTime) <= Date.now()) {
+      if (sourceId) return null;
+      // Start a fresh meetup but keep the last receipt. An unanswered save still needs its original request.
+      if (previous.planId) return { previousPlanId: previous.planId, draft: reset() };
+      if (typeof previous.request?.key !== "string" || typeof previous.request.body !== "string") return null;
+    }
+    return { previousPlanId: null, draft: { ...previous, more: previous.more ?? [] } };
+  });
+  const [draft, setDraft] = useState<RepeatNightDraft>(() => restored?.draft ?? reset());
   const held = useRef(draft);
   const made = useRef(false);
   const issued = useRef<string | null>(null);
@@ -279,5 +283,5 @@ export function useRepeatNightPlan(
     return result;
   }
 
-  return { draft, invite, checkSave, change, cancel, markShared: useCallback(() => save({ shared: true }), [save]) };
+  return { draft, previousPlanId: restored?.previousPlanId, invite, checkSave, change, cancel, markShared: useCallback(() => save({ shared: true }), [save]) };
 }

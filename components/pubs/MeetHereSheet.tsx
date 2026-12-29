@@ -71,7 +71,7 @@ function MeetingTimeFields({ input, edit, min, max, offerPhoto, savedTime, pendi
   );
 }
 
-export default function MeetHereSheet({ userId, hostName, pub, openingHours, planHref, previousPlanId, minimised, paused, onMinimise, onClose }: {
+export default function MeetHereSheet({ userId, hostName, pub, openingHours, planHref, previousPlanId: lastSaved, minimised, paused, onMinimise, onClose }: {
   userId: string | null; hostName: string | null;
   pub: MeetingPub;
   openingHours: WeeklyOpeningHours | undefined;
@@ -84,7 +84,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
 }) {
   const [now, setNow] = useState(Date.now);
   const guest = userId === null;
-  const { draft, invite, checkSave, change, cancel, markShared } = useRepeatNightPlan(
+  const { draft, previousPlanId: restored, invite, checkSave, change, cancel, markShared } = useRepeatNightPlan(
     `pubmax-meet-here:${userId ?? "guest"}:${pub.venueId}`,
     { pub: { venueId: pub.venueId, name: pub.name, area: "" }, startTime: meetHereStartIso(new Date(now)) ?? "" },
     undefined, { guestHost: guest },
@@ -190,6 +190,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   }
 
   if (paused) return null;
+  const previousPlanId = lastSaved ?? restored;
   const previous = previousPlanId && !draft.planId ? (
     <Link<string> className={minimised ? "pubPage__more" : "nightAction"} href={`/plan/${previousPlanId}` as Route} prefetch={false}>
       See your plan
