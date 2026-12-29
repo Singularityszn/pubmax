@@ -18,8 +18,11 @@
 
 .mapRecoveryPanel > strong { display: block; }
 /* While the page shows the opening prices it drew itself (public/theme-init.js),
-   the panel does not say that there are none. It keeps its title and actions. */
-html[data-map-preview="on"]:not([data-map-preview-discs="off"]) .mapRecoveryPanel [data-no-prices] { display: none; }
+   the panel does not say that there are none. It keeps its title and actions.
+   A browser that cannot draw those prices (mapOpeningPreview.css) keeps the sentence. */
+@supports (container-type: size) {
+  html[data-map-preview="on"]:not([data-map-preview-discs="off"]) .mapRecoveryPanel [data-no-prices] { display: none; }
+}
 .mapStage:has(.mapRecoveryPanel) .mapLoading :is(.mapLoadingCopy, .mapLoadingProgress) { visibility: hidden; }
 .mapRecoveryRows { display: grid; gap: 8px; }
 .mapRecoveryActions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -34,9 +37,11 @@ html[data-map-preview="on"]:not([data-map-preview-discs="off"]) .mapRecoveryPane
 :is(.mapRecoveryPanel, .mapPhoneVenueList, .mapVenueListPanel) :is(.mapFallbackVenueMeta, .mapFallbackBrowse) { color: inherit; }
 :is(.mapRecoveryPanel, .mapPhoneVenueList, .mapVenueListPanel) .mapFallbackRetry { color: inherit; border-color: var(--line); }
 
-/* From 641px the panel is pinned to the bottom corner. It opens at its full
-   height, so price rows that arrive later fill it instead of pushing it up
-   the map. The title and actions stay put and the rows scroll between them. */
+/* From 641px the panel is pinned to the bottom corner at its full height, so
+   price rows that arrive later fill it instead of pushing it up the map: the
+   title and actions stay put and the rows scroll between them. Over the page's
+   own opening prices it has no rows and stands short. It takes the full height
+   once, when rows arrive or those prices go. */
 @media (min-width: 641px) {
   .mapRecoveryPanel {
     inset: auto 24px 24px auto;
@@ -47,5 +52,7 @@ html[data-map-preview="on"]:not([data-map-preview-discs="off"]) .mapRecoveryPane
     overflow-y: hidden;
   }
   .mapRecoveryPanel .mapRecoveryRows { align-content: start; min-height: 0; overflow-y: auto; }
-  html[data-map-preview="on"]:not([data-map-preview-discs="off"]) .mapRecoveryPanel:has([data-no-prices]) { height: auto; }
+  @supports (container-type: size) {
+    html[data-map-preview="on"]:not([data-map-preview-discs="off"]) .mapRecoveryPanel:has([data-no-prices]) { height: auto; grid-template-rows: none; }
+  }
 }
