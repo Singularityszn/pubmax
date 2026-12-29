@@ -26,10 +26,12 @@ import {
   type OrderLine, type OrderStatus, type SupplierOrder,
 } from "@/lib/pubOrders";
 import { pubRows, visible } from "@/lib/pubRows.server";
+import { packsToOrder, stockLineKey } from "@/lib/pubStock";
 import { pubStockStore } from "@/lib/pubStockStore";
 import { admin, createDualBackendStore, isMissingDatabaseFunction, missingTables } from "@/lib/storeBackend";
 
 export type OrderChange = "saved" | "missing" | "conflict" | "invalid";
+type DraftCheck = { ids: string[]; original: string | null };
 type NewLine = Omit<OrderLine, "received">;
 
 export type PubOrdersStore = {
@@ -39,9 +41,9 @@ export type PubOrdersStore = {
   saved(venueId: string, key: string): Promise<string | null>;
   /**
    * Saves a draft order and answers its id. `key` names the attempt: the same key answers the order it saved before.
-   * Null when the pub holds SUPPLIER_ORDERS_OPEN_MAX open orders.
+   * Null when the pub is full. A calculated draft returns "changed" if its shortage is no longer current.
    */
-  create(venueId: string, accountId: string, supplier: string | null, lines: readonly NewLine[], key: string): Promise<string | null>;
+  create(venueId: string, accountId: string, supplier: string | null, lines: readonly NewLine[], key: string, draft?: DraftCheck): Promise<string | null>;
   /**
    * Moves an order to `to` when it is at `revision` and may move that way.
    * To receive, `received` holds the packs that arrived for every line.
@@ -81,12 +83,23 @@ const memoryStore: PubOrdersStore = {
   async saved(venueId, key) {
     return seenOrders(await pubRows(venueId)).find((row) => row.key === key)?.id ?? null;
   },
-  async create(venueId, accountId, supplier, lines, key) {
+  async create(venueId, accountId, supplier, lines, key, draft) {
     const pub = await pubRows(venueId);
     if (!pub.writers.includes(accountId)) return null;
+    const stock = draft ? await pubStockStore().read(venueId) : [];
     const seen = seenOrders(pub);
     const sameAttempt = seen.find((row) => row.key === key);
     if (sameAttempt) return sameAttempt.id;
+    if (draft) {
+      const incoming = seen.filter((order) => isOpenOrder(order.status)).flatMap((order) => order.lines);
+      for (const [index, item] of lines.entries()) {
+        const line = stock.find(({ id }) => id === draft.ids[index]);
+        if (!line || stockLineKey(line.name, line.pack) !== item.lineKey ||
+          (line.tied ? null : line.supplier.trim().toLowerCase()) !== (draft.original?.toLowerCase() ?? null)) return "changed";
+        const due = incoming.reduce((sum, part) => part.lineKey === item.lineKey ? sum + part.ordered : sum, 0);
+        if (item.ordered !== (packsToOrder(line) ?? 0) - due) return "changed";
+      }
+    }
     if (seen.filter((row) => isOpenOrder(row.status)).length >= SUPPLIER_ORDERS_OPEN_MAX) return null;
     const id = randomUUID();
     held.push({
@@ -152,13 +165,16 @@ const durableStore: PubOrdersStore = {
   async saved(venueId, key) {
     return rows<{ id: string }>(await visible(admin().from("pub_supplier_orders").select("id").eq("key", key), await pubRows(venueId)).limit(1))[0]?.id ?? null;
   },
-  async create(venueId, accountId, supplier, lines, key) {
+  async create(venueId, accountId, supplier, lines, key, draft) {
     const { ids, writers } = await pubRows(venueId);
-    const { data, error } = await admin().rpc("add_pub_supplier_order", {
-      p_venue_id: venueId, p_venue_ids: ids, p_writers: writers, p_written_by: accountId, p_supplier: supplier, p_key: key,
+    const args = {
+      p_venue_id: venueId, p_venue_ids: ids, p_written_by: accountId, p_supplier: supplier, p_key: key,
       p_max_open: SUPPLIER_ORDERS_OPEN_MAX,
       p_lines: lines.map((line) => ({ line_key: line.lineKey, name: line.name, pack: line.pack, ordered: line.ordered, received: null })),
-    });
+    };
+    const { data, error } = draft
+      ? await admin().rpc("save_pub_order_draft", { ...args, p_ids: draft.ids, p_original: draft.original })
+      : await admin().rpc("add_pub_supplier_order", { ...args, p_writers: writers });
     if (error) throw Object.assign(new Error(error.message), { code: error.code });
     return typeof data === "string" ? data : null;
   },

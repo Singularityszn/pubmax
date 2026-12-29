@@ -4,10 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 
 import SaveTrouble from "@/components/business/SaveTrouble";
 import StockStepper from "@/components/business/StockStepper";
-import { moment } from "@/components/business/moment";
 import {
-  arrivalsWaiting, attemptKey, isHeld, movedOrder, onStockList, orderEntries, orderStateWords, savedOrder, withOrder,
-  type Arrival, type OrderEntry,
+  arrivalsWaiting, attemptKey, ORDERS_HEADING_ID, isHeld, movedOrder, onStockList, orderEntries, orderStateWords, withOrder,
+  type OrderEntry,
 } from "@/components/business/stockLoop";
 import type { StockLoop } from "@/components/business/useStockLoop";
 import { lazyPanel } from "@/components/map/lazyPanel";
@@ -27,15 +26,15 @@ const articleId = (orderId: string) => `business-order-${orderId}`;
 
 /**
  * What to order, and the orders the pub saved: send one, say it arrived, cancel it.
- * Before the orders table exists the drafts and their messages still work, and nothing is saved.
+ * A draft can leave the app only after the server accepts its products and quantities.
  *
  * `hold` says why nothing new can be ordered now: a count is not saved yet, or the list holds a product twice. It is
  * empty while the list reads again. What is still to order then waits, and the orders the pub saved stay.
  * `stockBegan` is the `moment` the stock in `lines` was asked for. After an order arrived, what is still to order
  * for its lines waits for a read of the stock that was asked for after that.
  */
-export default function StockOrders({ venueId, lines, stockBegan, pubName, loop, hold }: {
-  venueId: string; lines: StockLine[]; stockBegan: number; pubName: string; loop: StockLoop; hold: string | null;
+export default function StockOrders({ venueId, lines, stockBegan, pubName, loop, hold, active }: {
+  venueId: string; active: boolean; lines: StockLine[]; stockBegan: number; pubName: string; loop: StockLoop; hold: string | null;
 }) {
   // Orders this screen closed keep their place until the page is opened again.
   const [comparing, setComparing] = useState<string | null>(null);
@@ -44,8 +43,7 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
   const [asking, setAsking] = useState<string | null>(null);
   const [copy, setCopy] = useState<{ id: string; ok: boolean } | null>(null);
   const focusNext = useRef<string | null>(null);
-  const [arrivals, setArrivals] = useState<readonly Arrival[]>([]);
-  const waiting = arrivalsWaiting([...arrivals, ...loop.receipts], stockBegan);
+  const waiting = arrivalsWaiting(loop.receipts, stockBegan);
   const ready = loop.orders?.ready === true;
   const { entries, earlier } = orderEntries(lines, ready ? loop.orders!.orders : [], pubName, stay, waiting);
   const uncounted = lines.filter((line) => line.countTenths === null).length;
@@ -68,14 +66,16 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
    * Saves a draft as an order. The key is made once here: "Try again" sends this same request.
    */
   function save(entry: Extract<OrderEntry, { kind: "draft" }>, supplier = entry.supplier) {
-    const body = { venueId, supplier, insteadOf: supplier === entry.supplier ? undefined : entry.supplier, lines: entry.items.map((item) => ({ id: item.id, packs: item.packs, lineKey: stockLineKey(item.name, item.pack) })), key: attemptKey() };
+    const body = { venueId, includeOrder: true, supplier, insteadOf: supplier === entry.supplier ? undefined : entry.supplier, lines: entry.items.map((item) => ({ id: item.id, packs: item.packs, lineKey: stockLineKey(item.name, item.pack) })), key: attemptKey() };
     void saves.start(saveId(entry), { path: ORDERS, method: "POST", body }, (answer) => {
-      const id = (answer as { id?: unknown } | null)?.id;
-      if (typeof id !== "string") return;
-      const order = savedOrder(id, supplier, entry.items, now());
-      focusNext.current = articleId(id);
+      const saved = answer as { id?: string; order?: SupplierOrder } | null;
+      const order = saved?.order;
+      if (!order || order.id !== saved?.id) return;
+      if (order.status === "received") loop.noteArrival(order.lines.filter((line) => line.received).map((line) => line.lineKey));
+      if (!isOpenOrder(order.status)) kept(order.id);
+      focusNext.current = articleId(order.id);
       loop.changeOrders((held) => withOrder(held, order));
-      setComparing(null);
+      setComparing((current) => current === saveId(entry) ? null : current);
     });
   }
   function move(order: SupplierOrder, to: "sent" | "cancelled") {
@@ -90,24 +90,19 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
     // nothing itself: the read after the save brings what each line holds. Until it lands, no draft asks for these lines.
     return saves.start(order.id, { path: ORDERS, method: "PATCH", body }, () => {
       const keys = Object.entries(received).filter(([, packs]) => packs > 0).map(([lineKey]) => lineKey);
-      setArrivals((held) => [...held.filter((arrival) => arrival.at > stockBegan), { keys, at: moment() }]);
+      loop.noteArrival(keys);
       loop.changeOrders((held) => withOrder(held, movedOrder(order, "received", now(), received)));
       kept(order.id);
       setReceiving(null);
     });
   }
-  // Opening a share sheet or copying an order cannot tell us if the supplier got it.
-  function keepDraft(entry: OrderEntry) {
-    if (ready && entry.kind === "draft") save(entry);
-  }
-
   function compare(entry: OrderEntry, item: string, held: boolean) {
     if (!ready || entry.kind !== "draft" || entry.supplier === null) return null;
     return (
       <>
         <button type="button" className="businessLink" aria-expanded={comparing === item} disabled={held}
           onClick={() => setComparing(comparing === item ? null : item)}>{comparing === item ? "Close comparison" : "Compare suppliers"}</button>
-        {comparing === item && <SupplierCompare key={item} venueId={venueId} items={entry.items} held={held}
+        {comparing === item && <SupplierCompare key={item} active={active} venueId={venueId} items={entry.items} held={held}
           onSave={(supplier) => save(entry, supplier)} />}
       </>
     );
@@ -118,8 +113,8 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
   const shown = wait === null ? entries : entries.filter((entry) => entry.kind === "order");
   if (wait === "" && !loop.ordersFailed && shown.length === 0 && earlier.length === 0) return null;
   return (
-    <section className="businessOrders" aria-labelledby="business-orders">
-      <h2 id="business-orders" tabIndex={-1}>To order</h2>
+    <section className="businessOrders" aria-labelledby={ORDERS_HEADING_ID}>
+      <h2 id={ORDERS_HEADING_ID} tabIndex={-1}>To order</h2>
       {loop.ordersFailed ? (
         <div className="businessRetry" role="status">
           <p>We could not load your orders just now.</p>
@@ -157,13 +152,13 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
               </ul>
             )}
             {compare(entry, item, held)}
-            {showActions && comparing !== item ? (
+            {showActions && !ready ? <p role="status">You can share an order once we can save it.</p> : null}
+            {showActions && ready && comparing !== item ? (
               <OrderActions markSent={order && order.status === "draft" ? () => void move(order, "sent") : null}
                 whatsapp={(className, words) => (
-                  <a className={className} href={whatsappShareHref(entry.message)} target="_blank" rel="noopener noreferrer" onClick={() => keepDraft(entry)}>{words}</a>
+                  <a className={className} href={whatsappShareHref(entry.message)} target="_blank" rel="noopener noreferrer">{words}</a>
                 )}
-                email={<a className="businessLink" href={`mailto:?subject=${encodeURIComponent(`Order from ${pubName}`)}&body=${encodeURIComponent(entry.message)}`}
-                  onClick={() => keepDraft(entry)}>Email</a>}
+                email={<a className="businessLink" href={`mailto:?subject=${encodeURIComponent(`Order from ${pubName}`)}&body=${encodeURIComponent(entry.message)}`}>Email</a>}
                 copy={<button type="button" className="businessLink" disabled={held} onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(entry.message);
@@ -172,7 +167,6 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
                     return;
                   }
                   setCopy({ id: item, ok: true });
-                  keepDraft(entry);
                 }}>{copy?.id === item && copy.ok ? "Copied" : "Copy"}</button>}
                 save={!order && ready ? () => save(entry as Extract<OrderEntry, { kind: "draft" }>) : null} saving={saving.out} held={held}
                 arrived={order ? { id: `${articleId(order.id)}-arrived`, onClick: () => { setAsking(null); setReceiving(order.id); } } : null}
@@ -216,6 +210,11 @@ function OrderActions({ markSent, whatsapp, email, copy, save, saving, held, arr
   markSent: (() => void) | null; whatsapp: (className: string | undefined, words: string) => ReactNode; email: ReactNode; copy: ReactNode;
   save: (() => void) | null; saving: boolean; held: boolean; arrived: { id: string; onClick: () => void } | null; cancel: ReactNode;
 }) {
+  if (save) return (
+    <div className="businessActions">
+      <Button shape="pill" type="button" variant="secondary" size="large" disabled={held} onClick={save}>{saving ? "Saving…" : "Save this order"}</Button>
+    </div>
+  );
   if (markSent && arrived) {
     return (
       <>
@@ -233,11 +232,9 @@ function OrderActions({ markSent, whatsapp, email, copy, save, saving, held, arr
   }
   return (
     <>
-      <div className="businessOrderSend">{whatsapp("businessLink", "WhatsApp")}{email}{copy}</div>
-      {save || arrived ? (
+      {arrived ? (
         <div className="businessActions">
-          {save ? <Button shape="pill" type="button" variant="secondary" size="large" disabled={held} onClick={save}>{saving ? "Saving…" : "Save this order"}</Button> : null}
-          {arrived ? <Button shape="pill" type="button" variant="secondary" size="large" id={arrived.id} disabled={held} onClick={arrived.onClick}>It arrived</Button> : null}
+          <Button shape="pill" type="button" variant="secondary" size="large" id={arrived.id} disabled={held} onClick={arrived.onClick}>It arrived</Button>
           {cancel}
         </div>
       ) : null}

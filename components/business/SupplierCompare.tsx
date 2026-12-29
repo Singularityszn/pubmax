@@ -32,11 +32,11 @@ function estimate(items: Items, prices: SupplierPrice[]) {
   }).sort((a, b) => (a.total ?? Infinity) - (b.total ?? Infinity));
 }
 
-export default function SupplierCompare({ venueId, items, held, onSave }: {
-  venueId: string; items: Items; held: boolean; onSave: (supplier: string) => void;
+export default function SupplierCompare({ venueId, items, held, onSave, active }: {
+  venueId: string; active: boolean; items: Items; held: boolean; onSave: (supplier: string) => void;
 }) {
   const { data, failed, refresh } = useBusinessRead<{ prices: SupplierPrice[] }>(
-    `/api/business/orders?venueId=${encodeURIComponent(venueId)}&compare=1`, null);
+    `/api/business/orders?venueId=${encodeURIComponent(venueId)}&compare=1`, null, false, !active);
   const [quotes, setQuotes] = useState<Quote[]>([]);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
@@ -75,6 +75,7 @@ export default function SupplierCompare({ venueId, items, held, onSave }: {
               {total !== null ? save(supplier) : null}
             </div>
           ))}
+      {!failed && data && <button type="button" className="businessLink" onClick={refresh}>Refresh invoice prices</button>}
       {quotes.length > 0 && <>
         <h3>Quotes with delivery, before VAT</h3>
         {quotes.map(({ supplier, total, delivery }) => (

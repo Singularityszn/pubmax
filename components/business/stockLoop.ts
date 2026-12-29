@@ -6,6 +6,8 @@ import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { isOpenOrder, ORDER_LINES_MAX, orderTransition, type BusinessOrders, type OrderLine, type SupplierOrder } from "@/lib/pubOrders";
 import { formatTenths, orderDrafts, orderMessage, stockLineKey, type OrderDraft, type StockLine, type StockMoveRecord } from "@/lib/pubStock";
 
+export const ORDERS_HEADING_ID = "business-orders";
+
 /** What the server said, or null when no answer came in time. */
 export type Answer = { status: number; body: unknown } | null;
 export type SaveRequest = { path: "/api/business/stock" | "/api/business/orders"; method: "POST" | "PATCH"; body: Record<string, unknown> };
@@ -205,14 +207,6 @@ export type Arrival = { keys: readonly string[]; at: number };
  */
 export function arrivalsWaiting(arrivals: readonly Arrival[], stockBegan: number): ReadonlySet<string> {
   return new Set(arrivals.filter((arrival) => arrival.at > stockBegan).flatMap((arrival) => arrival.keys));
-}
-
-/** The order a saved draft becomes, as the server holds it, so it shows before the next read. */
-export function savedOrder(id: string, supplier: string | null, items: OrderDraft["items"], now: string): SupplierOrder {
-  return {
-    id, supplier, status: "draft", revision: 1, createdAt: now, sentAt: null, closedAt: null,
-    lines: items.map((item) => ({ lineKey: stockLineKey(item.name, item.pack), name: item.name, pack: item.pack, ordered: item.packs, received: null })),
-  };
 }
 
 /** The order after a change this screen saved. `received` is by line key. */

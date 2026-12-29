@@ -220,6 +220,10 @@ describe("a pub's supplier orders", () => {
     const { id } = (await first.json()) as { id: string };
     expect(await again.json()).toEqual({ id });
     expect((await read()).orders).toHaveLength(1);
+    // A retry must not turn an order sent on another phone back into a draft.
+    expect((await patch({ id, revision: 1, status: "sent" })).status).toBe(200);
+    const retry = await send(POST, "POST", { ...order, includeOrder: true });
+    expect(await retry.json()).toMatchObject({ id, order: { id, status: "sent", revision: 2 } });
     // An order needs a key that names its attempt.
     for (const bad of [undefined, "short", 12345678, "two words here"]) {
       expect(await (await send(POST, "POST", { ...order, key: bad })).json()).toMatchObject({ code: "INVALID_ORDER" });
@@ -380,7 +384,7 @@ it("keeps supplier prices private and allows a different supplier only for an un
   expect(await (await compare()).json()).toEqual({ prices: [
     { key: GUINNESS, supplier: "North", quantity: 2, costPence: 26000, invoiceDate: "2026-11-02" },
   ] });
-  const order = { venueId: PUB, supplier: "North", insteadOf: "Fennel & Hart", lines: [{ id: guinness, packs: 1, lineKey: GUINNESS }] };
+  const order = { venueId: PUB, supplier: "North", insteadOf: "Fennel & Hart", lines: [{ id: guinness, packs: 3, lineKey: GUINNESS }] };
   expect((await send(POST, "POST", { ...order, insteadOf: "Old supplier" })).status).toBe(409);
   expect((await send(POST, "POST", order)).status).toBe(201);
   expect((await read()).orders[0]?.supplier).toBe("North");
@@ -388,4 +392,24 @@ it("keeps supplier prices private and allows a different supplier only for an un
   expect((await send(POST, "POST", order)).status).toBe(409);
   expect((await send(POST, "POST", { ...order, lines: [{ id: guinness, packs: 1 }] })).ok).toBe(false);
   expect((await read()).orders).toHaveLength(1);
+});
+
+it("rechecks the shortage before saving a comparison and replays only the original attempt", async () => {
+  state.caller = "alice";
+  const { guinness } = await stocked();
+  const stock = pubStockStore();
+  const draft = { venueId: PUB, supplier: "North", insteadOf: "Fennel & Hart", includeOrder: true, key: key(),
+    lines: [{ id: guinness, packs: 2, lineKey: GUINNESS }] };
+  await stock.count(PUB, "alice", guinness, GUINNESS, 30);
+  expect((await send(POST, "POST", draft)).status).toBe(409);
+  expect((await read()).orders).toHaveLength(0);
+  await stock.count(PUB, "alice", guinness, GUINNESS, 10);
+  const requests = [draft, { ...draft, key: key() }];
+  const results = await Promise.all(requests.map((request) => send(POST, "POST", request)));
+  expect(results.map((response) => response.status).sort()).toEqual([201, 409]);
+  const saved = results.findIndex((response) => response.status === 201);
+  const id = (await results[saved]!.json()).id;
+  await stock.count(PUB, "alice", guinness, GUINNESS, 30);
+  expect((await read()).orders).toHaveLength(1);
+  expect(await (await send(POST, "POST", requests[saved]!)).json()).toMatchObject({ id });
 });
