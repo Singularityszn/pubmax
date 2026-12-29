@@ -549,13 +549,12 @@ it("needs the pub's opt-in before sending and only lets the person who asked can
   expect(await guest()).toMatchObject({ requests: [{ outcome: "cancelled" }] });
 });
 
-it("refuses a confirmation if the session operator loses the pub after the route check", async () => {
+it.each(["read", "confirm"])("refuses a %s if the operator loses access during the request", async action => {
   const { PATCH } = await import("@/app/api/table-requests/route");
   const { venueAreasStore } = await import("@/lib/venueAreasStore");
   const venueId = "venue-crown";
   await verifyOperator(OPERATOR, venueId);
   await verifyOperator(STRANGER, venueId, false);
-  const area = await venueAreasStore().add(venueId, "Race room", 8);
   expect((await POST(post(request()))).status).toBe(201);
   const id = (await memoryTableRequestsStore.listForRequester(ALICE)).requests[0]!.id;
   const claim = (await memoryVenueOperatorStore.getForAccountVenue(OPERATOR, venueId))!;
@@ -564,8 +563,17 @@ it("refuses a confirmation if the session operator loses the pub after the route
     await memoryVenueOperatorStore.setState(claim.id, "revoked", claim.createdAt);
     return true;
   });
-  const confirm = () => PATCH(post({ venueId, floor: { type: "confirm", operator: STRANGER, id, areaId: area!.id, from: null } }));
   try {
+    if (action === "read") {
+      const refused = await GET(read(venueId));
+      expect(refused.status).toBe(403);
+      expect(await refused.text()).not.toContain(SAM_CONTACT);
+      state.caller = STRANGER;
+      expect(await (await GET(read(venueId))).text()).toContain(SAM_CONTACT);
+      return;
+    }
+    const area = await venueAreasStore().add(venueId, "Race room", 8);
+    const confirm = () => PATCH(post({ venueId, floor: { type: "confirm", operator: STRANGER, id, areaId: area!.id, from: null } }));
     expect((await confirm()).status).toBe(409);
     expect(await memoryTableRequestsStore.findForRequester(id, ALICE)).toMatchObject({ outcome: null, areaId: null });
     state.caller = STRANGER;

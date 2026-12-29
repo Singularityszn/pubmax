@@ -35,6 +35,9 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const read = await venueAreasStore().list(pub.venueId);
     const hosted = read.status === "ready" ? await operatorOutings(caller.accountId, pub.venueId) : undefined;
+    const current = await operatedPub(caller.accountId, pub.venueId);
+    if (!current.ok) return current.response;
+    if (current.venueId !== pub.venueId) return publicApiError("Choose a pub.", "INVALID_REQUEST", 400);
     return jsonNoStore({ ...read, hosted });
   } catch (error) {
     return unavailable(error, "We could not load your areas just now.");
