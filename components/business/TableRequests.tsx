@@ -149,7 +149,8 @@ function RequestRow({ pub, request, answers, areas, now }: {
   const stay = tableHold(request.date, request.time, request.fixture !== null);
   const note = outcome === "accepted" && !request.confirmed;
   const settled = outcome !== null && outcome !== "waitlisted" && !note && !(due && outcome === "accepted");
-  const choices = !due || outcome === "declined" ? REPLY : note && stay && stay.until > now ? [...CAME, ...REPLY] : CAME;
+  const awaitingReply = note || outcome === null || outcome === "waitlisted";
+  const choices = !due || outcome === "declined" ? REPLY : awaitingReply && stay && stay.until > now ? [...CAME, ...REPLY] : CAME;
   const choose = async (to: TableRequestOutcome) => {
     setState("saving");
     const saved = await answers.answer(request, to);

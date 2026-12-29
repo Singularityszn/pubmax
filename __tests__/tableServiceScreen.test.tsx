@@ -28,6 +28,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("can still decline a waiting party during their requested stay", async () => {
+  const row: DueTableRequest = { id: "one", date: "2026-12-29", time: "18:55", due: true, outcome: "waitlisted", fixture: null,
+    name: "Sam", partySize: 8, contactKind: "email", contactValue: "test@example.org", note: null, createdAt: "" };
+  const answer = vi.fn(async () => true);
+  await act(async () => root.render(<DidTheyCome pub={{ venueId: "pub", name: "The pub", area: "", state: "verified" }}
+    areas={[]} inbox={{ ...inbox, requests: [row] }} answers={{ holds: [], answer, keep: answer, confirm: answer, answered: [] }} />));
+  const decline = host.querySelector<HTMLButtonElement>('[aria-label="Decline: Sam"]');
+  expect(decline).not.toBeNull();
+  await act(async () => decline!.click());
+  expect(answer).toHaveBeenCalledWith(row, "declined");
+});
+
 it("records attendance from a waiting list after the requested stay", async () => {
   const row: DueTableRequest = { id: "one", date: "2026-12-29", time: "13:00", due: true, outcome: "waitlisted", fixture: null,
     name: "Sam", partySize: 8, contactKind: "email", contactValue: "test@example.org", note: null, createdAt: "" };

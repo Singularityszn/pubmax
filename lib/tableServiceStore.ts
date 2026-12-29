@@ -9,12 +9,12 @@ import { WALK_IN_STAY, guestStayEnded, seatsLeft, type FloorChange, type TableFl
 import { storedVenueIds } from "@/lib/venueAliases";
 import { memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
 import type { OperatorClaim } from "@/lib/venueOperators";
-import { memoryAreaSeats, memoryAreaVenue, memoryHasGroupArea } from "@/lib/venueAreasStore";
+import { memoryAreaSeats, memoryAreaVenue, memoryHasGroupArea, removeMemoryArea } from "@/lib/venueAreasStore";
 
 type Change = (FloorChange & { operator: string }) | { type: "withdraw"; id: string; requester: string };
 type Binding = "bound" | "closed" | "changed";
 type Audience = { revision: number; claims: [account: string, claim: string, created: string, reviewed: string | null][] };
-type Command = Change | { type: "read" } | { type: "bind"; id: string; audience: string | null }
+type Command = Change | { type: "remove_area"; areaId: string; operator: string } | { type: "read" } | { type: "bind"; id: string; audience: string | null }
   | { type: "delivery"; id: string | null; limit: number };
 type Result = TableFloor | Audience | boolean | Binding | null;
 type Run = (ids: string[], action: Command) => Promise<Result>;
@@ -143,13 +143,20 @@ function memory(requests: Map<string, TableRequest>): Run {
     if (action.type === "delivery") return memoryHasGroupArea(ids) && deliveryAudience(venue, action.id, action.limit, now);
     if (action.type === "bind") return bindAttempt(action.id, action.audience, now, requests.has(action.id));
     if (action.type === "withdraw") return withdraw(requests, ids, action);
-    const stayFor = action.type === "confirm" || action.type === "seat" ? await memoryTableStays(venue) : () => null;
+    const stayFor = await memoryTableStays(venue);
     const floor = await activeFloor(venue, now);
     if (action.type === "read") return { ...structuredClone(floor), open: floor.open && memoryHasGroupArea(ids) };
     if (action.type === "open" && !memoryHasGroupArea(ids)) return false;
     const claim = await memoryVenueOperatorStore.getForAccountVenue(action.operator, venue);
     if (claim?.verificationState !== "verified") return false;
     switch (action.type) {
+      case "remove_area": {
+        if (floor.parties.some(row => row.areaId === action.areaId)) return false;
+        for (const row of requests.values()) {
+          if (row.areaId === action.areaId && keepsArea(row.outcome) && (stayFor(row)?.until ?? 0) > now) return false;
+        }
+        return removeMemoryArea(ids, action.areaId);
+      }
       case "open":
       case "close": return toggle(venue, floor, action, claim);
       case "join": {
@@ -204,6 +211,10 @@ export function floorFor(requests: Map<string, TableRequest>) {
       const data = await run(venue, { type: "bind", id, audience });
       if (data !== "bound" && data !== "closed" && data !== "changed") throw new Error("Table retry unavailable");
       return data;
+    },
+    async removeArea(venue: string, operator: string, areaId: string) {
+      const result = await run(venue, { type: "remove_area", operator, areaId });
+      return result === null ? null : result === true;
     },
     async change(venue: string, action: Change) {
       return await run(venue, action) === true;
