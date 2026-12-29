@@ -8711,6 +8711,7 @@ export type Database = {
           outcome_at: string | null;
           area_id: string | null;
           reservation_confirmed: boolean;
+          reservation_revision: number;
         };
         Insert: {
           id?: string;
@@ -8731,6 +8732,7 @@ export type Database = {
           outcome_at?: string | null;
           area_id?: string | null;
           reservation_confirmed?: boolean;
+          reservation_revision?: number;
         };
         Update: {
           id?: string;
@@ -8751,6 +8753,7 @@ export type Database = {
           outcome_at?: string | null;
           area_id?: string | null;
           reservation_confirmed?: boolean;
+          reservation_revision?: number;
         };
         Relationships: [
           {
@@ -10112,6 +10115,7 @@ export type Database = {
           p_venue_ids: string[] | null;
           p_from: string | null;
           p_to: string | null;
+          p_revision?: number | null;
         };
         Returns: Database["public"]["Tables"]["table_requests"]["Row"][];
         SetofOptions: {
@@ -11289,6 +11293,7 @@ export type Database = {
           p_venue_ids: string[] | null;
           p_from: string | null;
           p_area_id: string | null;
+          p_revision?: number | null;
         };
         Returns: Database["public"]["Tables"]["table_requests"]["Row"][];
         SetofOptions: {

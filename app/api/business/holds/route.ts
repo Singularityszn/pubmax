@@ -1,5 +1,5 @@
 // The area a pub keeps for a table request it said yes to.
-//   PATCH { venueId, id, from, to } -> 200 { areaId }
+//   PATCH { venueId, id, from, to, revision } -> 200 { areaId }
 // `from` is the area the tapper saw and `to` is the area to keep. Null is no area.
 
 import { publicApiError } from "@/lib/apiError";
@@ -9,6 +9,7 @@ import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
 import { decideOutingTable } from "@/lib/outingTables.server";
 import { log } from "@/lib/log";
 import { assertServerEnv } from "@/lib/serverEnv";
+import { tableRevision } from "@/lib/tableService";
 import { tableRequestsStore } from "@/lib/tableRequestsStore";
 
 assertServerEnv();
@@ -37,11 +38,12 @@ export async function PATCH(request: Request): Promise<Response> {
     }
   }
   const { id, from, to } = body;
-  if (typeof id !== "string" || !ID.test(id) || !area(from) || !area(to) || from === to) {
+  const revision = tableRevision(body.revision);
+  if (typeof id !== "string" || !ID.test(id) || !area(from) || !area(to) || from === to || revision === null) {
     return publicApiError("Choose a table request and an area.", "INVALID_REQUEST", 400);
   }
   try {
-    const held = await tableRequestsStore().hold(id, pub.venueId, from, to);
+    const held = await tableRequestsStore().hold(id, pub.venueId, from, to, revision);
     return held
       ? jsonNoStore({ areaId: held.areaId ?? null })
       : publicApiError("This request has changed. Look again.", "TABLE_REQUEST_CHANGED", 409);

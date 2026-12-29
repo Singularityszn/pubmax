@@ -3,9 +3,25 @@ begin;
 
 create table pubmax_private.table_service (
   venue_id text primary key,
-  taking_requests boolean not null default false,
+  claim_id uuid references public.venue_operators(id) on delete set null,
   revision integer not null default 0 check (revision>=0)
 );
+create index table_service_claim on pubmax_private.table_service(claim_id) where claim_id is not null;
+
+-- A revoked claim can be filed again with the same id. End its opt-in at revocation.
+create function pubmax_private.end_table_opt_in() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op='UPDATE' and new.verification_state='verified'
+    and (new.account_id,new.venue_id)=(old.account_id,old.venue_id) then return new; end if;
+  update pubmax_private.table_service set claim_id=null,revision=revision+1 where claim_id=old.id;
+  if tg_op='DELETE' then return old; end if;
+  return new;
+end $$;
+revoke all on function pubmax_private.end_table_opt_in() from public,anon,authenticated;
+create trigger end_table_opt_in before update or delete on public.venue_operators
+  for each row when (old.verification_state='verified') execute function pubmax_private.end_table_opt_in();
+
 create table pubmax_private.walk_ins (
   id uuid primary key,
   venue_id text not null,
@@ -24,23 +40,45 @@ revoke all on pubmax_private.table_service, pubmax_private.walk_ins from public,
 
 -- Pre-existing accepted rows and area assignments are private notes, even if there is room.
 alter table public.table_requests add column reservation_confirmed boolean not null default false,
+  add column reservation_revision integer not null default 0 check (reservation_revision>=0),
   drop constraint table_requests_outcome_check,
   add constraint table_requests_outcome_check check (outcome in ('accepted','declined','came','missed','waitlisted','cancelled'));
 
-create or replace function public.answer_table_request(
-  p_id uuid, p_venue_ids text[], p_from text, p_to text
+drop function public.answer_table_request(uuid,text[],text,text);
+create function public.answer_table_request(
+  p_id uuid, p_venue_ids text[], p_from text, p_to text, p_revision integer default 0
 ) returns setof public.table_requests
 language sql security definer set search_path = '' as $$
   update public.table_requests
   set outcome = p_to, outcome_at = now(),
     area_id = case when p_to in ('accepted','came') then area_id else null end
   where id = p_id and venue_id = any (p_venue_ids) and delivery = 'emailed'
-    and outcome is not distinct from p_from and outcome is distinct from 'cancelled'
+    and reservation_revision=p_revision and outcome is not distinct from p_from and outcome is distinct from 'cancelled'
     and (p_to in ('accepted','declined','waitlisted','cancelled')
       or (p_to in ('came','missed') and outcome is distinct from 'declined'
         and requested_date <= (now() at time zone 'Europe/London')::date))
   returning *;
 $$;
+
+drop function public.hold_table_request(uuid,text[],uuid,uuid);
+create function public.hold_table_request(
+  p_id uuid, p_venue_ids text[], p_from uuid, p_area_id uuid, p_revision integer default 0
+) returns setof public.table_requests
+language sql security definer set search_path = '' as $$
+  update public.table_requests r
+  set area_id = p_area_id
+  where r.id = p_id and r.venue_id = any (p_venue_ids) and r.delivery = 'emailed'
+    and r.reservation_revision=p_revision and r.outcome in ('accepted', 'came')
+    and r.area_id is not distinct from p_from
+    and p_area_id is distinct from p_from
+    and (p_area_id is null or exists (
+      select 1 from public.venue_areas a where a.id = p_area_id and a.venue_id = any (p_venue_ids)))
+  returning r.*;
+$$;
+revoke all on function public.answer_table_request(uuid,text[],text,text,integer),
+  public.hold_table_request(uuid,text[],uuid,uuid,integer) from public,anon,authenticated;
+grant execute on function public.answer_table_request(uuid,text[],text,text,integer),
+  public.hold_table_request(uuid,text[],uuid,uuid,integer) to service_role;
 
 create function pubmax_private.active_walk_in(joined_at timestamptz,seated_at timestamptz,closed_at timestamptz)
 returns boolean language sql stable set search_path = '' as $$
@@ -85,6 +123,10 @@ declare
   venues text[];
 begin
   if new.area_id is null or new.outcome is distinct from 'accepted' then new.reservation_confirmed:=false; end if;
+  if tg_op='UPDATE' and (new.area_id,new.outcome,new.reservation_confirmed)
+    is distinct from (old.area_id,old.outcome,old.reservation_confirmed) then
+    new.reservation_revision:=old.reservation_revision+1;
+  end if;
   if new.area_id is null or new.outcome is null or new.outcome not in ('accepted','came') then return new; end if;
   if tg_op='UPDATE' and old.area_id=new.area_id and old.outcome in ('accepted','came')
     and (old.party_size,old.requested_date,old.requested_time)=(new.party_size,new.requested_date,new.requested_time)
@@ -122,6 +164,7 @@ declare
   op text:=p_data->>'type';
   ticket uuid:=(p_data->>'id')::uuid;
   area uuid:=(p_data->>'areaId')::uuid;
+  actor public.venue_operators;
   party pubmax_private.walk_ins;
   req public.table_requests;
   arrival timestamptz;
@@ -130,7 +173,9 @@ begin
   if venue is null then return null; end if;
   if op='read' then
     return jsonb_build_object(
-      'open',coalesce((select taking_requests from pubmax_private.table_service where venue_id=venue),false),
+      'open',exists(select from pubmax_private.table_service s join public.venue_operators c on c.id=s.claim_id
+        where s.venue_id=venue and c.verification_state='verified' and c.id=(select o.id from public.venue_operators o
+          where o.account_id=c.account_id and o.venue_id=any(p_venues) order by array_position(p_venues,o.venue_id) limit 1)),
       'revision',coalesce((select revision from pubmax_private.table_service where venue_id=venue),0),
       'parties',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'size',seats,
         'joinedAt',joined_at,'seatedAt',seated_at,'areaId',area_id) order by joined_at,id),'[]')
@@ -138,9 +183,12 @@ begin
           and pubmax_private.active_walk_in(joined_at,seated_at,closed_at)));
   end if;
   if op in ('open','close') then
+    select * into actor from public.venue_operators where account_id=p_data->>'operator' and venue_id=any(p_venues)
+      order by array_position(p_venues,venue_id) limit 1 for share;
+    if not found or actor.verification_state<>'verified' then return 'false'; end if;
     insert into pubmax_private.table_service (venue_id) values (venue) on conflict do nothing;
-    update pubmax_private.table_service set taking_requests=(op='open'),revision=revision+1
-      where venue_id=venue and revision=(p_data->>'revision')::integer and taking_requests<>(op='open');
+    update pubmax_private.table_service set claim_id=case when op='open' then actor.id end,revision=revision+1
+      where venue_id=venue and revision=(p_data->>'revision')::integer and (claim_id is null)=(op='open');
     return to_jsonb(found);
   end if;
   if op='withdraw' then
@@ -151,6 +199,7 @@ begin
   end if;
   if op='confirm' then
     select * into req from public.table_requests where id=ticket and venue_id=any(p_venues) and delivery='emailed'
+      and reservation_revision=coalesce((p_data->>'revision')::integer,0)
       and outcome is not distinct from p_data->>'from' and not reservation_confirmed
       and (outcome is null or outcome in ('waitlisted','accepted')) for update;
     if not found then return 'false'; end if;
@@ -198,7 +247,8 @@ grant execute on function public.table_service(text[],jsonb) to service_role;
 do $$ begin
   if exists (select from pg_roles where rolname='posthog_reader') then
     revoke all on pubmax_private.table_service, pubmax_private.walk_ins from posthog_reader;
-    revoke all on function public.table_service(text[],jsonb) from posthog_reader;
+    revoke all on function public.table_service(text[],jsonb),public.answer_table_request(uuid,text[],text,text,integer),
+      public.hold_table_request(uuid,text[],uuid,uuid,integer) from posthog_reader;
   end if;
 end $$;
 commit;

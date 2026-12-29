@@ -41,7 +41,7 @@ import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { deliverTableRequest } from "@/lib/tableRequestDelivery.server";
 import { TABLE_REQUEST_OUTCOMES, TABLE_REQUESTS_LIVE, tableRequestKey, toOperatorTableRequest, validateTableRequest } from "@/lib/tableRequests";
-import { readFloorChange, type GuestTable } from "@/lib/tableService";
+import { readFloorChange, tableRevision, type GuestTable } from "@/lib/tableService";
 import { storedVenueIds } from "@/lib/venueAliases";
 import { tableFloor, tableRequestsStore } from "@/lib/tableRequestsStore";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
@@ -165,8 +165,11 @@ export async function POST(request: Request): Promise<Response> {
   const pub = await requestedPub(validation.fields.venueId);
   if (!pub.ok) return pub.response;
 
+  let optInRevision: number;
   try {
-    if (!(await tableFloor.read(pub.venueId))?.open) return jsonNoStore({ outcome: "not_sent" });
+    const floor = await tableFloor.read(pub.venueId);
+    if (!floor?.open) return jsonNoStore({ outcome: "not_sent" });
+    optInRevision = floor.revision;
   } catch {
     return tableUnavailable();
   }
@@ -176,6 +179,7 @@ export async function POST(request: Request): Promise<Response> {
   const delivery = await deliverTableRequest(
     { ...validation.fields, venueId: pub.venueId },
     pub.name,
+    optInRevision,
     undefined,
     undefined,
     tableRequestKey(body.requestKey),
@@ -307,21 +311,23 @@ export async function PATCH(request: Request): Promise<Response> {
     const pub = withdrawing ? await requestedPub(venueId) : await operatedPub(identity.id, venueId);
     if (!pub.ok) return pub.response;
     try {
-      return await tableFloor.change(pub.venueId, action) ? jsonNoStore({ saved: true })
+      const command = action.type === "open" || action.type === "close" ? { ...action, operator: identity.id } : action;
+      return await tableFloor.change(pub.venueId, command) ? jsonNoStore({ saved: true })
         : publicApiError("Check the latest request and the seats available.", "TABLE_REQUEST_CHANGED", 409);
     } catch {
       return tableUnavailable();
     }
   }
+  const revision = tableRevision(body.revision);
   const to = TABLE_REQUEST_OUTCOMES.find((outcome) => outcome === body.to);
   const from = body.from === null ? null : TABLE_REQUEST_OUTCOMES.find((outcome) => outcome === body.from);
-  if (typeof venueId !== "string" || !venueId || venueId.length > VENUE_ID_MAX || typeof id !== "string" || !REQUEST_ID.test(id) || !to || from === undefined) {
+  if (typeof venueId !== "string" || !venueId || venueId.length > VENUE_ID_MAX || typeof id !== "string" || !REQUEST_ID.test(id) || !to || from === undefined || revision === null) {
     return publicApiError("Choose a table request.", "INVALID_REQUEST", 400);
   }
   const pub = await operatedPub(identity.id, venueId);
   if (!pub.ok) return pub.response;
   try {
-    const answered = await tableRequestsStore().answer(id, pub.venueId, from, to);
+    const answered = await tableRequestsStore().answer(id, pub.venueId, from, to, revision);
     return answered
       ? jsonNoStore({ request: toOperatorTableRequest(answered) })
       : publicApiError("This request has changed. Look again.", "TABLE_REQUEST_CHANGED", 409);

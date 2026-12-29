@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, it, expect, vi } from "vitest";
-import { DidTheyCome } from "@/components/business/TableRequests";
+import { DidTheyCome, useTableAnswers } from "@/components/business/TableRequests";
 import TableService from "@/components/business/TableService";
 import type { DueTableRequest, TableInbox } from "@/components/business/useTableInbox";
 import type { WalkIn } from "@/lib/tableService";
@@ -18,6 +18,7 @@ const inbox: TableInbox = {
 };
 
 beforeEach(() => {
+  send.mockReset();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   host = document.createElement("div");
   root = createRoot(host);
@@ -66,4 +67,21 @@ it("retries an uncertain walk-in once and gives a second party of the same size 
   await show([]);
   await add();
   expect(ticket(2)).not.toBe(id);
+});
+
+it("sends the staff revision and never paints an older reply over a newer confirmation", async () => {
+  const seen: DueTableRequest = { id: "one", date: "2026-12-29", time: "18:00", due: true, outcome: "accepted", fixture: null,
+    name: "Sam", partySize: 8, contactKind: "email", contactValue: "test@example.org", note: null, createdAt: "", revision: 3 };
+  const latest = { ...seen, revision: 5, confirmed: true };
+  const result = vi.fn();
+  const change: TableInbox["change"] = patch => result(patch({ status: "ready", requests: [latest] }).requests[0]);
+  function Phone() {
+    const answers = useTableAnswers({ venueId: "pub", name: "The pub", area: "", state: "verified" }, { ...inbox, change }, []);
+    return <button onClick={() => void answers.answer(seen, "waitlisted")}>Waitlist</button>;
+  }
+  send.mockResolvedValueOnce(Response.json({}));
+  await act(async () => root.render(<Phone />));
+  await act(async () => host.querySelector("button")!.click());
+  expect(JSON.parse(String(send.mock.calls[0]?.[1]?.body))).toMatchObject({ revision: 3, from: "accepted", to: "waitlisted" });
+  expect(result).toHaveBeenCalledWith(latest);
 });

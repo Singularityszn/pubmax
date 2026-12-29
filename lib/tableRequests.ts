@@ -102,6 +102,8 @@ export type TableRequestFields = {
 
 export type TableRequest = TableRequestFields & {
   id: string;
+  /** Independent of email delivery. Every change on the floor invalidates old staff controls. */
+  reservationRevision?: number;
   /** Only a capacity-checked confirmation promises a place. Older holds were private notes. */
   confirmed?: boolean;
   outcome: TableRequestOutcome | null;
@@ -117,6 +119,7 @@ export type TableRequest = TableRequestFields & {
  */
 export type OperatorTableRequest = {
   id: string;
+  revision?: number;
   name: string;
   partySize: number;
   date: string;
@@ -182,6 +185,7 @@ export function toOperatorTableRequest(request: TableRequest, fixture: string | 
     contactKind: request.contactKind,
     contactValue: request.contactValue,
     outcome: request.outcome,
+    revision: request.reservationRevision ?? 0,
     ...(request.confirmed === undefined ? {} : { confirmed: request.confirmed }),
     ...(request.areaId === undefined ? {} : { areaId: request.areaId }),
     fixture,

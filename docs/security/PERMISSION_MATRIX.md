@@ -71,7 +71,8 @@ Following a calendar lasts until unfollow, account removal or cleanup of the las
 | Accept requests, confirm a table, or seat a walk-in | Own pub, by route | Denied | Sign-in required | `table_service` only |
 | Read or write `venue_areas` directly | Denied | Denied | Denied | Select and delete |
 
-Migration 0349 keeps opt-ins and walk-ins private. The public response includes only whether the pub takes requests. Signed-in guests also see their own replies without contact details. Only the verified operator can see the queue or turn requests on.
+Migration 0349 keeps opt-ins and walk-ins private. The public response includes only whether the pub takes requests. Signed-in guests also see their own replies without contact details. Only a verified operator can see the queue or turn requests on.
+The opt-in ends when the claim that enabled requests loses verification. Each operator reply must match the revision that the operator saw.
 
 Migration 0336 gives browser roles no grant on `venue_areas` or its two functions. An account with a claim nobody has approved is any other account. The Plan read carries no name, handle, Plan id, link or other stop. `helpers/venueAreaPermissionCases.ts` extends the effective matrix at the route and database doors. `venueAreasMigrationEffective.test.ts` checks the transition, the races, the limit and the rollback. Migration 0339 adds the area a pub keeps for a table request. Browser roles hold no grant on `hold_table_request`, and `tableRequestsMigrationEffective.test.ts` checks its rule, its race and its rollback.
 

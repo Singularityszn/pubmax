@@ -29,23 +29,25 @@ export type TableAnswers = { holds: readonly AreaHold[]; confirm: (request: Oper
 export function useTableAnswers(pub: BusinessPub, { refresh, change }: TableInbox, holds: readonly AreaHold[]): TableAnswers {
   // A request answered on this screen stays in view, so a wrong tap can be put right.
   const [answered, setAnswered] = useState<readonly string[]>([]);
+  const update = (request: OperatorTableRequest, patch: Partial<OperatorTableRequest>) => {
+    setAnswered((held) => [...held, request.id]);
+    change((held) => ({
+      ...held,
+      requests: held.requests.map(row => row.id === request.id && row.revision === request.revision
+        ? { ...row, ...patch, revision: (request.revision ?? 0) + 1 } : row),
+    }));
+  };
   const answer: Answer = async (request, to) => {
     try {
       const response = await authedActionFetch("/api/table-requests", {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ venueId: pub.venueId, id: request.id, from: request.outcome, to }),
+        body: JSON.stringify({ venueId: pub.venueId, id: request.id, revision: request.revision, from: request.outcome, to }),
       }, { requiresIdentity: true });
       discardBody(response);
       // On 409 somebody else at the pub answered first. The next read shows what they said.
       if (!response.ok) { refresh(); return false; }
-      setAnswered((held) => [...held, request.id]);
-      change((held) => ({
-        ...held,
-        requests: held.requests.map((row) => row.id !== request.id ? row : {
-          ...row, outcome: to, areaId: keepsArea(to) ? row.areaId : null, confirmed: to === "accepted" && row.confirmed === true,
-        }),
-      }));
+      update(request, { outcome: to, areaId: keepsArea(to) ? request.areaId : null, confirmed: false });
       refresh();
       return true;
     } catch {
@@ -57,15 +59,11 @@ export function useTableAnswers(pub: BusinessPub, { refresh, change }: TableInbo
       const response = await authedActionFetch("/api/business/holds", {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ venueId: pub.venueId, id: request.id, from: request.areaId ?? null, to: areaId }),
+        body: JSON.stringify({ venueId: pub.venueId, id: request.id, revision: request.revision, from: request.areaId ?? null, to: areaId }),
       }, { requiresIdentity: true });
       discardBody(response);
       if (!response.ok) { refresh(); return false; }
-      setAnswered((held) => [...held, request.id]);
-      change((held) => ({
-        ...held,
-        requests: held.requests.map((row) => row.id !== request.id ? row : { ...row, areaId, confirmed: Boolean(areaId && row.confirmed) }),
-      }));
+      update(request, { areaId, confirmed: Boolean(areaId && request.confirmed) });
       refresh();
       return true;
     } catch {
@@ -74,8 +72,10 @@ export function useTableAnswers(pub: BusinessPub, { refresh, change }: TableInbo
   };
   const confirm = async (request: OperatorTableRequest, areaId: string) => {
     if (request.confirmed || (request.outcome !== null && request.outcome !== "waitlisted" && request.outcome !== "accepted")) return false;
-    const ok = await changeFloor(pub.venueId, { type: "confirm", id: request.id, areaId, from: request.outcome }, refresh);
-    if (ok) setAnswered(held => [...held, request.id]);
+    const ok = await changeFloor(pub.venueId, {
+      type: "confirm", id: request.id, areaId, from: request.outcome, revision: request.revision ?? 0,
+    }, refresh);
+    if (ok) update(request, { outcome: "accepted", areaId, confirmed: true });
     return ok;
   };
   return { answer, keep, answered, confirm, holds };
@@ -91,7 +91,7 @@ export function DidTheyCome({ pub, inbox, answers, areas }: Listed) {
   return asking.length > 0 ? (
     <section className="businessRequests" aria-labelledby="business-came">
       <h2 id="business-came">Did they come?</h2>
-      <ul>{asking.map((request) => <RequestRow key={request.id} pub={pub} request={request} answers={answers} areas={areas} now={inbox.at} />)}</ul>
+      <ul>{asking.map((request) => <RequestRow key={`${request.id}:${request.revision ?? 0}`} pub={pub} request={request} answers={answers} areas={areas} now={inbox.at} />)}</ul>
     </section>
   ) : null;
 }
@@ -107,7 +107,7 @@ export default function TableRequests({ pub, inbox, answers, areas, heading }: L
     <section className="businessRequests" aria-labelledby="business-requests">
       <h2 id="business-requests" ref={heading} tabIndex={-1}>Table requests</h2>
       {coming.length > 0 ? (
-        <ul>{coming.map((request) => <RequestRow key={request.id} pub={pub} request={request} answers={answers} areas={areas} now={inbox.at} />)}</ul>
+        <ul>{coming.map((request) => <RequestRow key={`${request.id}:${request.revision ?? 0}`} pub={pub} request={request} answers={answers} areas={areas} now={inbox.at} />)}</ul>
       ) : ready ? (
         <p>
           {data.floor?.open ? "None waiting. New requests show here and come to your email." : "No upcoming requests."}

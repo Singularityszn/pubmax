@@ -18,7 +18,7 @@ import { noopEmailProvider, selectEmailProvider, type EmailProvider } from "@/li
 import { log } from "@/lib/log";
 import { operatorAccountAddress } from "@/lib/operatorAccountAddress.server";
 import { tableRequestOperatorEmail, type TableRequest, type TableRequestFields } from "@/lib/tableRequests";
-import { tableRequestsStore, type TableRequestsStore } from "@/lib/tableRequestsStore";
+import { tableFloor, tableRequestsStore, type TableRequestsStore } from "@/lib/tableRequestsStore";
 import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
 
 type TableRequestNotSentReason =
@@ -101,9 +101,21 @@ function tableRequestIdForKey(requesterUserId: string, requestKey: string): stri
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
+// A claim can end while the recipient addresses or the durable send attempt are being resolved.
+async function checkOptIn(
+  venueId: string, revision: number, store: TableRequestsStore, requestId: string, keyedId?: string,
+): Promise<TableRequestDeliveryOutcome | null> {
+  const floor = await tableFloor.read(venueId).catch(() => null);
+  if (floor?.open && floor.revision === revision) return null;
+  if (keyedId) return { outcome: "retryable" };
+  await discardQuietly(store, requestId);
+  return floor ? { outcome: "not_sent", reason: "no_operator" } : { outcome: "retryable" };
+}
+
 export async function deliverTableRequest(
   fields: TableRequestFields,
   venueName: string,
+  optInRevision: number,
   deps: TableRequestDeliveryDeps = DEFAULT_DEPS,
   now: number = Date.now(),
   requestKey: string | null = null,
@@ -167,6 +179,9 @@ export async function deliverTableRequest(
     });
     return { outcome: "retryable" };
   }
+
+  const refused = await checkOptIn(fields.venueId, optInRevision, store, requestId, keyedId);
+  if (refused) return refused;
 
   const message = tableRequestOperatorEmail(venueName, fields);
   const results = await emailProvider

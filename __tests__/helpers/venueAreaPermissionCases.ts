@@ -63,6 +63,8 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
           "select count(*) from public.venue_areas",
           "select count(*) from pubmax_private.table_service",
           "select count(*) from pubmax_private.walk_ins",
+          `select count(*) from public.answer_table_request(gen_random_uuid(),array['${PUB}'],null,'accepted',0)`,
+          `select count(*) from public.hold_table_request(gen_random_uuid(),array['${PUB}'],null,null,0)`,
           `select public.table_service(array['${PUB}'],'{"type":"read"}')`,
           `select count(*) from public.add_venue_area('${PUB}', array['${PUB}'], 'Mine', null)`,
           `select count(*) from public.set_venue_area_state(gen_random_uuid(), array['${PUB}'], 'free', 0, 'full')`,
@@ -174,7 +176,8 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
         truth("alter table public.table_requests rename column area_id_unapplied to area_id");
         await reloadSchema();
       }
-      expect((await hold(actors.BEARER_ALICE, { from: AREA, to: null })).status).toBe(200);
+      expect((await hold(actors.BEARER_ALICE, { from: AREA, to: null })).status).toBe(409);
+      expect((await hold(actors.BEARER_ALICE, { from: AREA, to: null, revision: 1 })).status).toBe(200);
       expect(kept()).toBe("");
 
       // A table the pub has not answered stays on the list behind any number of newer requests.

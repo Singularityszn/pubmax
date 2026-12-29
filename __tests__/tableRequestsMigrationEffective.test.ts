@@ -222,7 +222,8 @@ describe.skipIf(skipReason !== null)("0219 table requests", () => {
     const states = [null, ...TABLE_REQUEST_OUTCOMES];
     const quote = (value: string | null) => value === null ? "null" : `'${value}'`;
     const answer = (id: string, from: string | null, to: string, venue = VENUE) => `select count(*) from
-      public.answer_table_request('${id}', array['${venue}'], ${quote(from)}, ${quote(to)})`;
+      public.answer_table_request('${id}', array['${venue}'], ${quote(from)}, ${quote(to)},
+        (select reservation_revision from public.table_requests where id='${id}'))`;
     const add = (date: string, outcome: string | null, delivery = "emailed") => {
       const id = db().sql(asServiceRole(insert(ALICE_USER, { delivery, delivered: delivery === "emailed" }) + " returning id"));
       db().sql(`update public.table_requests set requested_date = '${date}', outcome = ${quote(outcome)},
@@ -247,7 +248,8 @@ describe.skipIf(skipReason !== null)("0219 table requests", () => {
   it("0339 keeps one of the pub's own areas for a request it expects, from the area the tapper saw", async () => {
     const quote = (value: string | null) => value === null ? "null" : `'${value}'`;
     const hold = (id: string, from: string | null, to: string | null, venue = VENUE) => `select count(*) from
-      public.hold_table_request('${id}', array['${venue}'], ${quote(from)}, ${quote(to)})`;
+      public.hold_table_request('${id}', array['${venue}'], ${quote(from)}, ${quote(to)},
+        (select reservation_revision from public.table_requests where id='${id}'))`;
     const area = (venue: string, name: string) => db().sql(asServiceRole(
       `select id from public.add_venue_area('${venue}', array['${venue}'], '${name}', null)`));
     const add = (outcome: string | null, delivery = "emailed") => {
@@ -288,11 +290,14 @@ describe.skipIf(skipReason !== null)("0219 table requests", () => {
     expect(kept(id)).toBe("");
 
     const file = "20261227185000_0339_table_request_holds";
+    const serviceFile = "20261229101000_0349_table_service";
+    db().applyFile(join(process.cwd(), `supabase/migrations/rollback/${serviceFile}_rollback.sql`));
     db().applyFile(join(process.cwd(), `supabase/migrations/rollback/${file}_rollback.sql`));
     expect(db().sql(`select count(*) from information_schema.columns where table_name = 'table_requests' and column_name = 'area_id'`)).toBe("0");
     expect(db().sql("select count(*) from pg_proc where proname = 'hold_table_request'")).toBe("0");
     expect(db().sql(`select count(*) from public.table_requests where id = '${id}'`)).toBe("1");
     db().applyFile(join(process.cwd(), `supabase/migrations/${file}.sql`));
+    db().applyFile(join(process.cwd(), `supabase/migrations/${serviceFile}.sql`));
     expect(db().sql(asServiceRole(hold(id, null, garden)))).toBe("1");
   });
 });
@@ -342,16 +347,39 @@ describe.skipIf(skipReason !== null)("0349 table service", () => {
     expect(db().sql(upgrade)).toBe("true");
     expect(db().sql(upgrade)).toBe("false");
     expect(confirmed()).toBe("1");
-    const hold = (from: string, to: string) => db().sql(asServiceRole(
-      `select count(*) from public.hold_table_request('${first}',array['${floor}'],${from},${to})`));
-    expect(hold(`'${snug}'`, `'${areaId}'`)).toBe("0");
-    expect(hold(`'${snug}'`, "null")).toBe("1");
-    expect(hold("null", `'${snug}'`)).toBe("1");
+    const stale = asServiceRole(`select count(*) from public.answer_table_request('${first}',array['${floor}'],'accepted','waitlisted',0)`);
+    expect(db().sql(stale)).toBe("0");
+    const hold = (from: string, to: string, revision: number) => db().sql(asServiceRole(
+      `select count(*) from public.hold_table_request('${first}',array['${floor}'],${from},${to},${revision})`));
+    expect(hold(`'${snug}'`, `'${areaId}'`, 1)).toBe("0");
+    expect(hold(`'${snug}'`, "null", 0)).toBe("0");
+    expect(confirmed()).toBe("1");
+    expect(hold(`'${snug}'`, "null", 1)).toBe("1");
+    expect(hold("null", `'${snug}'`, 2)).toBe("1");
     expect(confirmed()).toBe("0");
   });
 });
 
 describe.skipIf(skipReason !== null)("0349 edge cases", () => {
+  it("closes requests when a claim ends, even if that same claim is verified again", () => {
+    const venue = "claim-turnover";
+    const service = (body: object) => db().sql(asServiceRole(`select public.table_service(array['${venue}'],'${JSON.stringify(body)}')`));
+    const read = () => JSON.parse(service({ type: "read" }));
+    const open = (operator: string, revision: number) => service({ type: "open", operator, revision });
+    db().sql(`insert into public.venue_operators(account_id,venue_id,verification_state,evidence_kind) values
+      ('${ALICE_USER}','${venue}','verified','phone'), ('${STRANGER_USER}','${venue}','pending','phone')`);
+    expect(open(STRANGER_USER, 0)).toBe("false");
+    expect(open(ALICE_USER, 0)).toBe("true");
+    expect(read()).toEqual({ open: true, revision: 1, parties: [] });
+    db().sql(`update public.venue_operators set verification_state='revoked' where venue_id='${venue}' and account_id='${ALICE_USER}';
+      update public.venue_operators set verification_state='verified' where venue_id='${venue}'`);
+    expect(read()).toEqual({ open: false, revision: 2, parties: [] });
+    expect(open(STRANGER_USER, 0)).toBe("false");
+    expect(open(STRANGER_USER, 2)).toBe("true");
+    db().sql(`delete from public.venue_operators where venue_id='${venue}' and account_id='${STRANGER_USER}'`);
+    expect(read()).toEqual({ open: false, revision: 4, parties: [] });
+  });
+
   it("admits a walk-in after hidden parties leave the active list", () => {
     const venue = "walk-in-expiry";
     const service = (body: object) => asServiceRole(`select public.table_service(array['${venue}'],'${JSON.stringify(body)}')`);

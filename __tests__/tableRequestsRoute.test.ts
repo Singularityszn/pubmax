@@ -150,7 +150,7 @@ function read(venueId: string): Request {
   });
 }
 
-async function verifyOperator(accountId: string, venueId: string): Promise<void> {
+async function verifyOperator(accountId: string, venueId: string, open = true): Promise<void> {
   const claim = await memoryVenueOperatorStore.claim({
     accountId,
     venueId,
@@ -158,6 +158,7 @@ async function verifyOperator(accountId: string, venueId: string): Promise<void>
     evidenceNote: "Ring the bar.",
   });
   await memoryVenueOperatorStore.setState(claim.id, "verified", claim.createdAt);
+  if (open) await tableFloor.change(venueId, { type: "open", revision: 0, operator: accountId });
 }
 
 function withHandle(userId: string, handle: string): void {
@@ -166,7 +167,6 @@ function withHandle(userId: string, handle: string): void {
 
 beforeEach(async () => {
   __resetTableRequests();
-  await tableFloor.change("venue-crown", { type: "open", revision: 0 });
   __resetVenueOperators();
   __resetPintDrops();
   state.caller = ALICE;
@@ -338,7 +338,8 @@ describe("POST /api/table-requests: the two ways out", () => {
   });
 
   it.each(["operator", "address", "provider"])("never sends a terminal negative key after its %s recovers", async (change) => {
-    if (change !== "operator") await verifyOperator(OPERATOR, "venue-crown");
+    await verifyOperator(OPERATOR, "venue-crown");
+    if (change === "operator") vi.spyOn(memoryVenueOperatorStore, "verifiedOperatorAccountIds").mockResolvedValueOnce([]);
     if (change === "address") state.addresses.clear();
     if (change === "provider") state.noProvider = true;
     const payload = request({ requestKey: "test-key-negative-replay-2749" });
@@ -502,7 +503,7 @@ describe("GET /api/table-requests: the operator panel's read", () => {
 
 it("needs the pub's opt-in before sending and only lets the person who asked cancel", async () => {
   __resetTableRequests();
-  await verifyOperator(OPERATOR, "venue-crown");
+  await verifyOperator(OPERATOR, "venue-crown", false);
   expect(await (await POST(post(request()))).json()).toEqual({ outcome: "not_sent" });
   expect(state.sent).toHaveLength(0);
   const { PATCH } = await import("@/app/api/table-requests/route");
@@ -526,7 +527,7 @@ it("needs the pub's opt-in before sending and only lets the person who asked can
   state.caller = OPERATOR;
   const wait = () => PATCH(post({ venueId: "venue-crown", id, from: null, to: "waitlisted" }));
   expect((await wait()).status).toBe(200);
-  const confirm = () => PATCH(post({ venueId: "venue-crown", floor: { type: "confirm", id, areaId: area!.id, from: "waitlisted" } }));
+  const confirm = () => PATCH(post({ venueId: "venue-crown", floor: { type: "confirm", id, areaId: area!.id, from: "waitlisted", revision: 1 } }));
   expect((await confirm()).status).toBe(200);
   expect((await confirm()).status).toBe(409);
   state.caller = ALICE;
@@ -550,16 +551,60 @@ it("keeps an old operator note private until the pub explicitly confirms seats",
   expect((await POST(post(request()))).status).toBe(201);
   const id = (await memoryTableRequestsStore.listForRequester(ALICE)).requests[0]!.id;
   await memoryTableRequestsStore.answer(id, venueId, null, "accepted");
-  await memoryTableRequestsStore.hold(id, venueId, null, area!.id);
+  expect(await memoryTableRequestsStore.hold(id, venueId, null, area!.id, 1)).not.toBeNull();
   const guest = async () => (await GET(read("venue-crown&guest=1"))).json();
   expect(await guest()).toMatchObject({ requests: [{ outcome: null, confirmed: false }] });
   state.caller = OPERATOR;
-  const confirm = () => PATCH(post({ venueId, floor: { type: "confirm", id, areaId: area!.id, from: "accepted" } }));
+  const listed = async () => (await (await GET(read(venueId))).json()).requests[0];
+  const seen = await listed();
+  const confirm = () => PATCH(post({ venueId, floor: { type: "confirm", id, areaId: area!.id, from: "accepted", revision: seen.revision } }));
   expect((await confirm()).status).toBe(200);
   expect((await confirm()).status).toBe(409);
+  const stale = (to: string) => PATCH(post({ venueId, id, from: "accepted", to, revision: seen.revision }));
+  for (const to of ["waitlisted", "declined", "cancelled"]) expect((await stale(to)).status).toBe(409);
+  const current = await listed();
+  expect(current.revision).toBe(seen.revision + 1);
   state.caller = ALICE;
   expect(await guest()).toMatchObject({ requests: [{ outcome: "accepted", confirmed: true }] });
-  await memoryTableRequestsStore.hold(id, venueId, area!.id, null);
-  await memoryTableRequestsStore.hold(id, venueId, null, area!.id);
+  expect(await memoryTableRequestsStore.hold(id, venueId, area!.id, null, seen.revision)).toBeNull();
+  expect(await memoryTableRequestsStore.hold(id, venueId, area!.id, null, current.revision)).not.toBeNull();
+  expect(await memoryTableRequestsStore.hold(id, venueId, null, area!.id, current.revision + 1)).not.toBeNull();
   expect(await guest()).toMatchObject({ requests: [{ outcome: null, confirmed: false }] });
+});
+
+it("ends opt-in with the verified claim and requires the next operator to enable requests", async () => {
+  const { PATCH } = await import("@/app/api/table-requests/route");
+  const venueId = "venue-crown";
+  await verifyOperator(OPERATOR, venueId);
+  const claim = (await memoryVenueOperatorStore.getForAccountVenue(OPERATOR, venueId))!;
+  expect(await memoryVenueOperatorStore.setState(claim.id, "revoked", claim.createdAt)).toBe(true);
+  const next = await memoryVenueOperatorStore.claim({ accountId: STRANGER, venueId, evidenceKind: "phone", evidenceNote: "New operator" });
+  await memoryVenueOperatorStore.setState(next.id, "verified", next.createdAt);
+  state.addresses.set(STRANGER, "new@example.test");
+  const guest = async () => (await GET(read(venueId + "&guest=1"))).json();
+  expect(await guest()).toEqual({ open: false, requests: [] });
+  expect(await (await POST(post(request()))).json()).toEqual({ outcome: "not_sent" });
+  expect(state.sent).toHaveLength(0);
+  state.caller = STRANGER;
+  const floor = (await (await GET(read(venueId))).json()).floor;
+  expect(floor).toEqual({ open: false, revision: 2, parties: [] });
+  const open = (revision: number) => PATCH(post({ venueId, floor: { type: "open", revision, operator: OPERATOR } }));
+  expect((await open(0)).status).toBe(409);
+  expect((await open(floor.revision)).status).toBe(200);
+  state.caller = ALICE;
+  expect((await POST(post(request()))).status).toBe(201);
+  expect(state.sent.map(row => row.to)).toEqual(["new@example.test"]);
+});
+
+it("stops delivery if the claim ends while an operator address is resolving", async () => {
+  const venueId = "venue-crown";
+  await verifyOperator(OPERATOR, venueId);
+  const claim = (await memoryVenueOperatorStore.getForAccountVenue(OPERATOR, venueId))!;
+  vi.mocked(operatorAccounts.operatorAccountAddress).mockImplementationOnce(async () => {
+    await memoryVenueOperatorStore.setState(claim.id, "revoked", claim.createdAt);
+    return OPERATOR_ADDRESS;
+  });
+  expect(await (await POST(post(request()))).json()).toEqual({ outcome: "not_sent" });
+  expect(state.sent).toHaveLength(0);
+  expect((await memoryTableRequestsStore.listForRequester(ALICE)).requests).toHaveLength(0);
 });
