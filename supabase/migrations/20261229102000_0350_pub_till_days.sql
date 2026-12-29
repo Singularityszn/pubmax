@@ -263,12 +263,13 @@ begin
       left(md5((l->>'field') || chr(31) || (l->>'unitPence')), 16) as line
     from jsonb_array_elements(p_lines) l
   ), expected as (
-    select d.line, coalesce(jsonb_agg(distinct k.product) filter(where k.product is not null), '[]') as products
+    select d.line, coalesce(jsonb_agg(distinct k.product) filter(where k.product is not null), '[]') as products,
+      coalesce(jsonb_object_agg(k.product,k.measure) filter(where k.product is not null and k.measure>0), '{}') as intended
     from drinks d left join lateral (
-      select p->>'product' as product from jsonb_array_elements(p_pours) p
-        where p->>'field'=d.field and p->>'unitPence'=d.price
+      select p->>'product' as product, sum((p->>'micro')::bigint) as measure from jsonb_array_elements(p_pours) p
+        where p->>'field'=d.field and p->>'unitPence'=d.price group by p->>'product'
       union all
-      select part->>'productKey' from jsonb_array_elements((
+      select part->>'productKey', null::numeric from jsonb_array_elements((
         select s.parts from public.pub_drink_specs s where s.field=d.field and s.venue_id=any(p_venue_ids)
           and s.written_by=any(p_writers)
         order by array_position(p_venue_ids,s.venue_id), s.updated_at desc, s.written_by limit 1
@@ -276,7 +277,7 @@ begin
     ) k on true group by d.line
   )
   update public.pub_tabs t set till_rounds = t.till_rounds || coalesce((
-    select jsonb_object_agg(r.key, r.value || jsonb_build_object('expected', e.products))
+    select jsonb_object_agg(r.key, r.value || jsonb_build_object('expected', e.products, 'intended', e.intended))
       from jsonb_each(t.till_rounds) r join expected e on e.line=split_part(r.key, ':', 3)
       where split_part(r.key, ':', 5)=p_key::text and not r.value ? 'expected'
     ), '{}') where t.id=p_id;

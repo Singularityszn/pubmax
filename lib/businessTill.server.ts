@@ -26,6 +26,30 @@ function servingCount(choices: unknown, key: string, limit: number) {
   return typeof answer === "number" && Number.isInteger(answer) && answer >= 0 && answer <= limit ? answer : null;
 }
 
+/** Missing stock can be reconciled only at the original serving size.
+ * Unlinked drinks have no measure on file and use the operator's new link. */
+function checkPours(
+  field: string, product: string, micro: number, quantity: number, history: Map<number, number> | undefined,
+  choices: unknown, questions: TillPreview["questions"],
+) {
+  const groups = new Map(history);
+  const known = [...groups.values()].reduce((total, n) => total + n, 0);
+  if (known > quantity) return { extra: 0, taken: 0, pending: true };
+  if (known < quantity) groups.set(micro, (groups.get(micro) ?? 0) + quantity - known);
+  let extra = 0, taken = 0, pending = false;
+  for (const [size, count] of groups) {
+    const key = createHash("sha256").update(JSON.stringify([field, product, size, count])).digest("hex");
+    const choice = servingCount(choices, key, count);
+    const amount = size || micro;
+    const label = groups.size > 1 ? ` · ${amount / 1e7} pack per serving` : "";
+    questions.push({ key, field, ingredient: product.replace("|", " · ") + label, quantity: count, choice });
+    pending ||= choice === null;
+    extra += choice ?? 0;
+    taken += (choice ?? 0) * amount;
+  }
+  return { extra, taken, pending };
+}
+
 /** Cost all drinks, but only deduct the pours that did not already pass through a tab. */
 function measure(
   venue: string, day: TradingDay, sales: Sale[], costs: Costs, booked: Awaited<ReturnType<typeof bookedPours>>,
@@ -61,27 +85,20 @@ function measure(
     const unverified = booked.legacy.get(field) ?? 0;
     // A current recipe can resolve a missing ingredient only when the
     // operator can still review that ingredient explicitly.
-    const unresolved = [...(booked.gaps.get(field) ?? [])].some(key => !recipe.parts?.some(part => part.productKey === key));
+    const gaps = booked.gaps.get(field);
+    const unresolved = [...(gaps?.keys() ?? [])].some(key => !pours.some(pour => pour.product === key));
     let unknown = (!complete && sold > 0) || unverified > 0 || unresolved;
     let covered = bookedDrinks;
     for (const { product, micro } of pours) {
-      // A direct sale consumes exactly one product, even when the link has
-      // changed. Recipes can still need another ingredient for the same drink.
       const accounted = recipe.parts ? (recorded.get(product) ?? 0) : bookedDrinks;
       const quantity = sale.fromTabs - unverified - accounted;
-      let extra = 0;
-      if (quantity > 0) {
-        const key = createHash("sha256").update(JSON.stringify([field, product, micro, quantity])).digest("hex");
-        const choice = servingCount(choices, key, quantity);
-        questions.push({ key, field, ingredient: product.replace("|", " · "), quantity, choice });
-        if (choice === null) unknown = true;
-        extra = choice ?? 0;
-        // Only the same ingredient proves disjoint servings. A mixer could
-        // belong to a drink already counted through its beer.
-        covered = Math.max(covered, accounted + extra);
-        if (extra) used.set(product, (used.get(product) ?? 0) + micro * extra / 1e7);
-      }
-      if (tillOnly + extra > 0) deductions.set(product, (deductions.get(product) ?? 0) + micro * (tillOnly + extra));
+      const { extra, taken, pending } = checkPours(field, product, micro, quantity, gaps?.get(product), choices, questions);
+      if (pending) unknown = true;
+      // A missing mixer might belong to a serving with beer already booked.
+      covered = Math.max(covered, accounted + extra);
+      if (taken) used.set(product, (used.get(product) ?? 0) + taken / 1e7);
+      const deduction = micro * tillOnly + taken;
+      if (deduction) deductions.set(product, (deductions.get(product) ?? 0) + deduction);
     }
     if (covered < sale.fromTabs) unknown = true;
     const cost = !unknown && [...used.keys()].every((product) => prices.has(product))

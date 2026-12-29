@@ -93,7 +93,9 @@ async function bookStock(venueId: string, accountId: string, tabId: string, key:
   changeHeldRounds(tabId, key, changes, ({ field, unitPence }) => {
     const expected = specs?.find(row => row.field === field)?.parts.map(part => part.productKey) ?? [];
     const pours = next.pours?.filter(row => row.field === field && row.unitPence === unitPence) ?? [];
-    return [...new Set([...expected, ...pours.map(row => row.product)])];
+    const intended: Record<string, number> = {};
+    for (const row of pours) intended[row.product] = (intended[row.product] ?? 0) + row.micro;
+    return { expected: [...new Set([...expected, ...Object.keys(intended)])], intended };
   });
   const moves: StockMove[] = [];
   const booked = changes.some((line) => line.now < line.was) ? await heldMovesSinceCount(venueId, `tab:${tabId}:`) : [];
@@ -131,12 +133,13 @@ async function inTurn<T>(name: string, work: () => Promise<T>): Promise<T> {
 }
 
 /** Only return agreement. The operator must never receive a former keeper's tabs. */
-export function heldTabsMatch(ids: string[], from: string, to: string, closed: string[]) {
+export function heldTabsMatch({ ids, writers }: Awaited<ReturnType<typeof pubRows>>, from: string, to: string, closed: string[]) {
   const tabs = held.filter(row => ids.includes(row.venueId));
   if (tabs.some(row => row.status === "open" && row.openedAt < to)) return false;
   const keys = tabs.filter(row => row.status === "closed" && row.closedAt! >= from && row.closedAt! < to)
     .map(row => row.id).sort();
-  return keys.length === closed.length && keys.every((id, i) => id === closed[i]);
+  return keys.length === closed.length && keys.every((id, i) => id === closed[i])
+    && !tabs.some(row => row.status === "closed" && row.closedAt! >= from && row.closedAt! < to && !writers.includes(row.writtenBy));
 }
 
 async function seenTabs(venueId: string): Promise<Held[]> {
@@ -270,11 +273,13 @@ const durableStore: PubTabsStore = {
       p_lines: wanted.lines as unknown as Json, p_key: key,
     };
     const pours = (wanted.pours ?? []) as unknown as Json;
-    if (wanted.status === "open" && tabLineChanges(seen.lines, wanted.lines).some(item => item.now > item.was)) {
+    if ((typeof accountId !== "string" || Date.now() >= noStockFunctionUntil || putsBack(seen.lines, wanted))
+        && wanted.status === "open" && tabLineChanges(seen.lines, wanted.lines).some(item => item.now > item.was)) {
       const actor = typeof accountId === "string" ? { p_actor: accountId } : { p_actor: accountId.actor, p_grant: accountId.grant };
       const { data, error } = await admin().rpc("record_till_round", { ...change, ...actor, p_pours: pours });
       if (!error || !isMissingDatabaseFunction(error)) {
         refuse(error);
+        noStockFunctionUntil = 0;
         const answer = data as { outcome: "saved" | "repeated" | "conflict"; tab: Row } | null;
         return answer ? { outcome: answer.outcome, tab: tab(answer.tab) } : { outcome: "missing" };
       }

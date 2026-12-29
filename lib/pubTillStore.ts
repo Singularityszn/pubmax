@@ -34,14 +34,17 @@ const memory: Store = {
     return reportOf(await pubRows(venue), day);
   },
   async tabsMatch(venue, day, closed) {
-    return heldTabsMatch((await pubRows(venue)).ids, day.from, day.to, closed);
+    const pub = await pubRows(venue);
+    return !held.some(entry => pub.ids.includes(entry.venue) && entry.day.day === day.day)
+      && heldTabsMatch(pub, day.from, day.to, closed);
   },
   async wasteGap(venue, day) { return heldWasteGap(await pubRows(venue), day); },
   async pours(tabs) { return heldTabRounds(tabs); },
   async save(venue, writer, day, report, moves, closed) {
     const pub = await pubRows(venue);
-    if (!pub.writers.includes(writer) || !heldTabsMatch(pub.ids, day.from, day.to, closed)) return "changed";
+    if (!pub.writers.includes(writer) || !heldTabsMatch(pub, day.from, day.to, closed)) return "changed";
     if (held.some((entry) => pub.ids.includes(entry.venue) && entry.day.day === day.day)) return reportOf(pub, day.day) ? "exists" : "changed";
+    if (report.profit.waste !== null && heldWasteGap(pub, day.day)) return "changed";
     const result = holdTillMoves(pub, day, moves);
     if (result === "saved") held.push({
       venue: pub.ids[0]!, writer, report, day, counted: new Map(moves.filter((move) => move.counted).map((move) => [move.id, move.micro])),

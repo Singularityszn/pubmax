@@ -209,3 +209,24 @@ it("leaves the cost unknown after an unbooked ingredient disappears from the rec
   expect((await day.bring({}, preview.stamp)).status).toBe(201);
   expect(await day.profit()).toMatchObject({ cost: null, grossProfit: null, missing: [field] });
 });
+
+it.each([false, true])("uses the original missing measure when a stock line is added, mixed=%s", async mixed => {
+  const field = mixed ? "Shandy" : "Soda, bottle";
+  const date = mixed ? "19" : "18";
+  const soda = (await stock.read(pub)).find(line => line.name === "soda")!;
+  await stock.remove(pub, soda.id);
+  if (mixed) await costs.setSpec(pub, "alice", field, [{ productKey: key("soda"), ml: 165 }]);
+  else await costs.linkDrink(pub, "alice", field, key("soda"));
+  at(date);
+  await add([drink(field)], [pour(field, "soda", mixed ? 5_000_000 : 10_000_000)]);
+  await close();
+  await stock.add(pub, "alice", [{ name: "soda", pack: "330 ml bottle", supplier: "Shop", parTenths: 10, tied: false }]);
+  if (mixed) await costs.setSpec(pub, "alice", field, [{ productKey: key("soda"), ml: 330 }]);
+  at("20");
+  const day = sales(date, drink(field));
+  const preview = await (await day.bring()).json();
+  const choices = { [preview.questions[0].key]: 1 };
+  const final = await (await day.bring(choices)).json();
+  expect(final.stock).toMatchObject([{ packs: mixed ? 0.5 : 1 }]);
+  expect(final.report.cost).toBe(mixed ? 60 : 120);
+});
