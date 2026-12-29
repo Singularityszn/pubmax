@@ -2,7 +2,7 @@
 
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import { Button } from "@/components/ui/button";
-import type { BusinessFigureKey, BusinessSummary } from "@/lib/businessSummary";
+import { RETURNING_GUESTS_MIN, type BusinessFigureKey, type BusinessSummary } from "@/lib/businessSummary";
 
 const REFRESH_MS = 60_000;
 
@@ -65,6 +65,13 @@ function Week({ summary }: { summary: BusinessSummary }) {
           );
         })}
       </dl>
+      <div>
+        <h3>Guests who came back</h3>
+        <p>{summary.returning == null
+          ? `We show this once you’ve confirmed visits from at least ${RETURNING_GUESTS_MIN} of the same guests in both weeks.`
+          : `${summary.returning.toLocaleString("en-GB")} guests visited in the last 7 days and the 7 days before. Each guest counts once.`}</p>
+        <a className="businessLink" href="#business-offers">Rewards for regulars</a>
+      </div>
       <OpensChart opens={summary.opens} since={summary.since} />
     </>
   );

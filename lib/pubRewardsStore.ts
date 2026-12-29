@@ -29,6 +29,7 @@ export type PubVisitRecord = { venueId: string; at: string; gave: PubRewardKind 
 type IssuedCode = { code: string; expiresAt: string };
 
 export type PubRewardsStore = {
+  visitTotals(venueId: string, window: VisitWindow): Promise<{ current: number; previous: number; returning: number }>;
   listRewards(venueId: string): Promise<PubReward[]>;
   /** Null when the pub already offers this or has a full list. */
   addReward(venueId: string, kind: PubRewardKind, visits: number): Promise<PubReward | null>;
@@ -61,7 +62,35 @@ const held = {
   codes: [] as HeldCode[],
 };
 
+type VisitWindow = { previous: string; current: string; today: string };
+
+/** Only the two totals and intersection leave the store. One guest can visit on many days. */
+function visitCounter(window: VisitWindow) {
+  const previous = new Set<string>();
+  const current = new Set<string>();
+  const totals = { current: 0, previous: 0 };
+  return {
+    add(id: string, day: string) {
+      if (day < window.previous || day > window.today) return;
+      const week = day < window.current ? "previous" : "current";
+      totals[week]++;
+      (week === "current" ? current : previous).add(id);
+    },
+    read() {
+      let returning = 0;
+      for (const id of current) if (previous.has(id)) returning++;
+      return { ...totals, returning };
+    },
+  };
+}
+
 const memoryStore: PubRewardsStore = {
+  async visitTotals(venueId, window) {
+    const ids = await storedVenueIds(venueId);
+    const counter = visitCounter(window);
+    for (const row of held.visits) if (ids.includes(row.venueId)) counter.add(row.userId, row.day);
+    return counter.read();
+  },
   async listRewards(venueId) {
     const ids = await storedVenueIds(venueId);
     return held.rewards.filter((row) => ids.includes(row.venueId) && !row.ended)
@@ -138,6 +167,17 @@ function toReward(row: { id: string; kind: string; visits: number }): PubReward[
 const PAGE = 1000;
 
 const durableStore: PubRewardsStore = {
+  async visitTotals(venueId, window) {
+    const ids = await storedVenueIds(venueId);
+    const counter = visitCounter(window);
+    for (let from = 0; ; from += PAGE) {
+      const page = rows(await whereVenueIdIn(admin().from("pub_visits").select("user_id,visit_day"), ids)
+        .gte("visit_day", window.previous).lte("visit_day", window.today)
+        .order("visit_day").order("user_id").order("venue_id").range(from, from + PAGE - 1));
+      for (const row of page) counter.add(row.user_id, row.visit_day);
+      if (page.length < PAGE) return counter.read();
+    }
+  },
   async listRewards(venueId) {
     return rows(await whereVenueIdIn(admin().from("pub_rewards").select("id,kind,visits").is("ended_at", null), await storedVenueIds(venueId)))
       .flatMap(toReward).sort(byVisits);

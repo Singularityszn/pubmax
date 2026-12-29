@@ -48,6 +48,7 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
       "Everything in Free",
       "Rewards for your regulars",
       "How many plans include your pub, and how many visits you confirmed",
+      "How many guests came back this week",
       "Table requests from groups, coming soon",
     ],
   },
@@ -55,7 +56,7 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
     name: "Max",
     monthly: 19,
     note: "Coming later.",
-    gets: ["Everything in Pro", "How many people come back", "How you compare with pubs near you", "All your pubs added up"],
+    gets: ["Everything in Pro", "How you compare with pubs near you", "All your pubs added up"],
   },
 ];
 

@@ -4,6 +4,7 @@ import type { VenueSignal } from "@/lib/venueSignals";
 
 /** The two windows a pub compares: these seven London days and the seven before them. */
 const BUSINESS_WINDOW_DAYS = 7;
+export const RETURNING_GUESTS_MIN = 5;
 
 export type VenueCountRow = { day: string; signal: VenueSignal; total: number };
 type Pair = { current: number; previous: number };
@@ -19,6 +20,8 @@ export type BusinessSummary = {
   /** The first London day we counted anything, or null before the first count. */
   since: string | null;
   figures: BusinessFigure[];
+  /** Guests with confirmed visits in both weeks. Null below the reporting threshold. */
+  returning: number | null;
   /** Page opens for each day of both weeks. Null for a day before we counted. */
   opens: { day: string; total: number | null }[];
 };
@@ -46,7 +49,7 @@ export function summariseBusiness(input: {
   wanted: Pair;
   planned: Pair;
   came: Pair;
-  visits: Pair;
+  visits: Pair & { returning?: number };
   now: number;
 }): BusinessSummary {
   const { rows, since, wanted, planned, came, visits, now } = input;
@@ -62,6 +65,7 @@ export function summariseBusiness(input: {
   }));
   return {
     since,
+    returning: visits.returning !== undefined && visits.returning >= RETURNING_GUESTS_MIN ? visits.returning : null,
     figures: [
       ...signals,
       { key: "wanted", total: wanted.current, previous: wanted.previous },
