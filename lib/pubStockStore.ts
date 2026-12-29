@@ -271,6 +271,12 @@ const durableStore: PubStockStore = {
   },
   async count(venueId, accountId, id, key, countTenths, { seen, ifNeverCounted, attempt } = {}) {
     const pub = await pubRows(venueId);
+    if (typeof accountId !== "string") {
+      const seq = await shiftWrite(accountId, pub, "count", {
+        p_line_id: id, p_line_key: key, p_tenths: countTenths, p_seen: seen ?? null, p_key: attempt ?? null,
+      });
+      return typeof seq !== "number" ? "missing" : seq === 0 ? "stale" : { lastMove: seq };
+    }
     const { data, error } = await admin().rpc("count_pub_stock_line", {
       p_venue_id: venueId, p_venue_ids: pub.ids, p_writers: pub.writers, p_written_by: accountId, p_line_id: id, p_line_key: key, p_tenths: countTenths,
       ...(seen === undefined ? {} : { p_seen: seen }), ...(ifNeverCounted ? { p_only_uncounted: true } : {}),
@@ -288,12 +294,6 @@ const durableStore: PubStockStore = {
     const line = visible(admin().from("pub_stock_lines").update({ count_tenths: countTenths, counted_at: new Date().toISOString() }).eq("id", id).eq("line_key", key), pub);
     const saved = await (ifNeverCounted ? line.is("count_tenths", null) : line).select("id");
     if (saved.error?.code === COUNT_NEEDS_ITS_MOVE) throw Object.assign(new Error(error.message), { code: error.code });
-    if (typeof accountId !== "string") {
-      const seq = await shiftWrite(accountId, pub, "count", {
-        p_line_id: id, p_line_key: key, p_tenths: countTenths, p_seen: seen ?? null, p_key: attempt ?? null,
-      });
-      return typeof seq !== "number" ? "missing" : seq === 0 ? "stale" : { lastMove: seq };
-    }
     if (rows(saved).length > 0) return { lastMove: 0 };
     return ifNeverCounted && rows(await visible(admin().from("pub_stock_lines").select("id").eq("id", id).eq("line_key", key), pub).limit(1)).length > 0 ? "counted" : "missing";
   },

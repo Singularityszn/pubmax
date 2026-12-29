@@ -12,6 +12,7 @@ const tableAuth = vi.hoisted(() => ({
   handle: null as string | null,
 }));
 const tableFetch = vi.hoisted(() => vi.fn());
+const tableRead = vi.hoisted(() => vi.fn<typeof fetch>());
 const emailSignIn = vi.hoisted(() => vi.fn(async () => ({ status: "sent", message: "Link sent" })));
 const tables = vi.hoisted(() => ({ live: true }));
 const routerSearch = vi.hoisted(() => ({ value: null as string | null }));
@@ -19,9 +20,10 @@ vi.mock("@/lib/tableRequests", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/tableRequests")>(),
   get TABLE_REQUESTS_LIVE() { return tables.live; },
 }));
-vi.mock("@/lib/authedFetch", () => ({
+vi.mock("@/lib/authedFetch", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/authedFetch")>(),
   authedActionFetch: tableFetch,
-  authedFetch: async () => Response.json({ open: tables.live, requests: [] }),
+  authedFetch: tableRead,
 }));
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
@@ -140,6 +142,7 @@ describe("table request arrival", () => {
   const events = vi.fn<typeof fetch>().mockResolvedValue(new Response(null));
   beforeEach(() => {
     vi.useRealTimers();
+    tableRead.mockReset().mockImplementation(async () => Response.json({ open: tables.live, requests: [] }));
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     vi.stubGlobal("fetch", events);
     host = document.createElement("div");
@@ -239,6 +242,94 @@ describe("table request arrival", () => {
     await show();
     expect(document.querySelector(".contributionGate")).toBeNull();
     expect(document.querySelector("select")?.value).toBe("8");
+  });
+
+  const booking = (cancelled = false) => Response.json({ open: true, requests: [{
+    id: "mine", date: "2026-12-30", time: "19:30", partySize: 8,
+    confirmed: !cancelled, outcome: cancelled ? "cancelled" : "accepted",
+  }] });
+  const showBooking = async () => {
+    dynamicDialog.component = TableSoonDialog as React.ComponentType<never>;
+    tableAuth.configured = true;
+    tableAuth.user = { id: "reader", email: "reader@example.test" };
+    tableAuth.handle = "reader";
+    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
+    tableRead.mockResolvedValueOnce(booking());
+    await show();
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Confirmed");
+  };
+  const click = async (label: string) => {
+    const button = defined([...document.querySelectorAll("button")].find(button => button.textContent === label));
+    await act(async () => button.click());
+  };
+
+  it("shows the pub's cancellation after a 409 without closing the dialog", async () => {
+    await showBooking();
+    tableFetch.mockResolvedValueOnce(Response.json({}, { status: 409 }));
+    tableRead.mockResolvedValueOnce(booking(true));
+    await click("Cancel table");
+    await click("Yes, cancel");
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Cancelled");
+    expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("Cancel table");
+    expect(tableFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("checks an uncertain cancellation again without repeating the write or showing stale seats", async () => {
+    await showBooking();
+    tableFetch.mockRejectedValueOnce(new TypeError("Lost answer"));
+    const read = Promise.withResolvers<Response>();
+    tableRead.mockReturnValueOnce(read.promise);
+    await click("Cancel table");
+    await click("Yes, cancel");
+    const dialog = () => document.querySelector('[role="dialog"]')?.textContent;
+    expect(dialog()).not.toMatch(/Confirmed|Cancel table/);
+    await act(async () => read.resolve(Response.json({}, { status: 503 })));
+    expect(dialog()).not.toMatch(/Confirmed|Cancel table/);
+    tableRead.mockResolvedValueOnce(booking(true));
+    await click("Try again");
+    expect(dialog()).toContain("Cancelled");
+    expect(tableFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes an open booking on return and ignores an earlier read after a conflict", async () => {
+    await showBooking();
+    const old = Promise.withResolvers<Response>();
+    tableRead.mockReturnValueOnce(old.promise);
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(tableRead).toHaveBeenCalledTimes(2);
+    tableFetch.mockResolvedValueOnce(Response.json({}, { status: 409 }));
+    tableRead.mockResolvedValueOnce(booking(true));
+    await click("Cancel table");
+    await click("Yes, cancel");
+    await act(async () => old.resolve(booking()));
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Cancelled");
+  });
+
+  it("only offers to cancel again when a fresh read still shows an active booking", async () => {
+    await showBooking();
+    tableFetch.mockResolvedValueOnce(Response.json({})).mockResolvedValueOnce(Response.json({ saved: true }));
+    tableRead.mockResolvedValueOnce(booking());
+    await click("Cancel table");
+    await click("Yes, cancel");
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("still active");
+    await click("Cancel table");
+    await click("Yes, cancel");
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Cancelled");
+    expect(tableFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("cannot update another guest's dialog with a late cancellation", async () => {
+    await showBooking();
+    const old = Promise.withResolvers<Response>();
+    tableFetch.mockReturnValueOnce(old.promise);
+    await click("Cancel table");
+    await click("Yes, cancel");
+    tableAuth.user = { id: "other", email: "other@example.test" };
+    tableRead.mockResolvedValueOnce(Response.json({ open: false, requests: [] }));
+    await show();
+    await act(async () => old.resolve(Response.json({}, { status: 409 })));
+    expect(document.querySelector('[role="dialog"]')?.textContent).not.toMatch(/Confirmed|Cancelled|Cancel table/);
+    expect(tableRead).toHaveBeenCalledTimes(2);
   });
 
   it("reuses the attempt key after lost and retryable answers, then rotates it for an edited request", async () => {

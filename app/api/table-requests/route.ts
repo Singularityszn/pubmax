@@ -207,7 +207,7 @@ function tableUnavailable() {
   return publicApiError("We could not check the tables. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
 }
 
-async function forGuest(request: Request, rawVenue: string) {
+async function forGuest(request: Request, rawVenue: string, mineOnly: boolean) {
   const key = `table-guest:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key, READ_LIMIT, READ_WINDOW_MS, { read: true })) return rateLimited();
   if (!rawVenue || rawVenue.length > VENUE_ID_MAX) return publicApiError("Ask for a pub.", "INVALID_REQUEST", 400);
@@ -215,6 +215,7 @@ async function forGuest(request: Request, rawVenue: string) {
   if (!pub.ok) return pub.response;
   try {
     const identity = await callerAuthIdentity(request);
+    if (mineOnly && !identity) return publicApiError("Sign in to check your tables.", "UNAUTHENTICATED", 401);
     const [floor, ids, mine] = await Promise.all([
       tableFloor.read(pub.venueId),
       storedVenueIds(pub.venueId),
@@ -237,7 +238,7 @@ async function forGuest(request: Request, rawVenue: string) {
 
 export async function GET(request: Request): Promise<Response> {
   const query = new URL(request.url).searchParams;
-  if (query.get("guest") === "1") return forGuest(request, query.get("venueId")?.trim() ?? "");
+  if (query.get("guest") === "1") return forGuest(request, query.get("venueId")?.trim() ?? "", query.get("mine") === "1");
   const identity = await callerAuthIdentity(request);
   if (!identity) {
     return publicApiError("Sign in to see your pub's table requests.", "UNAUTHENTICATED", 401);
@@ -300,7 +301,7 @@ export async function PATCH(request: Request): Promise<Response> {
     const pub = withdrawing ? await requestedPub(venueId) : await operatedPub(identity.id, venueId);
     if (!pub.ok) return pub.response;
     try {
-      const command = action.type === "open" || action.type === "close" ? { ...action, operator: identity.id } : action;
+      const command = action.type === "withdraw" ? action : { ...action, operator: identity.id };
       return await tableFloor.change(pub.venueId, command) ? jsonNoStore({ saved: true })
         : publicApiError("Check the latest request and the seats available.", "TABLE_REQUEST_CHANGED", 409);
     } catch {
@@ -316,7 +317,7 @@ export async function PATCH(request: Request): Promise<Response> {
   const pub = await operatedPub(identity.id, venueId);
   if (!pub.ok) return pub.response;
   try {
-    const answered = await tableRequestsStore().answer(id, pub.venueId, from, to, revision);
+    const answered = await tableRequestsStore().answer(id, pub.venueId, identity.id, from, to, revision);
     return answered
       ? jsonNoStore({ request: toOperatorTableRequest(answered) })
       : publicApiError("This request has changed. Look again.", "TABLE_REQUEST_CHANGED", 409);

@@ -545,6 +545,39 @@ it("needs the pub's opt-in before sending and only lets the person who asked can
   expect(await guest()).toMatchObject({ requests: [{ outcome: "cancelled" }] });
 });
 
+it("refuses a confirmation if the session operator loses the pub after the route check", async () => {
+  const { PATCH } = await import("@/app/api/table-requests/route");
+  const { venueAreasStore } = await import("@/lib/venueAreasStore");
+  const venueId = "venue-crown";
+  await verifyOperator(OPERATOR, venueId);
+  await verifyOperator(STRANGER, venueId, false);
+  const area = await venueAreasStore().add(venueId, "Race room", 8);
+  expect((await POST(post(request()))).status).toBe(201);
+  const id = (await memoryTableRequestsStore.listForRequester(ALICE)).requests[0]!.id;
+  const claim = (await memoryVenueOperatorStore.getForAccountVenue(OPERATOR, venueId))!;
+  state.caller = OPERATOR;
+  const check = vi.spyOn(memoryVenueOperatorStore, "isVerifiedOperator").mockImplementationOnce(async () => {
+    await memoryVenueOperatorStore.setState(claim.id, "revoked", claim.createdAt);
+    return true;
+  });
+  const confirm = () => PATCH(post({ venueId, floor: { type: "confirm", operator: STRANGER, id, areaId: area!.id, from: null } }));
+  try {
+    expect((await confirm()).status).toBe(409);
+    expect(await memoryTableRequestsStore.findForRequester(id, ALICE)).toMatchObject({ outcome: null, areaId: null });
+    state.caller = STRANGER;
+    expect((await confirm()).status).toBe(200);
+  } finally {
+    check.mockRestore();
+  }
+});
+
+it("never treats a lost session on a guest reload as an empty list of bookings", async () => {
+  await verifyOperator(OPERATOR, "venue-crown");
+  state.caller = null;
+  expect((await GET(read("venue-crown&guest=1&mine=1"))).status).toBe(401);
+  expect(await (await GET(read("venue-crown&guest=1"))).json()).toEqual({ open: true, requests: [] });
+});
+
 it("keeps an old operator note private until the pub explicitly confirms seats", async () => {
   const { venueAreasStore } = await import("@/lib/venueAreasStore");
   const { PATCH } = await import("@/app/api/table-requests/route");
@@ -553,8 +586,8 @@ it("keeps an old operator note private until the pub explicitly confirms seats",
   const area = await venueAreasStore().add(venueId, "Legacy room", 8);
   expect((await POST(post(request()))).status).toBe(201);
   const id = (await memoryTableRequestsStore.listForRequester(ALICE)).requests[0]!.id;
-  await memoryTableRequestsStore.answer(id, venueId, null, "accepted");
-  expect(await memoryTableRequestsStore.hold(id, venueId, null, area!.id, 1)).not.toBeNull();
+  await memoryTableRequestsStore.answer(id, venueId, OPERATOR, null, "accepted");
+  expect(await memoryTableRequestsStore.hold(id, venueId, OPERATOR, null, area!.id, 1)).not.toBeNull();
   const guest = async () => (await GET(read("venue-crown&guest=1"))).json();
   expect(await guest()).toMatchObject({ requests: [{ outcome: null, confirmed: false }] });
   state.caller = OPERATOR;
@@ -569,9 +602,9 @@ it("keeps an old operator note private until the pub explicitly confirms seats",
   expect(current.revision).toBe(seen.revision + 1);
   state.caller = ALICE;
   expect(await guest()).toMatchObject({ requests: [{ outcome: "accepted", confirmed: true }] });
-  expect(await memoryTableRequestsStore.hold(id, venueId, area!.id, null, seen.revision)).toBeNull();
-  expect(await memoryTableRequestsStore.hold(id, venueId, area!.id, null, current.revision)).not.toBeNull();
-  expect(await memoryTableRequestsStore.hold(id, venueId, null, area!.id, current.revision + 1)).not.toBeNull();
+  expect(await memoryTableRequestsStore.hold(id, venueId, OPERATOR, area!.id, null, seen.revision)).toBeNull();
+  expect(await memoryTableRequestsStore.hold(id, venueId, OPERATOR, area!.id, null, current.revision)).not.toBeNull();
+  expect(await memoryTableRequestsStore.hold(id, venueId, OPERATOR, null, area!.id, current.revision + 1)).not.toBeNull();
   expect(await guest()).toMatchObject({ requests: [{ outcome: null, confirmed: false }] });
 });
 

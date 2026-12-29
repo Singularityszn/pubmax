@@ -2,20 +2,18 @@
 
 import { useEffect, useRef } from "react";
 
-import type { BusinessOrders } from "@/lib/pubOrders";
-import { packsToOrder, type StockLine } from "@/lib/pubStock";
+import { ORDERS_HEADING_ID } from "@/components/business/stockLoop";
+import type { StockLine } from "@/lib/pubStock";
 
 const TEMPLATE = "Item,Supplier,Pack,Par,In stock\r\n";
 
 /** The saved count is the progress record. A return on another phone starts at the same step. */
-export default function StockSetup({ lines, orders, pending, onClose, onCosts }: {
-  lines: StockLine[]; orders: BusinessOrders | null; pending: boolean; onClose: () => void; onCosts: () => void;
+export default function StockSetup({ lines, ordersReady, pending, onClose, onCosts }: {
+  lines: StockLine[]; ordersReady: boolean | undefined; pending: boolean; onClose: () => void; onCosts: () => void;
 }) {
   const home = useRef<HTMLElement>(null);
   useEffect(() => { home.current?.focus(); }, []);
   const missing = lines.filter((line) => line.countTenths === null);
-  const low = lines.some((line) => packsToOrder(line));
-  const saved = orders?.orders.some((order) => order.status !== "cancelled");
   const jump = (target: string) => {
     const control = document.getElementById(target);
     control?.focus({ preventScroll: true });
@@ -27,7 +25,7 @@ export default function StockSetup({ lines, orders, pending, onClose, onCosts }:
         <h2 id="business-setup">Your first stock check</h2>
         <button type="button" className="businessLink" onClick={onClose}>Hide guide</button>
       </div>
-      {!lines.length ? (
+      {pending ? <p>Check the saved stock below before you continue.</p> : !lines.length ? (
         <>
           <p>1 of 3 · Copy your stock list from Excel, including the headings. Par is how many packs you want to keep.</p>
           <div className="businessActions">
@@ -42,11 +40,10 @@ export default function StockSetup({ lines, orders, pending, onClose, onCosts }:
         </>
       ) : (
         <>
-          <p>{pending ? "Check that your counts have saved." : !orders ? "Check your orders below." :
-            saved ? "You’ve counted your stock and saved an order." :
-            low ? "3 of 3 · Check the packs below par. Save an order before you send it." :
-            "3 of 3 · Every line is at or above par. There’s nothing to order."}</p>
-          {!pending && (low || saved) ? <button type="button" className="businessLink" onClick={() => jump("business-orders")}>Review orders</button> : null}
+          <p>{ordersReady === undefined ? "Check your orders below." :
+            !ordersReady ? "Orders are not available yet. You can still count your stock." :
+            "3 of 3 · Check the packs below par and review earlier orders."}</p>
+          {ordersReady ? <button type="button" className="businessLink" aria-controls={ORDERS_HEADING_ID} onClick={() => jump(ORDERS_HEADING_ID)}>Review orders</button> : null}
         </>
       )}
       <button type="button" className="businessLink" onClick={onCosts}>Bring in supplier costs under Prices</button>

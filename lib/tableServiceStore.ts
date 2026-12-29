@@ -10,8 +10,7 @@ import { memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
 import type { OperatorClaim } from "@/lib/venueOperators";
 import { memoryAreaSeats, memoryAreaVenue } from "@/lib/venueAreasStore";
 
-type Toggle = Extract<FloorChange, { type: "open" | "close" }> & { operator: string };
-type Change = Exclude<FloorChange, { type: "open" | "close" }> | Toggle | { type: "withdraw"; id: string; requester: string };
+type Change = (FloorChange & { operator: string }) | { type: "withdraw"; id: string; requester: string };
 type Binding = "bound" | "closed" | "changed";
 type Audience = { revision: number; claims: [account: string, claim: string, created: string, reviewed: string | null][] };
 type Command = Change | { type: "read" } | { type: "bind"; id: string; audience: string | null }
@@ -52,8 +51,12 @@ export function fitsArea(requests: Map<string, TableRequest>, area: string, size
   return seatsLeft(area, seats, from, until, stays) >= size;
 }
 
-function canWithdraw(row: TableRequest, requester: string) {
-  return row.requesterUserId === requester && (row.outcome === null || row.outcome === "accepted" || row.outcome === "waitlisted");
+function withdraw(requests: Map<string, TableRequest>, ids: string[], action: Extract<Change, { type: "withdraw" }>) {
+  const row = requests.get(action.id);
+  if (!row || row.delivery !== "emailed" || !ids.includes(row.venueId) || row.requesterUserId !== action.requester) return false;
+  if (row.outcome !== null && row.outcome !== "accepted" && row.outcome !== "waitlisted") return false;
+  requests.set(row.id, { ...row, outcome: "cancelled", areaId: null, confirmed: false, reservationRevision: (row.reservationRevision ?? 0) + 1 });
+  return true;
 }
 
 async function activeFloor(venue: string, now: number): Promise<TableFloor> {
@@ -75,9 +78,8 @@ async function activeFloor(venue: string, now: number): Promise<TableFloor> {
   return floor;
 }
 
-async function toggle(venue: string, floor: TableFloor, action: Toggle) {
-  const claim = await memoryVenueOperatorStore.getForAccountVenue(action.operator, venue);
-  if (claim?.verificationState !== "verified" || floor.revision !== action.revision || floor.open === (action.type === "open")) return false;
+function toggle(venue: string, floor: TableFloor, action: Extract<FloorChange, { type: "open" | "close" }>, claim: OperatorClaim) {
+  if (floor.revision !== action.revision || floor.open === (action.type === "open")) return false;
   if (action.type === "open") optIns.set(venue, claim);
   else optIns.delete(venue);
   floor.open = action.type === "open";
@@ -117,11 +119,14 @@ function memory(requests: Map<string, TableRequest>): Run {
     const now = Date.now();
     if (action.type === "delivery") return deliveryAudience(venue, action.id, action.limit, now);
     if (action.type === "bind") return bindAttempt(action.id, action.audience, now, requests.has(action.id));
+    if (action.type === "withdraw") return withdraw(requests, ids, action);
     const floor = await activeFloor(venue, now);
+    if (action.type === "read") return structuredClone(floor);
+    const claim = await memoryVenueOperatorStore.getForAccountVenue(action.operator, venue);
+    if (claim?.verificationState !== "verified") return false;
     switch (action.type) {
-      case "read": return structuredClone(floor);
       case "open":
-      case "close": return toggle(venue, floor, action);
+      case "close": return toggle(venue, floor, action, claim);
       case "join": {
         const existing = floor.parties.find(row => row.id === action.id);
         if (existing) return existing.size === action.size;
@@ -145,16 +150,10 @@ function memory(requests: Map<string, TableRequest>): Run {
         party.seatedAt = new Date(now).toISOString();
         return true;
       }
-      case "withdraw":
       case "confirm": {
         const row = requests.get(action.id);
         if (!row || row.delivery !== "emailed" || !ids.includes(row.venueId)) return false;
         const revision = row.reservationRevision ?? 0;
-        if (action.type === "withdraw") {
-          if (!canWithdraw(row, action.requester)) return false;
-          requests.set(row.id, { ...row, outcome: "cancelled", areaId: null, confirmed: false, reservationRevision: revision + 1 });
-          return true;
-        }
         const stay = tableHold(row.date, row.time, false);
         if (action.revision !== revision || row.confirmed || !stay || stay.until <= now || row.outcome !== action.from || !ids.includes(memoryAreaVenue(action.areaId) ?? "")
           || !fitsArea(requests, action.areaId, row.partySize, Math.max(stay.from, now), stay.until, row.id)) return false;

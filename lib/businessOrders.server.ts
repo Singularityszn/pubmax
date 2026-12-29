@@ -52,6 +52,10 @@ export async function saveOrder(
   if (before) return { id: before };
   const original = insteadOf === undefined ? supplier : cleanOrderSupplier(insteadOf);
   if (insteadOf !== undefined && (!original || !supplier || asked.some((line) => !line.lineKey))) return "invalid";
+  // Calculated lines have carried product keys since the original stock screen.
+  // A manual request supplies only stock ids and quantities.
+  const calculated = asked.some((line) => line.lineKey !== undefined);
+  if (calculated && asked.some((line) => !line.lineKey)) return "invalid";
   const stock = await pubStockStore().read(venueId);
   const current = new Map(stock.map((line) => [line.id, line]));
   for (const { id, lineKey } of asked) {
@@ -67,7 +71,9 @@ export async function saveOrder(
   if (lines.includes(null)) return "invalid";
   // Two of the pub's stock lines can hold one product, each kept by another member of staff. An order names a product once.
   if (new Set(lines.map((line) => line?.lineKey)).size < lines.length) return "twice";
-  const id = await pubOrdersStore().create(venueId, accountId, supplier, lines.filter((line) => line !== null), key);
+  const draft = calculated ? { ids: asked.map(({ id }) => id), original: original ?? null } : undefined;
+  const id = await pubOrdersStore().create(venueId, accountId, supplier, lines.filter((line) => line !== null), key, draft);
+  if (id === "changed") return "changed";
   return id ? { id } : "full";
 }
 

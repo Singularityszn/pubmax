@@ -72,11 +72,11 @@ describe.skipIf(postgresSkipReason())("Hosted tables (0340)", () => {
       values ('${ordinary}','${other}','${pub}','Test',6,'${start.slice(0, 10)}','${start.slice(11)}',
       'email','local@example.test','emailed',now(),'accepted',now())`);
     const allocate = (area: string, revision = 0) => pg.sql(`select count(*) from public.hold_table_request(
-      '${ordinary}',array['${pub}'],null,'${area}',${revision})`);
+      '${ordinary}',array['${pub}'],null,'${area}',${revision},'${operator}')`);
     expect(allocate(room)).toBe("0");
     expect(allocate(garden)).toBe("1");
     expect(pg.sql(command("hold", operator, hold(winner, 3, garden, 6)))).toBe("false");
-    pg.sql(`select public.hold_table_request('${ordinary}',array['${pub}'],'${garden}',null,1)`);
+    pg.sql(`select public.hold_table_request('${ordinary}',array['${pub}'],'${garden}',null,1,'${operator}')`);
     expect(pg.sql(command("hold", operator, hold(winner, 3, garden, 6)))).toBe("true");
     expect(pg.sql(command("hold", operator, hold(loser)))).toBe("true");
     expect(pg.sql(command("hold", operator, hold(winner, 4, room, 6)))).toBe("false");

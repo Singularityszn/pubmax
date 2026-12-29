@@ -10115,7 +10115,8 @@ export type Database = {
           p_venue_ids: string[] | null;
           p_from: string | null;
           p_to: string | null;
-          p_revision?: number | null;
+          p_revision: number | null;
+          p_operator: string | null;
         };
         Returns: Database["public"]["Tables"]["table_requests"]["Row"][];
         SetofOptions: {
@@ -11293,7 +11294,8 @@ export type Database = {
           p_venue_ids: string[] | null;
           p_from: string | null;
           p_area_id: string | null;
-          p_revision?: number | null;
+          p_revision: number | null;
+          p_operator: string | null;
         };
         Returns: Database["public"]["Tables"]["table_requests"]["Row"][];
         SetofOptions: {
@@ -11447,6 +11449,17 @@ export type Database = {
           occurrence_key: string;
           going_count: number;
         }[];
+      };
+      manage_pub_staff: {
+        Args: {
+          p_venues: string[] | null;
+          p_actor: string | null;
+          p_action: string | null;
+          p_id: string | null;
+          p_account?: string | null;
+          p_role?: string | null;
+        };
+        Returns: boolean;
       };
       mark_social_notification_read: {
         Args: {
@@ -13347,6 +13360,20 @@ export type Database = {
           p_max: number | null;
         };
         Returns: boolean;
+      };
+      save_pub_order_draft: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_written_by: string | null;
+          p_supplier: string | null;
+          p_original: string | null;
+          p_lines: Json;
+          p_ids: string[] | null;
+          p_key: string | null;
+          p_max_open: number | null;
+        };
+        Returns: string;
       };
       set_crew_status: {
         Args: {
