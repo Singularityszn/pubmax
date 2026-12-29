@@ -3,10 +3,10 @@
   "sourceId": "pubwatch-uk",
   "readAt": "2026-12-26T08:00:26.713Z",
   "counts": {
-    "pagesRead": 562,
-    "pricedPages": 555,
+    "pagesRead": 565,
+    "pricedPages": 558,
     "droppedUnnamed": 0,
-    "rows": 1463
+    "rows": 1469
   },
   "rows": [
     {
@@ -14441,6 +14441,96 @@
       "servingSize": "Pint",
       "priceGbp": 6.5,
       "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w172055438",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-black-lion--w172055438",
+      "category": "wine",
+      "drinkLabel": "Cintila White",
+      "servingSize": "175ml",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "replaces": {
+        "drinkLabel": "Cintila White",
+        "priceGbp": 7.2,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w172055438",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-black-lion--w172055438",
+      "category": "wine",
+      "drinkLabel": "Braucol Syrah",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "replaces": {
+        "drinkLabel": "Braucol Syrah",
+        "priceGbp": 6.5,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w501752233",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-bowland-bridge--masons-arms--w501752233",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio, Delle Venezie Paulone",
+      "servingSize": "175ml",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "replaces": {
+        "drinkLabel": "Pinot Grigio, Delle Venezie Paulone",
+        "priceGbp": 7.2,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w501752233",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-bowland-bridge--masons-arms--w501752233",
+      "category": "wine",
+      "drinkLabel": "Merlot, Organic, Vina La Puya",
+      "servingSize": "175ml",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "replaces": {
+        "drinkLabel": "Merlot, Organic, Vina La Puya",
+        "priceGbp": 7.4,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w350336654",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/rural-west-midlands--lygon-wine-bar--w350336654",
+      "category": "wine",
+      "drinkLabel": "Wild Garden Chenin Blanc",
+      "servingSize": "125ml",
+      "priceGbp": 8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "replaces": {
+        "drinkLabel": "Cape Coast Wild Garden Chenin Blanc",
+        "priceGbp": 8,
+        "observedAt": "2026-10-19"
+      }
+    },
+    {
+      "venueId": "venue-uk-w350336654",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/rural-west-midlands--lygon-wine-bar--w350336654",
+      "category": "wine",
+      "drinkLabel": "Tierra Antica Cabernet Sauvignon",
+      "servingSize": "125ml",
+      "priceGbp": 8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "replaces": {
+        "drinkLabel": "Tierra Antica Cabernet Sauvignon",
+        "priceGbp": 8,
+        "observedAt": "2026-10-19"
+      }
     }
   ]
 }

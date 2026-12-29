@@ -133,6 +133,8 @@ it.each([
   reading("venue-uk-n3749176295", gloucester, "soft-drink", "Coke", 3.5, "350ml"),
   reading("venue-uk-n806171946", burniston, "soft-drink", "Coke", 3.5, "16oz"),
   reading("venue-uk-n806171946", burniston, "soft-drink", "Coke", 4.5, "22oz"),
+  reading("venue-uk-n806171946", burniston, "soft-drink", "Short Draft Mixer Dash", 1, "Dash"),
+  reading("venue-uk-n806171946", burniston, "soft-drink", "Long Draft Mixer Dash", 1.5, "Dash"),
   reading("venue-uk-n806171946", burniston, "wine", "Jack Rabbit Prosecco", 25.95, "75cl Bottle"),
   reading("venue-uk-w312643833", stanstead, "soft-drink", "Still/Sparkling Water", 4.95, "750ml"),
   reading("venue-uk-w312643833", stanstead, "soft-drink", "Pepsi", 3, "Medium"),
