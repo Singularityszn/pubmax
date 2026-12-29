@@ -263,7 +263,9 @@ describe("site harvest ledger", () => {
     expect(pints).toHaveLength(8);
     expect(pints).toContainEqual(expect.objectContaining({ drinkLabel: "HEART BREAKER", priceGbp: 5 }));
     expect(pints).toContainEqual(expect.objectContaining({ drinkLabel: "1936 BIÈRE, Appenzell", priceGbp: 7.7 }));
-    expect(Math.min(...pints.map((row) => row.priceGbp))).toBe(5);
+    expect(pints.map((row) => row.priceGbp)).toEqual(expect.arrayContaining([
+      5, 6.5, 6.8, 7.7, 7.8, 7.9, 8.2, 8.3,
+    ]));
   });
 
   it("committed soft-drink ledger excludes robot-refused pages and known alcoholic mislabels", () => {
