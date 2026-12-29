@@ -166,6 +166,7 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
   ];
   const CDN_CACHED = [...CDN_CACHED_EXACT, ...CDN_CACHED_SEO];
   // One from each family the decision explicitly keeps strict.
+  const SIGNED_IN = ["/u/you", "/messages", "/admin"];
   const NONCED = [
     "/login",
     "/signin",
@@ -176,9 +177,7 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
     "/social",
     "/tonight",
     "/today",
-    "/u/you",
-    "/messages",
-    "/admin",
+    ...SIGNED_IN,
     "/admin/community-prices",
     "/plan/0f8b7d2e-3c4a-4b5d-8e6f-1a2b3c4d5e6f",
     "/places",

@@ -145,9 +145,15 @@ describe("POST /api/plans/generate", () => {
     { query: "3 pubs in Clapham", context: { foodNeeds: ["pint at X under£5 serving pizza,under£20"] }, total: 2000, ceiling: 500 },
     { query: "3 pubs in Clapham", context: { foodNeeds: ["£5 pint at X serving fish&chips"] }, total: null, ceiling: 500 },
     { query: "3 pubs in Clapham", context: { foodNeeds: ["route total£20 from pubs serving pizza"] }, total: 2000, ceiling: null },
-    { query: "3 pubs in Clapham, £5 for a pint at Rose and Crown serving pizza", total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham, pint at Hare plus Hounds under£5", total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["£5 pint at Fox & Hounds with food"] }, total: null, ceiling: 500 },
+    ...["Rose and Crown", "Hare plus Hounds", "Fox & Hounds"].flatMap((venue) => [
+      { query: `3 pubs in Clapham, £5 for a pint at ${venue} serving pizza`, total: null, ceiling: 500 },
+      { query: `3 pubs in Clapham, pint at ${venue} under£5`, total: null, ceiling: 500 },
+      { query: `3 pubs in Clapham, £5 pint at ${venue}`, total: null, ceiling: 500 },
+      ...[`£5 pint at ${venue} with food`, `pint at ${venue} under£5`, `£5 pint at ${venue}`].map((phrase) => ({
+        query: "3 pubs in Clapham", context: { foodNeeds: [phrase] }, total: null, ceiling: 500,
+      })),
+    ]),
+    { query: "3 pubs in Clapham", context: { foodNeeds: ["£5 pint at pubs with pizza"] }, total: null, ceiling: 500 },
     { query: "3 pubs in Clapham, £5 pint at pubs with pizza", total: null, ceiling: 500 },
   ])("keeps price subjects separate from venue food preferences: %j", async ({ total, ceiling, ...input }) => {
     const now = PLAN_GENERATION_TEST_NOW;

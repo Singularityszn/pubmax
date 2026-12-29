@@ -829,19 +829,13 @@ describe("complete price tokens at item boundaries", () => {
     " - ", "  -  ", "\t-\t",
   ];
 
-  it("keeps two complete figures across every supported item separator", () => {
-    for (const separator of separators) {
-      const line = `Guinness pint £6.20${separator}Madri pint £6.40`;
-      expect(findUkPriceCandidates(line).map((row) => row.priceGbp), line).toEqual([6.2, 6.4]);
-    }
-  });
-
   it.each([
     ["£6", "£7", 6, 7],
     ["£6.2", "£6.4", 6.2, 6.4],
+    ["£6.20", "£6.40", 6.2, 6.4],
     ["£6.2", "£6.40", 6.2, 6.4],
-  ] as const)("keeps the distinct price precision %s and %s", (first, second, firstPrice, secondPrice) => {
-    for (const separator of [" ", "; ", " | "]) {
+  ] as const)("keeps complete %s and %s figures across every separator", (first, second, firstPrice, secondPrice) => {
+    for (const separator of separators) {
       const line = `Guinness pint ${first}${separator}Madri pint ${second}`;
       expect(findUkPriceCandidates(line).map((row) => row.priceGbp), line).toEqual([firstPrice, secondPrice]);
     }

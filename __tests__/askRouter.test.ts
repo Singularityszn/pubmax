@@ -191,19 +191,16 @@ describe("routeAskDeterministically: Pub Pal V0.1 concierge tools", () => {
     ["cheap", [], 6],
     ["somewhere cheap", [], 6],
     ["cheap and quiet", ["quiet"], 6],
-  ] as const)("preserves discovery constraints when borrowing an area: %s", (request, mood, maxPintPrice) => {
+  ] as const)("preserves discovery constraints when borrowing an area: %s", async (request, mood, maxPintPrice) => {
     const evidence = "Show the source and date for any price you use";
-    for (const [query, prior] of [
-      [request, "pubs in Camden"],
-      [`${evidence}. ${request} and ${evidence}`, "pubs in Camden"],
-      [`${evidence}. ${request}`, `pubs in Camden and ${evidence}`],
-      [`${request} and ${evidence}. Include the map`, "pubs in Camden"],
-    ] as const) {
-      const refined = refineRoutedAskQuery(query, prior);
-      expect(refined).toContain(query);
-      expect(unsupportedPriceComparison(refined)).toBeNull();
-      expect(routeAskDeterministically(refined)).toEqual([{ name: "search_venues", args: { query: refined, limit: 4 } }]);
-      expect(parseConciergeIntent(refined)).toEqual({ area: "Camden", mood, maxPintPrice, groupSize: 2 });
+    for (const prior of ["pubs in Camden", `pubs in Camden and ${evidence}`]) {
+      for (const query of [request, `${request}.`, `${request} and ${evidence}`, `${evidence}. ${request}`, `${evidence}. ${request} and ${evidence}. Include the map`]) {
+        const refined = refineRoutedAskQuery(query, prior);
+        expect(refined).toContain(query);
+        expect(unsupportedPriceComparison(refined)).toBeNull();
+        expect(routeAskDeterministically(refined)).toEqual([{ name: "search_venues", args: { query: refined, limit: 4 } }]);
+        expect(parseConciergeIntent(refined)).toEqual({ area: "Camden", mood, maxPintPrice, groupSize: 2 });
+      }
     }
   });
 
@@ -213,7 +210,7 @@ describe("routeAskDeterministically: Pub Pal V0.1 concierge tools", () => {
     ["cheap wine", "UNSUPPORTED_DRINK_PRICE_COMPARISON"],
   ])("preserves the existing price guard across area refinement: %s", (request, code) => {
     const evidence = "Show the source and date for any price you use";
-    for (const query of [request, `${evidence}. ${request} and ${evidence}`]) {
+    for (const query of [request, `${request} and ${evidence}`, `${evidence}. ${request} and ${evidence}`]) {
       const refined = refineRoutedAskQuery(query, "pubs in Camden");
       expect(refined).toContain(query);
       expect(unsupportedPriceComparison(refined)?.code).toBe(code);

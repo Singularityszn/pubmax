@@ -334,10 +334,9 @@ export default function Page() {
 const ROUTER_REFRESH = "router-cache/no-router-refresh";
 
 describe("invariant 2 - no surface expects the server to re-render after a write", () => {
-  it.each([
-    ...[...REFRESHING_COMPONENTS, ...PASSED_ROUTERS].map(([spelling, code]) => [spelling, "components/FenceFixture.tsx", code]),
-    [REFRESHING_COMPONENTS[0]![0], "app/fence-fixture/SaveButton.tsx", REFRESHING_COMPONENTS[0]![1]],
-  ])("refuses a refresh through %s in %s", async (_spelling, file, code) => {
-    expect(await lintRules(file, code)).toContain(ROUTER_REFRESH);
+  it.each([...REFRESHING_COMPONENTS, ...PASSED_ROUTERS])("refuses a refresh through %s", async (_spelling, code) => {
+    for (const file of ["components/FenceFixture.tsx", "app/fence-fixture/SaveButton.tsx"]) {
+      expect.soft(await lintRules(file, code), file).toContain(ROUTER_REFRESH);
+    }
   });
 });

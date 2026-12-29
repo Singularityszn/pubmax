@@ -123,29 +123,32 @@ describe("POST /api/pub-pal/chat", () => {
   });
 
   it.each([
-    ...CHAINED_ALCOHOL_FITNESS_QUESTIONS.map((query, index) => ({ query, history: index % 2 === 1 })),
-    { query: "Where can I buy beer in Soho? How many pints can I have before driving?", history: true },
-    { query: "Where can I buy beer after cycling through Soho? Would it be safe to drive after two beers?", history: false },
-    { query: "Can I drink 1.5 pints in Soho before driving?", history: false },
-    { query: "Would it be safe to drive after 1.5 pints?", history: true },
-  ])("answers mixed discovery and alcohol allowance with the safety handoff: $query $history", async ({ query, history }) => {
+    ...CHAINED_ALCOHOL_FITNESS_QUESTIONS,
+    "Where can I buy beer in Soho? How many pints can I have before driving?",
+    "Where can I buy beer after cycling through Soho? Would it be safe to drive after two beers?",
+    "Can I drink 1.5 pints in Soho before driving?",
+    "Would it be safe to drive after 1.5 pints?",
+  ])("answers mixed discovery and alcohol allowance in the message and history: %s", async (query) => {
     vi.stubEnv("ELEVENLABS_API_KEY", "");
     vi.stubEnv("TYPESAFE_API_KEY", "");
     vi.stubGlobal("fetch", offlineFetch);
-    const response = await POST(new Request("http://localhost/api/pub-pal/chat", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        query: history ? "What about Soho?" : query,
-        turns: history ? [{ role: "user", content: query }] : [],
-        cityId: "london",
-      }),
-    }));
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.answer).toBe("I can't tell you whether to have another drink. Open Getting Home on the venue sheet for last-train times, ride links, and the TfL planner.");
-    expect(body.cards).toEqual([]);
-    expect(body.proposals).toEqual([]);
-    expect(body.toolsUsed).toEqual([]);
+    for (const history of [false, true]) {
+      const source = history ? "previous turn" : "current message";
+      const response = await POST(new Request("http://localhost/api/pub-pal/chat", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          query: history ? "What about Soho?" : query,
+          turns: history ? [{ role: "user", content: query }] : [],
+          cityId: "london",
+        }),
+      }));
+      expect(response.status, source).toBe(200);
+      const body = await response.json();
+      expect(body.answer, source).toBe("I can't tell you whether to have another drink. Open Getting Home on the venue sheet for last-train times, ride links, and the TfL planner.");
+      expect(body.cards, source).toEqual([]);
+      expect(body.proposals, source).toEqual([]);
+      expect(body.toolsUsed, source).toEqual([]);
+    }
     expect(runPalElevenLabsChatTurn).not.toHaveBeenCalled();
   });
 
