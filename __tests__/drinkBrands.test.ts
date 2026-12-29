@@ -12,7 +12,10 @@ describe("drinkBrands", () => {
     expect(jd).not.toBeNull();
     // Alias "jd" must not match inside unrelated words.
     expect(haystackMatchesBrand("adjourned tasting notes", jd!.brand)).toBe(false);
+    expect(haystackMatchesBrand("The Furze Wren - JD Wetherspoon", jd!.brand)).toBe(false);
+    expect(haystackMatchesBrand("JD Wetherspoon's menu", jd!.brand)).toBe(false);
     expect(haystackMatchesBrand("JD and coke", jd!.brand)).toBe(true);
+    expect(haystackMatchesBrand("JD Wetherspoon: JD and coke", jd!.brand)).toBe(true);
 
     const moretti = findBrand("birra-moretti");
     expect(moretti).not.toBeNull();
