@@ -148,6 +148,9 @@ it("keeps wine flights, paired pours and large format bottles off price comparis
 });
 
 it.each([
+  ["venue-1iz0h7y", "wine list uses letter codes"],
+  ["venue-uk-w118719811", "sample menu"],
+  ["venue-uk-w118719811", "12.5% service charge is optional for groups of four or more"],
   ["venue-1hkvco4", "12.5% service charge is optional"],
   ["venue-uk-n623428274", "12.5% service charge is optional"],
   ["venue-uk-n12699215396", "10% service charge is optional"],

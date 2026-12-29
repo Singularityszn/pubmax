@@ -111,6 +111,41 @@ describe("UK price storage", () => {
     expect(authoritativeBundleRows(parsed)).toEqual([]);
   });
 
+  it("keeps Alfie's 750ml wines and the King's Head wine codes out of measured comparisons", () => {
+    const alfies = {
+      ...listed, venueId: "venue-uk-w310741308", name: "Alfie's", publisher: "alfieswinchester.com",
+      sourceUrl: "https://www.alfieswinchester.com/wp-content/uploads/sites/145/2026/01/2026-WINTER-WINE-MENU-1.pdf",
+      category: "wine", drinkLabel: "VALDEMOREDA VIURA", servingSize: "750ml", priceGbp: 23, menuOnly: true,
+    };
+    const wine = {
+      ...listed, venueId: "venue-1iz0h7y", name: "The Kings Head", publisher: "thekingsheadn21.co.uk",
+      sourceUrl: "https://www.thekingsheadn21.co.uk/food-drink/", category: "wine",
+      drinkLabel: "Te Henga Rose", servingSize: "M", priceGbp: 9.6, menuOnly: true,
+    };
+    const menu = [
+      alfies, wine, { ...wine, servingSize: "B", priceGbp: 38.5 },
+      { ...wine, drinkLabel: "Nyetimber Classic Cuvee", servingSize: "MG", priceGbp: 138.5 },
+      { ...wine, drinkLabel: "Bodega Norton Finca La Colonia Coleccion Malbec", servingSize: "Mg", priceGbp: 78.5 },
+      { ...wine, category: "alcohol-free", drinkLabel: "Steinbock, Riesling", servingSize: "B", priceGbp: 36 },
+    ];
+    const invalid = menu.flatMap((row) => [
+      { ...row, venueId: listed.venueId },
+      { ...row, publisher: "other.test" },
+      { ...row, sourceUrl: listed.sourceUrl, publisher: listed.publisher },
+      { ...row, menuOnly: undefined },
+      // 750ml is already a valid beer package on other lists. Test a category without that measure.
+      { ...row, category: "cocktail" },
+    ]);
+    const parsed = parseUkPriceBundleRows(packUkPriceBundleRows([
+      ...menu, ...invalid, { ...wine, category: "beer" }, { ...alfies, drinkLabel: "Another drink" },
+      { ...wine, servingSize: "XL" }, { ...wine, category: "alcohol-free", servingSize: "MG" },
+    ]));
+    expect(parsed).toMatchObject(menu);
+    expect(authoritativeBundleRows(parsed)).toEqual([]);
+    const glass = { ...alfies, servingSize: "125ml", priceGbp: 4.45, menuOnly: undefined };
+    expect(authoritativeBundleRows(parseUkPriceBundleRows(packUkPriceBundleRows([glass])))).toHaveLength(1);
+  });
+
   it("keeps the alcohol-free pint, wine and soft drink measures on their own menus", () => {
     const henrys = {
       ...listed, venueId: "venue-uk-w617645074", publisher: "sirhenrys.co.uk",
