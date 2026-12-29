@@ -52,12 +52,17 @@ export function isUnclaimedGuestPlan(plan: { createdAt: string; ownerUserId: str
 /** The claim's answer when nobody asked to keep the Plan. The page then asks its person, and takes nothing. */
 export const GUEST_PLAN_ASK_STATUS = 428;
 
+/** The latest meeting time a guest can set without bringing the expiry closer to the meeting. */
+export function guestPlanHorizon(created: number): number {
+  return created + GUEST_PLAN_NIGHT_HORIZON_DAYS * DAY_MS;
+}
+
 /** When an unclaimed Plan stops answering, or null for a Plan this rule does not cover. */
 export function guestPlanExpiresAt(plan: { createdAt: string; startTime: string }): number | null {
   const created = Date.parse(plan.createdAt);
   if (!(created >= GUEST_PLAN_RULE_START_MS)) return null;
   const start = Date.parse(plan.startTime);
-  const night = Math.min(Math.max(Number.isFinite(start) ? start : created, created), created + GUEST_PLAN_NIGHT_HORIZON_DAYS * DAY_MS);
+  const night = Math.min(Math.max(Number.isFinite(start) ? start : created, created), guestPlanHorizon(created));
   return night + GUEST_PLAN_LIFE_DAYS * DAY_MS;
 }
 

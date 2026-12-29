@@ -2,108 +2,165 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
+import VenueImage from "@/components/media/VenueImage";
 import NightShareSheet from "@/components/plan/NightShareSheet";
 import { NightSheet } from "@/components/plan/nightScreen";
 import { useRepeatNightPlan } from "@/components/plan/useRepeatNightPlan";
+import { Button } from "@/components/ui/button";
 import type { WeeklyOpeningHours } from "@/lib/busyness";
+import { GUEST_HOST_NAME, guestPlanHorizon } from "@/lib/guestPlan";
+import { markGuestPlanShared } from "@/lib/guestPlanDevice";
 import { listedShutAt, meetHereStartIso } from "@/lib/meetHereTonight";
+import { hostOnDateBounds, hostOnDateStartIso } from "@/lib/openCrawl";
+import { londonDateTimeInputFromIso } from "@/lib/planIntake";
+import { planNewYearHoursNote } from "@/lib/planPresentation";
 import { nightWhen, repeatNightInviteText, repeatNightPlanBody } from "@/lib/repeatNight";
 
-const TITLE = "Meet here tonight";
-const FAILED = "Couldn’t make your invite. Try again.";
+const TITLE = "Invite friends here";
+const PHOTO_TIME = "2026-12-31T20:26";
+const PHOTO_LINE = "One last photo together in 2026?";
 
 export type MeetHereClosed = { said: string; planId?: string } | null;
 
-/** The sheet opened last. A sheet closed early may cancel its night only while no later sheet shows it. */
-let latest: object | null = null;
-
-/**
- * Tonight at this pub as one private Plan, saved on arrival, with its invite link. The Plan is made once for
- * a pub and a night: a second tap, a retry or a reload gets the same one.
- */
 export default function MeetHereSheet({ userId, hostName, pub, openingHours, planHref, onClose }: {
-  userId: string; hostName: string;
-  pub: { venueId: string; name: string };
+  userId: string | null; hostName: string | null;
+  pub: { venueId: string; name: string; address?: string | null; imageUrl: string };
   openingHours: WeeklyOpeningHours | undefined;
   planHref: Route;
   onClose: (closed: MeetHereClosed) => void;
 }) {
-  const [tonight] = useState(() => meetHereStartIso(new Date()));
-  const { draft, invite, cancel, markShared } = useRepeatNightPlan(
-    `pubmax-meet-here:${userId}:${pub.venueId}`, { pub: { ...pub, area: "" }, startTime: tonight ?? "" },
+  const [now] = useState(Date.now);
+  const guest = userId === null;
+  const { draft, invite, change, cancel, markShared } = useRepeatNightPlan(
+    `pubmax-meet-here:${userId ?? "guest"}:${pub.venueId}`,
+    { pub: { venueId: pub.venueId, name: pub.name, area: "" }, startTime: meetHereStartIso(new Date(now)) ?? "" },
+    undefined, guest,
   );
-  // The listed hours can refuse a night that is not saved yet. They never undo one that is.
-  const refused = !draft.planId && (!tonight || listedShutAt(draft.startTime, openingHours));
+  const [input, setInput] = useState(() => londonDateTimeInputFromIso(draft.startTime) ?? "");
+  const [note, setNote] = useState<string | null>(null);
   const [link, setLink] = useState("");
-  const [busy, setBusy] = useState(!refused);
+  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [kept, setKept] = useState(false);
-  const leftEarly = useRef(false);
-  const [mine] = useState(() => ({}));
+  const [copied, setCopied] = useState("");
+  const saving = useRef(false);
+  const bounds = hostOnDateBounds(now);
+  const max = guest ? londonDateTimeInputFromIso(new Date(guestPlanHorizon(now)).toISOString())! : bounds.max + "T23:59";
+  const photo = input === PHOTO_TIME;
+  const offerPhoto = bounds.min >= "2026-12-27" && now < Date.parse(PHOTO_TIME + ":00Z");
+  const line = note ?? (photo ? PHOTO_LINE : "Who’s in?");
+  const [date = "", time = ""] = input.split("T");
+  const start = hostOnDateStartIso(date, time, now);
+  const shut = !draft.planId && start && listedShutAt(start, openingHours);
+  const warning = planNewYearHoursNote(start);
+  const text = start ? repeatNightInviteText(pub.name, start, line, pub.address) : "";
+  const valid = !!start && !shut && input <= max;
+
+  function edit(value: string) {
+    setInput(value);
+    setProblem("");
+    setCopied("");
+  }
 
   async function make() {
-    const body = repeatNightPlanBody({ pub: draft.pub, startIso: draft.startTime, hostName });
-    const result = await (body ? invite(body) : { ok: false as const, message: FAILED });
-    // Closed before the link was ready: the night was never shown, so it is not kept.
-    if (leftEarly.current) {
-      if (result.ok && result.made && latest === mine) void cancel();
-      return;
-    }
-    setBusy(false);
-    if (result.ok) setLink(result.url);
-    else setProblem(result.message);
-  }
-  const arrive = useEffectEvent(() => {
-    latest = mine;
-    if (!refused) void make();
-  });
-  // The save starts once the sheet is up. It sets state, so it runs from a microtask, not the effect body.
-  useEffect(() => { void Promise.resolve().then(() => arrive()); }, []);
-
-  const when = nightWhen(draft.startTime);
-  if (refused) {
-    return (
-      <NightSheet title={TITLE} onClose={() => onClose(null)}
-        actions={<Link<string> className="nightAction" href={planHref} prefetch={false}>Plan a night</Link>}>
-        <div className="nightSheet__card">
-          <strong>{pub.name}</strong>
-          {tonight ? <p>{when}</p> : null}
-        </div>
-        <p role="alert">{tonight ? "The listed hours say it’s shut then." : "Couldn’t set a time for tonight."} Plan a night to pick another time.</p>
-      </NightSheet>
-    );
-  }
-
-  function retry() {
+    if (saving.current || shut) return;
+    const iso = hostOnDateStartIso(date, time, Date.now());
+    if (!iso || input > max || iso !== start) return setProblem("That time has passed. Pick another time.");
+    saving.current = true;
     setBusy(true);
     setProblem("");
-    void make();
+    setCopied("");
+    try {
+      if (!draft.planId && iso !== draft.startTime) await change({ startTime: iso });
+      const body = repeatNightPlanBody({ pub: draft.pub, startIso: iso, hostName: guest ? GUEST_HOST_NAME : hostName ?? "" });
+      if (!body) return setProblem("Couldn’t make this invite. Try planning a night instead.");
+      const result = await invite(body);
+      if (result.ok) setLink(result.url);
+      else setProblem(result.message);
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
   }
+
+  async function copyMessage() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied("Message copied without a link.");
+    } catch {
+      setCopied("Select the message above to copy it.");
+    }
+  }
+
+  function close() {
+    onClose(draft.planId ? { said: "Plan saved.", planId: draft.planId } : null);
+  }
+
   async function callOff() {
     setBusy(true);
     setProblem("");
     const result = await cancel();
-    // A later sheet has the page now. This answer must not close it or speak over it.
-    if (latest !== mine) return;
     if (result.ok) return onClose({ said: "Plan cancelled." });
     setBusy(false);
     setProblem(result.message);
     setKept(result.kept === true);
   }
-  return (
+
+  if (link) return (
     <NightShareSheet
-      title={TITLE} heading={pub.name} when={when} line="Who’s in?" text={repeatNightInviteText(pub.name, draft.startTime)}
+      title={TITLE} heading={pub.name} when={nightWhen(draft.startTime)} line={line} text={text}
       link={link} problem={problem} busy={busy} surface="meet_here"
-      onCancel={link && !draft.shared && !kept ? callOff : undefined}
-      onRetry={retry}
-      onShared={(said) => { markShared(); onClose({ said, planId: draft.planId ?? undefined }); }}
-      onClose={() => {
-        leftEarly.current = busy && !link;
-        // The night is live once its link shows. The page keeps the way back to it.
-        onClose(link && draft.planId ? { said: "Plan saved.", planId: draft.planId } : null);
+      onCancel={!draft.shared && !kept ? callOff : undefined}
+      onRetry={make}
+      onShared={(said) => {
+        markShared();
+        if (guest && draft.planId) markGuestPlanShared(draft.planId);
+        onClose({ said, planId: draft.planId ?? undefined });
       }}
+      onClose={close}
     />
+  );
+
+  return (
+    <NightSheet title={TITLE} onClose={close} actions={<>
+      <Button size="large" shape="pill" disabled={busy || !valid} onClick={() => void make()}>
+        {busy ? "Making your link…" : draft.planId ? "Show invite link" : "Make invite link"}
+      </Button>
+      {draft.planId
+        ? <Link<string> className="nightAction" href={`/plan/${draft.planId}`} prefetch={false}>See your plan</Link>
+        : <Link<string> className="nightAction" href={planHref} prefetch={false}>Plan a night instead</Link>}
+    </>}>
+      <div className="nightSheet__card">
+        {pub.imageUrl && <VenueImage sources={[{ url: pub.imageUrl, provenance: "chain" }]} alt="" venueName={pub.name} sizes="360px" />}
+        <strong>{pub.name}</strong>
+        {pub.address && <p>{pub.address}</p>}
+      </div>
+      {draft.planId ? <p>{nightWhen(draft.startTime)}</p> : <>
+        <label className="nightSheet__field">When (London time)
+          <input type="datetime-local" required min={bounds.min + "T00:00"} max={max}
+            value={input} disabled={busy} onChange={event => edit(event.target.value)} />
+        </label>
+        {offerPhoto && !photo && <button type="button" className="nightAction" disabled={busy} onClick={() => edit(PHOTO_TIME)}>
+          One last photo · 31 Dec at 20:26
+        </button>}
+      </>}
+      {shut ? <p role="alert">The listed hours say it’s shut then. Pick another time.</p>
+        : !start || input > max ? <p role="alert">Pick a future time within the dates shown.</p>
+          : warning && <p>{warning} You may need a ticket.</p>}
+      <label className="nightSheet__field">Message for the group
+        <textarea rows={2} maxLength={200} value={line} disabled={busy} onChange={event => { setNote(event.target.value); setCopied(""); }} />
+      </label>
+      {guest && !draft.planId && <p className="nightScreen__soft">No sign-up needed. Keep this browser to manage your plan.</p>}
+      {problem && <>
+        <p role="alert">{problem}</p>
+        {valid && <>
+          <p>{text}</p>
+          <button type="button" className="nightAction" onClick={() => void copyMessage()}>Copy message without a link</button>
+          {copied && <p role="status">{copied}</p>}
+        </>}
+      </>}
+    </NightSheet>
   );
 }

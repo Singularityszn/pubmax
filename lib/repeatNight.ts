@@ -107,6 +107,6 @@ export function repeatNightPlanBody(input: {
   };
 }
 
-export function repeatNightInviteText(pubName: string, startTime: string): string {
-  return `${pubName}, ${nightWhen(startTime)}. Who’s in?`;
+export function repeatNightInviteText(pubName: string, startTime: string, line: string, address?: string | null): string {
+  return [pubName, address, nightWhen(startTime), line.trim()].filter(Boolean).join("\n");
 }
