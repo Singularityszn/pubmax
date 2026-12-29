@@ -242,53 +242,68 @@ async function priceContradictions(page: Page): Promise<string[]> {
 
 /**
  * Describe each way the content does not fit: a page that scrolls sideways,
- * or text that runs past a box which hides the rest.
+ * or a line of text that a box shows in part and hides in part.
  *
  * A box that scrolls hides nothing, because a person can reach the rest. A box
- * that asks for an ellipsis or a line limit cuts on purpose. A box of a few
- * pixels holds text for a screen reader only.
+ * that asks for an ellipsis or a line limit cuts on purpose. A line that stands
+ * wholly outside a box is a slide or a closed drawer, not cut text.
  */
 async function unfitContent(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const found: string[] = [];
-    const sideways = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth;
-    if (sideways > 1) found.push(`page scrolls sideways by ${Math.round(sideways)}px`);
+    const found = new Set<string>();
     const hides = (value: string) => value === "hidden" || value === "clip";
+    const root = document.documentElement;
+    const sideways = root.scrollWidth - root.clientWidth;
+    if (sideways > 1 && ![root, document.body].some((box) => hides(getComputedStyle(box).overflowX))) {
+      found.add(`page scrolls sideways by ${Math.round(sideways)}px`);
+    }
     const name = (element: Element) =>
       `${element.tagName.toLowerCase()}${Array.from(element.classList).slice(0, 2).map((value) => `.${value}`).join("")}`;
-    const seen = new Set<string>();
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const node = walker.currentNode;
       const parent = node.parentElement;
       const text = node.textContent?.replace(/\s+/g, " ").trim();
-      if (!parent || !text || parent.closest("script, style, noscript, option, svg, [inert], [aria-hidden=true]")) continue;
+      if (!parent || !text || parent.closest("script, style, noscript, option, svg")) continue;
       if (!parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
-      const boxes = Array.from(range.getClientRects()).filter((box) => box.width > 1 && box.height > 1);
-      let fixed = false;
-      for (let box: Element | null = parent; box && boxes.length > 0 && !fixed; box = box.parentElement) {
+      const lines = Array.from(range.getClientRects()).filter((line) => line.width > 1 && line.height > 1);
+      // An absolute box answers to its positioned ancestor, not to the boxes between.
+      let free = false;
+      for (let box: Element | null = parent; box && lines.length > 0; box = box.parentElement) {
         const style = getComputedStyle(box);
-        fixed = style.position === "fixed";
-        const clip = box.getBoundingClientRect();
-        if (clip.width <= 2 || clip.height <= 2) break;
+        const between = free && style.position === "static";
+        if (style.position === "absolute") free = true;
+        else if (!between) free = false;
+        if (between) continue;
+        const edge = box.getBoundingClientRect();
+        // A box of a pixel or two holds text for a screen reader only.
+        if (edge.width <= 2 || edge.height <= 2) break;
+        const left = edge.left + box.clientLeft;
+        const top = edge.top + box.clientTop;
+        const right = left + box.clientWidth;
+        const bottom = top + box.clientHeight;
         const across = hides(style.overflowX) && style.textOverflow !== "ellipsis";
-        const down = hides(style.overflowY) && style.webkitLineClamp === "none" && style.textOverflow !== "ellipsis";
-        const cut = boxes.some((line) =>
-          (across && (line.left < clip.left - 1 || line.right > clip.right + 1)) ||
-          (down && (line.top < clip.top - 1 || line.bottom > clip.bottom + 1)));
+        const down = hides(style.overflowY) && style.webkitLineClamp === "none";
+        const cut = lines.some((line) => {
+          // A font box is taller than a tight line, so a sliver above or below is not a cut.
+          const sliver = line.height / 4;
+          const inside = line.right > left && line.left < right && line.bottom > top && line.top < bottom;
+          return inside && (
+            (across && (line.left < left - 1 || line.right > right + 1)) ||
+            (down && (line.top < top - sliver || line.bottom > bottom + sliver)));
+        });
         if (cut) {
-          const entry = `"${text.slice(0, 40)}" cut by ${name(box)}`;
-          if (!seen.has(entry)) found.push(entry);
-          seen.add(entry);
+          found.add(`"${text.slice(0, 40)}" cut by ${name(box)}`);
           break;
         }
-        // Past a box that cuts on purpose, or one that scrolls, the text owes nothing.
-        if (style.overflowX !== "visible" || style.overflowY !== "visible") break;
+        // Past a box that scrolls, or one that cuts on purpose, the text owes nothing.
+        if (/(auto|scroll)/.test(style.overflowX + style.overflowY) || (hides(style.overflowX) && !across) || (hides(style.overflowY) && !down)) break;
+        if (style.position === "fixed") break;
       }
     }
-    return found;
+    return Array.from(found);
   });
 }
 
