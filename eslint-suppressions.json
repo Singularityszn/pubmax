@@ -92,11 +92,6 @@
       "count": 1
     }
   },
-  "components/auth/LoginPage.tsx": {
-    "past-bug/hydration-state": {
-      "count": 1
-    }
-  },
   "components/board/MenuReviewRows.tsx": {
     "past-bug/money-literal": {
       "count": 1
@@ -119,11 +114,6 @@
   },
   "components/business/BusinessWelcome.tsx": {
     "past-bug/money-literal": {
-      "count": 1
-    }
-  },
-  "components/business/useStockLoop.ts": {
-    "past-bug/hydration-state": {
       "count": 1
     }
   },

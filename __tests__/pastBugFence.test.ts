@@ -25,6 +25,10 @@ describe("constructs that broke the product before", () => {
     ["function Row({ document }) { const [title] = useState(() => document.title); return title; }", 0],
     ["const Row = ({ document }) => { const [title] = useState(() => document.title); return title; };", 0],
     ["const [flag] = useState(() => (window as any).__FLAG__);", 1],
+    ["const [actions] = useState(() => ({ open: () => window.open(url) }));", 0],
+    ["const [later] = useState(() => { function read() { return localStorage.length; } return read; });", 0],
+    ["const [rows] = useState(() => ids.map((id) => localStorage.getItem(id)));", 1],
+    ["const [size] = useState(() => (() => window.innerWidth)());", 1],
     [
       "function Panel({ getInitial }) { const [v] = useState(() => getInitial()); useEffect(() => { window.scrollTo(0, 0); }, []); return v; }",
       0,
