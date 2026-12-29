@@ -15,6 +15,46 @@ beforeAll(async () => {
 afterAll(async () => { await pg?.stop(); });
 
 describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
+  it("preserves the products of each surviving serving across counts, retries and line removal", () => {
+    const operator = "a3500000-0000-4000-8000-000000000003";
+    pg.sql(`insert into auth.users(id) values ('${operator}')`);
+    const stock = (name: string) => pg.sql(`insert into public.pub_stock_lines(venue_id, written_by, name, supplier, pack, line_key, par_tenths)
+      values ('bar', '${operator}', '${name}', 'Shop', '330 ml bottle', '${name}|330 ml bottle', 10) returning id`);
+    const beer = stock("beer");
+    const soda = stock("soda");
+    const writers = `array['bar'], array['${operator}']::uuid[], '${operator}'`;
+    const tab = pg.sql(asServiceRole(`select id from public.open_pub_tab('bar', ${writers}, 'Bar', 80, gen_random_uuid())`));
+    const drink = (field: string, quantity: number) => ({ field, name: field, unitPence: 600, quantity });
+    const part = (field: string, name: string) => ({ field, unitPence: 600, product: name + "|330 ml bottle", micro: 10000000 });
+    const change = (revision: number, lines: object[], products: object[], attempt = "gen_random_uuid()") =>
+      pg.sql(asServiceRole(`select public.change_pub_tab_stock(${writers}, '${tab}', ${revision}, '${lines.length ? "open" : "closed"}',
+        '${JSON.stringify(lines)}', ${attempt}, '${JSON.stringify(products)}')->>'outcome'`));
+    const read = () => JSON.parse(pg.sql(asServiceRole(`select public.pub_till_pours(array['${tab}']::uuid[])`)));
+    const first = [drink("Shandy", 2)];
+    const parts = [part("Shandy", "beer"), part("Shandy", "soda")];
+    expect(change(0, first, parts, `'${operator}'`)).toBe("saved");
+    expect(change(0, first, parts, `'${operator}'`)).toBe("repeated");
+    for (const [id, product] of [[beer, "beer"], [soda, "soda"]]) {
+      pg.sql(asServiceRole(`select public.count_pub_stock_line('bar', ${writers}, '${id}', '${product}|330 ml bottle', 90)`));
+    }
+    expect(change(1, [drink("Shandy", 1)], [])).toBe("saved");
+    expect(change(2, [...first, drink("Beer", 1)], [part("Beer", "beer")])).toBe("saved");
+    expect(read()).toEqual([]);
+    expect(change(3, [], [])).toBe("saved");
+    const evidence = read();
+    expect(evidence).toHaveLength(3);
+    expect(evidence).toEqual(expect.arrayContaining([
+      expect.objectContaining({ quantity: 1, key: expect.stringContaining(":1-2:"), products: { "beer|330 ml bottle": 10000000, "soda|330 ml bottle": 10000000 } }),
+      expect.objectContaining({ quantity: 1, key: expect.stringContaining(":2-2:"), products: {} }),
+      expect.objectContaining({ quantity: 1, key: expect.stringContaining(":1-1:"), products: { "beer|330 ml bottle": 10000000 } }),
+    ]));
+    pg.sql(`delete from public.pub_stock_lines where id='${soda}';
+      update public.pub_stock_lines set line_key='ale|can' where id='${beer}'`);
+    expect(read()).toEqual(evidence);
+    pg.sql(`delete from auth.users where id='${operator}'`);
+    expect(read()).toEqual([]);
+  });
+
   it("deducts once, rejects stale lines and invisible writers, and rolls back with no orphan pour", async () => {
     pg.sql(`insert into auth.users(id) values ('${owner}'), ('${other}')`);
     const claim = (account: string, venue: string, status: string) => pg.sql(`
@@ -30,7 +70,7 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
       `select public.save_pub_till_day('pub', array['pub'], array['${owner}']::uuid[], '${writer}', '${day}',
        '{"day":"${day}","lines":[{"field":"Red","sold":3}]}', '[{"id":"${id}","product":"${key}","micro":10000000}]', '{}'::uuid[])`;
     const read = "select count(*) from public.pub_till_days";
-    const pours = `select public.pub_till_pours(array['${id}']::uuid[], array['${other}']::uuid[])`;
+    const pours = `select public.pub_till_pours(array['${other}']::uuid[])`;
     const diff = `select difference from public.pub_till_differences(array['${id}']::uuid[], '2025-01-01', '2099-01-01')`;
     for (const [role, sub] of [["anon", null], ["authenticated", owner]] as const) {
       for (const query of [read, save(), diff, pours, "select * from public.pub_till_saved_days", "select * from public.pub_till_waste_gaps"]) expect((await pg.attempt(asBrowserRole(role, sub, query))).ok).toBe(false);
@@ -50,22 +90,19 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
     expect(pg.sql(asServiceRole(save()))).toBe("exists");
     expect(pg.sql(read)).toBe("1");
     expect(pg.sql("select trim_scale(sum(tenths)) from public.pub_stock_moves where kind = 'sale'")).toBe("-10");
-    count(85);
-    expect(pg.sql(asServiceRole(diff))).toBe("-5");
-    // The late report accounts for the five tenths, leaving the physical balance alone.
-    const late = save(owner, "red|75 cl bottle", "2025-04-04").replace('"micro":10000000', '"micro":5000000,"counted":true');
+    count(80);
+    expect(pg.sql(asServiceRole(diff))).toBe("-10");
+    // The other keeper imports a late sale already included in the count.
+    claim(other, "pub", "verified");
+    const late = save(other, "red|75 cl bottle", "2025-04-04")
+      .replace(`array['${owner}']`, `array['${owner}','${other}']`)
+      .replace('"micro":10000000', '"micro":10000000,"counted":true');
     expect(pg.sql(asServiceRole(late))).toBe("saved");
     expect(pg.sql(asServiceRole(diff))).toBe("0");
-    expect(pg.sql(`select count_tenths from public.pub_stock_lines where id = '${id}'`)).toBe("85");
-    const replacement = late.replaceAll(owner, other).replace(/'\[\{.*?\}\]'/, "'[]'");
+    expect(pg.sql(`select count_tenths from public.pub_stock_lines where id = '${id}'`)).toBe("80");
+    const replacement = save(owner, "red|75 cl bottle", "2025-04-04");
     expect(pg.sql(asServiceRole(replacement))).toBe("changed");
     expect(pg.sql(read)).toBe("2");
-    // Signed pours from the closed tab only, in reverse booking order.
-    pg.sql(`insert into public.pub_stock_moves(line_id, written_by, kind, tenths, key) values
-      ('${id}', '${owner}', 'sale', -20, 'tab:${other}:red:1-2:${owner}'),
-      ('${id}', '${owner}', 'sale', 10, 'tab:${other}:red:1:${other}')`);
-    expect(JSON.parse(pg.sql(asServiceRole(pours)))).toMatchObject([{ id, micro: 10000000 }, { id, micro: -20000000 }]);
-    pg.sql(`delete from public.pub_stock_moves where key like 'tab:%'`);
     const removed = pg.sql(`insert into public.pub_stock_lines(venue_id, written_by, name, supplier, pack, line_key, par_tenths)
       values ('pub', '${owner}', 'Soda', 'Shop', 'can', 'soda|can', 10) returning id`);
     for (const [hour, action, qty] of [[3, "update public.pub_stock_lines set line_key = 'soda|bottle'", 1], [5, "delete from public.pub_stock_lines", 2]] as const) {
@@ -88,11 +125,16 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
     expect(pg.sql(asServiceRole(underAlias))).toBe("saved");
     claim(owner, "second", "verified");
     pg.sql(`delete from auth.users where id = '${other}'`);
+    expect(pg.sql(asServiceRole(diff))).toBe("0");
+    expect(pg.sql(asServiceRole(replacement))).toBe("changed");
+    expect(pg.sql(read)).toBe("1");
     expect(pg.sql(`select count(*) from public.pub_till_days where venue_id='second'`)).toBe("0");
     expect(pg.sql(asServiceRole(empty(owner)))).toBe("changed");
     pg.sql(`\\i ${resolve("supabase/migrations/rollback", name + "_rollback.sql")}`);
     expect(pg.sql("select count(*) from public.pub_stock_moves where kind = 'sale'")).toBe("0");
     expect(pg.sql("select count(*) from public.pub_stock_moves where kind = 'count'")).toBe("2");
+    expect(pg.sql("select to_regprocedure('public.pub_till_pours(uuid[])') is null")).toBe("t");
+    expect(pg.sql("select count(*) from information_schema.columns where table_name='pub_tabs' and column_name='till_rounds'")).toBe("0");
     for (const table of ["pub_till_days", "pub_till_saved_days", "pub_till_waste_gaps"]) {
       expect(pg.sql(`select to_regclass('public.${table}') is null`)).toBe("t");
     }

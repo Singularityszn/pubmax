@@ -6,7 +6,7 @@ import { isSheetText, readSheetRows } from "@/lib/sheetText";
 type TillSale = { sold: number; gross: number; refunds: number };
 type TillRow = TillSale & { item: string };
 export type TillSheet = { day: string; rows: TillRow[] };
-export type TillLine = TillSale & { field: string; fromTabs: number; cost: number | null };
+export type TillLine = TillSale & { field: string; fromTabs: number; unverified?: number; cost: number | null };
 export type TillReport = {
   day: string; lines: TillLine[]; gross: number; refunds: number; cost: number | null; fromTabs: number;
 };

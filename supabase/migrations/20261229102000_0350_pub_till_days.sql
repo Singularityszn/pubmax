@@ -9,23 +9,23 @@ create table public.pub_till_days (
   report jsonb not null check (jsonb_typeof(report) = 'object' and jsonb_typeof(report->'lines') = 'array'
     and jsonb_array_length(report->'lines') between 1 and 500),
   created_at timestamptz not null default now(),
-  -- Usage already reflected by a later count must only affect reconciliation.
-  counted_usage jsonb not null default '{}',
   primary key (venue_id, trading_day)
 );
 create index pub_till_days_writer_idx on public.pub_till_days (written_by);
-create index pub_till_counted_usage_idx on public.pub_till_days using gin (counted_usage);
 alter table public.pub_till_days enable row level security;
 create policy pub_till_days_client_deny on public.pub_till_days
   as restrictive for all to anon, authenticated using (false) with check (false);
 revoke all on public.pub_till_days from public, anon, authenticated, service_role;
 grant select on public.pub_till_days to service_role;
 
--- A report leaves with its author. Keep only the anonymous day lock so the
--- next operator cannot deduct it a second time.
+-- The report leaves with its author. Only the day lock and amounts already
+-- included in a count survive, keyed by stock line without an author or prices.
 create table public.pub_till_saved_days (
-  venue_id text not null, trading_day date not null, primary key (venue_id, trading_day)
+  venue_id text not null, trading_day date not null,
+  counted_usage jsonb not null default '{}',
+  primary key (venue_id, trading_day)
 );
+create index pub_till_counted_usage_idx on public.pub_till_saved_days using gin (counted_usage);
 alter table public.pub_till_saved_days enable row level security;
 create policy pub_till_saved_days_client_deny on public.pub_till_saved_days
   as restrictive for all to anon, authenticated using (false) with check (false);
@@ -102,9 +102,10 @@ begin
   get diagnostics v_rows = row_count;
   if v_rows <> jsonb_array_length(p_moves) then return 'changed'; end if;
 
-  insert into public.pub_till_saved_days values (p_venue_id, p_day);
-  insert into public.pub_till_days(venue_id, written_by, trading_day, report, counted_usage)
-    select p_venue_id, p_written_by, p_day, p_report, coalesce(jsonb_object_agg(m.id::text, m.micro), '{}')
+  insert into public.pub_till_days(venue_id, written_by, trading_day, report)
+    values (p_venue_id, p_written_by, p_day, p_report);
+  insert into public.pub_till_saved_days(venue_id, trading_day, counted_usage)
+    select p_venue_id, p_day, coalesce(jsonb_object_agg(m.id::text, m.micro), '{}')
     from jsonb_to_recordset(p_moves) as m(id uuid, micro bigint, counted boolean) where m.counted;
   -- Use the last moment of service for the day book. Sequence, not time,
   -- orders stock changes. A duplicate key aborts the whole report.
@@ -117,20 +118,73 @@ exception when unique_violation then
   return 'exists';
 end $$;
 
--- Read only the rounds of the tabs in this report, including their put-backs.
--- The key range uses the same index as 0347. An extra row signals overflow.
-create function public.pub_till_pours(p_lines uuid[], p_tabs uuid[])
+-- The tab owns its serving history. The stock ledger can lose moves when a
+-- product is removed or renamed. A pre-existing serving has no entry, while
+-- a serving added without a stock booking has an entry with empty products.
+alter table public.pub_tabs add column till_rounds jsonb not null default '{}';
+
+-- 0347 changes the tab before booking stock. Retire the newest servings
+-- even if an intervening count means no stock can be returned.
+create function public.pub_till_remember_rounds() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.status = 'void' then new.till_rounds := '{}'; return new; end if;
+  -- Let 0345 reject malformed lines through its existing constraint.
+  if new.status <> 'open' or new.lines = old.lines or not public.pub_tab_lines_valid(new.lines) then return new; end if;
+  with was as (
+    select left(md5((l->>'field') || chr(31) || (l->>'unitPence')), 16) as line, sum((l->>'quantity')::integer) as qty
+    from jsonb_array_elements(old.lines) l group by 1
+  ), now as (
+    select left(md5((l->>'field') || chr(31) || (l->>'unitPence')), 16) as line, sum((l->>'quantity')::integer) as qty
+    from jsonb_array_elements(new.lines) l group by 1
+  ), kept as (
+    select r.key, r.value, n.qty - split_part(split_part(r.key, ':', 4), '-', 1)::integer + 1 as remaining
+    from jsonb_each(old.till_rounds) r join now n on n.line = split_part(r.key, ':', 3)
+  ), rounds as (
+    select key, jsonb_set(value, '{quantity}', to_jsonb(least(remaining, (value->>'quantity')::integer))) as value
+    from kept where remaining > 0
+    union all
+    select 'tab:' || new.id || ':' || n.line || ':' || (coalesce(w.qty, 0) + 1) || '-' || n.qty
+        || ':' || new.change_keys[cardinality(new.change_keys)],
+      jsonb_build_object('quantity', n.qty - coalesce(w.qty, 0), 'products', '{}'::jsonb)
+    from now n left join was w using (line)
+    where n.qty > coalesce(w.qty, 0) and cardinality(new.change_keys) > 0
+  )
+  select coalesce(jsonb_object_agg(key, value), '{}') into new.till_rounds from rounds;
+  return new;
+end $$;
+create trigger pub_till_rounds before update of lines on public.pub_tabs
+  for each row execute function public.pub_till_remember_rounds();
+
+-- Only actual inserts count. A failed booking rolls back the product snapshot
+-- with its moves. Split moves share one sale key and one original quantity.
+create function public.pub_till_record_sale() returns trigger
+language plpgsql set search_path = '' as $$
+declare
+  sale text := split_part(new.key, '.', 1);
+begin
+  -- 0345 can be rolled back and reapplied independently of the ledger.
+  if not exists (select from pg_attribute where attrelid = to_regclass('public.pub_tabs')
+    and attname = 'till_rounds' and not attisdropped) then return null; end if;
+  update public.pub_tabs t set till_rounds = jsonb_set(t.till_rounds, array[sale, 'products', s.line_key],
+    to_jsonb(coalesce((t.till_rounds -> sale -> 'products' ->> s.line_key)::bigint, 0) - (new.tenths * 1000000)::bigint))
+    from public.pub_stock_lines s
+    where t.id = split_part(sale, ':', 2)::uuid and t.status = 'open' and t.till_rounds ? sale and s.id = new.line_id;
+  return null;
+end $$;
+create trigger pub_till_sale after insert on public.pub_stock_moves
+  for each row when (new.kind = 'sale' and new.tenths < 0 and new.key ~ '^tab:[0-9a-f-]{36}:[0-9a-f]{16}:')
+  execute function public.pub_till_record_sale();
+revoke all on function public.pub_till_remember_rounds(), public.pub_till_record_sale() from public, anon, authenticated, service_role;
+
+create function public.pub_till_pours(p_tabs uuid[])
 returns jsonb language sql stable set search_path = '' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', m.line_id, 'key', m.key,
-    'micro', (m.tenths * 1000000)::bigint) order by m.seq desc), '[]')
+  select coalesce(jsonb_agg(r.value || jsonb_build_object('key', r.key) order by r.key), '[]')
   from (
-    select s.line_id, s.key, s.tenths, s.seq
-    from unnest(p_tabs) as t(id)
-    join public.pub_stock_moves s on s.key >= ('tab:' || t.id::text || ':') collate "C"
-      and s.key < ('tab:' || t.id::text || ';') collate "C"
-    where s.kind = 'sale' and s.line_id = any (p_lines)
+    select e.key, e.value from public.pub_tabs t cross join lateral jsonb_each(t.till_rounds) e
+    where t.id = any (p_tabs) and t.status = 'closed'
     limit 10001
-  ) m
+  ) r
 $$;
 
 -- Compare consecutive physical counts with the ledger and any intervening
@@ -138,7 +192,7 @@ $$;
 -- be split into individual sales. Leave that line unknown.
 create function public.pub_till_differences(p_lines uuid[], p_from timestamptz, p_to timestamptz)
 returns table(line_id uuid, difference bigint)
-language sql stable set search_path = '' as $$
+language sql stable security definer set search_path = '' as $$
   select c.line_id, case when bool_or(a.unsplit) then null else
     sum(c.tenths - greatest(0, round(b.tenths + coalesce((
       select sum(m.tenths) from public.pub_stock_moves m where m.line_id = c.line_id
@@ -151,7 +205,7 @@ language sql stable set search_path = '' as $$
   left join lateral (
     select sum((d.counted_usage ->> c.line_id::text)::numeric / 1000000) as used,
       bool_or(bounds.start_at <= b.created_at or bounds.end_at > c.created_at) as unsplit
-    from public.pub_till_days d
+    from public.pub_till_saved_days d
     cross join lateral (select
       (d.trading_day + time '05:00') at time zone 'Europe/London' as start_at,
       ((d.trading_day + 1) + time '05:00') at time zone 'Europe/London' as end_at
@@ -162,16 +216,17 @@ language sql stable set search_path = '' as $$
   group by c.line_id
 $$;
 revoke all on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[]),
-  public.pub_till_pours(uuid[],uuid[]), public.pub_till_differences(uuid[],timestamptz,timestamptz) from public, anon, authenticated;
+  public.pub_till_pours(uuid[]), public.pub_till_differences(uuid[],timestamptz,timestamptz) from public, anon, authenticated;
 grant execute on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[]),
-  public.pub_till_pours(uuid[],uuid[]), public.pub_till_differences(uuid[],timestamptz,timestamptz) to service_role;
+  public.pub_till_pours(uuid[]), public.pub_till_differences(uuid[],timestamptz,timestamptz) to service_role;
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'posthog_reader') then
     revoke all on public.pub_till_days, public.pub_till_saved_days, public.pub_till_waste_gaps from posthog_reader;
-    revoke all on function public.pub_till_record_waste_gap() from posthog_reader;
+    revoke all on function public.pub_till_record_waste_gap(), public.pub_till_remember_rounds(),
+      public.pub_till_record_sale() from posthog_reader;
     revoke all on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[]),
-      public.pub_till_pours(uuid[],uuid[]), public.pub_till_differences(uuid[],timestamptz,timestamptz) from posthog_reader;
+      public.pub_till_pours(uuid[]), public.pub_till_differences(uuid[],timestamptz,timestamptz) from posthog_reader;
   end if;
 end $$;
 

@@ -125,6 +125,9 @@ function TillForm({ venueId, onSaved, exit }: { venueId: string; onSaved: () => 
             )}
             <p>{row.sold} sold · {money(row.gross)} · {money(row.refunds)} refunded</p>
             {ready && flow.sheet.rows.length > 1 && <p>{flow.preview.report.lines[index]!.fromTabs} already on tabs</p>}
+            {ready && !!flow.preview.report.lines[index]!.unverified && (
+              <p>We can’t check the stock used for {flow.preview.report.lines[index]!.unverified} of these tab sales. We’ll leave that stock alone. Its cost is unknown.</p>
+            )}
           </li>
         ))}
       </ul>

@@ -20,6 +20,7 @@
 import "server-only";
 
 import { randomUUID } from "crypto";
+import { recordHeldPour } from "@/lib/tabPourEvidence.server";
 import { tradingDayAt } from "@/lib/dayBook";
 import type { Database } from "@/types/database";
 
@@ -140,15 +141,6 @@ export async function heldMovesSinceCount(venueId: string, prefix: string): Prom
   });
 }
 
-/** The same newest-first record as pub_till_pours, including rounds before a count. */
-export function heldTabPours(ids: string[], tabs: string[]) {
-  const lines = new Set(ids);
-  const closed = new Set(tabs);
-  return heldMoves.flatMap(({ key, lineId, tenths, kind }) =>
-    kind === "sale" && lines.has(lineId) && key?.startsWith("tab:") && closed.has(key.split(":")[1]!)
-      ? [{ id: lineId, key, micro: Math.round(tenths * 1e6) }] : []).reverse();
-}
-
 /** Memory counterpart of save_pub_till_day. Check the entire batch before the first write. */
 export function holdTillMoves(
   pub: Awaited<ReturnType<typeof pubRows>>, day: { day: string; from: string; to: string },
@@ -231,7 +223,11 @@ const memoryStore: PubStockStore = {
     if (kept.some(({ move }) => (move.orderId ? move.key !== `order:${move.orderId}` : move.key.startsWith("order:")))) throw new Error("An order key names its own order.");
     for (const { move, lineId } of kept) {
       // The same key on the same line is the same attempt sent again.
-      if (!movesOf(lineId).some((other) => other.key === move.key)) hold(lineId, move);
+      if (movesOf(lineId).some((other) => other.key === move.key)) continue;
+      hold(lineId, move);
+      if (move.kind === "sale" && move.tenths < 0 && move.key.startsWith("tab:")) {
+        recordHeldPour(move.key, move.lineKey, move.tenths);
+      }
     }
     return kept.length;
   },

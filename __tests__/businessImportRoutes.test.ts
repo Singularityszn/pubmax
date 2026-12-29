@@ -705,7 +705,7 @@ describe("a till day reconciles what the cellar actually booked", () => {
     const choices = { [first.questions[0].key]: 0 };
     const { stamp } = await (await bring({ ...request, choices })).json();
     expect((await bring({ ...request, choices, confirm: true, stamp })).status).toBe(201);
-    expect(await profit(date)).toMatchObject({ cost: null, missing: [field] });
+    expect(await profit(date)).toMatchObject({ cost: 120, missing: [] });
   });
 
   it("reconciles a later report without changing its saved finances", async () => {
@@ -741,9 +741,10 @@ describe("a till day reconciles what the cellar actually booked", () => {
     at("20T12:00");
     if (!recorded) {
       expect(await profit(date)).toMatchObject({ source: "tabs", cost: null });
-      const blocked = await bring(till(2, date));
-      expect(blocked.status).toBe(400);
-      expect(await blocked.text()).toContain("We cannot tell which pours to count.");
+      const request = till(2, date);
+      const { questions, stamp } = await (await bring(request)).json();
+      expect(questions).toMatchObject([{ field, quantity: 1, choice: null }]);
+      expect((await bring({ ...request, confirm: true, stamp })).status).toBe(400);
       expect((await pubStockStore().read(PUB))[0]!.onHandTenths).toBe(80);
       return;
     }

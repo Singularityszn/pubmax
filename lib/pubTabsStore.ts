@@ -27,7 +27,7 @@
 
 import "server-only";
 
-import { createHash, randomUUID } from "crypto";
+import { randomUUID } from "crypto";
 
 import { everyRow, pubRows, visible } from "@/lib/pubRows.server";
 import { log } from "@/lib/log";
@@ -36,6 +36,7 @@ import type { StockMove } from "@/lib/pubStock";
 import { heldMovesSinceCount, pubStockStore } from "@/lib/pubStockStore";
 import { TABS_OPEN_MAX, type Tab, type TabLine } from "@/lib/pubTabs";
 import { admin, createDualBackendStore, isMissingDatabaseFunction, missingTables } from "@/lib/storeBackend";
+import { changeHeldRounds, clearHeldRounds, tabStockLineKey } from "@/lib/tabPourEvidence.server";
 import { tabLineChanges, tabPutBack, tabPutBackKey, tabSaleKey, type TabPour } from "@/lib/tabSales";
 import type { Database, Json } from "@/types/database";
 
@@ -71,8 +72,6 @@ const missingTable = missingTables("pub_tabs");
 /** True when a store error means migration 0345 is not applied yet. */
 export const tabsNotReady = (error: unknown): boolean => missingTable(error) || isMissingDatabaseFunction(error);
 
-/** How the stock record names a tab line: by its drink and its price, as a tab tells its lines apart. Migration 0347 writes the same name. */
-export const tabStockLineKey = (line: Pick<TabLine, "field" | "unitPence">) => createHash("md5").update(`${line.field}\u001f${line.unitPence}`).digest("hex").slice(0, 16);
 /** A tab line that holds fewer drinks after a change puts stock back. */
 const putsBack = (before: readonly TabLine[], next: TabState) =>
   next.status === "void" || (next.status === "open" && tabLineChanges(before, next.lines).some((line) => line.now < line.was));
@@ -89,6 +88,7 @@ let held: Held[] = [];
 async function bookStock(venueId: string, accountId: string, tabId: string, key: string, before: readonly TabLine[], next: TabState): Promise<void> {
   if (next.status === "closed") return;
   const changes = tabLineChanges(before, next.status === "open" ? next.lines : []);
+  changeHeldRounds(tabId, key, changes);
   const moves: StockMove[] = [];
   const booked = changes.some((line) => line.now < line.was) ? await heldMovesSinceCount(venueId, `tab:${tabId}:`) : [];
   for (const line of changes.filter((row) => row.now < row.was)) {
@@ -276,6 +276,7 @@ const durableStore: PubTabsStore = {
 export const pubTabsStore = createDualBackendStore(memoryStore, durableStore);
 
 export function __resetPubTabs(): void {
+  clearHeldRounds();
   held = [];
   noStockFunctionUntil = 0;
 }

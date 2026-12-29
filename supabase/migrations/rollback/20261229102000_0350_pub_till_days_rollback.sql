@@ -1,8 +1,14 @@
--- Drops the daily reports and their till-only stock deductions. Physical counts
--- stay as recorded. Reimporting requires the original exports.
+-- Drops daily reports, reconciliation, tab pour history and till-only deductions.
+-- Physical counts and tab stock moves remain. Reimporting needs the original
+-- exports. Existing tab servings will have unknown costs after a reapply.
 begin;
 drop function if exists public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[]);
-drop function if exists public.pub_till_pours(uuid[],uuid[]);
+drop function if exists public.pub_till_pours(uuid[]);
+drop trigger if exists pub_till_sale on public.pub_stock_moves;
+drop trigger if exists pub_till_rounds on public.pub_tabs;
+drop function if exists public.pub_till_record_sale();
+drop function if exists public.pub_till_remember_rounds();
+alter table if exists public.pub_tabs drop column if exists till_rounds;
 drop function if exists public.pub_till_differences(uuid[],timestamptz,timestamptz);
 delete from public.pub_stock_moves where kind = 'sale' and key like 'till:%';
 drop trigger if exists pub_till_waste_gap on public.pub_stock_lines;

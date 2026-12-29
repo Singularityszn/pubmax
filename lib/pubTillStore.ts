@@ -4,18 +4,18 @@ import type { Database } from "@/types/database";
 import type { TradingDay } from "@/lib/dayBook";
 import { pubRows, visible, type PubRows } from "@/lib/pubRows.server";
 import { onHandTenths } from "@/lib/pubStock";
-import { heldTabPours, heldWasteGap, holdTillMoves, pubStockStore } from "@/lib/pubStockStore";
+import { heldWasteGap, holdTillMoves, pubStockStore } from "@/lib/pubStockStore";
+import { heldTabRounds, type TabRound } from "@/lib/tabPourEvidence.server";
 import type { DrinksProfit, TillReport } from "@/lib/pubTill";
 import { admin, createDualBackendStore, isMissingDatabaseFunction, missingTables } from "@/lib/storeBackend";
 
 export type TillMove = { id: string; product: string; micro: number; counted: boolean };
-type RecordedPour = { id: string; key: string; micro: number };
 type FinalReport = TillReport & { profit: DrinksProfit };
 type Result = "saved" | "exists" | "changed";
 type Store = {
   read(venue: string, day: string): Promise<FinalReport | null>;
   wasteGap(venue: string, day: string): Promise<boolean>;
-  pours(ids: string[], tabs: string[]): Promise<RecordedPour[]>;
+  pours(tabs: string[]): Promise<TabRound[]>;
   save(venue: string, writer: string, day: TradingDay, report: FinalReport, moves: TillMove[], closed: string[]): Promise<Result>;
   differences(ids: string[], day: TradingDay): Promise<Map<string, number | null>>;
 };
@@ -32,7 +32,7 @@ const memory: Store = {
     return reportOf(await pubRows(venue), day);
   },
   async wasteGap(venue, day) { return heldWasteGap(await pubRows(venue), day); },
-  async pours(ids, tabs) { return heldTabPours(ids, tabs); },
+  async pours(tabs) { return heldTabRounds(tabs); },
   async save(venue, writer, day, report, moves) {
     const pub = await pubRows(venue);
     if (!pub.writers.includes(writer)) return "changed";
@@ -86,11 +86,11 @@ const durable: Store = {
     if (error) throw error;
     return Boolean(data?.length);
   },
-  async pours(ids, tabs) {
-    const { data, error } = await admin().rpc("pub_till_pours", { p_lines: ids, p_tabs: tabs });
+  async pours(tabs) {
+    const { data, error } = await admin().rpc("pub_till_pours", { p_tabs: tabs });
     if (error) throw error;
     if (!Array.isArray(data)) throw new Error("Cannot check the stock of the closed tabs");
-    return data as RecordedPour[];
+    return data as TabRound[];
   },
   async save(venue, writer, day, report, moves, closed) {
     const { ids, writers } = await pubRows(venue);

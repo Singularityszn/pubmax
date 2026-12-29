@@ -1,0 +1,143 @@
+import { randomUUID } from "node:crypto";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/authServer", () => ({ callerAuthIdentity: async () => ({ id: "alice" }) }));
+vi.mock("@/lib/venueAliases", async (original) => ({
+  ...await original<typeof import("@/lib/venueAliases")>(), storedVenueIds: async (id: string) => [id],
+}));
+
+import { GET } from "@/app/api/business/day/route";
+import { POST } from "@/app/api/business/import/route";
+import { __resetPintDrops } from "@/lib/pintDrops";
+import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
+import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
+import { __resetPubTabs, pubTabsStore } from "@/lib/pubTabsStore";
+import { pubTillStore } from "@/lib/pubTillStore";
+import type { TabPour } from "@/lib/tabSales";
+import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
+
+const pub = "venue-1yd70c7";
+const stock = pubStockStore();
+const costs = pubCostsStore();
+const tabs = pubTabsStore();
+const key = (name: string) => name + "|330 ml bottle";
+const drink = (field: string, quantity = 1) => ({ field, name: field, quantity, unitPence: 600 });
+const pour = (field: string, product: string, micro = 10_000_000) => ({ field, unitPence: 600, product: key(product), micro });
+const at = (day: string) => vi.setSystemTime(new Date(`2026-08-${day}T12:00Z`));
+let tab: string;
+let revision: number;
+const add = (lines: ReturnType<typeof drink>[], pours: TabPour[] = []) =>
+  tabs.change(pub, "alice", tab, revision++, randomUUID(), () => ({ status: "open", lines, pours }));
+const close = () => tabs.change(pub, "alice", tab, revision, randomUUID(), (row) => ({ status: "closed", lines: row.lines }));
+const sales = (day: string, ...lines: ReturnType<typeof drink>[]) => {
+  const date = `2026-08-${day}`;
+  const text = ["Day,Item,Sold,Gross,Refunds", ...lines.map(({ quantity }, i) => `${date},D${i},${quantity},${quantity * 6},0`)].join("\n");
+  return {
+    bring: (choices = {}, stamp?: string) => POST(new Request("https://pubmaxxing.com/api/business/import", {
+      method: "POST", body: JSON.stringify({ venueId: pub, kind: "till", fields: lines.map((row) => row.field), text, choices, confirm: !!stamp, stamp }),
+    })),
+    profit: async () => (await (await GET(new Request(`https://pubmaxxing.com/api/business/day?venueId=${pub}&day=${date}&profit=1`))).json()).profit,
+  };
+};
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  at("01");
+  __resetPintDrops();
+  __resetVenueOperators();
+  __resetPubCosts();
+  __resetPubTabs();
+  __resetPubStock();
+  const operators = venueOperatorsStore();
+  const claim = await operators.claim({ accountId: "alice", venueId: pub, evidenceKind: "phone", evidenceNote: "Ring the bar" });
+  await operators.setState(claim.id, "verified", claim.createdAt);
+  const products = ["beer", "soda"].map((name) => ({ name, pack: "330 ml bottle", parTenths: 10, supplier: "Shop", tied: false }));
+  await stock.add(pub, "alice", products);
+  for (const row of await stock.read(pub)) await stock.count(pub, "alice", row.id, key(row.name), 100);
+  await costs.addLines(pub, "alice", products.map(({ name, supplier, pack }) =>
+    ({ product: name, supplier, pack, quantity: 1, costPence: 120, invoiceDate: "2026-08-01" })));
+  tab = (await tabs.open(pub, "alice", "Bar", randomUUID()))!.id;
+  revision = 0;
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+it("keeps the whole booked shandy after the pub removes the mixer and changes the recipe", async () => {
+  const parts = ["beer", "soda"].map((name) => ({ productKey: key(name), ml: 165 }));
+  await costs.setSpec(pub, "alice", "Shandy", parts);
+  at("02");
+  await add([drink("Shandy")], [pour("Shandy", "beer", 5_000_000), pour("Shandy", "soda", 5_000_000)]);
+  await close();
+  at("03");
+  await stock.remove(pub, (await stock.read(pub)).find((row) => row.name === "soda")!.id);
+  await costs.setSpec(pub, "alice", "Shandy", parts.slice(0, 1));
+  const day = sales("02", drink("Shandy"));
+  const preview = await (await day.bring()).json();
+  expect(preview).toMatchObject({ stock: [], questions: [], report: { cost: 120 } });
+  expect((await day.bring({}, preview.stamp)).status).toBe(201);
+  expect(await day.profit()).toMatchObject({ source: "till", cost: 120 });
+  expect((await stock.read(pub))[0]!.onHandTenths).toBe(95);
+});
+
+it("asks about a replacement even when another drink booked in the same edit", async () => {
+  const beer = "Beer, bottle";
+  const soda = "Soda, bottle";
+  at("04");
+  await add([drink(beer, 2)], [pour(beer, "beer", 20_000_000)]);
+  await stock.count(pub, "alice", (await stock.read(pub))[0]!.id, key("beer"), 80);
+  await add([drink(beer)]);
+  const lines = [drink(beer, 2), drink(soda)];
+  await add(lines, [pour(soda, "soda")]);
+  await close();
+  await costs.linkDrink(pub, "alice", beer, key("beer"));
+  await costs.linkDrink(pub, "alice", soda, key("soda"));
+  at("05");
+  const day = sales("04", ...lines);
+  const preview = await (await day.bring()).json();
+  expect(preview.questions).toMatchObject([{ field: beer, quantity: 1, choice: null }]);
+  expect((await day.bring({}, preview.stamp)).status).toBe(400);
+  const choices = { [preview.questions[0].key]: 1 };
+  const { stamp } = await (await day.bring(choices)).json();
+  expect((await day.bring(choices, stamp)).status).toBe(201);
+  expect((await day.bring(choices, stamp)).status).toBe(409);
+  expect((await stock.read(pub)).map((row) => row.onHandTenths)).toEqual([80, 90]);
+  expect(await day.profit()).toMatchObject({ source: "till", cost: 360, review: ["beer"] });
+});
+
+it("allows unrelated unbooked lines to be matched after service", async () => {
+  at("06");
+  const fields = ["Beer, bottle", "Soda, bottle", "Water, bottle"];
+  const lines = fields.map((field) => drink(field));
+  await add(lines.slice(0, 1), [pour(fields[0]!, "beer")]);
+  await add(lines.slice(0, 2));
+  await add(lines);
+  await close();
+  at("07");
+  for (const field of fields) await costs.linkDrink(pub, "alice", field, key(field === fields[0] ? "beer" : "soda"));
+  const day = sales("06", ...lines);
+  const preview = await (await day.bring()).json();
+  expect(preview.questions).toMatchObject([{ field: fields[1], quantity: 1 }, { field: fields[2], quantity: 1 }]);
+  const choices = Object.fromEntries(preview.questions.map((q: { key: string }) => [q.key, 1]));
+  const { stamp } = await (await day.bring(choices)).json();
+  expect((await day.bring(choices, stamp)).status).toBe(201);
+  expect((await stock.read(pub)).map((row) => row.onHandTenths)).toEqual([90, 80]);
+  expect(await day.profit()).toMatchObject({ source: "till", cost: 360 });
+});
+
+it("leaves older tab servings unknown and only deducts additional till sales", async () => {
+  at("08");
+  const field = "Beer, bottle";
+  await add([drink(field)], [pour(field, "beer")]);
+  await close();
+  await costs.linkDrink(pub, "alice", field, key("beer"));
+  vi.spyOn(pubTillStore(), "pours").mockResolvedValue([]);
+  at("09");
+  const day = sales("08", drink(field, 2));
+  const preview = await (await day.bring()).json();
+  expect(preview).toMatchObject({ questions: [], report: { cost: null, lines: [{ unverified: 1 }] }, stock: [{ packs: 1 }] });
+  expect((await day.bring({}, preview.stamp)).status).toBe(201);
+  expect((await stock.read(pub))[0]!.onHandTenths).toBe(80);
+  expect(await day.profit()).toMatchObject({ source: "till", cost: null, grossProfit: null, missing: [field] });
+});
