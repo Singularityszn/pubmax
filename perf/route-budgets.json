@@ -60,7 +60,6 @@
     "/crawls/[slug]",
     "/help",
     "/invite/[token]",
-    "/map/[city]",
     "/map/arrival",
     "/messages/[id]",
     "/nearby",
@@ -91,6 +90,7 @@
   "routes": [
     {
       "path": "/guinness-index",
+      "settledPath": "/drink/guinness",
       "readySelector": "main.drinkBrandLanding",
       "why": "The linked Guinness index. Three local production samples at 390px with the tracked throttling method had medians of 75 ms server time, 809 KB decoded JavaScript, 18 requests and 236 ms LCP. The browser used local Chrome and SwiftShader.",
       "serverRenderMs": 150,
@@ -150,6 +150,17 @@
         "note": "Cold first visit on phone; pinReadyMs from e2e/mobile-map-chrome-fit.spec.ts on a production build with one Chromium worker and the pin SLA enforced. The target comes DOWN from 4000 to 2500 here. The measured figure is 2713, the median of five runs on the map lane's own box after #1378, so 2500 is a baseline to beat rather than a ceiling that has been met: the gap is 213 ms and it is debt, not a licence to raise the number back. (A single run on this box measured 1822 ms before #1378 landed; five runs after it is the figure to trust.) Local pub pins reveal from their painted source without waiting for remote basemap tiles; the basemap retains its independent recovery lane. The SPEC reads targetMs from here, so there is one owner of the number, and scripts/check-budget-ratchet.mjs refuses a commit that takes it back up. It is enforced only where a real renderer is available (PUBMAX_PIN_SLA_ENFORCE=1): a GPU-less runner measures SwiftShader rather than the map."
       },
       "weighedKB": 3997
+    },
+    {
+      "path": "/map/london",
+      "readySelector": ".exploreMapDock",
+      "settledSelectorHidden": ".mapLoading",
+      "why": "The city link used for the first priced pin has its own script bundle. It shares the map shell ceilings.",
+      "serverRenderMs": 150,
+      "jsDecodedKB": 3400,
+      "requests": 160,
+      "lcpMs": 900,
+      "weighedKB": 3813
     },
     {
       "path": "/today",
@@ -303,6 +314,7 @@
     },
     {
       "path": "/discover",
+      "settledPath": "/social?tab=discover",
       "readySelector": "main.socialPage",
       "why": "Discovery, on the same shell, budgeted apart so a change to one cannot hide inside the other.",
       "serverRenderMs": 150,
@@ -320,6 +332,7 @@
     },
     {
       "path": "/drinks",
+      "settledPath": "/social?tab=discover",
       "readySelector": "main.socialPage",
       "why": "The drink lanes surface, same shell again.",
       "serverRenderMs": 150,

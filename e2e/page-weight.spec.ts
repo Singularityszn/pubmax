@@ -26,12 +26,13 @@ const AT_ONCE = 7;
 const BUDGET_FILE = "perf/route-budgets.json";
 const RECORD = "PAGE_WEIGHT_RECORD=1 npx playwright test e2e/page-weight.spec.ts --project=chromium";
 
-type Row = PerfRoute & { jsDecodedKB: number; weighedKB?: number; redirectsTo?: string; pinReady?: unknown };
+type Row = PerfRoute & { jsDecodedKB: number; weighedKB?: number; redirectsTo?: string; pinReady?: { path: string }; settledPath?: string };
 const PAGES = (PERFORMANCE_BUDGETS.routes as Row[]).filter((route) => !route.redirectsTo);
 const REDIRECTS = (PERFORMANCE_BUDGETS.routes as Row[]).filter((route): route is Row & { redirectsTo: string } => Boolean(route.redirectsTo));
 // The map draws with the processor in this browser, and a busy one delays its pins. It is weighed alone.
-const GROUPS = PAGES.filter((route) => route.pinReady).map((route) => [route]);
-const TOGETHER = PAGES.filter((route) => !route.pinReady);
+const pinPaths = new Set(PAGES.flatMap((route) => route.pinReady ? [route.path, route.pinReady.path] : []));
+const GROUPS = PAGES.filter((route) => pinPaths.has(route.path)).map((route) => [route]);
+const TOGETHER = PAGES.filter((route) => !pinPaths.has(route.path));
 for (let first = 0; first < TOGETHER.length; first += AT_ONCE) GROUPS.push(TOGETHER.slice(first, first + AT_ONCE));
 // The pull request check has a build of the base beside this one. Chunk names are content
 // hashes, so a file that the base build does not have is new or changed by the pull request.
@@ -48,7 +49,7 @@ async function weigh(browser: Browser, origin: string, route: Row): Promise<void
   const context = await browser.newContext({ serviceWorkers: "block" });
   const page = await context.newPage();
   await page.route((url) => url.origin !== origin, (request) => request.abort());
-  if (route.pinReady) await installDeterministicMapBasemap(page, { singleRasterTile: true });
+  if (pinPaths.has(route.path)) await installDeterministicMapBasemap(page, { singleRasterTile: true });
   // The reader has asked for less data, so the app warms nothing for a later
   // page (lib/mapWarmup.ts, lib/prefetchVenue.ts). Those warms start on timers. Chrome's own
   // estimate of the connection also changes on a busy runner.
@@ -61,7 +62,7 @@ async function weigh(browser: Browser, origin: string, route: Row): Promise<void
     await seedSignedIn(page, "A");
   }
   await loadPerfRoute(page, route);
-  if (route.pinReady) await page.waitForFunction(() => performance.getEntriesByName("pubmax:pins-visible").length > 0);
+  if (pinPaths.has(route.path)) await page.waitForFunction(() => performance.getEntriesByName("pubmax:pins-visible").length > 0);
   // Analytics starts when the loaded page is idle (lib/analyticsStartup.ts).
   await page.waitForFunction(() => performance.getEntriesByName("pubmax:analytics-ready").length > 0);
   // Settled: the network is quiet, the page is idle after it, and no script arrived since the last look.
@@ -77,7 +78,8 @@ async function weigh(browser: Browser, origin: string, route: Row): Promise<void
   }).toPass();
   // A page that left its ready state while it settled was weighed as some other screen.
   await expect.soft(page.locator(route.readySelector).first(), `${route.path} no longer shows ${route.readySelector}`).toBeVisible();
-  if (route.pinReady) await expect(page.locator("canvas.maplibregl-canvas").first()).toBeVisible();
+  expect(page.url()).toBe(new URL(route.settledPath ?? route.path, origin).href);
+  if (pinPaths.has(route.path)) await expect(page.locator("canvas.maplibregl-canvas").first()).toBeVisible();
   weighed.set(route.path, { kb, files: await page.evaluate(listScripts) });
   await context.close();
 }
@@ -128,14 +130,14 @@ test("no page is over its script limit and no limit is loose", async ({ page }) 
   // Each build stamps its commit into one chunk, so that file has a new name and its old
   // length. A file with the length of a base file is taken as unchanged.
   const baseChunks = BASE_STATIC ? join(BASE_STATIC, "chunks") : "";
-  const baseLengths = new Set(BASE_STATIC ? readdirSync(baseChunks).map((name) => statSync(join(baseChunks, name)).size) : []);
+  const baseLengths = new Set(over.length && BASE_STATIC && existsSync(baseChunks) ? readdirSync(baseChunks).map((name) => statSync(join(baseChunks, name)).size) : []);
   const changed = (path: string) =>
     named(filesOf(path).filter((file) =>
-      BASE_STATIC && file.includes(STATIC_URL) && !existsSync(join(BASE_STATIC, file.split(STATIC_URL)[1])) && !baseLengths.has(Number(file.split(" ")[0]))));
+      BASE_STATIC && baseLengths.size && file.includes(STATIC_URL) && !existsSync(join(BASE_STATIC, file.split(STATIC_URL)[1])) && !baseLengths.has(Number(file.split(" ")[0]))));
   const example = over[0] && (changed(over[0].path)[0] ?? named(filesOf(over[0].path))[0])?.split(" ")[1].replace(/\.js$/, "");
   const findings = [
     ...failed.map((row) => row.verdict === "OVER"
-      ? `OVER ${row.path}: ${row.was}. ${BASE_STATIC ? `New or changed script on this page (KB, file): ${changed(row.path).join(", ") || "none, so the base is over its record too"}. ` : ""}` +
+      ? `OVER ${row.path}: ${row.was}. ${baseLengths.size ? `New or changed script on this page (KB, file): ${changed(row.path).join(", ") || "none, so the base is over its record too"}. ` : ""}` +
         `Bring the page back to ${row.limit} KB. A raise needs the captain's word.`
       : `LOOSE ${row.path}: ${row.was}. Lower the record in the same change: ${RECORD}`),
     ...(over.length > 0

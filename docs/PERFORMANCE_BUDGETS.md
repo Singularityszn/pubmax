@@ -62,8 +62,13 @@ npx playwright test e2e/page-weight.spec.ts --project=chromium
 - **The map.** The check serves a local style and one blank tile because it
   blocks external requests. It waits for the `pubmax:pins-visible` mark and
   checks the canvas is still visible after the page settles. It measures the
-  app's scripts, excluding live tile traffic. The map loads alone so that
+  app's scripts, excluding live tile traffic. It measures `/map` and
+  `/map/london` separately. Each loads alone so that
   other pages do not delay its pins. The other pages load seven at once.
+- **The destination must match.** For a measured link that redirects, `settledPath`
+  gives the exact final path and query. Other measured pages must keep their URL.
+  The guest routes `/pal` and `/pal/chat` measure the sign-in screen a visitor
+  sees before joining. They do not cover the signed-in assistant.
 - **The ready element is the settled screen.** After a page settles, the check
   looks for the row's `readySelector` again and fails if it is gone. A selector
   that matches a passing state, such as "Checking your account", makes the

@@ -47,9 +47,10 @@ function route(path: string, over: Record<string, unknown> = {}): Record<string,
   };
 }
 
-function run(base = "main"): { status: number; output: string } {
+function run(base = "main", env: Record<string, string> = {}): { status: number; output: string } {
   try {
-    const output = execFileSync("node", [SCRIPT, base], {
+    const output = execFileSync("node", base ? [SCRIPT, base] : [SCRIPT], {
+      env: { ...process.env, GITHUB_ACTIONS: undefined, GITHUB_STEP_SUMMARY: undefined, PUBMAX_BUDGET_BASE_REF: undefined, ...env },
       cwd: repo,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
@@ -79,6 +80,38 @@ describe("check-budget-ratchet", () => {
     const result = run("missing-revision");
     expect(result.status).toBe(1);
     expect(result.output).toContain("could not read perf/route-budgets.json at missing-revision");
+  });
+
+  it("checks the full push when its last commit leaves a raised ceiling alone", () => {
+    const before = git("rev-parse", "HEAD").trim();
+    writeBudgets([route("/", { requests: 99 }), route("/map")]);
+    git("commit", "-qam", "raise");
+    git("commit", "-q", "--allow-empty", "-m", "second change");
+    const event = join(repo, "push.json");
+    writeFileSync(event, JSON.stringify({ before }));
+    const result = run("", {
+      GITHUB_ACTIONS: "true",
+      GITHUB_EVENT_NAME: "push",
+      GITHUB_EVENT_PATH: event,
+    });
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("ceiling raised from 50 to 99");
+  });
+
+  it("credits only the page that serves an address", () => {
+    for (const part of ["[id]", "[...rest]"]) {
+      const directory = join(repo, "app", "pubs", part);
+      mkdirSync(directory, { recursive: true });
+      writeFileSync(join(directory, "page.tsx"), "");
+    }
+    git("add", "-A");
+    const rows = [route("/"), route("/map"), route("/pubs/one")];
+    writeBudgets(rows);
+    const result = run();
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("/pubs/[...rest]: this page has no row");
+    writeBudgets([...rows, route("/pubs/one/two")]);
+    expect(run().status).toBe(0);
   });
 
   it("refuses a ceiling taken up with no record", () => {
@@ -145,6 +178,14 @@ describe("check-budget-ratchet", () => {
     const stale = run();
     expect(stale.status).toBe(1);
     expect(stale.output).toContain('/new: listed in "unweighed", but it has a row');
+  });
+
+  it("keeps warnings active when the last exception goes away", () => {
+    const rows = [route("/"), route("/map")];
+    writeBudgets(rows, []);
+    git("commit", "-qam", "no exceptions");
+    writeBudgets(rows);
+    expect(run().status).toBe(1);
   });
 
   it("refuses the /map pin-ready target being taken back up", () => {

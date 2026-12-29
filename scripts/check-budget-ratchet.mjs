@@ -23,19 +23,32 @@
 
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
+import { getRouteRegex } from "next/dist/shared/lib/router/utils/route-regex.js";
+import { sortPages } from "next/dist/shared/lib/router/utils/sortable-routes.js";
 
 const BUDGET_FILE = "perf/route-budgets.json";
 // `weighedKB` is the page weight check's own record of a page
 // (docs/PERFORMANCE_BUDGETS.md, "The page weight check").
 const METRICS = ["serverRenderMs", "jsDecodedKB", "requests", "lcpMs", "weighedKB"];
-// CI checks out a merge whose first parent is the base. A dispatched run checks
-// out a branch tip, whose parent is the branch's own last commit, so it fetches main.
+function fetchBase(ref) {
+  const shallow = execFileSync("git", ["rev-parse", "--is-shallow-repository"], { encoding: "utf8" }).trim() === "true";
+  execFileSync("git", ["fetch", "--no-tags", ...(shallow ? ["--depth=1"] : []), "origin", ref], { stdio: "ignore" });
+}
+
 function defaultBase() {
   if (process.env.GITHUB_ACTIONS !== "true") return "origin/main";
+  if (process.env.GITHUB_EVENT_NAME === "push") {
+    const { before } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+    if (!/^[a-f0-9]{40}$/.test(before)) throw new Error("Missing pre-push revision");
+    try {
+      execFileSync("git", ["cat-file", "-e", `${before}^{commit}`], { stdio: "ignore" });
+    } catch {
+      fetchBase(before);
+    }
+    return before;
+  }
   if (process.env.GITHUB_EVENT_NAME !== "workflow_dispatch") return "HEAD^1";
-  // A depth on a full clone would cut its history, so only a shallow checkout gets one.
-  const shallow = execFileSync("git", ["rev-parse", "--is-shallow-repository"], { encoding: "utf8" }).trim() === "true";
-  execFileSync("git", ["fetch", "--no-tags", ...(shallow ? ["--depth=1"] : []), "origin", "main"], { stdio: "ignore" });
+  fetchBase("main");
   return "FETCH_HEAD";
 }
 const baseRef = process.argv[2] ?? process.env.PUBMAX_BUDGET_BASE_REF ?? defaultBase();
@@ -72,16 +85,15 @@ function pagePatterns() {
   return patterns;
 }
 
-// The patterns that no row weighs. A row weighs its own page, or else each pattern its address fits.
+// Only the first match serves the URL. A catch-all can also match a more specific route.
 function patternsWithNoRow(patterns, paths) {
-  const fits = (pattern, path) =>
-    new RegExp(`^${pattern.replace(/\[\[?\.\.\.[^\]]+\]\]?/g, ".+").replace(/\[[^\]]+\]/g, "[^/]+")}$`).test(path);
-  const weighed = new Set();
+  const routes = sortPages([...patterns]).map((pattern) => ({ pattern, re: getRouteRegex(pattern).re }));
+  const remaining = new Set(patterns);
   for (const path of paths) {
-    if (patterns.has(path)) weighed.add(path);
-    else for (const pattern of patterns) if (fits(pattern, path)) weighed.add(pattern);
+    const match = routes.find(({ re }) => re.test(path));
+    if (match) remaining.delete(match.pattern);
   }
-  return [...patterns].filter((pattern) => !weighed.has(pattern)).sort();
+  return [...remaining].sort();
 }
 
 function routesByPath(budgets) {
@@ -202,6 +214,9 @@ function main() {
 
   // A page with no row has no limit, and nothing fails when it grows. The file
   // lists the pages that have none, so the gap is in sight and cannot grow quietly.
+  if (base.unweighed !== undefined && !Array.isArray(head.unweighed)) {
+    failures.push('Keep "unweighed" as an array, even when no exceptions remain.');
+  }
   const unweighed = new Set(head.unweighed ?? []);
   const noRow = patternsWithNoRow(pagePatterns(), after.keys());
   for (const pattern of noRow) {
