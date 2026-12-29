@@ -264,6 +264,7 @@
   .mobileSharedSheet .venueHeroPrice small.venuePeekDrink {
     max-inline-size: 11rem;
     justify-content: end;
+    align-items: end;
   }
 
   .mobileSharedSheet .venueHeroPrice .venuePeekDrink > span:first-child {
