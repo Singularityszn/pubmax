@@ -20,6 +20,7 @@ import { DEAL_HONESTY_FENCE_CONFIG, dealSurfaceFiles } from "./lib/dealHonestyLi
 import { ROUTER_CACHE_FENCE_CONFIG } from "./lib/routerCacheFence.mjs";
 import { namedFiles, STATUS_WRITER_FENCE_CONFIG } from "./lib/statusWriterFence.mjs";
 import { TIMEZONE_SUITE_FENCE_CONFIG } from "./lib/timezoneSuiteFence.mjs";
+import { PAST_BUG_FENCE_CONFIG } from "./lib/pastBugFence.mjs";
 
 const goneAvatarSurfaces = avatarExclusionFiles.filter((file) => !existsSync(new URL(file, import.meta.url)));
 if (goneAvatarSurfaces.length > 0) {
@@ -321,6 +322,7 @@ const eslintConfig = [
   ...PINT_DROP_FENCE_CONFIG,
   ...DEAL_HONESTY_FENCE_CONFIG,
   ...TIMEZONE_SUITE_FENCE_CONFIG,
+  ...PAST_BUG_FENCE_CONFIG,
 ];
 
 export default eslintConfig;

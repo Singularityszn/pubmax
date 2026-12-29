@@ -1,0 +1,600 @@
+{
+  "app/about/page.tsx": {
+    "past-bug/failed-read-as-empty": {
+      "count": 1
+    }
+  },
+  "app/api/admin/session/route.ts": {
+    "past-bug/node-env-production": {
+      "count": 2
+    }
+  },
+  "app/api/ask/route.ts": {
+    "past-bug/node-env-production": {
+      "count": 2
+    }
+  },
+  "app/api/auth/handle-password/route.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "app/api/badge/[kind]/[id]/route.ts": {
+    "past-bug/money-literal": {
+      "count": 2
+    }
+  },
+  "app/api/heritage/route.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "app/api/mcp/route.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "app/api/social-connections/[provider]/callback/route.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "app/api/social-connections/[provider]/route.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "app/borough/[slug]/page.tsx": {
+    "past-bug/local-clock": {
+      "count": 1
+    }
+  },
+  "app/historic/[slug]/opengraph-image.tsx": {
+    "past-bug/failed-read-as-empty": {
+      "count": 1
+    }
+  },
+  "app/historic/[slug]/page.tsx": {
+    "past-bug/failed-read-as-empty": {
+      "count": 2
+    }
+  },
+  "app/pubs/[id]/PubPint.tsx": {
+    "past-bug/local-clock": {
+      "count": 2
+    }
+  },
+  "app/recap/[storyId]/page.tsx": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "app/rounds/[code]/RoundPageClient.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "app/social/SocialComposer.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "app/social/crews/[crewId]/CrewDetailClient.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "app/social/leaderboard/BoardBadges.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "app/time-machine/TimeMachineClient.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "app/today/TodayTubeCard.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "app/today/page.tsx": {
+    "past-bug/failed-read-as-empty": {
+      "count": 1
+    }
+  },
+  "app/tonight/listing/[listingId]/ListingPintBefore.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "app/tonight/page.tsx": {
+    "past-bug/failed-read-as-empty": {
+      "count": 1
+    }
+  },
+  "components/PubMap.tsx": {
+    "past-bug/hydration-state": {
+      "count": 3
+    }
+  },
+  "components/PubMaxingShell.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/auth/HandlePasswordSignIn.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/auth/LoginPage.tsx": {
+    "past-bug/hydration-state": {
+      "count": 2
+    }
+  },
+  "components/board/MenuReviewRows.tsx": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "components/borough/BoroughPintPriceCard.tsx": {
+    "past-bug/money-literal": {
+      "count": 2
+    }
+  },
+  "components/business/BusinessApp.tsx": {
+    "past-bug/hydration-state": {
+      "count": 2
+    }
+  },
+  "components/business/BusinessSections.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/business/BusinessWelcome.tsx": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "components/business/GuestCode.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/business/useStockLoop.ts": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/identity/AccountOnboarding.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/landing/DesktopPourHero.tsx": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "components/map/VenueInspector.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/map/canvas/useMapCamera.ts": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/map/composer/ComposerPriceStep.tsx": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "components/map/fairpint/FairPintCard.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/map/fairpint/FairPintFrame.tsx": {
+    "past-bug/money-literal": {
+      "count": 2
+    }
+  },
+  "components/map/fairpint/useFairPintSave.ts": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/map/inspector/SummonMatesDialog.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/map/inspector/TableRequestDialog.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/map/inspector/VenueGettingHomeTab.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/map/inspector/useInspectorTabs.ts": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/map/liveOverlays/CrewLiveLocationLayer.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/map/pubmap/useMapPriceInputs.ts": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/map/pubmap/useMapViewportData.ts": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/map/useMapOpeningArrival.ts": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/map/useMapSearchIndex.ts": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/messages/MessageRecipientDialog.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/moment/useMomentDraftSession.ts": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/night/SafeNightStrip.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/night/useScreenWakeLock.ts": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/onboarding/FirstRunTour.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/onboarding/StepVisual.tsx": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "components/plan/MobilePlanActivation.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    },
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "components/plan/PlanComposer.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/plan/PlanInviteNextStep.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/plan/PlanInviteRsvp.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/plan/PlanNightForm.tsx": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "components/plan/PlanNightPresentation.tsx": {
+    "past-bug/failed-read-as-empty": {
+      "count": 1
+    }
+  },
+  "components/plan/PlanRoundForecast.tsx": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "components/plan/PlanTuneSheet.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/plan/PlanVibe.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/plan/PourLine.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/profile/FollowButton.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/profile/PassportBook.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/profile/ProfileTimeline.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/social/OwnAddLink.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/social/StoryViewer.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/tools/PubComparisonShare.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/venueSubmission/addPubClient.ts": {
+    "past-bug/failed-read-as-empty": {
+      "count": 1
+    }
+  },
+  "components/wild/LastOrdersBell.tsx": {
+    "past-bug/hydration-state": {
+      "count": 1
+    }
+  },
+  "components/wild/NightFall.tsx": {
+    "past-bug/failed-read-as-empty": {
+      "count": 1
+    }
+  },
+  "components/wild/PalHop.tsx": {
+    "past-bug/failed-read-as-empty": {
+      "count": 1
+    }
+  },
+  "lib/authClient.ts": {
+    "past-bug/node-env-production": {
+      "count": 5
+    }
+  },
+  "lib/authReadCredential.server.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/authSessionResume.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/buildPack.server.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/cheapestHunt.server.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/curatedVenueSearch.server.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/dataRevision.mjs": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/e2eRateLimitAllowance.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/e2eReviewAuth.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/e2eSeedPolicy.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/fairPint.ts": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "lib/fairPintTransitions.ts": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "lib/harvest/directoryListings.ts": {
+    "past-bug/money-literal": {
+      "count": 5
+    }
+  },
+  "lib/lastTrain.server.ts": {
+    "past-bug/local-clock": {
+      "count": 5
+    }
+  },
+  "lib/legOptions.ts": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "lib/listedBeerPrices.server.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/londonMapOpening.server.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/mapDataRevision.ts": {
+    "past-bug/node-env-production": {
+      "count": 2
+    }
+  },
+  "lib/nativeEmailAuth.ts": {
+    "past-bug/node-env-production": {
+      "count": 2
+    }
+  },
+  "lib/nearDesk.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/onboardingFlow.ts": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "lib/palNightAsk.ts": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "lib/palOpening.ts": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "lib/palTaste.ts": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "lib/passwordRecovery.server.ts": {
+    "past-bug/node-env-production": {
+      "count": 2
+    }
+  },
+  "lib/planBudgetCrawl.ts": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "lib/planIntake.ts": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "lib/planNight.ts": {
+    "past-bug/money-literal": {
+      "count": 2
+    }
+  },
+  "lib/planRoundForecast.ts": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "lib/pourBudgetFilter.ts": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "lib/pricePulseExplainer.ts": {
+    "past-bug/money-literal": {
+      "count": 2
+    }
+  },
+  "lib/pubOpenings.ts": {
+    "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "lib/reviewedListings.server.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/searchPubPages.server.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/siteUrl.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/staticLastRide.ts": {
+    "past-bug/local-clock": {
+      "count": 2
+    }
+  },
+  "lib/tfl.ts": {
+    "past-bug/local-clock": {
+      "count": 4
+    }
+  },
+  "lib/tflTimetableDays.ts": {
+    "past-bug/local-clock": {
+      "count": 6
+    }
+  },
+  "lib/trustedSigningKey.server.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/ukPriceBundle.server.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/ukTownPints.server.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  },
+  "lib/venueDetailArtifact.server.ts": {
+    "past-bug/node-env-production": {
+      "count": 1
+    }
+  }
+}

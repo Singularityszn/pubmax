@@ -68,6 +68,34 @@ const ruleBaseline = {
   }
 };
 
+// The compiled CSS dropped an unprefixed backdrop-filter that came before its -webkit- twin.
+// These are the counts of blocks that predate the check. A count only goes down.
+const prefixOrderBaseline = {
+  "app/globals.css": 2,
+  "app/historic/historic.css": 1,
+  "app/materials.css": 1,
+  "app/messages/messages.css": 1,
+  "app/plan/plan.css": 2,
+  "app/social/leaderboard/boardChart.css": 1,
+  "components/auth/arrivalWelcome.css": 2,
+  "components/auth/loginPage.css": 1,
+  "components/command/commandPalette.css": 1,
+  "components/map/cityStatusBanner.css": 3,
+  "components/map/citySuggestBanner.css": 1,
+  "components/map/mapVenueList.css": 1,
+  "components/map/nationalPubInvite.css": 1,
+  "components/map/pubmap/bandOnboardingChip.css": 2,
+  "components/map/tonightLane.css": 4,
+  "components/map/venueSheet.css": 2,
+  "components/messages/messagePhotos.css": 1,
+  "components/plan/planPubPicker.css": 1,
+  "components/plan/planTuneSheet.css": 1,
+  "components/profile/passportStamps.css": 1,
+  "components/profile/profileImageCropper.css": 1,
+  "components/recap/recapWashingLine.css": 1,
+  "components/wild/pubSign.css": 1
+};
+
 function files(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const name = join(dir, entry.name);
@@ -83,9 +111,24 @@ for (const file of [...files("app"), ...files("components")]) {
   const count = lines.length - (lines.at(-1) === "" ? 1 : 0);
   const limit = lineBaseline[file] ?? 800;
   if (count > limit) failures.push(`${file}: ${count} lines exceeds ${limit}; extract CSS to stay within 800 lines.`);
+  const root = postcss.parse(css, { from: file });
+  const misordered = [];
+  root.walkRules((rule) => {
+    const seen = new Set();
+    rule.each((node) => {
+      if (node.type !== "decl") return;
+      if (node.prop.startsWith("-webkit-") && seen.has(node.prop.slice(8))) misordered.push(node.source.start.line);
+      seen.add(node.prop);
+    });
+  });
+  const allowed = prefixOrderBaseline[file] ?? 0;
+  if (misordered.length > allowed) {
+    failures.push(`${file}:${misordered.join(",")}: Write the -webkit- declaration before its unprefixed twin, or the build drops the unprefixed one.`);
+  } else if (misordered.length < allowed) {
+    failures.push(`${file}: ${misordered.length} blocks have the prefix order wrong; lower prefixOrderBaseline from ${allowed}.`);
+  }
   if (file.startsWith("components/ui/")) continue;
   const remaining = { ...ruleBaseline[file] };
-  const root = postcss.parse(css, { from: file });
   root.walkRules((rule) => {
     if (!/\.(?:uiButton|uiChip|screenPrimary)(?:--[\w-]+)?(?![\w-])/.test(rule.selector)) return;
     const line = rule.source.start.line;
