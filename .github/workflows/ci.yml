@@ -278,10 +278,8 @@ jobs:
         with:
           node-version: 22
 
-      # REVIEW SCOPE. A merged commit on main cannot be rewritten, so only a
-      # pull request reads its CI-step fix commits. The merge queue does not
-      # run it. Keep every branch, commit and tree for ancestry and path checks.
-      # The PR checkout has both tips. Git can fetch older file contents on demand.
+      # Pushes run these steps here. PRs reuse both anchors in Freshness
+      # and check each CI fix commit before it can land on main.
       - &review-history
         name: Fetch the full history for the review scope
         if: github.event_name == 'pull_request' || github.event_name == 'push'
@@ -1376,12 +1374,14 @@ jobs:
         run: node scripts/ci/test-delta.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
 
       - name: Install dependencies
+        timeout-minutes: 3
         if: github.event_name == 'pull_request' && steps.plan.outputs.split == 'false'
         run: |
           npm ci
           npm run deps:install-scripts
 
       - name: Run related tests
+        timeout-minutes: 5
         if: github.event_name == 'pull_request' && steps.plan.outputs.split == 'false'
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"

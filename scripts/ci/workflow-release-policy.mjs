@@ -271,6 +271,8 @@ export function releasePolicy(workflows, check) {
     // Every share of the related tests has one runner, and each runner reads the same split.
     const related = ci["related-tests"];
     assert.equal(step(ci.freshness, "Run related tests").run, "node scripts/verify-changed.mjs --pr-tests 1/1");
+    assert.equal(step(ci.freshness, "Install dependencies")["timeout-minutes"], 3);
+    assert.equal(step(ci.freshness, "Run related tests")["timeout-minutes"], 5);
     assert.deepEqual(related.strategy?.matrix?.shard, [1, 2, 3]);
     assert.deepEqual(needsOf(related), ["freshness"]);
     const plan = step(ci.freshness, "Check whether related tests need extra runners");
