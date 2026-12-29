@@ -255,22 +255,31 @@ describe("check-budget-ratchet", () => {
       viewport: { width: 390, height: 844 },
       note: "n",
     };
-    writeBudgets([route("/"), route("/map", { pinReady: pin })]);
+    const map = route("/map", { pinReady: pin });
+    const city = route(pin.path);
+    writeBudgets([route("/"), map, city]);
     git("add", "-A");
     git("commit", "-qm", "pin");
-    writeBudgets([route("/"), route("/map", { pinReady: { ...pin, targetMs: 4000 } })]);
-    const result = run();
+    expect(run().status).toBe(0);
 
+    for (const [page, other] of [[map, city], [city, map]] as const) {
+      writeBudgets([route("/"), { ...page, redirectsTo: other.path }, other]);
+      const redirected = run();
+      expect(redirected.status).toBe(1);
+      expect(redirected.output).toContain(`${page.path}: keep the rendered map measurement`);
+    }
+    writeBudgets([route("/"), city, route("/map", { pinReady: { ...pin, targetMs: 4000 } })]);
+    const result = run();
     expect(result.status).toBe(1);
     expect(result.output).toContain("raised from 2500 to 4000");
 
-    writeBudgets([route("/"), route("/map", { pinReady: { ...pin, path: "/map" } })]);
+    writeBudgets([route("/"), city, route("/map", { pinReady: { ...pin, path: "/map" } })]);
     const moved = run();
     expect(moved.status).toBe(1);
     expect(moved.output).toContain("/map pinReady.path: keep the measured route /map/london");
 
     for (const changed of [undefined, { ...pin, targetMs: "4000" }]) {
-      writeBudgets([route("/"), route("/map", { pinReady: changed })]);
+      writeBudgets([route("/"), city, route("/map", { pinReady: changed })]);
       const invalid = run();
       expect(invalid.status).toBe(1);
       expect(invalid.output).toContain("/map pinReady.targetMs: expected a finite number");

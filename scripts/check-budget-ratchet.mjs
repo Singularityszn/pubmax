@@ -197,7 +197,16 @@ function main() {
   const accepted = [];
   const firstRecording = ![...before.values()].some((route) => typeof route.weighedKB === "number");
 
+  if (after.size !== head.routes.length) failures.push("Each budget URL must occur exactly once.");
   for (const [path, route] of after) {
+    if (route.pinReady) {
+      for (const address of [path, route.pinReady.path]) {
+        const sample = after.get(address);
+        if (!sample || sample.redirectsTo || (sample.settledPath ?? address) !== address) {
+          failures.push(`${address}: keep the rendered map measurement on this URL.`);
+        }
+      }
+    }
     if ((before.get(path)?.pinReady || route.pinReady !== undefined) && !Number.isFinite(route.pinReady?.targetMs)) {
       failures.push(`${path} pinReady.targetMs: expected a finite number.`);
     }
