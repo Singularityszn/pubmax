@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { hold } from "./helpers/crewAdmissionHarness";
 import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const owner = "a3500000-0000-4000-8000-000000000001";
@@ -112,6 +113,19 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
       values ('${id}','sale',-10,'tab:${hidden}:glass:1-1:attempt','2025-04-03 19:00Z') returning id`);
     expect(pg.sql(asServiceRole(save()))).toBe("changed");
     pg.sql(`delete from public.pub_stock_moves where id='${orphan}'`);
+    const joining = await hold(`insert into public.venue_operators(account_id,venue_id,verification_state,evidence_kind)
+      values ('${other}','pub','verified','phone')`, "postgres", "rollback", pg);
+    try {
+      expect(pg.sql(asServiceRole(save()))).toBe("changed");
+    } finally {
+      await joining.finish();
+    }
+    // A new operator can join between the last application read and the RPC.
+    claim(other, "pub", "verified");
+    expect(pg.sql(asServiceRole(save()))).toBe("changed");
+    expect(pg.sql(read)).toBe("0");
+    expect(pg.sql("select count(*) from public.pub_stock_moves where kind='sale'")).toBe("0");
+    claim(other, "pub", "revoked");
     const open = pg.sql(`insert into public.pub_tabs(venue_id,written_by,label,open_key,opened_at)
       values ('pub','${other}','Bar',gen_random_uuid(),'2025-04-05 12:00Z') returning id`);
     const shared = pg.sql(`insert into public.pub_stock_moves(line_id,kind,tenths,key,created_at)

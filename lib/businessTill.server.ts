@@ -233,7 +233,8 @@ export async function importTill(venue: string, writer: string, text: string, bo
   const { moves, shown } = stockRead;
   const profit = await dailyFigures(venue, day, costs, stock, report, "till", moves);
   const final = { ...report, profit };
-  const stamp = createHash("sha256").update(JSON.stringify({ venue, text, final, moves, shown, keys, questions })).digest("hex");
+  const team = { writer, venues: authors.ids, writers: [...authors.writers].sort() };
+  const stamp = createHash("sha256").update(JSON.stringify({ venue, team, text, final, moves, shown, keys, questions })).digest("hex");
   if (body.confirm === true) {
     if (stamp !== body.stamp) return "reads_differently";
     const result = await pubTillStore().save(venue, writer, day, final, moves, keys, authors);

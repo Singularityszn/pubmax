@@ -123,6 +123,24 @@ revoke all on function public.pub_till_lost_tab() from public, anon, authenticat
 create trigger pub_till_lost_tab before delete on public.pub_tabs
   for each row when (old.status in ('open','closed')) execute function public.pub_till_lost_tab();
 
+-- A new operator has no row to lock yet. Coordinate claim changes for
+-- this venue with the final report, including changes under a former id.
+create function pubmax_private.till_team_change() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if tg_op <> 'INSERT' then
+    perform pg_advisory_xact_lock_shared(hashtextextended(old.venue_id, 35001));
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  if tg_op = 'INSERT' or new.venue_id is distinct from old.venue_id then
+    perform pg_advisory_xact_lock_shared(hashtextextended(new.venue_id, 35001));
+  end if;
+  return new;
+end $$;
+revoke all on function pubmax_private.till_team_change() from public, anon, authenticated, service_role;
+create trigger pub_till_team_change before insert or delete or update of account_id, venue_id, verification_state
+  on public.venue_operators for each row execute function pubmax_private.till_team_change();
+
 create function public.save_pub_till_day(
   p_venue_id text, p_venue_ids text[], p_writers uuid[], p_written_by uuid, p_day date,
   p_report jsonb, p_moves jsonb, p_closed uuid[]
@@ -131,22 +149,25 @@ declare
   v_from timestamptz := (p_day + time '05:00') at time zone 'Europe/London';
   v_to timestamptz := ((p_day + 1) + time '05:00') at time zone 'Europe/London';
   v_rows integer;
-  v_state text;
-  v_writer uuid;
+  v_venue text;
+  v_team text[];
 begin
   if (p_venue_id = p_venue_ids[1]) is not true or (p_written_by = any (p_writers)) is not true
     or v_to > now() or p_report->>'day' is distinct from p_day::text
     or jsonb_typeof(p_moves) is distinct from 'array' then return 'changed'; end if;
   perform pg_advisory_xact_lock(hashtextextended('till:' || p_venue_id || ':' || p_day::text, 0));
-  -- Any author can supply a tab, count or invoice. Keep their effective
-  -- claims stable in a consistent lock order until the report commits.
-  for v_writer in select distinct unnest(p_writers) order by 1 loop
-    perform pg_advisory_xact_lock_shared(hashtextextended(v_writer::text, 34801));
-    select c.verification_state into v_state from public.venue_operators c
-      where c.account_id = v_writer::text and c.venue_id = any (p_venue_ids)
-      order by array_position(p_venue_ids, c.venue_id) limit 1 for share;
-    if v_state is distinct from 'verified' then return 'changed'; end if;
+  -- Refuse a concurrent membership change. A canonical claim takes
+  -- priority over a verified claim on an alias, just as on the read path.
+  for v_venue in select distinct unnest(p_venue_ids) order by 1 loop
+    if not pg_try_advisory_xact_lock(hashtextextended(v_venue, 35001)) then return 'changed'; end if;
   end loop;
+  select array_agg(e.account_id order by e.account_id) into v_team
+    from (
+      select distinct on (c.account_id) c.account_id, c.verification_state
+      from public.venue_operators c where c.venue_id = any(p_venue_ids)
+      order by c.account_id, array_position(p_venue_ids, c.venue_id)
+    ) e where e.verification_state = 'verified';
+  if v_team is distinct from array(select unnest(p_writers)::text order by 1) then return 'changed'; end if;
   if exists (select 1 from public.pub_till_saved_days where venue_id = any (p_venue_ids) and trading_day = p_day) then
     if exists (select 1 from public.pub_till_days where venue_id = any (p_venue_ids)
       and trading_day = p_day and written_by = any (p_writers)) then return 'exists'; end if;

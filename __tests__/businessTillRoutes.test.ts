@@ -457,3 +457,18 @@ it("reverses the full net sale on a later refund without returning the drink to 
     expect(await sales(date).profit()).toMatchObject({ net, cost, grossProfit: net - cost });
   }
 });
+
+it("requires another preview when the team changes even if sales have not changed", async () => {
+  await costs.linkDrink(pub, "alice", "Beer, bottle", key("beer"));
+  await close();
+  at("26");
+  const day = sales("25", drink("Beer, bottle"));
+  const preview = await (await day.bring()).json();
+  const operators = venueOperatorsStore();
+  const claim = await operators.claim({ accountId: "bob", venueId: pub, evidenceKind: "phone", evidenceNote: "Call" });
+  await operators.setState(claim.id, "verified", claim.createdAt);
+  expect((await day.bring({}, preview.stamp)).status).toBe(409);
+  const current = await (await day.bring()).json();
+  expect(current.report).toEqual(preview.report);
+  expect((await day.bring({}, current.stamp)).status).toBe(201);
+});
