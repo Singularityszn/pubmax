@@ -1,3 +1,4 @@
+import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";
 import { isPlanId } from "@/lib/plan";
@@ -31,9 +32,13 @@ export async function PUT(request: Request, context: Context): Promise<Response>
   if (!isPlanId(id)) return answer({ ok: false, error: "invalid" });
   const limiterKey = `plan-presentation:${id}:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey)) return publicApiError("Too many changes. Try again shortly.", "PLAN_PRESENTATION_RATE_LIMITED", 429, { retryable: true });
-  const body: unknown = await request.json().catch(() => null);
-  if (!body || typeof body !== "object" || Array.isArray(body)) return answer({ ok: false, error: "invalid" });
-  const row = body as Record<string, unknown>;
+  let row: Record<string, unknown>;
+  try {
+    row = requireJsonObject(await boundedJson(request));
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
+    return answer({ ok: false, error: "invalid" });
+  }
   if (typeof row.mysteryEnabled !== "boolean" || typeof row.expectedRouteRevision !== "number") return answer({ ok: false, error: "invalid" });
   const seat = await planSeatToken(request, id, row.memberToken);
   if ("response" in seat) return seat.response;
