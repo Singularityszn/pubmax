@@ -28,6 +28,7 @@ import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
   bundleRowDedupeDrinkKey,
+  hasValidOperatorDetails,
   isValidBundleDrinkSubtypeForRow,
 } from "@/lib/bundleDrinkFields";
 import {
@@ -86,11 +87,10 @@ export type UkPriceBundleRow = {
   sampleSize: number | null;
   /** How many operators an estimate's basis rests on. Owed by every non-beer estimate. */
   operatorCount?: number;
-  /**
-   * The drink name as printed on the source page or menu line (trimmed, max
-   * 80 chars). Absent when the producing lane stated category only.
-   */
+  /** Printed name, up to 80 characters. Category-only prices have no label. */
   drinkLabel?: string;
+  printedStyle?: string;
+  abv?: number;
   /** Source-stated serving, such as 125ml or Btl; absence means unknown volume. */
   servingSize?: string;
   priceColumn?: number;
@@ -581,7 +581,7 @@ function isHeldUkPriceBundleRow(value: unknown, cache?: SourceCache): value is U
   const source = priceSource(row.sourceUrl, cache?.last);
   if (row.standing === "listed" && (!source || source.url !== row.sourceUrl)) return false;
   if (cache) cache.last = row.standing === "listed" ? source : undefined;
-  if (!hasValidEstimateArgument(row)) return false;
+  if (!hasValidEstimateArgument(row) || !hasValidOperatorDetails(row, source)) return false;
   if (row.drinkLabel !== undefined) {
     if (typeof row.drinkLabel !== "string" || row.drinkLabel.length === 0) return false;
     if (row.drinkLabel.length > UK_PRICE_BUNDLE_DRINK_LABEL_MAX) return false;

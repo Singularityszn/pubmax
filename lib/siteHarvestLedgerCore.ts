@@ -30,6 +30,8 @@ export type SiteHarvestLedgerRow = {
   host?: string;
   drinkLabel?: string;
   drinkName?: string;
+  printedAbv?: number;
+  printedStyle?: string;
   servingSize?: string;
   priceColumn?: number;
   menuOnly?: true;

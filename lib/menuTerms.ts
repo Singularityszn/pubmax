@@ -439,6 +439,8 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  ["venue-e7wfn7", "The Coach & Horses lists Guinness 0.0, Corona 0.0 and Lucky Saint without measures. Their pint sizes are assumed. Guest taps can change."],
+  ["venue-xdrh5t", "The Gladstone Arms offers 125ml glasses on request. The wine list gives a 125ml price only for Prosecco Portenova."],
   ["venue-uk-w143471965", "The Runner’s November 2025 menu lists syrup at 50p and an extra espresso shot at 80p. Check current prices at the bar."],
   ["venue-uk-w523401631", "Gomshall Mill lists tonic at £3.60 extra with either alcohol-free spirit. The menu has no effective date. Check current prices at the bar."],
   ["venue-uk-w131345429", "The menu file was created in 2025 and has no effective date. The Guinness pint was listed later. Check prices and port measures at the bar."],
