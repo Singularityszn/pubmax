@@ -128,7 +128,7 @@ test("no page is over its script limit and no limit is loose", async ({ page }) 
   const named = (files: string[]) => files.map((file) => `${Math.round(Number(file.split(" ")[0]) / 1024)} ${file.split("/").pop()}`);
   const filesOf = (path: string) => weighed.get(path)?.files ?? [];
   // Each build stamps its commit into one chunk, so that file has a new name and its old
-  // length. A file with the length of a base file is taken as unchanged.
+  // length. Exclude size matches from the hints only. The page total still counts every file.
   const baseChunks = BASE_STATIC ? join(BASE_STATIC, "chunks") : "";
   const baseLengths = new Set(over.length && BASE_STATIC && existsSync(baseChunks) ? readdirSync(baseChunks).map((name) => statSync(join(baseChunks, name)).size) : []);
   const changed = (path: string) =>
@@ -137,7 +137,7 @@ test("no page is over its script limit and no limit is loose", async ({ page }) 
   const example = over[0] && (changed(over[0].path)[0] ?? named(filesOf(over[0].path))[0])?.split(" ")[1].replace(/\.js$/, "");
   const findings = [
     ...failed.map((row) => row.verdict === "OVER"
-      ? `OVER ${row.path}: ${row.was}. ${baseLengths.size ? `New or changed script on this page (KB, file): ${changed(row.path).join(", ") || "none, so the base is over its record too"}. ` : ""}` +
+      ? `OVER ${row.path}: ${row.was}. ${baseLengths.size ? `New or changed script on this page (KB, file): ${changed(row.path).join(", ") || "no new chunk identified"}. ` : ""}` +
         `Bring the page back to ${row.limit} KB. A raise needs the captain's word.`
       : `LOOSE ${row.path}: ${row.was}. Lower the record in the same change: ${RECORD}`),
     ...(over.length > 0

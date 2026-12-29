@@ -74,7 +74,7 @@ function readBase() {
 // Every page the app serves, as its pattern: "app/(group)/a/[id]/page.tsx" is "/a/[id]".
 // A parallel slot or an intercepting route shows another page and is not one of its own.
 function pagePatterns() {
-  const files = execFileSync("git", ["ls-files", "app"], { encoding: "utf8" }).split("\n");
+  const files = execFileSync("git", ["ls-files", "-z", "--", "app"], { encoding: "utf8" }).split("\0");
   const patterns = new Set();
   for (const file of files) {
     if (!/(^|\/)page\.(tsx|ts|jsx|js|mdx)$/.test(file)) continue;
@@ -90,7 +90,8 @@ function patternsWithNoRow(patterns, paths) {
   const routes = sortPages([...patterns]).map((pattern) => ({ pattern, re: getRouteRegex(pattern).re }));
   const remaining = new Set(patterns);
   for (const path of paths) {
-    const match = routes.find(({ re }) => re.test(path));
+    const pathname = decodeURI(new URL(path, "https://pubmaxxing.com").pathname);
+    const match = routes.find(({ re }) => re.test(pathname));
     if (match) remaining.delete(match.pattern);
   }
   return [...remaining].sort();

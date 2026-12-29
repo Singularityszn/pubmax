@@ -114,6 +114,30 @@ describe("check-budget-ratchet", () => {
     expect(run().status).toBe(0);
   });
 
+  it("checks non-ASCII pages even when Git quotes their paths", () => {
+    git("config", "core.quotePath", "true");
+    mkdirSync(join(repo, "app/café"), { recursive: true });
+    writeFileSync(join(repo, "app/café/page.tsx"), "");
+    git("add", "-A");
+    expect(run().output).toContain("/café: this page has no row");
+    writeBudgets([route("/"), route("/map"), route("/caf%C3%A9")]);
+    expect(run().status).toBe(0);
+  });
+
+  it("ignores the query when choosing between a static and dynamic page", () => {
+    for (const part of ["special", "[id]"]) {
+      const directory = join(repo, "app", "pubs", part);
+      mkdirSync(directory, { recursive: true });
+      writeFileSync(join(directory, "page.tsx"), "");
+    }
+    git("add", "-A");
+    const rows = [route("/"), route("/map"), route("/pubs/special?tab=prices")];
+    writeBudgets(rows);
+    expect(run().output).toContain("/pubs/[id]: this page has no row");
+    writeBudgets([...rows, route("/pubs/one")]);
+    expect(run().status).toBe(0);
+  });
+
   it("refuses a ceiling taken up with no record", () => {
     writeBudgets([route("/", { requests: 99 }), route("/map")]);
     const result = run();
