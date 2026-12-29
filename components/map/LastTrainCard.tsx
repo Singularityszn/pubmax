@@ -422,7 +422,9 @@ export default function LastTrainCard({
     });
     void dispatchCrewShare(shareText).then(setShareState);
   }
-  const timing = readyData ? lastRideTimingCopy(cityId, readyData) : null;
+  // TfL's timetable fallback lists last journeys, already shown in the labelled last-train rows.
+  const departures = readyData?.departures?.filter((line) => cityId !== "london" || line.live) ?? [];
+  const timing = readyData ? lastRideTimingCopy(cityId, { ...readyData, departures }) : null;
   const walkCopy = readyData ? stationWalkCopy(readyData) : null;
 
   return (
@@ -470,9 +472,9 @@ export default function LastTrainCard({
         />
       ) : null}
 
-      {readyData?.departures && readyData.departures.length > 0 ? (
+      {departures.length > 0 ? (
         <ul style={styles.list}>
-          {readyData.departures.map((line) => (
+          {departures.map((line) => (
             <li key={line.lineId} style={styles.row}>
               <span aria-hidden="true" style={{ ...styles.dot, background: line.colour }} />
               <span style={styles.lineName}>{line.lineName}</span>

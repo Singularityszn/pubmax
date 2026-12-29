@@ -331,14 +331,11 @@ export function nextFromSchedulesAfter(
     const rank = journeyRank(schedule.lastJourney);
     if (rank !== null) ranked.push(rank);
   }
-  const chosen = ranked
-    .filter((r) => r >= nowMinutes)
+  const clocks = ranked
+    .filter((rank) => rank >= nowMinutes)
     .sort((a, b) => a - b)
-    .slice(0, DEPARTURES_PER_LINE);
-  return chosen.map((rank) => {
-    const { clock } = formatLastJourney({ hour: Math.floor(rank / 60), minute: rank % 60 });
-    return { clock };
-  });
+    .map((rank) => formatLastJourney({ hour: Math.floor(rank / 60), minute: rank % 60 }).clock);
+  return [...new Set(clocks)].slice(0, DEPARTURES_PER_LINE).map((clock) => ({ clock }));
 }
 
 // Missing predictions alone do not indicate a disruption.

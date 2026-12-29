@@ -46,6 +46,8 @@ describe("last-train server seams", () => {
   it("orders upcoming timetable departures and lists none once all have gone", () => {
     const schedules = [
       { name: "Monday - Friday", lastJourney: { hour: 23, minute: 45 } },
+      { name: "Monday - Friday", lastJourney: { hour: 23, minute: 45 } },
+      { name: "Monday - Friday", lastJourney: { hour: 23, minute: 45 } },
       { name: "Monday - Friday", lastJourney: { hour: 24, minute: 15 } },
       { name: "Monday - Friday", lastJourney: { hour: 22, minute: 30 } },
     ];
