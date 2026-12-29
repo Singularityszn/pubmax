@@ -97,6 +97,16 @@ describe("timed offers", () => {
     const result = timedOffers(query, detectWhatsOnIntent(query)!, { cityId: "london", query, now: wednesday });
     expect(result?.data).toMatchObject({ dates });
   });
+
+  it.each([
+    ["deals tonight at 1am", "2026-12-29T21:00:00Z", "2026-12-30"],
+    ["deals at 1am", "2026-12-29T21:00:00Z", "2026-12-30"],
+    ["deals tonight at 1am", "2026-12-30T00:30:00Z", "2026-12-30"],
+    ["deals today at 1am", "2026-12-29T21:00:00Z", "2026-12-29"],
+  ])("%s asked at %s checks %s", (query, asked, date) => {
+    const result = timedOffers(query, detectWhatsOnIntent(query)!, { cityId: "london", query, now: Date.parse(asked) });
+    expect(result?.data).toMatchObject({ dates: [date] });
+  });
 });
 
 describe("buildWhatsOnAnswer", () => {

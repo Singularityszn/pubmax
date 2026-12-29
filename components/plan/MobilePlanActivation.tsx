@@ -262,7 +262,7 @@ export function MobilePlanActivation({
   }
 
   return (
-    <form className="mobilePlannerIntent" aria-label={PLAN_HEADING} noValidate onSubmit={(event) => { event.preventDefault(); requestPlan(); }}>
+    <form className="mobilePlannerIntent" aria-label={PLAN_HEADING} noValidate onSubmit={(event) => { event.preventDefault(); if (!loading) requestPlan(); }}>
       <div className="mobilePlannerIntentInput">
         <label id="mobile-plan-intent-title" htmlFor="mobile-plan-query"><Sparkles size={16} aria-hidden="true" />{PLAN_FIELD_LABEL}</label>
         <div>
@@ -295,7 +295,7 @@ export function MobilePlanActivation({
             The chip names the drink the way the rest of the app does. */}
         <Chip aria-pressed={zeroProof} onClick={() => setZeroProof((current) => !current)}>Alcohol-free</Chip>
       </div>
-      <Button type="submit" size="large" className="w-full" disabled={loading} aria-busy={loading}>{loading ? <span className="mobilePlannerIntentPending"><PubmaxxLoadingEmber size={15} />Planning…</span> : "Make a plan"}</Button>
+      <Button type="submit" size="large" className="w-full" aria-disabled={loading || undefined} aria-busy={loading}>{loading ? <span className="mobilePlannerIntentPending"><PubmaxxLoadingEmber size={15} />Planning…</span> : "Make a plan"}</Button>
       {error ? <><p className="mobilePlannerIntentError" role="alert">{error}</p><PlanMapRecoveryLink /></> : null}
       {result ? (
         <div className="mobilePlannerResult">

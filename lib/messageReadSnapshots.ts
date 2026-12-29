@@ -1,5 +1,5 @@
 import type { MessageDTO, ThreadIdentity } from "@/lib/messages";
-import { normalizeHandle } from "@/lib/profiles";
+import { normalizeHandle } from "@/lib/profileHandle";
 import { readSurfaceSnapshot, writeSurfaceSnapshot } from "@/lib/surfaceDataCache";
 
 export type ThreadSnapshot = {
