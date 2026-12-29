@@ -58,6 +58,10 @@ type Batch = {
   controller: AbortController;
   result: ReturnType<typeof readBatch>;
 };
+type Job = { entries: [string, Read][]; batch?: Batch };
+
+/** Reads one view keeps in flight, the same bound as the provisional read beside it. */
+const MAX_IN_FLIGHT = 2;
 
 function startBatch(entries: [string, Read][]): Batch {
   const controller = new AbortController();
@@ -67,10 +71,10 @@ function startBatch(entries: [string, Read][]): Batch {
 
 export function useBasePricePresence(ids: readonly string[], evidence: ReadonlyMap<string, string>): ReadonlyMap<string, PublicPricePresence> {
   const key = JSON.stringify(ids.map((id) => [id, evidence.get(id) ?? ""]));
-  const active = useRef<Batch | null>(null);
+  const active = useRef<Batch[]>([]);
   useEffect(() => () => {
-    active.current?.controller.abort();
-    active.current = null;
+    for (const batch of active.current) batch.controller.abort();
+    active.current = [];
   }, []);
   const [read, setRead] = useState<{ key: string; values: Map<string, PublicPricePresence> } | null>(null);
   useEffect(() => {
@@ -79,8 +83,7 @@ export function useBasePricePresence(ids: readonly string[], evidence: ReadonlyM
     const requested = JSON.parse(key) as [string, string][];
     void (async () => {
       const known = new Map<string, PublicPricePresence>();
-      const pending = active.current;
-      const overlap: [string, Read][] = [];
+      const overlap = new Map<Batch, [string, Read][]>();
       const missing: [string, Read][] = [];
       for (const [id, stamp] of requested) {
         const cached = reads.get(id);
@@ -88,8 +91,11 @@ export function useBasePricePresence(ids: readonly string[], evidence: ReadonlyM
           known.set(id, cached.value);
           continue;
         }
-        if (cached?.stamp === stamp && pending?.entries.get(id) === cached) {
-          overlap.push([id, cached]);
+        const pending = cached?.stamp === stamp ? active.current.find((batch) => batch.entries.get(id) === cached) : undefined;
+        if (cached && pending) {
+          const share = overlap.get(pending) ?? [];
+          share.push([id, cached]);
+          overlap.set(pending, share);
           continue;
         }
         // A changed report invalidates the previous answer, even if its old stamp returns.
@@ -100,50 +106,63 @@ export function useBasePricePresence(ids: readonly string[], evidence: ReadonlyM
       }
       while (reads.size > MAX_READS) reads.delete(reads.keys().next().value!);
       if (known.size) setRead({ key, values: known });
-      const queue = groupsOf(missing, mapReadChunkSize("base-price-presence"));
-      // Streaming more pins changes the viewport before the first reply arrives.
-      if (overlap.length) queue.unshift(overlap);
-      else if (pending) {
-        pending.controller.abort();
-        active.current = null;
-      }
-      for (let index = 0; index < queue.length && !signal.aborted; index += 1) {
-        const entries = queue[index]!;
-        // A refusal from an older server can shrink the size mid-read.
-        const size = mapReadChunkSize("base-price-presence");
-        if (!active.current && entries.length > size) {
-          queue.splice(index + 1, 0, ...groupsOf(entries, size));
-          continue;
-        }
-        const batch = active.current ?? startBatch(entries);
-        active.current = batch;
-        let result = await batch.result;
-        if (signal.aborted) return;
-        active.current = null;
-        if (result?.limited) {
-          // Stop the queue, then recheck once only if this view is still current.
-          if (!result.delay || !await waitUnlessAborted(result.delay, signal)) return;
-          result = await readBatch(entries.map(([id]) => id), signal);
-          if (result?.limited) return;
-        }
-        if (signal.aborted) return;
-        if (!result) continue;
-        if (result.refused !== undefined) {
-          // An older server refuses a multi-group read. Ask again in its pieces.
-          if (singleGroupRetry("base-price-presence", result.refused, batch.entries.size)) queue.splice(index + 1, 0, entries);
-          continue;
-        }
-        const values = new Map<string, PublicPricePresence>();
-        for (const [id, entry] of entries) {
-          const value = result.values.get(id);
-          if (value) values.set(id, value);
-          if (value && value !== "unknown" && reads.get(id) === entry) {
-            entry.value = value;
-            entry.expiresAt = Date.now() + REUSE_MS;
+      // Streaming more pins changes the viewport before the first replies arrive.
+      // A read this view still needs stays in flight. The others stop.
+      for (const batch of active.current) if (!overlap.has(batch)) batch.controller.abort();
+      active.current = [...overlap.keys()];
+      const queue: Job[] = [...overlap].map(([batch, entries]) => ({ entries, batch }));
+      for (const entries of groupsOf(missing, mapReadChunkSize("base-price-presence"))) queue.push({ entries });
+      // False once a rate limit ends this view's reads. Pending while a recheck waits.
+      let open = Promise.resolve(true);
+      const worker = async () => {
+        while (await open && !signal.aborted) {
+          const job = queue.shift();
+          if (!job) return;
+          const { entries } = job;
+          // A refusal from an older server can shrink the size mid-read.
+          const size = mapReadChunkSize("base-price-presence");
+          if (!job.batch && entries.length > size) {
+            queue.unshift(...groupsOf(entries, size).map((piece) => ({ entries: piece })));
+            continue;
           }
+          const batch = job.batch ?? startBatch(entries);
+          if (!job.batch) active.current.push(batch);
+          let result = await batch.result;
+          if (signal.aborted) return;
+          active.current = active.current.filter((other) => other !== batch);
+          if (result?.limited) {
+            // Stop the queue, then recheck once only if this view is still current.
+            const { delay } = result;
+            const recheck = (async () => {
+              if (!delay || !await waitUnlessAborted(delay, signal)) return "stop";
+              const again = await readBatch(entries.map(([id]) => id), signal);
+              return again?.limited ? "stop" : again;
+            })();
+            open = Promise.all([open, recheck]).then(([before, again]) => before && again !== "stop");
+            const again = await recheck;
+            if (again === "stop") return;
+            result = again;
+          }
+          if (signal.aborted) return;
+          if (!result) continue;
+          if (result.refused !== undefined) {
+            // An older server refuses a multi-group read. Ask again in its pieces.
+            if (singleGroupRetry("base-price-presence", result.refused, batch.entries.size)) queue.unshift({ entries });
+            continue;
+          }
+          const values = new Map<string, PublicPricePresence>();
+          for (const [id, entry] of entries) {
+            const value = result.values.get(id);
+            if (value) values.set(id, value);
+            if (value && value !== "unknown" && reads.get(id) === entry) {
+              entry.value = value;
+              entry.expiresAt = Date.now() + REUSE_MS;
+            }
+          }
+          setRead((current) => ({ key, values: new Map([...(current?.key === key ? current.values : []), ...values]) }));
         }
-        setRead((current) => ({ key, values: new Map([...(current?.key === key ? current.values : []), ...values]) }));
-      }
+      };
+      await Promise.all(Array.from({ length: MAX_IN_FLIGHT }, worker));
     })();
     return () => controller.abort();
   }, [key]);
