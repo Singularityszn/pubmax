@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { ORDERS_HEADING_ID } from "@/components/business/stockLoop";
 import type { StockLine } from "@/lib/pubStock";
 
 const TEMPLATE = "Item,Supplier,Pack,Par,In stock\r\n";
@@ -42,7 +43,7 @@ export default function StockSetup({ lines, ordersReady, pending, onClose, onCos
           <p>{ordersReady === undefined ? "Check your orders below." :
             !ordersReady ? "Orders are not available yet. You can still count your stock." :
             "3 of 3 · Check the packs below par and review earlier orders."}</p>
-          {ordersReady ? <button type="button" className="businessLink" onClick={() => jump("business-orders")}>Review orders</button> : null}
+          {ordersReady ? <button type="button" className="businessLink" aria-controls={ORDERS_HEADING_ID} onClick={() => jump(ORDERS_HEADING_ID)}>Review orders</button> : null}
         </>
       )}
       <button type="button" className="businessLink" onClick={onCosts}>Bring in supplier costs under Prices</button>

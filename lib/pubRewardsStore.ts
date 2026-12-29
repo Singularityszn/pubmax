@@ -30,7 +30,7 @@ export type PubVisitRecord = { venueId: string; at: string; gave: PubRewardKind 
 type IssuedCode = { code: string; expiresAt: string };
 
 export type PubRewardsStore = {
-  visitTotals(venueId: string, window: VisitWindow): Promise<{ current: number; previous: number; returning: number }>;
+  visitTotals(venueId: string, window: VisitWindow): Promise<{ current: number; previous: number; returning: number | "unavailable" }>;
   listRewards(venueId: string): Promise<PubReward[]>;
   /** Null when the pub already offers this or has a full list. */
   addReward(venueId: string, kind: PubRewardKind, visits: number): Promise<PubReward | null>;
@@ -193,7 +193,7 @@ const durableStore: PubRewardsStore = {
     const [current, previous, returning] = await Promise.all([
       visits().gte("visit_day", window.current).lte("visit_day", window.today),
       visits().gte("visit_day", window.previous).lt("visit_day", window.current),
-      completedReturns(ids, window.completed),
+      completedReturns(ids, window.completed).catch(() => "unavailable" as const),
     ]);
     if (current.error || previous.error || current.count == null || previous.count == null) throw new Error("Visit count unavailable");
     return { current: current.count, previous: previous.count, returning };
