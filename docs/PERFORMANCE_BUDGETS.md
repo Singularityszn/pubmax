@@ -9,7 +9,8 @@ CI refuses a change that goes past it.
 - The rules and the failure table: [`lib/performanceBudgets.ts`](../lib/performanceBudgets.ts)
 - The measuring: [`e2e/performance-budget.spec.ts`](../e2e/performance-budget.spec.ts)
 - The method every perf spec shares: [`e2e/helpers/perfMeasurement.ts`](../e2e/helpers/perfMeasurement.ts)
-- The gate: the `performance-budget` job in `.github/workflows/performance.yml`, which runs nightly on main and on demand since 15 September 2026 (it ran on every pull request in `ci.yml` before that)
+- The page weight gate: [`e2e/page-weight.spec.ts`](../e2e/page-weight.spec.ts), in the `Browser law pins` job of `ci.yml`. See "The page weight check".
+- The full sweep: the `performance-budget` job in `.github/workflows/performance.yml`. The workflow is disabled. See "The full sweep is off".
 - A failed sweep compares breached routes with the merge base on the same runner. [The disposable runner](../scripts/e2e/run-disposable-plan-auth.mjs) runs [the comparison](../scripts/perf-ab.mjs) before it removes the branch build. The sweep stays red. The comparison skips identical commits and preserves time for the evidence upload. See [the performance rules](../perf/AGENTS.md).
 - The API gate: the `api-latency-budget` job in `.github/workflows/api-performance.yml` probes a successful main deployment
 
@@ -21,6 +22,128 @@ CI refuses a change that goes past it.
 | `jsDecodedKB` | Decoded bytes of every same-origin script the route asked for before it was interactive | Decoded, not transferred, because parse time is what a phone feels. |
 | `requests` | Same-origin requests to the same point, the document included | A route can hold its bytes and still lose the night to a waterfall. |
 | `lcpMs` | The largest contentful paint the SAME run observed, from a buffered `PerformanceObserver` | The three above are levers; this is the one a drinker feels, and a route can hold every lever and still paint late. |
+
+## The page weight check
+
+`e2e/page-weight.spec.ts` weighs every budgeted page. It runs in two places:
+
+- **The gate.** With the browser law pins, so it is part of `CI check`: every
+  merge group runs it, and a red result stops the merge.
+- **The early warning.** In `speed-score.yml`, on a pull request that changes
+  what a browser downloads. It weighs the build that workflow already makes,
+  so a heavier page is red on the pull request before anyone queues it. The
+  check is named "Page weight and speed score". That workflow is
+  path-filtered, so it is not a required check. It has a build of the base
+  beside it, so a failure there also names the script files that the pull
+  request added or changed.
+
+To see the figures on another branch, dispatch `ci.yml` on it, or run the check
+locally:
+
+```
+npx playwright test e2e/page-weight.spec.ts --project=chromium
+```
+
+- **What it counts.** All the same-origin script a page downloads for itself:
+  its own code and the analytics that start when the loaded page is idle
+  (`lib/analyticsStartup.ts`). One load, no throttle, other origins refused. An
+  account page is weighed signed in, with the sign-in doubles of the browser
+  tests.
+- **Why the figure repeats.** The check waits for the page's events and never
+  for a clock. It waits for the load event, then for the
+  `pubmax:analytics-ready` mark, then until the network is quiet, the page is
+  idle and no script has arrived since the last look. A slow runner waits
+  longer and reads the same figure.
+- **No warm for a later page.** The check sets `navigator.connection.saveData`,
+  so the app warms nothing for a page the reader has not asked for
+  (`lib/mapWarmup.ts`, `lib/prefetchVenue.ts`). Those warms start on timers,
+  and Chrome's own estimate of the connection drops on a busy runner. The check
+  does not see a warm that grows.
+- **The map.** The check serves a local style and one blank tile because it
+  blocks external requests. It waits for the `pubmax:pins-visible` mark and
+  checks the canvas is still visible after the page settles. It measures the
+  app's scripts, excluding live tile traffic. It measures `/map` and
+  `/map/london` separately. Each loads alone so that
+  other pages do not delay its pins. The other pages load seven at once.
+- **The destination must match.** For a measured link that redirects, `settledPath`
+  gives the exact final path and query. Other measured pages must keep their URL.
+  The guest routes `/pal` and `/pal/chat` measure the sign-in screen a visitor
+  sees before joining. They do not cover the signed-in assistant.
+- **The ready element is the settled screen.** After a page settles, the check
+  looks for the row's `readySelector` again and fails if it is gone. A selector
+  that matches a passing state, such as "Checking your account", makes the
+  first wait a race.
+- **Why not a time after the load event.** Analytics start on an idle callback.
+  On a slow runner that came after a cut four seconds past the load event, and
+  `/pal/chat` weighed 375 KB less than on a fast one.
+- **Why not "before interactive".** The sweep stops its count at the later of
+  the load event and the readiness gate. Pages start more script within about
+  100 ms of that moment, so the cut is a race: one build gave `/social`
+  1,396 KB on one load and 1,873 KB on the next, and `/map` 3,656 and 3,737.
+- **The limit.** Each page row carries `weighedKB`, the figure the check
+  recorded, and the page may not pass it. The `jsDecodedKB` ceiling does not
+  move. A row with no `weighedKB` is held to its ceiling. The ceilings were
+  measured with the old cut, which leaves out the script that starts just
+  after it: analytics on every page, and the map engine on some. By the
+  check's count every page is over its ceiling.
+- **Over the limit fails.** Make the page lighter: load the new script after
+  the first view (`next/dynamic` or `import()`), or do the work on the server.
+  `weighedKB` only goes down. The failure names script files. To name the
+  modules in one, analyse the build and search the export for the file. The
+  route is the page's pattern, such as `/pubs/[id]`:
+
+  ```
+  NEXT_DIST_DIR=.next-analyze npx next analyze --output
+  npx next analyze export --dist-dir .next-analyze --route "/about" | grep <file>
+  ```
+- **What the machine enforces, and what people enforce.** The machine: a page
+  over its limit fails the check. A `weighedKB` or ceiling that rises, or a
+  `weighedKB` added to a page that had none, fails `npm run gate:budget-ratchet`
+  unless the row carries a `ceilingRaises` record. A raise with a record
+  passes. The gate then prints it as a warning on the run and under "Budget exceptions" in the job summary, on the pull request and in the merge queue.
+  People: a raise needs the captain's word. The gate cannot tell who wrote a
+  record, so the reviewer of a run with that warning checks that he gave it.
+- **A loose limit fails.** A limit more than 20 KB above its page is lowered in
+  the same change. `PAGE_WEIGHT_RECORD=1` in front of the command above writes
+  the measured figures to the file. The 20 KB is not for noise. It lets a small
+  saving land without an edit to the budget file, and it is the most a page
+  can grow back unseen.
+- **A page with no row fails the ratchet gate.** `npm run gate:budget-ratchet`
+  reads the page patterns from the `app` folder, so every pull request is
+  checked and no build is needed. Only the measured destination counts.
+  For example, `/borough/westminster` covers `/borough/[slug]`. A redirect
+  check alone earns no coverage. The `unweighed` list in the budget file
+  names the patterns that have no script measurement yet.
+  It records a gap and is not a permission: the list comes down as rows are
+  added. A pattern added to it passes with the same warning as a raise, so it
+  needs the captain's word. A listed pattern that has a measurement, or is gone, fails.
+- **A redirect row must redirect.** A row with `redirectsTo` is not weighed.
+  The check asks for it without following redirects and fails unless it
+  answers a redirect to that place. Replacing a script measurement with a
+  redirect probe also triggers a warning, even if the destination has a row.
+- **The script tags of the HTML are not the figure.** They miss what a page
+  imports while it starts, and they include the `nomodule` polyfills that no
+  current browser downloads.
+
+A failed run prints one line for each finding: the page, its recorded weight,
+its weight now, and what to do. On GitHub the lines are also error annotations
+and a "Page weight" section of the job summary. Then it prints the table and
+the script files of each failed page, largest first. The merge queue job has no build of the base, so only the pull
+request check names the files that changed. Chunk names are content hashes, so
+neither can name a module.
+
+### The full sweep is off
+
+`performance.yml` is disabled in the repository settings. Its `pubmax-mac` pool
+has no registered runner. On a hosted `ubuntu-24.04` runner the sweep ran to the
+end in 31 minutes on 13 December 2026 and failed: LCP samples of one page were
+up to 454 per cent apart, and server time passed its 150 ms ceiling on three
+pages. So LCP, request counts and server time have no gate in CI. The speed
+score compares LCP with the base on a pull request ("The speed score").
+
+Before the workflow runs again it needs a runner that repeats LCP, and LCP and
+server-time ceilings measured on that runner. Its script count stays a race
+("The page weight check"), so the page weight check owns script.
 
 ## Where the ceilings came from
 
@@ -609,9 +732,9 @@ with the reason and the new figure measured rather than guessed. A budget raised
 to make a red build green is not a budget.
 
 That half of the law used to be enforced by whoever happened to read the diff.
-`scripts/check-budget-ratchet.mjs` is the pawl, and it runs in the
-`performance-budget` job BEFORE the sweep, because it needs no browser and no
-build. The trap it closes is specific: when the gate fails, the fastest way to
+`scripts/check-budget-ratchet.mjs` is the pawl. It needs no browser and no
+build, so it runs with the source gates of `ci.yml` on every pull request
+(`npm run gate:budget-ratchet`). The trap it closes is specific: when the gate fails, the fastest way to
 make the red go away is to raise the ceiling, and #1314 is the record of a gate
 failing on unchanged code and pushing an author toward exactly that move.
 
@@ -625,9 +748,11 @@ raise needs a `ceilingRaises` entry on the route:
 ]
 ```
 
-The `from` is checked against the base branch's actual ceiling, so it cannot be
-written from memory. A raise with a record still prints in the job log under
-"ceiling(s) went UP with a record", because allowed is not the same as
+A raise needs the captain's word. The gate cannot check that: it checks that
+the record exists and is true to the file. The `from` is checked against the
+base branch's actual ceiling, so it cannot be written from memory. A raise with
+a record still prints in the job log, as a warning on the run and in the job
+summary under "Budget exceptions", because allowed is not the same as
 unremarked. The record stays in the file afterwards, which is what makes the
 next reader able to ask whether the debt was ever paid.
 
@@ -721,9 +846,8 @@ been measured here. `scripts/check-budget-ratchet.mjs` already refuses the REMOV
 budgeted route, on the reasoning that an unmeasured route reads as a pass and
 never fails again; it had no rule for a crawlable route that was never added.
 
-`/map/{city}` is the one family with no row of its own, and deliberately: `/map`
-is budgeted, and a second ceiling over the same map would be two answers about
-one surface.
+`/map/london` represents `/map/{city}`. It shares the map shell ceilings with
+`/map` and has its own script record because the two pages load different scripts.
 
 These ten were seeded on a laptop under the tracked throttle rather than on the
 runner, so their ceilings are set in FAMILY with `/about` and `/pubs` the way

@@ -95,7 +95,7 @@ export function releasePolicy(workflows, check) {
       assert.equal(save.if, "steps.scope.outputs.scope != 'docs' && github.event_name == 'push' && github.ref == 'refs/heads/main'");
       assert.match(lint.run, /^npx eslint \. --cache --cache-strategy content --cache-location node_modules\/\.cache\/eslint\/(?: --concurrency \d)?$/);
       assert.equal(step(job, "Lint the pages without the cache").run, "git ls-files -z -- 'app/*.ts' 'app/*.tsx' ':!app/api/' | xargs -0 npx eslint --no-cache");
-      assert.deepEqual(step(job, "Run the source gates").run.trim().split("\n"), ["set -euo pipefail", ...["lint:workflows", "deadcode", "gate:e2e-waits", "gate:e2e-skips", "gate:css-hygiene", "gate:unique-migrations"].map((name) => `npm run ${name}`)]);
+      assert.deepEqual(step(job, "Run the source gates").run.trim().split("\n"), ["set -euo pipefail", ...["lint:workflows", "deadcode", "gate:e2e-waits", "gate:e2e-skips", "gate:css-hygiene", "gate:unique-migrations", "gate:budget-ratchet"].map((name) => `npm run ${name}`)]);
     });
     check("ci.yml / production-build", "restore the build cache, save only the first main build each day and build nothing once it is saved", () => {
       const job = ci["production-build"];

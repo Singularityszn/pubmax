@@ -175,6 +175,7 @@ jobs:
           npm run gate:e2e-skips
           npm run gate:css-hygiene
           npm run gate:unique-migrations
+          npm run gate:budget-ratchet
 
       - name: Typecheck
         id: typecheck
@@ -839,6 +840,7 @@ jobs:
           e2e/landing-find-my-pint.spec.ts
           e2e/one-good-night-recovery.spec.ts
           e2e/log-intent-doors.spec.ts
+          e2e/page-weight.spec.ts
           --project=chromium
           --workers=1
 
