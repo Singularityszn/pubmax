@@ -22,7 +22,9 @@ alter table pubmax_private.table_service enable row level security;
 alter table pubmax_private.walk_ins enable row level security;
 revoke all on pubmax_private.table_service, pubmax_private.walk_ins from public,anon,authenticated,service_role;
 
-alter table public.table_requests drop constraint table_requests_outcome_check,
+-- Pre-existing accepted rows and area assignments are private notes, even if there is room.
+alter table public.table_requests add column reservation_confirmed boolean not null default false,
+  drop constraint table_requests_outcome_check,
   add constraint table_requests_outcome_check check (outcome in ('accepted','declined','came','missed','waitlisted','cancelled'));
 
 create or replace function public.answer_table_request(
@@ -39,6 +41,13 @@ language sql security definer set search_path = '' as $$
         and requested_date <= (now() at time zone 'Europe/London')::date))
   returning *;
 $$;
+
+create function pubmax_private.active_walk_in(joined_at timestamptz,seated_at timestamptz,closed_at timestamptz)
+returns boolean language sql stable set search_path = '' as $$
+  select closed_at is null and case when seated_at is null
+    then joined_at>now()-interval '4 hours' else seated_at>now()-interval '2 hours' end
+$$;
+revoke all on function pubmax_private.active_walk_in(timestamptz,timestamptz,timestamptz) from public,anon,authenticated;
 
 -- The same peak occupancy calculation serves walk-ins, ordinary groups and hosted outings.
 create or replace function pubmax_private.outing_table_free(p_area uuid,p_start timestamptz,p_end timestamptz,
@@ -75,6 +84,7 @@ declare
   arrival timestamptz;
   venues text[];
 begin
+  if new.area_id is null or new.outcome is distinct from 'accepted' then new.reservation_confirmed:=false; end if;
   if new.area_id is null or new.outcome is null or new.outcome not in ('accepted','came') then return new; end if;
   if tg_op='UPDATE' and old.area_id=new.area_id and old.outcome in ('accepted','came')
     and (old.party_size,old.requested_date,old.requested_time)=(new.party_size,new.requested_date,new.requested_time)
@@ -82,7 +92,7 @@ begin
   select * into a from public.venue_areas where id=new.area_id for update;
   if not found then return null; end if;
   -- Older private notes on areas with no seat count are not reservations.
-  if a.seats is null then return new; end if;
+  if a.seats is null and not new.reservation_confirmed then return new; end if;
   venues:=array[new.venue_id,a.venue_id];
   arrival:=(new.requested_date+new.requested_time) at time zone 'Europe/London';
   if pubmax_private.outing_table_free(a.id,arrival,pubmax_private.ordinary_table_end(arrival,venues),venues,null,new.id)<new.party_size
@@ -124,8 +134,8 @@ begin
       'revision',coalesce((select revision from pubmax_private.table_service where venue_id=venue),0),
       'parties',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'size',seats,
         'joinedAt',joined_at,'seatedAt',seated_at,'areaId',area_id) order by joined_at,id),'[]')
-        from pubmax_private.walk_ins where venue_id=any(p_venues) and closed_at is null and
-          ((seated_at is null and joined_at>now()-interval '4 hours') or seated_at>now()-interval '2 hours')));
+        from pubmax_private.walk_ins where venue_id=any(p_venues)
+          and pubmax_private.active_walk_in(joined_at,seated_at,closed_at)));
   end if;
   if op in ('open','close') then
     insert into pubmax_private.table_service (venue_id) values (venue) on conflict do nothing;
@@ -141,34 +151,39 @@ begin
   end if;
   if op='confirm' then
     select * into req from public.table_requests where id=ticket and venue_id=any(p_venues) and delivery='emailed'
-      and outcome is not distinct from p_data->>'from' and (outcome is null or outcome='waitlisted') for update;
+      and outcome is not distinct from p_data->>'from' and not reservation_confirmed
+      and (outcome is null or outcome in ('waitlisted','accepted')) for update;
     if not found then return 'false'; end if;
     arrival:=(req.requested_date+req.requested_time) at time zone 'Europe/London';
     departure:=pubmax_private.ordinary_table_end(arrival,p_venues);
     perform 1 from public.venue_areas where id=area and venue_id=any(p_venues) for update;
     if not found or departure<=now() or pubmax_private.outing_table_free(area,arrival,departure,p_venues,null,req.id)<req.party_size
       then return 'false'; end if;
-    update public.table_requests set area_id=area,outcome='accepted',outcome_at=now() where id=ticket;
+    update public.table_requests set area_id=area,outcome='accepted',outcome_at=now(),reservation_confirmed=true where id=ticket;
     return to_jsonb(found);
   end if;
   if op='join' then
     perform pg_advisory_xact_lock(hashtextextended(venue,349));
     delete from pubmax_private.walk_ins where venue_id=any(p_venues) and joined_at<now()-interval '1 day';
-    if exists(select from pubmax_private.walk_ins where venue_id=any(p_venues) and id=ticket and seats=(p_data->>'size')::integer)
-      then return 'true'; end if;
-    if (select count(*) from pubmax_private.walk_ins where venue_id=any(p_venues) and closed_at is null
-      and joined_at>now()-interval '6 hours')>=100 then return 'false'; end if;
+    select * into party from pubmax_private.walk_ins where id=ticket and venue_id=any(p_venues);
+    if found then
+      return to_jsonb(party.seats=(p_data->>'size')::integer
+        and pubmax_private.active_walk_in(party.joined_at,party.seated_at,party.closed_at));
+    end if;
+    if (select count(*) from pubmax_private.walk_ins where venue_id=any(p_venues)
+      and pubmax_private.active_walk_in(joined_at,seated_at,closed_at))>=100 then return 'false'; end if;
     insert into pubmax_private.walk_ins(id,venue_id,seats) values(ticket,venue,(p_data->>'size')::integer)
       on conflict do nothing;
     return to_jsonb(found);
   end if;
-  select * into party from pubmax_private.walk_ins where id=ticket and venue_id=any(p_venues) and closed_at is null for update;
+  select * into party from pubmax_private.walk_ins where id=ticket and venue_id=any(p_venues)
+    and pubmax_private.active_walk_in(joined_at,seated_at,closed_at) for update;
   if not found then return 'false'; end if;
   if op='leave' and party.area_id is not distinct from area then
     update pubmax_private.walk_ins set closed_at=now() where id=ticket;
     return 'true';
   end if;
-  if op='seat' and party.area_id is null and party.joined_at>now()-interval '4 hours' then
+  if op='seat' and party.area_id is null then
     perform 1 from public.venue_areas where id=area and venue_id=any(p_venues) for update;
     if not found or pubmax_private.outing_table_free(area,now(),now()+interval '2 hours',p_venues,null)<party.seats then return 'false'; end if;
     update pubmax_private.walk_ins set area_id=area,seated_at=now() where id=ticket;

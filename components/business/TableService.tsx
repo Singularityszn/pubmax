@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import type { TableInbox } from "@/components/business/useTableInbox";
 import { Button } from "@/components/ui/button";
@@ -57,20 +57,24 @@ export default function TableService({ venueId, inbox, areas, holds }: {
   holds: readonly AreaHold[];
   venueId: string; inbox: TableInbox; areas: readonly VenueArea[];
 }) {
-  const floor = inbox.data?.floor;
+  const floor = !inbox.failed && inbox.data?.status === "ready" ? inbox.data.floor : null;
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState(false);
   const [size, setSize] = useState("2");
-  const attempt = useRef<string | null>(null);
+  const [ticket, setTicket] = useState<string | null>(null);
+  // A floor read can prove the write before the phone receives the save response.
+  if (ticket && floor?.parties.some(row => row.id === ticket)) setTicket(null);
   if (!floor) return null;
   const canOpen = areas.some(row => (row.seats ?? 0) >= 6);
   const change = async (action: FloorChange) => {
     if (busy) return;
     setBusy(true);
+    setTrouble(false);
+    if (action.type === "join") setTicket(action.id);
     const saved = await changeFloor(venueId, action, inbox.refresh);
-    if (action.type === "join" && saved) attempt.current = null;
+    if (action.type === "join" && saved) setTicket(null);
     setBusy(false);
-    setTrouble(!saved);
+    setTrouble(action.type !== "join" && !saved);
   };
   const waiting = floor.parties.filter(row => !row.areaId);
   const seated = floor.parties.filter(row => row.areaId);
@@ -79,14 +83,19 @@ export default function TableService({ venueId, inbox, areas, holds }: {
       <h2 id="business-walk-ins">Walk-ins</h2>
       <form className="businessWalkIn" onSubmit={event => {
         event.preventDefault();
-        attempt.current ??= crypto.randomUUID();
-        void change({ type: "join", id: attempt.current, size: Number(size) });
+        void change({ type: "join", id: ticket ?? crypto.randomUUID(), size: Number(size) });
       }}>
         <label className="businessField">People
-          <input type="number" inputMode="numeric" min="1" max="20" required value={size} disabled={busy}
-            onChange={event => { attempt.current = null; setSize(event.target.value); }} />
+          <input type="number" inputMode="numeric" min="1" max="20" required value={size} disabled={busy || Boolean(ticket)}
+            onChange={event => setSize(event.target.value)} />
         </label>
-        <Button shape="pill" type="submit" variant="secondary" disabled={busy}>Add to waiting list</Button>
+        <Button shape="pill" type="submit" variant="secondary" disabled={busy}>
+          {ticket && !busy ? "Retry this group" : "Add to waiting list"}
+        </Button>
+        {ticket && !busy ? <>
+          <p role="alert">Check the list. We could not confirm this group.</p>
+          <button type="button" className="businessLink" onClick={() => setTicket(null)}>Start a new group</button>
+        </> : null}
       </form>
       {floor.parties.length > 0 ? (
         <ul>

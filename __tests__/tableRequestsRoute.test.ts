@@ -540,3 +540,26 @@ it("needs the pub's opt-in before sending and only lets the person who asked can
   expect((await cancel()).status).toBe(200);
   expect(await guest()).toMatchObject({ requests: [{ outcome: "cancelled" }] });
 });
+
+it("keeps an old operator note private until the pub explicitly confirms seats", async () => {
+  const { venueAreasStore } = await import("@/lib/venueAreasStore");
+  const { PATCH } = await import("@/app/api/table-requests/route");
+  const venueId = "venue-crown";
+  await verifyOperator(OPERATOR, venueId);
+  const area = await venueAreasStore().add(venueId, "Legacy room", 8);
+  expect((await POST(post(request()))).status).toBe(201);
+  const id = (await memoryTableRequestsStore.listForRequester(ALICE)).requests[0]!.id;
+  await memoryTableRequestsStore.answer(id, venueId, null, "accepted");
+  await memoryTableRequestsStore.hold(id, venueId, null, area!.id);
+  const guest = async () => (await GET(read("venue-crown&guest=1"))).json();
+  expect(await guest()).toMatchObject({ requests: [{ outcome: null, confirmed: false }] });
+  state.caller = OPERATOR;
+  const confirm = () => PATCH(post({ venueId, floor: { type: "confirm", id, areaId: area!.id, from: "accepted" } }));
+  expect((await confirm()).status).toBe(200);
+  expect((await confirm()).status).toBe(409);
+  state.caller = ALICE;
+  expect(await guest()).toMatchObject({ requests: [{ outcome: "accepted", confirmed: true }] });
+  await memoryTableRequestsStore.hold(id, venueId, area!.id, null);
+  await memoryTableRequestsStore.hold(id, venueId, null, area!.id);
+  expect(await guest()).toMatchObject({ requests: [{ outcome: null, confirmed: false }] });
+});

@@ -1,6 +1,7 @@
--- Stops new requests and loses opt-ins and anonymous walk-ins. Cancelled requests stay declined.
+-- Stops requests and loses opt-ins, guest confirmations and anonymous walk-ins. Cancelled requests stay declined.
 begin;
 drop function public.table_service(text[],jsonb);
+drop function pubmax_private.active_walk_in(timestamptz,timestamptz,timestamptz);
 drop trigger check_table_capacity on public.table_requests;
 drop trigger keep_occupied_area on public.venue_areas;
 drop function pubmax_private.check_table_capacity();
@@ -44,7 +45,7 @@ $$;
 
 update public.table_requests set outcome='declined' where outcome='cancelled';
 update public.table_requests set outcome=null,outcome_at=null where outcome='waitlisted';
-alter table public.table_requests drop constraint table_requests_outcome_check,
+alter table public.table_requests drop column reservation_confirmed, drop constraint table_requests_outcome_check,
   add constraint table_requests_outcome_check check (outcome in ('accepted','declined','came','missed'));
 drop table pubmax_private.walk_ins, pubmax_private.table_service;
 commit;

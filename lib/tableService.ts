@@ -24,7 +24,7 @@ export type FloorChange =
   | { type: "join"; id: string; size: number }
   | { type: "seat"; id: string; areaId: string }
   | { type: "leave"; id: string; areaId: string | null }
-  | { type: "confirm"; id: string; areaId: string; from: "waitlisted" | null };
+  | { type: "confirm"; id: string; areaId: string; from: "accepted" | "waitlisted" | null };
 
 const uuid = (id: unknown): id is string =>
   typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
@@ -41,7 +41,7 @@ export function readFloorChange(value: unknown): FloorChange | null {
   if (type === "leave" && (areaId === null || uuid(areaId))) return { type, id, areaId };
   if (!uuid(areaId)) return null;
   if (type === "seat") return { type, id, areaId };
-  if (type === "confirm" && (from === null || from === "waitlisted")) return { type, id, areaId, from };
+  if (type === "confirm" && (from === null || from === "waitlisted" || from === "accepted")) return { type, id, areaId, from };
   return null;
 }
 

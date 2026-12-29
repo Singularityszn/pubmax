@@ -80,7 +80,7 @@ export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes
       <div>
         {ready ? <TonightAreas venueId={pub.venueId} read={areas} holds={holds.filter(row => row.from < end)} now={inbox.at} /> :
           <p role="status">{inbox.failed || inbox.data ? "We could not check which areas are held. Try the table requests again." : "Checking area holds…"}</p>}
-        {ready && <TableService venueId={pub.venueId} inbox={inbox} areas={named} holds={holds} />}
+        <TableService venueId={pub.venueId} inbox={inbox} areas={named} holds={holds} />
         {ready && areas.data?.hosted && <HostedTables venueId={pub.venueId} rows={hosted} refresh={areas.refresh} />}
         <TableRequests pub={pub} inbox={inbox} answers={answers} areas={named} heading={requestsHeading} />
         {/* The tabs come last: they show only once their own read answers, and nothing sits under them to move. */}

@@ -145,7 +145,10 @@ export const memoryTableRequestsStore: TableRequestsStore = {
     if (!(await storedVenueIds(venueId)).includes(held.venueId)) return null;
     if (!canAnswerTableRequest(from, to, held.date, londonDayKey(now))) return null;
     if (byId.get(id) !== held) return null;
-    const updated = { ...held, areaId: keepsArea(to) ? currentArea(held) : null, outcome: to };
+    const updated = {
+      ...held, areaId: keepsArea(to) ? currentArea(held) : null, outcome: to,
+      confirmed: to === "accepted" && held.confirmed === true && Boolean(currentArea(held)),
+    };
     byId.set(id, updated);
     return { ...updated };
   },
@@ -156,11 +159,11 @@ export const memoryTableRequestsStore: TableRequestsStore = {
     if (!held || held.delivery !== "emailed" || !keepsArea(held.outcome) || areaId === from) return null;
     if (!venues.includes(held.venueId) || currentArea(held) !== from) return null;
     if (areaId !== null && !venues.includes(memoryAreaVenue(areaId) ?? "")) return null;
-    if (areaId && memoryAreaSeats(areaId) !== null) {
+    if (areaId && (held.confirmed || memoryAreaSeats(areaId) !== null)) {
       const stay = tableHold(held.date, held.time, false);
       if (!stay || !fitsArea(byId, areaId, held.partySize, stay.from, stay.until, id)) return null;
     }
-    const updated = { ...held, areaId };
+    const updated = { ...held, areaId, confirmed: Boolean(areaId && currentArea(held) && held.confirmed) };
     byId.set(id, updated);
     return { ...updated };
   },
@@ -253,6 +256,7 @@ function fromRow(row: Record<string, unknown>): TableRequest | null {
     contactKind,
     contactValue,
     outcome: readOutcome(row.outcome),
+    ...("reservation_confirmed" in row ? { confirmed: row.reservation_confirmed === true } : {}),
     // The column arrives with 0339. A row read before then has none.
     ...("area_id" in row ? { areaId: readText(row.area_id) } : {}),
     createdAt,

@@ -8710,6 +8710,7 @@ export type Database = {
           outcome: string | null;
           outcome_at: string | null;
           area_id: string | null;
+          reservation_confirmed: boolean;
         };
         Insert: {
           id?: string;
@@ -8729,6 +8730,7 @@ export type Database = {
           outcome?: string | null;
           outcome_at?: string | null;
           area_id?: string | null;
+          reservation_confirmed?: boolean;
         };
         Update: {
           id?: string;
@@ -8748,6 +8750,7 @@ export type Database = {
           outcome?: string | null;
           outcome_at?: string | null;
           area_id?: string | null;
+          reservation_confirmed?: boolean;
         };
         Relationships: [
           {

@@ -10,7 +10,7 @@ import { memoryAreaSeats, memoryAreaVenue } from "@/lib/venueAreasStore";
 type Command = FloorChange | { type: "withdraw"; id: string; requester: string } | { type: "read" };
 type Run = (ids: string[], action: Command) => Promise<TableFloor | boolean | null>;
 const floors = new Map<string, TableFloor>();
-const closed = new Set<string>();
+const closed = new Map<string, number>();
 
 export function resetFloors() {
   floors.clear();
@@ -43,13 +43,23 @@ function canWithdraw(row: TableRequest, requester: string) {
   return row.requesterUserId === requester && (row.outcome === null || row.outcome === "accepted" || row.outcome === "waitlisted");
 }
 
+function activeFloor(venue: string, now: number): TableFloor {
+  const floor = floors.get(venue) ?? { open: false, revision: 0, parties: [] };
+  floor.parties = floor.parties.filter(row => {
+    if (live(row, now)) return true;
+    closed.set(row.id, Date.parse(row.joinedAt));
+    return false;
+  });
+  for (const [id, joined] of closed) if (joined < now - 24 * hour) closed.delete(id);
+  floors.set(venue, floor);
+  return floor;
+}
+
 function memory(requests: Map<string, TableRequest>): Run {
   return async (ids, action) => {
     const venue = ids[0]!;
     const now = Date.now();
-    const floor = floors.get(venue) ?? { open: false, revision: 0, parties: [] };
-    floor.parties = floor.parties.filter(row => live(row, now));
-    floors.set(venue, floor);
+    const floor = activeFloor(venue, now);
     switch (action.type) {
       case "read": return structuredClone(floor);
       case "open":
@@ -72,7 +82,7 @@ function memory(requests: Map<string, TableRequest>): Run {
         if (action.type === "leave") {
           if (party.areaId !== action.areaId) return false;
           floor.parties = floor.parties.filter(row => row !== party);
-          closed.add(action.id);
+          closed.set(action.id, Date.parse(party.joinedAt));
           return true;
         }
         if (party.areaId || !ids.includes(memoryAreaVenue(action.areaId) ?? "")
@@ -87,13 +97,13 @@ function memory(requests: Map<string, TableRequest>): Run {
         if (!row || row.delivery !== "emailed" || !ids.includes(row.venueId)) return false;
         if (action.type === "withdraw") {
           if (!canWithdraw(row, action.requester)) return false;
-          requests.set(row.id, { ...row, outcome: "cancelled", areaId: null });
+          requests.set(row.id, { ...row, outcome: "cancelled", areaId: null, confirmed: false });
           return true;
         }
         const stay = tableHold(row.date, row.time, false);
-        if (!stay || stay.until <= now || row.outcome !== action.from || !ids.includes(memoryAreaVenue(action.areaId) ?? "")
-          || !fitsArea(requests, action.areaId, row.partySize, stay.from, stay.until)) return false;
-        requests.set(row.id, { ...row, outcome: "accepted", areaId: action.areaId });
+        if (row.confirmed || !stay || stay.until <= now || row.outcome !== action.from || !ids.includes(memoryAreaVenue(action.areaId) ?? "")
+          || !fitsArea(requests, action.areaId, row.partySize, Math.max(stay.from, now), stay.until, row.id)) return false;
+        requests.set(row.id, { ...row, outcome: "accepted", areaId: action.areaId, confirmed: true });
         return true;
       }
     }

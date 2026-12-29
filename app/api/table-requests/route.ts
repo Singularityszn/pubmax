@@ -42,7 +42,6 @@ import { clientIp, hashIp } from "@/lib/supabase";
 import { deliverTableRequest } from "@/lib/tableRequestDelivery.server";
 import { TABLE_REQUEST_OUTCOMES, TABLE_REQUESTS_LIVE, tableRequestKey, toOperatorTableRequest, validateTableRequest } from "@/lib/tableRequests";
 import { readFloorChange, type GuestTable } from "@/lib/tableService";
-import { venueAreasStore } from "@/lib/venueAreasStore";
 import { storedVenueIds } from "@/lib/venueAliases";
 import { tableFloor, tableRequestsStore } from "@/lib/tableRequestsStore";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
@@ -232,11 +231,11 @@ async function forGuest(request: Request, rawVenue: string) {
     const open = Boolean(TABLE_REQUESTS_LIVE && floor?.open && (await venueOperatorsStore().verifiedOperatorAccountIds(pub.venueId)).length);
     const today = londonDayKey(Date.now() - 3 * 60 * 60 * 1000);
     const visible = (mine?.requests ?? []).filter(row => row.delivery === "emailed" && ids.includes(row.venueId) && row.date >= today);
-    const areas = visible.some(row => row.areaId && row.outcome === "accepted") ? (await venueAreasStore().list(pub.venueId)).areas : [];
-    const requests = visible.map(({ id, date, time, partySize, outcome, areaId }): GuestTable => ({
-      id, date, time, partySize, outcome,
-      confirmed: outcome === "accepted" && areas.some(area => area.id === areaId && (area.seats ?? 0) >= partySize),
-    }));
+    const requests = visible.map((row): GuestTable => {
+      const { id, date, time, partySize, outcome } = row;
+      const confirmed = outcome === "accepted" && row.confirmed === true && Boolean(row.areaId);
+      return { id, date, time, partySize, outcome: outcome === "accepted" && !confirmed ? null : outcome, confirmed };
+    });
     return jsonNoStore({ open, requests });
   } catch {
     return tableUnavailable();

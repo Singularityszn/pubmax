@@ -40,9 +40,12 @@ export function useTableAnswers(pub: BusinessPub, { refresh, change }: TableInbo
       // On 409 somebody else at the pub answered first. The next read shows what they said.
       if (!response.ok) { refresh(); return false; }
       setAnswered((held) => [...held, request.id]);
-      if (response.ok) {
-        change((held) => ({ ...held, requests: held.requests.map((row) => (row.id === request.id ? { ...row, outcome: to } : row)) }));
-      }
+      change((held) => ({
+        ...held,
+        requests: held.requests.map((row) => row.id !== request.id ? row : {
+          ...row, outcome: to, areaId: keepsArea(to) ? row.areaId : null, confirmed: to === "accepted" && row.confirmed === true,
+        }),
+      }));
       refresh();
       return true;
     } catch {
@@ -59,9 +62,10 @@ export function useTableAnswers(pub: BusinessPub, { refresh, change }: TableInbo
       discardBody(response);
       if (!response.ok) { refresh(); return false; }
       setAnswered((held) => [...held, request.id]);
-      if (response.ok) {
-        change((held) => ({ ...held, requests: held.requests.map((row) => (row.id === request.id ? { ...row, areaId } : row)) }));
-      }
+      change((held) => ({
+        ...held,
+        requests: held.requests.map((row) => row.id !== request.id ? row : { ...row, areaId, confirmed: Boolean(areaId && row.confirmed) }),
+      }));
       refresh();
       return true;
     } catch {
@@ -69,7 +73,7 @@ export function useTableAnswers(pub: BusinessPub, { refresh, change }: TableInbo
     }
   };
   const confirm = async (request: OperatorTableRequest, areaId: string) => {
-    if (request.outcome !== null && request.outcome !== "waitlisted") return false;
+    if (request.confirmed || (request.outcome !== null && request.outcome !== "waitlisted" && request.outcome !== "accepted")) return false;
     const ok = await changeFloor(pub.venueId, { type: "confirm", id: request.id, areaId, from: request.outcome }, refresh);
     if (ok) setAnswered(held => [...held, request.id]);
     return ok;
@@ -143,8 +147,9 @@ function RequestRow({ pub, request, answers, areas, now }: {
   const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
   const { due, outcome } = request;
   const stay = tableHold(request.date, request.time, request.fixture !== null);
-  const settled = outcome !== null && outcome !== "waitlisted" && !(due && outcome === "accepted");
-  const confirmed = areas.some(area => area.id === request.areaId && (area.seats ?? 0) >= request.partySize);
+  const note = outcome === "accepted" && !request.confirmed;
+  const settled = outcome !== null && outcome !== "waitlisted" && !note && !(due && outcome === "accepted");
+  const choices = !due || outcome === "declined" ? REPLY : note && stay && stay.until > now ? [...CAME, ...REPLY] : CAME;
   const choose = async (to: TableRequestOutcome) => {
     setState("saving");
     const saved = await answers.answer(request, to);
@@ -168,17 +173,18 @@ function RequestRow({ pub, request, answers, areas, now }: {
       <div className="businessAnswer">
         {settled && !changing ? (
           <>
-            <p role="status">{outcome === "accepted" && !confirmed ? "Choose an area to confirm" : SAID[outcome]}</p>
-            {(outcome === "accepted" && confirmed) || outcome === "declined" ? <Contact pub={pub} request={request} outcome={outcome} /> : null}
+            <p role="status">{SAID[outcome]}</p>
+            {outcome === "accepted" || outcome === "declined" ? <Contact pub={pub} request={request} outcome={outcome} /> : null}
             {outcome === "accepted" || outcome === "cancelled" ? null : <button type="button" className="businessLink" aria-label={`Change your answer: ${request.name}`} onClick={() => setChanging(true)}>Change</button>}
           </>
         ) : (
           <>
             {outcome === "waitlisted" && <p role="status">On the waiting list</p>}
-            {stay && stay.until > now && (outcome === null || outcome === "waitlisted") &&
-              <AreaChoice areas={areas} holds={answers.holds} from={Math.max(now, stay.from)} until={stay.until} size={request.partySize} busy={state === "saving"} label="Confirm a table"
+            {note && <p role="status">Private note. The guest has no confirmation here.</p>}
+            {stay && stay.until > now && (outcome === null || outcome === "waitlisted" || note) &&
+              <AreaChoice areas={areas} holds={answers.holds.filter(hold => hold.requestId !== request.id)} from={Math.max(now, stay.from)} until={stay.until} size={request.partySize} busy={state === "saving"} label="Confirm a table"
                 onSelect={areaId => void confirm(areaId)} />}
-            {(due && outcome !== "declined" && outcome !== "waitlisted" ? CAME : REPLY).filter(([to]) => to !== outcome).map(([to, label]) => (
+            {choices.filter(([to]) => to !== outcome).map(([to, label]) => (
               <Button shape="pill" key={to} type="button" variant="secondary" aria-label={`${label}: ${request.name}`} disabled={state === "saving"} onClick={() => void choose(to)}>
                 {label}
               </Button>
@@ -186,10 +192,10 @@ function RequestRow({ pub, request, answers, areas, now }: {
             {due ? null : <Contact pub={pub} request={request} outcome={null} />}
           </>
         )}
-        {outcome === "accepted" && <button type="button" className="businessLink" disabled={state === "saving"}
+        {outcome === "accepted" && request.confirmed && <button type="button" className="businessLink" disabled={state === "saving"}
           onClick={() => void choose("cancelled")}>Cancel table</button>}
         {state === "failed" ? <p role="alert">That did not save. Check the request and available seats.</p> : null}
-        {changing ? null : <KeepArea request={request} areas={areas} now={now} onKeep={answers.keep} />}
+        {changing || note ? null : <KeepArea request={request} areas={areas} now={now} onKeep={answers.keep} />}
       </div>
     </li>
   );

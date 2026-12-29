@@ -327,7 +327,46 @@ describe.skipIf(skipReason !== null)("0349 table service", () => {
     db().applyFile(join(process.cwd(), `supabase/migrations/rollback/${file}_rollback.sql`));
     expect(db().sql("select count(*) from pg_proc where proname='table_service'")).toBe("0");
     expect(db().sql(`select outcome from public.table_requests where id='${winner}'`)).toBe("declined");
+
+    // 0339 allowed both private holds. Neither can promise a seat on upgrade.
+    const snug = db().sql(asServiceRole(`select id from public.add_venue_area('${floor}',array['${floor}'],'Snug',8)`));
+    const first = add(), other = add();
+    db().sql(`update public.table_requests set outcome='accepted',outcome_at=now(),area_id='${snug}' where id in ('${first}','${other}')`);
     db().applyFile(join(process.cwd(), `supabase/migrations/${file}.sql`));
     expect(JSON.parse(db().sql(service({ type: "read" })))).toEqual({ open: false, revision: 0, parties: [] });
+    const confirmed = () => db().sql(`select count(*) from public.table_requests where reservation_confirmed and area_id='${snug}'`);
+    const upgrade = service({ type: "confirm", id: first, from: "accepted", areaId: snug });
+    expect(confirmed()).toBe("0");
+    expect(db().sql(upgrade)).toBe("false");
+    expect(db().sql(asServiceRole(`select count(*) from public.answer_table_request('${other}', array['${floor}'], 'accepted', 'waitlisted')`))).toBe("1");
+    expect(db().sql(upgrade)).toBe("true");
+    expect(db().sql(upgrade)).toBe("false");
+    expect(confirmed()).toBe("1");
+    const hold = (from: string, to: string) => db().sql(asServiceRole(
+      `select count(*) from public.hold_table_request('${first}',array['${floor}'],${from},${to})`));
+    expect(hold(`'${snug}'`, `'${areaId}'`)).toBe("0");
+    expect(hold(`'${snug}'`, "null")).toBe("1");
+    expect(hold("null", `'${snug}'`)).toBe("1");
+    expect(confirmed()).toBe("0");
+  });
+});
+
+describe.skipIf(skipReason !== null)("0349 edge cases", () => {
+  it("admits a walk-in after hidden parties leave the active list", () => {
+    const venue = "walk-in-expiry";
+    const service = (body: object) => asServiceRole(`select public.table_service(array['${venue}'],'${JSON.stringify(body)}')`);
+    db().sql(`insert into pubmax_private.walk_ins(id,venue_id,seats,joined_at)
+      select gen_random_uuid(),'${venue}',2,now()-interval '5 hours' from generate_series(1,100)`);
+    expect(JSON.parse(db().sql(service({ type: "read" }))).parties).toEqual([]);
+    const stale = db().sql(`select id from pubmax_private.walk_ins where venue_id='${venue}' limit 1`);
+    expect(db().sql(service({ type: "join", id: stale, size: 2 }))).toBe("false");
+    expect(db().sql(service({ type: "leave", id: stale, areaId: null }))).toBe("false");
+    const id = "a7100000-1111-4111-8111-111111111112";
+    const join = service({ type: "join", id, size: 2 });
+    expect(db().sql(join)).toBe("true");
+    expect(db().sql(join)).toBe("true");
+    expect(JSON.parse(db().sql(service({ type: "read" }))).parties).toHaveLength(1);
+    expect(db().sql(service({ type: "leave", id, areaId: null }))).toBe("true");
+    expect(db().sql(join)).toBe("false");
   });
 });
