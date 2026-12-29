@@ -181,6 +181,7 @@ export function isHarvestableStonegateSitemap(
       return file === "brand.xml" || /^venue-bao-[a-f0-9]{27}\.xml$/.test(file);
     case "https://www.heritagepubs.co.uk":
     case "https://www.socialpubandkitchen.co.uk":
+    case "https://www.tankandpaddle.co.uk":
       return file === "brand.xml" || /^venue-sg-venue-\d{3,4}\.xml$/.test(file);
     default:
       return false;

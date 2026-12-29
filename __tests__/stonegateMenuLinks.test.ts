@@ -11,11 +11,14 @@ it("limits Stonegate sitemap discovery to the exact files listed by each operato
   const heritage = "https://www.heritagepubs.co.uk";
   const social = "https://www.socialpubandkitchen.co.uk";
   const beAtOne = "https://www.beatone.co.uk";
+  const tankAndPaddle = "https://www.tankandpaddle.co.uk";
   const venueFile = "/sitemaps/venue-sg-venue-1190.xml";
   const barFile = "/sitemaps/venue-bao-081c921b61ee9d5a90ae7501066.xml";
-  for (const origin of [heritage, social, beAtOne]) {
+  for (const [origin, branchIndex] of [
+    [heritage, venueFile], [social, venueFile], [beAtOne, barFile], [tankAndPaddle, "/sitemaps/venue-sg-venue-1029.xml"],
+  ] as const) {
     const index = origin + "/sitemap.xml";
-    const links = [origin + "/sitemaps/brand.xml", origin + (origin === beAtOne ? barFile : venueFile)];
+    const links = [origin + "/sitemaps/brand.xml", origin + branchIndex];
     for (const link of links) {
       expect(isHarvestableStonegateSitemap(link, index, links)).toBe(true);
       expect(isHarvestableStonegateSitemap(link, index, [])).toBe(false);
