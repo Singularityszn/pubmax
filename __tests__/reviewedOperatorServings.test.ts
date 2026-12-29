@@ -72,7 +72,10 @@ it("keeps the printed price of a pitcher separate from a pint or a numbered colu
 it("keeps the published names of two wines and the shooter price at Austin Friars", () => {
   const account = "venue-uk-n3320744028";
   for (const [label, price] of [["“Salamandre”, Chateau Saint-Cyrgues", 38], ["`AWAKE` Bianco, The Wine Love", 34]] as const) {
-    const wine = { ...reading(account, balls, "wine", label, price, "Bottle"), menuOnly: undefined };
+    const bottle = reading(account, balls, "wine", label, price, "Bottle");
+    expect(venueDisplayMenuUpdates([bottle])).toMatchObject([{ drinkName: label, menuOnly: true }]);
+    expect(namedBundleMenuUpdates([bottle])).toEqual([]);
+    const wine = { ...bottle, menuOnly: undefined };
     expect(venueDisplayMenuUpdates([wine]).map((item) => item.drinkName)).toEqual([label]);
     expect(venueDisplayMenuUpdates([{ ...wine, venueId: "elsewhere" }])).toEqual([]);
   }
@@ -539,7 +542,10 @@ it.each([
 
 it("retains the two identified Siren pints from the same Basingstoke list", () => {
   for (const [label, price] of [["Siren Pastel Pils", 5.1], ["Siren Lumina", 5]] as const) {
-    const pint = { ...reading("venue-uk-n12161126168", basingstokeMenu, "beer", label, price, "Pint"), menuOnly: undefined };
+    const listing = reading("venue-uk-n12161126168", basingstokeMenu, "beer", label, price, "Pint");
+    expect(isRecordedPintPrice(listing)).toBe(false);
+    expect(listedBeerPintRow(listing)).toBe(false);
+    const pint = { ...listing, menuOnly: undefined };
     expect(isValidUkPriceBundleRow(pint)).toBe(true);
     expect(isRecordedPintPrice(pint)).toBe(true);
     expect(listedBeerPintRow(pint)).toBe(true);

@@ -12,6 +12,7 @@ import {
   priceEvidenceUsableForCeiling,
   unsupportedServingSubjects,
 } from "./helpers/planGenerateRoute";
+import { eachOnce } from "./helpers/eachOnce";
 
 // POST /api/plans/generate: price subjects beside food preferences, group
 // budgets, food quantities, serving spans and route ownership before drink rates.
@@ -109,42 +110,147 @@ describe("POST /api/plans/generate", () => {
     expect(chargedPaidLane()).toBe(false);
   });
 
-  it.each([
-    { query: "3 pubs in Clapham, pints under £5, under £20 per person, pizza afterwards", total: 2000, ceiling: 500 },
-    { query: "3 pubs in Clapham, £5 pint at Cock and Bottle serving fish and chips", total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham, pint at Beer and Burger under £5 with a serving of chips, route total £20", total: 2000, ceiling: 500 },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["pizza", "pints under £5", "pub route budget of £20"] }, total: 2000, ceiling: 500 },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["pub route budget of £20", "pints under £5", "pizza"] }, total: 2000, ceiling: 500 },
-    { query: "3 pubs in Clapham, £5 for a pint at pubs serving pizza", total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham, pints under £5 with pizza afterwards", total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham, pint of beer under 5 pounds from pubs", total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham, pints under £5 by pubs serving lunch", total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham, route total of £20 where food is served", total: 2000, ceiling: null },
-    { query: "3 pubs in Clapham, route budget of £20 at pubs serving food", total: 2000, ceiling: null },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["£5 per pint, fish & chips later", "under £20 per person"] }, total: 2000, ceiling: 500 },
-    { query: "3 pubs in Clapham, under £20 per person with a burrito afterwards", total: 2000, ceiling: null },
-    { query: "3 pubs in Clapham, pint of beer near pubs under 5 quid", total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["5 pounds for a pint of beer from pubs"] }, total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham, 5 quid for a pint of beer near pubs", total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham, £5 for a pint of beer where pubs serving pizza", total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham, £5 for beer and a pint by bars serving lunch", total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham, pint at Cock and Bottle under£5 serves cheese+tomato pizza, under £20 per person", total: 2000, ceiling: 500 },
-    { query: "3 pubs in Clapham, pints under£5&fish and chips later, under£20 per person", total: 2000, ceiling: 500 },
-    { query: "3 pubs in Clapham, £5 pints and a burrito later", total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham, £5 for a pint in pubs serving pizza", total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham, pints under£5 at pubs where food is served", total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham, route total£20 for 3 pubs serving food", total: 2000, ceiling: null },
-    { query: "3 pubs in Clapham, under£20 for three bars serving lunch", total: 2000, ceiling: null },
-    { query: "3 pubs in Clapham, pub route budget of£20 for drinks at pubs serving food", total: 2000, ceiling: null },
-    { query: "3 pubs in Clapham, pints under£5 plus pub budget of£20", total: 2000, ceiling: 500 },
-    { query: "3 pubs in Clapham, under£20 per person and pints under£5", total: 2000, ceiling: 500 },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["pizza", "pub route budget£20 and pints under£5"] }, total: 2000, ceiling: 500 },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["pints under£5 & route total£20"] }, total: 2000, ceiling: 500 },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["£5 beer&pint by pubs serving pizza"] }, total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["pint at X under£5 with pizza,under£20"] }, total: 2000, ceiling: 500 },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["pint at X under£5 serving pizza,under£20"] }, total: 2000, ceiling: 500 },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["£5 pint at X serving fish&chips"] }, total: null, ceiling: 500 },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["route total£20 from pubs serving pizza"] }, total: 2000, ceiling: null },
+  const pricedRoutes = [
+    ...[
+      ["pizza afterwards", "pints under £5, under £20 per person"],
+      ["pizza afterwards", "pints under £5", "under £20 per person"],
+      ["under £20 per person", "pints under £5", "pizza afterwards"],
+      ["pizza afterwards", "pints under £5, under £20 each"],
+    ].map((foodNeeds) => ({
+      query: "3 pubs in Clapham", context: { foodNeeds }, total: 2000, ceiling: 500,
+    })),
+    ...eachOnce([
+      "a serving of chips", "fish and chips", "cheese and tomato pizza", "burger and chips",
+      "fish plus chips", "fish+chips", "fish&chips", "cheese+tomato pizza",
+    ], [
+      ...["with", "serving", "serves"].flatMap((predicate) => [
+        (food: string) => ({ query: `3 pubs in Clapham, £5 pint at Cock and Bottle ${predicate} ${food}`, total: null, ceiling: 500 }),
+        (food: string) => ({ query: `3 pubs in Clapham, pint at Beer and Burger under£5 ${predicate} ${food}`, total: null, ceiling: 500 }),
+        (food: string) => ({ query: `3 pubs in Clapham, pint at Cock and Bottle under£5 ${predicate} ${food}, under £20 per person`, total: 2000, ceiling: 500 }),
+        (food: string) => ({ query: "3 pubs in Clapham", context: { foodNeeds: [`£5 pint at X ${predicate} ${food.replaceAll(" and ", "&")}`] }, total: null, ceiling: 500 }),
+        (food: string) => ({ query: `3 pubs in Clapham, £5 pint at Cock and Bottle ${predicate} ${food}, route total£20`, total: 2000, ceiling: 500 }),
+      ]),
+      (food: string) => ({ query: `3 pubs in Clapham, pints under£5, under£20 per person, ${food} later`, total: 2000, ceiling: 500 }),
+      (food: string) => ({ query: "3 pubs in Clapham under£20 per person", context: { foodNeeds: [`£5 per pint, ${food.replaceAll(" and ", "&")} later`] }, total: 2000, ceiling: 500 }),
+      (food: string) => ({ query: "3 pubs in Clapham", context: { foodNeeds: [food, "pints under£5", "pub route budget of£20"] }, total: 2000, ceiling: 500 }),
+      (food: string) => ({ query: "3 pubs in Clapham", context: { foodNeeds: ["pub route budget of£20", "pints under£5", food] }, total: 2000, ceiling: 500 }),
+      (food: string) => ({ query: `3 pubs in Clapham under£20 per person with ${food} afterwards`, total: 2000, ceiling: null }),
+    ]).map(([food, row]) => row(food)),
+    ...["with", "serving"].flatMap((amenity) => [
+      { query: `3 pubs in Clapham, £5 pint at pub ${amenity} pizza, under£20 per person`, total: 2000, ceiling: 500 },
+      { query: "3 pubs in Clapham", context: { foodNeeds: [`£5 pint at X ${amenity} pizza, pub total£20`] }, total: 2000, ceiling: 500 },
+      { query: "3 pubs in Clapham", context: { foodNeeds: [`pint at X under£5 ${amenity} pizza,under£20`] }, total: 2000, ceiling: 500 },
+    ]),
+    ...[
+      "pint of beer from pubs under 5 pounds",
+      "pint of beer near pubs under 5 quid",
+      "5 pounds for a pint of beer from pubs",
+      "5 quid for a pint of beer near pubs",
+    ].flatMap((phrase) => [
+      { query: `3 pubs in Clapham, ${phrase}`, total: null, ceiling: 500 },
+      { query: "3 pubs in Clapham", context: { foodNeeds: [phrase] }, total: null, ceiling: 500 },
+    ]),
+    ...["at", "where"].flatMap((modifier) => [
+      { phrase: `£5 for a pint of beer ${modifier} pubs serving pizza`, typed: `£5 pint of beer ${modifier} pubs with food` },
+      { phrase: `pint of beer ${modifier} pubs under£5`, typed: `pint of beer ${modifier} pubs under£5` },
+      { phrase: `pint of beer under£5 ${modifier} pubs serving pizza`, typed: `pint of beer under£5 ${modifier} pubs` },
+    ].flatMap(({ phrase, typed }) => [
+      { query: `3 pubs in Clapham, ${phrase}`, total: null, ceiling: 500 },
+      { query: "3 pubs in Clapham", context: { foodNeeds: [typed] }, total: null, ceiling: 500 },
+    ])),
+    ...["at", "by"].flatMap((preposition) =>
+      ["pubs serving pizza", "bars serving lunch"].flatMap((amenity) => [
+        { phrase: `£5 for a pint ${preposition} ${amenity}`, typed: `£5 for a pint ${preposition} ${amenity}`, total: null, ceiling: 500 },
+        { phrase: `pints under£5 ${preposition} ${amenity}`, typed: `pints under£5 ${preposition} ${amenity}`, total: null, ceiling: 500 },
+        { phrase: `pub route budget of£20 for drinks ${preposition} ${amenity}`, typed: `pub total£20 ${preposition} ${amenity}`, total: 2000, ceiling: null },
+        { phrase: `£5 for beer and a pint ${preposition} ${amenity}`, typed: `£5 beer&pint ${preposition} ${amenity}`, total: null, ceiling: 500 },
+      ]).flatMap(({ phrase, typed, ...expected }) => [
+        { query: `3 pubs in Clapham, ${phrase}`, ...expected },
+        { query: "3 pubs in Clapham", context: { foodNeeds: [typed] }, ...expected },
+      ])),
+    ...[
+      { phrase: "£5 for a pint where food is served", total: null, ceiling: 500 },
+      { phrase: "pints under£5 where food is served", total: null, ceiling: 500 },
+      { phrase: "route total£20 from pubs serving pizza", total: 2000, ceiling: null },
+      { phrase: "route total£20 where food is served", total: 2000, ceiling: null },
+      { phrase: "£5 beer&pint where food is served", total: null, ceiling: 500 },
+      ...["pubs serving pizza", "bars serving lunch", "pubs serving food"].flatMap((amenity) => [
+        { phrase: `route total£20 for 3 ${amenity}`, total: 2000, ceiling: null },
+        { phrase: `under£20 for three ${amenity}`, total: 2000, ceiling: null },
+      ]),
+    ].flatMap(({ phrase, ...expected }) => [
+      { query: `3 pubs in Clapham, ${phrase}`, ...expected },
+      { query: "3 pubs in Clapham", context: { foodNeeds: [phrase] }, ...expected },
+    ]),
+    ...["at", "by"].flatMap((preposition) => [
+      { query: `3 pubs in Clapham, £5 for a pint ${preposition} pubs where food is served`, total: null, ceiling: 500 },
+      { query: `3 pubs in Clapham, pints under£5 ${preposition} pubs where food is served`, total: null, ceiling: 500 },
+      { query: `3 pubs in Clapham, route total£20 ${preposition} pubs where food is served`, total: 2000, ceiling: null },
+    ]),
+    ...eachOnce(["lunch", "food", "pizza"], ["in pubs", "in bars", "at bars", "at pubs"]).flatMap(([food, place]) => [
+      { query: `3 pubs in Clapham, £5 for a pint ${place} serving ${food}`, total: null, ceiling: 500 },
+      { query: "3 pubs in Clapham", context: { foodNeeds: [`pints under£5 ${place} serving ${food}`] }, total: null, ceiling: 500 },
+    ]),
+    ...["pub lunch", "pub meal", "pub food", "pub burger"].flatMap((subject) => [
+      `pubs under£20 with ${subject} afterwards`,
+      `pubs under£20, ${subject} later`,
+      `${subject}, route budget of£20`,
+    ]).flatMap((phrase) => [
+      { query: `3 pubs in Clapham, ${phrase}`, total: 2000, ceiling: null },
+      { query: "3 pubs in Clapham", context: { foodNeeds: [phrase] }, total: 2000, ceiling: null },
+    ]),
+    ...["lunch", "food", "pizza"].flatMap((food) => [
+      { query: `3 pubs in Clapham, pub route budget of£20 for drinks at pubs serving ${food}`, total: 2000, ceiling: null },
+      { query: "3 pubs in Clapham", context: { foodNeeds: [`route budget of£20 at pubs serving ${food}`] }, total: 2000, ceiling: null },
+      { query: "3 pubs in Clapham", context: { foodNeeds: [food, "pints under£5", "pub route budget of£20"] }, total: 2000, ceiling: 500 },
+      { query: "3 pubs in Clapham", context: { foodNeeds: ["pub route budget of£20", "pints under£5", food] }, total: 2000, ceiling: 500 },
+    ]),
+    ...[
+      "£5 for a pint at pubs serving pizza", "pints under£5 at pubs serving pizza",
+      "£5 for a pint at pubs serving food", "pints under£5 at pubs serving food",
+      "£5 for a pint in pubs serving pizza", "pints under£5 in pubs serving pizza",
+      "£5 for a pint with pizza afterwards", "pints under£5 with pizza afterwards",
+      "£5 for a pint, pizza afterwards", "pints under£5, pizza afterwards",
+    ].flatMap((phrase) => [
+      { query: `3 pubs in Clapham, ${phrase}`, total: null, ceiling: 500 },
+      { query: "3 pubs in Clapham", context: { foodNeeds: [phrase] }, total: null, ceiling: 500 },
+    ]),
+    ...[
+      "route budget of£20 at pubs serving pizza", "route total£20 for drinks with pizza",
+      "route budget of£20 with pizza afterwards", "route budget of£20 at pubs serving food",
+    ].flatMap((phrase) => [
+      { query: `3 pubs in Clapham, ${phrase}`, total: 2000, ceiling: null },
+      { query: "3 pubs in Clapham", context: { foodNeeds: [phrase] }, total: 2000, ceiling: null },
+    ]),
+    ...["food", "pizza"].map((food) => ({
+      query: `3 pubs in Clapham, pub route budget of£20 for drinks at pubs serving ${food}`,
+      total: 2000, ceiling: null,
+    })),
+    ...[" and ", "&"].flatMap((join) => ["afterwards", "later"].flatMap((qualifier) =>
+      ["pizza", "fish and chips"].map((food) => `pints under£5${join}${food} ${qualifier}`)))
+      .concat(["£5 for a pint and pizza afterwards", "£5 pints and a burrito later", "pints under£5 and pasta afterwards"])
+      .flatMap((phrase) => [
+        { query: `3 pubs in Clapham, ${phrase}`, total: null, ceiling: 500 },
+        { query: `3 pubs in Clapham, ${phrase}, under£20 per person`, total: 2000, ceiling: 500 },
+        ...(phrase.length <= 40 ? [
+          { query: "3 pubs in Clapham", context: { foodNeeds: [phrase] }, total: null, ceiling: 500 },
+          { query: "3 pubs in Clapham", context: { foodNeeds: [phrase, "pub route budget of£20"] }, total: 2000, ceiling: 500 },
+        ] : []),
+      ]),
+    ...[
+      "pints under£5 and pub route budget£20", "pints under£5 & route total£20",
+      "pints under£5 plus pub budget of£20", "pub route budget£20 and pints under£5",
+      "pints under£5 and under£20 per person", "under£20 per person and pints under£5",
+    ].flatMap((phrase) => [
+      { query: `3 pubs in Clapham, ${phrase}`, total: 2000, ceiling: 500 },
+      { query: "3 pubs in Clapham", context: { foodNeeds: [phrase] }, total: 2000, ceiling: 500 },
+      { query: "3 pubs in Clapham", context: { foodNeeds: ["pizza", phrase] }, total: 2000, ceiling: 500 },
+    ]),
+    ...["soup", "a burrito"].flatMap((food) => [
+      { query: `3 pubs in Clapham with ${food} afterwards, under £20 per person`, total: 2000, ceiling: null },
+      { query: `3 pubs in Clapham, pints under£5, under£20 per person, ${food} later`, total: 2000, ceiling: 500 },
+      { query: "3 pubs in Clapham", context: { foodNeeds: [food, "pints under£5", "pub route budget of£20"] }, total: 2000, ceiling: 500 },
+    ]),
     ...["Rose and Crown", "Hare plus Hounds", "Fox & Hounds"].flatMap((venue) => [
       { query: `3 pubs in Clapham, £5 for a pint at ${venue} serving pizza`, total: null, ceiling: 500 },
       { query: `3 pubs in Clapham, pint at ${venue} under£5`, total: null, ceiling: 500 },
@@ -155,46 +261,50 @@ describe("POST /api/plans/generate", () => {
     ]),
     { query: "3 pubs in Clapham", context: { foodNeeds: ["£5 pint at pubs with pizza"] }, total: null, ceiling: 500 },
     { query: "3 pubs in Clapham, £5 pint at pubs with pizza", total: null, ceiling: 500 },
-  ])("keeps price subjects separate from venue food preferences: %j", async ({ total, ceiling, ...input }) => {
+  ];
+  const budgets = Map.groupBy(pricedRoutes, (row) =>
+    `${"context" in row ? "food preferences" : "query"}, total ${row.total ?? "unset"}, pint limit ${row.ceiling ?? "unset"}`);
+
+  it.each([...budgets])("keeps price subjects separate from food in the %s", async (_budget, requests) => {
     const now = PLAN_GENERATION_TEST_NOW;
     const clock = vi.spyOn(Date, "now").mockReturnValue(now);
     try {
       const actual = await vi.importActual<typeof import("@/lib/concierge/venues.server")>("@/lib/concierge/venues.server");
       const venues = await actual.loadConciergeVenues("london");
-      loadConciergeVenuesMock.mockResolvedValueOnce(venues);
-      const prepared = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
-        method: "POST", body: JSON.stringify(input),
-      }), now);
-      loadConciergeVenuesMock.mockResolvedValueOnce(venues);
-      const response = await POST(new Request("http://localhost/api/plans/generate", {
-        method: "POST", body: JSON.stringify(input),
-      }));
-      const body = await response.json();
-      expect({ preparation: "prepared" in prepared ? 200 : prepared.response.status, post: response.status }, JSON.stringify(body))
-        .toEqual({ preparation: 200, post: 200 });
-      if (!("prepared" in prepared)) throw new Error(JSON.stringify(await prepared.response.json()));
-      expect(prepared.prepared.context.budgetLimitPence).toBe(total);
-      expect(body.inferredContext.budgetLimitPence).toBe(total);
-      expect(body.stops).toHaveLength(3);
       const evidence = await planPriceEvidenceForVenues(venues, now);
-      for (const { venue } of prepared.prepared.candidates) {
-        const price = evidence.get(venue.id)!;
+      for (const { total, ceiling, ...input } of requests) {
+        const label = JSON.stringify(input);
+        loadConciergeVenuesMock.mockResolvedValueOnce(venues);
+        const prepared = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
+          method: "POST", body: label,
+        }), now);
+        if (!("prepared" in prepared)) throw new Error(`${label}: ${await prepared.response.text()}`);
+        loadConciergeVenuesMock.mockResolvedValueOnce(venues);
+        const { status, body } = await generate(input);
+        expect(status, label).toBe(200);
+        expect(prepared.prepared.context.budgetLimitPence, label).toBe(total);
+        expect(body.inferredContext.budgetLimitPence, label).toBe(total);
+        expect(body.stops, label).toHaveLength(3);
         if (ceiling !== null) {
-          expect(priceEvidenceUsableForCeiling(price)).toBe(true);
-          expect(price.pence).toBeLessThanOrEqual(ceiling);
-        }
-      }
-      for (const [index, stop] of body.stops.entries()) {
-        for (const candidate of [stop, ...stop.alternatives]) {
-          if (ceiling !== null) {
-            const price = evidence.get(candidate.venueId)!;
-            expect(priceEvidenceUsableForCeiling(price)).toBe(true);
-            expect(price.pence).toBeLessThanOrEqual(ceiling);
-            expect(candidate.estimatedPintPricePence).toBe(price.pence);
+          for (const { venue } of prepared.prepared.candidates) {
+            const price = evidence.get(venue.id)!;
+            expect(priceEvidenceUsableForCeiling(price), label).toBe(true);
+            expect(price.pence, label).toBeLessThanOrEqual(ceiling);
           }
-          if (total !== null) {
-            const route = body.stops.map((selected: { venueId: string }, position: number) => position === index ? candidate : selected);
-            expect(route.reduce((sum: number, selected: { venueId: string }) => sum + evidence.get(selected.venueId)!.pence!, 0)).toBeLessThanOrEqual(total);
+        }
+        for (const [index, stop] of body.stops.entries()) {
+          for (const candidate of [stop, ...stop.alternatives]) {
+            if (ceiling !== null) {
+              const price = evidence.get(candidate.venueId)!;
+              expect(priceEvidenceUsableForCeiling(price), label).toBe(true);
+              expect(price.pence, label).toBeLessThanOrEqual(ceiling);
+              expect(candidate.estimatedPintPricePence, label).toBe(price.pence);
+            }
+            if (total !== null) {
+              const route = body.stops.map((selected: { venueId: string }, position: number) => position === index ? candidate : selected);
+              const cost = route.reduce((sum: number, selected: { venueId: string }) => sum + evidence.get(selected.venueId)!.pence!, 0);
+              expect(cost, label).toBeLessThanOrEqual(total);
+            }
           }
         }
       }
@@ -284,9 +394,17 @@ describe("POST /api/plans/generate", () => {
     ? { query: `3 pubs in Clapham, ${phrase}` }
     : { query: "3 pubs in Clapham", context: { foodNeeds: ["pizza", phrase] } }
   ))("refuses complete serving qualifiers before paid consumption: %j", async (input) => {
-    const { status, body } = await generate(input);
-    expect(status).toBe(422);
-    expect(body.code).toBe("DRINK_PRICE_CONSTRAINTS_UNSUPPORTED");
+    const prepared = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
+      method: "POST", body: JSON.stringify(input),
+    }), PLAN_GENERATION_TEST_NOW);
+    const response = await POST(new Request("http://localhost/api/plans/generate", {
+      method: "POST", body: JSON.stringify(input),
+    }));
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ code: "DRINK_PRICE_CONSTRAINTS_UNSUPPORTED" });
+    expect("response" in prepared ? prepared.response.status : 200).toBe(422);
+    if (!("response" in prepared)) throw new Error("Expected unsupported serving refusal");
+    expect(await prepared.response.json()).toMatchObject({ code: "DRINK_PRICE_CONSTRAINTS_UNSUPPORTED" });
     expect(chargedPaidLane()).toBe(false);
     expect(loadConciergeVenuesMock).not.toHaveBeenCalled();
   });

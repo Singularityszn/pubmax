@@ -5,7 +5,6 @@
 // price of a beer. Every case below is one of the rules that stops that,
 // written from the page text that caused it.
 
-import { eachOnce } from "./helpers/eachOnce";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -973,22 +972,25 @@ describe("a Markdown menu that prints each price on its own line", () => {
     }
   });
 
-  const nameQualifiers = eachOnce([
+  const priceMarkers = ["", "* ", "- ", "+ "];
+  const nameQualifiers = [
     "0%", "0.0", "0.0%", "AF", "alcohol-free", "alcohol free", "non-alcoholic",
     "low alcohol", "low-alcohol", "mocktail", "virgin", "non\\-alcoholic", "**A**F",
     "[AF](https://example.com)",
-  ], ["", "* ", "- ", "+ "]);
+  ];
 
   it.each([
     ["plain", (q: string) => `Negroni ${q}`],
     ["bold", (q: string) => `**Negroni ${q}**`],
     ["link", (q: string) => `[Negroni ${q}](https://example.com)`],
   ] as const)("withholds a split cocktail price with a qualified name (%s)", (_layout, render) => {
-    for (const [qualifier, marker] of nameQualifiers) {
-      const menu = `## Cocktails\n\n${render(qualifier)}\n\nAromatic botanicals\n\n${marker}£8.00`;
-      expect(priced(menu), menu).toEqual([]);
-      expect(extractVenueDrinkPrices(menu), menu).toEqual([]);
-      expect(extractPintPrices(menu), menu).toEqual([]);
+    for (const qualifier of nameQualifiers) {
+      for (const marker of priceMarkers) {
+        const menu = `## Cocktails\n\n${render(qualifier)}\n\nAromatic botanicals\n\n${marker}£8.00`;
+        expect(priced(menu), menu).toEqual([]);
+        expect(extractVenueDrinkPrices(menu), menu).toEqual([]);
+        expect(extractPintPrices(menu), menu).toEqual([]);
+      }
     }
   });
 
@@ -1002,7 +1004,7 @@ describe("a Markdown menu that prints each price on its own line", () => {
     },
   );
 
-  const descriptionQualifiers = eachOnce([
+  const descriptionQualifiers = [
     "0%", "0.0", "0.0%", "AF", "alcohol-free", "alcohol free", "non-alcoholic",
     "low alcohol", "low-alcohol", "mocktail", "virgin", "low\nalcohol", "Smooth; finish", "Smooth | finish",
     "330ml", "25cl", "ml", "cl", "pint", "half", "½", "bottle", "can", "glass",
@@ -1011,7 +1013,7 @@ describe("a Markdown menu that prints each price on its own line", () => {
     "[non-alcoholic](https://example.com)", "**non-**alcoholic", "low\\-alcohol",
     "Smooth\\; finish", "Smooth \\| finish", "**330**ml", "**bur**ger", "**of**fer",
     "![decoration](https://example.com/image)non\\-alcoholic",
-  ], ["", "* ", "- ", "+ "]);
+  ];
 
   it.each([
     ["alone", (q: string) => q],
@@ -1019,10 +1021,12 @@ describe("a Markdown menu that prints each price on its own line", () => {
     ["after", (q: string) => `Gin, vermouth\n\n${q}`],
     ["before", (q: string) => `${q}\n\nGin, vermouth`],
   ] as const)("withholds a split cocktail price with a qualified description (%s)", (_layout, render) => {
-    for (const [qualifier, marker] of descriptionQualifiers) {
-      const menu = `## Cocktails\n\nNegroni\n\n${render(qualifier)}\n\n${marker}£11.00`;
-      expect(priced(menu), menu).toEqual([]);
-      expect(extractPintPrices(menu), menu).toEqual([]);
+    for (const qualifier of descriptionQualifiers) {
+      for (const marker of priceMarkers) {
+        const menu = `## Cocktails\n\nNegroni\n\n${render(qualifier)}\n\n${marker}£11.00`;
+        expect(priced(menu), menu).toEqual([]);
+        expect(extractPintPrices(menu), menu).toEqual([]);
+      }
     }
   });
 

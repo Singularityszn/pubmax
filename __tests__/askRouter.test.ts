@@ -103,9 +103,11 @@ describe("routeAskDeterministically", () => {
     ]);
   });
 
-  it.each(QUALIFIED_PRICE_REQUESTS)("retains the priced subject across qualifiers: $query", ({ query, code }) => {
-    expect(unsupportedPriceComparison(query)?.code).toBe(code);
-    expect(routeAskDeterministically(query)).toEqual([]);
+  it.each(QUALIFIED_PRICE_REQUESTS)("retains the priced subject across qualifiers: $subject", ({ queries, code }) => {
+    for (const query of queries) {
+      expect.soft(unsupportedPriceComparison(query)?.code, query).toBe(code);
+      expect.soft(routeAskDeterministically(query), query).toEqual([]);
+    }
   });
 });
 

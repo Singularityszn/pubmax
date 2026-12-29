@@ -24,51 +24,39 @@ const COORDINATED_FOODS = [
 describe("POST /api/plans/generate", () => {
   installPlanGenerateRouteHooks();
 
-  it.each([
-    { query: "3 pubs in Clapham, a serving to share later, under£20 per person" },
-    { query: "3 pubs in Clapham, under£20 per person, two servings weighing 200g later" },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["two servings to share later", "under£20 per person"] } },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["under£20 per person", "a serving weighing 200g later"] } },
-  ])("keeps a later meal separate from the route budget: %j", async (input) => {
-    const clock = vi.spyOn(Date, "now").mockReturnValue(PLAN_GENERATION_TEST_NOW);
-    try {
-      const { status, body } = await generate(input);
-      expect(status, JSON.stringify(body)).toBe(200);
-      expect(body.inferredContext.budgetLimitPence).toBe(2000);
-      expect(body.stops).toHaveLength(3);
-    } finally {
-      clock.mockRestore();
-    }
-  });
+  function prepare(input: unknown) {
+    return preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
+      method: "POST", body: JSON.stringify(input),
+    }), PLAN_GENERATION_TEST_NOW);
+  }
 
-  it.each([
-    "beer", "soft drinks", "locally brewed craft beverages", "beer & pizza",
-  ].flatMap((item) => ["", "each regularly ", "with 2 bars ", "with a terrace and a garden "]
-    .map((prefix) => `${prefix}serving ${item}`)))("keeps the route budget separate from %s", async (amenity) => {
+  const laterMeals = ["a serving", "two servings"].flatMap((noun) =>
+    ["to share", "weighing 200g"].map((modifier) => `${noun} ${modifier} later`));
+  const amenities = ["beer", "soft drinks", "locally brewed craft beverages", "beer & pizza"].flatMap((item) =>
+    ["", "each regularly ", "with 2 bars ", "with a terrace and a garden "].map((prefix) => `${prefix}serving ${item}`));
+
+  it.each([...laterMeals, ...amenities])("keeps the route budget separate from %s", async (preference) => {
+    const later = laterMeals.includes(preference);
+    const location = later ? "3 pubs in Clapham" : "3 pubs in Soho";
+    const budget = "under£20 per person";
     const requests = [
-      { query: `3 pubs in Soho ${amenity}, under£20 per person` },
-      { query: `3 pubs in Soho, under£20 per person, ${amenity}` },
-      ...[
-        `${amenity}, under£20 per person`,
-        `under£20 per person, ${amenity}`,
-      ].filter((field) => field.length <= 40).map((field) => ({
-        query: "3 pubs in Clapham", context: { foodNeeds: [field] },
-      })),
-      ...(amenity.length <= 40 ? [
-        { query: "3 pubs in Clapham", context: { foodNeeds: [amenity, "under£20 per person"] } },
-        { query: "3 pubs in Clapham", context: { foodNeeds: ["under£20 per person", amenity] } },
+      { query: `${location}${later ? "," : ""} ${preference}, ${budget}` },
+      { query: `${location}, ${budget}, ${preference}` },
+      ...[`${preference}, ${budget}`, `${budget}, ${preference}`]
+        .filter((field) => field.length <= 40)
+        .map((field) => ({ query: "3 pubs in Clapham", context: { foodNeeds: [field] } })),
+      ...(preference.length <= 40 ? [
+        { query: "3 pubs in Clapham", context: { foodNeeds: [preference, budget] } },
+        { query: "3 pubs in Clapham", context: { foodNeeds: [budget, preference] } },
       ] : []),
     ];
     const clock = vi.spyOn(Date, "now").mockReturnValue(PLAN_GENERATION_TEST_NOW);
     try {
       for (const input of requests) {
         const label = JSON.stringify(input);
+        expect(await prepare(input), label).toMatchObject({ prepared: { context: { budgetLimitPence: 2000 } } });
         const { status, body } = await generate(input);
         if (input.query.includes("soft drinks")) {
-          const prepared = await preparePlanGeneration(new Request("http://localhost/api/plans/generate", {
-            method: "POST", body: label,
-          }), PLAN_GENERATION_TEST_NOW);
-          expect(prepared, label).toMatchObject({ prepared: { context: { budgetLimitPence: 2000 } } });
           expect(status, label).toBe(422);
           expect(body.code, label).toBe("GROUNDED_CONSTRAINTS_UNSATISFIED");
           expect(body.details.rejected.budgetEvidence, label).toBeGreaterThan(0);
@@ -162,27 +150,16 @@ describe("POST /api/plans/generate", () => {
     ]),
   ];
 
-  it.each([
-    { kind: "modified", requests: modifiedServings },
-    { kind: "generic", requests: genericServings },
-  ])("refuses priced $kind servings before venue reads or spend", async ({ requests }) => {
-    for (const input of requests) {
-      const { status, body } = await generate(input);
-      expect.soft({ status, code: body.code }, JSON.stringify(input)).toEqual({
-        status: 422, code: "MEAL_CONSTRAINTS_UNSUPPORTED",
-      });
-    }
-    expect(loadConciergeVenuesMock).not.toHaveBeenCalled();
-    expect(chargedPaidLane()).toBe(false);
-  });
-
-  const pricedMeals = [
-    "One slice under £10 in Soho", "£10 for one portion in Soho",
+  const portions = [
+    "One slice under £10 in Soho", "One portion under £10 in Soho",
+    "£10 for one slice in Soho", "£10 for one portion in Soho",
     "2 slices under £10 in Soho", "2 portions under £10 in Soho",
-    "under £20 for a pub lunch", "pubs under£20 for a bar burger", "£20 for a pub lunch", "a bar burger under£20",
-    "£10 for a pint and a bar burger", "£10 for a pub lunch and a pint", "a pint and a pub lunch under£10",
-    "a bar burger and a pint under£10", "£10 for a pint & a large pub lunch",
-    "£10 for beer, a bar burger and a pint", "£10 FOR A PINT AND A PUB LUNCH",
+  ].flatMap((phrase) => [
+    { query: phrase },
+    { query: "3 pubs in Clapham", context: { foodNeeds: [phrase] } },
+  ]);
+
+  const coordinated = [
     ...COORDINATED_FOODS.map((food) => `£10 ${food}`),
     ...eachOnce(COORDINATED_FOODS, [
       (food: string) => `${food} under£10`,
@@ -193,41 +170,77 @@ describe("POST /api/plans/generate", () => {
         (food: string) => `£10 beer, ${food}${join}pint`,
       ]),
     ]).map(([food, phrase]) => phrase(food)),
-    "£10 pint near X and fish and chips", "pint where X&fish and chips £10",
+    ...["near", "where"].flatMap((modifier) =>
+      [" and ", "&"].flatMap((join) => ["fish and chips"].flatMap((food) => [
+        `£10 pint ${modifier} X${join}${food}`, `pint ${modifier} X${join}${food} £10`,
+      ]))),
     // A food that names a pub reads like a second place after "at pub".
     "£10 pint at pub and a large pub fish and chips",
     "£10 PINT AND A SERVING OF CHIPS", "£10 PINT & FISH AND CHIPS",
     "£10 PINT AT PUB AND A CHEESE AND TOMATO PIZZA",
     "pub route budget of£20 for pint and a serving of chips",
     "route total£20 pint at pub&fish and chips",
-  ];
+  ].flatMap((phrase) => [
+    { query: `3 pubs in Clapham, ${phrase}` },
+    ...(phrase.length <= 40 ? [{ query: "3 pubs in Clapham", context: { foodNeeds: [phrase] } }] : []),
+  ]);
+
+  const meals = ["pub lunch", "bar burger"].flatMap((subject) => [
+    `under £20 for a ${subject}`,
+    `pubs under£20 for a ${subject}`,
+    `£20 for a ${subject}`,
+    `a ${subject} under£20`,
+    `£10 for a pint and a ${subject}`,
+    `£10 for a ${subject} and a pint`,
+    `a pint and a ${subject} under£10`,
+    `a ${subject} and a pint under£10`,
+    `£10 for a pint & a large ${subject}`,
+    `£10 for beer, a ${subject} and a pint`,
+    `£10 FOR A PINT AND A ${subject.toUpperCase()}`,
+  ]).flatMap((phrase) => [
+    { query: `3 pubs in Clapham, ${phrase}` },
+    { query: `3 pubs in Clapham ${phrase}` },
+    { query: "3 pubs in Clapham", context: { foodNeeds: [phrase] } },
+  ]);
+
+  const locations = [
+    ...["priced under£10", "under£10", "for £10"].flatMap((price) => [
+      `pint at pub with pizza ${price}`, `pizza at pub ${price}`, `pint at pub serving pizza ${price}`,
+    ]),
+    ...["Rose and Crown", "Hare plus Hounds", "Fox & Hounds"].flatMap((venue) => [
+      `pizza at ${venue} priced under£10`, `£10 pizza at ${venue}`, `pizza at ${venue} for £10`,
+      `£5 pint at ${venue} and a pizza`,
+    ]),
+    "£10 for a pint from the pub and a pizza", "£10 pint from pub&half a pizza",
+    "£10 half a pizza at pub", "pint at pub and half a pizza under£10",
+  ].flatMap((phrase) => {
+    const typed = phrase.startsWith("pizza at ") && !phrase.startsWith("pizza at pub ")
+      ? phrase.replace("priced under", "under") : phrase;
+    return [
+      { query: `3 pubs in Clapham, ${phrase}` },
+      ...(typed.length <= 40 ? [{ query: "3 pubs in Clapham", context: { foodNeeds: [typed] } }] : []),
+    ];
+  });
 
   it.each([
-    ...pricedMeals.map((phrase) => ({ query: phrase.includes("Soho") ? phrase : `3 pubs in Clapham, ${phrase}` })),
-    { query: "3 pubs in Clapham £20 for a bar burger" },
-    { query: "3 pubs in Clapham a pub lunch under£20" },
-    ...[
-      "£10 for one slice in Soho", "One portion under £10 in Soho",
-      "pint at pub&fish and chips under£10", "£10 PINT AND A SERVING OF CHIPS",
-      "£10 for a pint and a pub lunch", "a bar burger and a pint under£10",
-    ].map((phrase) => ({ query: "3 pubs in Clapham", context: { foodNeeds: [phrase] } })),
-    { query: "3 pubs in Clapham, pint at pub with pizza priced under£10" },
-    { query: "3 pubs in Clapham, pizza at pub under£10" },
-    { query: "3 pubs in Clapham, pint at pub serving pizza priced under£10" },
-    { query: "3 pubs in Clapham, pizza at Rose and Crown priced under£10" },
-    { query: "3 pubs in Clapham, £10 pizza at Hare plus Hounds" },
-    { query: "3 pubs in Clapham, pizza at Fox & Hounds for £10" },
-    { query: "3 pubs in Clapham, £5 pint at Rose and Crown and a pizza" },
-    { query: "3 pubs in Clapham, £10 for a pint from the pub and a pizza" },
-    { query: "3 pubs in Clapham, £10 pint from pub&half a pizza" },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["£10 half a pizza at pub"] } },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["pint at pub and half a pizza under£10"] } },
-    { query: "3 pubs in Clapham", context: { foodNeeds: ["pizza at Fox & Hounds under£10"] } },
-  ])("refuses a priced meal before loading venues or paying a provider: %j", async (input) => {
-    const { status, body } = await generate(input);
-    expect(status).toBe(422);
-    expect(body.code).toBe("MEAL_CONSTRAINTS_UNSUPPORTED");
-    expect(loadConciergeVenuesMock).not.toHaveBeenCalled();
-    expect(chargedPaidLane()).toBe(false);
+    { kind: "modified servings", requests: modifiedServings },
+    { kind: "generic servings", requests: genericServings },
+    { kind: "portions", requests: portions },
+    { kind: "coordinated foods", requests: coordinated },
+    { kind: "meals", requests: meals },
+    { kind: "meals at a venue", requests: locations },
+  ])("refuses priced $kind before venue reads or spend", async ({ requests }) => {
+    for (const input of requests) {
+      const label = JSON.stringify(input);
+      const prepared = await prepare(input);
+      if (!("response" in prepared)) throw new Error(`Expected a meal refusal for ${label}`);
+      expect(prepared.response.status, label).toBe(422);
+      expect(await prepared.response.json(), label).toMatchObject({ code: "MEAL_CONSTRAINTS_UNSUPPORTED" });
+      const { status, body } = await generate(input);
+      expect(status, label).toBe(422);
+      expect(body.code, label).toBe("MEAL_CONSTRAINTS_UNSUPPORTED");
+      expect(loadConciergeVenuesMock, label).not.toHaveBeenCalled();
+      expect(chargedPaidLane(), label).toBe(false);
+    }
   });
 });

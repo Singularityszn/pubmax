@@ -1,37 +1,47 @@
-const drink = { code: "UNSUPPORTED_DRINK_PRICE_COMPARISON", wording: /other drinks across pubs/i };
-const meal = { code: "UNSUPPORTED_FOOD_PRICE_COMPARISON", wording: /meal prices|dietary/i };
-const item = { code: "UNSUPPORTED_PRICE_COMPARISON", wording: /not prices for that item/i };
+const UNSUPPORTED_DISCOVERY_PRICES = [
+  ["a glass of wine", "UNSUPPORTED_DRINK_PRICE_COMPARISON", /other drinks across pubs/i],
+  ["glasses of wine", "UNSUPPORTED_DRINK_PRICE_COMPARISON", /other drinks across pubs/i],
+  ["a burger", "UNSUPPORTED_FOOD_PRICE_COMPARISON", /meal prices|dietary/i],
+  ["burgers", "UNSUPPORTED_FOOD_PRICE_COMPARISON", /meal prices|dietary/i],
+  ["bottles of Coke", "UNSUPPORTED_PRICE_COMPARISON", /not prices for that item/i],
+  ["wine", "UNSUPPORTED_DRINK_PRICE_COMPARISON", /other drinks across pubs/i],
+  ["food", "UNSUPPORTED_FOOD_PRICE_COMPARISON", /meal prices|dietary/i],
+  ["Coke", "UNSUPPORTED_PRICE_COMPARISON", /not prices for that item/i],
+] as const;
 
-// One of each subject for the HTTP, chat and tool boundaries. Keep the
-// expected subject explicit: "wine" also matches "a glass of wine".
-export const QUALIFIED_PRICE_REQUEST_SAMPLE = [
-  { query: "Find me a glass of wine at the cheapest pub in Soho", ...drink },
-  { query: "Somewhere cheap in Soho and glasses of wine", ...drink },
-  { query: "Find me the cheapest pub in Soho with a burger near a station", ...meal },
-  { query: "In Soho, burgers prices", ...meal },
-  { query: "bottles of Coke in Soho costs at the cheapest pub", ...item },
-  { query: "How much at the cheapest pub in Soho for wine?", ...drink },
-  { query: "Prices for food at the cheapest pub in Soho", ...meal },
-  { query: "Somewhere cheap for Coke in Soho", ...item },
-];
+export const QUALIFIED_PRICE_REQUESTS = UNSUPPORTED_DISCOVERY_PRICES.map(([subject, code, wording]) => ({
+  subject, code, wording,
+  queries: [
+    `Find me ${subject} at the cheapest pub in Soho`,
+    `Somewhere cheap in Soho with ${subject}`,
+    `Somewhere cheap in Soho and ${subject}`,
+    ...(subject === "food" ? [] : [
+      `Find me the cheapest pub in Soho, with ${subject} near the Tube`,
+      `Find me the cheapest pub in Soho with ${subject} near a station`,
+    ]),
+    `Somewhere cheap for ${subject} near the Tube`,
+    `In Soho, ${subject} prices`,
+    `At the cheapest pub in Soho, ${subject} prices`,
+    `${subject} in Soho costs at the cheapest pub`,
+    `How much is ${subject} at the cheapest pub in Soho?`,
+    `How much at the cheapest pub in Soho for ${subject}?`,
+    `${subject} prices at the cheapest pub in Soho`,
+    `${subject} costs at the cheapest pub in Soho`,
+    `What does ${subject} at the cheapest pub in Soho cost?`,
+    `Prices for ${subject} at the cheapest pub in Soho`,
+    `Somewhere cheap for ${subject} in Soho`,
+    `Cheapest for ${subject} in Soho`,
+    `Somewhere cheap in Soho for ${subject}`,
+    `Somewhere cheap ${subject} in Soho`,
+    `Somewhere cheap ${subject} for four in Soho`,
+    `Somewhere cheap pints in Soho for ${subject}`,
+    `Somewhere cheap for ${subject} in Soho this evening?`,
+  ],
+}));
 
-export const QUALIFIED_PRICE_REQUESTS = [
-  ...QUALIFIED_PRICE_REQUEST_SAMPLE,
-  { query: "Somewhere cheap in Soho with food", ...meal },
-  { query: "Find me the cheapest pub in Soho, with wine near the Tube", ...drink },
-  { query: "Somewhere cheap for a burger near the Tube", ...meal },
-  { query: "At the cheapest pub in Soho, Coke prices", ...item },
-  { query: "How much is a glass of wine at the cheapest pub in Soho?", ...drink },
-  { query: "burgers prices at the cheapest pub in Soho", ...meal },
-  { query: "food costs at the cheapest pub in Soho", ...meal },
-  { query: "What does Coke at the cheapest pub in Soho cost?", ...item },
-  { query: "Cheapest for wine in Soho", ...drink },
-  { query: "Somewhere cheap in Soho for food", ...meal },
-  { query: "Somewhere cheap glasses of wine in Soho", ...drink },
-  { query: "Somewhere cheap burgers for four in Soho", ...meal },
-  { query: "Somewhere cheap pints in Soho for bottles of Coke", ...item },
-  { query: "Somewhere cheap for a burger in Soho this evening?", ...meal },
-];
+/** Use the subject itself. A substring lookup for wine also matched a glass of wine. */
+export const QUALIFIED_PRICE_REQUEST_SAMPLE = QUALIFIED_PRICE_REQUESTS.map(({ queries, code, wording }, index) =>
+  ({ query: queries[index * 2]!, code, wording }));
 
 export const JOURNEY_ENDPOINT_REQUESTS = [
   { query: "How do I get from Kings Cross to Fox and Anchor?", from: "51.53000,-0.12400", to: "51.52042,-0.10071", venueId: "venue-phg4ss", name: "Fox and Anchor" },
@@ -42,18 +52,18 @@ export const JOURNEY_ENDPOINT_REQUESTS = [
   { query: "Any tube delays and directions to The Black Friar, Blackfriars from Kings Cross?", from: "51.53000,-0.12400", to: "51.51210,-0.10368", venueId: "venue-eltcmh", name: "The Blackfriar" },
 ];
 
-const wine = { tool: "venue_drinks", category: "wine" };
-const pint = { tool: "venue_prices", category: undefined };
-const drinkPrice = { tool: "venue_drinks", category: undefined };
-
 export const NAMED_QUALIFIED_PRICE_REQUESTS = [
-  { query: "Wine prices at Fox and Anchor tonight?", ...wine },
-  { query: "Wine prices later at Fox and Anchor?", ...wine },
-  { query: "Wine this afternoon prices at Fox and Anchor?", ...wine },
-  { query: "Pint prices at Fox and Anchor right now?", ...pint },
-  { query: "Pint prices today at Fox and Anchor?", ...pint },
-  { query: "Pint this morning prices at Fox and Anchor?", ...pint },
-  { query: "Drink prices at Fox and Anchor now?", ...drinkPrice },
-  { query: "Drink prices this evening at Fox and Anchor?", ...drinkPrice },
-  { query: "Drink this weekend prices at Fox and Anchor?", ...drinkPrice },
-];
+  { subject: "Wine", tool: "venue_drinks", category: "wine" },
+  { subject: "Pint", tool: "venue_prices" },
+  { subject: "Drink", tool: "venue_drinks" },
+].flatMap(({ subject, tool, category }, subjectIndex) => [
+  "tonight", "right now", "now", "later", "today", "this evening",
+  "this afternoon", "this morning", "this weekend",
+].map((qualifier, index) => {
+  const query = [
+    `${subject} prices at Fox and Anchor ${qualifier}?`,
+    `${subject} prices ${qualifier} at Fox and Anchor?`,
+    `${subject} ${qualifier} prices at Fox and Anchor?`,
+  ][(index + subjectIndex) % 3]!;
+  return { query, tool, category };
+}));
