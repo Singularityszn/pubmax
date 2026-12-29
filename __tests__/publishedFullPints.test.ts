@@ -176,6 +176,47 @@ it("holds Irish multibuys even with a full pint column", () => {
   }
 });
 
+it("keeps the rating references for copies of the same receipt", () => {
+  const venueId = "venue-ie-w237752111";
+  const row = {
+    venueId, host: "bridgest.ie", sourceUrl: "https://bridgest.ie/drinks.html",
+    observedAt: "2026-12-25", category: "beer", drinkLabel: "Guinness", priceEur: 7,
+  };
+  const unsized = { ...row, servingSize: "unknown", originalServing: null };
+  const stated = { ...row, servingSize: "568ml", originalServing: "568ml" };
+  const newest = { ...row, drinkLabel: "Guinness Stout", servingSize: "pint", observedAt: "2026-12-26" };
+  const singleIds = [unsized, stated, newest].map((x) => basePubMenu(venueId, [iePriceRow(x)!])[0]!.id);
+  expect(new Set(singleIds).size).toBe(3);
+  for (const inputs of [[unsized, stated], [stated, unsized], [unsized, stated, newest], [newest, stated, unsized]]) {
+    const rows = irishPricesByVenue(inputs).get(venueId)!;
+    const menu = basePubMenu(venueId, rows);
+    expect(menu).toHaveLength(1);
+    expect(menu[0]?.provenance.assumedPint).toBeUndefined();
+    const allIds = [menu[0]!.id, ...(menu[0]!.previousRatings ?? []).map(({ id }) => id)];
+    expect(allIds.sort()).toEqual(singleIds.slice(0, inputs.length).sort());
+  }
+});
+
+it("never promotes a conditional €1.95 Irish menu amount as a cheap pint", () => {
+  const row = {
+    venueId: "venue-ie-w237752111", host: "bridgest.ie", sourceUrl: "https://bridgest.ie/drinks.html",
+    observedAt: "2026-12-25", category: "beer", drinkLabel: "Guinness", priceEur: 1.95, servingSize: "Pint",
+  };
+  const valid = iePriceRow({ ...row, sourceSection: "Beer on tap" })!;
+  expect(currentBaseListedPint([valid])?.priceGbp).toBe(1.95);
+  for (const fields of [
+    { sourceSection: "With any starter" }, { sourceSection: "Minimum spend €20" },
+    { sourceSection: "Concert attendees" }, { sourceSection: "On production of a cinema stub" },
+    { sourceSection: "Pints – only for the first round" }, { sourceSection: "Thu 17.00 to 19.00" },
+    { originalServing: "Pint with a starter" }, { package: "Draught subject to minimum purchase" },
+    { drinkLabel: "Guinness when you dine" }, { drinkLabel: "Guinness (min spend €15)" },
+  ]) {
+    const offer = { ...row, ...fields };
+    expect(iePriceRow(offer), JSON.stringify(fields)).toBeNull();
+    expect(irishPricesByVenue([offer]).has(row.venueId)).toBe(false);
+  }
+});
+
 it("combines plain Rockshore with its lager pint and retains the selected rating", () => {
   for (const [venueId, sourceUrl, drinkLabel, priceEur] of [
     ["venue-ie-n1809978651", "https://guysbarclifden.com/drinks-menu", "Rockshore Lager(Pint)", 6.8],

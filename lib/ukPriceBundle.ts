@@ -91,6 +91,8 @@ export type UkPriceBundleRow = {
   servingSize?: string;
   assumedPint?: true; // A pint by default, with no measure printed on the menu.
   pintRatingSize?: string | null; // An Irish pint can keep its original rating. Null means an unsized rating.
+  /** Other published identities folded into a single Irish serving. */
+  pintRatingCopies?: { id: string; name: string }[];
   priceColumn?: number;
   /** Display-only listings do not supply price comparisons or estimates. */
   menuOnly?: true;

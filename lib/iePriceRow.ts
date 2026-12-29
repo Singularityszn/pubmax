@@ -3,7 +3,7 @@ import { isPrintedPintSize, needsIrishPriceReview } from "@/lib/priceRowEligibil
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { isBeerPintBundleRow, isCiderLabel, listedBeerPintRow } from "@/lib/beerPintServing";
 import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
-import { previousServingMatches } from "@/lib/drinkPriceUpdates";
+import { drinkFromPriceUpdate, previousServingMatches } from "@/lib/drinkPriceUpdates";
 import { irishBeerPintKey, irishPintName } from "@/lib/newestBeerPrice";
 import { NA_BRANDS, ZERO_LABEL_BRAND } from "@/lib/nonAlcoholicDrinks";
 import { beerForPrice, comparisonBeerName } from "@/lib/beers";
@@ -172,9 +172,19 @@ function redundantPintCopies(copies: Iterable<UkPriceBundleRow[]>, stated: Set<U
       kept.servingSize = printed.servingSize;
       delete kept.assumedPint;
     }
-    // Remove only the default copies. If the rated row took a printed serving, keep that serving once.
+    const [display] = venueDisplayMenuUpdates([kept]);
+    const firstId = display && drinkFromPriceUpdate(display).id;
     for (const row of group) {
-      if (row !== kept && (!stated.has(row) || (row === printed && !stated.has(kept)))) redundant.add(row);
+      if (row === kept) continue;
+      // A different printed measure has its own identity on the menu.
+      const merged = row === printed && !stated.has(kept);
+      if (stated.has(row) && !merged) continue;
+      redundant.add(row);
+      const [update] = venueDisplayMenuUpdates([row]);
+      if (!update) continue;
+      const { id, name, servingSize } = drinkFromPriceUpdate(update);
+      if (id === firstId || kept.pintRatingCopies?.some((ref) => ref.id === id)) continue;
+      (kept.pintRatingCopies ??= []).push({ id, name: servingSize ? `${name} (${servingSize})` : name });
     }
   }
   return redundant;

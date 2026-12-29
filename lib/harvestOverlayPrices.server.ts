@@ -50,17 +50,24 @@ export function basePubMenu(venueId: string, rows: readonly UkPriceBundleRow[]) 
   const { selected, earlier } = selectIrishMenuRows(rows, now);
   const updates = venueDisplayMenuUpdates(selected, now);
   const menu = newestMenuBeerPrices(applyDrinkPriceUpdatesToMenu(venueId, [], updates, updates.map((update) => update.venueKey)), now);
-  if (!earlier.size) return menu;
+  if (!earlier.size && !selected.some((row) => row.pintRatingCopies?.length)) return menu;
 
   // Do not pool votes. A visitor can still read a published score under its
   // old name. Only the selected drink has a price and accepts a new vote.
   const visible = new Map(menu.map((drink) => [drink.id, drink]));
-  for (const [winner, alternatives] of earlier) {
+  for (const winner of selected) {
+    const alternatives = earlier.get(winner) ?? [];
+    if (!alternatives.length && !winner.pintRatingCopies?.length) continue;
     const [current] = venueDisplayMenuUpdates([winner], now);
     if (!current || current.venueKey !== venueId) continue;
     const drink = visible.get(drinkFromPriceUpdate(current).id);
     if (!drink) continue;
     const refs = new Map<string, { id: string; name: string }>();
+    for (const row of [winner, ...alternatives]) {
+      for (const ref of row.pintRatingCopies ?? []) {
+        if (!visible.has(ref.id) && row.venueId === venueId) refs.set(ref.id, ref);
+      }
+    }
     for (const update of venueDisplayMenuUpdates(alternatives, now)) {
       const { id, name } = drinkFromPriceUpdate(update);
       if (!visible.has(id) && update.venueKey === venueId) refs.set(id, { id, name });
