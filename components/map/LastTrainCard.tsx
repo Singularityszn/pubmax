@@ -249,6 +249,14 @@ function emptyNoteForCity(cityId: CityId): string {
   return "Couldn't reach TfL just now. Check before you head out.";
 }
 
+function hasTrainTomorrow(data: LastRideResult | undefined, now: Date): boolean {
+  if (!data?.trains.some((train) => train.pastMidnight)) return false;
+  const generatedAt = Date.parse(data.generatedAt);
+  return Number.isFinite(generatedAt)
+    && londonHour(new Date(generatedAt)) >= SERVICE_DAY_ROLLBACK_HOUR
+    && londonDayKey(generatedAt) === londonDayKey(now);
+}
+
 function lastServiceLineLabel(lineName: string, mode: string): string {
   if (mode === "tram" || mode === "subway") return `Last ${lineName}`;
   return `Last ${lineDisplayLabel(lineName)}`;
@@ -402,11 +410,7 @@ export default function LastTrainCard({
   const leaveByIso = decision?.leaveByIso ?? null;
   const now = new Date(nowTick);
   const countdownMinutes = minutesUntilLeaveBy(leaveByIso, now);
-  const generatedAt = Date.parse(readyData?.generatedAt ?? "");
-  const showTomorrow = readyData?.trains.some((train) => train.pastMidnight)
-    && Number.isFinite(generatedAt)
-    && londonHour(new Date(generatedAt)) >= SERVICE_DAY_ROLLBACK_HOUR
-    && londonDayKey(generatedAt) === londonDayKey(now);
+  const showTomorrow = hasTrainTomorrow(readyData, now);
   const countdownPhrase = describeLeaveCountdown(countdownMinutes);
   useEffect(() => {
     if (!leaveByIso && !showTomorrow) return;
