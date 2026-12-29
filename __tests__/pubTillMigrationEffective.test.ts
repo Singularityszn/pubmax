@@ -73,7 +73,9 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
     const pours = `select public.pub_till_pours(array['${other}']::uuid[])`;
     const diff = `select difference from public.pub_till_differences(array['${id}']::uuid[], '2025-01-01', '2099-01-01')`;
     for (const [role, sub] of [["anon", null], ["authenticated", owner]] as const) {
-      for (const query of [read, save(), diff, pours, "select * from public.pub_till_saved_days", "select * from public.pub_till_waste_gaps"]) expect((await pg.attempt(asBrowserRole(role, sub, query))).ok).toBe(false);
+      for (const query of [read, save(), diff, pours,
+        "select public.pub_till_waste_unknown(array['pub'],'{}','2025-04-03')",
+        "select public.pub_till_tabs_match(array['pub'],'2025-04-03','{}')", "select * from public.pub_till_saved_days", "select * from public.pub_till_waste_gaps"]) expect((await pg.attempt(asBrowserRole(role, sub, query))).ok).toBe(false);
     }
     expect(pg.sql(asServiceRole(save()))).toBe("changed");
     pg.sql(`with first_count as (
@@ -85,6 +87,16 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
     expect(pg.sql(asServiceRole(save(other)))).toBe("changed");
     expect(pg.sql(asServiceRole(save(owner, "changed")))).toBe("changed");
     expect(pg.sql(read)).toBe("0");
+    // The other operator closed a tab, then lost access. Its details are
+    // hidden from the import, but its sales may still be in shared stock.
+    const hidden = pg.sql(`insert into public.pub_tabs (venue_id,written_by,label,status,open_key,closed_at)
+      values ('pub','${other}','Snug','closed',gen_random_uuid(),'2025-04-02 20:00Z') returning id`);
+    const hiddenDay = save(owner, "red|75 cl bottle", "2025-04-02");
+    expect(pg.sql(asServiceRole(hiddenDay))).toBe("changed");
+    pg.sql(`delete from public.pub_tabs where id='${hidden}'`);
+    expect(pg.sql(asServiceRole(hiddenDay))).toBe("changed");
+    expect(pg.sql(asServiceRole(`select public.pub_till_waste_unknown(array['pub'],array['${owner}']::uuid[],'2025-04-03')`))).toBe("t");
+    expect(pg.sql(asServiceRole(`select public.pub_till_waste_unknown(array['pub'],array['${owner}']::uuid[],current_date + 2)`))).toBe("f");
     const results = await Promise.all([pg.attempt(asServiceRole(save())), pg.attempt(asServiceRole(save()))]);
     expect(results.every((result) => result.ok)).toBe(true);
     expect(pg.sql(asServiceRole(save()))).toBe("exists");
@@ -109,7 +121,7 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
       pg.sql(`insert into public.pub_stock_moves(line_id, written_by, kind, tenths, key, created_at)
         values ('${removed}', '${owner}', 'waste', -10, 'waste-test', '2025-05-02 0${hour}:00:00+00');
         ${action} where id='${removed}'`);
-      expect(pg.sql(asServiceRole(`select count(*) from public.pub_till_waste_gaps where venue_id='pub' and written_by='${owner}'`))).toBe(String(qty));
+      expect(pg.sql(`select count(*) from public.pub_till_waste_gaps where venue_id='pub'`)).toBe(String(qty));
     }
     const empty = (writer: string) => `select public.save_pub_till_day('second', array['second'], array['${writer}']::uuid[], '${writer}',
       '2025-04-04', '{"day":"2025-04-04","lines":[{"field":"Red","sold":3}]}', '[]', '{}'::uuid[])`;

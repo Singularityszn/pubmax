@@ -263,6 +263,50 @@ describe("table request arrival", () => {
     await act(async () => button.click());
   };
 
+  it("checks an empty closed pub again and pauses a draft without discarding it", async () => {
+    tableAuth.configured = true;
+    tableAuth.user = { id: "reader", email: "reader@example.test" };
+    tableAuth.handle = "reader";
+    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
+    const refresh = async (open: boolean) => {
+      tableRead.mockResolvedValueOnce(Response.json({ open, requests: [] }));
+      await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    };
+    dynamicDialog.component = TableSoonDialog as React.ComponentType<never>;
+    tableRead.mockResolvedValueOnce(Response.json({ open: false, requests: [] }));
+    await show();
+    dynamicDialog.component = TableRequestDialog as React.ComponentType<never>;
+    await refresh(true);
+    expect(tableRead).toHaveBeenCalledTimes(2);
+    await input('input[autocomplete="name"]', "Sam");
+    await refresh(false);
+    expect(document.querySelector('button[type="submit"]')?.hasAttribute("disabled")).toBe(true);
+    await submit();
+    expect(tableFetch).not.toHaveBeenCalled();
+    await refresh(true);
+    expect(document.querySelector<HTMLInputElement>('input[autocomplete="name"]')?.value).toBe("Sam");
+    expect(document.querySelector('button[type="submit"]')?.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("keeps a confirmation available while new submissions are paused", async () => {
+    tables.live = false;
+    await showBooking();
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Cancel table");
+  });
+
+  it("follows a decline that the pub later changes to a confirmation", async () => {
+    await showBooking();
+    tableRead.mockResolvedValueOnce(Response.json({ open: false, requests: [{
+      id: "mine", date: "2026-12-30", time: "19:30", partySize: 8, confirmed: false, outcome: "declined",
+    }] }));
+    const resume = () => act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    await resume();
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Declined");
+    tableRead.mockResolvedValueOnce(booking());
+    await resume();
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Confirmed");
+  });
+
   it("shows the pub's cancellation after a 409 without closing the dialog", async () => {
     await showBooking();
     tableFetch.mockResolvedValueOnce(Response.json({}, { status: 409 }));

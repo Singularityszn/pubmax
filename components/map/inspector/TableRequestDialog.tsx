@@ -63,6 +63,7 @@ type Draft = {
 type Stage =
   | { kind: "form" }
   | { kind: "sending" }
+  | { kind: "uncertain" }
   | { kind: "sent" }
   | { kind: "not_sent"; request: TableRequestFields };
 
@@ -95,11 +96,13 @@ export default function TableRequestDialog({
   onClose,
   initialPartySize,
   source = "sheet",
+  accepting = true,
 }: {
   venue: Venue;
   onClose: () => void;
   initialPartySize?: number;
   source?: "pal" | "sheet";
+  accepting?: boolean;
 }) {
   const { configured, user } = useAuth();
   const titleId = useId();
@@ -210,6 +213,10 @@ export default function TableRequestDialog({
         setStage({ kind: "not_sent", request: validation.fields });
         return;
       }
+      if (response.status === 409 && body?.code === "TABLE_DELIVERY_UNCERTAIN") {
+        setStage({ kind: "uncertain" });
+        return;
+      }
       // The pub may already have the email, so only a retry under this key can tell.
       if (response.ok) {
         setStage({ kind: "form" });
@@ -236,7 +243,7 @@ export default function TableRequestDialog({
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (stage.kind === "sending") return;
+    if (!accepting || stage.kind !== "form") return;
     void send();
   }
 
@@ -261,6 +268,10 @@ export default function TableRequestDialog({
               {TABLE_REQUEST_SENT_LINE}
             </p>
           </div>
+        ) : stage.kind === "uncertain" ? (
+          <p className="tableRequestOutcomeLead" role="status">
+            We could not confirm delivery. Check with the pub before asking again.
+          </p>
         ) : stage.kind === "not_sent" ? (
           <NotSent venue={venue} request={stage.request} />
         ) : (
@@ -358,6 +369,7 @@ export default function TableRequestDialog({
               </label>
               <p className="tableRequestHint">We give this to the pub and show it to nobody else.</p>
             </fieldset>
+            {!accepting && <p role="status">New requests are unavailable. Your details are still here.</p>}
             {error ? (
               <p id={errorId} className="tableRequestError" role="alert">
                 {error.text}
@@ -367,7 +379,7 @@ export default function TableRequestDialog({
               type="submit"
               variant="primary"
               className="tableRequestPrimary"
-              disabled={stage.kind === "sending"}
+              disabled={!accepting || stage.kind === "sending"}
             >
               {stage.kind === "sending" ? "Sending…" : TABLE_REQUEST_SEND_LABEL}
             </Button>

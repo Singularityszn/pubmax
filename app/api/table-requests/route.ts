@@ -175,6 +175,9 @@ export async function POST(request: Request): Promise<Response> {
     outcome: delivery.outcome,
     ...(delivery.outcome === "not_sent" ? { reason: delivery.reason } : {}),
   });
+  if (delivery.outcome === "uncertain") {
+    return publicApiError("Check with the pub before asking again.", "TABLE_DELIVERY_UNCERTAIN", 409, { retryable: false });
+  }
   if (delivery.outcome === "changed") {
     return publicApiError("This request has changed. Start a new request.", "TABLE_REQUEST_CHANGED", 409);
   }

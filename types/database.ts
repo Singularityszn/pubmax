@@ -5795,27 +5795,16 @@ export type Database = {
         Row: {
           venue_id: string;
           trading_day: string;
-          written_by: string;
         };
         Insert: {
           venue_id: string;
           trading_day: string;
-          written_by: string;
         };
         Update: {
           venue_id?: string;
           trading_day?: string;
-          written_by?: string;
         };
-        Relationships: [
-          {
-            foreignKeyName: "pub_till_waste_gaps_written_by_fkey";
-            columns: ["written_by"];
-            isOneToOne: false;
-            referencedRelation: "users";
-            referencedColumns: ["id"];
-          },
-        ];
+        Relationships: [];
       };
       pub_visit_codes: {
         Row: {
@@ -12199,6 +12188,22 @@ export type Database = {
           p_tabs: string[] | null;
         };
         Returns: Json;
+      };
+      pub_till_tabs_match: {
+        Args: {
+          p_venues: string[] | null;
+          p_day: string | null;
+          p_closed: string[] | null;
+        };
+        Returns: boolean;
+      };
+      pub_till_waste_unknown: {
+        Args: {
+          p_venues: string[] | null;
+          p_writers: string[] | null;
+          p_day: string | null;
+        };
+        Returns: boolean;
       };
       public_contributor_leaderboard: {
         Args: Record<PropertyKey, never>;

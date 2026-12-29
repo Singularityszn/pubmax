@@ -392,8 +392,8 @@ describe("POST /api/table-requests: the two ways out", () => {
       clock.mockReturnValue(start + 24 * 60 * 60 * 1000);
       state.sendResult = "sent";
       const response = await POST(post(payload));
-      expect(response.status).toBe(503);
-      expect(await response.json()).toMatchObject({ retryable: true });
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ code: "TABLE_DELIVERY_UNCERTAIN", retryable: false });
       expect(state.sent).toHaveLength(1);
       expect((await memoryTableRequestsStore.listForRequester(ALICE)).requests).toHaveLength(1);
     } finally {
@@ -685,8 +685,43 @@ describe("request keys and changes at the pub", () => {
     expect((await submit({ venueId: "venue-lamb" })).status).toBe(409);
     expect(await toggle("close", 1)).toBe(true);
     expect(await toggle("open", 2)).toBe(true);
-    expect((await submit()).status).toBe(503);
+    const stopped = await submit();
+    expect(stopped.status).toBe(409);
+    expect(await stopped.json()).toMatchObject({ code: "TABLE_DELIVERY_UNCERTAIN", retryable: false });
     expect(state.sent).toHaveLength(1);
+  });
+
+  it("stops an uncertain retry when an operator changes address", async () => {
+    await verifyOperator(OPERATOR, venue);
+    state.sendResult = "error";
+    expect((await submit()).status).toBe(503);
+    state.addresses.set(OPERATOR, "changed@example.test");
+    state.sendResult = "sent";
+    expect((await submit()).status).toBe(409);
+    expect(state.sent).toHaveLength(1);
+  });
+
+  it("rechecks the deadline after the last audience lookup", async () => {
+    await verifyOperator(OPERATOR, venue);
+    state.sendResult = "error";
+    const start = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(start);
+    const original = tableFloor.audience;
+    const audience = vi.spyOn(tableFloor, "audience");
+    try {
+      expect((await submit({ date: DAY_AFTER_TOMORROW })).status).toBe(503);
+      state.sendResult = "sent";
+      clock.mockReturnValue(start + 23 * 3600000 - 100);
+      audience.mockImplementationOnce(original).mockImplementationOnce(async (...args) => {
+        clock.mockReturnValue(start + 23 * 3600000);
+        return original(...args);
+      });
+      expect((await submit({ date: DAY_AFTER_TOMORROW })).status).toBe(409);
+      expect(state.sent).toHaveLength(1);
+    } finally {
+      audience.mockRestore();
+      clock.mockRestore();
+    }
   });
 
   it("refuses the old audience when a second operator loses verification during address lookup", async () => {

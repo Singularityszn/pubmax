@@ -141,3 +141,42 @@ it("leaves older tab servings unknown and only deducts additional till sales", a
   expect((await stock.read(pub))[0]!.onHandTenths).toBe(80);
   expect(await day.profit()).toMatchObject({ source: "till", cost: null, grossProfit: null, missing: [field] });
 });
+
+it("does not count an extra mixer as evidence for a distinct serving", async () => {
+  at("10");
+  const field = "Shandy";
+  await costs.setSpec(pub, "alice", field, ["beer", "soda"].map(name => ({ productKey: key(name), ml: 165 })));
+  await add([drink(field)], [pour(field, "beer", 5_000_000)]);
+  await add([drink(field, 2)]);
+  await close();
+  at("11");
+  const day = sales("10", drink(field, 2));
+  const first = await (await day.bring()).json();
+  const choices = (n: number) => Object.fromEntries(first.questions.map((q: { key: string; ingredient: string }) =>
+    [q.key, q.ingredient.startsWith("beer") ? 0 : n]));
+  expect(await (await day.bring(choices(1))).json()).toMatchObject({ report: { cost: null } });
+  expect(await (await day.bring(choices(2))).json()).toMatchObject({ report: { cost: 180 } });
+});
+
+it("blocks a duplicate deduction when a tab owner leaves before the import", async () => {
+  const field = "Beer, bottle";
+  await costs.linkDrink(pub, "alice", field, key("beer"));
+  const operators = venueOperatorsStore();
+  const claim = await operators.claim({ accountId: "bob", venueId: pub, evidenceKind: "phone", evidenceNote: "Call" });
+  await operators.setState(claim.id, "verified", claim.createdAt);
+  at("12");
+  await close();
+  const other = (await tabs.open(pub, "bob", "Private group", randomUUID()))!;
+  await tabs.change(pub, "bob", other.id, 0, randomUUID(), () => ({
+    status: "open", lines: [drink(field)], pours: [pour(field, "beer")],
+  }));
+  await tabs.change(pub, "bob", other.id, 1, randomUUID(), row => ({ status: "closed", lines: row.lines }));
+  at("13");
+  const day = sales("12", drink(field));
+  expect((await (await day.bring()).json()).stock).toEqual([]);
+  await operators.setState(claim.id, "revoked", claim.createdAt);
+  const response = await day.bring();
+  expect(response.status).toBe(409);
+  expect(await response.text()).not.toContain("Private group");
+  expect((await stock.read(pub))[0]!.onHandTenths).toBe(90);
+});

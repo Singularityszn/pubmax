@@ -124,6 +124,15 @@ async function inTurn<T>(name: string, work: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Only return agreement. The operator must never receive a former keeper's tabs. */
+export function heldTabsMatch(ids: string[], from: string, to: string, closed: string[]) {
+  const tabs = held.filter(row => ids.includes(row.venueId));
+  if (tabs.some(row => row.status === "open" && row.openedAt < to)) return false;
+  const keys = tabs.filter(row => row.status === "closed" && row.closedAt! >= from && row.closedAt! < to)
+    .map(row => row.id).sort();
+  return keys.length === closed.length && keys.every((id, i) => id === closed[i]);
+}
+
 async function seenTabs(venueId: string): Promise<Held[]> {
   const { ids, writers } = await pubRows(venueId);
   return held.filter((row) => ids.includes(row.venueId) && writers.includes(row.writtenBy));

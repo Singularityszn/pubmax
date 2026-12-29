@@ -55,7 +55,7 @@ function measure(
     }
     const unverified = booked.legacy.get(field) ?? 0;
     let unknown = (!complete && sold > 0) || unverified > 0;
-    let confirmed = 0;
+    let covered = bookedDrinks;
     for (const { product, micro } of pours) {
       const quantity = sale.fromTabs - unverified - (recorded.get(product) ?? 0);
       let extra = 0;
@@ -66,12 +66,16 @@ function measure(
         questions.push({ key, field, ingredient: product.replace("|", " · "), quantity, choice });
         if (choice === null) unknown = true;
         extra = choice ?? 0;
-        confirmed = Math.max(confirmed, extra);
+        // Only the same ingredient proves disjoint servings. A mixer could
+        // belong to a drink already counted through its beer.
+        covered = Math.max(covered, (recorded.get(product) ?? 0) + extra);
+        // For a direct drink link the product is the serving, not an ingredient.
+        if (!recipe.parts && bookedDrinks + extra === sale.fromTabs) covered = sale.fromTabs;
         if (extra) used.set(product, (used.get(product) ?? 0) + micro * extra / 1e7);
       }
       if (tillOnly + extra > 0) deductions.set(product, (deductions.get(product) ?? 0) + micro * (tillOnly + extra));
     }
-    if (bookedDrinks + confirmed < sale.fromTabs) unknown = true;
+    if (covered < sale.fromTabs) unknown = true;
     const cost = !unknown && [...used.keys()].every((product) => prices.has(product))
       ? Math.round([...used].reduce((sum, [product, packs]) => sum + prices.get(product)! * packs, 0)) : null;
     return { ...sale, cost, ...(unverified ? { unverified } : {}) };
@@ -133,6 +137,8 @@ export async function importTill(venue: string, writer: string, text: string, bo
   ]);
   if (tabs.some((tab) => tab.status === "open" && tab.openedAt < day.to)) return { needs: "A tab from this shift is still open. Check it first." };
   const closed = tabs.filter((tab) => tab.status === "closed");
+  const keys = closed.map((tab) => tab.id).sort();
+  if (!await pubTillStore().tabsMatch(venue, day, keys)) return "reads_differently";
   const sales = matchSales(sheet.rows, body.fields, drinksSold(closed), costs);
   if (typeof sales === "string") return { needs: sales };
   if (!costs.specs) return { needs: "The pub’s recipes are not ready yet." };
@@ -143,7 +149,6 @@ export async function importTill(venue: string, writer: string, text: string, bo
   const stockRead = movements(day, stock, deductions);
   if (typeof stockRead === "string") return { needs: stockRead };
   const { moves, shown } = stockRead;
-  const keys = closed.map((tab) => tab.id).sort();
   const profit = await dailyFigures(venue, day, costs, stock, report, "till", moves);
   const final = { ...report, profit };
   const stamp = createHash("sha256").update(JSON.stringify({ venue, text, final, moves, shown, keys, questions })).digest("hex");

@@ -54,11 +54,11 @@ export async function GET(request: Request): Promise<Response> {
   const caller = await businessCaller(request, "business-tabs", 60, { read: true });
   if (!caller.ok) return caller.response;
   const asked = new URL(request.url).searchParams;
-  const pub = await shiftPub(caller.accountId, asked.get("venueId"), "tabs");
+  const pub = await shiftPub(request, caller.accountId, asked.get("venueId"), "tabs");
   if (!pub.ok) return pub.response;
   try {
     const data = await readBusinessTabs(pub.venueId, typeof pub.writer === "string" && asked.get("tabs") !== "open");
-    return shiftResponse(pub, "tabs", jsonNoStore(data));
+    return await shiftResponse(pub, "tabs", jsonNoStore(data));
   } catch (error) {
     return failed(error, "We could not load your tabs just now.");
   }
@@ -73,12 +73,12 @@ async function change(request: Request, act: (venueId: string, key: string, body
   } catch {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
-  const pub = await shiftPub(caller.accountId, body.venueId, "tabs");
+  const pub = await shiftPub(request, caller.accountId, body.venueId, "tabs");
   if (!pub.ok) return pub.response;
   const key = cleanTabKey(body.key);
   if (!key) return publicApiError("Send the key of this attempt.", "INVALID_TAB_KEY", 400);
   try {
-    return shiftResponse(pub, "tabs", await act(pub.venueId, key, body, pub.writer));
+    return await shiftResponse(pub, "tabs", await act(pub.venueId, key, body, pub.writer));
   } catch (error) {
     return failed(error, "That did not save. Try again.");
   }
@@ -104,7 +104,8 @@ export async function PATCH(request: Request): Promise<Response> {
       return publicApiError("Send the change and the revision of the tab you read.", "INVALID_TAB_CHANGE", 400);
     }
     const answer = await changeBusinessTab(venueId, accountId, id, revision, key, wanted);
-    if (typeof accountId !== "string" && answer.outcome === "conflict" && answer.tab.status !== "open") return NO_TAB();
+    // A replay returns the current tab, which someone else may have closed.
+    if (typeof accountId !== "string" && "tab" in answer && answer.tab.status !== "open" && answer.outcome !== "saved") return NO_TAB();
     switch (answer.outcome) {
       case "saved":
       case "repeated":

@@ -13,11 +13,11 @@ assertServerEnv();
 export async function GET(request: Request): Promise<Response> {
   const caller = await businessCaller(request, "business-prices", 30, { read: true });
   if (!caller.ok) return caller.response;
-  const pub = await shiftPub(caller.accountId, new URL(request.url).searchParams.get("venueId"), "tabs");
+  const pub = await shiftPub(request, caller.accountId, new URL(request.url).searchParams.get("venueId"), "tabs");
   if (!pub.ok) return pub.response;
   try {
     const prices = await readBusinessPrices(pub.venueId);
-    return shiftResponse(pub, "tabs", jsonNoStore(typeof pub.writer === "string" ? prices : { drinks: prices.drinks, sent: [] }));
+    return await shiftResponse(pub, "tabs", jsonNoStore(typeof pub.writer === "string" ? prices : { drinks: prices.drinks, sent: [] }));
   } catch (error) {
     log("error", "business.prices_failed", { error: error instanceof Error ? error.message : String(error) });
     return publicApiError("We could not load your prices just now.", "STORE_UNAVAILABLE", 503, { retryable: true });

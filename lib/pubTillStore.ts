@@ -5,6 +5,7 @@ import type { TradingDay } from "@/lib/dayBook";
 import { pubRows, visible, type PubRows } from "@/lib/pubRows.server";
 import { onHandTenths } from "@/lib/pubStock";
 import { heldWasteGap, holdTillMoves, pubStockStore } from "@/lib/pubStockStore";
+import { heldTabsMatch } from "@/lib/pubTabsStore";
 import { heldTabRounds, type TabRound } from "@/lib/tabPourEvidence.server";
 import type { DrinksProfit, TillReport } from "@/lib/pubTill";
 import { admin, createDualBackendStore, isMissingDatabaseFunction, missingTables } from "@/lib/storeBackend";
@@ -14,6 +15,7 @@ type FinalReport = TillReport & { profit: DrinksProfit };
 type Result = "saved" | "exists" | "changed";
 type Store = {
   read(venue: string, day: string): Promise<FinalReport | null>;
+  tabsMatch(venue: string, day: TradingDay, closed: string[]): Promise<boolean>;
   wasteGap(venue: string, day: string): Promise<boolean>;
   pours(tabs: string[]): Promise<TabRound[]>;
   save(venue: string, writer: string, day: TradingDay, report: FinalReport, moves: TillMove[], closed: string[]): Promise<Result>;
@@ -31,11 +33,14 @@ const memory: Store = {
   async read(venue, day) {
     return reportOf(await pubRows(venue), day);
   },
+  async tabsMatch(venue, day, closed) {
+    return heldTabsMatch((await pubRows(venue)).ids, day.from, day.to, closed);
+  },
   async wasteGap(venue, day) { return heldWasteGap(await pubRows(venue), day); },
   async pours(tabs) { return heldTabRounds(tabs); },
-  async save(venue, writer, day, report, moves) {
+  async save(venue, writer, day, report, moves, closed) {
     const pub = await pubRows(venue);
-    if (!pub.writers.includes(writer)) return "changed";
+    if (!pub.writers.includes(writer) || !heldTabsMatch(pub.ids, day.from, day.to, closed)) return "changed";
     if (held.some((entry) => pub.ids.includes(entry.venue) && entry.day.day === day.day)) return reportOf(pub, day.day) ? "exists" : "changed";
     const result = holdTillMoves(pub, day, moves);
     if (result === "saved") held.push({
@@ -80,11 +85,17 @@ const durable: Store = {
     if (error) throw error;
     return data?.report as FinalReport ?? null;
   },
-  async wasteGap(venue, day) {
-    const { data, error } = await visible(admin().from("pub_till_waste_gaps").select("trading_day"), await pubRows(venue))
-      .eq("trading_day", day).limit(1);
+  async tabsMatch(venue, day, closed) {
+    const { ids } = await pubRows(venue);
+    const { data, error } = await admin().rpc("pub_till_tabs_match", { p_venues: ids, p_day: day.day, p_closed: closed });
     if (error) throw error;
-    return Boolean(data?.length);
+    return data === true;
+  },
+  async wasteGap(venue, day) {
+    const { ids, writers } = await pubRows(venue);
+    const { data, error } = await admin().rpc("pub_till_waste_unknown", { p_venues: ids, p_writers: writers, p_day: day });
+    if (error) throw error;
+    return data !== false;
   },
   async pours(tabs) {
     const { data, error } = await admin().rpc("pub_till_pours", { p_tabs: tabs });

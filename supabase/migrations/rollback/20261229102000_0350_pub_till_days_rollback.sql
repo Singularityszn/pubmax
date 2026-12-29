@@ -3,6 +3,11 @@
 -- exports. Existing tab servings will have unknown costs after a reapply.
 begin;
 drop function if exists public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[]);
+drop trigger if exists pub_till_lost_tab on public.pub_tabs;
+drop function if exists public.pub_till_lost_tab();
+drop function if exists public.pub_till_tabs_match(text[],date,uuid[]);
+drop function if exists public.pub_till_waste_unknown(text[],uuid[],date);
+drop table if exists pubmax_private.pub_till_start;
 drop function if exists public.pub_till_pours(uuid[]);
 drop trigger if exists pub_till_sale on public.pub_stock_moves;
 drop trigger if exists pub_till_rounds on public.pub_tabs;

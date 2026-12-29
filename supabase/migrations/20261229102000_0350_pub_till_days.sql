@@ -35,23 +35,20 @@ revoke all on public.pub_till_saved_days from public, anon, authenticated, servi
 -- of waste, without keeping the product, amount or notes.
 create table public.pub_till_waste_gaps (
   venue_id text not null, trading_day date not null,
-  written_by uuid not null references auth.users(id) on delete cascade,
-  primary key (venue_id, trading_day, written_by)
+  primary key (venue_id, trading_day)
 );
-create index pub_till_waste_gaps_writer_idx on public.pub_till_waste_gaps (written_by);
 alter table public.pub_till_waste_gaps enable row level security;
 create policy pub_till_waste_gaps_client_deny on public.pub_till_waste_gaps
   as restrictive for all to anon, authenticated using (false) with check (false);
 revoke all on public.pub_till_waste_gaps from public, anon, authenticated, service_role;
-grant select on public.pub_till_waste_gaps to service_role;
 
 create function public.pub_till_record_waste_gap() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op = 'UPDATE' and new.line_key = old.line_key then return new; end if;
-  if to_regclass('public.pub_stock_moves') is not null and exists (select from auth.users where id = old.written_by) then
-    insert into public.pub_till_waste_gaps (venue_id, trading_day, written_by)
-      select distinct old.venue_id, ((m.created_at at time zone 'Europe/London') - interval '5 hours')::date, old.written_by
+  if to_regclass('public.pub_stock_moves') is not null then
+    insert into public.pub_till_waste_gaps (venue_id, trading_day)
+      select distinct old.venue_id, ((m.created_at at time zone 'Europe/London') - interval '5 hours')::date
       from public.pub_stock_moves m where m.line_id = old.id and m.kind = 'waste'
       on conflict do nothing;
   end if;
@@ -61,6 +58,50 @@ end $$;
 revoke all on function public.pub_till_record_waste_gap() from public, anon, authenticated, service_role;
 create trigger pub_till_waste_gap before delete or update of line_key on public.pub_stock_lines
   for each row execute function public.pub_till_record_waste_gap();
+
+-- Never infer zero waste before the first fully observed London trading day.
+create table pubmax_private.pub_till_start (installed_at timestamptz not null);
+revoke all on pubmax_private.pub_till_start from public, anon, authenticated, service_role;
+
+create function public.pub_till_waste_unknown(p_venues text[], p_writers uuid[], p_day date)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select not exists (select from pubmax_private.pub_till_start
+    where installed_at <= (p_day + time '05:00') at time zone 'Europe/London')
+    or exists (select from public.pub_till_waste_gaps where venue_id = any(p_venues) and trading_day = p_day)
+    or exists (select from public.pub_stock_lines l join public.pub_stock_moves m on l.id = m.line_id
+      where l.venue_id = any(p_venues) and not (l.written_by = any(p_writers)) and m.kind = 'waste'
+        and m.created_at >= (p_day + time '05:00') at time zone 'Europe/London'
+        and m.created_at < ((p_day + 1) + time '05:00') at time zone 'Europe/London');
+$$;
+revoke all on function public.pub_till_waste_unknown(text[],uuid[],date) from public, anon, authenticated;
+grant execute on function public.pub_till_waste_unknown(text[],uuid[],date) to service_role;
+
+-- A departed operator can have booked a sale on a colleague's stock line.
+-- Test completeness without ever returning hidden tab IDs or amounts.
+create function public.pub_till_tabs_match(p_venues text[], p_day date, p_closed uuid[])
+returns boolean language sql stable security definer set search_path = '' as $$
+  select not exists (select from public.pub_till_saved_days where venue_id = any(p_venues) and trading_day = p_day)
+    and not exists (select from public.pub_tabs where venue_id = any(p_venues)
+      and status = 'open' and opened_at < ((p_day + 1) + time '05:00') at time zone 'Europe/London')
+    and p_closed = array(select id from public.pub_tabs where venue_id = any(p_venues)
+      and status = 'closed' and closed_at >= (p_day + time '05:00') at time zone 'Europe/London'
+      and closed_at < ((p_day + 1) + time '05:00') at time zone 'Europe/London' order by id);
+$$;
+revoke all on function public.pub_till_tabs_match(text[],date,uuid[]) from public, anon, authenticated;
+grant execute on function public.pub_till_tabs_match(text[],date,uuid[]) to service_role;
+
+-- Keep an anonymous day lock if account deletion removes closed tabs.
+create function public.pub_till_lost_tab() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.pub_till_saved_days(venue_id, trading_day)
+    values (old.venue_id, ((old.closed_at at time zone 'Europe/London') - interval '5 hours')::date)
+    on conflict do nothing;
+  return old;
+end $$;
+revoke all on function public.pub_till_lost_tab() from public, anon, authenticated, service_role;
+create trigger pub_till_lost_tab before delete on public.pub_tabs
+  for each row when (old.status = 'closed') execute function public.pub_till_lost_tab();
 
 create function public.save_pub_till_day(
   p_venue_id text, p_venue_ids text[], p_writers uuid[], p_written_by uuid, p_day date,
@@ -88,9 +129,10 @@ begin
       and trading_day = p_day and written_by = any (p_writers)) then return 'exists'; end if;
     return 'changed';
   end if;
-  if array(select id from public.pub_tabs where venue_id = any (p_venue_ids) and written_by = any (p_writers)
-    and status = 'closed' and closed_at >= v_from and closed_at < v_to order by id)
-    is distinct from p_closed then return 'changed'; end if;
+  if public.pub_till_tabs_match(p_venue_ids, p_day, p_closed) is not true then return 'changed'; end if;
+  if exists (select from public.pub_tabs where id = any(p_closed) and not (written_by = any(p_writers))) then
+    return 'changed';
+  end if;
 
   -- Lock in the same order as the count and tab writers. A count taken during
   -- or after this shift must never have its sales taken off again.
@@ -103,6 +145,8 @@ begin
   get diagnostics v_rows = row_count;
   if v_rows <> jsonb_array_length(p_moves) then return 'changed'; end if;
 
+  if p_report #>> '{profit,waste}' is not null and public.pub_till_waste_unknown(p_venue_ids, p_writers, p_day)
+    then return 'changed'; end if;
   insert into public.pub_till_days(venue_id, written_by, trading_day, report)
     values (p_venue_id, p_written_by, p_day, p_report);
   insert into public.pub_till_saved_days(venue_id, trading_day, counted_usage)
@@ -231,4 +275,5 @@ begin
   end if;
 end $$;
 
+insert into pubmax_private.pub_till_start values (clock_timestamp());
 commit;

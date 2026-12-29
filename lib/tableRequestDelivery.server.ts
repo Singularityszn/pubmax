@@ -29,6 +29,7 @@ export type TableRequestDeliveryOutcome =
   | { outcome: "sent" }
   | { outcome: "retryable" }
   | { outcome: "changed" }
+  | { outcome: "uncertain" }
   | { outcome: "not_sent"; reason: TableRequestNotSentReason };
 
 export type TableRequestDeliveryDeps = {
@@ -123,7 +124,7 @@ async function startAttempt(
   const audience = await currentAudience(fields.venueId, key);
   if (key) {
     const decision = await tableFloor.bind(fields.venueId, key, audience?.stamp ?? null);
-    if (decision === "changed") return { outcome: "retryable" };
+    if (decision === "changed") return { outcome: "uncertain" };
     if (decision === "closed") return { outcome: "not_sent", reason: "no_operator" };
   }
   if (!audience) return { outcome: "not_sent", reason: "no_operator" };
@@ -139,7 +140,7 @@ async function checkAudience(
 ): Promise<TableRequestDeliveryOutcome | null> {
   const current = await currentAudience(venueId, keyedId).catch(() => undefined);
   if (current?.stamp === audience.stamp) return null;
-  if (keyedId) return { outcome: "retryable" };
+  if (keyedId) return { outcome: current === undefined ? "retryable" : "uncertain" };
   await discardQuietly(store, requestId);
   return current === undefined ? { outcome: "retryable" } : { outcome: "not_sent", reason: "no_operator" };
 }
@@ -188,7 +189,7 @@ export async function deliverTableRequest(
     requestId = stored.id;
     const age = now + Math.max(0, Date.now() - startedAt) - Date.parse(stored.createdAt);
     if (!Number.isFinite(age) || age < 0 || age >= MAX_PENDING_RETRY_AGE_MS) {
-      return { outcome: "retryable" };
+      return { outcome: "uncertain" };
     }
     if (stored.delivery === "resolving") {
       stored = await store.transition(stored, "begin_send", now)
@@ -204,19 +205,35 @@ export async function deliverTableRequest(
     return { outcome: "retryable" };
   }
 
+  // A claim can keep its ID while its recipient changes. Freeze the set of
+  // provider keys separately once address resolution succeeds.
+  const recipients = addresses.sort().map(to => ({
+    to, idempotencyKey: `table-request:${requestId}:${createHash("sha256").update(to).digest("hex")}`,
+  }));
+  if (keyedId) {
+    const receipt = tableRequestIdForKey(keyedId, "delivery-recipients");
+    const digest = createHash("sha256").update(JSON.stringify(recipients.map(row => row.idempotencyKey))).digest("hex");
+    try {
+      if (await tableFloor.bind(fields.venueId, receipt, digest) !== "bound") return { outcome: "uncertain" };
+    } catch {
+      return { outcome: "retryable" };
+    }
+  }
   const refused = await checkAudience(fields.venueId, audience, store, requestId, keyedId);
   if (refused) return refused;
 
   const message = tableRequestOperatorEmail(venueName, fields);
+  const ageAtSend = now + Math.max(0, Date.now() - startedAt) - Date.parse(stored.createdAt);
+  if (!Number.isFinite(ageAtSend) || ageAtSend < 0 || ageAtSend >= MAX_PENDING_RETRY_AGE_MS) return { outcome: "uncertain" };
   const results = await emailProvider
     .send(
-      addresses.map((to) => ({
+      recipients.map(({ to, idempotencyKey }) => ({
         to,
         subject: message.subject,
         text: message.text,
         html: message.html,
         ...(fields.contactKind === "email" ? { replyTo: fields.contactValue } : {}),
-        idempotencyKey: `table-request:${requestId}:${createHash("sha256").update(to).digest("hex")}`,
+        idempotencyKey,
       })),
     )
     .catch(() => []);
