@@ -1,17 +1,36 @@
 import "server-only";
 
+import { servingFromField, SPIRIT_MEASURES_ML } from "@/lib/packMaths";
 import { packsPoured } from "@/lib/pubCosts";
 import type { Tab } from "@/lib/pubTabs";
 import { pubTillStore } from "@/lib/pubTillStore";
 import { tabStockLineKey } from "@/lib/tabPourEvidence.server";
+import { MICRO_PER_PACK, TillAmount, ZERO } from "@/lib/tillAmount.server";
 
-type Round = { field: string; quantity: number; missing: Map<string, number>; products: Map<string, number> };
+type Round = { field: string; quantity: number; missing: Map<string, string>; products: Map<string, TillAmount> };
+export type MissingPours = Map<string, { size: TillAmount; count: number }>;
+
+// Both the rounded serving times the count and the rounded total have been
+// recorded. Only recover an exact fraction if the original batch agrees.
+function originalSize(field: string, product: string, ml: number | undefined, intended: number | undefined, count: number) {
+  // For a direct link the tab names the serving. A single or double also
+  // needs the original stock amount to distinguish the pub's spirit measure.
+  const shares = ml ? packsPoured({ parts: [{ productKey: product, ml }] })
+    : intended ? SPIRIT_MEASURES_ML.flatMap(measure =>
+      packsPoured({ parts: null, productKey: product, serving: servingFromField(field, measure) })) : [];
+  for (const share of shares) {
+    const size = new TillAmount(share.poured, share.capacity);
+    const micro = size.times(MICRO_PER_PACK);
+    if (!intended || micro.rounded * count === intended || micro.times(count).rounded === intended) return size;
+  }
+  return intended ? new TillAmount(intended, count * MICRO_PER_PACK) : ZERO;
+}
 
 /** Only the servings still on the tab count. A missing round predates
  * recording. It might already have moved stock, so never deduct it again. */
 export async function bookedPours(tabs: Tab[]) {
   const rounds: Round[] = [];
-  const gaps = new Map<string, Map<string, Map<number, number>>>();
+  const gaps = new Map<string, Map<string, MissingPours>>();
   const legacy = new Map<string, number>();
   if (!tabs.length) return { rounds, legacy, gaps };
   const lines = new Map<string, { field: string; quantity: number }>();
@@ -32,26 +51,18 @@ export async function bookedPours(tabs: Tab[]) {
     // A writer without a recipe snapshot cannot establish what was missing.
     if (!expected) continue;
     line.quantity -= quantity;
-    const used = new Map<string, number>();
+    const used = new Map<string, TillAmount>();
     for (const [product, micro] of Object.entries(products)) {
-      used.set(product, Math.round(micro / original * quantity));
+      used.set(product, originalSize(line.field, product, recipeMl?.[product], micro, original).times(quantity));
     }
-    const missing = new Map<string, number>();
+    const missing = new Map<string, string>();
     for (const product of expected) {
       if (used.has(product)) continue;
-      const field = gaps.get(line.field) ?? new Map<string, Map<number, number>>();
-      const measures = field.get(product) ?? new Map<number, number>();
-      // A round may have booked only one of its ingredients. Use the spec
-      // saved with it for the others, even if the drink is now a direct link.
-      const ml = recipeMl?.[product];
-      const packs = ml ? packsPoured({ parts: [{ productKey: product, ml }] })[0]?.packs : undefined;
-      const recorded = (intended?.[product] ?? 0) / original;
-      const exact = (packs ?? 0) * 1e7;
-      // Recover the unrounded recipe share only if it agrees with the
-      // original serving. A changed recipe cannot override recorded stock.
-      const serving = !recorded || Math.round(exact) === recorded ? exact : recorded;
-      missing.set(product, serving);
-      measures.set(serving, (measures.get(serving) ?? 0) + quantity);
+      const field = gaps.get(line.field) ?? new Map<string, MissingPours>();
+      const measures: MissingPours = field.get(product) ?? new Map();
+      const size = originalSize(line.field, product, recipeMl?.[product], intended?.[product], original);
+      missing.set(product, size.key);
+      measures.set(size.key, { size, count: (measures.get(size.key)?.count ?? 0) + quantity });
       field.set(product, measures);
       gaps.set(line.field, field);
     }

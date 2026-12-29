@@ -21,23 +21,32 @@ const PAGE = 1000;
 /** Every id the pub was stored under, and the accounts whose rows it reads. */
 export type PubRows = { ids: string[]; writers: string[] };
 
-// A temporarily restored claim must not add private data partway through
-// a shared report. Each store still checks current access on its own read.
+export function sameAuthors(start: PubRows, current: PubRows) {
+  return start.ids[0] === current.ids[0] && start.ids.length === current.ids.length && start.ids.every(id => current.ids.includes(id))
+    && start.writers.length === current.writers.length && start.writers.every(id => current.writers.includes(id));
+}
+
+// A temporary team change could expose another writer's figures or hide a
+// saved report and make the pub appear to have sold nothing.
 const reportReaders = new AsyncLocalStorage<{ venueId: string; before: PubRows }>();
 
-export function withReportReaders<T>(venueId: string, before: PubRows, read: () => Promise<T>): Promise<T> {
-  return reportReaders.run({ venueId, before }, read);
+class TeamChanged extends Error {}
+
+export async function withReportReaders<T>(venueId: string, before: PubRows, read: () => Promise<T>): Promise<T | null> {
+  try {
+    return await reportReaders.run({ venueId, before }, read);
+  } catch (error) {
+    if (error instanceof TeamChanged) return null;
+    throw error;
+  }
 }
 
 /** THROWS when the pub's operators cannot be read, so a fault never opens another operator's rows. */
 export async function pubRows(venueId: string): Promise<PubRows> {
   const [ids, writers] = await Promise.all([storedVenueIds(venueId), venueOperatorsStore().verifiedOperatorAccountIds(venueId)]);
   const report = reportReaders.getStore();
-  if (report?.venueId === venueId) {
-    const { before } = report;
-    if (writers.some(id => !before.writers.includes(id)) || ids.some(id => !before.ids.includes(id))) {
-      throw new Error("The pub team changed during the report");
-    }
+  if (report?.venueId === venueId && !sameAuthors(report.before, { ids, writers })) {
+    throw new TeamChanged("The pub team changed during the report");
   }
   return { ids, writers };
 }

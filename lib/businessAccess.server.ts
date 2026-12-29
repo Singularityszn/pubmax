@@ -1,6 +1,6 @@
 import "server-only";
 
-import { pubRows, type PubRows } from "@/lib/pubRows.server";
+import { pubRows, sameAuthors, type PubRows } from "@/lib/pubRows.server";
 
 import { publicApiError } from "@/lib/apiError";
 import { callerAuthIdentity } from "@/lib/authServer";
@@ -42,6 +42,8 @@ export function shiftPub(request: Request, accountId: string, asked: unknown, wo
   return checkPub(accountId, asked, work, request.headers.get(SHIFT_HEADER));
 }
 
+export const teamChanged = () => publicApiError("The pub team changed. Check the figures again.", "TEAM_CHANGED", 409);
+
 export async function operatorResponse(accountId: string, venueId: string, response: Response, before?: PubRows) {
   const active = await operatedPub(accountId, venueId);
   if (!active.ok) return active.response;
@@ -50,9 +52,7 @@ export async function operatorResponse(accountId: string, venueId: string, respo
     // Reports can combine several operators' private tab and invoice rows.
     const current = await pubRows(venueId);
     if (!current.writers.includes(accountId)) return denied().response;
-    if (before.writers.some(writer => !current.writers.includes(writer)) || before.ids.some(id => !current.ids.includes(id))) {
-      return publicApiError("The pub team changed. Check the figures again.", "TEAM_CHANGED", 409);
-    }
+    if (!sameAuthors(before, current)) return teamChanged();
   }
   return response;
 }

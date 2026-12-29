@@ -21,7 +21,7 @@
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
-import { businessCaller, operatedPub, operatorResponse } from "@/lib/businessAccess.server";
+import { businessCaller, operatedPub, operatorResponse, teamChanged } from "@/lib/businessAccess.server";
 import { importCostSheet, importSheet } from "@/lib/businessImport.server";
 import { importTill } from "@/lib/businessTill.server";
 import { log } from "@/lib/log";
@@ -72,7 +72,8 @@ export async function POST(request: Request): Promise<Response> {
     const outcome = before ? await withReportReaders(pub.venueId, before, () => importTill(pub.venueId, caller.accountId, text, body, before)) : kind === "costs"
       ? await importCostSheet(pub.venueId, caller.accountId, text, body)
       : await importSheet(pub.venueId, caller.accountId, text, { mapping, supplier, pack }, confirm === true, body.preview);
-    const response = typeof outcome === "string" ? REFUSALS[outcome]()
+    const response = outcome === null ? teamChanged()
+      : typeof outcome === "string" ? REFUSALS[outcome]()
       : "needs" in outcome ? publicApiError(outcome.needs, "ANSWER_NEEDED", 400)
         : jsonNoStore(outcome, { status: outcome.saved ? 201 : 200 });
     return kind === "till" ? await operatorResponse(caller.accountId, pub.venueId, response, before) : response;

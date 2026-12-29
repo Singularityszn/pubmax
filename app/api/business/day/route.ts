@@ -9,7 +9,7 @@
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
-import { businessCaller, operatedPub, operatorResponse } from "@/lib/businessAccess.server";
+import { businessCaller, operatedPub, operatorResponse, teamChanged } from "@/lib/businessAccess.server";
 import { readDrinksProfit } from "@/lib/businessTill.server";
 import { askedTradingDay } from "@/lib/dayBook";
 import { readDayBook } from "@/lib/dayBook.server";
@@ -29,10 +29,13 @@ export async function GET(request: Request): Promise<Response> {
   const day = askedTradingDay(asked.get("day"), now);
   if (!day) return publicApiError("Choose today or an earlier day.", "INVALID_REQUEST", 400);
   try {
-    const before = asked.get("profit") === "1" ? await pubRows(pub.venueId) : undefined;
-    const result = before
-      ? { profit: await withReportReaders(pub.venueId, before, () => readDrinksProfit(pub.venueId, day)) } : { book: await readDayBook(pub.venueId, day, now) };
-    return await operatorResponse(caller.accountId, pub.venueId, jsonNoStore(result), before);
+    if (asked.get("profit") !== "1") {
+      const book = await readDayBook(pub.venueId, day, now);
+      return await operatorResponse(caller.accountId, pub.venueId, jsonNoStore({ book }));
+    }
+    const before = await pubRows(pub.venueId);
+    const profit = await withReportReaders(pub.venueId, before, () => readDrinksProfit(pub.venueId, day));
+    return await operatorResponse(caller.accountId, pub.venueId, profit ? jsonNoStore({ profit }) : teamChanged(), before);
   } catch (error) {
     log("error", "business.day_failed", { error: error instanceof Error ? error.message : String(error) });
     return publicApiError("We could not load your day just now.", "STORE_UNAVAILABLE", 503, { retryable: true });

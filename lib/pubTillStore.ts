@@ -2,7 +2,7 @@ import "server-only";
 
 import type { Database } from "@/types/database";
 import type { TradingDay } from "@/lib/dayBook";
-import { pubRows, visible, type PubRows } from "@/lib/pubRows.server";
+import { pubRows, sameAuthors, visible, type PubRows } from "@/lib/pubRows.server";
 import { onHandTenths } from "@/lib/pubStock";
 import { heldWasteGap, holdTillMoves, pubStockStore } from "@/lib/pubStockStore";
 import { heldTabsMatch } from "@/lib/pubTabsStore";
@@ -21,11 +21,6 @@ type Store = {
   save(venue: string, writer: string, day: TradingDay, report: FinalReport, moves: TillMove[], closed: string[], authors?: PubRows): Promise<Result>;
   differences(ids: string[], day: TradingDay): Promise<Map<string, number | null>>;
 };
-
-function sameAuthors(start: PubRows, current: PubRows) {
-  return start.ids[0] === current.ids[0] && start.ids.length === current.ids.length && start.ids.every(id => current.ids.includes(id))
-    && start.writers.length === current.writers.length && start.writers.every(id => current.writers.includes(id));
-}
 
 const missing = missingTables("pub_till_days", "pub_till_waste_gaps");
 export const tillNotReady = (error: unknown) => missing(error) || isMissingDatabaseFunction(error);
