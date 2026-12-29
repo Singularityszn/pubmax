@@ -3,7 +3,7 @@ import path from "node:path";
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
-import { suppressionCeilingErrors } from "@/lib/pastBugFence.mjs";
+import { ratchetErrors, suppressionErrors } from "@/lib/pastBugFence.mjs";
 
 const eslint = new ESLint({ cwd: process.cwd() });
 
@@ -34,6 +34,12 @@ describe("constructs that broke the product before", () => {
     ["declare function read(): number;\nconst [value] = useState(read);", 0],
     ["const read = (id) => localStorage.getItem(id);\nconst [rows] = useState(() => ids.map(read));", 1],
     ["const make = () => () => window.open(url);\nconst [open] = useState(make);", 0],
+    ["const [hash] = useState(() => location.hash);", 1],
+    ['const [theme] = useState(() => globalThis.localStorage.getItem("theme"));', 1],
+    ['const wide = typeof window !== "undefined" && window.innerWidth > 640;\nconst [w] = useState(wide);', 1],
+    ["const [scroll] = useState(() => debounce(() => window.scrollTo(0, 0), 100));", 0],
+    ["const [print] = useState(() => Object.freeze(() => window.print()));", 0],
+    ["const [f] = useState(() => globalThis.fetch);", 0],
     [
       "function Panel({ getInitial }) { const [v] = useState(() => getInitial()); useEffect(() => { window.scrollTo(0, 0); }, []); return v; }",
       0,
@@ -51,6 +57,9 @@ describe("constructs that broke the product before", () => {
     ["async function load() { try { return await read(); } catch { return { status: 'failed' }; } }", PANEL, 0],
     ["function stored(text) { try { return JSON.parse(text); } catch { return []; } }", PANEL, 0],
     ["async function stored(text) { try { return JSON.parse(text); } catch { await log(); return []; } }", PANEL, 0],
+    ["async function stored(text) { try { return JSON.parse(text); } catch { try { await log(); } catch {} return []; } }", PANEL, 0],
+    ["async function load() { try { return await read(); } catch (e) { if (e instanceof Error) return []; throw e; } }", PANEL, 1],
+    ["async function load() { try { return await read(); } catch { return rows.filter(() => { return []; }); } }", PANEL, 0],
     ["async function load() { try { return await read(); } catch { return []; } }", "app/api/crawls/route.ts", 0],
   ])("a failed read is not an empty list: %s in %s", async (code, file, count) => {
     expect(await refused("failed-read-as-empty", code, file)).toBe(count);
@@ -60,6 +69,7 @@ describe("constructs that broke the product before", () => {
     ['<Image src={src} alt="" fill />', 1],
     ['<VenueImage src={src} alt="" width={960} height={540} priority />', 1],
     ['<Image src={src} alt="" fill sizes="100vw" />', 0],
+    ['<Image src="/i.png" alt="" width={24} height={24} fill={false} />', 0],
     ['<Image src="/brand/icon.svg" alt="" width={30} height={30} priority />', 0],
   ])("a large image names its sizes: %s", async (code, count) => {
     expect(await refused("image-sizes", `const a = ${code};`, PANEL)).toBe(count);
@@ -68,6 +78,7 @@ describe("constructs that broke the product before", () => {
   it.each([
     ['<script defer src="/map-first-paint-init.js" />', 1],
     ['<script async src="/map-first-paint-init.js" />', 0],
+    ['<script src="/init.js" async={false} />', 1],
     ['<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />', 0],
   ])("a script tag runs after a client navigation: %s", async (code, count) => {
     expect(await refused("script-source", `const a = ${code};`, PANEL)).toBe(count);
@@ -78,6 +89,7 @@ describe("constructs that broke the product before", () => {
     ["<img alt={drop.venueId} src={drop.photo} />", PANEL, 1],
     ["<p>{venueId}</p>", PANEL, 1],
     ["<p>{drop?.venueId}</p>", PANEL, 1],
+    ["<p>{drop.venueName ?? drop.venueId}</p>", PANEL, 1],
     ["<p>{drop.venueName}</p>", PANEL, 0],
     ["<p>{names[venueId]}</p>", PANEL, 0],
     ["<li key={drop.venueId}>{drop.venueName}</li>", PANEL, 0],
@@ -109,6 +121,10 @@ describe("constructs that broke the product before", () => {
     ['const at = date.toLocaleTimeString("en-GB", { hour: "2-digit", timeZone: "Europe/London" });', "lib/lastOrders.ts", 0],
     ['const at = date.toLocaleTimeString("en-GB", { "timeZone": "Europe/London" });', "lib/lastOrders.ts", 0],
     ["const late = new Date().getHours() >= 23;", "lib/deploymentEnv.ts", 1],
+    ['const at = date.toLocaleString("en-GB", { hour: "2-digit" });', "lib/lastOrders.ts", 1],
+    ['const at = new Intl.DateTimeFormat("en-GB", { hour: "2-digit" }).format(date);', "lib/lastOrders.ts", 1],
+    ['const at = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", timeZone: "Europe/London" }).format(date);', "lib/lastOrders.ts", 0],
+    ['const total = count.toLocaleString("en-GB");', "lib/lastOrders.ts", 0],
   ])("server code reads London time: %s in %s", async (code, file, count) => {
     expect(await refused("local-clock", code, file)).toBe(count);
   });
@@ -118,19 +134,26 @@ describe("constructs that broke the product before", () => {
     ['const local = process.env.NODE_ENV !== "production";', "app/api/ask/route.ts", 1],
     ['const live = process.env["NODE_ENV"] === "production";', "lib/planStore.ts", 1],
     ['const dev = process.env.NODE_ENV === "development";', "lib/planStore.ts", 0],
+    ['const row = record.NODE_ENV === "production";', "lib/planStore.ts", 0],
     ['if (process.env.NODE_ENV === "production") failClosed();', "lib/deploymentEnv.ts", 0],
   ])("a preview is not production: %s in %s", async (code, file, count) => {
     expect(await refused("node-env-production", code, file)).toBe(count);
   });
 
-  it("the list of old sites only gets shorter", () => {
-    expect(suppressionCeilingErrors({ "lib/a.ts": { "react-hooks/rules-of-hooks": { count: 1 } } })).toContainEqual(
-      expect.stringContaining("may not suppress react-hooks/rules-of-hooks"),
-    );
-    expect(suppressionCeilingErrors({ "lib/a.ts": { "past-bug/local-clock": { count: 10_000 } } })).toContainEqual(
-      expect.stringContaining("past-bug/local-clock is suppressed at 10000 sites"),
-    );
-    expect(suppressionCeilingErrors({ "lib/a.ts": { "past-bug/local-clock": {} as { count: number } } })).toHaveLength(1);
-    expect(suppressionCeilingErrors({})).toContainEqual(expect.stringContaining("Lower its ceiling"));
+  it("the count file holds only old sites of these rules", () => {
+    expect(suppressionErrors({ "lib/a.ts": { "react-hooks/rules-of-hooks": { count: 1 } } })).toHaveLength(1);
+    expect(suppressionErrors({ "lib/a.ts": { "past-bug/local-clock": { count: -5 } } })).toHaveLength(1);
+    expect(suppressionErrors({ "lib/a.ts": { "past-bug/local-clock": {} as { count: number } } })).toHaveLength(1);
+    expect(suppressionErrors({ "lib/a.ts": { "past-bug/local-clock": { count: 2 } } })).toEqual([]);
+  });
+
+  it("a count of old sites never rises above the base revision", () => {
+    const before = { "lib/a.ts\tpast-bug/local-clock": 2, "lib/b.ts\tpast-bug/local-clock": 1 };
+    expect(ratchetErrors(before, { "lib/a.ts\tpast-bug/local-clock": 1 })).toEqual([]);
+    // One file loses a site and another gains one: the total is the same, and it is still a new site.
+    expect(ratchetErrors(before, { "lib/a.ts\tpast-bug/local-clock": 3 })).toHaveLength(1);
+    expect(ratchetErrors(before, { ...before, "lib/c.ts\tpast-bug/local-clock": 1 })).toHaveLength(1);
+    expect(ratchetErrors(before, { "lib/moved.ts\tpast-bug/local-clock": 2 }, { "lib/moved.ts": "lib/a.ts" })).toEqual([]);
+    expect(ratchetErrors(before, { "lib/a.ts\tpast-bug/local-clock": Number.NaN })).toHaveLength(1);
   });
 });

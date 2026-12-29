@@ -69,6 +69,11 @@
       "count": 1
     }
   },
+  "app/rounds/[code]/RoundSpendHistory.tsx": {
+    "past-bug/local-clock": {
+      "count": 1
+    }
+  },
   "app/today/page.tsx": {
     "past-bug/failed-read-as-empty": {
       "count": 1
@@ -139,6 +144,11 @@
   },
   "components/map/composer/ComposerPriceStep.tsx": {
     "past-bug/money-literal": {
+      "count": 1
+    }
+  },
+  "components/map/fairpint/FairPintFlow.tsx": {
+    "past-bug/hydration-state": {
       "count": 1
     }
   },
@@ -287,22 +297,7 @@
       "count": 1
     }
   },
-  "lib/dataRevision.mjs": {
-    "past-bug/node-env-production": {
-      "count": 1
-    }
-  },
   "lib/e2eRateLimitAllowance.ts": {
-    "past-bug/node-env-production": {
-      "count": 1
-    }
-  },
-  "lib/e2eReviewAuth.ts": {
-    "past-bug/node-env-production": {
-      "count": 1
-    }
-  },
-  "lib/e2eSeedPolicy.ts": {
     "past-bug/node-env-production": {
       "count": 1
     }

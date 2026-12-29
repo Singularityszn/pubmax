@@ -20,7 +20,7 @@ import { DEAL_HONESTY_FENCE_CONFIG, dealSurfaceFiles } from "./lib/dealHonestyLi
 import { ROUTER_CACHE_FENCE_CONFIG } from "./lib/routerCacheFence.mjs";
 import { namedFiles, STATUS_WRITER_FENCE_CONFIG } from "./lib/statusWriterFence.mjs";
 import { TIMEZONE_SUITE_FENCE_CONFIG } from "./lib/timezoneSuiteFence.mjs";
-import { PAST_BUG_FENCE_CONFIG, suppressionCeilingErrors } from "./lib/pastBugFence.mjs";
+import { PAST_BUG_FENCE_CONFIG, suppressionErrors } from "./lib/pastBugFence.mjs";
 
 const goneAvatarSurfaces = avatarExclusionFiles.filter((file) => !existsSync(new URL(file, import.meta.url)));
 if (goneAvatarSurfaces.length > 0) {
@@ -44,10 +44,10 @@ if (missingPriceReadFiles.length > 0) {
   throw new Error(`Remove stale price-read allowances for missing files: ${missingPriceReadFiles.join(", ")}`);
 }
 
-const suppressionErrors = suppressionCeilingErrors(
+const badSuppressions = suppressionErrors(
   JSON.parse(readFileSync(new URL("eslint-suppressions.json", import.meta.url), "utf8")),
 );
-if (suppressionErrors.length > 0) throw new Error(suppressionErrors.join("\n"));
+if (badSuppressions.length > 0) throw new Error(badSuppressions.join("\n"));
 
 // Retired rollout flags. Every block that sets no-restricted-syntax spreads
 // these, because a later block replaces the rule's options for its files.
