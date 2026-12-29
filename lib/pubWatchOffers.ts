@@ -268,7 +268,7 @@ export const pubWatchOffers: PubOffer[] = [
     title: "Selected pints for £2 until 4pm",
     terms: "Monday to Thursday. Check the start time. Wednesday specifies draught pints and separately lists 10% off all drinks with a membership card. Ask if both offers apply.",
     windows: [],
-    dayDeals: [{ days: [1, 2, 3, 4], until: "16:00" }],
+    dayDeals: [{ days: [1, 2, 3, 4], until: "16:00", happyHour: true }],
     exceptions: holidays,
   },
 ];
