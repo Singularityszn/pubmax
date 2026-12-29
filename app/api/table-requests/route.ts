@@ -196,14 +196,16 @@ export async function POST(request: Request): Promise<Response> {
 async function operatedPub(accountId: string, rawVenue: string): ReturnType<typeof requestedPub> {
   const pub = await requestedPub(rawVenue);
   if (!pub.ok || await venueOperatorsStore().isVerifiedOperator(accountId, pub.venueId)) return pub;
-  return {
-    ok: false,
-    response: publicApiError(
-      "Only an approved operator of this pub can see its table requests.",
-      "NOT_VERIFIED_OPERATOR",
-      403,
-    ),
-  };
+  return { ok: false, response: notOperator() };
+}
+
+function notOperator() {
+  return publicApiError("Only an approved operator of this pub can see its table requests.", "NOT_VERIFIED_OPERATOR", 403);
+}
+
+// Revocation can race a queue read or a saved reply. Both contain guest details.
+async function operatorReply(accountId: string, venueId: string, response: Response) {
+  return await venueOperatorsStore().isVerifiedOperator(accountId, venueId) ? response : notOperator();
 }
 
 function tableUnavailable() {
@@ -284,7 +286,7 @@ export async function GET(request: Request): Promise<Response> {
     visits?.status === "ready" ? visits.reports : null,
     Date.now(),
   );
-  return jsonNoStore({ status: read.status, requests, brief, floor });
+  return operatorReply(identity.id, pub.venueId, jsonNoStore({ status: read.status, requests, brief, floor }));
 }
 
 export async function PATCH(request: Request): Promise<Response> {
@@ -333,7 +335,7 @@ export async function PATCH(request: Request): Promise<Response> {
   try {
     const answered = await tableRequestsStore().answer(id, pub.venueId, identity.id, from, to, revision);
     return answered
-      ? jsonNoStore({ request: toOperatorTableRequest(answered) })
+      ? await operatorReply(identity.id, pub.venueId, jsonNoStore({ request: toOperatorTableRequest(answered) }))
       : publicApiError("This request has changed. Look again.", "TABLE_REQUEST_CHANGED", 409);
   } catch (error) {
     log("error", "table_request.answer_failed", { error: error instanceof Error ? error.message : String(error) });
