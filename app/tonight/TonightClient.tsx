@@ -56,6 +56,13 @@ export type InitialVibesListings = { hostEnabled?: boolean; whatsOn: LoadWhatsOn
 const LABELS = { deal: "Offers", crawls: "Pub crawls", quiz: "Pub quiz", music: "Live music", sport: "Sport", christmas: "Christmas", event: "Events" };
 type Category = keyof typeof LABELS;
 const PICKS_SHOWN = 12;
+// Reserve only the visible part of a cold finder, including when it resolves empty or fails.
+function holdOfferSpace(slot: HTMLDivElement | null) {
+  if (slot?.querySelector(".pubOffersPending")) {
+    slot.style.setProperty("--offer-top", slot.getBoundingClientRect().top + "px");
+  }
+}
+
 const warmOffers = () => { void OfferFinder.preload().catch(() => {}); };
 
 function category(row: Pick, selected: Category): boolean {
@@ -352,7 +359,9 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
           </form> : null}
           <div id="vibes-filter" className="vibesFilterPopover" popover="auto" role="dialog" aria-label="Vibe"><div className="vibesFilterHead"><h3>Vibe</h3><Button variant="ghost" popoverTarget="vibes-filter" popoverTargetAction="hide">Close</Button></div><OpenCrawlTagFilter value={tag} onChange={(value) => { onTag(value); document.getElementById("vibes-filter")?.hidePopover(); }} /></div>
           {active === "deal" ? <>
-            <OfferFinder key={JSON.stringify(destination)} now={now} destination={destination} />
+            <div key={JSON.stringify(destination)} className="pubOfferSlot" ref={holdOfferSpace}>
+              <OfferFinder now={now} destination={destination} />
+            </div>
             {visibleGroups.length ? <h3>Other offers tonight · All times</h3> : null}
           </> : null}
           <PubDayFacts facts={pubNights.events} date={pubNights.tonight} now={now} picks />

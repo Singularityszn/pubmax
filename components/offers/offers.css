@@ -119,3 +119,7 @@
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
 }
+.pubOfferSlot {
+  display: flow-root;
+  min-block-size: clamp(0px, 100svh - var(--offer-top, 100svh), 100svh);
+}
