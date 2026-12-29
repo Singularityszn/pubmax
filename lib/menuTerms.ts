@@ -19,6 +19,35 @@ const cavells = "venue-uk-w103835230";
 const leedsBar = "https://napoleons-casinos.co.uk/the-casinos/leeds/food-and-drink/drinks-menu/";
 const ciderAndShandy = new Set(["ASPALL CYDER", "CARLING BLACK FRUITS", "CARLING SHANDY", "WORTHINGTONS SHANDY"]);
 
+// These measures belong to a single menu. Other pubs can publish the same drink in a different size.
+export const sirHenrysMenu = "https://www.sirhenrys.co.uk/_files/ugd/3d23b7_6017f6d2f9b64b678da6439878c95abb.pdf";
+export const princeWilliamMenu = "https://www.theprincewilliam.co.uk/wp-content/uploads/2026/02/DRINKS-MENU-2026.pdf";
+const sirHenrys = "venue-uk-w617645074";
+const princeWilliam = "venue-uk-n7046989586";
+const shooglyPeg = "venue-uk-n41483839";
+const servingMenus = new Map([
+  [sirHenrysMenu, sirHenrys],
+  [princeWilliamMenu, princeWilliam],
+  ["https://theshooglypeg.co.uk/wp-content/uploads/2025/09/Drinks_menu_shoogly_june_25.pdf", shooglyPeg],
+]);
+
+function hasPrintedMeasure(venueId: string, category: unknown, size: unknown, label: unknown): boolean {
+  if (venueId === princeWilliam) {
+    return category === "alcohol-free" && label === "Guinness 0% Micro-draught" && size === "Pint";
+  }
+  if (venueId === shooglyPeg) {
+    return category === "wine" && label === "Prosecco" && (size === "200ml" || size === "750ml");
+  }
+  if (venueId !== sirHenrys) return false;
+  if (category === "wine" && size === "50ml") {
+    return label === "Muscat - France" || label === "Harveys Bristol Cream Sherry - Spain" || label === "Taylors LBV Port - Portugal";
+  }
+  return category === "soft-drink" && (
+    (size === "150ml" && (label === "Schweppes Tonic" || label === "Slimline Tonic")) ||
+    (size === "375ml" && label === "Ginger Beer")
+  );
+}
+
 const asshetonArms = "venue-uk-w325726412";
 const asshetonWines = new Set([
   "IL CORTIGIANO PROSECCO", "LUNETTA PROSECCO ROSÉ EXTRA DRY, ITALY", "LAURENT-PERRIER LA CUVÉE CHAMPAGNE, FRANCE",
@@ -436,6 +465,8 @@ const menus = new Map([
 ]);
 
 export function menuOnlyVenue({ sourceUrl, drinkLabel, category, servingSize, observedAt }: Record<string, unknown>): string | undefined {
+  const venue = typeof sourceUrl === "string" ? servingMenus.get(sourceUrl) : undefined;
+  if (venue && hasPrintedMeasure(venue, category, servingSize, drinkLabel)) return venue;
   if (sourceUrl === "https://angelinnpub.co.uk/wp-content/uploads/2026/09/Wine-List-September-2026.pdf" &&
       servingSize === "Not stated") return shoebury;
   if (sourceUrl === sideHustleDinner && typeof drinkLabel === "string" && seasonalMargaritas.has(drinkLabel)) return sideHustle;
@@ -487,6 +518,7 @@ export function hasRestrictedMenuMeasure(
   venueId: string, category: unknown, size: unknown, drinkLabel: string,
 ): boolean {
   if (typeof size !== "string") return false;
+  if (hasPrintedMeasure(venueId, category, size, drinkLabel)) return true;
   if (venueId === tiltedWig) return category === "soft-drink" && size === "Pot";
   if (venueId === bristolKaraoke && category !== "wine") {
     if (category === "cocktail") return size === "1L";

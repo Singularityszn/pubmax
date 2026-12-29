@@ -111,6 +111,39 @@ describe("UK price storage", () => {
     expect(authoritativeBundleRows(parsed)).toEqual([]);
   });
 
+  it("keeps the alcohol-free pint, wine and soft drink measures on their own menus", () => {
+    const henrys = {
+      ...listed, venueId: "venue-uk-w617645074", publisher: "sirhenrys.co.uk",
+      sourceUrl: "https://www.sirhenrys.co.uk/_files/ugd/3d23b7_6017f6d2f9b64b678da6439878c95abb.pdf", menuOnly: true,
+    };
+    const shoogly = {
+      ...listed, venueId: "venue-uk-n41483839", publisher: "theshooglypeg.co.uk",
+      sourceUrl: "https://theshooglypeg.co.uk/wp-content/uploads/2025/09/Drinks_menu_shoogly_june_25.pdf",
+      category: "wine", drinkLabel: "Prosecco", menuOnly: true,
+    };
+    const menu = [
+      { ...henrys, drinkLabel: "Muscat - France", category: "wine", servingSize: "50ml", priceGbp: 5.95 },
+      { ...henrys, drinkLabel: "Schweppes Tonic", category: "soft-drink", servingSize: "150ml", priceGbp: 2.95 },
+      { ...henrys, drinkLabel: "Ginger Beer", category: "soft-drink", servingSize: "375ml", priceGbp: 5.25 },
+      { ...shoogly, servingSize: "200ml", priceGbp: 8.75 },
+      { ...shoogly, servingSize: "750ml", priceGbp: 25 },
+      {
+        ...listed, venueId: "venue-uk-n7046989586", publisher: "theprincewilliam.co.uk",
+        sourceUrl: "https://www.theprincewilliam.co.uk/wp-content/uploads/2026/02/DRINKS-MENU-2026.pdf",
+        drinkLabel: "Guinness 0% Micro-draught", category: "alcohol-free", servingSize: "Pint", priceGbp: 6.5, menuOnly: true,
+      },
+    ];
+    const invalid = menu.flatMap((row) => [
+      { ...row, venueId: listed.venueId },
+      { ...row, sourceUrl: listed.sourceUrl, publisher: listed.publisher },
+      { ...row, drinkLabel: "Another drink" },
+      { ...row, menuOnly: undefined },
+    ]);
+    const parsed = parseUkPriceBundleRows(packUkPriceBundleRows([...menu, ...invalid]));
+    expect(parsed).toMatchObject(menu);
+    expect(authoritativeBundleRows(parsed)).toEqual([]);
+  });
+
   it("keeps the standalone Pub Exchange importer in sync with the app", () => {
     const rows = [listed, estimate, { ...listed, menuOnly: true, servingSize: "Bottle" }];
     const result = spawnSync("python3", ["-I", "-c", [
