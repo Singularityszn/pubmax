@@ -57,20 +57,22 @@ export function bundleDrinkFieldsFromPrintedName(
   return drinkSubtype ? { drinkLabel, drinkSubtype } : { drinkLabel };
 }
 
-const wineSections = new Map([
+const printedStyles = new Map([
   ["WHITE", "wine-white"], ["RED", "wine-red"], ["ROSÉ", "wine-rose"], ["SPARKLING", "wine-sparkling"],
+  // “Hazy” alone suggests IPA. The full descriptor names a pale ale.
+  ["Hazy pale", "beer-pale-ale"],
 ]);
 
 /** A menu section can distinguish a rosé Pinot Grigio from a white one.
  * Keep that choice and the printed strength local to this particular row. */
 export function operatorBundleDrinkFields(
-  row: { drinkLabel?: string; drinkName?: string; printedWineSection?: string; printedAbv?: number },
+  row: { drinkLabel?: string; drinkName?: string; printedStyle?: string; printedAbv?: number },
   category: string,
   subtypeCache?: Map<string, string | null>,
 ): { drinkLabel?: string; drinkSubtype?: string; abv?: number } {
   const fields = bundleDrinkFieldsFromPrintedName(row.drinkLabel ?? row.drinkName, category, subtypeCache);
-  const section = category === "wine" && row.printedWineSection ? wineSections.get(row.printedWineSection) : undefined;
-  if (section && fields.drinkLabel) fields.drinkSubtype = section;
+  const style = row.printedStyle && printedStyles.get(row.printedStyle);
+  if (style && fields.drinkLabel && isValidBundleDrinkSubtypeForRow(category, style)) fields.drinkSubtype = style;
   return row.printedAbv === undefined ? fields : { ...fields, abv: row.printedAbv };
 }
 
