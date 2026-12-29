@@ -202,8 +202,10 @@ function AccountUpdates({ account, handle, saved }: Props & { account: string })
     </> : <p>Save a place to check its dates.</p>)}
     {ready && social && friends && <FriendsOut key={revision} handle={handle} muted={quietFriends}
       mute={(name) => setQuietFriends(new Set(quietFriends).add(normalizeHandle(name)))} retry={refresh} />}
-    {active && !saving && <Button variant="ghost" onClick={refresh}>Refresh updates</Button>}
-    {ready && (places.size > 0 || quietFriends.size > 0) &&
-      <Button variant="ghost" onClick={() => void saveMutes()}>Clear mutes</Button>}
+    {active && !saving && <div className="myPlacesLinks">
+      <Button variant="ghost" onClick={refresh}>Refresh updates</Button>
+      {ready && (places.size > 0 || quietFriends.size > 0) &&
+        <Button variant="ghost" onClick={() => void saveMutes()}>Clear mutes</Button>}
+    </div>}
   </details>;
 }

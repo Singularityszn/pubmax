@@ -75,13 +75,11 @@ function FoodRow({ item }: { item: FoodItem }) {
         {hasCalories && calorieProv && calorieDate ? (
           <div className="foodCalories drinkMeta">
             <span>{item.caloriesKcal} kcal on the menu</span>{" "}
-            <>
-              <ProvChip prov={calorieProv} source={calorieProv.sourceUrl} />
-              <span className="drinkObservationAge">
-                {SNAPSHOT_CAPTION_PREFIX}{" "}
-                <time dateTime={calorieProv.observedAt}>{formatObservedDate(calorieDate)}</time>
-              </span>
-            </>
+            <ProvChip prov={calorieProv} source={calorieProv.sourceUrl} />{" "}
+            <span className="drinkObservationAge">
+              {SNAPSHOT_CAPTION_PREFIX}{" "}
+              <time dateTime={calorieProv.observedAt}>{formatObservedDate(calorieDate)}</time>
+            </span>
           </div>
         ) : null}
       </div>

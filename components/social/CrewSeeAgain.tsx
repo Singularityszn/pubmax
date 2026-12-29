@@ -168,8 +168,10 @@ function PrivateReconnection({ crewId, scope }: Props & { scope: string }) {
           <Button variant="secondary" aria-disabled={waiting} onClick={() => void offerMate(item)}>Add {displayHandle(item.handle)} as a mate</Button>
           {adding === item.memberId ? <div>
             <p>Adding a mate follows them. Following can appear on public follower and following lists. Your private choice stays here.</p>
-            <Button asChild variant="secondary"><a aria-disabled={waiting} href={`/add/${encodeURIComponent(item.handle)}`} onClick={event => void continueToMate(event, item)}>Continue to Add mate</a></Button>
-            <Button variant="ghost" aria-disabled={waiting} onClick={() => { if (!waiting) setAdding(null); }}>Keep this private</Button>
+            <div className="crews__formActions">
+              <Button asChild variant="secondary"><a aria-disabled={waiting} href={`/add/${encodeURIComponent(item.handle)}`} onClick={event => void continueToMate(event, item)}>Continue to Add mate</a></Button>
+              <Button variant="ghost" aria-disabled={waiting} onClick={() => { if (!waiting) setAdding(null); }}>Keep this private</Button>
+            </div>
           </div> : null}
         </> : item.choice === "chosen" ? <p>Your private choice is saved.</p> : null}
         {item.choice === "none" && !item.mutual && view.data.open ? <Button variant="secondary" disabled={!consent} aria-disabled={waiting}
