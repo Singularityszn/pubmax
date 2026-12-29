@@ -1,5 +1,5 @@
 "use client";
-
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Send, ChevronLeft, ImageIcon, MapPin, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -1155,7 +1155,7 @@ export default function MessageThread({
       <div className="threadHeaderGroup">
       <div className="threadHeader">
         <Link<string> data-pressable href={backHref ?? "/messages"} className="threadBackLink" aria-label={backHref ? "Back to the plan" : "Back to inbox"}>
-          <ChevronLeft size={24} aria-hidden="true" />
+          <ChevronLeft size={ICON_SIZE.control} aria-hidden="true" />
         </Link>
         {renderThreadWith()}
         <MessageNotificationSettings key={conversationId} conversationId={conversationId} />

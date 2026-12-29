@@ -30,7 +30,7 @@
   background: var(--panel-raised);
   color: var(--ink);
   border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
+  border: var(--field-border);
 }
 .pubOfferGrid {
   display: grid;

@@ -15,6 +15,7 @@ import PriceBadge from "@/components/PriceBadge";
 
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { useEffect, useState } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowRight } from "lucide-react";
 
 import { readRememberedArea } from "@/lib/nightPatches";
@@ -123,11 +124,11 @@ export default function TodayPintsCard({ index }: Props) {
       <p className="todayCardFootRow">
         <Link href="/map" className={TODAY_TEXT_BUTTON_CLASS}>
           Change area
-          <ArrowRight size={14} aria-hidden="true" />
+          <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" />
         </Link>
         <Link prefetch={false} href="/price-pulse" className={TODAY_TEXT_BUTTON_CLASS}>
           Price Pulse
-          <ArrowRight size={14} aria-hidden="true" />
+          <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" />
         </Link>
       </p>
     </section>

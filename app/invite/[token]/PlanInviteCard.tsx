@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { CalendarDays, ChevronDown, MapPin } from "lucide-react";
 import InvitePageView from "@/components/plan/InvitePageView";
 import { PintPriceBadge } from "@/components/PriceBadge";
@@ -117,7 +118,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
           <details className="invite__more">
             <summary>
               <span>{pubsLine(open.length || numbered.length, costPence, planCurrency(open), selectedPlanBeer(drink)?.label)}</span>
-              <ChevronDown size={20} aria-hidden="true" />
+              <ChevronDown size={ICON_SIZE.inline} aria-hidden="true" />
             </summary>
             <ol className="invite__stops" aria-label="The pubs, in order">
               {numbered.map((stop) => (
@@ -142,7 +143,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
         {(directionsBelow) => (
           <>
             <p className="invite__fact invite__start">
-              <CalendarDays size={22} aria-hidden="true" />
+              <CalendarDays size={ICON_SIZE.inline} aria-hidden="true" />
               <span>{options ? "Time up for a vote" : start?.line ?? "Time to be confirmed"}</span>
             </p>
             {options}
@@ -152,7 +153,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
               <div className="invite__meet">
                 <InviteMeetingChange key={plan.id} planId={plan.id} venueId={meet.venueId} startTime={plan.startTime} />
                 <div className="invite__fact">
-                  <MapPin size={22} aria-hidden="true" />
+                  <MapPin size={ICON_SIZE.inline} aria-hidden="true" />
                   <div className="invite__place">
                     <p className="invite__meetName">{meet.shut ? closedPubLine(meet.venueName, meet.shut) : meet.coordinates ? (
                       <Link<string> className="invite__meetMap" href={venueMapUrl(meet.venueId)} prefetch={false} aria-label={`${meet.venueName}, see it on the map`} onClick={() => trackEvent("invite_map_opened")}>{meet.venueName}</Link>

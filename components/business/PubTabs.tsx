@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowLeft, Minus, Plus, X } from "lucide-react";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 
@@ -291,7 +292,7 @@ function OneTab({ tab, money, heading, saving, troubled, onBack, onChange, onDon
   return (
     <div className="businessTab">
       <div className="businessTabTop">
-        <button type="button" className="businessLink" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />All tabs</button>
+        <button type="button" className="businessLink" onClick={onBack}><ArrowLeft size={ICON_SIZE.inline} aria-hidden="true" />All tabs</button>
         {saving ? <small>Saving…</small> : null}
       </div>
       <header>
@@ -306,11 +307,11 @@ function OneTab({ tab, money, heading, saving, troubled, onBack, onChange, onDon
               <small>{money(line.unitPence)} each</small>
               <div>
                 <IconButton type="button" size="large" aria-label={line.quantity > 1 ? `One fewer ${line.field}` : `Remove ${line.field}`} onClick={() => fewer(line)}>
-                  {line.quantity > 1 ? <Minus size={22} aria-hidden="true" /> : <X size={22} aria-hidden="true" />}
+                  {line.quantity > 1 ? <Minus size={ICON_SIZE.control} aria-hidden="true" /> : <X size={ICON_SIZE.control} aria-hidden="true" />}
                 </IconButton>
                 <output aria-label={`${line.quantity} ${line.field}`}>{line.quantity}</output>
                 <IconButton type="button" size="large" aria-label={`One more ${line.field}`} disabled={line.quantity >= QUANTITY_MAX} onClick={() => more(line)}>
-                  <Plus size={22} aria-hidden="true" />
+                  <Plus size={ICON_SIZE.control} aria-hidden="true" />
                 </IconButton>
               </div>
             </li>

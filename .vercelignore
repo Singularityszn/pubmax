@@ -55,9 +55,11 @@
 /data/generated/uk_town_pints.json
 /data/generated/social_feed_prices.json
 /data/generated/street_rounds.json
+/data/generated/listed_alcohol_free.json
 /data/generated/uk_price_index.bin
 /data/generated/uk_base_shard_hints.bin
 /public/data/offers/
+/public/data/coffee-pilot.json
 /coverage/
 /__tests__/
 /e2e/

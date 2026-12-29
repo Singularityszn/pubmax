@@ -1,3 +1,4 @@
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowRight } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -35,7 +36,7 @@ export default function SocialPubTicket({ post, onMedia = false }: { post: Socia
           {formatMoney(price.priceGbp, currencyForVenueId(post.venueId))}
         </PriceBadge>
       ) : null}
-      <span className="socialPubTicket__go" aria-hidden="true"><ArrowRight size={18} /></span>
+      <span className="socialPubTicket__go" aria-hidden="true"><ArrowRight size={ICON_SIZE.inline} /></span>
     </Link>
   );
 }

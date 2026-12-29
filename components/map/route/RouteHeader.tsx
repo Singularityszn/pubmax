@@ -2,6 +2,7 @@
 
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Check, Link2, Route } from "lucide-react";
 import { useState } from "react";
 
@@ -84,7 +85,7 @@ export default function RouteHeader({
           onClick={copyLink}
           aria-label="Copy a shareable link to this crawl"
         >
-          {copied ? <Check size={14} /> : <Link2 size={14} />}
+          {copied ? <Check size={ICON_SIZE.inline} /> : <Link2 size={ICON_SIZE.inline} />}
           {copied ? "Copied" : "Copy link"}
         </button>
         {copyError ? <p role="status">{copyError}</p> : null}

@@ -11,6 +11,9 @@ import {
 } from "@/lib/nightMemory";
 import { NIGHT_MOMENT_PHOTO_TTL_SECONDS, PUBLIC_RECAP_PHOTO_TTL_SECONDS, signedNightMomentPhotoUrl } from "@/lib/nightMomentMedia";
 import { unprovenPlanMoments } from "@/lib/planMomentProof.server";
+import { memoryProfileStore, profileStore } from "@/lib/profileStore";
+import { readInChunks } from "@/lib/storeBackend";
+import { requireSupabaseAdmin } from "@/lib/supabase";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 
 export type WorkspaceMoment = Pick<NightMoment, "id" | "kind" | "caption" | "venueId" | "occurredAt"> & {
@@ -34,6 +37,22 @@ export type WorkspaceMoment = Pick<NightMoment, "id" | "kind" | "caption" | "ven
 
 type Member = { member: StoryContributor; handle: string | null };
 
+export async function readWorkspaceMemberProfiles(members: readonly StoryContributor[]) {
+  const store = profileStore();
+  if (store === memoryProfileStore) {
+    return Promise.all(members.map(async (member) => ({ member, profile: await store.getByUserId(member.profileId) })));
+  }
+  // A Story contributor's profile_id references auth.users.id.
+  const userIds = [...new Set(members.map((member) => member.profileId.trim()).filter(Boolean))];
+  const rows = await readInChunks(userIds, async (chunk) => {
+    const { data, error } = await requireSupabaseAdmin().from("profiles").select("user_id, handle").in("user_id", chunk);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+  const byUserId = new Map(rows.map((row) => [row.user_id, { handle: String(row.handle) }]));
+  return members.map((member) => ({ member, profile: byUserId.get(member.profileId.trim()) ?? null }));
+}
+
 async function venueNameOf(venueId: string | null): Promise<string | null> {
   if (!venueId) return null;
   const lookup = await lookupCanonicalVenue(venueId).catch(() => null);
@@ -47,7 +66,7 @@ export async function projectWorkspaceMoments(input: {
   moments: NightMoment[];
   consents: MomentConsent[];
   members: Member[];
-  memory: NightMemory | null;
+  readMemory: (memoryId: string) => Promise<NightMemory | null>;
 }): Promise<WorkspaceMoment[]> {
   const { actorId, story } = input;
   const accepted = new Map(input.members.flatMap(({ member, handle }) =>
@@ -61,7 +80,7 @@ export async function projectWorkspaceMoments(input: {
     );
     return disclosed ? [{ moment, ownedByCaller, consent }] : [];
   });
-  const unproven = await unprovenPlanMoments(story.memoryId, input.memory, visible.map(({ moment }) => moment));
+  const unproven = await unprovenPlanMoments(story.memoryId, input.readMemory, visible.map(({ moment }) => moment));
   return Promise.all(visible.map(async ({ moment, ownedByCaller, consent }) => ({
     id: moment.id,
     kind: moment.kind,

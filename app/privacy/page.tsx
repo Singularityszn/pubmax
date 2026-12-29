@@ -998,11 +998,14 @@ export default function PrivacyPage() {
               plan for tonight, or a sourced deal. Turning it off stops weekly
               alerts. Other alerts can still use the browser subscription.
               Price alerts are off by default. If you turn one on, we store
-              your chosen area, the fixed £5 threshold and browser push subscription
-              against your account. We use the area centre to find matching
-              pint prices. We do not store your location for this alert. Turning
-              the alert off removes its preference and its stored copy of the
-              subscription. Other alerts may still use that subscription. We keep
+              your chosen area, the fixed £5 threshold and either a browser
+              subscription or an iOS or Android device token with your account.
+              Your phone keeps a local copy of the device binding so it can refresh the token without asking for permission again.
+              Signing out clears that local copy. Updating the alert replaces the previous delivery destination.
+              We use the area centre to find matching pint prices. We do not
+              store your location for this alert. Turning it off removes the
+              preference and its copy of the subscription or token. Other
+              notifications may still use that subscription or token. We keep
               delivery claims to prevent duplicate alerts until the account is
               deleted. An alert already on its way can still
               appear.

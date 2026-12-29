@@ -112,6 +112,69 @@ describe("site harvest ledger", () => {
     expect(siteHarvestLedgerDuplicateKeys(out, owners)).toEqual([]);
   });
 
+  it("reads the Railway Arms pint column first and the Clerk & Well half column first", () => {
+    const text = readFileSync(join(process.cwd(), "data/uk_prices/operator_menus_2026_12.jsonl"), "utf8");
+    const menu = parseSiteHarvestLedgerText(text.split("\n")
+      .filter((line) => /"venue-uk-(?:n261743426|n95070440|w70298958)"/.test(line)).join("\n"));
+    expect(siteHarvestLedgerDuplicateKeys(menu, owners)).toEqual([]);
+    const railway = menu.filter((row) => row.venueId === "venue-uk-n261743426" && row.observedAt === "2026-04-02");
+    const clerk = menu.filter((row) => row.sourceUrl?.endsWith("c20749_9bdc9f4fb7074583b4a66acee9a937cf.pdf"));
+    const antrobus = menu.filter((row) => row.sourceUrl?.endsWith("Winter-Drinks-List-ARMS-DEC-2026.pdf"));
+    const pint = (row: (typeof menu)[number]) => {
+      const item = normalizeSiteHarvestLedgerRow(row);
+      if (!item.category) throw new Error("Expected a drink category");
+      return isRecordedPintPrice({ ...item, category: item.category, standing: "listed" });
+    };
+    const sanMiguel = railway.filter((row) => row.drinkLabel === "San Miguel");
+    expect(sanMiguel).toHaveLength(2);
+    expect(sanMiguel.find(pint)).toMatchObject({ servingSize: "Pint", priceGbp: 6.2 });
+    expect(sanMiguel.find((row) => row.servingSize === "Half pint")).toMatchObject({ priceGbp: 3.1, menuOnly: true });
+    expect(railway.filter(pint)).toHaveLength(9);
+    expect(railway.filter(pint).some((row) => row.drinkLabel === "Guinness")).toBe(false);
+    expect(clerk.find((row) => row.drinkLabel === "Guinness")).toMatchObject({
+      category: "beer", servingSize: "Half pint", priceGbp: 3.65, menuOnly: true,
+    });
+    expect(clerk.filter((row) => row.drinkLabel === "Heineken 0.0%")).toMatchObject([
+      { category: "alcohol-free", servingSize: "Half pint", priceGbp: 3.5 },
+      { category: "alcohol-free", servingSize: "Pint", priceGbp: 6.8 },
+    ]);
+    expect(clerk.filter(pint)).toEqual([]);
+    expect(antrobus.filter((row) => row.drinkLabel === "Henners Pinot Gris")).toMatchObject([
+      { servingSize: "125ml", priceGbp: 7.8 }, { servingSize: "175ml", priceGbp: 9.8 },
+      { servingSize: "250ml", priceGbp: 13.1 },
+    ]);
+    expect(antrobus.find((row) => row.drinkLabel === "Hunter’s London Dry")).toMatchObject({
+      servingSize: "25ml with tonic", priceGbp: 8.1,
+    });
+    expect(antrobus.filter(pint)).toEqual([]);
+  });
+
+  it("keeps Knave of Clubs wine sizes separate and excludes low-alcohol beers from pint rankings", () => {
+    const url = "https://www.theknaveofclubs.co.uk/food-and-drink/";
+    const text = readFileSync(join(process.cwd(), "data/uk_prices/operator_menus_2026_12.jsonl"), "utf8");
+    const menu = parseSiteHarvestLedgerText(text.split("\n").filter((line) => line.includes(url)).join("\n"))
+      .filter((row) => row.sourceUrl === url && row.observedAt === "2026-12-28T17:55:18.250Z");
+
+    expect(menu).toHaveLength(60);
+    for (const row of menu) {
+      expect(row).toMatchObject({ venueId: "venue-f98hs4", osmId: "node/375928100", postcode: "E1 6HT" });
+      const item = normalizeSiteHarvestLedgerRow(row);
+      if (!item.category) throw new Error("Missing drink category");
+      expect(isRecordedPintPrice({ ...item, category: item.category, standing: "listed" })).toBe(false);
+    }
+    expect(siteHarvestLedgerDuplicateKeys(menu, owners)).toEqual([]);
+    expect(menu.filter((row) => row.drinkLabel === "Grillo, Allegri, Sicily, Italy")).toMatchObject([
+      { servingSize: "125ml", priceGbp: 7 },
+      { servingSize: "175ml", priceGbp: 10 },
+      { servingSize: "Bottle", priceGbp: 36, menuOnly: true },
+    ]);
+    expect(menu.filter((row) => row.menuOnly && row.servingSize === "Pint (assumed)")).toMatchObject([
+      { drinkLabel: "Mulled Cider", category: "other", priceGbp: 6.5, sizeBasis: "user-default-pint" },
+      { drinkLabel: "Guinness 0%", category: "alcohol-free", priceGbp: 6.6, sizeBasis: "user-default-pint" },
+      { drinkLabel: "Lucky Saint", category: "alcohol-free", priceGbp: 6.5, sizeBasis: "user-default-pint" },
+    ]);
+  });
+
   it("committed soft-drink ledger excludes robot-refused pages and known alcoholic mislabels", () => {
     const text = readFileSync(
       join(process.cwd(), "data/uk_prices/site_harvest.jsonl"),

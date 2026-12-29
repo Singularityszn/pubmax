@@ -20,7 +20,7 @@ vi.mock("@/lib/venueIndex", () => ({ lookupCanonicalVenue: async (id: string) =>
     lng: id === "venue-122cuu1" ? -0.135402 : -0.135301,
   },
 }) }));
-vi.mock("@/lib/pintPriceLandingDataset.server", () => ({ loadPintPriceLandingVenuesOrThrow: async () => [
+vi.mock("@/lib/venuePriceIndex", () => ({ getPricedVenues: async () => [
   { id: "venue-122cuu1", name: "The Queen's Head", kind: "pub", address: "15 Denman Street", prices: [
     { pint_name: "Guinness", price_gbp: 7, pub_url: "https://example.org/queen", scraped_at_values: "2026-10-26" },
   ] },

@@ -16,6 +16,7 @@ type RetryItem = { recipient: Recipient; event: PriceAlertEvent; recordedAt: str
 type Store = {
   get(userId: string): Promise<StoredSetting | null>;
   save(userId: string, setting: Setting, snapshot?: string): Promise<void>;
+  rotateToken(userId: string, previous: string, token: string): Promise<boolean>;
   remove(userId: string): Promise<void>;
   removeIfToken(userId: string, token: string): Promise<void>;
   list(observation: PriceAlertObservation): Promise<Recipient[]>;
@@ -52,6 +53,15 @@ const memory: Store = {
     const status = previous && previous.area === setting.area ? previous.status : "pending";
     const pendingSnapshot = previous && previous.area === setting.area ? previous.pendingSnapshot : snapshot ?? null;
     preferences.set(userId, { ...setting, enabledAt, status, pendingSnapshot });
+  },
+  async rotateToken(userId, previous, token) {
+    const current = preferences.get(userId);
+    if (!current || current.token !== previous) return current?.token === token;
+    for (const [owner, other] of preferences) {
+      if (owner !== userId && other.token === token) return false;
+    }
+    current.token = token;
+    return true;
   },
   async remove(userId) { preferences.delete(userId); },
   async removeIfToken(userId, token) { if (preferences.get(userId)?.token === token) preferences.delete(userId); },
@@ -129,6 +139,14 @@ const durable: Store = {
     if (!isPriceAlertThreshold(setting.thresholdPence)) throw new Error("Invalid price alert threshold");
     const { error } = await requireDynamicSupabaseAdmin().rpc("bind_price_alert_snapshot", { p_user_id: userId, p_area: setting.area, p_threshold_pence: setting.thresholdPence, p_token: setting.token, p_snapshot: snapshot } as never);
     if (error) throw error;
+  },
+  async rotateToken(userId, previous, token) {
+    const { data, error } = await requireDynamicSupabaseAdmin().from("price_alert_preferences")
+      .update({ token }).eq("user_id", userId).eq("token", previous).select("user_id").maybeSingle();
+    if (error?.code === "23505") return false;
+    if (error) throw error;
+    // A previous request can have committed before the phone lost its response.
+    return data !== null || (await durable.get(userId))?.token === token;
   },
   async remove(userId) {
     const { error } = await admin().from("price_alert_preferences").delete().eq("user_id", userId);

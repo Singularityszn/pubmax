@@ -28,7 +28,7 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   await page.route("**/api/pint-drops/stats?**", (route) => route.fulfill({
     json: { stats: { handle: ACCOUNTS.A.handle, pintsMapped: 6, total: 6, streak: { current: 0, best: 0 }, byBorough: [{ borough: "Camden", count: 4 }, { borough: "Islington", count: 2 }] } },
   }));
-  await page.route("**/api/diary", (route) => route.fulfill({ json: { status: "ready", entries: [
+  await page.route("**/api/diary?tags=0", (route) => route.fulfill({ json: { status: "ready", entries: [
     { id: "diary-1", venueId: "venue-xjf3n0", venueName: "The Fixture Arms", visitedOn: `${year}-01-02`, rating: null, review: "", usualDrink: "Stout", withNames: "", visibility: "private", createdAt: now },
   ] } }));
   // One priced log. It names a pub nobody recorded a visit to, so it adds a drink and never a pub.

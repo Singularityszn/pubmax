@@ -10,6 +10,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { X } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { useAuth } from "@/components/auth/authContext";
@@ -62,7 +63,7 @@ function SignInPalChip({ pathname }: { pathname: string }) {
       <Link<string> href={href} prefetch={false} onClick={() => trackEvent("pub_pal_summoned", { surface: "map" })}>
         <strong>Sign in to talk to your Pal</strong>
       </Link>
-      <IconButton variant="ghost" aria-label="Close" onClick={close}><X size={16} aria-hidden="true" /></IconButton>
+      <IconButton variant="ghost" aria-label="Close" onClick={close}><X size={ICON_SIZE.control} aria-hidden="true" /></IconButton>
     </div>
   );
 }

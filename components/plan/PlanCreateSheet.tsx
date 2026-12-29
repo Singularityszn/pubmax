@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronDown, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -113,7 +114,7 @@ export function PlanMoreDoor({ ask, live, children }: {
 }) {
   return (
     <details className="planMore">
-      <summary>More options<ChevronDown size={18} aria-hidden="true" /></summary>
+      <summary>More options<ChevronDown size={ICON_SIZE.inline} aria-hidden="true" /></summary>
       {ask ? <>
         <button type="button" className={buttonVariants({ variant: "secondary", shape: "pill" })} suppressHydrationWarning popoverTarget={live ? undefined : PLAN_EARLY_SUGGEST_ID} popoverTargetAction="show" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); ask(); }}>Describe your night</button>
         {live ? null : <script dangerouslySetInnerHTML={{ __html: PLAN_EARLY_RECOVERY_PROBE }} />}

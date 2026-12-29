@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Check, Download, RefreshCw } from "lucide-react";
 import { useEffect, useReducer, useRef } from "react";
 
@@ -67,7 +68,7 @@ export function useOfflineAreas() {
     return (
       <IconButton type="button" variant="ghost" aria-label={label} title={label}
         disabled={!!pending} onClick={() => void save(slug, name)}>
-        <Icon size={18} aria-hidden="true" />
+        <Icon size={ICON_SIZE.control} aria-hidden="true" />
       </IconButton>
     );
   }

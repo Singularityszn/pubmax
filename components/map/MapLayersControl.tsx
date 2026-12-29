@@ -3,6 +3,7 @@
 // Corner Layers control — all viewports (Wave J declutter). Keeps Tube/Parks/
 // story bands out of the mid-map strip; opens a compact popover.
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Layers, List, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
@@ -207,7 +208,7 @@ export default function MapLayersControl({
               aria-label="Close layers"
               onClick={dismissPanel}
             >
-              <X size={16} aria-hidden="true" />
+              <X size={ICON_SIZE.control} aria-hidden="true" />
             </button> : null}
           </div>
 

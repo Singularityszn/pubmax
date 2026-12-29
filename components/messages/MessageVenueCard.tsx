@@ -6,6 +6,7 @@
 // whose lookup could not answer says so in words, because a pub we could not
 // read may never render as a pub that does not exist.
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronRight, Route } from "lucide-react";
 import Link from "next/link";
 
@@ -38,11 +39,11 @@ export default function MessageVenueCard({
           {place ? <span className="messagePubCardLine">{place}</span> : null}
           {price ? <span className="messagePubCardLine">{price}</span> : null}
         </span>
-        <ChevronRight size={20} aria-hidden="true" />
+        <ChevronRight size={ICON_SIZE.inline} aria-hidden="true" />
       </Link>
       {card.planUrl ? (
         <Link<string> href={card.planUrl} prefetch={false} className="messagePubCardPlan" aria-label={`Plan a night at ${card.name}`}>
-          <Route size={18} aria-hidden="true" />
+          <Route size={ICON_SIZE.inline} aria-hidden="true" />
           Plan a night
         </Link>
       ) : null}

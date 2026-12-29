@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowLeft, ArrowRight, Info, RotateCcw, Share2, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
@@ -131,7 +132,7 @@ function chapterBody(chapter: YearChapter, { journey, names }: YearRead): { eyeb
                 </li>
               ))}
             </ul>
-            <p className="yearNote"><Info size={18} aria-hidden="true" /><span><b>Only drinks you logged count</b>A price you looked at or a stop you planned never does.</span></p>
+            <p className="yearNote"><Info size={ICON_SIZE.inline} aria-hidden="true" /><span><b>Only drinks you logged count</b>A price you looked at or a stop you planned never does.</span></p>
           </>
         ),
       };
@@ -203,10 +204,10 @@ export default function YearStory({ read, onClose, onShare, returnFocus }: {
         <footer className="yearStoryNav">
           {index > 0 ? <button type="button" className="yearRound" onClick={() => turn(index - 1)} aria-label="Previous part"><ArrowLeft size={20} aria-hidden="true" /></button> : null}
           {next ? (
-            <button type="button" className="yearGo" onClick={() => turn(index + 1)}>{NEXT_LABEL[next]}<ArrowRight size={17} aria-hidden="true" /></button>
+            <button type="button" className="yearGo" onClick={() => turn(index + 1)}>{NEXT_LABEL[next]}<ArrowRight size={ICON_SIZE.inline} aria-hidden="true" /></button>
           ) : (
             <>
-              <button type="button" className="yearRound" onClick={() => { turn(0); setReplays((count) => count + 1); }} aria-label="Play it again"><RotateCcw size={18} aria-hidden="true" /></button>
+              <button type="button" className="yearRound" onClick={() => { turn(0); setReplays((count) => count + 1); }} aria-label="Play it again"><RotateCcw size={ICON_SIZE.control} aria-hidden="true" /></button>
               {onShare
                 ? <button type="button" className="yearGo" onClick={onShare}><Share2 size={16} aria-hidden="true" />Share my year</button>
                 : <button type="button" className="yearGo" onClick={onClose}>Done</button>}

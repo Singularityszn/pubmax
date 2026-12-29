@@ -4,7 +4,8 @@ import { Suspense } from "react";
 
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { canonicalBorough } from "@/lib/boroughs";
-import { CHEAPER_NEARBY_KM, cheaperNearbyFor } from "@/lib/cheaperNearbyMatch";
+import { CHEAPER_NEARBY_KM } from "@/lib/cheaperNearbyLimits";
+import { cheaperNearbyFor } from "@/lib/cheaperNearbyMatch";
 import { formatPintMoney } from "@/lib/formatGbp";
 import { getCity } from "@/lib/cities";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";

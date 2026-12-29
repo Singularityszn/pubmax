@@ -25,6 +25,8 @@ import {
 
 export type CoffeePilotDrink = (typeof COFFEE_PILOT_DRINKS)[number];
 
+export const COFFEE_PILOT_PATH = "/data/coffee-pilot.json";
+
 /** One named drink at one cafe, with the page that stated it and the day. */
 type CoffeePilotPrice = {
   drink: CoffeePilotDrink;
@@ -168,7 +170,7 @@ export function coffeePilotCafes(
         COFFEE_PILOT_DRINKS.indexOf(left.drink) - COFFEE_PILOT_DRINKS.indexOf(right.drink),
     );
   }
-  return [...byId.values()].sort((left, right) => left.name.localeCompare(right.name));
+  return [...byId.values()].sort((left, right) => left.name.localeCompare(right.name, "en-GB"));
 }
 
 /**

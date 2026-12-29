@@ -1,5 +1,6 @@
 "use client";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronDown } from "lucide-react";
 import dynamic from "next/dynamic";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -33,7 +34,7 @@ export default function PlanPubComparison() {
         if (event.currentTarget.open) setOpened(true);
       }}
     >
-      <summary>Compare pub prices and walks<ChevronDown size={18} aria-hidden="true" /></summary>
+      <summary>Compare pub prices and walks<ChevronDown size={ICON_SIZE.inline} aria-hidden="true" /></summary>
       {/* Its own boundary: the form's chunk must not suspend the planner around this door. */}
       {opened ? <Suspense fallback={null}>
         <PubComparisonForm />

@@ -40,10 +40,12 @@ function allowQueryViewerFallback(): boolean {
  * Build a friends-gating ViewerContext from a verified JWT (preferred) with an
  * optional dev/test ?viewer= fallback. In production, ?viewer= alone never
  * unlocks the friends lane — only a JWT that resolves to a profile handle can.
+ * The ledger needs only the handle to recognise the author of a legacy row.
  */
 export async function resolveViewerContextFromRequest(
   request: Request,
   queryViewer?: string | null,
+  mode: "with-follows" | "handle-only" = "with-follows",
 ): Promise<ViewerContext | undefined> {
   const resolved = await resolveViewerFromRequest(request);
   let handle = resolved.handle ? normalizeViewerHandle(resolved.handle) : "";
@@ -53,6 +55,7 @@ export async function resolveViewerContextFromRequest(
   }
 
   if (!handle) return undefined;
+  if (mode === "handle-only") return { handle };
 
   try {
     const [following, mutuals] = await Promise.all([

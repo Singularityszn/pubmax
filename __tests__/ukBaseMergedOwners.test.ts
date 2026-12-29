@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { londonOsmCandidates, londonOsmOwner, outerLondonOwnerForPub } from "@/lib/outerLondonOwnership.mjs";
+import { londonOsmCandidates, londonOsmOwner, outerLondonOwnerForPub, outerLondonOwnerIndex } from "@/lib/outerLondonOwnership.mjs";
 import { stableVenueIdFromKey, venueGroupingKey } from "@/scripts/lib/venueCanonicalization.mjs";
 
 const ROOT = process.cwd();
@@ -21,6 +21,8 @@ describe("a base pub whose curated record was merged away", () => {
 
     const namesake = { ...kept, id: "venue-nearby", name: pub.name };
     const venues = [kept, namesake];
+    const indexed = outerLondonOwnerIndex([namesake, { ...kept, lat: 51 }], { [ownId]: kept.id });
+    expect(indexed(pub)).toBe(kept.id);
     const [candidate] = londonOsmCandidates(venues, [
       { ...pub, osmId: "node/1", curatedRef: { source: "outer-london-osm-seed" } },
     ]);
@@ -28,6 +30,14 @@ describe("a base pub whose curated record was merged away", () => {
     const hasVenue = (id: string) => venues.some((venue) => venue.id === id);
     expect(londonOsmOwner(candidate, {}, hasVenue)).toBe(namesake.id);
     expect(londonOsmOwner(candidate, { [ownId]: kept.id }, hasVenue)).toBe(kept.id);
+  });
+
+  it("keeps the first curated venue when two namesakes are equally far north and south", () => {
+    const pub = { name: "The Anchor", lat: 51.5, lng: -0.1 };
+    const north = { ...pub, id: "north", lat: 51.501 };
+    const south = { ...pub, id: "south", lat: 51.499 };
+    expect(outerLondonOwnerIndex([north, south])(pub)).toBe(north.id);
+    expect(outerLondonOwnerIndex([south, north])(pub)).toBe(south.id);
   });
 
   it("is never left on a merged-away id in the committed packs", () => {

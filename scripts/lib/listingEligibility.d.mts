@@ -21,7 +21,7 @@ export declare function listingUrlReader(
 export declare function fillUnpricedGaps(
   readDated: ReadonlyArray<{ bundleRow: UkPriceBundleRow; row: Record<string, unknown>; sourceId: string }>,
   priced: ReadonlySet<string>,
-  exchangeOnly: ReadonlySet<string>,
+  solePartialSource: ReadonlyMap<string, string>,
   push: (row: UkPriceBundleRow) => void,
   report: { droppedReadDatedOnPriced?: number; droppedReadDatedUnsourced?: number },
 ): void;

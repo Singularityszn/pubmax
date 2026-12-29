@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { drinkMeasureName } from "@/lib/drinkMeasure";
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 import { localSlots, type LocalOffer } from "@/lib/localOffers";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 import { trackOffer } from "@/lib/offerAnalytics";
@@ -73,7 +73,9 @@ function CommunityResults({ query, date, time, now, city, listed }: {
   if (!data) return <p role="status">Couldn’t check community deals. <Button type="button" variant="secondary"
     onClick={() => { setData(undefined); setAttempt((value) => value + 1); }}>Retry</Button></p>;
   const slots = data.offers.flatMap((offer) => localSlots(offer, date, time, now))
-    .sort((a, b) => a.startsAt - b.startsAt || a.endsAt - b.endsAt || a.report.priceGbp - b.report.priceGbp);
+    .sort((a, b) => a.startsAt - b.startsAt || a.endsAt - b.endsAt
+      || currencyForVenueId(a.report.venueId).localeCompare(currencyForVenueId(b.report.venueId))
+      || a.report.priceGbp - b.report.priceGbp);
 
   return <>
     {data.partial && <p className="pubOfferNote">Showing matches from the 100 latest reports.</p>}
@@ -90,7 +92,7 @@ function CommunityResults({ query, date, time, now, city, listed }: {
               <MapPin size={16} aria-hidden="true" />{name}
             </Link>
             <OfferTime slot={slot} now={now} />
-            <strong className="pubOfferTitle">{formatGbp(priceGbp)} · {drink} · {drinkMeasureName(measure, measureLabel)}</strong>
+            <strong className="pubOfferTitle">{formatMoney(priceGbp, currencyForVenueId(venueId))} · {drink} · {drinkMeasureName(measure, measureLabel)}</strong>
             {conditions && <p className="pubOfferTerms">{conditions}</p>}
             <p className="pubOfferNote">Reported {reportDate.format(new Date(reportedAt))} · Check with the pub</p>
           </li>;

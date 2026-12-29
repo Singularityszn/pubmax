@@ -75,7 +75,7 @@ import {
   cellBbox,
 } from "./lib/ukBaseGrid.mjs";
 import { readPromotionLedger } from "./lib/londonOsmPromotion.mjs";
-import { nearNameOwnerIndex, outerLondonOwnerForPub } from "../lib/outerLondonOwnership.mjs";
+import { nearNameOwnerIndex, outerLondonOwnerForPub, outerLondonOwnerIndex } from "../lib/outerLondonOwnership.mjs";
 import { stableVenueIdFromKey, venueGroupingKey } from "./lib/venueCanonicalization.mjs";
 import { publishStagedDirectory } from "./lib/atomicDirectoryPublish.mjs";
 import {
@@ -189,6 +189,15 @@ function toRow(pub, curatedVenueId, kind = "pub", country = "uk") {
   if (kind !== "pub") row.push(kind);
   if (country === "ie") row.push("ie");
   return row;
+}
+
+// Both forms work in cached clients. With only a few observations the
+// dictionary can cost more than repeating the dates themselves.
+function listedPintFields(listedPints) {
+  if (!Object.keys(listedPints).length) return {};
+  const direct = { listedPints };
+  const packed = packUkBaseListedPints(listedPints);
+  return JSON.stringify(direct).length < JSON.stringify(packed).length ? direct : packed;
 }
 
 function rowIsIreland(row) {
@@ -528,8 +537,9 @@ async function main() {
   // A bar carries neither a `curatedRef` nor a city pack, so ownership is the
   // name-and-distance match the outer-London seed already uses. Without it a
   // curated cocktail bar would get a second, unpriced pin beside itself.
+  const barOwner = outerLondonOwnerIndex(curatedVenues);
   for (const bar of renderableBars) {
-    const curatedVenueId = ownersByOsmId.get(String(bar.osmId)) ?? outerLondonOwnerForPub(bar, curatedVenues) ?? nearNameLondonOwner(bar) ?? "";
+    const curatedVenueId = ownersByOsmId.get(String(bar.osmId)) ?? barOwner(bar) ?? nearNameLondonOwner(bar) ?? "";
     if (curatedVenueId) matchedOwners += 1;
     addRow(bar, toRow(bar, curatedVenueId, "bar"));
   }
@@ -616,7 +626,7 @@ async function main() {
         // An empty tuple keeps each estimate aligned without sending four
         // bytes for every missing price. Existing readers ignore empty tuples.
         ...(cellEstimates.some(Boolean) ? { estimateBases, estimates: cellEstimates.map((entry) => entry ?? []) } : {}),
-        ...(Object.keys(listedPints).length ? packUkBaseListedPints(listedPints) : {}),
+        ...listedPintFields(listedPints),
         pubs: cell.rows,
       });
       const bytes = Buffer.byteLength(body);

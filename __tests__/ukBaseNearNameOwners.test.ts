@@ -66,6 +66,7 @@ describe("a base pub whose curated twin spells its name another way", () => {
     ["way/274708128", "The Counting House", "50, Cornhill, London, EC3V 3PD", "venue-25y8c7", "The Counting House, EC3"],
     ["way/142680573", "The Ship", "3, Hart Street, London, EC3R 7NB", "venue-uor2nt", "The Ship EC3"],
     ["way/251032188", "The Beehive", "197, Saint John's Hill, London, SW11 1TH", "venue-1mk5cdp", "The Beehive, Wandsworth"],
+    ["node/264796527", "All Bar One Butlers Warf", "Shat Thames, London, SE1 2YG", "venue-ox29s4", "All Bar One Butlers Wharf"],
   ])("matches only the reviewed trading name and address for %s", (osmId, name, address, id, label) => {
     const pub = { osmId, name, address, lat: 51.5, lng: -0.1 };
     const venue = { id, name: label, lat: pub.lat + 11 * METRE, lng: pub.lng };
