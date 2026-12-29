@@ -15,6 +15,8 @@ export type KeptNight = {
   memoryId: string | null;
   /** The photo album of the night: this account's own, or a mate's that it joined. */
   storyId: string | null;
+  /** Only when this account has a choice of albums for this completion. */
+  albums?: { id: string; title: string; host: boolean }[];
   /** The words in that Memory. Null when there is no Memory, or when it has no pubs yet. */
   words: NightWords | null;
   /** Words this account typed for the night and has not put in the Memory. */
@@ -49,5 +51,11 @@ export async function readKeptNight(accountId: string, completionId: string, sto
   if (!inbox.ok || !held) return null;
   const joined = inbox.value.filter((story) => story.membership.status === "accepted");
   const story = joined.find((item) => item.membership.role === "host") ?? joined[0];
-  return { memoryId: mine?.id ?? null, storyId: story?.id ?? null, words: held.words, draft: draft && wordsOf(draft) };
+  return {
+    memoryId: mine?.id ?? null,
+    storyId: story?.id ?? null,
+    albums: joined.length > 1 ? joined.map(({ id, title, membership }) => ({ id, title, host: membership.role === "host" })) : undefined,
+    words: held.words,
+    draft: draft && wordsOf(draft),
+  };
 }

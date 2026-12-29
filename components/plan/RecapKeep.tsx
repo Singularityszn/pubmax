@@ -3,12 +3,12 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { ICON_SIZE } from "@/lib/iconScale";
-import { BookOpen, Images, LockKeyhole, Send } from "lucide-react";
+import { BookOpen, Images, LockKeyhole, Send, UsersRound } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { NightAlbumLayer } from "@/components/memories/NightAlbumDoor";
-import { NightNote } from "@/components/plan/nightScreen";
+import { NightFact, NightNote, NightSheet } from "@/components/plan/nightScreen";
 import { RecapWordChoice, RecapWordsLeftOut } from "@/components/plan/RecapWords";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
@@ -55,7 +55,17 @@ export default function RecapKeep(props: Props) {
   return <MemberKeep blank={props.blank} kept={props.kept} places={props.places} />;
 }
 
-type Work = "keep" | "photos" | "share";
+type AlbumAction = "photos" | "share";
+type Work = "keep" | AlbumAction;
+type AlbumChoices = NonNullable<KeptNight["albums"]>;
+type Album = { action: AlbumAction; choices: AlbumChoices } | { action: AlbumAction; storyId: string };
+
+function albumDetail(choices: AlbumChoices, index: number) {
+  const choice = choices[index]!;
+  const label = choice.host ? "Your album" : "Shared with you";
+  const duplicate = choices.some((item) => item.id !== choice.id && item.title === choice.title && item.host === choice.host);
+  return duplicate ? `${label} · Album ${index + 1}` : label;
+}
 
 function useDeviceWords(blank: PendingPlanRecap): NightWords | null {
   const stored = useSyncExternalStore(
@@ -68,7 +78,8 @@ function useDeviceWords(blank: PendingPlanRecap): NightWords | null {
 
 function MemberKeep({ blank, kept: loaded, places }: { blank: PendingPlanRecap; kept: KeptNight; places: AlbumPlace[] }) {
   const [kept, setKept] = useState(loaded);
-  const [album, setAlbum] = useState<"photos" | "share" | null>(null);
+  const [album, setAlbum] = useState<Album | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
   const [work, setWork] = useState<Work | "repair" | null>(null);
   /** What the person wanted when the page had to ask which words to keep. */
   const [asked, setAsked] = useState<Work | null>(null);
@@ -82,6 +93,15 @@ function MemberKeep({ blank, kept: loaded, places }: { blank: PendingPlanRecap; 
     left.current = controller;
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (!album) opener.current?.focus();
+  }, [album]);
+
+  function openAlbum(action: AlbumAction, storyId: string) {
+    if (action === "share") trackEvent("recap_share_gate_opened", { planId: blank.planId });
+    setAlbum({ action, storyId });
+  }
 
   async function attempt(next: Work | "repair", job: (signal: AbortSignal) => Promise<void>) {
     if (running.current) return;
@@ -114,13 +134,11 @@ function MemberKeep({ blank, kept: loaded, places }: { blank: PendingPlanRecap; 
     }
     setAsked(null);
     if (next === "keep") return;
-    if (!now.storyId) {
-      const storyId = await makeAlbum(now.memoryId!, blank.title, signal);
-      if (signal.aborted) return;
-      setKept({ ...now, storyId });
-    }
-    if (next === "share") trackEvent("recap_share_gate_opened", { planId: blank.planId });
-    setAlbum(next);
+    if (now.albums?.length) return setAlbum({ action: next, choices: now.albums });
+    const storyId = now.storyId ?? await makeAlbum(now.memoryId!, blank.title, signal);
+    if (signal.aborted) return;
+    if (!now.storyId) setKept({ ...now, storyId });
+    openAlbum(next, storyId);
   });
 
   const repair = (words: NightWords) => attempt("repair", async (signal) => {
@@ -142,14 +160,18 @@ function MemberKeep({ blank, kept: loaded, places }: { blank: PendingPlanRecap; 
     );
   }
   const leftOut = kept.memoryId ? wordsLeftOut(blank, kept.words, kept.draft, device) : [];
+  const openFrom = (button: HTMLButtonElement, action: AlbumAction) => {
+    opener.current = button;
+    void run(action);
+  };
 
   return (
     <>
       <div className="recapNight__doors">
-        <button type="button" className="nightAction" disabled={work !== null} onClick={() => void run("photos")}>
+        <button type="button" className="nightAction" disabled={work !== null || !!album} onClick={(event) => openFrom(event.currentTarget, "photos")}>
           <Images size={ICON_SIZE.inline} aria-hidden="true" />{work === "photos" ? "Opening…" : "Group photos"}
         </button>
-        <button type="button" className="nightAction" disabled={work !== null} onClick={() => void run("share")}>
+        <button type="button" className="nightAction" disabled={work !== null || !!album} onClick={(event) => openFrom(event.currentTarget, "share")}>
           <Send size={ICON_SIZE.inline} aria-hidden="true" />{work === "share" ? "Opening…" : "Share night"}
         </button>
       </div>
@@ -163,9 +185,21 @@ function MemberKeep({ blank, kept: loaded, places }: { blank: PendingPlanRecap; 
           </Button>
         </>
       ) : <>{failed}<KeepButton disabled={work !== null} saving={work === "keep"} onClick={() => void run("keep")} /></>}
-      {album && kept.storyId ? (
-        <NightAlbumLayer storyId={kept.storyId} title={blank.title} places={places} startSharing={album === "share"} onClose={() => setAlbum(null)} />
-      ) : null}
+      {album && ("choices" in album ? (
+        <NightSheet title={album.action === "share" ? "Which album is your photo in?" : "Albums from this night"} onClose={() => setAlbum(null)}>
+          <ul className="nightSheet__list">
+            {album.choices.map((choice, index) => (
+              <li key={choice.id}>
+                <NightFact icon={choice.host ? Images : UsersRound} title={choice.title}
+                  detail={albumDetail(album.choices, index)}
+                  onClick={() => openAlbum(album.action, choice.id)} />
+              </li>
+            ))}
+          </ul>
+        </NightSheet>
+      ) : (
+        <NightAlbumLayer storyId={album.storyId} title={blank.title} places={places} startSharing={album.action === "share"} onClose={() => setAlbum(null)} />
+      ))}
     </>
   );
 }

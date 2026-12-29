@@ -178,7 +178,7 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
   const current = view.name === "photo" ? photos.findIndex((photo) => photo.id === view.id) : -1;
   const photo = photos[current];
   const owner = photo ? people.find((person) => person.photos.includes(photo)) : undefined;
-  const heading = view.name === "share" ? "Share a night" : photo && owner ? owner.name : title;
+  const heading = view.name === "share" ? "Share a night" : photo && owner ? owner.name : workspace?.story.title || title;
 
   function step(offset: number) {
     const next = photos[current + offset];
