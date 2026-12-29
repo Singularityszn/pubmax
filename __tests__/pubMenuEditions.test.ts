@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { listedBeerPintRow } from "@/lib/beerPintServing";
+import { operatorBundleDrinkFields } from "@/lib/bundleDrinkFields";
 import { venueMenuNote } from "@/lib/menuTerms";
 import { parseSiteHarvestLedgerText } from "@/lib/siteHarvestLedgerCore";
-import { authoritativeBundleRows, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows, parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { applyDrinkPriceUpdatesToMenu, drinkFromPriceUpdate } from "@/lib/drinkPriceUpdates";
+import { addSiteHarvestRows } from "../scripts/build_uk_price_bundle.mjs";
 import { packUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { namedBundleMenuUpdates, venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 
@@ -235,7 +238,16 @@ it("binds ordinary measures and unlabelled port columns to their earlier menu", 
 it("keeps all 31 Lant Street wine list prices and compares only the 12 Clapham beer pints", () => {
   const coach = "venue-e7wfn7";
   const gladstone = "venue-xdrh5t";
-  const menu = editions([coach, gladstone], ["2026-12-29T09:47:45.114Z", "2026-12-29T04:13:29.561Z"]);
+  const input = readFileSync("data/uk_prices/operator_menus_2026_12.jsonl", "utf8");
+  const readings = parseSiteHarvestLedgerText(input.split("\n").filter((line) =>
+    line.includes(coach) || line.includes(gladstone)).join("\n")).filter((row) =>
+    (row.venueId === coach && row.observedAt === "2026-12-29T09:47:45.114Z") ||
+    (row.venueId === gladstone && row.observedAt === "2026-12-29T04:13:29.561Z"));
+  const menu: UkPriceBundleRow[] = [];
+  addSiteHarvestRows(readings, {
+    owners: new Map(), servedRefs: new Set(), push: (row) => menu.push(row),
+    report: { droppedRefusedHost: 0, droppedOtherBranch: 0, droppedUnresolvedVenue: 0 },
+  });
   expect(menu).toHaveLength(74);
   const rows = parseUkPriceBundleRows(packUkPriceBundleRows(menu));
   const drinks = venueDisplayMenuUpdates(rows);
@@ -247,6 +259,24 @@ it("keeps all 31 Lant Street wine list prices and compares only the 12 Clapham b
   expect(Math.min(...pints.map((row) => row.priceGbp))).toBe(5);
   expect(pints).toContainEqual(expect.objectContaining({ drinkLabel: "Siren Memento Cask", priceGbp: 5 }));
   expect(pints).toContainEqual(expect.objectContaining({ drinkLabel: "Amstel", priceGbp: 6.8 }));
+
+  const amstel = drinks.find((drink) => drink.drinkName === "Amstel")!;
+  const original = drinkFromPriceUpdate({ ...amstel, abv: 4, priceGbp: 5.4 });
+  const refreshed = applyDrinkPriceUpdatesToMenu(coach, [original], [amstel]);
+  expect.soft(refreshed).toMatchObject([{ name: "Amstel", abv: 4.1, priceGbp: 6.8 }]);
+  expect.soft(drinks.find((drink) => drink.drinkName === "Guinness 0.0")?.abv).toBe(0);
+  const wineList = rows.filter((row) => row.venueId === gladstone && row.category === "wine");
+  expect.soft(wineList).toHaveLength(30);
+  for (const [drinkSubtype, count] of [["wine-white", 13], ["wine-red", 10], ["wine-sparkling", 4], ["wine-rose", 3]] as const) {
+    expect.soft(wineList.filter((row) => row.drinkSubtype === drinkSubtype)).toHaveLength(count);
+  }
+  for (const [label, drinkSubtype] of [
+    ["Le Pionnier Blanc", "wine-white"], ["Sangiovese Allegri", "wine-red"], ["Pinot Grigio Ramato Il Barco", "wine-rose"],
+  ]) {
+    const prices = wineList.filter((row) => row.drinkLabel === label);
+    expect(prices).toHaveLength(3);
+    expect.soft(prices.every((row) => row.drinkSubtype === drinkSubtype)).toBe(true);
+  }
 
   const assumed = rows.filter((row) => row.servingSize === "Pint (assumed)");
   expect(assumed.map((row) => row.drinkLabel).sort()).toEqual(["Corona 0.0", "Guinness 0.0", "Lucky Saint"]);
@@ -271,4 +301,31 @@ it("keeps all 31 Lant Street wine list prices and compares only the 12 Clapham b
   }
   expect(venueMenuNote(coach)).toContain("assumed");
   expect(venueMenuNote(gladstone)).toContain("125ml");
+});
+
+it("limits an operator's printed details to the corresponding wine or pour", () => {
+  const cache = new Map<string, string | null>();
+  const rosé = { drinkLabel: "Pinot Grigio", printedWineSection: "ROSÉ", printedAbv: 11 };
+  expect(operatorBundleDrinkFields(rosé, "wine", cache)).toEqual({
+    drinkLabel: "Pinot Grigio", drinkSubtype: "wine-rose", abv: 11,
+  });
+  for (const printedWineSection of [undefined, "House specials"]) {
+    expect(operatorBundleDrinkFields({ drinkLabel: "Pinot Grigio", printedWineSection }, "wine", cache)).toEqual({
+      drinkLabel: "Pinot Grigio", drinkSubtype: "wine-white",
+    });
+  }
+  expect(operatorBundleDrinkFields({ drinkLabel: "Amstel", printedWineSection: "ROSÉ" }, "beer", cache))
+    .toEqual({ drinkLabel: "Amstel", drinkSubtype: "beer-lager" });
+});
+
+it("rejects invalid operator strengths without treating alcohol-free servings as pints", () => {
+  const [lager] = editions(["venue-e7wfn7"], ["2026-12-29T09:47:45.114Z"]).filter((row) => row.drinkLabel === "Amstel");
+  expect(lager).toBeDefined();
+  const valid = { ...lager, abv: 4.1 };
+  expect(parseUkPriceBundleRows([valid])).toMatchObject([valid]);
+  expect(parseUkPriceBundleRows([
+    ...[null, 0, 0.5, -1, 101, "4.1", Infinity, NaN].map((abv) => ({ ...lager, abv })),
+    { ...valid, category: "alcohol-free" }, { ...valid, drinkLabel: undefined },
+    { ...valid, lane: "listing-site" }, { ...valid, publisher: "another.example" },
+  ])).toEqual([]);
 });

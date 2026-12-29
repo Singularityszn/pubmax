@@ -62,6 +62,7 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
     if (!isMenuDrinkName(row, row.drinkLabel.trim())) return [];
     const servingSize = row.priceColumn === undefined ? row.servingSize : columnPriceLabel(row.priceColumn);
     const update: DrinkPriceUpdate = { venueKey: row.venueId, drinkName: row.drinkLabel, category: row.category, priceGbp: row.priceGbp, source: { label: row.publisher, url: row.sourceUrl, licence: "Published menu price facts" }, observedAt: row.observedAt ?? "", lane: "publisher", ...(servingSize ? { servingSize } : {}) };
+    if (row.abv !== undefined) update.abv = row.abv;
     if (row.menuOnly) update.menuOnly = true;
     if (row.priceColumn !== undefined) update.priceColumn = row.priceColumn;
     // A glass and a bottle of one drink need their own rating ref. Coffee and
