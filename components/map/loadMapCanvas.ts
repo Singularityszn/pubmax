@@ -1,11 +1,11 @@
 import { afterBootEngine } from "@/components/map/bootEngineHold";
-import { warmedMapCanvas } from "@/lib/mapWarmup";
+import { loadRouteCanvas } from "@/lib/mapWarmup";
 
 let arrived = false;
 
 export function loadMapCanvas() {
   return afterBootEngine()
-    .then(() => warmedMapCanvas() ?? import("@/components/map/mapCanvasEntry"))
+    .then(() => loadRouteCanvas(() => import("@/components/map/mapCanvasEntry")))
     .then((code) => {
       arrived = true;
       return code;
