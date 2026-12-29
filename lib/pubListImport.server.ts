@@ -9,6 +9,7 @@ import { isHarvestableOperatorUrl, normalizeHarvestHostname } from "@/lib/harves
 import { paidSpendBudgetRefusal } from "@/lib/paidSpendBudget.server";
 import { discardBody } from "@/lib/responseBody";
 import { getUkNationalPubRows, type NationalPubRow } from "@/lib/ukNationalPubSearch.server";
+import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { displayVenueName, venueAreaLabel } from "@/lib/venueDisplay";
 import { readCityVenueIndex, type IndexedVenue } from "@/lib/venueIndex";
 import { postcodeOutwardFromText } from "@/lib/venuePermalinkSlug";
@@ -79,14 +80,36 @@ async function loadCatalog() {
   };
 }
 
-type NameLookup = (layer: keyof ImportCatalog, name: string) => readonly ImportVenue[];
+type Match = ImportVenue & { layer: ImportCandidate["layer"] };
+type NameLookup = (name: string) => Match[];
+
+function namesakes(curated: readonly ImportVenue[], national: readonly ImportVenue[], canonical: (id: string) => string): Match[] {
+  const pubs = new Map<string, Match>();
+  for (const venue of curated) pubs.set(venue.id, { ...venue, layer: "curated" });
+  for (const venue of national) {
+    const owner = pubs.get(canonical(venue.id));
+    if (owner?.layer === "curated") {
+      // A linked map pin can supply the street or town that the London entry lacks.
+      owner.areaHints = [...(owner.areaHints ?? []), venue.area, venue.postcodeDistrict ?? "", ...(venue.areaHints ?? [])];
+    } else {
+      pubs.set(venue.id, { ...venue, layer: "national" });
+    }
+  }
+  return [...pubs.values()];
+}
 
 async function nameLookup(catalog?: ImportCatalog): Promise<NameLookup> {
-  if (catalog) return (layer, name) => catalog[layer].filter((venue) => normalizedName(venue.name) === name);
-  const { curated, national, fromCurated, fromNational } = await loadCatalog();
-  return (layer, name) => layer === "curated"
-    ? curatedByName(curated, name).map(fromCurated)
-    : nationalByName(national, name).map(fromNational);
+  if (catalog) return (name) => namesakes(
+    catalog.curated.filter((venue) => normalizedName(venue.name) === name),
+    catalog.national.filter((venue) => normalizedName(venue.name) === name),
+    (id) => id,
+  );
+  const [{ curated, national, fromCurated, fromNational }, aliases] = await Promise.all([loadCatalog(), loadVenueAliasResolver()]);
+  return (name) => namesakes(
+    curatedByName(curated, name).map(fromCurated),
+    nationalByName(national, name).map(fromNational),
+    aliases.canonical,
+  );
 }
 
 const INSTAGRAM_RESERVED_PATHS = new Set([
@@ -218,25 +241,16 @@ function matchLine(line: ExtractedLine, lookup: NameLookup): ImportItem {
       const normalized = area ? normalizedName(area) : "";
       return normalized.length > 0 && hint.includes(` ${normalized} `);
     });
-  // A known area can select a national namesake before a London pub. Unrecognised prose stays a hint.
-  const curated = lookup("curated", name);
-  const hintedCurated = line.areaHint ? curated.filter(inHintedArea) : curated;
-  if (hintedCurated.length) return matchedLine(line, "curated", hintedCurated);
-  const national = lookup("national", name);
-  const hintedNational = line.areaHint ? national.filter(inHintedArea) : national;
-  if (hintedNational.length) return matchedLine(line, "national", hintedNational);
-  return curated.length ? matchedLine(line, "curated", curated) : matchedLine(line, "national", national);
-}
-
-function matchedLine(line: ExtractedLine, layer: keyof ImportCatalog, venues: readonly ImportVenue[]): ImportItem {
-  const matches = [...new Map(venues.map((venue) => [venue.id, venue])).values()];
+  const all = lookup(name);
+  const hinted = line.areaHint ? all.filter(inHintedArea) : [];
+  const matches = hinted.length ? hinted : all;
   const candidates: ImportCandidate[] = matches.slice(0, 4).map((venue) => ({
     id: venue.id, name: venue.name, area: venue.area,
     ...(venue.lat !== undefined && venue.lng !== undefined ? { lat: venue.lat, lng: venue.lng } : {}),
     ...(venue.postcodeDistrict ? { postcodeDistrict: venue.postcodeDistrict } : {}),
     ...(venue.closed ? { closed: true as const } : {}),
-    ...(layer === "national" ? { price: null, hasPrice: false } : { hasPrice: venue.hasPrice }),
-    layer,
+    ...(venue.layer === "national" ? { price: null, hasPrice: false } : { hasPrice: venue.hasPrice }),
+    layer: venue.layer,
   }));
   if (matches.length > 1) return { ...line, state: "ambiguous", candidates, candidateCount: matches.length };
   const venue = candidates[0];

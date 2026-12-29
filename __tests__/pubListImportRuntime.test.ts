@@ -10,6 +10,9 @@ vi.mock("node:fs", async (original) => {
     readFileSync: files.readSync,
   };
 });
+vi.mock("@/lib/venueAliases", () => ({
+  loadVenueAliasResolver: async () => ({ canonical: (id: string) => id === "venue-uk-n9" ? "venue-harp" : id }),
+}));
 vi.mock("@/data/places_verification/closed_pubs.json", () => ({
   default: { verifiedAt: new Date().toISOString().slice(0, 10), osmRefs: ["n3"], curatedVenueIds: ["venue-closed"] },
 }));
@@ -25,6 +28,7 @@ beforeEach(() => {
     },
   ] }));
   files.readSync.mockReturnValue(JSON.stringify({ pubs: [
+    ["n9", "The Harp", "Chandos Place, London, WC2N 4HS", 51.509, -0.126],
     ["n1", "The Harp", "York, YO1 1AA", 53.96, -1.08],
     ["n2", "The Blue Bell", "York, YO1 1AA", 53.96, -1.08],
   ] }));
@@ -33,17 +37,22 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("pub list import with runtime venue data", () => {
-  it("loads London first and keeps a national match unpriced without fetching", async () => {
+  it("asks about namesakes across catalogues and shows a linked pub only once", async () => {
     const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("No network allowed."));
     try {
       const { importPubList } = await import("@/lib/pubListImport.server");
-      const { items } = await importPubList({ text: "The Harp\nThe Blue Bell\nThe Harp, York\nThe Invented Arms" });
+      const { items } = await importPubList({ text: "The Harp\nThe Blue Bell\nThe Harp, York\nThe Invented Arms\nThe Harp, London\nThe Harp, WC2N" });
 
       expect(items).toMatchObject([
-        { state: "matched", venue: { id: "venue-harp", area: "Covent Garden", layer: "curated" } },
+        { state: "ambiguous", candidateCount: 2, candidates: [
+          { id: "venue-harp", area: "Covent Garden", layer: "curated" },
+          { id: "venue-uk-n1", layer: "national", price: null },
+        ] },
         { state: "matched", venue: { id: "venue-uk-n2", layer: "national", price: null } },
         { state: "matched", venue: { id: "venue-uk-n1", layer: "national", price: null } },
         { state: "unmatched", name: "The Invented Arms" },
+        { state: "matched", venue: { id: "venue-harp", layer: "curated" } },
+        { state: "matched", venue: { id: "venue-harp", layer: "curated" } },
       ]);
       expect(fetch).not.toHaveBeenCalled();
       expect(files.read).toHaveBeenCalledTimes(1);
@@ -120,9 +129,9 @@ describe("pub list import with runtime venue data", () => {
     files.read.mockRejectedValueOnce(new Error("File unavailable."));
     const { importPubList } = await import("@/lib/pubListImport.server");
 
-    await expect(importPubList({ text: "The Harp\nThe Blue Bell" }))
+    await expect(importPubList({ text: "The Harp, Covent Garden\nThe Blue Bell" }))
       .rejects.toThrow("The pub catalogue is unavailable. Try again.");
-    expect((await importPubList({ text: "The Harp\nThe Blue Bell" })).items[0])
+    expect((await importPubList({ text: "The Harp, Covent Garden\nThe Blue Bell" })).items[0])
       .toMatchObject({ state: "matched", venue: { id: "venue-harp", layer: "curated" } });
   });
 });
@@ -133,7 +142,7 @@ it("reports missing price evidence for a curated pub as well as national pubs", 
     lat: 51.509, lng: -0.126, cheapestPrice: null,
   }] }));
   const { importPubList } = await import("@/lib/pubListImport.server");
-  const result = await importPubList({ text: "The Harp\nThe Blue Bell" });
+  const result = await importPubList({ text: "The Harp, Covent Garden\nThe Blue Bell" });
   expect(result.items[0]).toMatchObject({ venue: { layer: "curated", hasPrice: false } });
   expect(result.items[1]).toMatchObject({ venue: { layer: "national", hasPrice: false, price: null } });
 });

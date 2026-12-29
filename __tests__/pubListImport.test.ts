@@ -175,7 +175,9 @@ describe("pub list import", () => {
       national: [{ id: "osm-crown", name: "The Crown", area: "York" }],
     });
 
-    expect(items[0]).toMatchObject({ state: "ambiguous", candidateCount: 2 });
+    expect(items[0]).toMatchObject({ state: "ambiguous", candidateCount: 3, candidates: [
+      { id: "crown-soho" }, { id: "crown-richmond" }, { id: "osm-crown", layer: "national", price: null },
+    ] });
   });
 });
 
