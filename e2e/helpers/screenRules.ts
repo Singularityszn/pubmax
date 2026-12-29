@@ -253,10 +253,12 @@ async function unfitContent(page: Page): Promise<string[]> {
     const found = new Set<string>();
     const hides = (value: string) => value === "hidden" || value === "clip";
     const root = document.documentElement;
-    const sideways = root.scrollWidth - root.clientWidth;
-    if (sideways > 1 && ![root, document.body].some((box) => hides(getComputedStyle(box).overflowX))) {
-      found.add(`page scrolls sideways by ${Math.round(sideways)}px`);
-    }
+    // The page is asked to scroll, so a page that hides its overflow is not reported.
+    const start = { x: scrollX, y: scrollY };
+    window.scrollTo({ left: root.scrollWidth, top: start.y, behavior: "instant" });
+    const sideways = scrollX;
+    window.scrollTo({ left: start.x, top: start.y, behavior: "instant" });
+    if (sideways > 1) found.add(`page scrolls sideways by ${Math.round(sideways)}px`);
     const name = (element: Element) =>
       `${element.tagName.toLowerCase()}${Array.from(element.classList).slice(0, 2).map((value) => `.${value}`).join("")}`;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -277,6 +279,7 @@ async function unfitContent(page: Page): Promise<string[]> {
         if (style.position === "absolute") free = true;
         else if (!between) free = false;
         if (between) continue;
+        if (style.display === "contents") continue;
         const edge = box.getBoundingClientRect();
         // A box of a pixel or two holds text for a screen reader only.
         if (edge.width <= 2 || edge.height <= 2) break;
@@ -286,20 +289,23 @@ async function unfitContent(page: Page): Promise<string[]> {
         const bottom = top + box.clientHeight;
         const across = hides(style.overflowX) && style.textOverflow !== "ellipsis";
         const down = hides(style.overflowY) && style.webkitLineClamp === "none";
-        const cut = lines.some((line) => {
-          // A font box is taller than a tight line, so a sliver above or below is not a cut.
-          const sliver = line.height / 4;
-          const inside = line.right > left && line.left < right && line.bottom > top && line.top < bottom;
-          return inside && (
-            (across && (line.left < left - 1 || line.right > right + 1)) ||
-            (down && (line.top < top - sliver || line.bottom > bottom + sliver)));
-        });
+        // A font box is taller than a tight line, so a sliver above or below is not a cut.
+        const within = (line: DOMRect) =>
+          line.right > left && line.left < right && line.bottom > top && line.top < bottom;
+        const past = (line: DOMRect) =>
+          (across && (line.left < left - 1 || line.right > right + 1)) ||
+          (down && (line.top < top - line.height / 4 || line.bottom > bottom + line.height / 4));
+        // Some of the text shows and some does not. Text that stands wholly outside is a slide.
+        const cut = lines.some(within) && lines.some(past);
         if (cut) {
           found.add(`"${text.slice(0, 40)}" cut by ${name(box)}`);
           break;
         }
         // Past a box that scrolls, or one that cuts on purpose, the text owes nothing.
-        if (/(auto|scroll)/.test(style.overflowX + style.overflowY) || (hides(style.overflowX) && !across) || (hides(style.overflowY) && !down)) break;
+        const scrolls =
+          (/(auto|scroll)/.test(style.overflowX) && box.scrollWidth > box.clientWidth) ||
+          (/(auto|scroll)/.test(style.overflowY) && box.scrollHeight > box.clientHeight);
+        if (scrolls || (hides(style.overflowX) && !across) || (hides(style.overflowY) && !down)) break;
         if (style.position === "fixed") break;
       }
     }
