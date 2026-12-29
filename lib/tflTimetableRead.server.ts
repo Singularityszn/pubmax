@@ -65,7 +65,10 @@ export async function mergeTimetableSchedules(
   const options = (direct.disambiguation?.disambiguationOptions ?? []).filter(
     (option): option is DisambiguationOption & { uri: string } => Boolean(option.uri),
   );
-  const resolvedOptions = await Promise.all(options.map((option) => resolveOption(option.uri)));
+  // TfL lists each direction's address several times. Each is read once.
+  const reads = new Map<string, Promise<TimetableResponse | null>>();
+  for (const { uri } of options) if (!reads.has(uri)) reads.set(uri, resolveOption(uri));
+  const resolvedOptions = await Promise.all(options.map((option) => reads.get(option.uri)));
   const schedules: Schedule[] = [];
   for (const resolved of resolvedOptions) {
     for (const route of resolved?.timetable?.routes ?? []) {

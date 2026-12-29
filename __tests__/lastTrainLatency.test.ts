@@ -117,6 +117,8 @@ describe("GET /api/last-train latency boundary", () => {
     expect(calls.some((url) => url.includes("/Line/central/Timetable/"))).toBe(true);
     expect(calls.some((url) => url.includes("/StopPoint/940GZZLUOXC/Arrivals"))).toBe(true);
     expect(calls.some((url) => url.includes("/Line/victoria%2Ccentral/Status"))).toBe(true);
+    // One status read, one Arrivals read for both lines and one timetable for each line.
+    expect(calls).toHaveLength(4);
   });
 
   it("uses warm nearest-pub data without another dataset read", async () => {

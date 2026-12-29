@@ -38,14 +38,15 @@ describe("last-train server seams", () => {
     const schedules = await mergeTimetableSchedules(
       {
         disambiguation: {
-          disambiguationOptions: [{ uri: "/north" }, {}, { uri: "/south" }],
+          disambiguationOptions: [{ uri: "/north" }, {}, { uri: "/south" }, { uri: "/north" }],
         },
       },
       resolve,
     );
 
+    // TfL lists an address more than once. It is read once.
     expect(resolve).toHaveBeenCalledTimes(2);
-    expect(schedules.map((schedule) => schedule.name)).toEqual(["/north", "/south"]);
+    expect(schedules.map((schedule) => schedule.name)).toEqual(["/north", "/south", "/north"]);
   });
 
   it("orders upcoming timetable departures and lists none once all have gone", () => {
@@ -133,12 +134,12 @@ describe("last-train server seams", () => {
     expect([beyondReach.id, Math.round(beyondReach.distance)]).toEqual(["910GRICHMND", 1716]);
   });
 
-  it("holds every station of the last build", () => {
-    // scripts/build_tfl_rail_stations.mjs prints both figures. A station that goes missing changes them.
-    const ids = stationPack.stations.map((station) => station.id);
-    expect(ids).toHaveLength(468);
-    expect(createHash("sha256").update(ids.join(",")).digest("hex")).toBe(
-      "e361228b0e9ad39402854d274072a8d2f5d3d464f5882efaec9fbe295f2593d2",
+  it("holds every station of the last build, unchanged", () => {
+    // scripts/build_tfl_rail_stations.mjs prints both figures. A station that goes missing,
+    // a moved point or a changed line changes the hash.
+    expect(stationPack.stations).toHaveLength(468);
+    expect(createHash("sha256").update(JSON.stringify(stationPack.stations)).digest("hex")).toBe(
+      "309a5a725cf9b99d32f5d56c6373d8ba19a6b4d53f113beac9070c19c2efebb5",
     );
   });
 
