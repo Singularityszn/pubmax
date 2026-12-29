@@ -59,12 +59,20 @@ export type StoredPlanDraft = {
   };
 };
 
-export function planDraftCityId(draft: Pick<StoredPlanDraft, "cityId" | "acceptedAnchor" | "explicitNightContext" | "stops"> | null): CityId | null {
+type DraftLocation = Pick<StoredPlanDraft, "cityId" | "acceptedAnchor" | "explicitNightContext" | "stops">;
+
+export function planDraftCityId(draft: DraftLocation | null): CityId | null {
   if (!draft) return null;
   const areaCity = nightAreaCityIdForSlug(draft.explicitNightContext?.nightArea ?? null);
   const stop = draft.stops.find(({ venueId }) => venueId && !isNationalBaseVenueId(venueId));
   const stopCity = stop ? cityIdFromVenueId(stop.venueId) ?? (venueCityPrefix(stop.venueId) ? null : DEFAULT_CITY_ID) : null;
   return draft.cityId ?? draft.acceptedAnchor?.cityId ?? areaCity ?? stopCity;
+}
+
+/** Only an empty draft can take its city from the incoming pub. */
+export function planDraftAcceptsCity(draft: DraftLocation | null, cityId: CityId): boolean {
+  const city = planDraftCityId(draft);
+  return city ? city === cityId : !draft?.stops.some((stop) => stop.venueId.trim());
 }
 
 type PlanDraftEnvelopeV2 = {
@@ -231,22 +239,22 @@ function parseStoredPlanDraft(value: unknown, exactKeys: boolean, now: number): 
       ...(value.handPickedSource === "map-search" ? { handPickedSource: "map-search" as const } : {}),
     } : {};
   const eventSchedule = cleanEventSchedule(value.eventSchedule);
-  const options = { ...parseRequestOptions(value, now), ...provisional, ...handPicked,
-    ...(eventSchedule && { eventSchedule }) };
-  let acceptedAnchor: StoredPlanDraft["acceptedAnchor"];
+  const draft: StoredPlanDraft = {
+    ...(cityId ? { cityId } : {}),
+    title,
+    creatorName,
+    startTime,
+    conciergeQuery,
+    stops: stops as StoredPlanDraft["stops"],
+    ...parseRequestOptions(value, now),
+    ...provisional,
+    ...handPicked,
+    ...(eventSchedule && { eventSchedule }),
+  };
   if (value.acceptedAnchor !== undefined) {
     const anchor = value.acceptedAnchor;
     if (!isRecord(anchor)) return null;
-    if (hasExactKeys(anchor, LEGACY_ACCEPTED_ANCHOR_KEYS)) {
-      return {
-        title,
-        creatorName,
-        startTime,
-        conciergeQuery,
-        stops: stops as StoredPlanDraft["stops"],
-        ...options,
-      };
-    }
+    if (hasExactKeys(anchor, LEGACY_ACCEPTED_ANCHOR_KEYS)) return draft;
     if (!hasExactKeys(anchor, ACCEPTED_ANCHOR_KEYS)) return null;
     const venueId = boundedText(anchor.venueId, 200);
     const source = typeof anchor.source === "string" && (PLANNING_INTENT_SOURCES as readonly string[]).includes(anchor.source)
@@ -261,32 +269,22 @@ function parseStoredPlanDraft(value: unknown, exactKeys: boolean, now: number): 
     const expiresAt = canonicalTimestamp(anchor.expiresAt)?.value;
     const acceptedArea = parseAcceptedArea(anchor.acceptedArea);
     if (!venueId || !source || cityId === undefined || startsAt === undefined || acceptedArea === undefined || !expiresAt) return null;
-    acceptedAnchor = { venueId, source, cityId, acceptedArea, startsAt, expiresAt };
+    draft.acceptedAnchor = { venueId, source, cityId, acceptedArea, startsAt, expiresAt };
   }
-  return {
-    ...(cityId ? { cityId } : {}),
-    title,
-    creatorName,
-    startTime,
-    conciergeQuery,
-    stops: stops as StoredPlanDraft["stops"],
-    ...options,
-    ...(acceptedAnchor ? { acceptedAnchor } : {}),
-  };
+  return draft;
 }
 
 export function appendMapPubToManualDraft(
   draft: StoredPlanDraft,
   pub: { venueId: string; venueName: string; cityId: CityId },
 ): StoredPlanDraft {
-  const draftCityId = planDraftCityId(draft) ?? pub.cityId;
-  if (draftCityId !== pub.cityId || !pub.venueId.trim()) return draft;
+  if (!planDraftAcceptsCity(draft, pub.cityId) || !pub.venueId.trim()) return draft;
   if (draft.stops.some((stop) => stop.venueId === pub.venueId)) return draft;
   if (draft.stops.length >= MAX_PLAN_STOP_COUNT) return draft;
   const added = { key: draft.entryMode === "manual" ? draft.stops.length + 1 : 1, venueId: pub.venueId, venueName: pub.venueName };
   return {
     ...draft,
-    cityId: draftCityId,
+    cityId: pub.cityId,
     stops: draft.entryMode === "manual"
       ? [...draft.stops, added]
       : [added, ...draft.stops.map((stop, index) => ({ ...stop, key: index + 2 }))],

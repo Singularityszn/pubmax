@@ -2372,7 +2372,7 @@ function PlanComposerForm({
   const destinationCity = canPersist ? explicitPlanCity(window.location.search) : null;
   const acceptedCityId = planBuilderCity({ selected: selectedCityId, destination: manualArrival.notice ? null : destinationCity, manual: manualArrival.cityId, handoff: manualArrival.notice ? null : hydratedHandoff?.acceptedAnchor?.cityId, draft: planDraftCityId(recoveredDraft) });
   const builderArea = matchingPlanArea(destinationArea, acceptedCityId);
-  const persistedCityId = selectedCityId || destinationCity || manualMapArrival || recoveredDraft?.cityId || builderArea || ownCrawl ? acceptedCityId : undefined;
+  const persistedCityId = selectedCityId || destinationCity || manualMapArrival || recoveredDraft?.cityId || builderArea || ownCrawl ? acceptedCityId : planDraftCityId({ stops }) ?? undefined;
   const hasDrink = Boolean(explicitNightContext?.drinkCategory || explicitNightContext?.zeroProof);
   const described = useMemo(() => hasDrink && night.description.trim() ? inferNightContext(night.description).context : null, [hasDrink, night.description]);
   const newOrder = described?.drinkCategory || described?.drinkServing || described?.zeroProof ? described : null;
