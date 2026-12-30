@@ -97,6 +97,13 @@ it("keeps menu-section bottles distinct from priced glasses and shared cocktails
   expect(white.filter((row) => row.drinkLabel?.startsWith("Vilacetinho"))
     .map((row) => [row.priceGbp, row.servingSize])).toEqual([[6, "125ml"], [33, "Bottle"]]);
   expect(white.some((row) => row.servingSize === "Not stated")).toBe(false);
+  const bottles = all.filter((row) => row.venueId === "venue-osm-n6113971524" &&
+    row.category === "wine" && row.servingSize === "Bottle");
+  expect(bottles.filter((row) => row.restaurantTerms?.includes("The bottle volume is not printed."))).toHaveLength(81);
+  for (const row of all) {
+    if (row.servingSize === "Not stated") continue;
+    expect(row.restaurantTerms ?? "").not.toMatch(/no serving size|no measure given/i);
+  }
   const signatures = all.filter((row) => row.venueId === "venue-osm-n14184550457" && row.priceGbp === 14);
   expect(signatures.map((row) => row.drinkLabel).sort())
     .toEqual(["Lychee & Rose Martini", "Madame Vy Spritz", "Vietnamese Colada"]);
