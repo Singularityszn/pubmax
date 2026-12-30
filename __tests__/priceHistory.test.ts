@@ -78,7 +78,7 @@ function slimVenueIds(): Set<string> {
 }
 
 const NOW = Date.UTC(2026, 9, 17, 12);
-const HISTORY_PATH = "/data/price_history/london.json";
+const HISTORY_PATH = /^\/api\/venue\/[^/]+\/history$/;
 const noop = () => {};
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -112,7 +112,7 @@ function stubHistory(body: unknown): void {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) =>
-      String(input) === HISTORY_PATH && body !== null
+      HISTORY_PATH.test(String(input)) && body !== null
         ? new Response(JSON.stringify(body), { status: 200 })
         : new Response("{}", { status: 503 }),
     ),
@@ -451,12 +451,29 @@ describe("price archaeology: the venue sheet", () => {
 });
 
 describe("price archaeology: today's price readers", () => {
+  it("requests and caches only the selected pub’s history and ignores unrelated data", async () => {
+    stubHistory(todayHistory);
+    const rows = await loadPriceHistory("venue-unpriced");
+    expect(rows.map((row) => row.venueId)).toEqual(["venue-unpriced"]);
+    expect(await loadPriceHistory("venue-unpriced")).toBe(rows);
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual(["/api/venue/venue-unpriced/history"]);
+    await loadPriceHistory("venue-cheap");
+    expect(vi.mocked(fetch).mock.calls.at(-1)?.[0]).toBe("/api/venue/venue-cheap/history");
+  });
+
+  it("does not keep failed history requests in the cache", async () => {
+    stubHistory(null);
+    expect(await loadPriceHistory("venue-unpriced")).toEqual([]);
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json(todayHistory));
+    expect(await loadPriceHistory("venue-unpriced")).toHaveLength(1);
+  });
+
   it("paints the same pins, bands and labels before and after the history loads", async () => {
     stubHistory(todayHistory);
     const pins = () => pubsToGeoJSON(todayVenues(), new Map(), null).features.map((feature) => feature.properties);
     const before = pins();
-    const loaded = await loadPriceHistory();
-    expect(loaded.get("venue-unpriced")?.map((row) => row.priceGbp)).toEqual([1.5]);
+    const loaded = await loadPriceHistory("venue-unpriced");
+    expect(loaded.map((row) => row.priceGbp)).toEqual([1.5]);
     const after = pins();
     expect(after).toEqual(before);
     expect(after.map((props) => [props?.id, props?.bucket, props?.priceLabel ?? null])).toEqual([

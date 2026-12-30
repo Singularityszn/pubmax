@@ -1,37 +1,28 @@
-// Runtime loader for the price-archaeology file.
-//
-// The file is already a public asset, so the browser fetches it as data once
-// per session (module-level promise cache, shared by every venue sheet open)
-// instead of it being bundled into the map's client JS. Fails soft to an empty
-// map: a missing file renders the sheet exactly as it did before this layer
-// existed, never an error.
-//
-// The venue sheet uses this browser loader. The pub page reads its own rows
-// on the server. Both follow the rule at the top of lib/priceHistory.ts.
-
-import {
-  groupPriceHistoryByVenue,
-  parsePriceHistory,
-  type PriceHistoryObservation,
-} from "@/lib/priceHistory";
+import { parsePriceHistory, type PriceHistoryObservation } from "@/lib/priceHistory";
 import { fetchPublicJson, hasPublicJsonRows } from "@/lib/publicJsonLoader";
 
-const PRICE_HISTORY_PATH = "/data/price_history/london.json";
+// Coalesce repeated openings of one sheet. A failed request can be retried.
+const histories = new Map<string, Promise<PriceHistoryObservation[]>>();
+const MAX_RECENT_VENUES = 64;
 
-let historyPromise: Promise<Map<string, PriceHistoryObservation[]>> | null = null;
-
-export function loadPriceHistory(): Promise<Map<string, PriceHistoryObservation[]>> {
-  historyPromise ??= fetchPublicJson(PRICE_HISTORY_PATH).then((raw) => {
-    if (raw === null || !hasPublicJsonRows(raw, "observations")) {
-      historyPromise = null;
-      return new Map<string, PriceHistoryObservation[]>();
+export function loadPriceHistory(venueId: string): Promise<PriceHistoryObservation[]> {
+  const cached = histories.get(venueId);
+  if (cached) return cached;
+  const request = fetchPublicJson(`/api/venue/${encodeURIComponent(venueId)}/history`).then((raw) => {
+    if (!hasPublicJsonRows(raw, "observations")) {
+      if (histories.get(venueId) === request) histories.delete(venueId);
+      return [];
     }
-    return groupPriceHistoryByVenue(parsePriceHistory(raw));
+    return parsePriceHistory(raw).filter((row) => row.venueId === venueId);
   });
-  return historyPromise;
+  if (histories.size >= MAX_RECENT_VENUES) {
+    const oldest = histories.keys().next();
+    if (!oldest.done) histories.delete(oldest.value);
+  }
+  histories.set(venueId, request);
+  return request;
 }
 
-/** Test seam: forget the cached fetch. */
 export function resetPriceHistoryLoader(): void {
-  historyPromise = null;
+  histories.clear();
 }

@@ -99,6 +99,43 @@ const TILE_URL = "https://tiles.openfreemap.org/planet/revision/11/1023/680.pbf"
 const LONDON_VENUE_PACK_PATHS = ["/data/venues_slim.json", "/data/nearby_london_prices.json"];
 
 describe("service worker map cache", () => {
+  const privateFiles = [
+    "uk_prices/rows.json", "ie_prices/rows.json", "pint_prices_app_dataset.json", "spoonme/rows.json",
+    "pint_index_snapshot.json", "pint_index/2026-11.json", "last_orders/london_prices.json",
+    "price_history/london.json", "drink_price_updates/latest.json", "food_price_updates/latest.json",
+  ];
+
+  it.each(privateFiles)("never serves a previously stored price source at %s", async (file) => {
+    const path = "/data/" + file + "?v=previous";
+    const { listeners, doFetch } = rolloutWorkerHarness({
+      entries: { "pubmax-sw-data-target": [[path, Response.json({ observations: [1] })]] },
+    });
+    const request = new Request("https://pubmaxxing.com" + path);
+    const answer = (await dispatchFetch(listeners.get("fetch")!, request).response) as Response;
+    expect(answer.status).toBe(404);
+    expect(answer.headers.get("cache-control")).toBe("no-store");
+    expect(await answer.text()).toBe("");
+    expect(doFetch).not.toHaveBeenCalled();
+  });
+
+  it("forgets price sources from active and earlier data caches without removing map inputs", async () => {
+    const current = "pubmax-sw-data-target";
+    const earlier = "pubmax-sw-data-old";
+    const prefix = "https://pubmaxxing.com/data/";
+    const hidden = prefix + "price_history/london.json?offline-area=1";
+    const hours = prefix + "last_orders/london_hours.json";
+    const cell = prefix + "venues_slim.core.json";
+    const { listeners, records } = rolloutWorkerHarness({ entries: {
+      [current]: [[hidden, Response.json([1])], [hours, Response.json([2])]],
+      [earlier]: [[hidden, Response.json([3])], [cell, Response.json([4])]],
+    } });
+    await Promise.all(dispatchLifecycle(listeners.get("activate")!));
+    expect(records.get(current)?.has(hidden)).toBe(false);
+    expect(records.get(earlier)?.has(hidden)).toBe(false);
+    expect(records.get(current)?.has(hours)).toBe(true);
+    expect(records.get(earlier)?.has(cell)).toBe(true);
+  });
+
   it("activates over the old write-safe worker that could cache private anchors", async () => {
     const { fakeSelf, listeners } = workerHarness({
       activeWorker:

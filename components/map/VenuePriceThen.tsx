@@ -41,9 +41,9 @@ function useVenueHistory(venueId: string): PriceHistoryObservation[] | null {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   useEffect(() => {
     let cancelled = false;
-    loadPriceHistory()
-      .then((byVenue) => {
-        if (!cancelled) setLoaded({ venueId, rows: byVenue.get(venueId) ?? [] });
+    loadPriceHistory(venueId)
+      .then((rows) => {
+        if (!cancelled) setLoaded({ venueId, rows });
       })
       .catch(() => {
         // Fail soft: no history block, sheet renders exactly as before.

@@ -147,6 +147,7 @@ self.addEventListener("activate", (event) => {
     Promise.allSettled([
       Promise.allSettled(CACHE_FAMILIES.map(migrateCacheFamily)).then(() => shelf?.trimEarlierBuilds()),
       retireLegacyPlanCaches(),
+      retireCurrentPriceFiles(),
       retireLegacyShellCaches(),
       enableNavigationPreload(),
     ])
@@ -171,6 +172,33 @@ function isPreFixActiveWorker() {
     );
   } catch {
     return false;
+  }
+}
+
+// Price files read from disk by the server must stay out of the offline map.
+// Keep these paths aligned with privatePriceSources in next.config.mjs.
+const privatePriceFiles = new Set([
+  "/data/pint_prices_app_dataset.json",
+  "/data/uk_prices/rows.json",
+  "/data/ie_prices/rows.json",
+  "/data/spoonme/rows.json",
+  "/data/pint_index_snapshot.json",
+  "/data/last_orders/london_prices.json",
+]);
+
+function isPrivatePriceFile(url) {
+  return url.origin === self.location.origin && (
+    privatePriceFiles.has(url.pathname) ||
+    /^\/data\/(?:pint_index|price_history|drink_price_updates|food_price_updates)\//.test(url.pathname)
+  );
+}
+
+// Earlier builds are handled during migration. Sweep this build once on activation.
+async function retireCurrentPriceFiles() {
+  if (!(await caches.keys()).includes(DATA_CACHE)) return;
+  const cache = await caches.open(DATA_CACHE);
+  for (const request of await cache.keys()) {
+    if (isPrivatePriceFile(new URL(request.url))) await cache.delete(request);
   }
 }
 
@@ -269,7 +297,12 @@ async function migrateCacheFamily({ current, prefix, purgeTileHost = false, copy
     let covered = true;
     for (const request of await source.keys()) {
       if (cells) {
-        if (cells.size < MAX_DATA_ENTRIES && !cells.has(request.url) && isHashedCell(new URL(request.url))) {
+        const url = new URL(request.url);
+        if (isPrivatePriceFile(url)) {
+          if (!(await source.delete(request))) covered = false;
+          continue;
+        }
+        if (cells.size < MAX_DATA_ENTRIES && !cells.has(request.url) && isHashedCell(url)) {
           cells.set(request.url, name);
         }
         // One missing key keeps this build offline. Only collect hints after that.
@@ -542,6 +575,10 @@ self.addEventListener("fetch", (event) => {
   // a failure surfaces to the app's existing empty/error states — never a
   // stale price or a train that already left.
   if (sameOrigin && url.pathname.startsWith("/api/")) return;
+  if (isPrivatePriceFile(url)) {
+    event.respondWith(Promise.resolve(new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } })));
+    return;
+  }
 
   // A deliberate download must fail if the network is gone. A cached city
   // pack must never acquire a new saved date just because it was read again.
@@ -563,17 +600,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static data JSON: stale-while-revalidate for versioned-ish indices. Price
-  // updates retain network-first behaviour because their observed-at claim has
-  // a shorter honest window than the map index.
+  // Only public map inputs may use the data cache.
   if (sameOrigin && url.pathname.startsWith("/data/") && url.pathname.endsWith(".json")) {
-    if (
-      url.pathname.includes("/drink_price_updates/") ||
-      url.pathname.includes("/food_price_updates/")
-    ) {
-      event.respondWith(networkFirstWithCache(event, request));
-      return;
-    }
     event.respondWith(staleWhileRevalidate(event, request, {
       cacheName: DATA_CACHE,
       maxEntries: MAX_DATA_ENTRIES,
@@ -815,31 +843,6 @@ async function handleNavigation(event, request, url, network) {
     return new Response("You're offline and nothing is cached yet.", {
       status: 503,
       headers: { "Content-Type": "text/plain; charset=utf-8" },
-    });
-  }
-}
-
-/** Prefer network for freshness-sensitive JSON; fall back to cache when offline. */
-async function networkFirstWithCache(event, request) {
-  const cache = await caches.open(DATA_CACHE);
-  try {
-    const response = await fetch(request);
-    if (isCacheable(response)) {
-      event.waitUntil(
-        cachePutBestEffort(cache, request, response).then(async (stored) => {
-          if (stored) await scheduleDataMigration();
-        }),
-      );
-    }
-    return response;
-  } catch {
-    const cached = await matchCacheFamily(DATA_CACHE, request, {
-      ignoreSearch: true,
-    });
-    if (cached) return cached;
-    return new Response("[]", {
-      status: 503,
-      headers: { "Content-Type": "application/json" },
     });
   }
 }
