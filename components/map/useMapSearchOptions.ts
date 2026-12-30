@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "
 import type { CityId } from "@/lib/cities";
 import { listEnabledCities } from "@/lib/cities";
 import type { Beer } from "@/lib/beers";
-import { isExactMenuName } from "@/lib/menuLabels";
+import { isExactMenuName, menuSearchTerm } from "@/lib/menuLabels";
 import type { MenuPlace } from "@/lib/ukMenuLocations";
 import { mapSearchMissAreaNames } from "@/lib/mapSearchRecovery";
 import { stationQuery } from "@/lib/stationSearch";
@@ -43,7 +43,7 @@ export type FlatItem =
 // only for a possible menu name. Always match the latest query after loading.
 function usePlaceMenus(input: string, includeLondon: boolean) {
   const [index, setIndex] = useState<typeof import("@/lib/menuPlaces") | "failed" | null>(null);
-  const needed = input.length >= 3;
+  const needed = Boolean(menuSearchTerm(input));
   useEffect(() => {
     if (!needed || index !== null) return;
     let active = true;

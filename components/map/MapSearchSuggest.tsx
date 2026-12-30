@@ -36,6 +36,7 @@ import { UNREAD_SEARCH_SUBJECT } from "@/components/map/useMapSearchMiss";
 import MapSearchStatus from "@/components/map/MapSearchStatus";
 import MapSearchDrinkSuggestions, { mapSearchFieldPlaceholder } from "@/components/map/MapSearchDrinkSuggestions";
 
+import { isExactMenuName } from "@/lib/menuLabels";
 import { PlaceMenuSuggestions } from "./PlaceMenuSuggestions";
 import "./mapSearchSuggest.css";
 
@@ -43,6 +44,14 @@ function itemKey({ type, item }: FlatItem) {
   if (type === "area") return `area:${item.slug}`;
   if (type === "place") return `place:${item.key}`;
   return `${type === "indexedVenue" ? "pub" : type}:${item.id}`;
+}
+
+function enterTarget(query: string, items: FlatItem[], drinkCount: number, menusFailed: boolean) {
+  if (!query) return undefined;
+  const target = items[defaultSearchIndex(items.length, drinkCount)];
+  // Missing menus may hide a better match. Preserve exact names and explicit choices.
+  if (menusFailed && target && target.type !== "drink" && !isExactMenuName(target.item, query)) return undefined;
+  return target;
 }
 
 export type SearchFieldBinding = {
@@ -201,9 +210,7 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
 
   const { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter } = useMapSearchKeyboard({
     query, querySettled, searchIndexLoading, items, itemKey, activate, mode, setToolbarFocused, onClose, pendingEnter,
-    // An unavailable menu might be the exact match for a fuzzy pub result.
-    // Keep explicit choices usable, but never guess a destination on Enter.
-    defaultItem: trimmed && !menusFailed ? items[defaultSearchIndex(items.length, drinks.length)] : undefined,
+    defaultItem: enterTarget(trimmed, items, drinks.length, menusFailed),
   });
 
   // Typing invalidates the highlight — reset it in the change handler (an event,

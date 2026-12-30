@@ -116,6 +116,38 @@ describe("Map search current-city priority", () => {
     expect(onSelectVenue).not.toHaveBeenCalled();
   });
 
+  it("keeps exact pub matches usable if the menu directory fails without choosing a partial match", async () => {
+    const onSelectVenue = vi.fn();
+    const unavailable = vi.fn(() => { throw new Error("menu download failed"); });
+    vi.doMock("@/lib/menuPlaces", unavailable);
+    try {
+      container = document.createElement("div");
+      document.body.append(container);
+      await act(async () => { root = createRoot(container); });
+      const search = async (query: string) => {
+        await act(async () => root!.render(createElement(MapSearchSuggest, {
+          id: "map-search", cityId: "london", query, onQueryChange: vi.fn(),
+          venues: [londonVenue()], localities: [], userLocation: null, mapCenter: [-0.1, 51.5],
+          placeholder: "Search", onSelectVenue, onFlyToArea: vi.fn(),
+        })));
+        await act(async () => { await vi.dynamicImportSettled(); });
+      };
+      await search("hotel");
+      expect(unavailable).not.toHaveBeenCalled();
+      const input = container.querySelector<HTMLInputElement>('[role="combobox"]')!;
+      const enter = () => input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await search("Blackfri");
+      expect(container.textContent).toContain("Drinks menus could not load");
+      act(() => { enter(); });
+      expect(onSelectVenue).not.toHaveBeenCalled();
+      await search("The Blackfriar");
+      act(() => { enter(); });
+      expect(onSelectVenue).toHaveBeenCalledWith("venue-london-blackfriar");
+    } finally {
+      vi.doUnmock("@/lib/menuPlaces");
+    }
+  });
+
   it("puts a matching menu before a longer pub name while preserving an exact pub result", async () => {
     const onSelectVenue = vi.fn();
     const leaveMap = vi.fn(() => false);

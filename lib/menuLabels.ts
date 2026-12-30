@@ -5,6 +5,12 @@ export function menuNameWords(name: string) {
     .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+// Use the same threshold before loading the directory and when matching its names.
+export function menuSearchTerm(input: string) {
+  const term = menuNameWords(input);
+  return term.length < 3 || /^(cafe|coffee|club|bar|pub|hotel|restaurant|the)$/.test(term) ? "" : term;
+}
+
 export function isExactMenuName(place: { name: string }, input: string) {
   const label = menuNameWords(place.name);
   const term = menuNameWords(input);

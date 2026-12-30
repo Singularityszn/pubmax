@@ -1,5 +1,5 @@
 import { londonMenuMatches, londonMenuPlace } from "@/lib/londonMenuPlaces";
-import { isExactMenuName, menuNameWords } from "@/lib/menuLabels";
+import { isExactMenuName, menuNameWords, menuSearchTerm } from "@/lib/menuLabels";
 import { ukMenuLocations, type MenuPlace } from "@/lib/ukMenuLocations";
 
 const locations = new Map(ukMenuLocations.map((place) => [place.id, place]));
@@ -17,8 +17,8 @@ export function placeWithMenu(id: string): MenuPlace | undefined {
 
 // Full branch names come before prefixes. Keep both addresses for a shared name.
 export function menuMatches(input: string, includeLondon: boolean): MenuPlace[] {
-  const term = menuNameWords(input);
-  if (term.length < 3 || /^(cafe|coffee|club|bar|pub|hotel|restaurant|the)$/.test(term)) return [];
+  const term = menuSearchTerm(input);
+  if (!term) return [];
   const local = includeLondon ? londonMenuMatches(input) : [];
   const all: MenuPlace[] = [...local];
   for (const { place, labels } of names) {
