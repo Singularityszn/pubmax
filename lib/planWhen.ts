@@ -162,12 +162,12 @@ export function planDayChoices(startInput: string, now = new Date(), tonight: st
   const choices: PlanWhenChoice[] = [];
   for (let offset = 0; offset < DAY_CHOICES; offset++) {
     if (tonight && offset === 0 && today.hour >= NIGHT_SERVICE_END_HOUR) continue;
-    const date = calendarDay(today, offset);
-    // Keep the coming evening reachable from the late shortcut. A custom
-    // early time on a later date still carries across to the other dates.
-    const useEvening = tonight && early && (offset === 0 || startInput === tonight);
+    const date = calendarDay(today, offset).toISOString().slice(0, 10);
+    // A late shortcut can cross midnight. Reserve its calendar date for the
+    // coming evening, and carry custom early times to the other dates.
+    const useEvening = tonight && early && (date === tonight.slice(0, 10) || startInput === tonight);
     const time = !start || useEvening ? "19:00" : startInput.slice(11);
-    const value = `${date.toISOString().slice(0, 10)}T${time}`;
+    const value = `${date}T${time}`;
     const parts = parseLondonInput(value);
     if (!parts) continue;
     choices.push({ value, label: startDay(parts, today, offset), chosen: value === startInput && value !== tonight, past: false });
