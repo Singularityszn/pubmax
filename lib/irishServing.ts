@@ -74,6 +74,17 @@ function otherIrishServing(original: string, pack: string, size: string, previou
   return { servingSize: previous };
 }
 
+// The Knights Bar draught list uses “Can” in the beer name. It gives no size.
+function isKnightsDraught(row: Record<string, unknown>) {
+  return row.venueId === "venue-ie-n12178058608" && row.host === "clontarfcastle.ie" &&
+    row.sourceUrl === "https://clontarfcastle.ie/dining/knights-bar" && row.observedAt === "2026-12-29" &&
+    row.category === "beer" && row.drinkLabel === "Hope - Pass If You Can" && row.priceEur === 8.5 &&
+    row.servingSize === "Pint" && row.assumedPint === true && row.originalServing === null &&
+    row.sizeBasis === "user-default-pint" && row.country === "IE" && row.currency === "EUR" &&
+    row.sourceSection === undefined && row.sourceOutlet === undefined && row.package === undefined &&
+    row.menuOnly === undefined && row.priceColumn === undefined;
+}
+
 function beerServing(row: Record<string, unknown>, units: {
   original: string; pack: string; size: string; previous: string; missing: boolean; flagged: boolean;
 }) {
@@ -109,6 +120,7 @@ function beerServing(row: Record<string, unknown>, units: {
     return ratedServing("Size not stated", previous);
   }
   if (!missing && !flagged) return { servingSize: previous };
+  if (isKnightsDraught(row)) return { servingSize: "Pint", assumedPint: true as const };
   if (!isComparablePintServing({ cheapestPint: row.drinkLabel })) return ratedServing("Size not stated", previous);
   return { ...ratedServing("Pint", previous), assumedPint: true as const };
 }
