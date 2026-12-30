@@ -24,6 +24,11 @@ it("rejects disputed servings and offers before updating the public Irish price 
       sourcePint,
       { ...unmeasured, drinkLabel: "Guinness Long Neck", sourceSection: "Bottled Beers" },
       { ...unmeasured, category: "cocktail", drinkLabel: "Banana Split", sourceSection: "Cocktails" },
+      { ...unmeasured, category: "alcohol-free", drinkLabel: "Banana Split", sourceSection: "Mocktails" },
+      { ...unmeasured, drinkLabel: "Guinness Glass", sourceSection: "Glasses" },
+      { ...sourcePint, category: "wine", drinkLabel: "Merlot", sourceSection: "Wine by the Glass & Bottle",
+        originalServing: "175ml", servingSize: "175ml", package: "Glass" },
+      { ...sourcePint, sourceSection: "Bottled Beers", originalServing: "330ml", servingSize: "Glass" },
     ];
     writeFileSync(path.join(input, "2026-12-25.jsonl"), controls.map((row) => JSON.stringify(row)).join("\n"));
     const accepted = run();
@@ -33,6 +38,8 @@ it("rejects disputed servings and offers before updating the public Irish price 
     expect(rows).toEqual(controls);
     expect(rows.map(iePriceRow)).toMatchObject([
       { servingSize: "Pint" }, { servingSize: "bottle" }, { drinkLabel: "Banana Split", category: "cocktail" },
+      { drinkLabel: "Banana Split", category: "alcohol-free" }, { servingSize: "Glass" },
+      { servingSize: "175ml (Glass)" }, { servingSize: "330ml (Glass)" },
     ]);
     const source = path.join(input, "2026-12-26.jsonl");
     for (const fields of [
