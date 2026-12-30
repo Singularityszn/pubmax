@@ -41,6 +41,7 @@ export type ListedPriceInput = {
   publisher?: string | null;
   drinkLabel?: string;
   servingSize?: string;
+  assumedPint?: true;
   provenance?: "first-party" | "third-party-reported";
   checkedAt?: string;
 };

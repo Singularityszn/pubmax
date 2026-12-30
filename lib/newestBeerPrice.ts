@@ -1,4 +1,5 @@
 import { isPintServingField } from "@/lib/comparablePint.mjs";
+import { hasIrishPintSize } from "@/lib/priceRowEligibility.mjs";
 import type { Drink } from "@/lib/drinks";
 import { legacyPintPriceObservedAt, legacyPriceSeenAtPub } from "@/lib/legacyPriceEvidence.mjs";
 import { observationOrderOf } from "@/lib/priceObservationDate";
@@ -26,10 +27,39 @@ function supersedes(candidate: BeerLine, held: BeerLine, now: number): boolean {
   return candidate.rank !== held.rank ? candidate.rank > held.rank : candidate.priceGbp > held.priceGbp;
 }
 
-function beerKey({ name, servingSize }: BeerLine): string {
+function beerKey({ name, servingSize }: Pick<BeerLine, "name" | "servingSize">): string {
   const serving = (servingSize ?? "").trim().toLowerCase().replace(/\s+/g, "");
   const pint = serving === "" || serving === "unknown" || /^1?pt$/.test(serving) || isPintServingField(serving);
   return `${name.trim().toLowerCase().replace(/\s+/g, " ")}\0${pint ? "pint" : serving}`;
+}
+
+/** Keep historical votes under their original menu and serving identifiers. */
+export type IrishPintRatings = {
+  /** An absent value uses the current serving. Null preserves an unsized rating. */
+  pintRatingSize?: string | null;
+  /** Older listed copies of a single receipt can have their own ratings. */
+  pintRatingCopies?: Pick<Drink, "id" | "name">[];
+};
+
+/** Read only the unit that surrounds a full pint name. Keep the printed label for ratings. */
+export function irishPintName(label: string) {
+  const name = label.trim().replace(/^(?:pt\.?|pint(?: of)?)\s+/i, "")
+    .replace(/\s*\((?:pint|pt\.?)\)$/i, "").trim();
+  // Map the exact Irish draught label to its search brand. Keep the printed label for the receipt.
+  if (/^coors\s+light$/i.test(name)) return "Coors";
+  // Irish menus list this lager with or without "Lager". Keep its cider,
+  // lighter and alcohol-free products distinct.
+  if (/^rockshore(?: lager)?$/i.test(name)) return "Rockshore Lager";
+  // The same Irish red ale appears with and without the possessive apostrophe.
+  return /^smithwick[’']?s$/i.test(name) ? "Smithwick's" : name || label;
+}
+
+/** The pin compares the same Irish beer as the menu. Keep the original serving for display and ratings. */
+export function irishBeerPintKey(row: { venueId: string; category: string; drinkLabel?: string; servingSize?: string }) {
+  const pint = hasIrishPintSize(row) || (row.venueId?.startsWith("venue-ie-") && isPintServingField(row.servingSize));
+  return row.category === "beer" && row.drinkLabel?.trim() && pint
+    ? beerKey({ name: irishPintName(row.drinkLabel), servingSize: "pint" })
+    : undefined;
 }
 
 function newestPerBeer<T>(rows: readonly T[], lineOf: (row: T) => BeerLine | null, now: number): T[] {
