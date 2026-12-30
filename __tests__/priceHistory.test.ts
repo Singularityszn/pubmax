@@ -504,13 +504,30 @@ describe("price archaeology: today's price readers", () => {
     expect(fetch).toHaveBeenCalledTimes(4);
   });
 
-  it.each([false, true])("keeps newer history after a delayed read finishes (empty=%s)", async (empty) => {
+  it.each([false, true])("saves a delayed result after browsing 64 other pubs (empty=%s)", async (empty) => {
+    const id = "venue-unpriced";
+    stubHistory(todayHistory);
+    if (empty) await loadPriceHistory(id);
+    stubHistory({ observations: [] });
+    const delayed = Promise.withResolvers<Response>();
+    vi.mocked(fetch).mockReturnValueOnce(delayed.promise);
+    const pending = loadPriceHistory(id);
+    await Promise.all(Array.from({ length: 64 }, (_, i) => loadPriceHistory("venue-other-" + i)));
+    delayed.resolve(Response.json(empty ? { observations: [] } : todayHistory));
+    const expected = await pending;
+    expect(expected).toHaveLength(empty ? 0 : 1);
+    resetPriceHistoryLoader();
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError("Offline"));
+    expect(await loadPriceHistory(id)).toEqual(expected);
+  });
+
+  it.each([false, true])("keeps newer history when a pre-reset read finishes (empty=%s)", async (empty) => {
     const id = "venue-unpriced";
     stubHistory({ observations: [] });
     const delayed = Promise.withResolvers<Response>();
     vi.mocked(fetch).mockReturnValueOnce(delayed.promise);
     const old = loadPriceHistory(id);
-    await Promise.all(Array.from({ length: 64 }, (_, i) => loadPriceHistory("venue-other-" + i)));
+    resetPriceHistoryLoader();
     vi.mocked(fetch).mockResolvedValueOnce(Response.json(todayHistory));
     const saved = await loadPriceHistory(id);
     expect(saved).toHaveLength(1);
