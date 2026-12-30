@@ -222,8 +222,8 @@ export function useLiveMapPins(
   const openedVenueId = selectedVenueId || (filters.query.trim() ? searchPickedVenueId : "");
   const openedBaseId = isUkBaseId(openedVenueId) ? openedVenueId : "";
   const baseKindFilter = useMemo(
-    () => ukBaseKindFilter(venueKindVisibility, experienceLens, venueById, openedBaseId),
-    [experienceLens, openedBaseId, venueById, venueKindVisibility],
+    () => ukBaseKindFilter(venueKindVisibility, experienceLens, venueById, openedBaseId, openNowStateById),
+    [experienceLens, openedBaseId, openNowStateById, venueById, venueKindVisibility],
   );
   const priceBanded = useMapPriceBandVenues(kindVisibleMapVenues, mobileViewport && experienceLens === "all" && mapDrinkLensCategory === null && !favoritePint && !namedBeer, venueSignals);
   const waitsOnDrinks = namedServingBudget || namedBeer !== null || experienceLens === "no-alcohol";
