@@ -11,7 +11,7 @@ import { buildVenueClaims } from "@/lib/curation";
 import { factCredit, heritageSourceLabel, isOurNote, OUR_NOTE } from "@/lib/historicFilter";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { heritageReadLabel, sanitizeHeritageFacts, type HeritageFact } from "@/lib/heritageFacts";
-import { presentableNightOutPlaceDescription as presentableDescription } from "@/lib/nightOutPlaceContract.mjs";
+import { presentableVenueDescription } from "@/lib/venueDescription";
 import { heritageFactNamesAYear } from "@/lib/crawlBingo";
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 import type { DropWithPhotos } from "@/components/map/usePintDrops";
@@ -67,7 +67,7 @@ export default function VenueStoryTab({
   // majority of venues ("Welcome to the X pub!", "vibrant atmosphere"). Guard
   // the render seam: slop resolves to null so the honest empty state below takes
   // over, and only genuine notes ever reach the page. Never edits the data.
-  const description = useMemo(() => presentableDescription(venue.description), [venue.description]);
+  const description = useMemo(() => presentableVenueDescription(venue), [venue]);
 
   // Place stories (Wave D): which curated corridors pass through this venue,
   // plus nearby landmark names for the Lore "Around here" section.
