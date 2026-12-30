@@ -21,6 +21,30 @@ const branch: UkPriceBundleRow = {
 };
 
 describe("a branch menu and a rotating tap board", () => {
+  it("keeps rotating measures dated, on their own branch and outside the ordinary pint list", async () => {
+    const { rows } = await ukPriceBundleRowsFor("venue-1dyrfr0");
+    const show = (input: UkPriceBundleRow[]) => renderToStaticMarkup(
+      createElement(DrinkPricesSection, { prices: { status: "ready", rows: input } }),
+    );
+    const menu = show(rows);
+    const guest = menu.split("<summary>Guest ales (")[1]?.split("</details>")[0];
+    expect(guest).toContain("27 December 2026");
+    expect(guest).toContain("Exmoor - Beast");
+    expect(guest).toMatch(/Third pint[^£]*£1\.06.*Half pint[^£]*£1\.60.*Pint[^£]*£3\.19/);
+    expect(menu.split("<summary>Guest ales (")[0]).not.toContain("Exmoor - Beast");
+    expect(show(rows.map(row => ({ ...row, sourceUrl: board.sourceUrl })))).not.toContain("Guest ales (");
+    expect(show(rows.map(row => ({ ...row, venueId: board.venueId })))).not.toContain("Exmoor - Beast");
+  });
+
+  it("does not repeat an identical drink and measure from the pub’s main menu", async () => {
+    const { rows } = await ukPriceBundleRowsFor("venue-uk-n523836688");
+    const html = renderToStaticMarkup(createElement(DrinkPricesSection, { prices: { status: "ready", rows } }));
+    const [regular, guest] = html.split("<summary>Guest ales (");
+    expect(regular).toContain("Phoenix - Wobbly Bob");
+    expect(guest).toContain("Phoenix - Comet");
+    expect(guest).not.toContain("Phoenix - Wobbly Bob");
+  });
+
   it("shows the latest reading of the same pint on the pub page, inspector and map", async () => {
     const id = board.venueId;
     const { rows } = await ukPriceBundleRowsFor(id);

@@ -22,6 +22,7 @@ import type { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { formatPrice } from "@/lib/venues";
 import type { PriceCurrency } from "@/lib/formatGbp";
 
+import { GuestAles } from "./GuestAles";
 import type { ShownPintRead } from "./PubPint";
 
 type Line = {
@@ -220,6 +221,9 @@ export function DrinkPricesSection({ prices, venueName, branchMenu, mapLink, has
       {prices.status === "unavailable" ? (
         <p role="status">The price record did not answer just now.</p>
       ) : rows.length ? <DrinkMenu rows={rows} pintAnchor={pintAnchor} /> : <p>No regular drink prices listed yet.</p>}
+      {currency === "GBP" && prices.status === "ready" && rows.length > 0 && (
+        <GuestAles prices={prices.rows} menu={rows} />
+      )}
     </section>
   );
 }
