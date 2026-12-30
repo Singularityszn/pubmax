@@ -56,7 +56,8 @@ import "./nearMeNow.css";
 import "./nearDeskNow.css";
 
 // The café list grows with every menu, so it loads with the first card, not with the page.
-const DeskMenuLink = dynamic(() => import("./DeskMenuLink"), { ssr: false });
+// A failed download hides the link. Without the catch it takes the whole page down.
+const DeskMenuLink = dynamic(() => import("./DeskMenuLink").then((module) => module.default, () => () => null), { ssr: false });
 
 type LocateState = "idle" | "requesting" | "ready";
 type PatchReason = DeskPatchReason | null;
