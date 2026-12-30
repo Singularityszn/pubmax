@@ -11,6 +11,7 @@ import {
   nearbyAreaSuffix,
   type PricedLandingRow,
 } from "@/lib/pricedLanding";
+import { currencyForVenueId } from "@/lib/formatGbp";
 import { formatPrice } from "@/lib/venues";
 
 /**
@@ -82,9 +83,9 @@ export default function PricedLandingRows({
             <PriceBadge
               variant="current"
               className="drinkBrandDirectory__price"
-              band={pintBand ? priceBand(row.priceGbp, priceBandAreaForVenue(row.venueId)) : null}
+              band={pintBand && currencyForVenueId(row.venueId) === "GBP" ? priceBand(row.priceGbp, priceBandAreaForVenue(row.venueId)) : null}
             >
-              {formatPrice(row.priceGbp)}
+              {formatPrice(row.priceGbp, currencyForVenueId(row.venueId))}
             </PriceBadge>
           </li>
         );

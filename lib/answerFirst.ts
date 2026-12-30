@@ -5,10 +5,12 @@
 
 import { pintObservationTime } from "@/lib/comparablePint.mjs";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
+import type { PriceCurrency } from "@/lib/formatGbp";
 import { formatPrice } from "@/lib/venues";
 
 export type AnswerPint = {
   priceGbp: number;
+  currency?: PriceCurrency;
   venueName: string;
   drink?: string | null;
   observedAt?: string | null;
@@ -34,7 +36,7 @@ export function cheapestAnswer(subject: string, pint: AnswerPint): CheapestAnswe
   const drink = pint.drink?.trim() || null;
   const detail = [drink, checked ? `checked ${checked.label}` : null].filter(Boolean).join(", ");
   const intro = `The cheapest listed ${subject} is `;
-  const price = formatPrice(pint.priceGbp);
+  const price = formatPrice(pint.priceGbp, pint.currency);
   const suffix = pint.venueSuffix ?? "";
   return {
     intro, price, venue: pint.venueName, suffix, drink, checked,

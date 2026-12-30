@@ -10,9 +10,9 @@ import PlacesClient from "./PlacesClient";
 
 import "./places.css";
 
-const PAGE_TITLE = "Cheapest drinks in the UK by city";
+const PAGE_TITLE = "Cheapest drinks in the UK and Ireland by city";
 const PAGE_DESCRIPTION =
-  "Find cheap drinks in pubs across the UK. Compare listed pint prices by city and town, or search for a town to open its map.";
+  "Find cheap drinks in pubs across the UK and Ireland. Compare pint prices by city and town, or search for a town to open its map.";
 
 // /places is the ONE city list, and the page the canonical names. It used to
 // ship `noindex` while /choose-city carried the canonical and the sitemap row;

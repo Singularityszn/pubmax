@@ -5,11 +5,17 @@ import type { CityPintLanding } from "@/lib/cityPintLanding";
 import type { DrinkBrandAreaLanding } from "@/lib/drinkBrandAreaLanding";
 import type { DrinkBrandPlaceLanding } from "@/lib/drinkBrandPlaceLanding";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
+import { currencyForVenueId } from "@/lib/formatGbp";
 import { nearbyAreaSuffix, pricedLandingCountLabel } from "@/lib/pricedLanding";
 import { priceStandingFigure, priceStandingFor } from "@/lib/priceTier";
 import { formatPrice } from "@/lib/venues";
 
 type Landing = AreaLanding | DrinkBrandAreaLanding | DrinkBrandPlaceLanding | CityPintLanding;
+
+/** One place, one currency: the first row's pub names it. */
+function landingCurrency(landing: Landing) {
+  return currencyForVenueId(landing.rows[0].venueId);
+}
 
 /** Where the pubs are: a borough or station page names its own place, an area its neighbourhood. */
 function placeWords(landing: Landing, nearby: boolean): string {
@@ -25,6 +31,7 @@ function areaPintAnswer(landing: Landing): CheapestAnswer {
   const subject = "brandLabel" in landing ? `${landing.brandLabel} pint ${place}` : `pint ${place}`;
   return cheapestAnswer(subject, {
     priceGbp: row.priceGbp,
+    currency: landingCurrency(landing),
     venueName: row.venueName,
     venueSuffix: nearbyAreaSuffix(row),
     drink: formatDrinkTagName(row.pintName),
@@ -57,7 +64,7 @@ export default function AreaPintAnswer({ landing }: { landing: Landing }) {
       </p>
       <p className="drinkBrandDirectory__summary">
         {typical ?? `${landing.totalPricedVenues} pubs with listed ${drinks}.`}
-        {"averageGbp" in landing && landing.averageGbp !== null ? ` The average is ${formatPrice(landing.averageGbp)}.` : null}
+        {"averageGbp" in landing && landing.averageGbp !== null ? ` The average is ${formatPrice(landing.averageGbp, landingCurrency(landing))}.` : null}
       </p>
     </>
   );
@@ -85,8 +92,8 @@ export function areaPintFaq(landing: Landing): { question: string; answer: strin
       : [{
           question: `How much is a ${drink} ${place}?`,
           answer: average === null
-            ? `The middle price is ${formatPrice(median)}, from the cheapest listed ${drink} at each of ${landing.totalPricedVenues} pubs.`
-            : `The average is ${formatPrice(average)} and the middle price is ${formatPrice(median)}, from the cheapest listed ${drink} at each of ${landing.totalPricedVenues} pubs.`,
+            ? `The middle price is ${formatPrice(median, landingCurrency(landing))}, from the cheapest listed ${drink} at each of ${landing.totalPricedVenues} pubs.`
+            : `The average is ${formatPrice(average, landingCurrency(landing))} and the middle price is ${formatPrice(median, landingCurrency(landing))}, from the cheapest listed ${drink} at each of ${landing.totalPricedVenues} pubs.`,
         }]),
   ];
 }

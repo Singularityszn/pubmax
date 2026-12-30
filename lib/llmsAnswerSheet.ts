@@ -4,7 +4,7 @@
 // with no rows is left out rather than filled.
 
 import { CONTACT_EMAIL } from "@/lib/siteContact";
-import { formatPence } from "@/lib/formatGbp";
+import { currencyForVenueId, formatPence } from "@/lib/formatGbp";
 import type { LondonDrinkExample } from "@/lib/londonDrinkExamples.server";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import type { PintIndexSnapshot } from "@/lib/pintIndex";
@@ -42,7 +42,7 @@ export type AnswerSheetInput = {
   londonDrinks: readonly LondonDrinkExample[];
   /** UK cities outside London with a map page, each from its own listed pints. */
   cities: ReadonlyArray<{ id: string; name: string; pricedPubs: number; averageGbp: number | null; cheapest: SheetPint; page: string | null }>;
-  /** Other UK towns with a price page, each from its own listed pints. */
+  /** Other UK and Irish towns with a price page, each from its own listed pints. */
   towns: ReadonlyArray<{ name: string; pricedPubs: number; averageGbp: number | null; cheapest: SheetPint; page: string }>;
   /** One beer in one of those cities, where three pubs list it as a pint. */
   cityBeers: ReadonlyArray<{ city: string; label: string; path: string; pricedPubs: number; cheapest: SheetPint }>;
@@ -61,7 +61,7 @@ function pintPhrase(pint: SheetPint): string {
   const checked = day(pint.observedAt);
   const detail = [pint.drink, checked ? `checked ${checked}` : null].filter(Boolean).join(", ");
   const near = pint.nearArea ? `, near ${pint.nearArea}` : "";
-  return `${formatPrice(pint.priceGbp)} at ${pint.venueName}${near}${detail ? ` (${detail})` : ""}`;
+  return `${formatPrice(pint.priceGbp, currencyForVenueId(pint.venueId))} at ${pint.venueName}${near}${detail ? ` (${detail})` : ""}`;
 }
 
 function newestRead(input: AnswerSheetInput): string | null {
@@ -164,8 +164,8 @@ export function answerSheetText(input: AnswerSheetInput): string {
     return `- ${label} at ${pub}, ${borough}: ${formatPence(pricePence)} (${serving}, checked ${day(observedAt)}). ${url(href)}`;
   });
 
-  const averageLine = (row: { averageGbp: number | null; pricedPubs: number }) =>
-    row.averageGbp === null ? "" : ` Average ${formatPrice(row.averageGbp)} across ${row.pricedPubs} priced pubs.`;
+  const averageLine = (row: { averageGbp: number | null; pricedPubs: number; cheapest: SheetPint }) =>
+    row.averageGbp === null ? "" : ` Average ${formatPrice(row.averageGbp, currencyForVenueId(row.cheapest.venueId))} across ${row.pricedPubs} priced pubs.`;
   const cities = [...input.cities]
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((row) => {
@@ -194,7 +194,7 @@ export function answerSheetText(input: AnswerSheetInput): string {
     "",
     `Search and answer engines may link to and cite public pages as robots.txt allows. Scraping, AI training and bulk reuse require prior written permission. Email ${CONTACT_EMAIL} and wait for approval. See ${url("/terms#use")}.`,
     "",
-    `> Compare London pub prices and find the cheapest listed pints by borough, station, area, beer and UK city or town on ${PRODUCTION_SITE_ORIGIN}.`,
+    `> Compare London pub prices and find the cheapest listed pints by borough, station, area, beer and city or town in the UK and Ireland on ${PRODUCTION_SITE_ORIGIN}.`,
     `> Generated ${generated}.${newest ? ` The latest check for an individual pub price below was on ${newest}.` : ""}`,
     ...(examples.length ? [
       "",
@@ -215,7 +215,7 @@ export function answerSheetText(input: AnswerSheetInput): string {
     ...section("Cheapest pint in popular areas", areas),
     ...section("Cheapest pint of each beer in London", drinks),
     ...section("Cheapest pint in other UK cities (prices checked in the last 90 days)", cities),
-    ...section("Cheapest pint in more UK towns (prices checked in the last 90 days)", towns),
+    ...section("Cheapest pint in more towns (prices checked in the last 90 days)", towns),
     ...section("Cheapest pint of each beer in other UK cities (prices checked in the last 90 days)", cityBeers),
     "## More",
     "",
