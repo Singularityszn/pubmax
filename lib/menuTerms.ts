@@ -439,6 +439,8 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  ["venue-ie-n10601110758", "Café en Seine lists a 12.5% service charge for tables of six or more."],
+  ["venue-ie-n2004657419", "The Legal Eagle lists 10% service for all tables on one menu and 12.5% for groups of five or more on another. Ask which charge applies."],
   ["venue-ie-n5073432440", "Urban Brewing rotates its draught beers. The list gives two beers for tap 5. Ask which one is on. Wines and vintages can change."],
   ["venue-ie-n941319049", "McNeill’s adds 10% service for groups of five or more. The Thursday steak and family offers let you add a pint or house wine. The menus disagree on the supplement (€5.50 or €6), so check with the pub."],
   ["venue-ie-n4799036110", "Some prices come from the April 2026 menu at The Bridge 1859. Check current prices with the pub."],

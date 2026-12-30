@@ -22,7 +22,7 @@ function pintProduct(row: Record<string, unknown>) {
   if (row.category === "cider" || isCiderLabel(label) || isCiderLabel(product)) return true;
   if (row.category !== "alcohol-free") return false;
   return !!beerForPrice(product) || NA_BRANDS.includes(product) || ZERO_LABEL_BRAND.exec(product)?.[0] === product ||
-    /^(?:cronins|erdinger|moretti|stella artois|estrella galicia|peroni nastro azzurro)$/.test(product) ||
+    /^(?:cronins|erdinger|fierce mild extra pale|heineken 00|moretti|stella artois|estrella galicia|peroni nastro azzurro)$/.test(product) ||
     /\b(?:beer|lager|stout|ale|porter|pilsner|ipa)\b/.test(product);
 }
 

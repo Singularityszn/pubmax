@@ -125,6 +125,7 @@ it.each([
   ["other", "Orchard Thieves"], ["other", "Rockshore Cider"],
   ["alcohol-free", "Heineken 0.0"], ["alcohol-free", "Guinness 0.0"],
   ["alcohol-free", "Heineken Draught 0.0%"], ["alcohol-free", "Guinness Draught 0.0%"],
+  ["alcohol-free", "Heineken 00"], ["alcohol-free", "Fierce Mild Extra Pale"],
 ])("preserves the rating reference for unsized Irish %s %s and marks its pint", (category, drinkLabel) => {
   const id = sourcePint.venueId;
   for (const servingSize of [undefined, "unknown", "Draught", "On tap", "Pint", "568 ml"]) {
