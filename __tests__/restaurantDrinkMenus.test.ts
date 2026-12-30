@@ -40,6 +40,7 @@ it("finds the reviewed UK places by name without adding any price to the place l
   }
   expect(menuMatches("Red Squirrel Tapas", false).map((row) => row.id)).toEqual(["venue-osm-w1304638032"]);
   expect(ukMenuNotices.get("venue-osm-w1304638032")).toMatch(/spring 2027.*10 to 20/);
+  expect(ukMenuNotices.get("venue-osm-n6177292091")).toContain("Winter 2024");
   expect(menuMatches("The Dell", false)).toHaveLength(2);
   expect(menuMatches("WON", false)[0]?.address).toContain("St Albans");
   expect(menuMatches("hotel", false)).toEqual([]);
@@ -50,11 +51,20 @@ it("finds the reviewed UK places by name without adding any price to the place l
   expect(ukMenuNotices.get("venue-osm-n6560893923")).toContain("£3 per person per hour");
 });
 
-it("keeps the new UK menus out of pint results and limits the fruit mocktail to its exact source", () => {
+it("keeps the new UK menus out of pint results and checks the exact source of each fruit cocktail", () => {
   const name = "uk_place_menus_2026_12.jsonl";
   expect(REGION_HARVEST_FILES).toContain(name);
   const input = parseSiteHarvestLedgerText(readFileSync("data/uk_prices/" + name, "utf8"));
   const rows = menuRows(input);
+  const juice = rows.filter((row) => row.venueId === "venue-osm-n13307740130" && row.drinkLabel === "Fruit Cocktail juice");
+  expect(juice.map((item) => [item.servingSize, item.priceGbp])).toEqual([["Medium", 4.95], ["Large", 5.95]]);
+  for (const row of juice) {
+    for (const changed of [
+      { restaurantSection: "Desserts" }, { venueId: "venue-osm-n1" }, { category: "cocktail" },
+      { priceGbp: 1 }, { servingSize: "Small" }, { sourceUrl: "https://juices4life.co.uk/sweets" },
+      { observedAt: "2026-12-29" }, { menuOnly: false },
+    ]) expect(isListedMenuRow({ ...row, ...changed })).toBe(false);
+  }
   expect(rows).toHaveLength(input.length);
   expect(new Set(rows.map(ukPriceBundleCollectKey)).size).toBe(input.length);
   expect(new Set(rows.map((row) => row.venueId))).toEqual(new Set(ukMenuLocations.map((place) => place.id)));
@@ -90,7 +100,7 @@ it("shows a reviewed restaurant menu without turning any of its drinks into a pu
   expect(menu).toHaveLength(raw.length);
   expect(REGION_HARVEST_FILES).toContain(file);
   expect(new Set(menu.map(ukPriceBundleCollectKey)).size).toBe(raw.length);
-  expect(new Set(menu.map((row) => row.venueId)).size).toBe(29);
+  expect(new Set(menu.map((row) => row.venueId)).size).toBe(30);
   expect(menu.every(isListedMenuRow)).toBe(true);
   expect(authoritativeBundleRows(menu)).toEqual([]);
   expect(menu.some(isRecordedPintPrice)).toBe(false);
@@ -98,7 +108,7 @@ it("shows a reviewed restaurant menu without turning any of its drinks into a pu
   for (const category of new Set(menu.map((row) => row.category))) {
     expect(runtimeBundlePricesForCategory(menu, category).listed).toBeNull();
   }
-  expect(menu.filter((row) => row.servingSize === "Pint (assumed)")).toHaveLength(38);
+  expect(menu.filter((row) => row.servingSize === "Pint (assumed)")).toHaveLength(43);
   expect(menu.map((row) => row.drinkLabel)).toEqual(raw.map((row) => row.drinkLabel));
 });
 
