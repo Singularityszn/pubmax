@@ -231,10 +231,14 @@ function servesReviewedWine(row: UkPriceBundleRow, label: string): boolean {
   return row.menuOnly === true ? row.servingSize === "Bottle" : row.servingSize === "175ml" || row.servingSize === "250ml";
 }
 
-function isBaileysDrinksListName(row: UkPriceBundleRow, label: string): boolean {
+function isReviewedIrishName(row: UkPriceBundleRow, label: string): boolean {
+  if (row.observedAt !== "2026-12-29" || row.menuOnly || row.priceColumn !== undefined) return false;
+  if (row.venueId === "venue-ie-r14462907") {
+    return row.publisher === "dohenyandnesbitts.ie" && row.category === "alcohol-free" && label === "Crodino" &&
+      row.priceGbp === 9 && row.sourceUrl === "https://dohenyandnesbitts.ie/wp-content/uploads/Doheny-Nesbitt-A5-Drinks-Booklet-July-2026-Yellow-Pages.pdf";
+  }
   return row.venueId === "venue-ie-n10926065352" && row.publisher === "www.clanardcourt.ie" &&
     row.sourceUrl === "https://www.clanardcourt.ie/wp-content/uploads/2026/10/Baileys-Bar-Drinks-Menu-2026.pdf" &&
-    row.observedAt === "2026-12-29" && !row.menuOnly && row.priceColumn === undefined &&
     ((row.category === "cocktail" && label === "‘Athy Spirit’ Old Fashioned" && row.priceGbp === 13) ||
       (row.category === "alcohol-free" && label === "Gordons Zero Gin" && row.priceGbp === 5.8));
 }
@@ -247,7 +251,7 @@ export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boole
       label === coffee[1] && row.priceGbp === coffee[2];
   }
   if (row.lane !== "site-harvest") return false;
-  if (!row.servingSize) return isBaileysDrinksListName(row, label);
+  if (!row.servingSize) return isReviewedIrishName(row, label);
   if (servesReviewedWine(row, label)) return true;
   if (!row.menuOnly || row.priceColumn !== undefined) return false;
   if (row.venueId === "venue-uk-n960932609" && label === row.drinkLabel && /^\p{Ll}/u.test(label)) {
