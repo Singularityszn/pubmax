@@ -62,7 +62,7 @@ it("keeps the new UK menus out of pint results and checks the exact source of ea
     for (const changed of [
       { restaurantSection: "Desserts" }, { venueId: "venue-osm-n1" }, { category: "cocktail" },
       { priceGbp: 1 }, { servingSize: "Small" }, { sourceUrl: "https://juices4life.co.uk/sweets" },
-      { observedAt: "2026-12-29" }, { menuOnly: false },
+      { observedAt: "2026-12-29" }, { menuOnly: undefined },
     ]) expect(isListedMenuRow({ ...row, ...changed })).toBe(false);
   }
   expect(rows).toHaveLength(input.length);

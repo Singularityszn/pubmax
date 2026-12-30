@@ -4,6 +4,7 @@ export const ukMenuNotices = new Map([
   ["venue-osm-n307458935", "No food service from 12 December 2026 to 14 January 2027. Gift shopping only from 12 to 20 December. Last orders 90 minutes before closing. Reservations require a set menu. The menu lists a 10% dine-in fee and a 3% card fee."],
   ["venue-osm-n12346745734", "The café offers 5% off with a valid bus or train ticket for that day, or a bicycle helmet. The Circle Bar and kiosk are excluded. The file name mentions October 2027. The menu gives no effective date."],
   ["venue-osm-n6560893923", "Games cost £3 per person per hour. The cover charge applies to all weekend visitors and after 6pm on weekdays. Under-fives play free. Under-16s pay half. Before 6pm on weekdays, over-60s and members play free. Members otherwise pay half. Students pay half before 6pm on weekdays and all day Wednesday."],
+  ["venue-osm-w1420197343", "The draught list shows Madri at £3 or £5 and Peroni at £3.50 or £5.50. The menu gives no sizes for these pairs. Ask before you order. Menu read 28 Dec 2026."],
   ["venue-osm-n6177292091", "Archived menu. The file says Winter 2024. Check prices with Munch before you visit."],
 ]);
 
@@ -14,8 +15,8 @@ export const ukMenuExtras = new Map([
     read: "2026-12-28",
     terms: "Check availability with the café.",
     items: [
-      { label: "Two cocktails", detail: "Mix and match every day from 4pm to 6pm.", amount: "£15 total" },
-      { label: "Double any spirit", detail: "Add this to the price of a single.", amount: "£2 extra" },
+      { label: "Two cocktails", detail: "Mix and match every day from 4pm to 6pm.", amount: "£15\u00a0total" },
+      { label: "Double any spirit", detail: "Add this to the price of a single.", amount: "£2\u00a0extra" },
     ],
   }],
   ["venue-osm-w1330452196", {
