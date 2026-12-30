@@ -14,8 +14,9 @@ import "./addLinkUrl.css";
 
 const QrCode = dynamic(() => import("@/components/ui/qr-code"), { ssr: false });
 
-export default function OwnAddLink({ target, accountId, initialToken }: { target: string; accountId: string; initialToken: string | null }) {
-  const [ownToken, setToken] = useState<string | null>(initialToken);
+export default function OwnAddLink({ target, accountId }: { target: string; accountId: string }) {
+  // Set only by the agree button. A token in the address may be dead, and it is no agreement.
+  const [ownToken, setToken] = useState<string | null>(null);
   const [inviteBusy, setInviteBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState("");
