@@ -65,6 +65,46 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test("London search opens the club tariff with its access warning and separate Guinness measures", async ({ page }) => {
+  const reads = new Set<string>();
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith("/drinks") || path.includes("/uk_prices/")) reads.add(path);
+  });
+  await page.goto("/map");
+  await (await mobileMapShellControl(page, "search")).click();
+  const field = page.getByRole("combobox", { name: "Search pubs" });
+  await field.fill("National Liberal Club");
+  const menus = page.getByRole("group", { name: "Drinks menus" });
+  await menus.getByRole("option", { name: /National Liberal Club/ }).click();
+  await expect(page).toHaveURL(/\/pubs\/venue-osm-w369231406$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("National Liberal Club");
+  await expect(page.getByText(/Check entry and which prices apply/)).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search drinks" }).fill("Guinness");
+  const list = page.locator(".restaurantDrinkList");
+  await expect(list.locator("li")).toHaveCount(2);
+  await expect(list).toContainText("Admission and tariff eligibility unconfirmed");
+  await expect(list.locator("li").filter({ hasText: "Half pint" })).toContainText("£3.50");
+  await expect(list.locator("li").filter({ hasText: "£7.00" })).toContainText("Pint");
+  expect([...reads]).toEqual(["/api/venue/venue-osm-w369231406/drinks"]);
+});
+
+test("a café page uses its own branch, preserves the price terms and resets search on the next visit", async ({ page }) => {
+  const cafe = "/pubs/venue-osm-n5793290581";
+  const response = await page.goto(cafe);
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Comptoir Café & Wine");
+  const list = page.locator(".restaurantDrinkList");
+  await expect(list.locator("li")).toHaveCount(20);
+  await expect(list).toContainText("Discretionary service charge of 12.5%");
+  await page.getByRole("searchbox", { name: "Search drinks" }).fill("No such drink here");
+  await expect(page.getByText("No matching drinks.")).toBeVisible();
+  await page.goto("/pubs/venue-osm-n331880909");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Urban Social Coffee");
+  await expect(page.getByText(/236, Upper Street/)).toBeVisible();
+  await expect(list.locator("li")).toHaveCount(20);
+});
+
 test("a shared restaurant shows prices on open and searches later pages without a bulk download", async ({ page }) => {
   const priceReads: string[] = [];
   page.on("request", (req) => {

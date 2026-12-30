@@ -66,6 +66,35 @@ function londonVenue(): Venue {
 }
 
 describe("Map search current-city priority", () => {
+  it("opens the named club menu without selecting a pub or replacing a plan", async () => {
+    const onSelectVenue = vi.fn();
+    const leaveMap = vi.fn(() => false);
+    container = document.createElement("div");
+    document.body.append(container);
+    const search = (query: string, cityId: "london" | "manchester" = "london") =>
+      root!.render(createElement(MapSearchSuggest, {
+        id: "map-search", cityId, query, onQueryChange: vi.fn(), venues: [], localities: [],
+        userLocation: null, mapCenter: [-0.1, 51.5], placeholder: "Search",
+        onSelectVenue, onFlyToArea: vi.fn(), leaveMap,
+      }));
+    await act(async () => {
+      root = createRoot(container);
+      search("National Liberal Club");
+    });
+    const matches = () => [...container.querySelectorAll<HTMLElement>("[data-place-menu]")];
+    expect(matches().map((el) => el.dataset.placeMenu)).toEqual(["venue-osm-w369231406"]);
+    expect(matches()[0]?.textContent).toContain("Club");
+    await act(async () => matches()[0]!.click());
+    expect(leaveMap).toHaveBeenCalledWith("National Liberal Club", expect.any(Function));
+    expect(onSelectVenue).not.toHaveBeenCalled();
+    await act(async () => search("Urban Social"));
+    expect(matches()).toHaveLength(2);
+    expect(container.textContent).toContain("Mare Street");
+    expect(container.textContent).toContain("Upper Street");
+    await act(async () => search("Urban Social", "manchester"));
+    expect(matches()).toHaveLength(0);
+  });
+
   it.each(["Enter", "tap"])("keeps the pub I picked when a better match arrives before %s", async (action) => {
     const index = Promise.withResolvers<MapSearchIndex>();
     vi.mocked(loadMapSearchIndex).mockReturnValueOnce(index.promise);

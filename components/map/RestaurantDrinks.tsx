@@ -50,7 +50,7 @@ type Answer = { url: string; page: RestaurantDrinkPage | null };
 
 // The parent keys this component by venue. Changing the selection cancels the read
 // and clears the previous venue's prices, query, pagination and disclosure state.
-export default function RestaurantDrinks({ id }: { id: string }) {
+export default function RestaurantDrinks({ id, standalone = false }: { id: string; standalone?: boolean }) {
   const panel = useId();
   const top = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(true);
@@ -101,7 +101,12 @@ export default function RestaurantDrinks({ id }: { id: string }) {
       </div>
     );
   }
-  if (!total) return null;
+  if (!total) {
+    if (!standalone) return null;
+    return <p className="restaurantDrinkStatus" role="status">
+      {current ? "No drink prices listed." : "Loading drinks…"}
+    </p>;
+  }
   const start = (number - 1) * RESTAURANT_DRINK_PAGE_SIZE;
   const count = current?.matches ?? 0;
   return (
