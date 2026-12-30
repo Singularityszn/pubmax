@@ -17,7 +17,11 @@ export async function GET(request: Request): Promise<Response> {
   if (!pub.ok) return pub.response;
   try {
     const prices = await readBusinessPrices(pub.venueId);
-    return await shiftResponse(pub, "tabs", jsonNoStore(typeof pub.writer === "string" ? prices : { drinks: prices.drinks, sent: [] }));
+    const menu = typeof pub.writer === "string" ? prices : {
+      drinks: prices.drinks.map(({ field, price }) => ({ field, price })),
+      sent: [],
+    };
+    return await shiftResponse(pub, "tabs", jsonNoStore(menu));
   } catch (error) {
     log("error", "business.prices_failed", { error: error instanceof Error ? error.message : String(error) });
     return publicApiError("We could not load your prices just now.", "STORE_UNAVAILABLE", 503, { retryable: true });

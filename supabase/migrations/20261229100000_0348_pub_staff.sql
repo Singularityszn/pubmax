@@ -129,11 +129,13 @@ create trigger pub_staff_move_author before insert on public.pub_stock_moves
 -- SHARE orders removal against a write already in flight. A new invitation
 -- has a different id and cannot revive a stale write.
 create function public.work_pub_shift(p_grant uuid, p_actor uuid, p_venue_ids text[], p_writers uuid[], p_action text, p_input jsonb)
-returns jsonb language plpgsql security definer set search_path = '' set pubmaxx.shift_actor = '' as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   keeper uuid;
   staff_role text;
   opened public.pub_tabs;
+  previous_actor text;
+  answer jsonb;
 begin
   perform pg_advisory_xact_lock_shared(hashtextextended(a.id::text, 34801))
     from unnest(p_writers) a(id) order by a.id;
@@ -149,22 +151,30 @@ begin
       and c.id = pubmax_private.shift_claim(p_venue_ids, s.keeper_id) and c.verification_state = 'verified' and c.account_id::uuid = any(p_writers)
     for share of c, s;
   if not found then raise exception 'No current shift' using errcode = '42501'; end if;
-  perform set_config('pubmaxx.shift_actor', p_actor::text, true);
   if p_action = 'open' then
     select * into opened from public.open_pub_tab(p_venue_ids[1], p_venue_ids, p_writers, keeper,
       p_input->>'p_label', (p_input->>'p_max')::integer, (p_input->>'p_key')::uuid);
     if not found then return null; end if;
     return to_jsonb(opened);
-  elsif p_action = 'change' then
-    return public.change_pub_tab_stock(p_venue_ids, p_writers, keeper,
+  end if;
+
+  -- Supabase rejects a custom SET clause on the function. Scope the actor
+  -- to this write so the next move in the transaction keeps its own author.
+  previous_actor := current_setting('pubmaxx.shift_actor', true);
+  perform set_config('pubmaxx.shift_actor', p_actor::text, true);
+  if p_action = 'change' then
+    answer := public.change_pub_tab_stock(p_venue_ids, p_writers, keeper,
       (p_input->>'p_id')::uuid, (p_input->>'p_revision')::integer, p_input->>'p_status', p_input->'p_lines',
       (p_input->>'p_key')::uuid, p_input->'p_pours');
   elsif p_action = 'count' and staff_role = 'manager' then
-    return to_jsonb(public.count_pub_stock_line(p_venue_ids[1], p_venue_ids, p_writers, keeper,
+    answer := to_jsonb(public.count_pub_stock_line(p_venue_ids[1], p_venue_ids, p_writers, keeper,
       (p_input->>'p_line_id')::uuid, p_input->>'p_line_key', (p_input->>'p_tenths')::integer,
       (p_input->>'p_seen')::bigint, false, p_input->>'p_key'));
+  else
+    raise exception 'Not on this shift' using errcode = '42501';
   end if;
-  raise exception 'Not on this shift' using errcode = '42501';
+  perform set_config('pubmaxx.shift_actor', coalesce(previous_actor, ''), true);
+  return answer;
 end $$;
 
 revoke all on function public.guard_pub_staff(), public.pub_staff_move_author(),

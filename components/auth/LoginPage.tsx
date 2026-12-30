@@ -317,7 +317,7 @@ function SignInUnavailable({ signedIn, from }: { signedIn: boolean; from: string
           title="Sign-in is temporarily unavailable"
           lead={signedIn ? "Your current account is still available." : "You can still browse the map."}
           primary={signedIn
-            ? <Link href="/map">Continue to the map</Link>
+            ? <Link href="/map" prefetch={false}>Continue to the map</Link>
             : <button type="button" onClick={() => window.location.reload()}>Try again</button>}
           secondary={signedIn ? <Link href="/u/you">Your profile</Link> : undefined}
         />

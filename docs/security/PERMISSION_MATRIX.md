@@ -721,7 +721,8 @@ Private service records stay with the operator. A stock move keeps the staff acc
 | --- | --- | --- | --- | --- |
 | Invite staff, read the roster or remove access | Yes | No | No | No |
 | Respond to an invitation or leave a team | Own invitation | Own role | Own role | Own invitation only |
-| Open and serve tabs, read listed prices | Yes | Yes | Yes | No |
+| Open and serve tabs, read the listed drink, serving and selling price | Yes | Yes | Yes | No |
+| Read or submit the pub's price corrections | Yes | No | No | No |
 | Read and save counts | Yes | Yes | No | No |
 | Read suppliers, orders, costs, closed tabs, contacts or takings | Yes | No | No | No |
 | Use a browser role to read or write staff rows or run shift functions | No | No | No | No |

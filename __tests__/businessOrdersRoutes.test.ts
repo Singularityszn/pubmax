@@ -402,7 +402,10 @@ it("does not order a different product under a reused stock ID", async () => {
 it("keeps supplier prices private and allows a different supplier only for an untied draft that has not changed", async () => {
   const { guinness } = await stocked();
   const line = { product: "Guinness", supplier: "North", pack: "11 gal keg", quantity: 2, costPence: 26000, invoiceDate: "2026-11-02" };
-  await pubCostsStore().addLines(PUB, "alice", [line, { ...line, costPence: 40000, invoiceDate: "2026-11-01" }]);
+  await pubCostsStore().addLines(PUB, "alice", [
+    line, { ...line, costPence: 40000, invoiceDate: "2026-11-01" },
+    { ...line, pack: "keg" }, { ...line, pack: "24 x 330 ml x 2" },
+  ]);
   const compare = () => GET(new Request(`${URL}?venueId=${PUB}&compare=1`));
   state.caller = "bob";
   expect((await compare()).status).toBe(403);

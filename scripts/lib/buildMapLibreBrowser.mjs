@@ -33,13 +33,16 @@ export async function buildMapLibreBrowser(target) {
     const { output } = await bundle.generate({
       format: "esm",
       entryFileNames: "[name].mjs",
-      chunkFileNames: "[name].mjs",
-      codeSplitting: { groups: [{ name: "common", minShareCount: 2 }] },
+      // Automatic splitting keeps the runtime in the shared module. A manual
+      // group makes the engine wait for another request after common.mjs.
+      // Rolldown also asks for a name for the empty runtime chunk it drops.
+      chunkFileNames: ({ moduleIds }) => moduleIds.length ? "common.mjs" : "[name].mjs",
       minify: true,
       banner: "/*! MapLibre GL JS · BSD-3-Clause · see ../../LICENSE.txt */",
     });
-    if (!output.some((file) => file.fileName === "common.mjs")) {
-      throw new Error("MapLibre emitted no shared module");
+    const shared = output.filter((file) => file.type === "chunk" && !file.isEntry);
+    if (shared.length !== 1 || shared[0].fileName !== "common.mjs") {
+      throw new Error("MapLibre must emit one shared module for the map to preload");
     }
     const hash = createHash("sha256");
     for (const file of output) hash.update(file.fileName).update(file.code);

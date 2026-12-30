@@ -7,6 +7,7 @@ import { Armchair, ArrowLeft, ChevronRight, X, type LucideIcon } from "lucide-re
 import { useEffect, useId, useRef, type ReactNode, type Ref } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
+import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 
 import "./nightScreen.css";
 
@@ -101,6 +102,7 @@ export function NightSheet({ title, onClose, children, actions }: {
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  useDismissOnEscape(true, onClose, ref, false, false, true);
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
