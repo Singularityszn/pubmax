@@ -188,7 +188,7 @@ export async function POST(request: Request): Promise<Response> {
 		context,
 		accessibilityEnforced,
 		hasDatedWindow: Boolean(intake?.routeWindow),
-		allOpeningListed: Boolean(groundedStops?.every((stop) => stop.opening.state === "listed_open")),
+		allOpeningListed: groundedStops?.length === chosen.length && groundedStops.every((stop) => stop.opening.state === "listed_open"),
 		hasCompletePriceEvidence,
 		allZeroProofConfirmed: chosen.every(({ venue }) => naLensPrices.has(venue.id)
 			|| venue.amenities.nonAlcoholic === true
@@ -197,7 +197,7 @@ export async function POST(request: Request): Promise<Response> {
 		hasWeatherEvidence: Boolean(planningWeather),
 	});
 	const missingEvidence = [...new Set([
-		...area.missingEvidence,
+		...area.missingEvidence.filter((gap) => gap !== "opening_hours" || operationalEvidenceGaps.includes("current_opening_hours")),
 		...contextEvidenceGaps,
 		...operationalEvidenceGaps,
 		...(drinkPriceCoverageNote ? ["selected_drink_price_index"] : []),
