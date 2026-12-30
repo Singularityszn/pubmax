@@ -8,6 +8,16 @@ import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 const checked = Date.parse("2026-12-26T05:00:00Z");
 const venue = (id: string) => publishedOffers.find((entry) => entry.venueId === id)!;
 
+it("shows the Lazy Fox classic cocktail offer on Fridays except the published closure", () => {
+  const pub = venue("venue-uk-w127099420");
+  expect(pub).toBeDefined();
+  const now = Date.parse("2026-12-30T13:00:00Z");
+  expect(dayDealsForVisit(pub, "2027-01-08", now)).toMatchObject([{ title: "Two classic cocktails for the price of one" }]);
+  expect(dayDealsForVisit(pub, "2027-01-01", now)).toEqual([]);
+  expect(dayDealsForVisit(pub, "2027-01-09", now)).toEqual([]);
+  expect(offerSlots(pub, "2027-01-08", now)).toEqual([]);
+});
+
 it("offers the two Cardiff pint prices only in the operator's windows", () => {
   const mocka = venue("venue-uk-n7874013283");
   const friday = offerSlots(mocka, "2027-01-08", checked);
