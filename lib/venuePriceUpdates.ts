@@ -1,6 +1,7 @@
 import { isClubMenuPrice, musicHall, reviewedBaseClub, roxy } from "@/lib/ukBaseClubs";
 import { operatorColumnsForDisplay } from "@/lib/menuPriceColumns";
 import { columnPriceLabel } from "@/lib/menuServingLabel";
+import { meetsPublishedPintBand } from "@/lib/priceRowEligibility.mjs";
 import { isSampleCoffee } from "@/lib/menuTerms";
 import { hasReviewedMenuName } from "@/lib/reviewedMenuNames";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
@@ -63,15 +64,20 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
     const servingSize = row.priceColumn === undefined ? row.servingSize : columnPriceLabel(row.priceColumn);
     const update: DrinkPriceUpdate = { venueKey: row.venueId, drinkName: row.drinkLabel, category: row.category, priceGbp: row.priceGbp, source: { label: row.publisher, url: row.sourceUrl, licence: "Published menu price facts" }, observedAt: row.observedAt ?? "", lane: "publisher", ...(servingSize ? { servingSize } : {}) };
     if (row.abv !== undefined) update.abv = row.abv;
+    if (row.assumedPint) update.assumedPint = true;
+    if (row.pintRatingSize && servingSize && !sharesRatingAcrossServings(row.category)) {
+      update.pintRatingSize = row.pintRatingSize;
+    }
     // A tap descriptor can already be part of the drink name. Wine headings are separate.
     if (row.printedStyle && !row.drinkLabel.toLowerCase().includes(row.printedStyle.toLowerCase())) {
       update.style = row.printedStyle.charAt(0) + row.printedStyle.slice(1).toLowerCase();
     }
-    if (row.menuOnly) update.menuOnly = true;
+    // The exact beer search uses this same menu. Only a printed pint gets the low-price exception.
+    if (row.menuOnly || (row.venueId.startsWith("venue-ie-") && row.category === "beer" && !meetsPublishedPintBand(row))) update.menuOnly = true;
     if (row.priceColumn !== undefined) update.priceColumn = row.priceColumn;
     // A glass and a bottle of one drink need their own rating ref. Coffee and
     // alcohol-free rows keep the legacy refs their ratings already use.
-    const menuUpdate = update.servingSize && !sharesRatingAcrossServings(row.category)
+    const menuUpdate = update.servingSize && row.pintRatingSize !== null && !sharesRatingAcrossServings(row.category)
       ? { ...update, itemId: reviewedDrinkItemId(update) }
       : update;
     return isValidDrinkPriceUpdate(menuUpdate, now, true) ? [menuUpdate] : [];

@@ -380,3 +380,28 @@ it("rejects invalid operator strengths without treating alcohol-free servings as
     { ...valid, lane: "listing-site" }, { ...valid, publisher: "another.example" },
   ])).toEqual([]);
 });
+
+it("shows unsized Irish drinks only on their reviewed drinks lists", () => {
+  const menu = {
+    venueId: "venue-ie-n10926065352", publisher: "www.clanardcourt.ie", observedAt: "2026-12-29",
+    sourceUrl: "https://www.clanardcourt.ie/wp-content/uploads/2026/10/Baileys-Bar-Drinks-Menu-2026.pdf",
+    lane: "site-harvest", standing: "listed", basis: null, sampleSize: null, name: "Bailey’s Bar & Bistro",
+  } as const;
+  const drinks: UkPriceBundleRow[] = [
+    { ...menu, category: "cocktail", drinkLabel: "‘Athy Spirit’ Old Fashioned", priceGbp: 13 },
+    { ...menu, category: "alcohol-free", drinkLabel: "Gordons Zero Gin", priceGbp: 5.8 },
+    { ...menu, venueId: "venue-ie-r14462907", name: "Doheny and Nesbitt", publisher: "dohenyandnesbitts.ie",
+      sourceUrl: "https://dohenyandnesbitts.ie/wp-content/uploads/Doheny-Nesbitt-A5-Drinks-Booklet-July-2026-Yellow-Pages.pdf",
+      category: "alcohol-free", drinkLabel: "Crodino", priceGbp: 9 },
+  ];
+  expect(venueDisplayMenuUpdates(drinks).map((item) => item.drinkName)).toEqual(drinks.map((row) => row.drinkLabel));
+  for (const row of drinks) {
+    expect(venueDisplayMenuUpdates([
+      { ...row, venueId: "venue-ie-n9186780832" },
+      { ...row, priceGbp: 5 },
+      { ...row, observedAt: "2026-12-30" },
+      { ...row, sourceUrl: "https://www.clanardcourt.ie/other.pdf" },
+      { ...row, servingSize: "Pint" },
+    ])).toEqual([]);
+  }
+});

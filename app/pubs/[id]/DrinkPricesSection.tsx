@@ -12,9 +12,11 @@ import { isValidObservedAt } from "@/lib/priceUpdateRowShape";
 import { londonDayKey } from "@/lib/londonHour";
 import type { PubPintRow } from "@/lib/pubPintRows";
 import { effectiveBeerServing, isBeerPintBundleRow, isRecordedPintPrice } from "@/lib/beerPintServing";
+import { hasIrishPintSize } from "@/lib/priceRowEligibility.mjs";
+import { currentIrishMenuRows } from "@/lib/iePriceRow";
 import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
 import { columnPriceLabel, menuServingLabel } from "@/lib/menuServingLabel";
-import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
+import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory, menuCategoryLabel, menuDrinkName, type DrinkCategory } from "@/lib/drinks";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { formatPrice } from "@/lib/venues";
@@ -28,6 +30,7 @@ type Line = {
   price: string;
   category: DrinkCategory;
   pintPrice: number | null;
+  abv?: number;
   observedAt?: string;
   id?: string;
 };
@@ -39,11 +42,11 @@ const namedSpirits = new Set<DrinkCategory>(["gin", "vodka", "rum", "whisky"]);
 
 function menuRows(prices: readonly UkPriceBundleRow[], currency: PriceCurrency = "GBP"): Rows {
   const seen = new Map<string, Set<DrinkCategory>>();
-  return withoutEarlierMenuCopies(prices.filter(isListedMenuRow)).flatMap((row) => {
+  return withoutEarlierMenuCopies(currentIrishMenuRows(prices.filter(isListedMenuRow))).flatMap((row) => {
     const category = isDrinkCategory(row.category) ? row.category : "other";
     const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
     const size = row.priceColumn === undefined
-      ? menuServingLabel(row.category, row.servingSize ?? null, row.drinkLabel, row.publisher)
+      ? menuServingLabel(row.category, row.servingSize ?? null, row.drinkLabel, row.publisher, "menu", row.assumedPint, row.venueId)
       : columnPriceLabel(row.priceColumn);
     const serving = size && size.toLowerCase() !== "unknown" && size.toLowerCase() !== name.trim().toLowerCase() ? size : null;
     const price = formatPrice(row.priceGbp, currency);
@@ -57,11 +60,11 @@ function menuRows(prices: readonly UkPriceBundleRow[], currency: PriceCurrency =
       seen.set(key, new Set([category]));
     }
     const pint = !row.menuOnly && isBeerPintBundleRow(row);
-    const measured = row.drinkLabel && serving && row.servingSize?.trim() &&
+    const measured = !row.assumedPint && row.drinkLabel && serving && row.servingSize?.trim() &&
       !/^(unknown|not stated|pint \(assumed\))$/i.test(row.servingSize.trim()) && row.priceColumn === undefined;
     const observedAt = measured && isValidObservedAt(row.observedAt, Date.now()) &&
       isValidObservedOn(row.observedAt.slice(0, 10), Infinity) ? row.observedAt : undefined;
-    return [{ name, serving, price, category, observedAt, pintPrice: pint ? row.priceGbp : null }];
+    return [{ name, serving, price, category, observedAt, abv: row.abv, pintPrice: pint ? row.priceGbp : null }];
   });
 }
 
@@ -81,10 +84,12 @@ export function pintsOutsideMenu(prices: readonly UkPriceBundleRow[], pints: Pub
   return pints.filter((pint) => !listed.some((row) => {
     if (pourName(row.drinkLabel!) !== pourName(pint.name)) return false;
     const serving = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
-    if (!/^(?:pint|568 ?ml)$/i.test(serving ?? "")) return false;
+    const irishSize = hasIrishPintSize(row);
+    if (!irishSize && !/^(?:pint|568 ?ml)$/i.test(serving ?? "")) return false;
     if (row.priceGbp === pint.price) return true;
     // A defaulted size can repeat the same amount, but cannot retire a different price.
-    return /^(?:pint|568 ?ml|(?:1\s*)?pt)$/i.test(row.servingSize?.trim() ?? "") && !!pint.receipt.observedOn &&
+    const stated = irishSize || /^(?:pint|568 ?ml|(?:1\s*)?pt)$/i.test(row.servingSize?.trim() ?? "");
+    return !row.assumedPint && stated && !!pint.receipt.observedOn &&
       londonDayKey(Date.parse(row.observedAt)) > pint.receipt.observedOn;
   }));
 }
@@ -113,10 +118,10 @@ const PINTS_ANCHOR = "pub-pints-title";
 function DrinkList({ rows, id, label }: { rows: Rows; id?: string; label?: string }) {
   return (
     <ul className="pubPage__pints" id={id} aria-label={label}>
-      {rows.map(({ id, name, serving, price }, index) => (
+      {rows.map(({ id, name, category, abv, serving, price }, index) => (
         <li key={index} id={id}>
           <div>
-            <span>{name}</span>
+            <span>{menuDrinkName({ name, category, abv })}</span>
             {serving ? <p>{serving}</p> : null}
           </div>
           <PriceBadge>{price}</PriceBadge>
@@ -160,7 +165,7 @@ function DrinkMenu({ rows, pintAnchor }: { rows: Rows; pintAnchor: boolean }) {
         return (
           <details key={category} className="pubPage__drinkGroup" id={pints ? PINTS_ANCHOR : undefined} open={pints || undefined}>
             <summary>
-              {category === "beer" && firstPints.length ? "More beer" : categoryLabel(category)} ({group.length})
+              {category === "beer" && firstPints.length ? "More beer" : menuCategoryLabel(category, group)} ({group.length})
             </summary>
             <DrinkList rows={group} />
           </details>
