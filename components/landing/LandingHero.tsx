@@ -72,12 +72,14 @@ export default function LandingHero({
   useLayoutEffect(() => {
     if (!restoring.current) return;
     restoring.current = false;
+    // Keep the focused pub or control if it survived this history change.
+    if (document.activeElement !== document.body) return;
     const root = mobile.current;
     const selector = shared ? ".lpBudget button" : '.lpBudgetChips [aria-pressed="true"]';
     const target = root?.querySelector<HTMLElement>(selector)
       ?? root?.querySelector<HTMLElement>("[data-primary-action] a");
     target?.focus();
-  }, [shared]);
+  }, [shared, budget, lane?.id]);
   function setPicked(price: number) {
     setLandingFilters(picked === price * 100 ? {} : { maxPence: String(price * 100), drink: null });
   }

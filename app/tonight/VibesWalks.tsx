@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useEffect, useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Route } from "next";
 import { ICON_SIZE } from "@/lib/iconScale";
@@ -79,17 +79,25 @@ export default function VibesWalks({ walks, primary, early }: { walks: VibesWalk
   const currentId = current?.id;
   const firstId = options[0]?.id;
   const mounted = useRef(false);
-  useEffect(() => {
-    const inputs = groupRef.current?.querySelectorAll<HTMLInputElement>("input");
-    if (!inputs) return;
+  useLayoutEffect(() => {
+    const inputs = Array.from(groupRef.current?.querySelectorAll<HTMLInputElement>("input") ?? []);
+    if (!inputs.length) return;
     // A native radio can have been changed while the page was hydrating.
     if (!mounted.current) {
       mounted.current = true;
-      const picked = Array.from(inputs).find(item => item.checked && !item.defaultChecked);
-      if (picked) return selectWalk(picked.value, firstId);
+      const picked = inputs.find(item => item.checked && !item.defaultChecked);
+      if (picked) selectWalk(picked.value, firstId);
     }
-    const selected = Array.from(inputs).find(item => item.value === currentId);
-    if (selected) selected.checked = true;
+    function restoreWalk() {
+      const id = new URLSearchParams(window.location.search).get("walk");
+      const selected = inputs.find(input => input.value === id) ?? inputs[0];
+      // React tracks each radio separately, even when the browser unchecks its peers.
+      for (const input of inputs) input.checked = input === selected;
+    }
+    restoreWalk();
+    // Back can arrive before Next finishes the transition for the previous pick.
+    window.addEventListener("popstate", restoreWalk);
+    return () => window.removeEventListener("popstate", restoreWalk);
   }, [currentId, firstId]);
   if (!current) return null;
   return <div className="vibesWalks">
