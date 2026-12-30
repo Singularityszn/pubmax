@@ -57,7 +57,7 @@ export function leaveByTarget(train: LastTrainLeaveBy): string {
 }
 
 export type GetHomeSummary = {
-  // "Victoria line good service." or a short disruption note.
+  // "Victoria line good service.", a short disruption note, or that we could not check.
   statusLine: string;
   // "Last train from Oxford Circus 00:05." (with leave-by countdown when close)
   trainLine: string;
@@ -107,9 +107,10 @@ export function summariseGetHome(
     named?.lineName ?? decision?.lineNames[0] ?? lastTrain.lineName;
 
   const disruption = decision?.disruptionSummary ?? null;
-  const statusLine = disruption
-    ? truncate(disruption)
-    : `${lineDisplayLabel(primaryLineName)} good service.`;
+  const lineLabel = lineDisplayLabel(primaryLineName);
+  let statusLine = `We couldn't check the ${lineLabel} for delays.`;
+  if (disruption) statusLine = truncate(disruption);
+  else if (result.statusChecked) statusLine = `${lineLabel} good service.`;
 
   let trainLine = named
     ? `Last ${lineDisplayLabel(named.lineName)} train from ${stationName} ${named.clock}${named.oneDirection ? ", one direction only" : ""}.`

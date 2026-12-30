@@ -779,6 +779,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     ...(decision.decision === "live_data_unavailable" && lines.length > 0 && copies.every((copy) => copy.noneToday) && disruption !== STATUS_UNAVAILABLE
       ? { walkMinutes: walkMinutesEstimate }
       : { decision }),
+    ...(status !== STATUS_UNAVAILABLE ? { statusChecked: true } : {}),
     nearestPubs,
     generatedAt: new Date().toISOString(),
     walkBasis,

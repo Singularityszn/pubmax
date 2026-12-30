@@ -177,6 +177,8 @@ export type LastTrainResult = {
   // only reads {station, trains, generatedAt} keeps working untouched.
   departures?: NextDepartures[];
   decision?: LastPintDecision;
+  /** True when TfL gave a line status. Without it, no disruption summary means unknown, not good service. */
+  statusChecked?: boolean;
   nearestPubs?: NearestPub[];
   /** True when TfL gave no answer and the station alone is shown, with no time. */
   staticFallback?: boolean;

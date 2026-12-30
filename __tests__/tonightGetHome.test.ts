@@ -22,6 +22,7 @@ const BASE: LastTrainResult = {
     },
   ],
   generatedAt: "2026-07-17T22:30:00.000Z",
+  statusChecked: true,
   decision: {
     decision: "order_one_more",
     leaveByIso: "2026-07-17T23:40:00.000Z",
@@ -41,6 +42,14 @@ describe("summariseGetHome", () => {
     const summary = summariseGetHome(BASE, now);
     expect(summary).toEqual({
       statusLine: "Victoria line good service.",
+      trainLine: "Last train from Oxford Circus 00:05.",
+    });
+  });
+
+  it("never claims good service when TfL gave no line status", () => {
+    const summary = summariseGetHome({ ...BASE, statusChecked: undefined }, new Date("2026-07-17T20:00:00.000Z"));
+    expect(summary).toEqual({
+      statusLine: "We couldn't check the Victoria line for delays.",
       trainLine: "Last train from Oxford Circus 00:05.",
     });
   });

@@ -301,6 +301,7 @@ describe("GET /api/last-train when trains are not running", () => {
     global.fetch = async (input: RequestInfo | URL, init?: RequestInit) =>
       String(input).includes("/Status") ? Response.json(statuses) : upstream(input, init);
     expect((await read("&scope=stable")).trains).toMatchObject([{ clock: "00:10" }]);
+    expect(await read()).not.toHaveProperty("statusChecked");
 
     const closure = { statusSeverityDescription: "Planned Closure" };
     statuses = [
@@ -309,8 +310,7 @@ describe("GET /api/last-train when trains are not running", () => {
       { id: "victoria", name: {}, lineStatuses: [null, { statusSeverityDescription: 3 }, closure] },
     ];
     expect(await read()).toMatchObject({
-      trains: [],
-      departures: [],
+      trains: [], departures: [], statusChecked: true,
       decision: { decision: "train_risk", disruptionSummary: "victoria: Planned Closure" },
     });
     statuses = [];
