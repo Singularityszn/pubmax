@@ -2,7 +2,6 @@ import { isComparablePintServing, isPintServingField, labelStatesPint } from "./
 import { isPrintedPintSize } from "./priceRowEligibility.mjs";
 import { previousServingMatches } from "./previousServingMatches.ts";
 
-export const IRISH_BEER_STYLE = /\b(?:lager|stout|ale|porter|pilsner|ipa)\b/i;
 const PACKAGED = /\b(?:packaged|multi[\s\p{Pd}]*packs?)\b/iu;
 const BOTTLE_ALIAS = /\b(?:btls?|long[\s\p{Pd}]*necks?|stubby|stubbies|splits?)\b/iu;
 const IRISH_DRAUGHT = /\b(?:draughts?|drafts?|taps?|casks?|kegs?)\b/i;
@@ -146,16 +145,12 @@ export function conflictingIrishPint(row: Record<string, unknown>) {
   const label = typeof row.drinkLabel === "string" ? row.drinkLabel : "";
   const section = typeof row.sourceSection === "string" ? row.sourceSection : "";
   const packaged = irishContainer(section) !== null && !IRISH_DRAUGHT.test(section);
-  const packagedItem = packaged || PACKAGED.test(label) || /\bnips?\b/i.test(label);
-  const alias = BOTTLE_ALIAS.exec(label);
-  if (!packagedItem && !alias && !/\bglass(?:es)?\b/i.test(label)) return false;
+  // Only the compound name is exempt. A second "Split" or "Long Neck"
+  // still names a bottle, even beside a beer style or strength.
+  const vesselText = label.replace(/\bbanana[\s\p{Pd}]+split\b/giu, " ");
+  const packagedItem = packaged || PACKAGED.test(label) || BOTTLE_ALIAS.test(vesselText) || /\bnips?\b/i.test(label);
+  if (!packagedItem && !/\bglass(?:es)?\b/i.test(label)) return false;
   const serving = irishServing(row, true);
   if (!isPrintedPintSize(serving.servingSize)) return isPintServingField(serving.servingSize);
-  // A suffix such as a strength cannot supply a missing volume.
-  if (packagedItem || ("assumedPint" in serving && !labelStatesPint(label))) return true;
-  if (!alias) return false;
-  // A stated pint of "Banana Split (5.2% ABV) Stout" names the beer.
-  // A separate "(Long Neck)" or another container still contradicts the pint.
-  const rest = label.slice(alias.index + alias[0].length);
-  return /^\s*[)\]]/.test(rest) || BOTTLE_ALIAS.test(rest) || !IRISH_BEER_STYLE.test(rest);
+  return packagedItem || ("assumedPint" in serving && !labelStatesPint(label));
 }
