@@ -4,8 +4,8 @@ import { isPrintedPintSize } from "@/lib/priceRowEligibility.mjs";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { isBeerPintBundleRow, isCiderLabel, listedBeerPintRow } from "@/lib/beerPintServing";
 import { irishServing } from "@/lib/irishServing";
-import { drinkFromPriceUpdate } from "@/lib/drinkPriceUpdates";
-import { irishBeerPintKey, irishPintName } from "@/lib/newestBeerPrice";
+import { drinkFromPriceUpdate, reviewedDrinkItemId } from "@/lib/drinkPriceUpdates";
+import { irishBeerPintKey, irishPintName, printedIrishPintName } from "@/lib/newestBeerPrice";
 import { NA_BRANDS, ZERO_LABEL_BRAND } from "@/lib/nonAlcoholicDrinks";
 import { beerForPrice, comparisonBeerName } from "@/lib/beers";
 import { priceObservationSupersedes } from "@/lib/priceObservationDate";
@@ -112,6 +112,16 @@ function redundantPintCopies(copies: Iterable<UkPriceBundleRow[]>, stated: Set<U
   return redundant;
 }
 
+// These five draught names replaced the old entries in the same Dublin menu.
+// Keep only their rating references. A bottle or an ambiguous replacement has no match.
+const previousDohenyPints = new Map([
+  ["beer:Rockshore Lager", "Rockshore"],
+  ["beer:Moretti", "Birra Moretti"],
+  ["beer:Neck Oil", "Beavertown Neck Oil"],
+  ["other:Bulmers Cider", "Bulmers"],
+  ["other:Orchard Thieves Cider", "Orchard Thieves"],
+]);
+
 /** Resolve matching servings for a single printed item. Keep the original receipts on disk. */
 export function irishPricesByVenue(entries: Iterable<unknown>): Map<string, UkPriceBundleRow[]> {
   const byVenue = new Map<string, UkPriceBundleRow[]>();
@@ -125,6 +135,14 @@ export function irishPricesByVenue(entries: Iterable<unknown>): Map<string, UkPr
     byVenue.set(row.venueId, rows);
     if (!row.drinkLabel || row.drinkLabel.length > UK_PRICE_BUNDLE_DRINK_LABEL_MAX ||
         !isPrintedPintSize(row.servingSize)) continue;
+    if (row.venueId === "venue-ie-r14462907" && row.lane === "site-harvest" &&
+        row.sourceUrl === "https://dohenyandnesbitts.ie/wp-content/uploads/Doheny-Nesbitt-A5-Drinks-Booklet-July-2026-Yellow-Pages.pdf") {
+      const name = previousDohenyPints.get(`${row.category}:${row.drinkLabel}`);
+      if (name) {
+        const id = reviewedDrinkItemId({ venueKey: row.venueId, drinkName: name, category: row.category, servingSize: "pint" });
+        row.pintRatingCopies = [{ id, name }];
+      }
+    }
     const source = entry as Record<string, unknown>;
     if (!row.assumedPint && statesPint(source)) stated.add(row);
     const key = JSON.stringify([
@@ -192,9 +210,9 @@ export function selectIrishMenuRows(rows: readonly UkPriceBundleRow[], now: numb
       continue;
     }
     // A search alias cannot combine two draught options printed on the same menu.
-    const separateLight = row.lane === "site-harvest" && /^coors\s+light$/i.test(row.drinkLabel?.trim() ?? "") &&
+    const separateLight = row.lane === "site-harvest" && /^coors\s+light$/i.test(printedIrishPintName(row.drinkLabel ?? "")) &&
       rows.some((other) => other.venueId === row.venueId && other.lane === row.lane && other.sourceUrl === row.sourceUrl &&
-        other.observedAt === row.observedAt && other.drinkLabel?.trim().toLowerCase() === "coors" &&
+        other.observedAt === row.observedAt && printedIrishPintName(other.drinkLabel ?? "").toLowerCase() === "coors" &&
         isListedMenuRow(other) && listedBeerPintRow(other));
     const key = row.venueId + "\0" + drink + (separateLight ? "\0light" : "");
     const index = positions.get(key);
