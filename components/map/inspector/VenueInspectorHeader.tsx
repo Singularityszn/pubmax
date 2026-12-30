@@ -75,7 +75,8 @@ export default function VenueInspectorHeader({
           {sheetNotices}
           {resumed.notice ?? (lists.retry ? (
             <div className="pubSaveReceipt" role="status">
-              Couldn’t load your lists.<Button variant="secondary" size="sm" onClick={lists.retry}>Try again</Button>
+              Couldn’t load your lists.
+              <Button variant="secondary" size="sm" onClick={lists.retry}>Try again</Button>
             </div>
           ) : lists.notice && <div className="pubSaveReceipt" role="status">{lists.notice}</div>)}
         </>}

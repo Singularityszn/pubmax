@@ -76,7 +76,8 @@ export default function ShortlistDrinkComparison({ options, children }: Props) {
       ? <PintPriceBadge priceGbp={price / 100} venueId={venueId} place={options.find((option) => option.venueId === venueId)} />
       : <PriceBadge>{comparisonMoney(price, venueId)}</PriceBadge>;
     return <div className="shortlistComparison__price">
-      {badge ?? (result ? "Unknown" : "Checking…")}<span>{selection.drink.drinkLabel} · {selection.drink.serving}</span>
+      {badge ?? (result ? "Unknown" : "Checking…")}
+      <span>{selection.drink.drinkLabel} · {selection.drink.serving}</span>
       {price === lowest ? <strong>{tied ? "Joint lowest" : "Lowest"}</strong> : null}
     </div>;
   }
@@ -138,7 +139,8 @@ function RoundDifference({ prices, labels, loading, venueId }: {
     <p role="status">{a === undefined || b === undefined ? message : <>
       {a === b ? "Same price at both pubs." : <>
         <strong>{labels[a < b ? 0 : 1]}</strong> costs {roundCost(Math.abs(a - b))} less.
-      </>}<span>{roundCost(a)} vs {roundCost(b)}</span>
+      </>}
+      <span>{roundCost(a)} vs {roundCost(b)}</span>
     </>}</p>
   </div>;
 }

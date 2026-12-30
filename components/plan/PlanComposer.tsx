@@ -3853,7 +3853,8 @@ function PlanComposerForm({
       <PlanCultureOpener opener={cultureOpener} />
       {venueIndexStatus === "failed" ? (
         <p className="planComposer__error planStops__indexError" role="alert">
-          The pub list did not load.<button
+          The pub list did not load.
+          <button
             type="button"
             onClick={() => {
               setVenueIndexStatus("reading");

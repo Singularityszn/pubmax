@@ -145,7 +145,8 @@ export default function NextBadgeChips({
         : null}
       {showCrawlsWalked && crawlsWalked > 0 && crawlQuests.length === 0 ? (
         <span className="questChip questChipWalked">
-          <span className="questChipCount">{crawlsWalked}</span>Crawls walked
+          <span className="questChipCount">{crawlsWalked}</span>
+          Crawls walked
         </span>
       ) : null}
     </div>

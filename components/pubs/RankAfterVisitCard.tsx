@@ -321,7 +321,8 @@ function VisitRanking({ visit, nextVisit, onSkip, accountRevision }: {
               onChange={(event) => setTellYourLot(event.currentTarget.checked)}
             />
             <span>
-              Tell your lot<small>Your mutuals see one line saying you ranked it.</small>
+              Tell your lot
+              <small>Your mutuals see one line saying you ranked it.</small>
             </span>
           </label>
           <button type="button" className="rankAfterVisit__quiet" data-testid="rank-after-visit-skip" onClick={skip}>

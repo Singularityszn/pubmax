@@ -498,7 +498,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
 
       {!sessionReady && !memberToken ? (
         <p className="planCrew__empty" role="status">
-          {sessionUnavailable ? "Couldn't open your crew just now." : "Restoring your private crew session…"}{" "}
+          {sessionUnavailable ? "Couldn't open your crew just now." : "Restoring your private crew session…"}
           {sessionUnavailable ? <button type="button" onClick={() => { setSessionUnavailable(false); setSessionAttempt((value) => value + 1); }}>Retry</button> : null}
         </p>
       ) : !memberToken && planInviteIsMalformed(hashInviteToken) ? (

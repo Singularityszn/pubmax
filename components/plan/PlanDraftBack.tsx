@@ -21,7 +21,8 @@ export default function PlanDraftBack({ owner, onStartOver }: { owner: ComposerR
   }
   return (
     <p className="planDraftBack" role="status">
-      Your draft is back.<Button type="button" variant="ghost" onClick={startOver}>Start over</Button>
+      Your draft is back.
+      <Button type="button" variant="ghost" onClick={startOver}>Start over</Button>
     </p>
   );
 }

@@ -174,7 +174,8 @@ export default function PintDropsList({
                 ) : null}
                 {[nonPintMeasureName(drop), drop.drink, drop.era]
                   .filter(Boolean)
-                  .join(" · ") || "Visit report"}{trainBadge ? (
+                  .join(" · ") || "Visit report"}
+                {trainBadge ? (
                   <span className="trainBadge" data-tone={trainBadge.tone}>
                     {trainBadge.label}
                   </span>

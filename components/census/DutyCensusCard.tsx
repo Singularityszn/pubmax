@@ -48,7 +48,8 @@ export default function DutyCensusCard({
         {count !== null ? (
           <p className="dutyCensusCount">
             <span className="dutyCensusFigure">{count.toLocaleString("en-GB")}</span> prices logged in
-            public since {DUTY_CENSUS_DAYS.startLong}.{countedAt ? <span className="dutyCensusStamp">Counted {countedAt}</span> : null}
+            public since {DUTY_CENSUS_DAYS.startLong}.
+            {countedAt ? <span className="dutyCensusStamp">Counted {countedAt}</span> : null}
           </p>
         ) : null}
 

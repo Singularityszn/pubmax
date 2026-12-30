@@ -163,7 +163,8 @@ export default function CrawlStoryPoster({
 
         <div className="storyReceipt" role="group" aria-label="Crawl total">
           <span>
-            {pricedStops === stopCount ? "Round total" : "Recorded subtotal"}<small>
+            {pricedStops === stopCount ? "Round total" : "Recorded subtotal"}
+            <small>
               {pricedStops} of {stopCount} stop{stopCount === 1 ? "" : "s"} priced
             </small>
           </span>

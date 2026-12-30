@@ -102,7 +102,8 @@ export default function VenuePintsTab({
           </div>
           {hasDemoDrops ? (
             <div className="demoDataNote">
-              <span>Demo data</span>These are example Pint Drops for the walkthrough. Real ones work the same
+              <span>Demo data</span>
+              These are example Pint Drops for the walkthrough. Real ones work the same
               way.
             </div>
           ) : null}

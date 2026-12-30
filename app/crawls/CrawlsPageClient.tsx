@@ -540,7 +540,8 @@ function CrawlPoster({
 
         <div className="crawlReceipt" role="group" aria-label="Crawl total">
           <span>
-            Round total<small>
+            Round total
+            <small>
               {pricedStops} of {story.stops.length} stop{story.stops.length === 1 ? "" : "s"} priced
             </small>
           </span>

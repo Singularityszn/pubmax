@@ -32,7 +32,8 @@ export function MessageBody({ body }: { body: string }): React.JSX.Element {
 export function ThreadReadRecovery({ visible, pending, onRetry }: { visible: boolean; pending: boolean; onRetry: () => void }) {
   if (!visible) return null;
   return <p className="inboxStaleNotice threadReadRecovery" role="status">
-    Couldn&rsquo;t refresh these messages. They show what loaded last.<button type="button" className="threadRetryBtn" aria-disabled={pending} aria-busy={pending} onClick={onRetry}>
+    Couldn&rsquo;t refresh these messages. They show what loaded last.
+    <button type="button" className="threadRetryBtn" aria-disabled={pending} aria-busy={pending} onClick={onRetry}>
       {pending ? "Trying again…" : "Try again"}
     </button>
   </p>;
