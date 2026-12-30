@@ -34,6 +34,31 @@ function editions(venues = [lords, lion, queen, surprise], readings = [
     }));
 }
 
+it("shows the Bridgwater club tariff without offering its pints as public prices", () => {
+  const id = "venue-uk-w135114703";
+  const rows = editions([id], ["2026-12-28T20:02:36.413Z"]);
+  const menu = parseUkPriceBundleRows(packUkPriceBundleRows(rows));
+  expect(menu).toHaveLength(93);
+  expect(venueDisplayMenuUpdates(menu)).toHaveLength(93);
+  expect(menu.filter((item) => item.drinkLabel === "Guinness")).toEqual(expect.arrayContaining([
+    expect.objectContaining({ servingSize: "Pint", priceGbp: 4.9 }),
+    expect.objectContaining({ servingSize: "Half pint", priceGbp: 2.45 }),
+  ]));
+  expect(namedBundleMenuUpdates(menu)).toEqual([]);
+  expect(authoritativeBundleRows(menu)).toEqual([]);
+  expect(menu.some(listedBeerPintRow)).toBe(false);
+  expect(venueMenuNote(id)).toContain("guest");
+  const pint = menu.find((item) => item.drinkLabel === "Guinness" && item.servingSize === "Pint")!;
+  expect(parseUkPriceBundleRows([{ ...pint, menuOnly: undefined }])).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...pint, venueId: lion }])).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...pint, drinkLabel: "Unlisted beer" }])).toEqual([]);
+  const days = ownReadingDays(menu, new Map());
+  for (const category of ["beer", "cider-pint", "wine"]) {
+    expect(days.get(id + "|" + category)).toBe("2026-12-28");
+  }
+  expect(ownReadingDays([{ ...pint, venueId: lion }], new Map()).size).toBe(0);
+});
+
 it("keeps the four earlier menus available without changing the pint or category comparison", () => {
   const rows = editions();
   const accepted = parseUkPriceBundleRows(packUkPriceBundleRows(rows));

@@ -13,7 +13,27 @@ function pours(category: string, size: string, names: readonly string[]): Printe
   return names.map((name) => [category, size, name]);
 }
 
+export const bridgwaterTariff = {
+  venue: "venue-uk-w135114703",
+  url: "https://www.lionsclubbridgwater.com/bar-tariff",
+  observedAt: "2026-12-28T20:02:36.413Z",
+} as const;
+
 export const datedMenuServings: readonly [string, DatedMenu][] = [
+  [bridgwaterTariff.url, {
+    venue: bridgwaterTariff.venue,
+    observedAt: bridgwaterTariff.observedAt,
+    scope: "whole-menu",
+    measures: [
+      ...pours("beer", "Pint", ["Guinness", "Carling", "Coors", "Madri", "Worthington's", "Cafferys", "Doom Bar"]),
+      ...pours("other", "Pint", ["Thatchers Gold", "Thatchers Dry", "Thatchers Stans", "Henry Westons"]),
+      ...pours("rum", "25ml", ["Bacardi", "Havana", "Rum", "Wood's Rum"]),
+      ...pours("whisky", "25ml", ["Bushmills", "Jack Daniels", "Jack Daniels (Honey)", "Whisky"]),
+      ...pours("gin", "25ml", ["Bombay Sapphire", "Gin"]),
+      ...pours("vodka", "25ml", ["Vodka", "Vodka (House)"]),
+      ...pours("wine", "50ml", ["Port", "Vermonth"]),
+    ],
+  }],
   // These glasses supplement the bottles and a separate 175ml Terre Forti reading.
   ["https://www.blacklion.london/drinks", {
     venue: "venue-fudfew", observedAt: "2026-12-29T03:54:37.506Z",

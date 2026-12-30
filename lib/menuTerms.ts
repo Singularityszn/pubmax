@@ -1,4 +1,4 @@
-import { datedMenuServings, type DatedMenu, type PrintedMeasure } from "@/lib/datedMenuServings";
+import { bridgwaterTariff, datedMenuServings, type DatedMenu, type PrintedMeasure } from "@/lib/datedMenuServings";
 
 /** Keep the printed amount and show any terms that affect a visit. */
 const littleMill = "venue-uk-w670306544";
@@ -471,6 +471,7 @@ const menuNotes = new Map<string, string>([
   [whiteHorse, "New London Light prices exclude the mixer. The children’s menu lists the Cawston Press pouches and glass of milk."],
   ["venue-uk-w696102275", "The Cat & Custard Pot adds an optional 12.5% service charge."],
   [boteco, "Boteco do Brasil in Glasgow adds a 10% service charge to the bill."],
+  [bridgwaterTariff.venue, "These are Lions Club prices. Check guest access and current prices with the club. It takes cash and cards."],
   [crucible, "The Crucible is for over 18s. Non-members need a £5 guest pass per person per visit. Table hire costs extra."],
   ["venue-uk-n806171946", "Three Jolly Sailors adds an optional 12% service charge for tables of eight or more. Oat milk costs 80p extra, coffee syrups £1 each and coffee liqueurs £2.80 per measure. Doubling any spirit costs £3 extra."],
   ["venue-uk-w284422200", "Bottled Coke costs 50p extra at Finnegan’s Inn. The mixer price is separate."],
