@@ -15,6 +15,8 @@ import { publishedOffers } from "@/lib/publishedOffers";
 import NearbyPubs, { nearbyPubs, pricedNearbyPubs, pubGuides } from "./NearbyPubs";
 import { withinWait } from "./withinWait";
 
+import earlierDates from "@/data/earlier_menu_dates.json";
+import EarlierMenus from "./EarlierMenus";
 import { displayDrinkName } from "@/components/listing/displayCase";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { PintPriceBadge } from "@/components/PriceBadge";
@@ -124,6 +126,12 @@ const AMENITIES: ReadonlyArray<{ key: keyof Venue["amenities"]; label: string }>
   { key: "happyHour", label: "Happy hour" },
 ];
 const SHOWN_PINTS = 6;
+const datedMenus = new Map(Object.entries(earlierDates));
+
+function PubMenuHistory({ id }: { id: string }) {
+  const dates = datedMenus.get(id);
+  return dates ? <EarlierMenus key={id} venueId={id} dates={dates} /> : null;
+}
 
 function hoursLine(windows: Array<{ opens: string; closes: string }> | undefined): string {
   if (windows === undefined) return "Not stated";
@@ -315,6 +323,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
         <PubWhatsOn venueId={pub.id} />
         <PubDeals venueId={pub.id} />
         <DrinkPricesUnlessLogged prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} hasPriceRecord={!!pint} shown={shown} finished={finished} pintAnchor currency={currency} />
+        <PubMenuHistory id={pub.id} />
         {!pub.unnamed ? (
           <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
         ) : null}
@@ -699,6 +708,7 @@ async function renderPub(venue: Venue) {
 
         <div className="pubPage__rest">
           <PubPriceSections venueId={venue.id} venueName={venue.name} record={record} />
+          <PubMenuHistory id={venue.id} />
           <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
           {priceRecord}
 

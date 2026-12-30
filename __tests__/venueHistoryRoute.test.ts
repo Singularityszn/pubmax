@@ -34,6 +34,57 @@ it("does not accept a list of venues or a parameter that broadens the request", 
   }
 });
 
+it("keeps an earlier menu scoped to its branch, day and printed servings", async () => {
+  const query = "?menu=2026-12-26&q=guinness";
+  const response = await read("venue-1dyrfr0", query);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  const body = await response.json();
+  expect(body).toMatchObject({
+    date: "2026-12-26", total: 3, items: [
+      { name: "Guinness", measure: "Pint", pence: 380 },
+      { name: "Guinness", measure: "Half pint", pence: 190 },
+      { name: "Guinness 0.0 - Alcohol free", measure: "Can · 538ml", pence: 288 },
+    ],
+  });
+  expect(body).not.toHaveProperty("observations");
+  expect(JSON.stringify(body)).not.toMatch(/receipt|sha256|pintchecker|https?:/i);
+  expect((await read("venue-uk-n523836688", query)).status).toBe(404);
+  expect((await read("venue-1dyrfr0", "?menu=2026-12-27")).status).toBe(404);
+});
+
+it("returns the whole old deal separately and dates the later reading when a drink changed", async () => {
+  const offers = await read("venue-1dyrfr0", "?menu=2026-12-26&view=offers&q=katy");
+  expect(offers.status).toBe(200);
+  expect((await offers.json()).items).toEqual([
+    { name: "Thatchers Katy", measure: "500ml", offer: "Any 2 for £6.60" },
+  ]);
+  const changed = await read("venue-mcr-1i5dod4", "?menu=2026-12-26&view=changes&q=1664+biere");
+  expect(await changed.json()).toMatchObject({
+    items: [
+      { measure: "Pint", pence: 410, later: { date: "2026-12-27", pence: 460 } },
+      { measure: "Half pint", pence: 205, later: { date: "2026-12-27", pence: 300 } },
+    ],
+  });
+});
+
+it("limits archived reads to one page and rejects ambiguous or bulk requests", async () => {
+  const id = "venue-1dyrfr0";
+  const query = "?menu=2026-12-18";
+  const first = await read(id, query);
+  expect(first.status).toBe(200);
+  const body = await first.json();
+  expect(body.items).toHaveLength(20);
+  expect(body.total).toBeGreaterThan(20);
+  expect((await (await read(id, query + "&page=2")).json()).items).not.toEqual(body.items);
+  for (const suffix of ["&menu=2026-12-26", "&venueId=other", "&page=0", "&page=1&page=2", "&view=all", "&q=" + "a".repeat(81)]) {
+    expect((await read(id, query + suffix)).status).toBe(400);
+  }
+  const limited = new Response(null, { status: 429 });
+  vi.mocked(publicPriceReadLimit).mockReturnValueOnce(limited);
+  expect(await read(id, query)).toBe(limited);
+});
+
 it("applies the public price read budget before reading a history", async () => {
   const limited = new Response(null, { status: 429 });
   vi.mocked(publicPriceReadLimit).mockReturnValueOnce(limited);
