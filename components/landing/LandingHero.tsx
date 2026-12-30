@@ -56,28 +56,34 @@ export default function LandingHero({
     ? buildPourMapHref(lane?.id ?? "beer", budget, rows[0]?.venueId)
     : LANDING_PRIMARY_HREF;
   const mobile = useRef<HTMLDivElement>(null);
-  const restoring = useRef(false);
+  const restoreWithin = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     function rememberFocus() {
       const group = mobile.current?.querySelector(".lpBudget");
-      restoring.current = !!group?.contains(document.activeElement);
+      const active = document.activeElement;
+      restoreWithin.current = group?.contains(active)
+        ? mobile.current
+        : active?.closest(".dpRightPanel")?.closest<HTMLElement>(".dpGrid") ?? null;
     }
     window.addEventListener("popstate", rememberFocus, true);
     return () => window.removeEventListener("popstate", rememberFocus, true);
   }, []);
   function showBudgets() {
-    restoring.current = true;
+    restoreWithin.current = mobile.current;
     setLandingFilters({ drink: null, maxPence: null });
   }
   useLayoutEffect(() => {
-    if (!restoring.current) return;
-    restoring.current = false;
+    const root = restoreWithin.current;
+    restoreWithin.current = null;
     // Keep the focused pub or control if it survived this history change.
-    if (document.activeElement !== document.body) return;
-    const root = mobile.current;
+    if (!root || document.activeElement !== document.body) return;
+    if (root !== mobile.current) {
+      root.querySelector<HTMLInputElement>(".dpBudgetFigure input")?.focus();
+      return;
+    }
     const selector = shared ? ".lpBudget button" : '.lpBudgetChips [aria-pressed="true"]';
-    const target = root?.querySelector<HTMLElement>(selector)
-      ?? root?.querySelector<HTMLElement>("[data-primary-action] a");
+    const target = root.querySelector<HTMLElement>(selector)
+      ?? root.querySelector<HTMLElement>("[data-primary-action] a");
     target?.focus();
   }, [shared, budget, lane?.id]);
   function setPicked(price: number) {

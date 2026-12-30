@@ -140,6 +140,8 @@ export function nextPlanDayChange(now: Date): number {
   const date = calendarDay(today, 0).toISOString().slice(0, 10);
   const midnight = calendarDay(today, 1).toISOString().slice(0, 10);
   const times = [NIGHT_SERVICE_END_HOUR * 60, LONDON_NIGHT_ENDS_HOUR * 60, LATE_DEFAULT_START_CUTOFF_MINUTES];
+  // When London clocks go back, the second 01:00 can reopen late starts.
+  if (today.hour === 1) times.unshift(60);
   const changes = times.map(minutes => {
     const hour = String(Math.floor(minutes / 60)).padStart(2, "0");
     return `${date}T${hour}:${String(minutes % 60).padStart(2, "0")}`;
