@@ -1,4 +1,6 @@
+import { DAY_MS } from "@/lib/dayMs";
 import { parsePriceHistory, type PriceHistoryObservation } from "@/lib/priceHistory";
+import { forgetSurfaceSnapshot, readSurfaceSnapshot, writeSurfaceSnapshot } from "@/lib/surfaceDataCache";
 import { fetchPublicJson, hasPublicJsonRows } from "@/lib/publicJsonLoader";
 
 // Coalesce repeated openings of one sheet. A failed request can be retried.
@@ -8,12 +10,19 @@ const MAX_RECENT_VENUES = 64;
 export function loadPriceHistory(venueId: string): Promise<PriceHistoryObservation[]> {
   const cached = histories.get(venueId);
   if (cached) return cached;
-  const request = fetchPublicJson(`/api/venue/${encodeURIComponent(venueId)}/history`).then((raw) => {
+  const path = `/api/venue/${encodeURIComponent(venueId)}/history`;
+  const here = (data: unknown) => parsePriceHistory(data).filter((row) => row.venueId === venueId);
+  const request = fetchPublicJson(path).then((raw) => {
     if (!hasPublicJsonRows(raw, "observations")) {
       if (histories.get(venueId) === request) histories.delete(venueId);
-      return [];
+      // Only dated history can survive an offline reload of the same tab.
+      return typeof window !== "undefined" && window.navigator.onLine === false
+        ? here(readSurfaceSnapshot(path, DAY_MS)) : [];
     }
-    return parsePriceHistory(raw).filter((row) => row.venueId === venueId);
+    const rows = here(raw);
+    if (rows.length) writeSurfaceSnapshot(path, rows);
+    else forgetSurfaceSnapshot(path);
+    return rows;
   });
   if (histories.size >= MAX_RECENT_VENUES) {
     const oldest = histories.keys().next();

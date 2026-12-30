@@ -20,8 +20,14 @@ it("reads only the selected venue's published history and never sends a shared c
   expect(await (await read("venue-nohistory")).json()).toEqual({ observations: [] });
 });
 
+it.each(["venue-uk-w488084613", "venue-ie-n9186780832"])("accepts a national map selection without history at %s", async (id) => {
+  const response = await read(id);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ observations: [] });
+});
+
 it("does not accept a list of venues or a parameter that broadens the request", async () => {
-  for (const [id, query] of [["venue-a,venue-b", ""], ["all", ""], ["venue-a", "?venueId=venue-b"]]) {
+  for (const [id, query] of [["venue-a,venue-b", ""], ["venue-uk-", ""], ["venue-ie-n0", ""], ["all", ""], ["venue-a", "?venueId=venue-b"]]) {
     const response = await read(id!, query);
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ code: "INVALID_REQUEST" });

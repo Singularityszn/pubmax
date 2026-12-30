@@ -48,6 +48,7 @@ import {
   type PriceHistoryObservation,
 } from "@/lib/priceHistory";
 import { loadPriceHistory, resetPriceHistoryLoader } from "@/lib/priceHistoryLoader";
+import { forgetSurfaceSnapshots } from "@/lib/surfaceDataCache";
 import { PRICE_NOT_COMPARED_LINE } from "@/lib/priceMovementLine";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import type { Venue } from "@/lib/venues";
@@ -88,6 +89,7 @@ const roots: Root[] = [];
 afterEach(() => {
   for (const root of roots.splice(0)) act(() => root.unmount());
   resetPriceHistoryLoader();
+  forgetSurfaceSnapshots("/api/venue/");
   vi.unstubAllGlobals();
 });
 
@@ -459,6 +461,22 @@ describe("price archaeology: today's price readers", () => {
     expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual(["/api/venue/venue-unpriced/history"]);
     await loadPriceHistory("venue-cheap");
     expect(vi.mocked(fetch).mock.calls.at(-1)?.[0]).toBe("/api/venue/venue-cheap/history");
+  });
+
+  it("restores a pub's dated figures on an offline reload without leaking another pub's history", async () => {
+    const id = "venue-unpriced";
+    stubHistory(todayHistory);
+    const online = await loadPriceHistory(id);
+    expect(online).toHaveLength(1);
+    resetPriceHistoryLoader();
+    vi.mocked(fetch).mockRejectedValue(new TypeError("Offline"));
+    const network = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      expect(await loadPriceHistory(id)).toEqual(online);
+      expect(await loadPriceHistory("venue-cheap")).toEqual([]);
+    } finally {
+      network.mockRestore();
+    }
   });
 
   it("does not keep failed history requests in the cache", async () => {

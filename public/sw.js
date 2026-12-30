@@ -178,20 +178,14 @@ function isPreFixActiveWorker() {
 
 // Price files read from disk by the server must stay out of the offline map.
 // Keep these paths aligned with privatePriceSources in next.config.mjs.
-const privatePriceFiles = new Set([
-  "/data/pint_prices_app_dataset.json",
-  "/data/uk_prices/rows.json",
-  "/data/ie_prices/rows.json",
-  "/data/spoonme/rows.json",
-  "/data/pint_index_snapshot.json",
-  "/data/last_orders/london_prices.json",
-]);
-
 function isPrivatePriceFile(url) {
-  return url.origin === self.location.origin && (
-    privatePriceFiles.has(url.pathname) ||
-    /^\/data\/(?:pint_index|price_history|drink_price_updates|food_price_updates)\//.test(url.pathname)
-  );
+  if (url.origin !== self.location.origin) return false;
+  let path;
+  try { path = decodeURIComponent(url.pathname); } catch { return false; }
+  return /^\/data\/(?:uk_prices|ie_prices|spoonme)\/rows\.json$/.test(path) ||
+    /^\/data\/(?:pint_index|price_history|drink_price_updates|food_price_updates)\//.test(path) ||
+    path === "/data/pint_index_snapshot.json" || path === "/data/pint_prices_app_dataset.json" ||
+    path === "/data/last_orders/london_prices.json";
 }
 
 // Earlier builds are handled during migration. Sweep this build once on activation.
