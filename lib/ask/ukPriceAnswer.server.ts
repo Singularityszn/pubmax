@@ -36,7 +36,8 @@ const SOFT_CATEGORIES: ReadonlySet<string> = new Set(["soft-drink", "coffee", "a
 const PRICE_TOOLS: ReadonlySet<string> = new Set(["search_venues", "cheapest_pint_near", "venue_prices", "venue_drinks"]);
 /** These want a route or a kind of pub, and the pub search answers them. */
 const PUB_REQUEST_RE = /\b(?:plan|crawl|route|stops?|night|cheap\w*\s+(?:\w+\s+)?(?:pubs?|bars?|places?|drinks?))\b/i;
-const NAMED_DRINKS_RE = /^(?:what|which)\s+(drink|beer|wine|cocktail|pint)s?\b[^£]*\bat\s+(.{2,80}?)[?.!]*$/i;
+/** Only plain words may join the drink to the pub: "gluten free", "vegan" and the rest need the menu search. */
+const NAMED_DRINKS_RE = /^(?:what|which)\s+(drink|beer|wine|cocktail|pint)s?(?:\s+(?:do|does|can|could|are|is|there|they|you|we|i|have|has|got|get|buy|sell|serve|stock|offer|available))*\s+at\s+(.{2,80}?)[?.!]*$/i;
 
 /** "Guinness at The Lamb", with no question around it. */
 const DRINK_AT_RE = /^(?!.*\bcheap)([\p{L}\s'’&-]{2,40}?)\s+at\s+(.{2,80}?)[?.!]*$/iu;
@@ -125,6 +126,31 @@ export async function ukAreaPriceAnswer(tool: AskToolName, ctx: AskToolContext):
   const [first] = rows;
   return result(tool, pubs, rows.map((row) => row.card), rows.map((row) => row.evidence),
     `Cheapest: ${spoken(pubs[0]!.prices[0]!)} at ${first!.card.title}, ${formatGbp(first!.card.price!)}.`);
+}
+
+function firstDrink(text: string): string | null {
+  const [span] = drinkKeywordSpans(text.toLowerCase());
+  return span ? text.slice(span.start, span.end) : null;
+}
+
+/**
+ * The new ask, whole, when the last one was a drink's price in a place: "what
+ * about wine" and "in Camden" keep the part they do not change. Null when the
+ * reply is anything more.
+ */
+export async function wholePriceAsk(query: string, last: string | undefined): Promise<string | null> {
+  const drink = firstDrink(query);
+  const area = extractArea(query);
+  if (drink && area) return query;
+  const kept = last && /\bcheap\w*\b/i.test(last) ? { drink: firstDrink(last) ?? "pint", area: extractArea(last) } : null;
+  if (!kept?.area) return null;
+  if (!drink && !area) {
+    const place = query.trim().replace(/^(?:(?:and|or|ok)\s+)?(?:(?:what|how)\s+about\s+)?/i, "").replace(/[,\s]*(?:please|then|instead)?[?.!]*$/i, "");
+    return /^[\p{L}'’\s-]{3,40}$/u.test(place) && await isPlace(place) ? `cheapest ${kept.drink} in ${place}` : null;
+  }
+  const rest = query.toLowerCase().replace((drink ?? area!).toLowerCase(), " ")
+    .replace(/\b(?:what|how|about|and|or|ok|in|near|around|for|the|an?|some|cheap(?:est)?|instead|please|then)\b|[^a-z]/g, "");
+  return rest ? null : `cheapest ${drink ?? kept.drink} in ${area ?? kept.area}`;
 }
 
 /** A whole menu gives the cheapest of each kind of drink, the pint first. Cordials would fill it otherwise. */

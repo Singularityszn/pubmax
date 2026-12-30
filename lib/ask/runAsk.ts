@@ -7,7 +7,7 @@ import { resolveLateFoodQuery } from "@/lib/ask/lateFoodQuestion";
 import { menuSearch } from "./menuDiscovery";
 import { answerMenuSearch } from "./menuDiscovery.server";
 import { answerLateFoodQuestion } from "@/lib/ask/lateFoodAnswer.server";
-import { asksNamedPubDrinks, needsUkNamedPubPrice, pickedNamesake, sharedPubNameAnswer, ukAreaPriceAnswer, ukNamedPubPriceAnswer } from "@/lib/ask/ukPriceAnswer.server";
+import { asksNamedPubDrinks, needsUkNamedPubPrice, pickedNamesake, sharedPubNameAnswer, ukAreaPriceAnswer, ukNamedPubPriceAnswer, wholePriceAsk } from "@/lib/ask/ukPriceAnswer.server";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { askModelConfigured, runAskModelLoop } from "@/lib/ask/modelLoop";
 import type { LatLngPoint } from "@/lib/geo";
@@ -282,11 +282,15 @@ function askBody(
   };
 }
 
-async function ukPricesFirst(ctx: AskToolContext, turns: readonly AskTurn[], unsupported: boolean): Promise<AskToolResult | null> {
+async function ukPricesFirst(ctx: AskToolContext, turns: readonly AskTurn[], said: string, unsupported: boolean): Promise<AskToolResult | null> {
   // A question with a second part ("and how do I get there") needs every tool it asks for.
   if (routeAskDeterministically(ctx.query).length > 1) return null;
   const picked = unsupported ? null : await pickedNamesake("venue_prices", ctx, turns);
   if (picked) return picked;
+  const last = turns.findLast((turn) => turn.role === "user")?.content;
+  const whole = last ? await wholePriceAsk(said, last) : null;
+  const fresh = whole ? await ukAreaPriceAnswer("cheapest_pint_near", { ...ctx, query: whole }) : null;
+  if (fresh?.cards.length) return fresh;
   if (asksNamedPubDrinks(ctx.query)) return ukNamedPubPriceAnswer("venue_drinks", ctx);
   return await ukAreaPriceAnswer("cheapest_pint_near", ctx) ?? (unsupported ? null : sharedPubNameAnswer("venue_prices", ctx));
 }
@@ -296,8 +300,9 @@ async function withUkPubPrice(ctx: AskToolContext, results: AskToolResult[]): Pr
   const price = results.length > 1 ? results.find((row) => row.tool === "venue_prices" || row.tool === "venue_drinks") : undefined;
   const shared = price ? await sharedPubNameAnswer(price.tool, ctx) : null;
   if (shared) return results.map((row) => row === price ? shared : row);
-  const elsewhere = needsUkNamedPubPrice(ctx.query, results) ? await ukNamedPubPriceAnswer("venue_prices", ctx) : null;
-  return elsewhere ? [elsewhere] : results;
+  const others = results.filter((row) => row.tool === "journey" || row.tool === "city_status");
+  const elsewhere = needsUkNamedPubPrice(ctx.query, results.filter((row) => !others.includes(row))) ? await ukNamedPubPriceAnswer("venue_prices", ctx) : null;
+  return elsewhere ? [...others, elsewhere] : results;
 }
 
 /**
@@ -322,7 +327,7 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
   if (discovery) return answerMenuSearch(ctx, discovery);
   const lateFood = unsupported ? null : answerLateFoodQuestion(ctx, input.turns);
   const priceCtx = { ...ctx, query: routedQuery };
-  const ukPrices = lateFood ? null : await ukPricesFirst(priceCtx, turns, unsupported !== null);
+  const ukPrices = lateFood ? null : await ukPricesFirst(priceCtx, turns, query, unsupported !== null);
   if (ukPrices) return askBody([ukPrices]);
   let toolResults: AskToolResult[] = lateFood ? [lateFood] : deterministicOnly
     ? await Promise.all(routeAskDeterministically(query).map((call) => runAskTool(call.name, { ...call.args, query }, ctx)))

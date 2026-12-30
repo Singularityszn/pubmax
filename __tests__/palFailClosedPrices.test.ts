@@ -269,3 +269,8 @@ it("shows every pub that shares a name, and names a half as a half", async () =>
   const half = menu.cards.find((card) => card.note.endsWith("Half"));
   expect(half && menu.answer).toContain("(half)");
 });
+
+it("never answers a gluten free ask with ordinary beers", async () => {
+  const body = await runAsk({ query: "Which beer is gluten free at The Montagu Pyke?", cityId: "london", skipModel: true, fetchImpl: offlineFetch });
+  expect(body.cards).toEqual([]);
+});
