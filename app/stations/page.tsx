@@ -22,7 +22,7 @@ export default async function StationsPage() {
   const pairs = await fiverLine();
   return <main id="main" className="boroughPage listingShell">
     <SiteNav active="borough" />
-    <BoroughScreen kicker="Station guides" title="Find a pint near your station" titleId="stationsHeading" lede="Pick a station for nearby pubs, bars and the pint prices we know." mapHref="/map" mapLabel="Open the map">
+    <BoroughScreen title="Find a pint near your station" titleId="stationsHeading" mapHref="/map" mapLabel="Open the map">
       {pairs.length > 0 && <section className="listingRead stationFiver" aria-labelledby="fiver-line">
         <h2 id="fiver-line">The Fiver Line</h2>
         <p>Two pubs by each stop. A named pint at £5 or less on the day shown. Distances are straight lines. Check the walk, price and any conditions before you go.</p>

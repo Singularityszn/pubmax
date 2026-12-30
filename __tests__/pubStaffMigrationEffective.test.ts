@@ -60,8 +60,14 @@ describe.skipIf(postgresSkipReason())("pub staff permissions (0348)", () => {
     const manager = issue("manager");
     expect(accept(manager)).toBe("t");
     denied(call(bar, "change", change));
-    pg.sql(asServiceRole(call(manager, "count", count)));
+    // An operator can record a move in the same transaction as a shift count.
+    pg.sql(asServiceRole(`begin;
+      ${call(manager, "count", count)};
+      select public.append_pub_stock_moves('pub', array['pub'], array['${owner}']::uuid[], '${owner}',
+        '[{"line_key":"ale|keg","kind":"waste","tenths":-1,"key":"waste:abcdefgh"}]');
+      commit;`));
     expect(pg.sql("select written_by from public.pub_stock_moves where kind='count'")).toBe(staff);
+    expect(pg.sql("select written_by from public.pub_stock_moves where kind='waste'")).toBe(owner);
     pg.sql(`update public.venue_operators set verification_state='revoked' where id='${claim}'`);
     denied(call(manager, "count", count));
     expect(pg.sql("select count(*) from public.pub_staff")).toBe("0");

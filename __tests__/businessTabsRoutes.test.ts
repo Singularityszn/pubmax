@@ -26,11 +26,13 @@ vi.mock("@/lib/venueAliases", async (importOriginal) => ({
   storedVenueIds: async (id: string) => [id],
 }));
 
+import { GET as prices } from "@/app/api/business/prices/route";
 import { GET as listPubs, POST as changeStaff } from "@/app/api/business/pubs/route";
 import { GET as readStock, PATCH as countStock, DELETE as dropStock } from "@/app/api/business/stock/route";
 import { GET as summary } from "@/app/api/business/summary/route";
 import { profileStore } from "@/lib/profileStore";
 import { GET, PATCH, POST } from "@/app/api/business/tabs/route";
+import * as menu from "@/lib/businessPrices.server";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
 import { pubStaffStore } from "@/lib/pubStaffStore";
@@ -445,6 +447,22 @@ describe("a pub gives another account only the work it accepts", () => {
     grants.set(handle, id);
     return id;
   };
+
+  it.each(["bartender", "manager"])("shows a %s only the listed drink and price until access ends", async (role) => {
+    const listed = { field: GUINNESS.field, price: 6.2 };
+    const pending = { field: GUINNESS.field, price: 6.5, status: "pending" as const };
+    const operator = { drinks: [{ ...listed, proposedPrice: pending.price }], sent: [pending] };
+    vi.spyOn(menu, "readBusinessPrices").mockResolvedValue(operator);
+    const readMenu = () => prices(new Request(`https://pubmaxxing.com/api/business/prices?venueId=${PUB}`, { headers: headers() }));
+    const id = await join(role);
+    expect(await (await readMenu()).json()).toEqual({ drinks: [listed], sent: [] });
+    const member = state.caller;
+    state.caller = "alice";
+    expect(await (await readMenu()).json()).toEqual(operator);
+    expect((await staff("remove", { id })).ok).toBe(true);
+    state.caller = member;
+    expect((await readMenu()).status).toBe(403);
+  });
 
   it("binds an invitation to one account and pub, and keeps the pub’s tabs after removal", async () => {
     const id = await join("bartender");

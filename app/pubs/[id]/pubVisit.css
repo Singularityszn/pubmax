@@ -1,0 +1,119 @@
+/* The photo, title and address stay together when the actions move alongside. */
+.pubCover {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+
+.pubCover__frame {
+  display: grid;
+  align-items: end;
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(10rem, 54vw, 15rem);
+  padding-top: var(--space-12);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-inverse);
+}
+
+.pubCover__frame:has(.venueImage--empty) {
+  min-height: 0;
+  padding-top: 0;
+  background: var(--panel);
+}
+
+.pubCover__frame:has(.venueImage--empty) .pubCover__caption {
+  padding-top: var(--space-3);
+  background: none;
+  color: var(--ink);
+}
+
+.pubCover__caption {
+  position: relative;
+  padding: var(--space-8) var(--space-5) var(--space-5);
+  color: var(--color-on-photo);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--ink-deep) 72%, transparent) var(--space-8), var(--ink-deep));
+}
+
+.pubCover__caption .kicker {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: inherit;
+}
+
+.pubCover h1 {
+  margin: var(--space-1) 0 0;
+  font: 700 clamp(var(--text-xl), 4vw, var(--text-3xl))/var(--leading-tight) var(--font-display);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+
+.pubCover > p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.pubVisit__invite {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.pubVisit__invite .pubPage__price {
+  flex-direction: row-reverse;
+}
+
+.pubVisit__invite .pubPage__priceLabels {
+  flex-basis: 7rem;
+  overflow-wrap: anywhere;
+}
+
+.pubVisit .pubPage__visit {
+  margin-block: calc(-1 * var(--space-2));
+}
+
+.pubVisit .pubPage__visit > * {
+  flex: 1 1 9rem;
+}
+
+.pubVisit > .pubPage__answer {
+  display: contents;
+}
+
+.pubVisit :is(.pubVisit__details, .pubPage__answer ~ *) :focus-visible,
+.pubVisit .pubPage__action[id] {
+  scroll-margin-top: calc(9rem + env(safe-area-inset-top, 0px));
+}
+
+.pubVisit__details {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+@media (min-width: 44rem) {
+  .pubVisit > .pubCover {
+    grid-area: 1 / 1 / 4 / 2;
+  }
+
+  .pubVisit :is(.pubVisit__invite, .pubPage__visit, .pubVisit__details) {
+    grid-column: 2;
+    align-self: start;
+  }
+
+  .pubVisit .pubCover__frame:has(.venueImage--coverFrame) {
+    min-height: clamp(15rem, 30vw, 24rem);
+  }
+}
+
+@media (min-width: 1024px) {
+  .pubVisit {
+    padding-top: var(--space-6);
+  }
+}
