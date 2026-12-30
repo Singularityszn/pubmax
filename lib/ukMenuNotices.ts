@@ -13,7 +13,7 @@ export const ukMenuExtras = new Map([
   ["venue-osm-n2423962789", {
     sourceUrl: "https://www.thepizzacafe.co.uk/wp-content/uploads/2026/04/Hard-Drinks-Menu.pdf",
     read: "2026-12-28",
-    terms: "Check availability with the café.",
+    terms: "The mixers list shows soda water as free. Check availability with the café.",
     items: [
       { label: "Two cocktails", detail: "Mix and match every day from 4pm to 6pm.", amount: "£15\u00a0total" },
       { label: "Double any spirit", detail: "Add this to the price of a single.", amount: "£2\u00a0extra" },
