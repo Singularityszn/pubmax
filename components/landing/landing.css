@@ -85,14 +85,14 @@ body:has(.lp) {
 
 .lpWordmark .pubmaxxWordmark { max-width: 100%; }
 
-.lp :where(a, button):focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
+.lp :where(a, button, summary):focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
 
 /* ── Hero: the whole first screen ────────────────────────────────────────── */
 
 /* Hero layout: docs/rules/components-design-system-and-launch-primitives.md. */
 .lpHero {
   padding-top: max(clamp(96px, 12vh, 132px), var(--lp-nav-clearance));
-  padding-bottom: clamp(40px, 6vh, 72px);
+  padding-bottom: var(--space-4);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: center;
@@ -109,7 +109,7 @@ body:has(.lp) {
 .lpHero .screenTitle {
   max-width: 18ch;
   font-size: clamp(2.75rem, 4.45vw, 4rem);
-  line-height: .96;
+  line-height: var(--leading-tight);
   letter-spacing: -.04em;
 }
 
@@ -245,7 +245,7 @@ body:has(.lp) {
 
 @media (max-width: 640px) {
   .lpWordmark { font-size: var(--topbar-brand-font); }
-  .lpFaq { padding: 48px 0 12px; }
+  .lpFaq { padding: var(--space-5) 0 var(--space-3); }
   .lpFaqAnswer { font-size: var(--text-base); }
 }
 
@@ -259,6 +259,15 @@ body:has(.lp) {
 
 .lpHero .screenAnswer { display: grid; gap: var(--space-4); margin-bottom: var(--space-2); }
 
+.lpCoverage summary {
+  cursor: pointer;
+  min-height: var(--control-height);
+  padding-block: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+}
+
 .lpPricedPubs { margin: 0; text-wrap: balance; color: var(--ink-soft); font-size: var(--text-base); line-height: var(--leading-snug); }
 
 .lpPricedPubs strong { color: var(--ink); font-weight: 700; }
@@ -270,8 +279,8 @@ body:has(.lp) {
 .lpNearDoor { min-width: 44px; justify-content: center; }
 
 @media (max-width: 640px) {
-  .lpHero { padding-top: 80px; gap: var(--space-5); }
-  .lpHero .screenTitle { font-size: clamp(2.125rem, 10vw, 2.75rem); line-height: .94; }
+  .lpHero { padding-top: 80px; gap: var(--space-2); }
+  .lpHero .screenTitle { font-size: clamp(2.125rem, 10vw, 2.75rem); line-height: 1.02; }
   .lpHero .screenActions { margin-top: 0; }
 }
 
@@ -289,19 +298,20 @@ body:has(.lp) {
 .lpFaqList { max-width: 36rem; margin: var(--space-5) 0 0; }
 
 .lpFaqRow + .lpFaqRow {
-  margin-top: var(--space-5);
-  padding-top: var(--space-5);
   border-top: 1px solid var(--line-soft);
 }
 
 .lpFaqQuestion {
   margin: 0;
+  cursor: pointer;
+  padding-block: var(--space-4);
+  min-height: var(--control-height);
   color: var(--ink);
   font-size: var(--text-md);
   font-weight: 700;
 }
 
-.lpFaqAnswer { margin: var(--space-2) 0 0; }
+.lpFaqAnswer { margin: 0 0 var(--space-4); }
 
 .lp > .siteNavBar { margin-top: var(--topbar-inset); }
 .lp .lpHero { padding-top: var(--space-6); }

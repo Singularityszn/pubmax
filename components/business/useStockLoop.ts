@@ -52,6 +52,11 @@ export function useStockLoop(venueId: string, readStock: () => void, stockBegan:
   if (receipts.some(({ at }) => at < stockBegan)) setReceipts(receipts.filter(({ at }) => at > stockBegan));
   const [failed, setFailed] = useState(false);
   const [, draw] = useReducer((turn: number) => turn + 1, 0);
+  const noteArrival = useCallback((keys: string[]) => {
+    if (!keys.length) return;
+    const at = moment();
+    setReceipts((held) => [...held, { keys, at }]);
+  }, []);
   const [{ read, reads, saves }] = useState(() => {
     const path = `/api/business/orders?venueId=${encodeURIComponent(venueId)}`;
     const gate = saveGate();
@@ -67,8 +72,7 @@ export function useStockLoop(venueId: string, readStock: () => void, stockBegan:
         .flatMap((order) => order.lines.filter((line) => line.received).map((line) => line.lineKey));
       known = new Set(received.map((order) => order.id));
       if (keys.length) {
-        const at = moment();
-        setReceipts((held) => [...held, { keys, at }]);
+        noteArrival(keys);
         readStock();
       }
       setOrders((held) => withOrdersRead(held, next));
@@ -96,7 +100,7 @@ export function useStockLoop(venueId: string, readStock: () => void, stockBegan:
 
   return {
     /** Null until the first read. Until then nobody knows what is already ordered. */
-    orders, receipts,
+    orders, receipts, noteArrival,
     /** True when the orders never loaded and their last read failed. */
     ordersFailed: orders === null && failed,
     /** Reads the stock and the orders again, for a person who asked. */

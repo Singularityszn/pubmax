@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Minus, Plus, X } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
-import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
+import PourPrice from "./PourPrice";
 import UkPriceTotalsLine from "@/components/UkPriceTotalsLine";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { Button } from "@/components/ui/button";
@@ -33,11 +33,11 @@ import { BUBBLE_COUNT, CX, ICE_SPECS, LUMP_INDICES, N_WAVE, usePourVesselEngine,
 import type { UkPriceTotals } from "@/lib/ukPriceTotals.server";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { buildPourMapHref, buildPourPlanHref, pourPlanStopsForLaneChange } from "@/lib/landingPourLinks";
+import { laneLimit, readBudget, setLandingFilters, useLandingFilters } from "./useLandingFilters";
 import PourRightFlipCard from "./PourRightFlipCard";
 import "./desktopPourHero.css";
 import "./desktopPourResponsive.css";
 const DEFAULT_LANE = POUR_LANES[0]!;
-const DEFAULT_BUDGET_PENCE = 500;
 /* Fallback SSR pint silhouette so first paint is crisp before SVG sampling runs on mount */
 const SSR_PINT_OUT =
   "M628,292 C622,326 617,348 619,368 C621,388 629,398 633,418 L658,794 Q660,812 676,812 L824,812 Q840,812 842,794 L867,418 C871,398 879,388 881,368 C883,348 878,326 872,292";
@@ -57,17 +57,27 @@ export default function DesktopPourHero({
   const pathname = usePathname() || "/";
   const nowHref = useNowHref();
   const activeLanes = lanes.length > 0 ? lanes : POUR_LANES;
-  const [laneId, setLaneId] = useState<PourLaneId>("beer");
-  const [budgetPence, setBudgetPence] = useState<number>(DEFAULT_BUDGET_PENCE);
+  const filters = useLandingFilters();
+  const laneId = filters.get("drink") ?? "beer";
+  const savedBudget = readBudget(filters, activeLanes) ?? 500;
+  const lastDrag = useRef<number | null>(null);
+  const [dragBudget, setDragBudget] = useState<number | null>(null);
+  const budgetPence = dragBudget ?? savedBudget;
+  function setBudgetPence(price: number, mode: "push" | "adjust" = "push") {
+    setLandingFilters(price === savedBudget ? {} : { maxPence: String(price) }, mode);
+  }
   const [budgetInput, setBudgetInput] = useState<string | null>(null);
-  const [crawlStops, setCrawlStops] = useState<PourDrinkRow[]>([]);
+
   const [pouring, setPouring] = useState(false);
   const laneIndex = useMemo(
     () => Math.max(0, activeLanes.findIndex((l) => l.id === laneId)),
     [activeLanes, laneId],
   );
   const lane = activeLanes[laneIndex] ?? activeLanes[0] ?? DEFAULT_LANE;
-  const rulerMaxPence = Math.max(lane.defaultMaxPence, Math.ceil((lane.rows.at(-1)?.pricePence ?? 0) / 100) * 100, Math.ceil(budgetPence / 100) * 100);
+  const [plan, setPlan] = useState<{ lane: PourLaneId; stops: PourDrinkRow[] }>({ lane: lane.id, stops: [] });
+  const crawlStops = pourPlanStopsForLaneChange(plan.stops, plan.lane, lane.id);
+  if (plan.lane !== lane.id) setPlan({ lane: lane.id, stops: crawlStops });
+  const rulerMaxPence = Math.max(laneLimit(lane), Math.ceil(budgetPence / 100) * 100);
   const targetFrac = clamp(
     (budgetPence - POUR_MIN_PENCE) / Math.max(100, rulerMaxPence - POUR_MIN_PENCE),
     0.04,
@@ -103,6 +113,17 @@ export default function DesktopPourHero({
     return ticks;
   }, [rulerMaxPence]);
   const { svgRef, tmpPathRef, ggRef, gfillRef, goutRef, cavPRef, liqRef, headRef, surfRef, shineRef, g0Ref, g1Ref, streamRef, lvlLineRef, knobRef, knobBadgeTextRef, coffeeUnderRef, strawRef, pickRef, limeRef, steamRef, iceGroupRef, lumpsGroupRef, bubsGroupRef, engineRef, wakeRef } = usePourVesselEngine(laneIndex, budgetPence, rulerMaxPence, targetFrac);
+  useEffect(() => {
+    function cancelEdits() {
+      setBudgetInput(null);
+      lastDrag.current = null;
+      engineRef.current.dragging = false;
+      setDragBudget(null);
+      setPouring(false);
+    }
+    window.addEventListener("popstate", cancelEdits);
+    return () => window.removeEventListener("popstate", cancelEdits);
+  }, [engineRef]);
   const updateBudgetFromClientY = useCallback(
     (clientY: number) => {
       const svg = svgRef.current;
@@ -114,7 +135,8 @@ export default function DesktopPourHero({
       const frac = clamp((rawFrac - 0.05) / 0.95, 0, 1);
       const rawPence = POUR_MIN_PENCE + frac * (rulerMaxPence - POUR_MIN_PENCE);
       const snapped = snapPourBudget(rawPence);
-      setBudgetPence(clamp(snapped, POUR_MIN_PENCE, rulerMaxPence));
+      lastDrag.current = clamp(snapped, POUR_MIN_PENCE, rulerMaxPence);
+      setDragBudget(lastDrag.current);
     },
     [rulerMaxPence, engineRef, svgRef],
   );
@@ -147,6 +169,9 @@ export default function DesktopPourHero({
     engineRef.current.dragging = false;
     engineRef.current.rotT = 0;
     wakeRef.current();
+    if (lastDrag.current !== null) setBudgetPence(lastDrag.current);
+    lastDrag.current = null;
+    setDragBudget(null);
     setPouring(false);
   };
   const handleStagePointerLeave = () => {
@@ -155,7 +180,8 @@ export default function DesktopPourHero({
       wakeRef.current();
     }
   };
-  const commitBudget = (value: string) => {
+  const commitBudget = (value: string | null) => {
+    if (value === null) return;
     const amount = Number(value);
     if (value.trim() && Number.isFinite(amount)) {
       setBudgetPence(clamp(snapPourBudget(Math.round(amount * 100)), POUR_MIN_PENCE, rulerMaxPence));
@@ -163,7 +189,7 @@ export default function DesktopPourHero({
     setBudgetInput(null);
   };
   const stepBudget = (delta: number) => {
-    setBudgetPence((current) => clamp(current + delta, POUR_MIN_PENCE, rulerMaxPence));
+    setBudgetPence(clamp(budgetPence + delta, POUR_MIN_PENCE, rulerMaxPence), "adjust");
   };
   const handleKnobKeyDown = (event: React.KeyboardEvent<SVGGElement>) => {
     let next = budgetPence;
@@ -175,14 +201,16 @@ export default function DesktopPourHero({
     else if (event.key === "End") next = rulerMaxPence;
     else return;
     event.preventDefault();
-    setBudgetPence(clamp(next, POUR_MIN_PENCE, rulerMaxPence));
+    const mode = event.key.startsWith("Arrow") ? "adjust" : "push";
+    setBudgetPence(clamp(next, POUR_MIN_PENCE, rulerMaxPence), mode);
   };
   const toggleCrawlStop = (item: PourDrinkRow) => {
-    setCrawlStops((prev) =>
-      prev.some((s) => s.id === item.id)
-        ? prev.filter((s) => s.id !== item.id)
-        : [...prev, item],
-    );
+    setPlan({
+      lane: lane.id,
+      stops: crawlStops.some(stop => stop.id === item.id)
+        ? crawlStops.filter(stop => stop.id !== item.id)
+        : [...crawlStops, item],
+    });
   };
   const crawlTotalPence = crawlStops.reduce((sum, s) => sum + s.pricePence, 0);
   const lastStop = crawlStops.at(-1);
@@ -221,9 +249,6 @@ export default function DesktopPourHero({
           <h2 id="dp-hero-title" className="dpTitle">
             Pour your budget.
           </h2>
-          <p className="dpLead">
-            Pick a drink. Drag the glass or set your price.
-          </p>
           <div className="dpDrinkTabs" role="group" aria-label="Choose a drink">
             {activeLanes.map((item) => {
               const active = item.id === lane.id;
@@ -239,10 +264,7 @@ export default function DesktopPourHero({
                   type="button"
                   aria-pressed={active}
                   className={active ? "dpDrinkTab isSelected" : "dpDrinkTab"}
-                  onClick={() => {
-                    setCrawlStops((stops) => pourPlanStopsForLaneChange(stops, lane.id, item.id));
-                    setLaneId(item.id);
-                  }}
+                  onClick={() => setLandingFilters(active ? {} : { drink: item.id === "beer" ? null : item.id })}
                 >
                   <span className="dpDrinkTabLabel">{item.label}</span>
                   <span className="dpDrinkTabSub">{sub}</span>
@@ -263,7 +285,7 @@ export default function DesktopPourHero({
                   value={budgetInput ?? (budgetPence / 100).toFixed(2)}
                   onFocus={(event) => event.currentTarget.select()}
                   onChange={(event) => setBudgetInput(event.target.value)}
-                  onBlur={(event) => commitBudget(event.currentTarget.value)}
+                  onBlur={() => commitBudget(budgetInput)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") commitBudget(event.currentTarget.value);
                     if (event.key === "Escape") setBudgetInput(null);
@@ -319,7 +341,12 @@ export default function DesktopPourHero({
             </Link>
           </div>
           <PourHandoffNotes stops={crawlStops} budgetPence={budgetPence} mapPence={mapPence} />
-          <UkPriceTotalsLine totals={priceTotals} className="dpPriceTotals" />
+          {priceTotals && (
+            <details className="lpCoverage">
+              <summary>UK price coverage</summary>
+              <UkPriceTotalsLine totals={priceTotals} className="dpPriceTotals" />
+            </details>
+          )}
         </div>
         <div className="dpCenter">
           <svg
@@ -600,9 +627,7 @@ export default function DesktopPourHero({
             ) : null}
           </div>
           <div className="dpCrawlTray" aria-live="polite">
-            {crawlStops.length === 0 ? (
-              <p className="dpCrawlEmpty">Use + to add a pub to your plan.</p>
-            ) : (
+            {crawlStops.length > 0 && (
               <>
                 <div className="dpCrawlTop">
                   <strong>
@@ -641,13 +666,6 @@ export default function DesktopPourHero({
       <div className="dpAwning" aria-hidden="true" />
     </section>
   );
-}
-
-function PourPrice({ row, lane }: { row: PourDrinkRow; lane: PourLaneId }) {
-  const figure = formatPence(row.pricePence);
-  return lane === "beer"
-    ? <PintPriceBadge priceGbp={row.pricePence / 100} venueId={row.venueId} label={figure} size="compact" />
-    : <PriceBadge size="compact">{figure}</PriceBadge>;
 }
 
 function PourHandoffNotes({ stops, budgetPence, mapPence }: {

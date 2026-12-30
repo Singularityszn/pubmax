@@ -87,6 +87,46 @@ beforeAll(async () => {
 }, 300_000);
 afterAll(async () => { await pg?.stop(); });
 
+describe.skipIf(postgresSkipReason())("calculated orders (0351)", () => {
+  it("checks stock and open orders under lock and keeps a retry after a recount", async () => {
+    pg.sql(`insert into public.venue_operators(account_id, venue_id, verification_state, evidence_kind)
+      values ('${STAFF}', '${PUB}', 'verified', 'phone')`);
+    expect(pg.sql(add(["Stout"], STAFF, [STAFF], 150, 30))).toBe("1");
+    const id = pg.sql("select id from public.pub_stock_lines where name='Stout'");
+    const draft = (key: string) => `select public.save_pub_order_draft('${PUB}', array['${PUB}'], '${STAFF}', 'North', 'Fennel & Hart',
+      '${JSON.stringify([{ ...STOUT, ordered: 2 }])}'::jsonb, array['${id}']::uuid[], '${key}', 20)`;
+    const run = (key: string) => pg.sql(asServiceRole(draft(key)));
+    pg.sql(count(id, 30));
+    expect(run("comparison-1")).toBe("changed");
+    pg.sql(count(id, 10));
+    for (const [role, sub] of [["anon", null], ["authenticated", STAFF]] as const) {
+      expect((await pg.attempt(asBrowserRole(role, sub, draft("comparison-1")))).ok).toBe(false);
+    }
+    pg.sql(`insert into public.venue_operators(account_id,venue_id,verification_state,evidence_kind)
+      values ('${CELLAR}','${PUB}','verified','phone')`);
+    expect(pg.sql(add(["Stout"], CELLAR, [CELLAR], 150, 30))).toBe("1");
+    const duplicate = pg.sql(`select id from public.pub_stock_lines where written_by='${CELLAR}'`);
+    pg.sql(count(duplicate, 30, CELLAR, [CELLAR]));
+    expect(run("comparison-1")).toBe("changed");
+    pg.sql(`delete from public.pub_stock_lines where id='${duplicate}';
+      delete from public.venue_operators where account_id='${CELLAR}'`);
+    const first = run("comparison-1");
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(run("comparison-2")).toBe("changed");
+    pg.sql(count(id, 30));
+    expect(run("comparison-1")).toBe(first);
+    expect(pg.sql("select count(*) from public.pub_supplier_orders")).toBe("1");
+    pg.applyFile(resolve(MIGRATIONS, "rollback/20261229103000_0351_pub_order_draft_rollback.sql"));
+    expect((await pg.attempt(asServiceRole(draft("comparison-2")))).ok).toBe(false);
+    expect(pg.sql("select count(*) from public.pub_supplier_orders")).toBe("1");
+    pg.applyFile(resolve(MIGRATIONS, "20261229103000_0351_pub_order_draft.sql"));
+    expect(run("comparison-1")).toBe(first);
+    pg.sql(`delete from public.pub_supplier_orders where id='${first}';
+      delete from public.pub_stock_lines where id='${id}';
+      delete from public.venue_operators where account_id='${STAFF}'`);
+  });
+});
+
 describe.skipIf(postgresSkipReason())("a pub's stock list (0333)", () => {
   it("lets the service role keep and count a line, and refuses a second copy or a bad amount", async () => {
     expect(pg.sql(add(["Guinness"]))).toBe("1");

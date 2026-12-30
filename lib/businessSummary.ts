@@ -4,6 +4,7 @@ import type { VenueSignal } from "@/lib/venueSignals";
 
 /** The two windows a pub compares: these seven London days and the seven before them. */
 const BUSINESS_WINDOW_DAYS = 7;
+export const RETURNING_GUESTS_MIN = 5;
 
 export type VenueCountRow = { day: string; signal: VenueSignal; total: number };
 type Pair = { current: number; previous: number };
@@ -19,6 +20,8 @@ export type BusinessSummary = {
   /** The first London day we counted anything, or null before the first count. */
   since: string | null;
   figures: BusinessFigure[];
+  /** Guests with confirmed visits in both completed Monday-to-Sunday weeks. Null below the reporting threshold. */
+  returning: number | null | "unavailable";
   /** Page opens for each day of both weeks. Null for a day before we counted. */
   opens: { day: string; total: number | null }[];
 };
@@ -28,13 +31,19 @@ function shiftDay(day: string, offset: number): string {
   return new Date(Date.parse(day) + offset * DAY_MS).toISOString().slice(0, 10);
 }
 
-/** The first day of this week and of the week before it. */
-export function businessWindow(now: number): { today: string; current: string; previous: string } {
+/** Live totals use rolling windows. A scan must not reveal who visited the week before. */
+export function businessWindow(now: number) {
   const today = londonDayKey(now);
+  const monday = shiftDay(today, -((new Date(today).getUTCDay() + 6) % BUSINESS_WINDOW_DAYS));
   return {
     today,
     current: shiftDay(today, 1 - BUSINESS_WINDOW_DAYS),
     previous: shiftDay(today, 1 - 2 * BUSINESS_WINDOW_DAYS),
+    completed: {
+      from: shiftDay(monday, -2 * BUSINESS_WINDOW_DAYS),
+      middle: shiftDay(monday, -BUSINESS_WINDOW_DAYS),
+      until: monday,
+    },
   };
 }
 
@@ -46,7 +55,7 @@ export function summariseBusiness(input: {
   wanted: Pair;
   planned: Pair;
   came: Pair;
-  visits: Pair;
+  visits: Pair & { returning?: number | "unavailable" };
   now: number;
 }): BusinessSummary {
   const { rows, since, wanted, planned, came, visits, now } = input;
@@ -62,6 +71,8 @@ export function summariseBusiness(input: {
   }));
   return {
     since,
+    returning: visits.returning === "unavailable" || (visits.returning !== undefined && visits.returning >= RETURNING_GUESTS_MIN)
+      ? visits.returning : null,
     figures: [
       ...signals,
       { key: "wanted", total: wanted.current, previous: wanted.previous },

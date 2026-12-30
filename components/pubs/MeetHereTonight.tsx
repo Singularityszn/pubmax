@@ -1,5 +1,6 @@
 "use client";
 
+import { Users } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,6 +10,8 @@ import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import type MeetHereSheet from "@/components/pubs/MeetHereSheet";
 import type { MeetHereClosed } from "@/components/pubs/MeetHereSheet";
+import { Button } from "@/components/ui/button";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { trackEvent } from "@/lib/analytics";
 import type { WeeklyOpeningHours } from "@/lib/busyness";
 import { planHandleClaimHref } from "@/lib/planAccountGate";
@@ -97,10 +100,11 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
   const busy = phase === "asked" || phase === "working" || phase === "leaving";
   return (
     <>
-      <button type="button" className="pubPage__action" data-pub-action="meet" aria-disabled={busy} onClick={press}>
+      <Button type="button" size="large" data-primary-action="" data-pub-action="meet" aria-disabled={busy} onClick={press}>
+        <Users size={ICON_SIZE.control} aria-hidden="true" />
         {editing && paused ? "Check account to continue" : phase === "asked" || phase === "leaving" ? "One moment…"
           : phase === "working" ? "Opening invite…" : phase === "minimised" ? "Back to your invite" : "Invite friends here"}
-      </button>
+      </Button>
       {closed && !editing && (!closed.plan || !paused) ? (
         <p className="pubPage__said" role="status">
           {closed.said}

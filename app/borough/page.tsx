@@ -81,7 +81,6 @@ export default async function BoroughIndexPage() {
         />
       ) : null}
       <BoroughScreen
-        kicker="By borough"
         title={first ? heading : directory}
         titleId="boroughHeading"
         lede={

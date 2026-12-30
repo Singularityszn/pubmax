@@ -83,7 +83,6 @@ export default async function PubsPage({
           the one way a server component can state it. */}
       <Screen
         as="section"
-        kicker="Pubs"
         title={PUBS_HEADING}
         titleId="pubs-title"
         lede={pubsSubtitle(count)}

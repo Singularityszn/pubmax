@@ -3,8 +3,6 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import Link from "next/link";
 import { buildPourBoroughMapHref } from "@/lib/landingPourLinks";
-import { ICON_SIZE } from "@/lib/iconScale";
-import { RotateCw } from "lucide-react";
 
 import {
   LONDON_BOROUGH_TILES,
@@ -13,6 +11,7 @@ import {
 } from "@/lib/landingPourData";
 import { formatPence } from "@/lib/formatGbp";
 
+import { setLandingFilters, useLandingFilters } from "./useLandingFilters";
 import "./pourRightFlipCard.css";
 
 export type PourRightFlipCardProps = {
@@ -113,7 +112,7 @@ export default function PourRightFlipCard({
   litBoroughs,
   allLaneBoroughs,
 }: PourRightFlipCardProps) {
-  const [flipped, setFlipped] = useState(false);
+  const flipped = useLandingFilters().get("compare") === "drinks";
   const [hoveredBorough, setHoveredBorough] = useState<string | null>(null);
   const whereButtonRef = useRef<HTMLButtonElement>(null);
   const whatButtonRef = useRef<HTMLButtonElement>(null);
@@ -151,7 +150,7 @@ export default function PourRightFlipCard({
   const boroughWord = litBoroughs.size === 1 ? "borough" : "boroughs";
 
   const selectFace = (nextFlipped: boolean, moveFocus = false) => {
-    setFlipped(nextFlipped);
+    setLandingFilters({ compare: nextFlipped ? "drinks" : null });
     if (!moveFocus) return;
     const button = nextFlipped ? whatButtonRef.current : whereButtonRef.current;
     button?.focus();
@@ -219,15 +218,6 @@ export default function PourRightFlipCard({
             </>
           )}
         </span>
-
-        <button
-          type="button"
-          className="prfcFlipBtn"
-          aria-label={flipped ? "Show boroughs" : "Compare drinks"}
-          onClick={() => setFlipped((current) => !current)}
-        >
-          <RotateCw size={ICON_SIZE.control} aria-hidden="true" />
-        </button>
       </div>
 
       <div className="prfcScene">

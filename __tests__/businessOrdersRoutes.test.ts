@@ -14,8 +14,9 @@ vi.mock("@/lib/venueAliases", async (importOriginal) => ({
 }));
 
 import { GET, PATCH, POST } from "@/app/api/business/orders/route";
+import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
-import { canMoveOrder, SUPPLIER_ORDERS_OPEN_MAX, type OrderStatus, type SupplierOrder } from "@/lib/pubOrders";
+import { canMoveOrder, SUPPLIER_ORDERS_CLOSED_SHOWN, SUPPLIER_ORDERS_OPEN_MAX, type OrderStatus, type SupplierOrder } from "@/lib/pubOrders";
 import { __resetPubOrders, pubOrdersStore } from "@/lib/pubOrdersStore";
 import { orderDrafts, stockLineKey } from "@/lib/pubStock";
 import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
@@ -64,6 +65,7 @@ beforeEach(async () => {
   __resetVenueOperators();
   __resetPubStock();
   __resetPubOrders();
+  __resetPubCosts();
   await verify("alice", PUB);
   await verify("bob", RIVAL);
 });
@@ -89,6 +91,7 @@ describe("a pub's supplier orders", () => {
     })));
     const lines = (await stock.read(PUB)).map(({ id, name, pack }) => ({ id, packs: 1, lineKey: stockLineKey(name, pack) }));
     expect(lines).toHaveLength(60);
+    for (const line of lines) await stock.count(PUB, "alice", line.id, line.lineKey, 10);
     const { id } = await (await send(POST, "POST", { venueId: PUB, supplier: "North", lines })).json();
     const received = (await read()).orders[0]!.lines.map(({ lineKey }) => ({ lineKey, packs: 1 }));
     expect((await patch({ id, revision: 1, received })).status).toBe(200);
@@ -218,6 +221,10 @@ describe("a pub's supplier orders", () => {
     const { id } = (await first.json()) as { id: string };
     expect(await again.json()).toEqual({ id });
     expect((await read()).orders).toHaveLength(1);
+    // A retry must not turn an order sent on another phone back into a draft.
+    expect((await patch({ id, revision: 1, status: "sent" })).status).toBe(200);
+    const retry = await send(POST, "POST", { ...order, includeOrder: true });
+    expect(await retry.json()).toMatchObject({ id, order: { id, status: "sent", revision: 2 } });
     // An order needs a key that names its attempt.
     for (const bad of [undefined, "short", 12345678, "two words here"]) {
       expect(await (await send(POST, "POST", { ...order, key: bad })).json()).toMatchObject({ code: "INVALID_ORDER" });
@@ -273,6 +280,10 @@ describe("a pub's supplier orders", () => {
     await verify("alice", PUB);
     state.caller = "dana";
 
+    const stale = await send(POST, "POST", { venueId: PUB, includeOrder: true, supplier: "North",
+      insteadOf: "Fennel & Hart", lines: [{ id: old, packs: 3, lineKey: GUINNESS }] });
+    expect(stale.status).toBe(409);
+    expect((await read()).orders).toHaveLength(0);
     // An order names a product once. Two lines of one product say why, not that the pub is full.
     const twice = await send(POST, "POST", { venueId: PUB, supplier: "Fennel & Hart", lines: [{ id: old, packs: 1 }, { id: used, packs: 1 }] });
     expect(twice.status).toBe(400);
@@ -325,6 +336,27 @@ describe("a pub's supplier orders", () => {
     expect((await order("Fennel & Hart", [{ id: guinness, packs: 1 }])).status).toBe(201);
   });
 
+  it("returns the saved status even when a retry is older than the recent orders list", async () => {
+    state.caller = "alice";
+    const { guinness } = await stocked();
+    const body = { venueId: PUB, supplier: "Fennel & Hart", lines: [{ id: guinness, packs: 3 }], key: key() };
+    const store = pubOrdersStore();
+    const { id } = await (await send(POST, "POST", body)).json();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-10-01"));
+      expect(await store.move(PUB, "alice", id, "cancelled", 1)).toBe("saved");
+    } finally { vi.useRealTimers(); }
+    const line = { lineKey: GUINNESS, name: "Guinness", pack: "11 gal keg", ordered: 1 };
+    for (let i = 0; i < SUPPLIER_ORDERS_CLOSED_SHOWN; i++) {
+      const next = await store.create(PUB, "alice", "North", [line], key());
+      expect(await store.move(PUB, "alice", next!, "cancelled", 1)).toBe("saved");
+    }
+    expect((await read()).orders.some((row) => row.id === id)).toBe(false);
+    expect(await (await send(POST, "POST", { ...body, includeOrder: true })).json())
+      .toMatchObject({ id, order: { id, status: "cancelled" } });
+  });
+
   it("shows a later operator of the same pub none of the earlier operator's orders", async () => {
     state.caller = "alice";
     const { guinness } = await stocked();
@@ -365,4 +397,50 @@ it("does not order a different product under a reused stock ID", async () => {
   const lines = [{ id: guinness, lineKey: BEST, packs: 2 }];
   expect((await send(POST, "POST", { venueId: PUB, supplier: "Fennel & Hart", lines })).status).toBe(409);
   expect((await read()).orders).toEqual([]);
+});
+
+it("keeps supplier prices private and allows a different supplier only for an untied draft that has not changed", async () => {
+  const { guinness } = await stocked();
+  const line = { product: "Guinness", supplier: "North", pack: "11 gal keg", quantity: 2, costPence: 26000, invoiceDate: "2026-11-02" };
+  await pubCostsStore().addLines(PUB, "alice", [
+    line, { ...line, costPence: 40000, invoiceDate: "2026-11-01" },
+    { ...line, pack: "keg" }, { ...line, pack: "24 x 330 ml x 2" },
+  ]);
+  const compare = () => GET(new Request(`${URL}?venueId=${PUB}&compare=1`));
+  state.caller = "bob";
+  expect((await compare()).status).toBe(403);
+  state.caller = "alice";
+  expect(await (await compare()).json()).toEqual({ prices: [
+    { key: GUINNESS, supplier: "North", quantity: 2, costPence: 26000, invoiceDate: "2026-11-02" },
+  ] });
+  const order = { venueId: PUB, supplier: "North", insteadOf: "Fennel & Hart", lines: [{ id: guinness, packs: 3, lineKey: GUINNESS }] };
+  expect((await send(POST, "POST", { ...order, insteadOf: "Old supplier" })).status).toBe(409);
+  expect((await send(POST, "POST", order)).status).toBe(201);
+  expect((await read()).orders[0]?.supplier).toBe("North");
+  await pubStockStore().edit(PUB, guinness, { name: "Guinness", pack: "11 gal keg", parTenths: 30, supplier: "Fennel & Hart", tied: true });
+  expect((await send(POST, "POST", order)).status).toBe(409);
+  expect((await send(POST, "POST", { ...order, lines: [{ id: guinness, packs: 1 }] })).ok).toBe(false);
+  expect((await read()).orders).toHaveLength(1);
+});
+
+it("rechecks the shortage before saving a comparison and replays only the original attempt", async () => {
+  state.caller = "alice";
+  const { guinness } = await stocked();
+  const stock = pubStockStore();
+  const draft = { venueId: PUB, supplier: "North", insteadOf: "Fennel & Hart", includeOrder: true, key: key(),
+    lines: [{ id: guinness, packs: 2, lineKey: GUINNESS }] };
+  await stock.count(PUB, "alice", guinness, GUINNESS, 30);
+  expect((await send(POST, "POST", draft)).status).toBe(409);
+  const previousClient = { venueId: PUB, supplier: "Fennel & Hart", lines: draft.lines };
+  expect((await send(POST, "POST", previousClient)).status).toBe(409);
+  expect((await read()).orders).toHaveLength(0);
+  await stock.count(PUB, "alice", guinness, GUINNESS, 10);
+  const requests = [draft, { ...draft, key: key() }];
+  const results = await Promise.all(requests.map((request) => send(POST, "POST", request)));
+  expect(results.map((response) => response.status).sort()).toEqual([201, 409]);
+  const saved = results.findIndex((response) => response.status === 201);
+  const id = (await results[saved]!.json()).id;
+  await stock.count(PUB, "alice", guinness, GUINNESS, 30);
+  expect((await read()).orders).toHaveLength(1);
+  expect(await (await send(POST, "POST", requests[saved]!)).json()).toMatchObject({ id });
 });

@@ -18,9 +18,13 @@ const StockSheet = lazyPanel(() => import("@/components/business/StockSheet"), (
   </div>
 ), <p role="status">Opening your sheet…</p>);
 
+const TEMPLATE = "Item,Supplier,Pack,Par,In stock\r\n";
+
 const NOT_SAVED = "That did not save. Try again.";
 
-export default function StockList({ venueId, stock, onChanged }: { venueId: string; stock: BusinessStock; onChanged: () => void }) {
+export default function StockList({ venueId, stock, onChanged, setup }: {
+  venueId: string; stock: BusinessStock; onChanged: () => void; setup?: { onCosts: () => void };
+}) {
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,10 +65,12 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
       onSave={(typed) => send(line ? "PATCH" : "POST", line ? { id: line.id, line: typed } : { line: typed })}
       onRemove={line ? () => remove(line) : null} />
   );
+  const openSheet = () => { setError(null); setOpen("sheet"); };
   return (
-    <section className="businessStockList" aria-labelledby="business-stock-list">
-      <h2 id="business-stock-list">Your stock list</h2>
-      {stock.lines.length === 0 ? <p>List what you keep in stock. Count it and we work out what to order.</p> : null}
+    <section className="businessStockList" aria-label={setup ? "Your stock list" : undefined} aria-labelledby={setup ? undefined : "business-stock-list"}>
+      {!setup && <h2 id="business-stock-list">Your stock list</h2>}
+      {!setup && stock.lines.length === 0 ? <p>Paste cells from Excel, choose a CSV file or add a line by hand. You’ll see each line before you save.</p> : null}
+      {setup && open && <p>Par is how many packs you want to keep.</p>}
       {stock.lines.length > 0 ? (
         <ul>
           {stock.lines.map((line) => (open === line.id ? <li key={line.id}>{form(line)}</li> : (
@@ -77,6 +83,11 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
           )))}
         </ul>
       ) : null}
+      {setup && open === null && (
+        <Button ref={bringIn} type="button" shape="pill" size="large" disabled={busy} onClick={openSheet}>
+          Import stock list
+        </Button>
+      )}
       {open === "new" ? form(null) : open === "sheet" ? (
         <StockSheet venueId={venueId} onClose={(listMayHaveChanged) => {
           setOpen(null);
@@ -90,7 +101,14 @@ export default function StockList({ venueId, stock, onChanged }: { venueId: stri
             </Button>
           ) : null}
           <button type="button" className="businessLink" disabled={busy} onClick={() => { setError(null); setOpen("new"); }}>Add a line</button>
-          <button ref={bringIn} type="button" className="businessLink" disabled={busy} onClick={() => { setError(null); setOpen("sheet"); }}>Bring in your list</button>
+          {setup ? (
+            <>
+              <a className="businessLink" download="pub-stock.csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent(TEMPLATE)}`}>Blank CSV</a>
+              <button type="button" className="businessLink" onClick={setup.onCosts}>Supplier costs in Prices</button>
+            </>
+          ) : (
+            <button ref={bringIn} type="button" className="businessLink" disabled={busy} onClick={openSheet}>Bring in your list</button>
+          )}
           {stock.lines.length > 0 || stock.fromInvoices > 0 ? <ListDownload venueId={venueId} /> : null}
           {error && open === null ? <p role="alert">{error}</p> : null}
         </div>

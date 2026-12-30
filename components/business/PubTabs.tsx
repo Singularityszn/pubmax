@@ -59,12 +59,12 @@ function useKeptFocus(within: React.RefObject<HTMLElement | null>, fallback: Rea
   });
 }
 
-/** What each table and the bar has ordered. Only the pub's operator ever sees this. */
+/** What each table and the bar has ordered. Operators and staff see only open tabs here. */
 export default function PubTabs({ venueId, shown, onPrices, handle, onChanged }: {
   venueId: string;
   /** False while another section of the page is open. Nothing is read then. */
   shown: boolean;
-  onPrices: () => void;
+  onPrices?: () => void;
   /** The day book sends the person to a tab, or to the list. */
   handle: React.Ref<TabsHandle>;
   /** A change to a tab was saved. */
@@ -72,10 +72,11 @@ export default function PubTabs({ venueId, shown, onPrices, handle, onChanged }:
 }) {
   const board = usePubTabs(venueId, shown, onChanged);
   // A pub with no tabs table yet has no tabs to show, and neither has a first read that is still out.
-  return board.tabs ? <TabsBoard board={board} tabs={board.tabs} shown={shown} onPrices={onPrices} handle={handle} /> : null;
+  if (!onPrices && board.failed) return <p role="alert">We could not check your tabs. <button type="button" className="businessLink" onClick={board.refresh}>Try again</button></p>;
+  return board.tabs ? <TabsBoard board={board} tabs={board.tabs} shown={shown} onPrices={onPrices} handle={handle} /> : !onPrices ? <p role="status">{board.waiting ? "Opening tabs…" : "Tabs are not ready yet."}</p> : null;
 }
 
-function TabsBoard({ board, tabs, shown, onPrices, handle }: { board: Board; tabs: NonNullable<Board["tabs"]>; shown: boolean; onPrices: () => void; handle: React.Ref<TabsHandle> }) {
+function TabsBoard({ board, tabs, shown, onPrices, handle }: { board: Board; tabs: NonNullable<Board["tabs"]>; shown: boolean; onPrices?: () => void; handle: React.Ref<TabsHandle> }) {
   const prices = usePubPrices(shown);
   const [opened, setOpened] = useState<{ id: string; label: string } | null>(null);
   /** What the list says about a tab the person closed or voided. */
@@ -127,7 +128,7 @@ function TabsBoard({ board, tabs, shown, onPrices, handle }: { board: Board; tab
   const noDrinks = prices.data?.drinks.length === 0 ? (
     <p>
       {checking > 0 ? "We’re checking the prices you sent. You can open a tab once one is confirmed." : "You have no prices yet."}{" "}
-      <button type="button" className="businessLink" onClick={onPrices}>{checking > 0 ? "See them in Prices" : "Add them in Prices"}</button>
+      {onPrices ? <button type="button" className="businessLink" onClick={onPrices}>{checking > 0 ? "See them in Prices" : "Add them in Prices"}</button> : "Ask the operator to add prices."}
     </p>
   ) : null;
   const gone = opened && !tab && !board.troubles.some((trouble) => trouble.tab.id === opened.id) ? `${opened.label} is no longer open.` : null;
