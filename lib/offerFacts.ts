@@ -15,7 +15,7 @@ export const OFFER_FILTERS = {
 export type OfferFilter = keyof typeof OFFER_FILTERS;
 type OfferCopy = { title: string; terms: string; pintDeal?: boolean; happyHour?: boolean };
 
-const FOOD = /\b(?:burgers?|pizza|roasts?|lunch|dinner|meals?|steaks?|wings|fish and chips|sandwich|breakfast|curry)\b/i;
+const FOOD = /\b(?:burgers?|pizzas?|grazing boards?|roasts?|lunch|dinner|meals?|steaks?|wings|fish and chips|sandwich|breakfast|curry)\b/i;
 const DRINK = /\b(?:drinks?|pints?|lager|beer|wine|cocktails?|cider|prosecco)\b/i;
 
 function bookingTerm(text: string, term: RegExp) {

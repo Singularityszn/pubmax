@@ -1,6 +1,59 @@
 {
   "notice": "Check eligibility, days and times with the venue",
   "branches": {
+    "venue-uk-w927498816": {
+      "name": "Tooth and Tiger", "address": "29 Southgate, Pontefract, WF8 1LN",
+      "source": "https://www.toothandtiger.co.uk/",
+      "checkedAt": "2026-12-26T08:06:40.540Z",
+      "offers": [
+        {"title": "Pizza and two drinks for £15", "terms": "A 12-inch pizza and two selected drinks. Ask which drinks qualify."}
+      ]
+    },
+    "venue-uk-n11174602112": {
+      "name": "Dr Inks", "address": "3 Coniscliffe Road, Darlington, DL3 7EE",
+      "source": "https://drinksdarlington.co.uk/",
+      "checkedAt": "2026-12-26T04:27:12.878Z",
+      "offers": [
+        {"title": "Afternoon tea with tea or coffee for £14.95", "terms": "Book with a £5 deposit per person."},
+        {"title": "Afternoon tea with a cocktail or G&T for £18.95", "terms": "Book with a £5 deposit per person."},
+        {"title": "Afternoon tea with a large wine for £19.95", "terms": "Book with a £5 deposit per person. Check the glass size."},
+        {"title": "Afternoon tea with bottomless Prosecco for £39.95", "terms": "90 minutes. Book with a £5 deposit per person."}
+      ]
+    },
+    "venue-uk-n7217508901": {
+      "name": "Highballer", "address": "10-11 Market Place, Stockport, SK1 1EW",
+      "source": "https://highballer.co.uk/highballer-drinks-menu.pdf#page=2",
+      "checkedAt": "2026-12-29T11:46:21.662Z",
+      "offers": [
+        {"title": "Four identical shots for £12", "terms": "Choose one of Tequila Rose, White Sambuca, Fireball, Jagermeister or Jammy Dodger."},
+        {"title": "Five identical shots for £20", "terms": "Choose one of Baby Guinness, Jagerbomb or Skittlebomb."}
+      ]
+    },
+    "venue-uk-n7141806002": {
+      "name": "Havn", "address": "168 Fawcett Road, Southsea, PO4 0DW",
+      "source": "https://havnportsmouth.com/menus/havn-drinks-menu.pdf",
+      "checkedAt": "2026-12-27T14:33:06.799Z",
+      "offers": [
+        {"title": "Student signature cocktails for £7.95", "terms": "Show valid student ID. Mocktails cost £4.95. The offer may apply only to selected drinks, dates and times."}
+      ]
+    },
+    "venue-uk-w1455171777": {
+      "name": "Bridge 26", "address": "26 Bridge Street, Northampton, NN1 1NW",
+      "source": "https://www.bridge26.co.uk/food-drink/",
+      "checkedAt": "2026-12-27T14:11:26.139Z",
+      "offers": [
+        {"title": "Two standard cocktails for £14", "terms": "Two premium cocktails cost £15.50. All day on offer days. Check which days and drinks qualify."}
+      ]
+    },
+    "venue-ie-n10926065352": {
+      "name": "Bailey’s Bar & Bistro", "address": "Dublin Road, Athy, R14 FY90",
+      "source": "https://www.clanardcourt.ie/wp-content/uploads/2026/10/Baileys-Bar-Drinks-Menu-2026.pdf#page=3",
+      "checkedAt": "2026-12-29T14:55:53.298Z",
+      "offers": [
+        {"title": "Bin end white wine from €34 a bottle", "terms": "Porrais Douro Branco €34, Rabbit Island Sauvignon Blanc €36, Domaine Huchet Le Grand Fief Muscadet €42, Bodegas Valdesil Montenovo Godello €48 and Château de la Tour de Lange Mâcon-Villages Chardonnay €54. Check which bottles remain."},
+        {"title": "Bin end red wine from €35 a bottle", "terms": "Bodegas Muriel Rioja Crianza €35, Don David Reserve Malbec €38, Château Puynard Tradition Bordeaux €45 and Tenuta San Leonardo Terre di San Leonardo €50. Check which bottles remain."}
+      ]
+    },
     "venue-bri-9c4bsj": {
       "name": "Slug & Lettuce Bristol Harbourside", "address": "Explore Lane, Bristol, Bristol, BS1 5TY, England",
       "source": "https://www.slugandlettuce.co.uk/bars/bristol-harbourside/menus",
