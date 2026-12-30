@@ -188,3 +188,13 @@
 .businessSetup > .businessLink {
   justify-self: start;
 }
+
+.businessStock .businessSetup[data-start] {
+  max-width: 40rem;
+  padding-bottom: 0;
+  border: 0;
+}
+
+.businessSetup[data-start] + .businessStockList {
+  margin-top: calc(-1 * var(--space-4));
+}

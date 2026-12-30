@@ -73,6 +73,8 @@ function StockSection({ venueId, pubName, ask, setup }: StockProps) {
   if (!data.ready) return <p role="status">Stock is not ready yet.</p>;
   const reloading = own.asked;
   const orders = (hold: string | null) => <StockOrders venueId={venueId} lines={lines} stockBegan={began} pubName={pubName} loop={loop} hold={hold} />;
+  const first = lines.length === 0 ? setup : undefined;
+  const list = <StockList key="list" venueId={venueId} stock={{ ...data, lines }} onChanged={reload} setup={first} />;
   return (
     <div className="businessStock" ref={area}>
       {setup && <StockSetup lines={lines} ordersReady={loop.orders?.ready} pending={reloading || own.stale || loop.receipts.length > 0 || counts.some((count) => count.draft !== null)} {...setup} />}
@@ -82,12 +84,13 @@ function StockSection({ venueId, pubName, ask, setup }: StockProps) {
           <button type="button" className="businessLink" onClick={reload}>Try again</button>
         </div>
       ) : null}
+      {first && list}
       {counts.length > 0 ? (
         <StockCount counts={counts} onTap={tap} onRetry={retry} reloading={reloading} orders={orders}
           ask={ask} waiting={reloading || (ask.id === null && loop.orders === null && !loop.ordersFailed)}
           around={data.record ? (line, body) => <StockLineMoves key={stockLineKey(line.name, line.pack)} venueId={venueId} line={line} loop={loop} onLine={showLine}>{body}</StockLineMoves> : null} />
       ) : (loop.orders?.orders.length ?? 0) > 0 ? orders(reloading ? "" : null) : null}
-      <StockList venueId={venueId} stock={{ ...data, lines }} onChanged={reload} />
+      {!first && list}
     </div>
   );
 }
