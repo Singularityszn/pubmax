@@ -289,8 +289,6 @@ import { adoptBootMap, afterOpeningPubs } from "@/components/map/canvas/bootMap"
 import { currentMapView, holdOpeningFrame } from "@/components/map/canvas/openingFrame";
 import { lightenSlowMotion } from "@/components/map/canvas/lightMotion";
 
-startMapWorkersOnMapRoute();
-
 type PubMapCanvasProps = {
   venues: Venue[];
   /** Count before the selected-venue force-include, for honest reveal notices. */
@@ -1589,7 +1587,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
-
+    startMapWorkersOnMapRoute();
     styleStructureReadyRef.current = false;
     themeRef.current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 
@@ -3775,7 +3773,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       }
       onMapInstanceRef.current?.(null);
       map.remove();
-      releaseMapWorkers();
       mapRef.current = null;
       styleStructureReadyRef.current = false;
       publishMapReady(false);
@@ -3794,6 +3791,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       if (contextLostTimer) clearTimeout(contextLostTimer);
       cancelOpeningWait?.();
       constructCleanup?.();
+      releaseMapWorkers();
       // If the constructor threw before wiring, its own catch already removed
       // the window/media listeners; guard so cleanup is idempotent.
       if (!constructCleanup) {
