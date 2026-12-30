@@ -120,14 +120,21 @@ describe("Map search current-city priority", () => {
     const onSelectVenue = vi.fn();
     const unavailable = vi.fn(() => { throw new Error("menu download failed"); });
     vi.doMock("@/lib/menuPlaces", unavailable);
+    vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({
+      ...SEARCH_INDEX,
+      venues: [...SEARCH_INDEX.venues, {
+        id: "venue-mcr-the-dell", name: "The Dell", area: "Ancoats", cityId: "manchester",
+      }],
+    });
     try {
       container = document.createElement("div");
       document.body.append(container);
       await act(async () => { root = createRoot(container); });
       const search = async (query: string) => {
+        const partial = { ...londonVenue(), id: "venue-local-tavern", name: "The Dell Tavern" };
         await act(async () => root!.render(createElement(MapSearchSuggest, {
           id: "map-search", cityId: "london", query, onQueryChange: vi.fn(),
-          venues: [londonVenue()], localities: [], userLocation: null, mapCenter: [-0.1, 51.5],
+          venues: [londonVenue(), partial], localities: [], userLocation: null, mapCenter: [-0.1, 51.5],
           placeholder: "Search", onSelectVenue, onFlyToArea: vi.fn(),
         })));
         await act(async () => { await vi.dynamicImportSettled(); });
@@ -143,6 +150,13 @@ describe("Map search current-city priority", () => {
       await search("The Blackfriar");
       act(() => { enter(); });
       expect(onSelectVenue).toHaveBeenCalledWith("venue-london-blackfriar");
+
+      await search("The Dell");
+      const visible = [...container.querySelectorAll<HTMLElement>('[role="option"][data-venue-id]')];
+      expect(visible[0]?.dataset.venueId).toBe("venue-local-tavern");
+      expect(visible.some((row) => row.dataset.venueId === "venue-mcr-the-dell")).toBe(true);
+      act(() => { enter(); });
+      expect(onSelectVenue).toHaveBeenLastCalledWith("venue-mcr-the-dell", "manchester");
     } finally {
       vi.doUnmock("@/lib/menuPlaces");
     }

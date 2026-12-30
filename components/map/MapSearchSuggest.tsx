@@ -48,10 +48,10 @@ function itemKey({ type, item }: FlatItem) {
 
 function enterTarget(query: string, items: FlatItem[], drinkCount: number, menusFailed: boolean) {
   if (!query) return undefined;
-  const target = items[defaultSearchIndex(items.length, drinkCount)];
-  // Missing menus may hide a better match. Preserve exact names and explicit choices.
-  if (menusFailed && target && target.type !== "drink" && !isExactMenuName(target.item, query)) return undefined;
-  return target;
+  // A nearby partial match can be above an exact name in another city.
+  // If menus are unavailable, only infer an exact choice, in visible order.
+  if (menusFailed) return items.find((row) => row.type !== "drink" && isExactMenuName(row.item, query));
+  return items[defaultSearchIndex(items.length, drinkCount)];
 }
 
 export type SearchFieldBinding = {
