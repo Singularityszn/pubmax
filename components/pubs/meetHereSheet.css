@@ -17,3 +17,9 @@
 .meetHereMessage {
   white-space: pre-line;
 }
+
+.meetHereDays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

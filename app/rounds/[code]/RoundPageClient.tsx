@@ -457,7 +457,7 @@ function RoundBoard({
   }
 
   return (
-    <Screen kicker="The Round · builds itself live" title={round.title}>
+    <Screen title={round.title}>
       <div className="roundBoard">
       <div className="roundHead">
         <RoundMoneyGlance

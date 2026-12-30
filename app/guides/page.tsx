@@ -89,7 +89,6 @@ export default async function GuidesPage() {
       <main id="main" className="guidesMain">
         <Screen
           as="section"
-          kicker="Guides"
           title={GUIDES_TITLE}
           titleId="guides-title"
           answer={

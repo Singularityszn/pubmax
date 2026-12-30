@@ -33,7 +33,7 @@ export const PLAN_INTAKE_VERSION = 1 as const;
 export const PLAN_INTAKE_DRAFT_TTL_MS = DAY_MS;
 export const PLAN_INTAKE_MAX_RAW_BYTES = 12 * 1024;
 const LONDON_TIME_ZONE = "Europe/London";
-const LATE_DEFAULT_START_CUTOFF_MINUTES = 22 * 60 + 30;
+export const LATE_DEFAULT_START_CUTOFF_MINUTES = 22 * 60 + 30;
 
 export const PLAN_INTAKE_STEPS = [
   "area",
@@ -294,7 +294,7 @@ export function londonDateTimeInputFromIso(value: string): string | null {
 }
 
 /** A night out in London runs until this hour, so an early-hours time belongs to the evening before. */
-const LONDON_NIGHT_ENDS_HOUR = 5;
+export const LONDON_NIGHT_ENDS_HOUR = 5;
 
 function londonNightOf(parts: LondonDateTimeParts): number {
   return Date.UTC(parts.year, parts.month - 1, parts.day) - (parts.hour < LONDON_NIGHT_ENDS_HOUR ? DAY_MS : 0);
@@ -398,7 +398,7 @@ export const LATE_PLAN_FINISH_HOUR = 2;
 export function tonightLondonStartInput(now = new Date()): string | null {
   if (!inLondonLateWindow(now)) return null;
   const quarter = nextLondonQuarter(now);
-  if (quarter.hour >= LATE_PLAN_FINISH_HOUR && quarter.hour < 5) return null;
+  if (quarter.hour >= LATE_PLAN_FINISH_HOUR && quarter.hour < LONDON_NIGHT_ENDS_HOUR) return null;
   const value = londonInput(quarter);
   const ahead = londonNightsAhead(value, now);
   return ahead && ahead.nights === 0 && !ahead.past ? value : null;

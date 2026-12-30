@@ -55,7 +55,7 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
       className="palSignInGate"
       title="What's the plan?"
       titleId="pal-sign-in-title"
-      lede="Say where, how many and what you'd pay. Sign in and Pal plans it from listed prices."
+      lede="Sign in to plan with Pub Pal."
       answer={
         <div className="palSignInAsk">
           <PalNightField
