@@ -60,20 +60,34 @@ function irishServing(row: Record<string, unknown>) {
   const missing = explicitlyUnmeasured(row, size, original);
   const pack = typeof row.package === "string" ? row.package.trim() : "";
   // An inferred pint is not a volume printed on a bottle or can.
-  const measured = itemMeasure(original, pack, (missing || flagged) && isPrintedPintSize(size) ? "" : size);
+  const replacesPint = missing || flagged || /^glass$/i.test(original) || (/\d/.test(original) && !isPrintedPintSize(original));
+  const measured = itemMeasure(original, pack, replacesPint && isPrintedPintSize(size) ? "" : size);
   if (measured) return ratedServing(measured, previous);
-  if (!pintProduct(row)) {
-    // Spirits, wines and soft drinks have no pint default. Keep their
-    // recorded quantities without changing the spelling of a legacy label.
-    for (const unit of [original, pack]) {
-      if (absentSize(unit)) continue;
-      if (absentSize(size) || (/\d/.test(unit) && !/\d/.test(size))) return ratedServing(unit, previous);
-      if (/\d/.test(unit) && previousServingMatches(size, unit) && !previousServingMatches(unit, size)) {
-        return ratedServing(unit, previous);
-      }
-    }
-    return { servingSize: previous };
+  // A menu-only restriction can be the only evidence that a measure was left open.
+  if (row.menuOnly === true && absentSize(original) && absentSize(pack) && absentSize(size)) {
+    return ratedServing("Not stated", previous);
   }
+  if (!pintProduct(row)) return otherIrishServing(original, pack, size, previous);
+  return beerServing(row, { original, pack, size, previous, missing, flagged });
+}
+
+function otherIrishServing(original: string, pack: string, size: string, previous: string) {
+  // Spirits, wines and soft drinks have no pint default. Keep their
+  // recorded quantities without changing the spelling of a legacy label.
+  for (const unit of [original, pack]) {
+    if (absentSize(unit)) continue;
+    if (absentSize(size) || (/\d/.test(unit) && !/\d/.test(size))) return ratedServing(unit, previous);
+    if (/\d/.test(unit) && previousServingMatches(size, unit) && !previousServingMatches(unit, size)) {
+      return ratedServing(unit, previous);
+    }
+  }
+  return { servingSize: previous };
+}
+
+function beerServing(row: Record<string, unknown>, units: {
+  original: string; pack: string; size: string; previous: string; missing: boolean; flagged: boolean;
+}) {
+  const { original, pack, size, previous, missing, flagged } = units;
   const container = packagedServing(row);
   const unit = !absentSize(original) ? original : size;
   // Resolve the item itself before consulting a heading. Prefer “330 ml bottle”

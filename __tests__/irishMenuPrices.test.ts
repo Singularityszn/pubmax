@@ -1,7 +1,3 @@
-import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -438,6 +434,37 @@ it("keeps a zero alcohol beer with the Irish menu and out of the ordinary brand 
   }
 });
 
+it("keeps restricted pours as printed, including a missing measure or a fraction", () => {
+  for (const servingSize of ["Not stated", "2/3", "1/3", "½ pint", "Pint can", "Bottle", "Bottle or can", "440ml"]) {
+    const raw = { ...sourcePint, menuOnly: true, servingSize };
+    const row = iePriceRow(raw);
+    expect(row, servingSize).toMatchObject({ menuOnly: true, servingSize });
+    const drinks = basePubMenu(sourcePint.venueId, [row!]);
+    expect(drinks.map((d) => d.servingSize)).toEqual([servingSize]);
+    expect(menuBasketItems(sourcePint.venueId, [], drinks)[0]?.serving).toBe(servingSize);
+    expect(currentBaseListedPint([row!])).toBeNull();
+    expect(localMenuPint(sourcePint.venueId, [row!], { id: "guinness", label: "Guinness" })).toBeNull();
+  }
+});
+
+it("preserves an explicit pint in a glass without treating every glass as a pint", () => {
+  for (const originalServing of ["Pint", "568 ml", "1 pt"]) {
+    const row = iePriceRow({ ...sourcePint, package: "Glass", originalServing })!;
+    expect(row.servingSize).toBe(originalServing + " (Glass)");
+    expectIrishQuote([row], 7);
+  }
+  for (const originalServing of ["330ml", "Half pint", "Glass", null]) {
+    const row = iePriceRow({ ...sourcePint, package: "Glass", originalServing })!;
+    expect(currentBaseListedPint([row])).toBeNull();
+  }
+});
+
+it("withholds an Irish payment restriction in the label even without a separate terms field", () => {
+  for (const qualifier of ["cash payment", "card payments", "contactless payments", "pay with cash", "pay by card"]) {
+    expectNoOrdinaryOffer([{ ...sourcePint, drinkLabel: "Guinness (" + qualifier + ")" }]);
+  }
+});
+
 it("keeps an Irish restriction from the source through price selection", () => {
   const eligible = iePriceRow(sourcePint)!;
   const restricted = iePriceRow({ ...sourcePint, menuOnly: true, priceEur: 6, observedAt: "2026-12-26" })!;
@@ -572,40 +599,6 @@ it("does not erase invalid restrictions or printed sizes on numbered Irish colum
     const source = { ...sourcePint, servingSize: "unknown", priceEur: 6, ...fields };
     expect(iePriceRow(source), JSON.stringify(fields)).toBeNull();
     expectNoOrdinaryOffer([source]);
-  }
-});
-
-it("rejects an unreviewed discount before updating the public Irish price bundle", () => {
-  const root = mkdtempSync(path.join(tmpdir(), "irish-price-batch-"));
-  try {
-    const input = path.join(root, "data/ie_prices/batches");
-    const output = path.join(root, "public/data/ie_prices/rows.json");
-    mkdirSync(input, { recursive: true });
-    const run = () => spawnSync(process.execPath, [path.resolve("scripts/build_ie_price_bundle.mjs")], {
-      cwd: root, encoding: "utf8",
-    });
-    writeFileSync(path.join(input, "2026-12-25.jsonl"), JSON.stringify(sourcePint));
-    const accepted = run();
-    expect(accepted.status, accepted.stderr).toBe(0);
-    const before = readFileSync(output, "utf8");
-    expect(JSON.parse(before).rows).toEqual([sourcePint]);
-    const source = path.join(input, "2026-12-26.jsonl");
-    for (const fields of [
-      { priceColumn: 1, sourceSection: "Match day prices" }, { priceColumn: 1, originalServing: "Half pint" },
-      { sourceSection: "During live matches" }, { sourceSection: "2 pints for €8" }, { menuOnly: "true" },
-      { priceColumn: null }, { sourceSection: "Pint × 2 €8" }, { sourceSection: "With valid event ticket" },
-      { package: "Draught (members only)" }, { servingSize: "Pint after 8pm" },
-    ]) {
-      const rejectedRow = { ...sourcePint, ...fields };
-      writeFileSync(source, JSON.stringify(rejectedRow));
-      const rejected = run();
-      expect(rejected.status, JSON.stringify(fields)).toBe(1);
-      expect(rejected.stderr).toContain("2026-12-26.jsonl");
-      expect(readFileSync(output, "utf8")).toBe(before);
-      expect(JSON.parse(readFileSync(source, "utf8"))).toEqual(rejectedRow);
-    }
-  } finally {
-    rmSync(root, { recursive: true, force: true });
   }
 });
 

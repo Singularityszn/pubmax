@@ -1,0 +1,44 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { expect, it } from "vitest";
+
+const sourcePint = {
+  venueId: "venue-ie-w237752111", host: "bridgest.ie", sourceUrl: "https://bridgest.ie/drinks.html",
+  observedAt: "2026-12-25", category: "beer", drinkLabel: "Guinness", priceEur: 7, servingSize: "Pint",
+};
+
+it("rejects an unreviewed discount before updating the public Irish price bundle", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "irish-price-batch-"));
+  try {
+    const input = path.join(root, "data/ie_prices/batches");
+    const output = path.join(root, "public/data/ie_prices/rows.json");
+    mkdirSync(input, { recursive: true });
+    const run = () => spawnSync(process.execPath, [path.resolve("scripts/build_ie_price_bundle.mjs")], {
+      cwd: root, encoding: "utf8",
+    });
+    writeFileSync(path.join(input, "2026-12-25.jsonl"), JSON.stringify(sourcePint));
+    const accepted = run();
+    expect(accepted.status, accepted.stderr).toBe(0);
+    const before = readFileSync(output, "utf8");
+    expect(JSON.parse(before).rows).toEqual([sourcePint]);
+    const source = path.join(input, "2026-12-26.jsonl");
+    for (const fields of [
+      { priceColumn: 1, sourceSection: "Match day prices" }, { priceColumn: 1, originalServing: "Half pint" },
+      { sourceSection: "During live matches" }, { sourceSection: "2 pints for €8" }, { menuOnly: "true" },
+      { priceColumn: null }, { sourceSection: "Pint × 2 €8" }, { sourceSection: "With valid event ticket" },
+      { package: "Draught (members only)" }, { servingSize: "Pint after 8pm" },
+    ]) {
+      const rejectedRow = { ...sourcePint, ...fields };
+      writeFileSync(source, JSON.stringify(rejectedRow));
+      const rejected = run();
+      expect(rejected.status, JSON.stringify(fields)).toBe(1);
+      expect(rejected.stderr).toContain("2026-12-26.jsonl");
+      expect(readFileSync(output, "utf8")).toBe(before);
+      expect(JSON.parse(readFileSync(source, "utf8"))).toEqual(rejectedRow);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
