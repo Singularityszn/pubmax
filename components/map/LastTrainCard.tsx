@@ -296,7 +296,7 @@ function DecisionBlock({
         </button>
         {shareState === "error" ? (
           <span style={styles.shareError}>
-            {offlineOrMessage("Couldn&apos;t open the share. Try again.")}
+            {offlineOrMessage("Couldn't open the share. Try again.")}
           </span>
         ) : null}
       </div>
