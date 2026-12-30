@@ -173,7 +173,22 @@ function rowKey(venueKey: string, drinkName: string, category: string, servingSi
   return JSON.stringify([venueKey, drinkName.toLowerCase(), category.toLowerCase(), servingSize?.trim().toLowerCase() ?? ""]);
 }
 
+const canOwner = "venue-mcr-1i5dod4";
+const linkedMapPub = "venue-uk-n1279869959";
+const clarifiedCanNames = ["BuzzBallz Berry cherry limeade", "BuzzBallz Strawberry 'Rita", "BuzzBallz Lime 'rita"];
+
+// Keep both the read-only score and the measured item stable when the
+// operator changes the typography or units. The displayed text stays intact.
+function clarifiedCan(venueKey: string, name: string, category: string, size?: string) {
+  if ((venueKey !== canOwner && venueKey !== linkedMapPub) || category !== "cocktail" ||
+      !size || !previousServingMatches("200ml can", size)) return undefined;
+  const label = name.toLowerCase().trim().replace(/\s+/g, " ");
+  return clarifiedCanNames.find((item) => item.toLowerCase() === label);
+}
+
 export function drinkSelectionKey(venueKey: string, drinkName: string, category: string, servingSize?: string): string {
+  const can = clarifiedCan(venueKey, drinkName, category, servingSize);
+  if (can) return rowKey(canOwner, can, category, "200ml can");
   const serving = measureFromServingSize(servingSize) ?? servingSize?.toLowerCase().replace(/\s+/g, "");
   return rowKey(venueKey, drinkName, category, serving);
 }
@@ -186,7 +201,10 @@ export function reviewedDrinkItemId(row: {
   servingSize?: string;
   pintRatingSize?: string;
 }): string {
-  const input = rowKey(row.venueKey, row.drinkName, row.category, row.pintRatingSize ?? row.servingSize);
+  const size = row.pintRatingSize ?? row.servingSize;
+  const can = clarifiedCan(row.venueKey, row.drinkName, row.category, size);
+  const input = can ? rowKey(canOwner, can, row.category, "200ml can")
+    : rowKey(row.venueKey, row.drinkName, row.category, size);
   const hash = (text: string) => {
     let value = 2166136261;
     for (let i = 0; i < text.length; i += 1) {
@@ -200,17 +218,14 @@ export function reviewedDrinkItemId(row: {
 
 // The Bishop Blaize listed three flavours before the supplier stated the can size.
 // The old reference and name stay read-only, even when later labels change case.
-const canOwner = "venue-mcr-1i5dod4";
-const earlierCans = new Map([
-  "BuzzBallz Berry cherry limeade", "BuzzBallz Strawberry 'Rita", "BuzzBallz Lime 'rita",
-].map((name) => {
+const earlierCans = new Map(clarifiedCanNames.map((name) => {
   const item = { venueKey: canOwner, drinkName: name, category: "cocktail" };
   const id = reviewedDrinkItemId({ ...item, servingSize: "Not stated" });
   return [reviewedDrinkItemId({ ...item, servingSize: "200ml can" }), { id, name }] as const;
 }));
 
 export function withEarlierCanScores(venueId: string, menu: Drink[]): Drink[] {
-  if (venueId !== canOwner && venueId !== "venue-uk-n1279869959") return menu;
+  if (venueId !== canOwner && venueId !== linkedMapPub) return menu;
   const active = new Set(menu.map((drink) => drink.id));
   return menu.map((drink) => {
     const { name, category, servingSize, provenance } = drink;

@@ -8,7 +8,7 @@ import { venueMenuForInspector } from "@/lib/venueMenu";
 import { reviewListings } from "@/lib/reviewedListingRules.server";
 import { branchMenuRows } from "@/lib/harvest/branchMenuListings";
 import { basePubMenu } from "@/lib/harvestOverlayPrices.server";
-import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
+import { currentBaseListedPint, ukBasePriceRows } from "@/lib/ukBasePublishedPrices";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 
 it("recognises the printed £1.99 Greene King IPA pint without pricing the pin at the half-pint rate", async () => {
@@ -172,6 +172,34 @@ it("preserves the original name and earlier score when an operator changes the c
       check(basePubMenu("venue-uk-n1279869959", held));
     } finally {
       spy.mockRestore();
+    }
+  }
+});
+
+it("keeps the measured item and the prior score across the linked IDs and equivalent can labels", async () => {
+  const id = "venue-uk-n1279869959";
+  const city = { id: "venue-mcr-1i5dod4", prices: [] };
+  const pub = { id, sourceName: "The Bishop Blaize", address: "", lat: 0, lng: 0, curatedVenueId: city.id };
+  const { rows } = await ukPriceBundleRowsFor(city.id);
+  const cans = rows.filter((row) => row.drinkLabel?.startsWith("BuzzBallz") && row.servingSize === "200ml can");
+  expect(cans).toHaveLength(3);
+  for (const can of cans) {
+    const original = basePubMenu(id, [can])[0]!;
+    const measured = { id: original.id, previousRatings: original.previousRatings };
+    expect(measured.previousRatings).toHaveLength(1);
+    for (const servingSize of ["200 ml can", "200ML CAN", "Can 20cl", "0.2 litre can"]) {
+      const direct = { ...can, lane: "site-harvest" as const, servingSize, priceGbp: 6.7,
+        sourceUrl: "https://menu.example.org/bishop-blaize/", publisher: "menu.example.org", observedAt: "2026-12-30" };
+      const expected = { ...measured, priceGbp: 6.7, servingSize };
+      const list = venueMenuForInspector(city, venueDisplayMenuUpdates([can, direct]));
+      expect(list).toMatchObject([expected]);
+      const joined = ukBasePriceRows(pub, (key) => key === id ? [{ ...direct, venueId: id }] : [can]);
+      expect(basePubMenu(id, joined)).toMatchObject([expected]);
+      for (const size of ["200ml bottle", "250ml can", "200ml", "2 x 200ml can"]) {
+        const other = basePubMenu(id, [{ ...direct, servingSize: size, venueId: id }])[0];
+        expect(other?.id).not.toBe(measured.id);
+        expect(other?.previousRatings).toBeUndefined();
+      }
     }
   }
 });
