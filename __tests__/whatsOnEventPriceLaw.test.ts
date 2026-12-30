@@ -97,6 +97,17 @@ describe("the lanes that project a What's-On row", () => {
 });
 
 describe("the plan stop chip", () => {
+  it("picks the earliest quiz regardless of row order, even when a start is missing", () => {
+    const early = row({ kind: "quiz", id: "early", startsAt: "2027-02-03T19:00:00Z" });
+    const late = row({ kind: "quiz", id: "late", startsAt: "2027-02-03T21:00:00Z" });
+    const untimed = row({ kind: "quiz", id: "unknown", listedWindow: "tonight", startsAt: undefined, endsAt: "2027-02-03T23:00:00Z" });
+    const tie = { ...early, id: "second" };
+    for (const rows of [[late, untimed, early], [untimed, late, early], [tie, early], [early, tie]]) {
+      const chip = stopEventChips(rows, ["venue-1"], "2027-02-03T18:30:00Z", Date.UTC(2027, 1, 3, 17)).get("venue-1");
+      expect(chip?.rowId).toBe("early");
+    }
+  });
+
   it("labels an event stop without its ticket price, and a deal stop with its figure", () => {
     const planStart = ACTIVE_STARTS_AT;
     const now = Date.parse("2099-08-16T18:00:00.000Z");
