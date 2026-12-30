@@ -7,8 +7,6 @@
 import Link from "next/link";
 import { useEffect } from "react";
 
-import { SpilledGlassArt } from "@/components/brand/DotGlassArt";
-
 export default function Error({
   error,
   retry,
@@ -34,28 +32,6 @@ export default function Error({
       }}
     >
       <div style={{ maxWidth: "34rem", textAlign: "center" }}>
-        {/* A spilled pint in dots, the picture of "Spilled.": decoration only,
-            so it is hidden from assistive tech (DotGlassArt.tsx). */}
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: "18px" }}>
-          <SpilledGlassArt />
-        </div>
-        {/* An eyebrow with no border and no fill is plain text, not a stamp, so
-            it is sentence case with tight tracking (docs/DESIGN_SYSTEM.md, caps
-            policy: uppercase is reserved for a bordered or filled mark, and the
-            wide tracking only ever existed to make all-caps legible). A kicker
-            is a label, so it takes the muted ink, never coral
-            (docs/DESIGN_SYSTEM.md "Coral is spent twice"). */}
-        <p
-          style={{
-            margin: "0 0 12px",
-            color: "var(--color-text-muted)",
-            fontSize: "0.8rem",
-            fontWeight: 700,
-            letterSpacing: "0.01em",
-          }}
-        >
-          Last orders interrupted
-        </p>
         <h1
           style={{
             margin: "0 0 14px",
@@ -67,8 +43,7 @@ export default function Error({
           Spilled.
         </h1>
         <p style={{ margin: "0 0 28px", color: "var(--ink-soft)", lineHeight: 1.6 }}>
-          Something on our end fell over, not anything you did. Have another go,
-          or head back to the front page.
+          We couldn’t load this page.
         </p>
         <div
           style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}
@@ -104,7 +79,7 @@ export default function Error({
               fontWeight: 600,
             }}
           >
-            Back to the front page
+            Go home
           </Link>
         </div>
         {error.digest ? (

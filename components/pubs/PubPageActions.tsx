@@ -38,8 +38,8 @@ function WithPrice({ priceGbp, children }: { priceGbp: Promise<number | null>; c
  * With `sendsMessages` a signed-in tap opens the mate list. Everyone else gets the share sheet.
  * With `listsCheaper` the page already compares the pubs nearby, so a second search never gives a second answer.
  */
-export default function PubPageActions({ pub, listsCheaper = false, sendsMessages = false, logHref, shownPriceGbp }: {
-  pub: Pub; listsCheaper?: boolean; sendsMessages?: boolean; logHref?: Route; shownPriceGbp: Promise<number | null>;
+export default function PubPageActions({ pub, compact = false, listsCheaper = false, sendsMessages = false, logHref, shownPriceGbp }: {
+  pub: Pub; compact?: boolean; listsCheaper?: boolean; sendsMessages?: boolean; logHref?: Route; shownPriceGbp: Promise<number | null>;
 }) {
   const visit = useContext(PubVisitContext);
   const viewerSession = useViewerSession();
@@ -59,8 +59,17 @@ export default function PubPageActions({ pub, listsCheaper = false, sendsMessage
   const sendLabel = (
     <span className="pubPage__choice">
       <Share aria-hidden="true" size={ICON_SIZE.control} />
-      Send to mates
+      {compact && !viewerSession.signedIn ? "Share pub" : "Send to mates"}
     </span>
+  );
+  const send = sendsMessages && viewerSession.signedIn ? (
+    <Button asChild variant="ghost" size="sm">
+      <Link<string> href={sendPubHref(pub.id)} prefetch={false}>{sendLabel}</Link>
+    </Button>
+  ) : (
+    <Button type="button" variant="ghost" size="sm" disabled={sharing} onClick={() => startTransition(share)}>
+      {sendLabel}
+    </Button>
   );
   return (
     <div className="pubPage__shortcuts">
@@ -70,29 +79,22 @@ export default function PubPageActions({ pub, listsCheaper = false, sendsMessage
             onClick={visit.press}>
             <span className="pubPage__choice">
               <Bookmark aria-hidden="true" size={ICON_SIZE.control} fill={visit.saved ? "currentColor" : "none"} />
-              Want to visit
+              {compact ? (visit.saved ? "Saved" : "Save") : "Want to visit"}
             </span>
           </Button>
         )}
-        {sendsMessages && viewerSession.signedIn ? (
-          <Button asChild variant="ghost" size="sm">
-            <Link<string> href={sendPubHref(pub.id)} prefetch={false}>{sendLabel}</Link>
-          </Button>
-        ) : (
-          <Button type="button" variant="ghost" size="sm" disabled={sharing} onClick={() => startTransition(share)}>
-            {sendLabel}
-          </Button>
-        )}
+        {!compact && send}
         {logHref && (
           <Button asChild variant="ghost" size="sm">
             <Link<string> href={logHref} prefetch={false}>
               <span className="pubPage__choice">
                 <PencilLine aria-hidden="true" size={ICON_SIZE.control} />
-                {LOG_PRICE_DOOR_LABEL}
+                {compact ? "Log price" : LOG_PRICE_DOOR_LABEL}
               </span>
             </Link>
           </Button>
         )}
+        {compact && send}
         {listsCheaper ? null : pub.priceGbp !== null ? cheaper : (
           <Suspense fallback={null}>
             <WithPrice priceGbp={shownPriceGbp}>{cheaper}</WithPrice>

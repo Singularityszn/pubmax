@@ -1,7 +1,7 @@
 // The dot pint glass: a nonic pint drawn as a honeycomb of dots. One outline
 // for every glass on the site, so the Year in Pints glass
-// (lib/yearInPintsDotGlass.ts) and the empty and spilled glasses on the 404
-// and error pages (components/brand/DotGlassArt.tsx) are the same pint.
+// (lib/yearInPintsDotGlass.ts) and the empty glass on the 404 page
+// (components/brand/DotGlassArt.tsx) are the same pint.
 //
 // Points come bottom row first, so a caller that colours "the first n" fills
 // the glass from the bottom, the way a pint is poured.

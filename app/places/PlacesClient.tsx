@@ -36,7 +36,6 @@ import {
   PLACES_BACK_LABEL,
   PLACES_CITY_GUIDES_TITLE,
   PLACES_CURRENT_CITY_LABEL,
-  PLACES_KICKER,
   PLACES_LEDE,
   PLACES_LIST_PRIMARY_LABEL,
   PLACES_LIST_SECONDARY_HREF,
@@ -162,7 +161,6 @@ function CityList({
   return (
     <Screen
       as="div"
-      kicker={PLACES_KICKER}
       title={PLACES_TITLE}
       lede={
         preferredCity === "london"
@@ -348,7 +346,6 @@ function CityPanel({
 
       <Screen
         as="div"
-        kicker={PLACES_KICKER}
         title={row.name}
         lede={row.tagline}
         primary={

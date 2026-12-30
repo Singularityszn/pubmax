@@ -11,7 +11,7 @@
 // and iconography only, never a likeness (PRD guardrail). No em dashes.
 
 import { ICON_SIZE } from "@/lib/iconScale";
-import { GlassWater, Search, Sparkles, X } from "lucide-react";
+import { GlassWater, Search, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import type { DrinkCategory } from "@/lib/drinks";
@@ -286,7 +286,6 @@ export default function PersonaLensPicker({
                         {persona.drink}
                         {fits ? (
                           <span className="personaLensFitsTag">
-                            <Sparkles size={14} aria-hidden="true" />
                             fits tonight
                           </span>
                         ) : null}

@@ -1,4 +1,4 @@
-// A pub's short stock list, its counts, its deliveries and waste, and what to order, for its verified operator only.
+// Operators manage stock. A manager can read the count projection and save a count only.
 //   GET    ?venueId=                          -> 200 BusinessStock
 //   GET    ?venueId=&line=                    -> 200 { ready, moves }   one line's newest moves
 //   POST   { venueId, line }                  -> 201 { added }   one line
@@ -24,10 +24,11 @@
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson } from "@/lib/boundedRequest.server";
-import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
+import { businessCaller, operatedPub, shiftPub, shiftResponse } from "@/lib/businessAccess.server";
 import { addStockFromInvoices, countStockLine, readBusinessStock, readStockMoves, recordStockMove } from "@/lib/businessStock.server";
 import { log } from "@/lib/log";
-import { cleanCountAttempt, cleanSeenMove, cleanStockLine, cleanStockTenths, isLineKey, STOCK_LINES_MAX } from "@/lib/pubStock";
+import type { PubWriter } from "@/lib/pubStaffStore";
+import { cleanCountAttempt, cleanSeenMove, cleanStockLine, cleanStockTenths, isLineKey, STOCK_LINES_MAX, type StockLine } from "@/lib/pubStock";
 import { pubStockStore, stockNotReady } from "@/lib/pubStockStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 
@@ -53,25 +54,36 @@ function failed(error: unknown, line: string): Response {
   return publicApiError(line, "STORE_UNAVAILABLE", 503, { retryable: true });
 }
 
+function forCount(line: StockLine | null) {
+  if (!line) return null;
+  const { id, name, pack, parTenths, countTenths, countedAt, onHandTenths, lastMove } = line;
+  return { id, name, pack, parTenths, countTenths, countedAt, onHandTenths, lastMove, supplier: "", tied: false } satisfies StockLine;
+}
+
 export async function GET(request: Request): Promise<Response> {
   const caller = await businessCaller(request, "business-stock", 30, { read: true });
   if (!caller.ok) return caller.response;
   const asked = new URL(request.url).searchParams;
-  const pub = await operatedPub(caller.accountId, asked.get("venueId"));
-  if (!pub.ok) return pub.response;
   const line = asked.get("line");
+  const pub = line === null ? await shiftPub(request, caller.accountId, asked.get("venueId"), "count")
+    : await operatedPub(caller.accountId, asked.get("venueId"));
+  if (!pub.ok) return pub.response;
   try {
     if (line !== null) {
       const moves = LINE_ID.test(line) ? await readStockMoves(pub.venueId, line) : null;
-      return moves ? jsonNoStore(moves) : NO_LINE();
+      return moves ? await shiftResponse(pub, "count", jsonNoStore(moves)) : NO_LINE();
     }
-    return jsonNoStore(await readBusinessStock(pub.venueId));
+    if (typeof pub.writer !== "string") {
+      const lines = (await pubStockStore().read(pub.venueId)).map(forCount);
+      return await shiftResponse(pub, "count", jsonNoStore({ ready: true, lines }));
+    }
+    return await shiftResponse(pub, "count", jsonNoStore(await readBusinessStock(pub.venueId)));
   } catch (error) {
     return failed(error, "We could not load your stock just now.");
   }
 }
 
-async function change(request: Request, act: (venueId: string, body: Body, accountId: string) => Promise<Response>): Promise<Response> {
+async function change(request: Request, act: (venueId: string, body: Body, accountId: string, writer: PubWriter) => Promise<Response>): Promise<Response> {
   const caller = await businessCaller(request, "business-stock-change", CHANGES_A_MINUTE);
   if (!caller.ok) return caller.response;
   let body: Body;
@@ -80,10 +92,12 @@ async function change(request: Request, act: (venueId: string, body: Body, accou
   } catch {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
-  const pub = await operatedPub(caller.accountId, body.venueId);
+  const pub = request.method === "PATCH" && body.line === undefined
+    ? await shiftPub(request, caller.accountId, body.venueId, "count")
+    : await operatedPub(caller.accountId, body.venueId);
   if (!pub.ok) return pub.response;
   try {
-    return await act(pub.venueId, body, caller.accountId);
+    return await shiftResponse(pub, "count", await act(pub.venueId, body, caller.accountId, pub.writer));
   } catch (error) {
     return failed(error, "That did not save. Try again.");
   }
@@ -107,18 +121,20 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function PATCH(request: Request): Promise<Response> {
-  return change(request, async (venueId, { id, key, countTenths, seen, attempt, line }, accountId) => {
+  return change(request, async (venueId, { id, key, countTenths, seen, attempt, line }, _accountId, writer) => {
     if (typeof id !== "string" || !LINE_ID.test(id)) return NO_LINE();
     if (line === undefined) {
       const count = cleanStockTenths(countTenths, 0);
       const last = seen === undefined ? undefined : cleanSeenMove(seen);
       const tried = attempt === undefined ? undefined : cleanCountAttempt(attempt);
       if (count === null || last === null || tried === null || !isLineKey(key)) return publicApiError("Send the count.", "INVALID_REQUEST", 400);
-      const outcome = await countStockLine(venueId, accountId, id, key, count, last, tried);
+      if (typeof writer !== "string" && (last === undefined || tried === undefined)) return publicApiError("Read the count again.", "INVALID_REQUEST", 400);
+      const outcome = await countStockLine(venueId, writer, id, key, count, last, tried);
       if (outcome === "missing") return NO_LINE();
+      const project = (value: StockLine | null) => typeof writer === "string" ? value : forCount(value);
       return "stale" in outcome
-        ? publicApiError("That line has changed. Check the new figure.", "STOCK_CHANGED", 409, { details: { line: outcome.stale } })
-        : jsonNoStore(outcome);
+        ? publicApiError("That line has changed. Check the new figure.", "STOCK_CHANGED", 409, { details: { line: project(outcome.stale) } })
+        : jsonNoStore({ line: project(outcome.line) });
     }
     const clean = cleanStockLine(line);
     if (!clean) return INVALID_LINE();

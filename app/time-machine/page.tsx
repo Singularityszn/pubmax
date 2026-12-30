@@ -76,10 +76,8 @@ export default async function TimeMachinePage({ searchParams }: PageProps) {
         <Screen
           as="section"
           className="timeMachineScreen"
-          kicker="Price history"
           title={PAGE_TITLE}
           titleId="timeMachineHeading"
-          lede="Explore historic pint prices by year."
         >
           {data && year !== null ? (
             <TimeMachineClient data={data} initialYear={year} />

@@ -4,11 +4,11 @@ import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 
+import DrinksProfit from "@/components/business/DrinksProfit";
 import { useBusinessRead, type BusinessRead } from "@/components/business/useBusinessRead";
 import { Button } from "@/components/ui/button";
 import type { DayBook as Book, DayNeed, DayStock, DayTabs } from "@/lib/dayBook";
 import { formatMoneyPence } from "@/lib/formatGbp";
-import { TABLE_REQUESTS_LIVE } from "@/lib/tableRequests";
 
 import "./businessDay.css";
 
@@ -17,7 +17,7 @@ const REFRESH_MS = 20_000;
 /** A run of taps on a tab asks for the day once, this long after the last one. */
 const SETTLE_MS = 2_000;
 
-type DayRead = BusinessRead<{ book: Book }>;
+type DayRead = BusinessRead<{ book: Book }> & { venueId: string };
 
 /**
  * The pub's day, read again on a timer while Tonight is open, when the count of waiting tables moves, and
@@ -40,7 +40,7 @@ export function useDayBook(venueId: string, shown: boolean, waiting: number): Da
     counted.current = waiting;
     refresh();
   }, [waiting, refresh]);
-  return { ...read, soon };
+  return { ...read, venueId, soon };
 }
 
 const some = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`);
@@ -91,6 +91,7 @@ export default function DayBook({ read, onGo }: {
     <section className="businessDay" aria-labelledby="business-day">
       <h2 id="business-day">Today</h2>
       {day}
+      {book?.tabs.ready && <DrinksProfit venueId={read.venueId} today={book.day} />}
     </section>
   );
 }
@@ -102,8 +103,7 @@ const lostParts = ({ tabs, tables, stock, nights }: Book) => [
   stock.ready || !stock.failed ? null : "your stock",
   nights.ready || !nights.failed ? null : "what is on",
 ].filter((part): part is string => part !== null);
-// Until a drinker can ask for a table, a pub with none waiting has no figure to read.
-const tablesWaiting = ({ tables }: Book) => (tables.ready && tables.waiting !== null && (TABLE_REQUESTS_LIVE || tables.waiting > 0) ? tables.waiting : null);
+const tablesWaiting = ({ tables }: Book) => (tables.ready && tables.waiting !== null && tables.waiting > 0 ? tables.waiting : null);
 const nothingNeeds = ({ today, tabs, stock, tables, needs }: Book) => needs.length === 0 && today && tabs.ready && stock.ready && tables.ready;
 /** True when the day has a figure, a line or a row to show. */
 function shows(book: Book): boolean {
