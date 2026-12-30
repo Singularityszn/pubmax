@@ -11,6 +11,11 @@ type PrintedNames = {
 // The original section establishes drink type for these house names and unusual spellings.
 // Match the exact source, venue and serving so the exception cannot transfer to a different list.
 const names = new Map<string, PrintedNames>([
+  ["venue-uk-n1122370186", {
+    source: "https://chequerinn.com/drinks.html",
+    category: "coffee", sizes: ["Not stated"],
+    names: ["Lungo Barista"],
+  }],
   ["venue-uk-w123982212", {
     source: crownMarnhullMenu,
     category: "coffee", sizes: ["Not stated"],

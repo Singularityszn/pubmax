@@ -38,6 +38,17 @@ const classicAndSpritzOffers = {
 
 export const localMenuOffers: PubOffer[] = [
   {
+    venueId: "venue-uk-w127099420", name: "Lazy Fox",
+    area: "Westbourne", town: "Bournemouth", address: "18 Seamoor Road, Westbourne, Bournemouth, BH4 9AR",
+    lat: 50.7218636, lng: -1.9027698, checkedAt: "2026-12-29T17:36:11.063Z",
+    source: "https://lazyfoxburgerbar.co.uk/en/menu/drinks-menu",
+    title: "Two classic cocktails for the price of one",
+    terms: "All day Friday from the classic cocktails list. Check whether you can mix drinks. Closed on 1 January.",
+    windows: [],
+    dayDeals: [{ days: [5] }],
+    dayExceptions: { "2027-01-01": [] },
+  },
+  {
     venueId: "venue-uk-n2100296385", name: "The Slug and Lettuce",
     area: "George Street", town: "Edinburgh", address: "113–115 George Street, Edinburgh, EH2 4JN",
     lat: 55.9525837, lng: -3.2041424, checkedAt: "2026-12-27T01:15:39.871Z",

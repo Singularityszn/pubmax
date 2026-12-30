@@ -59,6 +59,19 @@ it("shows the Bridgwater club tariff without offering its pints as public prices
   expect(ownReadingDays([{ ...pint, venueId: lion }], new Map()).size).toBe(0);
 });
 
+it("keeps the Chequer Inn coffee and half serves on the right menu", () => {
+  const id = "venue-uk-n1122370186";
+  const rows = editions([id], ["2026-12-29T17:48:06.669Z"]);
+  const menu = parseUkPriceBundleRows(packUkPriceBundleRows(rows));
+  expect(menu).toHaveLength(94);
+  expect(venueDisplayMenuUpdates(menu).some((row) => row.drinkName === "Lungo Barista")).toBe(true);
+  const halves = menu.filter((row) => row.servingSize === "Half (unit not stated)");
+  expect(halves.map((row) => row.priceGbp)).toEqual([1.5, 1.5, 1.85]);
+  expect(namedBundleMenuUpdates(halves)).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...halves[0]!, venueId: lion }])).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...halves[0]!, drinkLabel: "Whisky" }])).toEqual([]);
+});
+
 it("keeps the four earlier menus available without changing the pint or category comparison", () => {
   const rows = editions();
   const accepted = parseUkPriceBundleRows(packUkPriceBundleRows(rows));

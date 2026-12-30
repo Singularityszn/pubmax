@@ -20,6 +20,13 @@ export const bridgwaterTariff = {
 } as const;
 
 export const datedMenuServings: readonly [string, DatedMenu][] = [
+  ["https://chequerinn.com/drinks.html", {
+    venue: "venue-uk-n1122370186", observedAt: "2026-12-29T17:48:06.669Z",
+    scope: "named-servings",
+    measures: pours("soft-drink", "Half (unit not stated)", [
+      "Coca-Cola / Diet Coca-Cola", "Lemonade", "Kingsdown Sparkling Water",
+    ]),
+  }],
   [bridgwaterTariff.url, {
     venue: bridgwaterTariff.venue,
     observedAt: bridgwaterTariff.observedAt,
