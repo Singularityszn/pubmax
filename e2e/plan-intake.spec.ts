@@ -141,7 +141,8 @@ test("submission revalidates that the exact start is still in the future", async
   });
   await generateEveningPreview(page);
   await page.clock.setFixedTime(new Date("2026-07-20T18:00:00.000Z"));
-  await page.getByRole("button", { name: "Lock it in" }).click();
+  // Any redraw after the clock moves sets aria-disabled, and a press must still say why.
+  await page.getByRole("button", { name: "Lock it in" }).click({ force: true });
   await expect(page.locator(".planComposer__error")).toContainText("valid future London start time");
   expect(createRequests).toBe(0);
 });
