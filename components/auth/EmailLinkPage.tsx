@@ -64,7 +64,7 @@ export default function EmailLinkPage({ open = openLink }: { open?: (link: strin
   }, [state]);
 
   useEffect(() => {
-    if (state === "used" || state === "invalid") main.current?.focus();
+    if (state === "used" || state === "invalid") main.current?.focus({ preventScroll: true });
   }, [state]);
 
   function signIn(): void {

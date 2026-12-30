@@ -6,7 +6,7 @@ const SIGN_IN_TYPES = new Set(["signup", "magiclink"]);
 
 function single(params: URLSearchParams, name: string): string | null {
   const values = params.getAll(name);
-  return values.length === 1 ? values[0] : null;
+  return values.length === 1 ? values[0] ?? null : null;
 }
 
 function isOwnCallback(value: string | null, currentUrl: string): boolean {

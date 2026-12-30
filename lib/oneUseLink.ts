@@ -1,6 +1,6 @@
 import { PASSWORD_RECOVERY_PATH } from "@/lib/passwordRecovery";
 
-export const EMAIL_LINK_PATH = "/auth/email-link";
+const EMAIL_LINK_PATH = "/auth/email-link";
 
 /** Pages that an email opens with a one-use credential in the fragment. */
 export function isOneUseLinkUrl(value: string): boolean {
