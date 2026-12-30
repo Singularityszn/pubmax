@@ -90,6 +90,12 @@
   overflow-wrap: anywhere;
 }
 
+.ndnActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 .ndnDirections {
   align-self: flex-start;
   margin-top: var(--space-2);
