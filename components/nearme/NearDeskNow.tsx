@@ -123,9 +123,13 @@ const CafeMenuLink = dynamic<{ card: DeskCard }>(
   { loading: () => null },
 );
 
+function DayPassUnavailable() {
+  return <p role="status">Reload to check your stay and nearby pubs.</p>;
+}
+
 // Only a result with a recorded day pass can offer these two actions.
 const DayPassTools = dynamic<{ card: DeskCard }>(
-  () => import("./DayPassTools").catch(() => () => <p role="status">Reload to check your stay and nearby pubs.</p>),
+  () => import("./DayPassTools").catch(() => DayPassUnavailable),
   { loading: () => null },
 );
 
