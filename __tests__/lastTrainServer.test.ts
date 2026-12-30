@@ -78,7 +78,7 @@ describe("last-train server seams", () => {
     );
   });
 
-  it("ignores normal service, special timetables and overnight closures without hiding delays", () => {
+  it("ignores good service, a National Rail timetable link and overnight closures, and keeps a strike", () => {
     const statuses = [
       {
         id: "victoria",
@@ -93,15 +93,35 @@ describe("last-train server seams", () => {
       {
         id: "central",
         name: "Central",
-        lineStatuses: [
-          { statusSeverityDescription: "Special Service" },
-          { statusSeverityDescription: "Severe Delays" },
-        ],
+        lineStatuses: [{ statusSeverityDescription: "Severe Delays" }],
       },
       {
         id: "greater-anglia",
         name: "Greater Anglia",
-        lineStatuses: [{ statusSeverityDescription: "Special Service" }],
+        modeName: "national-rail",
+        lineStatuses: [{ statusSeverityDescription: "Special Service", reason: "https://www.nationalrail.co.uk/service-disruptions/broxbourne-20260410/" }],
+      },
+      {
+        id: "great-western-railway",
+        name: "Great Western Railway",
+        modeName: "national-rail",
+        lineStatuses: [
+          { statusSeverityDescription: "Special Service", reason: "https://www.nationalrail.co.uk/service-disruptions/gloucester-20260305/" },
+          { statusSeverityDescription: "Severe Delays" },
+        ],
+      },
+      {
+        id: "southern",
+        name: "Southern",
+        modeName: "national-rail",
+        lineStatuses: [{ statusSeverityDescription: "Special Service", reason: "Last trains leave early tonight. https://www.nationalrail.co.uk/" }],
+      },
+      {
+        // TfL's own wording for the strike of 17 and 18 February 2027.
+        id: "piccadilly",
+        name: "Piccadilly",
+        modeName: "tube",
+        lineStatuses: [{ statusSeverityDescription: "Special Service", reason: "TUBE STRIKE: Some London Underground Tube drivers are planning to take strike action." }],
       },
       {
         id: "district",
@@ -111,10 +131,12 @@ describe("last-train server seams", () => {
     ];
     const result = summarizeLineStatuses(statuses, new Date("2026-07-12T01:30:00.000Z"));
 
-    expect(result.summary).toBe("Central: Severe Delays · District: Part Closure");
-    expect([...result.affectedLineIds]).toEqual(["central", "district"]);
+    expect(result.summary).toBe(
+      "Central: Severe Delays · Great Western Railway: Severe Delays · Southern: Special Service · Piccadilly: Special Service · District: Part Closure",
+    );
+    expect([...result.affectedLineIds]).toEqual(["central", "great-western-railway", "southern", "piccadilly", "district"]);
 
     const evening = summarizeLineStatuses(statuses, new Date("2026-07-12T19:00:00.000Z"));
-    expect(evening.summary).toBe("Jubilee: Service Closed · Central: Severe Delays · District: Part Closure");
+    expect(evening.summary).toBe(`Jubilee: Service Closed · ${result.summary}`);
   });
 });

@@ -17,7 +17,6 @@ function isOvernight(at: Date | null): boolean {
 /** `at` is the time TfL gave the status. With no readable time, "Service Closed" is a disruption. */
 export function isTflLineDisruption(status: string | undefined, at: Date | null): boolean {
   const name = (status ?? "").trim().toLowerCase();
-  // "Special Service" describes a timetable. Any delay or closure has its own status.
-  if (name === "" || name === "good service" || name === "special service") return false;
+  if (name === "" || name === "good service") return false;
   return name !== "service closed" || !isOvernight(at);
 }
