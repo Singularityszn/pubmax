@@ -122,6 +122,25 @@ const previousDohenyPints = new Map([
   ["other:Orchard Thieves Cider", "Orchard Thieves"],
 ]);
 
+// The newer Urban Brewing list names these drinks without the previous generic
+// glass or bottle labels. Keep old scores readable only for the same product.
+const urbanCocktails = new Set(["Margarita", "Mojito", "Negroni", "Pornstar Martini"]);
+
+function keepUrbanRating(row: UkPriceBundleRow) {
+  if (row.venueId !== "venue-ie-n5073432440" || row.lane !== "site-harvest" || row.publisher !== "urbanbrewing.ie" ||
+      row.observedAt !== "2026-12-29" || row.servingSize || row.priceColumn !== undefined || !row.drinkLabel) return;
+  const cocktail = row.category === "cocktail" && urbanCocktails.has(row.drinkLabel) &&
+    row.sourceUrl === "https://www.urbanbrewing.ie/tastings-cocktails";
+  const cola = row.category === "soft-drink" && row.drinkLabel === "Coca Cola" &&
+    row.sourceUrl === "https://www.urbanbrewing.ie/non-alcoholic-drinks";
+  if (!cocktail && !cola) return;
+  const name = cola ? "Coca-Cola" : row.drinkLabel;
+  const id = reviewedDrinkItemId({
+    venueKey: row.venueId, drinkName: name, category: row.category, servingSize: cola ? "bottle/glass" : "glass",
+  });
+  row.pintRatingCopies = [{ id, name }];
+}
+
 /** Resolve matching servings for a single printed item. Keep the original receipts on disk. */
 export function irishPricesByVenue(entries: Iterable<unknown>): Map<string, UkPriceBundleRow[]> {
   const byVenue = new Map<string, UkPriceBundleRow[]>();
@@ -133,6 +152,7 @@ export function irishPricesByVenue(entries: Iterable<unknown>): Map<string, UkPr
     const rows = byVenue.get(row.venueId) ?? [];
     rows.push(row);
     byVenue.set(row.venueId, rows);
+    keepUrbanRating(row);
     if (!row.drinkLabel || row.drinkLabel.length > UK_PRICE_BUNDLE_DRINK_LABEL_MAX ||
         !isPrintedPintSize(row.servingSize)) continue;
     if (row.venueId === "venue-ie-r14462907" && row.lane === "site-harvest" &&

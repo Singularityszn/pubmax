@@ -163,6 +163,24 @@ it("keeps the old Dublin pint scores separate after the menu replaces their prin
   }
 });
 
+it("retains the old Dublin scores without guessing a serving or combining products", async () => {
+  const venueId = "venue-ie-n5073432440";
+  const { rows } = await iePriceBundleRowsFor(venueId);
+  const menu = basePubMenu(venueId, rows);
+  for (const [name, id] of [
+    ["Margarita", "drink-item-0d80684cfaa55cac"],
+    ["Mojito", "drink-item-0385cd288cd2d988"],
+    ["Negroni", "drink-item-c347683e6cdf5d1e"],
+    ["Pornstar Martini", "drink-item-d34d1eb12ae2a291"],
+    ["Coca Cola", "drink-item-25d51c0cf1d1c2ec"],
+  ]) {
+    const linked = menu.filter((item) => item.previousRatings?.some((ref) => ref.id === id));
+    expect(linked.map((item) => [item.name, item.servingSize])).toEqual([[name, undefined]]);
+    expect(menu.some((item) => item.id === id)).toBe(false);
+  }
+  expect(menu.filter((item) => item.previousRatings?.length)).toHaveLength(5);
+});
+
 it("charges only the chosen Irish serving when two prices share an older rating", () => {
   const id = sourcePint.venueId;
   const actual = { ...sourcePint, priceEur: 7 };
