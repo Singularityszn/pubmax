@@ -5,7 +5,7 @@ import { DrinkPricesSection } from "@/app/pubs/[id]/DrinkPricesSection";
 import { basePubMenu } from "@/lib/harvestOverlayPrices.server";
 import { beerMenuPints } from "@/lib/beerPagePints";
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
-import { iePriceRow, irishPricesByVenue } from "@/lib/iePriceRow";
+import { currentIrishMenuRows, iePriceRow, irishPricesByVenue } from "@/lib/iePriceRow";
 import { drinkFromPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { localMenuPint } from "@/lib/localBeerPints.server";
 import { menuBasketItems } from "@/lib/menuBasket";
@@ -207,6 +207,23 @@ it("keeps packages and mixed headings separate from ordinary Irish pints", () =>
   }
   const stated = { ...sourcePint, sourceSection: "Draught and bottled", originalServing: "Pint" };
   expectIrishQuote([iePriceRow(stated)!], 7);
+});
+
+it("uses the pub’s cider pint once and leaves its other products and sizes alone", () => {
+  const offer = { ...sourcePint, category: "cider", drinkLabel: "Bulmers", originalServing: null };
+  const pub = iePriceRow(offer)!;
+  const report = iePriceRow({ ...sourcePint, category: "other", drinkLabel: "Bulmers", servingSize: "pint",
+    host: "www.getpint.ie", sourceType: "getpint", sourceUrl: "https://www.getpint.ie/pub/bridge-street" })!;
+  const bottle = iePriceRow({ ...offer, servingSize: "Pint bottle" })!;
+  const light = iePriceRow({ ...offer, drinkLabel: "Bulmers Light" })!;
+  for (const pair of [[pub, report], [report, pub]]) {
+    const rows = [...pair, bottle, light];
+    expect(currentIrishMenuRows(rows)).toEqual([pub, bottle, light]);
+    expect(currentBaseListedPint(rows)).toBeNull();
+    const menu = basePubMenu(pub.venueId, rows);
+    expect(menuBasketItems(pub.venueId, [], menu)).toHaveLength(3);
+  }
+  expect(currentIrishMenuRows([report, { ...pub, menuOnly: true }])).toHaveLength(2);
 });
 
 it("treats reviewed Irish aliases as one pint without grouping distinct beers from that brand", () => {

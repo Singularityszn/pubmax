@@ -198,7 +198,7 @@ function orderedColumns(rows: UkPriceBundleRow[]) {
   return rows;
 }
 
-/** Keep each receipt in the source bundle. Show a single comparable reading for each named Irish beer. */
+/** Keep each receipt in the source bundle. Show one price per named Irish beer or cider pint. */
 export function currentIrishMenuRows(rows: readonly UkPriceBundleRow[], now = Date.now()): readonly UkPriceBundleRow[] {
   return selectIrishMenuRows(rows, now).selected;
 }
@@ -223,6 +223,19 @@ function venuesWithBothCoorsPints(rows: readonly UkPriceBundleRow[]) {
   return venues;
 }
 
+function irishMenuPintKey(row: UkPriceBundleRow) {
+  const label = row.drinkLabel?.trim();
+  if (!label) return;
+  if (row.category === "other" && row.venueId.startsWith("venue-ie-") && !row.menuOnly &&
+      row.priceColumn === undefined && isPrintedPintSize(row.servingSize) && isCiderLabel(label)) {
+    // Cider can have both a pub receipt and a GetPint report. Keep variants
+    // distinct and never enter the beer comparison or map selection.
+    return "cider\0" + label.toLowerCase();
+  }
+  if (!listedBeerPintRow(row)) return;
+  return irishBeerPintKey({ ...row, drinkLabel: comparisonBeerName(irishPintName(label)) });
+}
+
 /** Keep other rating identities with the pint that replaced their price. */
 export function selectIrishMenuRows(rows: readonly UkPriceBundleRow[], now: number) {
   const earlier = new Map<UkPriceBundleRow, UkPriceBundleRow[]>();
@@ -245,8 +258,8 @@ export function selectIrishMenuRows(rows: readonly UkPriceBundleRow[], now: numb
     return priceObservationSupersedes(candidate, held, now);
   }
   for (const row of rows) {
-    const drink = row.drinkLabel && irishBeerPintKey({ ...row, drinkLabel: comparisonBeerName(irishPintName(row.drinkLabel)) });
-    if (!drink || row.standing !== "listed" || !isListedMenuRow(row) || !listedBeerPintRow(row)) {
+    const drink = irishMenuPintKey(row);
+    if (!drink || row.standing !== "listed" || !isListedMenuRow(row)) {
       current.push(row);
       continue;
     }
