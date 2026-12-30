@@ -168,7 +168,7 @@ export function hoverCardCopy(
     priceBand: null,
     priceSuffix:
       anchorLabel ??
-      (kind === "bar" ? "cocktail anchor" : "large doner anchor"),
+      (kind === "bar" ? "cocktail" : "large doner"),
     availabilityNote: "",
     detailLabel: "venue detail",
     pendingNote: "",

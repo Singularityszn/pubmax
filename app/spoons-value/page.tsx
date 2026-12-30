@@ -97,7 +97,7 @@ export default async function SpoonsValuePage({ searchParams }: { searchParams?:
     },
     publisher: { "@id": SITE_ORGANIZATION_ID },
     isBasedOn: pack.provenance.sourceUrl,
-    variableMeasured: "Alcohol units purchasable for £10, by pub",
+    variableMeasured: "Alcohol units £10 buys, by pub",
     measurementTechnique:
       "The cheapest qualifying round under £10 read off each pub's own menu, costed and totalled in units. Every basket re-costed and re-totalled here before publication.",
   };

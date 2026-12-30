@@ -41,7 +41,7 @@ function SharedSaves({ friend, places }: { friend: string; places: Places }) {
   const common = overlap.body.wantToTry.filter((row) => saved.has(row.venueId) && !isVerifiedClosedVenue(row.venueId));
   if (common.length < 2) return <p role="status">
     {common[0] && <>You both saved <Link<string> prefetch={false} href={venueMapUrl(common[0].venueId)}>{common[0].venueName}</Link>. </>}
-    You need two pubs in common on your Wanted lists to start a vote.
+    You need two pubs you both want to try to start a vote.
   </p>;
 
   async function stillShared(choices: string[], signal: AbortSignal) {
@@ -68,7 +68,7 @@ function CompareSaves({ places, handle }: { places: Places; handle: string }) {
   const target = normalizeHandle(query);
   return <details className="myPlacesSection">
     <summary>Compare saves with a friend</summary>
-    <p className="myListNote">Only pubs on both Wanted lists can go to a vote. Your diary stays private.</p>
+    <p className="myListNote">Only pubs you both want to try can go to a vote. Your diary stays private.</p>
     <form onSubmit={(event) => { event.preventDefault(); setFriend(target); }}>
       <SearchField label="Friend’s handle" placeholder="Friend’s handle" autoComplete="off" value={query}
         onChange={(next) => { setQuery(next); setFriend(""); }} />

@@ -62,7 +62,7 @@ export default function ListingPage({ listing, event, pubs = [], imports }: { li
     </div>
     <footer className="listingBlock listingSource">
       <p>Listed by {sourceHref ? <a href={sourceHref} target="_blank" rel="noopener noreferrer">{source.label}</a> : source.label} · {new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric" }).format(new Date(row.observedAt))}</p>
-      {row.confidence === "derived" ? <p>This screening is inferred. Check with the pub before you go.</p> : null}
+      {row.confidence === "derived" ? <p>This screening isn't confirmed. Check with the pub before you go.</p> : null}
       {row.kind === "sport" ? <FootballDataCredit rowId={row.id} /> : null}
     </footer>
   </main>;

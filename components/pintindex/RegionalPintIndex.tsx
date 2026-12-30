@@ -38,7 +38,7 @@ export default function RegionalPintIndex({ regions }: { regions: readonly Regio
         These samples cover the city and nearby places. They exclude estimates and can change as new prices come in.
       </p>
       <table className="pintIndexTable regionalIndex">
-        <caption className="srOnly">Median listed pint price by map area, sample size and observation dates</caption>
+        <caption className="srOnly">Median listed pint price by map area, number of prices and their dates</caption>
         <thead>
           <tr>
             <th scope="col">Area and dates</th>

@@ -174,14 +174,15 @@ export function isValidWhatsOnRow(value: unknown, now: number = Date.now()): val
 // (for example a scraped "Skehan's [em dash] Live Music"). The authored-copy
 // sweep (#358) fixed hand-written strings but never touches data files, so the
 // dash leaks onto Tonight and the What's-On spine. This is the
-// render/normalisation seam: fold any em or en dash in a displayed title down
-// to a plain spaced hyphen so no typographic dash survives. Bulk-editing the
+// render/normalisation seam: turn a dash between clauses into a comma and
+// a dash inside a range (7-9pm) into a hyphen. Bulk-editing the
 // data files is deliberately avoided; the fix lives at the seam every row
 // passes through. The character class uses unicode escapes (U+2014 em,
 // U+2013 en) so this source file itself stays free of typographic dashes.
 function foldDisplayDashes(value: string): string {
   return value
-    .replace(/\s*[\u2014\u2013]\s*/g, " - ")
+    .replace(/\s+[\u2014\u2013]\s+|\s*\u2014\s*/g, ", ")
+    .replace(/\u2013/g, "-")
     .replace(/ {2,}/g, " ")
     .trim();
 }
@@ -227,7 +228,7 @@ function normaliseRow(row: WhatsOnRow): WhatsOnRow {
   ) {
     out.listedWindow = row.listedWindow;
   }
-  if (isNonEmptyString(row.detail)) out.detail = row.detail;
+  if (isNonEmptyString(row.detail)) out.detail = foldDisplayDashes(row.detail);
   if (isFiniteNumber(row.priceGbp)) out.priceGbp = row.priceGbp;
   if (isHttpUrl(row.imageUrl)) out.imageUrl = row.imageUrl;
   if (isNonEmptyString(row.sourceId)) out.sourceId = row.sourceId;

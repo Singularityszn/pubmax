@@ -104,7 +104,7 @@ function buildEditorial(walks: DiscoverWalks): EditorialCardData[] {
     walks.goldenDays && {
       id: "golden-days",
       eyebrow: "Golden days",
-      title: "The old guard, still standing",
+      title: "Victorian Soho pubs",
       dek: "Victorian gin palaces, listed snugs, and the bar Dickens leaned on.",
       href: curatedCrawlMapHref(walks.goldenDays, DEFAULT_CITY_ID),
       cta: "Walk Victorian Soho",
@@ -618,7 +618,7 @@ export function DiscoverBody({
 
       <section className="discoverSection" aria-labelledby="editorial-title">
         <h2 id="editorial-title" className="discoverSectionTitle">
-          Ways to drink through the city
+          Guides and walks
         </h2>
         <div className="editorialGrid">
           <EditorialCard {...GUIDES_CARD} />
@@ -634,8 +634,8 @@ export function DiscoverBody({
             Historic London
           </h2>
           <p className="discoverSectionDek">
-            Themed heritage routes built from the pubs&rsquo; cited histories.
-            Oldest first, the riverside taverns, and the highly listed classics.
+            Pub walks built from cited histories: the oldest pubs, the riverside
+            pubs, and the listed buildings.
           </p>
           <p className="discoverSectionNote">
             Cited from Wikipedia.

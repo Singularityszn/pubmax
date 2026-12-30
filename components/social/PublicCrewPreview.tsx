@@ -31,7 +31,7 @@ function answerLine(left: number | null, joinState: CrawlJoinState, closed: bool
   if (joinState === "declined") return "Your other plans haven’t changed.";
   if (joinState === "pending") return left === 0
     ? `It’s full for now. Your request stays with ${host} in case a place comes up.`
-    : `Your place is pending. Check back here for ${host}’s answer.`;
+    : `Your place is pending. ${host}’s answer will show here.`;
   return closed ? `${host} isn’t taking requests.` : "Everyone’s in. This one’s full.";
 }
 

@@ -219,7 +219,7 @@ export default function VenueStoryTab({
       {heritage.status !== "ready" ? (
         <p className="description muted" role="status">
           {heritage.status === "degraded"
-            ? "We couldn't check all the heritage notes. Please try again."
+            ? "We couldn't check all the history notes. Try again in a moment."
             : `Checking heritage notes for this ${venueNoun}.`}
         </p>
       ) : null}

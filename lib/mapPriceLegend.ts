@@ -407,7 +407,7 @@ function routeMarks(storyColour: string | null): MapKeyEntry[] {
             id: "story-corridor",
             label: "Broad translucent line",
             detail:
-              "Corridor joining the landmarks in the place story you chose.",
+              "Line joining the landmarks in the place story you chose.",
             colour: storyColour,
           },
         ]

@@ -378,8 +378,8 @@ export default async function BoroughPage({ params }: PageProps) {
               Story pubs in {name}
             </h2>
             <p className="listingSectionDek">
-              {storyPubs.length} {storyPubs.length === 1 ? "pub here has" : "pubs here have"} some
-              history behind {storyPubs.length === 1 ? "it" : "them"}.
+              {storyPubs.length} {storyPubs.length === 1 ? "pub here has" : "pubs here have"} a history
+              note or a drinker&rsquo;s story.
             </p>
             <ul className="boroughChipList" aria-label={`Story pubs in ${name}`}>
               {storyPubs.slice(0, STORY_CHIP_CAP).map((pub) => (

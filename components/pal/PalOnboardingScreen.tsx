@@ -34,7 +34,7 @@ const speciesCopy = {
   rabbit: { title: "Rabbit", note: "Quick to say yes" },
   turtle: { title: "Turtle", note: "Slow and steady" },
   squirrel: { title: "Squirrel", note: "Chatty" },
-  bot: { title: "Night bot", note: "Exact and chirpy" },
+  bot: { title: "Robot", note: "Exact and chirpy" },
 } as const;
 
 const names = ["Miso", "Nova", "Pixel", "Chilli", "Ripley", "Bowie", "Gizmo", "Trinity", "Mabel", "Teddy", "Bonnie", "Arthur"];
