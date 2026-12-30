@@ -79,7 +79,7 @@ export const curatedCrawls: CuratedCrawl[] = [
     id: "fleet-street-writers",
     name: "Fleet Street & the Writers",
     blurb:
-      "Strand to Fleet Street, through the pubs where newspaper reporters used to drink.",
+      "Six pubs from the Strand to Fleet Street, where the newspapers used to be.",
     crawlStyle: "writerTrail",
     // Walkable west→east along the Strand and Fleet St, WC2/EC4.
     venueIds: [
@@ -280,7 +280,7 @@ export const curatedCrawls: CuratedCrawl[] = [
     id: "youngs-beer-gardens",
     name: "Young's beer gardens",
     blurb:
-      "Ten Young's pubs from the brewery's own beer garden guides. They're spread across London, so pick the ones near you.",
+      "Ten Young's pubs from the company's own beer garden guides. They're spread across London, so pick the ones near you.",
     crawlStyle: "beerGarden",
     // Guide-derived set across London (not one tight walk). Prefer garden-flagged
     // matches; Lamb / Castle stay as Young's hits even when the garden flag is soft.

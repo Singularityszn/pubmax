@@ -10,7 +10,7 @@ export const liverpoolStoryBands: StoryBand[] = [
     id: "match-day-anfield",
     title: "Match day at Anfield",
     copy:
-      "On match days the streets around Anfield and Goodison, such as Walton Breck and Oakfield, fill up before kick-off. These are the pubs along the way. Check the kick-off time and your last train before you settle in.",
+      "On match days the streets around Anfield and Goodison, such as Walton Breck and Oakfield, fill up before kick-off. The Sandon, the Arkles, the Park, the Albert, and the Twelfth Man are all close to Anfield. Check the kick-off time and your last train before you settle in.",
     kind: "modern",
     anchorLandmarkIds: ["anfield-stadium", "goodison-park"],
     colourToken: "amber",

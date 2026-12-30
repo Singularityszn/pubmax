@@ -70,7 +70,7 @@ export const glasgowLandmarks: Landmark[] = [
     coordinates: [-4.244, 55.8575],
     icon: "civic",
     history:
-      "The Merchant City grew from 18th-century tobacco and sugar warehouses east of the High Street into Glasgow's restored loft-and-bar quarter. Babbity Bowster and Blackfriars are both here, near Candleriggs and Bell Street.",
+      "The Merchant City grew from 18th-century tobacco and sugar warehouses west of the High Street into Glasgow's restored loft-and-bar quarter. Babbity Bowster and Blackfriars are both here, near Candleriggs and Bell Street.",
     source: {
       label: "Wikipedia: Merchant City",
       url: "https://en.wikipedia.org/wiki/Merchant_City",

@@ -9,7 +9,7 @@ export const cambridgeCuratedCrawls: CuratedCrawl[] = [
     id: "king-street-run-starter",
     name: "King Street Run starter",
     blurb:
-      "Pubs from the King Street Run: St Radegund, King Street Run, Champion of the Thames, and the Cambridge Brew House. Then the Eagle on Bene't Street if you fancy one more. Students used to race it. You don't have to.",
+      "Pubs from the King Street Run: St Radegund, King Street Run, Champion of the Thames, and the Cambridge Brew House. Then the Eagle on Bene't Street if you fancy one more. People still race it. You don't have to.",
     crawlStyle: "balanced",
     venueIds: [
       "venue-cam-1k0qcn7", // St Radegund

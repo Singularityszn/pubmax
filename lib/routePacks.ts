@@ -66,7 +66,7 @@ export const routePacks: RoutePack[] = [
   pack(
     "cheap-chaos",
     "Cheap chaos",
-    "Loud, cheaper crawls around Borough, Camden and Soho.",
+    "Loud, busy crawls around Borough, Camden and Soho.",
     ["borough-market-crawl", "camden-market-crawl", "victorian-soho"],
   ),
   pack(

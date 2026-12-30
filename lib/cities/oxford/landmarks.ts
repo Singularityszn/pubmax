@@ -22,7 +22,7 @@ export const oxfordLandmarks: Landmark[] = [
     coordinates: [-1.2592888, 51.7574007],
     icon: "civic",
     history:
-      "The Lamb & Flag on St Giles' is a college-owned pub opposite St John's, long associated with Oxford's literary drinking culture. The Eagle & Child is across the road.",
+      "The Lamb & Flag on St Giles' is a college-owned pub next to St John's, long associated with Oxford's literary drinking culture. The Eagle & Child is across the road.",
     source: {
       label: "Wikipedia: Lamb & Flag, Oxford",
       url: "https://en.wikipedia.org/wiki/Lamb_%26_Flag,_Oxford",
@@ -34,7 +34,7 @@ export const oxfordLandmarks: Landmark[] = [
     coordinates: [-1.2602, 51.7574],
     icon: "civic",
     history:
-      "The Eagle & Child on St Giles' is the famous Inklings pub where Tolkien and C. S. Lewis met; the building has been closed for redevelopment in recent years, so check before you count on a pint. The Lamb & Flag is opposite.",
+      "The Eagle & Child on St Giles' is the famous Inklings pub where Tolkien and C. S. Lewis met; it has been shut since 2020. The Lamb & Flag is opposite.",
     source: {
       label: "Wikipedia: The Eagle and Child",
       url: "https://en.wikipedia.org/wiki/The_Eagle_and_Child",

@@ -10,7 +10,7 @@ export const cambridgeLandmarks: Landmark[] = [
     coordinates: [0.1266612, 52.2076333],
     icon: "civic",
     history:
-      "St Radegund is at the eastern end of King Street. It's the usual start of the King Street Run, a pub crawl that students have long raced against the clock. Nobody will mind if you take your time.",
+      "St Radegund is at the eastern end of King Street. It's on the King Street Run, a pub crawl that students have long raced against the clock. Nobody will mind if you take your time.",
     source: {
       label: "Wikipedia: King Street Run",
       url: "https://en.wikipedia.org/wiki/King_Street_Run",
