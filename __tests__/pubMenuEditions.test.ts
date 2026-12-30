@@ -1,10 +1,14 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
+import { basePubMenu } from "@/lib/harvestOverlayPrices.server";
+import { menuBasketItems } from "@/lib/menuBasket";
 import { listedBeerPintRow } from "@/lib/beerPintServing";
+import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
+import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { operatorBundleDrinkFields } from "@/lib/bundleDrinkFields";
 import { venueMenuNote } from "@/lib/menuTerms";
 import { parseSiteHarvestLedgerText } from "@/lib/siteHarvestLedgerCore";
-import { authoritativeBundleRows, parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows, bundlePricesForCategory, parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { applyDrinkPriceUpdatesToMenu, drinkFromPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { addListingSiteRows, addSiteHarvestRows } from "../scripts/build_uk_price_bundle.mjs";
 import { ownReadingDays } from "../scripts/lib/ownReadings.mjs";
@@ -59,12 +63,205 @@ it("shows the Bridgwater club tariff without offering its pints as public prices
   expect(ownReadingDays([{ ...pint, venueId: lion }], new Map()).size).toBe(0);
 });
 
+it("uses the same default pint for the Lazy Fox map and venue without treating it as a printed measure", () => {
+  const rows = editions(["venue-uk-w127099420"], ["2026-12-29T17:36:11.063Z"]);
+  const menu = parseUkPriceBundleRows(packUkPriceBundleRows(rows));
+  const shown = runtimeBundlePricesForCategory(menu, "beer").listed;
+  expect(shown).toMatchObject({ priceGbp: 5.75, servingSize: "pint" });
+  expect(currentBaseListedPint(menu)).toEqual(shown);
+  // The area sample uses the raw measurements. The venue reader applies the default.
+  expect(bundlePricesForCategory(menu, "beer").listed).toMatchObject({ priceGbp: 6.4, servingSize: "Pint" });
+  const beer = menu.find((row) => row.drinkLabel === "Brewdog Punk IPA" && row.servingSize === "unknown")!;
+  for (const variant of [
+    { priceGbp: 1.99 }, { servingSize: "Half pint" }, { servingSize: "Bottle" },
+    { menuOnly: true as const }, { priceColumn: 1 },
+  ]) {
+    const sample = [{ ...beer, ...variant }];
+    expect(runtimeBundlePricesForCategory(sample, "beer").listed).toBeNull();
+    expect(currentBaseListedPint(sample)).toBeNull();
+  }
+  const full = [{ ...beer, priceGbp: 1.99, servingSize: "Pint" }];
+  expect(runtimeBundlePricesForCategory(full, "beer").listed?.priceGbp).toBe(1.99);
+  expect(currentBaseListedPint(full)?.priceGbp).toBe(1.99);
+});
+
+it("keeps the unmeasured Lazy Fox flute on the menu and compares measured glasses", () => {
+  const rows = editions(["venue-uk-w127099420"], ["2026-12-29T17:36:11.063Z"]);
+  const menu = parseUkPriceBundleRows(packUkPriceBundleRows(rows));
+  const flute = menu.filter((row) => row.servingSize === "Flute");
+  expect(menu).toHaveLength(72);
+  expect(bundlePricesForCategory(menu, "wine").listed).toMatchObject({
+    priceGbp: 7.7, drinkLabel: "Jolaseta Rose", servingSize: "175ml",
+  });
+  expect(venueDisplayMenuUpdates(flute)).toEqual([
+    expect.objectContaining({ drinkName: "Botter Prosecco Doc Spumante", priceGbp: 7.2, servingSize: "Flute" }),
+  ]);
+  expect(namedBundleMenuUpdates(flute)).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...flute[0]!, venueId: lion }])).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...flute[0]!, drinkLabel: "Pinot Grigio" }])).toEqual([]);
+});
+
+it("keeps the Chequer Inn coffee and half serves on the right menu", () => {
+  const id = "venue-uk-n1122370186";
+  const rows = editions([id], ["2026-12-29T17:48:06.669Z"]);
+  const menu = parseUkPriceBundleRows(packUkPriceBundleRows(rows));
+  expect(menu).toHaveLength(94);
+  expect(venueDisplayMenuUpdates(menu).some((row) => row.drinkName === "Lungo Barista")).toBe(true);
+  const halves = menu.filter((row) => row.servingSize === "Half (unit not stated)");
+  expect(halves.map((row) => row.priceGbp)).toEqual([2, 1.5, 1.5, 1.85]);
+  expect(halves[0]).toMatchObject({ drinkLabel: "Bitburger Drive Draught 0.0%", menuOnly: true });
+  const defaults = menu.filter((row) => row.category === "beer" && row.servingSize === "unknown");
+  expect(defaults).toHaveLength(3);
+  expect(defaults.every(listedBeerPintRow)).toBe(true);
+  expect(namedBundleMenuUpdates(halves)).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...halves[0]!, venueId: lion }])).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...halves[0]!, drinkLabel: "Whisky" }])).toEqual([]);
+});
+
+it("keeps the earlier Guinness prices selectable beside the later pints without replacing either comparison", () => {
+  const tavern = "venue-uk-w815659597";
+  const rows = editions([tavern, lion], ["2026-12-29T12:08:31.197Z", "2026-12-29T05:20:18.650Z"]);
+  for (const [id, earlierPrice, listedPrice, day, url] of [
+    [tavern, 5, 7.5, "2026-12-15", "https://pubwatchuk.co.uk/london/venue/london--paternoster-tavern--w815659597"],
+    [lion, 6.2, 6, "2026-11-02", "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--old-red-lion--w174015901"],
+  ] as const) {
+    const earlier = rows.find((row) => row.venueId === id && row.drinkLabel === "Guinness" && row.priceGbp === earlierPrice)!;
+    const listed = {
+      venueId: id, name: null, category: "beer", drinkLabel: "Guinness", servingSize: "Pint",
+      standing: "listed", lane: "listing-site", publisher: "PubWatch UK", sourceUrl: url, priceGbp: listedPrice, observedAt: day,
+    };
+    const parsed = parseUkPriceBundleRows([listed, earlier]);
+    const basket = menuBasketItems(id, [], basePubMenu(id, parsed));
+    expect(basket).toHaveLength(2);
+    expect(basket.map((item) => item.unitPence)).toEqual(expect.arrayContaining([earlierPrice * 100, listedPrice * 100]));
+    expect(new Set(basket.map((item) => item.id)).size).toBe(2);
+    expect(basket.find((item) => item.unitPence === earlierPrice * 100)?.serving).toContain("menu");
+    expect(currentBaseListedPint(parsed)?.priceGbp).toBe(listedPrice);
+    expect(parseUkPriceBundleRows([{ ...earlier, menuOnly: undefined }])).toEqual([]);
+  }
+});
+
+it("keeps Exeter’s jugs, sharing cocktails, dashes and assumed pints out of regular prices", () => {
+  const rows = editions(["venue-uk-n13233166101", "venue-uk-w223734495"], [
+    "2026-12-29T11:35:28.206Z", "2026-12-29T11:36:30.969Z",
+  ]);
+  for (const [size, count] of [["4 pint pitcher", 13], ["2 PINT", 8], ["Dash", 14], ["Pint (assumed)", 3]] as const) {
+    const measures = rows.filter((row) => row.servingSize === size);
+    const parsed = parseUkPriceBundleRows(measures);
+    expect(parsed).toHaveLength(count);
+    expect(authoritativeBundleRows(parsed)).toEqual([]);
+    expect(parseUkPriceBundleRows(measures.map((row) => ({ ...row, menuOnly: undefined })))).toEqual([]);
+  }
+  const shots = rows.filter((row) => row.category === "shot" && row.servingSize === "25ml");
+  expect(authoritativeBundleRows(parseUkPriceBundleRows(shots))).toHaveLength(17);
+});
+
+it("expands shared prices without inventing a bottle volume or a single shot price", () => {
+  const menu = editions([
+    "venue-uk-w492644797", "venue-uk-w223734495", "venue-uk-w232946880", "venue-uk-n1436288414",
+  ], [
+    "2026-12-29T22:03:41.551Z", "2026-12-29T11:36:30.969Z", "2026-12-29T12:49:52.660Z", "2026-07-13",
+  ]);
+  const rows = parseUkPriceBundleRows(menu);
+  for (const [venueId, price, names] of [
+    ["venue-uk-w492644797", 3.2, ["Fanta Lemon", "Fanta Orange", "Riverrock Still", "Riverrock Sparkling"]],
+    ["venue-uk-w223734495", 3.9, ["Baby Guinness", "Squashed frog", "Brain Damage", "Slippery Nipple", "Flatliner"]],
+  ] as const) {
+    const items = rows.filter((r) => r.venueId === venueId && r.priceGbp === price && names.some((n) => n === r.drinkLabel));
+    expect(venueDisplayMenuUpdates(items).map((r) => r.drinkName).sort()).toEqual([...names].sort());
+    expect(namedBundleMenuUpdates(items)).toEqual([]);
+    expect(currentBaseListedPint(items)).toBeNull();
+  }
+  expect(rows.some((r) => r.drinkLabel === "Bombs and Shooters")).toBe(false);
+  const bottles = rows.filter((r) => r.venueId === "venue-uk-n1436288414" && r.category === "wine" &&
+    r.servingSize === "Bottle" && /^(?:Lanson|Laurent Perrier|Veuve Clicquot)/.test(r.drinkLabel ?? ""));
+  expect(bottles.map((r) => r.priceGbp).sort()).toEqual([50, 60, 70, 85]);
+  expect(authoritativeBundleRows(bottles)).toEqual([]);
+  expect(rows.find((r) => r.venueId === "venue-uk-w232946880" && r.drinkLabel === "Double espresso"))
+    .toMatchObject({ servingSize: "Double", priceGbp: 3.95, menuOnly: true });
+  expect(venueMenuNote("venue-uk-w223734495")).toContain("two for £5");
+  expect(venueMenuNote("venue-uk-w736600487")).toContain("10% service charge for groups of six or more");
+});
+
+it("keeps the Doyen’s named wine measures on its own menu", () => {
+  const id = "venue-uk-w155000474";
+  const rows = editions([id], ["2026-12-29T21:15:10.930Z"]);
+  const menu = parseUkPriceBundleRows(packUkPriceBundleRows(rows));
+  expect(menu).toHaveLength(rows.length);
+  const canti = menu.filter((row) => row.drinkLabel?.startsWith("Canti Prosecco") && row.servingSize === "200ml");
+  expect(canti.map((row) => row.priceGbp)).toEqual([9.5, 9.5]);
+  const mocktails = menu.filter((r) => ["Rocky Rum Punch", "Nojito"].includes(r.drinkLabel ?? ""));
+  expect(venueDisplayMenuUpdates(mocktails).map((r) => [r.drinkName, r.category, r.priceGbp]).sort())
+    .toEqual([["Nojito", "alcohol-free", 6.95], ["Rocky Rum Punch", "alcohol-free", 6.95]]);
+  for (const change of [{ priceGbp: 7 }, { venueId: "venue-uk-n1" }, { sourceUrl: "https://example.invalid/" }]) {
+    expect(venueDisplayMenuUpdates(mocktails.map((r) => ({ ...r, ...change })))).toEqual([]);
+  }
+  expect(authoritativeBundleRows(menu)).toEqual([]);
+  const antigal = menu.filter((r) => r.drinkLabel === "Antigal Estimulo Malbec");
+  expect(antigal.map((r) => r.servingSize).sort()).toEqual(["175ml", "250ml", "Bottle"]);
+  expect(parseUkPriceBundleRows(canti.map((r) => ({ ...r, menuOnly: undefined })))).toEqual([]);
+});
+
+it("keeps the April Guinness beside the current pint and the December 2022 soft-drink tariff", () => {
+  const rows = editions(["venue-uk-n261743426"], ["2022-12-21", "2026-04-02"]);
+  const extra = rows.filter((r) => r.servingSize === "Pint (April 2026 menu)");
+  const historical = parseUkPriceBundleRows(extra);
+  expect(historical).toMatchObject([{ drinkLabel: "Guinness", priceGbp: 5.8, menuOnly: true }]);
+  expect(currentBaseListedPint(historical)).toBeNull();
+  expect(venueDisplayMenuUpdates(historical)).toHaveLength(1);
+  expect(parseUkPriceBundleRows(extra.map((row) => ({ ...row, menuOnly: undefined })))).toEqual([]);
+  expect(rows.some((r) => r.drinkLabel === "Coke" && r.servingSize === "Splash" && r.priceGbp === 0.9)).toBe(true);
+  expect(venueMenuNote("venue-uk-w70298958")).toContain("12.5%");
+});
+
+it("keeps each Woolly Sheep measure on its own edition", () => {
+  const rows = editions(["venue-uk-n28345948"], ["2026-12-28T17:22:13.942Z", "2026-12-29T11:38:52.854Z"]);
+  const pint = rows.find((row) => row.drinkLabel === "Knowle Spring" && row.servingSize === "Pint")!;
+  const regular = rows.find((row) => row.drinkLabel === "Pepsi" && row.servingSize === "Regular")!;
+  expect(parseUkPriceBundleRows([pint, regular])).toHaveLength(2);
+  expect(authoritativeBundleRows(parseUkPriceBundleRows(rows))).toEqual([]);
+  expect(parseUkPriceBundleRows([
+    { ...regular, sourceUrl: pint.sourceUrl, observedAt: pint.observedAt },
+    { ...pint, sourceUrl: regular.sourceUrl, observedAt: regular.observedAt },
+    { ...pint, menuOnly: undefined }, { ...regular, menuOnly: undefined },
+  ])).toEqual([]);
+});
+
+it("keeps the Light Bar columns in order and the Paternoster double separate", () => {
+  const light = "venue-uk-w205408905";
+  const tavern = "venue-uk-w815659597";
+  const rows = editions([light, tavern], ["2026-12-29T14:12:59.199Z", "2026-12-29T12:08:31.197Z"]);
+  const columns = rows.filter((row) => row.priceColumn !== undefined);
+  const parsed = parseUkPriceBundleRows(packUkPriceBundleRows(columns));
+  expect(parsed.map((row) => [row.venueId, row.category, row.priceColumn, row.priceGbp])).toEqual([
+    [light, "wine", 1, 8.5], [light, "wine", 2, 38],
+    [light, "alcohol-free", 1, 6.5], [light, "alcohol-free", 2, 35],
+  ]);
+  expect(authoritativeBundleRows(parsed)).toEqual([]);
+  const drinks = venueDisplayMenuUpdates(parsed);
+  expect(drinks).toHaveLength(4);
+  expect(drinks.every((item) => item.servingSize?.endsWith("size not stated"))).toBe(true);
+  const coffee = parseUkPriceBundleRows(rows.filter((row) => row.venueId === tavern && row.drinkLabel === "Espresso"));
+  expect(coffee.map((row) => [row.servingSize, row.priceGbp])).toEqual([["Not stated", 4], ["Double", 4.5]]);
+  expect(venueDisplayMenuUpdates(coffee)).toHaveLength(2);
+  expect(authoritativeBundleRows(coffee)).toEqual([]);
+  for (const row of parsed) {
+    expect(parseUkPriceBundleRows([
+      { ...row, priceColumn: 3 }, { ...row, priceColumn: row.priceColumn === 1 ? 2 : 1 },
+      { ...row, drinkLabel: "Something else" }, { ...row, venueId: lion }, { ...row, menuOnly: undefined },
+      { ...row, observedAt: "2026-12-30" }, { ...row, sourceUrl: row.sourceUrl + "?v=2" },
+    ])).toEqual([]);
+  }
+  expect(venueMenuNote(tavern)).toContain("12.5%");
+  expect(venueMenuNote(light)).toContain("Copper Bar");
+});
+
 it("keeps the four earlier menus available without changing the pint or category comparison", () => {
   const rows = editions();
   const accepted = parseUkPriceBundleRows(packUkPriceBundleRows(rows));
-  expect(rows).toHaveLength(419);
+  expect(rows).toHaveLength(420);
   expect(accepted).toMatchObject(rows);
-  expect(venueDisplayMenuUpdates(accepted)).toHaveLength(419);
+  expect(venueDisplayMenuUpdates(accepted)).toHaveLength(420);
   expect(authoritativeBundleRows(accepted)).toEqual([]);
   expect(namedBundleMenuUpdates(accepted)).toEqual([]);
   expect(accepted.some(listedBeerPintRow)).toBe(false);

@@ -1,3 +1,4 @@
+import { bundleLabelLimit } from "../lib/restaurantMenuPrice.mjs";
 import { buildClock } from "./lib/buildClock.mjs";
 import { validateCuratedReviewedLookup } from "./lib/validateCuratedReviewedLookup.mjs";
 import { CORRECTED_VENUE_KINDS, legacyOsmVenueKind, venueKindCorrectionKey } from "../lib/legacyOsmVenueKind.mjs";
@@ -115,7 +116,6 @@ const DRINK_PRICE_UPDATES_DIR = join(DATA_DIR, "drink_price_updates");
 const PRICE_ESTIMATE_BASELINES_PATH = join(DATA_DIR, "price_estimates", "baselines.json");
 const UK_PRICE_BUNDLE_DIR = join(DATA_DIR, "uk_prices");
 const UK_PRICE_ROWS_PATH = join(UK_PRICE_BUNDLE_DIR, "rows.json");
-const UK_PRICE_BUNDLE_DRINK_LABEL_MAX = 80;
 const WHATS_ON_DIR = join(DATA_DIR, "whats_on");
 const DRINK_CATEGORIES = new Set([
   "beer",
@@ -2861,9 +2861,9 @@ function validateUkPriceBundleDrinkFields(row, where, errs) {
   if (row.drinkLabel !== undefined) {
     if (typeof row.drinkLabel !== "string" || !row.drinkLabel.trim()) {
       errs.add(`${where}: drinkLabel must be a non-empty string when present`);
-    } else if (row.drinkLabel.length > UK_PRICE_BUNDLE_DRINK_LABEL_MAX) {
+    } else if (row.drinkLabel.length > bundleLabelLimit(row)) {
       errs.add(
-        `${where}: drinkLabel length ${row.drinkLabel.length} exceeds ${UK_PRICE_BUNDLE_DRINK_LABEL_MAX}`,
+        `${where}: drinkLabel length ${row.drinkLabel.length} exceeds ${bundleLabelLimit(row)}`,
       );
     }
   }

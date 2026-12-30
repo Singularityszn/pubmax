@@ -96,7 +96,6 @@ const servingMenus = new Map<string, ServingMenu>([
     measures: [["alcohol-free", "Pint", "HEINEKEN 0.0%"]],
   }],
 ]);
-const menusByVenue = new Map(Array.from(servingMenus.values(), (menu) => [menu.venue, menu]));
 
 function hasPrintedMeasure(menu: ServingMenu | undefined, category: unknown, size: unknown, label: unknown): boolean {
   return menu?.measures.some(([type, serving, name]) => type === category && serving === size && name === label) ?? false;
@@ -439,6 +438,24 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  ["venue-uk-n291304778", "The Gary Cooper lists two Greene King IPAs. The regular IPA is 3.4%. The guest IPA, including the third of a pint, is 3.6%. Check availability at the bar."],
+  ["venue-uk-n1436288414", "The Bournemouth menu file dates from July 2026. Two for one excludes sharing serves. The Lip Sharer includes six Tequila Rose shots."],
+  ["venue-uk-n261743426", "Some prices come from the October 2021 and December 2022 tariffs. The £5.80 Guinness is from the April 2026 menu. Check current prices at the bar."],
+  ["venue-uk-n28345948", "The Woolly Sheep prices include a 2025 menu and a separate undated list. Regular soft drinks have no printed volume. Ask which flavours and prices apply today."],
+  ["venue-uk-n3189512571", "The Balcony Bar lists bombs at £2.50 each and cocktail jugs at £10 each."],
+  ["venue-uk-w1043791458", "We assume pints for Impossibrew IPA and NuWave Lager. The Imperial Arms lists Three Spirits on the rocks or with a mixer. Ask about mixer charges."],
+  ["venue-uk-w205408905", "The Light Bar takes cards only and adds a discretionary service charge. The Copper Bar serves only POSH and Camden on draught. The Timber Loft serves only Asahi and Camden on draught. Where doubles are standard, mixers cost £3.50 extra. Vintages may change. The Other Sparkling list gives no sizes."],
+  ["venue-uk-w232946880", "The Pheasant lists draught prices without sizes, so we assume pints. Tea and coffee come with homemade amaretti biscuits. Ask which ales are available."],
+  ["venue-uk-w309216709", "Five’s also offers half pints. We assume pints for beer and cider without a printed size. Check the serving before ordering."],
+  ["venue-uk-w492644797", "The Errigle lists 175ml glasses separately. Some wine prices have no stated serving size."],
+  ["venue-uk-w70298958", "The Neck Oil prices come from a menu file created in May 2026. The dessert menu lists a discretionary 12.5% service charge."],
+  ["venue-uk-w815659597", "Paternoster Tavern’s earlier menu lists £5 pints. Check today’s prices at the bar. The menu includes VAT and adds a discretionary 12.5% service charge. The tavern is cashless. The £4 espresso has no stated size. The double is £4.50."],
+  ["venue-uk-w155000474", "The Doyen’s menu file is labelled January 2026. Check availability and current prices with the bar."],
+  ["venue-uk-w736600487", "The Poet lists beer prices without sizes. We assume pints for those prices. The bar adds a discretionary 10% service charge for groups of six or more."],
+  ["venue-uk-n1615888475", "The Chelsea lists wine by the glass separately. Some prices on the December menu have no stated measure."],
+  ["venue-uk-n13233166101", "The Ram Bar lists four-pint jugs and two-pint sharing cocktails. The menu also lists two spritzes for £10 or two sharing cocktails for £13.99. A dash is a mixer measure."],
+  ["venue-uk-w223734495", "The Farmers Union lists bombs and shooters at £3.90 each or two for £5. Ask the bar for the other flavours. We assume pints for the alcohol-free beers with no stated measure."],
+  ["venue-bhm-1wqg66y", "Saint Paul’s House includes VAT and adds a discretionary 10% service charge. Check today’s prices against the February 2026 menu."],
   ["venue-ie-n941319049", "McNeill’s adds 10% service for groups of five or more. The Thursday steak and family offers let you add a pint or house wine. The menus disagree on the supplement (€5.50 or €6), so check with the pub."],
   ["venue-ie-n4799036110", "Some prices come from the April 2026 menu at The Bridge 1859. Check current prices with the pub."],
   ["venue-e7wfn7", "The Coach & Horses lists Guinness 0.0, Corona 0.0 and Lucky Saint without measures. Their pint sizes are assumed. Guest taps can change."],
@@ -450,7 +467,7 @@ const menuNotes = new Map<string, string>([
   ["venue-uk-w979332633", "Y Talbot’s August 2026 menu gives glasses in ml. Some other wine prices have no size. Check the serving at the bar."],
   ["venue-uk-w601313370", "The White Lion in Cerrigydrudion lists mixers separately. The July 2026 menu omits sizes for draught and alcohol-free beers and ciders."],
   ["venue-uk-w169291627", "Ye Three Lords’ January 2026 menu says prices can rise on event nights. Guest taps change. The 30% takeaway discount is for single cans."],
-  ["venue-uk-w174015901", "Old Red Lion’s September 2026 menu includes rotating cask beers. Ask which beers and cider flavours are available."],
+  ["venue-uk-w174015901", "Old Red Lion’s September 2026 menu lists Guinness at £6.20 a pint. A later listing gives £6. Ask which cask beers and cider flavours are available."],
   ["venue-uk-w286088040", "The Queen Elizabeth lists glass and pint measures for soft drinks. Check which size the single Sprite and Fanta price covers."],
   ["venue-tih8y3", "Some prices come from The Surprise’s autumn 2026 list. The December list omits these drinks or measures. Check availability at the bar."],
   [bellAndCrownZeals, "The Bell & Crown’s July 2026 list includes Mahou, Thatchers Gold and Kicking Goat. The December list has different taps. Check what’s on today."],
@@ -511,6 +528,9 @@ const menuNotes = new Map<string, string>([
   ["venue-uk-w915475128", "The Bell’s menu mentions a 10% service charge. It also describes service as optional. Ask what applies to your order."],
   ["venue-uk-n14170132810", "Bondi Green lists seasonal drinks and a £9.80 Cordon Cut without a serving size. It mentions an optional £1 donation per person from 19 to 31 December. Marshmallows cost £1 extra."],
   ["venue-uk-n14486188067", "Two Drops lists winter specials on its December 2026 menu. Card only. The 13.5% service charge is optional."],
+  ["venue-uk-w127099420", "Classic cocktails cost £12.75 each. Two for one on Fridays. Closed on 1 January. The menu gives no size for some beers and ciders, so we assume a pint."],
+  ["venue-uk-n1122370186", "The Chequer Inn gives no size for several draught drinks, so we assume a pint. The menu gives no volume for half serves of Bitburger Drive or soft drinks."],
+  ["venue-uk-n5869015353", "The single malt of the moment changes at Biblos. Ask which whisky is available."],
   [duckAndTipple, "Duck and Tipple lists small and medium wines without volumes. Ask what’s on the £4.60 Tipple Tap before ordering."],
   ["venue-uk-w1504147535", "The Three Horseshoes adds a discretionary 12.5% service charge. The guest ale changes. Ask which ale is on tap."],
   [georgeStreet, "The July 2026 George Street menu advertises 50% off cocktails, including alcohol-free and sharing options. Prices are as printed. Check the discount with the bar."],
@@ -597,7 +617,7 @@ function isSpirit(category: unknown): boolean {
 
 /** These menus print prices in columns but omit some or all measures. */
 export function hasRestrictedMenuColumn(
-  venueId: string, url: string, category: unknown, column: unknown, drinkLabel: string,
+  venueId: string, url: string, category: unknown, column: unknown, drinkLabel: string, priceGbp: unknown,
 ): boolean {
   if (venueId === "venue-uk-w131345429") {
     return servingMenus.get(url)?.venue === venueId && category === "wine" && (column === 1 || column === 2 || column === 3) &&
@@ -605,6 +625,11 @@ export function hasRestrictedMenuColumn(
   }
   if (venueId === enstone) return category === "wine" && (column === 2 || column === 3);
   if (column !== 1 && column !== 2) return false;
+  const menu = servingMenus.get(url);
+  if (menu?.venue === venueId && menu.scope === "whole-menu" && menu.pricePairs) {
+    return menu.pricePairs.some(([type, name, first, second]) =>
+      category === type && drinkLabel === name && priceGbp === (column === 1 ? first : second));
+  }
   if (venueId === rBar) {
     return (category === "other" && drinkLabel === "Take Pineapple Tequila") ||
       (category === "alcohol-free" && drinkLabel === "Three Spirit Livener");
@@ -701,10 +726,11 @@ const restrictedMeasures = new Map<string, MeasureRule>([
 
 /** Keep measured drinks at these venues out of comparisons when extra terms apply. */
 export function hasRestrictedMenuMeasure(
-  venueId: string, category: unknown, size: unknown, drinkLabel: string,
+  venueId: string, url: string, category: unknown, size: unknown, drinkLabel: string,
 ): boolean {
   if (typeof size !== "string") return false;
-  if (hasPrintedMeasure(menusByVenue.get(venueId), category, size, drinkLabel)) return true;
+  const menu = servingMenus.get(url);
+  if (menu?.venue === venueId && hasPrintedMeasure(menu, category, size, drinkLabel)) return true;
   if (category === "wine" && sampleLists.get(venueId)?.wine?.includes(size)) return true;
   return restrictedMeasures.get(venueId)?.(category, size, drinkLabel) ?? false;
 }

@@ -1,9 +1,7 @@
 // ONE BUNDLE, EVERY PRICE WE HOLD, AND EACH ROW SAYS WHAT IT IS WORTH.
-//
 // public/data/uk_prices/README.md owns the lane producers and row reference.
 // Each lane owns its reading rules. The bundle lets a reader ask what we hold
 // about one pub without combining the lane files itself.
-//
 // Each row retains its source, observation day and standing from lib/priceTier.ts.
 // scripts/build_uk_price_bundle.mjs gathers the rows. This parser governs their use.
 // Estimates cannot set pin colour, cheapest-pint rankings, price bands or the Pint Index.
@@ -11,12 +9,12 @@
 // use authoritativeBundleRows. Other readers keep the standing beside each row.
 
 import { isClubMenuPrice, isClubMenuSource, reviewedBaseClub } from "@/lib/ukBaseClubs";
+import { bundleLabelLimit, validRestaurantListing } from "@/lib/restaurantMenuPrice.mjs";
 import { archivedMenuDocument } from "@/lib/datedMenuServings";
 import { hasRestrictedMenuColumn, hasRestrictedMenuMeasure, menuOnlyVenue } from "@/lib/menuTerms";
 import { isBranchBeerMenu, isOperatorMenuOnlyServing, hasValidDirectoryRestriction, isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
-  UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
   bundleRowDedupeDrinkKey,
   hasValidOperatorDetails,
   isValidBundleDrinkSubtypeForRow,
@@ -55,7 +53,7 @@ const UK_PRICE_BUNDLE_LANES = [
 export type UkPriceBundleLane = (typeof UK_PRICE_BUNDLE_LANES)[number];
 
 export type UkPriceBundleRow = IrishPintRatings & {
-  /** The venue this price is about: a curated venue id or a `venue-uk-` id. */
+  /** A menu-only restaurant or a curated or national venue. */
   venueId: string;
   /** The pub's own name as its lane stated it, for a report a human reads. */
   name: string | null;
@@ -75,7 +73,9 @@ export type UkPriceBundleRow = IrishPintRatings & {
   sampleSize: number | null;
   /** How many operators an estimate's basis rests on. Owed by every non-beer estimate. */
   operatorCount?: number;
-  drinkLabel?: string; // Printed name, up to 80 characters. Category-only prices have no label.
+  drinkLabel?: string;
+  restaurantSection?: string;
+  restaurantTerms?: string;
   printedStyle?: string;
   abv?: number;
   servingSize?: string;
@@ -509,6 +509,8 @@ function hasValidEstimateArgument(row: Record<string, unknown>): boolean {
 }
 
 function hasValidMenuRestriction(row: Record<string, unknown>, source?: PriceSource): boolean {
+  if (typeof row.venueId === "string" && row.venueId.startsWith("venue-osm-")) return validRestaurantListing(row, source?.publisher);
+  if (row.restaurantSection !== undefined || row.restaurantTerms !== undefined) return false;
   if (source?.archive && (source.url !== source.archive.url || row.observedAt !== source.archive.observedAt)) return false;
   const clubPrice = reviewedBaseClub(row.venueId) || isClubMenuSource(row.sourceUrl);
   const restrictedVenue = menuOnlyVenue(row);
@@ -519,9 +521,9 @@ function hasValidMenuRestriction(row: Record<string, unknown>, source?: PriceSou
     if (row.venueId !== restrictedVenue || row.lane !== "site-harvest") return false;
     if (!source || row.publisher !== source.publisher) return false;
     if (row.priceColumn !== undefined) return hasValidPriceColumn(row) &&
-      hasRestrictedMenuColumn(restrictedVenue, source.url, row.category, row.priceColumn, row.drinkLabel);
+      hasRestrictedMenuColumn(restrictedVenue, source.url, row.category, row.priceColumn, row.drinkLabel, row.priceGbp);
     return isOperatorMenuOnlyServing(row.category, row.servingSize) ||
-      hasRestrictedMenuMeasure(restrictedVenue, row.category, row.servingSize, row.drinkLabel);
+      hasRestrictedMenuMeasure(restrictedVenue, source.url, row.category, row.servingSize, row.drinkLabel);
   }
   if (clubPrice) return isClubMenuPrice(row);
   // Keep unlabelled columns in print order and out of measured comparisons.
@@ -571,7 +573,7 @@ function isHeldUkPriceBundleRow(value: unknown, cache?: SourceCache): value is U
   if (!hasValidEstimateArgument(row) || !hasValidOperatorDetails(row, source)) return false;
   if (row.drinkLabel !== undefined) {
     if (typeof row.drinkLabel !== "string" || row.drinkLabel.length === 0) return false;
-    if (row.drinkLabel.length > UK_PRICE_BUNDLE_DRINK_LABEL_MAX) return false;
+    if (row.drinkLabel.length > bundleLabelLimit(row)) return false;
   }
   if (row.servingSize !== undefined) {
     if (typeof row.servingSize !== "string" || row.servingSize.trim() !== row.servingSize ||
