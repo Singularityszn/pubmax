@@ -231,6 +231,14 @@ function servesReviewedWine(row: UkPriceBundleRow, label: string): boolean {
   return row.menuOnly === true ? row.servingSize === "Bottle" : row.servingSize === "175ml" || row.servingSize === "250ml";
 }
 
+function isBaileysDrinksListName(row: UkPriceBundleRow, label: string): boolean {
+  return row.venueId === "venue-ie-n10926065352" && row.publisher === "www.clanardcourt.ie" &&
+    row.sourceUrl === "https://www.clanardcourt.ie/wp-content/uploads/2026/10/Baileys-Bar-Drinks-Menu-2026.pdf" &&
+    row.observedAt === "2026-12-29" && !row.menuOnly && row.priceColumn === undefined &&
+    ((row.category === "cocktail" && label === "‘Athy Spirit’ Old Fashioned" && row.priceGbp === 13) ||
+      (row.category === "alcohol-free" && label === "Gordons Zero Gin" && row.priceGbp === 5.8));
+}
+
 export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boolean {
   if (row.lane === "listing-site" && row.publisher === "Out In Chester" && row.category === "coffee" &&
       row.menuOnly && row.servingSize === "Not stated" && row.priceColumn === undefined) {
@@ -238,7 +246,8 @@ export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boole
     return !!coffee && row.sourceUrl === "https://outinchester.com/venues/" + coffee[0] &&
       label === coffee[1] && row.priceGbp === coffee[2];
   }
-  if (row.lane !== "site-harvest" || !row.servingSize) return false;
+  if (row.lane !== "site-harvest") return false;
+  if (!row.servingSize) return isBaileysDrinksListName(row, label);
   if (servesReviewedWine(row, label)) return true;
   if (!row.menuOnly || row.priceColumn !== undefined) return false;
   // Y Talbot uses some lowercase names. The Runner prints Cold Latte as a complete coffee name.

@@ -217,6 +217,13 @@ it("treats reviewed Irish aliases as one pint without grouping distinct beers fr
   for (const pair of [[official, directory], [directory, official]]) expectIrishQuote(pair, 7);
   const separate = { ...directory, drinkLabel: "Guinness West Indies Porter" };
   expect(basePubMenu(official.venueId, [official, separate])).toHaveLength(2);
+  const coors = { ...official, drinkLabel: "Coors" };
+  const light = { ...official, drinkLabel: "Coors Light" };
+  for (const pair of [[coors, light], [light, coors]]) {
+    const drinks = basePubMenu(official.venueId, pair);
+    expect(drinks.map((item) => item.name)).toEqual(pair.map((row) => row.drinkLabel));
+  }
+  expect(basePubMenu(official.venueId, [light, { ...directory, drinkLabel: "Coors" }])).toHaveLength(1);
 });
 
 it.each(["Pint", "568 ml", "1 pt", "pt"])("uses the actual %s from an Irish menu while preserving the previous rating", (originalServing) => {
@@ -321,7 +328,7 @@ it("distinguishes a menu that states no measure from an unresolved legacy import
 });
 
 it("uses whole alcohol-free beer names and never labels a wine or spirit from a partial brand match", () => {
-  for (const drinkLabel of ["Stella Rosa Non-Alcoholic Rosé", "Stella Rosa", "Coronation Lemonade",
+  for (const drinkLabel of ["Stella Rosa Non-Alcoholic Rosé", "Stella Rosa", "Coronation Lemonade", "Cronins Lemonade",
     "Asahi Plum Wine", "Kopparberg Pink Gin", "Ginger Beer", "Virgin Apple Cider Vinegar"]) {
     const item = iePriceRow({ ...sourcePint, drinkLabel, category: "alcohol-free",
       originalServing: null, servingSize: undefined })!;
@@ -422,7 +429,7 @@ it("does not let a later restricted quote supersede the same comparable Irish pi
 });
 
 it("keeps a zero alcohol beer with the Irish menu and out of the ordinary brand comparison", () => {
-  for (const drinkLabel of ["Guinness Zero Alcohol", "Heineken Zero-Alcohol", "Guinness 0.0"]) {
+  for (const drinkLabel of ["Guinness Zero Alcohol", "Heineken Zero-Alcohol", "Guinness 0.0", "Cronins 0.0"]) {
     const row = iePriceRow({ ...sourcePint, drinkLabel, category: "alcohol-free",
       originalServing: null, servingSize: undefined })!;
     const drinks = basePubMenu(row.venueId, [row]);

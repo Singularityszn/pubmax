@@ -26,7 +26,7 @@ function pintProduct(row: Record<string, unknown>) {
   if (row.category === "cider" || isCiderLabel(label) || isCiderLabel(product)) return true;
   if (row.category !== "alcohol-free") return false;
   return !!beerForPrice(product) || NA_BRANDS.includes(product) || ZERO_LABEL_BRAND.exec(product)?.[0] === product ||
-    /^(?:erdinger|moretti|stella artois|estrella galicia|peroni nastro azzurro)$/.test(product) ||
+    /^(?:cronins|erdinger|moretti|stella artois|estrella galicia|peroni nastro azzurro)$/.test(product) ||
     /\b(?:beer|lager|stout|ale|porter|pilsner|ipa)\b/.test(product);
 }
 
@@ -317,7 +317,12 @@ export function selectIrishMenuRows(rows: readonly UkPriceBundleRow[], now: numb
       current.push(row);
       continue;
     }
-    const key = row.venueId + "\0" + drink;
+    // A search alias cannot combine two draught options printed on the same menu.
+    const separateLight = row.lane === "site-harvest" && /^coors\s+light$/i.test(row.drinkLabel?.trim() ?? "") &&
+      rows.some((other) => other.venueId === row.venueId && other.lane === row.lane && other.sourceUrl === row.sourceUrl &&
+        other.observedAt === row.observedAt && other.drinkLabel?.trim().toLowerCase() === "coors" &&
+        isListedMenuRow(other) && listedBeerPintRow(other));
+    const key = row.venueId + "\0" + drink + (separateLight ? "\0light" : "");
     const index = positions.get(key);
     if (index === undefined) {
       positions.set(key, current.length);
