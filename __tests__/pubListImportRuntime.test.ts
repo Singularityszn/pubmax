@@ -7,7 +7,8 @@ vi.mock("node:fs", async (original) => {
   return {
     ...actual,
     promises: { ...actual.promises, readFile: files.read },
-    readFileSync: files.readSync,
+    readFileSync: (path: string, encoding: "utf8") =>
+      /uk_base\/places\.json$/.test(String(path)) ? actual.readFileSync(path, encoding) : files.readSync(path, encoding),
   };
 });
 vi.mock("@/lib/venueAliases", () => ({
@@ -37,7 +38,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("pub list import with runtime venue data", () => {
-  it("asks about namesakes across catalogues and shows a linked pub only once", async () => {
+  it("asks about a namesake when another line names its town and shows a linked pub only once", async () => {
     const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("No network allowed."));
     try {
       const { importPubList } = await import("@/lib/pubListImport.server");
@@ -45,8 +46,8 @@ describe("pub list import with runtime venue data", () => {
 
       expect(items).toMatchObject([
         { state: "ambiguous", candidateCount: 2, candidates: [
-          { id: "venue-harp", area: "Covent Garden", layer: "curated" },
           { id: "venue-uk-n1", layer: "national", price: null },
+          { id: "venue-harp", area: "Covent Garden", layer: "curated" },
         ] },
         { state: "matched", venue: { id: "venue-uk-n2", layer: "national", price: null } },
         { state: "matched", venue: { id: "venue-uk-n1", layer: "national", price: null } },
@@ -59,6 +60,39 @@ describe("pub list import with runtime venue data", () => {
       expect(files.read.mock.calls[0]?.[0]).toMatch(/public\/data\/venues_slim\.json$/);
     } finally {
       fetch.mockRestore();
+    }
+  });
+
+  it("keeps a lone London pub selected until the list names another town or London has two", async () => {
+    files.readSync.mockReturnValue(JSON.stringify({ pubs: [
+      ["n9", "The Harp", "Chandos Place, London, WC2N 4HS", 51.509, -0.126],
+      ["n1", "The Harp", "York, YO1 1AA", 53.96, -1.08],
+      ["n4", "The Harp", "", 53.8, -1.55],
+    ] }));
+    const { importPubList } = await import("@/lib/pubListImport.server");
+    const first = async (text: string) => (await importPubList({ text })).items.find((item) => item.name === "The Harp");
+    const london = { state: "matched", venue: { id: "venue-harp", area: "Covent Garden" } };
+    const asks = { state: "ambiguous", candidateCount: 3, candidates: [
+      { id: "venue-uk-n1" }, { id: "venue-harp" }, { id: "venue-uk-n4", area: expect.stringMatching(/^Near \S/) },
+    ] };
+
+    expect(await first("The Harp\nThe Invented Arms")).toMatchObject(london);
+    expect(await first("The Harp, London\nThe Invented Arms")).toMatchObject(london);
+    expect(await first("Best pubs in York\nThe Harp")).toMatchObject(asks);
+    for (const elsewhere of ["The Harp, Bristol", "The Harp, London Road, Bristol", "The Harp, BS1"]) {
+      expect(await first(`${elsewhere}\nThe Invented Arms`)).toMatchObject({ state: "ambiguous", candidateCount: 3 });
+    }
+
+    vi.resetModules();
+    files.readSync.mockReturnValue(JSON.stringify({ pubs: [
+      ["n5", "The Harp", "42, Churton Street, London, SW1V 2LP", 51.4914, -0.1392],
+      ["n1", "The Harp", "York, YO1 1AA", 53.96, -1.08],
+    ] }));
+    const again = await import("@/lib/pubListImport.server");
+    for (const text of ["The Harp\nThe Invented Arms", "The Harp, London\nThe Invented Arms"]) {
+      expect((await again.importPubList({ text })).items[0]).toMatchObject({
+        state: "ambiguous", candidateCount: 2, candidates: [{ id: "venue-harp" }, { id: "venue-uk-n5" }],
+      });
     }
   });
 
