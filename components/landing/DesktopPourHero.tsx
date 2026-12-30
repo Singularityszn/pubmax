@@ -64,7 +64,7 @@ export default function DesktopPourHero({
   const [dragBudget, setDragBudget] = useState<number | null>(null);
   const budgetPence = dragBudget ?? savedBudget;
   function setBudgetPence(price: number, mode: "push" | "adjust" = "push") {
-    setLandingFilters({ maxPence: String(price) }, mode);
+    setLandingFilters(price === savedBudget ? {} : { maxPence: String(price) }, mode);
   }
   const [budgetInput, setBudgetInput] = useState<string | null>(null);
 
@@ -169,7 +169,9 @@ export default function DesktopPourHero({
       wakeRef.current();
     }
   };
-  const commitBudget = (value: string) => {
+  const commitBudget = () => {
+    if (budgetInput === null) return;
+    const value = budgetInput;
     const amount = Number(value);
     if (value.trim() && Number.isFinite(amount)) {
       setBudgetPence(clamp(snapPourBudget(Math.round(amount * 100)), POUR_MIN_PENCE, rulerMaxPence));
@@ -273,9 +275,9 @@ export default function DesktopPourHero({
                   value={budgetInput ?? (budgetPence / 100).toFixed(2)}
                   onFocus={(event) => event.currentTarget.select()}
                   onChange={(event) => setBudgetInput(event.target.value)}
-                  onBlur={(event) => commitBudget(event.currentTarget.value)}
+                  onBlur={commitBudget}
                   onKeyDown={(event) => {
-                    if (event.key === "Enter") commitBudget(event.currentTarget.value);
+                    if (event.key === "Enter") commitBudget();
                     if (event.key === "Escape") setBudgetInput(null);
                   }}
                 />
