@@ -16,7 +16,7 @@ import { visibleCuratedCrawls } from "./routeSummary";
 // and /discover), so it is indexable with its own canonical + Open Graph.
 const CRAWLS_TITLE = "Free, self-guided London pub crawl routes";
 const CRAWLS_DESCRIPTION =
-  "London pub crawls you can share, with their stops, prices and vibe. Pick a route worth the walk, or build your own on the map.";
+  "London pub crawls with their stops and prices. Pick one and send it to your mates, or build your own on the map.";
 
 export const metadata: Metadata = {
   title: CRAWLS_TITLE,

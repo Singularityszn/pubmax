@@ -210,7 +210,7 @@ export function CompanionPanel({ companion, phone, onChoose }: {
       <p className="firstRunEyebrow">Your companion</p>
       <h1>Pick your Pub Pal.</h1>
       <p className="firstRunLead">
-        {phone ? "Same prices and routes, different personalities." : "Every Pal reads the same real prices and routes. Pick the one you want in your corner tonight."}
+        {phone ? "Same prices and routes, different personalities." : "They all use the same prices and routes. Pick the one you like."}
       </p>
 
       <div className="firstRunCompanionGrid" role="group" aria-label="Choose your Pub Pal">

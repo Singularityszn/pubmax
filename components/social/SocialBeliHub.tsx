@@ -58,7 +58,7 @@ export default function SocialBeliHub({
               <header className="socialCrawlCard__head">
                 <span className="socialCrawlCard__mark" aria-hidden="true"><MapPin size={ICON_SIZE.inline} /></span>
                 <div>
-                  <span className="socialCrawlCard__byline">Curated crawl</span>
+                  <span className="socialCrawlCard__byline">Ready-made crawl</span>
                   <span className="socialCrawlCard__meta">London · {crawl.venueIds.length} pubs</span>
                 </div>
                 <span className="socialCrawlCard__style">{formatCrawlStyleLabel(crawl.crawlStyle)}</span>

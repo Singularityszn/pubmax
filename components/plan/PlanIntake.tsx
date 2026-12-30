@@ -60,7 +60,7 @@ const STEP_COPY: Record<PlanIntakeStep, { short: string; eyebrow: string; title:
     short: "Budget",
     eyebrow: "Keep it comfortable",
     title: "What should the night cost?",
-    note: "Choose a feel, then add a per-person ceiling only if you have one.",
+    note: "Pick a mood, then add a budget per person if you have one.",
   },
   accessibility: {
     short: "Access",
@@ -163,7 +163,7 @@ export default function PlanIntake({
         if (!nightAreaForPlanIntakePatch(patch.id)) {
           setLocationState({
             kind: "error",
-            message: `${patch.label} is nearest, but exact route generation is not available there yet. Pick another area to keep planning.`,
+            message: `${patch.label} is nearest, but we can't plan a route there yet. Pick another area.`,
           });
           return;
         }

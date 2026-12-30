@@ -744,7 +744,7 @@ function acceptedVenueField(
   } else if (selectedVenueId && accepted.value && selectedVenueId !== accepted.value) {
     conflicts.push({
       code: "inspection-not-anchor",
-      message: "You're looking at another venue. Your accepted Stop 1 is unchanged.",
+      message: "You're looking at another venue. Your first stop hasn't changed.",
       recoveryAction: "make-it-stop-1",
     });
   }

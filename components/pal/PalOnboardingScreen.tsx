@@ -22,27 +22,27 @@ export const PAL_FIRST_STEP = PAL_SETUP_STEPS[0];
 const PAL_STEP_COUNT = PAL_SETUP_STEPS.length;
 
 const speciesCopy = {
-  robin: { title: "Circuit Robin", note: "Bright · grounded" },
-  greyhound: { title: "Greyhound", note: "Loyal · perceptive" },
-  cat: { title: "Black Cat", note: "Calm · mischievous" },
-  fox: { title: "Fox", note: "Curious · quick" },
-  pigeon: { title: "Pigeon", note: "Streetwise · social" },
-  badger: { title: "Badger", note: "Steady · protective" },
-  corgi: { title: "Corgi", note: "Bright · encouraging" },
-  hound: { title: "Signal Hound", note: "Legacy companion" },
-  raven: { title: "Raven", note: "Legacy companion" },
-  rabbit: { title: "Rabbit", note: "Alert · spontaneous" },
-  turtle: { title: "Turtle", note: "Steady · thoughtful" },
-  squirrel: { title: "Squirrel", note: "Social · excitable" },
-  bot: { title: "Night bot", note: "Precise · expressive" },
+  robin: { title: "Robin", note: "Cheerful and sensible" },
+  greyhound: { title: "Greyhound", note: "Loyal and sharp" },
+  cat: { title: "Black Cat", note: "Calm and cheeky" },
+  fox: { title: "Fox", note: "Nosy and quick" },
+  pigeon: { title: "Pigeon", note: "Knows everyone" },
+  badger: { title: "Badger", note: "Steady and kind" },
+  corgi: { title: "Corgi", note: "Always up for it" },
+  hound: { title: "Hound", note: "An older Pal" },
+  raven: { title: "Raven", note: "An older Pal" },
+  rabbit: { title: "Rabbit", note: "Quick to say yes" },
+  turtle: { title: "Turtle", note: "Slow and steady" },
+  squirrel: { title: "Squirrel", note: "Chatty" },
+  bot: { title: "Night bot", note: "Exact and chirpy" },
 } as const;
 
 const names = ["Miso", "Nova", "Pixel", "Chilli", "Ripley", "Bowie", "Gizmo", "Trinity", "Mabel", "Teddy", "Bonnie", "Arthur"];
 
 const voiceCopy = {
-  ember: "Warm and grounded",
-  velvet: "Calm and nocturnal",
-  signal: "Bright and synthetic",
+  ember: "Warm and steady",
+  velvet: "Low and calm",
+  signal: "Bright and robotic",
 } as const;
 
 export const signalCopy = {
@@ -62,9 +62,9 @@ const materialCopy: Record<PubPalAppearance["material"], string> = {
 
 const accessoryCopy: Record<PubPalAppearance["accessory"], string> = {
   none: "None",
-  collar: "Signal collar",
-  monocle: "Data lens",
-  "signal-ring": "Signal ring",
+  collar: "Collar",
+  monocle: "Monocle",
+  "signal-ring": "Ring",
 };
 
 const greetings: Partial<Record<PubPalAppearance["species"], string>> = {

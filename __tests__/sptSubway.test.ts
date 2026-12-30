@@ -21,7 +21,7 @@ describe("typical last subway + decision", () => {
     const result = sptSubway.computeLastRide({ lat: 55.86, lng: -4.25, now });
     expect(result.provider).toBe("spt-subway");
     expect(result.modeLabel).toBe("subway");
-    expect(result.provenance).toMatch(/Typical SPT Subway last service/i);
+    expect(result.provenance).toMatch(/The Subway usually closes around 23:00/i);
     expect(result.station.name.length).toBeGreaterThan(0);
     expect(result.trains.length).toBeGreaterThan(0);
     expect(result.decision?.decision).toBe("order_one_more");

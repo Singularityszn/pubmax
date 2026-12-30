@@ -406,7 +406,7 @@ function PostPrompts({ editing, ready, body, onChoose }: { editing: boolean; rea
   return (
     <div className="socialComposerPrompts" aria-label="Post prompts">
       <span>Start with a thought</span>
-      {["A pub worth sharing", "Who's about?"].map((prompt) => (
+      {["A pub I like", "Who's about?"].map((prompt) => (
         <button key={prompt} type="button" onClick={() => onChoose(prompt === "Who's about?" ? "Who's about? " : `${prompt}: `)}>{prompt}</button>
       ))}
     </div>
@@ -934,7 +934,7 @@ export default function SocialComposer({
                 <textarea
                   ref={bodyRef}
                   maxLength={2000}
-                  placeholder="A pub worth the walk? A photo worth keeping?"
+                  placeholder="Where did you go? What did you pay?"
                   value={draft.body}
                   onChange={(event) =>
                     setDraft({ ...draft, body: event.currentTarget.value })

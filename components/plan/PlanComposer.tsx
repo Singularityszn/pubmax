@@ -1523,11 +1523,11 @@ export function anchorConflictMessage(body: unknown): string | null {
 }
 
 function acceptedStop1SwapLabel(venueName: string): string {
-  return `${venueName} is the accepted Stop 1. Swap is not available.`;
+  return `${venueName} is your first stop, so you can't swap it.`;
 }
 
 function acceptedStop1RemoveLabel(venueName: string): string {
-  return `${venueName} is the accepted Stop 1. Remove is not available.`;
+  return `${venueName} is your first stop, so you can't remove it.`;
 }
 
 function planComposerShowsDescribeFirst(input: {
@@ -1888,7 +1888,7 @@ function initialComposerRouteDraft(
     planAnchor: recoveredRouteDraft?.planAnchor ?? null,
     routeStatus: recoveredRouteDraft
       ? recoveredRouteDraft.routeStale
-        ? "Recovered a route that needs refreshing before it can be locked."
+        ? "We kept your route, but it's out of date. Refresh it before you lock it in."
         : PRIVATE_PREVIEW_STATUS
       : "",
   };

@@ -304,7 +304,7 @@ export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = n
             <RoundStarter />
 
             <p className="crawlEmptyBody crawlOwnLead">
-              Or build your own. Pick the pubs, pass the round on.
+              Or build your own. Pick the pubs and send it to your mates.
             </p>
             <Link prefetch={false} href="/map" className="crawlSecondaryBtn">
               <MapPin size={16} aria-hidden="true" /> Build your own crawl on the map
@@ -327,7 +327,7 @@ function CrawlPriceEvidence({ range, status }: {
 }) {
   if (!range) return status === "loading" ? null : (
     <p className="crawlPriceCoverage">
-      {status === "error" ? "Price evidence unavailable." : "No comparable listed pint prices recorded for these stops."}
+      {status === "error" ? "We couldn't load the prices." : "No comparable listed pint prices recorded for these stops."}
     </p>
   );
   const endpoints = range.minGbp === range.maxGbp ? [range.min] : [range.min, range.max];

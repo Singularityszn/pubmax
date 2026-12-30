@@ -21,7 +21,7 @@ const AREAS: readonly NightArea[] = getNightAreasForCity("london");
 const PRIVACY_NOTE =
   "Pick broad area names only. They stay on this device and are never shared with the plan.";
 const BASIS_NOTE =
-  "Straight-line walking estimates from each area's centre. Not a routed walk, and not step-free evidence.";
+  "Straight-line walking estimates from each area's centre. The real walk may be longer, and we haven't checked for step-free access.";
 
 function ChosenAreas({ areas, onRemove }: { areas: readonly NightArea[]; onRemove: (slug: string) => void }) {
   return (
