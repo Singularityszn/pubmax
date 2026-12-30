@@ -27,6 +27,8 @@ it("rejects an unreviewed discount before updating the public Irish price bundle
     for (const fields of [
       { priceColumn: 1, sourceSection: "Match day prices" }, { priceColumn: 1, originalServing: "Half pint" },
       { sourceSection: "During live matches" }, { sourceSection: "2 pints for €8" }, { menuOnly: "true" },
+      { servingSize: "2 pints" }, { servingSize: "2 cans" }, { originalServing: "3 bottles" },
+      { sourceOutlet: "Members only", sourceSection: "Draught" },
       { priceColumn: null }, { sourceSection: "Pint × 2 €8" }, { sourceSection: "With valid event ticket" },
       { package: "Draught (members only)" }, { servingSize: "Pint after 8pm" },
     ]) {

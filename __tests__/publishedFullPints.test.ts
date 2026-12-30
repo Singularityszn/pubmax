@@ -320,6 +320,14 @@ it("keeps named Irish packages out of ordinary pint comparisons", () => {
     expect(currentBaseListedPint([row])).toBeNull();
     expect(basePubMenu(row.venueId, [row])[0]?.servingSize).toBe(pack);
   }
+  for (const sourceSection of ["Long Neck", "Long-neck", "Beers (Long Neck)", "Draught & Long Neck", "Splits", "Beer by the glass", "Pints and glasses"]) {
+    const row = iePriceRow({ ...original, sourceSection })!;
+    expect(row.assumedPint, sourceSection).toBeUndefined();
+    expect(currentBaseListedPint([row])).toBeNull();
+  }
+  const draught = iePriceRow({ ...original, sourceSection: "Draught" })!;
+  expect(draught.assumedPint).toBe(true);
+  expect(currentBaseListedPint([draught])).not.toBeNull();
   for (const pack of ["Long Neck", "Pint bottle", "Stubby"]) {
     const row = iePriceRow({ ...original, package: pack, originalServing: undefined, servingSize: "Pint" })!;
     expect(row.servingSize).toBe(pack);

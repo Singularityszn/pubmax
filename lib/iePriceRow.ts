@@ -111,6 +111,10 @@ function beerServing(row: Record<string, unknown>, units: {
     return ratedServing(stated && generic ? `${stated} (${container})` : container, previous);
   }
   if (stated) return ratedServing(stated, previous);
+  if (!container && typeof row.sourceSection === "string" && /\bglass(?:es)?\b/i.test(row.sourceSection)) {
+    const mixed = /\bpints?\b/i.test(row.sourceSection);
+    return ratedServing(mixed ? "Size not stated" : "Glass", previous);
+  }
   if (container === "mixed" || (!flagged && original.toLowerCase() === "unknown")) {
     return ratedServing("Size not stated", previous);
   }
@@ -129,7 +133,7 @@ function packagedServing(row: Record<string, unknown>) {
   const section = typeof row.sourceSection === "string" ? row.sourceSection : "";
   const item = typeof row.package === "string" ? row.package.trim() : "";
   const container = (text: string) => {
-    const bottle = /\b(?:bottles?|bottled|btls?)\b/i.test(text);
+    const bottle = /\b(?:bottles?|bottled|btls?|long[\s\p{Pd}]*necks?|stubby|stubbies|splits?)\b/iu.test(text);
     const can = /\b(?:cans?|canned|tins?)\b/i.test(text);
     if ((bottle && can) || /\b(?:packaged|multipacks?)\b/i.test(text)) return "bottle or can";
     return bottle ? "bottle" : can ? "can" : null;

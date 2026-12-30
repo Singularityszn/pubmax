@@ -740,7 +740,8 @@ it("accepts a printed count of one Irish pint in both the pin and exact search",
       }
     }
   }
-  for (const originalServing of ["1/2 pint", "1 pint bottle", "1 pint + shot", "2 pints"]) {
+  expect(iePriceRow({ ...sourcePint, originalServing: "2 pints" })).toBeNull();
+  for (const originalServing of ["1/2 pint", "1 pint bottle", "1 pint + shot"]) {
     const row = iePriceRow({ ...sourcePint, originalServing })!;
     expect(currentBaseListedPint([row])).toBeNull();
   }
