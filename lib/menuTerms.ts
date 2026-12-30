@@ -491,6 +491,7 @@ const menuNotes = new Map<string, string>([
   [radioRooftop, "Radio Rooftop’s wine vintages can change. The 13.5% service charge is optional. Flight prices cover all three servings."],
   ["venue-uk-w442505198", "Hasland Hops lists the same £5 price for a half and a full pint of Cruzecampo. Check the measure at the bar."],
   ["venue-uk-w1116079927", "The Maghera Inn lists Gordons in its No & Low section. Check the alcohol content and spirit measures at the bar."],
+  ["venue-uk-w488084613", "Mixers cost £2 where required. Spirits are 25ml singles or 50ml doubles where shown. Ask for half pints, 125ml still wine or free tap water. Check the serving with the bar where no size is shown. Prices include VAT."],
   ["venue-uk-n6223341226", "Reubens lists several prices without sizes. Check wine and spirit measures with the bar. A mixer costs £2 extra."],
   ["venue-uk-w105789382", "The Turf’s June 2026 wine list gives several prices without sizes. Check seasonal opening and availability before you go."],
   [backLane, "The Back Lane Tavern publishes a sample wine list. Check prices, carafe sizes and availability with the pub."],

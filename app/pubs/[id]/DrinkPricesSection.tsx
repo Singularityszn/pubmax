@@ -14,7 +14,7 @@ import type { PubPintRow } from "@/lib/pubPintRows";
 import { effectiveBeerServing, isBeerPintBundleRow, isRecordedPintPrice } from "@/lib/beerPintServing";
 import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
 import { columnPriceLabel, menuServingLabel } from "@/lib/menuServingLabel";
-import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
+import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory, menuCategoryLabel, menuDrinkName, type DrinkCategory } from "@/lib/drinks";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { formatPrice } from "@/lib/venues";
@@ -28,6 +28,7 @@ type Line = {
   price: string;
   category: DrinkCategory;
   pintPrice: number | null;
+  abv?: number;
   observedAt?: string;
   id?: string;
 };
@@ -61,7 +62,7 @@ function menuRows(prices: readonly UkPriceBundleRow[], currency: PriceCurrency =
       !/^(unknown|not stated|pint \(assumed\))$/i.test(row.servingSize.trim()) && row.priceColumn === undefined;
     const observedAt = measured && isValidObservedAt(row.observedAt, Date.now()) &&
       isValidObservedOn(row.observedAt.slice(0, 10), Infinity) ? row.observedAt : undefined;
-    return [{ name, serving, price, category, observedAt, pintPrice: pint ? row.priceGbp : null }];
+    return [{ name, serving, price, category, observedAt, abv: row.abv, pintPrice: pint ? row.priceGbp : null }];
   });
 }
 
@@ -113,10 +114,10 @@ const PINTS_ANCHOR = "pub-pints-title";
 function DrinkList({ rows, id, label }: { rows: Rows; id?: string; label?: string }) {
   return (
     <ul className="pubPage__pints" id={id} aria-label={label}>
-      {rows.map(({ id, name, serving, price }, index) => (
+      {rows.map(({ id, name, category, abv, serving, price }, index) => (
         <li key={index} id={id}>
           <div>
-            <span>{name}</span>
+            <span>{menuDrinkName({ name, category, abv })}</span>
             {serving ? <p>{serving}</p> : null}
           </div>
           <PriceBadge>{price}</PriceBadge>
@@ -160,7 +161,7 @@ function DrinkMenu({ rows, pintAnchor }: { rows: Rows; pintAnchor: boolean }) {
         return (
           <details key={category} className="pubPage__drinkGroup" id={pints ? PINTS_ANCHOR : undefined} open={pints || undefined}>
             <summary>
-              {category === "beer" && firstPints.length ? "More beer" : categoryLabel(category)} ({group.length})
+              {category === "beer" && firstPints.length ? "More beer" : menuCategoryLabel(category, group)} ({group.length})
             </summary>
             <DrinkList rows={group} />
           </details>

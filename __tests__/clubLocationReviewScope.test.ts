@@ -26,3 +26,12 @@ test("a reviewed club location can rebuild its UK map but cannot restamp unrelat
   expect(summarizeReviewScope([club, "public/data/venues_slim.json"]).ok).toBe(false);
   expect(summarizeReviewScope([club, "public/data/cities/leeds/venues_slim.json"]).ok).toBe(false);
 });
+
+test("a UK price bundle can update base map pints only with its exact row file", () => {
+  const cell = "public/data/uk_base/packs/abc/52.00_-1.00.json";
+  const rows = "public/data/uk_prices/rows.json";
+  expect(summarizeReviewScope([rows, cell])).toMatchObject({ ok: true, regeneratedLanes: ["uk_base"] });
+  expect(summarizeReviewScope(["public/data/uk_prices/rows.json.bak", cell]).ok).toBe(false);
+  expect(summarizeReviewScope(["public/data/uk_prices/listed_coverage.json", cell]).ok).toBe(false);
+  expect(summarizeReviewScope([rows, "types/database.ts"]).ok).toBe(false);
+});
