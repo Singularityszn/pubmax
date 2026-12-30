@@ -4,7 +4,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { Armchair, ArrowLeft, ChevronRight, X, type LucideIcon } from "lucide-react";
-import { useEffect, useId, useRef, type ReactNode, type Ref } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
@@ -103,7 +103,8 @@ export function NightSheet({ title, onClose, children, actions }: {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useDismissOnEscape(true, onClose, ref, false, false, true);
-  useEffect(() => {
+  // Close before React detaches the dialog so the browser can return focus to its opener.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
     return () => dialog?.close();

@@ -173,7 +173,7 @@ test("a conditional listing is quoted whole at 390 with large text", async ({ pa
   await expect(dialog).toHaveCount(0);
 });
 
-test("the coming-soon table dialog closes back to its door", async ({ page }) => {
+test("the table dialog closes back to its door", async ({ page }) => {
   const auth = await installAuthDoubles(page);
   await seedSignedIn(page, "A");
   auth.setServerHandle("karan");
@@ -185,11 +185,11 @@ test("the coming-soon table dialog closes back to its door", async ({ page }) =>
   await summonDialog(page).getByRole("button", { name: "Not now", exact: true }).click();
   const more = page.getByRole("button", { name: "More actions for The Lamb", exact: true });
   if (await more.isVisible()) await more.click();
-  await page.getByRole("button", { name: "Tables coming soon at The Lamb", exact: true }).click();
-  const table = page.getByRole("dialog", { name: "Tables are coming soon", exact: true });
+  await page.getByRole("button", { name: "Tables at The Lamb", exact: true }).click();
+  const table = page.getByRole("dialog", { name: "Tables at The Lamb", exact: true });
   await expect(table).toHaveAttribute("aria-modal", "true");
   await expect(table.getByRole("textbox")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(table).toHaveCount(0);
-  await expect.poll(() => focusedName(page)).toBe("Tables coming soon at The Lamb");
+  await expect.poll(() => focusedName(page)).toBe("Tables at The Lamb");
 });

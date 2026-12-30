@@ -51,7 +51,7 @@ type Field = StockImportField;
 const FIELD_NAMES = Object.keys(FIELDS) as Field[];
 
 /** The list a sheet goes into. Stock is read here. Costs are worked out by lib/costSheet.ts, from the caller's answers only. */
-export const IMPORT_KINDS = ["stock", "costs"] as const;
+export const IMPORT_KINDS = ["stock", "costs", "till"] as const;
 export type ImportKind = (typeof IMPORT_KINDS)[number];
 /** The column each field is read from, counted from 0, or null when the sheet has none. */
 export type ImportMapping = Record<string, number | null>;

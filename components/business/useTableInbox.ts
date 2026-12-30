@@ -4,13 +4,14 @@ import { useEffect } from "react";
 
 import { useBusinessRead, type BusinessRead } from "@/components/business/useBusinessRead";
 import { londonDayKey } from "@/lib/londonHour";
+import type { TableFloor } from "@/lib/tableService";
 import type { OperatorTableRequest } from "@/lib/tableRequests";
 
 const REFRESH_MS = 20_000;
 
 const londonClock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Europe/London" });
 
-type Inbox = { status: "ready" | "degraded"; requests: OperatorTableRequest[] };
+type Inbox = { floor?: TableFloor | null; status: "ready" | "degraded"; requests: OperatorTableRequest[] };
 export type DueTableRequest = OperatorTableRequest & { due: boolean };
 export type TableInbox = BusinessRead<Inbox> & {
   /** Soonest first. Due once its time has come. */

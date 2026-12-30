@@ -46,6 +46,7 @@ export default function BusinessSections({ pub, pubs, scanned, onChoose }: {
   pubs: readonly BusinessPub[];
   onChoose: (venueId: string) => void;
 }) {
+  const [setup, setSetup] = useState(false);
   const [section, setSection] = useState(namedSection);
   const [stockAsk, setStockAsk] = useState<StockAsk>({ id: null, turn: 0 });
   const inbox = useTableInbox(pub.venueId);
@@ -68,6 +69,9 @@ export default function BusinessSections({ pub, pubs, scanned, onChoose }: {
             </select>
           </label>
         ) : null}
+        {!setup || section !== "stock" ? (
+          <button type="button" className="businessLink" onClick={() => { setSetup(true); open("stock"); }}>Set up stock</button>
+        ) : null}
       </header>
       <Tabs variant="sections" value={section} onValueChange={open} className="businessSections">
         <TabsList aria-label={`${pub.name} sections`}>
@@ -88,13 +92,15 @@ export default function BusinessSections({ pub, pubs, scanned, onChoose }: {
           <TabsContent value="tonight" keepMounted>
             <Tonight pub={pub} shown={section === "tonight"} inbox={inbox} scanned={scanned} takesCodes={Boolean(scanned || offers.data?.rewards.length)} onPrices={() => open("prices")}
               onStock={(id) => {
+                setSetup(false);
                 open("stock");
                 setStockAsk((held) => ({ id, turn: held.turn + 1 }));
               }} />
           </TabsContent>
           <TabsContent value="prices" keepMounted><Prices venueId={pub.venueId} shown={section === "prices"} /></TabsContent>
         </PubPricesProvider>
-        <TabsContent value="stock" keepMounted><Stock venueId={pub.venueId} pubName={pub.name} ask={stockAsk} /></TabsContent>
+        <TabsContent value="stock" keepMounted><Stock venueId={pub.venueId} pubName={pub.name} ask={stockAsk} active={section === "stock"}
+          setup={setup && section === "stock" ? { onClose: () => setSetup(false), onCosts: () => open("prices") } : undefined} /></TabsContent>
         <TabsContent value="page" keepMounted><YourPage venueId={pub.venueId} offers={offers} /></TabsContent>
       </Tabs>
     </div>
