@@ -1,7 +1,7 @@
 "use client";
 
 import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
-import { Mic, MicOff, ShieldCheck, Sparkles } from "lucide-react";
+import { Mic, MicOff, ShieldCheck } from "lucide-react";
 import { startTransition, useEffect, useRef, useState } from "react";
 
 import { MapRouteTransferButton } from "@/components/plan/MapRouteTransferButton";
@@ -264,7 +264,7 @@ export function MobilePlanActivation({
   return (
     <form className="mobilePlannerIntent" aria-label={PLAN_HEADING} noValidate onSubmit={(event) => { event.preventDefault(); if (!loading) requestPlan(); }}>
       <div className="mobilePlannerIntentInput">
-        <label id="mobile-plan-intent-title" htmlFor="mobile-plan-query"><Sparkles size={16} aria-hidden="true" />{PLAN_FIELD_LABEL}</label>
+        <label id="mobile-plan-intent-title" htmlFor="mobile-plan-query">{PLAN_FIELD_LABEL}</label>
         <div>
           <input id="mobile-plan-query" type="text" enterKeyHint="go" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Soho, 4 of us, £25" maxLength={500} />
           {speech.supported ? <Button type="button" variant="ghost" size="icon" aria-label={speech.listening ? "Stop listening" : "Say it out loud"} aria-pressed={speech.listening} onClick={speech.toggle}>{speech.listening ? <MicOff size={20} /> : <Mic size={20} />}</Button> : null}

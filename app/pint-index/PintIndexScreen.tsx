@@ -24,7 +24,6 @@ export default function PintIndexScreen({
     <Screen
       as="section"
       className="pintIndexScreen"
-      kicker="Pint Index"
       title={title}
       titleId="pintIndexHeading"
       lede={lede}

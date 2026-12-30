@@ -144,7 +144,6 @@ export default async function AboutPage() {
       <Screen
         as="section"
         className="aboutHero"
-        kicker="About"
         title={<>Finding a cheap pint shouldn&rsquo;t take three apps.</>}
         titleId="about-title"
         lede={

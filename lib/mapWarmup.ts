@@ -17,7 +17,7 @@ type MapWarmFetchInit = {
 export type MapWarmDeps = {
   fetch: (url: string, init?: MapWarmFetchInit) => Promise<unknown>;
   navigator: unknown;
-  paths?: readonly string[];
+  paths: readonly string[];
   seen?: Set<string>;
 };
 
@@ -32,21 +32,14 @@ export type MapCanvasWarmDeps = {
   state: MapCanvasWarmState;
 };
 
-const MAP_INTENT_WARM_PATHS = [
-  "/data/venues_slim.manifest.json",
-  "/data/venues_slim.core.json",
-  "/data/london_pois.json",
-  "/data/tfl_lines.json",
-] as const;
-
 const BLOCKED_EFFECTIVE_TYPES = new Set(["slow-2g", "2g"]);
 const sessionSeen = new Set<string>();
 
 // The foreground venue loaders read every city's manifest and core under a
 // `?v=<revision>` key, so a warm must use the same URL to be reused.
-// Local builds and overlay paths keep their bare keys.
+// Local builds keep their bare keys.
 function venueWarmRequestPath(path: string): string {
-  if (MAP_DATA_REVISION === "local" || !/\/venues_slim(?:\.core|\.manifest)?\.json$/.test(path)) return path;
+  if (MAP_DATA_REVISION === "local") return path;
   return `${path}?v=${encodeURIComponent(MAP_DATA_REVISION)}`;
 }
 
@@ -54,25 +47,16 @@ function venueWarmRequestPath(path: string): string {
  * The venue index supplies the first pins. Hover, focus and touch can all
  * precede a cancelled navigation. Leave optional layers to the canvas.
  */
-function mapWarmPathsFor(href: string): { venueIndex: string[]; overlays: string[] } {
-  const path = href.split("?")[0] || href;
-  const city = getCity(/^\/map\/([^/]+)\/?$/.exec(path)?.[1]);
-  const overlays: string[] = [];
-  if (city.poisPath) overlays.push(city.poisPath);
-  if (city.transitLinesPath) overlays.push(city.transitLinesPath);
-  return {
-    venueIndex: [manifestPathFor(city.slimVenuesPath), guessedCoreShardUrl(city.slimVenuesPath)],
-    overlays,
-  };
-}
-
-/** Slim (+ optional POI/transit) paths to warm for a map href. */
 export function warmPathsForMapHref(
   href: string,
   { includeOverlays = true }: { includeOverlays?: boolean } = {},
 ): readonly string[] {
-  const { venueIndex, overlays } = mapWarmPathsFor(href);
-  return [...venueIndex.map(venueWarmRequestPath), ...(includeOverlays ? overlays : [])];
+  const path = href.split("?")[0] || href;
+  const city = getCity(/^\/map\/([^/]+)\/?$/.exec(path)?.[1]);
+  const paths = [manifestPathFor(city.slimVenuesPath), guessedCoreShardUrl(city.slimVenuesPath)].map(venueWarmRequestPath);
+  if (includeOverlays && city.poisPath) paths.push(city.poisPath);
+  if (includeOverlays && city.transitLinesPath) paths.push(city.transitLinesPath);
+  return paths;
 }
 
 export function shouldWarmMapIntent(nav: unknown): boolean {
@@ -102,19 +86,15 @@ export function opensOnPhoneMap(): boolean {
 export function warmMapIntentData({
   fetch: doFetch,
   navigator: nav,
-  paths = MAP_INTENT_WARM_PATHS,
+  paths,
   seen,
 }: MapWarmDeps): void {
   if (!shouldWarmMapIntent(nav)) return;
 
-  for (const assetPath of paths) {
-    const path = venueWarmRequestPath(assetPath);
+  for (const path of paths) {
     if (seen?.has(path)) continue;
-    if (takeEarlyWarmJson(assetPath.split("?")[0] ?? assetPath) !== undefined) {
-      seen?.add(path);
-      continue;
-    }
     seen?.add(path);
+    if (takeEarlyWarmJson(path.split("?")[0] ?? path) !== undefined) continue;
 
     try {
       void Promise.resolve(doFetch(path, { cache: "force-cache" })).catch(() => {
@@ -171,6 +151,39 @@ type RouteWarmExpiry = { at: number; whole: boolean };
 const routeWarmExpiries = new WeakMap<Set<string>, Map<string, RouteWarmExpiry>>();
 const mapCanvasWarmState: MapCanvasWarmState = { status: "idle" };
 
+// Keep mapCanvasEntry exclusive to the map route. Importing it from the tab
+// bar makes Turbopack send the map shell's modules again on a direct visit.
+type CanvasModule = typeof import("@/components/PubMapCanvas");
+let canvas: Promise<CanvasModule> | undefined;
+
+function startCanvas(load: () => Promise<CanvasModule>) {
+  const request = load();
+  canvas = request;
+  void request.catch(() => {
+    if (canvas === request) canvas = undefined;
+  });
+  return request;
+}
+
+// A tab warmup or a previous visit may still be downloading the canvas.
+// Only a new visit can replace a stalled request. Never retry on a timer alone.
+export async function loadRouteCanvas(load: () => Promise<CanvasModule>): Promise<CanvasModule> {
+  const pending = canvas;
+  if (!pending) return startCanvas(load);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stalled = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, 2_000);
+  });
+  try {
+    const ready = await Promise.race([pending.catch(() => undefined), stalled]);
+    if (ready) return ready;
+    if (canvas === pending) canvas = undefined;
+    return canvas ?? startCanvas(load);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function warmMapCanvasModule(): void {
   if (typeof window === "undefined") return;
   scheduleMapCanvasWarmup({
@@ -184,7 +197,7 @@ function warmMapCanvasModule(): void {
       // rather than competing with source-page hydration.
       globalThis.setTimeout(callback, 2_000);
     },
-    load: () => import("@/components/PubMapCanvas"),
+    load: () => canvas ?? startCanvas(() => import("@/components/PubMapCanvas")),
     state: mapCanvasWarmState,
   });
 }
@@ -260,10 +273,7 @@ export function warmNavRoute<T extends string>(
   }
   if (isMapRoute) {
     warmMapIntentData({
-      fetch: (url, init) =>
-        typeof fetch === "function"
-          ? fetch(url, init)
-          : Promise.reject(new Error("fetch unavailable")),
+      fetch: (url, init) => fetch(url, init),
       navigator: typeof navigator !== "undefined" ? navigator : undefined,
       paths: warmPathsForMapHref(pathname, { includeOverlays: false }),
       seen: sessionSeen,
@@ -288,9 +298,9 @@ export function warmMapRoute<T extends string>(
  * Arriving ON the map: warm only the MapLibre canvas module.
  *
  * The shell and PubMap share a map-only canvas loader. Turbopack builds an
- * `import()` for the modules already loaded where it is written, and this file
- * also loads on every route through the tab bar, so a canvas import written
- * here would download again the modules the map shell has already loaded.
+ * `import()` for the modules already loaded where it is written. The tab bar
+ * can warm the canvas on any route. On a cold visit only the map shell knows
+ * which dependencies are already in its bundle.
  *
  * See docs/rules/lib-venues-areas-listings-and-nights.md for the data warming contract.
  */

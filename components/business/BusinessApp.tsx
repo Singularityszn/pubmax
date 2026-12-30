@@ -20,13 +20,17 @@ import Screen from "@/components/ui/screen";
 import type { BusinessPub } from "@/lib/businessPubs";
 import { BUSINESS_PATH } from "@/lib/businessRoute";
 import { loginPageHasSessionHint } from "@/lib/loginPageFraming";
+import type { Shift } from "@/lib/pubStaff";
 import { readPubCode } from "@/lib/pubRewards";
 
 import "./business.css";
 
 const BusinessRequests = lazyPanel(() => import("@/components/business/BusinessRequests"), "Business requests did not load.", <p role="status">Loading requests…</p>);
 
-const CLAIM_CHECK_MS = 60_000;
+const BusinessStaff = lazyPanel(() => import("@/components/business/BusinessStaff"), "Staff did not load.", <p role="status">Checking staff…</p>);
+
+const CLAIM_CHECK_MS = 30_000;
+type Pubs = { pubs: BusinessPub[]; canReviewClaims: boolean; shifts?: Shift[] };
 
 const subscribeToNothing = () => () => {};
 
@@ -72,12 +76,12 @@ export default function BusinessApp() {
 }
 
 function MyPubs() {
-  const { data, failed, refresh } = useBusinessRead<{ pubs: BusinessPub[]; canReviewClaims: boolean }>("/api/business/pubs", CLAIM_CHECK_MS);
+  const { data, failed, refresh } = useBusinessRead<Pubs>("/api/business/pubs", CLAIM_CHECK_MS);
   const [scanned] = useState(scannedCode);
   const [reviewing, setReviewing] = useState(() => !scanned && !new URLSearchParams(window.location.search).has("section"));
   useEffect(preloadBusinessSection, []);
 
-  if (!data || (data.canReviewClaims && failed)) {
+  if (!data || ((data.canReviewClaims || data.shifts?.length) && failed)) {
     return failed ? (
       <div className="businessWait" role="status">
         <p>We could not load your pubs just now.</p>
@@ -99,9 +103,11 @@ function MyPubs() {
   );
 }
 
-function OperatorPubs({ data, refresh, scanned }: { data: { pubs: BusinessPub[] }; refresh: () => void; scanned: string }) {
+function OperatorPubs({ data, refresh, scanned }: { data: Pubs; refresh: () => void; scanned: string }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [team, setTeam] = useState<string | null>(null);
+  const [onShift, setOnShift] = useState(false);
   const running = data.pubs.filter((pub) => pub.state === "verified");
   const waiting = data.pubs.filter((pub) => pub.state === "pending");
   const refused = data.pubs.filter((pub) => pub.state === "rejected" || pub.state === "revoked");
@@ -111,6 +117,13 @@ function OperatorPubs({ data, refresh, scanned }: { data: { pubs: BusinessPub[] 
     refresh();
   };
 
+  if (pub && team === pub.venueId) return <BusinessStaff key={pub.venueId} pub={pub} onClose={() => setTeam(null)} />;
+  if (!adding && data.shifts?.length && (onShift || (!pub && !waiting.length))) {
+    return <BusinessStaff shifts={data.shifts} refresh={refresh}
+      onClaim={!pub && !waiting.length ? () => setAdding(true) : undefined} onClose={pub || waiting.length ? () => setOnShift(false) : undefined} />;
+  }
+  const shifts = data.shifts?.length
+    ? <button type="button" className="businessLink" onClick={() => setOnShift(true)}>Your shifts</button> : null;
   if (adding || (!pub && waiting.length === 0)) {
     return <ClaimPub refused={refused} onSent={sent} onCancel={adding ? () => setAdding(false) : undefined} />;
   }
@@ -126,6 +139,7 @@ function OperatorPubs({ data, refresh, scanned }: { data: { pubs: BusinessPub[] 
           lede="This page opens on its own as soon as we say yes."
           secondary={addPub}
         />
+        {shifts}
       </div>
     );
   }
@@ -134,6 +148,8 @@ function OperatorPubs({ data, refresh, scanned }: { data: { pubs: BusinessPub[] 
       <BusinessSections key={pub.venueId} pub={pub} pubs={running} scanned={scanned} onChoose={setChosen} />
       <footer className="businessFoot">
         {waiting.length > 0 ? <p>We’re still checking {waitingLine}.</p> : null}
+        <button type="button" className="businessLink" onClick={() => setTeam(pub.venueId)}>Manage staff</button>
+        {shifts}
         {addPub}
       </footer>
     </>
