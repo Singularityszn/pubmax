@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lastTrainSpan, summariseGetHome } from "@/lib/tonightGetHome";
+import { latestLastTrain, summariseGetHome } from "@/lib/tonightGetHome";
 import type { LastTrainResult } from "@/lib/tfl";
 
 const BASE: LastTrainResult = {
@@ -36,26 +36,31 @@ const BASE: LastTrainResult = {
 };
 
 describe("summariseGetHome", () => {
-  it("summarises good service with the span of last trains across lines", () => {
+  it("summarises good service with the latest last train across lines", () => {
     const now = new Date("2026-07-17T20:00:00.000Z");
     const summary = summariseGetHome(BASE, now);
     expect(summary).toEqual({
       statusLine: "Victoria line good service.",
-      trainLine: "Last trains from Oxford Circus 23:41 to 00:05.",
+      trainLine: "Last train from Oxford Circus 00:05.",
     });
-  });
-
-  it("names one time when every last train leaves at the same time", () => {
-    const summary = summariseGetHome({ ...BASE, trains: [BASE.trains[0]!] }, new Date("2026-07-17T20:00:00.000Z"));
-    expect(summary?.trainLine).toBe("Last train from Oxford Circus 00:05.");
   });
 
   it("adds the leave-by countdown when the leave-by moment is close", () => {
     const now = new Date("2026-07-17T23:20:00.000Z"); // 20 min before leaveByIso
     const summary = summariseGetHome(BASE, now);
     expect(summary?.trainLine).toBe(
-      "Last trains from Oxford Circus 23:41 to 00:05. Leave in 20 min.",
+      "Last train from Oxford Circus 00:05. Leave in 20 min.",
     );
+  });
+
+  it("names the next last train a person can still catch", () => {
+    const decision = { ...BASE.decision!, leaveBys: [
+      { lineName: "Central", clock: "00:41", leaveByIso: "2026-07-17T23:36:00.000Z" },
+      { lineName: "Victoria", clock: "00:52", leaveByIso: "2026-07-17T23:47:00.000Z", oneDirection: true as const },
+    ] };
+    const line = (now: string) => summariseGetHome({ ...BASE, decision }, new Date(now))?.trainLine;
+    expect(line("2026-07-17T23:30:00.000Z")).toBe("Last Central line train from Oxford Circus 00:41. Leave in 6 min.");
+    expect(line("2026-07-17T23:40:00.000Z")).toBe("Last Victoria line train from Oxford Circus 00:52, one direction only. Leave in 7 min.");
   });
 
   it("shows a truncated disruption note instead of good service", () => {
@@ -89,23 +94,13 @@ describe("summariseGetHome", () => {
   });
 });
 
-describe("lastTrainSpan", () => {
-  it("ranks in the service-day frame, so 23:50 is first and 00:40 is last", () => {
+describe("latestLastTrain", () => {
+  it("ranks in the service-day frame, so 00:40 beats 00:15 and 23:50", () => {
     const trains = [
       { lineId: "a", lineName: "A", colour: "#000", clock: "00:15", pastMidnight: true, serviceHour: 24 },
       { lineId: "b", lineName: "B", colour: "#000", clock: "23:50", pastMidnight: false, serviceHour: 23 },
       { lineId: "c", lineName: "C", colour: "#000", clock: "00:40", pastMidnight: true, serviceHour: 24 },
     ];
-    expect(lastTrainSpan(trains)).toEqual({ first: "23:50", last: "00:40" });
-  });
-
-  it("reads a line's later direction, as at Knightsbridge", () => {
-    const piccadilly = { lineId: "piccadilly", lineName: "Piccadilly", colour: "#000", clock: "00:28", pastMidnight: true, serviceHour: 24, laterClock: "00:37" };
-    expect(lastTrainSpan([piccadilly])).toEqual({ first: "00:28", last: "00:37" });
-    // A later direction that runs past midnight is after an evening train on another line.
-    const circle = { lineId: "circle", lineName: "Circle", colour: "#000", clock: "23:53", pastMidnight: false, serviceHour: 23, laterClock: "00:54" };
-    expect(lastTrainSpan([circle, piccadilly])).toEqual({ first: "23:53", last: "00:54" });
-    expect(lastTrainSpan([{ ...piccadilly, laterClock: undefined }])).toEqual({ first: "00:28", last: null });
-    expect(lastTrainSpan([])).toBeNull();
+    expect(latestLastTrain(trains)?.clock).toBe("00:40");
   });
 });

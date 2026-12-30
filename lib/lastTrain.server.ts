@@ -24,6 +24,7 @@ import "server-only";
 //       prefetch scheduled times.
 //  3. Per direction, pick the LATEST lastJourney across its matching schedules.
 //     The line's time is the EARLIEST of those: the drinker can need any direction.
+//     The decision names the next one still catchable, across lines and directions.
 //  4. Both scopes use `GET /Line/{ids}/Status` to exclude reported closures
 //     and suspensions. `tflTimetableApplies` determines whether the normal
 //     timetable covers the service day.
@@ -40,10 +41,10 @@ import "server-only";
 // A point with no station in reach gets its nearest station, the distance and
 // `stationOutOfReach`. TfL is not asked, so that answer carries no `error`.
 
-import { clockMinutes } from "@/lib/clock";
 import { publicApiError } from "@/lib/apiError";
 import {
   computeLastPintDecision,
+  decisionAt,
   formatLastJourney,
   lineColour,
   matchesDayType,
@@ -53,6 +54,7 @@ import {
   walkMinutesForKm,
   type DayType,
   type LastTrain,
+  type LastTrainLeaveBy,
   type LastTrainResult,
   type NearestPub,
   type NextDepartures,
@@ -228,6 +230,35 @@ function lastTrainForLine(
     lineId, lineName, colour: lineColour(lineId), clock, pastMidnight, serviceHour: hour,
     ...(span.last > span.first ? { laterClock: later } : {}),
   };
+}
+
+// When to leave for each last train, soonest first. Measured from "now" by ACTUAL
+// clock time (C2): a train that has already left tonight reads as past, never
+// ~24h ahead.
+function leaveBysForTrains(
+  trains: LastTrain[],
+  spanOf: (lineId: string) => TimetableCopy["span"],
+  walkMinutes: number,
+  nowMinutes: number,
+  now: Date,
+): LastTrainLeaveBy[] {
+  return trains
+    .flatMap(({ lineId, lineName }) => {
+      const span = spanOf(lineId);
+      if (!span) return [];
+      return [...new Set([span.first, span.last])].map((rank): LastTrainLeaveBy => {
+        const hour = Math.floor(rank / 60);
+        const { clock, pastMidnight } = formatLastJourney({ hour, minute: rank % 60 });
+        const minutes = minutesUntilDeparture(rank % MINUTES_PER_DAY, pastMidnight, nowMinutes, now, hour);
+        return {
+          lineName,
+          clock,
+          leaveByIso: new Date(now.getTime() + (minutes - walkMinutes) * 60_000).toISOString(),
+          ...(rank > span.first ? { oneDirection: true as const } : {}),
+        };
+      });
+    })
+    .sort((a, b) => Date.parse(a.leaveByIso) - Date.parse(b.leaveByIso));
 }
 
 // How many upcoming departures to show per line (user story 20: "next 2-3").
@@ -631,6 +662,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
       : tflGet<ArrivalPrediction[]>(arrivalsPath, { signal: routeController.signal }),
     lineDisruptions(lineIds, nowInstant, routeController.signal),
   ]);
+  const spanOf = new Map(timedLines.map((line, index) => [line.id as string, copies[index]!.span]));
   const schedulesOf = new Map(timedLines.map((line, index) => [line.id as string, copies[index]!.schedules]));
   const lastTrainResults = timedLines.map((line, index) =>
     lastTrainForLine(line.id as string, line.name ?? (line.id as string), copies[index]!.span),
@@ -694,25 +726,13 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
 
   const { walkMinutesEstimate, walkBasis } = walkToStation({ lat, lng }, nearest);
 
-  // Minutes until the last train that matters: the EARLIEST across all resolved
-  // lines and directions (the drinker can need any of them), measured from "now"
-  // by ACTUAL clock time (C2). minutesUntilDeparture wraps a past-midnight train
-  // forward only while we're still in the evening. A train that has already left
-  // tonight reads negative (departed/withdrawn), never ~24h ahead.
-  let minutesUntilLastTrain: number | null = null;
-  for (const t of trains) {
-    const mins = minutesUntilDeparture(
-      clockMinutes(t.clock),
-      t.pastMidnight,
-      nowMinutes,
-      nowInstant,
-      t.serviceHour,
-    );
-    if (minutesUntilLastTrain === null || mins < minutesUntilLastTrain) minutesUntilLastTrain = mins;
-  }
-
-  const decision = computeLastPintDecision({
-    minutesUntilLastTrain,
+  const leaveBys = leaveBysForTrains(trains, (lineId) => spanOf.get(lineId) ?? null, walkMinutesEstimate, nowMinutes, nowInstant);
+  const final = leaveBys.at(-1);
+  // A line with no time can still run, so the final train is known only when every line has one.
+  const everyLineTimed = (nearest.lines ?? []).every(({ id }) =>
+    !id || disruption.closedLineIds.has(id) || trains.some((train) => train.lineId === id));
+  const summary = computeLastPintDecision({
+    minutesUntilLastTrain: final ? (Date.parse(final.leaveByIso) - nowInstant.getTime()) / 60_000 + walkMinutesEstimate : null,
     walkMinutesEstimate,
     stationName: nearest.commonName ?? "Nearest station",
     lineNames: lines.map((l) => l.name ?? (l.id as string)),
@@ -724,6 +744,10 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     live: true,
     now: nowInstant,
   });
+  const decision = decisionAt(
+    { ...summary, ...(final ? { leaveBys } : {}), ...(everyLineTimed ? {} : { finalLeaveByIso: null }) },
+    nowInstant,
+  );
 
   const result: LastTrainResult = {
     station: {

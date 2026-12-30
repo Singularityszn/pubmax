@@ -579,7 +579,7 @@ describe("GET /api/last-train", () => {
     expect(body.trains).toMatchObject(outbound === "complete" ? full : full.slice(1));
     expect(body.departures).toContainEqual(expect.objectContaining({ lineId: "piccadilly", live: true, times: ["22:02"] }));
     expect(body.trains.at(-1)).not.toHaveProperty("laterClock");
-    expect(body.decision.leaveByIso).toBe(outbound === "complete" ? "2026-07-07T23:28:00.000Z" : "2026-07-07T23:50:00.000Z");
+    expect(body.decision).toMatchObject(outbound === "complete" ? { leaveByIso: "2026-07-07T23:28:00.000Z", finalLeaveByIso: "2026-07-07T23:50:00.000Z", leaveBys: [{ clock: "00:28" }, { clock: "00:37", oneDirection: true }, { clock: "00:50" }] } : { leaveByIso: "2026-07-07T23:50:00.000Z", finalLeaveByIso: null });
     recovered = true;
     expect((await read()).trains).toMatchObject(full);
     const reads = vi.mocked(global.fetch).mock.calls.filter(([input]) => String(input).includes("direction=outbound"));

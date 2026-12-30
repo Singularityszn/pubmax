@@ -9,6 +9,9 @@ import {
   computeLastPintDecision,
   walkMinutesForKm,
   buildLastPintShareText,
+  decisionAt,
+  namedLastTrain,
+  type LastPintDecision,
   type LastPintDecisionInput,
 } from "@/lib/tfl";
 
@@ -152,12 +155,10 @@ describe("buildLastPintShareText", () => {
       .toContain("No last train time from Angel tonight. Check TfL and sort a backup way home.");
   });
 
-  it("names the span of last trains when directions differ, and one time when they do not", () => {
-    const base = { decision: "order_one_more", stationName: "Knightsbridge", leaveByClock: "00:25", modeWord: "train" } as const;
-    expect(buildLastPintShareText({ ...base, lastServiceClock: "00:28", laterServiceClock: "00:37" }))
-      .toContain("Last trains home: 00:28 to 00:37 from Knightsbridge.\nLeave by 00:25.");
-    expect(buildLastPintShareText({ ...base, lastServiceClock: "00:28", laterServiceClock: null }))
-      .toContain("Last train home: 00:28 from Knightsbridge.\nLeave by 00:25.");
+  it("names the line, and says when only one direction is left", () => {
+    const base = { decision: "order_one_more", stationName: "Knightsbridge", leaveByClock: "00:34", modeWord: "train", lastServiceClock: "00:37", lineLabel: "Piccadilly line" } as const;
+    expect(buildLastPintShareText(base)).toContain("Last Piccadilly line train: 00:37 from Knightsbridge.\nLeave by 00:34.");
+    expect(buildLastPintShareText({ ...base, oneDirection: true })).toContain("00:37 from Knightsbridge, one direction only.");
   });
 
   it("degrades honestly when live data was unavailable (no invented time)", () => {
@@ -169,5 +170,34 @@ describe("buildLastPintShareText", () => {
     });
     expect(text).toContain("Couldn't check live times");
     expect(text).not.toContain("Leave by");
+  });
+});
+
+describe("decisionAt", () => {
+  // Two lines with two directions each, past midnight, and a Night Tube line far behind them.
+  const at = (time: string) => `2026-07-11T${time}:00.000Z`;
+  const decision: LastPintDecision = {
+    ...computeLastPintDecision({
+      minutesUntilLastTrain: 600, walkMinutesEstimate: 3, stationName: "Example", lineNames: ["Metropolitan"],
+      disruptionOnNeededLine: false, now: new Date("2026-07-10T20:00:00.000Z"),
+    }),
+    leaveBys: [
+      { lineName: "Metropolitan", clock: "00:52", leaveByIso: "2026-07-10T23:49:00.000Z" },
+      { lineName: "Metropolitan", clock: "01:03", leaveByIso: at("00:00"), oneDirection: true },
+      { lineName: "Northern", clock: "03:21", leaveByIso: at("02:18") },
+    ],
+    finalLeaveByIso: at("02:18"),
+  };
+
+  it.each([
+    ["2026-07-10T22:00:00.000Z", "order_one_more", "00:52"],
+    ["2026-07-10T23:49:00.000Z", "train_risk", "00:52"],
+    ["2026-07-10T23:49:01.000Z", "settle_up_now", "01:03"],
+    [at("00:01"), "order_one_more", "03:21"],
+    [at("02:19"), "train_risk", "03:21"],
+  ])("at %s the next catchable last train decides", (now, kind, clock) => {
+    const current = decisionAt(decision, new Date(now));
+    expect([current.decision, namedLastTrain(current)?.clock]).toEqual([kind, clock]);
+    expect(current.finalLeaveByIso).toBe(at("02:18"));
   });
 });

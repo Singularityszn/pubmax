@@ -8,6 +8,7 @@ import {
 import type { CrewMemberDTO } from "@/lib/crew";
 import type { PlanGetInReportDTO, PlanGetInStopDTO } from "@/lib/planGetIn";
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
+import type { LastPintDecision } from "@/lib/tfl";
 
 const NOW = "2026-08-30T20:00:00.000Z";
 
@@ -160,7 +161,7 @@ describe("deriveNightModeSheetRouteModel", () => {
         venueId: "venue-b",
         data: {
           station: { name: "Clapham Common" },
-          decision: { leaveByIso: "2026-08-30T22:45:00.000Z" },
+          decision: { leaveByIso: "2026-08-30T22:45:00.000Z" } as LastPintDecision,
         },
       },
     });

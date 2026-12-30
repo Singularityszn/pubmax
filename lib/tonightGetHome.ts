@@ -7,9 +7,12 @@
 
 import { clockMinutes } from "@/lib/clock";
 import {
+  decisionAt,
   describeLeaveCountdown,
   minutesUntilLeaveBy,
+  namedLastTrain,
   type LastTrain,
+  type LastTrainLeaveBy,
   type LastTrainResult,
 } from "@/lib/tfl";
 import { lineDisplayLabel } from "@/lib/tflDisruption";
@@ -32,27 +35,25 @@ export function lastTrainServiceRank(
 }
 
 /**
- * The span of last trains across serving lines and directions. `first` is the
- * earliest, and the one the route's leave-by decision is computed from. `last`
- * is the latest, or null when every last train leaves at the same time. Null
- * when there are no trains.
+ * The latest last train across serving lines: the one any line home hangs on,
+ * and the one the route's leave-by decision is computed from. Null when there
+ * are no trains.
  */
-export function lastTrainSpan(
-  trains: readonly Pick<LastTrain, "clock" | "pastMidnight" | "serviceHour" | "laterClock">[] | undefined,
-): { first: string; last: string | null } | null {
-  const DAY = 24 * 60;
-  let first: { clock: string; rank: number } | null = null;
-  let last: { clock: string; rank: number } | null = null;
+export function latestLastTrain<T extends Pick<LastTrain, "clock" | "pastMidnight" | "serviceHour">>(
+  trains: readonly T[] | undefined,
+): T | null {
+  let latest: T | null = null;
   for (const train of trains ?? []) {
-    const rank = lastTrainServiceRank(train);
-    if (first === null || rank < first.rank) first = { clock: train.clock, rank };
-    // `laterClock` is later than `clock` by less than a day.
-    const later = train.laterClock ?? train.clock;
-    const laterRank = rank + ((clockMinutes(later) - clockMinutes(train.clock)) % DAY + DAY) % DAY;
-    if (last === null || laterRank > last.rank) last = { clock: later, rank: laterRank };
+    if (latest === null || lastTrainServiceRank(train) > lastTrainServiceRank(latest)) {
+      latest = train;
+    }
   }
-  if (!first || !last) return null;
-  return { first: first.clock, last: last.rank > first.rank ? last.clock : null };
+  return latest;
+}
+
+/** What a leave-by time is for: "the Metropolitan line". */
+export function leaveByTarget(train: LastTrainLeaveBy): string {
+  return `the ${lineDisplayLabel(train.lineName)}${train.oneDirection ? ", one direction only" : ""}`;
 }
 
 export type GetHomeSummary = {
@@ -93,25 +94,26 @@ export function summariseGetHome(
     return null;
   }
 
-  // Anchor fact: the last trains from the station across serving lines and
-  // directions, ranked in the service-day frame so 23:50 comes before 00:28.
-  const span = lastTrainSpan(result.trains);
-  if (!span) return null;
+  // Anchor fact: the latest last train from the station across serving lines,
+  // ranked in the service-day frame so a past-midnight 00:28 beats 23:50.
+  const lastTrain = latestLastTrain(result.trains);
+  if (!lastTrain) return null;
 
   // The decision's lines are the ones that matter for getting home; fall back
-  // to the first listed line when the decision is absent.
-  const decision = result.decision ?? null;
+  // to the latest-running line when the decision is absent.
+  const decision = result.decision ? decisionAt(result.decision, now) : null;
+  const named = namedLastTrain(decision);
   const primaryLineName =
-    decision?.lineNames[0] ?? result.trains[0]!.lineName;
+    named?.lineName ?? decision?.lineNames[0] ?? lastTrain.lineName;
 
   const disruption = decision?.disruptionSummary ?? null;
   const statusLine = disruption
     ? truncate(disruption)
     : `${lineDisplayLabel(primaryLineName)} good service.`;
 
-  let trainLine = span.last
-    ? `Last trains from ${stationName} ${span.first} to ${span.last}.`
-    : `Last train from ${stationName} ${span.first}.`;
+  let trainLine = named
+    ? `Last ${lineDisplayLabel(named.lineName)} train from ${stationName} ${named.clock}${named.oneDirection ? ", one direction only" : ""}.`
+    : `Last train from ${stationName} ${lastTrain.clock}.`;
   const countdown = describeLeaveCountdown(
     minutesUntilLeaveBy(decision?.leaveByIso ?? null, now),
   );
