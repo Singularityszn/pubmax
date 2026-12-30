@@ -7,9 +7,9 @@ import type { CuratedCrawl } from "@/lib/curatedCrawls";
 export const bristolCuratedCrawls: CuratedCrawl[] = [
   {
     id: "king-street-classic",
-    name: "King Street classic",
+    name: "King Street",
     blurb:
-      "The classic King Street strip. Llandoger Trow, Old Duke, Famous Royal Navy Volunteer, King Street Brew House, and The Apple on Welsh Back. Timber pubs and harbour edge without inventing a stop.",
+      "Llandoger Trow, Old Duke, Famous Royal Navy Volunteer, King Street Brew House, and The Apple on Welsh Back. Old timber pubs on King Street, then the harbour.",
     crawlStyle: "heritage",
     venueIds: [
       "venue-bri-ycukpj", // The Llandoger Trow

@@ -35,7 +35,7 @@ export const liverpoolLandmarks: Landmark[] = [
     coordinates: [-2.9789385, 53.4066875],
     icon: "civic",
     history:
-      "The Crown Hotel on Lime Street is a Grade II listed late-Victorian / Edwardian public house with a richly tiled exterior and ornate interior. It sits in the same station-approach cluster as The Vines, a natural start for a Victorian tiled-pub walk before heading into town.",
+      "The Crown Hotel on Lime Street is a Grade II listed late-Victorian / Edwardian public house with a richly tiled exterior and ornate interior. The Vines is close by and just as ornate, so do both before you head into town.",
     source: {
       label: "British Listed Buildings: Crown Hotel (1068290)",
       url: "https://britishlistedbuildings.co.uk/101068290-crown-hotel-liverpool",
@@ -47,7 +47,7 @@ export const liverpoolLandmarks: Landmark[] = [
     coordinates: [-2.9741689, 53.4022377],
     icon: "civic",
     history:
-      "The Roscoe Head on Roscoe Street is a small multi-room Victorian pub long celebrated by CAMRA for its unspoilt layout and cask-ale focus. It sits between Hope Street and the Ropewalks, a short walk from the Philharmonic Dining Rooms.",
+      "The Roscoe Head on Roscoe Street is a small multi-room Victorian pub known for its unspoilt layout and cask ale. It sits between Hope Street and the Ropewalks, a short walk from the Philharmonic Dining Rooms.",
     source: {
       label: "CAMRA: Roscoe Head, Liverpool",
       url: "https://camra.org.uk/pubs/roscoe-head-liverpool-166037",
@@ -59,7 +59,7 @@ export const liverpoolLandmarks: Landmark[] = [
     coordinates: [-2.9925, 53.4003],
     icon: "canal",
     history:
-      "Albert Dock opened in 1846 as a fireproof bonded warehouse complex on Liverpool's waterfront and is now a Grade I listed UNESCO World Heritage component. Museums, restaurants, and the walk toward the Baltic Triangle all radiate from here, a natural first-night orientation point.",
+      "Albert Dock opened in 1846 as a fireproof bonded warehouse complex on Liverpool's waterfront and is now Grade I listed. It has museums and restaurants, and the Baltic Triangle is a walk away.",
     source: {
       label: "Wikipedia: Albert Dock",
       url: "https://en.wikipedia.org/wiki/Albert_Dock",
@@ -83,7 +83,7 @@ export const liverpoolLandmarks: Landmark[] = [
     coordinates: [-2.9775, 53.4075],
     icon: "civic",
     history:
-      "Liverpool Lime Street opened in 1836 as one of the world's earliest mainline termini and remains the city's principal long-distance rail gateway. The station approach, St George's Hall, and the Lime Street gin-palace strip (The Vines, The Crown) frame most visitors' first walk into town.",
+      "Liverpool Lime Street opened in 1836 as one of the world's earliest mainline termini and remains the city's principal long-distance rail gateway. St George's Hall is outside, and two old gin palaces, The Vines and The Crown, are on the same street.",
     source: {
       label: "Wikipedia: Liverpool Lime Street railway station",
       url: "https://en.wikipedia.org/wiki/Liverpool_Lime_Street_railway_station",
@@ -91,11 +91,11 @@ export const liverpoolLandmarks: Landmark[] = [
   },
   {
     id: "anfield-stadium",
-    name: "Anfield (stadium orientation)",
+    name: "Anfield",
     coordinates: [-2.9608, 53.4308],
     icon: "civic",
     history:
-      "Anfield is Liverpool FC's home ground on Anfield Road, north of the city centre. On match days the Walton Breck / Oakfield corridor fills with pre-kickoff foot traffic. Treat nearby pubs as a logistics strip for timing and Merseyrail home, not a tribal itinerary.",
+      "Anfield is Liverpool FC's home ground on Anfield Road, north of the city centre. On match days Walton Breck Road and Oakfield Road fill up before kick-off, and so do the pubs. Leave time to get back to Merseyrail.",
     source: {
       label: "Wikipedia: Anfield",
       url: "https://en.wikipedia.org/wiki/Anfield",
@@ -103,11 +103,11 @@ export const liverpoolLandmarks: Landmark[] = [
   },
   {
     id: "goodison-park",
-    name: "Goodison Park (stadium orientation)",
+    name: "Goodison Park",
     coordinates: [-2.9663, 53.4388],
     icon: "civic",
     history:
-      "Goodison Park has been Everton FC's home since 1892, a short walk west of Anfield across Stanley Park. Like Anfield, it is mapped here only as an orientation landmark for match-day walking and last-train timing, not as a club-loyalty crawl.",
+      "Goodison Park opened in 1892. Everton's men left for the Hill Dickinson Stadium in 2025, and Everton Women play here now. It's a short walk from Anfield across Stanley Park. We show both grounds so you can plan the walk and the train home.",
     source: {
       label: "Wikipedia: Goodison Park",
       url: "https://en.wikipedia.org/wiki/Goodison_Park",

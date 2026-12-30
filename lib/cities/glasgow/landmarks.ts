@@ -10,7 +10,7 @@ export const glasgowLandmarks: Landmark[] = [
     coordinates: [-4.2590505, 55.8528833],
     icon: "civic",
     history:
-      "The Laurieston Bar at 58 Bridge Street is a Category C listed pub whose comprehensive 1960s remodelling, black-and-white tiling, Formica, and island bar, survives almost intact. A short walk from Bridge Street Subway, it is a south-bank landmark on informal Subcrawl folklore.",
+      "The Laurieston Bar at 58 Bridge Street is a Category C listed pub whose comprehensive 1960s remodelling, black-and-white tiling, Formica, and island bar, survives almost intact. It's a short walk from Bridge Street Subway, and a regular stop on the Subcrawl.",
     source: {
       label: "British Listed Buildings: The Laurieston Bar",
       url: "https://britishlistedbuildings.co.uk/200400455-the-laurieston-bar-58-bridge-street-and-2-and-4-nelson-street-glasgow",
@@ -34,7 +34,7 @@ export const glasgowLandmarks: Landmark[] = [
     coordinates: [-4.2950893, 55.8742251],
     icon: "civic",
     history:
-      "Tennent's Bar on Byres Road takes its name from Glasgow's famous Wellpark brewing family and anchors the West End nightlife strip between Hillhead Subway and Ashton Lane. It is a natural first-night orientation point for students and visitors walking the university quarter.",
+      "Tennent's Bar on Byres Road takes its name from Glasgow's famous Wellpark brewing family and sits between Hillhead Subway and Ashton Lane, near the university.",
     source: {
       label: "Wikipedia: Byres Road",
       url: "https://en.wikipedia.org/wiki/Byres_Road",
@@ -58,7 +58,7 @@ export const glasgowLandmarks: Landmark[] = [
     coordinates: [-4.2345, 55.863],
     icon: "dome",
     history:
-      "Glasgow Cathedral is the city's medieval high church on the High Street ridge above the Molendinar Burn. Around it, the Necropolis and the Merchant City mark the historic core that later nightlife streets still orbit.",
+      "Glasgow Cathedral is the city's medieval high church on the High Street ridge above the Molendinar Burn. The Necropolis is next to it, and the Merchant City is a short walk away.",
     source: {
       label: "Historic Environment Scotland: Glasgow Cathedral",
       url: "https://www.historicenvironment.scot/visit-a-place/places/glasgow-cathedral/",
@@ -70,7 +70,7 @@ export const glasgowLandmarks: Landmark[] = [
     coordinates: [-4.244, 55.8575],
     icon: "civic",
     history:
-      "The Merchant City grew from 18th-century tobacco and sugar warehouses east of the High Street into Glasgow's restored loft-and-bar quarter. Candleriggs, Bell Street, and the old markets still frame pubs such as Babbity Bowster and Blackfriars.",
+      "The Merchant City grew from 18th-century tobacco and sugar warehouses west of the High Street into Glasgow's restored loft-and-bar quarter. Babbity Bowster and Blackfriars are both here, near Candleriggs and Bell Street.",
     source: {
       label: "Wikipedia: Merchant City",
       url: "https://en.wikipedia.org/wiki/Merchant_City",
@@ -94,7 +94,7 @@ export const glasgowLandmarks: Landmark[] = [
     coordinates: [-4.2535, 55.8605],
     icon: "civic",
     history:
-      "Buchanan Street is Glasgow's main pedestrian shopping spine, running from Argyle Street up to Sauchiehall Street. Buchanan Street Subway sits beneath it, a central interchange on the Clockwork Orange loop and a natural city-centre orientation landmark.",
+      "Buchanan Street is Glasgow's main pedestrian shopping street, running from Argyle Street up to Sauchiehall Street. Buchanan Street Subway sits beneath it, on the loop locals call the Clockwork Orange.",
     source: {
       label: "Wikipedia: Buchanan Street",
       url: "https://en.wikipedia.org/wiki/Buchanan_Street",
@@ -106,7 +106,7 @@ export const glasgowLandmarks: Landmark[] = [
     coordinates: [-4.2934, 55.8759],
     icon: "civic",
     history:
-      "Hillhead is the West End's principal Subway stop, opened with the Glasgow District Subway in 1896 and rebuilt in the late-1970s modernisation. It is the usual gateway to Byres Road, Ashton Lane, and the university pubs that feed Subcrawl folklore.",
+      "Hillhead is the West End's principal Subway stop, opened with the Glasgow District Subway in 1896 and rebuilt in the late-1970s modernisation. Get off here for Byres Road, Ashton Lane, and the university pubs.",
     source: {
       label: "Wikipedia: Hillhead subway station",
       url: "https://en.wikipedia.org/wiki/Hillhead_subway_station",

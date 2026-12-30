@@ -10,7 +10,7 @@ export const glasgowStoryBands: StoryBand[] = [
     id: "subcrawl",
     title: "Subcrawl: Clockwork Orange loop",
     copy:
-      "The Subcrawl is Glasgow folklore: ride the circular Subway (the Clockwork Orange), hop off near each station for a pint, then ride on. Organised versions are usually dated to the mid-1980s after the orange-train modernisation, cult product, not a sanctioned challenge. Drink responsibly; most groups never finish all fifteen stops.",
+      "The Subcrawl is a Glasgow tradition: ride the circular Subway (the Clockwork Orange), hop off near each station for a pint, then ride on. Organised versions are usually dated to the mid-1980s after the orange trains came in. Most groups never finish all fifteen stops.",
     kind: "modern",
     anchorLandmarkIds: [
       "hillhead-subway",
@@ -38,7 +38,7 @@ export const glasgowStoryBands: StoryBand[] = [
     id: "west-end-byres",
     title: "West End / Byres Road",
     copy:
-      "Byres Road and Ashton Lane form Glasgow's classic West End nightlife strip, student pubs, tenement bars, and Hillhead Subway a few minutes' walk away. Tennent's Bar, the Chip lane, and the Kelvinhall / Partick edge still set the tone for a first night out.",
+      "Byres Road and Ashton Lane have the West End's student pubs and tenement bars, a few minutes' walk from Hillhead Subway. Start with Tennent's Bar and Ashton Lane, then head towards Kelvinhall and Partick.",
     kind: "modern",
     anchorLandmarkIds: [
       "tennents-bar",
@@ -62,7 +62,7 @@ export const glasgowStoryBands: StoryBand[] = [
     id: "merchant-city-high-street",
     title: "Merchant City / High Street",
     copy:
-      "East of the High Street, the Merchant City's restored warehouses and market streets frame a compact bar quarter, Babbity Bowster, Blackfriars, and the walk up toward Glasgow Cathedral. The historic mercantile core makes a compact first-night route.",
+      "The Merchant City's old warehouses and market streets are full of bars now. Start at Babbity Bowster or Blackfriars, then walk up toward Glasgow Cathedral.",
     kind: "civic",
     anchorLandmarkIds: [
       "merchant-city",

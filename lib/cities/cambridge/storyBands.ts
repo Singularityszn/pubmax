@@ -10,7 +10,7 @@ export const cambridgeStoryBands: StoryBand[] = [
     id: "king-street-run",
     title: "King Street Run",
     copy:
-      "The King Street Run is Cambridge student folklore, a short, dense strip of pubs along King Street that generations have treated as a timed crawl. It is local lore, not a sanctioned challenge: drink responsibly, know your limits, and treat St Radegund through the Cambridge Brew House as orientation rather than a race.",
+      "The King Street Run is an old Cambridge student crawl, raced against the clock along the pubs of King Street. You can walk the same pubs, from St Radegund to the Cambridge Brew House, at your own pace.",
     kind: "modern",
     anchorLandmarkIds: [
       "st-radegund",
@@ -35,7 +35,7 @@ export const cambridgeStoryBands: StoryBand[] = [
     id: "mill-road",
     title: "Mill Road",
     copy:
-      "Mill Road is the independent east-side corridor between the station and Romsey. Food, late rooms, and pubs such as the Devonshire Arms, Live & Let Live, and the Empress. It is the classic second-night strip when the centre feels too touristy.",
+      "Mill Road runs east from near the station to Romsey. It has independent food, late bars, and pubs such as the Devonshire Arms, Live & Let Live, and the Empress. Good for a second night, away from the tourists.",
     kind: "modern",
     anchorLandmarkIds: ["mill-road", "cambridge-station"],
     colourToken: "brass",
@@ -55,7 +55,7 @@ export const cambridgeStoryBands: StoryBand[] = [
     id: "quayside",
     title: "Quayside / the Backs",
     copy:
-      "Quayside and the Backs frame the River Cam west of the colleges. Punt landings, bridges, and riverside pubs from the Pickerel to the Anchor and the Mill. It is the walkable water orientation for a first Cambridge evening before cutting inland to King Street.",
+      "Quayside and the Backs follow the River Cam past the colleges. There are punts, bridges, and riverside pubs from the Pickerel to the Anchor and the Mill. King Street is a short walk away.",
     kind: "modern",
     anchorLandmarkIds: ["quayside", "the-backs"],
     colourToken: "river",

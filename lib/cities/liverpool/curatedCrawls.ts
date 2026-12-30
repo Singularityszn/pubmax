@@ -10,7 +10,7 @@ export const liverpoolCuratedCrawls: CuratedCrawl[] = [
     id: "match-day-warm-up",
     name: "Match-day warm-up",
     blurb:
-      "A pre-kickoff logistics stagger along the Anfield approach, Sandon, Arkles, The Park, The Albert, and The Twelfth Man, walkable waypoints for timing, not a club-loyalty crawl. Check kickoff and Merseyrail last trains before you settle.",
+      "Pubs on the walk to Anfield before kick-off: Sandon, Arkles, The Park, The Albert, and The Twelfth Man. Check the kick-off time and your last Merseyrail train before you settle in.",
     crawlStyle: "balanced",
     venueIds: [
       "venue-liv-1b242v8", // The Sandon
@@ -42,7 +42,7 @@ export const liverpoolCuratedCrawls: CuratedCrawl[] = [
     id: "baltic-first-night",
     name: "Baltic first night",
     blurb:
-      "A first-night loop through the Ropewalks into the Baltic Triangle, Dispensary, Shipping Forecast, Kazimier Garden, Monro, and Baltic Fleet, warehouse bars and dockside pints without inventing a stop that isn't on the map.",
+      "Through the Ropewalks to the Baltic Triangle: Dispensary, Shipping Forecast, Kazimier Garden, Monro, and Baltic Fleet. Warehouse bars first, then a pint by the docks.",
     crawlStyle: "balanced",
     venueIds: [
       "venue-liv-dv1qd1", // The Dispensary

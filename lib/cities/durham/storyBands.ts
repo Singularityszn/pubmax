@@ -10,7 +10,7 @@ export const durhamStoryBands: StoryBand[] = [
     id: "bailey-crawl",
     title: "Bailey crawl",
     copy:
-      "The Bailey crawl is Durham's compact peninsula loop. Saddler Street rooms below the cathedral, the Market Place, and the short walk toward Elvet Bridge. It is student folklore on a UNESCO hill, not a sanctioned challenge; drink responsibly on the steep streets.",
+      "The Bailey crawl is Durham's student round: the Saddler Street pubs below the cathedral, the Market Place, then the short walk to Elvet Bridge. Mind the hills on the way back.",
     kind: "modern",
     anchorLandmarkIds: [
       "shakespeare",
@@ -36,7 +36,7 @@ export const durhamStoryBands: StoryBand[] = [
     id: "elvet-claypath",
     title: "Elvet / Claypath",
     copy:
-      "Elvet and the Claypath approach sit across Elvet Bridge from the peninsula. Dun Cow, Half Moon, and the Swan & Three Cygnets frame a short riverside wander when the Bailey rooms feel full. Colpitts and the station sit west for the walk home.",
+      "Elvet is across Elvet Bridge from the cathedral. Try the Dun Cow, the Half Moon, and the Swan & Three Cygnets when the Bailey pubs are full. Colpitts and the station are to the west, for the walk home.",
     kind: "modern",
     anchorLandmarkIds: ["dun-cow", "elvet-bridge", "colpitts", "durham-station"],
     colourToken: "river",
