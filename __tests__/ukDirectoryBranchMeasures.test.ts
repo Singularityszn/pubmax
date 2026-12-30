@@ -3,6 +3,7 @@ import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { venueMenuForInspector } from "@/lib/venueMenu";
 import { reviewListings } from "@/lib/reviewedListingRules.server";
 import { branchMenuRows } from "@/lib/harvest/branchMenuListings";
+import { basePubMenu } from "@/lib/harvestOverlayPrices.server";
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 
@@ -103,6 +104,34 @@ it("keeps the former unspecified scores separate and readable only on the matchi
   expect(venueMenuForInspector(venue, [changed])[0]?.previousRatings).toBeUndefined();
 });
 
+it("keeps prior scores on the linked map pub as well as the city menu", async () => {
+  const id = "venue-mcr-1i5dod4";
+  const { rows } = await ukPriceBundleRowsFor(id);
+  const selected = venueMenuForInspector({ id, prices: [] }, venueDisplayMenuUpdates(rows));
+  const expected = selected.filter((drink) => drink.previousRatings?.length);
+  expect(expected).toHaveLength(3);
+  const base = basePubMenu("venue-uk-n1279869959", rows);
+  for (const drink of expected) {
+    expect(base.find((d) => d.id === drink.id)?.previousRatings).toEqual(drink.previousRatings);
+  }
+  expect(basePubMenu("venue-uk-n1", rows).every((d) => !d.previousRatings)).toBe(true);
+});
+
+it("recognises a later operator price for the same rated can without moving the earlier score", async () => {
+  const id = "venue-mcr-1i5dod4";
+  const { rows } = await ukPriceBundleRowsFor(id);
+  const can = rows.find((d) => d.drinkLabel === "BuzzBallz Berry cherry limeade")!;
+  const newer = { ...can, lane: "site-harvest" as const, observedAt: "2026-12-30", priceGbp: 6.7,
+    publisher: "menu.example.org", sourceUrl: "https://menu.example.org/bishop-blaize/" };
+  const menu = venueMenuForInspector({ id, prices: [] }, venueDisplayMenuUpdates([can, newer]));
+  const expected = [{ id: "drink-item-c4e01fb868761f18", name: can.drinkLabel }];
+  expect(menu).toHaveLength(1);
+  expect(menu[0]?.priceGbp).toBe(6.7);
+  expect(menu[0]?.previousRatings).toEqual(expected);
+  expect(basePubMenu("venue-uk-n1279869959", [newer])[0]?.previousRatings).toEqual(expected);
+  expect(basePubMenu("venue-uk-n1279869959", [{ ...newer, servingSize: "Bottle" }])[0]?.previousRatings).toBeUndefined();
+});
+
 it("retains the earlier score when another verified receipt supplies the same can", () => {
   const venue = { id: "venue-mcr-1i5dod4", prices: [] };
   const label = "BuzzBallz Berry cherry limeade";
@@ -122,10 +151,13 @@ it("retains the earlier score when another verified receipt supplies the same ca
   expect(pricesAt(500)[0]?.servingSize).toBe("Not stated");
   const [price] = pricesAt(620);
   expect(price?.servingSize).toBe("200ml can");
-  const updates = venueDisplayMenuUpdates([{
+  const receipt = {
     ...price!, category: "cocktail", lane: "listing-site", standing: "listed",
     name, publisher: "Spooners", basis: null, sampleSize: null,
-  }]);
+  } as const;
+  const updates = venueDisplayMenuUpdates([receipt]);
+  expect(basePubMenu("venue-uk-n1279869959", [receipt])[0]?.previousRatings)
+    .toEqual([{ id: "drink-item-c4e01fb868761f18", name: label }]);
   const [item] = venueMenuForInspector(venue, updates);
   expect(item?.priceGbp).toBe(6.2);
   expect(item?.previousRatings).toEqual([{ id: "drink-item-c4e01fb868761f18", name: label }]);

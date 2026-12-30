@@ -1,6 +1,6 @@
 import {
   applyDrinkPriceUpdatesToMenu,
-  reviewedDrinkItemId,
+  withEarlierCanScores,
   type DrinkPriceUpdate,
 } from "@/lib/drinkPriceUpdates";
 import { legacyPricesToDrinks, type Drink } from "@/lib/drinks";
@@ -51,27 +51,7 @@ export function venueMenuForInspector(
   const menuRows = venue.prices.filter((row) => !legacyPriceReadOnlyOffBoroughMap(row));
   const base = legacyPricesToDrinks(newestPintRowPrices(menuRows));
   const menu = newestMenuBeerPrices(applyDrinkUpdatesForKeys(base, venueMenuLookupKeys(venue), updates));
-  return venue.id === "venue-mcr-1i5dod4" ? withEarlierCanScores(venue.id, menu) : menu;
-}
-
-// The Bishop Blaize listed the same three flavours without the can measure.
-// Keep those scores readable without transferring them to the measured item.
-const earlierCans = new Set([
-  "BuzzBallz Berry cherry limeade", "BuzzBallz Strawberry 'Rita", "BuzzBallz Lime 'rita",
-]);
-
-function withEarlierCanScores(venueKey: string, menu: Drink[]): Drink[] {
-  const active = new Set(menu.map((drink) => drink.id));
-  return menu.map((drink) => {
-    const { name, category, servingSize, provenance } = drink;
-    if (category !== "cocktail" || !earlierCans.has(name) || servingSize !== "200ml can" ||
-        provenance.lane !== "drink-price-update" || drink.previousRatings) return drink;
-    const branchReceipt = provenance.sourceUrl === "https://pintchecker.co.uk/venue/1473" ||
-      provenance.sourceUrl === "https://chneau.github.io/spooners/?venue=1473";
-    if (!branchReceipt || drink.id !== reviewedDrinkItemId({ venueKey, drinkName: name, category, servingSize })) return drink;
-    const id = reviewedDrinkItemId({ venueKey, drinkName: name, category, servingSize: "Not stated" });
-    return active.has(id) ? drink : { ...drink, previousRatings: [{ id, name }] };
-  });
+  return withEarlierCanScores(venue.id, menu);
 }
 
 export type VenueMenuVenue = Pick<Venue, "id" | "prices"> &
