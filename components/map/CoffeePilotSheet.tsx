@@ -4,6 +4,8 @@ import { Coffee, MapPin } from "lucide-react";
 
 import CoffeeChoice from "@/components/map/CoffeeChoice";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
+import Link from "next/link";
+import { londonMenuPlace } from "@/lib/londonMenuPlaces";
 import type { CoffeePilotCafe } from "@/lib/coffeePilot";
 
 import "./coffeePilotSheet.css";
@@ -26,6 +28,12 @@ export default function CoffeePilotSheet({ cafe, onOpenPub }: { cafe: CoffeePilo
       </div>
 
       <CoffeeChoice key={cafe.id} cafe={cafe} onOpenPub={onOpenPub} />
+
+      {londonMenuPlace(cafe.id)?.kind === "cafe" && (
+        <Link className="coffeePilotMenu" href={`/pubs/${encodeURIComponent(cafe.id)}`} prefetch={false}>
+          Full drinks menu
+        </Link>
+      )}
 
       <p className="coffeePilotSource">
         Cafe location from{" "}

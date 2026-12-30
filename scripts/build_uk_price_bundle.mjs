@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import {
   bundleDrinkFieldsFromPrintedName,
   listingBundleDrinkFields,
+  listingServingFields,
   operatorBundleDrinkFields,
 } from "@/lib/bundleDrinkFields";
 import {
@@ -453,7 +454,10 @@ export function addSiteHarvestRows(
       report.droppedUnresolvedVenue += 1;
       continue;
     }
-    const drinkFields = operatorBundleDrinkFields(row, row.category, subtypeCache);
+    const drinkFields = row.restaurantSection
+      ? { drinkLabel: row.drinkLabel, restaurantSection: row.restaurantSection,
+          ...(row.restaurantTerms !== undefined ? { restaurantTerms: row.restaurantTerms } : {}) }
+      : operatorBundleDrinkFields(row, row.category, subtypeCache);
     push({
       venueId,
       name: row.name ?? null,
@@ -605,7 +609,7 @@ export function addListingSiteRows(
         observedAt: row.observedAt,
         basis: null,
         sampleSize: null,
-        ...(typeof row.servingSize === "string" ? { servingSize: row.servingSize } : {}),
+        ...listingServingFields(row, category),
         ...pubWatchMenuFields(row), ...listingBundleDrinkFields(row, category, subtypeCache),
       };
       if (isMenuOnlyDirectoryDrink(bundleRow, row.additional)) bundleRow.menuOnly = true;

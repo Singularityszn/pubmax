@@ -18,6 +18,8 @@ export const REGION_HARVEST_FILES = [
   "london_scrape.jsonl",
   "towns_scrape.jsonl",
   "operator_menus_2026_12.jsonl",
+  "london_restaurant_menus_2026_12.jsonl",
+  "london_cafe_club_menus_2026_12.jsonl",
 ] as const;
 
 export type SiteHarvestLedgerRow = {
@@ -35,6 +37,8 @@ export type SiteHarvestLedgerRow = {
   servingSize?: string;
   priceColumn?: number;
   menuOnly?: true;
+  restaurantSection?: string;
+  restaurantTerms?: string;
   robotsDisallowed?: boolean;
 };
 
@@ -235,6 +239,8 @@ function ledgerRowAsBundleRow(
     ...(row.servingSize !== undefined ? { servingSize: row.servingSize } : {}),
     ...(row.priceColumn !== undefined ? { priceColumn: row.priceColumn } : {}),
     ...(row.menuOnly !== undefined ? { menuOnly: row.menuOnly } : {}),
+    ...(row.restaurantSection ? { restaurantSection: row.restaurantSection } : {}),
+    ...(row.restaurantTerms ? { restaurantTerms: row.restaurantTerms } : {}),
   };
 }
 
