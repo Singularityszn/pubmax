@@ -490,6 +490,37 @@ describe("price archaeology: today's price readers", () => {
     }
   });
 
+  it("retries an unrelated history response without losing the saved pub", async () => {
+    const id = "venue-unpriced";
+    stubHistory(todayHistory);
+    const saved = await loadPriceHistory(id);
+    resetPriceHistoryLoader();
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(Response.json({ observations: [todayHistory.observations[0]] }))
+      .mockRejectedValueOnce(new TypeError("Offline"));
+    expect(await loadPriceHistory(id)).toEqual([]);
+    expect(await loadPriceHistory(id)).toEqual(saved);
+    expect(await loadPriceHistory(id)).toEqual(saved);
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+
+  it.each([false, true])("keeps newer history after a delayed read finishes (empty=%s)", async (empty) => {
+    const id = "venue-unpriced";
+    stubHistory({ observations: [] });
+    const delayed = Promise.withResolvers<Response>();
+    vi.mocked(fetch).mockReturnValueOnce(delayed.promise);
+    const old = loadPriceHistory(id);
+    await Promise.all(Array.from({ length: 64 }, (_, i) => loadPriceHistory("venue-other-" + i)));
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json(todayHistory));
+    const saved = await loadPriceHistory(id);
+    expect(saved).toHaveLength(1);
+    delayed.resolve(Response.json(historyBody(empty ? [] : [{ venueId: id, priceGbp: 2, observedOn: "2013-01-01" }])));
+    await old;
+    resetPriceHistoryLoader();
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError("Offline"));
+    expect(await loadPriceHistory(id)).toEqual(saved);
+  });
+
   it("does not keep failed history requests in the cache", async () => {
     stubHistory(null);
     expect(await loadPriceHistory("venue-unpriced")).toEqual([]);
