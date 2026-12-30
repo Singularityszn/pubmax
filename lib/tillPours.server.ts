@@ -32,7 +32,8 @@ export async function bookedPours(tabs: Tab[]) {
   const rounds: Round[] = [];
   const gaps = new Map<string, Map<string, MissingPours>>();
   const legacy = new Map<string, number>();
-  if (!tabs.length) return { rounds, legacy, gaps };
+  const debited = new Map<string, number>();
+  if (!tabs.length) return { rounds, legacy, gaps, debited };
   const lines = new Map<string, { field: string; quantity: number }>();
   for (const tab of tabs) for (const line of tab.lines) {
     const key = `${tab.id}:${tabStockLineKey(line)}`;
@@ -53,6 +54,7 @@ export async function bookedPours(tabs: Tab[]) {
     line.quantity -= quantity;
     const used = new Map<string, TillAmount>();
     for (const [product, micro] of Object.entries(products)) {
+      debited.set(product, (debited.get(product) ?? 0) + Math.round(micro * quantity / original));
       used.set(product, originalSize(line.field, product, recipeMl?.[product], micro, original).times(quantity));
     }
     const missing = new Map<string, string>();
@@ -71,5 +73,5 @@ export async function bookedPours(tabs: Tab[]) {
   for (const { field, quantity } of lines.values()) {
     if (quantity) legacy.set(field, (legacy.get(field) ?? 0) + quantity);
   }
-  return { rounds, legacy, gaps };
+  return { rounds, legacy, gaps, debited };
 }

@@ -19,7 +19,7 @@ export type DrinksProfit = {
   day: string; source: "till" | "tabs"; gross: number; refunds: number; net: number; cost: number | null;
   grossProfit: number | null; waste: number | null; afterWaste: number | null; missing: string[];
   differences: { name: string; pack: string; tenths: number }[];
-  review: string[];
+  review: string[]; tabFields?: string[];
 };
 
 const COLUMNS = ["day", "item", "sold", "gross", "refunds"];

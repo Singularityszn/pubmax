@@ -42,7 +42,14 @@ function TillForm({ venueId, onSaved, exit }: { venueId: string; onSaved: () => 
   const [busy, setBusy] = useState(false);
   const asking = useRef(false);
   const { data, failed, refresh } = useBusinessRead<BusinessCosts>(`/api/business/costs?venueId=${encodeURIComponent(venueId)}`, null, false, flow.step !== "match");
-  const drinks = data?.drinks.filter((drink) => drink.product || drink.parts) ?? [];
+  const day = flow.step === "match" ? flow.sheet.day : "";
+  const history = useBusinessRead<{ profit: { tabFields?: string[] } }>(
+    `/api/business/day?venueId=${encodeURIComponent(venueId)}&day=${day}&profit=1`, null, false, !day,
+  );
+  const drinks = [...new Set([
+    ...(data?.drinks.filter(drink => drink.product || drink.parts).map(drink => drink.field) ?? []),
+    ...(history.data?.profit?.tabFields ?? []),
+  ])];
   const currency = currencyForVenueId(venueId);
   const money = (pence: number) => formatMoneyPence(pence, currency);
   function change(action: Action) {
@@ -107,8 +114,8 @@ function TillForm({ venueId, onSaved, exit }: { venueId: string; onSaved: () => 
   return (
     <div className="businessSheet">
       <h3>{ready ? "Check your sales" : "Match your drinks"} · <StockDate day={flow.sheet.day} /></h3>
-      {!ready && (failed ? <p role="alert">We could not load your drinks. <button type="button" className="businessLink" onClick={refresh}>Try again</button></p>
-        : !data ? <p role="status">Reading your drinks…</p>
+      {!ready && (failed || history.failed ? <p role="alert">We could not load your drinks. <button type="button" className="businessLink" onClick={() => { refresh(); history.refresh(); }}>Try again</button></p>
+        : !data || (!drinks.length && !history.data) ? <p role="status">Reading your drinks…</p>
           : !drinks.length ? <p>Link your drinks to products or ingredients in Prices first.</p> : null)}
       <ul>
         {flow.sheet.rows.map((row, index) => (
@@ -119,7 +126,7 @@ function TillForm({ venueId, onSaved, exit }: { venueId: string; onSaved: () => 
                 <select disabled={busy || !drinks.length} value={flow.fields[index]}
                   onChange={(event) => change({ type: "field", index, field: event.target.value })}>
                   <option value="">Choose a drink and size</option>
-                  {drinks.map(({ field }) => <option key={field} value={field}>{field}</option>)}
+                  {drinks.map(field => <option key={field} value={field}>{field}</option>)}
                 </select>
               </label>
             )}

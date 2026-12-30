@@ -116,6 +116,7 @@ function measure(
   const removed = new Map<string, TillAmount>();
   const priced: { line: TillLine; amount: TillAmount }[] = [];
   const questions: TillPreview["questions"] = [];
+  const tabFields: string[] = [];
   let incomplete = false;
   const lines = sales.map((sale): TillLine => {
     const { field, sold } = sale;
@@ -124,14 +125,16 @@ function measure(
     const complete = shares.length === (recipe.parts?.length ?? 1);
     const tillOnly = sold - sale.fromTabs;
     const { recorded, partial, used, bookedDrinks, unbooked, unlinked } = tabUsage(field, booked.rounds);
-    if (!complete && sold > 0) incomplete = true;
+    const fullyBooked = bookedDrinks === sold && !partial.size && !unbooked.length;
+    if (fullyBooked && sold > 0) tabFields.push(field);
+    if (!complete && !fullyBooked) incomplete = true;
     const unverified = booked.legacy.get(field) ?? 0;
     // Keep the original ingredient in the review even after a recipe edit.
     // Only today's recipe can supply a quantity for sales outside the tabs.
     const gaps = booked.gaps.get(field);
     const measures = new Map(shares.map(({ productKey, poured, capacity }) => [productKey, new TillAmount(poured, capacity)]));
     for (const key of gaps?.keys() ?? []) if (!measures.has(key)) measures.set(key, ZERO);
-    let unknown = (!complete && sold > 0) || unverified > 0;
+    let unknown = (!complete && !fullyBooked) || unverified > 0;
     const resolved = new Map<string, Set<string>>();
     for (const [product, size] of measures) {
       // A known missing pour already belongs to a round. Infer additional
@@ -163,11 +166,17 @@ function measure(
   };
   // Round once per product across all servings and drinks in the export.
   const deductions = new Map<string, number>();
-  for (const [product, amount] of removed) {
-    const micro = amount.times(MICRO_PER_PACK).rounded;
-    if (micro) deductions.set(product, micro);
+  for (const { products } of booked.rounds) {
+    for (const [product, packs] of products) {
+      const extra = removed.get(product);
+      if (extra) removed.set(product, extra.plus(packs));
+    }
   }
-  return { report, deductions, incomplete, questions };
+  for (const [product, amount] of removed) {
+    const micro = amount.times(MICRO_PER_PACK).rounded - (booked.debited.get(product) ?? 0);
+    if (micro > 0) deductions.set(product, micro);
+  }
+  return { report, deductions, incomplete, questions, tabFields };
 }
 
 function matchSales(rows: Exclude<ReturnType<typeof readTill>, string>["rows"], fields: unknown, tabs: SoldDrink[], costs: Costs): Sale[] | string {
@@ -177,10 +186,10 @@ function matchSales(rows: Exclude<ReturnType<typeof readTill>, string>["rows"], 
   const matched: Sale[] = [];
   for (const [index, { sold, gross, refunds }] of rows.entries()) {
     const field = fields[index];
-    if (typeof field !== "string" || (!costs.links.some((link) => link.field === field) && !costs.specs?.some((spec) => spec.field === field))) {
+    const tab = tabs.find((drink) => drink.field === field);
+    if (typeof field !== "string" || (tab?.quantity !== sold && !costs.links.some((link) => link.field === field) && !costs.specs?.some((spec) => spec.field === field))) {
       return "Link each drink to a product or ingredients in Prices first.";
     }
-    const tab = tabs.find((drink) => drink.field === field);
     if (tab && (tab.quantity > sold || tab.pence > gross || (tab.quantity === sold && tab.pence !== gross))) {
       return "The till totals do not cover the closed tabs. Check the drinks and the day.";
     }
@@ -214,6 +223,7 @@ export async function importTill(venue: string, writer: string, text: string, bo
   const day = tradingDayOn(sheet.day)!;
   if (day.to > new Date().toISOString()) return { needs: "Bring in the whole trading day after it ends at 5am." };
   if (await pubTillStore().read(venue, day.day)) return "already_imported";
+  const version = body.confirm === true ? await pubTillStore().costVersion(authors) : null;
   const [tabs, costs, stock] = await Promise.all([
     pubTabsStore().between(venue, day.from, day.to), pubCostsStore().read(venue), pubStockStore().read(venue),
   ]);
@@ -235,9 +245,9 @@ export async function importTill(venue: string, writer: string, text: string, bo
   const final = { ...report, profit };
   const team = { writer, venues: authors.ids, writers: [...authors.writers].sort() };
   const stamp = createHash("sha256").update(JSON.stringify({ venue, team, text, final, moves, shown, keys, questions })).digest("hex");
-  if (body.confirm === true) {
+  if (version !== null) {
     if (stamp !== body.stamp) return "reads_differently";
-    const result = await pubTillStore().save(venue, writer, day, final, moves, keys, authors);
+    const result = await pubTillStore().save(venue, writer, day, final, moves, keys, version, authors);
     if (result !== "saved") return result === "exists" ? "already_imported" : "reads_differently";
   }
   return { kind: "till", report, stamp, stock: shown, questions, saved: body.confirm === true };
@@ -258,8 +268,9 @@ export async function readDrinksProfit(venue: string, day: TradingDay): Promise<
   const sales = drinksSold(closed).map((row) => ({
     field: row.field, sold: row.quantity, gross: row.pence, fromTabs: row.quantity, refunds: 0,
   }));
-  const { report } = measure(venue, day, sales, costs, await bookedPours(closed));
-  return dailyFigures(venue, day, costs, stock, report, "tabs", []);
+  const { report, tabFields } = measure(venue, day, sales, costs, await bookedPours(closed));
+  const profit = await dailyFigures(venue, day, costs, stock, report, "tabs", []);
+  return { ...profit, tabFields };
 }
 
 async function dailyFigures(

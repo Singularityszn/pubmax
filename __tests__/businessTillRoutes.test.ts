@@ -354,7 +354,8 @@ it.each(["lost", "added", "missing"])("withholds a saved report after access cha
   const report: Parameters<typeof store.save>[3] = { day: day.day, gross: 600, cost: 120, refunds: 0, fromTabs: 0, lines: [],
     profit: { source: "till", day: day.day, gross: 600, refunds: 0, net: 500, cost: 120, grossProfit: 380,
       waste: null, afterWaste: null, missing: [], differences: [], review: [] } };
-  expect(await store.save(pub, "bob", day, report, [], [])).toBe("saved");
+  const authors = await (await import("@/lib/pubRows.server")).pubRows(pub);
+  expect(await store.save(pub, "bob", day, report, [], [], await store.costVersion(authors), authors)).toBe("saved");
   if (access !== "lost") {
     if (access === "added") await operators.setState(claim.id, "revoked", claim.createdAt);
     const read = store.read;
@@ -471,4 +472,52 @@ it("requires another preview when the team changes even if sales have not change
   const current = await (await day.bring()).json();
   expect(current.report).toEqual(preview.report);
   expect((await day.bring({}, current.stamp)).status).toBe(201);
+});
+
+it("rounds a shared bottle once across tabs and additional till sales", async () => {
+  const product = "gin|700 ml bottle";
+  await stock.add(pub, "alice", [{ name: "Gin", pack: "700 ml bottle", supplier: "Shop", parTenths: 10, tied: false }]);
+  const line = (await stock.read(pub)).find(row => row.name === "Gin")!;
+  await stock.count(pub, "alice", line.id, product, 100);
+  await costs.setSpec(pub, "alice", "Gin", [{ productKey: product, ml: 25 }]);
+  at("14");
+  for (let i = 1; i <= 4; i++) await add([drink("Gin", i)], [{ field: "Gin", unitPence: 600, product, micro: 357143 }]);
+  await close();
+  at("15");
+  const day = sales("14", drink("Gin", 7));
+  const preview = await (await day.bring()).json();
+  expect(preview.stock).toMatchObject([{ packs: 0.1071428 }]);
+  expect((await day.bring({}, preview.stamp)).status).toBe(201);
+  expect((await stock.read(pub)).find(row => row.id === line.id)?.onHandTenths).toBe(98);
+});
+
+it("keeps a fully booked drink after the pub removes its last recipe", async () => {
+  await costs.setSpec(pub, "alice", "Shandy", [{ productKey: key("beer"), ml: 165 }]);
+  at("14");
+  await add([drink("Shandy")], [pour("Shandy", "beer", 5_000_000)]);
+  await close();
+  at("15");
+  await costs.setSpec(pub, "alice", "Shandy", null);
+  const day = sales("14", drink("Shandy"));
+  expect(await day.profit()).toMatchObject({ cost: 60, tabFields: ["Shandy"] });
+  expect((await sales("14", drink("Shandy", 2)).bring()).ok).toBe(false);
+  const preview = await (await day.bring()).json();
+  expect(preview).toMatchObject({ stock: [], report: { cost: 60 } });
+  expect((await day.bring({}, preview.stamp)).status).toBe(201);
+});
+
+it("rejects a recipe change between the confirmation read and the stock write", async () => {
+  const change = (ml: number) => costs.setSpec(pub, "alice", "Shandy", [{ productKey: key("beer"), ml }]);
+  await change(165);
+  await close();
+  at("15");
+  const day = sales("14", drink("Shandy"));
+  const preview = await (await day.bring()).json();
+  const save = pubTillStore().save;
+  vi.spyOn(pubTillStore(), "save").mockImplementationOnce(async (...args) => {
+    await change(330);
+    return save(...args);
+  });
+  expect((await day.bring({}, preview.stamp)).status).toBe(409);
+  expect((await (await day.bring()).json()).stock).toMatchObject([{ packs: 1 }]);
 });

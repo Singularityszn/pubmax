@@ -12175,6 +12175,13 @@ export type Database = {
         };
         Returns: boolean;
       };
+      pub_till_cost_version: {
+        Args: {
+          p_venues: string[] | null;
+          p_writers: string[] | null;
+        };
+        Returns: string;
+      };
       pub_till_differences: {
         Args: {
           p_lines: string[] | null;
@@ -13504,6 +13511,7 @@ export type Database = {
           p_report: Json;
           p_moves: Json;
           p_closed: string[] | null;
+          p_cost_version: string | null;
         };
         Returns: string;
       };

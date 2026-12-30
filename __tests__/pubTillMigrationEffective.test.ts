@@ -74,14 +74,15 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
       values ('pub', '${owner}', 'Red', 'Shop', '75 cl bottle', 'red|75 cl bottle', 10) returning id`);
     const count = (qty: number) => pg.sql(asServiceRole(`select public.count_pub_stock_line('pub', array['pub'], array['${owner}']::uuid[],
       '${owner}', '${id}', 'red|75 cl bottle', ${qty})`));
+    const version = `select public.pub_till_cost_version(array['pub'], array['${owner}']::uuid[])`;
     const save = (writer = owner, key = "red|75 cl bottle", day = "2025-04-03") =>
       `select public.save_pub_till_day('pub', array['pub'], array['${owner}']::uuid[], '${writer}', '${day}',
-       '{"day":"${day}","lines":[{"field":"Red","sold":3}]}', '[{"id":"${id}","product":"${key}","micro":10000000}]', '{}'::uuid[])`;
+       '{"day":"${day}","lines":[{"field":"Red","sold":3}]}', '[{"id":"${id}","product":"${key}","micro":10000000}]', '{}'::uuid[], (${version}))`;
     const read = "select count(*) from public.pub_till_days";
     const pours = `select public.pub_till_pours(array['${other}']::uuid[])`;
     const diff = `select difference from public.pub_till_differences(array['${id}']::uuid[], '2025-01-01', '2099-01-01')`;
     for (const [role, sub] of [["anon", null], ["authenticated", owner]] as const) {
-      for (const query of [read, save(), diff, pours,
+      for (const query of [read, save(), diff, pours, version,
         `select public.record_till_round(array['pub'],array['${owner}']::uuid[],'${owner}','${owner}',0,'open','[]','${other}','[]')`,
         "select public.pub_till_waste_unknown(array['pub'],'{}','2025-04-03')",
         "select public.pub_till_tabs_match(array['pub'],'2025-04-03','{}')", "select * from public.pub_till_saved_days", "select * from public.pub_till_waste_gaps"]) expect((await pg.attempt(asBrowserRole(role, sub, query))).ok).toBe(false);
@@ -133,6 +134,16 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
     pg.sql(`delete from public.pub_tabs where id='${open}'`);
     expect(pg.sql("select count(*) from public.pub_till_saved_days where venue_id='pub' and trading_day='2025-04-05'")).toBe("1");
     pg.sql(`delete from public.pub_stock_moves where id='${shared}'`);
+    const before = pg.sql(asServiceRole(version));
+    const edit = await hold(`insert into public.pub_cost_settings(venue_id,written_by,spirit_measure_ml)
+      values ('pub','${owner}',35)`, "postgres", "commit", pg);
+    try {
+      expect(pg.sql(asServiceRole(save()))).toBe("changed");
+    } finally {
+      await edit.finish();
+    }
+    expect(pg.sql(asServiceRole(save().replace(`(${version})`, `'${before}'`)))).toBe("changed");
+    expect(pg.sql(read)).toBe("0");
     const results = await Promise.all([pg.attempt(asServiceRole(save())), pg.attempt(asServiceRole(save()))]);
     expect(results.every((result) => result.ok)).toBe(true);
     expect(pg.sql(asServiceRole(save()))).toBe("exists");
@@ -160,7 +171,7 @@ describe.skipIf(postgresSkipReason())("a final till export (0350)", () => {
       expect(pg.sql(`select count(*) from public.pub_till_waste_gaps where venue_id='pub'`)).toBe(String(qty));
     }
     const empty = (writer: string) => `select public.save_pub_till_day('second', array['second'], array['${writer}']::uuid[], '${writer}',
-      '2025-04-04', '{"day":"2025-04-04","lines":[{"field":"Red","sold":3}]}', '[]', '{}'::uuid[])`;
+      '2025-04-04', '{"day":"2025-04-04","lines":[{"field":"Red","sold":3}]}', '[]', '{}'::uuid[], public.pub_till_cost_version(array['second'], array['${writer}']::uuid[]))`;
     expect(pg.sql(asServiceRole(empty(other)))).toBe("changed");
     claim(other, "old", "verified");
     const underAlias = empty(other).replace("array['second']", "array['second','old']");

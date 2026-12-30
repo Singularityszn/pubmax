@@ -141,9 +141,37 @@ revoke all on function pubmax_private.till_team_change() from public, anon, auth
 create trigger pub_till_team_change before insert or delete or update of account_id, venue_id, verification_state
   on public.venue_operators for each row execute function pubmax_private.till_team_change();
 
+-- Hold the same venue lock for changes to invoices, links, measures and recipes.
+create trigger pub_till_cost_change before insert or update or delete on public.pub_cost_lines
+  for each row execute function pubmax_private.till_team_change();
+create trigger pub_till_cost_change before insert or update or delete on public.pub_cost_settings
+  for each row execute function pubmax_private.till_team_change();
+create trigger pub_till_cost_change before insert or update or delete on public.pub_drink_costs
+  for each row execute function pubmax_private.till_team_change();
+create trigger pub_till_cost_change before insert or update or delete on public.pub_drink_specs
+  for each row execute function pubmax_private.till_team_change();
+
+-- Compare visible row versions without returning any invoice or recipe data.
+create function public.pub_till_cost_version(p_venues text[], p_writers uuid[])
+returns text language sql stable set search_path = '' as $$
+  select md5(coalesce(string_agg(version, ',' order by version), '')) from (
+    select tableoid::text || ':' || ctid::text || ':' || xmin::text as version from public.pub_cost_lines
+      where venue_id = any(p_venues) and written_by = any(p_writers)
+    union all
+    select tableoid::text || ':' || ctid::text || ':' || xmin::text as version from public.pub_cost_settings
+      where venue_id = any(p_venues) and written_by = any(p_writers)
+    union all
+    select tableoid::text || ':' || ctid::text || ':' || xmin::text as version from public.pub_drink_costs
+      where venue_id = any(p_venues) and written_by = any(p_writers)
+    union all
+    select tableoid::text || ':' || ctid::text || ':' || xmin::text as version from public.pub_drink_specs
+      where venue_id = any(p_venues) and written_by = any(p_writers)
+  ) versions
+$$;
+
 create function public.save_pub_till_day(
   p_venue_id text, p_venue_ids text[], p_writers uuid[], p_written_by uuid, p_day date,
-  p_report jsonb, p_moves jsonb, p_closed uuid[]
+  p_report jsonb, p_moves jsonb, p_closed uuid[], p_cost_version text
 ) returns text language plpgsql security definer set search_path = '' as $$
 declare
   v_from timestamptz := (p_day + time '05:00') at time zone 'Europe/London';
@@ -173,6 +201,7 @@ begin
       and trading_day = p_day and written_by = any (p_writers)) then return 'exists'; end if;
     return 'changed';
   end if;
+  if p_cost_version is distinct from public.pub_till_cost_version(p_venue_ids, p_writers) then return 'changed'; end if;
   if public.pub_till_tabs_match(p_venue_ids, p_day, p_closed) is not true then return 'changed'; end if;
   if exists (select from public.pub_tabs where id = any(p_closed) and not (written_by = any(p_writers))) then
     return 'changed';
@@ -350,9 +379,9 @@ language sql stable security definer set search_path = '' as $$
   where c.line_id = any (p_lines) and c.kind = 'count' and c.created_at >= p_from and c.created_at < p_to
   group by c.line_id
 $$;
-revoke all on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[]),
+revoke all on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[],text), public.pub_till_cost_version(text[],uuid[]),
   public.pub_till_pours(uuid[]), public.pub_till_differences(uuid[],timestamptz,timestamptz) from public, anon, authenticated;
-grant execute on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[]),
+grant execute on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[],text), public.pub_till_cost_version(text[],uuid[]),
   public.pub_till_pours(uuid[]), public.pub_till_differences(uuid[],timestamptz,timestamptz) to service_role;
 do $$
 begin
@@ -362,7 +391,7 @@ begin
       public.pub_till_tabs_match(text[],date,uuid[]), public.pub_till_waste_unknown(text[],uuid[],date),
       public.pub_till_lost_tab(), public.pub_till_record_waste_gap(), public.pub_till_remember_rounds(),
       public.pub_till_record_sale() from posthog_reader;
-    revoke all on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[]),
+    revoke all on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[],text), public.pub_till_cost_version(text[],uuid[]),
       public.pub_till_pours(uuid[]), public.pub_till_differences(uuid[],timestamptz,timestamptz) from posthog_reader;
   end if;
 end $$;

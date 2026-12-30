@@ -3,6 +3,7 @@ import "server-only";
 import type { Database } from "@/types/database";
 import type { TradingDay } from "@/lib/dayBook";
 import { pubRows, sameAuthors, visible, type PubRows } from "@/lib/pubRows.server";
+import { heldCostVersion } from "@/lib/pubCostsStore";
 import { onHandTenths } from "@/lib/pubStock";
 import { heldWasteGap, holdTillMoves, pubStockStore } from "@/lib/pubStockStore";
 import { heldTabsMatch } from "@/lib/pubTabsStore";
@@ -18,7 +19,8 @@ type Store = {
   tabsMatch(venue: string, day: TradingDay, closed: string[]): Promise<boolean>;
   wasteGap(venue: string, day: string): Promise<boolean>;
   pours(tabs: string[]): Promise<TabRound[]>;
-  save(venue: string, writer: string, day: TradingDay, report: FinalReport, moves: TillMove[], closed: string[], authors?: PubRows): Promise<Result>;
+  costVersion(pub: PubRows): Promise<string>;
+  save(venue: string, writer: string, day: TradingDay, report: FinalReport, moves: TillMove[], closed: string[], version: string, authors: PubRows): Promise<Result>;
   differences(ids: string[], day: TradingDay): Promise<Map<string, number | null>>;
 };
 
@@ -40,12 +42,14 @@ const memory: Store = {
   },
   async wasteGap(venue, day) { return heldWasteGap(await pubRows(venue), day); },
   async pours(tabs) { return heldTabRounds(tabs); },
-  async save(venue, writer, day, report, moves, closed, authors) {
+  async costVersion(pub) { return heldCostVersion(pub); },
+  async save(venue, writer, day, report, moves, closed, version, authors) {
     const pub = await pubRows(venue);
-    if (authors && !sameAuthors(authors, pub)) return "changed";
+    if (!sameAuthors(authors, pub)) return "changed";
     if (!pub.writers.includes(writer) || !heldTabsMatch(pub, day.from, day.to, closed)) return "changed";
     if (held.some((entry) => pub.ids.includes(entry.venue) && entry.day.day === day.day)) return reportOf(pub, day.day) ? "exists" : "changed";
     if (report.profit.waste !== null && heldWasteGap(pub, day.day)) return "changed";
+    if (heldCostVersion(pub) !== version) return "changed";
     const result = holdTillMoves(pub, day, moves);
     if (result === "saved") held.push({
       venue: pub.ids[0]!, writer, report, day, counted: new Map(moves.filter((move) => move.counted).map((move) => [move.id, move.micro])),
@@ -83,6 +87,12 @@ const memory: Store = {
 };
 
 const durable: Store = {
+  async costVersion({ ids, writers }) {
+    const { data, error } = await admin().rpc("pub_till_cost_version", { p_venues: ids, p_writers: writers });
+    if (error) throw error;
+    if (!data) throw new Error("Cannot check till costs");
+    return data;
+  },
   async read(venue, day) {
     const { data, error } = await visible(admin().from("pub_till_days").select("report"), await pubRows(venue))
       .eq("trading_day", day).maybeSingle();
@@ -107,13 +117,13 @@ const durable: Store = {
     if (!Array.isArray(data)) throw new Error("Cannot check the stock of the closed tabs");
     return data as TabRound[];
   },
-  async save(venue, writer, day, report, moves, closed, authors) {
+  async save(venue, writer, day, report, moves, closed, version, authors) {
     const pub = await pubRows(venue);
-    if (authors && !sameAuthors(authors, pub)) return "changed";
+    if (!sameAuthors(authors, pub)) return "changed";
     const { ids, writers } = pub;
     const { data, error } = await admin().rpc("save_pub_till_day", {
       p_venue_id: ids[0]!, p_venue_ids: ids, p_writers: writers, p_written_by: writer, p_day: day.day,
-      p_report: report, p_moves: moves, p_closed: closed,
+      p_report: report, p_moves: moves, p_closed: closed, p_cost_version: version,
     });
     if (error) throw error;
     if (data === "saved" || data === "changed" || data === "exists") return data;

@@ -3,7 +3,12 @@
 -- exports. Existing tab servings will have unknown costs after a reapply.
 begin;
 drop function if exists public.record_till_round(text[],uuid[],uuid,uuid,integer,text,jsonb,uuid,jsonb,uuid);
-drop function if exists public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[]);
+drop function if exists public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[],text);
+drop function if exists public.pub_till_cost_version(text[],uuid[]);
+drop trigger if exists pub_till_cost_change on public.pub_cost_lines;
+drop trigger if exists pub_till_cost_change on public.pub_cost_settings;
+drop trigger if exists pub_till_cost_change on public.pub_drink_costs;
+drop trigger if exists pub_till_cost_change on public.pub_drink_specs;
 drop trigger if exists pub_till_team_change on public.venue_operators;
 drop function if exists pubmax_private.till_team_change();
 drop trigger if exists pub_till_lost_tab on public.pub_tabs;
