@@ -23,12 +23,13 @@ import { fetchUkBasePubById } from "@/lib/ukBasePubById";
 import { discardBody } from "@/lib/responseBody";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { probeWebGl2 } from "@/components/map/canvas/webgl";
+import { loadPlanRouteMapCanvas } from "@/components/plan/loadPlanRouteMapCanvas";
 import CrawlPresentationBoundary from "@/components/wild/CrawlPresentationBoundary";
 
 const loadingCanvasClass = "planRouteMiniMap__canvas planRouteMiniMap__canvas--loading";
 
 const PlanCrawlRouteMapCanvas = dynamic(
-  () => import("@/components/map/canvas/PlanCrawlRouteMapCanvas"),
+  loadPlanRouteMapCanvas,
   {
     ssr: false,
     loading: () => <div className={loadingCanvasClass} aria-hidden="true" />,
