@@ -728,3 +728,23 @@ Private service records stay with the operator. A stock move keeps the staff acc
 | Use a browser role to read or write staff rows or run shift functions | No | No | No | No |
 
 The route checks are in `businessTabsRoutes.test.ts`. The database proof is in `pubStaffMigrationEffective.test.ts`.
+
+
+### Till reports and drinks profit
+
+The import and day routes check the verified operator of the requested pub. Staff grants give no access to these figures.
+Migration 0350 denies browser roles access to all its tables and functions. The service role reads reports written by
+current operators and saves a final report through `save_pub_till_day`. The database locks and rechecks the operator’s effective claim
+before reserving the day. One transaction stores the matched drink totals
+and takes any additional pours from eligible stock lines after checking the sales and returns on the closed tabs.
+A pub can save one report per day, even across a change of operator. The report keeps that day’s cost and waste
+figures. A late import adjusts the expected stock at a later count without changing the actual count.
+The pub keeps no till file, customer details or receipt reference.
+When a stock line with recorded waste is removed or renamed, a marker retains only the venue and trading day.
+This keeps the waste figure unknown across a change of operator without retaining the amount or the keeper’s identity.
+A tab keeps the booked products and quantities for its remaining servings, even when a stock line changes or disappears.
+Older servings without this record have unknown costs. An import never deducts them again.
+Deleting the account removes its tabs and reports. Anonymous waste markers remain. The anonymous day lock keeps only the venue, date and
+usage by stock line already covered by a count. Only the save function writes it. The differences function reads it to
+reconcile later counts. Existing stock changes stay with the stock line. The permission matrix checks
+the change of operator. `pubTillMigrationEffective.test.ts` covers grants, concurrent writes and rollback.

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { pubRows, sameAuthors, type PubRows } from "@/lib/pubRows.server";
+
 import { publicApiError } from "@/lib/apiError";
 import { callerAuthIdentity } from "@/lib/authServer";
 import { isLimited } from "@/lib/pintDrops";
@@ -40,12 +42,26 @@ export function shiftPub(request: Request, accountId: string, asked: unknown, wo
   return checkPub(accountId, asked, work, request.headers.get(SHIFT_HEADER));
 }
 
+export const teamChanged = () => publicApiError("The pub team changed. Check the figures again.", "TEAM_CHANGED", 409);
+
+export async function operatorResponse(accountId: string, venueId: string, response: Response, before?: PubRows) {
+  const active = await operatedPub(accountId, venueId);
+  if (!active.ok) return active.response;
+  if (active.venueId !== venueId) return denied().response;
+  if (before) {
+    // Reports can combine several operators' private tab and invoice rows.
+    const current = await pubRows(venueId);
+    if (!current.writers.includes(accountId)) return denied().response;
+    if (!sameAuthors(before, current)) return teamChanged();
+  }
+  return response;
+}
+
 /** An in-flight read can outlive a shift. A replacement invitation is a new grant. */
 export async function shiftResponse(pub: Extract<Access, { ok: true }>, work: "tabs" | "count", response: Response) {
   const { writer } = pub;
-  const active = typeof writer === "string"
-    ? await operatedPub(writer, pub.venueId)
-    : await checkPub(writer.actor, pub.venueId, work, writer.grant);
+  if (typeof writer === "string") return operatorResponse(writer, pub.venueId, response);
+  const active = await checkPub(writer.actor, pub.venueId, work, writer.grant);
   if (!active.ok) return active.response;
   return active.venueId === pub.venueId ? response : denied().response;
 }

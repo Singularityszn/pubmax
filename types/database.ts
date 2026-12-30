@@ -5699,6 +5699,7 @@ export type Database = {
           change_keys: string[];
           opened_at: string;
           closed_at: string | null;
+          till_rounds: Json;
         };
         Insert: {
           id?: string;
@@ -5713,6 +5714,7 @@ export type Database = {
           change_keys?: string[];
           opened_at?: string;
           closed_at?: string | null;
+          till_rounds?: Json;
         };
         Update: {
           id?: string;
@@ -5727,6 +5729,7 @@ export type Database = {
           change_keys?: string[];
           opened_at?: string;
           closed_at?: string | null;
+          till_rounds?: Json;
         };
         Relationships: [
           {
@@ -5737,6 +5740,71 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      pub_till_days: {
+        Row: {
+          venue_id: string;
+          written_by: string;
+          trading_day: string;
+          report: Json;
+          created_at: string;
+        };
+        Insert: {
+          venue_id: string;
+          written_by: string;
+          trading_day: string;
+          report: Json;
+          created_at?: string;
+        };
+        Update: {
+          venue_id?: string;
+          written_by?: string;
+          trading_day?: string;
+          report?: Json;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_till_days_written_by_fkey";
+            columns: ["written_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pub_till_saved_days: {
+        Row: {
+          venue_id: string;
+          trading_day: string;
+          counted_usage: Json;
+        };
+        Insert: {
+          venue_id: string;
+          trading_day: string;
+          counted_usage?: Json;
+        };
+        Update: {
+          venue_id?: string;
+          trading_day?: string;
+          counted_usage?: Json;
+        };
+        Relationships: [];
+      };
+      pub_till_waste_gaps: {
+        Row: {
+          venue_id: string;
+          trading_day: string;
+        };
+        Insert: {
+          venue_id: string;
+          trading_day: string;
+        };
+        Update: {
+          venue_id?: string;
+          trading_day?: string;
+        };
+        Relationships: [];
       };
       pub_visit_codes: {
         Row: {
@@ -12107,6 +12175,47 @@ export type Database = {
         };
         Returns: boolean;
       };
+      pub_till_cost_version: {
+        Args: {
+          p_venues: string[] | null;
+          p_writers: string[] | null;
+          p_day: string | null;
+        };
+        Returns: string;
+      };
+      pub_till_differences: {
+        Args: {
+          p_lines: string[] | null;
+          p_from: string | null;
+          p_to: string | null;
+        };
+        Returns: {
+          line_id: string;
+          difference: number;
+        }[];
+      };
+      pub_till_pours: {
+        Args: {
+          p_tabs: string[] | null;
+        };
+        Returns: Json;
+      };
+      pub_till_tabs_match: {
+        Args: {
+          p_venues: string[] | null;
+          p_day: string | null;
+          p_closed: string[] | null;
+        };
+        Returns: boolean;
+      };
+      pub_till_waste_unknown: {
+        Args: {
+          p_venues: string[] | null;
+          p_writers: string[] | null;
+          p_day: string | null;
+        };
+        Returns: boolean;
+      };
       public_contributor_leaderboard: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -12895,6 +13004,21 @@ export type Database = {
         };
         Returns: Json;
       };
+      record_till_round: {
+        Args: {
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_actor: string | null;
+          p_id: string | null;
+          p_revision: number | null;
+          p_status: string | null;
+          p_lines: Json;
+          p_key: string | null;
+          p_pours: Json;
+          p_grant?: string | null;
+        };
+        Returns: Json;
+      };
       record_venue_daily_count: {
         Args: {
           p_venue_id: string | null;
@@ -13375,6 +13499,20 @@ export type Database = {
           p_ids: string[] | null;
           p_key: string | null;
           p_max_open: number | null;
+        };
+        Returns: string;
+      };
+      save_pub_till_day: {
+        Args: {
+          p_venue_id: string | null;
+          p_venue_ids: string[] | null;
+          p_writers: string[] | null;
+          p_written_by: string | null;
+          p_day: string | null;
+          p_report: Json;
+          p_moves: Json;
+          p_closed: string[] | null;
+          p_cost_version: string | null;
         };
         Returns: string;
       };
