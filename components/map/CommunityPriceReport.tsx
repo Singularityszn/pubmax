@@ -50,7 +50,7 @@ export default function CommunityPriceReport({
         aria-label={`Report this community price at ${venueName}`}
       >
         <Flag size={14} aria-hidden="true" /> Report
-      </button>
+      </button>{" "}
       {error ? <small role="status">{error}</small> : null}
     </span>
   );

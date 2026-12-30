@@ -911,6 +911,10 @@
   box-sizing: border-box;
 }
 
+.authUser:not(.authUserNav) > :is(.authAvatar, .authAvatarFallback, .authName) {
+  margin-inline-end: 0.55rem;
+}
+
 .authAvatar {
   width: 28px;
   height: 28px;

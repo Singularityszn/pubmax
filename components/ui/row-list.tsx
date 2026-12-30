@@ -26,7 +26,7 @@ export function RowList({
   variant?: "default" | "spacious" | "compact";
 }) {
   return (
-    <ul className={["rowList", variant !== "default" && `rowList--${variant}`, className].filter(Boolean).join(" ")} aria-label={label}>
+    <ul role="list" className={["rowList", variant !== "default" && `rowList--${variant}`, className].filter(Boolean).join(" ")} aria-label={label}>
       {children}
     </ul>
   );

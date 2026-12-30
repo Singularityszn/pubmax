@@ -1527,7 +1527,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
                     >
                       {pendingIds.has(a.profileId) ? "Working…" : "Keep visible"}
                     </button>
-                    <label>Illegal content category
+                    <label className="admin-inline-label">Illegal content category
                       <select value={illegalCategories[a.profileId] ?? ""} onChange={(event) => setIllegalCategories((current) => ({ ...current, [a.profileId]: event.target.value }))}>
                         <option value="">Choose a category</option>
                         <option value="child_abuse_imagery">Child abuse imagery</option>
@@ -1638,7 +1638,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
                     >
                       {pendingIds.has(cover.id) ? "Working…" : "Keep visible"}
                     </button>
-                    <label>Illegal content category
+                    <label className="admin-inline-label">Illegal content category
                       <select value={illegalCategories[cover.id] ?? ""} onChange={(event) => setIllegalCategories((current) => ({ ...current, [cover.id]: event.target.value }))}>
                         <option value="">Choose a category</option>
                         <option value="child_abuse_imagery">Child abuse imagery</option>
