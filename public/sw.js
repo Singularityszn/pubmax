@@ -96,20 +96,10 @@ const MAX_DATA_ENTRIES = 350;
 
 const TILE_HOST = "tiles.openfreemap.org";
 const OFFLINE_URL = "/offline.html";
-// Pages worth having offline: the landing shell and the map shell.
-// Precache is best-effort
-// (allSettled) — a failed precache must never fail the install. Opening the
-// cache is part of the precache: a full origin can refuse it, and a worker
-// whose install fails never activates, which would strand a reader on the
-// pre-fix worker for exactly the storage pressure this one is built for.
+// A full cache must not block installation and strand the old worker.
 const SHELL_URLS = ["/", "/map", OFFLINE_URL];
-// /map query keys whose value changes the document, not just the camera. The
-// server answers these from the per-request twin (lib/mapDocumentTwin.ts,
-// MAP_DOCUMENT_QUERY_KEYS; __tests__/serviceWorkerCache.test.ts shelves
-// every key from that list), so each one is its own page with its own shelf entry.
+// These lib/mapDocumentTwin.ts keys change the page, so each query needs its own entry.
 const MAP_DOCUMENT_QUERY_KEYS = ["place", "uk", "band", "crawl", "pubs", "card"];
-// Each twin entry is one town or one share card a reader opened, so the shelf
-// keeps only the most recent few.
 const MAX_MAP_DOCUMENT_ENTRIES = 20;
 
 const shelf = self.shelf?.create({
