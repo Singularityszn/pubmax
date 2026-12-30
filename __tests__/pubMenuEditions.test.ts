@@ -72,7 +72,7 @@ it("uses the same default pint for the Lazy Fox map and venue without treating i
   const beer = menu.find((row) => row.drinkLabel === "Brewdog Punk IPA" && row.servingSize === "unknown")!;
   for (const variant of [
     { priceGbp: 1.99 }, { servingSize: "Half pint" }, { servingSize: "Bottle" },
-    { menuOnly: true }, { priceColumn: 1 },
+    { menuOnly: true as const }, { priceColumn: 1 },
   ]) {
     const sample = [{ ...beer, ...variant }];
     expect(runtimeBundlePricesForCategory(sample, "beer").listed).toBeNull();
