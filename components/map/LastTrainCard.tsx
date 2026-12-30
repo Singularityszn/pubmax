@@ -17,14 +17,12 @@ import {
   type LastRidePayload,
 } from "@/lib/lastRideClient";
 import { openExternalTab } from "@/lib/openExternalTab";
-import { londonDayKey, londonHour } from "@/lib/londonHour";
 import { nearestStaticStation } from "@/lib/staticStations";
 import {
   buildLastPintShareText,
   describeLeaveCountdown,
   lastPintShareHref,
   minutesUntilLeaveBy,
-  SERVICE_DAY_ROLLBACK_HOUR,
   walkMinutesForKm,
   type LastPintDecision,
   type LastPintDecisionKind,
@@ -249,14 +247,6 @@ function emptyNoteForCity(cityId: CityId): string {
   return "Couldn't reach TfL just now. Check before you head out.";
 }
 
-function hasTrainTomorrow(data: LastRideResult | undefined, now: Date): boolean {
-  if (!data?.trains.some((train) => train.pastMidnight)) return false;
-  const generatedAt = Date.parse(data.generatedAt);
-  return Number.isFinite(generatedAt)
-    && londonHour(new Date(generatedAt)) >= SERVICE_DAY_ROLLBACK_HOUR
-    && londonDayKey(generatedAt) === londonDayKey(now);
-}
-
 function lastServiceLineLabel(lineName: string, mode: string): string {
   if (mode === "tram" || mode === "subway") return `Last ${lineName}`;
   return `Last ${lineDisplayLabel(lineName)}`;
@@ -406,17 +396,17 @@ export default function LastTrainCard({
   const mode = modeWord(readyData, cityId);
   const staticStation = staticStationLine(cityId, lat, lng);
 
-  // The service day's 24:xx becomes today at midnight, even on the timetable-only card.
+  // Tick the live countdown every 30s while there's an active leave-by time.
+  // Calm, not chatty: 30s is fine for a minute-resolution phrase, and we stop
+  // the interval entirely once the leave-by moment is well past.
   const leaveByIso = decision?.leaveByIso ?? null;
-  const now = new Date(nowTick);
-  const countdownMinutes = minutesUntilLeaveBy(leaveByIso, now);
-  const showTomorrow = hasTrainTomorrow(readyData, now);
+  const countdownMinutes = minutesUntilLeaveBy(leaveByIso, new Date(nowTick));
   const countdownPhrase = describeLeaveCountdown(countdownMinutes);
   useEffect(() => {
-    if (!leaveByIso && !showTomorrow) return;
+    if (!leaveByIso) return;
     const id = window.setInterval(() => setNowTick(Date.now()), 30_000);
     return () => window.clearInterval(id);
-  }, [leaveByIso, showTomorrow]);
+  }, [leaveByIso]);
 
   function shareToCrew() {
     if (!decision) return;
@@ -503,7 +493,6 @@ export default function LastTrainCard({
               <span style={styles.lineName}>{lastServiceLineLabel(train.lineName, mode)}</span>
               <span style={styles.clock}>
                 {train.clock}
-                {train.pastMidnight && showTomorrow ? <span style={styles.tomorrow}> (tomorrow)</span> : null}
               </span>
             </li>
           ))}
@@ -661,10 +650,6 @@ const styles: Record<string, React.CSSProperties> = {
     fontVariantNumeric: "tabular-nums",
     fontWeight: 600,
     whiteSpace: "nowrap",
-  },
-  tomorrow: {
-    fontWeight: 400,
-    color: "var(--ink-soft, #6b726a)",
   },
   pubsBlock: {
     marginTop: 4,
