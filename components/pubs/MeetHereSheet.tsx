@@ -78,9 +78,11 @@ function meetingDays(input: string, now: number, max: string, hours?: WeeklyOpen
   // Suggest a fresh evening when the selected time expires. Only the host changes the actual input.
   const fallback = defaultLondonStartInput(date);
   const basis = londonDateTimeInputToIso(input, date) ? input : fallback;
+  const nextEvening = !tonight && londonNightsAhead(fallback, date)?.nights === 1;
   const days = planDayChoices(basis, date, tonight).map(day => {
     const key = day.value.slice(0, 10);
-    const expired = key === fallback.slice(0, 10) && !londonDateTimeInputToIso(day.value, date);
+    const retired = nextEvening && londonNightsAhead(day.value, date)?.nights === 0;
+    const expired = key === fallback.slice(0, 10) && (retired || !londonDateTimeInputToIso(day.value, date));
     const value = expired ? fallback : day.value;
     const showTime = expired || tonight?.slice(0, 10) === key;
     const label = showTime ? planStartLabel(value, date) ?? day.label : day.label;

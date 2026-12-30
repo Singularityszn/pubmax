@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Minus, Plus, X } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import PourPrice from "./PourPrice";
@@ -113,6 +113,17 @@ export default function DesktopPourHero({
     return ticks;
   }, [rulerMaxPence]);
   const { svgRef, tmpPathRef, ggRef, gfillRef, goutRef, cavPRef, liqRef, headRef, surfRef, shineRef, g0Ref, g1Ref, streamRef, lvlLineRef, knobRef, knobBadgeTextRef, coffeeUnderRef, strawRef, pickRef, limeRef, steamRef, iceGroupRef, lumpsGroupRef, bubsGroupRef, engineRef, wakeRef } = usePourVesselEngine(laneIndex, budgetPence, rulerMaxPence, targetFrac);
+  useEffect(() => {
+    function cancelEdits() {
+      setBudgetInput(null);
+      lastDrag.current = null;
+      engineRef.current.dragging = false;
+      setDragBudget(null);
+      setPouring(false);
+    }
+    window.addEventListener("popstate", cancelEdits);
+    return () => window.removeEventListener("popstate", cancelEdits);
+  }, [engineRef]);
   const updateBudgetFromClientY = useCallback(
     (clientY: number) => {
       const svg = svgRef.current;
