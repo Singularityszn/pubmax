@@ -92,8 +92,9 @@ export async function searchMcpPubs(query: string, limit: number) {
     const cards = await publicPubsById(matches.map(pub => pub.id), false, view);
     const venues = cards.filter((pub): pub is PublicPub => !!pub &&
       (pub.prices.length > 0 || (maxPriceGbp === undefined && menuUnavailable(pub))));
-    if (!venues.length && maxPriceGbp === undefined && !drinkConstraint(drink)) {
-      return { found: matches, qualified: true };
+    if (!venues.length && maxPriceGbp === undefined && !drinkConstraint(drink, query)) {
+      // A question about the pub still merits its link. Keep the empty price selection.
+      return { found: matches, view, qualified: true };
     }
     return { found: venues, venues, qualified: true };
   }

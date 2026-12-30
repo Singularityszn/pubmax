@@ -48,6 +48,10 @@ const boundedInt = ({ min, max }: { min: number; max: number }) => z.int().min(m
 const map = site + "/map";
 export const areaPicker = { id: "nearby-pub-prices", title: "Nearby UK pub prices by town or area", url: site + "/near" };
 
+function pubTitle(pub: Venue, selection?: Pick<Listing, "drink" | "measure"> | null) {
+  return [pub.name, pub.address || pub.primaryBorough, selection?.drink, selection?.measure].filter(Boolean).join(", ");
+}
+
 async function details(pub: Venue, full: boolean, selection?: string) {
   const branch = await publicPubDetails(pub.id, full, "listed-menu");
   if (!branch) throw new NightArchitectError("That pub record is unavailable. Search for another pub.");
@@ -183,18 +187,16 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
     if (asksForPintGuides(query)) return { results: (await pintGuides()).map(guide => guide.page) };
     if (asksForLondonIndex(query)) return { results: await londonPintReport() ? [londonPintPage] : [] };
     const priced = await searchDrinkPrices(query, 10);
-    const page = (pub: Venue, area?: string, selection?: Listing & { listingId?: string }) => ({
-      id: selection?.listingId ?? pub.id,
-      title: [pub.name, pub.address || area, selection?.drink, selection?.measure].filter(Boolean).join(", "),
-      url: identity(pub).url,
+    const page = (pub: Venue, selection?: Listing & { listingId?: string }) => ({
+      id: selection?.listingId ?? pub.id, title: pubTitle(pub, selection), url: identity(pub).url,
     });
-    if (priced) return { results: priced.map(({ pub, area, price }) => page(pub, area, price)) };
+    if (priced) return { results: priced.map(({ pub, price }) => page(pub, price)) };
     const { found, qualified, venues } = await searchMcpPubs(query, 10);
     if (qualified && !found.length) return { results: [] };
     const hits = found.length ? await resolvePubs(found.map(p => p.id)) : (await nearby({place: query})).map(p => p.pub);
     return { results: hits.flatMap(pub => {
       const branch = venues?.find(v => v.id === pub.id);
-      if (branch?.prices.length) return branch.prices.map(price => page(pub, undefined, price));
+      if (branch?.prices.length) return branch.prices.map(price => page(pub, price));
       const result = page(pub);
       if (branch && menuUnavailable(branch)) result.title += " (menu prices temporarily unavailable)";
       return [result];
@@ -218,6 +220,7 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
     if (!selection && id.includes(":")) throw new NightArchitectError("Unknown page ID. Use search first.");
     const [pub] = await resolvePubs([selection?.[1] ?? id]);
     if (!pub) throw new NightArchitectError("Unknown pub ID. Use search first.");
-    return { id, title: pub.name, url: identity(pub).url, text: JSON.stringify(await details(pub, true, selection ? id : undefined)) };
+    const doc = await details(pub, true, selection ? id : undefined);
+    return { id, title: pubTitle(pub, selection ? doc.prices[0] : null), url: doc.url, text: JSON.stringify(doc) };
   });
 }

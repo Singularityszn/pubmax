@@ -340,14 +340,16 @@ function knownDrink(drink: string) {
     || drinkKeywordSpans(item).some(span => span.start === 0 && span.end === item.length);
 }
 
-export function drinkConstraint(subject: string) {
-  return knownDrink(subject) || /\b(?:pints?|cups?|pots?|\d+\s*ml)\b/i.test(subject)
+export function drinkConstraint(subject: string, query: string) {
+  // Keep the price intent even when normalisation removes it from a rare drink name.
+  return /\b(?:prices?|costs?|cheap(?:er|est)?|how much)\b|£/i.test(query)
+    || knownDrink(subject) || /\b(?:pints?|cups?|pots?|\d+\s*ml)\b/i.test(subject)
     || drinkKeywordSpans(subject).length > 0;
 }
 
 export function drinkSubject(subject: string) {
   return subject.trim().replace(/^(?:what|how much) does (.+) cost$/i, "$1")
-    .replace(/^(?:the )?prices? of /i, "")
+    .replace(/^(?:the )?(?:prices?|cost) (?:of|for) /i, "")
     .replace(/^(?:a|an|the) /i, "")
     .replace(/ prices?$/i, "");
 }

@@ -127,6 +127,7 @@ it("links to the public pub page and limits menu examples across cards, lookups 
 it.each([
   ["Half a pint of lemonade", /lemonade/i, "1/2 Pint"],
   ["Flat white", /flat white/i, "Cup"],
+  ["What is the price for a flat white", /flat white/i, "Cup"],
   ["Cup of English breakfast tea price", /english breakfast tea/i, "Cup"],
   ["Half a pint of lemonade prices", /lemonade/i, "1/2 Pint"],
 ] as const)("keeps the selected %s through separate search and fetch requests", async (item, drink, measure) => {
@@ -171,6 +172,7 @@ it("returns a separate page for each requested hot drink at one pub", async () =
   expect(results.map((row: { id: string }) => row.id)).toEqual(pub.prices.map((row: { listingId: string }) => row.listingId));
   for (const [index, page] of results.entries()) {
     const fetched = await callPageTool("fetch", { id: page.id });
+    expect(fetched.title).toBe(page.title);
     expect(JSON.parse(fetched.text)).toMatchObject({ id: pub.id, prices: [pub.prices[index]] });
   }
 });
@@ -185,6 +187,14 @@ it("selects each requested group before limiting answers and matches a distincti
   expect(namedMenuPrices(menu, { drink: "Tea and coffee" })).toEqual([first, tea]);
   const beer = { ...offer("Brewery Quasar Reserve", "beer"), measure: "Pint" };
   expect(namedMenuPrices([beer], { drink: "Quasar" })).toEqual([beer]);
+});
+
+it("never substitutes the pub's ordinary pint for a missing menu item", async () => {
+  for (const question of ["What is the price of Quasar", "How much is Quasar", "Quasar prices", "What does Quasar cost"]) {
+    const input = { query: question + " at The Salisbury in Haringey?" };
+    expect((await callPageTool("search", input)).results).toEqual([]);
+    expect((await callPageTool("pubmaxx_search_venues", input)).venues).toEqual([]);
+  }
 });
 
 it("keeps the branch link and the unavailable state without substituting a price", async () => {
