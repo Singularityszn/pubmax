@@ -21,6 +21,7 @@ it("rejects disputed servings and offers before updating the public Irish price 
     });
     const unmeasured = { ...sourcePint, originalServing: null, servingSize: undefined };
     const pintGlass = { ...sourcePint, sourceSection: "Draught", originalServing: "Pint", package: "Glass" };
+    const outlets = ["No surcharge", "No supplement", "Main bar (no surcharge)", "Terrace (no surcharge)", "Bar - no supplement"];
     const volumes = ["568ml", "20 fl oz", "56.8 cl", "0.568 L", "568 millilitres", "Pint", "1 pt"];
     const names = [
       "Banana Split Stout", "Banana Split (Stout)", "Banana Split - Stout", "Banana Split (5.2% ABV) Stout",
@@ -28,7 +29,7 @@ it("rejects disputed servings and offers before updating the public Irish price 
     ];
     const controls = [
       sourcePint,
-      { ...sourcePint, sourceOutlet: "No surcharge" }, { ...sourcePint, sourceOutlet: "No supplement" },
+      ...outlets.map((sourceOutlet) => ({ ...sourcePint, sourceOutlet })),
       { ...pintGlass, drinkLabel: "Guinness Pint (Glass)" },
       { ...pintGlass, drinkLabel: "Guinness 568ml (Glass)" },
       { ...sourcePint, sourceSection: "Draught", drinkLabel: "Guinness 568ml (Glass)", servingSize: "Draught" },
@@ -53,7 +54,7 @@ it("rejects disputed servings and offers before updating the public Irish price 
     const { rows } = JSON.parse(before);
     expect(rows).toEqual(controls);
     expect(rows.map(iePriceRow)).toMatchObject([
-      { servingSize: "Pint" }, { servingSize: "Pint" }, { servingSize: "Pint" },
+      { servingSize: "Pint" }, ...outlets.map(() => ({ servingSize: "Pint" })),
       { servingSize: "Pint (Glass)" }, { servingSize: "Pint (Glass)" },
       { servingSize: "Pint", assumedPint: true },
       ...volumes.map(() => ({ servingSize: "Pint", assumedPint: true })),
@@ -72,7 +73,8 @@ it("rejects disputed servings and offers before updating the public Irish price 
       { servingSize: "2 pints" }, { servingSize: "2 cans" }, { originalServing: "3 bottles" },
       { sourceOutlet: "Members only", sourceSection: "Draught" },
       { sourceOutlet: "Add a pint for €3" }, { sourceOutlet: "Add Guinness for 3.50" },
-      ...["Add a pint", "Add a pint +3.50", "Add a pint + 3,50", "Add Guinness +3.50", "No surcharge (members only)"]
+      ...["Add a pint", "Add a pint +3.50", "Add a pint + 3,50", "Add Guinness +3.50", "Add Guinness",
+        "No surcharge (members only)", "Terrace (no surcharge) members only", "Bar - no supplement, €2 surcharge"]
         .map((sourceOutlet) => ({ sourceOutlet, priceEur: 3.5 })),
       { drinkLabel: "Guinness (add a pint for 3 euro)" },
       { priceColumn: null }, { sourceSection: "Pint × 2 €8" }, { sourceSection: "With valid event ticket" },
