@@ -285,6 +285,11 @@ export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boole
   if (!row.servingSize) return isReviewedIrishName(row, label);
   if (servesReviewedWine(row, label)) return true;
   if (!row.menuOnly || row.priceColumn !== undefined) return false;
+  if (row.venueId === "venue-ie-n2688905835" && row.publisher === "thestrand.ie" &&
+      row.sourceUrl === "https://thestrand.ie/food-menus-old/" && row.category === "coffee" &&
+      row.observedAt === "2026-12-29" && row.priceGbp === 2.6 && row.servingSize === "Not stated") {
+    return label === "Coffee (earlier menu)" && row.drinkLabel === label;
+  }
   if (row.venueId === "venue-uk-n960932609" && label === row.drinkLabel && /^\p{Ll}/u.test(label)) {
     return hasReviewedServing(row);
   }

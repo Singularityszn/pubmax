@@ -12,6 +12,7 @@
 
 import { isClubMenuPrice, isClubMenuSource, reviewedBaseClub } from "@/lib/ukBaseClubs";
 import { archivedMenuDocument } from "@/lib/datedMenuServings";
+import { reviewedIrishWineMeasure } from "@/lib/irishMenuReadings";
 import { hasRestrictedMenuColumn, hasRestrictedMenuMeasure, menuOnlyVenue } from "@/lib/menuTerms";
 import { isBranchBeerMenu, isOperatorMenuOnlyServing, hasValidDirectoryRestriction, isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
@@ -527,7 +528,8 @@ function hasValidMenuRestriction(row: Record<string, unknown>, source?: PriceSou
   // Keep unlabelled columns in print order and out of measured comparisons.
   if (row.lane === "site-harvest") {
     if (!isNonEmptyString(row.publisher)) return false;
-    return row.priceColumn !== undefined ? hasValidPriceColumn(row) : isOperatorMenuOnlyServing(row.category, row.servingSize);
+    return row.priceColumn !== undefined ? hasValidPriceColumn(row) :
+      isOperatorMenuOnlyServing(row.category, row.servingSize) || reviewedIrishWineMeasure(row);
   }
   return row.lane === "listing-site" && hasValidDirectoryRestriction(row);
 }

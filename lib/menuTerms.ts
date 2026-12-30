@@ -439,6 +439,16 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  ["venue-ie-n12339780852", "The wine list gives drink-in prices. Take €15 off for takeaway unless the wine is marked drink-in only. The evening wine bar takes walk-ins only."],
+  ["venue-ie-n1263991636", "The Graduate lists Hot Whiskey, Irish Coffee, Hot Port, Black Barrel Hot Apple Toddy and Birdhouse Irish Coffee as winter warmers."],
+  ["venue-ie-n697570678", "The restaurant lists a main course minimum and a 10% service charge for parties of five or more. Ask if these apply to drinks alone. Vintages can change."],
+  ["venue-ie-n7017217477", "The Big Romance changes its draught beers regularly."],
+  ["venue-ie-w177705346", "The Oyster House lists its June 2026 drinks menu from noon to 8.30pm. Tea, coffee and orange juice prices come from the separate breakfast menu."],
+  ["venue-ie-n9925226609", "Taylor’s lists full prices. It offers 20% off cocktails and pitchers Sunday to Thursday, except on bank holiday Sundays."],
+  ["venue-ie-w1050331704", "Mabel Lane serves breakfast from 9am daily. Hot drinks and iced coffee use the breakfast list. Alternative milks and syrups cost €0.60 extra. Alcoholic drinks use the dessert list."],
+  ["venue-ie-n4038480265", "The Brook Inn lists separate bar prices for hot drinks. Hot breakfasts include tea or coffee."],
+  ["venue-ie-n2688905835", "The Strand lists hot drinks on the dinner menu from 4pm. The €2.60 coffee and €6.20 liqueur coffee come from an earlier menu. Check availability."],
+  ["venue-ie-n5008337294", "The Empty Glass prints “pb” beside these wine prices. Ask the bar which serving that means."],
   ["venue-ie-w96255067", "The Cow adds 12.5% service to tables of five or more."],
   ["venue-ie-n467744860", "Prices exclude service. The Old Storehouse takes walk-ins only. The kitchen opens from noon to 9pm Monday to Thursday and 11am to 9pm Friday to Sunday."],
   ["venue-ie-n467744856", "The December 2025 dessert menu adds 12.5% service to tables of four or more. The Celt does not split bills for these tables."],
