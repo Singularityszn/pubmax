@@ -76,11 +76,16 @@ function meetingDays(input: string, now: number, max: string, hours?: WeeklyOpen
   // Keep a chosen start visibly selected across a quarter change or midnight.
   const tonight = suggestion && selected && selected.nights === 0 && !selected.past && input <= suggestion ? input : suggestion;
   // Suggest a fresh evening when the selected time expires. Only the host changes the actual input.
-  const basis = londonDateTimeInputToIso(input, date) ? input : defaultLondonStartInput(date);
-  const days = planDayChoices(basis, date, tonight).map(({ value, chosen, label }) => ({
-    value, chosen: chosen && value === input, key: value.slice(0, 10),
-    label: tonight?.slice(0, 10) === value.slice(0, 10) ? planStartLabel(value, date) ?? label : label,
-  }));
+  const fallback = defaultLondonStartInput(date);
+  const basis = londonDateTimeInputToIso(input, date) ? input : fallback;
+  const days = planDayChoices(basis, date, tonight).map(day => {
+    const key = day.value.slice(0, 10);
+    const expired = key === fallback.slice(0, 10) && !londonDateTimeInputToIso(day.value, date);
+    const value = expired ? fallback : day.value;
+    const showTime = expired || tonight?.slice(0, 10) === key;
+    const label = showTime ? planStartLabel(value, date) ?? day.label : day.label;
+    return { value, chosen: value === input, key, label };
+  });
   if (tonight) {
     days.unshift({ value: tonight, label: planStartLabel(tonight, date) ?? tonight, chosen: input === tonight, key: "late" });
   }
