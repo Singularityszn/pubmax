@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { venueMenuForInspector } from "@/lib/venueMenu";
 import { reviewListings } from "@/lib/reviewedListingRules.server";
+import { branchMenuRows } from "@/lib/harvest/branchMenuListings";
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 
@@ -100,4 +101,32 @@ it("keeps the former unspecified scores separate and readable only on the matchi
   expect(both.every((item) => !item.previousRatings)).toBe(true);
   const changed = { ...can, source: { ...can.source, url: "https://pintchecker.co.uk/venue/1474" } };
   expect(venueMenuForInspector(venue, [changed])[0]?.previousRatings).toBeUndefined();
+});
+
+it("retains the earlier score when another verified receipt supplies the same can", () => {
+  const venue = { id: "venue-mcr-1i5dod4", prices: [] };
+  const label = "BuzzBallz Berry cherry limeade";
+  const name = "The Bishop Blaize";
+  const product = { category: "cocktail", drinkLabel: label, servingSize: "Not stated", printedPortion: "Standard" };
+  const observedAt = "2026-12-29";
+  const sourceId = "spooners-uk";
+  const pricesAt = (pence: number) => branchMenuRows({
+    sourceId, source: "Spooners", currency: "GBP", readAt: observedAt,
+    sourceUrl: "https://chneau.github.io/spooners/data.json", sourceSha256: "a".repeat(64),
+    products: [product], branches: [{
+      venueRef: 1473, venueId: venue.id, venueName: name, publisherName: name, postcode: "M32 0SF",
+      observedAt, prices: [0, 620],
+    }],
+    standardPackages: { 0: { label, description: "13.5% ABV 200ml can, 2.7 units", prices: { 1473: pence } } },
+  }, sourceId);
+  expect(pricesAt(500)[0]?.servingSize).toBe("Not stated");
+  const [price] = pricesAt(620);
+  expect(price?.servingSize).toBe("200ml can");
+  const updates = venueDisplayMenuUpdates([{
+    ...price!, category: "cocktail", lane: "listing-site", standing: "listed",
+    name, publisher: "Spooners", basis: null, sampleSize: null,
+  }]);
+  const [item] = venueMenuForInspector(venue, updates);
+  expect(item?.priceGbp).toBe(6.2);
+  expect(item?.previousRatings).toEqual([{ id: "drink-item-c4e01fb868761f18", name: label }]);
 });

@@ -65,8 +65,10 @@ function withEarlierCanScores(venueKey: string, menu: Drink[]): Drink[] {
   return menu.map((drink) => {
     const { name, category, servingSize, provenance } = drink;
     if (category !== "cocktail" || !earlierCans.has(name) || servingSize !== "200ml can" ||
-        provenance.sourceUrl !== "https://pintchecker.co.uk/venue/1473" ||
         provenance.lane !== "drink-price-update" || drink.previousRatings) return drink;
+    const branchReceipt = provenance.sourceUrl === "https://pintchecker.co.uk/venue/1473" ||
+      provenance.sourceUrl === "https://chneau.github.io/spooners/?venue=1473";
+    if (!branchReceipt || drink.id !== reviewedDrinkItemId({ venueKey, drinkName: name, category, servingSize })) return drink;
     const id = reviewedDrinkItemId({ venueKey, drinkName: name, category, servingSize: "Not stated" });
     return active.has(id) ? drink : { ...drink, previousRatings: [{ id, name }] };
   });
