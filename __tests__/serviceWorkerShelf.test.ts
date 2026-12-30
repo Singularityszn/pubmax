@@ -381,6 +381,23 @@ describe("a return visit to the map", () => {
     expect(await visit.response).toBe(live);
   });
 
+  it.each([["fails", 0], ["stalls", TIMEOUT_MS]] as const)("opens saved home while an update waits and the network %s", async (network, wait) => {
+    const page = home();
+    const stalled = stalledNetwork();
+    const { listeners, fakeSelf } = rolloutWorkerHarness({
+      entries: { [SHELF]: [["/", page]], [ASSETS]: homeFiles },
+      pendingResponse: stalled.pending,
+    });
+    // A phone on dead pub wifi still says that it is online.
+    Object.assign(fakeSelf, { navigator: { onLine: true } });
+    Object.assign(fakeSelf.registration, { waiting: {} });
+    const visit = navigate(listeners.get("fetch")!, "/");
+    expect(visit.response, "the worker left Home to the browser").not.toBeNull();
+    if (network === "fails") stalled.reject(new TypeError("network unavailable"));
+    expect(await settledWithin(visit.response!, wait)).toBe(true);
+    expect(await visit.response).toBe(page);
+  });
+
   it("falls back after four seconds for campaign tags without storing the tagged response", async () => {
     const page = home();
     const network = stalledNetwork();
