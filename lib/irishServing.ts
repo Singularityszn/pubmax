@@ -4,12 +4,12 @@ import { isPrintedPintSize } from "./priceRowEligibility.mjs";
 import { previousServingMatches } from "./previousServingMatches.ts";
 
 const PACKAGED = /\b(?:packaged|multi[\s\p{Pd}]*packs?)\b/iu;
-const BOTTLE_ALIAS = /\b(?:btls?|long[\s\p{Pd}]*necks?|stubby|stubbies)\b/iu;
+const BOTTLE_ALIAS = /\b(?:long[\s\p{Pd}]*necks?|stubby|stubbies)\b/iu;
 const IRISH_DRAUGHT = /\b(?:draughts?|drafts?|taps?|casks?|kegs?)\b/i;
 
 function irishContainer(text: unknown) {
   if (typeof text !== "string") return null;
-  const bottle = BOTTLE_ALIAS.test(text) || /\b(?:bottles?|bottled|splits?)\b/i.test(text);
+  const bottle = BOTTLE_ALIAS.test(text) || /\b(?:bottles?|bottled|btls?|splits?)\b/i.test(text);
   const can = /\b(?:cans?|canned|tins?)\b/i.test(text);
   if ((bottle && can) || PACKAGED.test(text)) return "bottle or can";
   return bottle ? "bottle" : can ? "can" : null;

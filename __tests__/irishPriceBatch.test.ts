@@ -28,6 +28,7 @@ it("rejects disputed servings and offers before updating the public Irish price 
     ];
     const controls = [
       sourcePint,
+      { ...sourcePint, sourceOutlet: "No surcharge" }, { ...sourcePint, sourceOutlet: "No supplement" },
       { ...pintGlass, drinkLabel: "Guinness Pint (Glass)" },
       { ...pintGlass, drinkLabel: "Guinness 568ml (Glass)" },
       { ...sourcePint, sourceSection: "Draught", drinkLabel: "Guinness 568ml (Glass)", servingSize: "Draught" },
@@ -42,6 +43,8 @@ it("rejects disputed servings and offers before updating the public Irish price 
       { ...sourcePint, category: "wine", drinkLabel: "Merlot", sourceSection: "Wine by the Glass & Bottle",
         originalServing: "175ml", servingSize: "175ml", package: "Glass" },
       { ...sourcePint, sourceSection: "Bottled Beers", originalServing: "330ml", servingSize: "Glass" },
+      ...["Btl", "Btls"].map((unit) => ({ ...sourcePint, drinkLabel: `Guinness 568ml ${unit}`,
+        originalServing: "568ml", servingSize: "568ml" })),
     ];
     writeFileSync(path.join(input, "2026-12-25.jsonl"), controls.map((row) => JSON.stringify(row)).join("\n"));
     const accepted = run();
@@ -50,7 +53,8 @@ it("rejects disputed servings and offers before updating the public Irish price 
     const { rows } = JSON.parse(before);
     expect(rows).toEqual(controls);
     expect(rows.map(iePriceRow)).toMatchObject([
-      { servingSize: "Pint" }, { servingSize: "Pint (Glass)" }, { servingSize: "Pint (Glass)" },
+      { servingSize: "Pint" }, { servingSize: "Pint" }, { servingSize: "Pint" },
+      { servingSize: "Pint (Glass)" }, { servingSize: "Pint (Glass)" },
       { servingSize: "Pint", assumedPint: true },
       ...volumes.map(() => ({ servingSize: "Pint", assumedPint: true })),
       ...names.map((drinkLabel) => ({ drinkLabel, servingSize: "Pint", assumedPint: true })),
@@ -59,6 +63,7 @@ it("rejects disputed servings and offers before updating the public Irish price 
       { servingSize: "bottle" }, { drinkLabel: "Banana Split", category: "cocktail" },
       { drinkLabel: "Banana Split", category: "alcohol-free" }, { servingSize: "Glass" },
       { servingSize: "175ml (Glass)" }, { servingSize: "330ml (Glass)" },
+      { servingSize: "568ml" }, { servingSize: "568ml" },
     ]);
     const source = path.join(input, "2026-12-26.jsonl");
     for (const fields of [
@@ -67,6 +72,8 @@ it("rejects disputed servings and offers before updating the public Irish price 
       { servingSize: "2 pints" }, { servingSize: "2 cans" }, { originalServing: "3 bottles" },
       { sourceOutlet: "Members only", sourceSection: "Draught" },
       { sourceOutlet: "Add a pint for €3" }, { sourceOutlet: "Add Guinness for 3.50" },
+      ...["Add a pint", "Add a pint +3.50", "Add a pint + 3,50", "Add Guinness +3.50", "No surcharge (members only)"]
+        .map((sourceOutlet) => ({ sourceOutlet, priceEur: 3.5 })),
       { drinkLabel: "Guinness (add a pint for 3 euro)" },
       { priceColumn: null }, { sourceSection: "Pint × 2 €8" }, { sourceSection: "With valid event ticket" },
       { package: "Draught (members only)" }, { servingSize: "Pint after 8pm" },
