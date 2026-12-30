@@ -147,6 +147,20 @@ it("rejects disputed servings and offers before updating the public Irish price 
   }
 });
 
+it("keeps the Capel Street menu off the other Slattery’s and a dessert out of pint prices", async () => {
+  const capel = await iePriceBundleRowsFor("venue-ie-w229061164");
+  const canal = await iePriceBundleRowsFor("venue-ie-w96255051");
+  expect(canal.status).not.toBe("unavailable");
+  expect(canal.rows.filter((row) => row.sourceUrl?.includes("slatterys.bar/"))).toEqual([]);
+  const menu = capel.rows.filter((row) => row.sourceUrl === "https://slatterys.bar/menu-page/");
+  expect(menu).toEqual(expect.arrayContaining([
+    expect.objectContaining({ drinkLabel: "Prosecco", servingSize: "Glass", priceGbp: 9.6 }),
+    expect.objectContaining({ drinkLabel: "Mimosa", servingSize: "Glass", priceGbp: 8.5 }),
+  ]));
+  expect(capel.rows.some((row) => row.category === "beer" && row.sourceUrl?.includes("food-menu-2026.pdf"))).toBe(false);
+  expect(capel.rows.some((row) => row.lane === "listing-site" && row.drinkLabel === "Guinness")).toBe(true);
+});
+
 it("keeps the old Dublin pint scores separate after the menu replaces their printed names", async () => {
   const venueId = "venue-ie-r14462907";
   const { rows } = await iePriceBundleRowsFor(venueId);

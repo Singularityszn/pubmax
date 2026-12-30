@@ -238,6 +238,10 @@ function isReviewedIrishName(row: UkPriceBundleRow, label: string): boolean {
       row.sourceUrl === "https://www.urbanbrewing.ie/non-alcoholic-drinks" &&
       ((label === "Piña-No-Lada" && row.priceGbp === 12.5) || (label === "Tequila Clean T" && row.priceGbp === 8));
   }
+  if (row.venueId === "venue-ie-w231199022") {
+    return row.publisher === "oneillsmerrionrow.ie" && row.category === "coffee" && label === "Iced Latte Macchiato" &&
+      row.priceGbp === 4.5 && row.sourceUrl === "https://www.oneillsmerrionrow.ie/dinner-menu/";
+  }
   if (row.venueId === "venue-ie-r14462907") {
     return row.publisher === "dohenyandnesbitts.ie" && row.category === "alcohol-free" && label === "Crodino" &&
       row.priceGbp === 9 && row.sourceUrl === "https://dohenyandnesbitts.ie/wp-content/uploads/Doheny-Nesbitt-A5-Drinks-Booklet-July-2026-Yellow-Pages.pdf";
