@@ -269,6 +269,46 @@ it("accepts Irish origins and house lists without accepting a price qualifier", 
   expect(iePriceRow({ ...whisky, drinkLabel: "Nikka from the barrel from €6" })).toBeNull();
 });
 
+it("keeps both parts of a printed pint bottle across Irish package fields and ratings", () => {
+  for (const [servingSize, originalServing, expected] of [
+    ["Pint Bottle", "Bottle", "Pint Bottle"], ["Pint Bottle", "Pint", "Pint Bottle"],
+    ["Bottle", "Pint", "Pint (Bottle)"], ["Can", "1 pt", "1 pt (Can)"],
+    ["568 ml can", "Can", "568 ml can"], ["Bottle", "568 ml", "568 ml (Bottle)"],
+  ]) {
+    const raw = { ...galwayPint, priceEur: 7.9, servingSize };
+    const prior = basePubMenu(raw.venueId, [iePriceRow(raw)!])[0];
+    const row = iePriceRow({ ...raw, originalServing })!;
+    expect(row.servingSize).toBe(expected);
+    expect(currentBaseListedPint([row])).toBeNull();
+    const menu = basePubMenu(row.venueId, [row]);
+    expect(menu[0]?.id).toBe(prior?.id);
+    expect(menuBasketItems(row.venueId, [], menu)[0]?.serving).toBe(expected);
+  }
+});
+
+it("does not transfer a default pint volume to a newly identified container", () => {
+  for (const servingSize of ["Pint", "568 ml", "1 pt"]) {
+    const inferred = { ...galwayPint, priceEur: 6, servingSize, originalServing: null,
+      assumedPint: true, sizeBasis: "user-default-pint" };
+    for (const pack of ["Bottle", "Can"]) {
+      const raw = { ...inferred, package: pack };
+      const row = iePriceRow(raw)!;
+      expect(row.servingSize).toBe(pack);
+      expect(row.assumedPint).toBeUndefined();
+      expect(currentBaseListedPint([row])).toBeNull();
+      expect(iePriceRow({ ...raw, originalServing: "568 ml" })?.servingSize).toBe(`568 ml (${pack})`);
+    }
+  }
+});
+
+it("checks multiword eligibility conditions as a whole even on a sole Irish listing", () => {
+  const pub = { ...galwayPint, servingSize: "Pint", priceEur: 7 };
+  for (const scope of ["NHS staff", "local public service workers", "hotel employees", "participating club members"]) {
+    expect(iePriceRow({ ...pub, drinkLabel: `Guinness (for ${scope})` })).toBeNull();
+  }
+  expect(currentBaseListedPint([iePriceRow(pub)!])?.priceGbp).toBe(7);
+});
+
 it("keeps named Irish packages out of ordinary pint comparisons", () => {
   const original = {
     venueId: "venue-ie-n1809978651", host: "guysbarclifden.com", sourceUrl: "https://guysbarclifden.com/drinks-menu",

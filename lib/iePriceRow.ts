@@ -43,10 +43,11 @@ function itemMeasure(original: string, pack: string, size: string) {
   const metric = /^\d+(?:[.,]\d+)?\s*(?:ml|cl|l|millilitres?|centilitres?|litres?)$/i;
   const vessel = /^(?:glass|bottle|can|tin|shot|cup|pot|snipe)$/i;
   const parts = [original, pack, size].filter((s) => !absentSize(s));
-  const amount = parts.find((s) => metric.test(s));
+  const quantity = (s: string) => metric.test(s) || isPrintedPintSize(s);
+  const amount = parts.find(quantity);
   const container = parts.find((s) => vessel.test(s));
   if (!amount || !container || !parts.every((s) => container.toLowerCase() === s.toLowerCase() ||
-      (metric.test(s) && previousServingMatches(amount, s)))) return;
+      (quantity(s) && previousServingMatches(amount, s) && previousServingMatches(s, amount)))) return;
   return `${amount} (${container})`;
 }
 
@@ -58,7 +59,8 @@ function irishServing(row: Record<string, unknown>) {
   const flagged = row.assumedPint === true || row.sizeBasis === "user-default-pint";
   const missing = explicitlyUnmeasured(row, size, original);
   const pack = typeof row.package === "string" ? row.package.trim() : "";
-  const measured = itemMeasure(original, pack, size);
+  // An inferred pint is not a volume printed on a bottle or can.
+  const measured = itemMeasure(original, pack, (missing || flagged) && isPrintedPintSize(size) ? "" : size);
   if (measured) return ratedServing(measured, previous);
   if (!pintProduct(row)) {
     // Spirits, wines and soft drinks have no pint default. Keep their
@@ -81,7 +83,7 @@ function irishServing(row: Record<string, unknown>) {
   }
   if (!absentSize(original) && !isPrintedPintSize(original)) {
     // A bare printed volume can confirm a more specific stored vessel.
-    if (/\d/.test(size) && previousServingMatches(original, size) && !previousServingMatches(size, original)) {
+    if (previousServingMatches(original, size) && !previousServingMatches(size, original)) {
       return { servingSize: previous };
     }
     return ratedServing(original, previous);

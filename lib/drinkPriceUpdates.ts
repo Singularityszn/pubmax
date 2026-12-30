@@ -105,6 +105,8 @@ function isValidOptionalAbv(value: unknown): boolean {
 
 function metricServing(value: string) {
   const text = value.toLowerCase().replace(/[\s()[\]]/g, "").replace(",", ".");
+  const pint = /^(bottle|can|tin|glass)?1?(?:pint|pt)(bottle|can|tin|glass)?$/.exec(text);
+  if (pint && !(pint[1] && pint[2])) return { amount: 568 * 10_000, vessel: pint[1] ?? pint[2] };
   const match = /^(bottle|can|tin|glass|shot|cup|pot|snipe)?(\d{0,4}(?:\.\d{1,4})?)(ml|cl|l|millilitres?|centilitres?|litres?)(bottle|can|tin|glass|shot|cup|pot|snipe)?$/.exec(text);
   if (!match?.[2] || (match[1] && match[4])) return null;
   const unit = match[3]![0];
