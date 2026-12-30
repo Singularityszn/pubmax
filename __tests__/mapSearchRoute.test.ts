@@ -98,6 +98,14 @@ describe("GET /api/map-search", () => {
     expect(assumed).toBeDefined();
     expect(pints).toContainEqual([dublinMenu, Math.round(assumed!.priceGbp * 100)]);
     expect(new Map(servings).get(dublinMenu)).toBe("Pint (assumed)");
+
+    // A search can use a reviewed alias, but the receipt must still name the beer it prices.
+    const galway = await GET(new Request("http://localhost/api/map-search?beer=coors&pintCell=213_-37"));
+    const match = await galway.json();
+    const pub = "venue-ie-n9953660243";
+    expect(match.pints).toContainEqual([pub, 780]);
+    expect(match.servings).toContainEqual([pub, "Pint (assumed)"]);
+    expect(match.labels).toContainEqual([pub, "Coors Light"]);
   });
 
   it("keeps an undated Irish menu pint in the named map search without inventing a date", async () => {

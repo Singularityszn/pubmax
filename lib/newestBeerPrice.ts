@@ -41,6 +41,11 @@ export type IrishPintRatings = {
   pintRatingCopies?: Pick<Drink, "id" | "name">[];
 };
 
+export function printedIrishPintName(label: string) {
+  return label.trim().replace(/^(?:pt\.?|pint(?: of)?)\s+/i, "")
+    .replace(/\s*\((?:pint|pt\.?)\)$/i, "").trim();
+}
+
 /** Resolve aliases for search and menu selection. A selected menu can still contain both beers. */
 export function irishPintName(label: string) {
   const name = irishMenuProduct(label);
@@ -50,8 +55,7 @@ export function irishPintName(label: string) {
 // The cheapest-pint comparison runs after menu selection. It must preserve
 // distinct products even when one is a search fallback for the other.
 function irishMenuProduct(label: string) {
-  const name = label.trim().replace(/^(?:pt\.?|pint(?: of)?)\s+/i, "")
-    .replace(/\s*\((?:pint|pt\.?)\)$/i, "").trim();
+  const name = printedIrishPintName(label);
   // These full draught names also have shorter directory entries. Match only
   // whole labels so a different beer, cider or zero version keeps its own price.
   if (/^heineken lager$/i.test(name)) return "Heineken";
