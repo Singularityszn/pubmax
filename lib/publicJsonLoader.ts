@@ -1,7 +1,5 @@
-// Browser-only fetch for a public JSON asset the venue sheet pulls in on demand
-// (price history). A server render never blocks on it, a non-2xx or a thrown
-// fetch fails soft to null, and the body is drained either way so an unread
-// stream never leaves the request open.
+// A transport failure is distinct from an explicit HTTP refusal. Only the
+// former can fall back to a previously displayed historical observation.
 
 import { discardBody } from "@/lib/responseBody";
 
@@ -12,16 +10,19 @@ export function hasPublicJsonRows(raw: unknown, field: string): boolean {
       && Array.isArray((raw as Record<string, unknown>)[field]));
 }
 
-export async function fetchPublicJson(path: string): Promise<unknown | null> {
+export const NO_CONNECTION = Symbol("No response");
+
+export async function fetchPublicJson(path: string): Promise<unknown> {
   if (typeof window === "undefined") return null;
+  let res: Response;
   try {
-    const res = await fetch(path, { headers: { accept: "application/json" } });
-    if (!res.ok) {
-      discardBody(res);
-      return null;
-    }
-    return (await res.json()) as unknown;
+    res = await fetch(path, { headers: { accept: "application/json" } });
   } catch {
+    return NO_CONNECTION;
+  }
+  if (!res.ok) {
+    discardBody(res);
     return null;
   }
+  return res.json().catch(() => null);
 }

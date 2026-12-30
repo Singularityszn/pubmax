@@ -463,17 +463,23 @@ describe("price archaeology: today's price readers", () => {
     expect(vi.mocked(fetch).mock.calls.at(-1)?.[0]).toBe("/api/venue/venue-cheap/history");
   });
 
-  it("restores a pub's dated figures on an offline reload without leaking another pub's history", async () => {
+  it.each([false, true])("restores only this pub's dated figures after a transport failure with onLine=%s", async (online) => {
     const id = "venue-unpriced";
     stubHistory(todayHistory);
-    const online = await loadPriceHistory(id);
-    expect(online).toHaveLength(1);
+    const saved = await loadPriceHistory(id);
+    expect(saved).toHaveLength(1);
     resetPriceHistoryLoader();
-    vi.mocked(fetch).mockRejectedValue(new TypeError("Offline"));
-    const network = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    vi.mocked(fetch).mockRejectedValue(new TypeError("No connection"));
+    const network = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(online);
     try {
-      expect(await loadPriceHistory(id)).toEqual(online);
+      expect(await loadPriceHistory(id)).toEqual(saved);
       expect(await loadPriceHistory("venue-cheap")).toEqual([]);
+      vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 429 }));
+      expect(await loadPriceHistory(id)).toEqual([]);
+      vi.mocked(fetch).mockResolvedValueOnce(Response.json({ observations: [] }));
+      expect(await loadPriceHistory(id)).toEqual([]);
+      resetPriceHistoryLoader();
+      expect(await loadPriceHistory(id)).toEqual([]);
     } finally {
       network.mockRestore();
     }

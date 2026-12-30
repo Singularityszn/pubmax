@@ -1,7 +1,7 @@
 import { DAY_MS } from "@/lib/dayMs";
 import { parsePriceHistory, type PriceHistoryObservation } from "@/lib/priceHistory";
 import { forgetSurfaceSnapshot, readSurfaceSnapshot, writeSurfaceSnapshot } from "@/lib/surfaceDataCache";
-import { fetchPublicJson, hasPublicJsonRows } from "@/lib/publicJsonLoader";
+import { fetchPublicJson, hasPublicJsonRows, NO_CONNECTION } from "@/lib/publicJsonLoader";
 
 // Coalesce repeated openings of one sheet. A failed request can be retried.
 const histories = new Map<string, Promise<PriceHistoryObservation[]>>();
@@ -16,8 +16,7 @@ export function loadPriceHistory(venueId: string): Promise<PriceHistoryObservati
     if (!hasPublicJsonRows(raw, "observations")) {
       if (histories.get(venueId) === request) histories.delete(venueId);
       // Only dated history can survive an offline reload of the same tab.
-      return typeof window !== "undefined" && window.navigator.onLine === false
-        ? here(readSurfaceSnapshot(path, DAY_MS)) : [];
+      return raw === NO_CONNECTION ? here(readSurfaceSnapshot(path, DAY_MS)) : [];
     }
     const rows = here(raw);
     if (rows.length) writeSurfaceSnapshot(path, rows);
