@@ -259,6 +259,15 @@ body:has(.lp) {
 
 .lpHero .screenAnswer { display: grid; gap: var(--space-4); margin-bottom: var(--space-2); }
 
+.lpCoverage summary {
+  cursor: pointer;
+  min-height: var(--control-height);
+  padding-block: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+}
+
 .lpPricedPubs { margin: 0; text-wrap: balance; color: var(--ink-soft); font-size: var(--text-base); line-height: var(--leading-snug); }
 
 .lpPricedPubs strong { color: var(--ink); font-weight: 700; }
@@ -289,19 +298,20 @@ body:has(.lp) {
 .lpFaqList { max-width: 36rem; margin: var(--space-5) 0 0; }
 
 .lpFaqRow + .lpFaqRow {
-  margin-top: var(--space-5);
-  padding-top: var(--space-5);
   border-top: 1px solid var(--line-soft);
 }
 
 .lpFaqQuestion {
   margin: 0;
+  cursor: pointer;
+  padding-block: var(--space-4);
+  min-height: var(--control-height);
   color: var(--ink);
   font-size: var(--text-md);
   font-weight: 700;
 }
 
-.lpFaqAnswer { margin: var(--space-2) 0 0; }
+.lpFaqAnswer { margin: 0 0 var(--space-4); }
 
 .lp > .siteNavBar { margin-top: var(--topbar-inset); }
 .lp .lpHero { padding-top: var(--space-6); }

@@ -47,13 +47,13 @@ export default function LandingFaq() {
   return (
     <section className="lpFaq" id="faq" aria-labelledby="lp-faq-title">
       <h2 className="lpFaqTitle" id="lp-faq-title">
-        Questions people ask
+        Common questions
       </h2>
-      <dl className="lpFaqList">
+      <div className="lpFaqList">
         {LANDING_FAQ.map((entry) => (
-          <div key={entry.id} className="lpFaqRow">
-            <dt className="lpFaqQuestion">{entry.question}</dt>
-            <dd className="lpFaqAnswer">
+          <details key={entry.id} id={entry.id} className="lpFaqRow">
+            <summary className="lpFaqQuestion">{entry.question}</summary>
+            <div className="lpFaqAnswer">
               {entry.answer}
               {entry.link && <div>
                 {/* A client navigation to /login opens the generic sign-in sheet. */}
@@ -61,10 +61,10 @@ export default function LandingFaq() {
                   ? <a className="lpTextLink" href={entry.link.href}>{entry.link.label}</a>
                   : <Link<string> prefetch={false} className="lpTextLink" href={entry.link.href}>{entry.link.label}</Link>}
               </div>}
-            </dd>
-          </div>
+            </div>
+          </details>
         ))}
-      </dl>
+      </div>
     </section>
   );
 }

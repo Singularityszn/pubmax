@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ICON_SIZE } from "@/lib/iconScale";
-import { ArrowRight, Camera, ImagePlus, LockKeyhole, MapPin, Sparkles, Upload, X } from "lucide-react";
+import { ArrowRight, Camera, ImagePlus, LockKeyhole, MapPin, Upload, X } from "lucide-react";
 import {
   ChangeEvent,
   DragEvent as ReactDragEvent,
@@ -485,7 +485,7 @@ function MomentCaptureSession({
   return (
     <div className="momentPage">
       <SiteNav />
-      {/* The launch head (docs/design/LAUNCH_SCREENS.md): kicker, heading,
+      {/* The launch head (docs/design/LAUNCH_SCREENS.md): heading,
           ONE primary. Save is the composer's own submit, reached from the head
           the way /plan's Sort it is: with nothing to save yet the tap puts the
           caret in the caption, which is the one thing left to do. */}
@@ -493,14 +493,8 @@ function MomentCaptureSession({
         as="main"
         id="main"
         className="momentMain"
-        kicker="Moment"
         title="Keep this one."
         titleId="moment-title"
-        lede={
-          isPhone
-            ? "Take the photo now. Decide what it means, and who sees it, when the night slows down."
-            : "Add a photo from this computer. Decide what it means, and who sees it, when the night slows down."
-        }
         primary={
           <button
             type="button"
@@ -658,7 +652,6 @@ function MomentCaptureSession({
           </div>
 
           <div className="momentStatus" aria-live="polite">
-            <Sparkles size={16} aria-hidden="true" />
             <span>{statusLine}</span>
           </div>
           {retry ? (

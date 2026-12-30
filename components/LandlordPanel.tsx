@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { ICON_SIZE } from "@/lib/iconScale";
-import { BookOpen, MessageCircle, Send, Sparkles } from "lucide-react";
+import { BookOpen, MessageCircle, Send } from "lucide-react";
 import { discardBody } from "@/lib/responseBody";
 import { venueKindNoun } from "@/lib/venueKindFilters";
 import type { VenueKind } from "@/lib/venues";
@@ -76,7 +76,7 @@ export default function LandlordPanel(props: {
         disabled={loading}
         onClick={() => ask(defaultQuestion)}
       >
-        <Sparkles size={16} /> Tell me about this {venueNoun}
+        Tell me about this {venueNoun}
       </button>
 
       <form

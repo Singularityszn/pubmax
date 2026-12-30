@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { setLandingFilters, useLandingFilters } from "./useLandingFilters";
 
 import Screen from "@/components/ui/screen";
 import { trackEvent } from "@/lib/analytics";
@@ -39,7 +39,11 @@ export default function LandingHero({
   budgets?: readonly LandingBudget[];
   socialFriendsLaunchEnabled: boolean;
 }) {
-  const [picked, setPicked] = useState<number | null>(null);
+  const filters = useLandingFilters();
+  const picked = budgets?.find(budget => String(budget.maxPrice * 100) === filters.get("maxPence"))?.maxPrice ?? null;
+  function setPicked(price: number) {
+    setLandingFilters({ maxPence: String(price * 100), drink: null });
+  }
   const primary = (
     <Link<string>
       prefetch={false}
@@ -62,10 +66,15 @@ export default function LandingHero({
           titleId="hero-title"
           answer={
             <>
-              <UkPriceTotalsLine totals={priceTotals} className="lpPricedPubs" />
               {budgets?.length ? (
                 <LandingBudgetPubs budgets={budgets} maxPrice={picked ?? DEFAULT_MAX_PRICE} onBudget={setPicked} />
               ) : null}
+              {priceTotals && (
+                <details className="lpCoverage">
+                  <summary>UK price coverage</summary>
+                  <UkPriceTotalsLine totals={priceTotals} className="lpPricedPubs" />
+                </details>
+              )}
             </>
           }
           primary={primary}

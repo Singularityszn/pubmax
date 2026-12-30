@@ -7,7 +7,7 @@ import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowRight, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import OpenCrawlTagFilter from "@/components/social/OpenCrawlTagFilter";
-import { matchesOpenCrawlTag, OPEN_CRAWL_TAG_LABELS, type OpenCrawlTag } from "@/lib/openCrawlTags";
+import { matchesOpenCrawlTag, OPEN_CRAWL_TAGS, OPEN_CRAWL_TAG_LABELS, type OpenCrawlTag } from "@/lib/openCrawlTags";
 import PendingLink from "@/components/nav/PendingLink";
 import GuestPlansHere from "@/components/plan/GuestPlansHere";
 import SiteNav from "@/components/nav/SiteNav";
@@ -391,22 +391,35 @@ function TonightFields({ destination, city, to, full, past }: {
   </>;
 }
 
-function useTonightCategory() {
-  const [categoryFilter, setCategory] = useState<Exclude<Category, "deal"> | null>(null);
+function useTonightFilters() {
   const search = useSearchParams();
-  const selected: Category | null = search?.get("view") === "offers" ? "deal" : categoryFilter;
-  function setSelected(next: Category | null) {
-    setCategory(next === "deal" ? null : next);
-    if (selected !== "deal" && next !== "deal") return;
+  const offers = search?.get("view") === "offers";
+  const category = (Object.keys(LABELS) as Category[]).find(key => key !== "deal" && key === search?.get("category"));
+  const selected = offers ? "deal" : category ?? null;
+  const tag = offers ? null : OPEN_CRAWL_TAGS.find(key => key === search?.get("vibe")) ?? null;
+  const joinable = !offers && search?.get("joinable") === "1";
+  function update(next: Category | null, vibe: OpenCrawlTag | null, canJoin: boolean) {
     const url = new URL(window.location.href);
-    if (next === "deal") url.searchParams.set("view", "offers");
+    const params = url.searchParams;
+    for (const key of ["category", "vibe", "joinable"]) params.delete(key);
+    if (next === "deal") params.set("view", "offers");
     else {
-      for (const key of ["view", "offerArea", "offerDay", "offerTime", "offerFilter"]) url.searchParams.delete(key);
-      if (url.hash === "#pub-offers-title") url.hash = "";
+      if (params.get("view") === "offers") {
+        for (const key of ["view", "offerArea", "offerDay", "offerTime", "offerFilter"]) params.delete(key);
+        if (url.hash === "#pub-offers-title") url.hash = "";
+      }
+      if (next) params.set("category", next);
+      if (vibe) params.set("vibe", vibe);
+      if (canJoin) params.set("joinable", "1");
     }
-    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    if (url.href !== window.location.href) window.history.pushState(null, "", url.pathname + url.search + url.hash);
   }
-  return { selected, setSelected, filteredOffers: selected === "deal" && Boolean(search?.get("offerFilter")) };
+  return {
+    selected, tag, joinable, filteredOffers: offers && Boolean(search?.get("offerFilter")),
+    setSelected: (next: Category | null) => update(next, tag, joinable),
+    setTag: (vibe: OpenCrawlTag | null) => update(offers ? null : selected, vibe, joinable),
+    toggleJoinable: () => update(offers ? null : selected, tag, !joinable),
+  };
 }
 
 export default function TonightClient({ opening, city, to, place, initialListings, zoneIndex = null, walks = [], full = false, past = false }: {
@@ -417,8 +430,6 @@ export default function TonightClient({ opening, city, to, place, initialListing
   initialListings?: InitialVibesListings; zoneIndex?: ZonePintIndex | null; walks?: VibesWalk[]; full?: boolean; past?: boolean }) {
   const auth = useAuth();
   const destination = useTonightDestinationIntent({ city, to, place });
-  const [tag, setTag] = useState<OpenCrawlTag | null>(null);
-  const [joinable, setJoinable] = useState(false);
   const viewer = useViewerSession();
   const userId = viewer.signedIn ? auth.user?.id ?? null : null;
   const liveClock = useLiveClock(60_000);
@@ -427,7 +438,7 @@ export default function TonightClient({ opening, city, to, place, initialListing
   // A clock tick redraws labels without repeatedly reading an account's nights.
   const nightsRead = useVibesNights(userId, auth.handle, past, mountedAt);
   const nights = viewerNights(nightsRead, viewer.signedOut, userId);
-  const { selected, setSelected, filteredOffers } = useTonightCategory();
+  const { selected, setSelected, filteredOffers, tag, setTag, joinable, toggleJoinable } = useTonightFilters();
   const { social, socialPending, retrySocial } = useVibesSocial(userId);
   const publicListings = usePublicTonightListings();
   const { whatsOn, out } = publicListings;
@@ -470,10 +481,7 @@ export default function TonightClient({ opening, city, to, place, initialListing
       {initialListings?.hostEnabled && <div className="vibesHostedLink"><Button asChild variant="secondary">
         <Link prefetch={false} href="/tonight?gather=all">Host or join an event</Link>
       </Button></div>}
-      <PickedForYou retainedFields={<TonightFields destination={destination} city={city} to={to} full={full} past={past} />} destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={(value) => { if (active === "deal") setSelected(null); setTag(value); }} now={now} destination={destination} joinable={joinable} onJoinable={() => { if (active === "deal") setSelected(null); setJoinable(!joinable); }} localCrawls={localCrawls} picks={filtered} showFilters={showFilters} groups={groups} active={active} categories={categories} onSelect={(kind) => {
-        if (kind === "deal") { setTag(null); setJoinable(false); }
-        setSelected(kind);
-      }} zoneIndex={zoneIndex} loading={loading || socialPending || placesState.loading} listingError={!filteredOffers && (listingError || coming.failed)} socialFailed={!filteredOffers && social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); coming.retry(); retrySocial(); }} />
+      <PickedForYou retainedFields={<TonightFields destination={destination} city={city} to={to} full={full} past={past} />} destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={setTag} now={now} destination={destination} joinable={joinable} onJoinable={toggleJoinable} localCrawls={localCrawls} picks={filtered} showFilters={showFilters} groups={groups} active={active} categories={categories} onSelect={setSelected} zoneIndex={zoneIndex} loading={loading || socialPending || placesState.loading} listingError={!filteredOffers && (listingError || coming.failed)} socialFailed={!filteredOffers && social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); coming.retry(); retrySocial(); }} />
       <MatesTonightRail picks={matesTonight} status={matesStatus} retry={userId ? retrySocial : auth.retryIdentity} />
     </div>
   </main>;

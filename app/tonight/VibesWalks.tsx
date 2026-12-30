@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useId } from "react";
+import { useSearchParams } from "next/navigation";
 import type { Route } from "next";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronRight, Route as RouteIcon, UsersRound } from "lucide-react";
@@ -64,11 +65,24 @@ function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; ear
 /** Every walk is in the first HTML. The browser's own radio group picks the one shown, before and after React starts. */
 export default function VibesWalks({ walks, primary, early }: { walks: VibesWalk[]; primary: boolean; early: boolean }) {
   const group = useId();
+  const search = useSearchParams();
   const options = walks.filter((walk) => walk.stops.length > 0);
-  if (!options.length) return null;
+  const current = options.find(option => option.id === search?.get("walk")) ?? options[0];
+  if (!current) return null;
+  function choose(id: string) {
+    const url = new URL(window.location.href);
+    if (id === options[0]?.id) url.searchParams.delete("walk");
+    else url.searchParams.set("walk", id);
+    window.history.pushState(null, "", url.pathname + url.search + url.hash);
+  }
   return <div className="vibesWalks">
     <div className="vibesWalkTabs" role="radiogroup" aria-label="Pick a night">
-      {options.map((option, index) => <ChipChoice key={option.id} variant="category" name={group} value={option.id} defaultChecked={index === 0}>{option.tab}</ChipChoice>)}
+      {options.map(option => (
+        <ChipChoice key={option.id} variant="category" name={group} value={option.id}
+          checked={current.id === option.id} onChange={() => choose(option.id)}>
+          {option.tab}
+        </ChipChoice>
+      ))}
     </div>
     {options.map((walk) => <Walk key={walk.id} walk={walk} primary={primary} early={early} />)}
   </div>;

@@ -39,7 +39,6 @@ export { PLACES_PATH };
 const PLACES_CITY_PARAM = "city";
 
 /** Kicker above the heading, per the shell's kicker-then-heading rhythm. */
-export const PLACES_KICKER = "Places";
 export const PLACES_TITLE = "Cheapest drinks in the UK, by city.";
 export const PLACES_LEDE =
   "Pick a city or town to compare listed prices. Price coverage varies by place.";

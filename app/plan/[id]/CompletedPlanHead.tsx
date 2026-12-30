@@ -24,7 +24,6 @@ export default function CompletedPlanHead({ title, stopCount }: { title: string;
       <Screen
         as="section"
         className="planDetailScreen"
-        kicker="That was the night"
         title={title}
         titleId="plan-title"
         lede={member ? (

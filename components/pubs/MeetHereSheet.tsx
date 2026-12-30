@@ -17,7 +17,7 @@ import { guestPlanHorizon } from "@/lib/guestPlanNight";
 import { markGuestPlanShared } from "@/lib/guestPlanDevice";
 import { listedShutAt, meetHereStartIso } from "@/lib/meetHereTonight";
 import { hostOnDateBounds, hostOnDateStartIso } from "@/lib/openCrawl";
-import { defaultLondonStartInput, londonDateTimeInputFromIso, londonDateTimeInputToIso, tonightLondonStartInput } from "@/lib/planIntake";
+import { defaultLondonStartInput, londonDateTimeInputFromIso, londonDateTimeInputToIso, londonNightsAhead, tonightLondonStartInput } from "@/lib/planIntake";
 import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
 import { refreshRepeatInvite } from "@/lib/planInviteTokenClient";
 import { planNewYearHoursNote } from "@/lib/planPresentation";
@@ -71,7 +71,10 @@ function meetingAvailability(start: string | null, input: string, max: string, h
 
 function meetingDays(input: string, now: number, max: string, hours?: WeeklyOpeningHours) {
   const date = new Date(now);
-  const tonight = tonightLondonStartInput(date);
+  const suggestion = tonightLondonStartInput(date);
+  const selected = suggestion && londonNightsAhead(input, date);
+  // Keep a chosen start visibly selected across a quarter change or midnight.
+  const tonight = selected && selected.nights === 0 && !selected.past ? input : suggestion;
   // Suggest a fresh evening when the selected time expires. Only the host changes the actual input.
   const basis = londonDateTimeInputToIso(input, date) ? input : defaultLondonStartInput(date);
   const days = planDayChoices(basis, date, tonight).map(({ value, chosen, label }) => ({
@@ -164,7 +167,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   useLayoutEffect(() => {
     const choice = focusedChoice.current;
     focusedChoice.current = null;
-    if (choice && (!choice.isConnected || choice.disabled) && document.activeElement === document.body) {
+    if (choice && (!choice.isConnected || choice.disabled) && (document.activeElement === document.body || document.activeElement === choice)) {
       timeField.current?.focus();
     }
   }, [now]);

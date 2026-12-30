@@ -300,7 +300,9 @@ export function SocialContextRail({
     >
       <h2 id="social-activity-title">Activity</h2>
       {status === "loading" ? (
-        <p role="status">Loading…</p>
+        <SampleSkeleton label="Loading activity">
+          <ul>{items.map(item => <li key={item.id}><span>{ACTIVITY_LABEL[item.kind]}</span></li>)}</ul>
+        </SampleSkeleton>
       ) : (
         <ul>
           {items.map((item) => {
@@ -943,10 +945,10 @@ function SocialPageAccountState({
               friendsLaunchEnabled={false}
             />
           ) : access === "checking" ? (
-            <SampleSkeleton className="socialFeed" label={`Checking ${surfaceName} access…`}>
+            <div className="socialFeed">
               {feedHeading}
-              <div className="socialFeedEmpty">{emptyFeedState}</div>
-            </SampleSkeleton>
+              <SocialFeedLoading />
+            </div>
           ) : access !== "verified" ? (
             <>
               <SocialAccessBoundary
