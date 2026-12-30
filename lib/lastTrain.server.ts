@@ -445,6 +445,8 @@ export function summarizeLineStatuses(body: unknown, now: Date): LineDisruptions
       if (!description) continue;
       hasStatus = true;
       if (!isTflLineDisruption(description, now)) continue;
+      // TfL files National Rail notices as "Special Service" with only a link as the reason. A Tube strike has the same status.
+      if (description === "Special Service" && line.modeName === "national-rail" && /^https?:\/\/\S+$/.test(text(detail.reason))) continue;
       if (CLOSED_LINE.has(description)) closedNowLineIds.add(id);
       // A closure that ends before the evening says nothing about tonight's last train.
       if (description === "Planned Closure" && !closureReachesLastTrains(detail.validityPeriods, now)) continue;
