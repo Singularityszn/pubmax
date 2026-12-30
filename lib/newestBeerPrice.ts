@@ -47,11 +47,13 @@ export function irishPintName(label: string) {
     .replace(/\s*\((?:pint|pt\.?)\)$/i, "").trim();
   // Map the exact Irish draught label to its search brand. Keep the printed label for the receipt.
   if (/^coors\s+light$/i.test(name)) return "Coors";
-  // Irish menus list this lager with or without "Lager". Keep its cider,
-  // lighter and alcohol-free products distinct.
-  if (/^rockshore(?: lager)?$/i.test(name)) return "Rockshore Lager";
-  // The same Irish red ale appears with and without the possessive apostrophe.
-  return /^smithwick[’']?s$/i.test(name) ? "Smithwick's" : name || label;
+  // These full draught names also have shorter directory entries. Match only
+  // whole labels so a different beer, cider or zero version keeps its own price.
+  if (/^heineken lager$/i.test(name)) return "Heineken";
+  if (/^hop house 13 lager$/i.test(name)) return "Hop House 13";
+  if (/^beamish irish stout$/i.test(name)) return "Beamish";
+  if (/^rockshore(?: (?:irish )?lager)?$/i.test(name)) return "Rockshore Lager";
+  return /^smithwick[’']?s(?: red ale)?$/i.test(name) ? "Smithwick's" : name || label;
 }
 
 /** The pin compares the same Irish beer as the menu. Keep the original serving for display and ratings. */

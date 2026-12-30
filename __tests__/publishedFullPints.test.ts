@@ -419,6 +419,54 @@ it("never promotes a conditional €1.95 Irish menu amount as a cheap pint", () 
   }
 });
 
+it.each([
+  ["Heineken", "Heineken Lager", 8.4, 7.6],
+  ["Hop House 13", "Hop House 13 Lager", 7.6, 7.8],
+  ["Beamish", "Beamish Irish Stout", 7.5, 6.8],
+  ["Rockshore", "Rockshore Irish Lager", 7.8, 7.8],
+  ["Smithwick's", "Smithwicks Red Ale", 6.5, 7.2],
+] as const)("shows the Bleeding Horse's printed %s pint once and keeps the report's rating", (short, name, old, price) => {
+  const venueId = "venue-ie-w283771391";
+  const base = { venueId, category: "beer", servingSize: "Pint" };
+  const report = iePriceRow({
+    ...base, drinkLabel: short, priceEur: old, sourceType: "getpint", host: "www.getpint.ie",
+    sourceUrl: "https://www.getpint.ie/pub/the-bleeding-horse-2", observedAt: "2026-06-26",
+  })!;
+  const published = iePriceRow({
+    ...base, drinkLabel: name, priceEur: price, sourceType: "official_menu", host: "bleedinghorse.ie",
+    sourceUrl: "https://bleedinghorse.ie/drinks-menu/", observedAt: "2026-12-29",
+  })!;
+  const [rating] = basePubMenu(venueId, [report]);
+  for (const pair of [[report, published], [published, report]]) {
+    const menu = basePubMenu(venueId, pair);
+    expect(menu.map((x) => [x.name, x.priceGbp])).toEqual([[name, price]]);
+    expect(menu[0]?.previousRatings).toContainEqual({ id: rating!.id, name: short });
+    expect(currentBaseListedPint(pair)?.priceGbp).toBe(price);
+    const glass = { ...published, servingSize: "Glass", priceGbp: 4.4 };
+    expect(basePubMenu(venueId, [...pair, glass])).toHaveLength(2);
+  }
+});
+
+it("keeps distinct Coors and Coors Light pints when one operator menu lists both", () => {
+  const official = iePriceRow({
+    venueId: "venue-ie-n10926065352", host: "www.clanardcourt.ie", category: "beer", drinkLabel: "Coors",
+    sourceUrl: "https://www.clanardcourt.ie/wp-content/uploads/2026/10/Baileys-Bar-Drinks-Menu-2026.pdf",
+    sourceType: "official_menu", servingSize: "Pint", priceEur: 6.9, observedAt: "2026-12-29",
+  })!;
+  const directory = iePriceRow({
+    venueId: official.venueId, host: "www.getpint.ie", category: "beer", drinkLabel: "Coors",
+    sourceUrl: "https://www.getpint.ie/pub/baileys", sourceType: "getpint", servingSize: "Pint",
+    priceEur: 7, observedAt: "2026-06-26",
+  })!;
+  const coors = { ...official, drinkLabel: "Coors" };
+  const light = { ...official, drinkLabel: "Coors Light" };
+  for (const pair of [[coors, light], [light, coors]]) {
+    const drinks = basePubMenu(official.venueId, pair);
+    expect(drinks.map((item) => item.name)).toEqual(pair.map((row) => row.drinkLabel));
+  }
+  expect(basePubMenu(official.venueId, [light, { ...directory, drinkLabel: "Coors" }])).toHaveLength(1);
+});
+
 it("combines plain Rockshore with its lager pint and retains the selected rating", () => {
   for (const [venueId, sourceUrl, drinkLabel, priceEur] of [
     ["venue-ie-n1809978651", "https://guysbarclifden.com/drinks-menu", "Rockshore Lager(Pint)", 6.8],

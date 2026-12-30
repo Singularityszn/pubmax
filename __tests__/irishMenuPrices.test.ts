@@ -217,13 +217,6 @@ it("treats reviewed Irish aliases as one pint without grouping distinct beers fr
   for (const pair of [[official, directory], [directory, official]]) expectIrishQuote(pair, 7);
   const separate = { ...directory, drinkLabel: "Guinness West Indies Porter" };
   expect(basePubMenu(official.venueId, [official, separate])).toHaveLength(2);
-  const coors = { ...official, drinkLabel: "Coors" };
-  const light = { ...official, drinkLabel: "Coors Light" };
-  for (const pair of [[coors, light], [light, coors]]) {
-    const drinks = basePubMenu(official.venueId, pair);
-    expect(drinks.map((item) => item.name)).toEqual(pair.map((row) => row.drinkLabel));
-  }
-  expect(basePubMenu(official.venueId, [light, { ...directory, drinkLabel: "Coors" }])).toHaveLength(1);
 });
 
 it.each(["Pint", "568 ml", "1 pt", "pt"])("uses the actual %s from an Irish menu while preserving the previous rating", (originalServing) => {
