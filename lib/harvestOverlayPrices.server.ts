@@ -10,7 +10,7 @@ import { currentBaseListedPint, ukBasePriceRows } from "@/lib/ukBasePublishedPri
 import { BUNDLE_DEFAULT_CATEGORY, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
-import { applyDrinkPriceUpdatesToMenu, drinkFromPriceUpdate } from "@/lib/drinkPriceUpdates";
+import { applyDrinkPriceUpdatesToMenu, drinkFromPriceUpdate, withEarlierCanScores } from "@/lib/drinkPriceUpdates";
 import { drinkMenuKey } from "@/lib/drinkMenuIdentity";
 import { newestMenuBeerPrices } from "@/lib/newestBeerPrice";
 
@@ -49,7 +49,8 @@ export async function readHarvestOverlayPrices(venueId: string, approved?: reado
 // A second selection could discard the evidence that two beers were sold together.
 export function menuFromSelectedRows(venueId: string, selected: readonly UkPriceBundleRow[], now = Date.now()) {
   const updates = venueDisplayMenuUpdates(selected, now);
-  return newestMenuBeerPrices(applyDrinkPriceUpdatesToMenu(venueId, [], updates, updates.map((update) => update.venueKey)), now);
+  const menu = applyDrinkPriceUpdatesToMenu(venueId, [], updates, updates.map((update) => update.venueKey));
+  return withEarlierCanScores(venueId, newestMenuBeerPrices(menu, now));
 }
 
 export function basePubMenu(venueId: string, rows: readonly UkPriceBundleRow[]) {

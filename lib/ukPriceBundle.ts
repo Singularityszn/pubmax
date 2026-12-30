@@ -521,9 +521,9 @@ function hasValidMenuRestriction(row: Record<string, unknown>, source?: PriceSou
     if (row.venueId !== restrictedVenue || row.lane !== "site-harvest") return false;
     if (!source || row.publisher !== source.publisher) return false;
     if (row.priceColumn !== undefined) return hasValidPriceColumn(row) &&
-      hasRestrictedMenuColumn(restrictedVenue, source.url, row.category, row.priceColumn, row.drinkLabel);
+      hasRestrictedMenuColumn(restrictedVenue, source.url, row.category, row.priceColumn, row.drinkLabel, row.priceGbp);
     return isOperatorMenuOnlyServing(row.category, row.servingSize) ||
-      hasRestrictedMenuMeasure(restrictedVenue, row.category, row.servingSize, row.drinkLabel);
+      hasRestrictedMenuMeasure(restrictedVenue, source.url, row.category, row.servingSize, row.drinkLabel);
   }
   if (clubPrice) return isClubMenuPrice(row);
   // Keep unlabelled columns in print order and out of measured comparisons.
