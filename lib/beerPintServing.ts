@@ -2,7 +2,7 @@ import { newestPintRowPrices } from "@/lib/newestBeerPrice";
 import type { VenueKind, VenuePrice } from "@/lib/venues";
 import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
 import { isBoardBeerPint } from "@/lib/boardBeerPint.mjs";
-import { hasIrishPintSize, isLivePintBundleRow, isLivePintPriceRow, meetsPublishedPintBand } from "@/lib/priceRowEligibility.mjs";
+import { hasIrishPintSize, isKnightsDraughtPint, isLivePintBundleRow, isLivePintPriceRow, meetsPublishedPintBand } from "@/lib/priceRowEligibility.mjs";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { drinkCategoriesInText } from "@/lib/drinkCategoryFromText";
@@ -116,7 +116,7 @@ export function listedBeerPintRow(row: {
   venueId?: string;
 }): boolean {
   if (row.menuOnly || row.priceColumn !== undefined || isCiderLabel(row.drinkLabel)) return false;
-  return beerPintServing(row.category, hasIrishPintSize(row) ? "pint" : row.servingSize, row.drinkLabel);
+  return isKnightsDraughtPint(row) || beerPintServing(row.category, hasIrishPintSize(row) ? "pint" : row.servingSize, row.drinkLabel);
 }
 
 /**

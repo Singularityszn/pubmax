@@ -620,6 +620,12 @@ it("shows unsized Irish drinks only on their reviewed drinks lists", () => {
   const drinks: UkPriceBundleRow[] = [
     { ...menu, category: "cocktail", drinkLabel: "‘Athy Spirit’ Old Fashioned", priceGbp: 13 },
     { ...menu, category: "alcohol-free", drinkLabel: "Gordons Zero Gin", priceGbp: 5.8 },
+    { ...menu, venueId: "venue-ie-w1532670313", name: "Bunkers Bar and Restaurant", publisher: "bunkers.ie",
+      sourceUrl: "https://bunkers.ie/menus/breakfast/",
+      category: "coffee", drinkLabel: "Latté", priceGbp: 3.9 },
+    { ...menu, venueId: "venue-ie-w231199022", name: "JL O'Neill", publisher: "oneillsmerrionrow.ie",
+      sourceUrl: "https://www.oneillsmerrionrow.ie/dinner-menu/",
+      category: "coffee", drinkLabel: "Iced Latte Macchiato", priceGbp: 4.5 },
     { ...menu, venueId: "venue-ie-r14462907", name: "Doheny and Nesbitt", publisher: "dohenyandnesbitts.ie",
       sourceUrl: "https://dohenyandnesbitts.ie/wp-content/uploads/Doheny-Nesbitt-A5-Drinks-Booklet-July-2026-Yellow-Pages.pdf",
       category: "alcohol-free", drinkLabel: "Crodino", priceGbp: 9 },
