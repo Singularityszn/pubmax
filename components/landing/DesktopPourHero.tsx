@@ -63,8 +63,8 @@ export default function DesktopPourHero({
   const lastDrag = useRef<number | null>(null);
   const [dragBudget, setDragBudget] = useState<number | null>(null);
   const budgetPence = dragBudget ?? savedBudget;
-  function setBudgetPence(price: number) {
-    setLandingFilters({ maxPence: String(price) }, "replace");
+  function setBudgetPence(price: number, mode: "push" | "adjust" = "push") {
+    setLandingFilters({ maxPence: String(price) }, mode);
   }
   const [budgetInput, setBudgetInput] = useState<string | null>(null);
 
@@ -177,7 +177,7 @@ export default function DesktopPourHero({
     setBudgetInput(null);
   };
   const stepBudget = (delta: number) => {
-    setBudgetPence(clamp(budgetPence + delta, POUR_MIN_PENCE, rulerMaxPence));
+    setBudgetPence(clamp(budgetPence + delta, POUR_MIN_PENCE, rulerMaxPence), "adjust");
   };
   const handleKnobKeyDown = (event: React.KeyboardEvent<SVGGElement>) => {
     let next = budgetPence;
@@ -189,7 +189,7 @@ export default function DesktopPourHero({
     else if (event.key === "End") next = rulerMaxPence;
     else return;
     event.preventDefault();
-    setBudgetPence(clamp(next, POUR_MIN_PENCE, rulerMaxPence));
+    setBudgetPence(clamp(next, POUR_MIN_PENCE, rulerMaxPence), "adjust");
   };
   const toggleCrawlStop = (item: PourDrinkRow) => {
     setPlan({

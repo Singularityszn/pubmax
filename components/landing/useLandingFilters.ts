@@ -35,7 +35,7 @@ export function useLandingFilters() {
 
 export function setLandingFilters(
   values: Partial<Record<"drink" | "maxPence" | "compare", string | null>>,
-  mode: "push" | "replace" = "push",
+  mode: "push" | "adjust" = "push",
 ) {
   const url = new URL(window.location.href);
   for (const [key, value] of Object.entries(values)) {
@@ -44,7 +44,10 @@ export function setLandingFilters(
   }
   if (url.href === window.location.href) return;
   const path = url.pathname + url.search + url.hash;
-  if (mode === "replace") window.history.replaceState(null, "", path);
-  else window.history.pushState(null, "", path);
+  // Keep the shared URL one Back away while merging repeated 10p steps.
+  const adjustment = mode === "adjust";
+  const state = adjustment ? { pubmaxBudgetAdjustment: true } : null;
+  if (adjustment && window.history.state?.pubmaxBudgetAdjustment) window.history.replaceState(state, "", path);
+  else window.history.pushState(state, "", path);
   window.dispatchEvent(new Event(change));
 }

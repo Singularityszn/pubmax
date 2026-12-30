@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useLayoutEffect, useRef } from "react";
 import { readBudget, setLandingFilters, useLandingFilters } from "./useLandingFilters";
 
 import Screen from "@/components/ui/screen";
@@ -54,6 +55,20 @@ export default function LandingHero({
   const mapHref = shared || picked !== null
     ? buildPourMapHref(lane?.id ?? "beer", budget, rows[0]?.venueId)
     : LANDING_PRIMARY_HREF;
+  const mobile = useRef<HTMLDivElement>(null);
+  const restoring = useRef(false);
+  function showBudgets() {
+    restoring.current = true;
+    setLandingFilters({ drink: null, maxPence: null });
+  }
+  useLayoutEffect(() => {
+    if (shared || !restoring.current) return;
+    restoring.current = false;
+    const root = mobile.current;
+    const target = root?.querySelector<HTMLElement>('.lpBudgetChips [aria-pressed="true"]')
+      ?? root?.querySelector<HTMLElement>("[data-primary-action] a");
+    target?.focus();
+  }, [shared]);
   function setPicked(price: number) {
     setLandingFilters({ maxPence: String(price * 100), drink: null });
   }
@@ -72,7 +87,7 @@ export default function LandingHero({
       <DesktopPourHero lanes={pourLanes} priceTotals={priceTotals} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
       <DiscoveryIntentChoices surface="landing" />
 
-      <div className="lpMobileHeroFallback">
+      <div ref={mobile} className="lpMobileHeroFallback">
         <Screen
           className="lpHero"
           title="Find the cheapest drink in the UK"
@@ -88,7 +103,7 @@ export default function LandingHero({
                   ))}
                 </RowList>
               ) : <p role="status">No listed drinks in this budget.</p>}
-              <Button variant="ghost" onClick={() => setLandingFilters({ drink: null, maxPence: null })}>
+              <Button variant="ghost" onClick={showBudgets}>
                 Show pint budgets
               </Button>
             </div>
