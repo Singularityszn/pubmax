@@ -142,12 +142,14 @@ it.each([
   expect(row?.textContent?.match(/magnum/gi)).toHaveLength(1);
 });
 
-it("retries a failed restaurant menu and keeps the link to the map usable", async () => {
+it.each([503, 429])("retries a menu after HTTP %i and keeps the map link usable", async (status) => {
   vi.stubGlobal("fetch", vi.fn()
-    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(new Response(null, { status }))
     .mockResolvedValueOnce(Response.json({ total: 1, matches: 1, items: [menuItem] })));
   await act(async () => root.render(createElement(LondonRestaurantSheet, { restaurant: mountain })));
   expect(container.textContent).toContain("Try again");
+  if (status === 429) expect(container.textContent).toContain("Please wait a minute");
+  else expect(container.textContent).toContain("Couldn’t load the drinks menu.");
   expect(container.textContent).toContain("View on OpenStreetMap");
   const retry = Array.from(container.querySelectorAll("button")).find((b) => b.textContent === "Try again");
   await act(async () => retry!.click());

@@ -76,7 +76,8 @@ test("London search opens the club tariff with its access warning and separate G
   const field = page.getByRole("combobox", { name: "Search pubs" });
   await field.fill("National Liberal Club");
   const menus = page.getByRole("group", { name: "Drinks menus" });
-  await menus.getByRole("option", { name: /National Liberal Club/ }).click();
+  await expect(menus.getByRole("option", { name: /National Liberal Club/ })).toBeVisible();
+  await field.press("Enter");
   await expect(page).toHaveURL(/\/pubs\/venue-osm-w369231406$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("National Liberal Club");
   await expect(page.getByText(/Check entry and which prices apply/)).toBeVisible();

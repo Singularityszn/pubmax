@@ -75,7 +75,7 @@ describe("Map search current-city priority", () => {
       root!.render(createElement(MapSearchSuggest, {
         id: "map-search", cityId, query, onQueryChange: vi.fn(), venues: [], localities: [],
         userLocation: null, mapCenter: [-0.1, 51.5], placeholder: "Search",
-        onSelectVenue, onFlyToArea: vi.fn(), leaveMap,
+        onSelectVenue, onSelectUkBasePub: vi.fn(), onFlyToArea: vi.fn(), leaveMap,
       }));
     await act(async () => {
       root = createRoot(container);
@@ -84,6 +84,12 @@ describe("Map search current-city priority", () => {
     const matches = () => [...container.querySelectorAll<HTMLElement>("[data-place-menu]")];
     expect(matches().map((el) => el.dataset.placeMenu)).toEqual(["venue-osm-w369231406"]);
     expect(matches()[0]?.textContent).toContain("Club");
+    await act(async () => { await vi.dynamicImportSettled(); });
+    const input = container.querySelector<HTMLInputElement>('[role="combobox"]')!;
+    act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    expect(leaveMap).toHaveBeenCalledWith("National Liberal Club", expect.any(Function));
+    expect(input.getAttribute("aria-busy")).toBe("false");
+    leaveMap.mockClear();
     await act(async () => matches()[0]!.click());
     expect(leaveMap).toHaveBeenCalledWith("National Liberal Club", expect.any(Function));
     expect(onSelectVenue).not.toHaveBeenCalled();

@@ -56,7 +56,7 @@ function useQueryMatches({
   const newMenuPlaces = useMemo(() => cityId === "london" && includeLocalResults && querySettled &&
     !heading && !drinks.length && !priceResults ? londonMenuMatches(trimmed) : [],
   [cityId, includeLocalResults, querySettled, heading, drinks.length, priceResults, trimmed]);
-  const localMiss = panelEnabled && querySettled && !localLoading && canSelectBase &&
+  const localMiss = !newMenuPlaces.length && panelEnabled && querySettled && !localLoading && canSelectBase &&
     !nearby && !heading && priceResults === null && !newSuggestions.hasResults && indexedCount === 0;
   const national = useNationalPubFallback(localMiss ? trimmed : "");
   const searchIndexLoading = localLoading || national.loading;

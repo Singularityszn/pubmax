@@ -46,7 +46,7 @@ function MenuRows({ items }: { items: RestaurantDrink[] }) {
   );
 }
 
-type Answer = { url: string; page: RestaurantDrinkPage | null };
+type Answer = { url: string; page: RestaurantDrinkPage | null; limited?: boolean };
 
 // The parent keys this component by venue. Changing the selection cancels the read
 // and clears the previous venue's prices, query, pagination and disclosure state.
@@ -71,7 +71,10 @@ export default function RestaurantDrinks({ id, standalone = false }: { id: strin
     async function read() {
       try {
         const response = await fetch(url, { signal });
-        if (!response.ok) throw new Error();
+        if (!response.ok) {
+          if (!signal.aborted) setAnswer({ url, page: null, limited: response.status === 429 });
+          return;
+        }
         const page: RestaurantDrinkPage = await response.json();
         if (!Array.isArray(page.items) || !Number.isSafeInteger(page.total) || !Number.isSafeInteger(page.matches)) throw new Error();
         if (!signal.aborted) setAnswer({ url, page });
@@ -96,7 +99,7 @@ export default function RestaurantDrinks({ id, standalone = false }: { id: strin
   if (current === null) {
     return (
       <div role="status" className="restaurantMenuError">
-        <span>Couldn’t load the drinks menu.</span>
+        <span>{answer?.limited ? "Please wait a minute before you try again." : "Couldn’t load the drinks menu."}</span>
         <button type="button" onClick={retry}>Try again</button>
       </div>
     );
