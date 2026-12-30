@@ -1,4 +1,30 @@
-import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { UK_PRICE_BUNDLE_DRINK_LABEL_MAX } from "@/lib/bundleDrinkFields";
+import { needsIrishPriceReview } from "@/lib/irishPriceReview.mjs";
+import { isPrintedPintSize } from "@/lib/priceRowEligibility.mjs";
+import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { isBeerPintBundleRow, isCiderLabel, listedBeerPintRow } from "@/lib/beerPintServing";
+import { irishServing } from "@/lib/irishServing";
+import { drinkFromPriceUpdate, reviewedDrinkItemId } from "@/lib/drinkPriceUpdates";
+import { irishBeerPintKey, irishPintName, printedIrishPintName } from "@/lib/newestBeerPrice";
+import { NA_BRANDS, ZERO_LABEL_BRAND } from "@/lib/nonAlcoholicDrinks";
+import { beerForPrice, comparisonBeerName } from "@/lib/beers";
+import { priceObservationSupersedes } from "@/lib/priceObservationDate";
+import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
+
+function pintProduct(row: Record<string, unknown>) {
+  if (typeof row.drinkLabel !== "string" || !row.drinkLabel.trim()) return false;
+  if (row.category === "beer") return true;
+  if (row.category !== "other" && row.category !== "alcohol-free" && row.category !== "cider") return false;
+  const label = row.drinkLabel.toLowerCase().replaceAll("’", "'").replace(/\s+/g, " ").trim();
+  if (/\b(?:ginger beer|vinegar|cocktail|mocktail|wine|ros[eé]|prosecco|gin|vodka|rum|whisk[e]?y|liqueur)\b/u.test(label)) return false;
+  const product = label.replace(/\b(?:alcohol[ -]?free|non[ -]?alcoholic|(?:zero|no|low)[ -]?alcohol|draught|draft|on tap|zero|cero|af|abv|0(?:[.,][05])?)\b%?/g, " ")
+    .replace(/[()]/g, " ").replace(/\s+/g, " ").trim();
+  if (row.category === "cider" || isCiderLabel(label) || isCiderLabel(product)) return true;
+  if (row.category !== "alcohol-free") return false;
+  return !!beerForPrice(product) || NA_BRANDS.includes(product) || ZERO_LABEL_BRAND.exec(product)?.[0] === product ||
+    /^(?:cronins|erdinger|moretti|stella artois|estrella galicia|peroni nastro azzurro)$/.test(product) ||
+    /\b(?:beer|lager|stout|ale|porter|pilsner|ipa)\b/.test(product);
+}
 
 export function iePriceRow(value: unknown): UkPriceBundleRow | null {
   if (!value || typeof value !== "object") return null;
@@ -6,23 +32,221 @@ export function iePriceRow(value: unknown): UkPriceBundleRow | null {
   const price = typeof row.priceEur === "number" ? row.priceEur : row.priceGbp;
   if (typeof row.venueId !== "string" || typeof price !== "number" || !Number.isFinite(price) ||
       typeof row.category !== "string" || typeof row.observedAt !== "string" || typeof row.sourceUrl !== "string") return null;
-  // The shared legacy beer reader assumes a pint for "unknown". An Irish menu
-  // can give both a bottle and a pint of the same beer at different prices.
-  const size = typeof row.servingSize === "string" ? row.servingSize.trim() : "";
-  const servingSize = row.category === "beer" && (!size || size.toLowerCase() === "unknown") ? "Size not stated" : size;
+  // The raw receipt stays in the batch. A display that cannot show an offer's
+  // terms must not show the price, even if the column alone would be valid.
+  if (needsIrishPriceReview(row)) return null;
+  // Unlabelled price columns do not establish a pint.
+  const column = row.priceColumn;
+  if (column !== undefined && (typeof column !== "number" || !Number.isSafeInteger(column) || column < 1)) return null;
+  const { servingSize, ...evidence } = column !== undefined
+    ? { servingSize: "unknown", priceColumn: column }
+    : irishServing(row, pintProduct(row));
   return {
     venueId: row.venueId,
     name: typeof row.name === "string" ? row.name : null,
-    category: row.category,
+    category: row.category === "cider" ? "other" : row.category,
     priceGbp: price,
-    lane: "site-harvest",
+    lane: row.sourceType === "getpint" ? "listing-site" : "site-harvest",
     standing: "listed",
+    ...(row.menuOnly === true || column != null ? { menuOnly: true } : {}),
     sourceUrl: row.sourceUrl,
-    publisher: typeof row.host === "string" ? row.host : null,
+    publisher: typeof row.host === "string" ? row.host.trim() || null : null,
     observedAt: row.observedAt,
     basis: null,
     sampleSize: null,
     ...(typeof row.drinkLabel === "string" ? { drinkLabel: row.drinkLabel } : {}),
     ...(servingSize ? { servingSize } : {}),
+    ...evidence,
   };
+}
+
+// An unmarked legacy item can be a stated pint. A recorded absence overrides that convention.
+function statesPint(source: Record<string, unknown>) {
+  if ([source.originalServing, source.package].some((value) => typeof value === "string" && isPrintedPintSize(value.trim()))) return true;
+  return source.originalServing === undefined &&
+    (source.sizeBasis === undefined || source.sizeBasis === "printed") &&
+    (source.assumedPint === undefined || source.assumedPint === false);
+}
+
+function redundantPintCopies(copies: Iterable<UkPriceBundleRow[]>, stated: Set<UkPriceBundleRow>) {
+  const redundant = new Set<UkPriceBundleRow>();
+  for (const group of copies) {
+    if (group.length < 2) continue;
+    const inferred = group.find((row) => row.assumedPint);
+    if (!inferred) continue;
+    const measured = group.filter((row) => stated.has(row));
+    const printed = measured.find((row) => row.servingSize?.toLowerCase() === "pint") ?? measured[0];
+    // The menu kept its first displayable item on an exact tie. That item owns any ratings.
+    const original = group.find((row) => venueDisplayMenuUpdates([row]).length > 0);
+    const kept = original ?? printed ?? inferred;
+    kept.publisher ??= group.find((row) => row.publisher)?.publisher ?? null;
+    if (!original && kept.publisher) {
+      const named = group.find((row) => venueDisplayMenuUpdates([{ ...row, publisher: kept.publisher }]).length > 0);
+      if (named) kept.drinkLabel = named.drinkLabel;
+    }
+    if (!printed) {
+      kept.servingSize = inferred.servingSize;
+      kept.assumedPint = true;
+    } else if (!stated.has(kept)) {
+      if (kept.pintRatingSize === undefined && printed.servingSize?.toLowerCase() !== kept.servingSize?.toLowerCase()) {
+        kept.pintRatingSize = kept.servingSize ?? null;
+      }
+      kept.servingSize = printed.servingSize;
+      delete kept.assumedPint;
+    }
+    const [display] = venueDisplayMenuUpdates([kept]);
+    const firstId = display && drinkFromPriceUpdate(display).id;
+    for (const row of group) {
+      if (row === kept) continue;
+      // A different printed measure has its own identity on the menu.
+      const merged = row === printed && !stated.has(kept);
+      if (stated.has(row) && !merged) continue;
+      redundant.add(row);
+      const [update] = venueDisplayMenuUpdates([row]);
+      if (!update) continue;
+      const { id, name, servingSize } = drinkFromPriceUpdate(update);
+      if (id === firstId || kept.pintRatingCopies?.some((ref) => ref.id === id)) continue;
+      (kept.pintRatingCopies ??= []).push({ id, name: servingSize ? `${name} (${servingSize})` : name });
+    }
+  }
+  return redundant;
+}
+
+// These five draught names replaced the old entries in the same Dublin menu.
+// Keep only their rating references. A bottle or an ambiguous replacement has no match.
+const previousDohenyPints = new Map([
+  ["beer:Rockshore Lager", "Rockshore"],
+  ["beer:Moretti", "Birra Moretti"],
+  ["beer:Neck Oil", "Beavertown Neck Oil"],
+  ["other:Bulmers Cider", "Bulmers"],
+  ["other:Orchard Thieves Cider", "Orchard Thieves"],
+]);
+
+/** Resolve matching servings for a single printed item. Keep the original receipts on disk. */
+export function irishPricesByVenue(entries: Iterable<unknown>): Map<string, UkPriceBundleRow[]> {
+  const byVenue = new Map<string, UkPriceBundleRow[]>();
+  const copies = new Map<string, UkPriceBundleRow[]>();
+  const stated = new Set<UkPriceBundleRow>();
+  for (const entry of entries) {
+    const row = iePriceRow(entry);
+    if (!row) continue;
+    const rows = byVenue.get(row.venueId) ?? [];
+    rows.push(row);
+    byVenue.set(row.venueId, rows);
+    if (!row.drinkLabel || row.drinkLabel.length > UK_PRICE_BUNDLE_DRINK_LABEL_MAX ||
+        !isPrintedPintSize(row.servingSize)) continue;
+    if (row.venueId === "venue-ie-r14462907" && row.lane === "site-harvest" &&
+        row.sourceUrl === "https://dohenyandnesbitts.ie/wp-content/uploads/Doheny-Nesbitt-A5-Drinks-Booklet-July-2026-Yellow-Pages.pdf") {
+      const name = previousDohenyPints.get(`${row.category}:${row.drinkLabel}`);
+      if (name) {
+        const id = reviewedDrinkItemId({ venueKey: row.venueId, drinkName: name, category: row.category, servingSize: "pint" });
+        row.pintRatingCopies = [{ id, name }];
+      }
+    }
+    const source = entry as Record<string, unknown>;
+    if (!row.assumedPint && statesPint(source)) stated.add(row);
+    const key = JSON.stringify([
+      row.venueId, row.sourceUrl, row.observedAt, source.sourceOutlet, source.sourcePage, source.sourceSection,
+      row.category, row.drinkLabel.toLowerCase().replace(/\p{Zs}+/gu, " "), row.priceGbp, row.menuOnly,
+    ]);
+    const group = copies.get(key) ?? [];
+    group.push(row);
+    copies.set(key, group);
+  }
+
+  const redundant = redundantPintCopies(copies.values(), stated);
+  if (redundant.size) {
+    for (const [id, rows] of byVenue) byVenue.set(id, rows.filter((row) => !redundant.has(row)));
+  }
+  return byVenue;
+}
+
+/** Put prices for unlabelled columns in print order, without reordering other drinks. */
+function orderedColumns(rows: UkPriceBundleRow[]) {
+  const slots = new Map<string, number[]>();
+  rows.forEach((row, index) => {
+    if (row.priceColumn === undefined || !row.venueId.startsWith("venue-ie-")) return;
+    const key = JSON.stringify([row.venueId, row.sourceUrl, row.observedAt, row.category, row.drinkLabel]);
+    const indices = slots.get(key) ?? [];
+    indices.push(index);
+    slots.set(key, indices);
+  });
+  for (const indices of slots.values()) {
+    const items = indices.map((i) => rows[i]!).sort((a, b) => a.priceColumn! - b.priceColumn!);
+    indices.forEach((i, j) => { rows[i] = items[j]!; });
+  }
+  return rows;
+}
+
+/** Keep each receipt in the source bundle. Show a single comparable reading for each named Irish beer. */
+export function currentIrishMenuRows(rows: readonly UkPriceBundleRow[], now = Date.now()): readonly UkPriceBundleRow[] {
+  return selectIrishMenuRows(rows, now).selected;
+}
+
+function coorsProduct(label: string) {
+  if (beerForPrice(printedIrishPintName(label))?.id === "coors") return "regular";
+  return beerForPrice(irishPintName(label))?.id === "coors" ? "light" : undefined;
+}
+
+// Once a pub lists both beers together, its older receipts must also use distinct keys.
+function venuesWithBothCoorsPints(rows: readonly UkPriceBundleRow[]) {
+  const menus = new Map<string, string>();
+  const venues = new Set<string>();
+  for (const row of rows) {
+    if (row.lane !== "site-harvest" || row.standing !== "listed" || row.category !== "beer" || !row.drinkLabel) continue;
+    const name = coorsProduct(row.drinkLabel);
+    if (!name || !isListedMenuRow(row) || !listedBeerPintRow(row)) continue;
+    const menu = JSON.stringify([row.venueId, row.sourceUrl, row.observedAt]);
+    if (menus.has(menu) && menus.get(menu) !== name) venues.add(row.venueId);
+    menus.set(menu, name);
+  }
+  return venues;
+}
+
+/** Keep other rating identities with the pint that replaced their price. */
+export function selectIrishMenuRows(rows: readonly UkPriceBundleRow[], now: number) {
+  const earlier = new Map<UkPriceBundleRow, UkPriceBundleRow[]>();
+  if (rows.length < 2 || !rows.some((row) => row.venueId?.startsWith("venue-ie-"))) return { selected: rows, earlier };
+  const distinctCoors = venuesWithBothCoorsPints(rows);
+  const positions = new Map<string, number>();
+  const current: UkPriceBundleRow[] = [];
+  function prefers(candidate: UkPriceBundleRow, held: UkPriceBundleRow): boolean {
+    // An isolated menu-only price can be shown, but cannot displace the pint on the map.
+    const eligible = isBeerPintBundleRow(candidate);
+    if (eligible !== isBeerPintBundleRow(held)) return eligible;
+    // An uncredited or invalid item cannot replace a price the menu can show.
+    const visible = (row: UkPriceBundleRow) => venueDisplayMenuUpdates([row], now).length > 0;
+    const show = visible(candidate);
+    if (show !== visible(held)) return show;
+    // GetPint reports fill gaps in a pub's own menu.
+    if (candidate.lane !== held.lane && [candidate.lane, held.lane].includes("listing-site")) {
+      return held.lane === "listing-site";
+    }
+    return priceObservationSupersedes(candidate, held, now);
+  }
+  for (const row of rows) {
+    const drink = row.drinkLabel && irishBeerPintKey({ ...row, drinkLabel: comparisonBeerName(irishPintName(row.drinkLabel)) });
+    if (!drink || row.standing !== "listed" || !isListedMenuRow(row) || !listedBeerPintRow(row)) {
+      current.push(row);
+      continue;
+    }
+    const separateLight = distinctCoors.has(row.venueId) && coorsProduct(row.drinkLabel ?? "") === "light";
+    const key = row.venueId + "\0" + drink + (separateLight ? "\0light" : "");
+    const index = positions.get(key);
+    if (index === undefined) {
+      positions.set(key, current.length);
+      current.push(row);
+    } else {
+      const held = current[index]!;
+      const replace = prefers(row, held);
+      const winner = replace ? row : held;
+      const aliases = earlier.get(held) ?? [];
+      aliases.push(replace ? held : row);
+      if (replace) earlier.delete(held);
+      earlier.set(winner, aliases);
+      current[index] = winner;
+    }
+  }
+  const selected = current.some((row) => row.priceColumn !== undefined) ? orderedColumns(current) : current;
+  return { selected, earlier };
 }
