@@ -38,7 +38,7 @@ export const glasgowStoryBands: StoryBand[] = [
     id: "west-end-byres",
     title: "West End / Byres Road",
     copy:
-      "Byres Road and Ashton Lane form Glasgow's classic West End nightlife strip, student pubs, tenement bars, and Hillhead Subway a few minutes' walk away. Tennent's Bar, the Chip lane, and the Kelvinhall / Partick edge still set the tone for a first night out.",
+      "Byres Road and Ashton Lane have the West End's student pubs and tenement bars, a few minutes' walk from Hillhead Subway. Start with Tennent's Bar and Ashton Lane, then head towards Kelvinhall and Partick.",
     kind: "modern",
     anchorLandmarkIds: [
       "tennents-bar",

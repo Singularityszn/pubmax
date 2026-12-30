@@ -47,7 +47,7 @@ export const liverpoolLandmarks: Landmark[] = [
     coordinates: [-2.9741689, 53.4022377],
     icon: "civic",
     history:
-      "The Roscoe Head on Roscoe Street is a small multi-room Victorian pub long celebrated by CAMRA for its unspoilt layout and cask-ale focus. It sits between Hope Street and the Ropewalks, a short walk from the Philharmonic Dining Rooms.",
+      "The Roscoe Head on Roscoe Street is a small multi-room Victorian pub known for its unspoilt layout and cask ale. It sits between Hope Street and the Ropewalks, a short walk from the Philharmonic Dining Rooms.",
     source: {
       label: "CAMRA: Roscoe Head, Liverpool",
       url: "https://camra.org.uk/pubs/roscoe-head-liverpool-166037",

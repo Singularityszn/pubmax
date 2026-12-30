@@ -9,7 +9,7 @@ export const oxfordCuratedCrawls: CuratedCrawl[] = [
     id: "freshers-first-night",
     name: "Freshers first night",
     blurb:
-      "The classic Oxford first night: Turf Tavern down the alley, King's Arms by the Bodleian, White Horse on Broad Street, then St Giles' for the Lamb & Flag, with the Bear to finish if you fancy one more.",
+      "Turf Tavern down the alley, King's Arms by the Bodleian, White Horse on Broad Street, then St Giles' for the Lamb & Flag, with the Bear to finish if you fancy one more.",
     crawlStyle: "balanced",
     venueIds: [
       "venue-oxf-16404bl", // Turf Tavern

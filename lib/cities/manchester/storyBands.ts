@@ -9,7 +9,7 @@ export const manchesterStoryBands: StoryBand[] = [
     id: "northern-quarter",
     title: "Northern Quarter crawl",
     copy:
-      "The Northern Quarter grew from the old Smithfield markets and warehouse streets into Manchester's creative nightlife strip. Oldham Street, Tib Street, and the Afflecks block still thread indie pubs, music rooms, and late bars between Piccadilly and Ancoats.",
+      "The Northern Quarter grew from the old Smithfield markets and warehouse streets of central Manchester. Oldham Street, Tib Street, and the streets around Afflecks have independent pubs, music venues, and late bars.",
     kind: "modern",
     anchorLandmarkIds: ["afflecks", "castle-hotel", "piccadilly-gardens"],
     colourToken: "amber",
@@ -25,7 +25,7 @@ export const manchesterStoryBands: StoryBand[] = [
     id: "castlefield-canal",
     title: "Castlefield / canal basin",
     copy:
-      "Castlefield is where Roman Mamucium, the Bridgewater Canal, and later railway viaducts stacked into one industrial landscape. The basin pubs and towpaths still sit under the iron bridges, a short walk from Deansgate and the Briton's Protection tiled strip.",
+      "Castlefield has the site of the Roman fort, Mamucium, the Bridgewater Canal, and the railway viaducts. The canal basin pubs sit under the iron bridges, a short walk from Deansgate and the Briton's Protection.",
     kind: "industrial",
     anchorLandmarkIds: [
       "castlefield-basin",

@@ -10,7 +10,7 @@ export const bristolLandmarks: Landmark[] = [
     coordinates: [-2.5931322, 51.4518683],
     icon: "civic",
     history:
-      "The Llandoger Trow on King Street is one of Bristol's most famous historic pubs, a timber-framed room long tied to harbour lore and the classic King Street first-night strip beside the Old Duke and the Royal Navy Volunteer.",
+      "The Llandoger Trow is an old timber-framed pub on King Street, near the Old Duke and the Royal Navy Volunteer.",
     source: {
       label: "Wikipedia: Llandoger Trow",
       url: "https://en.wikipedia.org/wiki/Llandoger_Trow",
@@ -70,7 +70,7 @@ export const bristolLandmarks: Landmark[] = [
     coordinates: [-2.59, 51.464],
     icon: "civic",
     history:
-      "Stokes Croft is Bristol's mural-lined independent strip north of the centre. The Croft, Pipe & Slippers, and neighbouring Cheltenham Road rooms define a walkable alternative to the tourist harbour pubs.",
+      "Stokes Croft is a street of murals and independent bars north of the centre. The Croft, Pipe & Slippers, and the pubs on Cheltenham Road are a walk away from the tourist pubs on the harbour.",
     source: {
       label: "Wikipedia: Stokes Croft",
       url: "https://en.wikipedia.org/wiki/Stokes_Croft",
@@ -106,7 +106,7 @@ export const bristolLandmarks: Landmark[] = [
     coordinates: [-2.5932132, 51.4521742],
     icon: "civic",
     history:
-      "The Old Duke on King Street is Bristol's famous jazz pub. Live music most nights and a fixed point on the same historic strip as the Llandoger Trow. It is the usual soundtrack stop on a King Street classic.",
+      "The Old Duke is a jazz pub on King Street, near the Llandoger Trow, with live music most nights.",
     source: {
       label: "Wikipedia: The Old Duke",
       url: "https://en.wikipedia.org/wiki/The_Old_Duke",

@@ -130,7 +130,7 @@ export const manchesterLandmarks: Landmark[] = [
     coordinates: [-2.2365, 53.4808],
     icon: "civic",
     history:
-      "Piccadilly Gardens is the civic square at the heart of Manchester's transport hub, rebuilt several times since the Victorian Infirmary gardens. Trams and buses stop here, and the Northern Quarter is a short walk away.",
+      "Piccadilly Gardens is the square in the middle of Manchester, rebuilt several times since the Victorian Infirmary gardens. Trams and buses stop here, and the Northern Quarter is a short walk away.",
     source: {
       label: "Wikipedia: Piccadilly Gardens",
       url: "https://en.wikipedia.org/wiki/Piccadilly_Gardens",

@@ -58,7 +58,7 @@ export const glasgowLandmarks: Landmark[] = [
     coordinates: [-4.2345, 55.863],
     icon: "dome",
     history:
-      "Glasgow Cathedral is the city's medieval high church on the High Street ridge above the Molendinar Burn. Around it, the Necropolis and the Merchant City mark the historic core that later nightlife streets still orbit.",
+      "Glasgow Cathedral is the city's medieval high church on the High Street ridge above the Molendinar Burn. The Necropolis is next to it, and the Merchant City is a short walk away.",
     source: {
       label: "Historic Environment Scotland: Glasgow Cathedral",
       url: "https://www.historicenvironment.scot/visit-a-place/places/glasgow-cathedral/",

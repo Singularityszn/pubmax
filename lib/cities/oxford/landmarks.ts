@@ -46,7 +46,7 @@ export const oxfordLandmarks: Landmark[] = [
     coordinates: [-1.2665, 51.7598],
     icon: "civic",
     history:
-      "Jericho is the Victorian neighbourhood west of St Giles', between Walton Street and the Oxford Canal. Pubs such as the Jericho Tavern, Old Bookbinders, and Rickety Press still define a walkable canal-side night out away from the tourist High Street.",
+      "Jericho is the Victorian neighbourhood west of St Giles', between Walton Street and the Oxford Canal. The Jericho Tavern, Old Bookbinders, and Rickety Press are an easy walk from each other, away from the crowds on the High Street.",
     source: {
       label: "Wikipedia: Jericho, Oxford",
       url: "https://en.wikipedia.org/wiki/Jericho,_Oxford",
@@ -58,7 +58,7 @@ export const oxfordLandmarks: Landmark[] = [
     coordinates: [-1.254, 51.7534],
     icon: "dome",
     history:
-      "The Radcliffe Camera (1737–49) is the circular reading room at the heart of the Bodleian Libraries, between Brasenose Lane and Catte Street. The Turf Tavern and the King's Arms are both close by.",
+      "The Radcliffe Camera (1737–49) is the circular reading room of the Bodleian Libraries, between Brasenose Lane and Catte Street. The Turf Tavern and the King's Arms are both close by.",
     source: {
       label: "Bodleian Libraries: Radcliffe Camera",
       url: "https://www.bodleian.ox.ac.uk/buildings/radcliffe-camera",

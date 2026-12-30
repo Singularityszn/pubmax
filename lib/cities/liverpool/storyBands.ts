@@ -55,7 +55,7 @@ export const liverpoolStoryBands: StoryBand[] = [
     id: "victorian-opulence",
     title: "Victorian tiled giants",
     copy:
-      "Liverpool's late-Victorian and Edwardian gin palaces, the Philharmonic Dining Rooms, The Vines, and The Crown, still show the tiled opulence of the city's shipping boom. They're on Hope Street and Lime Street, not far from the station.",
+      "The Philharmonic Dining Rooms, The Vines, and The Crown are grand late-Victorian and Edwardian pubs from the city's shipping boom. They're on Hope Street and Lime Street, not far from the station.",
     kind: "civic",
     anchorLandmarkIds: [
       "philharmonic-dining-rooms",

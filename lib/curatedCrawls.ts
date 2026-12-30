@@ -129,7 +129,7 @@ export const curatedCrawls: CuratedCrawl[] = [
     id: "pint-park-view",
     name: "A pint, a park, a view",
     blurb:
-      "A City-fringe loop past Leadenhall Market that climbs to a free rooftop garden with one of London's best skyline views. A pint at each end of the climb.",
+      "A loop past Leadenhall Market that climbs to a free rooftop garden. A pint at each end of the climb.",
     crawlStyle: "beerGarden",
     // Bishopsgate/Cornhill cluster, EC2/EC3 — every leg under 550m, all inside
     // the 22 Bishopsgate viewpoint's "on the way" radius via lib/routeLegs.
@@ -180,7 +180,7 @@ export const curatedCrawls: CuratedCrawl[] = [
     id: "camden-market-crawl",
     name: "Camden Market crawl",
     blurb:
-      "From the lock down Camden High Street, market stalls, canal views, and the pubs that have watched Camden's music scene since punk.",
+      "From Camden Lock down Camden High Street, past the market and the canal, to the Dublin Castle on Parkway.",
     crawlStyle: "sports",
     // Camden Lock down Camden High St, NW1 — every leg under 400m.
     venueIds: [
@@ -196,7 +196,7 @@ export const curatedCrawls: CuratedCrawl[] = [
     id: "soho-food-crawl",
     name: "Soho small plates",
     blurb:
-      "A kitchen-first loop through Dean Street's food pubs. Proper plates between the pints, so nobody drinks on an empty stomach.",
+      "Five pubs on and around Dean Street that all serve food, so nobody drinks on an empty stomach.",
     crawlStyle: "balanced",
     altStyle: "food",
     // Every stop serves food; tight Dean St / Bateman St cluster, W1D — legs
@@ -229,7 +229,7 @@ export const curatedCrawls: CuratedCrawl[] = [
     id: "barbican-coding-pint",
     name: "Barbican coding pint",
     blurb:
-      "A Barbican-to-Old-Street loop through the City fringe, the after-work standup pint between the Square Mile studios and Silicon Roundabout.",
+      "From the Barbican to Old Street, by way of five pubs on the edge of the City.",
     crawlStyle: "balanced",
     venueIds: [
       "venue-1h8gb3j", // The Jugged Hare

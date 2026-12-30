@@ -46,7 +46,7 @@ export const durhamLandmarks: Landmark[] = [
     coordinates: [-1.5704571, 54.7720607],
     icon: "civic",
     history:
-      "The Victoria on Hallgarth Street is a well-known real-ale room south of the peninsula, often folded into Bailey and Hallgarth loops as a quieter alternative to the Market Place crush.",
+      "The Victoria on Hallgarth Street is a real-ale pub south of the peninsula, quieter than the Market Place.",
     source: {
       label: "Wikipedia: Durham, England",
       url: "https://en.wikipedia.org/wiki/Durham,_England",
