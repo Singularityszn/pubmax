@@ -38,10 +38,7 @@ const MessageOnlineHeartbeat = nextDynamic(() => import("@/components/messages/M
 const DEFERRED_SHELL_FALLBACK_MS = 30_000;
 const E2E_DEFER_SHELL_RELEASE_KEY = "pubmax:e2e-defer-shell:v1";
 
-const NightModeCard = nextDynamic(() => import("@/components/night/NightModeCard").catch(nothing), {
-  ssr: false,
-});
-const MorningReentryCard = nextDynamic(() => import("@/components/night/MorningReentryCard").catch(nothing), {
+const NightCards = nextDynamic(() => import("@/components/night/NightCards").catch(nothing), {
   ssr: false,
 });
 const PubPalSummon = nextDynamic(() => import("@/components/pubpal/PubPalSummon").catch(nothing), {
@@ -145,13 +142,8 @@ export default function DeferredShellExtras() {
   return (
     <>
       {outbox}
-      {ready || endingRequested ? <NightModeCard /> : null}
-      {ready ? (
-        <>
-          <MorningReentryCard />
-          <PubPalSummon />
-        </>
-      ) : null}
+      {ready || endingRequested ? <NightCards showMorning={ready} /> : null}
+      {ready ? <PubPalSummon /> : null}
       {ready || tourRequested ? <FirstRunTour /> : null}
       {ready ? (
         <>
