@@ -1,4 +1,5 @@
 import { measureFromServingSize } from "@/lib/drinkMeasure";
+import { previousServingMatches } from "@/lib/previousServingMatches";
 import { isFiniteNumber } from "@/lib/finiteNumber";
 // Permissible-source DRINK price refresh layer.
 //
@@ -49,6 +50,9 @@ export type DrinkPriceUpdate = {
   style?: string;
   region?: string;
   servingSize?: string;
+  assumedPint?: true;
+  /** Only the rating ID uses this earlier Irish serving. The menu and comparisons always use servingSize. */
+  pintRatingSize?: string;
   menuOnly?: true;
   /** Position in the published list of amounts when the menu omits sizes. */
   priceColumn?: number;
@@ -100,6 +104,16 @@ function isValidOptionalAbv(value: unknown): boolean {
 
 function validMenuFields(row: Record<string, unknown>): boolean {
   if (row.menuOnly !== undefined && row.menuOnly !== true) return false;
+  if (row.assumedPint !== undefined &&
+      (row.assumedPint !== true || typeof row.servingSize !== "string" ||
+       row.servingSize.toLowerCase() !== "pint" || row.priceColumn !== undefined)) return false;
+  if (row.pintRatingSize !== undefined) {
+    const previous = row.pintRatingSize;
+    if (typeof row.venueKey !== "string" || !row.venueKey.startsWith("venue-ie-") ||
+        row.priceColumn !== undefined || !row.itemId || !row.servingSize ||
+        typeof previous !== "string" || previous.length > 80 || previous.trim() !== previous || /\p{Cc}/u.test(previous) ||
+        typeof row.servingSize !== "string" || !previousServingMatches(previous, row.servingSize)) return false;
+  }
   return row.priceColumn === undefined || (row.menuOnly === true && typeof row.priceColumn === "number"
     && Number.isSafeInteger(row.priceColumn) && row.priceColumn > 0);
 }
@@ -134,6 +148,7 @@ export function isValidDrinkPriceUpdate(value: unknown, now: number = Date.now()
       drinkName: row.drinkName as string,
       category: row.category as string,
       servingSize: row.servingSize as string | undefined,
+      pintRatingSize: row.pintRatingSize as string | undefined,
     })) return false;
   }
   const source = row.source;
@@ -168,8 +183,9 @@ export function reviewedDrinkItemId(row: {
   drinkName: string;
   category: string;
   servingSize?: string;
+  pintRatingSize?: string;
 }): string {
-  const input = rowKey(row.venueKey, row.drinkName, row.category, row.servingSize);
+  const input = rowKey(row.venueKey, row.drinkName, row.category, row.pintRatingSize ?? row.servingSize);
   const hash = (text: string) => {
     let value = 2166136261;
     for (let i = 0; i < text.length; i += 1) {
@@ -189,6 +205,9 @@ function updateProvenance(update: DrinkPriceUpdate): DrinkProvenance {
     observedAt: update.observedAt,
     lane: update.lane === "demo" ? "demo" : "drink-price-update",
     ...(update.menuOnly ? { menuOnly: true } : {}),
+    ...(update.assumedPint === true ? { assumedPint: true } : {}),
+    ...(update.venueKey.startsWith("venue-ie-") && update.servingSize && (update.pintRatingSize || !update.itemId)
+      ? { sharedServingRating: true as const } : {}),
     ...(update.priceColumn !== undefined ? { priceColumn: update.priceColumn } : {}),
   };
 }

@@ -41,7 +41,7 @@ export function menuBasketItems(venueId: string, food: readonly FoodItem[], drin
     ...drinks.filter((item) => !isDemoDrinkProvenance(item.provenance)).map((item) => ({
       venueId, id: `drink:${drinkMenuKey(item)}`, name: menuDrinkName(item), kind: "drink" as const,
       serving: item.provenance.lane === "drink-price-update" || item.provenance.lane === "dataset"
-        ? menuServingLabel(item.category, item.servingSize?.trim() || null, item.name, item.provenance.source, "basket")
+        ? menuServingLabel(item.category, item.servingSize?.trim() || null, item.name, item.provenance.source, "basket", item.provenance.assumedPint, venueId)
         : item.servingSize?.trim() || null,
       unitPence: pennies(item.priceGbp), evidence: {
         source: item.provenance.source, licence: item.provenance.licence, url: firstHttp(item.provenance.sourceUrl) || null,

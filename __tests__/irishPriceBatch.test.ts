@@ -1,0 +1,128 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { expect, it } from "vitest";
+import { iePriceRow } from "@/lib/iePriceRow";
+
+const sourcePint = {
+  venueId: "venue-ie-w237752111", host: "bridgest.ie", sourceUrl: "https://bridgest.ie/drinks.html",
+  observedAt: "2026-12-25", category: "beer", drinkLabel: "Guinness", priceEur: 7, servingSize: "Pint",
+};
+
+it("rejects disputed servings and offers before updating the public Irish price bundle", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "irish-price-batch-"));
+  try {
+    const input = path.join(root, "data/ie_prices/batches");
+    const output = path.join(root, "public/data/ie_prices/rows.json");
+    mkdirSync(input, { recursive: true });
+    const run = () => spawnSync(process.execPath, [path.resolve("scripts/build_ie_price_bundle.mjs")], {
+      cwd: root, encoding: "utf8",
+    });
+    const unmeasured = { ...sourcePint, originalServing: null, servingSize: undefined };
+    const pintGlass = { ...sourcePint, sourceSection: "Draught", originalServing: "Pint", package: "Glass" };
+    const outlets = [
+      "No surcharge", "No supplement", "Main bar (no surcharge)", "Terrace (no surcharge)", "Bar - no supplement",
+      "Main Bar + Terrace", "Main Bar + 1st Floor", "Ground Floor + 1st Floor", "Terrace + 12th Floor",
+    ];
+    const bottles = ["Btl", "Btls", "Long Neck Bottle", "Long Neck Btl", "Stubby Bottle"];
+    const volumes = ["568ml", "20 fl oz", "56.8 cl", "0.568 L", "568 millilitres", "Pint", "1 pt"];
+    const names = [
+      "Banana Split Stout", "Banana Split (Stout)", "Banana Split - Stout", "Banana Split (5.2% ABV) Stout",
+      "Stout (Banana Split)", "Split Decision IPA", "Glass Half Full IPA", "Nip and Tuck IPA",
+      "Nip & Tuck IPA", "After Hours Pale Ale", "Addison IPA",
+    ];
+    const controls = [
+      sourcePint,
+      ...outlets.map((sourceOutlet) => ({ ...sourcePint, sourceOutlet })),
+      { ...pintGlass, drinkLabel: "Guinness Pint (Glass)" },
+      { ...pintGlass, drinkLabel: "Guinness 568ml (Glass)" },
+      { ...sourcePint, sourceSection: "Draught", drinkLabel: "Guinness 568ml (Glass)", servingSize: "Draught" },
+      ...volumes.map((unit) => ({ ...unmeasured, sourceSection: "Draught", drinkLabel: `Guinness ${unit} (Glass)` })),
+      ...names.map((drinkLabel) => ({ ...unmeasured, sourceSection: "Draught", drinkLabel })),
+      ...names.map((drinkLabel) => ({ ...sourcePint, sourceSection: "Draught", drinkLabel, originalServing: "Pint" })),
+      { ...sourcePint, sourceSection: "Draught", drinkLabel: "Split Decision IPA", originalServing: "Pint", package: "Draught" },
+      { ...unmeasured, drinkLabel: "Guinness Long Neck", sourceSection: "Bottled Beers" },
+      { ...unmeasured, category: "cocktail", drinkLabel: "Banana Split", sourceSection: "Cocktails" },
+      { ...unmeasured, category: "alcohol-free", drinkLabel: "Banana Split", sourceSection: "Mocktails" },
+      { ...unmeasured, drinkLabel: "Guinness Glass", sourceSection: "Glasses" },
+      { ...sourcePint, category: "wine", drinkLabel: "Merlot", sourceSection: "Wine by the Glass & Bottle",
+        originalServing: "175ml", servingSize: "175ml", package: "Glass" },
+      { ...sourcePint, sourceSection: "Bottled Beers", originalServing: "330ml", servingSize: "Glass" },
+      ...bottles.map((unit) => ({ ...sourcePint, drinkLabel: `Guinness 568ml ${unit}`,
+        originalServing: "568ml", servingSize: "568ml" })),
+    ];
+    writeFileSync(path.join(input, "2026-12-25.jsonl"), controls.map((row) => JSON.stringify(row)).join("\n"));
+    const accepted = run();
+    expect(accepted.status, accepted.stderr).toBe(0);
+    const before = readFileSync(output, "utf8");
+    const { rows } = JSON.parse(before);
+    expect(rows).toEqual(controls);
+    expect(rows.map(iePriceRow)).toMatchObject([
+      { servingSize: "Pint" }, ...outlets.map(() => ({ servingSize: "Pint" })),
+      { servingSize: "Pint (Glass)" }, { servingSize: "Pint (Glass)" },
+      { servingSize: "Pint", assumedPint: true },
+      ...volumes.map(() => ({ servingSize: "Pint", assumedPint: true })),
+      ...names.map((drinkLabel) => ({ drinkLabel, servingSize: "Pint", assumedPint: true })),
+      ...names.map((drinkLabel) => ({ drinkLabel, servingSize: "Pint" })),
+      { drinkLabel: "Split Decision IPA", servingSize: "Pint" },
+      { servingSize: "bottle" }, { drinkLabel: "Banana Split", category: "cocktail" },
+      { drinkLabel: "Banana Split", category: "alcohol-free" }, { servingSize: "Glass" },
+      { servingSize: "175ml (Glass)" }, { servingSize: "330ml (Glass)" },
+      ...bottles.map(() => ({ servingSize: "568ml" })),
+    ]);
+    const source = path.join(input, "2026-12-26.jsonl");
+    for (const fields of [
+      { priceColumn: 1, sourceSection: "Match day prices" }, { priceColumn: 1, originalServing: "Half pint" },
+      { sourceSection: "During live matches" }, { sourceSection: "2 pints for €8" }, { menuOnly: "true" },
+      { servingSize: "2 pints" }, { servingSize: "2 cans" }, { originalServing: "3 bottles" },
+      { sourceOutlet: "Members only", sourceSection: "Draught" },
+      { sourceOutlet: "Add a pint for €3" }, { sourceOutlet: "Add Guinness for 3.50" },
+      ...["+3", "+3.50", "+ 3,50", "+€3.50", "+ EUR 3", "+ 50c"]
+        .map((amount) => ({ sourceOutlet: `Bar + 2nd Floor ${amount}` })),
+      ...["Add Guinness", "Upgrade to Guinness", "Upgrade to Guinness +€3.50", "Guinness +€3.50", "Guinness +3.50"]
+        .flatMap((text) => [{ sourceOutlet: text, priceEur: 3.5 }, { drinkLabel: text, priceEur: 3.5 }]),
+      ...["Add Guinness Stout", "Add Guinness Stout to any main", "Guinness Stout to any main",
+        "Add Water IPA", "Add Water (IPA)", "Brewery - Add Water IPA", "Add Water IPA (Pint €7)",
+        "After Hours Pale Ale +€3.50", "After Hours Pale Ale add-on", "After Hours Pale Ale to any main"]
+        .map((drinkLabel) => ({ drinkLabel, priceEur: 3.5 })),
+      { drinkLabel: "Nip & Tuck IPA (Nip)" },
+      { drinkLabel: "Guinness 568ml Long Neck Bottle", servingSize: "568ml", sourceOutlet: "Upgrade to Guinness" },
+      ...["Add a pint", "Add a pint +3.50", "Add a pint + 3,50", "Add Guinness +3.50",
+        "No surcharge (members only)", "Terrace (no surcharge) members only", "Bar - no supplement, €2 surcharge"]
+        .map((sourceOutlet) => ({ sourceOutlet, priceEur: 3.5 })),
+      { drinkLabel: "Guinness (add a pint for 3 euro)" },
+      { priceColumn: null }, { sourceSection: "Pint × 2 €8" }, { sourceSection: "With valid event ticket" },
+      { package: "Draught (members only)" }, { servingSize: "Pint after 8pm" },
+      ...["Guinness (meal supplement)", "Guinness add-on", "Guinness Long Neck", "Guinness Stubby", "Guinness Multipack", "Guinness Glass"]
+        .map((drinkLabel) => ({ drinkLabel, sourceSection: "Beer", originalServing: null, servingSize: undefined })),
+      { sourceSection: "Bottled Beers", originalServing: "Pint", servingSize: "Glass" },
+      { ...pintGlass, drinkLabel: "Guinness Pint (Glass)", sourceSection: "Cans" },
+      { ...pintGlass, drinkLabel: "Guinness Nip" },
+      { ...pintGlass, drinkLabel: "Guinness (Long Neck) Stout" },
+      { ...pintGlass, drinkLabel: "Heineken (Long Neck, Lager)" },
+      { ...pintGlass, drinkLabel: "Guinness Stubby Lager" },
+      { sourceSection: "Draught", drinkLabel: "Guinness Long Neck - Lager", servingSize: "Pint" },
+      { ...pintGlass, drinkLabel: "Banana Split (Split)" },
+      ...["Guinness (Long Neck) - ABV 4.2%", "Guinness Long Neck (Imported)", "Guinness (Glass) - ABV 4.2%",
+        "Guinness Stubby (Imported)", "Guinness (Nip) - ABV 4.2%", "Glass of Guinness", "Guinness Nip 568ml",
+        "Glass Half Full IPA (Long Neck)", "Nip and Tuck IPA (Stubby)"]
+        .map((drinkLabel) => ({ ...unmeasured, sourceSection: "Draught", drinkLabel })),
+      ...["Guinness (Split)", "Guinness Split", "Banana Split (Long Neck)", "Split Decision IPA (Long Neck)",
+        "Guinness (Split) - ABV 4.2%", "Guinness Split 568ml", "Guinness Split of Stout"]
+        .map((drinkLabel) => ({ ...pintGlass, drinkLabel })),
+      { ...unmeasured, drinkLabel: "Guinness 2 Pints (Glass)" },
+      { drinkLabel: "Guinness Glass", originalServing: null, servingSize: "Pint" },
+    ]) {
+      const rejectedRow = { ...sourcePint, ...fields };
+      writeFileSync(source, JSON.stringify(rejectedRow));
+      const rejected = run();
+      expect(rejected.status, JSON.stringify(fields)).toBe(1);
+      expect(rejected.stderr).toContain("2026-12-26.jsonl");
+      expect(readFileSync(output, "utf8")).toBe(before);
+      expect(JSON.parse(readFileSync(source, "utf8"))).toEqual(rejectedRow);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

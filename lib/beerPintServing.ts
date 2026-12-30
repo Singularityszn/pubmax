@@ -2,7 +2,7 @@ import { newestPintRowPrices } from "@/lib/newestBeerPrice";
 import type { VenueKind, VenuePrice } from "@/lib/venues";
 import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
 import { isBoardBeerPint } from "@/lib/boardBeerPint.mjs";
-import { isLivePintBundleRow, isLivePintPriceRow, meetsPublishedPintBand } from "@/lib/priceRowEligibility.mjs";
+import { hasIrishPintSize, isLivePintBundleRow, isLivePintPriceRow, meetsPublishedPintBand } from "@/lib/priceRowEligibility.mjs";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { drinkCategoriesInText } from "@/lib/drinkCategoryFromText";
@@ -113,8 +113,10 @@ export function effectiveBeerServing(category: unknown, serving: string | null, 
 /** A published beer row that counts as a pint. A cider never does. */
 export function listedBeerPintRow(row: {
   category: string; servingSize?: string | null; drinkLabel?: string | null; priceColumn?: number; menuOnly?: boolean;
+  venueId?: string;
 }): boolean {
-  return !row.menuOnly && row.priceColumn === undefined && !isCiderLabel(row.drinkLabel) && beerPintServing(row.category, row.servingSize, row.drinkLabel);
+  if (row.menuOnly || row.priceColumn !== undefined || isCiderLabel(row.drinkLabel)) return false;
+  return beerPintServing(row.category, hasIrishPintSize(row) ? "pint" : row.servingSize, row.drinkLabel);
 }
 
 /**
