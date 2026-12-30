@@ -14,6 +14,24 @@ function pours(category: string, size: string, names: readonly string[]): Printe
 }
 
 export const datedMenuServings: readonly [string, DatedMenu][] = [
+  // These glasses supplement the bottles and a separate 175ml Terre Forti reading.
+  ["https://www.blacklion.london/drinks", {
+    venue: "venue-fudfew", observedAt: "2026-12-29T03:54:37.506Z",
+    scope: "named-servings",
+    measures: [
+      ...["175ml", "250ml"].flatMap((size) => pours("wine", size, [
+        "Cap Cette Picpoul de Pinet Languedoc, France",
+        "Conto Vecchio Pinot Grigio Veneto, Italy",
+        "Mesa Cantina Vermentino Sardinia, Italy",
+        "Peth Wetz Estate Riesling Rheinhessen, Germany",
+        "Tokomaru Bay Sauvignon Blanc Marlborough, New Zealand",
+        "Rebeland Swartland Chenin Blanc Swartland, South Africa",
+        "Journey’s End Haystack Chardonnay Stellenbosch, South Africa",
+        "Mirabeau, Cotes de Provance France 2016",
+      ])),
+      ["wine", "250ml", "Terre Forti Waves Trebbiano Chardonnay Emilia-Romagna, Italy"],
+    ],
+  }],
   ["https://bellinis-newry.tablepath.com/menus", {
     venue: "venue-uk-n960932609", observedAt: "2026-12-29T21:13:40.270Z",
     scope: "named-servings",
