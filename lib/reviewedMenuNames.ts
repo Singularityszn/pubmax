@@ -238,6 +238,10 @@ function isReviewedIrishName(row: UkPriceBundleRow, label: string): boolean {
       row.sourceUrl === "https://www.urbanbrewing.ie/non-alcoholic-drinks" &&
       ((label === "Piña-No-Lada" && row.priceGbp === 12.5) || (label === "Tequila Clean T" && row.priceGbp === 8));
   }
+  if (row.venueId === "venue-ie-w1532670313") {
+    return row.publisher === "bunkers.ie" && row.category === "coffee" && label === "Latté" &&
+      row.priceGbp === 3.9 && row.sourceUrl === "https://bunkers.ie/menus/breakfast/";
+  }
   if (row.venueId === "venue-ie-w231199022") {
     return row.publisher === "oneillsmerrionrow.ie" && row.category === "coffee" && label === "Iced Latte Macchiato" &&
       row.priceGbp === 4.5 && row.sourceUrl === "https://www.oneillsmerrionrow.ie/dinner-menu/";

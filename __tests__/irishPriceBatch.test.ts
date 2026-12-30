@@ -147,6 +147,30 @@ it("rejects disputed servings and offers before updating the public Irish price 
   }
 });
 
+it("keeps the October Fitzgerald’s menu prices without old glass sizes", async () => {
+  const { rows } = await iePriceBundleRowsFor("venue-ie-n4710373867");
+  const updated = rows.filter((row) => /^(aperol spritz|green spot)$/i.test(row.drinkLabel ?? ""));
+  expect(updated).toHaveLength(2);
+  expect(updated.map((row) => row.priceGbp).sort((a, b) => a - b)).toEqual([12.2, 15]);
+  expect(updated.every((row) => !row.servingSize && row.sourceUrl?.endsWith("October-2026.pdf"))).toBe(true);
+});
+
+it("keeps both hot drinks lists complete, with the boozy chocolate separate", async () => {
+  for (const [id, url, count, cents] of [
+    ["venue-ie-w1532670313", "https://bunkers.ie/menus/breakfast/", 16, 420],
+    ["venue-ie-n1431043154", "https://www.fitzsimonsbar.ie/menus/dessert-menu/", 12, 430],
+  ] as const) {
+    const { rows } = await iePriceBundleRowsFor(id);
+    const menu = basePubMenu(id, rows.filter((row) => row.sourceUrl === url && row.observedAt === "2026-12-29"));
+    const drinks = menuBasketItems(id, [], menu);
+    expect(drinks).toHaveLength(count);
+    expect(drinks).toContainEqual(expect.objectContaining({ name: "Hot Chocolate", unitPence: cents }));
+    if (count === 12) {
+      expect(drinks).toContainEqual(expect.objectContaining({ name: "Over 18's Hot Chocolate", unitPence: 1180 }));
+    }
+  }
+});
+
 it("keeps the Capel Street menu off the other Slattery’s and a dessert out of pint prices", async () => {
   const capel = await iePriceBundleRowsFor("venue-ie-w229061164");
   const canal = await iePriceBundleRowsFor("venue-ie-w96255051");
