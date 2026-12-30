@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
+import { placeWithMenu, menuMatches } from "@/lib/menuPlaces";
+import { ukMenuLocations } from "@/lib/ukMenuLocations";
+import { ukMenuNotices } from "@/lib/ukMenuNotices";
 import { loadLondonRestaurants } from "@/lib/londonRestaurants";
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { isRecordedPintPrice } from "@/lib/beerPintServing";
@@ -14,13 +17,63 @@ import { addSiteHarvestRows } from "../scripts/build_uk_price_bundle.mjs";
 const file = "london_restaurant_menus_2026_12.jsonl";
 const raw = parseSiteHarvestLedgerText(readFileSync("data/uk_prices/" + file, "utf8"));
 
-function menuRows() {
+function menuRows(input = raw) {
   const held: UkPriceBundleRow[] = [];
-  addSiteHarvestRows(raw, { owners: new Map(), servedRefs: new Set(),
+  addSiteHarvestRows(input, { owners: new Map(), servedRefs: new Set(),
     report: { droppedRefusedHost: 0, droppedOtherBranch: 0, droppedUnresolvedVenue: 0 },
     push: (row: UkPriceBundleRow) => held.push(row) });
   return parseUkPriceBundleRows(packUkPriceBundleRows(held));
 }
+
+it("finds the reviewed UK places by name without adding any price to the place list", () => {
+  for (const place of ukMenuLocations) {
+    expect(placeWithMenu(place.id)).toBe(place);
+    expect(menuMatches(place.name, true)).toContain(place);
+    expect(menuMatches(place.name, false)).toContain(place);
+    for (const alias of place.aliases ?? []) {
+      const results = menuMatches(alias, true).filter((result) => result.id === place.id);
+      expect(results, alias).toHaveLength(1);
+      expect(placeWithMenu(results[0]!.id)).toBe(place);
+    }
+    expect(place.address.trim()).not.toBe("");
+    expect(place).not.toHaveProperty("priceGbp");
+  }
+  expect(menuMatches("Red Squirrel Tapas", false).map((row) => row.id)).toEqual(["venue-osm-w1304638032"]);
+  expect(ukMenuNotices.get("venue-osm-w1304638032")).toMatch(/spring 2027.*10 to 20/);
+  expect(menuMatches("The Dell", false)).toHaveLength(2);
+  expect(menuMatches("WON", false)[0]?.address).toContain("St Albans");
+  expect(menuMatches("hotel", false)).toEqual([]);
+  expect(menuMatches("coffee", false)).toEqual([]);
+  expect(placeWithMenu("venue-uk-w238843241")).toBeUndefined();
+  expect(placeWithMenu("venue-osm-w238843241,venue-osm-n1")).toBeUndefined();
+  expect(ukMenuNotices.get("venue-osm-n307458935")).toContain("14 January 2027");
+  expect(ukMenuNotices.get("venue-osm-n6560893923")).toContain("£3 per person per hour");
+});
+
+it("keeps the new UK menus out of pint results and limits the fruit mocktail to its exact source", () => {
+  const name = "uk_place_menus_2026_12.jsonl";
+  expect(REGION_HARVEST_FILES).toContain(name);
+  const input = parseSiteHarvestLedgerText(readFileSync("data/uk_prices/" + name, "utf8"));
+  const rows = menuRows(input);
+  expect(rows).toHaveLength(input.length);
+  expect(new Set(rows.map(ukPriceBundleCollectKey)).size).toBe(input.length);
+  expect(new Set(rows.map((row) => row.venueId))).toEqual(new Set(ukMenuLocations.map((place) => place.id)));
+  expect(rows.every((row) => placeWithMenu(row.venueId)?.name === row.name && row.menuOnly)).toBe(true);
+  expect(rows.filter((row) => !isListedMenuRow(row))).toEqual([]);
+  expect(authoritativeBundleRows(rows)).toEqual([]);
+  expect(currentBaseListedPint(rows)).toBeNull();
+  // The operator's printed update predates the day the menu was read.
+  const york = rows.filter((row) => row.venueId === "venue-osm-n5073603342");
+  expect(york).toHaveLength(26);
+  expect(york.every((row) => row.observedAt === "2026-12-28T18:41:58.051Z" &&
+    row.restaurantTerms?.includes("last updated 27 March 2023"))).toBe(true);
+  const mocktail = rows.find((row) => row.venueId === "venue-osm-w72742254" && row.drinkLabel === "FRUIT COCKTAIL")!;
+  expect(mocktail).toMatchObject({ priceGbp: 6.95, category: "alcohol-free", restaurantSection: "Mocktail" });
+  for (const change of [
+    { venueId: "venue-osm-n1" }, { priceGbp: 1 }, { restaurantSection: "Desserts" }, { category: "cocktail" },
+    { observedAt: "2026-12-12" }, { sourceUrl: "https://nottingham.anatolianpalace.co.uk/food" },
+  ]) expect(isListedMenuRow({ ...mocktail, ...change })).toBe(false);
+});
 
 it("keeps each reviewed menu on a restaurant in the active London pack", async () => {
   const active = await loadLondonRestaurants(async (input) => new Response(readFileSync("public" + input, "utf8")));

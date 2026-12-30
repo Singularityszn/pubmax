@@ -10,7 +10,8 @@ import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { clubMetadata, renderClub } from "./ClubPage";
 import PlaceMenuPage, { placeMenuMetadata } from "./PlaceMenuPage";
-import { londonMenuPlace, type LondonMenuPlace } from "@/lib/londonMenuPlaces";
+import { placeWithMenu } from "@/lib/menuPlaces";
+import type { MenuPlace } from "@/lib/ukMenuLocations";
 import { PubOffers } from "@/components/offers/OfferWindow";
 import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
@@ -199,7 +200,7 @@ function listedPintShown<Pint extends { priceGbp: number }>(listed: Pint | null,
 }
 
 type PubPageRead = VenueDetailLookupResult | { status: "base"; pub: UkBasePub } |
-  { status: "menu"; place: LondonMenuPlace };
+  { status: "menu"; place: MenuPlace };
 
 const lookupPubPage = cache(async (id: string): Promise<PubPageRead> => {
   const londonId = isLondonVenueId(id);
@@ -211,9 +212,9 @@ const lookupPubPage = cache(async (id: string): Promise<PubPageRead> => {
   if (!isNationalBaseVenueId(alias.venueId)) return lookupVenueDetail(alias.venueId);
 
   const read = await lookupUkBasePub(alias.venueId);
-  // Never shadow a pub, a redirect or an unavailable read with a menu from the London layer.
+  // Never shadow a pub, a redirect or an unavailable read with a place menu.
   if (londonId && alias.venueId === baseId && read.status === "missing") {
-    const place = londonMenuPlace(id);
+    const place = placeWithMenu(id);
     if (place) return { status: "menu", place };
   }
   if (read.status !== "ready") return read;

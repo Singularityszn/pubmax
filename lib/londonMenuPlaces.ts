@@ -1,6 +1,6 @@
 import type { LondonVenue } from "@/lib/londonVenueShards";
 
-export type LondonMenuPlace = LondonVenue & { kind: "cafe" | "club" };
+type LondonMenuPlace = LondonVenue & { kind: "cafe" | "club" };
 
 // Coordinates and street addresses come from OpenStreetMap contributors (ODbL).
 // Alzo, An Other Cup, Espress-Mo and Old Station Yard use operator details where the
@@ -151,21 +151,21 @@ export function londonMenuPlace(id: string) {
   return menus.find((place) => place.id === id);
 }
 
-function words(name: string) {
+export function menuNameWords(name: string) {
   return name.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[’']/g, "")
     .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-const index = menus.map((place) => ({ place, label: words(place.name) }));
+const index = menus.map((place) => ({ place, label: menuNameWords(place.name) }));
 
-export function isExactMenuName(place: LondonMenuPlace, input: string) {
-  const label = words(place.name);
-  const term = words(input);
+export function isExactMenuName(place: { name: string }, input: string) {
+  const label = menuNameWords(place.name);
+  const term = menuNameWords(input);
   return term === label || term === label.replace(/^the /, "");
 }
 
 export function londonMenuMatches(input: string) {
-  const term = words(input);
+  const term = menuNameWords(input);
   if (term.length < 4 || term === "cafe" || term === "coffee" || term === "club") return [];
   return index.filter(({ label }) => label.startsWith(term) || label.replace(/^the /, "").startsWith(term))
     .slice(0, 3).map(({ place }) => place);

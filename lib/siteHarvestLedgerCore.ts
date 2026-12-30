@@ -20,6 +20,7 @@ export const REGION_HARVEST_FILES = [
   "operator_menus_2026_12.jsonl",
   "london_restaurant_menus_2026_12.jsonl",
   "london_cafe_club_menus_2026_12.jsonl",
+  "uk_place_menus_2026_12.jsonl",
 ] as const;
 
 export type SiteHarvestLedgerRow = {

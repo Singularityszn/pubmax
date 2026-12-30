@@ -3,14 +3,16 @@ import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import RestaurantDrinks from "@/components/map/RestaurantDrinks";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
-import type { LondonMenuPlace } from "@/lib/londonMenuPlaces";
+import { menuKindLabel } from "@/lib/menuPlaces";
+import type { MenuPlace } from "@/lib/ukMenuLocations";
+import { ukMenuNotices } from "@/lib/ukMenuNotices";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 
-export function placeMenuMetadata(place: LondonMenuPlace): Metadata {
+export function placeMenuMetadata(place: MenuPlace): Metadata {
   const title = `${place.name} drinks menu`;
   const description = place.kind === "club"
     ? "See the club tariff and serving sizes. Check access and prices with the club."
-    : "Find drinks, prices and serving sizes from this café’s menu.";
+    : `Find drinks, prices and serving sizes from this ${menuKindLabel(place.kind).toLowerCase()}’s menu.`;
   const canonical = "/pubs/" + place.id;
   return {
     title, description, alternates: { canonical },
@@ -20,18 +22,19 @@ export function placeMenuMetadata(place: LondonMenuPlace): Metadata {
   };
 }
 
-export default function PlaceMenuPage({ place }: { place: LondonMenuPlace }) {
-  const club = place.kind === "club";
+export default function PlaceMenuPage({ place }: { place: MenuPlace }) {
+  const notice = place.kind === "club" ? "Check entry and which prices apply to you with the club before you visit."
+    : ukMenuNotices.get(place.id) ?? (place.kind === "hotel_lounge" ? "Check visitor access and service times with the hotel before you go." : null);
   return (
     <main id="main" className="pubPage">
       <SiteNav active="pubs" />
       <div className="pubPage__inner">
         <Screen
-          kicker={club ? "Club tariff" : "Café"}
+          kicker={menuKindLabel(place.kind)}
           title={place.name}
           titleId="place-menu-name"
           lede={place.address || undefined}
-          answer={club ? <p>Check entry and which prices apply to you with the club before you visit.</p> : undefined}
+          answer={notice ? <p>{notice}</p> : undefined}
           primary={<a href={venueDirectionsUrl(place, null, { mode: "walking" })}
             target="_blank" rel="noopener noreferrer">Directions</a>}
           primaryShape="pill"
