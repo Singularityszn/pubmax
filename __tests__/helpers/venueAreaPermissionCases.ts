@@ -61,6 +61,16 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
         expect(truth(`select has_table_privilege('${role}','public.venue_areas','SELECT,INSERT,UPDATE,DELETE')::text`)).toBe("false");
         for (const statement of [
           "select count(*) from public.venue_areas",
+          "select count(*) from pubmax_private.table_service",
+          "select count(*) from pubmax_private.table_request_attempts",
+          `select pubmax_private.table_operator(array['${PUB}'],'${ALICE}')`,
+          `select pubmax_private.table_requests_open(array['${PUB}'])`,
+          "select count(*) from pubmax_private.walk_ins",
+          `select count(*) from public.answer_table_request(gen_random_uuid(),array['${PUB}'],null,'accepted',0,'${ALICE}')`,
+          `select count(*) from public.hold_table_request(gen_random_uuid(),array['${PUB}'],null,null,0,'${ALICE}')`,
+          `select public.table_service(array['${PUB}'],'{"type":"read"}')`,
+          `select public.table_service(array['${PUB}'],'{"type":"delivery","limit":3}')`,
+          `select public.table_service(array['${PUB}'],'{"type":"bind","id":"${TABLE}"}')`,
           `select count(*) from public.add_venue_area('${PUB}', array['${PUB}'], 'Mine', null)`,
           `select count(*) from public.set_venue_area_state(gen_random_uuid(), array['${PUB}'], 'free', 0, 'full')`,
         ]) {
@@ -171,18 +181,57 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
         truth("alter table public.table_requests rename column area_id_unapplied to area_id");
         await reloadSchema();
       }
-      expect((await hold(actors.BEARER_ALICE, { from: AREA, to: null })).status).toBe(200);
+      expect((await hold(actors.BEARER_ALICE, { from: AREA, to: null })).status).toBe(409);
+      expect((await hold(actors.BEARER_ALICE, { from: AREA, to: null, revision: 1 })).status).toBe(200);
       expect(kept()).toBe("");
 
       // A table the pub has not answered stays on the list behind any number of newer requests.
       truth(`insert into public.table_requests (id, requester_user_id, venue_id, requester_name, party_size, requested_date,
         requested_time, contact_kind, contact_value, delivery, delivered_at, created_at) values
-        ('${WAITING_TABLE}', '${CAROL}', '${PUB}', 'Zed, waiting', 6, '${today}', '21:00', 'email', 'zed@example.test', 'emailed', now(), now() - interval '2 days')`);
+        ('${WAITING_TABLE}', '${CAROL}', '${PUB}', 'Zed, waiting', 6, date '${today}' + 1, '21:00', 'email', 'zed@example.test', 'emailed', now(), now() - interval '2 days')`);
       truth(`insert into public.table_requests (requester_user_id, venue_id, requester_name, party_size, requested_date,
         requested_time, contact_kind, contact_value, delivery, delivered_at, outcome, outcome_at)
         select '${CAROL}', '${PUB}', 'Zed, answered', 6, '${today}', '18:00', 'email', 'zed@example.test', 'emailed', now(), 'declined', now()
         from generate_series(1, 60)`);
       expect(await listed(WAITING_TABLE)).toMatchObject({ name: "Zed, waiting", outcome: null });
+      truth(`insert into public.table_requests (requester_user_id, venue_id, requester_name, party_size, requested_date,
+        requested_time, contact_kind, contact_value, delivery, delivered_at)
+        select '${CAROL}', '${PUB}', 'Extra waiting', 6, date '${today}' + 1, '18:00', 'email', 'extra@example.test', 'emailed', now()
+        from generate_series(1, 499)`);
+      try {
+        expect(await listed(TABLE)).toMatchObject({ outcome: "accepted", areaId: null });
+        expect(await listed(WAITING_TABLE)).toMatchObject({ outcome: null });
+      } finally {
+        truth(`delete from public.table_requests where venue_id='${PUB}' and requester_name='Extra waiting'`);
+      }
+    });
+
+    it("keeps the waiting list with the operator and a withdrawal with the account that asked", async () => {
+      const { GET, PATCH } = await import("@/app/api/table-requests/route");
+      const act = (bearer: string | undefined, body: object) =>
+        PATCH(request("/api/table-requests", { bearer, method: "PATCH", body: { venueId: PUB, ...body } }));
+      const guest = async (bearer?: string) =>
+        (await GET(request(`/api/table-requests?venueId=${PUB}&guest=1`, { bearer }))).json();
+      const id = randomUUID();
+      const join = { floor: { type: "join", id, size: 3 } };
+      for (const bearer of strangers) expect((await act(bearer, join)).status).toBe(refused(bearer));
+      expect((await act(actors.BEARER_ALICE, join)).status).toBe(200);
+      expect(await guest()).toEqual({ open: false, requests: [] });
+      expect(await guest(actors.BEARER_BOB)).toEqual({ open: false, requests: [] });
+      const mine = await guest(actors.BEARER_CAROL);
+      expect(mine.requests).toContainEqual(expect.objectContaining({ id: WAITING_TABLE, outcome: null }));
+      expect(JSON.stringify(mine)).not.toMatch(/Zed|example.test|joinedAt|areaId|requester/i);
+      const cancel = { withdraw: WAITING_TABLE };
+      expect((await act(actors.BEARER_BOB, cancel)).status).toBe(409);
+      expect((await act(actors.BEARER_CAROL, cancel)).status).toBe(200);
+      expect((await act(actors.BEARER_CAROL, cancel)).status).toBe(409);
+      expect((await act(actors.BEARER_ALICE, { id: LUNCH_TABLE, from: "accepted", to: "cancelled", revision: 0 })).status).toBe(200);
+      expect((await act(actors.BEARER_CAROL, { withdraw: LUNCH_TABLE })).status).toBe(409);
+      const latest = await guest(actors.BEARER_CAROL);
+      expect(latest.requests).toContainEqual(expect.objectContaining({ id: LUNCH_TABLE, outcome: "cancelled", confirmed: false }));
+      expect(JSON.stringify(latest)).not.toMatch(/Zed|example.test|joinedAt|areaId|requester/i);
+      expect((await act(actors.BEARER_ALICE, { floor: { type: "leave", id, areaId: null } })).status).toBe(200);
+      truth(`delete from pubmax_private.walk_ins where id='${id}'`);
     });
 
     it("requires an independent operator and rechecks the table on guest and host reloads", async () => {

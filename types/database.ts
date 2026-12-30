@@ -8710,6 +8710,9 @@ export type Database = {
           outcome: string | null;
           outcome_at: string | null;
           area_id: string | null;
+          reservation_confirmed: boolean;
+          reservation_until: string | null;
+          reservation_revision: number;
         };
         Insert: {
           id?: string;
@@ -8729,6 +8732,9 @@ export type Database = {
           outcome?: string | null;
           outcome_at?: string | null;
           area_id?: string | null;
+          reservation_confirmed?: boolean;
+          reservation_until?: string | null;
+          reservation_revision?: number;
         };
         Update: {
           id?: string;
@@ -8748,6 +8754,9 @@ export type Database = {
           outcome?: string | null;
           outcome_at?: string | null;
           area_id?: string | null;
+          reservation_confirmed?: boolean;
+          reservation_until?: string | null;
+          reservation_revision?: number;
         };
         Relationships: [
           {
@@ -10109,6 +10118,8 @@ export type Database = {
           p_venue_ids: string[] | null;
           p_from: string | null;
           p_to: string | null;
+          p_revision: number | null;
+          p_operator: string | null;
         };
         Returns: Database["public"]["Tables"]["table_requests"]["Row"][];
         SetofOptions: {
@@ -11286,6 +11297,8 @@ export type Database = {
           p_venue_ids: string[] | null;
           p_from: string | null;
           p_area_id: string | null;
+          p_revision: number | null;
+          p_operator: string | null;
         };
         Returns: Database["public"]["Tables"]["table_requests"]["Row"][];
         SetofOptions: {
@@ -13546,6 +13559,13 @@ export type Database = {
           reported: boolean;
           review_revision: number;
         }[];
+      };
+      table_service: {
+        Args: {
+          p_venues: string[] | null;
+          p_data: Json;
+        };
+        Returns: Json;
       };
       transfer_social_crew_owner_atomic: {
         Args: {
