@@ -3103,7 +3103,7 @@ describe("an accepted place the venue index has no name for", () => {
   const stopNames = () => [...document.querySelectorAll("li.planStop")].map((card) =>
     card.querySelector(".planStop__name")?.textContent ?? card.querySelector<HTMLInputElement>(".planStop__find")?.getAttribute("aria-label"));
   const panel = () => document.querySelector("[aria-label='Accepted plan context']");
-  const button = (label: string) => document.querySelector<HTMLButtonElement>(`button[aria-label='${label}']`)!;
+  const button = (label: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
 
   async function click(target: HTMLElement): Promise<void> {
     await act(async () => { target.click(); });
@@ -3252,8 +3252,8 @@ describe("an accepted place the venue index has no name for", () => {
     await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add another stop")!);
 
     expect(stopNames()).toEqual(["Your chosen place", "Find a pub for stop 2"]);
-    const swap = button("Your chosen place is the accepted Stop 1. Swap is not available.");
-    const remove = button("Your chosen place is the accepted Stop 1. Remove is not available.");
+    const swap = button("Your chosen place is your first stop. Release it to swap it.");
+    const remove = button("Your chosen place is your first stop. Release it to remove it.");
     expect(swap.disabled).toBe(true);
     expect(remove.disabled).toBe(true);
     await act(async () => {
@@ -3270,7 +3270,7 @@ describe("an accepted place the venue index has no name for", () => {
     await settle();
 
     expect(stopNames()).toEqual(["The Held Arms", "Find a pub for stop 2"]);
-    expect(button("The Held Arms is the accepted Stop 1. Swap is not available.").disabled).toBe(true);
+    expect(button("The Held Arms is your first stop. Release it to swap it.").disabled).toBe(true);
     expect(panel()?.textContent).toContain("The Held Arms");
     expect(readPlanningIntent()?.acceptedVenueId).toBe(HELD);
   });
@@ -3311,7 +3311,7 @@ describe("an accepted place the venue index has no name for", () => {
 
     expect(document.querySelector("#plan-composer [role='alert']")).toBeNull();
     expect(stopNames()).toEqual(["The Held Arms"]);
-    expect(button("The Held Arms is the accepted Stop 1. Swap is not available.").disabled).toBe(true);
+    expect(button("The Held Arms is your first stop. Release it to swap it.").disabled).toBe(true);
     expect(firstStop().querySelector(".planStop__remove")).toBeNull();
     expect(panel()?.textContent).toContain("The Held Arms");
   });

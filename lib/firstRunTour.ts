@@ -105,13 +105,13 @@ export const FIRST_RUN_COMPANIONS: readonly {
   label: string;
   note: string;
 }[] = [
-  { id: "robin", label: "Circuit Robin", note: "Bright and grounded" },
-  { id: "greyhound", label: "Greyhound", note: "Loyal and perceptive" },
-  { id: "cat", label: "Black Cat", note: "Calm and mischievous" },
-  { id: "fox", label: "Fox", note: "Curious and quick" },
-  { id: "pigeon", label: "Pigeon", note: "Streetwise and social" },
-  { id: "badger", label: "Badger", note: "Steady and protective" },
-  { id: "corgi", label: "Corgi", note: "Bright and encouraging" },
+  { id: "robin", label: "Robin", note: "Cheerful and sensible" },
+  { id: "greyhound", label: "Greyhound", note: "Loyal and sharp" },
+  { id: "cat", label: "Black Cat", note: "Calm and cheeky" },
+  { id: "fox", label: "Fox", note: "Nosy and quick" },
+  { id: "pigeon", label: "Pigeon", note: "Knows everyone" },
+  { id: "badger", label: "Badger", note: "Steady and kind" },
+  { id: "corgi", label: "Corgi", note: "Always up for it" },
 ];
 
 /** Runtime guard for persisted or URL-derived companion values. */

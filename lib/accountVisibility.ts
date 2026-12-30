@@ -88,7 +88,7 @@ export const ACCOUNT_VISIBILITY_COPY = {
    * choosing private is owed the boundary, not a discovery later.
    */
   pricesStay:
-    "Prices you log stay on the map under your handle either way. This choice is about your profile, never about the evidence behind a price.",
+    "Prices you log stay on the map under your handle either way.",
   /** The heading a reader who is not a mate meets on a private card. */
   strangerTitle: "This account is private.",
   /** What that reader may do about it. */

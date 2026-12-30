@@ -243,7 +243,7 @@ describe("fair meeting from broad starting areas", () => {
     ]);
     expect(rows.join(" ")).not.toMatch(/\b0 min/);
     expect(host.textContent).toContain("Straight-line walking estimates from each area's centre.");
-    expect(host.textContent).toContain("Not a routed walk, and not step-free evidence.");
+    expect(host.textContent).toContain("The real walk may be longer, and we haven't checked for step-free access.");
     // The comparison asks no route provider for anything.
     expect(calls.some((call) => call.url.includes("walk-route"))).toBe(false);
   });

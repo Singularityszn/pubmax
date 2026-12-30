@@ -56,7 +56,7 @@ export type HeritageResponse = {
 
 export const NO_STORY_LINE =
   "I've got the basics but no fuller story on record yet. I won't make one up.";
-export const HERITAGE_UNAVAILABLE_LINE = "I couldn't check all the available history. Please try again.";
+export const HERITAGE_UNAVAILABLE_LINE = "I couldn't check all the history. Try again in a moment.";
 
 export type HeritageReadResult = {
   status: "ready" | "degraded";

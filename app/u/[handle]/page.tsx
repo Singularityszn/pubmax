@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!requestedHandle || requestedHandle === YOU_SENTINEL) {
     return {
       title: "Your profile",
-      description: "Your PUBMAXX identity: your Pint Drops, saved venues, and crawls.",
+      description: "Your PUBMAXX profile: your Pint Drops, saved pubs, and crawls.",
       robots: { index: false, follow: false },
     };
   }

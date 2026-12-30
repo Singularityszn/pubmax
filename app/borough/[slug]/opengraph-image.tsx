@@ -239,7 +239,7 @@ export default async function Image({
                   marginTop: 14,
                 }}
               >
-                {stats.pubCount > 0 ? "No comparable pint price yet." : "Real prices land as the area gets walked."}
+                {stats.pubCount > 0 ? "No comparable pint price yet." : "No pint prices here yet."}
               </div>
               {avg ? <div style={{ display: "flex", marginTop: 18, width: "100%" }}><StatTile value={avg} label={averageLabel} /></div> : null}
             </div>

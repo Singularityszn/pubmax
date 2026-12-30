@@ -243,7 +243,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
     refreshMemoriesAfterMutation();
     setMemories((current) => [body.memory!, ...current]);
     update({ memoryTitle: "", selectedMemoryId: body.memory.id, storyTitle: body.memory.title });
-    setMessage("Private Memory created. Add the parts worth keeping.");
+    setMessage("Memory saved. Only you can see it. Add some Moments next.");
   }
 
   async function addMoment(event: FormEvent) {
@@ -492,7 +492,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
       setInviteHandle("");
       if (!await refreshWorkspace(workspace.story.id)) return;
       setConfirmation(null);
-      setMessage("Contributor invited. Their Moments still need their explicit publication consent.");
+      setMessage("Invite sent. Their Moments stay private until they agree to share them.");
     } catch (caught) {
       setMessage(caught instanceof Error ? caught.message : "That contributor could not be invited.");
     } finally {
@@ -525,7 +525,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         momentCount: chosenIds.length,
         revision,
       });
-      setMessage("Publication proposal is ready. Review the exact audience and confirm separately.");
+      setMessage("Ready to share. Check who will see it, then confirm.");
     } catch (caught) {
       setMessage(caught instanceof Error ? caught.message : "That publication proposal could not be created.");
     } finally {
@@ -567,7 +567,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
       <div className="memoryStudioHeader">
         <div>
           <p className="profileSectionKicker">Your memories</p>
-          <h3 id="memory-studio-title">Keep the parts you will tell people about.</h3>
+          <h3 id="memory-studio-title">Your saved nights out</h3>
         </div>
         <p>Everything starts private. A Story is a separate draft, never an automatic post.</p>
         <Link className="memoryCaptureLink" href="/moment">Save a Moment</Link>
@@ -577,7 +577,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         <div className="memoryStudioFirstRun" role="status">
           <p className="memoryStudioFirstRunTitle">No memories yet.</p>
           <p className="memoryStudioFirstRunBody">
-            A Memory is a private night out in your words. Add the Moments worth keeping, then shape a Story you decide whether to share. Start below, or save tonight from the map.
+            A Memory is your private record of a night out. Add Moments to it, and turn it into a Story if you want to share it. Start below, or save tonight from the map.
           </p>
           <div className="memoryStudioFirstRunActions">
             <Link href="/moment" className="memoryStudioFirstRunPrimary">Save a Moment now</Link>

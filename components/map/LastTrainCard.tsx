@@ -238,7 +238,7 @@ function staticStationLine(cityId: CityId, lat: number, lng: number): string | n
 
 function emptyNoteForCity(cityId: CityId): string {
   if (!lastRideProviderForCity(cityId)) {
-    return `No ${getCity(cityId).lastRideLabel.toLowerCase()} provider is available for ${getCity(cityId).displayName} yet.`;
+    return `We don't have ${getCity(cityId).lastRideLabel.toLowerCase()} times for ${getCity(cityId).displayName} yet.`;
   }
   if (cityId === "manchester") {
     return "Couldn't check Metrolink just now. Check before you head out.";

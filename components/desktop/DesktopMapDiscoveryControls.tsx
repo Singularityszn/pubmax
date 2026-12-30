@@ -38,7 +38,7 @@ export default function DesktopMapDiscoveryControls({
   }, [map]);
 
   return (
-    <div ref={rootRef} className="desktopMapDiscoveryControls" role="group" aria-label="Pub discovery">
+    <div ref={rootRef} className="desktopMapDiscoveryControls" role="group" aria-label="Find a pub">
       <TwentyBuysChip drink={drink} />
       {map ? <PintRoulette map={map} venues={venues} onOpen={onOpen} presentation="dialog" /> : null}
     </div>

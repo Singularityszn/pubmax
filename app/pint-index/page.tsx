@@ -211,7 +211,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
             <p className="listingSectionDek">
               Cheapest first is the default above, because that is what you want
               on a Friday. This is the same table the other way up, ranked on the
-              priciest pint each borough has on record. At the top of this dataset:{" "}
+              priciest pint each borough has on record. At the top of this list:{" "}
               {formatPrice(dearestPint.maxGbp)} at {dearestPint.maxPubName},{" "}
               {dearestPint.name}.
             </p>

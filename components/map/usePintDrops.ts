@@ -606,7 +606,7 @@ export function usePintDrops(
         withWho: dropForm.withWho,
       })
     ) {
-      setDropMsg({ ok: false, text: "Add a price or a passed-down note." });
+      setDropMsg({ ok: false, text: "Add a price or a note." });
       return;
     }
     const resend = resendOf(venueId);

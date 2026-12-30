@@ -78,11 +78,11 @@ export async function POST(request: Request, context: Context): Promise<Response
   const memberToken = planMemberCapability(new Request(request.url, { headers: memberHeaders }), raw.memberToken);
   const recap = validatePendingPlanRecap(raw.recap);
   if (!memberToken || !recap || recap.planId !== id) {
-    return error("Add the valid Plan recap and member capability.", "INVALID_RECAP", 400);
+    return error("We couldn't read that recap.", "INVALID_RECAP", 400);
   }
   const seat = await planSeatToken(request, id, undefined, { token: memberToken, account: ownerId });
   if ("response" in seat) return seat.response;
-  if (!seat.token) return error("That member capability cannot save this recap.", "MEMBER_FORBIDDEN", 403);
+  if (!seat.token) return error("You can't save this recap.", "MEMBER_FORBIDDEN", 403);
   const unchanged = () => error("Your saved notes have not changed. Open the recap to see your drafts.", "MEMORY_CHANGED", 409);
   if ("replaces" in raw) return unchanged();
   const onlyIfAbsent = raw.onlyIfAbsent === true;
@@ -103,7 +103,7 @@ export async function POST(request: Request, context: Context): Promise<Response
       await pendingPlanRecapStore().upsert(ownerId, recap, known, cleanRecapWriteId(raw.writeId) ?? undefined);
     }
     if (result.error === "member_forbidden") {
-      return error("That member capability cannot save this recap.", "MEMBER_FORBIDDEN", 403);
+      return error("You can't save this recap.", "MEMBER_FORBIDDEN", 403);
     }
     if (result.error === "member_unavailable" || result.error === "completion_unavailable") {
       return error(

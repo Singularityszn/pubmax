@@ -89,7 +89,7 @@ export const VIBE_CHIPS: readonly VibeChip[] = [
   },
   {
     id: "quiz",
-    label: "Big brain energy",
+    label: "Pub quiz",
     ask: "Find us a pub quiz tonight worth losing",
     tonight: { type: "filter", kind: "quiz" },
     moods: [],

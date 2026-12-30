@@ -10,7 +10,7 @@ describe("typical last train + decision", () => {
     const result = merseyrail.computeLastRide({ lat: 53.4046, lng: -2.9802, now });
     expect(result.provider).toBe("merseyrail");
     expect(result.modeLabel).toBe("train");
-    expect(result.provenance).toMatch(/Typical Merseyrail last service/i);
+    expect(result.provenance).toMatch(/Usual last Merseyrail times/i);
     expect(result.station.name.length).toBeGreaterThan(0);
     expect(result.trains.length).toBeGreaterThan(0);
     expect(result.decision?.decision).toBe("order_one_more");
@@ -56,7 +56,7 @@ describe("GET /api/last-merseyrail", () => {
     const body = await res.json();
     expect(body.provider).toBe("merseyrail");
     expect(body.modeLabel).toBe("train");
-    expect(body.provenance).toMatch(/Typical Merseyrail last service/i);
+    expect(body.provenance).toMatch(/Usual last Merseyrail times/i);
     expect(body.station).toEqual(
       expect.objectContaining({
         id: expect.any(String),

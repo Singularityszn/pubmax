@@ -489,7 +489,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
           setSelected((rows) => rows.filter((row) => row.id !== id));
         })} />
 
-      {currentCatalogueError ? <div role="alert"><p>{currentCatalogueError}</p><p>Remove an unavailable pub or retry the read.</p><Button variant="secondary" type="button" onClick={retryCatalogue}>Retry listed drinks</Button></div> : null}
+      {currentCatalogueError ? <div role="alert"><p>{currentCatalogueError}</p><p>Try again, or remove a pub that didn’t load.</p><Button variant="secondary" type="button" onClick={retryCatalogue}>Retry listed drinks</Button></div> : null}
       {selected.length > 0 && !noListedDrinks ? <fieldset disabled={sending}>
         <legend>Compare your order</legend>
         <p>Choose exact drinks and servings. Alcohol-free drinks, soft drinks and coffee appear when a menu records them.</p>

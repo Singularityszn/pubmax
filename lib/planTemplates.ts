@@ -27,14 +27,14 @@ export const PLAN_TEMPLATES: readonly PlanTemplate[] = [
     label: "Leaving do",
     title: "Leaving do",
     conciergeQuery: "lively pubs in Canary Wharf for a leaving do of 8",
-    blurb: "A short, sociable loop for the send-off.",
+    blurb: "A short crawl for the send-off.",
   },
   {
     id: "birthday-ten",
     label: "Birthday for 10",
     title: "Birthday round",
     conciergeQuery: "roomy pubs in Clapham good for a birthday of about 10",
-    blurb: "Space for the group without a booking war.",
+    blurb: "A birthday crawl for about 10. Ring ahead to check there's room.",
   },
   {
     id: "quiz-night",
@@ -48,14 +48,14 @@ export const PLAN_TEMPLATES: readonly PlanTemplate[] = [
     label: "Cheap round",
     title: CHEAP_ROUND_PLAN_TITLE,
     conciergeQuery: "deal nights and cheap pints tonight in Victoria",
-    blurb: "Deal days and honest pint prices.",
+    blurb: "Deal nights and cheap pints.",
   },
   {
     id: "client-dinner",
     label: "Client dinner",
     title: "Client dinner",
     conciergeQuery: "quieter gastropubs in Canary Wharf good for a client dinner",
-    blurb: "Calmer rooms, proper food, easy exit.",
+    blurb: "Quieter pubs with proper food.",
   },
 ] as const;
 

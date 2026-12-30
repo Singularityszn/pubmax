@@ -462,7 +462,7 @@ test("a drinker logs tonight's price after completing private signup", async ({
   const priceTrustImpact = impact.locator('[data-testid="price-trust-impact"]');
   await expect(priceTrustImpact.locator(".contribStatValue").first()).toHaveText("1");
   await expect(priceTrustImpact.locator(".contribStatLabel").first()).toHaveText(
-    "observation logged",
+    "price logged",
   );
   await expect(page.locator(".contribNudge")).toHaveCount(0);
   await expect.poll(() =>

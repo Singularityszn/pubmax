@@ -50,8 +50,7 @@ export function MapOnboardingOverlay({
         <p className="eyebrow">New here?</p>
         <h2 id="onboardingTitle">Start with a story</h2>
         <p className="mapOnboardingLead">
-          Hand-picked crawls. One generation&rsquo;s pubs, handed to the next. Pick one to drop it
-          on the map, or explore on your own.
+          Ready-made crawls. Pick one to see it on the map, or have a look round on your own.
         </p>
         <div className="mapOnboardingList">
           {discoveredCuratedCrawls(crawls).slice(0, 4).map((crawl) => (

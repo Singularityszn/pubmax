@@ -8,7 +8,7 @@ export const merseyrail = createStaticLastRide({
   provider: "merseyrail",
   modeLabel: "train",
   provenance:
-    "Typical Merseyrail last service (static). Not a live Merseytravel feed. Check boards before you leave.",
+    "Usual last Merseyrail times, not live ones. Check the boards before you leave.",
   lineColour: "#FECB00",
   fallbackLineName: "Merseyrail",
   unknownStationName: "Nearest Merseyrail stop",
