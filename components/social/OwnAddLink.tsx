@@ -106,7 +106,7 @@ export default function OwnAddLink({ target, accountId }: { target: string; acco
         <h1 className="confirmFollowTitle">Share your link</h1>
         <p className="confirmFollowBody">{"This is your own link. You can't add yourself, but you can share it and manage it here."}</p>
         <p className="confirmFollowBody">
-          {ownToken ? "Mutual links last up to 7 days. You get a new link each time you share." : "Create a mutual link to agree to add back anyone who accepts it. Your ordinary link needs you to add them back."}
+          {ownToken ? "Mutual links last up to 7 days and accept up to 25 people. You get a new link each time you share." : "Create a mutual link to agree to add back anyone who accepts it. Your ordinary link needs you to add them back."}
         </p>
         {ownToken ? null : (
           <Button type="button" variant="secondary" disabled={inviteBusy || loadingLinks} onClick={() => void manageInvite("create_invite")}>
