@@ -126,6 +126,14 @@ const crawlPack = self.crawlPack?.create({
 });
 
 self.addEventListener("install", (event) => {
+  // A pre-upgrade tab can still call register with its old URL after takeover.
+  // Only a failed install leaves the waiting release in place for that old client.
+  const waiting = self.registration.waiting?.scriptURL;
+  if (waiting && (!CACHE_POLICY || PRE_FIX_CACHE_POLICIES.has(CACHE_POLICY)) &&
+      new URL(waiting).searchParams.get("cache-policy") === "price-files-v3") {
+    event.waitUntil(Promise.reject(new Error("Ignoring obsolete worker registration")));
+    return;
+  }
   event.waitUntil(
     caches.open(SHELL_CACHE).then((cache) =>
       Promise.allSettled(
@@ -330,7 +338,7 @@ async function migrateCacheFamily({ current, prefix, purgeTileHost = false, copy
         covered = false;
       }
     }
-    if (covered) await caches.delete(name);
+    if (covered) await caches.delete(name).catch(() => false);
   }
   if (cells) earlierCells = cells;
 }

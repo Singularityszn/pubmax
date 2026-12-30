@@ -144,6 +144,32 @@ describe("service worker map cache", () => {
     expect(records.get(earlier)?.has(cell)).toBe(true);
   });
 
+  it("continues retiring price files when removing an emptied build fails", async () => {
+    const earlier = "pubmax-sw-data-older";
+    const newer = "pubmax-sw-data-newer";
+    const hidden = "https://pubmaxxing.com/data/pint_index_snapshot.json";
+    const cell = "https://pubmaxxing.com/data/venues_slim.core.json";
+    const { listeners, records, fakeCaches } = rolloutWorkerHarness({
+      entries: {
+        [earlier]: [[hidden, Response.json([])], [cell, Response.json([1])]],
+        [newer]: [[hidden, Response.json([])]],
+      },
+    });
+    vi.spyOn(fakeCaches, "delete").mockRejectedValueOnce(new DOMException("Delete failed"));
+    await Promise.all(dispatchLifecycle(listeners.get("activate")!));
+    expect(records.get(newer)?.size).toBe(0);
+    expect(records.get(earlier)?.has(hidden)).toBe(false);
+    expect(records.get(earlier)?.has(cell)).toBe(true);
+  });
+
+  it("prevents a delayed v2 registration from replacing a waiting release after takeover", async () => {
+    const current = "https://pubmaxxing.com/sw.js?v=current&cache-policy=price-files-v3";
+    const { listeners, fakeSelf } = workerHarness({ workerPolicy: "plan-preview-safe-v2", activeWorker: current });
+    Object.assign(fakeSelf.registration, { waiting: { scriptURL: current.replace("current", "next") } });
+    await expect(Promise.all(dispatchLifecycle(listeners.get("install")!))).rejects.toThrow("obsolete");
+    expect(fakeSelf.skipWaiting).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["plan-preview-safe-v2", 1],
     ["price-files-v3", 0],
