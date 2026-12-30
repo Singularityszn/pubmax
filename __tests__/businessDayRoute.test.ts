@@ -56,7 +56,7 @@ const request = async (date: string, time: string, partySize: number, outcome: "
   const store = tableRequestsStore();
   const { id } = await store.create({ venueId: PUB, requesterUserId: "guest", name: "Sam Drinker", partySize, date, time, note: null, contactKind: "email", contactValue: "sam@example.com" });
   await store.markEmailed(id);
-  if (outcome) expect(await store.answer(id, PUB, null, outcome)).not.toBeNull();
+  if (outcome) expect(await store.answer(id, PUB, "alice", null, outcome)).not.toBeNull();
 };
 const night = async (title: string, onDate: string, answer: "accepted" | "declined") => {
   const sent = await operatorProposalsStore().create({ venueId: PUB, accountId: "alice", type: "event", payload: { title, startsAt: "8pm", onDate } });

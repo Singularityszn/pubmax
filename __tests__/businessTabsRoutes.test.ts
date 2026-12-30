@@ -1,4 +1,4 @@
-// A pub's tabs: only its verified operator reads or changes them, many stay
+// A pub's tabs: only its operator and accepted staff can serve them. Many stay
 // open at once, a change from a stale phone loses nothing, an attempt that
 // arrives twice is written once, and a pub with no tabs table yet reads as not
 // ready.
@@ -26,9 +26,16 @@ vi.mock("@/lib/venueAliases", async (importOriginal) => ({
   storedVenueIds: async (id: string) => [id],
 }));
 
+import { GET as prices } from "@/app/api/business/prices/route";
+import { GET as listPubs, POST as changeStaff } from "@/app/api/business/pubs/route";
+import { GET as readStock, PATCH as countStock, DELETE as dropStock } from "@/app/api/business/stock/route";
+import { GET as summary } from "@/app/api/business/summary/route";
+import { profileStore } from "@/lib/profileStore";
 import { GET, PATCH, POST } from "@/app/api/business/tabs/route";
+import * as menu from "@/lib/businessPrices.server";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
+import { pubStaffStore } from "@/lib/pubStaffStore";
 import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
 import { TABS_OPEN_MAX, type BusinessTabs } from "@/lib/pubTabs";
 import { __resetPubTabs, pubTabsStore } from "@/lib/pubTabsStore";
@@ -50,11 +57,16 @@ async function revoke(accountId: string, venueId: string) {
   const claim = (await venueOperatorsStore().getForAccountVenue(accountId, venueId))!;
   expect(await venueOperatorsStore().setState(claim.id, "revoked", claim.createdAt)).toBe(true);
 }
-const read = (venueId: string) => GET(new Request(`${URL}?venueId=${venueId}`));
+const grants = new Map<string, string>();
+function headers() {
+  const id = grants.get(state.caller ?? "");
+  return id ? { "x-pub-shift": id } : undefined;
+}
+const read = (venueId: string) => GET(new Request(`${URL}?venueId=${venueId}`, { headers: headers() }));
 const tabs = async (venueId = PUB) => await (await read(venueId)).json() as BusinessTabs;
 /** Sends one attempt. A body that names no key gets a new one, as a phone makes for each attempt. */
 const send = (handler: (request: Request) => Promise<Response>, method: string, body: Record<string, unknown>) =>
-  handler(new Request(URL, { method, body: JSON.stringify({ key: randomUUID(), ...body }) }));
+  handler(new Request(URL, { method, headers: headers(), body: JSON.stringify({ key: randomUUID(), ...body }) }));
 const open = async (label: string, venueId = PUB) => (await (await send(POST, "POST", { venueId, label })).json() as { tab: Tab }).tab;
 const change = (tab: Pick<Tab, "id" | "revision">, asked: Record<string, unknown>, venueId = PUB, key: string = randomUUID()) =>
   send(PATCH, "PATCH", { venueId, key, id: tab.id, revision: tab.revision, change: asked });
@@ -65,6 +77,7 @@ const changed = async (tab: Pick<Tab, "id" | "revision">, asked: Record<string, 
 };
 
 beforeEach(async () => {
+  grants.clear();
   state.caller = null;
   state.listed = { [GUINNESS.field]: 6.2, [WINE.field]: 7.5 };
   __resetPintDrops();
@@ -407,5 +420,182 @@ describe("a pub's tabs", () => {
       expect(refused.status).toBe(503);
       expect(await refused.json()).toMatchObject({ code: "TABS_NOT_READY" });
     }
+  });
+});
+
+describe("a pub gives another account only the work it accepts", () => {
+  const staff = (action: string, fields: Record<string, unknown> = {}) =>
+    send(changeStaff, "POST", { venueId: PUB, action, ...fields });
+  const pubs = async () => (await listPubs(new Request("https://pubmaxxing.com/api/business/pubs"))).json();
+  const pubRead = (line?: string) => new Request(`https://pubmaxxing.com/api/business/stock?venueId=${PUB}${line ? "&line=" + line : ""}`, { headers: headers() });
+  const join = async (role: string) => {
+    const handle = role === "manager" ? "cellarcrew" : "barcrew";
+    await profileStore().createOwned(handle, handle);
+    state.caller = "alice";
+    expect((await staff("invite", { role, handle: handle + "!" })).status).toBe(400);
+    expect((await staff("invite", { role, handle })).ok).toBe(true);
+    expect((await staff("invite", { role: "manager", handle })).status).toBe(409);
+    state.caller = handle;
+    const [{ id }] = (await pubs()).shifts;
+    expect((await read(PUB)).status).toBe(403);
+    state.caller = "bob";
+    expect((await staff("accept", { id })).ok).toBe(false);
+    expect((await staff("remove", { venueId: RIVAL, id })).ok).toBe(false);
+    state.caller = handle;
+    expect((await staff("accept", { id, role: "manager" })).ok).toBe(true);
+    expect((await pubs()).shifts).toEqual([expect.objectContaining({ role, accepted: true })]);
+    grants.set(handle, id);
+    return id;
+  };
+
+  it.each(["bartender", "manager"])("shows a %s only the listed drink and price until access ends", async (role) => {
+    const listed = { field: GUINNESS.field, price: 6.2 };
+    const pending = { field: GUINNESS.field, price: 6.5, status: "pending" as const };
+    const operator = { drinks: [{ ...listed, proposedPrice: pending.price }], sent: [pending] };
+    vi.spyOn(menu, "readBusinessPrices").mockResolvedValue(operator);
+    const readMenu = () => prices(new Request(`https://pubmaxxing.com/api/business/prices?venueId=${PUB}`, { headers: headers() }));
+    const id = await join(role);
+    expect(await (await readMenu()).json()).toEqual({ drinks: [listed], sent: [] });
+    const member = state.caller;
+    state.caller = "alice";
+    expect(await (await readMenu()).json()).toEqual(operator);
+    expect((await staff("remove", { id })).ok).toBe(true);
+    state.caller = member;
+    expect((await readMenu()).status).toBe(403);
+  });
+
+  it("binds an invitation to one account and pub, and keeps the pub’s tabs after removal", async () => {
+    const id = await join("bartender");
+    expect((await read(RIVAL)).status).toBe(403);
+    expect((await readStock(pubRead())).status).toBe(403);
+    expect((await summary(pubRead())).status).toBe(403);
+    expect((await staff("invite", { handle: "barcrew", role: "manager" })).status).toBe(403);
+    const tab = await changed(await open("Snug"), { type: "add", lines: [GUINNESS] });
+    const closed = await changed(tab, { type: "close" });
+    expect((await tabs()).closed).toEqual([]);
+    expect((await change(closed, { type: "void" })).status).toBe(404);
+    state.caller = "alice";
+    expect((await staff("remove", { id })).ok).toBe(true);
+    expect((await tabs()).closed[0]?.totalPence).toBe(1240);
+    state.caller = "barcrew";
+    expect((await read(PUB)).status).toBe(403);
+    expect((await staff("accept", { id })).ok).toBe(false);
+    expect((await send(POST, "POST", { venueId: PUB, label: "Again" })).status).toBe(403);
+  });
+
+  it("keeps another operator's grant when the caller loses their claim before removal", async () => {
+    const id = await join("manager");
+    await verify("bob", PUB);
+    state.caller = "bob";
+    const store = pubStaffStore();
+    const change = store.change;
+    vi.spyOn(store, "change").mockImplementationOnce(async (...args) => {
+      await revoke("bob", PUB);
+      return change(...args);
+    });
+    expect((await staff("remove", { id })).status).toBe(409);
+    state.caller = "cellarcrew";
+    expect((await read(PUB)).status).toBe(200);
+    state.caller = "alice";
+    expect((await staff("remove", { id })).ok).toBe(true);
+  });
+
+  it("does not disclose a closed tab when a bartender retries a saved round", async () => {
+    await join("bartender");
+    const first = await open("Snug");
+    const key = randomUUID();
+    const pour = { type: "add", lines: [GUINNESS] };
+    const round = await changed(first, pour, key);
+    state.caller = "alice";
+    const next = await changed(round, pour);
+    await changed(next, { type: "close" });
+    state.caller = "barcrew";
+    const replay = await change(first, pour, PUB, key);
+    expect(replay.status).toBe(404);
+    expect(await replay.text()).not.toContain("Guinness");
+    state.caller = "alice";
+    expect((await change(first, pour, PUB, key)).status).toBe(200);
+  });
+
+  it("refuses a delayed shift write even after the same bartender accepts a new invitation", async () => {
+    const id = await join("bartender");
+    const delayed = new Request(URL, { method: "POST", headers: headers(),
+      body: JSON.stringify({ venueId: PUB, key: randomUUID(), label: "Old shift" }) });
+    state.caller = "alice";
+    expect((await staff("remove", { id })).ok).toBe(true);
+    expect((await staff("invite", { role: "bartender", handle: "barcrew" })).ok).toBe(true);
+    state.caller = "barcrew";
+    const [replacement] = (await pubs()).shifts;
+    expect((await staff("accept", { id: replacement.id })).ok).toBe(true);
+    expect((await POST(delayed)).status).toBe(403);
+    expect((await GET(new Request(URL + "?venueId=" + PUB))).status).toBe(403);
+    grants.set("barcrew", replacement.id);
+    expect((await tabs()).open).toEqual([]);
+    expect((await open("New shift")).label).toBe("New shift");
+  });
+
+  it("withholds operator history if access ends during a tab read", async () => {
+    state.caller = "alice";
+    await changed(await changed(await open("Window"), { type: "add", lines: [GUINNESS] }), { type: "close" });
+    const store = pubTabsStore();
+    const load = store.read;
+    vi.spyOn(store, "read").mockImplementationOnce(async (...args) => {
+      const rows = await load(...args);
+      await revoke("alice", PUB);
+      return rows;
+    });
+    const result = await read(PUB);
+    expect(result.status).toBe(403);
+    expect(await result.text()).not.toContain("Window");
+  });
+
+  it("withholds the roster if the operator loses access while handles load", async () => {
+    await join("manager");
+    state.caller = "alice";
+    const store = pubStaffStore();
+    const handles = store.handles;
+    vi.spyOn(store, "handles").mockImplementationOnce(async (accounts) => {
+      await revoke("alice", PUB);
+      return handles(accounts);
+    });
+    const result = await listPubs(new Request("https://pubmaxxing.com/api/business/pubs?staff=" + PUB));
+    expect(result.status).toBe(403);
+    expect(await result.text()).not.toContain("cellarcrew");
+  });
+
+  it("withholds the stock read if the manager loses the exact grant while the count loads", async () => {
+    await pubStockStore().add(PUB, "alice", [{ name: "PrivateAle", pack: "keg", supplier: "Brewer", parTenths: 20, tied: false }]);
+    const id = await join("manager");
+    const store = pubStockStore();
+    const load = store.read;
+    vi.spyOn(store, "read").mockImplementationOnce(async (venueId) => {
+      expect(await pubStaffStore().change(PUB, "alice", "remove", id)).toBe(true);
+      return load(venueId);
+    });
+    const result = await readStock(pubRead());
+    expect(result.status).toBe(403);
+    expect(await result.text()).not.toContain("PrivateAle");
+  });
+
+  it("lets a manager count, but never delete or see suppliers, and ends access when the granting operator leaves", async () => {
+    await pubStockStore().add(PUB, "alice", [{ name: "Ale", pack: "11 gal keg", supplier: "Private Co", parTenths: 30, tied: false }]);
+    const line = (await pubStockStore().read(PUB))[0]!;
+    await join("manager");
+    const list = await readStock(pubRead());
+    expect(list.status).toBe(200);
+    expect(await list.text()).not.toContain("Private Co");
+    const count = await send(countStock, "PATCH", { venueId: PUB, id: line.id, key: "ale|11 gal keg", countTenths: 12, seen: 0, attempt: "count:abcdefgh" });
+    expect(count.status).toBe(200);
+    expect(await count.text()).not.toContain("Private Co");
+    expect((await pubStockStore().read(PUB))[0]?.countTenths).toBe(12);
+    expect((await send(dropStock, "DELETE", { venueId: PUB, id: line.id })).status).toBe(403);
+    expect((await send(countStock, "PATCH", { venueId: PUB, id: line.id, line })).status).toBe(403);
+    expect((await readStock(pubRead(line.id))).status).toBe(403);
+    const stale = await send(countStock, "PATCH", { venueId: PUB, id: line.id, key: "ale|11 gal keg", countTenths: 15, seen: 0, attempt: "count:abcdefgh2" });
+    expect(stale.status).toBe(409);
+    expect(await stale.text()).not.toContain("Private Co");
+    await revoke("alice", PUB);
+    expect((await readStock(pubRead())).status).toBe(403);
+    expect((await read(PUB)).status).toBe(403);
   });
 });

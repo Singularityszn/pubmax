@@ -8,9 +8,10 @@
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson } from "@/lib/boundedRequest.server";
-import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
+import { businessCaller, operatedPub, operatorResponse } from "@/lib/businessAccess.server";
 import { operatorOutings } from "@/lib/outingTables.server";
 import { log } from "@/lib/log";
+import { tableFloor } from "@/lib/tableRequestsStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { cleanVenueAreaName, isVenueAreaSeats, isVenueAreaState } from "@/lib/venueAreas";
 import { venueAreasStore } from "@/lib/venueAreasStore";
@@ -34,13 +35,13 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const read = await venueAreasStore().list(pub.venueId);
     const hosted = read.status === "ready" ? await operatorOutings(caller.accountId, pub.venueId) : undefined;
-    return jsonNoStore({ ...read, hosted });
+    return await operatorResponse(caller.accountId, pub.venueId, jsonNoStore({ ...read, hosted }));
   } catch (error) {
     return unavailable(error, "We could not load your areas just now.");
   }
 }
 
-async function change(request: Request, act: (venueId: string, body: Body) => Promise<Response>): Promise<Response> {
+async function change(request: Request, act: (venueId: string, body: Body, operator: string) => Promise<Response>): Promise<Response> {
   const caller = await businessCaller(request, "business-areas", 60);
   if (!caller.ok) return caller.response;
   let body: Body;
@@ -52,7 +53,7 @@ async function change(request: Request, act: (venueId: string, body: Body) => Pr
   const pub = await operatedPub(caller.accountId, body.venueId);
   if (!pub.ok) return pub.response;
   try {
-    return await act(pub.venueId, body);
+    return await act(pub.venueId, body, caller.accountId);
   } catch (error) {
     return unavailable(error, "That did not save. Try again.");
   }
@@ -84,7 +85,14 @@ export async function PATCH(request: Request): Promise<Response> {
 }
 
 export async function DELETE(request: Request): Promise<Response> {
-  return change(request, async (venueId, { id }) => typeof id === "string" && AREA_ID.test(id)
-    ? jsonNoStore({ removed: await venueAreasStore().remove(venueId, id) })
-    : publicApiError("Choose an area.", "INVALID_REQUEST", 400));
+  return change(request, async (venueId, { id }, operator) => {
+    if (typeof id !== "string" || !AREA_ID.test(id)) return publicApiError("Choose an area.", "INVALID_REQUEST", 400);
+    const removed = await tableFloor.removeArea(venueId, operator, id);
+    // A deployment can precede 0349. Never retry a refused deletion.
+    if (removed !== null) return jsonNoStore({ removed });
+    const current = await operatedPub(operator, venueId);
+    if (!current.ok) return current.response;
+    if (current.venueId !== venueId) return publicApiError("Choose a pub.", "INVALID_REQUEST", 400);
+    return jsonNoStore({ removed: await venueAreasStore().remove(venueId, id) });
+  });
 }

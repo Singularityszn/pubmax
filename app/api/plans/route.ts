@@ -1,4 +1,6 @@
 import { jsonNoStore } from "@/lib/apiResponses";
+import { GUEST_HOST_NAME } from "@/lib/guestPlan";
+import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { planSaveHost, type PlanSaveHost } from "@/lib/guestPlanHost.server";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { publicApiError } from "@/lib/apiError";
@@ -281,10 +283,15 @@ async function createClassicPlan(
   const input = { ...body, stops, creatorName: host.displayName };
   const options = { ...host.idempotency(idempotencyKey), idempotencyStops, ...(groundingProofDigest ? { groundingProofDigest } : {}), ...(anchor ? { anchor } : {}) };
   // The meeting may already have started. A receipt lookup must never make a late Plan.
-  const clean = checkOnly ? cleanCreatePlan(input) : null;
-  const result = checkOnly
+  const clean = checkOnly || host.guestReplayKey ? cleanCreatePlan(input) : null;
+  const claimed = clean && host.userId && host.guestReplayKey
+    ? await replayPlanCreation(host.guestReplayKey(idempotencyKey), createRequestHash(clean, {
+        ...options, idempotencyCreator: GUEST_HOST_NAME,
+      }), host.userId)
+    : null;
+  const result = claimed ?? (checkOnly
     ? clean && await replayPlanCreation(options.idempotencyKey, createRequestHash(clean, options))
-    : await planStore().create(input, options);
+    : await planStore().create(input, options));
   if (!result) return publicApiError("No matching save was found in this browser.", "PLAN_SAVE_MISSING", 404);
   if (!result.ok) return classicPlanError(result.error);
   const grounded = anchor
@@ -319,7 +326,7 @@ async function createClassicPlan(
     result.memberToken,
     jsonNoStore({
       plan: result.plan,
-      memberToken: host.bodyToken(result.memberToken),
+      memberToken: claimed ? PLAN_HTTP_ONLY_SESSION : host.bodyToken(result.memberToken),
       role: result.role,
       created: result.created,
       // The signature binds the accepted venue ids to a server-generated

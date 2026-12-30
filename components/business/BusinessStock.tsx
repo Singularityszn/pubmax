@@ -8,6 +8,7 @@ import StockOrders from "@/components/business/StockOrders";
 import StockSetup from "@/components/business/StockSetup";
 import StockStepper from "@/components/business/StockStepper";
 import { countShown, type LineCount } from "@/components/business/stockCount";
+import TillImport from "@/components/business/TillImport";
 import { ORDERS_HEADING_ID } from "@/components/business/stockLoop";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import { useFocusHome } from "@/components/business/useFocusHome";
@@ -26,6 +27,7 @@ type StockProps = {
   venueId: string;
   pubName: string;
   ask: StockAsk;
+  active?: boolean;
   setup?: { onClose: () => void; onCosts: () => void };
 };
 
@@ -33,7 +35,7 @@ export default function BusinessStock(props: StockProps) {
   return <StockSection key={props.venueId} {...props} />;
 }
 
-function StockSection({ venueId, pubName, ask, setup }: StockProps) {
+function StockSection({ venueId, pubName, ask, setup, active = true }: StockProps) {
   const { data, failed, refresh, at, began } = useBusinessRead<Stock>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, null);
   // A read the person asked for: they changed the list or pressed "Try again". `asked` is true until a read ends.
   // `stale` says that such a read failed and none has worked since, so the list may not show the person's change.
@@ -74,7 +76,8 @@ function StockSection({ venueId, pubName, ask, setup }: StockProps) {
   const first = lines.length === 0 ? setup : undefined;
   const list = <StockList key="list" venueId={venueId} stock={{ ...data, lines }} onChanged={reload} setup={first} />;
   const reloading = own.asked;
-  const orders = (hold: string | null) => <StockOrders venueId={venueId} lines={lines} stockBegan={began} pubName={pubName} loop={loop} hold={hold} />;
+  const till = data.record ? <TillImport venueId={venueId} onSaved={reload} /> : null;
+  const orders = (hold: string | null) => <StockOrders active={active} venueId={venueId} lines={lines} stockBegan={began} pubName={pubName} loop={loop} hold={hold} />;
   return (
     <div className="businessStock" ref={area}>
       {setup && <StockSetup lines={lines} ordersReady={loop.orders?.ready} pending={reloading || own.stale || loop.receipts.length > 0 || counts.some((count) => count.draft !== null)} {...setup} />}
@@ -85,8 +88,9 @@ function StockSection({ venueId, pubName, ask, setup }: StockProps) {
         </div>
       ) : null}
       {first && list}
+      {!counts.length && till}
       {counts.length > 0 ? (
-        <StockCount counts={counts} onTap={tap} onRetry={retry} reloading={reloading} orders={orders}
+        <StockCount till={till} counts={counts} onTap={tap} onRetry={retry} reloading={reloading} orders={orders}
           ask={ask} waiting={reloading || (ask.id === null && loop.orders === null && !loop.ordersFailed)}
           around={data.record ? (line, body) => <StockLineMoves key={stockLineKey(line.name, line.pack)} venueId={venueId} line={line} loop={loop} onLine={showLine}>{body}</StockLineMoves> : null} />
       ) : (loop.orders?.orders.length ?? 0) > 0 ? orders(reloading ? "" : null) : null}
@@ -95,9 +99,10 @@ function StockSection({ venueId, pubName, ask, setup }: StockProps) {
   );
 }
 
-function StockCount({ counts, onTap, onRetry, reloading, around, orders, ask, waiting }: {
-  counts: LineCount[]; onTap: (id: string, byTenths: number) => void; onRetry: (id: string) => void; reloading: boolean;
+export function StockCount({ till, counts, onTap, onRetry, reloading, around, orders, ask, waiting }: {
+  till: ReactNode; counts: LineCount[]; onTap: (id: string, byTenths: number) => void; onRetry: (id: string) => void; reloading: boolean;
   ask: StockAsk;
+  active?: boolean;
   /** The read that `ask` asked for is still out, or nobody knows yet what is already ordered. */
   waiting: boolean;
   /** Puts the line's own controls around its count: one word after the name, and what it opens under the count. */
@@ -122,6 +127,7 @@ function StockCount({ counts, onTap, onRetry, reloading, around, orders, ask, wa
     <>
     <section className="businessStockCount" aria-labelledby="business-stock-count" ref={section} tabIndex={-1}>
       <h2 id="business-stock-count">Count</h2>
+      {till}
       <ul>
         {counts.map((state) => {
           const { line } = state;

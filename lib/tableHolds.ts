@@ -2,12 +2,8 @@
 // PURE: the write is `hold` in lib/tableRequestsStore.ts and the one route is
 // app/api/business/holds/route.ts.
 //
-// Nothing stores the end of a hold and nothing runs to release one. The end is
-// worked out from the request's own day and time each time it is read, so an
-// area returns to its own state the moment the stay is over.
-//
-// A hold is the pub's note of its own floor. It is never a booking, a deposit
-// or a card hold, and the guest is told nothing.
+// A private note follows the current screenings. A confirmation fixes the end
+// of the promised stay, even if a match is later added or withdrawn.
 
 import { londonDayKey } from "@/lib/londonHour";
 import { londonClockInstant } from "@/lib/londonWallTime";
@@ -32,9 +28,9 @@ export function earliestHoldDay(now: number): string {
 }
 
 /** The stay for a London day and clock time. Null when either is not usable. */
-export function tableHold(date: string, time: string, match: boolean): TableHold | null {
+export function tableHold(date: string, time: string, match: boolean, reservationUntil?: number): TableHold | null {
   const from = londonClockInstant(date, time);
-  return from === null ? null : { from, until: from + (match ? MATCH_STAY_MINUTES : STAY_MINUTES) * 60_000 };
+  return from === null ? null : { from, until: reservationUntil ?? from + (match ? MATCH_STAY_MINUTES : STAY_MINUTES) * 60_000 };
 }
 
 /** The pub still expects the group: it said yes, and has not said they did not come. */
@@ -61,7 +57,7 @@ export function matchAtTable(date: string, time: string, matches: readonly Shown
 
 /** The stay of a request that keeps an area. Null with no area, and once the stay is over. */
 export function activeHold(request: OperatorTableRequest, now: number): TableHold | null {
-  const hold = request.areaId && keepsArea(request.outcome) ? tableHold(request.date, request.time, request.fixture !== null) : null;
+  const hold = request.areaId && keepsArea(request.outcome) ? tableHold(request.date, request.time, request.fixture !== null, request.reservationUntil) : null;
   return hold && hold.until > now ? hold : null;
 }
 

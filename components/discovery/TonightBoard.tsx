@@ -11,6 +11,7 @@ import { dropAuthorLabel } from "@/lib/handleDisplay";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { formatPrice } from "@/lib/venues";
 import type { TonightEntry } from "@/lib/leaderboard";
+import "./tonightBoard.css";
 
 // "Cheapest pints logged tonight" — a live, community-driven board of the
 // cheapest Pint Drops reported in the trailing 24h (PRD §5.1). Purely
@@ -62,14 +63,16 @@ export default function TonightBoard({
               <span className="tonightMeta">
                 {entry.handle ? (
                   <span className="tonightHandleRow">
-                    <HandleAvatar
-                      handle={entry.handle}
-                      avatarUrl={entry.avatarUrl}
-                      className="tonightAvatar"
-                      imageClassName="tonightAvatar"
-                      size={24}
-                    />
-                    <span className="tonightHandle">{dropAuthorLabel(entry.handle)}</span>
+                    <span className="tonightAuthor">
+                      <HandleAvatar
+                        handle={entry.handle}
+                        avatarUrl={entry.avatarUrl}
+                        className="tonightAvatar"
+                        imageClassName="tonightAvatar"
+                        size={24}
+                      />
+                      <span className="tonightHandle">{dropAuthorLabel(entry.handle)}</span>
+                    </span>
                     <VerifiedContributorMark visible={entry.verifiedContributor === true} />
                   </span>
                 ) : (

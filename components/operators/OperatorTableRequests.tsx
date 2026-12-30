@@ -7,12 +7,12 @@ import { authedActionFetch } from "@/lib/authedFetch";
 import type { OperatorBrief } from "@/lib/operatorBrief";
 import {
   TABLE_REQUEST_OPERATOR_HEADING,
-  TABLE_REQUESTS_LIVE,
   tableRequestDayLabel,
   type OperatorTableRequest,
 } from "@/lib/tableRequests";
 
 type Inbox = {
+  floor?: { open: boolean } | null;
   requests: OperatorTableRequest[];
   brief?: OperatorBrief;
   status: "ready" | "degraded";
@@ -49,7 +49,7 @@ function VisitFeedback({ feedback }: Pick<OperatorBrief, "feedback">) {
   );
 }
 
-function InboxView({ requests, brief, status }: Inbox) {
+function InboxView({ requests, brief, status, floor }: Inbox) {
   const [selected, setSelected] = useState<string | null>(null);
   const days = brief?.days;
   const total = days?.reduce((sum, day) => sum + day.seats, 0) ?? 0;
@@ -64,9 +64,9 @@ function InboxView({ requests, brief, status }: Inbox) {
         <p className="operatorRailBody" role="status">We could not load your table requests just now.</p>
       ) : requests.length === 0 ? (
         <p className="operatorRailBody">
-          {TABLE_REQUESTS_LIVE
+          {floor?.open
             ? "No table requests yet. Each one also comes to your email."
-            : "Table requests are coming soon. They’ll show here and come to your email."}
+            : "You can take table requests from Tonight in your business account."}
         </p>
       ) : (
         <>
@@ -74,7 +74,7 @@ function InboxView({ requests, brief, status }: Inbox) {
             <div className="operatorDemand">
               <h4 className="operatorRailRequestsHeading">{TABLE_REQUEST_OPERATOR_HEADING} · Next 7 days</h4>
               <p className="operatorDemandTotal">{count} {count === 1 ? "request" : "requests"} · {total} seats requested</p>
-              <p className="operatorRailBody">From your latest {requests.length === 1 ? "enquiry" : `${requests.length} enquiries`}. Reply to confirm a table.</p>
+              <p className="operatorRailBody">From your latest {requests.length === 1 ? "enquiry" : `${requests.length} enquiries`}. Confirm tables in Tonight.</p>
               {count > 0 ? (
                 <div className="operatorDayChoices" role="group" aria-label="Filter by requested date">
                   <Chip aria-pressed={!selected} onClick={() => setSelected(null)}>All enquiries</Chip>

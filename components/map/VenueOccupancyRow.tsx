@@ -192,7 +192,7 @@ export default function VenueOccupancyRow({
               aria-label="Report this crowd reading"
             >
               Report
-            </button>
+            </button>{" "}
             {flagError ? <small role="status">{flagError}</small> : null}
           </p>
         )

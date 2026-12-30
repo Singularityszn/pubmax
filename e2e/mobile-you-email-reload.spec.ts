@@ -1,3 +1,5 @@
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
 import { expectHydrated } from "./helpers/streamedPage";
 import { expect, test } from "./helpers/routeTeardown";
 import { AUTH_STORAGE_KEY, answerClaimedHandleReads, stubSocialAuthProviders } from "./helpers/authDoubles";
@@ -77,6 +79,7 @@ test("warm email return retains the canonical You anchor after reload", async ({
       deliver: (url) => { for (const listener of listeners.values()) listener({ url }); },
     };
   });
+  await installDeterministicMapBasemap(page, { singleRasterTile: true });
   await stubSocialAuthProviders(page);
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: route.request().method() === "GET" ? { hint: null } : { ok: true } }));
   await page.route("**/api/identity/handle/current", (route) => route.fulfill({ json: { handle } }));
@@ -133,6 +136,7 @@ test("warm email return retains the canonical You anchor after reload", async ({
   await expect(page.getByRole("button", { name: "Edit profile", exact: true })).toBeVisible();
   expect((await stored())?.user.id).toBe(owner.id);
   await page.getByRole("link", { name: "Explore", exact: true }).click();
+  await expectMobileMapShellReady(page);
   const you = page.getByRole("link", { name: "You", exact: true });
   await expect(you).toHaveAttribute("href", `/u/${handle}`);
   expect(await you.evaluate((anchor: HTMLAnchorElement) => anchor.href)).toBe(`https://pubmaxxing.com/u/${handle}`);

@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { trackEvent } from "@/lib/analytics";
@@ -498,8 +499,13 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
 
       {!sessionReady && !memberToken ? (
         <p className="planCrew__empty" role="status">
-          {sessionUnavailable ? "Couldn't open your crew just now." : "Restoring your private crew session…"}
-          {sessionUnavailable ? <button type="button" onClick={() => { setSessionUnavailable(false); setSessionAttempt((value) => value + 1); }}>Retry</button> : null}
+          {sessionUnavailable ? "Couldn't open your crew just now." : "Restoring your private crew session…"}{" "}
+          {sessionUnavailable ? (
+            <Button type="button" variant="ghost" onClick={() => {
+              setSessionUnavailable(false);
+              setSessionAttempt((value) => value + 1);
+            }}>Retry</Button>
+          ) : null}
         </p>
       ) : !memberToken && planInviteIsMalformed(hashInviteToken) ? (
         <p className="planCrew__empty" role="status">

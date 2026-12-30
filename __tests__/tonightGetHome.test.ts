@@ -53,6 +53,16 @@ describe("summariseGetHome", () => {
     );
   });
 
+  it("names the next last train a person can still catch", () => {
+    const decision = { ...BASE.decision!, leaveBys: [
+      { lineName: "Central", clock: "00:41", leaveByIso: "2026-07-17T23:36:00.000Z" },
+      { lineName: "Victoria", clock: "00:52", leaveByIso: "2026-07-17T23:47:00.000Z", oneDirection: true as const },
+    ] };
+    const line = (now: string) => summariseGetHome({ ...BASE, decision }, new Date(now))?.trainLine;
+    expect(line("2026-07-17T23:30:00.000Z")).toBe("Last Central line train from Oxford Circus 00:41. Leave in 6 min.");
+    expect(line("2026-07-17T23:40:00.000Z")).toBe("Last Victoria line train from Oxford Circus 00:52, one direction only. Leave in 7 min.");
+  });
+
   it("shows a truncated disruption note instead of good service", () => {
     const longNote =
       "Victoria line: severe delays between Brixton and Victoria while we fix a signal failure at Stockwell, tickets accepted on local buses.";

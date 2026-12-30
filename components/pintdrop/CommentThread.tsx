@@ -3,6 +3,7 @@
 import { MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import "./commentReplies.css";
 import { discardBody } from "@/lib/responseBody";
 import type { CommentDTO } from "@/lib/commentsStore";
 import { displayHandle } from "@/lib/handleDisplay";
@@ -14,6 +15,7 @@ import { subscribeToComments } from "@/lib/realtime";
 import { relativeTime } from "@/lib/relativeTime";
 import { readCommentDraft, subscribeCommentDraft, writeCommentDraft } from "@/lib/socialDrafts";
 import { authedActionFetch } from "@/lib/authedFetch";
+import "./commentThread.css";
 
 // The comment thread under a Pint Drop — where a drop's story continues after
 // the night (cc_plan2 §4), now with one-level THREADED replies (issue #37) and
@@ -257,14 +259,16 @@ function OwnedCommentThread({ dropId, variant = "default", ownerId }: ThreadProp
                     key={c.id}
                     className={isReply ? "commentItem commentItemReply" : "commentItem"}
                   >
-                    <HandleAvatar
-                      handle={c.handle}
-                      avatarUrl={c.avatarUrl}
-                      className="commentAvatar"
-                      imageClassName="commentAvatar"
-                      size={28}
-                    />
-                    <span className="commentHandle">{displayHandle(c.handle)}</span>
+                    <span className="commentAuthor">
+                      <HandleAvatar
+                        handle={c.handle}
+                        avatarUrl={c.avatarUrl}
+                        className="commentAvatar"
+                        imageClassName="commentAvatar"
+                        size={28}
+                      />
+                      <span className="commentHandle">{displayHandle(c.handle)}</span>
+                    </span>
                     {ago ? (
                       <time className="commentTime" dateTime={c.createdAt}>
                         {ago}

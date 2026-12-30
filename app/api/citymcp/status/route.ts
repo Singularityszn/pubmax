@@ -20,6 +20,7 @@ import {
   type CityStatusTubeLine,
 } from "@/lib/citymcp/client";
 import { isCityMcpLimited } from "@/lib/citymcpRateLimit";
+import { isTflLineDisruption } from "@/lib/tflLineStatus";
 import { withRouteTiming } from "@/lib/routeObservability";
 
 export const runtime = "nodejs";
@@ -49,12 +50,21 @@ function jsonResponse(body: unknown, opts: { status?: number; cache?: boolean } 
 }
 
 function trimTubeLines(lines: readonly CityStatusTubeLine[]): CityStatusTubeLine[] {
-  return lines.filter((l) => {
-    const status = String(l?.status ?? "").toLowerCase();
-    // "Good Service" is the null signal; drop it so the banner focuses on
-    // things a Londoner should actually notice tonight.
-    return status && status !== "good service";
-  });
+  const groups = new Map<string, { line: string; status: string; reasons: Set<string> }>();
+  for (const item of lines) {
+    const line = String(item?.line ?? "").trim();
+    const status = String(item?.status ?? "").trim();
+    if (!line || !isTflLineDisruption(status, null)) continue;
+    // Different branches can have the same status. Keep each reason in the expanded list.
+    const key = JSON.stringify([line, status]).toLowerCase();
+    const group = groups.get(key) ?? { line, status, reasons: new Set<string>() };
+    const reason = String(item.disruption ?? "").trim();
+    if (reason) group.reasons.add(reason);
+    groups.set(key, group);
+  }
+  return Array.from(groups.values(), ({ line, status, reasons }) => ({
+    line, status, ...(reasons.size ? { disruption: [...reasons].join(" · ") } : {}),
+  }));
 }
 
 export const GET = withRouteTiming("citymcp/status", getHandler);

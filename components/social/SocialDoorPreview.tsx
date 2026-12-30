@@ -2,9 +2,9 @@ import { BOARD_EARN_RULES } from "@/lib/points";
 
 // The three tabs a member sees, in their order (SocialSectionTabs).
 const TABS = [
-  { name: "Feed", line: "Posts and photos from pub nights" },
-  { name: "My list", line: "Pubs you've ranked or want to try" },
-  { name: "Board", line: "Earn points and rank against your mates" },
+  { name: "Feed", line: "Posts and photos" },
+  { name: "My list", line: "Ranked and saved pubs" },
+  { name: "Board", line: "Points and rankings" },
 ] as const;
 
 // The Board's own labels are short for people who know them. These say what to do.
@@ -32,8 +32,8 @@ export default function SocialDoorPreview() {
 /** What the Board pays, at the values the Board itself prints. */
 export function SocialDoorPoints() {
   return (
-    <section className="socialGatePoints" aria-labelledby="social-gate-points">
-      <h2 id="social-gate-points">What earns points</h2>
+    <details className="socialGatePoints">
+      <summary>How to earn points</summary>
       <ul>
         {BOARD_EARN_RULES.map(({ key, points }) => (
           <li key={key}>
@@ -43,6 +43,6 @@ export function SocialDoorPoints() {
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   );
 }

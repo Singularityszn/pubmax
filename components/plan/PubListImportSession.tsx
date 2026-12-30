@@ -190,13 +190,15 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
             {edit?.index === index ? <div>
               <label htmlFor="pub-import-edit">Edit line {index + 1}</label>
               <input id="pub-import-edit" value={edit.text} maxLength={4000} disabled={busy} onChange={(event) => setEdit({ index, text: event.target.value })} />
-              <Button type="button" variant="secondary" disabled={busy || !edit.text.trim()} onClick={() => void act(async () => {
-                const result = await request<Review>({ text: edit.text });
-                const replacement = result.items[0];
-                if (result.items.length !== 1 || !replacement) throw new Error("Keep one pub on this line.");
-                updateItems(review.items.map((row, i) => i === index ? { ...replacement, edited: true } : row)); setEdit(null);
-              })}>Match edited line</Button>
-              <Button type="button" variant="ghost" disabled={busy} onClick={() => setEdit(null)}>Cancel edit</Button>
+              <div className="pubImport__rowActions">
+                <Button type="button" variant="secondary" disabled={busy || !edit.text.trim()} onClick={() => void act(async () => {
+                  const result = await request<Review>({ text: edit.text });
+                  const replacement = result.items[0];
+                  if (result.items.length !== 1 || !replacement) throw new Error("Keep one pub on this line.");
+                  updateItems(review.items.map((row, i) => i === index ? { ...replacement, edited: true } : row)); setEdit(null);
+                })}>Match edited line</Button>
+                <Button type="button" variant="ghost" disabled={busy} onClick={() => setEdit(null)}>Cancel edit</Button>
+              </div>
             </div> : <div className="pubImport__rowActions">
               <Button type="button" variant="ghost" disabled={busy || edit !== null} aria-label={`Edit line ${index + 1}`} onClick={() => { setEdit({ index, text: item.rawLine }); setRoute(null); }}>Edit</Button>
               <Button type="button" variant="ghost" disabled={busy || edit !== null} aria-label={`Remove line ${index + 1}`} onClick={() => updateItems(review.items.filter((_, i) => i !== index))}>Remove</Button>

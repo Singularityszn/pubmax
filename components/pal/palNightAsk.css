@@ -1,6 +1,7 @@
 /* PalNightAsk.tsx: the box a night is written in, and the chips that fill it. */
 .palNightChoices {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   text-align: start;
 }
@@ -54,6 +55,8 @@
 }
 
 .palNightCoffee {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-size: var(--text-sm);
 }
 
@@ -86,7 +89,7 @@
   background: var(--color-surface-panel);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: max(16px, var(--text-base));
   line-height: 1.4;
   resize: none;
 }

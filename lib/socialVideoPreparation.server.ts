@@ -1,10 +1,6 @@
 import "server-only";
 
 import {
-  BlobSource, BufferTarget, Conversion, Input, MP4, Mp4OutputFormat, Output, QTFF,
-} from "mediabunny";
-
-import {
   parseSocialVideoDuration, SOCIAL_VIDEO_FORMAT_ERROR, SOCIAL_VIDEO_LENGTH_ERROR,
   SOCIAL_VIDEO_MAX_BYTES, SOCIAL_VIDEO_SIZE_ERROR,
 } from "@/lib/socialPostVideos";
@@ -22,6 +18,8 @@ export async function prepareSocialVideo(source: Blob): Promise<PreparedSocialVi
   if (source.size < 1 || source.size > SOCIAL_VIDEO_MAX_BYTES) {
     throw new InvalidSocialVideo(SOCIAL_VIDEO_SIZE_ERROR);
   }
+  const { BlobSource, BufferTarget, Conversion, Input, MP4, Mp4OutputFormat, Output, QTFF } =
+    await import("mediabunny");
   const input = new Input({ source: new BlobSource(source), formats: [MP4, QTFF] });
   try {
     const [videoTracks, audioTracks] = await Promise.all([input.getVideoTracks(), input.getAudioTracks()]);

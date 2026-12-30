@@ -66,6 +66,12 @@ const held = {
 };
 let clock = 0;
 
+export function heldCostVersion({ ids, writers }: PubRows) {
+  return JSON.stringify(Object.values(held).map(rows => rows
+    .filter(row => ids.includes(row.venueId) && writers.includes(row.writtenBy))
+    .map(row => row.at)));
+}
+
 async function seenBy(venueId: string): Promise<(row: Held) => boolean> {
   const { ids, writers } = await pubRows(venueId);
   return (row) => ids.includes(row.venueId) && writers.includes(row.writtenBy);

@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
+import { RowList, RowListItem } from "@/components/ui/row-list";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
 
@@ -120,22 +121,19 @@ export default function BlockedAccountsCard(): React.JSX.Element | null {
   function rows(kind: Kind, entries: Entry[]) {
     const verb = kind === "block" ? "Unblock" : "Unmute";
     return (
-      <ul className="accountHubRelationshipList">
+      <RowList label={kind === "block" ? "Blocked accounts" : "Muted accounts"}>
         {entries.map((entry) => (
-          <li key={entry.handle}>
-            <span>@{entry.handle}</span>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy !== null}
-              aria-label={`${verb} @${entry.handle}`}
-              onClick={() => void undo(kind, entry.handle)}
-            >
-              {verb}
-            </Button>
-          </li>
+          <RowListItem
+            key={entry.handle}
+            title={`@${entry.handle}`}
+            trailing={
+              <Button type="button" variant="secondary" disabled={busy !== null} aria-label={`${verb} @${entry.handle}`} onClick={() => void undo(kind, entry.handle)}>
+                {verb}
+              </Button>
+            }
+          />
         ))}
-      </ul>
+      </RowList>
     );
   }
 

@@ -12,6 +12,7 @@ const tableAuth = vi.hoisted(() => ({
   handle: null as string | null,
 }));
 const tableFetch = vi.hoisted(() => vi.fn());
+const tableRead = vi.hoisted(() => vi.fn<typeof fetch>());
 const emailSignIn = vi.hoisted(() => vi.fn(async () => ({ status: "sent", message: "Link sent" })));
 const tables = vi.hoisted(() => ({ live: true }));
 const routerSearch = vi.hoisted(() => ({ value: null as string | null }));
@@ -19,17 +20,21 @@ vi.mock("@/lib/tableRequests", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/tableRequests")>(),
   get TABLE_REQUESTS_LIVE() { return tables.live; },
 }));
-vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: tableFetch }));
+vi.mock("@/lib/authedFetch", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/authedFetch")>(),
+  authedActionFetch: tableFetch,
+  authedFetch: tableRead,
+}));
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   return { ...actual, useSearchParams: () => new URLSearchParams(routerSearch.value ?? window.location.search) };
 });
-const dynamicDialog = vi.hoisted(() => ({ component: null as React.ComponentType<never> | null }));
 vi.mock("next/dynamic", async () => {
   const { createElement: create } = await import("react");
   return {
     default: () => function DynamicDialog(props: never) {
-      return dynamicDialog.component ? create(dynamicDialog.component, props) : null;
+      const component = "onRefresh" in props ? TableSoonDialog : TableRequestDialog;
+      return create(component as React.ComponentType<never>, props);
     },
   };
 });
@@ -55,7 +60,6 @@ vi.mock("@/components/auth/authContext", () => ({
 import VenueActionCard from "@/components/map/inspector/VenueActionCard";
 import TableRequestDialog from "@/components/map/inspector/TableRequestDialog";
 import TableSoonDialog from "@/components/map/inspector/TableSoonDialog";
-dynamicDialog.component = TableRequestDialog as React.ComponentType<never>;
 import VenueActionSummary from "@/components/map/inspector/VenueActionSummary";
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
 import VenuePeekPlanDoor from "@/components/map/inspector/VenuePeekPlanDoor";
@@ -93,7 +97,6 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
   routerSearch.value = null;
   tables.live = true;
-  dynamicDialog.component = TableRequestDialog as React.ComponentType<never>;
   tableAuth.configured = false;
   tableAuth.loading = false;
   tableAuth.user = null;
@@ -137,6 +140,7 @@ describe("table request arrival", () => {
   const events = vi.fn<typeof fetch>().mockResolvedValue(new Response(null));
   beforeEach(() => {
     vi.useRealTimers();
+    tableRead.mockReset().mockImplementation(async () => Response.json({ open: tables.live, requests: [] }));
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     vi.stubGlobal("fetch", events);
     host = document.createElement("div");
@@ -177,6 +181,9 @@ describe("table request arrival", () => {
   });
 
   it("opens the named pub with the party prefilled, consumes the intent and does not reopen", async () => {
+    tableAuth.configured = true;
+    tableAuth.user = { id: "reader", email: "reader@example.test" };
+    tableAuth.handle = "reader";
     window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
     await show();
     expect(document.querySelector("select")?.value).toBe("8");
@@ -187,15 +194,14 @@ describe("table request arrival", () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it("says tables are coming soon, with the pub's own page and no sign-in, until pubs join", async () => {
+  it("offers the pub’s own page without sign-in until a pub joins", async () => {
     tables.live = false;
-    dynamicDialog.component = TableSoonDialog as React.ComponentType<never>;
     tableAuth.configured = true;
     tableAuth.loading = true;
     window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
     await show(venue({ bookingLink: "https://pub.example/book" }));
     const dialog = document.querySelector('[role="dialog"]');
-    expect(dialog?.textContent).toContain("coming soon");
+    expect(dialog?.textContent).toContain("does not take new requests here");
     expect(dialog?.querySelector("form")).toBeNull();
     const booking = defined(dialog?.querySelector("a") ?? undefined);
     expect(booking.href).toBe("https://pub.example/book");
@@ -233,6 +239,170 @@ describe("table request arrival", () => {
     await show();
     expect(document.querySelector(".contributionGate")).toBeNull();
     expect(document.querySelector("select")?.value).toBe("8");
+  });
+
+  const booking = (cancelled = false) => Response.json({ open: true, requests: [{
+    id: "mine", date: "2026-12-30", time: "19:30", partySize: 8,
+    confirmed: !cancelled, outcome: cancelled ? "cancelled" : "accepted",
+  }] });
+  const showBooking = async () => {
+    tableAuth.configured = true;
+    tableAuth.user = { id: "reader", email: "reader@example.test" };
+    tableAuth.handle = "reader";
+    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
+    tableRead.mockResolvedValueOnce(booking());
+    await show();
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Confirmed");
+  };
+  const click = async (label: string) => {
+    const button = defined([...document.querySelectorAll("button")].find(button => button.textContent === label));
+    await act(async () => button.click());
+  };
+
+  it("checks an empty closed pub again and pauses a draft without discarding it", async () => {
+    tableAuth.configured = true;
+    tableAuth.user = { id: "reader", email: "reader@example.test" };
+    tableAuth.handle = "reader";
+    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
+    const refresh = async (open: boolean) => {
+      tableRead.mockResolvedValueOnce(Response.json({ open, requests: [] }));
+      await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    };
+    tableRead.mockResolvedValueOnce(Response.json({ open: false, requests: [] }));
+    await show();
+    await refresh(true);
+    expect(tableRead).toHaveBeenCalledTimes(2);
+    await input('input[autocomplete="name"]', "Sam");
+    tableRead.mockResolvedValueOnce(booking());
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(document.querySelector<HTMLInputElement>('input[autocomplete="name"]')?.value).toBe("Sam");
+    await refresh(false);
+    expect(document.querySelector('button[type="submit"]')?.hasAttribute("disabled")).toBe(true);
+    await submit();
+    expect(tableFetch).not.toHaveBeenCalled();
+    await refresh(true);
+    expect(document.querySelector<HTMLInputElement>('input[autocomplete="name"]')?.value).toBe("Sam");
+    expect(document.querySelector('button[type="submit"]')?.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("follows a new request from send to confirmation in the same dialog", async () => {
+    tableAuth.configured = true;
+    tableAuth.user = { id: "reader", email: "reader@example.test" };
+    tableAuth.handle = "reader";
+    window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
+    await show();
+    await input('input[autocomplete="name"]', "Sam");
+    tableFetch.mockResolvedValueOnce(Response.json({ outcome: "sent" }));
+    await submit();
+    expect(document.querySelector('[data-table-request-outcome="sent"]')).not.toBeNull();
+    tableRead.mockResolvedValueOnce(booking());
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Confirmed");
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Cancel table");
+  });
+
+  it("ends a waiting list entry without reporting an ongoing confirmation as finished", async () => {
+    await showBooking();
+    for (const [outcome, ended, label] of [
+      ["waitlisted", true, "Table time has passed"],
+      ["accepted", false, "Confirmed"],
+      ["accepted", true, "Table time has passed"],
+    ] as const) {
+      tableRead.mockResolvedValueOnce(Response.json({ open: false, requests: [{
+        id: "mine", date: "2026-12-30", time: "19:30", partySize: 8, confirmed: outcome === "accepted", outcome, ended, cancellationClosed: !ended,
+      }] }));
+      await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+      expect(document.querySelector('[role="status"]')?.textContent).toBe(label);
+      expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("Cancel table");
+    }
+  });
+
+  it("keeps a confirmation available while new submissions are paused", async () => {
+    tables.live = false;
+    await showBooking();
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Cancel table");
+  });
+
+  it("follows a decline that the pub later changes to a confirmation", async () => {
+    await showBooking();
+    tableRead.mockResolvedValueOnce(Response.json({ open: false, requests: [{
+      id: "mine", date: "2026-12-30", time: "19:30", partySize: 8, confirmed: false, outcome: "declined",
+    }] }));
+    const resume = () => act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    await resume();
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Declined");
+    tableRead.mockResolvedValueOnce(booking());
+    await resume();
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Confirmed");
+  });
+
+  it("shows the pub's cancellation after a 409 without closing the dialog", async () => {
+    await showBooking();
+    tableFetch.mockResolvedValueOnce(Response.json({}, { status: 409 }));
+    tableRead.mockResolvedValueOnce(booking(true));
+    await click("Cancel table");
+    await click("Yes, cancel");
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Cancelled");
+    expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("Cancel table");
+    expect(tableFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("checks an uncertain cancellation again without repeating the write or showing stale seats", async () => {
+    await showBooking();
+    tableFetch.mockRejectedValueOnce(new TypeError("Lost answer"));
+    const read = Promise.withResolvers<Response>();
+    tableRead.mockReturnValueOnce(read.promise);
+    await click("Cancel table");
+    await click("Yes, cancel");
+    const dialog = () => document.querySelector('[role="dialog"]')?.textContent;
+    expect(dialog()).not.toMatch(/Confirmed|Cancel table/);
+    await act(async () => read.resolve(Response.json({}, { status: 503 })));
+    expect(dialog()).not.toMatch(/Confirmed|Cancel table/);
+    tableRead.mockResolvedValueOnce(booking(true));
+    await click("Try again");
+    expect(dialog()).toContain("Cancelled");
+    expect(tableFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes an open booking on return and ignores an earlier read after a conflict", async () => {
+    await showBooking();
+    const old = Promise.withResolvers<Response>();
+    tableRead.mockReturnValueOnce(old.promise);
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(tableRead).toHaveBeenCalledTimes(2);
+    tableFetch.mockResolvedValueOnce(Response.json({}, { status: 409 }));
+    tableRead.mockResolvedValueOnce(booking(true));
+    await click("Cancel table");
+    await click("Yes, cancel");
+    await act(async () => old.resolve(booking()));
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Cancelled");
+  });
+
+  it("only offers to cancel again when a fresh read still shows an active booking", async () => {
+    await showBooking();
+    tableFetch.mockResolvedValueOnce(Response.json({})).mockResolvedValueOnce(Response.json({ saved: true }));
+    tableRead.mockResolvedValueOnce(booking());
+    await click("Cancel table");
+    await click("Yes, cancel");
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("still active");
+    await click("Cancel table");
+    await click("Yes, cancel");
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Cancelled");
+    expect(tableFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("cannot update another guest's dialog with a late cancellation", async () => {
+    await showBooking();
+    const old = Promise.withResolvers<Response>();
+    tableFetch.mockReturnValueOnce(old.promise);
+    await click("Cancel table");
+    await click("Yes, cancel");
+    tableAuth.user = { id: "other", email: "other@example.test" };
+    tableRead.mockResolvedValueOnce(Response.json({ open: false, requests: [] }));
+    await show();
+    await act(async () => old.resolve(Response.json({}, { status: 409 })));
+    expect(document.querySelector('[role="dialog"]')?.textContent).not.toMatch(/Confirmed|Cancelled|Cancel table/);
+    expect(tableRead).toHaveBeenCalledTimes(2);
   });
 
   it("reuses the attempt key after lost and retryable answers, then rotates it for an edited request", async () => {

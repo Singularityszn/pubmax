@@ -75,6 +75,13 @@ describe("the kind switches on the OpenStreetMap layer", () => {
   const drawn = (kind: CuratedVenueKind) =>
     held.filter((pub) => !off(kind)?.hides(pub)).map((pub) => pub.id);
 
+  it("keeps closed pubs off the base layer and leaves unknown hours visible", () => {
+    const states = new Map<string, boolean | "unknown">([["p", false], ["b", "unknown"]]);
+    const filter = ukBaseKindFilter(all, "all", ours, "", states);
+    expect(held.filter((pub) => !filter?.hides(pub)).map((pub) => pub.id)).toEqual(["osm-pub", "osm-bar", "our-bar"]);
+    expect(filter?.hidesOverview).toBe(false);
+  });
+
   it("hides every place of a kind, by our own record where we hold the place", () => {
     expect(ukBaseKindFilter(all, "all", ours)).toBeNull();
     expect(drawn("pub")).toEqual(["osm-bar", "our-bar"]);

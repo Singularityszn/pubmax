@@ -109,7 +109,7 @@ export function matchesDayType(scheduleName: string, dt: DayType): boolean {
   if (isDailyScheduleName(name)) return true;
   switch (dt) {
     case "fri":
-      return name.includes("friday");
+      return name.replace(/\bgood\s+friday\b/g, "").includes("friday");
     case "sat":
       return name.includes("saturday");
     case "sun":
@@ -148,8 +148,11 @@ export type LastTrain = {
   lineId: string;
   lineName: string;
   colour: string;
+  /** The earliest of the last trains across the line's directions. */
   clock: string;
   pastMidnight: boolean;
+  /** The last train of the direction that runs latest, when the directions differ. */
+  laterClock?: string;
   /** Original TfL timetable hour, retained to resolve a repeated DST hour. */
   serviceHour?: number;
 };
@@ -175,8 +178,10 @@ export type LastTrainResult = {
   departures?: NextDepartures[];
   decision?: LastPintDecision;
   nearestPubs?: NearestPub[];
-  /** True when station context came from bundled static data, not live TfL. */
+  /** True when TfL gave no answer and the station alone is shown, with no time. */
   staticFallback?: boolean;
+  /** True when no station is within reach. `station` is the nearest one, and TfL was not asked. */
+  stationOutOfReach?: boolean;
   /** The walk to the station, sent when the answer carries no decision. */
   walkMinutes?: number;
   /**
@@ -202,9 +207,26 @@ export type LastPintDecisionKind =
   | "train_risk"
   | "live_data_unavailable";
 
+/** One last train and when to leave for it. A line whose directions differ has two. */
+export type LastTrainLeaveBy = {
+  lineName: string;
+  clock: string;
+  leaveByIso: string;
+  /** The line's other direction finishes earlier than this train. */
+  oneDirection?: true;
+};
+
 export type LastPintDecision = {
   decision: LastPintDecisionKind;
+  /** The next last train a person can still catch, or the final one when none is left. */
   leaveByIso: string | null;
+  /**
+   * After this, no last train is left. Null when a line at the station has no
+   * time, because its trains can still run. Only this may mean "after the last train".
+   */
+  finalLeaveByIso?: string | null;
+  /** Each last train we have a time for, soonest first. */
+  leaveBys?: LastTrainLeaveBy[];
   stationName: string;
   lineNames: string[];
   disruptionSummary: string | null;
@@ -459,7 +481,7 @@ export function computeLastPintDecision(input: LastPintDecisionInput): LastPintD
     now = new Date(),
   } = input;
 
-  const base: Omit<LastPintDecision, "decision" | "leaveByIso"> = {
+  const base: Omit<LastPintDecision, "decision" | "leaveByIso" | "finalLeaveByIso"> = {
     stationName,
     lineNames,
     disruptionSummary,
@@ -472,23 +494,38 @@ export function computeLastPintDecision(input: LastPintDecisionInput): LastPintD
   if (!live || minutesUntilLastTrain === null) {
     // TfL answered and says the line is disrupted: that is the news, not a failed check.
     const decision = live && disruptionOnNeededLine ? "train_risk" : "live_data_unavailable";
-    return { ...base, decision, leaveByIso: null };
+    return { ...base, decision, leaveByIso: null, finalLeaveByIso: null };
   }
 
   const leaveBy = new Date(now.getTime() + (minutesUntilLastTrain - walkMinutesEstimate) * 60_000);
   const leaveByIso = leaveBy.toISOString();
   const margin = minutesUntilLastTrain - walkMinutesEstimate - bufferMinutes;
+  return { ...base, decision: decisionForMargin(margin, disruptionOnNeededLine), leaveByIso, finalLeaveByIso: leaveByIso };
+}
 
-  if (margin < 5 || disruptionOnNeededLine) {
-    return { ...base, decision: "train_risk", leaveByIso };
-  }
-  if (margin < 20) {
-    return { ...base, decision: "settle_up_now", leaveByIso };
-  }
-  if (margin < 45) {
-    return { ...base, decision: "half_pint_only", leaveByIso };
-  }
-  return { ...base, decision: "order_one_more", leaveByIso };
+function decisionForMargin(margin: number, disrupted: boolean): LastPintDecisionKind {
+  if (margin < 5 || disrupted) return "train_risk";
+  if (margin < 20) return "settle_up_now";
+  if (margin < 45) return "half_pint_only";
+  return "order_one_more";
+}
+
+/** The last train that the decision's leave-by time is for, when TfL gave one for each line. */
+export function namedLastTrain(decision: LastPintDecision | null | undefined): LastTrainLeaveBy | undefined {
+  return decision?.leaveBys?.find((train) => train.leaveByIso === decision.leaveByIso);
+}
+
+/** The decision at `now`: it moves to the next last train once an earlier one can no longer be caught. */
+export function decisionAt(decision: LastPintDecision, now: Date): LastPintDecision {
+  const trains = decision.leaveBys;
+  if (!trains?.length) return decision;
+  const minutesLeft = (train: LastTrainLeaveBy) => (Date.parse(train.leaveByIso) - now.getTime()) / 60_000;
+  const next = trains.find((train) => minutesLeft(train) >= 0) ?? trains[trains.length - 1]!;
+  return {
+    ...decision,
+    decision: decisionForMargin(minutesLeft(next) - decision.bufferMinutes, decision.disruptionSummary !== null),
+    leaveByIso: next.leaveByIso,
+  };
 }
 
 // --- Nearest pubs to the station (user story 22) ---------------------------
@@ -551,6 +588,9 @@ export type LastPintShareInput = {
   leaveByClock: string | null;
   // The last-service wall clock ("23:42"), if known — the anchor fact.
   lastServiceClock?: string | null;
+  // The line that clock is for ("Metropolitan line"), when the decision names one.
+  lineLabel?: string | null;
+  oneDirection?: boolean;
   // "train" | "tram" | "subway" — from the city's mode word.
   modeWord: string;
   // Who to check when there is no last-service time. TfL when absent.
@@ -576,7 +616,7 @@ function shareToneTag(kind: LastPintDecisionKind): string {
 
 // Build the crew message text. Pure — no window, no navigator.
 export function buildLastPintShareText(input: LastPintShareInput): string {
-  const { decision, stationName, leaveByClock, lastServiceClock, modeWord, operator = "TfL" } = input;
+  const { decision, stationName, leaveByClock, lastServiceClock, lineLabel, oneDirection, modeWord, operator = "TfL" } = input;
   const mode = modeWord || "train";
   const lines: string[] = [];
 
@@ -586,8 +626,9 @@ export function buildLastPintShareText(input: LastPintShareInput): string {
     lines.push(`Last ${mode} home from ${stationName}. Couldn't check live times.`);
     lines.push(shareToneTag("live_data_unavailable"));
   } else {
+    const service = lineLabel ? `Last ${lineLabel} ${mode}` : `Last ${mode} home`;
     const anchor = lastServiceClock
-      ? `Last ${mode} home: ${lastServiceClock} from ${stationName}.`
+      ? `${service}: ${lastServiceClock} from ${stationName}${oneDirection ? ", one direction only" : ""}.`
       : `Last ${mode} home from ${stationName}.`;
     lines.push(anchor);
     lines.push(`Leave by ${leaveByClock}.`);

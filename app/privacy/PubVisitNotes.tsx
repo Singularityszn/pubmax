@@ -5,7 +5,7 @@ export default function PubVisitNotes() {
       <li>
         <strong>Nearby check-ins:</strong>{" "}tapping Check in nearby asks
         your browser for a fresh location fix. We send its precise
-        coordinates, accuracy and time to our <code>/api/saved-pubs</code>
+        coordinates, accuracy and time to our <code>/api/saved-pubs</code>{" "}
         route to check that you are near the pub. We discard the precise
         coordinates after the check. We keep your account ID, pub and
         first check-in time as visit proof until you delete your account.

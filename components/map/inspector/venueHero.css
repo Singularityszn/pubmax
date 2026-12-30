@@ -173,6 +173,16 @@
   line-height: var(--leading-tight);
 }
 
+/* The measure reads on from the last word of the drink, so a long name never leaves it behind. */
+.venueHeroPrice .venuePeekDrink {
+  max-inline-size: 11rem;
+  overflow-wrap: anywhere;
+}
+
+.venueHeroPrice .venuePeekDrink > span:last-child {
+  white-space: nowrap;
+}
+
 .venueHeroPrice:empty {
   display: none;
 }
@@ -259,16 +269,6 @@
   .mobileSharedSheet .venueHeroPrice [data-price-estimate] {
     font-size: var(--text-xl);
     min-block-size: 2.5rem;
-  }
-
-  .mobileSharedSheet .venueHeroPrice small.venuePeekDrink {
-    max-inline-size: 11rem;
-    justify-content: end;
-  }
-
-  .mobileSharedSheet .venueHeroPrice .venuePeekDrink > span:first-child {
-    overflow: visible;
-    white-space: normal;
   }
 
   .mobileSharedSheet .venueInspector > .venueTabPanel {

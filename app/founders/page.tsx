@@ -65,7 +65,6 @@ export default async function FoundersPage(): Promise<React.JSX.Element> {
         as="main"
         id="main"
         className="foundersMain"
-        kicker="Founding members"
         title={FOUNDERS_WALL_TITLE}
         titleId="founders-title"
         lede={FOUNDERS_WALL_LEDE}
