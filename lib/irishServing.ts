@@ -1,14 +1,15 @@
 import { isComparablePintServing, isPintServingField, labelStatesPint } from "./comparablePint.mjs";
+import { namesSplitServing } from "./drinkMeasureText.mjs";
 import { isPrintedPintSize } from "./priceRowEligibility.mjs";
 import { previousServingMatches } from "./previousServingMatches.ts";
 
 const PACKAGED = /\b(?:packaged|multi[\s\p{Pd}]*packs?)\b/iu;
-const BOTTLE_ALIAS = /\b(?:btls?|long[\s\p{Pd}]*necks?|stubby|stubbies|splits?)\b/iu;
+const BOTTLE_ALIAS = /\b(?:btls?|long[\s\p{Pd}]*necks?|stubby|stubbies)\b/iu;
 const IRISH_DRAUGHT = /\b(?:draughts?|drafts?|taps?|casks?|kegs?)\b/i;
 
 function irishContainer(text: unknown) {
   if (typeof text !== "string") return null;
-  const bottle = BOTTLE_ALIAS.test(text) || /\b(?:bottles?|bottled)\b/i.test(text);
+  const bottle = BOTTLE_ALIAS.test(text) || /\b(?:bottles?|bottled|splits?)\b/i.test(text);
   const can = /\b(?:cans?|canned|tins?)\b/i.test(text);
   if ((bottle && can) || PACKAGED.test(text)) return "bottle or can";
   return bottle ? "bottle" : can ? "can" : null;
@@ -145,10 +146,8 @@ export function conflictingIrishPint(row: Record<string, unknown>) {
   const label = typeof row.drinkLabel === "string" ? row.drinkLabel : "";
   const section = typeof row.sourceSection === "string" ? row.sourceSection : "";
   const packaged = irishContainer(section) !== null && !IRISH_DRAUGHT.test(section);
-  // Only the compound name is exempt. A second "Split" or "Long Neck"
-  // still names a bottle, even beside a beer style or strength.
-  const vesselText = label.replace(/\bbanana[\s\p{Pd}]+split\b/giu, " ");
-  const packagedItem = packaged || PACKAGED.test(label) || BOTTLE_ALIAS.test(vesselText) || /\bnips?\b/i.test(label);
+  const split = namesSplitServing(label.replace(/\bbanana[\s\p{Pd}]+split\b/giu, " "));
+  const packagedItem = packaged || PACKAGED.test(label) || BOTTLE_ALIAS.test(label) || split || /\bnips?\b/i.test(label);
   if (!packagedItem && !/\bglass(?:es)?\b/i.test(label)) return false;
   const serving = irishServing(row, true);
   if (!isPrintedPintSize(serving.servingSize)) return isPintServingField(serving.servingSize);

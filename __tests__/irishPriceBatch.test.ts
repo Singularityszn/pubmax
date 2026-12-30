@@ -22,7 +22,10 @@ it("rejects disputed servings and offers before updating the public Irish price 
     const unmeasured = { ...sourcePint, originalServing: null, servingSize: undefined };
     const pintGlass = { ...sourcePint, sourceSection: "Draught", originalServing: "Pint", package: "Glass" };
     const volumes = ["568ml", "20 fl oz", "56.8 cl", "0.568 L", "568 millilitres", "Pint", "1 pt"];
-    const names = ["Banana Split Stout", "Banana Split (Stout)", "Banana Split - Stout", "Banana Split (5.2% ABV) Stout", "Stout (Banana Split)"];
+    const names = [
+      "Banana Split Stout", "Banana Split (Stout)", "Banana Split - Stout", "Banana Split (5.2% ABV) Stout",
+      "Stout (Banana Split)", "Split Decision IPA",
+    ];
     const controls = [
       sourcePint,
       { ...pintGlass, drinkLabel: "Guinness Pint (Glass)" },
@@ -31,6 +34,7 @@ it("rejects disputed servings and offers before updating the public Irish price 
       ...volumes.map((unit) => ({ ...unmeasured, sourceSection: "Draught", drinkLabel: `Guinness ${unit} (Glass)` })),
       ...names.map((drinkLabel) => ({ ...unmeasured, sourceSection: "Draught", drinkLabel })),
       ...names.map((drinkLabel) => ({ ...sourcePint, sourceSection: "Draught", drinkLabel, originalServing: "Pint" })),
+      { ...sourcePint, sourceSection: "Draught", drinkLabel: "Split Decision IPA", originalServing: "Pint", package: "Draught" },
       { ...unmeasured, drinkLabel: "Guinness Long Neck", sourceSection: "Bottled Beers" },
       { ...unmeasured, category: "cocktail", drinkLabel: "Banana Split", sourceSection: "Cocktails" },
       { ...unmeasured, category: "alcohol-free", drinkLabel: "Banana Split", sourceSection: "Mocktails" },
@@ -51,6 +55,7 @@ it("rejects disputed servings and offers before updating the public Irish price 
       ...volumes.map(() => ({ servingSize: "Pint", assumedPint: true })),
       ...names.map((drinkLabel) => ({ drinkLabel, servingSize: "Pint", assumedPint: true })),
       ...names.map((drinkLabel) => ({ drinkLabel, servingSize: "Pint" })),
+      { drinkLabel: "Split Decision IPA", servingSize: "Pint" },
       { servingSize: "bottle" }, { drinkLabel: "Banana Split", category: "cocktail" },
       { drinkLabel: "Banana Split", category: "alcohol-free" }, { servingSize: "Glass" },
       { servingSize: "175ml (Glass)" }, { servingSize: "330ml (Glass)" },
@@ -76,7 +81,9 @@ it("rejects disputed servings and offers before updating the public Irish price 
       ...["Guinness (Long Neck) - ABV 4.2%", "Guinness Long Neck (Imported)", "Guinness (Glass) - ABV 4.2%",
         "Guinness Stubby (Imported)", "Guinness (Nip) - ABV 4.2%"]
         .map((drinkLabel) => ({ ...unmeasured, sourceSection: "Draught", drinkLabel })),
-      ...["Guinness (Split)", "Guinness Split", "Banana Split (Long Neck)"].map((drinkLabel) => ({ ...pintGlass, drinkLabel })),
+      ...["Guinness (Split)", "Guinness Split", "Banana Split (Long Neck)", "Split Decision IPA (Long Neck)",
+        "Guinness (Split) - ABV 4.2%", "Guinness Split 568ml", "Guinness Split of Stout"]
+        .map((drinkLabel) => ({ ...pintGlass, drinkLabel })),
       { ...unmeasured, drinkLabel: "Guinness 2 Pints (Glass)" },
       { drinkLabel: "Guinness Glass", originalServing: null, servingSize: "Pint" },
     ]) {
