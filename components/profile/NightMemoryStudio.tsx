@@ -59,6 +59,10 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
   const [draft, setDraft] = useState<MemoryStudioDraft>(() => readMemoryStudioDraft(userId));
   const [memories, setMemories] = useState<Memory[]>([]);
   const [memoryReload, setMemoryReload] = useState(0);
+  const [memoriesFailed, setMemoriesFailed] = useState(false);
+  const [storyReload, setStoryReload] = useState(0);
+  const [storiesFailed, setStoriesFailed] = useState(false);
+  const loadFailed = memoriesFailed || storiesFailed;
   const memoryReadRevisionRef = useRef(0);
   const [moments, setMoments] = useState<Moment[]>([]);
   const [stories, setStories] = useState<Story[]>([]);
@@ -100,6 +104,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
       const nextMemories = ((await response.json()) as { memories?: Memory[] }).memories ?? [];
       if (!isCurrentRead()) return;
       setMemories(nextMemories);
+      setMemoriesFailed(false);
       setMemoriesLoaded(true);
       setDraft((current) => ({
         ...current,
@@ -109,7 +114,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
       }));
     }).catch(() => {
       if (isCurrentRead()) {
-        setMessage("Your memories could not be loaded. Try again.");
+        setMemoriesFailed(true);
         setMemoriesLoaded(true);
       }
     });
@@ -119,11 +124,11 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
   useEffect(() => {
     const controller = new AbortController();
     void authedActionFetch("/api/night-stories", { signal: controller.signal }, { requiresIdentity: true }).then(async (response) => {
-      const nextStories = response.ok
-        ? ((await response.json()) as { stories?: Story[] }).stories ?? []
-        : [];
+      if (!response.ok) throw new Error("Story read failed");
+      const nextStories = ((await response.json()) as { stories?: Story[] }).stories ?? [];
       if (controller.signal.aborted) return;
       setStories(nextStories);
+      setStoriesFailed(false);
       setStoriesLoaded(true);
       const current = selectedStoryIdRef.current;
       const nextStoryId = nextStories.some((story) => story.id === current && story.membership?.status !== "invited")
@@ -135,12 +140,12 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
       setSelectedStoryId(nextStoryId);
     }).catch(() => {
       if (!controller.signal.aborted) {
-        setMessage("Your memories could not be loaded. Try again.");
+        setStoriesFailed(true);
         setStoriesLoaded(true);
       }
     });
     return () => controller.abort();
-  }, [userId]);
+  }, [userId, storyReload]);
 
   useEffect(() => {
     writeMemoryStudioDraft(userId, draft);
@@ -571,7 +576,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         <Link className="memoryCaptureLink" href="/moment">Save a Moment</Link>
       </div>
 
-      {shouldShowFirstRun(studioLoaded, memories, stories) ? (
+      {!loadFailed && shouldShowFirstRun(studioLoaded, memories, stories) ? (
         <div className="memoryStudioFirstRun" role="status">
           <p className="memoryStudioFirstRunTitle">No memories yet.</p>
           <p className="memoryStudioFirstRunBody">
@@ -811,6 +816,21 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         </section>
       ) : null}
       {message ? <p role="status" className="accountHubMessage">{message}</p> : null}
+      {loadFailed ? (
+        <div role="status">
+          <p className="accountHubMessage">Your memories could not be loaded.</p>
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => {
+              if (memoriesFailed) setMemoryReload((current) => current + 1);
+              if (storiesFailed) setStoryReload((current) => current + 1);
+            }}
+          >
+            Try again
+          </Button>
+        </div>
+      ) : null}
     </section>
   );
 }

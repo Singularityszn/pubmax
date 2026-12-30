@@ -31,7 +31,7 @@ export default function NightProfileControls({
 
   return (
     <section className="accountHubNightProfileEditor" aria-label="Night preferences">
-      <p>Your plans start from these. We never save your precise location or voice transcripts here.</p>
+      <p>The map and your alerts use these. We never save your precise location or voice transcripts here.</p>
       <div className="accountHubNightProfileGrid">
         <label>City<select disabled={disabled} value={profile.cityId} onChange={(event) => {
           const cityId = event.target.value as CityId;

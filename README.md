@@ -434,7 +434,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   On a classic Plan invite, **Can you make it?** appears before the stops on phones and beside them on wider screens. Choose **Going**, **Maybe** or **Can't go**, add your first name and choose **RSVP**. You do not need an account to reply. Voting, changing the plan and messaging need one. If you sign in later in the same browser and reply, that reply replaces the one under your first name.
 
-  Sign in and open **Plan alerts** in account settings to manage the account switch and this device separately. A host can receive a push in the browser or the app when a guest replies Going. Members can receive a push when the start changes. Eligible message alert devices can also receive these alerts. The [push runbook](docs/WEB_PUSH.md#plan-alerts) explains delivery limits.
+  Sign in and open **Alerts** in **Settings** on your profile. Use **Plan alerts** to manage the account switch and this device separately. A host can receive a push in the browser or the app when a guest replies Going. Members can receive a push when the start changes. Eligible message alert devices can also receive these alerts. The [push runbook](docs/WEB_PUSH.md#plan-alerts) explains delivery limits.
 
   These invites offer **Add to calendar** before the Plan starts, unless it is completed or abandoned. The `.ics` download includes the start time and stops, requests a one-hour reminder and omits an unconfirmed end time. Import the file into your calendar app.
 

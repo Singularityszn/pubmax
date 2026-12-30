@@ -118,7 +118,7 @@ function DeviceNightProfileReadout({
       <h3 id="device-night-profile-title">Saved on this device</h3>
       <p className="accountHubNightProfile">
         {city} · {patch} · {DAYPART_LABELS[profile.context.daypart]} · {budget} budget
-        {profile.context.zeroProof ? " · zero-proof preferred" : ""}
+        {profile.context.zeroProof ? " · alcohol-free" : ""}
       </p>
       <p>Sign in to edit this on your account and sync it across devices.</p>
     </section>
