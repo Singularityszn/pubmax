@@ -448,7 +448,7 @@ it.each([
   }
 });
 
-it("keeps distinct Coors and Coors Light pints when one operator menu lists both", () => {
+it.each(["Coors", "Coors Lager"])("keeps distinct %s and Coors Light pints on the same menu", (regular) => {
   const official = iePriceRow({
     venueId: "venue-ie-n10926065352", host: "www.clanardcourt.ie", category: "beer", drinkLabel: "Coors",
     sourceUrl: "https://www.clanardcourt.ie/wp-content/uploads/2026/10/Baileys-Bar-Drinks-Menu-2026.pdf",
@@ -459,20 +459,20 @@ it("keeps distinct Coors and Coors Light pints when one operator menu lists both
     sourceUrl: "https://www.getpint.ie/pub/baileys", sourceType: "getpint", servingSize: "Pint",
     priceEur: 7, observedAt: "2026-06-26",
   })!;
-  const coors = { ...official, drinkLabel: "Coors" };
+  const coors = { ...official, drinkLabel: regular };
   const light = { ...official, drinkLabel: "Coors Light" };
   for (const pair of [[coors, light], [light, coors]]) {
     const drinks = basePubMenu(official.venueId, pair);
     expect(drinks.map((item) => item.name)).toEqual(pair.map((row) => row.drinkLabel));
     const requested = { id: "coors", label: "Coors" };
-    expect(localMenuPint(official.venueId, pair, requested)).toMatchObject({ name: "Coors", priceGbp: 6.8 });
+    expect(localMenuPint(official.venueId, pair, requested)).toMatchObject({ name: regular, priceGbp: 6.8 });
     expect(localMenuPint(official.venueId, [light], requested)?.name).toBe("Coors Light");
     const dearerLight = { ...light, priceGbp: 7.8 };
     expect(localMenuPint(official.venueId, [dearerLight, coors], requested)?.priceGbp).toBe(6.8);
     expect(currentBaseListedPint([dearerLight, coors])?.priceGbp).toBe(6.8);
     expect(currentBaseListedPint([coors, { ...light, priceGbp: 6.2 }])?.priceGbp).toBe(6.2);
   }
-  const marked = [{ ...coors, drinkLabel: "Coors (Pint)" }, { ...light, drinkLabel: "Coors Light (Pint)", priceGbp: 6.2 }];
+  const marked = [{ ...coors, drinkLabel: `${regular} (Pint)` }, { ...light, drinkLabel: "Coors Light (Pint)", priceGbp: 6.2 }];
   for (const pair of [marked, [...marked].reverse()]) {
     const menu = basePubMenu(official.venueId, pair);
     expect(menuBasketItems(official.venueId, [], menu).map((d) => d.unitPence).sort()).toEqual([620, 680]);
@@ -483,7 +483,7 @@ it("keeps distinct Coors and Coors Light pints when one operator menu lists both
   for (const choices of [marked, dearerPair, [...marked, newerLight], [newerLight, ...marked]]) {
     expect(basePubMenu(official.venueId, choices)).toHaveLength(2);
     expect(localMenuPint(official.venueId, choices, { id: "coors", label: "Coors" }))
-      .toMatchObject({ name: "Coors (Pint)", priceGbp: 6.8 });
+      .toMatchObject({ name: `${regular} (Pint)`, priceGbp: 6.8 });
   }
   const olderLight = { ...directory, drinkLabel: "Coors Light", servingSize: "568ml" };
   const oldId = basePubMenu(official.venueId, [olderLight])[0]!.id;

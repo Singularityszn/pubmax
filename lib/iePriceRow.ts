@@ -183,15 +183,19 @@ export function currentIrishMenuRows(rows: readonly UkPriceBundleRow[], now = Da
   return selectIrishMenuRows(rows, now).selected;
 }
 
+function coorsProduct(label: string) {
+  if (beerForPrice(printedIrishPintName(label))?.id === "coors") return "regular";
+  return beerForPrice(irishPintName(label))?.id === "coors" ? "light" : undefined;
+}
+
 // Once a pub lists both beers together, its older receipts must also use distinct keys.
 function venuesWithBothCoorsPints(rows: readonly UkPriceBundleRow[]) {
   const menus = new Map<string, string>();
   const venues = new Set<string>();
   for (const row of rows) {
-    if (row.lane !== "site-harvest" || row.standing !== "listed" || !row.drinkLabel ||
-        !/coors/i.test(row.drinkLabel) || !isListedMenuRow(row) || !listedBeerPintRow(row)) continue;
-    const name = printedIrishPintName(row.drinkLabel).toLowerCase().replace(/\s+/g, " ");
-    if (name !== "coors" && name !== "coors light") continue;
+    if (row.lane !== "site-harvest" || row.standing !== "listed" || row.category !== "beer" || !row.drinkLabel) continue;
+    const name = coorsProduct(row.drinkLabel);
+    if (!name || !isListedMenuRow(row) || !listedBeerPintRow(row)) continue;
     const menu = JSON.stringify([row.venueId, row.sourceUrl, row.observedAt]);
     if (menus.has(menu) && menus.get(menu) !== name) venues.add(row.venueId);
     menus.set(menu, name);
@@ -226,7 +230,7 @@ export function selectIrishMenuRows(rows: readonly UkPriceBundleRow[], now: numb
       current.push(row);
       continue;
     }
-    const separateLight = distinctCoors.has(row.venueId) && /^coors\s+light$/i.test(printedIrishPintName(row.drinkLabel ?? ""));
+    const separateLight = distinctCoors.has(row.venueId) && coorsProduct(row.drinkLabel ?? "") === "light";
     const key = row.venueId + "\0" + drink + (separateLight ? "\0light" : "");
     const index = positions.get(key);
     if (index === undefined) {
