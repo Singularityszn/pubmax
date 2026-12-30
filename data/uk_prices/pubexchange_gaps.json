@@ -2502,6 +2502,56 @@
       "priceGbp": 6,
       "observedAt": "2026-10-29",
       "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n2116682926",
+      "sourceUrl": "https://thepubexchange.com/pubs/flying-horse-hotel",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-09-18",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n1707454487",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-alchemist-deansgate",
+      "category": "beer",
+      "drinkLabel": "Peroni",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n1707454487",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-alchemist-deansgate",
+      "category": "beer",
+      "drinkLabel": "Estrella",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-nrrqbg",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-didsbury-chef-brewer",
+      "category": "beer",
+      "drinkLabel": "Birra Moretti",
+      "servingSize": "Pint",
+      "priceGbp": 7.05,
+      "observedAt": "2026-08-22",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-nrrqbg",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-didsbury-chef-brewer",
+      "category": "beer",
+      "drinkLabel": "Amstel",
+      "servingSize": "Pint",
+      "priceGbp": 6.05,
+      "observedAt": "2026-08-22",
+      "priceSource": "The Pub Exchange"
     }
   ]
 }

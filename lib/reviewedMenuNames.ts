@@ -11,6 +11,11 @@ type PrintedNames = {
 // The original section establishes drink type for these house names and unusual spellings.
 // Match the exact source, venue and serving so the exception cannot transfer to a different list.
 const names = new Map<string, PrintedNames>([
+  ["venue-uk-n1122370186", {
+    source: "https://chequerinn.com/drinks.html",
+    category: "coffee", sizes: ["Not stated"],
+    names: ["Lungo Barista"],
+  }],
   ["venue-uk-w123982212", {
     source: crownMarnhullMenu,
     category: "coffee", sizes: ["Not stated"],
@@ -254,6 +259,10 @@ export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boole
   if (!row.servingSize) return isReviewedIrishName(row, label);
   if (servesReviewedWine(row, label)) return true;
   if (!row.menuOnly || row.priceColumn !== undefined) return false;
+  // The Doyen prints a single price under Mocktails. “Rum” is part of the drink name.
+  if (row.venueId === "venue-uk-w155000474" && row.category === "alcohol-free" && label === row.drinkLabel) {
+    return row.priceGbp === 6.95 && row.publisher === "thedoyenbelfast.com" && hasReviewedServing(row);
+  }
   if (row.venueId === "venue-uk-n960932609" && label === row.drinkLabel && /^\p{Ll}/u.test(label)) {
     return hasReviewedServing(row);
   }

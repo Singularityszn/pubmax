@@ -210,8 +210,16 @@ Regression coverage lives in
 **One row per pub, category, printed drink name, serving, price column and lane.**
 Names and servings are trimmed and case-normalised for the collect key.
 Different explicit servings, an absent serving and `"unknown"` stay distinct.
-A beer row with no serving field may set the pint figure, and a `"unknown"`
-row may not, so a `"unknown"` reading never replaces a row with no serving field.
+For an otherwise eligible UK beer without a printed measure, the app assumes a pint.
+This applies to both missing and `"unknown"` servings. These readings can set the pint
+figure within the ordinary price band. The menu marks the pint as assumed.
+The venue and map readers use `runtimeBundlePricesForCategory`. It checks
+the original price and package before it resolves the default. The lower-level
+`bundlePricesForCategory` does not resolve an `"unknown"` measure. Estimates
+use that stricter reading, so an assumed price need not enter the area sample.
+An explicit half, a packaged drink, a menu-only price or a separate price column
+cannot use this default. A published price below £2 needs full-pint evidence.
+The two unmeasured forms still have separate collection keys.
 Unmeasured amounts with different `priceColumn` values also stay distinct.
 For each key, the newest observation at or before the
 [build time](../../../docs/UK_PRICE_HARVEST.md) wins. Later observations
@@ -236,6 +244,22 @@ The crawl's own findings, including everything it read and found nothing on,
 are in `data/uk_prices/harvest_report.json` and
 `data/uk_prices/rendered_report.json`. The rows the crawl accepted are published
 to `data/uk_prices/site_harvest.jsonl`, so the bundle rebuilds from the tree.
+
+## London restaurant drinks
+
+The regional ledger `data/uk_prices/london_restaurant_menus_2026_12.jsonl`
+matches operator lists to the separate London restaurant layer. These listings
+carry `menuOnly` and `restaurantSection`. They can include `restaurantTerms` for
+service charges, payment restrictions or opening hours. A long restaurant wine
+name can use 120 characters to preserve the producer and vintage. Other labels
+keep the 80-character limit.
+
+Prices stay in the UK bundle. The map pack has no drink prices. An open sheet
+requests one menu page through `/api/venue/[id]/drinks` with the shared public
+price limit. Each response covers at most 20 choices. A search covers the
+selected restaurant only. These rows set no pin, estimate or ranking.
+The observation timestamp records the day the menu was read. An unstated
+wine size does not imply a glass or a bottle.
 
 ## Map listing coverage
 
