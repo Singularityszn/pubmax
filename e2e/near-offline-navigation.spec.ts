@@ -10,7 +10,7 @@ async function prepareOfflineNavigation(page: Page): Promise<void> {
   await page.goto("/offline.html");
   await page.evaluate(async () => {
     await navigator.serviceWorker.register(
-      "/sw.js?v=local&cache-policy=plan-preview-safe-v2",
+      "/sw.js?v=local&cache-policy=price-files-v3",
       { updateViaCache: "none" },
     );
     await navigator.serviceWorker.ready;

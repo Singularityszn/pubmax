@@ -61,14 +61,23 @@ describe("UK base generation compatibility", () => {
 it("keeps source rows off the public file server while leaving map inputs alone", async () => {
   const rules = await nextConfig.rewrites!();
   if (Array.isArray(rules)) throw new Error("Missing beforeFiles rules");
+  const headers = await nextConfig.headers!();
   const hidden = (file: string) => rules.beforeFiles?.some((rule) =>
     rule.destination === "/_unrouted" && !rule.has && getPathMatch(rule.source)(`/data/${file}`),
   );
   for (const file of [
     "pint_prices_app_dataset.json", "uk_prices/rows.json", "ie_prices/rows.json", "spoonme/rows.json",
     "food_price_updates/latest.json", "drink_price_updates/prices_20261013.json",
-  ]) expect(hidden(file), file).toBe(true);
+    "pint_index_snapshot.json", "pint_index/2026-06.json", "pint_index/2026-11.json",
+    "last_orders/london_prices.json", "price_history/london.json",
+  ]) {
+    expect(hidden(file), file).toBe(true);
+    const cacheRules = headers.filter((entry) => !entry.has && getPathMatch(entry.source)(`/data/${file}`))
+      .flatMap((entry) => entry.headers).filter((header) => header.key.toLowerCase() === "cache-control");
+    expect(cacheRules.at(-1)?.value, file).toBe("no-store");
+  }
   for (const file of [
     "venues_slim.json", "map-search-index.json", "uk_prices/listed_coverage.json", "spoonme/map.json",
+    "last_orders/london_hours.json", "uk_base/manifest.json",
   ]) expect(hidden(file), file).toBe(false);
 });

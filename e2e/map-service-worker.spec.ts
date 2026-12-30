@@ -14,7 +14,7 @@ test.describe.configure({ mode: "serial" });
 // has to be THIS script: once the route below is lifted, every /map load
 // registers it, so a target at any other URL is replaced by a second rollout
 // during the reload, which purges the target's tiles while the map is drawing.
-const APP_WORKER_URL = "/sw.js?v=local&cache-policy=plan-preview-safe-v2&message-previews=1";
+const APP_WORKER_URL = "/sw.js?v=local&cache-policy=price-files-v3&message-previews=1";
 
 // The basemap is served locally. The workers cache, purge and serve planet
 // tile URLs on the tile host, which is what this spec is about; what is drawn

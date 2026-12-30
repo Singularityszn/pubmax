@@ -52,7 +52,7 @@ export default function OfflineReady() {
       const version = process.env.NEXT_PUBLIC_SW_VERSION?.trim();
       if (!version) return;
       const workers = navigator.serviceWorker;
-      const script = `/sw.js?v=${encodeURIComponent(version)}&cache-policy=plan-preview-safe-v2&message-previews=1`;
+      const script = `/sw.js?v=${encodeURIComponent(version)}&cache-policy=price-files-v3&message-previews=1`;
       try {
         // An older tab's idle callback can replace a pending release with
         // another copy of the worker that already controls this page.

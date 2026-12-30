@@ -48,6 +48,7 @@ import {
   type PriceHistoryObservation,
 } from "@/lib/priceHistory";
 import { loadPriceHistory, resetPriceHistoryLoader } from "@/lib/priceHistoryLoader";
+import { forgetSurfaceSnapshots } from "@/lib/surfaceDataCache";
 import { PRICE_NOT_COMPARED_LINE } from "@/lib/priceMovementLine";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import type { Venue } from "@/lib/venues";
@@ -78,7 +79,7 @@ function slimVenueIds(): Set<string> {
 }
 
 const NOW = Date.UTC(2026, 9, 17, 12);
-const HISTORY_PATH = "/data/price_history/london.json";
+const HISTORY_PATH = /^\/api\/venue\/[^/]+\/history$/;
 const noop = () => {};
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -88,6 +89,7 @@ const roots: Root[] = [];
 afterEach(() => {
   for (const root of roots.splice(0)) act(() => root.unmount());
   resetPriceHistoryLoader();
+  forgetSurfaceSnapshots("/api/venue/");
   vi.unstubAllGlobals();
 });
 
@@ -112,7 +114,7 @@ function stubHistory(body: unknown): void {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) =>
-      String(input) === HISTORY_PATH && body !== null
+      HISTORY_PATH.test(String(input)) && body !== null
         ? new Response(JSON.stringify(body), { status: 200 })
         : new Response("{}", { status: 503 }),
     ),
@@ -451,12 +453,104 @@ describe("price archaeology: the venue sheet", () => {
 });
 
 describe("price archaeology: today's price readers", () => {
+  it("requests and caches only the selected pub’s history and ignores unrelated data", async () => {
+    stubHistory(todayHistory);
+    const rows = await loadPriceHistory("venue-unpriced");
+    expect(rows.map((row) => row.venueId)).toEqual(["venue-unpriced"]);
+    expect(await loadPriceHistory("venue-unpriced")).toBe(rows);
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual(["/api/venue/venue-unpriced/history"]);
+    await loadPriceHistory("venue-cheap");
+    expect(vi.mocked(fetch).mock.calls.at(-1)?.[0]).toBe("/api/venue/venue-cheap/history");
+  });
+
+  it.each([false, true])("restores only this pub's dated figures after a transport failure with onLine=%s", async (online) => {
+    const id = "venue-unpriced";
+    stubHistory(todayHistory);
+    const saved = await loadPriceHistory(id);
+    expect(saved).toHaveLength(1);
+    resetPriceHistoryLoader();
+    vi.mocked(fetch).mockRejectedValue(new TypeError("No connection"));
+    const network = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(online);
+    try {
+      expect(await loadPriceHistory(id)).toEqual(saved);
+      expect(await loadPriceHistory("venue-cheap")).toEqual([]);
+      const broken = new ReadableStream({ start(controller) { controller.error(new TypeError("Connection lost")); } });
+      vi.mocked(fetch).mockResolvedValueOnce(new Response(broken, { status: 200 }));
+      expect(await loadPriceHistory(id)).toEqual(saved);
+      vi.mocked(fetch).mockResolvedValueOnce(new Response("{", { status: 200 }));
+      expect(await loadPriceHistory(id)).toEqual([]);
+      vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 429 }));
+      expect(await loadPriceHistory(id)).toEqual([]);
+      vi.mocked(fetch).mockResolvedValueOnce(Response.json({ observations: [] }));
+      expect(await loadPriceHistory(id)).toEqual([]);
+      resetPriceHistoryLoader();
+      expect(await loadPriceHistory(id)).toEqual([]);
+    } finally {
+      network.mockRestore();
+    }
+  });
+
+  it("retries an unrelated history response without losing the saved pub", async () => {
+    const id = "venue-unpriced";
+    stubHistory(todayHistory);
+    const saved = await loadPriceHistory(id);
+    resetPriceHistoryLoader();
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(Response.json({ observations: [todayHistory.observations[0]] }))
+      .mockRejectedValueOnce(new TypeError("Offline"));
+    expect(await loadPriceHistory(id)).toEqual([]);
+    expect(await loadPriceHistory(id)).toEqual(saved);
+    expect(await loadPriceHistory(id)).toEqual(saved);
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+
+  it.each([false, true])("saves a delayed result after browsing 64 other pubs (empty=%s)", async (empty) => {
+    const id = "venue-unpriced";
+    stubHistory(todayHistory);
+    if (empty) await loadPriceHistory(id);
+    stubHistory({ observations: [] });
+    const delayed = Promise.withResolvers<Response>();
+    vi.mocked(fetch).mockReturnValueOnce(delayed.promise);
+    const pending = loadPriceHistory(id);
+    await Promise.all(Array.from({ length: 64 }, (_, i) => loadPriceHistory("venue-other-" + i)));
+    delayed.resolve(Response.json(empty ? { observations: [] } : todayHistory));
+    const expected = await pending;
+    expect(expected).toHaveLength(empty ? 0 : 1);
+    resetPriceHistoryLoader();
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError("Offline"));
+    expect(await loadPriceHistory(id)).toEqual(expected);
+  });
+
+  it.each([false, true])("keeps newer history when a pre-reset read finishes (empty=%s)", async (empty) => {
+    const id = "venue-unpriced";
+    stubHistory({ observations: [] });
+    const delayed = Promise.withResolvers<Response>();
+    vi.mocked(fetch).mockReturnValueOnce(delayed.promise);
+    const old = loadPriceHistory(id);
+    resetPriceHistoryLoader();
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json(todayHistory));
+    const saved = await loadPriceHistory(id);
+    expect(saved).toHaveLength(1);
+    delayed.resolve(Response.json(historyBody(empty ? [] : [{ venueId: id, priceGbp: 2, observedOn: "2013-01-01" }])));
+    await old;
+    resetPriceHistoryLoader();
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError("Offline"));
+    expect(await loadPriceHistory(id)).toEqual(saved);
+  });
+
+  it("does not keep failed history requests in the cache", async () => {
+    stubHistory(null);
+    expect(await loadPriceHistory("venue-unpriced")).toEqual([]);
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json(todayHistory));
+    expect(await loadPriceHistory("venue-unpriced")).toHaveLength(1);
+  });
+
   it("paints the same pins, bands and labels before and after the history loads", async () => {
     stubHistory(todayHistory);
     const pins = () => pubsToGeoJSON(todayVenues(), new Map(), null).features.map((feature) => feature.properties);
     const before = pins();
-    const loaded = await loadPriceHistory();
-    expect(loaded.get("venue-unpriced")?.map((row) => row.priceGbp)).toEqual([1.5]);
+    const loaded = await loadPriceHistory("venue-unpriced");
+    expect(loaded.map((row) => row.priceGbp)).toEqual([1.5]);
     const after = pins();
     expect(after).toEqual(before);
     expect(after.map((props) => [props?.id, props?.bucket, props?.priceLabel ?? null])).toEqual([
