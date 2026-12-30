@@ -5,6 +5,7 @@ import { haversineKm } from "@/lib/haversine";
 import type { PlanGetInReportDTO, PlanGetInStopDTO } from "@/lib/planGetIn";
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
 import { legMinutes } from "@/lib/routeLegs";
+import type { LastPintDecision } from "@/lib/tfl";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import type { VenueKind } from "@/lib/venues";
 
@@ -21,7 +22,7 @@ export type KeepGoingExtension = VenueCoord & { distanceKm: number };
 
 export type LastTrainSlim = {
   station?: { name?: string } | null;
-  decision?: { leaveByIso?: string | null; decision?: string } | null;
+  decision?: LastPintDecision | null;
 };
 
 type TaggedLastTrain = {

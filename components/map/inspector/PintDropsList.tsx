@@ -64,7 +64,7 @@ export default function PintDropsList({
         const unchecked = isUncheckedPrice(drop);
         const trainBadge = lastTrainBadge(
           drop.createdAt,
-          drop.leaveByIso ?? lastTrainDecision?.leaveByIso,
+          drop.leaveByIso ?? lastTrainDecision?.finalLeaveByIso,
           drop.lastTrainDecision ?? lastTrainDecision?.decision,
         );
         return (

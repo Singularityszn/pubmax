@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import type { Route } from "next";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronRight, Route as RouteIcon, UsersRound } from "lucide-react";
@@ -31,7 +32,7 @@ function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; ear
   const plan = (lead: boolean, pick?: string) => <Button asChild size="large" shape="pill" variant={lead ? "primary" : "secondary"} className={pick} data-primary-action={lead ? "" : undefined}>
     <StartPlanLink stops={walk.stops}><RouteIcon size={ICON_SIZE.inline} aria-hidden="true" /> Make this my plan</StartPlanLink>
   </Button>;
-  return <div className="vibesWalk">
+  return <div className="vibesWalk" data-stops={walk.stops.length}>
     <div className="vibesWalkPoster">
       <Photo url={first.imageUrl} name={first.name} poster />
       <div className="vibesWalkWords">
@@ -61,14 +62,60 @@ function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; ear
   </div>;
 }
 
+function selectWalk(id: string, first: string | undefined) {
+  const url = new URL(window.location.href);
+  if (id === first) url.searchParams.delete("walk");
+  else url.searchParams.set("walk", id);
+  if (url.href !== window.location.href) window.history.pushState(null, "", url.pathname + url.search + url.hash);
+}
+
 /** Every walk is in the first HTML. The browser's own radio group picks the one shown, before and after React starts. */
 export default function VibesWalks({ walks, primary, early }: { walks: VibesWalk[]; primary: boolean; early: boolean }) {
   const group = useId();
+  const search = useSearchParams();
   const options = walks.filter((walk) => walk.stops.length > 0);
-  if (!options.length) return null;
+  const current = options.find(option => option.id === search?.get("walk")) ?? options[0];
+  const groupRef = useRef<HTMLDivElement>(null);
+  const currentId = current?.id;
+  const firstId = options[0]?.id;
+  const mounted = useRef(false);
+  useEffect(() => {
+    const inputs = Array.from(groupRef.current?.querySelectorAll<HTMLInputElement>("input") ?? []);
+    if (!inputs.length) return;
+    function restoreWalk() {
+      const id = new URLSearchParams(window.location.search).get("walk");
+      const selected = inputs.find(input => input.value === id) ?? inputs[0];
+      // React tracks each radio separately, even when the browser unchecks its peers.
+      for (const input of inputs) input.checked = input === selected;
+    }
+    // Next installs its history handler in a parent effect. Save a native
+    // choice made during hydration only after that handler is in place.
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (!mounted.current) {
+        mounted.current = true;
+        const picked = inputs.find(input => input.checked && !input.defaultChecked);
+        if (picked) selectWalk(picked.value, firstId);
+      }
+      restoreWalk();
+    });
+    // Back can arrive before Next finishes the transition for the previous pick.
+    window.addEventListener("popstate", restoreWalk);
+    return () => {
+      active = false;
+      window.removeEventListener("popstate", restoreWalk);
+    };
+  }, [currentId, firstId]);
+  if (!current) return null;
   return <div className="vibesWalks">
-    <div className="vibesWalkTabs" role="radiogroup" aria-label="Pick a night">
-      {options.map((option, index) => <ChipChoice key={option.id} variant="category" name={group} value={option.id} defaultChecked={index === 0}>{option.tab}</ChipChoice>)}
+    <div ref={groupRef} className="vibesWalkTabs" role="radiogroup" aria-label="Pick a night">
+      {options.map(option => (
+        <ChipChoice key={option.id} variant="category" name={group} value={option.id}
+          defaultChecked={current.id === option.id} onChange={() => selectWalk(option.id, firstId)}>
+          {option.tab}
+        </ChipChoice>
+      ))}
     </div>
     {options.map((walk) => <Walk key={walk.id} walk={walk} primary={primary} early={early} />)}
   </div>;

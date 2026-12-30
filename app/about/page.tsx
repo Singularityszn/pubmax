@@ -144,7 +144,6 @@ export default async function AboutPage() {
       <Screen
         as="section"
         className="aboutHero"
-        kicker="About"
         title={<>Finding a cheap pint shouldn&rsquo;t take three apps.</>}
         titleId="about-title"
         lede={
@@ -414,7 +413,7 @@ export default async function AboutPage() {
                 <Link href={`/pint-index/${latestMonth}`} prefetch={false} className="aboutLink">
                   {pintIndexMonthLabel(latestMonth)} London Pint Index
                 </Link>{" "}
-                keeps that month&rsquo;s figures and the CSV together.
+                shows the figures for that month.
               </li>
             ) : (
               <li>{PINT_INDEX_NOT_READY_LINE}</li>

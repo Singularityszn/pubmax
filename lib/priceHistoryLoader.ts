@@ -1,37 +1,42 @@
-// Runtime loader for the price-archaeology file.
-//
-// The file is already a public asset, so the browser fetches it as data once
-// per session (module-level promise cache, shared by every venue sheet open)
-// instead of it being bundled into the map's client JS. Fails soft to an empty
-// map: a missing file renders the sheet exactly as it did before this layer
-// existed, never an error.
-//
-// The venue sheet uses this browser loader. The pub page reads its own rows
-// on the server. Both follow the rule at the top of lib/priceHistory.ts.
+import { DAY_MS } from "@/lib/dayMs";
+import { parsePriceHistory, priceHistoryRows, type PriceHistoryObservation } from "@/lib/priceHistory";
+import { forgetSurfaceSnapshot, readSurfaceSnapshot, writeSurfaceSnapshot } from "@/lib/surfaceDataCache";
+import { fetchPublicJson, NO_CONNECTION } from "@/lib/publicJsonLoader";
 
-import {
-  groupPriceHistoryByVenue,
-  parsePriceHistory,
-  type PriceHistoryObservation,
-} from "@/lib/priceHistory";
-import { fetchPublicJson, hasPublicJsonRows } from "@/lib/publicJsonLoader";
+// Coalesce repeated openings of one sheet. A failed request can be retried.
+type HistoryRequest = Promise<PriceHistoryObservation[]>;
+const pending = new Map<string, HistoryRequest>();
+const histories = new Map<string, HistoryRequest>();
+const MAX_RECENT_VENUES = 64;
 
-const PRICE_HISTORY_PATH = "/data/price_history/london.json";
-
-let historyPromise: Promise<Map<string, PriceHistoryObservation[]>> | null = null;
-
-export function loadPriceHistory(): Promise<Map<string, PriceHistoryObservation[]>> {
-  historyPromise ??= fetchPublicJson(PRICE_HISTORY_PATH).then((raw) => {
-    if (raw === null || !hasPublicJsonRows(raw, "observations")) {
-      historyPromise = null;
-      return new Map<string, PriceHistoryObservation[]>();
+export function loadPriceHistory(venueId: string): Promise<PriceHistoryObservation[]> {
+  const cached = histories.get(venueId) ?? pending.get(venueId);
+  if (cached) return cached;
+  const path = `/api/venue/${encodeURIComponent(venueId)}/history`;
+  const here = (data: unknown) => parsePriceHistory(data).filter((row) => row.venueId === venueId);
+  const request = fetchPublicJson(path).then((raw) => {
+    const current = pending.get(venueId) === request;
+    if (current) pending.delete(venueId);
+    const rows = here(raw);
+    if (!rows.length && priceHistoryRows(raw)?.length !== 0) {
+      // Only dated history can survive an offline reload of the same tab.
+      return raw === NO_CONNECTION ? here(readSurfaceSnapshot(path, DAY_MS)) : [];
     }
-    return groupPriceHistoryByVenue(parsePriceHistory(raw));
+    if (!current) return rows;
+    if (rows.length) writeSurfaceSnapshot(path, rows);
+    else forgetSurfaceSnapshot(path);
+    if (histories.size >= MAX_RECENT_VENUES) {
+      const oldest = histories.keys().next();
+      if (!oldest.done) histories.delete(oldest.value);
+    }
+    histories.set(venueId, request);
+    return rows;
   });
-  return historyPromise;
+  pending.set(venueId, request);
+  return request;
 }
 
-/** Test seam: forget the cached fetch. */
 export function resetPriceHistoryLoader(): void {
-  historyPromise = null;
+  pending.clear();
+  histories.clear();
 }

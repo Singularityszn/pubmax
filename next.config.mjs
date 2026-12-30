@@ -28,6 +28,10 @@ import { writeMapLibreWorkerModules } from "./scripts/lib/maplibreWorkerModules.
 // map inputs and listed coverage public, but never serve the original rows.
 const privatePriceSources = [
   "/data/pint_prices_app_dataset.json",
+  "/data/pint_index_snapshot.json",
+  "/data/pint_index/:file*",
+  "/data/last_orders/london_prices.json",
+  "/data/price_history/:file*",
   "/data/uk_prices/rows.json",
   "/data/ie_prices/rows.json",
   "/data/spoonme/rows.json",

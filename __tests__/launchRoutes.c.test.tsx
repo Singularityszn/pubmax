@@ -67,6 +67,7 @@ vi.mock("@/lib/embedBadge.server", () => ({ readBadge: async () => null }));
 vi.mock("@/lib/searchPubPages.server", () => ({ searchPubPages: async () => new Map() }));
 vi.mock("@/lib/pintIndexFigures.server", async () => {
   const { DRINK_CATEGORIES } = await import("@/lib/drinks");
+  const { PRICED_LANDING_PUBLICATION_FLOORS } = await import("@/lib/pricedLanding");
   const counts = Object.fromEntries(DRINK_CATEGORIES.map((category) => [category, 1])) as PintIndexFigures["pricedPubs"]["coverage"]["counts"];
   return {
     loadPintIndexFigures: async () => ({
@@ -76,7 +77,10 @@ vi.mock("@/lib/pintIndexFigures.server", async () => {
       regions: [{
         city: "manchester",
         displayName: "Manchester",
-        pubs: [{ id: "venue-manchester-1", name: "The Briton's Protection", priceGbp: 4.2, pintName: "Bitter", publisher: null, observedOn: "2026-12-20" }],
+        pubs: Array.from({ length: PRICED_LANDING_PUBLICATION_FLOORS.area }, (_, i) => ({
+          id: `venue-manchester-${i}`, name: `Manchester Pub ${i}`, priceGbp: 4.2,
+          pintName: "Bitter", publisher: null, observedOn: "2026-12-20",
+        })),
       }],
     } satisfies PintIndexFigures),
   };
@@ -208,7 +212,9 @@ describe("launch routes (group c) carry one primary action", () => {
     expect(rendered).toMatch(
       /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map"[^>]*>Open the map<\/a>/,
     );
-    expect(rendered).toContain("Download the CSV");
+    expect(rendered).not.toMatch(/\bdownload\b|\bcsv\b|DataDownload|"distribution"/i);
+    expect(rendered).toContain("Regional Pint Index");
+    expect(rendered).toContain("Citation for Manchester");
     expect(rendered).toContain("Borough league table");
   });
 });

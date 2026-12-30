@@ -220,9 +220,17 @@ export function drinkNounInSentence(noun: string): string {
   return [...DRINK_BRANDS.beer, ...BEERS].some((beer) => beer.label === noun) ? noun : noun.toLowerCase();
 }
 
+/** Keep the chain name for pub searches without reading its initials as whisky. */
+export function withoutOperatorInitials(words: string): string {
+  return words.replace(/\bjd (?=wetherspoons?\b)/g, "");
+}
+
 /** True when haystack contains any brand needle as a word-ish token. */
 export function haystackMatchesBrand(haystack: string, brand: DrinkBrand): boolean {
-  const ownText = (text: string) => withoutOtherBeers(normalizeDrinkHaystack(text), brand.id);
+  const ownText = (text: string) => {
+    const words = normalizeDrinkHaystack(text);
+    return brand.id === "jack-daniels" ? withoutOperatorInitials(words) : withoutOtherBeers(words, brand.id);
+  };
   const listSegments = haystack
     .split(/(?:[&,;+/]|\band\b)/i)
     .map(ownText)

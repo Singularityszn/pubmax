@@ -4,6 +4,7 @@
 // read, a bank holiday the string says nothing about, or a day outside the
 // calendar it holds is `unknown`, never open. Pure: the caller passes the clock.
 
+import { openingHoursMinute } from "@/lib/openingHoursMinute";
 import type { OpeningWindow } from "@/lib/busyness";
 import { readOsmOpeningHours, splitHourRules } from "@/lib/osmOpeningHours";
 
@@ -241,8 +242,8 @@ function londonOffsetMinutes(instantMs: number): number {
  * The instant a London wall-clock time names: `minutes` from the start of the
  * day `ymd` (past 1440 runs into the next day). Twice a year that is not one
  * instant. When the clocks go back, 01:30 happens twice; when they go forward,
- * 01:30 never happens. Both answer with the EARLIEST candidate, so a close is
- * never placed later than it can be and a countdown never runs long.
+ * 01:30 never happens. Use the first occurrence of a repeated time and the
+ * instant the clock jumps past a skipped time.
  */
 const instantCache = new Map<string, number>();
 
@@ -256,7 +257,9 @@ export function londonWallClockInstant(ymd: string, minutes: number): number {
     instant: Date.UTC(year, month - 1, date, 0, minutes) - offset * 60_000,
   }));
   const valid = candidates.filter((entry) => londonOffsetMinutes(entry.instant) === entry.offset);
-  const instant = Math.min(...(valid.length > 0 ? valid : candidates).map((entry) => entry.instant));
+  const instant = valid.length
+    ? Math.min(...valid.map((entry) => entry.instant))
+    : Date.UTC(year, month - 1, date, Math.floor(minutes / 60));
   if (instantCache.size > 4096) instantCache.clear();
   instantCache.set(key, instant);
   return instant;
@@ -300,7 +303,8 @@ export function minutesUntilClose(raw: string | null | undefined, now: Date): Cl
       }
     }
   }
-  const covering = spans.find(([opens, closes]) => opens <= minutes && minutes < closes);
+  const scheduleMinute = openingHoursMinute(now, minutes, londonWallClock(), LAST_ORDERS_TIME_ZONE);
+  const covering = spans.find(([opens, closes]) => opens <= scheduleMinute && scheduleMinute < closes);
   if (!covering) {
     if ("unknown" in current) return { state: "unknown", reason: current.unknown };
     if ("unknown" in yesterday) return { state: "unknown", reason: yesterday.unknown };

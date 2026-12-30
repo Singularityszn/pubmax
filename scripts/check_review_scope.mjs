@@ -135,8 +135,8 @@ export const REGENERATED_LANES = [
       /^data\/osm\/facts\/london_pub_facts\.json$/,
       // The builder reads the UK price bundle for each venue's soft-drink hints.
       /^public\/data\/uk_prices\/rows\.json$/,
-      // The bundle parser holds the row quarantine that decides recorded pints.
-      /^lib\/ukPriceBundle\.ts$/,
+      // The parser filters the rows and priceObservationDate breaks ties in the listed drinks.
+      /^lib\/(?:ukPriceBundle|priceObservationDate)\.ts$/,
       /^public\/data\/venue_menu_enrichment\.json$/,
       /^data\/famous_venues\/[^/]+\.json$/,
       // The London slim builder applies cleanVenueName to each source name.
@@ -163,7 +163,7 @@ export const REGENERATED_LANES = [
       /^data\/cities\/[^/]+\/parallel_venues\.json$/,
       // The builder reads bundle pints through the slim builder's hints and the bundle parser.
       /^scripts\/build_slim_index\.mjs$/,
-      /^lib\/(?:ukPriceBundle|venues|beerPintServing)\.ts$/,
+      /^lib\/(?:ukPriceBundle|priceObservationDate|venues|beerPintServing)\.ts$/,
     ],
   },
   {

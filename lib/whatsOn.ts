@@ -93,6 +93,14 @@ export type WhatsOnPintBefore = {
 
 export { isHttpUrl, isValidIso, isValidObservedAt };
 
+/** Known starts come first. Each caller chooses how to break a tie. */
+export function compareEventStarts(a: WhatsOnRow, b: WhatsOnRow): number {
+  const first = Date.parse(a.startsAt ?? "");
+  const second = Date.parse(b.startsAt ?? "");
+  if (!Number.isFinite(first)) return Number.isFinite(second) ? 1 : 0;
+  return Number.isFinite(second) ? first - second : -1;
+}
+
 export function isWhatsOnKind(value: unknown): value is WhatsOnKind {
   return (WHATS_ON_KINDS as readonly string[]).includes(value as string);
 }

@@ -36,7 +36,6 @@ async function main() {
     "The figures describe the sample. Individual pubs can charge different prices.",
     "",
     `You can check the table and method here: ${page}`,
-    `Download the figures: ${page}/data.csv`,
     "If you use the figure, please link to the dated edition so readers can check it.",
     "",
     "Karan",

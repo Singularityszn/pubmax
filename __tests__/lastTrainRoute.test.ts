@@ -4,6 +4,16 @@ import { GET } from "@/app/api/last-train/route";
 import { __resetStableValueCache } from "@/lib/stableValueCache.server";
 import { defined } from "@/__tests__/helpers/defined";
 
+// The route picks its stations from the bundled pack. Each test names its own.
+const pack = vi.hoisted(() => ({ stations: [] as object[], beyondReach: {} as object }));
+vi.mock("@/lib/tflStations.server", () => ({
+  nearestTflStations: () => pack.stations,
+  nearestTflStationAtAnyDistance: () => pack.beyondReach,
+}));
+function setStations(stations: object[]): void {
+  pack.stations = stations;
+}
+
 const realFetch = global.fetch;
 const ORIGINAL_SUPABASE_URL = process.env.SUPABASE_URL;
 const ORIGINAL_SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -23,20 +33,13 @@ function mockLastTrainResponses(
   station: MockStation | MockStation[] = OXFORD_CIRCUS_FIXTURE,
 ): void {
   const stations = Array.isArray(station) ? station : [station];
+  setStations(stations.map((stop) => ({
+    ...stop,
+    distance: 0,
+    lines: [{ id: "victoria", name: "Victoria" }],
+  })));
   global.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.includes("/StopPoint?")) {
-      return new Response(
-        JSON.stringify({
-          stopPoints: stations.map((stop) => ({
-            ...stop,
-            distance: 0,
-            lines: [{ id: "victoria", name: "Victoria" }],
-          })),
-        }),
-        { status: 200, headers: { "content-type": "application/json" } },
-      );
-    }
     if (url.includes("/Line/victoria/Timetable/")) {
       return new Response(
         JSON.stringify({
@@ -75,6 +78,7 @@ function mockLastTrainResponses(
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  setStations([]);
   __resetStableValueCache();
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -94,6 +98,16 @@ function mockMultiLineResponses(
   scheduleName: string,
   statuses: Record<string, string> = {},
 ): void {
+  setStations([
+    {
+      id: "940GZZLUOXC",
+      commonName: "Oxford Circus",
+      distance: 0,
+      lat: 51.5,
+      lon: -0.12,
+      lines: lines.map(({ id, name }) => ({ id, name })),
+    },
+  ]);
   global.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     const json = (body: unknown) =>
@@ -101,20 +115,6 @@ function mockMultiLineResponses(
         status: 200,
         headers: { "content-type": "application/json" },
       });
-    if (url.includes("/StopPoint?")) {
-      return json({
-        stopPoints: [
-          {
-            id: "940GZZLUOXC",
-            commonName: "Oxford Circus",
-            distance: 0,
-            lat: 51.5,
-            lon: -0.12,
-            lines: lines.map(({ id, name }) => ({ id, name })),
-          },
-        ],
-      });
-    }
     for (const line of lines) {
       if (url.includes(`/Line/${line.id}/Timetable/`)) {
         return json({
@@ -301,6 +301,7 @@ describe("GET /api/last-train when trains are not running", () => {
     global.fetch = async (input: RequestInfo | URL, init?: RequestInit) =>
       String(input).includes("/Status") ? Response.json(statuses) : upstream(input, init);
     expect((await read("&scope=stable")).trains).toMatchObject([{ clock: "00:10" }]);
+    expect((await read()).decision.leaveBys[0]).not.toHaveProperty("goodService");
 
     const closure = { statusSeverityDescription: "Planned Closure" };
     statuses = [
@@ -309,12 +310,34 @@ describe("GET /api/last-train when trains are not running", () => {
       { id: "victoria", name: {}, lineStatuses: [null, { statusSeverityDescription: 3 }, closure] },
     ];
     expect(await read()).toMatchObject({
-      trains: [],
-      departures: [],
+      trains: [], departures: [],
       decision: { decision: "train_risk", disruptionSummary: "victoria: Planned Closure" },
     });
     statuses = [];
     expect((await read("&scope=stable")).trains).toEqual([]);
+  });
+
+  it.each(["", "&scope=stable"])("shows no held timetable when every TfL read fails 45 minutes after a good read%s", async (scope) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-11T21:00:00.000Z"));
+    mockLastTrainResponses("24", "30");
+    const answering = global.fetch;
+    const ask = () => GET(new Request(`http://localhost/api/last-train?lat=51.5&lng=-0.12${scope}`));
+    expect((await (await ask()).json()).trains).toMatchObject([{ clock: "00:30" }]);
+
+    // The line status alone fails. Arrivals still answers the live request, so its held timetable stays.
+    vi.setSystemTime(new Date("2026-07-11T21:45:00.000Z"));
+    global.fetch = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).includes("/Status") ? new Response("down", { status: 503 }) : answering(input));
+    if (!scope) expect((await (await ask()).json()).decision.leaveByIso).toBe("2026-07-11T23:30:00.000Z");
+
+    global.fetch = vi.fn(async () => new Response("down", { status: 503 }));
+    const res = await ask();
+    const body = await res.json();
+    expect(body).toMatchObject({ station: { id: "940GZZLUOXC" }, trains: [], departures: [], staticFallback: true });
+    expect(body.error).toMatch(/Couldn't reach TfL/);
+    expect(body.decision?.leaveByIso ?? null).toBeNull();
+    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
   it.each(["", "&scope=stable"])("leaves out a closed line and keeps the open one%s", async (scope) => {
@@ -331,13 +354,10 @@ describe("GET /api/last-train when trains are not running", () => {
 });
 
 describe("GET /api/last-train", () => {
-  it("coarsens a viewer point before forwarding it to TfL", async () => {
-    global.fetch = vi.fn(async () =>
-      new Response(JSON.stringify({ stopPoints: [] }), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      }),
-    );
+  it("keeps the viewer's point away from TfL", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-10T22:00:00.000Z"));
+    mockLastTrainResponses("24", "30");
 
     const res = await GET(
       new Request(
@@ -347,13 +367,37 @@ describe("GET /api/last-train", () => {
     );
 
     expect(res.status).toBe(200);
-    const stopPointCall = vi.mocked(global.fetch).mock.calls
-      .map(([input]) => String(input))
-      .find((url) => url.includes("/StopPoint?"));
-    expect(stopPointCall).toContain("lat=51.507&lon=-0.128");
-    expect(stopPointCall).not.toContain("51.50741234");
-    expect(stopPointCall).not.toContain("-0.12785678");
+    const calls = vi.mocked(global.fetch).mock.calls.map(([input]) => String(input));
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.filter((url) => /lat=|lon=|51\.507|0\.127/.test(url))).toEqual([]);
   });
+
+  it.each(["&scope=stable", ""])(
+    "names the nearest station for a pub with none in reach, with no time, no outage wording and no TfL call (%s)",
+    async (scope) => {
+      setStations([]);
+      pack.beyondReach = { id: "910GRICHMND", commonName: "Richmond (London) Rail Station", distance: 1715.7, lines: [] };
+      global.fetch = vi.fn(async () => new Response("should not be called", { status: 500 }));
+
+      const res = await GET(
+        new Request(`http://localhost/api/last-train?lat=51.4683976&lng=-0.3245885${scope}`, {
+          headers: { "x-forwarded-for": "198.51.100.28" },
+        }),
+      );
+
+      // No `error`, no `staticFallback` and no decision: nothing here says that TfL failed.
+      expect(await res.json()).toEqual({
+        station: { id: "910GRICHMND", name: "Richmond (London) Rail Station", distanceM: 1716 },
+        trains: [],
+        departures: [],
+        nearestPubs: [],
+        generatedAt: expect.any(String),
+        stationOutOfReach: true,
+      });
+      expect(global.fetch).not.toHaveBeenCalled();
+      expect(res.headers.get("cache-control")).toBe("no-store");
+    },
+  );
 
   it("fails closed for non-London coordinates instead of querying TfL or London static stations", async () => {
     global.fetch = vi.fn(async () => new Response("should not be called", { status: 500 }));
@@ -375,25 +419,18 @@ describe("GET /api/last-train", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-10T12:00:00.000Z"));
 
+    setStations([
+      {
+        id: "940GZZLUOXC",
+        commonName: "Oxford Circus",
+        distance: 210,
+        lat: 51.515,
+        lon: -0.142,
+        lines: [{ id: "victoria", name: "Victoria" }],
+      },
+    ]);
     global.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.includes("/StopPoint?")) {
-        return new Response(
-          JSON.stringify({
-            stopPoints: [
-              {
-                id: "940GZZLUOXC",
-                commonName: "Oxford Circus",
-                distance: 210,
-                lat: 51.515,
-                lon: -0.142,
-                lines: [{ id: "victoria", name: "Victoria" }],
-              },
-            ],
-          }),
-          { status: 200, headers: { "content-type": "application/json" } },
-        );
-      }
       if (url.includes("direction=outbound")) {
         return new Response(
           JSON.stringify({
@@ -453,7 +490,8 @@ describe("GET /api/last-train", () => {
     );
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.trains[0].clock).toBe("23:58");
+    // A listed direction with no answer leaves the earliest last train unknown: the line gets no time.
+    expect(body.trains).toEqual([]);
 
     const calls = vi.mocked(global.fetch).mock.calls.map(([input]) => String(input));
     expect(calls.some((url) => url.includes("evil.example"))).toBe(false);
@@ -500,30 +538,71 @@ describe("GET /api/last-train", () => {
     expect(liveResponse.status).toBe(200);
   });
 
+  it.each(["complete", "offline", "missing minute", "bad minute", "bad hour", "wrong day", "empty"])("checks both directions before caching last trains: %s", async (outbound) => {
+    vi.useFakeTimers();
+    // Tuesday 22:00 Europe/London (BST).
+    vi.setSystemTime(new Date("2026-07-07T21:00:00.000Z"));
+    setStations([{
+      id: "940GZZLUKNB", commonName: "Knightsbridge Underground Station", distance: 0, lat: 51.5, lon: -0.12,
+      lines: [{ id: "piccadilly", name: "Piccadilly" }, { id: "victoria", name: "Victoria" }],
+    }]);
+    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json", age: "0" } });
+    const timetable = (direction: string, minute?: string, name = "Monday - Thursday", hour = "24") =>
+      json({ direction, timetable: { routes: [{ schedules: [{ name, lastJourney: { hour, minute } }] }] } });
+    let recovered = false;
+    global.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("direction=inbound")) return timetable("inbound", "37");
+      if (url.includes("direction=outbound")) {
+        if (recovered || outbound === "complete") return timetable("outbound", "28");
+        if (outbound === "offline" || outbound === "empty") return outbound === "empty" ? json({ timetable: { routes: [] } }) : new Response("down", { status: 503 });
+        if (outbound === "bad hour") return timetable("outbound", "28", undefined, "99");
+        if (outbound === "bad minute") return timetable("outbound", "60");
+        return outbound === "wrong day" ? timetable("outbound", "28", "Friday") : timetable("outbound");
+      }
+      if (url.includes("/Line/piccadilly/Timetable/")) {
+        return json({ disambiguation: { disambiguationOptions: ["outbound", "inbound", "outbound"].map((direction) => ({
+          uri: `/Line/piccadilly/Timetable/940GZZLUKNB?direction=${direction}`,
+        })) } });
+      }
+      if (url.includes("/Line/victoria/Timetable/")) return timetable("outbound", "50");
+      if (url.includes("/Arrivals")) return json([{ lineId: "piccadilly", timeToStation: 120 }]);
+      if (url.includes("/Status")) {
+        return json(["piccadilly", "victoria"].map((id) => ({ id, name: id, lineStatuses: [{ statusSeverityDescription: "Good Service" }] })));
+      }
+      return new Response("not found", { status: 404 });
+    });
+
+    const read = async () => (await GET(new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12"))).json();
+    const full = [{ lineId: "piccadilly", clock: "00:28", laterClock: "00:37" }, { lineId: "victoria", clock: "00:50" }];
+    const body = await read();
+    expect(body.trains).toMatchObject(outbound === "complete" ? full : full.slice(1));
+    expect(body.departures).toContainEqual(expect.objectContaining({ lineId: "piccadilly", live: true, times: ["22:02"] }));
+    expect(body.trains.at(-1)).not.toHaveProperty("laterClock");
+    expect(body.decision).toMatchObject(outbound === "complete" ? { leaveByIso: "2026-07-07T23:28:00.000Z", finalLeaveByIso: "2026-07-07T23:50:00.000Z", leaveBys: [{ clock: "00:28", goodService: true }, { clock: "00:37", oneDirection: true }, { clock: "00:50" }] } : { leaveByIso: "2026-07-07T23:50:00.000Z", finalLeaveByIso: null });
+    recovered = true;
+    expect((await read()).trains).toMatchObject(full);
+    const reads = vi.mocked(global.fetch).mock.calls.filter(([input]) => String(input).includes("direction=outbound"));
+    expect(reads).toHaveLength(outbound === "complete" ? 1 : 2);
+  });
+
   it("resolves a post-midnight last train against the prior service day", async () => {
     vi.useFakeTimers();
     // Saturday 00:15 Europe/London (BST): still Friday night's service window.
     vi.setSystemTime(new Date("2026-07-10T23:15:00.000Z"));
 
+    setStations([
+      {
+        id: "940GZZLUOXC",
+        commonName: "Oxford Circus",
+        distance: 210,
+        lat: 51.515,
+        lon: -0.142,
+        lines: [{ id: "victoria", name: "Victoria" }],
+      },
+    ]);
     global.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.includes("/StopPoint?")) {
-        return new Response(
-          JSON.stringify({
-            stopPoints: [
-              {
-                id: "940GZZLUOXC",
-                commonName: "Oxford Circus",
-                distance: 210,
-                lat: 51.515,
-                lon: -0.142,
-                lines: [{ id: "victoria", name: "Victoria" }],
-              },
-            ],
-          }),
-          { status: 200, headers: { "content-type": "application/json" } },
-        );
-      }
       if (url.includes("/Line/victoria/Timetable/")) {
         return new Response(
           JSON.stringify({
@@ -588,7 +667,6 @@ describe("GET /api/last-train", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
 
     calls = vi.mocked(global.fetch).mock.calls.map(([input]) => String(input));
-    expect(calls.filter((url) => url.includes("/StopPoint?"))).toHaveLength(1);
     expect(calls.filter((url) => url.includes("/Line/victoria/Timetable/"))).toHaveLength(1);
     expect(calls.filter((url) => url.includes("/Arrivals"))).toHaveLength(1);
     expect(calls.filter((url) => url.includes("/Status"))).toHaveLength(1);
@@ -613,59 +691,7 @@ describe("GET /api/last-train", () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date(nowIso));
 
-      global.fetch = vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
-        if (url.includes("/StopPoint?")) {
-          return new Response(
-            JSON.stringify({
-              stopPoints: [
-                {
-                  id: "940GZZLUOXC",
-                  commonName: "Oxford Circus",
-                  distance: 0,
-                  lat: 51.5,
-                  lon: -0.12,
-                  lines: [{ id: "victoria", name: "Victoria" }],
-                },
-              ],
-            }),
-            { status: 200, headers: { "content-type": "application/json" } },
-          );
-        }
-        if (url.includes("/Line/victoria/Timetable/")) {
-          return new Response(
-            JSON.stringify({
-              timetable: {
-                routes: [
-                  {
-                    schedules: [{ name: "Saturday", lastJourney: { hour: "26", minute: "57" } }],
-                  },
-                ],
-              },
-            }),
-            { status: 200, headers: { "content-type": "application/json" } },
-          );
-        }
-        if (url.includes("/Arrivals")) {
-          return new Response(JSON.stringify([]), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          });
-        }
-        if (url.includes("/Line/victoria/Status")) {
-          return new Response(
-            JSON.stringify([
-              {
-                id: "victoria",
-                name: "Victoria",
-                lineStatuses: [{ statusSeverityDescription: "Good Service" }],
-              },
-            ]),
-            { status: 200, headers: { "content-type": "application/json" } },
-          );
-        }
-        return new Response("not found", { status: 404 });
-      });
+      mockLastTrainResponses("26", "57");
 
       const res = await GET(
         new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12", {
@@ -702,5 +728,73 @@ describe("GET /api/last-train", () => {
     expect(body.walkBasis).toBe("street");
     // 481 m at 4.8 km/h.
     expect(body.decision.walkMinutesEstimate).toBe(6);
+  });
+
+  it("takes the first listed station where the street table has no walk", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-24T20:00:00.000Z"));
+    mockLastTrainResponses("24", "30", [
+      { id: "910GSEVNSIS", commonName: "Seven Sisters Rail Station", lat: 51.582268, lon: -0.07527 },
+      { id: "940GZZLUSVS", commonName: "Seven Sisters Underground Station", lat: 51.58333, lon: -0.072584 },
+    ]);
+
+    const res = await GET(
+      new Request("http://localhost/api/last-train?lat=51.582&lng=-0.076", {
+        headers: { "x-forwarded-for": "198.51.100.39" },
+      }),
+    );
+    const body = await res.json();
+    expect(body.station).toMatchObject({ id: "910GSEVNSIS", name: "Seven Sisters Rail Station" });
+    expect(body.walkBasis).toBe("straight");
+  });
+
+  it.each([
+    { tfl: "answers", statusCode: 200 },
+    { tfl: "does not answer", statusCode: 503 },
+  ])("separates a station with no published last train from a TfL that $tfl", async ({ statusCode }) => {
+    // The Weaver line has no TfL timetable, so the route asks for none.
+    setStations([
+      {
+        id: "910GWLTWCEN",
+        commonName: "Walthamstow Central Rail Station",
+        distance: 180,
+        lat: 51.582919,
+        lon: -0.019815,
+        lines: [{ id: "weaver", name: "Weaver" }],
+        lineModeGroups: [{ modeName: "overground", lineIdentifier: ["weaver"] }],
+      },
+    ]);
+    global.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const ok = statusCode === 200;
+      if (url.includes("/Arrivals")) return new Response(ok ? "[]" : "down", { status: statusCode });
+      if (url.includes("/Line/weaver/Status")) {
+        const body = [{ id: "weaver", name: "Weaver", lineStatuses: [{ statusSeverityDescription: "Good Service" }] }];
+        return new Response(ok ? JSON.stringify(body) : "down", { status: statusCode });
+      }
+      return new Response("not found", { status: 404 });
+    });
+
+    const res = await GET(
+      new Request("http://localhost/api/last-train?lat=51.583&lng=-0.02", {
+        headers: { "x-forwarded-for": "198.51.100.40" },
+      }),
+    );
+    const body = await res.json();
+    expect(body.station).toMatchObject({ id: "910GWLTWCEN", distanceM: 180 });
+    expect(body).toMatchObject({ trains: [], departures: [] });
+    expect(vi.mocked(global.fetch).mock.calls.some(([input]) => String(input).includes("/Timetable/"))).toBe(false);
+    if (statusCode === 200) {
+      // The card says "No last train time here tonight", not "TfL unavailable".
+      expect(body.error).toBeUndefined();
+      expect(body.staticFallback).toBeUndefined();
+      expect(body.decision).toBeUndefined();
+      expect(body.walkMinutes).toBeGreaterThan(0);
+    } else {
+      expect(body.error).toMatch(/Couldn't reach TfL/);
+      expect(body.staticFallback).toBe(true);
+      expect(body.decision.decision).toBe("live_data_unavailable");
+      expect(res.headers.get("cache-control")).toBe("no-store");
+    }
   });
 });

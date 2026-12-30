@@ -46,6 +46,26 @@ describe("GET /api/citymcp/status", () => {
     expect(global.fetch).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps each line and status once without losing separate closure details", async () => {
+    const district = { line: "District", status: "Part Closure" };
+    const delay = { line: "District", status: "Severe Delays" };
+    const other = { line: "Circle", status: "Part Closure" };
+    const tubeLines = [
+      { ...district, disruption: "Richmond branch" },
+      { ...district, disruption: "Richmond branch" },
+      delay,
+      { ...district, disruption: "Wimbledon branch" },
+      other,
+    ];
+    global.fetch = vi.fn(async () => new Response(
+      sseFrame({ jsonrpc: "2.0", id: 1, result: { structuredContent: { tubeLines, signals: [] } } }),
+    ));
+    const res = await GET(new Request("http://localhost/api/citymcp/status"));
+    expect((await res.json()).tubeLines).toEqual([
+      { ...district, disruption: "Richmond branch · Wimbledon branch" }, delay, other,
+    ]);
+  });
+
   it("collapses a story the upstream digest carries twice, keeping the sourced row", async () => {
     // The shapes production returned on 6 Oct 2026 (public QA finding F14): the
     // second copy of each story is cased differently and carries no source.

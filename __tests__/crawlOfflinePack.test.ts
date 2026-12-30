@@ -83,7 +83,7 @@ function workerHarness(routes: Record<string, () => unknown>) {
     return route();
   });
   const fakeSelf = {
-    location: { href: `${ORIGIN}/sw.js?v=test&cache-policy=plan-preview-safe-v2`, origin: ORIGIN },
+    location: { href: `${ORIGIN}/sw.js?v=test&cache-policy=price-files-v3`, origin: ORIGIN },
     registration: { active: null, showNotification: vi.fn() },
     skipWaiting: vi.fn(async () => undefined),
     clients: { claim: vi.fn(async () => undefined), matchAll: vi.fn(async () => []), openWindow: vi.fn() },

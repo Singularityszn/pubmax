@@ -94,6 +94,7 @@ import VenueOccupancyRow from "@/components/map/VenueOccupancyRow";
 import { canLogDiaryVisit } from "@/lib/diary";
 import DiaryLogPanel from "@/components/diary/DiaryLogPanel";
 import { lazyPanel } from "@/components/map/lazyPanel";
+import { loadVisitReports } from "@/components/map/loadVenueSheet";
 import PubWhatsOn from "@/components/operators/PubWhatsOn";
 import VenueFromThePub from "@/components/operators/VenueFromThePub";
 import PubRewards from "@/components/pubs/PubRewards";
@@ -127,7 +128,7 @@ const NearbyPints = lazyPanel(
 );
 
 const VisitReportPanel = lazyPanel(
-  () => import("@/components/visits/VisitReportPanel"),
+  loadVisitReports,
   "Visit notes did not open. Check your signal.",
 );
 

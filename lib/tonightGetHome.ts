@@ -7,9 +7,12 @@
 
 import { clockMinutes } from "@/lib/clock";
 import {
+  decisionAt,
   describeLeaveCountdown,
   minutesUntilLeaveBy,
+  namedLastTrain,
   type LastTrain,
+  type LastTrainLeaveBy,
   type LastTrainResult,
 } from "@/lib/tfl";
 import { lineDisplayLabel } from "@/lib/tflDisruption";
@@ -48,8 +51,13 @@ export function latestLastTrain<T extends Pick<LastTrain, "clock" | "pastMidnigh
   return latest;
 }
 
+/** What a leave-by time is for: "the Metropolitan line". */
+export function leaveByTarget(train: LastTrainLeaveBy): string {
+  return `the ${lineDisplayLabel(train.lineName)}${train.oneDirection ? ", one direction only" : ""}`;
+}
+
 export type GetHomeSummary = {
-  // "Victoria line good service." or a short disruption note.
+  // "Victoria line good service.", a short disruption note, or that we could not check.
   statusLine: string;
   // "Last train from Oxford Circus 00:05." (with leave-by countdown when close)
   trainLine: string;
@@ -93,16 +101,20 @@ export function summariseGetHome(
 
   // The decision's lines are the ones that matter for getting home; fall back
   // to the latest-running line when the decision is absent.
-  const decision = result.decision ?? null;
+  const decision = result.decision ? decisionAt(result.decision, now) : null;
+  const named = namedLastTrain(decision);
   const primaryLineName =
-    decision?.lineNames[0] ?? lastTrain.lineName;
+    named?.lineName ?? decision?.lineNames[0] ?? lastTrain.lineName;
 
   const disruption = decision?.disruptionSummary ?? null;
-  const statusLine = disruption
-    ? truncate(disruption)
-    : `${lineDisplayLabel(primaryLineName)} good service.`;
+  const lineLabel = lineDisplayLabel(primaryLineName);
+  let statusLine = `We couldn't check the ${lineLabel} for delays.`;
+  if (disruption) statusLine = truncate(disruption);
+  else if (named?.goodService === true) statusLine = `${lineLabel} good service.`;
 
-  let trainLine = `Last train from ${stationName} ${lastTrain.clock}.`;
+  let trainLine = named
+    ? `Last ${lineDisplayLabel(named.lineName)} train from ${stationName} ${named.clock}${named.oneDirection ? ", one direction only" : ""}.`
+    : `Last train from ${stationName} ${lastTrain.clock}.`;
   const countdown = describeLeaveCountdown(
     minutesUntilLeaveBy(decision?.leaveByIso ?? null, now),
   );

@@ -4,21 +4,11 @@
 // Each lane owns its reading rules. The bundle lets a reader ask what we hold
 // about one pub without combining the lane files itself.
 //
-// THE BUNDLE INVENTS NOTHING. Every row is a row one of those lanes already
-// produced, carried through with its own source URL and its own observation
-// day, and stamped with the standing lib/priceTier.ts decided for it. The
-// builder is scripts/build_uk_price_bundle.mjs; this module is the shape, the
-// parser and the ONE rule about who may read what.
-//
-// THAT RULE, and it is the reason this module exists rather than a bare JSON
-// read: A BUNDLE ROW IS NOT AUTOMATICALLY A PRICE A SURFACE MAY PAINT. The
-// bundle deliberately carries estimates, because a coverage answer that omits
-// them is not a coverage answer. An estimate may never reach pin colour, the
-// cheapest-pint buckets, the price bands or the Pint Index - the fence
-// lib/priceAuthorityLint.mjs holds that line for the estimate
-// engine, and `authoritativeBundleRows` holds it here. A caller that wants a
-// figure it may treat as a fact asks for that; a caller that wants to say what
-// we hold asks for the whole set and prints the standing beside every row.
+// Each row retains its source, observation day and standing from lib/priceTier.ts.
+// scripts/build_uk_price_bundle.mjs gathers the rows. This parser governs their use.
+// Estimates cannot set pin colour, cheapest-pint rankings, price bands or the Pint Index.
+// lib/priceAuthorityLint.mjs fences the estimate engine. Readers that need an observed figure
+// use authoritativeBundleRows. Other readers keep the standing beside each row.
 
 import { isClubMenuPrice, isClubMenuSource, reviewedBaseClub } from "@/lib/ukBaseClubs";
 import { archivedMenuDocument } from "@/lib/datedMenuServings";
@@ -626,27 +616,36 @@ export function ukPriceBundleStorageRow(row: UkPriceBundleRow) {
   };
 }
 
+function normalizeAndCheckRow(row: unknown, cache: SourceCache): row is UkPriceBundleRow {
+  if (isHeldUkPriceBundleRow(row, cache)) {
+    if (typeof row.observedAt !== "string") row.observedAt = "";
+    if (row.standing === "listed") {
+      row.basis ??= null;
+      row.sampleSize ??= null;
+    }
+    if (!isCategoryQuarantined(row)) return true;
+  }
+  cache.last = undefined;
+  return false;
+}
+
 export function createUkPriceBundleRowParser() {
   const cache: SourceCache = {};
-  return (row: unknown): UkPriceBundleRow | null => {
-    const normalized = row && typeof row === "object" ? { ...row } : null;
-    if (isHeldUkPriceBundleRow(normalized, cache)) {
-      if (typeof normalized.observedAt !== "string") normalized.observedAt = "";
-      if (normalized.standing === "listed") {
-        normalized.basis ??= null;
-        normalized.sampleSize ??= null;
-      }
-      if (!isCategoryQuarantined(normalized)) return normalized;
-    }
-    cache.last = undefined;
-    return null;
+  return (value: unknown): UkPriceBundleRow | null => {
+    const row = value && typeof value === "object" ? { ...value } : null;
+    return normalizeAndCheckRow(row, cache) ? row : null;
   };
 }
 
 export function parseUkPriceBundleRows(raw: unknown): UkPriceBundleRow[] {
-  if (!Array.isArray(raw) && (!raw || typeof raw !== "object" || !("version" in raw))) return [];
-  const parseRow = createUkPriceBundleRowParser();
-  return expandUkPriceBundleRows(raw).flatMap((row) => parseRow(row) ?? []);
+  if (Array.isArray(raw)) {
+    const parseRow = createUkPriceBundleRowParser();
+    return raw.flatMap((row) => parseRow(row) ?? []);
+  }
+  if (!raw || typeof raw !== "object" || !("version" in raw)) return [];
+  // Packed rows are already fresh objects. Only legacy arrays need a private copy before normalisation.
+  const cache: SourceCache = {};
+  return expandUkPriceBundleRows(raw).filter((row): row is UkPriceBundleRow => normalizeAndCheckRow(row, cache));
 }
 
 export function isAuthoritativeBundleRow(row: UkPriceBundleRow): boolean {

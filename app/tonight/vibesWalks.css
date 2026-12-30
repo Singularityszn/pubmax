@@ -24,7 +24,7 @@
 .vibesWalkStops a { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; color: inherit; text-decoration: none; }
 .vibesWalkStops a > svg { flex-shrink: 0; color: var(--muted); }
 .vibesWalkNumber { display: grid; place-items: center; flex-shrink: 0; width: 1.75em; height: 1.75em; border-radius: var(--radius-pill); background: var(--panel); font-size: var(--text-sm); font-weight: 700; }
-.vibesWalkThumb { position: relative; flex-shrink: 0; width: 48px; height: 48px; border-radius: var(--radius); overflow: hidden; background: var(--panel); }
+.vibesWalkThumb { position: relative; flex-shrink: 0; width: var(--space-12); height: var(--space-12); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
 .vibesWalkPub { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .vibesWalkPub > * { display: block; }
 .vibesWalkPub > span { margin-top: var(--space-1); color: var(--ink-soft); font-size: var(--text-sm); }
@@ -48,5 +48,20 @@
 
 @media (min-width: 768px) {
   .vibesWalkTabs { grid-template-columns: repeat(3, max-content); }
-  .vibesWalk { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--space-6); }
+  .vibesWalks { container-type: inline-size; }
+
+  @container (min-width: 40rem) {
+    .vibesWalk { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--space-6); }
+    /* Keep the title in place even when a stop name wraps as the list arrives. */
+    .vibesWalkPoster { align-self: start; }
+    .vibesWalk[data-stops="3"] .vibesWalkPoster {
+      --stop-row: calc(max(var(--space-12), 2.5rem) + 2 * var(--space-3));
+      --walk-actions: calc(var(--space-3) + 52px + var(--space-2) + var(--control-height));
+      min-height: calc(3 * var(--stop-row) + 2px + var(--walk-actions) + var(--extra-line, 0px));
+    }
+  }
+
+  @container (40rem <= width < 48rem) {
+    .vibesWalkPoster { --extra-line: 1.25rem; }
+  }
 }

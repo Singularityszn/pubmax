@@ -5,8 +5,8 @@
 // THE HONESTY MODEL (why the copy is what it is)
 // We know exactly three things and nothing more:
 //   1. dropCreatedAt — the ISO instant the Spill was posted.
-//   2. leaveByIso    — the "leave the pub by" instant the Last Pint decision
-//                      computed at post time (now + minutesUntilLastTrain - walk).
+//   2. leaveByIso    — the leave-by instant of the station's FINAL last train
+//                      (`finalLeaveByIso`), never of a line that ends earlier.
 //   3. decision      — which live LastPintDecisionKind was on screen then.
 //
 // We do NOT know whether the drinker actually boarded a train. So we NEVER stamp
@@ -64,16 +64,15 @@ export type LastTrainComposeFields = {
 
 export function lastTrainComposeFields(
   decision:
-    | { decision: LastPintDecisionKind; leaveByIso: string | null }
+    | { decision: LastPintDecisionKind; finalLeaveByIso?: string | null }
     | null
     | undefined,
 ): LastTrainComposeFields | null {
   if (!decision) return null;
   if (!isLiveLastTrainDecision(decision.decision)) return null;
-  if (typeof decision.leaveByIso !== "string" || decision.leaveByIso === "") return null;
-  if (Number.isNaN(Date.parse(decision.leaveByIso))) return null;
+  if (!decision.finalLeaveByIso || Number.isNaN(Date.parse(decision.finalLeaveByIso))) return null;
   return {
-    leaveByIso: decision.leaveByIso,
+    leaveByIso: decision.finalLeaveByIso,
     lastTrainDecision: decision.decision,
   };
 }
@@ -93,7 +92,7 @@ function toMillis(iso: string | null | undefined): number | null {
  *
  * @param dropCreatedAt ISO instant the Spill was posted.
  * @param leaveByIso    ISO leave-by instant from the active LastPintDecision
- *                      (its `leaveByIso` field), or null when there wasn't one.
+ *                      (its `finalLeaveByIso` field), or null when there wasn't one.
  * @param decision      The active LastPintDecisionKind, or null/undefined when no
  *                      Last Pint session was live at post time.
  */

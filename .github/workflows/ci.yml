@@ -1109,7 +1109,25 @@ jobs:
         timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
-        run: zizmor --min-severity low .github
+        run: |
+          report="$(mktemp)"
+          trap 'rm -f "$report"' EXIT
+          for attempt in 1 2 3; do
+            if zizmor --min-severity low .github >"$report" 2>&1; then
+              cat "$report"
+              exit 0
+            else
+              result=$?
+            fi
+            cat "$report"
+            if [ "$result" -ne 1 ] || [ "$attempt" -eq 3 ] ||
+              ! grep -Fq 'request error while accessing GitHub API' "$report" ||
+              ! grep -Eiq 'connection timed out|connection reset by peer|temporary failure in name resolution' "$report"; then
+              exit "$result"
+            fi
+            echo "::warning::The GitHub connection failed during zizmor (attempt $attempt of 3). Retrying the online audits."
+            sleep $((attempt * 15))
+          done
 
       - name: Restore the pinned osv-scanner download
         if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}

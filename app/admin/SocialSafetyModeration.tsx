@@ -140,7 +140,7 @@ function MessageAttachmentEvidence({ messageId, busy, view }: {
         setEvidence(null);
         const body = await view();
         setEvidence(parseMessageEvidence(body?.evidence));
-      }}>View reported attachment</button>
+      }}>View reported attachment</button>{" "}
       {evidence?.kind === "photo" ? (
         <a href={evidence.url} target="_blank" rel="noreferrer">Open reported photo (expires after 3 minutes)</a>
       ) : null}

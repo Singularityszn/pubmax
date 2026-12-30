@@ -65,8 +65,8 @@ Rules the table obeys:
 | `/drink/[slug]` | (the drink) | (the brand) prices across London. | Open the map | Find my pint |
 | `/historic` | Historic pubs | London's historic pubs. | Open the map | Start a crawl |
 | `/historic/[slug]` | Historic pub | (the pub's own name) | Open on the map when the record has a venue ID, otherwise Open the map. The [meetup pilot](../../README.md#historic-meetup) has no primary action in the head. | Plan a night here when the head can open the venue on the map |
-| `/pint-index` | Pint Index | London pint prices, month by month. | Open the map | Download the CSV |
-| `/pint-index/[month]` | Pint Index | London pint prices, (month). | Open the map | Download the CSV |
+| `/pint-index` | Pint Index | London pint prices, month by month. | Open the map | (none) |
+| `/pint-index/[month]` | Pint Index | London pint prices, (month). | Open the map | (none) |
 | `/rounds` | Rounds | Who bought the last round. | the start form's own submit (Start a round), no head primary | Open a round code |
 | `/add-a-pub` | Add a pub | Know a pub we're missing? | the form's own send (Send it for a check), no head primary; an account is asked for at the send | Back to the map (after a send) |
 | `/messages` | (none) | Messages | New message (signed in); Sign in (signed out) | (none) |

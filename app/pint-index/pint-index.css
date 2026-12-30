@@ -3,10 +3,7 @@
    listing pages' own (components/listing/listing.css); the league table
    scrolls inside its own container rather than pushing the page sideways.
 
-   Nothing on this page is coral (taste plan, 18 Oct 2026): the rank, the
-   borough links, the edition you are reading, the download and the footnote
-   all wore it, and a tinted note box sat under three section headings. Coral
-   is the Screen primary's alone. */
+   Only the primary action uses coral. */
 
 .pintIndexPage {
   padding-block: var(--space-2) var(--space-12);
@@ -162,34 +159,7 @@
   font-weight: 700;
 }
 
-/* --- CSV download + methodology ------------------------------------------- */
-
-/* A neutral secondary on the --control-* row: the head paints the primary. */
-.pintIndexDownload {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-height);
-  margin-top: var(--space-4);
-  padding: 0 var(--control-pad-x);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--control-radius);
-  color: var(--color-text);
-  font-size: var(--control-font-size);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pintIndexDownload:hover {
-    border-color: var(--state-selected-border);
-    background: var(--state-selected-surface);
-  }
-}
-
-.pintIndexDownload:focus-visible {
-  outline: 2px solid var(--color-text);
-  outline-offset: 2px;
-}
+/* --- Methodology ---------------------------------------------------------- */
 
 .pintIndexProse p {
   margin: 0 0 var(--space-3);

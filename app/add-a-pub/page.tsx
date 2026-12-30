@@ -37,10 +37,9 @@ export default async function AddPubPage({ searchParams }: AddPubPageProps): Pro
       <Screen
         as="section"
         className="addPubScreen"
-        kicker="Add a pub"
-        title="Know a pub we're missing?"
+        title="Add a pub"
         titleId="add-pub-title"
-        lede="Tell us where it is. Add its menu or a few prices if you have them. We check every pub before it goes on the map."
+        lede="We check each pub before it goes on the map."
       >
         <AddPubForm initialName={initialName} primaryAction />
       </Screen>

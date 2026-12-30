@@ -1,20 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { moment } from "@/components/business/moment";
 import { openTabs, tabChanges, tabOpening, type OwnTab, type ShownTab, type TabAnswer, type TabTrouble } from "@/components/business/tabChanges";
-import { useBusinessRead } from "@/components/business/useBusinessRead";
+import { ShiftId, shiftHeaders, useBusinessRead } from "@/components/business/useBusinessRead";
 import { authedActionFetch } from "@/lib/authedFetch";
 import type { BusinessTabs, TabChange } from "@/lib/pubTabs";
 
 /** Two phones on one bar stay this close. */
 const REFRESH_MS = 20_000;
 
-async function sendTab(venueId: string, method: "POST" | "PATCH", body: Record<string, unknown>, stop: AbortSignal): Promise<TabAnswer> {
+async function sendTab(venueId: string, method: "POST" | "PATCH", body: Record<string, unknown>, stop: AbortSignal, shift: string | null): Promise<TabAnswer> {
   try {
     const response = await authedActionFetch("/api/business/tabs", {
-      method, headers: { "content-type": "application/json" }, body: JSON.stringify({ venueId, ...body }), signal: stop,
+      method, headers: { ...shiftHeaders(shift), "content-type": "application/json" }, body: JSON.stringify({ venueId, ...body }), signal: stop,
     }, { requiresIdentity: true });
     return { status: response.status, body: await response.json().catch(() => null) };
   } catch {
@@ -28,7 +28,8 @@ const without = <T,>(held: Record<string, T>, id: string): Record<string, T> =>
 /** A pub's tabs for the bar: read again on a timer and when the page shows, while `shown`, and changed one tap at a time. */
 export function usePubTabs(venueId: string, shown: boolean, onChanged: () => void) {
   // The screen shows the open tabs, so it asks for no closed tab.
-  const { data, began, refresh } = useBusinessRead<BusinessTabs>(`/api/business/tabs?venueId=${encodeURIComponent(venueId)}&tabs=open`, REFRESH_MS, false, !shown);
+  const shift = useContext(ShiftId);
+  const { data, began, refresh, failed } = useBusinessRead<BusinessTabs>(`/api/business/tabs?venueId=${encodeURIComponent(venueId)}&tabs=open`, REFRESH_MS, false, !shown);
   const [mine, setMine] = useState<Record<string, OwnTab>>({});
   const [troubles, setTroubles] = useState<Record<string, TabTrouble>>({});
   const [saving, setSaving] = useState<Record<string, true>>({});
@@ -41,7 +42,7 @@ export function usePubTabs(venueId: string, shown: boolean, onChanged: () => voi
     onChanged();
   }, [refresh, onChanged]);
   const [changes] = useState(() => tabChanges({
-    send: ({ key, id, revision, change }, stop) => sendTab(venueId, "PATCH", { key, id, revision, change }, stop),
+    send: ({ key, id, revision, change }, stop) => sendTab(venueId, "PATCH", { key, id, revision, change }, stop, shift),
     onTab: took,
     onTrouble: (id, next) => {
       setTroubles((held) => (next ? { ...held, [id]: next } : without(held, id)));
@@ -50,7 +51,7 @@ export function usePubTabs(venueId: string, shown: boolean, onChanged: () => voi
     },
     onSaving: (id, now) => setSaving((held) => (now ? { ...held, [id]: true } : without(held, id))),
   }));
-  const [opening] = useState(() => tabOpening({ send: (attempt, stop) => sendTab(venueId, "POST", attempt, stop) }));
+  const [opening] = useState(() => tabOpening({ send: (attempt, stop) => sendTab(venueId, "POST", attempt, stop, shift) }));
   useEffect(() => changes.see(open));
 
   // A trouble outlives its tab only when it is the news that the tab is no longer open.
@@ -58,6 +59,7 @@ export function usePubTabs(venueId: string, shown: boolean, onChanged: () => voi
     (trouble.kind === "changed" && trouble.tab.status !== "open") || open.some((tab) => tab.id === trouble.tab.id)), [troubles, open]);
 
   return {
+    failed, refresh, waiting: data === null,
     /** Null until the first read, and when the pub has no tabs table yet. */
     tabs: useMemo(() => (data?.ready ? { ...data, open } : null), [data, open]),
     /** What went wrong with the last change to a tab, for each tab the person has not been told about. */

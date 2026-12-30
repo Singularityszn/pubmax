@@ -108,7 +108,7 @@ test("the worker refuses legacy Plan HTML during navigation network failures", a
       await page.evaluate(async (workerUrl) => {
         await navigator.serviceWorker.register(workerUrl, { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
-      }, `/sw.js?v=${version}&cache-policy=plan-preview-safe-v2`);
+      }, `/sw.js?v=${version}&cache-policy=price-files-v3`);
       await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? ""))
         .toContain(version);
       // Test actual fallback before any live Plan navigation. The old worker

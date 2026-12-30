@@ -73,6 +73,8 @@
 # Harvest shards and crawler output. Gitignored, large, and read by scripts the
 # deployed functions never run.
 /data-harvest/
+# Encrypted source records for offline reconciliation only.
+/price-evidence/
 /.firecrawl/
 
 # Agent tooling checkouts. Not inputs to any build. `.gitnexus` is the local code

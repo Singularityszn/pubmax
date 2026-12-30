@@ -99,7 +99,7 @@ export default function SocialVideoModeration() {
                 <button type="button" className="admin-btn admin-restore" disabled={pending !== null} onClick={() => void decide(item, "approved")}>
                   {pending === item.id ? "Saving…" : "Close report"}
                 </button>
-                <label>Illegal content category
+                <label className="admin-inline-label">Illegal content category
                   <select value={categories[item.id] ?? ""} onChange={(event) => setCategories((current) => ({ ...current, [item.id]: event.target.value as "child_abuse_imagery" | "terrorism" | "" }))}>
                     <option value="">Choose a category</option>
                     <option value="child_abuse_imagery">Child abuse imagery</option>

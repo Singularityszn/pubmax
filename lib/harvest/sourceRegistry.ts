@@ -24,6 +24,7 @@
 
 import { areaNewsSources } from "./areaNewsSources.ts";
 import { pubPintSources } from "./pubPintSources.ts";
+import { transportSources } from "./transportSources.ts";
 
 /** Why a source is not read this run. */
 export const HARVEST_SKIP_REASONS = [
@@ -637,6 +638,7 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
   },
   ...areaNewsSources,
   ...pubPintSources,
+  ...transportSources,
   {
     id: "pint-prices-com",
     label: "Pint Prices",

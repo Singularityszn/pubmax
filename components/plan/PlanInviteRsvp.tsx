@@ -13,6 +13,7 @@ import { discardBody } from "@/lib/responseBody";
 import { trackEvent } from "@/lib/analytics";
 import { AuthActionSessionError, authedActionFetch } from "@/lib/authedFetch";
 import { captureInviteAccount, type InviteAccountGuard } from "@/lib/inviteAccountGuard";
+import { GUEST_HOST_NAME } from "@/lib/guestPlan";
 import { displayHandle } from "@/lib/handleDisplay";
 import { nextNightAtPubHref } from "@/lib/nextNightAtPub";
 import { haptic } from "@/lib/nativeHaptics";
@@ -641,7 +642,7 @@ export default function PlanInviteRsvp({
             setGuestName((typed) => typed || answered.name || "");
             setChanging(true);
           }}>Change reply</button>
-        ) : (
+        ) : hostHandle === GUEST_HOST_NAME ? null : (
           <p className="invite__fact invite__host"><InviteFace order="host" /><span>{hostHandle} is hosting</span></p>
         )}
         {children?.(Boolean(coming && actions))}

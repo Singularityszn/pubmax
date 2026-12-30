@@ -16,7 +16,7 @@
 //
 //   1. what the browser works out here and never sends (may be nothing),
 //   2. what leaves, how coarse it is, and which of OUR routes takes it,
-//   3. who our server passes the rounded point on to (may be nobody),
+//   3. who our server asks on your behalf, and what they receive (may be nobody),
 //   4. what we keep.
 //
 // THE OTHER HALF IS THE WAY OUT. A refused location is not an error, so a
@@ -46,7 +46,7 @@ type LocationDisclosure = {
   onPage: string | null;
   /** What leaves, how coarse, and which of our own routes takes it. */
   sent: string;
-  /** Who our server passes the rounded point to. Null where nobody does. */
+  /** Who our server asks on your behalf, and about what. Null where nobody is asked. */
   thirdParty: string | null;
   /** What we keep afterwards. */
   storage: string;
@@ -54,7 +54,7 @@ type LocationDisclosure = {
 
 const SENT_LINE = `We round your location to ${LOCATION_ROUNDING_LABEL} and send it to our server.`;
 const TFL_LINE =
-  "The server asks Transport for London for your nearest station and last train.";
+  "The server finds your nearest station and asks Transport for London for its last train.";
 const STORAGE_LINE = "We do not store your location.";
 
 /**

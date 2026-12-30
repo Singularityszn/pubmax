@@ -35,15 +35,23 @@ describe("lastTrainBadge — refuses to guess (null cases)", () => {
 });
 
 describe("lastTrainComposeFields — Spill create payload (Wave G1)", () => {
-  it("omits fields when leaveByIso is missing or unparseable", () => {
+  it("stores the station's final leave-by time, not that of a line that ends earlier", () => {
+    const decision = { decision: "settle_up_now" as const, leaveByIso: "2026-07-07T22:49:00.000Z", finalLeaveByIso: LEAVE_BY };
+    const fields = lastTrainComposeFields(decision);
+    expect(fields?.leaveByIso).toBe(LEAVE_BY);
+    // Posted between the two: other trains still run.
+    expect(lastTrainBadge("2026-07-07T23:00:00.000Z", fields?.leaveByIso, fields?.lastTrainDecision)?.label).toBe("before the last train");
+  });
+
+  it("omits fields when finalLeaveByIso is missing or unparseable", () => {
     expect(
-      lastTrainComposeFields({ decision: "order_one_more", leaveByIso: null }),
+      lastTrainComposeFields({ decision: "order_one_more", finalLeaveByIso: null }),
     ).toBeNull();
     expect(
-      lastTrainComposeFields({ decision: "order_one_more", leaveByIso: "" }),
+      lastTrainComposeFields({ decision: "order_one_more", finalLeaveByIso: "" }),
     ).toBeNull();
     expect(
-      lastTrainComposeFields({ decision: "train_risk", leaveByIso: "not-a-date" }),
+      lastTrainComposeFields({ decision: "train_risk", finalLeaveByIso: "not-a-date" }),
     ).toBeNull();
   });
 });

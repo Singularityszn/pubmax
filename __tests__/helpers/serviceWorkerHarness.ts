@@ -10,6 +10,7 @@ export function rolloutWorkerHarness(input: {
   entries: Record<string, Array<[string, Response]>>;
   rejectCurrentWrites?: boolean;
   rejectDeletes?: boolean;
+  failDeleteUrl?: string;
   importError?: Error;
   response?: Response;
   pendingResponse?: Promise<Response>;
@@ -88,6 +89,7 @@ export function rolloutWorkerHarness(input: {
             typeof request === "string" ? request : request.url,
             "https://pubmaxxing.com",
           );
+          if (url.href === input.failDeleteUrl) throw new DOMException("Delete failed", "UnknownError");
           return entries.delete(url.href);
         },
       };
@@ -105,7 +107,7 @@ export function rolloutWorkerHarness(input: {
     caches: fakeCaches,
     location: {
       href:
-        "https://pubmaxxing.com/sw.js?v=target&cache-policy=plan-preview-safe-v2",
+        "https://pubmaxxing.com/sw.js?v=target&cache-policy=price-files-v3",
       origin: "https://pubmaxxing.com",
     },
     registration: {

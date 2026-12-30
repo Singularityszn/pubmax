@@ -2,13 +2,3 @@
 # Each block starts with a comment that links its tracking issue.
 # npm run gate:e2e-skips refuses a test line with no issue above it.
 # Delete a block in the pull request that fixes its tests, then close the issue.
-
-# https://github.com/Singularityszn/pubmax/issues/2701 map-drink-plan.spec.ts
-[chromium] › map-drink-plan.spec.ts › victorian-soho Beer shares retain their drink through catalogue hydration and copying
-[chromium] › map-drink-plan.spec.ts › soho-food-crawl Beer shares retain their drink through catalogue hydration and copying
-
-# https://github.com/Singularityszn/pubmax/issues/2701 map-gl.spec.ts
-[chromium-gl] › map-gl.spec.ts › desktop area search resolves a gazetteer locality and fits the map
-
-# https://github.com/Singularityszn/pubmax/issues/2701 plan-intake.spec.ts
-[chromium] › plan-intake.spec.ts › submission revalidates that the exact start is still in the future

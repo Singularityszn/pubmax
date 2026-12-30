@@ -9,9 +9,8 @@ maplibregl.setWorkerUrl(MAPLIBRE_WORKER_URL);
 
 let prewarmed = false;
 
-// The worker module is the last read before the first pin. Asked for at
-// `new Map`, it queues behind the style's reads. Off a map route, a canvas
-// warmed on intent leaves the pool to the first map.
+// Start before the style reads, but only once a mounted canvas owns cleanup.
+// A tab change can abandon the import before a canvas mounts.
 export function startMapWorkersOnMapRoute(): void {
   const pathname = globalThis.location?.pathname;
   if (pathname !== "/map" && !pathname?.startsWith("/map/")) return;

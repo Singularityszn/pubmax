@@ -8,6 +8,7 @@
 // tonight's rows, so a plan for another evening cannot honestly badge from it).
 
 import {
+  compareEventStarts,
   isOnTonight,
   londonServiceDayBounds,
   tonightServiceWindow,
@@ -114,7 +115,7 @@ export function stopEventChips(
     const hero = venueRows.slice().sort((a, b) => {
       const priorityDiff = WHATS_ON_KIND_META[a.kind].priority - WHATS_ON_KIND_META[b.kind].priority;
       if (priorityDiff !== 0) return priorityDiff;
-      return Date.parse(a.startsAt ?? "") - Date.parse(b.startsAt ?? "");
+      return compareEventStarts(a, b) || a.id.localeCompare(b.id);
     })[0];
     if (hero) chips.set(venueId, toChip(hero));
   }

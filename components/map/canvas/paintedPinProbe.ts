@@ -106,8 +106,6 @@ function markPrice(feature: maplibregl.MapGeoJSONFeature, kind: PaintedMapTapPoi
 function mapCanvasReceivesTap(
   ownerDocument: Document,
   canvas: HTMLCanvasElement,
-  // MapLibre listens here, so a marker inside it passes the tap to the map.
-  // A control is a sibling and keeps the tap.
   canvasContainer: HTMLElement,
   x: number,
   y: number,
@@ -119,8 +117,9 @@ function mapCanvasReceivesTap(
   if (canvasIndex === -1) return false;
   for (const element of stack.slice(0, canvasIndex)) {
     if (!(element instanceof view.Element)) continue;
-    if (canvasContainer.contains(element)) continue;
     if (view.getComputedStyle(element).pointerEvents === "none") continue;
+    // Most markers bubble to MapLibre. Discs and held prices handle their own clicks.
+    if (canvasContainer.contains(element) && !element.closest(".donut-cluster-marker, .mapHeldPrices button")) continue;
     return false;
   }
   return true;

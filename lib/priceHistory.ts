@@ -90,13 +90,14 @@ export function isValidPriceHistoryObservation(
   return true;
 }
 
+export function priceHistoryRows(raw: unknown): unknown[] | null {
+  const rows = Array.isArray(raw) ? raw : (raw as { observations?: unknown } | null)?.observations;
+  return Array.isArray(rows) ? rows : null;
+}
+
 /** Parse a whole file, keeping only rows that carry a price, a day and a source. */
 export function parsePriceHistory(raw: unknown, now: number = Date.now()): PriceHistoryObservation[] {
-  const rows = Array.isArray(raw)
-    ? raw
-    : Array.isArray((raw as { observations?: unknown })?.observations)
-      ? ((raw as { observations: unknown[] }).observations)
-      : [];
+  const rows = priceHistoryRows(raw) ?? [];
   const out: PriceHistoryObservation[] = [];
   for (const row of rows) {
     if (!isValidPriceHistoryObservation(row, now)) continue;

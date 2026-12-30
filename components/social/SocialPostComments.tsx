@@ -142,7 +142,7 @@ function CommentItem({ postId, comment, canReply, writable, onRemove }: {
       </Link>
       <div className="socialPostComment__text">
       <Link<string> prefetch={false} href={profilePath(comment.author.handle)}>@{comment.author.handle}</Link> {comment.body}
-      {time ? <time dateTime={comment.createdAt}>{time}</time> : null}
+      {time ? <> <time dateTime={comment.createdAt}>{time}</time></> : null}
       <div className="socialPostComments__actions">
         {approved && canReply ? (
           <button type="button" aria-expanded={threadOpen} aria-controls={threadId} onClick={() => setThreadOpen(!threadOpen)}>{writable ? "Reply" : "Replies"}</button>

@@ -100,6 +100,7 @@ describe("every source is a decision with evidence", () => {
       "historic-england-nhle",
       "openfootball-fixtures",
       "osm-geofabrik-london-restaurants",
+      "tfl-unified-api",
       "wikidata-query-service",
     ]);
     for (const source of harvestSourcesOfKind("open-data")) {

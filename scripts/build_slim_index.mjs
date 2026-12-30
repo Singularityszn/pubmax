@@ -53,6 +53,7 @@ import { VENUE_BRANCHES_FILE } from "../lib/venueBranchesFile.mjs";
 import { isManagedChainPub } from "./lib/chainPubClassifier.mjs";
 import { normaliseVenueKeyPart, stableVenueIdFromKey, venueGroupingKey } from "./lib/venueMatch.mjs";
 
+const { withoutOtherBeers } = await tsImport("../lib/beers.ts", import.meta.url);
 const { isNonAlcoholicDrink } = await tsImport("../lib/nonAlcoholicDrinks.ts", import.meta.url);
 const { parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
 const { expandUkPriceBundleRows } = await tsImport("../lib/ukPriceBundleStorage.ts", import.meta.url);
@@ -490,15 +491,14 @@ function buildDrinkHints(prices) {
   }
 
   for (const brand of DRINK_BRAND_HINTS) {
-    // Word-boundary brand needles (same approach as category tokens) so short
-    // aliases like "jd" do not match inside unrelated words.
+    const own = brand.category === "beer" ? withoutOtherBeers(hay, brand.id) : hay;
     if (
       brand.needles.some((needle) => {
         const n = normaliseDrinkHaystack(needle);
         if (!n) return false;
-        if (n.includes(" ")) return hay.includes(n);
+        if (n.includes(" ")) return own.includes(n);
         const re = new RegExp(`(^| )${n}( |$)`);
-        return re.test(hay);
+        return re.test(own);
       })
     ) {
       brands.add(brand.id);

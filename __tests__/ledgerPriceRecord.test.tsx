@@ -58,6 +58,22 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); });
 
 describe("Ledger price record", () => {
+  it.each([
+    ["HEINEKEN", "Heineken"], [undefined, "Pint price"], ["  ", "Pint price"],
+  ])("names the selected pint without borrowing a different record's name for %s", async (drinkLabel, label) => {
+    const baseline = { priceGbp: 5, pintName: "Amstel", publisher: null, observedOn: "2026-11-09" };
+    const listed = {
+      priceGbp: 6, drinkLabel, servingSize: "Pint", sourceUrl: "https://example.com/pub",
+      publisher: "Example directory", observedAt: "2026-11-19",
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => answer(null)));
+    await act(async () => root.render(view(baseline, "venue-1vle947", { listed })));
+    const price = container.querySelector(".priceBadge")?.closest("p");
+    expect(price?.textContent).toContain(`£6.00 ${label}`);
+    expect(price?.textContent).not.toMatch(/Amstel|Example directory|2026/);
+    expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe("6");
+  });
+
   it("shows Hatton's public price and serving without attribution after the live read", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => answer(report, "absent")));
     await render();

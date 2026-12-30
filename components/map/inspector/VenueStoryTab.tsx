@@ -24,13 +24,14 @@ import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import type { CityId } from "@/lib/cities";
 import type { TabKey } from "@/lib/venueInspectorTabs";
 import { lazyPanel } from "@/components/map/lazyPanel";
+import { loadVisitReports } from "@/components/map/loadVenueSheet";
 import {
   isPubVenueKind,
   venueKindNoun,
 } from "@/lib/venueKindFilters";
 
 const VisitReportPanel = lazyPanel(
-  () => import("@/components/visits/VisitReportPanel"),
+  loadVisitReports,
   "Visit notes did not open. Check your signal.",
 );
 

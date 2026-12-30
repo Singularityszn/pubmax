@@ -21,7 +21,7 @@ export function cleanGuestName(value: unknown): string | null {
   return /[\p{L}\p{N}]/u.test(name) ? name : null;
 }
 
-function readGuestId(request: Request): string | null {
+export function readGuestId(request: Request): string | null {
   const pair = request.headers.get("cookie")?.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${GUEST_COOKIE}=`));
   const id = pair?.slice(GUEST_COOKIE.length + 1) ?? "";
   return GUEST_ID.test(id) ? id : null;

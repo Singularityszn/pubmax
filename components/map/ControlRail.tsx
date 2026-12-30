@@ -17,7 +17,6 @@ import {
   MapPinned,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import { useMemo } from "react";
@@ -205,7 +204,7 @@ export default function ControlRail({
           aria-pressed={mode === "suggest"}
           onClick={() => onModeChange("suggest")}
         >
-          <Sparkles size={16} /> Suggest a crawl
+          Suggest a crawl
         </button>
         <button
           className={mode === "build" ? "selected" : ""}

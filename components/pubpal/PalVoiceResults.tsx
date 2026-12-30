@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 
 import PalCardPrice from "@/components/pal/PalCardPrice";
 import PalRecommendationMap from "@/components/pal/PalRecommendationMap";
@@ -17,9 +18,12 @@ export default function PalVoiceResults({ cards, recommendationCards }: { cards:
             <PalCardPrice card={card} />{" "}
             {palCardHasPriceAttribution(card) ? null : card.provenance.url ? <a href={card.provenance.url} target="_blank" rel="noreferrer noopener">{card.provenance.label}</a> : <span>{card.provenance.label}</span>}
             {[card.menuEvidence?.caloriesProvenance, card.menuEvidence?.dietaryProvenance].map((field, index) => field ? (
-              <a key={index} href={field.sourceUrl} target="_blank" rel="noreferrer noopener">
-                {index === 0 ? "Calorie source" : "Dietary source"}: {field.source}
-              </a>
+              <Fragment key={index}>
+                {" "}
+                <a href={field.sourceUrl} target="_blank" rel="noreferrer noopener">
+                  {index === 0 ? "Calorie source" : "Dietary source"}: {field.source}
+                </a>
+              </Fragment>
             ) : null)}
             {card.note ? <p>{card.note}</p> : null}
           </li>

@@ -8,7 +8,7 @@ import { VenueSheetExpandContext } from "@/components/mobile/mapSheetBrowseConte
 import { useBasePricePresence } from "@/components/map/pubmap/useBasePricePresence";
 import { priceBand, priceBandAreaForVenue, priceBandNote } from "@/lib/priceBand";
 import { ICON_SIZE } from "@/lib/iconScale";
-import { ExternalLink, MapPin, Sparkles, Share2 } from "lucide-react";
+import { ExternalLink, MapPin, Share2 } from "lucide-react";
 import Link from "next/link";
 
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -160,7 +160,6 @@ function UnverifiedPubHeader({ pub, address, tag, readStatus, policy, searchedPi
     <div className="unverifiedPubHead" aria-busy={readStatus === "loading" || readStatus === "idle"}>
       {tag ? (
         <span className="unverifiedPubTag">
-          <Sparkles size={14} aria-hidden="true" />
           {tag}
         </span>
       ) : null}

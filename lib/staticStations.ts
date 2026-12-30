@@ -1,8 +1,8 @@
-// Bundled Tube/rail stations for Last Pint static fallback (user story 24).
+// A short hand list of central London stations, for readers with no server
+// answer to hand: the last-train card's line while it waits, the plan ranking's
+// "near a station" lift and the journey tool's station names.
 //
-// When TfL StopPoint lookup fails, the /api/last-train route resolves the nearest
-// entry here so the card still shows a station name, walk estimate, and the three
-// nearest pubs by the platform — honest static context, not fake live timings.
+// The /api/last-train route does not read it. Its stations come from lib/tflStations.server.ts.
 
 import { haversineKm } from "@/lib/haversine";
 
