@@ -179,7 +179,7 @@
 /* The magnifier opens out into the search field. */
 @media (prefers-reduced-motion: no-preference) {
   .cmdkPanel {
-    animation: cmdkGrow 0.42s var(--ease-out-strong) both;
+    animation: cmdkGrow 0.42s var(--ease-out-strong) backwards;
   }
   .cmdkInput,
   .cmdkEscHint,
@@ -196,6 +196,6 @@
     clip-path: inset(0 0 calc(100% - 50px) 0 round var(--radius-lg));
   }
   to {
-    clip-path: inset(0 round var(--radius-lg));
+    clip-path: inset(-80px round var(--radius-lg));
   }
 }

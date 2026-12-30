@@ -13,16 +13,18 @@ export function readGlyphs(element: HTMLElement): Glyph[] {
   if (!(node instanceof Text) || typeof element.animate !== "function") return [];
   const box = element.getBoundingClientRect();
   const range = document.createRange();
-  return Array.from(node.data, (char, index) => {
-    range.setStart(node, index);
-    range.setEnd(node, index + 1);
+  let offset = 0;
+  return Array.from(node.data, (char) => {
+    range.setStart(node, offset);
+    offset += char.length;
+    range.setEnd(node, offset);
     const rect = range.getBoundingClientRect();
     return { char, left: rect.left - box.left, top: rect.top - box.top, width: rect.width, height: rect.height };
   });
 }
 
 /** Pairs the letters two words share, in order. Each entry is the old index for a new letter, or -1. */
-export function sharedLetters(before: string, after: string): number[] {
+export function sharedLetters(before: readonly string[], after: readonly string[]): number[] {
   const rows = before.length + 1;
   const columns = after.length + 1;
   const best = Array.from({ length: rows }, () => Array<number>(columns).fill(0));
@@ -64,7 +66,8 @@ function letter(glyph: Glyph, text = glyph.char): HTMLSpanElement {
  */
 export function playTextChange(element: HTMLElement, before: Glyph[], mode: "morph" | "roll"): () => void {
   const after = readGlyphs(element);
-  if (!before.length || !after.length || prefersReducedMotion() || typeof element.animate !== "function") return () => {};
+  if (!before.length || !after.length || prefersReducedMotion() || typeof element.animate !== "function"
+    || window.matchMedia("(forced-colors: active)").matches) return () => {};
   const layer = document.createElement("span");
   layer.setAttribute("aria-hidden", "true");
   Object.assign(layer.style, { position: "absolute", inset: "0", pointerEvents: "none", color: getComputedStyle(element).color });
@@ -107,7 +110,7 @@ export function playTextChange(element: HTMLElement, before: Glyph[], mode: "mor
       turn += 1;
     }
   } else {
-    const pairs = sharedLetters(before.map((glyph) => glyph.char).join(""), after.map((glyph) => glyph.char).join(""));
+    const pairs = sharedLetters(before.map((glyph) => glyph.char), after.map((glyph) => glyph.char));
     before.forEach((glyph, index) => {
       if (!pairs.includes(index)) add(letter(glyph), [{ opacity: 1, filter: "blur(0)" }, { opacity: 0, filter: "blur(3px)" }], { duration: 140 });
     });

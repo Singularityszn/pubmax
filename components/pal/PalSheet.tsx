@@ -43,8 +43,12 @@ function PalSheetDialog() {
   const close = () => {
     if (closing.current) return;
     closing.current = true;
-    sheetRef.current?.parentElement?.setAttribute("data-closing", "");
-    void pourInto(sheetRef.current, ".palDoor").finally(() => router.back());
+    const sheet = sheetRef.current;
+    const from = window.location.pathname;
+    sheet?.parentElement?.setAttribute("data-closing", "");
+    void pourInto(sheet, ".palDoor").finally(() => {
+      if (sheet?.isConnected && window.location.pathname === from) router.back();
+    });
   };
 
   useFocusTrap(true, sheetRef);

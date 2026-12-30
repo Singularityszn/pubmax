@@ -35,7 +35,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .iconSwap > span {
+  .iconSwap:not([data-still]) > span {
     transition:
       opacity var(--duration-slow) var(--ease-out),
       filter var(--duration-slow) var(--ease-out),

@@ -424,7 +424,7 @@
 /* On a phone the magnifier opens out into the search field. */
 @media (prefers-reduced-motion: no-preference) {
   .mapSearchSuggest--overlay .houseSearchField {
-    animation: mapSearchFieldGrow 0.42s var(--ease-out-strong) both;
+    animation: mapSearchFieldGrow 0.42s var(--ease-out-strong) backwards;
   }
 
   .mapSearchSuggest--overlay .houseSearchField input {

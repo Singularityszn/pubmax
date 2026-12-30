@@ -10,6 +10,10 @@
   background: color-mix(in srgb, var(--ink-deep) 32%, transparent);
 }
 
+.palSheetLayer[data-closing] {
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .palSheetLayer {
     transition: background-color 0.4s var(--ease-out);

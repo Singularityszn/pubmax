@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
 import IconSwap from "@/components/motion/IconSwap";
@@ -18,6 +18,7 @@ export default function ThemeToggle({ floating = false }: { floating?: boolean }
   const ready = useClientReady();
   const theme = useThemeChoice();
   const label = themeSwitchLabel(theme);
+  const [pressed, setPressed] = useState(false);
 
   // React hydration can remove the attribute set before paint. Recover only
   // when no valid theme remains. Write the DOM attribute without setting React
@@ -36,12 +37,12 @@ export default function ThemeToggle({ floating = false }: { floating?: boolean }
     <button
       type="button"
       disabled={!ready}
-      onClick={toggleThemeChoice}
+      onClick={() => { setPressed(true); toggleThemeChoice(); }}
       className={floating ? "themeToggle floating" : "themeToggle"}
       aria-label={label}
       title={label}
     >
-      <IconSwap swapped={theme === "dark"} from={<Moon size={20} />} to={<Sun size={20} />} />
+      <IconSwap swapped={theme === "dark"} from={<Moon size={20} />} to={<Sun size={20} />} still={!pressed} />
     </button>
   );
 }

@@ -29,7 +29,7 @@ function onScreen(element: Element): boolean {
  * which squashes as it lands. With nowhere to land, nothing flies.
  */
 export function throwTo(source: Element | null | undefined, target: string): void {
-  if (!moves(source)) return;
+  if (!moves(source) || !onScreen(source)) return;
   const landing = Array.from(document.querySelectorAll(target)).find(onScreen);
   if (!landing) return;
   const from = source.getBoundingClientRect();
@@ -45,7 +45,7 @@ export function throwTo(source: Element | null | undefined, target: string): voi
   track.setAttribute("aria-hidden", "true");
   Object.assign(track.style, {
     position: "fixed", left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`,
-    zIndex: "var(--z-overlay-top)", pointerEvents: "none", color: getComputedStyle(source).color,
+    zIndex: "calc(var(--z-modal) + 1)", pointerEvents: "none", color: getComputedStyle(source).color,
   });
   track.append(copy);
   document.body.append(track);

@@ -268,7 +268,17 @@
   }
 
   .dpBudgetFigure input[data-rolled] {
-    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+
+  @media (forced-colors: active) {
+    .dpBudgetFigure > .dpBudgetRoll {
+      display: none;
+    }
+
+    .dpBudgetFigure input[data-rolled] {
+      -webkit-text-fill-color: currentColor;
+    }
   }
 
   .dpBudgetFigure input:focus-visible {

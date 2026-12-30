@@ -24,5 +24,5 @@ export default function MovingText({ children, mode = "morph", still = false }: 
     if (still || !last || last.text === children) return;
     return playTextChange(node, last.glyphs, mode);
   }, [children, mode, still]);
-  return <span ref={element} style={{ display: "inline-block", whiteSpace: "nowrap" }}>{children}</span>;
+  return <span ref={element} style={{ display: "inline-block", whiteSpace: mode === "roll" ? "nowrap" : undefined }}>{children}</span>;
 }
