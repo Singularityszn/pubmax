@@ -10,7 +10,7 @@ export const bristolStoryBands: StoryBand[] = [
     id: "harbourside",
     title: "Harbourside",
     copy:
-      "Bristol Harbourside threads the floating harbour from Welsh Back and King Street toward Canons Road. No.1 Harbourside, the Ostrich, and the Grain Barge sit on the water while Temple Meads anchors the eastern arrival. It is the classic first-night waterfront orientation.",
+      "Bristol Harbourside follows the floating harbour from Welsh Back and King Street toward Canons Road. No.1 Harbourside, the Ostrich, and the Grain Barge are on the water. Temple Meads station is at the eastern end.",
     kind: "modern",
     anchorLandmarkIds: [
       "harbourside",
@@ -35,7 +35,7 @@ export const bristolStoryBands: StoryBand[] = [
     id: "king-street",
     title: "King Street",
     copy:
-      "King Street is Bristol's densest historic pub lane. Llandoger Trow, Old Duke, and the Royal Navy Volunteer sit timber-to-timber above the harbour. It is the cult first-strip crawl before you spill onto Welsh Back or up toward Stokes Croft.",
+      "King Street is Bristol's densest historic pub lane. Llandoger Trow, Old Duke, and the Royal Navy Volunteer are close together, just above the harbour. Start here, then carry on to Welsh Back or up to Stokes Croft.",
     kind: "modern",
     anchorLandmarkIds: [
       "llandoger-trow",
@@ -60,7 +60,7 @@ export const bristolStoryBands: StoryBand[] = [
     id: "stokes-croft",
     title: "Stokes Croft",
     copy:
-      "Stokes Croft runs north from the Bearpit as Bristol's mural and indie strip. The Croft and Pipe & Slippers anchor a walkable night away from the harbour tourist rooms. It pairs naturally with a second evening after King Street.",
+      "Stokes Croft runs north from the Bearpit as Bristol's mural and indie strip. The Croft and the Pipe & Slippers are both here, away from the harbour crowds.",
     kind: "modern",
     anchorLandmarkIds: ["stokes-croft", "pipe-and-slippers"],
     colourToken: "brass",

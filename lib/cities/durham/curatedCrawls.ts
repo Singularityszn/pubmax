@@ -26,7 +26,7 @@ export const durhamCuratedCrawls: CuratedCrawl[] = [
     id: "elvet-wander",
     name: "Elvet wander",
     blurb:
-      "An Elvet-side wander across the bridge: Swan & Three Cygnets, Half Moon, the City, and the Dun Cow, with the Fighting Cocks on South Street if you still have legs back toward Crossgate.",
+      "An Elvet-side wander across the bridge: Swan & Three Cygnets, Half Moon, the City, and the Dun Cow, then the Fighting Cocks on South Street if you fancy one more on the way back to Crossgate.",
     crawlStyle: "balanced",
     venueIds: [
       "venue-dur-ffaoxv", // The Swan & Three Cygnets

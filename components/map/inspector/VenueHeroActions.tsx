@@ -4,6 +4,7 @@ import { Bookmark, Heart, Share } from "lucide-react";
 
 import { IconButton } from "@/components/ui/icon-button";
 import type { useVenueQuickLists } from "@/components/savedpubs/useVenueQuickLists";
+import { SAVED_HOME, squash, throwTo } from "@/lib/motionPath";
 import { BEEN_HERE_LIST } from "@/lib/beenHere";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
@@ -20,6 +21,12 @@ export default function VenueHeroActions({ venue, shareVenue, lists }: {
   const wanted = savedIn?.includes(WANT_TO_VISIT_LIST) ?? false;
   const waiting = busy || savedIn === null;
 
+  const press = async (icon: Element | null, list: string) => {
+    if (waiting) return;
+    squash(icon);
+    if (await toggle(list)) throwTo(icon, SAVED_HOME);
+  };
+
   return (
     <div className="venueHeroActions" role="group" aria-label={`${venue.name} actions`}>
       <IconButton
@@ -27,7 +34,7 @@ export default function VenueHeroActions({ venue, shareVenue, lists }: {
         aria-pressed={been}
         aria-disabled={waiting || undefined}
         data-venue-been=""
-        onClick={() => { if (!waiting) void toggle(BEEN_HERE_LIST); }}
+        onClick={(event) => void press(event.currentTarget.querySelector("svg"), BEEN_HERE_LIST)}
       >
         <Heart size={ICON_SIZE.control} fill={been ? "currentColor" : "none"} aria-hidden="true" />
       </IconButton>
@@ -36,7 +43,7 @@ export default function VenueHeroActions({ venue, shareVenue, lists }: {
         aria-pressed={wanted}
         aria-disabled={waiting || undefined}
         data-venue-want=""
-        onClick={() => { if (!waiting) void toggle(WANT_TO_VISIT_LIST); }}
+        onClick={(event) => void press(event.currentTarget.querySelector("svg"), WANT_TO_VISIT_LIST)}
       >
         <Bookmark size={ICON_SIZE.control} fill={wanted ? "currentColor" : "none"} aria-hidden="true" />
       </IconButton>

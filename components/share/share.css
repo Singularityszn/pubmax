@@ -107,3 +107,16 @@
     transform: none;
   }
 }
+
+/* The channels slide out from the share button. */
+@media (prefers-reduced-motion: no-preference) {
+  .shareBar--compact .shareBar__toggle ~ .shareBar__btn {
+    animation: shareBarFan var(--duration-base) var(--ease-out-strong) backwards;
+  }
+}
+
+@keyframes shareBarFan {
+  from {
+    transform: translateX(-10px);
+  }
+}

@@ -1,6 +1,7 @@
 import { formatGbp } from "@/lib/formatGbp";
 import { drinkMeasureName, type DrinkMeasure } from "@/lib/drinkMeasure";
 import type { VenuePrice } from "@/lib/venues";
+import { presentableVenueDescription } from "@/lib/venueDescription";
 
 // Every heritage/story claim carries where it came from, so the UI can always
 // show a Sourced / Contributor / Anecdote / Demo badge and they never blur.
@@ -160,7 +161,7 @@ const curatedVenues: Record<string, VenueCuration> = {
     nearWater: true,
     heritageEra: "Riverside historic",
     heritageNote:
-      "Rotherhithe riverside pub highlighted by Eating Europe for its deck views and old-English snack menu, a classic Thames-side stop.",
+      "Rotherhithe pub by the Thames, listed in Eating Europe's London guide for its deck and snack menu.",
     storyTag: "Eating Europe guide",
     sourceLabel: "Eating Europe",
     sourceUrl: "https://www.eatingeurope.com/blog/londons-pubs/",
@@ -169,7 +170,7 @@ const curatedVenues: Record<string, VenueCuration> = {
   "lord wargrave": {
     heritageEra: "Marylebone",
     heritageNote:
-      "Marylebone whisky pub picked by Eating Europe for its eclectic dram list and St. Louis pork ribs, a food-and-whisky guide stop.",
+      "Marylebone whisky pub, listed in Eating Europe's London guide for its whiskies and St Louis pork ribs.",
     storyTag: "Eating Europe guide",
     sourceLabel: "Eating Europe",
     sourceUrl: "https://www.eatingeurope.com/blog/londons-pubs/",
@@ -178,7 +179,7 @@ const curatedVenues: Record<string, VenueCuration> = {
   "ye old mitre": {
     heritageEra: "Historic Holborn",
     heritageNote:
-      "Ely Court hideaway praised by Eating Europe as the classic London pub room. Red carpets, stools, a real fireplace, and board games on request.",
+      "Ely Court pub, listed in Eating Europe's London guide. Red carpets, stools, a real fireplace, and board games on request.",
     storyTag: "Eating Europe guide",
     sourceLabel: "Eating Europe",
     sourceUrl: "https://www.eatingeurope.com/blog/londons-pubs/",
@@ -187,7 +188,7 @@ const curatedVenues: Record<string, VenueCuration> = {
   "ye olde mitre": {
     heritageEra: "Historic Holborn",
     heritageNote:
-      "Ely Court hideaway praised by Eating Europe as the classic London pub room. Red carpets, stools, a real fireplace, and board games on request.",
+      "Ely Court pub, listed in Eating Europe's London guide. Red carpets, stools, a real fireplace, and board games on request.",
     storyTag: "Eating Europe guide",
     sourceLabel: "Eating Europe",
     sourceUrl: "https://www.eatingeurope.com/blog/londons-pubs/",
@@ -197,7 +198,7 @@ const curatedVenues: Record<string, VenueCuration> = {
   "the albion|barnsbury": {
     heritageEra: "Islington historic",
     heritageNote:
-      "Barnsbury local tipped by Eating Europe for its garden and village-pub feel just north of the Angel.",
+      "Barnsbury pub just north of the Angel, listed in Eating Europe's London guide for its garden.",
     storyTag: "Eating Europe guide",
     sourceLabel: "Eating Europe",
     sourceUrl: "https://www.eatingeurope.com/blog/londons-pubs/",
@@ -206,7 +207,7 @@ const curatedVenues: Record<string, VenueCuration> = {
   "the spaniards inn": {
     heritageEra: "Hampstead historic",
     heritageNote:
-      "Hampstead gastropub outside the centre, recommended by Eating Europe for British charm and a blanket-ready outdoor garden.",
+      "Hampstead gastropub, listed in Eating Europe's London guide for its garden.",
     storyTag: "Eating Europe guide",
     sourceLabel: "Eating Europe",
     sourceUrl: "https://www.eatingeurope.com/blog/londons-pubs/",
@@ -215,7 +216,7 @@ const curatedVenues: Record<string, VenueCuration> = {
   "the ship soho": {
     heritageEra: "Soho historic",
     heritageNote:
-      "Soho historic pub with a warm wooden room and musical past, Eating Europe's guide pick for an always-on atmosphere.",
+      "Old Soho pub with a wooden room and a musical past, listed in Eating Europe's London guide.",
     storyTag: "Eating Europe guide",
     sourceLabel: "Eating Europe",
     sourceUrl: "https://www.eatingeurope.com/blog/londons-pubs/",
@@ -224,7 +225,7 @@ const curatedVenues: Record<string, VenueCuration> = {
   "the grenadier": {
     heritageEra: "Belgravia historic",
     heritageNote:
-      "Belgrave Square boozer tipped by Eating Europe for beef Wellington and famous Bloody Marys, a grand old local for locals and visitors alike.",
+      "Pub near Belgrave Square, listed in Eating Europe's London guide for its beef Wellington and Bloody Marys.",
     storyTag: "Eating Europe guide",
     sourceLabel: "Eating Europe",
     sourceUrl: "https://www.eatingeurope.com/blog/londons-pubs/",
@@ -295,7 +296,7 @@ function lookupCuratedVenue(
  */
 function wikipediaListNote(description: string | undefined): string {
   const text = description?.trim() ?? "";
-  return text && !/^[a-z]/.test(text) ? text : "Listed on Wikipedia's List of pubs in London.";
+  return presentableVenueDescription({ description: text }) && !/^[a-z]/.test(text) ? text : "Listed on Wikipedia's List of pubs in London.";
 }
 
 export function getVenueCuration(prices: VenuePrice[]): VenueCuration {

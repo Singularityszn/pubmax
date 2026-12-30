@@ -71,6 +71,7 @@ import { isIrelandBaseId, ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { lookupVenueDetail, type VenueDetailLookupResult } from "@/lib/venueDetailIndex";
 import { redirectLegacyVenuePage, redirectMergedVenueId } from "@/lib/venuePermalinkRedirect";
+import { presentableVenueDescription } from "@/lib/venueDescription";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { mapSearchPostcode, mapSearchStreet } from "@/lib/mapSearchIndex";
 import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
@@ -520,7 +521,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
 /** The sourced description. The curated note already leads "The pub's story" in the price record, so it is never repeated here. */
 function venueStory(venue: { curation: { heritageNote?: string }; description?: string; storySourceUrl?: string }) {
   const curated = venue.curation.heritageNote?.trim() ?? "";
-  const sourced = venue.storySourceUrl ? venue.description?.trim() ?? "" : "";
+  const sourced = venue.storySourceUrl ? presentableVenueDescription({ description: venue.description ?? "", storySourceUrl: venue.storySourceUrl }) ?? "" : "";
   return sourced && sourced !== curated ? { text: sourced, source: venue.storySourceUrl } : { text: "", source: undefined };
 }
 

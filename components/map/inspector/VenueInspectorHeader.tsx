@@ -70,7 +70,7 @@ export default function VenueInspectorHeader({
         onGrabDragEnd={onGrabDragEnd}
         venue={venue}
         communityPhotoUrl={communityPhotoUrl}
-        actions={<VenueHeroActions venue={venue} shareVenue={shareVenue} lists={{ ...lists, busy: lists.busy || resumed.saving }} />}
+        actions={<VenueHeroActions key={venue.id} venue={venue} shareVenue={shareVenue} lists={{ ...lists, busy: lists.busy || resumed.saving }} />}
         sheetNotices={<>
           {sheetNotices}
           {resumed.notice ?? (lists.retry ? (

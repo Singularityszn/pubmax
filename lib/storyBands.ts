@@ -61,7 +61,7 @@ export const STORY_BANDS: StoryBand[] = [
     id: "river-history",
     title: "River history",
     copy:
-      "The Thames was London's first high street, and the oldest riverside pubs still lean over the water where watermen, smugglers and dockhands drank. This band traces the tideway from Westminster past the South Bank to the Pool of London below Tower Bridge.",
+      "Old riverside pubs along the Thames, from Westminster past the South Bank to the Pool of London below Tower Bridge. Watermen, smugglers and dockhands drank here.",
     kind: "river",
     anchorLandmarkIds: [
       "london-eye",
@@ -100,7 +100,7 @@ export const STORY_BANDS: StoryBand[] = [
     id: "markets-theatre",
     title: "Markets & theatre",
     copy:
-      "Borough and Bankside were London's larder and its playground: a food market trading since at least the 13th century, and the Elizabethan playhouses that gave us Shakespeare's Globe. The pubs here fed porters at dawn and playgoers at dusk.",
+      "Borough has had a food market since at least the 13th century, and Bankside had the Elizabethan playhouses, Shakespeare's Globe among them. The pubs here served market porters and theatre crowds.",
     kind: "market",
     anchorLandmarkIds: ["borough-market", "shakespeares-globe", "the-shard"],
     colourToken: "amber",
@@ -154,7 +154,7 @@ export const STORY_BANDS: StoryBand[] = [
     id: "coding-pint",
     title: "Coding pint",
     copy:
-      "The City fringe around Shoreditch and the Barbican became London's tech quarter, where startups spilled out of warehouses and the after-work pint turned into a standup. These pubs sit between the old money of the Square Mile and the studios of the East End.",
+      "Pubs around Shoreditch and the Barbican, on the edge of the City, where London's tech firms set up.",
     kind: "modern",
     anchorLandmarkIds: ["barbican", "gherkin", "leadenhall-market"],
     colourToken: "riverBright",

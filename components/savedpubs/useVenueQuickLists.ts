@@ -44,10 +44,11 @@ export function useVenueQuickLists(venueId: string, venueKind: VenueKind | undef
   // Save to list on the same sheet writes the same lists, so read again.
   useEffect(() => subscribeSavedPubs(() => setRead((count) => count + 1)), []);
 
-  const toggle = useCallback(async (listType: string) => {
-    if (busy || savedIn === null) return;
+  /** True when the press put the pub in the list. */
+  const toggle = useCallback(async (listType: string): Promise<boolean> => {
+    if (busy || savedIn === null) return false;
     const wanted = !savedIn.includes(listType);
-    if (!requireAccount(listType, wanted)) return;
+    if (!requireAccount(listType, wanted)) return false;
     setNotice(null);
     setBusy(true);
     try {
@@ -61,6 +62,7 @@ export function useVenueQuickLists(venueId: string, venueKind: VenueKind | undef
         setRead((count) => count + 1);
       }
       if (handle && wanted) reportPubSave(Boolean(held));
+      return wanted && Boolean(held?.includes(listType));
     } finally {
       setBusy(false);
     }

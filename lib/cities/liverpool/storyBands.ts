@@ -8,9 +8,9 @@ import type { StoryBand } from "@/lib/storyBands";
 export const liverpoolStoryBands: StoryBand[] = [
   {
     id: "match-day-anfield",
-    title: "Match-day Anfield corridor",
+    title: "Match day at Anfield",
     copy:
-      "On match days the walk from the city centre toward Anfield and Goodison fills with pre-kickoff foot traffic along Walton Breck, Oakfield, and the stadium approaches. This corridor is mapped for timing and Merseyrail home, pubs as waypoints, not a club-loyalty itinerary. Check kickoff and last-train boards before you settle in.",
+      "On match days the streets around Anfield and Goodison, such as Walton Breck and Oakfield, fill up before kick-off. The Sandon, the Arkles, the Park, the Albert, and the Twelfth Man are all close to Anfield. Check the kick-off time and your last train before you settle in.",
     kind: "modern",
     anchorLandmarkIds: ["anfield-stadium", "goodison-park"],
     colourToken: "amber",
@@ -30,7 +30,7 @@ export const liverpoolStoryBands: StoryBand[] = [
     id: "ropewalks-baltic",
     title: "Ropewalks / Baltic Triangle",
     copy:
-      "South of Lime Street, the Ropewalks warehouse streets spill into the Baltic Triangle's brewery and late-bar quarter. Bold Street, the Dispensary edge, and the walk toward Albert Dock and the Baltic Fleet still frame a first-night loop that stays walkable without inventing stops.",
+      "South of Lime Street, the Ropewalks warehouse streets spill into the Baltic Triangle's brewery and late-bar quarter. You can walk it all in a night: Bold Street, the Dispensary, then down toward Albert Dock and the Baltic Fleet.",
     kind: "modern",
     anchorLandmarkIds: [
       "ropewalks",
@@ -55,7 +55,7 @@ export const liverpoolStoryBands: StoryBand[] = [
     id: "victorian-opulence",
     title: "Victorian tiled giants",
     copy:
-      "Liverpool's late-Victorian and Edwardian gin palaces, the Philharmonic Dining Rooms, The Vines, and The Crown, still show the tiled opulence of the city's shipping boom. Hope Street and Lime Street stitch them into a short heritage corridor a few minutes from the station.",
+      "The Philharmonic Dining Rooms, The Vines, and The Crown are grand late-Victorian and Edwardian pubs from the city's shipping boom. They're on Hope Street and Lime Street, not far from the station.",
     kind: "civic",
     anchorLandmarkIds: [
       "philharmonic-dining-rooms",

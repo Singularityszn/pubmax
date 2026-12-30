@@ -8,18 +8,18 @@ export const sptSubway = createStaticLastRide({
   provider: "spt-subway",
   modeLabel: "subway",
   provenance:
-    "Typical SPT Subway last service (static, ~23:00 close; Fri/Sat often similar). Not a live SPT feed. Check boards before you leave.",
+    "Last trains usually go between 23:00 and 23:15 Monday to Saturday, and before 18:00 on Sunday. These aren't live times. Check the boards before you leave.",
   lineColour: "#E87722",
   fallbackLineName: "Subway",
   unknownStationName: "Nearest subway stop",
   noStationsError: "No Subway stops in our map for this area. Check before you head out.",
   stations: seed.stations,
-  // The Subway closes around 23:00 all week. Friday and Saturday do not run
-  // later as Metrolink does, and Sunday can finish a little earlier.
+  // Monday to Saturday the last trains leave Govan at 23:16. On Sunday they
+  // leave at 17:50, hours before any other day.
   typicalLast: {
     "mon-thu": { hour: 23, minute: 0 },
     fri: { hour: 23, minute: 0 },
     sat: { hour: 23, minute: 0 },
-    sun: { hour: 22, minute: 45 },
+    sun: { hour: 17, minute: 50 },
   },
 });

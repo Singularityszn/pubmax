@@ -32,12 +32,13 @@ export default function PubVisitProvider({ venueId, venueName, children }: { ven
   const [state, dispatch] = useReducer(transitionPubVisit, { phase: "idle", scope });
   if (state.scope !== scope) dispatch({ type: "reset", scope });
 
-  const add = useCallback(async (resumed: boolean) => {
-    if (!owner || !venueId) return;
+  const add = useCallback(async (resumed: boolean): Promise<boolean> => {
+    if (!owner || !venueId) return false;
     dispatch({ type: "change", scope, wanted: true });
     const result = await saveWantToVisit(owner, venueId);
     if (result === "saved") trackEvent("pub_visit_saved", { resumed });
     dispatch(result ? { type: "confirmed", scope } : { type: "failed", scope, message: "Couldn’t confirm the save. Tap Want to visit to retry." });
+    return result === "saved";
   }, [owner, scope, venueId]);
 
   useEffect(() => {
@@ -67,16 +68,19 @@ export default function PubVisitProvider({ venueId, venueName, children }: { ven
   const busy = state.phase === "changing" || (!!owner && state.phase === "idle") ||
     (!identityUnavailable && !signedOut && (!user || !identityResolved));
 
-  async function press() {
-    if (busy || !venueId) return;
-    if (identityUnavailable) return retryIdentity();
+  async function press(): Promise<boolean> {
+    if (busy || !venueId) return false;
+    if (identityUnavailable) {
+      retryIdentity();
+      return false;
+    }
     if (saved && owner) {
       dispatch({ type: "change", scope, wanted: false });
       const rows = await toggleSaveDurable(owner, venueId, WANT_TO_VISIT_LIST, undefined, "pub", false);
       dispatch(rows && !rows.some((row) => row.venueId === venueId && row.listType === WANT_TO_VISIT_LIST)
         ? { type: "confirmed", scope }
         : { type: "failed", scope, message: "Couldn’t confirm removal. Tap Want to visit to retry." });
-      return;
+      return false;
     }
     trackEvent("pub_visit_save_requested", { account: signedOut ? "guest" : "signed_in" });
     if (owner) return add(false);
@@ -84,10 +88,14 @@ export default function PubVisitProvider({ venueId, venueName, children }: { ven
     const next = preparePubVisit(local, venueId, userId, venueName);
     if (!next || (signedOut && !keepGuestPlanForSignIn(local, safeSessionStorage()))) {
       dispatch({ type: "failed", scope, message: "Enable browser storage to keep this pub through sign-in." });
-      return;
+      return false;
     }
-    if (user) return claimHandle(next);
+    if (user) {
+      claimHandle(next);
+      return false;
+    }
     router.push<string>(`/login?mode=signup&from=${encodeURIComponent(next)}`);
+    return false;
   }
 
   const message = identityUnavailable ? "Couldn’t check your account. Tap Want to visit to retry." :
