@@ -6,6 +6,8 @@ import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { isOpenOrder, ORDER_LINES_MAX, orderTransition, type BusinessOrders, type OrderLine, type SupplierOrder } from "@/lib/pubOrders";
 import { formatTenths, orderDrafts, orderMessage, stockLineKey, type OrderDraft, type StockLine, type StockMoveRecord } from "@/lib/pubStock";
 
+export const ORDERS_HEADING_ID = "business-orders";
+
 /** What the server said, or null when no answer came in time. */
 export type Answer = { status: number; body: unknown } | null;
 export type SaveRequest = { path: "/api/business/stock" | "/api/business/orders"; method: "POST" | "PATCH"; body: Record<string, unknown> };
