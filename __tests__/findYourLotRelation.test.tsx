@@ -161,13 +161,6 @@ it("creates a mutual link only after consent, revokes it, and clears it on an ac
   expect(host.querySelector("code")?.textContent).toContain(`?t=${token}`);
   expect(host.textContent).toContain("Revoke all mutual links");
   expect(host.textContent).not.toContain("Agree and create mutual link");
-  const revoke = [...host.querySelectorAll("button")].find((item) => item.textContent === "Revoke mutual link");
-  if (!revoke) throw new Error("Revoke button missing.");
-  expect(revoke.classList.contains("uiButton--ghost")).toBe(true);
-  await act(async () => revoke.click());
-  expect(host.querySelector("code")?.textContent).not.toContain("?t=");
-  expect(host.textContent).not.toContain("Revoke all mutual links");
-  await act(async () => consentButton().click());
   const revokeAll = [...host.querySelectorAll("button")].find((item) => item.textContent === "Revoke all mutual links");
   if (!revokeAll) throw new Error("Revoke-all button missing.");
   expect(revokeAll.classList.contains("uiButton--ghost")).toBe(true);
@@ -180,7 +173,45 @@ it("creates a mutual link only after consent, revokes it, and clears it on an ac
   expect(host.querySelector("code")?.textContent).toContain("/add/bob");
   expect(host.textContent).not.toContain(token);
   expect(host.textContent).not.toContain("Revoke all mutual links");
-  expect(follow.request.mock.calls.map((call) => JSON.parse(String(call[1]?.body)).action)).toEqual(["create_invite", "revoke_invite", "create_invite", "revoke_all_invites"]);
+  expect(follow.request.mock.calls.map((call) => JSON.parse(String(call[1]?.body)).action)).toEqual(["create_invite", "revoke_all_invites"]);
+});
+
+it("gives each person a new mutual link after each share", async () => {
+  const tokens = ["a", "b", "c"].map((digit) => digit.repeat(64));
+  let made = 0;
+  follow.request.mockImplementation(async () => json({ token: tokens[made++] }));
+  const copied: string[] = [];
+  vi.stubGlobal("navigator", new Proxy(navigator, {
+    get: (target, key) => key === "clipboard" ? { writeText: async (text: string) => { copied.push(text); } } : Reflect.get(target, key, target),
+  }));
+  const press = async (label: string) => {
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === label);
+    if (!button) throw new Error(`${label} missing.`);
+    await act(async () => button.click());
+  };
+  try {
+    await press("Copy link");
+    expect(copied[0]).not.toContain("?t=");
+    expect(made).toBe(0);
+    await press("Agree and create mutual link");
+    await press("Copy link");
+    await press("Copy link");
+    expect(copied.slice(1).map((url) => new URL(url).searchParams.get("t"))).toEqual(tokens.slice(0, 2));
+    expect(host.textContent).toContain("Link copied.");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("still offers a new mutual link on a later visit, while an earlier one is active", async () => {
+  follow.inviteRead.mockImplementation(async () => json({ active: true }));
+  act(() => root?.unmount());
+  root = createRoot(host);
+  await act(async () => root?.render(createElement(FindYourLot)));
+  await act(async () => host.querySelector<HTMLButtonElement>("button")?.click());
+  const labels = [...host.querySelectorAll("button")].map((item) => item.textContent);
+  expect(labels).toContain("Agree and create mutual link");
+  expect(labels).toContain("Revoke all mutual links");
 });
 
 it("drops a create-invite response that arrives after an account switch", async () => {

@@ -45,24 +45,32 @@ export default function OwnAddLink({ target, accountId, initialToken }: { target
   // The read belongs to the current account and handle.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountId, target]);
-  async function manageInvite(action: "create_invite" | "revoke_invite" | "revoke_all_invites") {
-    if (!accountId) return;
+  async function manageInvite(action: "create_invite" | "revoke_all_invites", renewal = false) {
+    if (!accountId || inviteBusy) return;
     setInviteBusy(true);
-    setCopied(false);
-    setNotice("");
+    if (!renewal) {
+      setCopied(false);
+      setNotice("");
+    }
     try {
       const response = await authedActionFetch(`/api/profiles/${target}/follow`, {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action, ...(action === "revoke_invite" ? { token: ownToken } : {}) }),
+        body: JSON.stringify({ action }),
       }, { requiresIdentity: true });
       const data = await response.json();
       if (!response.ok) throw new Error(errorMessageFrom(data, "Could not change your link."));
       setToken(action === "create_invite" ? data.token : null);
-      setHasActiveLinks(action === "create_invite" ? true : action === "revoke_all_invites" ? false : await readActiveLinks());
+      setHasActiveLinks(action === "create_invite");
       if (action === "revoke_all_invites") setNotice("All your mutual links are revoked. Existing mates stay in your lot.");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not change your link.");
+      // If a renewal fails, the link on screen still works.
+      if (!renewal) setNotice(error instanceof Error ? error.message : "Could not change your link.");
     } finally { setInviteBusy(false); }
+  }
+
+  // Each person gets their own link.
+  function renewLink() {
+    if (ownToken) void manageInvite("create_invite", true);
   }
 
   async function share() {
@@ -70,6 +78,7 @@ export default function OwnAddLink({ target, accountId, initialToken }: { target
     try {
       if (navigator.share) {
         await navigator.share({ title: "Add me on PUBMAXX", url: shareUrl });
+        renewLink();
         return;
       }
     } catch {
@@ -78,6 +87,7 @@ export default function OwnAddLink({ target, accountId, initialToken }: { target
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
+      renewLink();
       setTimeout(() => setCopied(false), 2400);
     } catch {
       setCopied(false);
@@ -93,11 +103,13 @@ export default function OwnAddLink({ target, accountId, initialToken }: { target
         <h1 className="confirmFollowTitle">Share your link</h1>
         <p className="confirmFollowBody">{"This is your own link. You can't add yourself, but you can share it and manage it here."}</p>
         <p className="confirmFollowBody">
-          {ownToken ? "Mutual links last up to 7 days and accept up to 25 people. Revoke this link to stop new accepts." : "Create a mutual link to agree to add back anyone who accepts it. Your ordinary link needs you to add them back."}
+          {ownToken ? "Mutual links last up to 7 days. You get a new link each time you share." : "Create a mutual link to agree to add back anyone who accepts it. Your ordinary link needs you to add them back."}
         </p>
-        <Button type="button" variant="secondary" disabled={inviteBusy || loadingLinks} onClick={() => void manageInvite(ownToken ? "revoke_invite" : "create_invite")}>
-          {ownToken ? "Revoke mutual link" : "Agree and create mutual link"}
-        </Button>
+        {ownToken ? null : (
+          <Button type="button" variant="secondary" disabled={inviteBusy || loadingLinks} onClick={() => void manageInvite("create_invite")}>
+            Agree and create mutual link
+          </Button>
+        )}
         {hasActiveLinks ? (
           <Button type="button" variant="secondary" disabled={inviteBusy} onClick={() => void manageInvite("revoke_all_invites")}>
             Revoke all mutual links

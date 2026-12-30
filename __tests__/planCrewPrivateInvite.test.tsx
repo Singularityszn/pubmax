@@ -287,6 +287,37 @@ describe("the crew panel and a guest's invite link", () => {
     expect(host.textContent).toContain(NO_LINK_LINE);
   });
 
+  it("stops offering an expired invite and says what to do next, also after signing in again", async () => {
+    seams.joinAnswer = () => Response.json(
+      { error: "That has expired. Open the plan again.", code: "PLAN_COLLAB_EXPIRED" },
+      { status: 410 },
+    );
+    await openCrew(`#invite=${ONE_USE_TOKEN}`);
+    await join();
+
+    expect(host.textContent).toContain("This invite has expired. Ask the host for a new one.");
+    expect(host.textContent).not.toContain(NO_LINK_LINE);
+    expect(joinButton()).toBeNull();
+    expect(window.location.hash).toBe("");
+
+    await remount(window.location.hash);
+    expect(joinButton()).toBeNull();
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+
+    seams.joinAnswer = null;
+    await openCrew(`#invite=${"4e".repeat(32)}`);
+    await act(async () => window.dispatchEvent(new HashChangeEvent("hashchange")));
+    expect(joinButton()?.textContent).toBe("I’m in");
+  });
+
+  it("keeps the join on offer when the crew is full, because a place can open", async () => {
+    seams.joinAnswer = () => Response.json({ error: "This Plan's crew is full.", code: "PLAN_CREW_FULL" }, { status: 409 });
+    await openCrew(`#invite=${ONE_USE_TOKEN}`);
+    await join();
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe("This Plan's crew is full.");
+    expect(joinButton()).not.toBeNull();
+  });
+
   it("keeps a held invite through a refusal that asks for the account first", async () => {
     seams.account.userId = null;
     seams.account.handle = null;

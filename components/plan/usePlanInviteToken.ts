@@ -4,8 +4,17 @@ import { useEffect, useState } from "react";
 
 import { subscribeToAuthFragmentRestored } from "@/lib/authRedirect";
 import { isClassicPlanInviteToken, ONE_USE_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
-import { heldPlanInviteJoin } from "@/lib/planInviteJoinHold";
+import { heldPlanInviteJoin, releasePlanInviteJoin } from "@/lib/planInviteJoinHold";
 import { safeSessionStorage } from "@/lib/safeStorage";
+
+const INVITE_DROPPED = "pubmax-plan-invite-dropped";
+
+/** Forget this Plan's invite in the address, on the device and in every reader of usePlanInviteToken. */
+export function dropPlanInvite(planId: string): void {
+  window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+  releasePlanInviteJoin(safeSessionStorage(), planId);
+  window.dispatchEvent(new Event(INVITE_DROPPED));
+}
 
 /** The hash carries an invite shaped like neither kind (battle test L02). */
 export function planInviteIsMalformed(token: string | null): boolean {
@@ -17,7 +26,7 @@ export function planInviteIsMalformed(token: string | null): boolean {
 /**
  * The invite this visitor arrived with: #invite= in the address, or the one
  * held across sign-in. It follows hashchange and an auth-fragment restore.
- * replaceState fires neither, so a caller that clears the hash sets null.
+ * replaceState fires neither, so a caller clears the invite with dropPlanInvite.
  */
 export function usePlanInviteToken(planId: string, userId: string | null) {
   const [token, setToken] = useState<string | null>(null);
@@ -34,8 +43,12 @@ export function usePlanInviteToken(planId: string, userId: string | null) {
     );
     sync();
     window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
+    window.addEventListener(INVITE_DROPPED, sync);
+    return () => {
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener(INVITE_DROPPED, sync);
+    };
   }, [planId, restoredHashVersion, userId]);
 
-  return [token, setToken] as const;
+  return token;
 }
