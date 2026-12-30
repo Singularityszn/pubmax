@@ -16,7 +16,10 @@ function Choice({ item }: { item: EarlierChoice }) {
     <li>
       <div>
         <span>{item.name}</span>
-        <p className="pubPage__note">{item.measure}{!deal && item.guest ? " · Guest ale" : ""}</p>
+        {item.measure && <p className="pubPage__note">{item.measure}{!deal && item.guest ? " · Guest ale" : ""}</p>}
+        {deal && item.separatePence !== undefined && (
+          <p className="pubPage__note">Bought separately {formatPence(item.separatePence)}</p>
+        )}
         {!deal && item.later && (
           <p className="pubPage__note">{formatPence(item.later.pence)} on {dayLabel(item.later.date)}</p>
         )}
@@ -84,7 +87,7 @@ function PastMenu({ venueId, dates }: { venueId: string; dates: string[] }) {
         )}
       </div>
       <p className="pubPage__note">{view === "offers"
-        ? "Each price covered the full set. Check today’s offers with the pub."
+        ? "Each price covered the full set. Buying separately could cost less."
         : "These prices come from an earlier menu. Today’s prices may differ."}</p>
       <input type="search" aria-label="Search this earlier menu" placeholder="Find a drink"
         value={search} maxLength={EARLIER_SEARCH_LENGTH} onChange={event => {

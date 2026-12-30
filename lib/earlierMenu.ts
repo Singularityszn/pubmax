@@ -7,7 +7,7 @@ export type EarlierChoice = {
   name: string;
   measure: string;
 } & (
-  | { offer: string }
+  | { offer: string; separatePence?: number }
   | { pence: number; guest?: boolean; later?: { date: string; pence: number } }
 );
 export type EarlierPage = {

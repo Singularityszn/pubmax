@@ -85,6 +85,37 @@ it("limits archived reads to one page and rejects ambiguous or bulk requests", a
   expect(await read(id, query)).toBe(limited);
 });
 
+it("keeps one equivalent single and its printed offer without combining different sizes", async () => {
+  const id = "venue-1dyrfr0";
+  const path = "?menu=2026-12-26&q=flavar+strawberry";
+  const drinks = await (await read(id, path)).json();
+  expect(drinks.items).toEqual([
+    { name: "Flävar strawberry & lime", measure: "Single · 25ml", pence: 291 },
+    { name: "Flävar strawberry & lime", measure: "Double", pence: 441 },
+  ]);
+  const deals = await (await read(id, path + "&view=offers")).json();
+  expect(deals.items).toEqual([
+    { name: "Flävar strawberry & lime", measure: "Single · 25ml", offer: "Any 4 for £5" },
+  ]);
+});
+
+it("preserves the printed bundle total even when two matching singles cost less", async () => {
+  const response = await read("venue-1dyrfr0", "?menu=2026-12-26&view=offers&q=kopparberg+mango");
+  expect((await response.json()).items).toEqual([
+    { name: "Kopparberg Mango", measure: "500ml", offer: "Any 2 for £6.60", separatePence: 620 },
+  ]);
+});
+
+it("distinguishes equal volumes and prices when the original strengths differ", async () => {
+  const response = await read("venue-uk-w305890365", "?menu=2026-12-26&q=flavarbomb");
+  const items = (await response.json()).items;
+  expect(items).toHaveLength(2);
+  expect(items).toEqual(expect.arrayContaining([
+    { name: "Flävarbomb", measure: "25ml · 21.0% ABV", pence: 410 },
+    { name: "Flävarbomb", measure: "Single · 25ml · 25.0% ABV", pence: 410 },
+  ]));
+});
+
 it("applies the public price read budget before reading a history", async () => {
   const limited = new Response(null, { status: 429 });
   vi.mocked(publicPriceReadLimit).mockReturnValueOnce(limited);

@@ -15,7 +15,7 @@ type PubMenus = {
 type PublishedMenus = {
   branches: Record<string, PubMenus>;
   products: [name: string, measure: string, pence: number, guest: 0 | 1][];
-  offers: [title: string, products: number[]][];
+  offers: [title: string, choices: [name: string, measure: string, separatePence?: number][]][];
 };
 
 // Each day references printed choices in a shared list. A bundle total only
@@ -41,11 +41,11 @@ function oldDrinks(day: PastDay, comparison?: { observedAt: string }): EarlierCh
 
 function oldOffers(day: PastDay): EarlierChoice[] {
   return day.offers.flatMap(code => {
-    const [offer, products] = menus.offers[code]!;
-    return products.map(product => {
-      const [name, measure] = menus.products[product]!;
-      return { name, measure, offer };
-    });
+    const [offer, choices] = menus.offers[code]!;
+    return choices.map(([name, measure, separatePence]) => ({
+      name, measure, offer,
+      ...(separatePence !== undefined && { separatePence }),
+    }));
   });
 }
 
