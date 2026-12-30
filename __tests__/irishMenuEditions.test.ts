@@ -55,6 +55,41 @@ it("keeps a beer ending in Can separate from a canned drink", () => {
   expect(iePriceRow({ ...hope, conditional: true })).toBeNull();
 });
 
+it("keeps the fridge selection on the menu and off the draught pin", async () => {
+  const id = "venue-ie-w52304330";
+  const rows = (await iePriceBundleRowsFor(id)).rows;
+  const names = ["Augustiner Helles", "Bitburger GF", "Fruh Radler", "Weihenstephaner Heffe weissbier"];
+  const options = basePubMenu(id, rows);
+  const fridge = rows.filter((row) => names.includes(row.drinkLabel ?? ""));
+  expect(fridge).toHaveLength(4);
+  for (const drink of fridge) {
+    expect(drink).toMatchObject({ servingSize: "Not stated", menuOnly: true });
+    expect(drink.assumedPint).not.toBe(true);
+    expect(isBeerPintBundleRow(drink)).toBe(false);
+    expect(options.some((r) => r.name === drink.drinkLabel && r.priceGbp === drink.priceGbp)).toBe(true);
+  }
+  const pints = rows.filter(isBeerPintBundleRow).map((row) => row.priceGbp);
+  expect(Math.min(...pints)).toBe(6.8);
+});
+
+it("does not reuse a score for a different product that had the same short name", async () => {
+  const retired = irishPricesByVenue(batch("superseded"));
+  for (const [id, label, oldPrice, nextPrice] of [
+    ["venue-ie-w372124632", "Espresso", 3.5, 2],
+    ["venue-ie-n598519953", "Heineken", 5.7, 6.7],
+    ["venue-ie-n598519953", "Peroni", 5.7, 6.7],
+    ["venue-ie-n2860454401", "Bulmers", 7.2, 7],
+    ["venue-ie-n10001219786", "Bulmers", 5, 4.9],
+  ] as const) {
+    const old = basePubMenu(id, retired.get(id) ?? [])
+      .find((r) => r.name === label && r.priceGbp === oldPrice);
+    expect(old).toBeDefined();
+    const current = basePubMenu(id, (await iePriceBundleRowsFor(id)).rows);
+    expect(current.some((r) => r.name.includes(label) && r.priceGbp === nextPrice)).toBe(true);
+    expect(current.some((r) => r.id === old!.id || r.previousRatings?.some((ref) => ref.id === old!.id))).toBe(false);
+  }
+});
+
 it("keeps earlier scores at their own venues and prices only the new items", async () => {
   const older = irishPricesByVenue(batch("superseded"));
   const newRows = irishPricesByVenue(additions);
@@ -78,6 +113,7 @@ it("keeps earlier scores at their own venues and prices only the new items", asy
     }
   }
   expect(previous.has("drink-item-c254df4c730c282c")).toBe(true);
+  expect(previous.has("drink-item-f65a010bdf93c0eb")).toBe(true);
   expect(previous.size).toBe(204);
 });
 
