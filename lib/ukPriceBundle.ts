@@ -761,8 +761,6 @@ export const BUNDLE_DEFAULT_CATEGORY = "beer";
  * with it before it picks the cheapest drink.
  *
  * `priceObservationSupersedes` ranks dates relative to the caller's `now`.
- *
- * Returns true when `candidate` should replace `held`.
  */
 export function bundleRowSupersedes(
   candidate: UkPriceBundleRow,

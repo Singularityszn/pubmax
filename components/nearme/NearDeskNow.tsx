@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { londonMenuPlace } from "@/lib/londonMenuPlaces";
+import dynamic from "next/dynamic";
 import { requestNearMePosition, type NearMeFix } from "@/lib/nearMeLocation";
 import type { NearMeUpdate } from "@/components/nearme/useNearMeLocate";
 import NearMeUpdateButton, { NearMeUpdateNote, nearMeUpdateLine } from "@/components/nearme/NearMeUpdateButton";
@@ -55,6 +54,9 @@ import AfterWorkPubs from "./AfterWorkPubs";
 import WorkSessionCheck from "./WorkSessionCheck";
 import "./nearMeNow.css";
 import "./nearDeskNow.css";
+
+// The café list grows with every menu, so it loads with the first card, not with the page.
+const DeskMenuLink = dynamic(() => import("./DeskMenuLink"), { ssr: false });
 
 type LocateState = "idle" | "requesting" | "ready";
 type PatchReason = DeskPatchReason | null;
@@ -118,13 +120,6 @@ function DeskControls({
   );
 }
 
-function DeskMenuLink({ card }: { card: DeskCard }) {
-  const place = londonMenuPlace(card.id);
-  if (place?.kind !== "cafe" || card.kind !== "cafe" || place.name !== card.name) return null;
-  return <Link className="nmnRetry ndnDirections" href={`/pubs/${encodeURIComponent(place.id)}`}
-    prefetch={false} aria-label={`Drinks menu at ${place.name}`}>Drinks menu</Link>;
-}
-
 function DeskDirections({ card }: { card: DeskCard }) {
   return (
     <a
@@ -175,7 +170,7 @@ function DeskHero({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean })
       <h3 className="ndnHeroName">{card.name}</h3>
       {walk ? <p className="ndnCardFact">{walk}</p> : null}
       <DeskFacts card={card} hoursFresh={hoursFresh} />
-      <div className="ndnActions"><DeskMenuLink card={card} /><DeskDirections card={card} /></div>
+      <div className="ndnActions"><DeskDirections card={card} /><DeskMenuLink card={card} /></div>
     </article>
   );
 }
@@ -192,7 +187,7 @@ function DeskCardList({ cards, hoursFresh }: { cards: DeskCard[]; hoursFresh: bo
           <p className="ndnCardFact">About {card.walkMinutes} min walk</p>
         ) : null}
         <DeskFacts card={card} hoursFresh={hoursFresh} />
-        <div className="ndnActions"><DeskMenuLink card={card} /><DeskDirections card={card} /></div>
+        <div className="ndnActions"><DeskDirections card={card} /><DeskMenuLink card={card} /></div>
       </article>
     </li>
   ));
