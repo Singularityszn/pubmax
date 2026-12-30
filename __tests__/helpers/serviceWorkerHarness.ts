@@ -105,7 +105,7 @@ export function rolloutWorkerHarness(input: {
     caches: fakeCaches,
     location: {
       href:
-        "https://pubmaxxing.com/sw.js?v=target&cache-policy=plan-preview-safe-v2",
+        "https://pubmaxxing.com/sw.js?v=target&cache-policy=price-files-v3",
       origin: "https://pubmaxxing.com",
     },
     registration: {

@@ -45,7 +45,7 @@ function workerHarness(input: {
   const fakeSelf = {
     location: {
       href:
-        `https://pubmaxxing.com/sw.js?v=${input.workerVersion ?? "test"}&cache-policy=${input.workerPolicy ?? "plan-preview-safe-v2"}`,
+        `https://pubmaxxing.com/sw.js?v=${input.workerVersion ?? "test"}&cache-policy=${input.workerPolicy ?? "price-files-v3"}`,
       origin: "https://pubmaxxing.com",
     },
     registration: {
@@ -134,6 +134,18 @@ describe("service worker map cache", () => {
     expect(records.get(earlier)?.has(hidden)).toBe(false);
     expect(records.get(current)?.has(hours)).toBe(true);
     expect(records.get(earlier)?.has(cell)).toBe(true);
+  });
+
+  it.each([
+    ["plan-preview-safe-v2", 1],
+    ["price-files-v3", 0],
+  ] as const)("updates a %s session without stranding cached prices", async (activePolicy, calls) => {
+    const { fakeSelf, listeners } = workerHarness({
+      workerPolicy: "price-files-v3",
+      activeWorker: `https://pubmaxxing.com/sw.js?v=previous&cache-policy=${activePolicy}`,
+    });
+    await Promise.all(dispatchLifecycle(listeners.get("install")!));
+    expect(fakeSelf.skipWaiting).toHaveBeenCalledTimes(calls);
   });
 
   it("activates over the old write-safe worker that could cache private anchors", async () => {

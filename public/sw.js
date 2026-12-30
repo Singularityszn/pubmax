@@ -42,7 +42,8 @@
 const WORKER_URL = new URL(self.location.href);
 const VERSION = WORKER_URL.searchParams.get("v")?.trim() || "local";
 const CACHE_POLICY = WORKER_URL.searchParams.get("cache-policy");
-const PRE_FIX_CACHE_POLICIES = new Set(["cache-write-coupled-v1", "write-safe-v1"]);
+// The v2 worker can answer a blocked file request from its old data cache.
+const PRE_FIX_CACHE_POLICIES = new Set(["cache-write-coupled-v1", "write-safe-v1", "plan-preview-safe-v2"]);
 
 const PREFIX = "pubmax-sw-";
 const DATA_CACHE = `${PREFIX}data-${VERSION}`;
