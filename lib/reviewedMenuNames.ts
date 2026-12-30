@@ -217,6 +217,14 @@ const chesterCoffees = new Map<string, [slug: string, name: string, price: numbe
   ["venue-uk-w278400324", ["architect-bar", "Cafetiere of Coffee", 4.25]],
 ]);
 
+function isBaileysDrinksListName(row: UkPriceBundleRow, label: string): boolean {
+  return row.venueId === "venue-ie-n10926065352" && row.publisher === "www.clanardcourt.ie" &&
+    row.sourceUrl === "https://www.clanardcourt.ie/wp-content/uploads/2026/10/Baileys-Bar-Drinks-Menu-2026.pdf" &&
+    row.observedAt === "2026-12-29" && !row.menuOnly && row.priceColumn === undefined &&
+    ((row.category === "cocktail" && label === "‘Athy Spirit’ Old Fashioned" && row.priceGbp === 13) ||
+      (row.category === "alcohol-free" && label === "Gordons Zero Gin" && row.priceGbp === 5.8));
+}
+
 export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boolean {
   if (row.lane === "listing-site" && row.publisher === "Out In Chester" && row.category === "coffee" &&
       row.menuOnly && row.servingSize === "Not stated" && row.priceColumn === undefined) {
@@ -225,13 +233,7 @@ export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boole
       label === coffee[1] && row.priceGbp === coffee[2];
   }
   if (row.lane !== "site-harvest") return false;
-  if (row.venueId === "venue-ie-n10926065352" && row.publisher === "www.clanardcourt.ie" &&
-      row.sourceUrl === "https://www.clanardcourt.ie/wp-content/uploads/2026/10/Baileys-Bar-Drinks-Menu-2026.pdf" &&
-      row.observedAt === "2026-12-29" && !row.servingSize && !row.menuOnly && row.priceColumn === undefined) {
-    return (row.category === "cocktail" && label === "‘Athy Spirit’ Old Fashioned" && row.priceGbp === 13) ||
-      (row.category === "alcohol-free" && label === "Gordons Zero Gin" && row.priceGbp === 5.8);
-  }
-  if (!row.servingSize) return false;
+  if (!row.servingSize) return isBaileysDrinksListName(row, label);
   if (row.venueId === "venue-uk-w159256015" && row.sourceUrl === "https://oldcrowngirton.com/menus/drinks-menu.pdf" &&
       row.category === "wine" && (label === "d’A Viognier" || label === "d’A Malbec")) {
     return row.menuOnly === true ? row.servingSize === "Bottle" : row.servingSize === "175ml" || row.servingSize === "250ml";
