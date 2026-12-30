@@ -25,7 +25,7 @@ import { identity, offers, pricedOffers, pricesFor, site } from "./drinks.server
 import { NightArchitectError } from "./error";
 import { asksForLondonIndex, drinkIndex, londonPintPage, londonPintReport, pintIndex } from "./indices.server";
 import { asksForPintGuides, pintGuides } from "./pintGuides.server";
-import { listingId, listingPage, selectedListing, type Listing } from "./listing.server";
+import { listingPage, selectedListing, type Listing } from "./listing.server";
 import { menuExamples } from "./priceExamples";
 import { needsNearbyArea } from "./placeQuery";
 
@@ -49,8 +49,8 @@ const map = site + "/map";
 export const areaPicker = { id: "nearby-pub-prices", title: "Nearby UK pub prices by town or area", url: site + "/near" };
 
 async function details(pub: Venue, full: boolean, selection?: string) {
-  const menu = await pricesFor(pub);
-  const prices = selection ? [selectedListing(pub.id, menu, selection)] : menuExamples(menu);
+  const menu = selection && listingPage.exec(selection)?.[2] ? [] : await pricesFor(pub);
+  const prices = selection ? [await selectedListing(pub.id, menu, selection)] : menuExamples(menu);
   const basic = { ...identity(pub), prices, message: selection ? "The selected listing on the pub page."
     : prices.length ? "Price examples. Open the pub page or search by drink and branch."
     : "No listed menu prices available." };
@@ -115,7 +115,7 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
       args => safely(async () => result(await call(inputSchema.parse(args)))));
   }
   const near = "Use a UK place or a supplied coarse search centre. Distances are straight lines.";
-  const compare = "Results show the search area, serving and price date where known. " + near;
+  const compare = "Results show the area, serving and price date where known. Use listingId to reopen a specific price. " + near;
   add("find_cheap_pints", "Compare UK pint prices",
     "Ranks pubs by listed pint price. City searches for beer pints use the recent map ranking where available. " + compare, {
       ...filters, drink: text.optional().describe("Optional drink name or category. Defaults to beer pints."),
@@ -173,15 +173,17 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
       distanceMetres: Math.round(1000 * haversineKm([centre.lng, centre.lat],[s.lng,s.lat])) }));
     return { url: site + "/stations", stations: results.filter(s => s.distanceMetres <= 5000).sort((a,b) => a.distanceMetres-b.distanceMetres).slice(0,input.limit) };
   });
-  add("search", "Search", "Finds UK pub pages, city pint guides and the London Pint Index. A nearby search without a place returns an area picker. Returns IDs for fetch, titles and canonical URLs. A named drink can have its own listing ID.", {query: text}, async ({query}) => {
+  add("search", "Search", "Finds UK pub pages, city pint guides and the London Pint Index. A nearby search without a place returns an area picker. Returns IDs for fetch, titles and canonical URLs. Each ranked price has its own listing ID.", {query: text}, async ({query}) => {
     if (needsNearbyArea(query)) return { results: [areaPicker] };
     if (asksForPintGuides(query)) return { results: (await pintGuides()).map(guide => guide.page) };
     if (asksForLondonIndex(query)) return { results: await londonPintReport() ? [londonPintPage] : [] };
     const priced = await searchDrinkPrices(query, 10);
-    const page = (pub: Venue, area?: string, selection?: Listing) => ({
-      id: selection ? listingId(pub.id, selection) : pub.id, title: [pub.name, pub.address || area].filter(Boolean).join(", "), url: identity(pub).url,
+    const page = (pub: Venue, area?: string, selection?: Listing & { listingId?: string }) => ({
+      id: selection?.listingId ?? pub.id,
+      title: [pub.name, pub.address || area, selection?.drink, selection?.measure].filter(Boolean).join(", "),
+      url: identity(pub).url,
     });
-    if (priced) return { results: priced.map(({ pub, area, selected }) => page(pub, area, selected)) };
+    if (priced) return { results: priced.map(({ pub, area, price }) => page(pub, area, price)) };
     const { found, qualified, venues } = await searchMcpPubs(query, 10);
     if (qualified && !found.length) return { results: [] };
     const hits = found.length ? await resolvePubs(found.map(p => p.id)) : (await nearby({place: query})).map(p => p.pub);

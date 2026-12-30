@@ -19,7 +19,7 @@ import { estimateStraightLinePlanWalking } from "@/lib/walkRouteLegs";
 
 export type PublicPub = {
   id: string; name: string; area: string; latitude: number; longitude: number; href: string;
-  prices: Array<{ drink: string; category?: string; measure?: string | null; priceGbp: number; observedAt: string | null; computedAt?: string; status: "recorded" | "estimate"; basis?: string; publisher: { label: string; url: string | null } | null }>;
+  prices: Array<{ listingId?: string; drink: string; category?: string; measure?: string | null; priceGbp: number; observedAt: string | null; computedAt?: string; status: "recorded" | "estimate"; basis?: string; publisher: { label: string; url: string | null } | null }>;
   priceScope?: "comparison";
   priceReads?: { bundle: "ready" | "empty" | "unavailable"; updates: "ready" | "unavailable" };
   history: Array<{ fact: string; sourceRef: string; observedAt?: string }>;
@@ -69,8 +69,8 @@ function result(data: Record<string, unknown>) {
 }
 function publicPrice(price: PublicPub["prices"][number] | null | undefined) {
   if (!price) return null;
-  const { drink, category, priceGbp, observedAt, status, computedAt, basis } = price;
-  return { drink, category, measure: price.measure ?? null, priceGbp, observedAt, status, computedAt, basis };
+  const { listingId, drink, category, priceGbp, observedAt, status, computedAt, basis } = price;
+  return { listingId, drink, category, measure: price.measure ?? null, priceGbp, observedAt, status, computedAt, basis };
 }
 function publicVenue(pub: PublicPub) {
   const href = PRODUCTION_SITE_ORIGIN + "/pubs/" + encodeURIComponent(pub.id);
@@ -212,7 +212,7 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
   }
   registerAppTool(server, "pubmaxx_search_venues", {
     title: "Find UK pub records",
-    description: "Finds pubs by name, area or station. Returns public venue IDs, map cards and price examples. To check one drink, search for the drink at the pub in its area. Estimates are labelled. A nearby search without a place asks for a town or area.",
+    description: "Finds pubs by name, area or station. Returns public venue IDs, map cards and price examples. Use a price’s listingId to reopen that drink. Use the venue ID for the pub. Estimates are labelled. A nearby search without a place asks for a town or area.",
     inputSchema: z.object({
       query: z.string().trim().min(2).max(80).describe("UK pub name, area or station."),
       limit: z.number().int().min(1).max(MAX_SEARCH_RESULTS).default(6).describe("Maximum number of pubs."),
@@ -237,7 +237,9 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
     const selection = listingPage.exec(id);
     const [record] = await data.details([selection?.[1] ?? id], includeHistory, "menu");
     if (!record) throw new NightArchitectError("That pub record is unavailable. Search for another pub.");
-    const pub = selection ? { ...record, prices: [selectedListing(record.id, record.prices, id)] } : record;
+    const pub: PublicPub = selection ? { ...record, prices: [{
+      ...await selectedListing(record.id, record.prices, id), listingId: id, status: "recorded", publisher: null,
+    }] } : record;
     return result({ area: pub.area, venues: [publicVenue(pub)], priceNotice: priceNotice([pub]), contentTrust: "untrusted_external_evidence" });
   }));
   registerAppTool(server, "pubmaxx_plan_evening", {
