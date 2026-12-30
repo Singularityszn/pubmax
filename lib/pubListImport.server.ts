@@ -261,12 +261,24 @@ function areaNames(venue: Match): string[] {
 const HEADING = /\b(?:pubs?|bars?|boozers?|crawls?|trips?|weekend|guide)\b/i;
 const AREA_KM = 1;
 
-/** The town outside London that this line gives the whole list. */
-function townOf(line: ExtractedLine, lookup: NameLookup): string | null {
+/** The towns outside London that this line gives the whole list. */
+function townsOf(line: ExtractedLine, lookup: NameLookup): readonly string[] {
   const place = readListPlace(line.areaHint) ?? readListPlace(line.name, true)
     ?? (HEADING.test(line.name) && !lookup(normalizedName(line.name)).length ? readListPlace(line.name) : null);
-  return place?.kind === "town" ? place.town : null;
+  return place?.kind === "town" ? place.towns : [];
 }
+
+/** Whether the text holds one of the pub's own areas as a place, not as part of a road name. */
+function inArea(venue: Match, text: string): boolean {
+  return areaNames(venue).some((name) => {
+    for (let at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) {
+      if (!NOT_A_PLACE.test(text.slice(at + name.length).split(" ", 1)[0] ?? "")) return true;
+    }
+    return false;
+  });
+}
+
+const curatedOnly = (pubs: Match[]) => pubs.filter((venue) => venue.layer === "curated");
 
 function venuesFor(line: ExtractedLine, lookup: NameLookup, listTowns: ReadonlySet<string>): Match[] {
   const all = lookup(normalizedName(line.name));
@@ -274,25 +286,29 @@ function venuesFor(line: ExtractedLine, lookup: NameLookup, listTowns: ReadonlyS
   const place = readListPlace(line.areaHint);
   const london = all.filter(isLondon);
   const hint = ` ${normalizedName(line.areaHint)} `;
-  const inArea = (venue: Match, text: string) => areaNames(venue).some((name) =>
-    text.includes(name) && !NOT_A_PLACE.test(text.slice(text.indexOf(name) + name.length).split(" ", 1)[0] ?? ""));
   const hinted = line.areaHint ? all.filter((venue) => inArea(venue, hint)) : [];
-  if (place?.kind === "london") {
+  const inTowns = (venue: Match, towns: Iterable<string>) => [...towns].some((town) => inArea(venue, ` ${town} `));
+
+  if (place?.kind === "town") {
+    const there = (venue: Match) => (place.outcode !== undefined && venue.postcodeDistrict === place.outcode)
+      || inTowns(venue, place.towns);
+    const outside = hinted.filter((venue) => !isLondon(venue));
+    for (const pubs of [hinted.filter(there), all.filter(there), outside]) if (pubs.length) return pubs;
+  } else if (place && hinted.every(isLondon)) {
     const near = london.filter((venue) => hasPoint(venue)
       && place.at.some((area) => haversineKm([venue.lng, venue.lat], [area.lng, area.lat]) <= AREA_KM));
     // A namesake beside a curated pub is usually a second entry for it.
-    for (const pubs of [near, hinted]) {
-      const curated = pubs.filter((venue) => venue.layer === "curated");
-      if (curated.length === 1) return curated;
-    }
-    if (near.length) return near;
+    if (curatedOnly(near).length === 1) return curatedOnly(near);
+    if (near.length && curatedOnly(hinted).length !== 1) return near;
   }
-  if (hinted.length) return hinted;
+  const inBorough = curatedOnly(hinted).filter((venue) => hint.includes(` ${normalizedName(venue.area)} `));
+  if (place?.kind === "london" && inBorough.length === 1) return inBorough;
+  if (place?.kind !== "town" && hinted.length) return hinted;
+
   // Most pub names repeat across the UK. Stay in London until the text points to another town.
-  const towns = place?.kind === "town" ? [place.town] : place ? [] : [...listTowns];
+  const towns = place?.kind === "town" ? place.towns : place ? [] : [...listTowns];
   if (!towns.length) return london.some((venue) => place || venue.layer === "curated") ? london : all;
-  const order = new Map(all.map((venue) =>
-    [venue, towns.some((town) => inArea(venue, ` ${town} `)) ? 0 : isLondon(venue) ? 1 : 2]));
+  const order = new Map(all.map((venue) => [venue, inTowns(venue, towns) ? 0 : isLondon(venue) ? 1 : 2]));
   return all.toSorted((left, right) => (order.get(left) ?? 2) - (order.get(right) ?? 2));
 }
 
@@ -346,7 +362,7 @@ export async function importPubList(
     }
   }
   const kept = lines.slice(0, 40);
-  const towns = new Set(kept.flatMap((line) => townOf(line, lookup) ?? []));
+  const towns = new Set(kept.flatMap((line) => townsOf(line, lookup)));
   const matched = new Map<string, ImportItem>();
   return {
     source,

@@ -98,6 +98,10 @@ describe("pub list import with runtime venue data", () => {
       ] });
     }
     expect(await last("x\nThe Harp, central York")).toMatchObject({ state: "matched", venue: { id: "venue-uk-n1" } });
+    expect(await last("x\nThe Harp, Soho, York YO1 1AA")).toMatchObject({ state: "matched", venue: { id: "venue-uk-n1" } });
+    expect(await last("x\nThe Dolphin, Farringdon, York")).toMatchObject({
+      state: "ambiguous", candidates: [{ id: "venue-dolphin" }, { id: "venue-uk-n6" }],
+    });
     expect(await last("x\nThe Constitution, London")).toMatchObject({
       state: "ambiguous", candidates: [{ id: "venue-camden" }, { id: "venue-uk-n5" }],
     });

@@ -14,8 +14,13 @@ import localityData from "@/public/data/london_localities.json";
 
 type Point = { lat: number; lng: number };
 
-/** Where a piece of pasted text places a pub. London carries the points of the areas it names. */
-export type ListPlace = { kind: "london"; at: readonly Point[] } | { kind: "town"; town: string };
+/**
+ * Where a piece of pasted text places a pub. London carries the points of the areas it names.
+ * A town carries its postal names, and the postcode district if the text has one.
+ */
+export type ListPlace =
+  | { kind: "london"; at: readonly Point[] }
+  | { kind: "town"; towns: readonly string[]; outcode?: string };
 
 const londonPoints = new Map<string, boolean>();
 
@@ -34,7 +39,7 @@ const LONGEST_NAME = 5;
 const TOWN_MIN_PUBS = 20;
 /** A name before one of these words is part of another name: "London Road", "Kingston upon Hull". */
 export const NOT_A_PLACE = /^(?:upon|street|st|road|rd|lane|way|avenue|terrace|place|square|close|drive|row|circus)$/;
-// These towns are also everyday words. They need "in", or the whole text.
+// These towns are also everyday words. They need a capital letter, "in", or the whole text.
 const EVERYDAY = new Set(["bath", "crook", "deal", "derby", "diss", "hyde", "leek", "mold", "reading", "rugby", "stone", "ware"]);
 
 function buildPlaces() {
@@ -44,62 +49,75 @@ function buildPlaces() {
     london.set(key, [...(london.get(key) ?? []), point]);
   };
   for (const area of localityData.localities) addLondon(area.name, area);
-  for (const station of stationData.stations) {
-    if (pointInCityBounds(station.lat, station.lng, getCity("london"))) addLondon(station.name, station);
-  }
+  for (const station of stationData.stations) if (isInLondon(station)) addLondon(station.name, station);
   for (const area of getNightAreasForCity("london")) {
     for (const name of [area.name, ...area.aliases]) addLondon(name, area.centre);
   }
 
   // A town is the last part of a postal address. Enough pubs must share it to rule out streets and villages.
-  const counts = new Map<string, number>();
+  const pubsByTown = new Map<string, Point[]>();
   const outcodes = new Map<string, Point & { town: string }>();
   for (const pub of getUkNationalPubRows()?.values() ?? []) {
     const parts = pub.address.split(",").map((part) => part.trim());
     const town = wordsOnly(parts.findLast((part) => part && !/\d/.test(part)) ?? "");
     if (!town) continue;
-    counts.set(town, (counts.get(town) ?? 0) + 1);
+    const pubs = pubsByTown.get(town);
+    if (pubs) pubs.push(pub);
+    else pubsByTown.set(town, [pub]);
     const outcode = fullPostcodeOutward(pub.address);
     if (outcode && !outcodes.has(outcode)) outcodes.set(outcode, { lat: pub.lat, lng: pub.lng, town });
   }
-  const towns = new Set([...counts].flatMap(([town, count]) =>
-    count >= TOWN_MIN_PUBS && !town.startsWith("the ") && !NOT_A_PLACE.test(town.split(" ").at(-1) ?? "") ? [town] : []));
+  const towns = new Map<string, string[]>();
+  const addTown = (name: string, town: string) => towns.set(name, [...(towns.get(name) ?? []), town]);
+  for (const [town, pubs] of pubsByTown) {
+    if (pubs.length < TOWN_MIN_PUBS || town.startsWith("the ") || NOT_A_PLACE.test(town.split(" ").at(-1) ?? "")) continue;
+    if (london.has(town)) {
+      // Most Preston pubs are in Lancashire, and most Richmond pubs are in London. The first is unclear.
+      if (pubs.filter(isInLondon).length * 2 < pubs.length) london.delete(town);
+      continue;
+    }
+    addTown(town, town);
+    const short = town.split(/ (?:upon|on|under) /)[0] ?? town;
+    if (short !== town && !london.has(short)) addTown(short, town);
+  }
   return { london, towns, outcodes };
 }
 
 let places: ReturnType<typeof buildPlaces> | null = null;
 
-/** Reads London, a known town, or null when unsure. A known London area always wins. */
+/** Reads London, a known town, or null when unsure. Text that names both is never London. */
 export function readListPlace(text: string, wholeText = false): ListPlace | null {
   const { london, towns, outcodes } = places ??= buildPlaces();
   const words = wordsOnly(text).split(" ");
   const areas: Point[] = [];
+  const named: string[] = [];
   let inLondon = false;
-  let town: string | null = null;
   for (let start = 0; start < words.length; start++) {
     for (let size = Math.min(LONGEST_NAME, words.length - start); size > 0; size--) {
       const name = words.slice(start, start + size).join(" ");
       const whole = size === words.length;
       const area = london.get(name);
-      if (!area && !towns.has(name)) continue;
-      if (wholeText && !whole) continue;
+      const town = towns.get(name);
+      if ((!area && !town) || (wholeText && !whole)) continue;
       if (NOT_A_PLACE.test(words[start + size] ?? "")) break;
       if (area) {
         inLondon = true;
         areas.push(...area);
-      } else if (whole || !EVERYDAY.has(name) || /^(?:in|of|around|near)$/.test(words[start - 1] ?? "")) {
-        town ??= name;
+      } else if (town && (whole || !EVERYDAY.has(name) || /^(?:in|of|around|near)$/.test(words[start - 1] ?? "")
+        || text.includes(name.charAt(0).toUpperCase() + name.slice(1)))) {
+        named.push(...town);
       }
       start += size - 1;
       break;
     }
   }
-  if (inLondon) return { kind: "london", at: areas };
-  if (town) return { kind: "town", town };
 
-  const outcodeAt = words.findIndex((word, index) => outcodes.has(word)
+  const outcodeAt = words.findIndex((word, index) => outcodes.has(word) && (!wholeText || index === 0)
     && (/^\d[a-z]{2}$/.test(words[index + 1] ?? "") || (index === words.length - 1 && words[index - 1] !== "the")));
-  const outcode = outcodeAt >= 0 && (!wholeText || outcodeAt === 0) ? outcodes.get(words[outcodeAt] ?? "") : undefined;
-  if (!outcode) return null;
-  return isInLondon(outcode) ? { kind: "london", at: [] } : { kind: "town", town: outcode.town };
+  const outcode = words[outcodeAt];
+  const district = outcode ? outcodes.get(outcode) : undefined;
+  if (district && isInLondon(district)) return { kind: "london", at: areas };
+  if (district) return { kind: "town", towns: named.length ? named : [district.town], outcode };
+  if (named.length) return { kind: "town", towns: named };
+  return inLondon ? { kind: "london", at: areas } : null;
 }
