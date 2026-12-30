@@ -189,7 +189,8 @@ export default function DesktopPourHero({
     else if (event.key === "End") next = rulerMaxPence;
     else return;
     event.preventDefault();
-    setBudgetPence(clamp(next, POUR_MIN_PENCE, rulerMaxPence), "adjust");
+    const mode = event.key.startsWith("Arrow") ? "adjust" : "push";
+    setBudgetPence(clamp(next, POUR_MIN_PENCE, rulerMaxPence), mode);
   };
   const toggleCrawlStop = (item: PourDrinkRow) => {
     setPlan({

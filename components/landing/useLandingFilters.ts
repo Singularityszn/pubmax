@@ -48,11 +48,12 @@ export function setLandingFilters(
     if (value === null) url.searchParams.delete(key);
     else url.searchParams.set(key, value);
   }
+  if (mode === "push") adjustmentUrl = null;
   if (url.href === window.location.href) return;
   const path = url.pathname + url.search + url.hash;
   // Keep the shared URL one Back away while merging repeated 10p steps.
   if (mode === "adjust" && adjustmentUrl === window.location.href) window.history.replaceState(null, "", path);
   else window.history.pushState(null, "", path);
-  adjustmentUrl = mode === "adjust" ? url.href : null;
+  if (mode === "adjust") adjustmentUrl = url.href;
   window.dispatchEvent(new Event(change));
 }
