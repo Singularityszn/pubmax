@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, it } from "vitest";
+import { iePriceRow } from "@/lib/iePriceRow";
 
 const sourcePint = {
   venueId: "venue-ie-w237752111", host: "bridgest.ie", sourceUrl: "https://bridgest.ie/drinks.html",
@@ -18,11 +19,21 @@ it("rejects disputed servings and offers before updating the public Irish price 
     const run = () => spawnSync(process.execPath, [path.resolve("scripts/build_ie_price_bundle.mjs")], {
       cwd: root, encoding: "utf8",
     });
-    writeFileSync(path.join(input, "2026-12-25.jsonl"), JSON.stringify(sourcePint));
+    const unmeasured = { ...sourcePint, originalServing: null, servingSize: undefined };
+    const controls = [
+      sourcePint,
+      { ...unmeasured, drinkLabel: "Guinness Long Neck", sourceSection: "Bottled Beers" },
+      { ...unmeasured, category: "cocktail", drinkLabel: "Banana Split", sourceSection: "Cocktails" },
+    ];
+    writeFileSync(path.join(input, "2026-12-25.jsonl"), controls.map((row) => JSON.stringify(row)).join("\n"));
     const accepted = run();
     expect(accepted.status, accepted.stderr).toBe(0);
     const before = readFileSync(output, "utf8");
-    expect(JSON.parse(before).rows).toEqual([sourcePint]);
+    const { rows } = JSON.parse(before);
+    expect(rows).toEqual(controls);
+    expect(rows.map(iePriceRow)).toMatchObject([
+      { servingSize: "Pint" }, { servingSize: "bottle" }, { drinkLabel: "Banana Split", category: "cocktail" },
+    ]);
     const source = path.join(input, "2026-12-26.jsonl");
     for (const fields of [
       { priceColumn: 1, sourceSection: "Match day prices" }, { priceColumn: 1, originalServing: "Half pint" },

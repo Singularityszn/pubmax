@@ -448,6 +448,11 @@ it("keeps restricted pours as printed, including a missing measure or a fraction
 });
 
 it("preserves an explicit pint in a glass without treating every glass as a pint", () => {
+  for (const servingSize of ["1/2 Pint", "½ Pint", "Half pint"]) {
+    const half = iePriceRow({ ...sourcePint, drinkLabel: "Guinness Glass", sourceSection: "Draught", servingSize });
+    expect(half?.servingSize).toBe(servingSize);
+    expect(currentBaseListedPint([half!])).toBeNull();
+  }
   for (const originalServing of ["Pint", "568 ml", "1 pt"]) {
     const row = iePriceRow({ ...sourcePint, package: "Glass", originalServing })!;
     expect(row.servingSize).toBe(originalServing + " (Glass)");
