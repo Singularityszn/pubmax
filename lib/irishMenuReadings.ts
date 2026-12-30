@@ -1,0 +1,81 @@
+// The archived price lists use wine names that resemble days, times or offers.
+// Keep these exceptions local to the published edition and exact product.
+const macCurtain = new Map<string, number>([
+  ["2021 Savigny-Lès-Beaune 1er VV ‘Les Rouvrettes,’ G Gillet *Drink-in Only", 155],
+  ["NV A. Lamblot, Mouvance 21, Brut Nature 33C, 33PN, 33PM – 50% Reserve", 115],
+  ["NV JM Sélèque, Solessence 50 PM, 40 C, 10PN MV21", 89],
+  ["NV Paul Gosset, Le Montre 5 O’Clock 75PN, 20C, 5M, MV20-60% Res 16-19", 104],
+  ["NV Romain Henin, La Bulle Libre, L’Odysée, Brut Nature 50PM, 40PN, 10C", 130],
+  ["NV Ulysse Collin, ‘Le Jardin d’Ulysse’, 100C- Base ’17, 72 mos *Drink-in only", 355],
+  ["NV Ulysse Collin, ‘Les Enfers’, BdB 100C- Base ’17, 60 mos *Drink-in only", 345],
+  ["NV Ulysse Collin, ‘Les Maillons’, BdN 100PN- Base ’19, 48 mos *Drink-in only", 205],
+  ["NV Ulysse Collin, ‘Les Pierrieres’, BdB 100C-Base ’19, 48 mos *Drink-in only", 235],
+  ["NV Ulysse Collin, ‘Les Roises’, BdB 100C- Base ’17, 60 mos *Drink-in only", 345],
+]);
+
+const emptyGlass = new Map<string, number>([
+  ["Chablis", 40],
+  ["D’OMAINE DU CHATEAU - Sauvignon blanc", 28.95],
+  ["D’omaine du chateau - Cabernet Sauvignon ORGANIC", 25],
+  ["D’omaine du chateau, - Chardonnay Organic", 27.95],
+  ["Finca Amalia Rioja", 27.95],
+  ["Hunters", 25],
+  ["Lamberbi", 60],
+  ["Lamberti Santepietre", 23.5],
+  ["Paraiso Merlot Valle Central", 19.95],
+  ["Sycamore Lane White Zinfadel", 27],
+]);
+
+type Item = Record<string, unknown>;
+
+export function reviewedIrishWineMeasure(row: Item): boolean {
+  if (row.observedAt !== "2026-12-29" || row.category !== "wine" || row.menuOnly !== true ||
+      row.priceColumn !== undefined || typeof row.drinkLabel !== "string" || typeof row.priceGbp !== "number" ||
+      row.lane !== "site-harvest" || row.standing !== "listed") return false;
+  if (row.venueId === "venue-ie-n697570678" && row.publisher === "hangedmans.ie") {
+    return row.sourceUrl === "https://hangedmans.ie/" && row.drinkLabel === "PROSECCO SPUMANTE" &&
+      row.servingSize === "Snipe" && row.priceGbp === 9.5;
+  }
+  return row.venueId === "venue-ie-n5008337294" && row.publisher === "theemptyglasslimerick.com" &&
+    row.sourceUrl === "https://theemptyglasslimerick.com/menu/" && row.servingSize === "pb" &&
+    emptyGlass.get(row.drinkLabel) === row.priceGbp;
+}
+
+function exactEdition(row: Item): boolean {
+  return row.country === "IE" && row.currency === "EUR" && row.observedAt === "2026-12-29" &&
+    row.sourceType === "official_menu" && row.originalServing === undefined && row.sourceSection === undefined &&
+    row.sourceOutlet === undefined && row.package === undefined && row.sizeBasis === undefined &&
+    row.priceColumn === undefined && row.assumedPint === undefined;
+}
+
+/** Preserve "pb" verbatim. The Limerick list does not define the abbreviation. */
+export function isReviewedIrishServing(row: Item): boolean {
+  if (!exactEdition(row) || row.menuOnly !== true || row.category !== "wine") return false;
+  if (row.servingSize === "pb") {
+    return reviewedIrishWineMeasure({
+      ...row, publisher: row.host, lane: "site-harvest", standing: "listed", priceGbp: row.priceEur,
+    });
+  }
+  // The separate Magnum heading covers just these two wines. Ageing in magnum is not a serving.
+  return row.servingSize === "Magnum" && row.venueId === "venue-ie-n12339780852" &&
+    row.host === "maccurtainwine.ie" && row.sourceUrl === "https://maccurtainwine.ie/menu/" &&
+    ((row.drinkLabel === "2018 Benoit Marguet, ‘Shaman’, Grand Cru, Brut Nature 84PN, 16C" && row.priceEur === 210) ||
+     (row.drinkLabel === "NV Etienne Calsac, ‘Les Rocheforts’, BdB 100C – 25% Res" && row.priceEur === 240));
+}
+
+export function isPrintedCellarTitle(row: Item): boolean {
+  if (!exactEdition(row)) return false;
+  const { venueId, host, sourceUrl, category, drinkLabel, servingSize, priceEur, menuOnly } = row;
+  if (venueId === "venue-ie-n775278278" && host === "graingersthemanorinn.ie") {
+    return sourceUrl === "https://graingersthemanorinn.ie/drinks-menus/" && category === "shot" &&
+      servingSize === "Shot" && drinkLabel === "After Eight" && priceEur === 6 && menuOnly === undefined;
+  }
+  if (category !== "wine" || typeof drinkLabel !== "string" || typeof priceEur !== "number") return false;
+  if (venueId === "venue-ie-n7017217477" && host === "thebigromance.ie") {
+    return sourceUrl === "https://www.thebigromance.ie/menu" && priceEur === 46.9 && servingSize === "Bottle" &&
+      menuOnly === undefined && (drinkLabel === "CLOS TUE-BOEUF · Gamay" || drinkLabel === "CLOS TUE-BOEUF · Sauvignon Blanc");
+  }
+  return venueId === "venue-ie-n12339780852" && host === "maccurtainwine.ie" &&
+    sourceUrl === "https://maccurtainwine.ie/menu/" && servingSize === undefined &&
+    menuOnly === true && macCurtain.get(drinkLabel) === priceEur;
+}
