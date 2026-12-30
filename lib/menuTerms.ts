@@ -439,6 +439,8 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  ["venue-ie-w597489937", "Treaty City’s rotating draught changes at The Curragower. Ask which beer is on tap."],
+  ["venue-ie-n1908063400", "The Black Bull Inn groups its cocktails by season. Check which drinks are available today."],
   ["venue-ie-n10601110758", "Café en Seine lists a 12.5% service charge for tables of six or more."],
   ["venue-ie-n2004657419", "Dining at The Legal Eagle? Dinner requires two starters or one main per person. Sunday dining requires three snacks or small plates, or one roast per person. Sunday tables pay 10% service. Dinner and Christmas group menus add 12.5% for five or more."],
   ["venue-ie-w352173368", "Sullivan’s lists different prices for the same soft drinks. Coke, Sprite and Fanta cost €6.50 on the website and €3.50 in the PDF. Check at the bar."],

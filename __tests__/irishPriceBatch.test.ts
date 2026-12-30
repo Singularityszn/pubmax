@@ -16,6 +16,7 @@ const sourcePint = {
 
 it("keeps named Irish menu drinks without accepting a timed or conditional price", () => {
   for (const [category, servingSize, drinkLabel] of [
+    ["beer", "Pint", "WAYWARD SUN"],
     ["whisky", "35.5ml", "Green Spot 7-9 Year Old"],
     ["whisky", "35.5ml", "Nikka from the Barrel - Blended"],
     ["wine", "Bottle", "2021 Stéphane Ogier, ‘Mon Village’, Côte-Rôtie (v)"],
