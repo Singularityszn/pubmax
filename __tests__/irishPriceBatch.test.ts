@@ -24,7 +24,7 @@ it("rejects disputed servings and offers before updating the public Irish price 
     const volumes = ["568ml", "20 fl oz", "56.8 cl", "0.568 L", "568 millilitres", "Pint", "1 pt"];
     const names = [
       "Banana Split Stout", "Banana Split (Stout)", "Banana Split - Stout", "Banana Split (5.2% ABV) Stout",
-      "Stout (Banana Split)", "Split Decision IPA",
+      "Stout (Banana Split)", "Split Decision IPA", "Glass Half Full IPA", "Nip and Tuck IPA",
     ];
     const controls = [
       sourcePint,
@@ -66,6 +66,8 @@ it("rejects disputed servings and offers before updating the public Irish price 
       { sourceSection: "During live matches" }, { sourceSection: "2 pints for €8" }, { menuOnly: "true" },
       { servingSize: "2 pints" }, { servingSize: "2 cans" }, { originalServing: "3 bottles" },
       { sourceOutlet: "Members only", sourceSection: "Draught" },
+      { sourceOutlet: "Add a pint for €3" }, { sourceOutlet: "Add Guinness for 3.50" },
+      { drinkLabel: "Guinness (add a pint for 3 euro)" },
       { priceColumn: null }, { sourceSection: "Pint × 2 €8" }, { sourceSection: "With valid event ticket" },
       { package: "Draught (members only)" }, { servingSize: "Pint after 8pm" },
       ...["Guinness (meal supplement)", "Guinness add-on", "Guinness Long Neck", "Guinness Stubby", "Guinness Multipack", "Guinness Glass"]
@@ -79,7 +81,8 @@ it("rejects disputed servings and offers before updating the public Irish price 
       { sourceSection: "Draught", drinkLabel: "Guinness Long Neck - Lager", servingSize: "Pint" },
       { ...pintGlass, drinkLabel: "Banana Split (Split)" },
       ...["Guinness (Long Neck) - ABV 4.2%", "Guinness Long Neck (Imported)", "Guinness (Glass) - ABV 4.2%",
-        "Guinness Stubby (Imported)", "Guinness (Nip) - ABV 4.2%"]
+        "Guinness Stubby (Imported)", "Guinness (Nip) - ABV 4.2%", "Glass of Guinness", "Guinness Nip 568ml",
+        "Glass Half Full IPA (Long Neck)", "Nip and Tuck IPA (Stubby)"]
         .map((drinkLabel) => ({ ...unmeasured, sourceSection: "Draught", drinkLabel })),
       ...["Guinness (Split)", "Guinness Split", "Banana Split (Long Neck)", "Split Decision IPA (Long Neck)",
         "Guinness (Split) - ABV 4.2%", "Guinness Split 568ml", "Guinness Split of Stout"]

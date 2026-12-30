@@ -1,5 +1,5 @@
 import { isComparablePintServing, isPintServingField, labelStatesPint } from "./comparablePint.mjs";
-import { namesSplitServing } from "./drinkMeasureText.mjs";
+import { namesServingVessel } from "./drinkMeasureText.mjs";
 import { isPrintedPintSize } from "./priceRowEligibility.mjs";
 import { previousServingMatches } from "./previousServingMatches.ts";
 
@@ -146,9 +146,10 @@ export function conflictingIrishPint(row: Record<string, unknown>) {
   const label = typeof row.drinkLabel === "string" ? row.drinkLabel : "";
   const section = typeof row.sourceSection === "string" ? row.sourceSection : "";
   const packaged = irishContainer(section) !== null && !IRISH_DRAUGHT.test(section);
-  const split = namesSplitServing(label.replace(/\bbanana[\s\p{Pd}]+split\b/giu, " "));
-  const packagedItem = packaged || PACKAGED.test(label) || BOTTLE_ALIAS.test(label) || split || /\bnips?\b/i.test(label);
-  if (!packagedItem && !/\bglass(?:es)?\b/i.test(label)) return false;
+  const vesselText = label.replace(/\bbanana[\s\p{Pd}]+split\b/giu, " ");
+  const packagedItem = packaged || PACKAGED.test(label) || BOTTLE_ALIAS.test(label) ||
+    namesServingVessel(vesselText, /\b(?:splits?|nips?)\b/gi);
+  if (!packagedItem && !namesServingVessel(label, /\bglass(?:es)?\b/gi)) return false;
   const serving = irishServing(row, true);
   if (!isPrintedPintSize(serving.servingSize)) return isPintServingField(serving.servingSize);
   return packagedItem || ("assumedPint" in serving && !labelStatesPint(label));
