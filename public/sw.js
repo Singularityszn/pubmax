@@ -34,7 +34,9 @@
  *       A /map query that changes the document itself (MAP_DOCUMENT_QUERY_KEYS)
  *       is shelved under its exact query, never under the shared /map shell,
  *       and never answers from the shelf early.
- *   /api/* GETs → network only. The app handles missing answers.
+ *   /api/* GETs
+ *       → untouched (network-only); the app already renders honest
+ *         empty/error states when these fail.
  */
 
 const WORKER_URL = new URL(self.location.href);
@@ -552,11 +554,8 @@ self.addEventListener("fetch", (event) => {
 
   // Navigations: network-first with an offline ladder.
   if (request.mode === "navigate") {
-    if (sameOrigin && url.pathname === "/") {
-      if (request.cache === "no-store" || request.headers?.has("authorization")) return;
-      // Chrome can stop this worker before it delivers the returning tab's document.
-      if (!url.search && self.registration.waiting && self.navigator?.onLine === true) return;
-    }
+    if (sameOrigin && url.pathname === "/" &&
+        (request.cache === "no-store" || request.headers?.has("authorization"))) return;
     const network = navigationNetworkResponse(event, request);
     const answer = handleNavigation(event, request, url, network);
     // A slow cache read must never hold up live home HTML. A failed request still takes the offline ladder.
