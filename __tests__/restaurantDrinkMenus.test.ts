@@ -49,6 +49,23 @@ it("shows a reviewed restaurant menu without turning any of its drinks into a pu
   expect(menu.map((row) => row.drinkLabel)).toEqual(raw.map((row) => row.drinkLabel));
 });
 
+it("shows each named cocktail and keeps the separate Aperitivo hours with its prices", () => {
+  const shed = menuRows().filter((row) => row.venueId === "venue-osm-n12236417801");
+  const cocktails = shed.filter((row) => row.restaurantSection === "Cocktails");
+  expect(cocktails.map((row) => row.drinkLabel).sort()).toEqual([
+    "Select Spritz", "Silly Midwicket No.3", "Spicy Paloma", "The Ashes", "The Elders Hugo Spritz",
+    "The Featherbed", "The Nightwatchman", "The Potting Shed Negroni",
+  ]);
+  expect(cocktails.every((row) => row.priceGbp === 15 && row.menuOnly)).toBe(true);
+  const deals = shed.filter((row) => row.restaurantSection?.startsWith("Aperitivo"));
+  expect(deals).toHaveLength(5);
+  for (const deal of deals) {
+    expect(deal.restaurantSection).toContain("5pm to 8pm daily");
+    expect(deal.restaurantTerms).toContain("complimentary bar snacks");
+    expect(deal.menuOnly).toBe(true);
+  }
+});
+
 it("cannot promote an OSM restaurant to a priced pub by losing its menu flag", () => {
   const row = menuRows().find((r) => r.category === "beer" && r.servingSize === "Pint")!;
   expect(row).toBeDefined();
