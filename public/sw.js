@@ -188,12 +188,16 @@ function isPrivatePriceFile(url) {
     path === "/data/last_orders/london_prices.json";
 }
 
+function removeCachedEntry(cache, request) {
+  return cache.delete(request).catch(() => false);
+}
+
 // Earlier builds are handled during migration. Sweep this build once on activation.
 async function retireCurrentPriceFiles() {
   if (!(await caches.keys()).includes(DATA_CACHE)) return;
   const cache = await caches.open(DATA_CACHE);
   for (const request of await cache.keys()) {
-    if (isPrivatePriceFile(new URL(request.url))) await cache.delete(request);
+    if (isPrivatePriceFile(new URL(request.url))) await removeCachedEntry(cache, request);
   }
 }
 
@@ -282,7 +286,7 @@ async function migrateCacheFamily({ current, prefix, purgeTileHost = false, copy
       const eligible = current === PLAN_CACHE
         ? isEligiblePlanCacheUrl(new URL(request.url))
         : isShelvedShellEntry(new URL(request.url));
-      if (!eligible) await destination.delete(request);
+      if (!eligible) await removeCachedEntry(destination, request);
     }
   }
   const cells = current === DATA_CACHE ? new Map() : null;
@@ -294,7 +298,7 @@ async function migrateCacheFamily({ current, prefix, purgeTileHost = false, copy
       if (cells) {
         const url = new URL(request.url);
         if (isPrivatePriceFile(url)) {
-          if (!(await source.delete(request))) covered = false;
+          if (!(await removeCachedEntry(source, request))) covered = false;
           continue;
         }
         if (cells.size < MAX_DATA_ENTRIES && !cells.has(request.url) && isHashedCell(url)) {
@@ -306,11 +310,11 @@ async function migrateCacheFamily({ current, prefix, purgeTileHost = false, copy
       }
       if ((current === PLAN_CACHE && !isEligiblePlanCacheUrl(new URL(request.url))) ||
         (current === SHELL_CACHE && !isShelvedShellEntry(new URL(request.url)))) {
-        if (!(await source.delete(request))) covered = false;
+        if (!(await removeCachedEntry(source, request))) covered = false;
         continue;
       }
       if (purgeTileHost && new URL(request.url).hostname === TILE_HOST) {
-        if (!(await source.delete(request))) covered = false;
+        if (!(await removeCachedEntry(source, request))) covered = false;
         continue;
       }
       if (await destination.match(request)) continue;

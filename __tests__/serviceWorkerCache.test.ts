@@ -118,18 +118,26 @@ describe("service worker map cache", () => {
     expect(doFetch).not.toHaveBeenCalled();
   });
 
-  it("forgets price sources from active and earlier data caches without removing map inputs", async () => {
+  it.each([false, true])("retires price sources and keeps map inputs with a failed deletion=%s", async (fail) => {
     const current = "pubmax-sw-data-target";
     const earlier = "pubmax-sw-data-old";
     const prefix = "https://pubmaxxing.com/data/";
     const hidden = prefix + "price_history/london.json?offline-area=1";
     const hours = prefix + "last_orders/london_hours.json";
     const cell = prefix + "venues_slim.core.json";
-    const { listeners, records } = rolloutWorkerHarness({ entries: {
-      [current]: [[hidden, Response.json([1])], [hours, Response.json([2])]],
-      [earlier]: [[hidden, Response.json([3])], [cell, Response.json([4])]],
-    } });
+    const first = prefix + "pint_index_snapshot.json";
+    const { listeners, records } = rolloutWorkerHarness({
+      failDeleteUrl: fail ? first : undefined,
+      entries: {
+        "pubmax-sw-data-prices": [[first, Response.json([])], [hidden, Response.json([])]],
+        [current]: [[first, Response.json([])], [hidden, Response.json([1])], [hours, Response.json([2])]],
+        [earlier]: [[first, Response.json([])], [hidden, Response.json([3])], [cell, Response.json([4])]],
+      },
+    });
     await Promise.all(dispatchLifecycle(listeners.get("activate")!));
+    expect(records.has("pubmax-sw-data-prices")).toBe(fail);
+    expect(records.get(current)?.has(first)).toBe(fail);
+    expect(records.get(earlier)?.has(first)).toBe(fail);
     expect(records.get(current)?.has(hidden)).toBe(false);
     expect(records.get(earlier)?.has(hidden)).toBe(false);
     expect(records.get(current)?.has(hours)).toBe(true);
