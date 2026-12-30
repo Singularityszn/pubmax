@@ -45,6 +45,8 @@ const DRINK_AT_RE = /^(?!.*\bcheap)([\p{L}\s'’&-]{2,40}?)\s+at\s+(.{2,80}?)[?.
 const SHARED_NAME = "More than one pub is called";
 const STREET_RE = /\b(?:street|road|lane|avenue|row|way|square|place|terrace)$/i;
 
+const ALLERGY_RE = /\b(?:gluten|coeliacs?|celiacs?|allerg\w*|intoleran\w*|lactose|(?:dairy|nut|sulphite)[\s-]free)\b/i;
+
 const GENERIC_PLACE_RE = /^(?:home|work|(?:an?|any|some|my|your|the\s+(?:pub|bar))\b)/i;
 
 type RecordedPrice = PublicPub["prices"][number];
@@ -133,24 +135,48 @@ function firstDrink(text: string): string | null {
   return span ? text.slice(span.start, span.end) : null;
 }
 
+/** An allergy is never matched by a drink's kind. A named pub's menu search checks its own labels, so it keeps those asks. An allergy said earlier in the talk still counts. */
+export function allergyAnswer(tool: AskToolName, query: string, said: readonly SaidTurn[]): AskToolResult | null {
+  if (![query, ...said.filter((turn) => turn.role === "user").map((turn) => turn.content)].some((text) => ALLERGY_RE.test(text)) || !(firstDrink(query) || /\b(?:pints?|drinks?)\b/i.test(query))) return null;
+  const intent = resolveAskPriceIntent(query);
+  if ("venueName" in intent && intent.venueName) return null;
+  return result(tool, [], [], [], "I can't check allergies across pubs. Ask which beer is gluten free at one named pub and I'll check its menu labels. Always ask the bar before you order.");
+}
+
+/** True when a reply says nothing but a new drink, a new place or both. */
+function saysOnly(text: string, ...parts: (string | null)[]): boolean {
+  const rest = parts.reduce<string>((left, part) => part ? left.replace(part.toLowerCase(), " ") : left, text.toLowerCase());
+  return !rest.replace(/\b(?:what|how|about|and|or|ok|in|near|around|for|the|an?|some|cheap(?:est)?|instead|please|then)\b|[^\p{L}\p{N}]/gu, "");
+}
+
+async function placeNamed(reply: string): Promise<string | null> {
+  const place = reply.trim().replace(/^(?:(?:and|or|ok)\s+)?(?:(?:what|how)\s+about\s+)?/i, "").replace(/[,\s]*(?:please|then|instead)?[?.!]*$/i, "");
+  return /^[\p{L}'’\s-]{3,40}$/u.test(place) && await isPlace(place) ? place : null;
+}
+
 /**
- * The new ask, whole, when the last one was a drink's price in a place: "what
- * about wine" and "in Camden" keep the part they do not change. Null when the
- * reply is anything more.
+ * The latest ask, whole, in a talk about a drink's price in a place. "In
+ * Camden" and "what about wine" swap that one part, and every other word stays,
+ * so "gluten free" and "half" are never lost. Null when the reply is anything more.
  */
-export async function wholePriceAsk(query: string, last: string | undefined): Promise<string | null> {
-  const drink = firstDrink(query);
-  const area = extractArea(query);
-  if (drink && area) return query;
-  const kept = last && /\bcheap\w*\b/i.test(last) ? { drink: firstDrink(last) ?? "pint", area: extractArea(last) } : null;
-  if (!kept?.area) return null;
-  if (!drink && !area) {
-    const place = query.trim().replace(/^(?:(?:and|or|ok)\s+)?(?:(?:what|how)\s+about\s+)?/i, "").replace(/[,\s]*(?:please|then|instead)?[?.!]*$/i, "");
-    return /^[\p{L}'’\s-]{3,40}$/u.test(place) && await isPlace(place) ? `cheapest ${kept.drink} in ${place}` : null;
+export async function wholePriceAsk(said: readonly string[]): Promise<string | null> {
+  let whole = null as string | null;
+  for (const text of said) {
+    const drink = firstDrink(text);
+    const area = extractArea(text);
+    const last: string | null = whole;
+    const lastArea = last && extractArea(last);
+    const swaps = last && lastArea && (!drink && !area ? true : saysOnly(text, drink, area));
+    const place = swaps ? area ?? (drink ? lastArea : await placeNamed(text)) : null;
+    if (last && lastArea && place) {
+      const lastDrink = firstDrink(last);
+      const moved: string = last.replace(lastArea, () => place);
+      whole = !drink ? moved : lastDrink ? moved.replace(new RegExp(`(?:pints? of )?${lastDrink}`, "i"), () => drink) : moved.replace(/\bpints?\b/i, () => drink);
+    } else {
+      whole = area && /\bcheap(?:est)?\b/i.test(text) ? text : null;
+    }
   }
-  const rest = query.toLowerCase().replace((drink ?? area!).toLowerCase(), " ")
-    .replace(/\b(?:what|how|about|and|or|ok|in|near|around|for|the|an?|some|cheap(?:est)?|instead|please|then)\b|[^a-z]/g, "");
-  return rest ? null : `cheapest ${drink ?? kept.drink} in ${area ?? kept.area}`;
+  return whole;
 }
 
 /** A whole menu gives the cheapest of each kind of drink, the pint first. Cordials would fill it otherwise. */

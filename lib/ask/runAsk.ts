@@ -7,7 +7,7 @@ import { resolveLateFoodQuery } from "@/lib/ask/lateFoodQuestion";
 import { menuSearch } from "./menuDiscovery";
 import { answerMenuSearch } from "./menuDiscovery.server";
 import { answerLateFoodQuestion } from "@/lib/ask/lateFoodAnswer.server";
-import { asksNamedPubDrinks, needsUkNamedPubPrice, pickedNamesake, sharedPubNameAnswer, ukAreaPriceAnswer, ukNamedPubPriceAnswer, wholePriceAsk } from "@/lib/ask/ukPriceAnswer.server";
+import { allergyAnswer, asksNamedPubDrinks, needsUkNamedPubPrice, pickedNamesake, sharedPubNameAnswer, ukAreaPriceAnswer, ukNamedPubPriceAnswer, wholePriceAsk } from "@/lib/ask/ukPriceAnswer.server";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { askModelConfigured, runAskModelLoop } from "@/lib/ask/modelLoop";
 import type { LatLngPoint } from "@/lib/geo";
@@ -287,10 +287,11 @@ async function ukPricesFirst(ctx: AskToolContext, turns: readonly AskTurn[], sai
   if (routeAskDeterministically(ctx.query).length > 1) return null;
   const picked = unsupported ? null : await pickedNamesake("venue_prices", ctx, turns);
   if (picked) return picked;
-  const last = turns.findLast((turn) => turn.role === "user")?.content;
-  const whole = last ? await wholePriceAsk(said, last) : null;
+  const whole = turns.length ? await wholePriceAsk([...turns.filter((turn) => turn.role === "user").map((turn) => turn.content), said]) : null;
+  const allergy = allergyAnswer("search_venues", whole ?? said, turns);
+  if (allergy) return allergy;
   const fresh = whole ? await ukAreaPriceAnswer("cheapest_pint_near", { ...ctx, query: whole }) : null;
-  if (fresh?.cards.length) return fresh;
+  if (fresh) return fresh;
   if (asksNamedPubDrinks(ctx.query)) return ukNamedPubPriceAnswer("venue_drinks", ctx);
   return await ukAreaPriceAnswer("cheapest_pint_near", ctx) ?? (unsupported ? null : sharedPubNameAnswer("venue_prices", ctx));
 }

@@ -271,6 +271,10 @@ it("shows every pub that shares a name, and names a half as a half", async () =>
 });
 
 it("never answers a gluten free ask with ordinary beers", async () => {
-  const body = await runAsk({ query: "Which beer is gluten free at The Montagu Pyke?", cityId: "london", skipModel: true, fetchImpl: offlineFetch });
-  expect(body.cards).toEqual([]);
+  const ask = (query: string, turns: unknown[] = []) => runAsk({ query, turns, cityId: "london", skipModel: true, fetchImpl: offlineFetch });
+  expect((await ask("Which beer is gluten free at The Montagu Pyke?")).cards).toEqual([]);
+  for (const first of ["Cheapest gluten free beer in Soho", "Cheapest pint in Soho for a coeliac"]) {
+    const { answer } = await ask(first);
+    expect((await ask("in Camden", [{ role: "user", content: first }, { role: "assistant", content: answer }])).cards).toEqual([]);
+  }
 });

@@ -3,7 +3,7 @@ import "server-only";
 import { composeAnswer } from "@/lib/ask/runAsk";
 import { resolveLateFoodQuery } from "@/lib/ask/lateFoodQuestion";
 import { answerLateFoodQuestion } from "@/lib/ask/lateFoodAnswer.server";
-import { answersUkPrices, asksNamedPubDrinks, needsUkNamedPubPrice, pickedNamesake, sharedPubNameAnswer, ukAreaPriceAnswer, ukNamedPubPriceAnswer } from "@/lib/ask/ukPriceAnswer.server";
+import { allergyAnswer, answersUkPrices, asksNamedPubDrinks, needsUkNamedPubPrice, pickedNamesake, sharedPubNameAnswer, ukAreaPriceAnswer, ukNamedPubPriceAnswer } from "@/lib/ask/ukPriceAnswer.server";
 import {
   resolveAskCityId,
   runAskTool,
@@ -174,6 +174,8 @@ async function runPubPalTool(
   const lateFood = isIndependentAskTool(toolName) || refused ? null : answerLateFoodQuestion(ctx, turns);
   if (lateFood) return lateFood;
   const prices = answersUkPrices(toolName) ? toolName : null;
+  const allergy = prices && !args.venueId ? allergyAnswer(prices, ctx.query, turns) : null;
+  if (allergy) return allergy;
   const picked = prices && !refused && !args.venueId ? await pickedNamesake(prices, ctx, turns) : null;
   if (picked) return picked;
   const primary = !prices ? null : asksNamedPubDrinks(ctx.query)
