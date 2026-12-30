@@ -5,8 +5,6 @@ import { useEffect, useRef } from "react";
 import { ORDERS_HEADING_ID } from "@/components/business/stockLoop";
 import type { StockLine } from "@/lib/pubStock";
 
-const TEMPLATE = "Item,Supplier,Pack,Par,In stock\r\n";
-
 /** The saved count is the progress record. A return on another phone starts at the same step. */
 export default function StockSetup({ lines, ordersReady, pending, onClose, onCosts }: {
   lines: StockLine[]; ordersReady: boolean | undefined; pending: boolean; onClose: () => void; onCosts: () => void;
@@ -20,19 +18,13 @@ export default function StockSetup({ lines, ordersReady, pending, onClose, onCos
     control?.scrollIntoView({ block: "center" });
   };
   return (
-    <section ref={home} tabIndex={-1} className="businessSetup" aria-labelledby="business-setup">
+    <section ref={home} tabIndex={-1} className="businessSetup" data-start={!lines.length || undefined} aria-labelledby="business-setup">
       <div className="businessHead">
         <h2 id="business-setup">Your first stock check</h2>
         <button type="button" className="businessLink" onClick={onClose}>Hide guide</button>
       </div>
       {pending ? <p>Check the saved stock below before you continue.</p> : !lines.length ? (
-        <>
-          <p>1 of 3 · Copy your stock list from Excel, including the headings. Par is how many packs you want to keep.</p>
-          <div className="businessActions">
-            <button type="button" className="businessLink" onClick={() => jump("business-stock-list")}>Start your list</button>
-            <a className="businessLink" download="pub-stock.csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent(TEMPLATE)}`}>Blank CSV</a>
-          </div>
-        </>
+        <p>1 of 3 · Paste your list from Excel or upload a CSV. You can check each line before saving.</p>
       ) : missing.length ? (
         <>
           <p>2 of 3 · You’ve counted {lines.length - missing.length} of {lines.length} lines. Count full packs and tenths of an open pack.</p>
@@ -46,7 +38,7 @@ export default function StockSetup({ lines, ordersReady, pending, onClose, onCos
           {ordersReady ? <button type="button" className="businessLink" aria-controls={ORDERS_HEADING_ID} onClick={() => jump(ORDERS_HEADING_ID)}>Review orders</button> : null}
         </>
       )}
-      <button type="button" className="businessLink" onClick={onCosts}>Bring in supplier costs under Prices</button>
+      {lines.length > 0 && <button type="button" className="businessLink" onClick={onCosts}>Bring in supplier costs under Prices</button>}
     </section>
   );
 }

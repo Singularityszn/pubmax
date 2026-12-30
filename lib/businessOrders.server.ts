@@ -1,5 +1,6 @@
 import "server-only";
 
+import { packFromWords, sheetPackCount } from "@/lib/packMaths";
 import {
   cleanOrderRequest, cleanOrderSupplier, cleanReceived,
   type BusinessOrders, type OrderStatus,
@@ -15,6 +16,7 @@ export async function readSupplierPrices(venueId: string): Promise<SupplierPrice
   const { lines } = await pubCostsStore().read(venueId);
   const latest = new Map<string, SupplierPrice>();
   for (const { supplier, product, pack, quantity, costPence, invoiceDate } of lines) {
+    if (!packFromWords(pack) || sheetPackCount(pack) === "ambiguous") continue;
     const key = stockLineKey(product, pack);
     const pair = JSON.stringify([supplier.trim().toLowerCase(), key]);
     if (!latest.has(pair)) latest.set(pair, { key, supplier, quantity, costPence, invoiceDate });
