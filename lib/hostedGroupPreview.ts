@@ -87,7 +87,7 @@ export function reviewOffer(state: Review, action: Action, now: number, eligible
 const prompts = [
   "Which street would you show a visitor first?",
   "What would you like to learn from someone at this table?",
-  "Which place in town is worth a detour?",
+  "Which pub in town is worth the walk?",
   "What was the last thing you went out to see on a whim?",
 ];
 

@@ -40,7 +40,6 @@
   margin: 0 32px var(--space-1) 0;
 }
 
-.mapArrivalCardTip,
 .mapArrivalCardLead {
   margin: 0;
   font-size: var(--text-sm);

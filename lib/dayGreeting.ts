@@ -96,7 +96,7 @@ const FIREPLACE_HEADLINE: Record<FireplaceRuleId, Record<DaySlot, string>> = {
   },
   "winter-porter": {
     morning: "Winter day. One for somewhere warm.",
-    afternoon: "Winter out. Find somewhere cosy.",
+    afternoon: "Winter out. Find somewhere warm.",
     evening: "Winter evening. Find somewhere with a fire.",
     night: "Winter night. Find somewhere with a fire.",
   },

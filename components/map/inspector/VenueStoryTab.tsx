@@ -212,7 +212,7 @@ export default function VenueStoryTab({
       ) : heritageFacts.length === 0 && heritage.status === "ready" ? (
         <p className="description muted">
           {isPubVenueKind(venue.kind)
-            ? `No heritage note for ${venue.name} yet. Add a story in Prices.`
+            ? `No history note for ${venue.name} yet. Add a story in Prices.`
             : `No sourced story has been added for this ${venueNoun}.`}
         </p>
       ) : null}
@@ -220,7 +220,7 @@ export default function VenueStoryTab({
         <p className="description muted" role="status">
           {heritage.status === "degraded"
             ? "We couldn't check all the history notes. Try again in a moment."
-            : `Checking heritage notes for this ${venueNoun}.`}
+            : `Checking history notes for this ${venueNoun}.`}
         </p>
       ) : null}
       {claims.length > 0 ? (

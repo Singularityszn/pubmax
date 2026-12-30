@@ -23,7 +23,6 @@ export default function SocialBeliHub({
         <div className="socialSectionHeading">
           <div>
             <h2 id="social-london-pints">London pints</h2>
-            <p>Listed prices from London pubs</p>
           </div>
           <MapDoorLink>Open map <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" /></MapDoorLink>
         </div>

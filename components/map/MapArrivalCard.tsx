@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { LocateFixed, X } from "lucide-react";
 
@@ -12,8 +12,6 @@ import { requestFirstRunTour } from "@/lib/firstRunTourRequest";
 import { suppressMapFirstVisitPrompts } from "@/lib/mapFirstVisitArrivalGate";
 import { buttonVariants } from "@/components/ui/button";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
-import UkPriceTotalsLine from "@/components/UkPriceTotalsLine";
-import { UkPriceTotalsContext } from "./mapPricesReadContext";
 import { useMapArrivalBerth } from "./useMapArrivalBerth";
 
 import "./mapArrivalCard.css";
@@ -36,7 +34,6 @@ export default function MapArrivalCard({
 }) {
   const cardRef = useRef<HTMLElement | null>(null);
   const leadId = useId();
-  const priceTotals = useContext(UkPriceTotalsContext);
 
   useEffect(() => {
     suppressMapFirstVisitPrompts();
@@ -73,8 +70,6 @@ export default function MapArrivalCard({
     >
       <div className="mapArrivalCardSay">
         <h2 className="mapArrivalCardTitle">Where to?</h2>
-        <UkPriceTotalsLine totals={priceTotals} className="mapArrivalCardTip" />
-        <p className="mapArrivalCardTip">Tap a price to see the pub and plan a night.</p>
         {/* The visible half of a pair with the iOS purpose string. See
             docs/proof/mobile-app-design/STORE_READINESS.md. */}
         <p id={leadId} className="mapArrivalCardLead">
