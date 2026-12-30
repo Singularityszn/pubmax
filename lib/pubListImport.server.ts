@@ -258,6 +258,22 @@ function areaNames(venue: Match): string[] {
   return names;
 }
 
+const FULL_POSTCODE = /\b[a-z]{1,2}\d[a-z\d]? \d[a-z]{2}\b/;
+const HOUSE_NUMBER = /\b\d+[a-z]? [a-z]{3}/;
+const exactAddressesOf = new WeakMap<Match, string[]>();
+
+/** The full addresses and postcodes that name one building. A street or an area alone does not. */
+function exactAddresses(venue: Match): string[] {
+  const known = exactAddressesOf.get(venue);
+  if (known) return known;
+  const exact = areaNames(venue).flatMap((name) => {
+    const postcode = FULL_POSTCODE.exec(name)?.[0];
+    return [...(HOUSE_NUMBER.test(name) ? [name] : []), ...(postcode ? [` ${postcode} `] : [])];
+  });
+  exactAddressesOf.set(venue, exact);
+  return exact;
+}
+
 const HEADING = /\b(?:pubs?|bars?|boozers?|crawls?|trips?|weekend|guide)\b/i;
 const AREA_KM = 1;
 
@@ -283,9 +299,11 @@ const curatedOnly = (pubs: Match[]) => pubs.filter((venue) => venue.layer === "c
 function venuesFor(line: ExtractedLine, lookup: NameLookup, listTowns: ReadonlySet<string>): Match[] {
   const all = lookup(normalizedName(line.name));
   if (all.length < 2) return all;
+  const hint = ` ${normalizedName(line.areaHint)} `;
+  const exact = all.filter((venue) => exactAddresses(venue).some((address) => hint.includes(address)));
+  if (exact.length === 1) return exact;
   const place = readListPlace(line.areaHint);
   const london = all.filter(isLondon);
-  const hint = ` ${normalizedName(line.areaHint)} `;
   const hinted = line.areaHint ? all.filter((venue) => inArea(venue, hint)) : [];
   const inTowns = (venue: Match, towns: Iterable<string>) => [...towns].some((town) => inArea(venue, ` ${town} `));
 

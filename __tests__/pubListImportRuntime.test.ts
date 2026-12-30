@@ -74,12 +74,14 @@ describe("pub list import with runtime venue data", () => {
       ["n1", "The Harp", "York, YO1 1AA", 53.96, -1.08],
       ["n5", "The Constitution", "42, Churton Street, London, SW1V 2LP", 51.4914, -0.1392],
       ["n6", "The Dolphin", "Plymouth, PL1 2LS", 50.37, -4.14],
+      ["n7", "The Black Horse", "425, Oldfield Lane North, Greenford, UB6 0AS", 51.54749, -0.34497],
       ...yorkPubs,
     ] }));
     files.read.mockResolvedValue(JSON.stringify({ rows: [
       { id: "venue-harp", name: "The Harp", borough: "Westminster", lat: 51.509, lng: -0.126 },
       { id: "venue-camden", name: "The Constitution", borough: "Camden", lat: 51.5398, lng: -0.1337 },
       { id: "venue-dolphin", name: "The Dolphin", borough: "Islington", lat: 51.5201, lng: -0.1052 },
+      { id: "venue-horse", name: "The Black Horse", borough: "Brent", lat: 51.5476, lng: -0.3405 },
     ] }));
     const { importPubList } = await import("@/lib/pubListImport.server");
     const last = async (text: string) => (await importPubList({ text })).items.at(-1);
@@ -102,6 +104,9 @@ describe("pub list import with runtime venue data", () => {
     expect(await last("x\nThe Dolphin, Farringdon, York")).toMatchObject({
       state: "ambiguous", candidates: [{ id: "venue-dolphin" }, { id: "venue-uk-n6" }],
     });
+    for (const [hint, id] of [["425, Oldfield Lane North, Greenford, UB6 0AS", "venue-uk-n7"], ["Greenford", "venue-horse"]]) {
+      expect(await last(`x\nThe Black Horse, ${hint}`), hint).toMatchObject({ state: "matched", venue: { id } });
+    }
     expect(await last("x\nThe Constitution, London")).toMatchObject({
       state: "ambiguous", candidates: [{ id: "venue-camden" }, { id: "venue-uk-n5" }],
     });
