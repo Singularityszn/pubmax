@@ -499,7 +499,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
 
       {!sessionReady && !memberToken ? (
         <p className="planCrew__empty" role="status">
-          {sessionUnavailable ? "Couldn't open your crew just now." : "Restoring your private crew session…"}
+          {sessionUnavailable ? "Couldn't open your crew just now." : "Restoring your private crew session…"}{" "}
           {sessionUnavailable ? (
             <Button type="button" variant="ghost" onClick={() => {
               setSessionUnavailable(false);
