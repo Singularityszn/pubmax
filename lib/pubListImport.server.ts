@@ -2,17 +2,15 @@ import "server-only";
 
 import { z } from "zod";
 
-import boundaries from "@/data/london_boroughs_simplified.json";
 import type { ImportSource, ImportCandidate, ImportItem } from "@/lib/pubListImport";
 import { getCity } from "@/lib/cities";
 import { claudeJsonKeyed, readClaudeJson } from "@/lib/claudeJson.server";
 import { haversineKm } from "@/lib/haversine";
 import { isHarvestableOperatorUrl, normalizeHarvestHostname } from "@/lib/harvest/sourcePolicy";
-import type { BoroughBoundaryCollection } from "@/lib/londonBoroughClassifier";
-import { boroughNameForPoint } from "@/lib/londonBoroughPoint.mjs";
 import { paidSpendBudgetRefusal } from "@/lib/paidSpendBudget.server";
+import { isInLondon, NOT_A_PLACE, readListPlace } from "@/lib/pubListPlace.server";
 import { discardBody } from "@/lib/responseBody";
-import { ukPlaceNear, ukPlacesNamed } from "@/lib/ukPlaceIndex.server";
+import { ukPlaceNear } from "@/lib/ukPlaceIndex.server";
 import { getUkNationalPubRows, type NationalPubRow } from "@/lib/ukNationalPubSearch.server";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { displayVenueName, venueAreaLabel } from "@/lib/venueDisplay";
@@ -110,11 +108,16 @@ async function nameLookup(catalog?: ImportCatalog): Promise<NameLookup> {
     (id) => id,
   );
   const [{ curated, national, fromCurated, fromNational }, aliases] = await Promise.all([loadCatalog(), loadVenueAliasResolver()]);
-  return (name) => namesakes(
-    curatedByName(curated, name).map(fromCurated),
-    nationalByName(national, name).map(fromNational),
-    aliases.canonical,
-  );
+  const found = new Map<string, Match[]>();
+  return (name) => {
+    const pubs = found.get(name) ?? namesakes(
+      curatedByName(curated, name).map(fromCurated),
+      nationalByName(national, name).map(fromNational),
+      aliases.canonical,
+    );
+    found.set(name, pubs);
+    return pubs;
+  };
 }
 
 const INSTAGRAM_RESERVED_PATHS = new Set([
@@ -242,67 +245,71 @@ type Point = { lat: number; lng: number };
 
 const hasPoint = <T extends Partial<Point>>(venue: T): venue is T & Point =>
   venue.lat !== undefined && venue.lng !== undefined;
-const inLondon = ({ lat, lng }: Point) =>
-  boroughNameForPoint(lat, lng, boundaries as BoroughBoundaryCollection) !== null;
-const isLondon = (venue: Match) => venue.layer === "curated" || (hasPoint(venue) && inLondon(venue));
+const isLondon = (venue: Match) => venue.layer === "curated" || (hasPoint(venue) && isInLondon(venue));
 
-/** The towns outside London that a hint or a heading names. A name that London shares counts as London. */
-function townsNamed(text: string): Point[] {
-  return text.split(/[,()]|\s[-\u2013\u2014]\s/).flatMap((part) => {
-    const place = part.replace(/^.*\b(?:in|around|near)\s+/i, "")
-      .replace(/\s+(?:pub|bar|crawl)s?\b.*$/i, "").replace(/[\s:.!]+$/, "");
-    const places = place ? ukPlacesNamed(place) : [];
-    return places.some(inLondon) ? [] : [...places];
-  });
+const areaNamesOf = new WeakMap<Match, string[]>();
+
+function areaNames(venue: Match): string[] {
+  const known = areaNamesOf.get(venue);
+  if (known) return known;
+  const names = [venue.area, venue.postcodeDistrict ?? "", ...(venue.areaHints ?? [])].map(normalizedName)
+    .flatMap((name) => name && name !== "london" ? [` ${name} `] : []);
+  areaNamesOf.set(venue, names);
+  return names;
 }
 
-const LONDON = /\blondon\b/i;
-const POSTCODE_OUTSIDE_LONDON = /\b(?!(?:EC?|NW?|S[EW]|WC?)\d)[A-Z]{1,2}\d[A-Z\d]?\b/i;
-const TOWN_KM = 15;
+const HEADING = /\b(?:pubs?|bars?|boozers?|crawls?|trips?|weekend|guide)\b/i;
+const AREA_KM = 1;
 
-function findMatches(line: ExtractedLine, lookup: NameLookup) {
-  const hint = ` ${normalizedName(line.areaHint)} `;
-  const nameAt = line.rawLine.indexOf(line.name);
-  const hintTowns = line.areaHint && nameAt >= 0 ? townsNamed(line.rawLine.slice(nameAt + line.name.length)) : [];
-  const inHintedArea = (venue: Match) => [venue.area, venue.postcodeDistrict, ...(venue.areaHints ?? [])]
-    .some((area) => {
-      const normalized = area ? normalizedName(area) : "";
-      return normalized.length > 0 && normalized !== "london" && hint.includes(` ${normalized} `);
-    });
+/** The town outside London that this line gives the whole list. */
+function townOf(line: ExtractedLine, lookup: NameLookup): string | null {
+  const place = readListPlace(line.areaHint) ?? readListPlace(line.name, true)
+    ?? (HEADING.test(line.name) && !lookup(normalizedName(line.name)).length ? readListPlace(line.name) : null);
+  return place?.kind === "town" ? place.town : null;
+}
+
+function venuesFor(line: ExtractedLine, lookup: NameLookup, listTowns: ReadonlySet<string>): Match[] {
   const all = lookup(normalizedName(line.name));
-  // "London" narrows the choice only when no closer area does. London Road in Bristol is not London.
-  const closer = line.areaHint ? all.filter(inHintedArea) : [];
-  const saysLondon = !closer.length && !hintTowns.length && LONDON.test(hint);
-  return { all, hinted: saysLondon ? all.filter(isLondon) : closer, hintTowns };
+  if (all.length < 2) return all;
+  const place = readListPlace(line.areaHint);
+  const london = all.filter(isLondon);
+  const hint = ` ${normalizedName(line.areaHint)} `;
+  const inArea = (venue: Match, text: string) => areaNames(venue).some((name) =>
+    text.includes(name) && !NOT_A_PLACE.test(text.slice(text.indexOf(name) + name.length).split(" ", 1)[0] ?? ""));
+  const hinted = line.areaHint ? all.filter((venue) => inArea(venue, hint)) : [];
+  if (place?.kind === "london") {
+    const near = london.filter((venue) => hasPoint(venue)
+      && place.at.some((area) => haversineKm([venue.lng, venue.lat], [area.lng, area.lat]) <= AREA_KM));
+    // A namesake beside a curated pub is usually a second entry for it.
+    for (const pubs of [near, hinted]) {
+      const curated = pubs.filter((venue) => venue.layer === "curated");
+      if (curated.length === 1) return curated;
+    }
+    if (near.length) return near;
+  }
+  if (hinted.length) return hinted;
+  // Most pub names repeat across the UK. Stay in London until the text points to another town.
+  const towns = place?.kind === "town" ? [place.town] : place ? [] : [...listTowns];
+  if (!towns.length) return london.some((venue) => place || venue.layer === "curated") ? london : all;
+  const order = new Map(all.map((venue) =>
+    [venue, towns.some((town) => inArea(venue, ` ${town} `)) ? 0 : isLondon(venue) ? 1 : 2]));
+  return all.toSorted((left, right) => (order.get(left) ?? 2) - (order.get(right) ?? 2));
 }
 
-/** Where this line places the list outside London. */
-function townEvidence(line: ExtractedLine, lookup: NameLookup): Point[] {
-  const { all, hinted, hintTowns } = findMatches(line, lookup);
-  if (!all.length) return townsNamed(line.rawLine);
-  const settled = hinted.length || all.length > 1 ? hinted : all;
-  if (!settled.length) return hintTowns;
-  return settled.some(isLondon) ? [] : settled.filter(hasPoint);
-}
+const NO_AREA = "Address not listed";
+const nearestPlaces = new Map<string, string>();
 
 /** A choice needs an area to tell the pubs apart. Some map entries hold only a point. */
 function areaOf(venue: ImportVenue): string {
-  if (venue.area.trim()) return venue.area;
-  const place = hasPoint(venue) ? ukPlaceNear(venue.lat, venue.lng) : null;
-  return place ? `Near ${place.name}` : "Address not listed";
+  if (venue.area.trim() || !hasPoint(venue)) return venue.area.trim() || NO_AREA;
+  const near = nearestPlaces.get(venue.id) ?? ukPlaceNear(venue.lat, venue.lng)?.name;
+  if (!near) return NO_AREA;
+  nearestPlaces.set(venue.id, near);
+  return `Near ${near}`;
 }
 
-function matchLine(line: ExtractedLine, lookup: NameLookup, towns: readonly Point[] = []): ImportItem {
-  const { all, hinted, hintTowns } = findMatches(line, lookup);
-  // Most pub names repeat across the UK. Stay in London until the list points to another town.
-  const elsewhere = towns.length > 0 || hintTowns.length > 0 || POSTCODE_OUTSIDE_LONDON.test(line.areaHint);
-  const london = elsewhere ? [] : all.filter(isLondon);
-  const inTown = (venue: Match) => hasPoint(venue)
-    && towns.some((town) => haversineKm([venue.lng, venue.lat], [town.lng, town.lat]) <= TOWN_KM);
-  const order = (venue: Match) => inTown(venue) ? 0 : isLondon(venue) ? 1 : 2;
-  const matches = hinted.length ? hinted
-    : london.some((venue) => venue.layer === "curated") ? london
-    : all.toSorted((left, right) => order(left) - order(right));
+function matchLine(line: ExtractedLine, lookup: NameLookup, listTowns: ReadonlySet<string> = new Set()): ImportItem {
+  const matches = venuesFor(line, lookup, listTowns);
   const candidates: ImportCandidate[] = matches.slice(0, 4).map((venue) => ({
     id: venue.id, name: venue.name, area: areaOf(venue),
     ...(venue.lat !== undefined && venue.lng !== undefined ? { lat: venue.lat, lng: venue.lng } : {}),
@@ -339,10 +346,16 @@ export async function importPubList(
     }
   }
   const kept = lines.slice(0, 40);
-  const towns = kept.flatMap((line) => townEvidence(line, lookup));
+  const towns = new Set(kept.flatMap((line) => townOf(line, lookup) ?? []));
+  const matched = new Map<string, ImportItem>();
   return {
     source,
-    items: kept.map((line) => matchLine(line, lookup, towns)),
+    items: kept.map((line) => {
+      const key = JSON.stringify([line.name, line.areaHint]);
+      const item = matched.get(key) ?? matchLine(line, lookup, towns);
+      matched.set(key, item);
+      return { ...item, ...line };
+    }),
     truncated: lines.length > 40,
   };
 }

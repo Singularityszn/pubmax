@@ -17,8 +17,7 @@ vi.mock("node:fs", async (original) => {
   return {
     ...actual,
     promises: { ...actual.promises, readFile: boundary.read },
-    readFileSync: (path: string, encoding: "utf8") =>
-      /uk_base\/places\.json$/.test(String(path)) ? actual.readFileSync(path, encoding) : boundary.readSync(path, encoding),
+    readFileSync: boundary.readSync,
   };
 });
 

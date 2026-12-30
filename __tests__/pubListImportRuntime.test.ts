@@ -18,6 +18,9 @@ vi.mock("@/data/places_verification/closed_pubs.json", () => ({
   default: { verifiedAt: new Date().toISOString().slice(0, 10), osmRefs: ["n3"], curatedVenueIds: ["venue-closed"] },
 }));
 
+// A place counts as a town once 20 pubs share it.
+const yorkPubs = Array.from({ length: 20 }, (_, i) => [`y${i}`, `Pub ${i}`, "York, YO1 7EP", 53.96, -1.08]);
+
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
@@ -32,6 +35,7 @@ beforeEach(() => {
     ["n9", "The Harp", "Chandos Place, London, WC2N 4HS", 51.509, -0.126],
     ["n1", "The Harp", "York, YO1 1AA", 53.96, -1.08],
     ["n2", "The Blue Bell", "York, YO1 1AA", 53.96, -1.08],
+    ...yorkPubs,
   ] }));
 });
 
@@ -63,37 +67,40 @@ describe("pub list import with runtime venue data", () => {
     }
   });
 
-  it("keeps a lone London pub selected until the list names another town or London has two", async () => {
+  it("keeps a lone London pub unless the text names another town or London has two", async () => {
     files.readSync.mockReturnValue(JSON.stringify({ pubs: [
       ["n9", "The Harp", "Chandos Place, London, WC2N 4HS", 51.509, -0.126],
-      ["n1", "The Harp", "York, YO1 1AA", 53.96, -1.08],
       ["n4", "The Harp", "", 53.8, -1.55],
+      ["n1", "The Harp", "York, YO1 1AA", 53.96, -1.08],
+      ["n5", "The Constitution", "42, Churton Street, London, SW1V 2LP", 51.4914, -0.1392],
+      ["n6", "The Dolphin", "Plymouth, PL1 2LS", 50.37, -4.14],
+      ...yorkPubs,
+    ] }));
+    files.read.mockResolvedValue(JSON.stringify({ rows: [
+      { id: "venue-harp", name: "The Harp", borough: "Westminster", lat: 51.509, lng: -0.126 },
+      { id: "venue-camden", name: "The Constitution", borough: "Camden", lat: 51.5398, lng: -0.1337 },
+      { id: "venue-dolphin", name: "The Dolphin", borough: "Islington", lat: 51.5201, lng: -0.1052 },
     ] }));
     const { importPubList } = await import("@/lib/pubListImport.server");
-    const first = async (text: string) => (await importPubList({ text })).items.find((item) => item.name === "The Harp");
-    const london = { state: "matched", venue: { id: "venue-harp", area: "Covent Garden" } };
-    const asks = { state: "ambiguous", candidateCount: 3, candidates: [
-      { id: "venue-uk-n1" }, { id: "venue-harp" }, { id: "venue-uk-n4", area: expect.stringMatching(/^Near \S/) },
-    ] };
+    const last = async (text: string) => (await importPubList({ text })).items.at(-1);
 
-    expect(await first("The Harp\nThe Invented Arms")).toMatchObject(london);
-    expect(await first("The Harp, London\nThe Invented Arms")).toMatchObject(london);
-    expect(await first("Best pubs in York\nThe Harp")).toMatchObject(asks);
-    for (const elsewhere of ["The Harp, Bristol", "The Harp, London Road, Bristol", "The Harp, BS1"]) {
-      expect(await first(`${elsewhere}\nThe Invented Arms`)).toMatchObject({ state: "ambiguous", candidateCount: 3 });
+    for (const text of [
+      "The Harp", "The Harp, London", "Westminster\nThe Harp", "Best pubs in Clapham\nThe Harp",
+      "The Dolphin, Farringdon\nThe Harp", "The Harp, York Road", "The Harp, A40", "Beer\nThe Harp",
+    ]) {
+      expect(await last(`x\n${text}`), text).toMatchObject({ state: "matched", venue: { id: "venue-harp" } });
     }
-
-    vi.resetModules();
-    files.readSync.mockReturnValue(JSON.stringify({ pubs: [
-      ["n5", "The Harp", "42, Churton Street, London, SW1V 2LP", 51.4914, -0.1392],
-      ["n1", "The Harp", "York, YO1 1AA", 53.96, -1.08],
-    ] }));
-    const again = await import("@/lib/pubListImport.server");
-    for (const text of ["The Harp\nThe Invented Arms", "The Harp, London\nThe Invented Arms"]) {
-      expect((await again.importPubList({ text })).items[0]).toMatchObject({
-        state: "ambiguous", candidateCount: 2, candidates: [{ id: "venue-harp" }, { id: "venue-uk-n5" }],
-      });
+    for (const text of [
+      "York\nThe Harp", "Best York pubs 2026\nThe Harp", "YO1 7EP\nThe Harp", "Pub 3, London Road York\nThe Harp",
+    ]) {
+      expect(await last(text), text).toMatchObject({ state: "ambiguous", candidates: [
+        { id: "venue-uk-n1" }, { id: "venue-harp" }, { id: "venue-uk-n4", area: expect.stringMatching(/^Near \S/) },
+      ] });
     }
+    expect(await last("x\nThe Harp, central York")).toMatchObject({ state: "matched", venue: { id: "venue-uk-n1" } });
+    expect(await last("x\nThe Constitution, London")).toMatchObject({
+      state: "ambiguous", candidates: [{ id: "venue-camden" }, { id: "venue-uk-n5" }],
+    });
   });
 
   it("keeps national ambiguity until an area or postcode selects one of all matches", async () => {
@@ -163,9 +170,9 @@ describe("pub list import with runtime venue data", () => {
     files.read.mockRejectedValueOnce(new Error("File unavailable."));
     const { importPubList } = await import("@/lib/pubListImport.server");
 
-    await expect(importPubList({ text: "The Harp, Covent Garden\nThe Blue Bell" }))
+    await expect(importPubList({ text: "The Harp\nThe Blue Bell" }))
       .rejects.toThrow("The pub catalogue is unavailable. Try again.");
-    expect((await importPubList({ text: "The Harp, Covent Garden\nThe Blue Bell" })).items[0])
+    expect((await importPubList({ text: "The Harp\nThe Blue Bell" })).items[0])
       .toMatchObject({ state: "matched", venue: { id: "venue-harp", layer: "curated" } });
   });
 });
@@ -176,7 +183,7 @@ it("reports missing price evidence for a curated pub as well as national pubs", 
     lat: 51.509, lng: -0.126, cheapestPrice: null,
   }] }));
   const { importPubList } = await import("@/lib/pubListImport.server");
-  const result = await importPubList({ text: "The Harp, Covent Garden\nThe Blue Bell" });
+  const result = await importPubList({ text: "The Harp\nThe Blue Bell" });
   expect(result.items[0]).toMatchObject({ venue: { layer: "curated", hasPrice: false } });
   expect(result.items[1]).toMatchObject({ venue: { layer: "national", hasPrice: false, price: null } });
 });
