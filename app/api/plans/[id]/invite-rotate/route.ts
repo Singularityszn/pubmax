@@ -4,7 +4,7 @@
 // (Path=/api/plans/${planId}) is sent and planSeatToken can restore
 // host authority. Mirrors invite-rsvp/route.ts's fencing order.
 
-import { requireJsonObject } from "@/lib/boundedRequest.server";
+import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
@@ -38,8 +38,9 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
 
   let body: Record<string, unknown>;
   try {
-    body = requireJsonObject(await request.json());
-  } catch {
+    body = requireJsonObject(await boundedJson(request));
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
 

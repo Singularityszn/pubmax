@@ -242,6 +242,22 @@ beforeEach(async () => {
   for (const handle of [HOST, GUEST, OTHER]) await accountWithHandle(handle);
 });
 
+it.each([
+  ["PATCH", "", planRoute.PATCH],
+  ["POST", "/invite-rotate", rotateRoute.POST],
+  ["PUT", "/presentation", presentationRoute.PUT],
+] as const)("bounds the body of %s /api/plans/[id]%s before using a seat", async (method, path, handle) => {
+  const { planId } = await fixture(true, false);
+  const request = send(method, planId, path, {}, { padding: "x".repeat(64 * 1024) });
+  const response = await handle(request, ctx(planId));
+  expect(response.status).toBe(413);
+  expect(await response.json()).toMatchObject({ code: "PAYLOAD_TOO_LARGE" });
+
+  const declared = send(method, planId, path, { "content-length": "65537" }, {});
+  expect((await handle(declared, ctx(planId))).status).toBe(413);
+  expect(declared.bodyUsed).toBe(false);
+});
+
 describe.each(ROWS)("$route", (row) => {
   async function request(caller: Caller, token?: string) {
     const current = await fixture(caller !== "unclaimed", row.completed === true);
