@@ -37,7 +37,7 @@ it("shows a reviewed restaurant menu without turning any of its drinks into a pu
   expect(menu).toHaveLength(raw.length);
   expect(REGION_HARVEST_FILES).toContain(file);
   expect(new Set(menu.map(ukPriceBundleCollectKey)).size).toBe(raw.length);
-  expect(new Set(menu.map((row) => row.venueId)).size).toBe(28);
+  expect(new Set(menu.map((row) => row.venueId)).size).toBe(29);
   expect(menu.every(isListedMenuRow)).toBe(true);
   expect(authoritativeBundleRows(menu)).toEqual([]);
   expect(menu.some(isRecordedPintPrice)).toBe(false);
@@ -45,8 +45,22 @@ it("shows a reviewed restaurant menu without turning any of its drinks into a pu
   for (const category of new Set(menu.map((row) => row.category))) {
     expect(runtimeBundlePricesForCategory(menu, category).listed).toBeNull();
   }
-  expect(menu.filter((row) => row.servingSize === "Pint (assumed)")).toHaveLength(32);
+  expect(menu.filter((row) => row.servingSize === "Pint (assumed)")).toHaveLength(38);
   expect(menu.map((row) => row.drinkLabel)).toEqual(raw.map((row) => row.drinkLabel));
+});
+
+it("separates Enso Lounge glasses and bottles and flags its six inferred pints", () => {
+  const menu = menuRows().filter((row) => row.venueId === "venue-osm-w270438730");
+  expect(menu).toHaveLength(40);
+  const prices = (label: string) => menu.filter((row) => row.drinkLabel === label)
+    .map((row) => [row.servingSize, row.priceGbp]);
+  expect(prices("Prosecco")).toEqual([["Bottle", 25], ["Glass", 6]]);
+  expect(prices("White wine")).toEqual([["Bottle", 20], ["Glass", 5.5]]);
+  expect(prices("Tea (pot)")).toEqual([["Pot", 3]]);
+  const beer = menu.filter((row) => row.category === "beer");
+  expect(beer).toHaveLength(6);
+  expect(beer.every((row) => row.servingSize === "Pint (assumed)" && row.menuOnly)).toBe(true);
+  expect(currentBaseListedPint(menu)).toBeNull();
 });
 
 it("shows each named cocktail and keeps the separate Aperitivo hours with its prices", () => {

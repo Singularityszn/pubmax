@@ -2,8 +2,9 @@ import type { LondonVenue } from "@/lib/londonVenueShards";
 
 export type LondonMenuPlace = LondonVenue & { kind: "cafe" | "club" };
 
-// Reviewed locations only. Coordinates and addresses come from OpenStreetMap
-// contributors (ODbL). The active London and work spot packs are checked in tests.
+// Coordinates and street addresses come from OpenStreetMap contributors (ODbL).
+// Alzo, An Other Cup, Espress-Mo and Old Station Yard use operator details where the
+// pin omits the street or gives another frontage or postcode.
 // No prices or pub ranking attributes travel with this list.
 const menus: readonly LondonMenuPlace[] = [
   { id: "venue-osm-n6606364375", name: "8 Rocks", kind: "cafe",
@@ -84,6 +85,66 @@ const menus: readonly LondonMenuPlace[] = [
     address: "334, Mare Street, London, E8 1HA", lat: 51.54686, lng: -0.05482 },
   { id: "venue-osm-n331880909", name: "Urban Social Coffee", kind: "cafe",
     address: "236, Upper Street, London, N1 1RU", lat: 51.54474, lng: -0.10357 },
+  { id: "venue-osm-w1188659927", name: "215 Hackney", kind: "cafe",
+    address: "215, Stoke Newington High Street, London", lat: 51.5633, lng: -0.07341 },
+  { id: "venue-osm-n9935461681", name: "Alzo Cafe", kind: "cafe",
+    address: "28 Friern Barnet Road, London, N11 1NA", lat: 51.61582, lng: -0.14313 },
+  { id: "venue-osm-n5221515321", name: "An Other Cup", kind: "cafe",
+    address: "The Maqam Centre, Wrentham Avenue, London NW10 3HJ", lat: 51.53749, lng: -0.21611 },
+  { id: "venue-osm-n6326689591", name: "Avobar", kind: "cafe",
+    address: "60, Chiltern Street, London, W1U 7RB", lat: 51.51955, lng: -0.15503 },
+  { id: "venue-osm-n13198653729", name: "Barnaby & Boo's", kind: "cafe",
+    address: "54, High Street, New Malden, KT3 4EZ", lat: 51.40185, lng: -0.25604 },
+  { id: "venue-osm-n9338919147", name: "Bartons", kind: "cafe",
+    address: "25, Dockhead, London, SE1 2BS", lat: 51.5003, lng: -0.07248 },
+  { id: "venue-osm-n9656727010", name: "Boba & Co", kind: "cafe",
+    address: "90, Plumstead High Street, London", lat: 51.48741, lng: 0.09209 },
+  { id: "venue-osm-w70609398", name: "Bread and Bean", kind: "cafe",
+    address: "37;37A, Junction Road, London, N19 5QU", lat: 51.56437, lng: -0.1349 },
+  { id: "venue-osm-n4776491865", name: "Chapter 72", kind: "cafe",
+    address: "72, Bermondsey Street, London, SE1 3UD", lat: 51.50142, lng: -0.08227 },
+  { id: "venue-osm-w620319785", name: "Deer Cafe", kind: "cafe",
+    address: "54, Coombe Road, Kingston upon Thames, KT2 7AF", lat: 51.41237, lng: -0.28702 },
+  { id: "venue-osm-n5460589021", name: "El Ganso Cafe", kind: "cafe",
+    address: "59-61, Broadway Market, London, E8 4PH", lat: 51.53718, lng: -0.06148 },
+  { id: "venue-osm-w999815154", name: "Espress-Mo", kind: "cafe",
+    address: "79-81 Hammersmith Road, London, W14 8UZ", lat: 51.49502, lng: -0.21116 },
+  { id: "venue-osm-w474491361", name: "Ethical Bean Company", kind: "cafe",
+    address: "41, Dace Road, London, E3 2NG", lat: 51.53779, lng: -0.02397 },
+  { id: "venue-osm-w203599009", name: "George's Cafe Brockley", kind: "cafe",
+    address: "199, Brockley Road, London, SE4 2RS", lat: 51.46377, lng: -0.0359 },
+  { id: "venue-osm-w1067868573", name: "La Mela", kind: "cafe",
+    address: "25-27, Marsh Hill, London, E9 5QA", lat: 51.54967, lng: -0.0366 },
+  { id: "venue-osm-n12798084428", name: "Lavelle", kind: "cafe",
+    address: "38, Rathbone Place, London", lat: 51.5174, lng: -0.13405 },
+  { id: "venue-osm-n14052521019", name: "Love Walk Cafe", kind: "cafe",
+    address: "12, Jerdan Place, London, SW6 1BH", lat: 51.48067, lng: -0.1986 },
+  { id: "venue-osm-n8910681359", name: "Luka Caffe", kind: "cafe",
+    address: "1, High Street, London, N8 7PS", lat: 51.5877, lng: -0.11906 },
+  { id: "venue-osm-n14169958615", name: "Matt's", kind: "cafe",
+    address: "773, Fulham Road, London, SW6 5HA", lat: 51.47649, lng: -0.20394 },
+  { id: "venue-osm-n4437531398", name: "Nar Cafe", kind: "cafe",
+    address: "Goodchild Road, London, N4 2LZ", lat: 51.57122, lng: -0.08994 },
+  { id: "venue-osm-w372598757", name: "No 60 Brasserie", kind: "cafe",
+    address: "60, Newington Green, London, N16 9PX", lat: 51.55122, lng: -0.08623 },
+  { id: "venue-osm-n13652455081", name: "Rendez - Vous", kind: "cafe",
+    address: "94, High Street, Beckenham, BR3 1ED", lat: 51.40799, lng: -0.02549 },
+  { id: "venue-osm-n4661382850", name: "Shepperton Café Bar", kind: "cafe",
+    address: "Halliford Road, Upper Halliford/Shepperton, TW17 8SG", lat: 51.39922, lng: -0.42939 },
+  { id: "venue-osm-n14014754401", name: "Suzette Garden", kind: "cafe",
+    address: "5, Seaforth Place, London, SW1E 6AB", lat: 51.49756, lng: -0.1367 },
+  { id: "venue-osm-n3573166721", name: "Tarla Cafe & Grill", kind: "cafe",
+    address: "11, New Parade, Ashford, TW15 2UF", lat: 51.4346, lng: -0.46586 },
+  { id: "venue-osm-n5803989853", name: "The Old Station Yard Cafe", kind: "cafe",
+    address: "186 Wood Street, London, E17 3NA", lat: 51.58613, lng: -0.00282 },
+  { id: "venue-osm-n8082069829", name: "Toconoco", kind: "cafe",
+    address: "28, Hertford Road, London", lat: 51.53838, lng: -0.07821 },
+  { id: "venue-osm-n12690740601", name: "Tokyo Bagel", kind: "cafe",
+    address: "101B, Lower Marsh, London, SE1 7AB", lat: 51.50123, lng: -0.11216 },
+  { id: "venue-osm-w132681393", name: "Toto Lounge", kind: "cafe",
+    address: "520, Green Lanes, London, N4 1DR", lat: 51.57697, lng: -0.09828 },
+  { id: "venue-osm-n12110401801", name: "Vintage Cafe", kind: "cafe",
+    address: "17, Cheshire Street, London, E2 6EL", lat: 51.52359, lng: -0.07062 },
 ];
 
 export function londonMenuPlace(id: string) {
