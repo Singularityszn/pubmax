@@ -20,13 +20,13 @@ function Tariff({ sheet }: { sheet: ExtraMenu }) {
   return (
     <table className={styles.tariff}>
       <caption>{sheet.terms}</caption>
-      <thead><tr><th scope="col">Drink</th><th scope="col">Day</th><th scope="col">Late</th></tr></thead>
+      <thead><tr><th scope="col">{sheet.caption}</th><th scope="col">Day</th><th scope="col">Late</th></tr></thead>
       <tbody>
         {sheet.items.map((item) => (
           <tr key={item.label}>
             <th scope="row">
               {item.label}
-              <small>{measure(item) ?? "Size not listed"}</small>
+              {(!item.serving || !item.label.endsWith(item.serving)) && <small>{measure(item) ?? "Size not listed"}</small>}
             </th>
             <td>{euro(item.minor)}</td>
             <td>{"night" in item && item.night !== undefined ? euro(item.night) : <small>No late price</small>}</td>
